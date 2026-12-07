@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{190C2129-525C-5290-ACD6-5F082717ED1B}</ProjectGuid>
+    <ProjectName>cri_movie</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\cri_movie\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo cri_movie is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\cricrs\cri_crs_win.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\crierr\cri_err.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_crs.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_err.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_mem.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_rbf.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_uni.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\svm\svm.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriAdec\cri_adec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriCft\cri_cft.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriCft\cri_cft_init.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimv_common.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimv_initialize.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimveasy_memreader.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimveasy_player.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\crimvply_amng.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\crimvply_lib.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriVdec\crivdec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriVmpv\crivmpv_lib.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_ac.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_fsri.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_isse.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_isse2.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_api.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_conceal.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_frm.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_idct.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_mc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_prd.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_slice.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2vamc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2vaprd.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\memcpy\mcp_not.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_bdec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_cdec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_cmc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_conceal.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_dec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_deli.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_err.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_frm.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_get.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_hdec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_lib.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_m2v.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_mc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_multi.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_slice.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_support.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_umc_m2v.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_umct.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_vlc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpvabdec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\uty\memcpyd.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\uty\memsetd.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\CriSj.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimv_common.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimveasy_player.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvEasyFileReaderMem.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvFileReaderInterface.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvSoundInterface.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvSystemTimerInterface.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\CriMvPlayer.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\CriMvPlyAmng.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\CriMvPlyStatus.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\CriAllocators.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\CriApi.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\CriMpvDecoder.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

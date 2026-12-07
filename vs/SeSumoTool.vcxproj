@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{BD5AD641-F75E-5A91-AB83-49CD0660009D}</ProjectGuid>
+    <ProjectName>SeSumoTool</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SeSumoTool\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SeSumoTool is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Hash.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CallbackObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\FontManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GouraudObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GroupObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameEntry.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\MarkerObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\MessageBox.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectDefManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectEntry.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\PointerAreaObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QuickLookupManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneEntry.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ScissorObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Font.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_KeyFrame.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Object.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_QuickLookup.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Scene.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Text.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffRenderQueue.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextureObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmRenderer.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmSumoToolManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmSumoToolNode.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTextureManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_SiffLoader.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Hash.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CallbackObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CMarkerObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CMessageBox.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CPointerAreaObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CScissorObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CStringGenerator.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CToolTreeNode.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\FontLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\FontManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GouraudObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GroupObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectDefManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectEntry.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\OverrideType.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\PLAYBACKTYPE.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QUEUE_ID.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QuickLookupLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QuickLookupManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneEntry.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffChunkHandler.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffFont.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffKeyFrame.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoadSetFile.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffObjectTransform.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffQuickLookup.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffRenderList.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffStringTable.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffTransform.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoAVLTree.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoList.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoSortList.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoToolPosData.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextureObject.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\eFaderOptions.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\EmSumoToolNode.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SiffRenderer.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SiffRendererEmMaterialData.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_CustomTextureLoader.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmRenderer.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmRuntimeTextureManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmSumoToolManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTexture.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTextureManager.h" />
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SumoToolFile.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_ActiveListNode.inl" />
+    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_RenderListNode.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

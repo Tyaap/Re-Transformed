@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\SumoAvatar\Common\SumoAvatar_Manager.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SumoAvatar\Common\SumoAvatarInstance.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoAvatar\Common\SumoAvatarInstance.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoAvatar\Common\SumoAvatarInstance_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SumoAvatar\Common\SumoAvatarManager_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoAvatar\Common\SumoAvatarManager_Attributes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoAvatar\PcDx9\SumoAvatarInstance_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoAvatar\PcDx9\SumoAvatarInstance_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoAvatar\PcDx9\SumoAvatarManager_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoAvatar\PcDx9\SumoAvatarManager_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

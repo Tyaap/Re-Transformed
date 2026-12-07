@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <VC10Root>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</VC10Root>
+    <VCInstallDir>$(VC10Root)VC\</VCInstallDir>
+    <VSInstallDir>$(VC10Root)</VSInstallDir>
+    <WindowsSdkDir>$(VC10Root)WinSDK\</WindowsSdkDir>
+    <ExecutablePath>$(VCInstallDir)bin;$(VSInstallDir)Common7\IDE;$(WindowsSdkDir)Bin;$(MSBuildToolsPath32);$(SystemRoot)\System32</ExecutablePath>
+    <IncludePath>$(VCInstallDir)include;$(WindowsSdkDir)Include</IncludePath>
+    <LibraryPath>$(VCInstallDir)lib;$(WindowsSdkDir)Lib</LibraryPath>
+    <ReferencePath>$(VCInstallDir)lib</ReferencePath>
+    <ExcludePath>$(VCInstallDir)include;$(WindowsSdkDir)Include;$(VCInstallDir)lib;$(WindowsSdkDir)Lib</ExcludePath>
+    <VC10Tracker>$(WindowsSdkDir)Bin\NETFX 4.0 Tools\</VC10Tracker>
+    <CLTrackerSdkPath>$(VC10Tracker)</CLTrackerSdkPath>
+    <LibTrackerSdkPath>$(VC10Tracker)</LibTrackerSdkPath>
+    <LinkTrackerSdkPath>$(VC10Tracker)</LinkTrackerSdkPath>
+    <RCTrackerSdkPath>$(VC10Tracker)</RCTrackerSdkPath>
+    <ManifestTrackerSdkPath>$(VC10Tracker)</ManifestTrackerSdkPath>
+    <MidlTrackerSdkPath>$(VC10Tracker)</MidlTrackerSdkPath>
+    <XSDTrackerSdkPath>$(VC10Tracker)</XSDTrackerSdkPath>
+    <BSCMakeTrackerSdkPath>$(VC10Tracker)</BSCMakeTrackerSdkPath>
+    <CustomBuildTrackerSdkPath>$(VC10Tracker)</CustomBuildTrackerSdkPath>
+    <XDCMakeTrackerSdkPath>$(VC10Tracker)</XDCMakeTrackerSdkPath>
+    <_TargetFrameworkDirectories>$(MSBuildToolsPath)</_TargetFrameworkDirectories>
+    <_FullFrameworkReferenceAssemblyPaths>$(MSBuildToolsPath)</_FullFrameworkReferenceAssemblyPaths>
+  </PropertyGroup>
+  <UsingTask TaskName="BscMake" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="CppClean" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="CustomBuild" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="LIB" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="MIDL" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="Mt" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="RC" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="SetEnv" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="VCMessage" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="XDCMake" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="XSD" AssemblyFile="$(VCTargetsPath)Microsoft.Build.CPPTasks.Common.dll" />
+  <UsingTask TaskName="CL" AssemblyFile="$(VCTargetsPath)Platforms\Win32\Microsoft.Build.CPPTasks.Win32.dll" />
+  <UsingTask TaskName="Link" AssemblyFile="$(VCTargetsPath)Platforms\Win32\Microsoft.Build.CPPTasks.Win32.dll" />
+</Project>

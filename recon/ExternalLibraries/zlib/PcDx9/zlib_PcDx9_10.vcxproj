@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6D96C8D1-745D-49F8-95FE-8D62942445C9}</ProjectGuid>
+    <RootNamespace>zlib</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <SartRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\..'))\</SartRoot>
+    <SartRecon>$(SartRoot)recon\</SartRecon>
+    <SartToolchains Condition="'$(SartToolchains)'=='' and '$(SART_TOOLCHAINS)'!=''">$(SART_TOOLCHAINS)\</SartToolchains>
+    <SartToolchains Condition="'$(SartToolchains)'==''">$(SartRoot)toolchains\</SartToolchains>
+    <SartSdk>$(SartToolchains)sdk\</SartSdk>
+  </PropertyGroup>
+  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v100</PlatformToolset>
+    <CharacterSet>NotSet</CharacterSet>
+    <UseOfMfc>false</UseOfMfc>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\zlib\</IntDir>
+    <TargetName>zlib</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <Optimization>MaxSpeed</Optimization>
+      <OmitFramePointers></OmitFramePointers>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <WarningLevel>Level3</WarningLevel>
+      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
+      <DebugInformationFormat></DebugInformationFormat>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Lib>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\adler32.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\compress.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\crc32.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\deflate.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\inffast.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\inflate.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\inftrees.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\trees.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\uncompr.c" />
+    <ClCompile Include="$(SartSdk)zlib-1.2.7\zutil.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
+</Project>

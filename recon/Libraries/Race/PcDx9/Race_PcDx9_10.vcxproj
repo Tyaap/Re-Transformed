@@ -1,0 +1,603 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{23C87778-81AE-5D44-A5EB-71E0C6E923F5}</ProjectGuid>
+    <RootNamespace>Race</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <SartRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\..'))\</SartRoot>
+    <SartToolchains Condition="'$(SartToolchains)'=='' and '$(SART_TOOLCHAINS)'!=''">$(SART_TOOLCHAINS)\</SartToolchains>
+    <SartToolchains Condition="'$(SartToolchains)'==''">$(SartRoot)toolchains\</SartToolchains>
+    <SartRecon>$(SartRoot)recon\</SartRecon>
+    <SartSdk>$(SartToolchains)sdk\</SartSdk>
+  </PropertyGroup>
+  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v100</PlatformToolset>
+    <CharacterSet>NotSet</CharacterSet>
+    <UseOfMfc>false</UseOfMfc>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+    <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\</IntDir>
+    <TargetName>Race</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <Optimization>MaxSpeed</Optimization>
+      <OmitFramePointers></OmitFramePointers>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <OmitDefaultLibName></OmitDefaultLibName>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <WarningLevel>Level3</WarningLevel>
+      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/GA</AdditionalOptions>
+      <DebugInformationFormat></DebugInformationFormat>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Lib>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceAppFrontEnd.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\JumboMapInstance.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\FrontEndmanager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\VehicleAudio.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ModelViewerFrontEnd.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\cFrontEndManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectAllStar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ErrorHandlingManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WiiURearViewCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectVapourTrail.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SecondaryScreenManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameConfig.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RaceHandler.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MessageManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\EntityVisibilityManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Racer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameraManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\ShieldManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerAllStarPower.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\AllStarCoinManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameDatabase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameAudioManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ResourceManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_GameSyncs.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyPlayChooseNetType.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cFrontEndScene.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GamePause.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameDataLoader.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimSequenceManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\DynamicObject_ChevronControl.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_Mine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cButtonBar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cHeaderHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\c3dManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cTouchMenuHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyPlayGameModeSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPopupHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cBackFromGame.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cStartup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ControlScheme.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerCompressedPosition.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ScoringSystemSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceDirector.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_Versus.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeCaptureChao.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_Overtake.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_Pursuit.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeShinobi.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeBillyHatchet.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeBattle.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeBarriers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\VehicleModel.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerSlowdownService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerLives.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_Shield.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponFxDatabase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_UFO.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_Blast.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_1stPlaceAttack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_IceCannon.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetworkLogFileEvent.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponIconService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterAmbience.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_Doppler.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_DistanceBasedMixing.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CarSkidMarks.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowPodiumSequence.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowRewardEarned.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowAwards.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowResultsGrandPrix.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowResultsMatchMaking.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowResultsPartyPlay.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowResultsSingleRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowResultsTimeAttack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowStandingsPartyPlay.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowStandingsGrandPrix.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowFinalOptionsMenu.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowSelectDifficulty.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateManageRaceEnd.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ViewportManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowTopThree.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourStaticAttacker.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CameoAttackerFollowTrack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameoBehaviourDropper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameoBehaviourAnimatedHazard.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStatePostResults.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cLobby.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cMainMenuScene.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cCharacterSelectMulti.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cGrandPrixSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AudioDebugMenu.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cMatchMakingMenu.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Track_LightSetInfo.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyPlayNoneGPTrackSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cTimeAttackSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\VehicleAudioBoat.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectBoost.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_PursuitSweeper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_PursuitMine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_PursuitBarriers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BallOnChain.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BoatShadow.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponEffect_Base.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_Flippy.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponAnim_1stPlaceAttack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_IceCannon.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cWorldTourChapterSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cWorldTourEventDetailsAndDiffSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDOverlayText.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cCareerMenu.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\cCharacterLoader.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cGrandPrixDiffSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyPlayDiffSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cSingleRaceDiffSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cLoadingScreen.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cOptionsAudio.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AIProfile.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationControllerStream.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationState.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateAllStar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateDrive.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateExplosion.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateOvertake.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStatePreRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateRaceEnd.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateSelectFromPool.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateSelector.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateSpinOut.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateSquash.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateStartline.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateStatusEffect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateSuperSonic.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateTransform.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\AnimationStateTwoWheels.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Animator.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_AllStarMusic.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_Announcer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_DrawEventsToScreen.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_DynamicSoundBank.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_EngineKillSwitch.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_FixedPoolItem.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_GameMusicCallback.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Audio_Occlusion.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIBoatArena.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIBoatTrackLowLod.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAICarTrackLowLod.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIPlaneArena.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIPlaneBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIPlaneTrackLowLod.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIVersusBoat.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIVersusCar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourAIVersusPlane.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourDisabled.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourGrid.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourRemote.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourRespot.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourRollingStart.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourRollingStartBoat.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BehaviourRollingStartPlane.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BoostLevelSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BoostService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BoostSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BoostStart.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\BoostTypeSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourDropperFollowTrack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CameoBehaviourStaticFidget.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CameoObjectManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CarManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CarRaceStats.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\CatchupRespot.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DriftBoostService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DriftZone.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DriftZoneMarker.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DriftZoneMarkerManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Driver.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DriverManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DynamicObject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\DynamicObjectManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Experience.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\MenuInterfaceForwarders.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\SumoToolRenderNode.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cASNProfile.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cFriendsMenu.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cGameDatabaseHelpers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cGrandPrixPodium.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cLicence.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cLicenceStickerAssign.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cLicenceStickerGrid.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cLobbyVote.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cMenuHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cMiniLeaderboard.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cNetwork.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cOptions.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cOptionsController.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cOptionsCredits.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyMenu.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyPlayMiniGameModeSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cPartyPlayTrackSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cProgressUnlockHelpers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cScoreBoards.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cSingleRaceTrackSelect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cStartGame.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cTitleScreen.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cUnlockPopupHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cVerticalMenuHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cWarpGate.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Frontend\cWorldTourSelectEvent.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectAnimation.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectBoat.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectScreenFade.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectScreenPortal.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectScreenSplash.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectScreenSplashShaders.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameEffectSlipstream.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameModeInformation.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateIdle.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateLoadGameData.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStatePlayGame.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStatePostResultsGrandPrix.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStatePostResultsOnline.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateRestartRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateSetupGameData.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowCountDown.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowGrid.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowInstructions.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateShowPreGameSequence.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\GameStateSyncNetwork.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDHashMap.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDInstance.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMBattle.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMCentralTextString.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMChao.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMChickenLegBoost.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMChickenLegHealth.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMDRCReticule.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMDriftScore.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMEliminated.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMHealthBar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMRevive.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMRingRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMShinobi.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMTimeAttack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMTimeAttackWT.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMTimer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_GMVersusScore.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_HomingBoltReticule.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_HomingReticule.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_LockOnReticule.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_MiniMap.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_NameTag.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_NameTagGroup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_NavTagGroup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_PlaceholderText.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_Position.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_PowerUp.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_Reticule.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_ScoringMoveText.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_StarBar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDObject_WarningIndicator.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDOverlayScene.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HUDVersusOverlay.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HoverPlaneParams.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\HudObject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Inventory.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\JumboMapHUD.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\LeaderboardFEHelpers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ManagedParticleSystem.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MayaCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MessageAllocator.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MiniMapInstance.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MiniMapManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MiniMapSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\MotionFXRumble.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NearMissPlane.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetCollidable.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetCollisionManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetCompressedVector.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_ChangeNavLine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_ContinualFiring.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_DestroyWeapon.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_DetonateWeapon.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_EvadeWeapon.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_GenericCollidable.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_GenericRacer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_HandleCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_LaunchWeapon.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_PerformStunt.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RaceComplete.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RaceModeEvent.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RacerCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RacerEvent.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RacerFinished.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RacerWeaponPodCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_RespotRacer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_Score.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_StartBoostLevel.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetMessage_WeaponEffect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetUtilAppImpl.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetVecCompress.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetworkFEHelpers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetworkInterpolatePosition.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NetworkMethodBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NightsRingsService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\NovicePilotDetector.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\OrbitalCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\PartyManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\PopUpManagerRenderLists.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Progress.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNetMessageFactory.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNetPlay.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNetReplay.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNetworkManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNodeManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeBoostChallenge.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeCheckpointChallenge.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeFree.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeItemCollect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypePanza.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypePanzaSpawner.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeTargetSmash.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameTypeTimeTrial.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameType_GrandPrixRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameType_HotLap.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Race_GameType_RaceDestruction.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerAirShield.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerAudio.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerCollisionResponseBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerCollisionResponsePlane.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerEffects.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerMods.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerNetReplayService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerNetworkService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerParams.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerStunt.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacerView.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\AIWeaponsManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\AnimationProcNode.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAIBoatBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAIBoatTrack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAICarArena.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAICarBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAICarTrack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAIPlaneNights.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAIPlanePanza.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourAIPlaneTrack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\BehaviourHuman.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameoBehaviourBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameoBehaviourFlagman.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameoObject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameraApprovalViewerSubject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CameraReplaySubject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\CustomCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Doppelganger.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\DynamicObject_FormationControl.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\DynamicObject_WaterFloat.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\FreeCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameCameraChase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameCameraComponentElevation.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectAirDust.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectAirEngine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectBoatWaterDriftSpray.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectBoatWaterJet.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectCarTyreSmoke.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectDriftBoostParticles.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectImpactCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectParticleSystem.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectSurfaceCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectTransform.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameEffectsManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GameStateViewer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\GenericWeaponEffect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\JumpAssist.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\MiniMapCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\MiniMapTrackGen_Base.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\MiniMapTrackGen_Full.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\NetworkMethodLinear.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\NetworkMethodLinearLeastSquares.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\NetworkMethodLinearNew.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\NovicePilotsAid.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\PursuitCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\PursuitWeaponUI.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeAllStarsMechanic.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeArenaBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeConga.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeDriftChallenge.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeJetSetTag.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypePanzaEnemy.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeTilt.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameTypeTrackBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_DeRez.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_Knockout.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_PursuitVehicle.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Race_GameType_RingRace.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerAnimation.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCarriedObject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionListener.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponseBoat.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponseBoatAvoid.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponseCar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponsePlaneAvoid.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponsePlaneHover.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionResponseVehicleVehicle.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerCollisionSphere.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerGhost.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerHandOfGod.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerMarkerService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerNavMarker.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerPlaneUpListener.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerReactions.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\RacerTransformService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\ReplayCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\ScoringMoveService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\SeTimeLinePerformAction.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\SpectreService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\TargetingSystem.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Track.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\TrackPreviewCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\TrackSideCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\Traffic.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\UIDataFunctions.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\VecInterpLinearLeastSquares.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\VehicleAudioCar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\VehicleAudioPlane.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\VersusCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\ViewportOverlayNode.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WarningIndicatorService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WaterSplashAudio.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponAnim_UFO.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponCamera.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponEffect_Blast.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponEffect_Explosion.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponHelpers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponHomingChaseMode.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponLauncherAllStarEffects.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponLauncherManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponLauncher_Mine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponLauncher_RCHomingMissle.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponLauncher_Rocket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_Firework.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_MachineGun.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_RCHomingMissile.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponObject_Rocket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponPodMagnet.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponSinMovement.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponTargetAquisition.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RacingGame\WeaponTargetLocator.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\RankedMatchSort.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ResourceHandlerGeneric.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ResourceHandlerSumoTool.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ResourceList.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SaveLoadBridge.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SceneHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ServiceFactory.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\ServiceList.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SgNodeVapourTrail.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SoftResetManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\StateMachine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\StatusEffect.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\StickerFunctions.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SuMTRand.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\SurfaceWaveSwapNode.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TabletObject.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TargetSmash_Target.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TargetingAir.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TickerMessage.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TouchGestureHelper.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\Tournament.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TrackManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TrackRenderNode.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TrackSideObjects.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TrafficManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\TransformButton.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\User.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\UserManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\VehicleScalingService.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WaveGen.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffectSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_1stPlaceAttack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_Flippy.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_HomingMissile.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_SlowdownShunt.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_SpinOut.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_Squash.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_Stun.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponEffect_UFO.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponHitSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponLaunchSetupData.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponLauncher_Blast.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponLauncher_MachineGun.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObjectAllStarEffects.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObjectCollision.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObjectEffects.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObjectSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_AllStarBlast.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_AllStarMine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_AllStarRocket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_Boost.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_Explosion.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponObject_Pursuit.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetupManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_1stPlaceAttack.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_AllStar.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_Blast.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_Explosion.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_Mine.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_RCHomingMissile.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\WeaponSetup_Rocket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\World.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\iSAudience\AudioQueueEntry.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\iSAudience\iSQueuePriTTL.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\Race\Source\iSCarClasses\iSEngAuSim.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
+</Project>

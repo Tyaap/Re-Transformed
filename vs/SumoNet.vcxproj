@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{2D06957C-C21D-5E9A-AEFD-BAE35158EFCD}</ProjectGuid>
+    <ProjectName>SumoNet</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SumoNet\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SumoNet is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsRankings.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsReadLocals.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsWriteLocals.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetClipOutFile.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchSearch.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamClientBeginAuth.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamServerDetails.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SoundInput.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SoundInputMgr.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SoundInputMgrBase.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsRankingsWrite.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsReadFriends.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsReadRanks.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetCharacter.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetFloatCompress.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetHelpers.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetHostManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetId.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetInPacket.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetLocals.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetLocalSlots.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatch.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchInviteJoin.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchOptionsState.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchPeer.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchPlayer.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchPresence.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchRosterGenerator.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchSetupState.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchState.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMessage.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMessageManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetNotifications.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetOutCoalescePacket.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetOutPacket.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPacketFlowControl.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPacketManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetParty.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPartyPeer.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPartyPlayer.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPartyPresence.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPartyState.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPeerListState.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPlay.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetReliableInManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetReliableOutManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSocket.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSteamConnection.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSteamLobby.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSteamServer.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSupport.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetTestBed.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetUnreliableInManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetUnreliableOutManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetVoiceManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetVoiceSteam.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\BitPacker.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\HostManager.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\HostState.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetBandwidthStats.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsReadFriends.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsReadLocals.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsReadRanks.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetBoardsWriteLocals.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetCallback.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetClipOutFile.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetEvents.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetId.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetInPacket.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetLocalPlayer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetLocals.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetManager.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatch.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchesBlocked.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchInviteJoin.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchOptionsState.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchPeer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchPlayer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchPresence.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchSetupState.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMatchState.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMessage.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMessageManager.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMessageManagerOnline.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetMigrateAck.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetOutPacket.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPacketFlowControl.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetParty.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPeer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPlayer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPartyPresence.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPeerListEntry.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPeerListState.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetPlay.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetQuickMatch.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSocket.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamClient.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamClientBeginAuth.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamClientConnect.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamClientLeaveServer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamLobby.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamServer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamServerAuthFailed.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamServerAuthPass.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetSteamServerDetails.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetTestBed.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\NetTestBedCounters.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\Player.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SoundInput.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SoundInputMgr.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SoundInputMgrBase.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SoundInputSlot.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SteamAuthEntry.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetAddr.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetAddrId.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBannedId.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardIds.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsRankings.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsRecord.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsSteam.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetCharacter.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetCoalescePacket.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetFloatCompress.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetHelpers.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetLocalPlayerData.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetLocalSlots.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatch.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchId.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchOptions.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchPeer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchPeerBits.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetMatchRosterGenerator.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetNotifications.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPacketManagerClasses.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPartyState.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPendingMessage.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetPlayBits.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSizedOutPacket.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSteamLobbyBrowser.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetSupport.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetTime.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetVoiceManager.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetVoicePeer.h" />
+    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetVoiceSteam.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

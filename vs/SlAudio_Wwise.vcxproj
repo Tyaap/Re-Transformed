@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{D2F3E8A7-7763-540C-ABAC-21FC216904E5}</ProjectGuid>
+    <ProjectName>SlAudio_Wwise</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlAudio_Wwise\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlAudio_Wwise is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\FilePackage\AkFilePackage.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\FilePackage\AkFilePackageLUT.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_AkIOHookAsync.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_AkIOHookBlocking.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_FileLocation.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_Wwise_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\FilePackage\SlAudio_Wwise_FilePackage.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_AkIOHookAysnc.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_LowLevelIO.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_WwiseCallBackObject.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_WwiseSoundFrame.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_WwiseSoundFrameLists.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlThreadGate.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SpeakerVolumes.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\WwiseSdk.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_Wwise_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_WwiseInitParams_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_WwiseMemoryHooks.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

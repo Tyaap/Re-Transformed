@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{6FA76EB7-3FAA-58ED-A100-B7B73C9D7C80}</ProjectGuid>
+    <ProjectName>SeCore</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SeCore\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SeCore is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeApp.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeAttribute.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeClockManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeDebugRenderStub.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeGlobalNodeStateDirtyFlags_v2.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeManagedNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeManagerBase.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMemoryManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMemoryManager_Allocate.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMessageManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase_ExtraData.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeRTTI.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeRuntime_Attribute.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeApp_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\Se_TDataArray.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\Se_TPoint.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\Se_TRect.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\Se_TSortedDataArray.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeApp.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeAppCmdLineArg.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeAppNameLess.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeAttribute.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeAttributeTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeBaseClass.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeBuildStamp.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeCallback.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeClockManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeClockManagerTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeCreateNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeDebugRenderManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeGlobalNodeStateDirtyFlags_v2.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeHashedText.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeLimbo.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeManagedNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeManagerBase.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeManagerBaseTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMemoryManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMessageBase.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMessageManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeMessageManagerTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase_ExtraData.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeRefArray.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeRelease.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SePerformanceTimerTick.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SePtr.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SePtrBase.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeRTTI.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeRttiTemplates.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeRttiTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeTArray.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeTRefCountedPointerArray.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeAppPlatform.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeMemoryManager_Platform.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoEngine\Sdk\SeCore\Common\SeNodeBase.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

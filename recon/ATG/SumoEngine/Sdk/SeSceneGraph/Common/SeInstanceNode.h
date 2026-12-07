@@ -1,0 +1,68 @@
+#pragma once
+#include "SlCore/Common/SlStringT.h"
+#include "SeFileNodeName.h"
+#include "ATG/SumoLibraries/Sdk/SlCore/Common/SeWeakPtr.h"
+#include "SeGraphNode.h"
+
+class SE_RTTI;
+class SeAttribute;
+class SeDefinitionNode;
+class SeManagerBase;
+class SeMenu;
+class SeMessageBase;
+
+class SeInstanceNode : public SeGraphNode
+{
+public:
+    // the time frame (m_sgFlags & 0xF, the "TimeFrame" attribute). Known: the names (g_SeInstanceNode_TimeFrameNames).
+    enum
+    {
+        kTimeFrame_Local = 0,
+        kTimeFrame_Global = 1,
+        kTimeFrame_Parent = 2,
+        kTimeFrame_ParentPlusLocal = 3,
+        kTimeFrame_GlobalPlusLocal = 4,
+        kTimeFrame_GlobalPlusParentPlusLocal = 5
+    };
+
+    virtual ~SeInstanceNode(); // 0x00568CA0
+    virtual void OnRegisterAttributes(SeAttribute*, SeMenu*); // 0x00569610
+    virtual void OnSyncDataFromDefinition(); // 0x00569350
+    virtual int OnScheduledForDeletion(); // 0x00569050
+    virtual void OnDelete(); // 0x00569270
+    virtual int OnCreate(); // 0x0052CCC0 (folded)
+    virtual int OnReset() { m_time = 0.0f; return SeGraphNode::OnReset(); } // 0x00401AB0
+    virtual void OnMessage(SeMessageBase*); // 0x00568D10
+    virtual void SetDefinitionPtr(SeDefinitionNode*) override; // 0x00569280
+    virtual int OnPostLoadResolve(); // 0x00569500
+    virtual int OnCreatedObjectFromFile(); // 0x005693A0
+    virtual SE_RTTI *GetSE_RTTI() const; // 0x0049D480
+    virtual SE_RTTI * GetSE_RTTIPtr() const override; // 0x0049D480
+    virtual SeManagerBase * GetManager() const override; // 0x0049D490
+    virtual int GetManagerListVisible() override; // 0x0049D4B0
+    virtual unsigned int GetMetaFileSerialise() const override; // 0x0049D4C0
+    virtual void SetMetaFileSerialise(unsigned int) override; // 0x0049D4D0
+    virtual void OnSceneManager_Task(SlRenderContext &, const SlSimdMath::SlMatrix4 &, unsigned int); // 0x004EFBF0
+
+    int DerivesFrom(const SE_RTTI &) const;  // 0x004F0420 (folded node body, vtable slot 55)
+    int DerivesFrom(const unsigned int &) const;  // 0x00537130 (folded node body, vtable slot 54)
+    static SE_RTTI m_SE_RTTI;  // 0x00EAD218
+    SeDefinitionNode *GetDefinitionPtr() const { return m_nodeBits.m_definitionUnresolved ? 0 : m_pDefinition.Get(); }
+    template <class T> T GetDefinitionPtr() const { return m_nodeBits.m_definitionUnresolved ? 0 : static_cast<T>(m_pDefinition.Get()); }
+    static SeWeakPtr<SeDefinitionNode > ms_pNullDefinition;  // 0x00BC42A8 (guessed name; zeroed data in the SeGraphNode TU, what a flag 0x2000000 instance reads: GetDefinition returns either reference)
+    const SeWeakPtr<SeDefinitionNode > &GetDefinition() const { return m_nodeBits.m_definitionUnresolved ? ms_pNullDefinition : m_pDefinition; }
+
+    // ~SeInstanceNode();  // 0x00568C50
+    SeInstanceNode();  // 0x00568C60
+    float GetLocalTimeStep() const;  // 0x00568CE0
+    float GetTime();  // 0x00568DE0 [file-fp]
+    float GetTimeStep();  // 0x00568F90 [fp-callees]
+    SlSimdMath::SlMatrix4 * GetWorldMatrix() const;  // 0x00569190
+    void ResetUnResolvedDefinition();  // 0x005691F0
+
+    SeWeakPtr<SeDefinitionNode > m_pDefinition; // +0x68
+    float m_speed; // +0x70
+    float m_time; // +0x74
+    unsigned int m_sgFlags; // +0x78
+    unsigned int m_graphFlags; // +0x7C
+};

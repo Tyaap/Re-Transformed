@@ -1,0 +1,66 @@
+#pragma once
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+
+// The load/save dialog table as a header static (a local
+// object in every source file that includes the header): the text hash of each dialog's name,
+// indexed by the dialog enum (kDIALOG_NONE = 0 ...). Each includer fills its own copy at start-up.
+// Header name descriptive.
+
+// Guessed: the type name; the enumerators are the table's strings. The load/save dialogs (SeMemoryCardManager::ShowDialog
+// and the rest).
+enum LoadSaveDialog
+{
+	kDIALOG_NONE = 0,
+	kDIALOG_DEVICE_ERROR = 1,
+	kDIALOG_DEVICE_ERROR_LOAD = 2,
+	kDIALOG_PROFILE_ERROR = 3,
+	kDIALOG_LOAD_ERROR = 4,
+	kDIALOG_LOAD_SUCCESS = 5,
+	kDIALOG_LOAD_CREATE_SAVE = 6,
+	kDIALOG_LOAD_NO_MEMORY_STICK = 7,
+	kDIALOG_LOAD_NO_SAVE = 8,
+	kDIALOG_LOAD_CORRUPT_SAVE = 9,
+	kDIALOG_SAVE_CORRUPT_SAVE = 10,
+	kDIALOG_DELETE_SAVE = 11,
+	kDIALOG_DELETE_SUCCESS = 12,
+	kDIALOG_DELETE_ERROR = 13,
+	kDIALOG_NOT_ENOUGH_SPACE = 14,
+	kDIALOG_SAVE_NOT_CURRENT = 15,
+	kDIALOG_CONFIRM_OVERWRITE = 16,
+	kDIALOG_WARNING_AUTOSAVE_OFF = 17,
+	kDIALOG_REQUEST_REALLY_LOAD_DATA = 18,
+	kDIALOG_NOW_SAVING = 19,
+	kDIALOG_NOW_LOADING = 20,
+	kDIALOG_WARN_DEVICE_REMOVED = 21,
+	kDIALOG_WARN_DEVICE_REMOVED_LOAD = 22,
+	kDIALOG_CONFIRM_CONTINUE_WITHOUT_SAVING = 23,
+	kDIALOG_CONFIRM_CONTINUE_WITHOUT_LOADING = 24,
+};
+
+static unsigned int uLoadSaveEnumToErrorHash[25] = {
+	Hash("kDIALOG_NONE"),
+	Hash("kDIALOG_DEVICE_ERROR"),
+	Hash("kDIALOG_DEVICE_ERROR_LOAD"),
+	Hash("kDIALOG_PROFILE_ERROR"),
+	Hash("kDIALOG_LOAD_ERROR"),
+	Hash("kDIALOG_LOAD_SUCCESS"),
+	Hash("kDIALOG_LOAD_CREATE_SAVE"),
+	Hash("kDIALOG_LOAD_NO_MEMORY_STICK"),
+	Hash("kDIALOG_LOAD_NO_SAVE"),
+	Hash("kDIALOG_LOAD_CORRUPT_SAVE"),
+	Hash("kDIALOG_SAVE_CORRUPT_SAVE"),
+	Hash("kDIALOG_DELETE_SAVE"),
+	Hash("kDIALOG_DELETE_SUCCESS"),
+	Hash("kDIALOG_DELETE_ERROR"),
+	Hash("kDIALOG_NOT_ENOUGH_SPACE"),
+	Hash("kDIALOG_SAVE_NOT_CURRENT"),
+	Hash("kDIALOG_CONFIRM_OVERWRITE"),
+	Hash("kDIALOG_WARNING_AUTOSAVE_OFF"),
+	Hash("kDIALOG_REQUEST_REALLY_LOAD_DATA"),
+	Hash("kDIALOG_NOW_SAVING"),
+	Hash("kDIALOG_NOW_LOADING"),
+	Hash("kDIALOG_WARN_DEVICE_REMOVED"),
+	Hash("kDIALOG_WARN_DEVICE_REMOVED_LOAD"),
+	Hash("kDIALOG_CONFIRM_CONTINUE_WITHOUT_SAVING"),
+	Hash("kDIALOG_CONFIRM_CONTINUE_WITHOUT_LOADING"),
+};

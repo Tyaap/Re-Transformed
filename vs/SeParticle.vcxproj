@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{4EC3F142-162F-5F89-BA65-19D6D7BC9614}</ProjectGuid>
+    <ProjectName>SeParticle</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SeParticle\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SeParticle is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Basic.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Basic_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Collision.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Collision_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Turbulance.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Turbulance_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleCloner.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleEmitter.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleEmitter_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleManager_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleParams.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleReference.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleReference_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleShaders.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleStyle.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleStyle_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleSystem.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleSystem_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\PcDx9\SeParticleManager_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeInstanceParticleParamsNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Basic.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Basic_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Collision.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Collision_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffector_Turbulance.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleCloner.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleClonerMap.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleEmitter.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleManagerLists.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleReference.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleReference_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleShaders.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleStyle.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleSystem.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleSystem_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleSystemDrawInfo.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleVertex.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\PcDx9\SeParticleManager_Platform.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoEngine\Sdk\SeParticle\Common\SeParticleAffectorNode.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

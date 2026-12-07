@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{3EE62759-C85F-5872-80FB-82B00E6042A2}</ProjectGuid>
+    <ProjectName>Water</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\Water\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo Water is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\Water\Common\AfterburnerWaterShaderDefinition.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\LavaShader1Definition.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\ShaderDefinitionBase.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13CircularSplash.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Node.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13QuadVisitor.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Renderable.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Renderable_PlatformCommon.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Simulation.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13SimulationProperties.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13SplashDefinitions.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13SurfaceWaves.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13TidalWave.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterFloater.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterNodes.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterRegistration.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterSceneTaskHD.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterSceneThread.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShader2Definition.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShader3Definition.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShader4Definition.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShaderData.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterTrail.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterTrailDefinition.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterUtils.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\PcDx9\Water13Renderable_Platform.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\PcDx9\WaterRenderHelper_platform.cpp" />
+    <ClCompile Include="..\recon\Libraries\Water\PcDx9\WaterTrail_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\Water\Common\AfterburnerWaterShaderDefinition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\ClassWaterCallback.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\IWaterCallback.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\LavaShader1Definition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\QuadVisitorBase.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\ShaderDefinitionBase.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\SimulationCoordinateQuadVisitor.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\SimulationGroupVisitor.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\SimulationVisitor.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13CircularSplash.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13FillTask.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Node.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Quad.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Renderable.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Renderable_PlatformCommon.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Simulation.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SimulationProperties.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SimulationQuad.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SplashDefinition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SplashDefinitions.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SplashTypes.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SurfaceWaves.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13TidalWave.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterData.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterHandle.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterManager.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterNodes.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterPropertiesQuadVisitor.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterRegistration.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneTaskGuard.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneTaskHD.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneTaskWindow.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneThread.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShader2Definition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShader3Definition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShader4Definition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShaderData.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShaderUtils.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSimulationBatch.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTaskBuffer.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTrail.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTrailDefinition.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTrailTypes.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterWaveTypes.h" />
+    <ClInclude Include="..\recon\Libraries\Water\PcDx9\Water13Renderable_Platform.h" />
+    <ClInclude Include="..\recon\Libraries\Water\PcDx9\WaterRenderHelper_Platform.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

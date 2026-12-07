@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{128BCCD0-4817-5044-AC36-CB1747ACD6F7}</ProjectGuid>
+    <RootNamespace>SumoNet</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <SartRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\..'))\</SartRoot>
+    <SartToolchains Condition="'$(SartToolchains)'=='' and '$(SART_TOOLCHAINS)'!=''">$(SART_TOOLCHAINS)\</SartToolchains>
+    <SartToolchains Condition="'$(SartToolchains)'==''">$(SartRoot)toolchains\</SartToolchains>
+    <SartRecon>$(SartRoot)recon\</SartRecon>
+    <SartSdk>$(SartToolchains)sdk\</SartSdk>
+  </PropertyGroup>
+  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v100</PlatformToolset>
+    <CharacterSet>NotSet</CharacterSet>
+    <UseOfMfc>false</UseOfMfc>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+    <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\</IntDir>
+    <TargetName>SumoNet</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <Optimization>MaxSpeed</Optimization>
+      <OmitFramePointers>false</OmitFramePointers>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <OmitDefaultLibName></OmitDefaultLibName>
+      <RuntimeTypeInfo>true</RuntimeTypeInfo>
+      <WarningLevel>Level3</WarningLevel>
+      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/GA</AdditionalOptions>
+      <DebugInformationFormat></DebugInformationFormat>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Lib>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetTestBed.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetBoardsRankings.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetBoardsReadLocals.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetBoardsWriteLocals.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetClipOutFile.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetMatchSearch.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetSteamClientBeginAuth.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\NetSteamServerDetails.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SoundInput.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SoundInputMgr.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SoundInputMgrBase.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetBoardsRankingsWrite.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetBoardsReadFriends.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetBoardsReadRanks.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetCharacter.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetFloatCompress.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetHelpers.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetHostManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetId.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetInPacket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetLocalSlots.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetLocals.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatch.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchInviteJoin.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchOptionsState.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchPeer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchPlayer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchPresence.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchRosterGenerator.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchSetupState.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMatchState.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMessage.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetMessageManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetNotifications.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetOutCoalescePacket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetOutPacket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPacketFlowControl.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPacketManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetParty.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPartyPeer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPartyPlayer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPartyPresence.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPartyState.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPeerListState.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetPlay.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetReliableInManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetReliableOutManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetSocket.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetSteamConnection.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetSteamLobby.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetSteamServer.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetSupport.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetUnreliableInManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetUnreliableOutManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetVoiceManager.cpp" />
+    <ClCompile Include="$(SartRecon)Libraries\SumoNet\SumoNet\SumoNetVoiceSteam.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
+</Project>

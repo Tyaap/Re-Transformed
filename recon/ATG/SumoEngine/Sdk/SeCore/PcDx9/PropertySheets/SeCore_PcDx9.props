@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ImportGroup>
+    <Import Project="$(MSBuildThisFileDirectory)..\..\..\..\..\SumoLibraries\Sdk\SlCore\PcDx9\PropertySheets\SlCore_PcDx9.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\..\..\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <PropertyGroup>
+    <SartRepoDir>$(MSBuildThisFileDirectory)..\..\..\..\..\..\..\</SartRepoDir>
+  </PropertyGroup>
+  <Target Name="SartBuildStamp" BeforeTargets="ClCompile" Condition="'$(SartBuildStamp)'!='false'">
+    <ItemGroup>
+      <SartStampedFile Include="@(ClCompile)" Condition="'%(Filename)'=='SeApp' Or '%(Filename)'=='GameManager' Or '%(Filename)'=='RaceApp'" />
+    </ItemGroup>
+    <Exec Command="git -C &quot;$(SartRepoDir).&quot; rev-list --count HEAD 2&gt;nul" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" StandardOutputImportance="low" Condition="'@(SartStampedFile)'!=''">
+      <Output TaskParameter="ConsoleOutput" PropertyName="SartBuildNumber" />
+    </Exec>
+    <PropertyGroup>
+      <SartBuildNumber Condition="'$(SartBuildNumber)'==''">0</SartBuildNumber>
+    </PropertyGroup>
+    <ItemGroup>
+      <ClCompile Condition="'%(Filename)'=='SeApp' Or '%(Filename)'=='GameManager' Or '%(Filename)'=='RaceApp'">
+        <PreprocessorDefinitions>%(ClCompile.PreprocessorDefinitions);SART_BUILD_STAMP;SE_BUILD_NUMBER=$(SartBuildNumber)</PreprocessorDefinitions>
+      </ClCompile>
+    </ItemGroup>
+  </Target>
+</Project>

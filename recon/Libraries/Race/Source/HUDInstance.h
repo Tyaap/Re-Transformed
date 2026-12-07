@@ -1,0 +1,107 @@
+#pragma once
+#include "SeCore/Common/SePtr.h"
+#include "GenHashTable_HUDHashes.h"
+#include "MsgID.h"
+#include "Libraries/Race/Source/HUDMsgID.h"
+
+class CObjectEntry;
+
+class Racer;
+class SlRenderContext;
+namespace HUD { class DisplayListNode; }
+namespace HUD { class HUDObject; }
+namespace HUD { class MsgParam; }
+
+namespace HUD {
+// the elements' indices in HUDInstance::m_elements (the element table at 0x009F9350 gives each its flag); Guessed: the names (what each index holds)
+enum HUDElement
+{
+    HUDElement_Position,
+    HUDElement_MiniMap,
+    HUDElement_PowerUp,
+    HUDElement_StarBar,
+    HUDElement_AirReticules,
+    HUDElement_LaserReticule,
+    HUDElement_Reticule,
+    HUDElement_HomingReticule,
+    HUDElement_HomingBoltReticule,
+    HUDElement_SmallAirReticule,
+    HUDElement_WarningIndicator,
+    HUDElement_NameTags,
+    HUDElement_NavTags,
+    HUDElement_PlaceholderText,
+    HUDElement_HealthBar,
+    HUDElement_Timer,
+    HUDElement_DriftScore,
+    HUDElement_VersusScore,
+    HUDElement_TimeAttack,
+    HUDElement_TimeAttackWT,
+    HUDElement_RingRace,
+    HUDElement_CentralText,
+    HUDElement_ChickenLegHealth,
+    HUDElement_ChickenLegBoost,
+    HUDElement_Chao,
+    HUDElement_Shinobi,
+    HUDElement_DRCReticule,
+    HUDElement_Tutorial,
+    HUDElement_SuperSnazzyText,
+    HUDElement_Revive,
+    HUDElement_Eliminated,
+    HUDElement_LetterBox,
+    HUDElement_VersusBar,
+    HUDElement_ScoringMoveText,
+    HUDElement_Battle,
+    HUDElement_PlayerHealth,
+    HUDElement_BadnikHealth,
+    HUDElement_Mods,
+    HUDElement_TabletAcceleration,
+    HUDElement_TabletPause,
+    HUDElement_TabletRearView,
+    HUDElement_TabletSteering,
+    HUDElement_TabletStunt,
+    HUDElement_TabletWeapon,
+    HUDElement_TabletWeaponBack,
+    HUDElement_TabletWeaponForward,
+    HUDElement_Count
+};
+
+class HUDInstance
+{
+public:
+    void Show() const;  // 0x0066F5D0
+    void Hide() const;  // 0x0066F600
+    void HideElements(unsigned int);  // 0x0066F630 [callgraph2]
+    void ShowElements(unsigned int);  // 0x0066F680
+    void EnableElements(unsigned int);  // 0x0066F6D0
+    void DisableElements(unsigned int);  // 0x0066F710
+    void Reset();  // 0x0066F750
+    void Setup(unsigned int);  // 0x0066F790
+    void Destroy(SlRenderContext&, void*);  // 0x0066F7D0
+    void StartTransition(unsigned int);  // 0x0066F800
+    bool IsTransitionActive() const;  // 0x0066F840
+    void OnTransform(Racer&);  // 0x0066F880
+    void KillScene();  // 0x0066FB80
+    HUDInstance(unsigned int);  // 0x0066FDF0
+    ~HUDInstance();  // 0x0066FE50
+    void HandleMessage(HUD::MsgID, const HUD::MsgParam*, unsigned int);  // 0x0066FE70
+    void OnLapComplete(Racer&);  // 0x00672E10
+    void Update(float);  // 0x00672F20
+    void Create(unsigned int, GenHashTable_HUDHashes);  // 0x00673360
+
+    unsigned int m_viewport; // +0x0
+    int m_mode; // +0x4
+    float m_transitionTimer; // +0x8
+    float m_transitionDelay; // +0xC
+    Racer * m_pRacer; // +0x10
+    unsigned int m_driveModeLayout; // +0x14
+    HUD::HUDObject * m_elements[HUDElement_Count]; // +0x18
+    SePtr<HUD::DisplayListNode > m_displayList; // +0xD0
+    unsigned int m_sceneHash; // +0xD8
+};
+}
+
+CObjectEntry* HUD_GetSumoObject(unsigned int viewport, unsigned int object);  // 0x0066FA80
+bool HUD_SetObjectKeyframe(unsigned int viewport, unsigned int object, unsigned int keyA, unsigned int keyB, float time);  // 0x0066F9C0
+
+extern int g_HUDInstance_SkipIntro; // 0x00BD0BA4
+bool HUD_SetObjectText(unsigned int viewport, unsigned int object, unsigned int text);

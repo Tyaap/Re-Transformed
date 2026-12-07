@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{557F3815-557B-57D7-B1A4-8C12EF70723D}</ProjectGuid>
+    <ProjectName>SlRuntimePrim</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlRuntimePrim\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlRuntimePrim is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim_RenderTasks.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRenderBufferChain.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim_RenderTasks.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrimCallback.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrimPrefs.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrimStreams.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

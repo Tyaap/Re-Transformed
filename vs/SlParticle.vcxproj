@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{FD104495-EEED-554E-95DB-A7F4E19C416F}</ProjectGuid>
+    <ProjectName>SlParticle</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlParticle\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlParticle is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainer.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainer_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainerSprite.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleEmitter.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleEmitter_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleStyle.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSystem.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleUtils_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\PcDx9\SlParticle_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\PcDx9\SlParticle_TaskList_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SePointerArray.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlInterlockedS32.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticle_TaskListThread.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffector_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAffectorClasses.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleAllocator.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainer.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainer_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleContainerTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleEmitter.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleEmitter_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleEmitterParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleInitParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSpawnFlags.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleStyle.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleStyleTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleSystem.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlParticleUtils.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlSemaphore.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlParticle\Common\SlInstanceParticleSystem.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

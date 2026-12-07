@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompBatch_MuxFile.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompBatchClasses.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompBufferSet.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompBufferSet.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompBufferSet.inl">
+      <Filter>Common</Filter>
+    </None>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompress.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompress.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressAllocator.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressor_Copy.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressor_Deflate.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressorClasses.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressStream.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressStream.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressStreamManager.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDecompressTypes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDemux.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\Common\SlDemux.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlDecompress\PcDx9\SlDecompress_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

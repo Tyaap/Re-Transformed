@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A814EDCB-08BB-54DA-896D-EF74E4AAAFFE}</ProjectGuid>
+    <ProjectName>SeAnimation</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SeAnimation\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SeAnimation is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimation_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationStreamNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator_Attributes.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationStreamNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocatorManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorStreams.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeGraphNodeFlagForUpdate.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\Source">
+      <UniqueIdentifier>{aa876793-1ad0-5928-912b-2640c8b82d3f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomManager.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomManager.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomNode.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomNode.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomTypes.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

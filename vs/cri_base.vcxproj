@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{3D175DF3-FDF5-5931-A6E5-7B89508C32B8}</ProjectGuid>
+    <ProjectName>cri_base</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\cri_base\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo cri_base is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriAdxDec\cri_adxdec.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriCs\cri_cs.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriError\cri_error.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriFs\cri_fs_win.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\cri_allocator.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\cri_heap.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\cri_heap_users.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHnManager\cri_hn_manager.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sj.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjrbf.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjrbf_criheap.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjuni.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjuni_criheap.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriThread\cri_delegate.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\cri_usfcmn.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\cri_usfdmx.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfcmn.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_index.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj_criheap.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj_heap.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriAdxDec\CriAdx.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriError\CriError.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriAllocator.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriHeap.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriHeapType.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\CriSjObjects.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\CriUsfHeader.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\CriUtfRtv.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

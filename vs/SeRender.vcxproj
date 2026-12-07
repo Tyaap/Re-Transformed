@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{8F84D56E-C932-5328-B625-D3CA05B52594}</ProjectGuid>
+    <ProjectName>SeRender</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SeRender\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SeRender is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeArea.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeArea_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeCamera.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeCamera_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecal.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecal_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecalShaders.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntity.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntity_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntityShadow.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntityShadow_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeLight.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeLight_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeMaterial.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeMaterial_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeMaterial_Tasks.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeMaterialShaders.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeRuntimePrims.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeRuntimePrims_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeSceneGraphWindowCache_v2.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeShadow.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeShadow_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeSky.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeSky_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTexture.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTexture_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTexture_Tasks.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTextureData.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_Create.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_RenderMain.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_RuntimePrims.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowLetterboxWindowTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeRender\PcDx9\SeWindow_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeArea.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeAreaManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeCamera.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecal.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecal_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecalGeometry.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDecalShaders.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeDefinitionShadowNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntity.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntityManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntitySceneSetup.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntityShadow.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeEntityShadowManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeInstanceAreaNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeInstanceTextureNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeLight.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeLightData.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeMaterial.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeMaterialShaders.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SePrimManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeSceneModel.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeShadow.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeShadow_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeSky.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeSkyManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTexture.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTextureData.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeTextureManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindow_Tasks_Create.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowCallbackData.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowCallbackEntries.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowCameraPayload.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowDisplaySetup.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowLetterboxWindowTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowNodeCreationParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowNodePlatform.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowRect.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowRenderSettings.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeRender\PcDx9\SeWindow_Platform.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeCameraManager.inl" />
+    <None Include="..\recon\ATG\SumoEngine\Sdk\SeRender\Common\SeWindowManager.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

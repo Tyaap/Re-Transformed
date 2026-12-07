@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode_Attributes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFNode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFParameters.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogInstanceParams.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAAParams.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeLensFlareNode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeLensFlareNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFx_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxDataParameters.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxDataParameters.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxManager.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxManager.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode_Attributes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode_Attributes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefParams.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SlLensFlareClasses.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SlLensFlareState.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

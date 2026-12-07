@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="dev_libs">
+      <UniqueIdentifier>{86341ea2-feb5-5717-b98e-cc40d6a18afe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\adx">
+      <UniqueIdentifier>{4fba02c6-082c-5bbd-ab13-d7550fa6e662}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\adx\src">
+      <UniqueIdentifier>{3782fdab-6549-508a-93e7-e6164d53f2e4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\adx\src\cricrs">
+      <UniqueIdentifier>{6c995a39-48a1-5883-bc7a-c0c17b2ece79}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\adx\src\crierr">
+      <UniqueIdentifier>{3e6b8666-5e35-56e9-b716-bb51363a864d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\adx\src\sj">
+      <UniqueIdentifier>{45660070-60b6-5c3b-96b6-163713fba1d3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\adx\src\svm">
+      <UniqueIdentifier>{3edf4313-8a15-5b37-a295-06215be4794e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie">
+      <UniqueIdentifier>{86cd5d71-72ca-5ddd-8248-b69f6b22f2f1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src">
+      <UniqueIdentifier>{c766b129-92d2-5776-833e-16a337ee32fa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src\CriAdec">
+      <UniqueIdentifier>{607a3208-6e0c-54f2-8739-fe74204e4e1b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src\CriCft">
+      <UniqueIdentifier>{00b5dfea-e736-5876-bcf7-d10e4b88f3a3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src\CriMvEasy">
+      <UniqueIdentifier>{8a3d67d1-adad-545d-a75e-0c6926e51af8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src\CriMvPly">
+      <UniqueIdentifier>{3b165a8f-7b97-523c-ae6f-fc8c41482dc0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src\CriVdec">
+      <UniqueIdentifier>{0d255899-f4e2-5c9e-b3bc-9bfb27070765}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriMovie\src\CriVmpv">
+      <UniqueIdentifier>{bb2039f8-4f94-5a71-a1d2-7cea335ee0d1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec">
+      <UniqueIdentifier>{9d40e323-aa6c-5920-9c1c-94ab1e514353}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src">
+      <UniqueIdentifier>{bc1c430a-6640-5486-8cf1-40e6387efaaa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src\sfdcore">
+      <UniqueIdentifier>{be5b6bd1-f505-5297-b8ae-49696d334856}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src\sfdcore\dct">
+      <UniqueIdentifier>{f3297862-b716-534e-978a-b9de68f09a8b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src\sfdcore\m2v">
+      <UniqueIdentifier>{c305f663-af6a-5e8e-a9fe-30632c57b1b9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src\sfdcore\memcpy">
+      <UniqueIdentifier>{39f2b928-7ea5-5e3d-81d5-8d2f104dbfd6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src\sfdcore\mpv">
+      <UniqueIdentifier>{1624cc7e-6dd5-5231-bbad-f62546d31a1d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\sofdec\src\sfdcore\uty">
+      <UniqueIdentifier>{c7b89ecc-61dd-5e89-970a-8206708cd80c}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\cricrs\cri_crs_win.cpp">
+      <Filter>dev_libs\adx\src\cricrs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\crierr\cri_err.cpp">
+      <Filter>dev_libs\adx\src\crierr</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\CriSj.h">
+      <Filter>dev_libs\adx\src\sj</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_crs.cpp">
+      <Filter>dev_libs\adx\src\sj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_err.cpp">
+      <Filter>dev_libs\adx\src\sj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_mem.cpp">
+      <Filter>dev_libs\adx\src\sj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_rbf.cpp">
+      <Filter>dev_libs\adx\src\sj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\sj\sj_uni.cpp">
+      <Filter>dev_libs\adx\src\sj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\adx\src\svm\svm.cpp">
+      <Filter>dev_libs\adx\src\svm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriAdec\cri_adec.cpp">
+      <Filter>dev_libs\CriMovie\src\CriAdec</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriCft\cri_cft.cpp">
+      <Filter>dev_libs\CriMovie\src\CriCft</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriCft\cri_cft_init.cpp">
+      <Filter>dev_libs\CriMovie\src\CriCft</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimv_common.cpp">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimv_common.h">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimv_initialize.cpp">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimveasy_memreader.cpp">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimveasy_player.cpp">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\crimveasy_player.h">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvEasyFileReaderMem.h">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvFileReaderInterface.h">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvSoundInterface.h">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvEasy\CriMvSystemTimerInterface.h">
+      <Filter>dev_libs\CriMovie\src\CriMvEasy</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\CriMvPlayer.h">
+      <Filter>dev_libs\CriMovie\src\CriMvPly</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\crimvply_amng.cpp">
+      <Filter>dev_libs\CriMovie\src\CriMvPly</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\crimvply_lib.cpp">
+      <Filter>dev_libs\CriMovie\src\CriMvPly</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\CriMvPlyAmng.h">
+      <Filter>dev_libs\CriMovie\src\CriMvPly</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriMvPly\CriMvPlyStatus.h">
+      <Filter>dev_libs\CriMovie\src\CriMvPly</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriVdec\crivdec.cpp">
+      <Filter>dev_libs\CriMovie\src\CriVdec</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriMovie\src\CriVmpv\crivmpv_lib.cpp">
+      <Filter>dev_libs\CriMovie\src\CriVmpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_ac.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\dct</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_fsri.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\dct</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_isse.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\dct</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\dct\dct_isse2.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\dct</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_api.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_conceal.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_frm.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_idct.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_mc.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_prd.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2v_slice.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2vamc.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\m2v\m2vaprd.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\m2v</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\memcpy\mcp_not.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\memcpy</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\CriAllocators.h">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\CriApi.h">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\CriMpvDecoder.h">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_bdec.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_cdec.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_cmc.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_conceal.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_dec.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_deli.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_err.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_frm.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_get.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_hdec.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_lib.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_m2v.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_mc.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_multi.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_slice.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_support.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_umc_m2v.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_umct.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpv_vlc.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\mpv\mpvabdec.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\mpv</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\uty\memcpyd.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\uty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\sofdec\src\sfdcore\uty\memsetd.cpp">
+      <Filter>dev_libs\sofdec\src\sfdcore\uty</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

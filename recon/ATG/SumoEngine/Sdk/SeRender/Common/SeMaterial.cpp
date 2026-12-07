@@ -1,0 +1,248 @@
+#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterial.h"
+
+#include "SlRender/Common/SlRenderer.h"
+#include "SlSceneManager/Common/SlResPtr.h"
+#include "SlRender/Common/SlMaterial2.h"
+#include "SeCore/Common/SeNodeBase.h"
+#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeClockManager.h"
+#include "SlRender/Common/SlMaterialRegistration.h"
+#include "SlRender/Common/SlRenderState.h"
+#include "SeRender/Common/SeTexture.h"
+#include "SlRender/Common/SlTexture.h"
+#include "SlResourceDatabase/Common/SlResourceDatabase.h"
+#include "SlSceneManager/Common/SlSamplerState.h"
+#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SeCore/Common/SeRTTI.h"
+#include "SeCore/Common/SeManagerBase.h"
+#include "SeCore/Common/SeApp.h"
+#include "SeCore/Common/SeNodeBase.inl"
+#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeSceneGraph/Common/SeDefinitionNode.h"
+#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterialShaders.h"
+#include "SlRender/Common/SlRenderAllocator.h"
+
+class SeMenu;
+
+SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;        // 0x00BC40BC  "SeDebugMaterial"
+SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugPosColMaterial;  // 0x00BC40C4  "SeDebug_PosColMaterial"
+
+// the time command's payload: one SSE vector (16-byte aligned, so the command block is 0x30)
+struct __declspec(align(16)) SeMaterialManagerTimePayload
+{
+	SlSimdMath::SlVector4 m_time;
+};
+
+void SlMaterial2_ReleaseRef(SlRenderContext&, void* data);   // 0x0053EAC0
+
+SeMaterialManager* SeMaterialManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A38C
+
+int SeMaterialManager::OnReset()
+{
+	m_elapsedTime = 0.0f;       // the material time
+	m_debugUpdate = 0;
+	return 1;
+}
+
+SeMaterialManager::SeMaterialManager()
+{
+	m_elapsedTime = 0.0f;
+	m_debugUpdate = 0;
+}
+
+void SeMaterialManager::RenderThreadUpdate(SlRenderContext&, void* payload)
+{
+	m_renderTime = static_cast<const SeMaterialManagerTimePayload*>(payload)->m_time;
+}
+
+void SlMaterial2_ReleaseRef(SlRenderContext&, void* data)
+{
+	SlMaterial2* const material = static_cast<SlMaterial2*>(data);
+	if (InterlockedDecrement(&material->m_refCount) == 0 && material != 0)
+	{
+		material->~SlMaterial2();
+		g_SlRenderAllocator.Free(material);
+	}
+}
+
+void SeMaterialManager::OnDeleteObjects()
+{
+	SlRenderer::AddRenderTask(this, &SeMaterialManager::OnDeleteObjects_RT_Task, 0, 0);
+}
+
+void SeMaterialManager::OnClose()
+{
+}
+
+// 0x005768C0 folded on PC with RaceApp_FrontEndManager::OnOpen
+int SeMaterialManager::OnOpen()
+{
+	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	return 1;
+}
+
+void SeMaterialManager::OnUpdate()
+{
+	m_elapsedTime += (m_debugUpdate & 1) != 0 ? SeClockManager::ms_pSE_RTTI_SINGLETON->m_time : SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+	SeMaterialManagerTimePayload* const payload = SeQueueMemberRenderCommand<SeMaterialManager, SeMaterialManagerTimePayload>(this, &SeMaterialManager::RenderThreadUpdate);
+	SlSimdMath::SlVec::Splat(m_elapsedTime).Store(payload->m_time);
+	RenderCommand_Submit(payload);
+}
+
+SeDefinitionMaterialNode::SeDefinitionMaterialNode()
+{
+}
+
+SE_RTTI* SeDefinitionMaterialNode::GetSE_RTTI() const  // 0x0053EBB0
+{
+	return &SeDefinitionMaterialNode::m_SE_RTTI;
+}
+
+SE_RTTI* SeDefinitionMaterialNode::GetSE_RTTIPtr() const
+{
+	return &SeDefinitionMaterialNode::m_SE_RTTI;
+}
+
+SeManagerBase* SeDefinitionMaterialNode::GetManager() const  // 0x0053EBC0
+{
+	SeManagerBase** const manager = m_SE_RTTI.m_ppManager;
+	return manager != 0 && *manager != 0 ? *manager : 0;
+}
+
+int SeDefinitionMaterialNode::GetManagerListVisible()  // 0x0053EBE0
+{
+	return m_SE_RTTI.m_managerListVisible;
+}
+
+unsigned int SeDefinitionMaterialNode::GetMetaFileSerialise() const  // 0x0053EBF0
+{
+	return m_SE_RTTI.m_metaFileSerialise;
+}
+
+void SeDefinitionMaterialNode::SetMetaFileSerialise(unsigned int serialise)  // 0x0053EC00
+{
+	m_SE_RTTI.m_metaFileSerialise = serialise;
+}
+
+// 0x0079C370 folded into SeBaseClass::OnSeCallback on PC (vtable slot 2; the class's own override)
+void SeDefinitionMaterialNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
+{
+}
+
+// Scheduled for deletion, the material lets go of its reference on the render thread, which may
+// still be drawing with it.
+int SeDefinitionMaterialNode::OnScheduledForDeletion()
+{
+	SlMaterial2* const material = m_material.Get();
+	if (material != 0)
+	{
+		InterlockedIncrement(&material->m_refCount);
+		SlRenderer::QueueFunctionTask(&SlMaterial2_ReleaseRef, material, 0);
+	}
+	m_material = SlResPtr<SlMaterial2>();
+	return SeDefinitionNode::OnScheduledForDeletion();
+}
+
+// A render state for the material's first pass, set on the render thread (the task holds a copy).
+
+void SeDefinitionMaterialNode::SetBasicState(const SlRenderState& state)
+{
+	SlRenderer::AddRenderTask(this, &SeDefinitionMaterialNode::RenderThreadSetBasicState, &state, sizeof(state));
+}
+
+int SeMaterialManager::OnCreateObjects()
+{
+	g_SeMaterialManager_DebugMaterial = SeCreateNode<SeDefinitionMaterialNode>();
+	g_SeMaterialManager_DebugMaterial.Get()->SetUidName("SeDebugMaterial", 1);
+	g_SeMaterialManager_DebugMaterial->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);   // made at run time (not from a file)
+	g_SeMaterialManager_DebugPosColMaterial = SeCreateNode<SeDefinitionMaterialNode>();
+	g_SeMaterialManager_DebugPosColMaterial.Get()->SetUidName("SeDebug_PosColMaterial", 1);
+	g_SeMaterialManager_DebugPosColMaterial->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);   // made at run time (not from a file)
+	SlRenderer::QueueFunctionTask(&SeMaterialManager::OnCreateObjects_RT_Task, 0, 0);
+	return 1;
+}
+
+SePtr<SeDefinitionMaterialNode> SeMaterialManager::CreateRuntimeMaterial(void* data, int size)
+{
+	SePtr<SeDefinitionMaterialNode> material(SeCreateNode<SeDefinitionMaterialNode>());
+	material->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
+	SlRenderer::AddRenderTask(material.Get(), &SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task, data,
+		static_cast<unsigned int>(size));
+	return material;
+}
+
+SeDefinitionMaterialNode::~SeDefinitionMaterialNode()
+{
+}
+
+// 0x0049E080: the material the definition hands out, set on the render thread by its makers
+// (the material manager, decal definitions, the SumoTool renderer)
+void SeDefinitionMaterialNode::SetMaterial(SlResPtr<SlMaterial2> material)
+{
+	m_material = material;
+}
+
+void SeDefinitionMaterialNode::RenderThreadSetBasicState(SlRenderContext&, void* data)
+{
+	SlMaterial2* const material = m_material.Get();
+	if (material != 0 && material->m_stateCount > 0)
+	{
+		material->m_pStates->Set(*static_cast<const SlRenderState*>(data));
+	}
+}
+
+// Render thread, CreateRuntimeMaterial's task: the data starts with the texture node to draw. The
+// material is a new instance of "sesimpletex.material" with that texture, alpha blended (source
+// alpha over inverse source alpha, alpha one / one), colour writes on and no culling, sampled
+// linearly with linear mips; the definition keeps it and the same render state.
+void SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task(SlRenderContext& context, void* data)
+{
+	const SlResPtr<SlTexture> texture = (*static_cast<SeDefinitionTextureNode* const*>(data))->GetTexture();
+
+	SlSamplerState sampler;
+	sampler.SetMagFilter(2);
+	sampler.SetMinFilter(2);
+	sampler.SetMipFilter(2);
+	sampler.SetMaxAnisotropy(0);
+
+	SlRenderState state;
+	state.m_bits.m_blendEnable = 1;
+	state.m_bits2.m_blendEnable = 0;
+	state.m_bits.m_srcBlend = SlBlendFactor_SrcAlpha;
+	state.m_bits2.m_srcBlend = 0;
+	state.m_bits.m_destBlend = SlBlendFactor_InvSrcAlpha;
+	state.m_bits2.m_destBlend = 0;
+	state.m_bits.m_blendOp = SlBlendOp_Add;
+	state.m_bits2.m_blendOp = 0;
+	state.m_bits.m_srcBlendAlpha = SlBlendFactor_One;
+	state.m_bits2.m_srcBlendAlpha = 0;
+	state.m_bits.m_destBlendAlpha = SlBlendFactor_One;
+	state.m_bits2.m_destBlendAlpha = 0;
+	state.m_bits.m_blendOpAlpha = SlBlendOp_Add;
+	state.m_bits2.m_blendOpAlpha = 0;
+	state.m_bits.m_cullEnable = 0;
+	state.m_bits2.m_cullEnable = 0;
+	state.m_bits.m_colourWriteMask = 0xF;
+	state.m_bits2.m_colourWriteMask = 0;
+	state.m_masks[1] = 0x3C000;
+	state.m_masks[0] = 0x23FFFFFF;
+
+	const SlResPtr<SlMaterial2> source = SlResourceDatabase::FindResourceByHash<SlMaterial2>(
+		SlStringIdHash<21>::Calc("sesimpletex.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	const SlResPtr<SlMaterial2> material = SlMaterial2_Allocate();
+	material->Instance(context, source);
+	SetMaterial(material);
+	if (material->m_stateCount != 0)
+	{
+		material->m_pStates[0].Set(state);
+	}
+	if (material->m_stateCount != 0)
+	{
+		material->m_pStates[0].Set(state);
+	}
+	material->SetSamplerState(context, 0, sampler);
+	material->SetTexture(context, 0, &texture);
+	SetBasicState(state);
+}

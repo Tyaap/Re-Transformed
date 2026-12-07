@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{7AAC962D-6836-5675-AC2F-13C69A9EF1B0}</ProjectGuid>
+    <ProjectName>SlCore</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlCore\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlCore is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlColour.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlCore.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlDebug.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlMemoryFunctions.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlString.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlThBlockingBitDoler.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlCallStack.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlClock_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlThread_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlThreadGateBank_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\FnvHashLiteral.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\MemAllocNew.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SeWeakPtr.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlColour.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlColourf.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlColourStatic.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlCompat.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlCore.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlCoreLockable.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlDebug.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlDebugListener.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlEventSlow.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlMemoryFunctions.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlMutex.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlSemaphoreSlow.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlString.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlStringT.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlSystemTimeFields.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\Common\SlThBlockingBitDoler.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlClock.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlThread_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlThreadGateBank_Platform.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

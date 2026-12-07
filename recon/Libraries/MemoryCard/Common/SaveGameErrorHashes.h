@@ -1,0 +1,30 @@
+#pragma once
+// Hand-written. The save-game error / message hashes: each HASH_<name> is the game Hash (SumoHash) of
+// <name>. They are enumerators: the original's
+// assert text "SetErrorState( (unsigned int)HASH_ERROR_NO_VT3_SAVE , false )" casts one to the unsigned int
+// parameter of SaveGameFileSystemCommon::SetErrorState. The enum's own name (a GenHashTable_* table) is not
+// known, so it stays unnamed; the other message hashes of SeMemoryCardManager stay numbers.
+// Known: the names, the values, enumerators. Assumed: one enum holds them all.
+enum
+{
+	HASH_ERROR_CONTENT_CREATE_FAILED = 0x1CCA8CE5,
+	HASH_ERROR_CONTENT_CREATE_FILE_CORRUPT = 0x5A9DEA69,
+	HASH_ERROR_CONTENT_CREATE_INVALID_DEVICE = 0x4F3FE181,
+	HASH_ERROR_DELETE_FAILED = 0x85B8D8B8,
+	HASH_ERROR_DELETE_SUCCESS = 0x03B8C4E8,
+	HASH_ERROR_FORCE_AUTOSAVE_OFF = 0xFF8D5D96,
+	HASH_ERROR_GET_FILE_TIME = 0x9AE49228,
+	HASH_ERROR_LOAD_NO_DEVICE_SELECTED = 0x55FB17AC,
+	HASH_ERROR_NOT_ENOUGH_SPACE = 0x748A4B4E,
+	HASH_ERROR_NO_VT3_SAVE = 0xF03C5C6C,
+	HASH_ERROR_OK = 0x5421CAC8,
+	HASH_ERROR_READFILE_BAD_CHECKSUM = 0xCBB1EA4E,
+	HASH_ERROR_READFILE_BAD_VERSION_NUMBER = 0xA3A93174,
+	HASH_ERROR_READFILE_BYTES_READ = 0xDE2FC0B3,
+	HASH_ERROR_READFILE_OPEN_DEVICE_FAILED = 0xE8118AE5,
+	HASH_ERROR_READFILE_UNKNOWN = 0xEB8396F9,
+	HASH_ERROR_SAVE_NO_DEVICE_SELECTED = 0xFBAE730F,
+	HASH_ERROR_WRITEFILE_BYTES_WRITTEN = 0xAAB4BE24,
+	HASH_ERROR_WRITEFILE_OPEN_DEVICE_FAILED = 0x21BEDA9C,
+	HASH_ERROR_WRITEFILE_UNKNOWN = 0x171A74EA,
+};

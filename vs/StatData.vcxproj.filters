@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\Source">
+      <UniqueIdentifier>{aa876793-1ad0-5928-912b-2640c8b82d3f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\StatData\Common\Source\Stat_BaseParams.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\StatData\Common\Source\Stat_BaseParams.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\StatData\Common\Source\StatDriftTotal_Params.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\StatData\Common\Source\StatDriftTotalParams.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\StatData\Common\Source\StatSimple_Params.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\StatData\Common\Source\StatSimpleParams.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\StatData\Common\Source\StatTimerParams.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\StatData\Common\Source\StatTimerParams.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

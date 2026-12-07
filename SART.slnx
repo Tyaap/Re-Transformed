@@ -1,0 +1,165 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Release" />
+    <BuildType Name="Debug" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="vs/ASN_App.vcxproj" Id="3f0b6e61-2a57-4c1e-9d0b-5a8e1c7d4b21" />
+  <Folder Name="/ATG/" />
+  <Folder Name="/ATG/SumoEngine/" />
+  <Folder Name="/ATG/SumoEngine/Sdk/">
+    <Project Path="vs/SeAnimation.vcxproj" Id="a814edcb-08bb-54da-896d-ef74e4aaaffe">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeAudio_Wwise.vcxproj" Id="e3700901-e5b7-559d-be77-b9df304cac37">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeCore.vcxproj" Id="6fa76eb7-3faa-58ed-a100-b7b73c9d7c80">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeGI.vcxproj" Id="bfcd5d82-2de6-52d3-8baf-78631f097185">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeInput.vcxproj" Id="45a14502-9513-52c2-a015-88f36b462ba5">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeParticle.vcxproj" Id="4ec3f142-162f-5f89-ba65-19d6d7bc9614">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SePhysics.vcxproj" Id="1e5a85a6-429e-5b3a-b3f7-9e99cb27a9d8">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SePostFx.vcxproj" Id="12bb9261-fa1e-579e-b5e7-b8d0a36632d2">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeRender.vcxproj" Id="8f84d56e-c932-5328-b625-d3ca05b52594">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeResource.vcxproj" Id="29756e70-0eb5-56aa-9ec7-a3cde61e0b37">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeSceneGraph.vcxproj" Id="15739833-8271-57df-a9f7-dc3c2d826255">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeUtils.vcxproj" Id="6d6c774d-f310-5fd5-90f8-d4a6909f7f2e">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeWorkspace.vcxproj" Id="5e77d080-57e5-58fd-9978-a45658c414d3">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/ATG/SumoLibraries/" />
+  <Folder Name="/ATG/SumoLibraries/Sdk/">
+    <Project Path="vs/SlAnimation.vcxproj" Id="b1f720a3-2f29-568a-8782-884983c14ccd">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlAudio_Wwise.vcxproj" Id="d2f3e8a7-7763-540c-abac-21fc216904e5">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlCore.vcxproj" Id="7aac962d-6836-5675-ac2f-13c69a9ef1b0">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlDecompress.vcxproj" Id="a1ceb4ed-040c-54fb-bbd3-b63f6e102243">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlFile.vcxproj" Id="8193a582-4fc7-5346-a9e4-c688a6301eb9">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlGI.vcxproj" Id="6e656bb8-1ed7-51d5-87fc-0faddadf4e84">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlInput.vcxproj" Id="d5c56522-15e1-54f2-99d8-cd4bf01355b2">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlMaths.vcxproj" Id="b5357929-0e04-5d7f-aef1-f5cbaa34092d">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlMemory.vcxproj" Id="b2e4ab3c-39ac-5ef7-91bf-aa1dd4c588a3">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlModel.vcxproj" Id="6238782c-c674-5834-9905-a9f28cf5ebea">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlParticle.vcxproj" Id="fd104495-eeed-554e-95db-a7f4e19c416f">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlPhysics.vcxproj" Id="b9e55101-c541-55dc-b824-e20f4d1125e0">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlRender.vcxproj" Id="4056a95d-3b9a-57e4-bd0c-fb89aed22fb6">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlResourceDatabase.vcxproj" Id="bbcff57d-0bcd-5af3-a407-1f2c630fac81">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlRuntimePrim.vcxproj" Id="557f3815-557b-57d7-b1a4-8c12ef70723d">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlSceneManager.vcxproj" Id="4c3dbe2f-d25c-5f32-ba97-fb3756c696de">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlSimpleMemoryLayer.vcxproj" Id="58a608f2-63a6-5a21-a92e-c58c4a051727">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlSkeleton.vcxproj" Id="c85173bd-4872-577e-b66f-5376324ca88a">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SlUtils.vcxproj" Id="27d397da-fbf5-5a9d-905e-47a4f7e968f1">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/ExternalLibraries/">
+    <Project Path="vs/zlib.vcxproj" Id="8a1162da-87bb-542d-acb0-d1341314f205">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/ExternalLibraries/cri/">
+    <Project Path="vs/cri_base.vcxproj" Id="3d175df3-fdf5-5931-a6e5-7b89508c32b8">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/cri_movie.vcxproj" Id="190c2129-525c-5290-acd6-5f082717ed1b">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Libraries/">
+    <Project Path="vs/MemoryCard.vcxproj" Id="ab128445-a772-5254-9d58-6261c07c7035">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/Movie.vcxproj" Id="02c56573-dabe-5070-822c-ad1532ffd1ad">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/Navigation.vcxproj" Id="78bc8454-7861-5701-95db-f52b05977f85">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/Race.vcxproj" Id="6851aba1-2259-557f-aebe-5c748a52e66b">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SeSumoTool.vcxproj" Id="bd5ad641-f75e-5a91-ab83-49cd0660009d">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/StatData.vcxproj" Id="a7ec08fa-382e-52f1-b34f-7e9baccd62eb">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/StatManager.vcxproj" Id="cc4e921d-4cdb-5d99-a13c-68b328aed310">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SumoAvatar.vcxproj" Id="9ff65f5a-2a66-5857-bd62-255adb23d68e">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SumoNet.vcxproj" Id="2d06957c-c21d-5e9a-aefd-bae35158efcd">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/SumoPlatform.vcxproj" Id="33b2e8e3-a074-5f53-bd19-228cd9c96814">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/TriggerPhantom.vcxproj" Id="0c3b08eb-93b5-5005-8174-590915376889">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/Water.vcxproj" Id="3ee62759-c85f-5872-80fb-82b00e6042a2">
+      <Build Project="false" />
+    </Project>
+    <Project Path="vs/WeaponPodManager.vcxproj" Id="36660726-2455-5067-b584-495b275beaba">
+      <Build Project="false" />
+    </Project>
+  </Folder>
+</Solution>

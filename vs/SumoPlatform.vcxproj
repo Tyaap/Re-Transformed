@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{33B2E8E3-A074-5F53-BD19-228CD9C96814}</ProjectGuid>
+    <ProjectName>SumoPlatform</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SumoPlatform\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SumoPlatform is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystem.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformSupport.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPresence.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoUser.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoUserManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoDLCObject_Platform.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoPlatform_Platform.cpp" />
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoUser_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystem.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystemPlatform.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoAchievementData.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendRecord.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformLanguage.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformPreInitData.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformRegion.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformSupport.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformTypes.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUser.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUser_Platform.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUserInfoCache.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUserManager.h" />
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoDLCObject_Platform.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

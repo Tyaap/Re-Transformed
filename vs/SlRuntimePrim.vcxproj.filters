@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRenderBufferChain.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim.inl">
+      <Filter>Common</Filter>
+    </None>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim_RenderTasks.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrim_RenderTasks.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrimCallback.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrimPrefs.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRuntimePrim\Common\SlRuntimePrimStreams.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\kTriggerType.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\MusicObjectCallBack.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Event_ParamControl.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Event_ParamControl.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Attributes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Attributes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Environment_Node.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Environment_Node.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Event_Node.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Event_Node.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Event_Volume.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Listener_Node.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_Listener_Node.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_ParamControlCallBack.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_SoundBank_Node.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_Wwise_SoundBank_Node.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_WwiseEnvironmentTypes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_WwiseEventList.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_WwiseManager.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeAudio_WwiseManager.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SeGameResult.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\SoundParamCallBack.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\Common\Wwise_ControlEvent.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\PcDx9\SeAudio_WwiseManager_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAudio_Wwise\PcDx9\SeAudio_WwiseManager_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

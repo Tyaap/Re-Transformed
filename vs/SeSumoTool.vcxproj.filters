@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="SumoTool">
+      <UniqueIdentifier>{b190bb38-bb5d-56c7-a8d9-d9f6c8c1db9e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SumoTool\Siff">
+      <UniqueIdentifier>{30bcc124-d7ff-58c2-be50-dcbe71db5f6b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SumoToolEm">
+      <UniqueIdentifier>{3bde7b43-f02a-5407-acb0-89b7f396cbcc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Hash.cpp">
+      <Filter>SumoTool</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Hash.h">
+      <Filter>SumoTool</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CallbackObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CallbackObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CMarkerObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CMessageBox.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_ActiveListNode.inl">
+      <Filter>SumoTool\Siff</Filter>
+    </None>
+    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_RenderListNode.inl">
+      <Filter>SumoTool\Siff</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CPointerAreaObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CScissorObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CStringGenerator.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CToolTreeNode.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\FontLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\FontManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\FontManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GouraudObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GouraudObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GroupObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\GroupObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameEntry.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\KeyFrameManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\MarkerObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\MessageBox.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectDefManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectDefManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectEntry.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectEntry.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ObjectManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\OverrideType.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\PLAYBACKTYPE.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\PointerAreaObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QUEUE_ID.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QuickLookupLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QuickLookupManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\QuickLookupManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneEntry.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneEntry.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SceneManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\ScissorObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffChunkHandler.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffFont.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffKeyFrame.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Font.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_KeyFrame.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Object.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_QuickLookup.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Scene.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoader_Text.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffLoadSetFile.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffObjectTransform.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffQuickLookup.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffRenderList.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffRenderQueue.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffStringTable.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SiffTransform.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoAVLTree.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoList.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoSortList.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\SumoToolPosData.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextLoader.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextManager.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextManager.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextureObject.cpp">
+      <Filter>SumoTool\Siff</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\TextureObject.h">
+      <Filter>SumoTool\Siff</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\eFaderOptions.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\EmSumoToolNode.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SiffRenderer.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SiffRendererEmMaterialData.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_CustomTextureLoader.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmRenderer.cpp">
+      <Filter>SumoToolEm</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmRenderer.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmRuntimeTextureManager.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmSumoToolManager.cpp">
+      <Filter>SumoToolEm</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmSumoToolManager.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmSumoToolNode.cpp">
+      <Filter>SumoToolEm</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTexture.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTextureManager.cpp">
+      <Filter>SumoToolEm</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTextureManager.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_SiffLoader.cpp">
+      <Filter>SumoToolEm</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SumoToolFile.h">
+      <Filter>SumoToolEm</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

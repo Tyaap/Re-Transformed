@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{8193A582-4FC7-5346-A9E4-C688A6301EB9}</ProjectGuid>
+    <ProjectName>SlFile</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlFile\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlFile is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFile.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileAsyncJob.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandle.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleDefault.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleMemory.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandlePackFile.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileProjectConfigLoader.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystem.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemDefault.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemEntry.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemPackFile.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\PcDx9\SlFile_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFile.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileAsyncJob.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileBanks.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileDevice.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileEventHandler.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandle.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandle_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleDefault.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleMemory.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandlePackFile.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileJobList.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileProjectConfigLoader.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystem.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemDefault.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemEntry.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemPackFile.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlHeapAllocator.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlPackFileTOCEntry.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\PcDx9\SlFile_Platform.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

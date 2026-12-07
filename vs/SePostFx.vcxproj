@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{12BB9261-FA1E-579E-B5E7-B8D0A36632D2}</ProjectGuid>
+    <ProjectName>SePostFx</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SePostFx\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SePostFx is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeLensFlareNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFx_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxDataParameters.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode_Attributes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode_Attributes.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeColourGradingNode_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeDOFParameters.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogInstanceParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFogNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAANode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeFSAAParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeLensFlareNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxDataParameters.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SePostFxManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingNode_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefNode_Attributes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SeToneMappingRefParams.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SlLensFlareClasses.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SePostFx\Common\SlLensFlareState.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

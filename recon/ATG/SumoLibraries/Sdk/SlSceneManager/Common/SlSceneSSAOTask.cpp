@@ -1,0 +1,776 @@
+#include "SlMemory/Common/SlMemory.h"
+#include "SlRender/Common/SlConstantBuffer.h"
+#include "SlSceneSSAOTask.h"
+#include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
+#include "SlRender/Common/SlTexture.h"
+#include "SlResPtr.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlTexture.inl"
+#include <math.h>
+#include <stdlib.h>
+#include "SlModel/Common/SlCamera.h"
+#include "SlRender/Common/SlDisplay.h"
+#include "SlRender/Common/SlMaterial2.h"
+#include "SlRender/Common/SlMaterialBinding.h"
+#include "SlRender/Common/SlRenderer.h"
+#include "SlRender/Common/SlRenderStateManager.h"
+#include "SlRender/Common/SlRenderTarget.h"
+#include "SlRender/PcDx9/SlRenderContext.h"
+#include "SlSamplerState.h"
+#include "SlResourceDatabase/Common/SlResourceDatabase.h"
+#include "SlRender/Common/SlTempPrimitive.h"
+#include "SlRender/PcDx9/SlTexture_Platform.h"
+
+#include "SlRender/Common/SlVertexDeclaration.h"
+#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlModel/Common/SlModelLibrary.h"
+#include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+
+// The screen space ambient occlusion task's targets: the work targets m_occlusion /
+// m_occlusionSpare (half size, format 0xB, made together) and m_linearDepth (half size, format
+// 0xF), and the targets handed in: the source, the output, the depth, the normals and the extra
+// one. Before a resize every target is dropped (each takes the next, all ending empty).
+// Guessed: the target names (from their use in the passes).
+
+class SlSceneManager;
+
+namespace
+{
+	typedef SlResPtr<SlTexture> TexturePtr;
+
+	typedef SlResPtr<SlMaterial2> SsaoMaterialPtr;
+	typedef SlResPtr<SlMaterialBinding> SsaoBindingPtr;
+}
+
+int SlSceneSSAOTask::s_bMultiViewportLowQualityEnabled;                       // 0x00BC6A78
+
+float g_SlSceneSSAOTask_Cos45;                                               // 0x00BC6A84 (a function's static)
+unsigned int g_SlSceneSSAOTask_Cos45Guard;                                   // 0x00BC6A88
+
+// the nine samples of a 3x3 box filter around a texel (offsets and equal weights of 0.1111, not quite 1 / 9)
+void SlSceneSSAOTask::GetSampleOffsetsBox3x3(unsigned int width, unsigned int height, float* out)
+{
+	const float tu = 1.0f / static_cast<float>(width);
+	const float tv = 1.0f / static_cast<float>(height);
+	for (int y = 0; y < 3; ++y)
+	{
+		for (int x = 0; x < 3; ++x)
+		{
+			out[(y * 3 + x) * 4] = (static_cast<float>(x) - 1.0f) * tu;
+			out[(y * 3 + x) * 4 + 1] = (static_cast<float>(y) - 1.0f) * tv;
+			out[(y * 3 + x) * 4 + 2] = 0.1111f;
+		}
+	}
+}
+
+// No post-blur Gaussian, every resource empty, the task named "SSAO".
+SlSceneSSAOTask::SlSceneSSAOTask() : m_postBlurGaussEnabled(0)
+{
+	SlStringT<char>::IntAssign(m_name, "SSAO", SlStringT<char>::IntGetLength("SSAO"));
+}
+
+// The destructor: the members release their resources.
+int SlSceneSSAOTask::Id() const  // 0x0063E560
+{
+	return ClassId();
+}
+
+int SlSceneSSAOTask::Is(unsigned int id)
+{
+	return id == static_cast<unsigned int>(SlSceneSSAOTask::Id()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+}
+
+void SlSceneSSAOTask::ReleaseRenderTargetsForResize()
+{
+	m_linearDepth = TexturePtr();
+	m_occlusionSpare = m_linearDepth;
+	m_occlusion = m_occlusionSpare;
+	m_output = m_occlusion;
+	m_extra = m_output;
+	m_normals = m_extra;
+	m_depth = m_normals;
+	m_source = m_depth;
+}
+
+// the work targets at half the source's size
+void SlSceneSSAOTask::CreateWorkTargets(SlRenderContext& context, const TexturePtr& source)
+{
+	const unsigned int width = source.Get()->m_width >> 1;
+	const unsigned int height = source.Get()->m_height >> 1;
+	SlSceneTaskHelper::TextureCreationParams creation[4];
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		creation[i].m_width = width;
+		creation[i].m_height = height;
+		creation[i].m_format = 0xB;
+	}
+	TexturePtr made[4];
+	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 2, creation, made, 0);
+	m_occlusion = made[0];
+	m_occlusionSpare = made[1];
+	const TexturePtr blur = SlSceneTaskHelper_Platform::CreateRenderTarget(context, width, height, SlTextureFormat_R32F, 1, 0);
+	m_linearDepth = blur;
+}
+
+// both references end on the second texture
+void SlSceneSSAOTask::AssignBoth(TexturePtr& first, TexturePtr& second)
+{
+	if (&first != &second)
+	{
+		first = second;
+		second = first;
+	}
+}
+
+void SlSceneSSAOTask::SetTargets(SlRenderContext& context, const TexturePtr& source, const TexturePtr& second, const TexturePtr& third, const TexturePtr& fourth,
+	const TexturePtr& fifth)
+{
+	m_source = source;
+	m_depth = second;
+	m_normals = third;
+	m_extra = fourth;
+	m_output = fifth;
+	CreateWorkTargets(context, source);
+}
+
+// a random number between two bounds (in line at every PC site)
+float rand_FloatRange(float low, float high)
+{
+	return rand() / 32767.0f * (high - low) + low;
+}
+
+void SlSceneSSAOTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)
+{
+	viewport.m_x = 0;
+	viewport.m_y = 0;
+	const unsigned int width = texture.Get()->m_width;
+	const unsigned int height = texture.Get()->m_height;
+	viewport.m_width = width;
+	viewport.m_height = height;
+	viewport.m_minZ = 0.0f;
+	viewport.m_maxZ = 1.0f;
+	viewport.m_scissorX = 0;
+	viewport.m_scissorY = 0;
+	viewport.m_scissorWidth = width;
+	viewport.m_scissorHeight = height;
+}
+
+// a quad over the target, its corners moved by half a texel, with optional texture coordinates
+void SlSceneSSAOTask::DrawFullScreenQuadOff(SlRenderContext& context, const TexturePtr& target, const FloatRect* rectangle)
+{
+	SlTempPrimitiveCreationParams params;
+	params.m_vertexCount = 4;
+	params.m_indexCount = 6;
+	params.m_declaration = m_declaration;
+	SlTempPrimitive primitive;
+	primitive.Create(context, params);
+	FloatRect rect;
+	if (rectangle != 0)
+	{
+		rect = *rectangle;
+	}
+	else
+	{
+		rect.m_u0 = 0.0f;
+		rect.m_v0 = 0.0f;
+		rect.m_u1 = 1.0f;
+		rect.m_v1 = 1.0f;
+	}
+	float* vertices = 0;
+	unsigned short* indices = 0;
+	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
+	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
+	const SlTexture* const texture = target.Get();
+	vertices[0] = -1.0f - 0.5f / static_cast<float>(texture->m_width);
+	vertices[1] = 0.5f / static_cast<float>(texture->m_height) + 1.0f;
+	vertices[2] = rect.m_u0;
+	vertices[3] = rect.m_v0;
+	vertices[4] = -1.0f - 0.5f / static_cast<float>(texture->m_width);
+	vertices[5] = 0.5f / static_cast<float>(texture->m_height) - 1.0f;
+	vertices[6] = rect.m_u0;
+	vertices[7] = rect.m_v1;
+	vertices[8] = 1.0f - 0.5f / static_cast<float>(texture->m_width);
+	vertices[9] = 0.5f / static_cast<float>(texture->m_height) + 1.0f;
+	vertices[10] = rect.m_u1;
+	vertices[11] = rect.m_v0;
+	vertices[12] = 1.0f - 0.5f / static_cast<float>(texture->m_width);
+	vertices[13] = 0.5f / static_cast<float>(texture->m_height) - 1.0f;
+	vertices[14] = rect.m_u1;
+	vertices[15] = rect.m_v1;
+	indices[0] = 2;
+	indices[1] = 1;
+	indices[2] = 0;
+	indices[3] = 3;
+	indices[4] = 1;
+	indices[5] = 2;
+	platform->End(context);
+}
+
+// a quad over the target, its corners moved by a texel, with optional texture coordinates
+void SlSceneSSAOTask::DrawFullScreenQuad(SlRenderContext& context, const TexturePtr& target, const FloatRect* rectangle)
+{
+	SlTempPrimitiveCreationParams params;
+	params.m_vertexCount = 4;
+	params.m_indexCount = 6;
+	params.m_declaration = m_declaration;
+	SlTempPrimitive primitive;
+	primitive.Create(context, params);
+	FloatRect rect;
+	if (rectangle != 0)
+	{
+		rect = *rectangle;
+	}
+	else
+	{
+		rect.m_u0 = 0.0f;
+		rect.m_v0 = 0.0f;
+		rect.m_u1 = 1.0f;
+		rect.m_v1 = 1.0f;
+	}
+	float* vertices = 0;
+	unsigned short* indices = 0;
+	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
+	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
+	const SlTexture* const texture = target.Get();
+	vertices[0] = -1.0f - 1.0f / static_cast<float>(texture->m_width);
+	vertices[1] = 1.0f / static_cast<float>(texture->m_height) + 1.0f;
+	vertices[2] = rect.m_u0;
+	vertices[3] = rect.m_v0;
+	vertices[4] = -1.0f - 1.0f / static_cast<float>(texture->m_width);
+	vertices[5] = 1.0f / static_cast<float>(texture->m_height) - 1.0f;
+	vertices[6] = rect.m_u0;
+	vertices[7] = rect.m_v1;
+	vertices[8] = 1.0f - 1.0f / static_cast<float>(texture->m_width);
+	vertices[9] = 1.0f / static_cast<float>(texture->m_height) + 1.0f;
+	vertices[10] = rect.m_u1;
+	vertices[11] = rect.m_v0;
+	vertices[12] = 1.0f - 1.0f / static_cast<float>(texture->m_width);
+	vertices[13] = 1.0f / static_cast<float>(texture->m_height) - 1.0f;
+	vertices[14] = rect.m_u1;
+	vertices[15] = rect.m_v1;
+	indices[0] = 2;
+	indices[1] = 1;
+	indices[2] = 0;
+	indices[3] = 3;
+	indices[4] = 1;
+	indices[5] = 2;
+	platform->End(context);
+}
+
+// The occlusion composited onto the scene: the source, the blurred occlusion, the colour and
+// the depth read; the depth reconstruction constants and the final parameters, and for height
+// fog the inverse view-projection; the pass (8, or 6 / 7 with the final flag).
+void SlSceneSSAOTask::Composite(SlRenderContext& context, const TexturePtr& occlusion, const TexturePtr& source, const TexturePtr& target, unsigned int final)
+{
+	SlDisplay::BeginScene(context, 0);
+	SlRenderTarget renderTarget;
+	renderTarget.m_colour[0].m_texture = target;
+	SlRenderer::SetRenderTarget(context, renderTarget, 0, 0);
+	SlViewport viewport;
+	SetupViewport(target, viewport);
+	SlRenderer::PushViewport(context, viewport);
+	SlMaterial2* const material = m_material.Get();
+	material->SetTexture(context, 0, &source);
+	material->SetTexture(context, 1, &m_extra);
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 0, sampler);
+	}
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 1, sampler);
+	}
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(2);
+		sampler.SetMagFilter(2);
+		sampler.SetMipFilter(1);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 2, sampler);
+	}
+	material->SetTexture(context, 2, &occlusion);
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 3, sampler);
+	}
+	material->SetTexture(context, 3, &m_depth);
+	SlCamera* const camera = m_sceneCamera->m_pCamera.Get();
+	const float tanY = tanf(camera->GetFovY() * 0.5f);
+	const float tanX = tanf(camera->m_fovY * 0.5f);
+	const float cameraFar = camera->m_far;
+	const float range = cameraFar - camera->m_near;
+	float* constants = 0;
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 1;
+			constants = buffer->m_platform.Lock(context);
+		}
+	}
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		constants[0x24 + i] = m_settings.m_tintColour[i];
+	}
+	constants[0x4C] = cameraFar / range;
+	constants[0x4D] = (-camera->m_near * cameraFar) / range;
+	constants[0x4E] = tanY;
+	constants[0x4F] = tanX;
+	bool heightFog = false;
+	if (context.m_groundFog.Z() > 1e-06f)
+	{
+		heightFog = true;
+		SlSimdMath::Transpose(SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_viewProjection))).Store(constants + 0x58);
+		// The empty function called here is left out; its name is unknown.
+	}
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 0;
+		}
+	}
+	material->Set(context, final == 0 ? 8 : (heightFog ? 7 : 6), 0);
+	{
+		SlRenderState state;
+		state.m_bits.m_depthEnable = 0;
+		state.m_bits2.m_depthEnable = 0;
+		state.m_masks[0] |= 0x04000000;
+		state.m_bits.m_depthWriteEnable = 0;
+		state.m_bits2.m_depthWriteEnable = 0;
+		state.m_masks[0] |= 0x08000000;
+		state.m_bits.m_cullEnable = 1;
+		state.m_bits2.m_cullEnable = 0;
+		state.m_masks[0] |= 0x20000000;
+		state.m_bits.m_cullCounterClockwise = 1;
+		state.m_bits2.m_cullCounterClockwise = 0;
+		state.m_masks[0] |= 0x10000000;
+		state.m_bits.m_stencilEnable = 0;
+		state.m_bits2.m_stencilEnable = 0;
+		state.m_masks[2] |= 1;
+		SlRenderStateManager::PushState(context, state, 1);
+	}
+	DrawFullScreenQuad(context, target, 0);
+	material->Unset(context);
+	SlRenderStateManager::PopState(context, 1);
+	SlRenderer::PopViewport(context);
+	SlDisplay::EndScene(context, 0);
+}
+
+// The occlusion at half size: the depth, the noise and the linear depth read; the projection
+// and its inverse, the noise tiling and the eight sample vectors (four at the near radius and
+// strength, four at the far), each strength scaled by the mean length of the eight vectors.
+void SlSceneSSAOTask::RenderOcclusion(SlRenderContext& context, const TexturePtr& depth, const TexturePtr& linearDepth, const TexturePtr&, const TexturePtr& target)
+{
+	SlRenderTarget renderTarget;
+	renderTarget.m_colour[0].m_texture = target;
+	SlRenderer::SetRenderTarget(context, renderTarget, 0, 0);
+	SlViewport viewport;
+	SetupViewport(target, viewport);
+	SlRenderer::PushViewport(context, viewport);
+	SlMaterial2* const material = m_material.Get();
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 0, sampler);
+	}
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(0);
+		sampler.SetAddressV(0);
+		material->SetSamplerState(context, 1, sampler);
+	}
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 2, sampler);
+	}
+	material->SetTexture(context, 0, &depth);
+	material->SetTexture(context, 1, &m_noise);
+	material->SetTexture(context, 2, &linearDepth);
+	if ((g_SlSceneSSAOTask_Cos45Guard & 1) == 0)
+	{
+		g_SlSceneSSAOTask_Cos45Guard |= 1;
+		g_SlSceneSSAOTask_Cos45 = cosf(kQuarterPi);
+	}
+	const float c = g_SlSceneSSAOTask_Cos45;
+	const float nearA = m_settings.m_radius1 * c;
+	const float nearB = -c * m_settings.m_radius1;
+	const float nearW = m_settings.m_falloffMul1;
+	const float farA = m_settings.m_radius2 * c;
+	const float farB = -c * m_settings.m_radius2;
+	const float farW = m_settings.m_falloffMul2;
+	float kernel[8][4] = { { nearA, nearB, nearB, nearW },{ nearB, nearB, nearB, nearW },
+								{ nearB, nearB, nearA, nearW },{ nearA, nearB, nearA, nearW },
+								{ farA, farA, farB, farW },{ farB, farA, farB, farW },
+								{ farB, farA, farA, farW },{ farA, farA, farA, farW } };
+	float total = 0.0f;
+	for (int i = 0; i < 8; ++i)
+	{
+		total += sqrtf(kernel[i][2] * kernel[i][2] + kernel[i][0] * kernel[i][0] + kernel[i][1] * kernel[i][1]);
+	}
+	total = total * 0.125f;
+	const float nearScale = total * nearW;
+	kernel[0][3] = nearScale;
+	kernel[1][3] = nearScale;
+	kernel[2][3] = nearScale;
+	kernel[3][3] = nearScale;
+	const float farScale = total * farW;
+	kernel[4][3] = farScale;
+	kernel[5][3] = farScale;
+	kernel[6][3] = farScale;
+	kernel[7][3] = farScale;
+	float* constants = 0;
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 1;
+			constants = buffer->m_platform.Lock(context);
+		}
+	}
+	for (int i = 0; i < 4; ++i)
+	{
+		constants[0x50 + i] = nearScale;
+		constants[0x54 + i] = farScale;
+	}
+	// the projection as it is, then its inverse
+	const SlSimdMath::SlMat projection(context.m_projection);
+	projection.Store(constants + 4);
+	SlSimdMath::Inverse(projection).Store(constants + 0x14);
+	constants[0x28] = static_cast<float>(linearDepth.Get()->m_width) / static_cast<float>(m_noise.Get()->m_width);
+	constants[0x29] = static_cast<float>(linearDepth.Get()->m_height) / static_cast<float>(m_noise.Get()->m_height);
+	constants[0x2A] = 0.0f;
+	constants[0x2B] = 0.0f;
+	for (int i = 0; i < 8; ++i)
+	{
+		for (int c4 = 0; c4 < 4; ++c4)
+		{
+			constants[0x2C + i * 4 + c4] = kernel[i][c4];
+		}
+	}
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 0;
+		}
+	}
+	material->Set(context, 3, 0);
+	{
+		SlRenderState state;
+		state.m_bits.m_depthEnable = 0;
+		state.m_bits2.m_depthEnable = 0;
+		state.m_masks[0] |= 0x04000000;
+		state.m_bits.m_depthWriteEnable = 0;
+		state.m_bits2.m_depthWriteEnable = 0;
+		state.m_masks[0] |= 0x08000000;
+		state.m_bits.m_cullEnable = 1;
+		state.m_bits2.m_cullEnable = 0;
+		state.m_masks[0] |= 0x20000000;
+		state.m_bits.m_cullCounterClockwise = 1;
+		state.m_bits2.m_cullCounterClockwise = 0;
+		state.m_masks[0] |= 0x10000000;
+		state.m_bits.m_stencilEnable = 0;
+		state.m_bits2.m_stencilEnable = 0;
+		state.m_masks[2] |= 1;
+		SlRenderStateManager::PushState(context, state, 1);
+	}
+	DrawFullScreenQuadOff(context, target, 0);
+	SlRenderStateManager::PopState(context, 1);
+	material->Unset(context);
+	SlRenderer::PopViewport(context);
+}
+
+// The depth as linear view depth at half size (the inverse projection in the constants).
+void SlSceneSSAOTask::RenderLinearDepth(SlRenderContext& context, const TexturePtr&, const TexturePtr& target)
+{
+	SlRenderTarget renderTarget;
+	renderTarget.m_colour[0].m_texture = target;
+	SlRenderer::SetRenderTarget(context, renderTarget, 0, 0);
+	SlViewport viewport;
+	SetupViewport(target, viewport);
+	SlRenderer::PushViewport(context, viewport);
+	SlMaterial2* const material = m_material.Get();
+	material->SetTexture(context, 0, &m_depth);
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 0, sampler);
+	}
+	float* constants = 0;
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 1;
+			constants = buffer->m_platform.Lock(context);
+		}
+	}
+	SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_projection)).Store(constants + 0x14);
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 0;
+		}
+	}
+	material->Set(context, 2, 0);
+	{
+		SlRenderState state;
+		state.m_bits.m_depthEnable = 0;
+		state.m_bits2.m_depthEnable = 0;
+		state.m_masks[0] |= 0x04000000;
+		state.m_bits.m_depthWriteEnable = 0;
+		state.m_bits2.m_depthWriteEnable = 0;
+		state.m_masks[0] |= 0x08000000;
+		state.m_bits.m_cullEnable = 1;
+		state.m_bits2.m_cullEnable = 0;
+		state.m_masks[0] |= 0x20000000;
+		state.m_bits.m_cullCounterClockwise = 1;
+		state.m_bits2.m_cullCounterClockwise = 0;
+		state.m_masks[0] |= 0x10000000;
+		state.m_bits.m_stencilEnable = 0;
+		state.m_bits2.m_stencilEnable = 0;
+		state.m_masks[2] |= 1;
+		SlRenderStateManager::PushState(context, state, 1);
+	}
+	DrawFullScreenQuadOff(context, target, 0);
+	SlRenderStateManager::PopState(context, 1);
+	material->Unset(context);
+	SlRenderer::PopViewport(context);
+}
+
+// a 3x3 box blur of the occlusion into the other target (the post material, pass 0xC)
+void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
+{
+	SlRenderTarget renderTarget;
+	renderTarget.m_colour[0].m_texture = target;
+	SlRenderer::SetRenderTarget(context, renderTarget, 0, 0);
+	SlViewport viewport;
+	SetupViewport(target, viewport);
+	SlRenderer::PushViewport(context, viewport);
+	SlMaterial2* const material = m_postMaterial.Get();
+	material->SetTexture(context, 0, &source);
+	{
+		SlSamplerState sampler;
+		sampler.SetMinFilter(1);
+		sampler.SetMagFilter(1);
+		sampler.SetMipFilter(0);
+		sampler.SetAddressU(2);
+		sampler.SetAddressV(2);
+		material->SetSamplerState(context, 0, sampler);
+	}
+	float* constants = 0;
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 1;
+			constants = buffer->m_platform.Lock(context);
+		}
+	}
+	GetSampleOffsetsBox3x3(source.Get()->m_width, source.Get()->m_height, constants + 0x10);
+	{
+		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
+		if (buffer != 0)
+		{
+			buffer->m_locked = 0;
+		}
+	}
+	SlRenderState state;
+	state.m_bits.m_depthEnable = 0;
+	state.m_bits2.m_depthEnable = 0;
+	state.m_masks[0] |= 0x04000000;
+	state.m_bits.m_depthWriteEnable = 0;
+	state.m_bits2.m_depthWriteEnable = 0;
+	state.m_masks[0] |= 0x08000000;
+	state.m_bits.m_cullEnable = 1;
+	state.m_bits2.m_cullEnable = 0;
+	state.m_masks[0] |= 0x20000000;
+	state.m_bits.m_cullCounterClockwise = 1;
+	state.m_bits2.m_cullCounterClockwise = 0;
+	state.m_masks[0] |= 0x10000000;
+	material->Set(context, 0xC, 0);
+	SlRenderStateManager::PushState(context, state, 1);
+	DrawFullScreenQuad(context, target, 0);
+	SlRenderStateManager::PopState(context, 1);
+	material->Unset(context);
+	SlRenderer::PopViewport(context);
+}
+
+void SlSceneSSAOTask::Finalise(SlRenderContext& context, unsigned int final)
+{
+	Composite(context, m_result, m_source, m_output, final);
+}
+
+// the linear depth, the occlusion, its blur when enabled, and the result kept for Finalise
+void SlSceneSSAOTask::Process(SlRenderContext& context, SlSceneManager*)
+{
+	if (m_enabled == 0)
+	{
+		return;
+	}
+	SlDisplay::BeginScene(context, 0);
+	RenderLinearDepth(context, m_depth, m_linearDepth);
+	RenderOcclusion(context, m_depth, m_linearDepth, m_normals, m_occlusion);
+	{
+		TexturePtr occlusion = m_occlusion;
+		TexturePtr spare = m_occlusionSpare;
+		if (m_blurEnabled != 0)
+		{
+			Blur(context, occlusion, spare);
+			AssignBoth(occlusion, spare);
+		}
+		m_result = occlusion;
+	}
+	SlDisplay::EndScene(context, 0);
+}
+
+// The defaults (near / far radius 0.3, strength 4, 0.2, range 12000, 1.2, final 1, enabled
+// off, blur on), the targets and work targets, the quad declaration, the downscale, post and
+// occlusion materials ("mrssaodepth" for the forward renderer, else "mrssao"), and a 3x3 noise
+// texture of random unit vectors.
+void SlSceneSSAOTask::Init(SlRenderContext& context, const TexturePtr& source, const TexturePtr& depth, const TexturePtr& normals,
+	const TexturePtr& extra, const TexturePtr& output)
+{
+	m_settings.m_radius1 = 0.3f;
+	m_settings.m_falloffMul1 = 4.0f;
+	m_settings.m_radius2 = 0.3f;
+	m_settings.m_nearDistance = 0.2f;
+	m_settings.m_falloffMul2 = 4.0f;
+	m_settings.m_farDistance = 12000.0f;
+	m_settings.m_unknown18[0] = 0.0f;
+	m_settings.m_range = 1.2f;
+	m_settings.m_unknown18[1] = 0.0f;
+	m_settings.m_unknown24[0] = 0.0f;
+	m_settings.m_unknown24[1] = 0.0f;
+	m_settings.m_unknown24[2] = 0.0f;
+	m_settings.m_tintColour[0] = 0.0f;
+	m_settings.m_tintColour[1] = 0.0f;
+	m_settings.m_tintColour[2] = 0.0f;
+	m_settings.m_tintColour[3] = 1.0f;
+	m_blurEnabled = 1;
+	m_enabled = 0;
+	m_showOnly = 0;
+	m_postBlurGaussEnabled = 0;
+	m_source = source;
+	m_output = output;
+	m_depth = depth;
+	m_normals = normals;
+	m_extra = extra;
+	CreateWorkTargets(context, source);
+	m_declaration = SlVertexDeclaration_Create();
+	SlVertexElement* const elements = m_declaration->SetNumElements(context, 2);
+	elements[0].Set(0, 0, SlVertexElementType_Float, 2, SlVertexElementUsage_Position);
+	elements[1].Set(0, 8, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);
+	m_declaration->Create(context);
+	{
+		m_downscaleMaterial = SlMaterial2_Allocate();
+		SlMaterial2* const material = m_downscaleMaterial.Get();
+		{
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<19>::Calc("downscale.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			material->Instance(context, found);
+		}
+		const SsaoBindingPtr binding = SlMaterialBinding_Create();
+		binding.Get()->Create(context, material->GetShader(context), m_declaration);
+		material->m_binding = binding;
+	}
+	{
+		m_postMaterial = SlMaterial2_Allocate();
+		SlMaterial2* const material = m_postMaterial.Get();
+		{
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("scenepostprocess.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			material->Instance(context, found);
+		}
+		const SsaoBindingPtr binding = SlMaterialBinding_Create();
+		binding.Get()->Create(context, material->GetShader(context), m_declaration);
+		material->m_binding = binding;
+	}
+	{
+		m_material = SlMaterial2_Allocate();
+		SlMaterial2* const material = m_material.Get();
+		if (SlRenderer_IsDeferredShading() != 0)
+		{
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<16>::Calc("mrssao.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			material->Instance(context, found);
+		}
+		else
+		{
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<21>::Calc("mrssaodepth.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			material->Instance(context, found);
+		}
+		const SsaoBindingPtr binding = SlMaterialBinding_Create();
+		binding.Get()->Create(context, material->GetShader(context), m_declaration);
+		material->m_binding = binding;
+	}
+	// the noise: 3x3 random directions as colour bytes
+	SlTextureCreationParams params;
+	params.m_width = 3;
+	params.m_height = 3;
+	params.m_depth = 1;
+	params.m_arraySize = 1;
+	params.m_format = 1;
+	params.m_renderTarget = 0;
+	params.m_cubeMap = 0;
+	m_noise = SlTexture_Create();
+	SlTexture* const noise = m_noise.Get();
+	noise->Create(context, params);
+	SlTextureLock lock;
+	SlTexture_Platform* const platform = &noise->m_platform;
+	platform->Lock(context, &lock, 0, 0, 2);
+	unsigned char* row = reinterpret_cast<unsigned char*>(lock.m_pBits);
+	for (int y = 0; y < 3; ++y)
+	{
+		unsigned char* texel = row;
+		for (int x = 0; x < 3; ++x)
+		{
+			const float dx = rand_FloatRange(0.0f, 2.0f) - 1.0f;
+			const float dy = rand_FloatRange(0.0f, 2.0f) - 1.0f;
+			const float dz = rand_FloatRange(0.0f, 2.0f) - 1.0f;
+			texel[3] = 0xFF;
+			const SlSimdMath::SlVector4 direction(SlSimdMath::Normalise3(SlSimdMath::SlVec(dx, dy, dz, 1.0f)));
+			const float red = (direction.X() + 1.0f) * 0.5f;
+			const float green = (direction.Y() + 1.0f) * 0.5f;
+			const float blue = (direction.Z() + 1.0f) * 0.5f;
+			texel[2] = static_cast<unsigned char>(red * 255.0f);
+			texel[1] = static_cast<unsigned char>(green * 255.0f);
+			texel[0] = static_cast<unsigned char>(blue * 255.0f);
+			texel += 4;
+		}
+		row += lock.m_pitch;
+	}
+	platform->Unlock(context, &lock, 0, 0);
+}

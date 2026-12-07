@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Reference">
+      <UniqueIdentifier>{024ef773-3b7d-5004-98f0-90b6a9d8e05f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimAllocator.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimAllocator.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimation.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimBlend.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimCompletion.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimEvaluateSumo.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimEvaluateSumo.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimEvaluateSumoSpu.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimManager.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimManager.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimManagerState.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimRegistration.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimRegistration.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlEngineInitParams.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SumoAnimSpu.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Reference\SlAnimEvaluateSumoSpuEvaluate_Ref.cpp">
+      <Filter>Reference</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

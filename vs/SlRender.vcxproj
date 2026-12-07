@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{4056A95D-3B9A-57E4-BD0C-FB89AED22FB6}</ProjectGuid>
+    <ProjectName>SlRender</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlRender\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlRender is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlDefaultMaterials.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlDisplay.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlIndexStream.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterial2.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialBinding.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialRegistration.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlPrimitive.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderBuffer.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderer.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderState.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderTarget.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlSampler.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTempPrimitive.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTexture.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlThreadScratch.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexDeclaration.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexStream.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlConstantBuffer_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDisplay_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlIndexStream_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlMaterial2_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlMaterialBinding_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlMaterialRegistration_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlPrimitive_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderer_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderState_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlTempPrimitive_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlTexture_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlVertexDeclaration_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlVertexStream_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\classCallbackCallback.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlConstantBuffer.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlDefaultTextureEntry.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlDisplay.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlIndexStream.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlInterlocked.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlLight.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterial2.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialBinding.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialMemberRef.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialRegistration.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlPrimitive.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlPrimitiveType.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderAllocator.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderBuffer.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderBufferChainBase.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderCommand.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderer.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRendererInitCommand.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRendererStatics.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderEventCallback.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderState.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderStateManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderStateTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderTarget.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlResourceCounter.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlSampler.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlShader.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlStreamLock.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTempPrimitive.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTexture.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTextureLock.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTextureRegistration.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlThreadScratch.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexDeclaration.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexDeclarationFree.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexElement.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlVertexStream.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDdsFile.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDeviceResourceCache.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDisplay_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlIndexStream_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlMaterial2_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlMaterialBinding_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlMaterialRegistration_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlNodePool.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlPrimitive_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderContext.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderDevice.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderer_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderState_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRenderStateManager_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlTexture_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlVertexDeclaration_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlVertexStream_Platform.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlRender\Common\SlTexture.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

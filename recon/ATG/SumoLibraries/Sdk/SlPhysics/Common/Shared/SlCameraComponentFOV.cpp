@@ -1,0 +1,64 @@
+#include "SlMemory/Common/SlMemory.h"
+#include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
+#include "SlCameraComponentFovInstance.h"
+#include "SlPhysics/Common/Camera/SlCameraSubject.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include <math.h>
+
+// 0x004A58C0: moves *value towards target by at most step
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+
+void SlCameraComponentFovInstance::UpdateFOV(unsigned int reset, const SlCameraSubject* subject, const SlCameraComponentFovDef& def, float dt)
+{
+	const float range = def.m_fFovMaxSpeed - def.m_fFovMinSpeed;
+	const float speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(subject->m_velocity))).X();
+	float t;
+	if (range > 0.0f)
+	{
+		const float mph = speed * kMetresPerSecondToMph;
+		t = (mph - def.m_fFovMinSpeed) / range;
+	}
+	else
+	{
+		t = 0.0f;
+	}
+	if (0.0f > t)
+	{
+		t = 0.0f;
+	}
+	else if (t > 1.0f)
+	{
+		t = 1.0f;
+	}
+	const float fov = (1.0f - t) * def.m_fFovAtMinSpeed + def.m_fFovAtMaxSpeed * t;
+	if (reset == 0)
+	{
+		if (def.m_mBEnabled == 0)
+		{
+			return;
+		}
+		if (0.0f < def.m_fFovLerpBackSpeed)
+		{
+			SlMoveTowards(&m_fov, fov, fabsf(m_fov - fov) * def.m_fFovLerpBackSpeed * dt);
+			return;
+		}
+	}
+	m_fov = fov;
+}
+
+void SlCameraComponentFovInstance::UpdateFOVDistance(float& distance, const SlCameraSubject*, const SlCameraComponentFovDef& def)
+{
+	if (def.m_mBEnabled == 0)
+	{
+		distance = 0.0f;
+		return;
+	}
+	const float slow = static_cast<float>(def.m_fFovAtMinSpeed * static_cast<double>(kDegreesToRadians) * 0.5);
+	const float tanSlow = tanf(slow);
+	const float current = static_cast<float>(m_fov * static_cast<double>(kDegreesToRadians) * 0.5);
+	const float tanCurrent = tanf(current);
+	const float closer = 1.0f - tanSlow / tanCurrent;
+	distance = closer;
+	distance = closer * def.m_fFovAdjustScaleDistance;
+}

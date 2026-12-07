@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFile.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFile.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileAsyncJob.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileAsyncJob.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileBanks.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileDevice.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileEventHandler.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandle.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandle.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandle_Platform.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleDefault.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleDefault.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleMemory.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandleMemory.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandlePackFile.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileHandlePackFile.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileJobList.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileProjectConfigLoader.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileProjectConfigLoader.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystem.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystem.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemDefault.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemDefault.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemEntry.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemEntry.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemPackFile.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlFileSystemPackFile.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlHeapAllocator.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\Common\SlPackFileTOCEntry.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\PcDx9\SlFile_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlFile\PcDx9\SlFile_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

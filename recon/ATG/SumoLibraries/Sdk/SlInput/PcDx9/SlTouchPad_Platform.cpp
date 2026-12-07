@@ -1,0 +1,462 @@
+#include <windows.h>
+#include <string.h>
+#include <vector>
+#include <new>
+#include "SlMemory/Common/SlMemory.h"
+#include "SlInput/Common/SlGamepad.h"
+#include "SlInput/Common/SlTouchPad.h"
+#include "SlInput/Common/SlTouchPad.inl"
+#include "SlInput/Common/SlTouchPad_Platform.h"
+#include "SlInput/Common/SlSingleTouchTracker.h"
+#include "SlInput/Common/SlInputDevice.h"
+#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+
+struct SlTouchInputBatch
+{
+	unsigned int m_count;
+	TOUCHINPUT* m_inputs;
+};
+
+float g_SlTouchPad_screenWidth = 960.0f;                              // 0x00B14AA0
+float g_SlTouchPad_screenHeight = 544.0f;                             // 0x00B14AA4
+extern FARPROC g_SlInput_Platform_GetTouchInputInfo;                        // 0x00BC5EB8
+extern FARPROC g_SlInput_Platform_CloseTouchInputHandle;                    // 0x00BC5EBC
+extern HWND g_SlInput_Platform_window;                                      // 0x00B14838
+SlMutex g_SlTouchPad_Platform_queueLock;                    // 0x00BC5EC8
+std::vector<SlTouchInputBatch*> g_SlTouchPad_Platform_queue;        // 0x00BC5EE4
+
+namespace
+{
+	const int kMaxTouches = 10;
+
+	enum TouchState
+	{
+		kTouch_None = 0,
+		kTouch_Began = 1,
+		kTouch_Held = 2,
+		kTouch_Ending = 3
+	};
+}
+
+// the source rectangle: the whole screen, active all over
+void SlTouchPad_Platform::FillInXFormConfig(float* rects) const
+{
+	rects[0] = 0.0f;
+	rects[4] = 0.0f;
+	rects[1] = 0.0f;
+	rects[5] = 0.0f;
+	rects[2] = g_SlTouchPad_screenWidth;
+	rects[6] = g_SlTouchPad_screenWidth;
+	rects[3] = g_SlTouchPad_screenHeight;
+	rects[7] = g_SlTouchPad_screenHeight;
+}
+
+// the Windows touch pad
+
+int SlTouchPad_Platform::FindFreeTouch() const
+{
+	for (int i = 0; i < kMaxTouches; ++i)
+	{
+		if (m_records[i].m_state == kTouch_None)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+const SlTouch* SlTouchPad_Platform::GetTouch(unsigned int id, int previous) const
+{
+	const unsigned int slot = id & 0xF;
+	if (slot >= 0xF)
+	{
+		return 0;
+	}
+	const SlTouchRecord* const record = &m_records[slot];
+	if (record->m_id == static_cast<unsigned short>(id))
+	{
+		return &record->m_touch;
+	}
+	if (previous != 0 && m_lastRecords[slot].m_id == static_cast<unsigned short>(id))
+	{
+		return &m_lastRecords[slot].m_touch;
+	}
+	return 0;
+}
+
+// every touch cancelled (made to end next frame when kept), last frame's ids and the mapped ids
+// dropped, the events cleared
+void SlTouchPad_Platform::ClearAllTouches(int keep)
+{
+	for (unsigned int i = 0; i < kMaxTouches; ++i)
+	{
+		SlTouchRecord* const record = &m_records[i];
+		if (record->m_state == kTouch_None)
+		{
+			continue;
+		}
+		if (keep != 0)
+		{
+			record->m_state = kTouch_Ending;
+		}
+		else
+		{
+			record->m_id += 0x10;
+			record->m_touch.m_flags = 0;
+			record->m_state = kTouch_None;
+			if ((record->m_id & 0xFFF0) == 0)
+			{
+				record->m_id += 0x10;
+			}
+		}
+	}
+	for (unsigned int i = 0; i < kMaxTouches; ++i)
+	{
+		m_lastRecords[i].m_id = 0;
+	}
+	for (int i = 0; i < static_cast<int>(m_mapped); ++i)
+	{
+		m_recordIds[i] = 0;
+	}
+	SlTouchPad::ClearAllTouches(0);
+}
+
+// a touch ended (or, cancelled while it still runs, made to end next frame)
+void SlTouchPad_Platform::ClearTouch(short id, int cancel)
+{
+	const unsigned int slot = id & 0xF;
+	const short shortId = id;
+	if (slot >= 0xF || shortId == 0)
+	{
+		return;
+	}
+	if (static_cast<short>(m_records[slot].m_id) == shortId)
+	{
+		if (cancel == 0)
+		{
+			m_records[slot].m_touch.m_flags = 0;
+			m_records[slot].m_state = kTouch_None;
+			m_records[slot].m_id += 0x10;
+			if ((m_records[slot].m_id & 0xFFF0) == 0)
+			{
+				m_records[slot].m_id += 0x10;
+			}
+		}
+		else if (m_records[slot].m_state != kTouch_None)
+		{
+			m_records[slot].m_state = kTouch_Ending;
+		}
+	}
+	if (m_lastRecords[slot].m_id == shortId)
+	{
+		m_lastRecords[slot].m_id = 0;
+	}
+	for (int i = 0; i < static_cast<int>(m_mapped); ++i)
+	{
+		if (static_cast<short>(m_recordIds[i]) == shortId)
+		{
+			m_recordIds[i] = 0;
+		}
+	}
+	SlTouchPad::ClearTouch(shortId, 0);
+}
+
+SlTouchPad_Platform::SlTouchPad_Platform()
+{
+	m_dragRangeFactor = 10.0f;
+	m_mapped = 0;
+	m_isFirstUpdate = 1;
+	for (int i = 0; i < kMaxTouches; ++i)
+	{
+		SlTouchRecord* const record = &m_records[i];
+		record->m_id = static_cast<unsigned short>(i + 0x10);
+		record->m_state = kTouch_None;
+		m_lastRecords[i].m_id = 0;
+		m_lastRecords[i].m_state = 0;
+	}
+	SetTransform(0.0f, 0.0f, g_SlTouchPad_screenWidth, g_SlTouchPad_screenHeight, 0);
+	m_hasTransform = 0;
+}
+
+// the screen size every touch pad maps onto (the platform's and each pad's emulated ones)
+void SlTouchPad_Platform::SetScreenSize(unsigned int width, unsigned int height)
+{
+	g_SlTouchPad_screenWidth = static_cast<float>(static_cast<int>(width));
+	g_SlTouchPad_screenHeight = static_cast<float>(static_cast<int>(height));
+	if (g_SlInput_Platform_touchPad != 0)
+	{
+		g_SlInput_Platform_touchPad->SetTransform(0.0f, 0.0f, g_SlTouchPad_screenWidth, g_SlTouchPad_screenHeight, 0);
+	}
+	const unsigned int count = g_pInputDevices != 0 ? static_cast<unsigned int>(g_pInputDevices->size()) : 0;
+	for (unsigned int i = 0; i < count; ++i)
+	{
+		SlInputDevice* const pad = i < g_pInputDevices->size() ? (*g_pInputDevices)[i] : 0;
+		if (pad == 0)
+		{
+			continue;
+		}
+		const unsigned char touchPads = static_cast<SlGamepad*>(pad)->m_touchConnected;
+		for (int j = 0; j < static_cast<int>(touchPads); ++j)
+		{
+			SlTouchPad* const touch = static_cast<SlGamepad*>(pad)->m_pTouchPads[j];
+			if (j < static_cast<int>(static_cast<SlGamepad*>(pad)->m_touchConnected) && touch != 0)
+			{
+				touch->SetTransform(0.0f, 0.0f, g_SlTouchPad_screenWidth, g_SlTouchPad_screenHeight, 0);
+			}
+		}
+	}
+}
+
+void SlTouchPad_Platform::UpdateTouchDatabase()
+{
+	memset(m_eventCounts, 0, sizeof(m_eventCounts));
+	// last frame's states move on: began becomes held, ending ends
+	for (unsigned int i = 0; i < kMaxTouches; ++i)
+	{
+		SlTouchRecord* const record = &m_records[i];
+		m_lastRecords[i].m_id = 0;
+		record->m_touch.m_flags &= 0xFE;
+		if (record->m_state == kTouch_Began)
+		{
+			record->m_touch.m_flags |= 4;
+			record->m_state = kTouch_Held;
+		}
+		else if (record->m_state == kTouch_Ending)
+		{
+			if (m_eventCounts[kList_Ended] < kMaxTouches)
+			{
+				m_events[kList_Ended][m_eventCounts[kList_Ended]] = record->m_id;
+				++m_eventCounts[kList_Ended];
+			}
+			record->m_touch.m_flags &= 0xF0;
+			record->m_state = kTouch_None;
+			memcpy(&m_lastRecords[i], record, sizeof(SlTouchRecord));
+			record->m_id += 0x10;
+			if ((record->m_id & 0xFFF0) == 0)
+			{
+				record->m_id += 0x10;
+			}
+		}
+	}
+	// the queued Windows touch input taken in
+	for (unsigned int b = 0; b < g_SlTouchPad_Platform_queue.size(); ++b)
+	{
+		SlTouchInputBatch* const batch = g_SlTouchPad_Platform_queue[b];
+		const unsigned int count = batch->m_count;
+		// mapped touches missing from the batch end
+		for (unsigned int k = 0; k < m_mapped; ++k)
+		{
+			bool present = false;
+			if ((batch->m_inputs[k].dwFlags & TOUCHEVENTF_UP) == 0)
+			{
+				for (unsigned int j = 0; j < count; ++j)
+				{
+					if (static_cast<int>(batch->m_inputs[j].dwID) == m_windowsIds[k])
+					{
+						present = true;
+						break;
+					}
+				}
+			}
+			if (present)
+			{
+				continue;
+			}
+			const unsigned short id = m_recordIds[k];
+			--m_mapped;
+			m_recordIds[k] = m_recordIds[m_mapped];
+			m_windowsIds[k] = m_windowsIds[m_mapped];
+			if (id != 0)
+			{
+				const unsigned int slot = id & 0xF;
+				SlTouchRecord* const record = &m_records[slot];
+				if (slot < kMaxTouches && record->m_id == id)
+				{
+					if (record->m_state == kTouch_Began)
+					{
+						record->m_state = kTouch_Ending;
+					}
+					else
+					{
+						if (m_eventCounts[kList_Ended] < kMaxTouches)
+						{
+							m_events[kList_Ended][m_eventCounts[kList_Ended]] = record->m_id;
+							++m_eventCounts[kList_Ended];
+						}
+						record->m_touch.m_flags &= 0xF0;
+						record->m_state = kTouch_None;
+						memcpy(&m_lastRecords[slot], record, sizeof(SlTouchRecord));
+						record->m_id += 0x10;
+						if ((record->m_id & 0xFFF0) == 0)
+						{
+							record->m_id += 0x10;
+						}
+					}
+				}
+			}
+		}
+		// each touch moves its record or starts a new one
+		for (unsigned int j = 0; j < count; ++j)
+		{
+			const TOUCHINPUT& input = batch->m_inputs[j];
+			if ((input.dwFlags & TOUCHEVENTF_UP) != 0)
+			{
+				continue;
+			}
+			unsigned int m = 0;
+			while (m < m_mapped && m_windowsIds[m] != static_cast<int>(input.dwID))
+			{
+				++m;
+			}
+			if (m < m_mapped)
+			{
+				const unsigned short id = m_recordIds[m];
+				if (id == 0)
+				{
+					continue;
+				}
+				const unsigned int slot = id & 0xF;
+				SlTouchRecord* const record = &m_records[slot];
+				if (slot < kMaxTouches && record->m_id == id)
+				{
+					const DWORD now = GetTickCount();
+					record->m_lastTicks = now;
+					// held time in seconds (ticks are microseconds here), in double, clamped to 0..131072
+					const double held = static_cast<double>(now - record->m_startTicks) / 1000000.0f;
+					record->m_touch.m_heldSeconds = static_cast<float>(131072.0f < held ? 131072.0f : (held < 0.0f ? 0.0f : held));
+					record->m_x = static_cast<float>(input.x);
+					record->m_y = static_cast<float>(input.y);
+					Transform(&record->m_touch.m_x, static_cast<float>(input.x), static_cast<float>(input.y));
+					record->m_touch.m_flags &= 0xF7;
+					record->m_touch.m_touchState = 0;
+				}
+				else
+				{
+					m_recordIds[m] = 0;
+				}
+				continue;
+			}
+			const int free = FindFreeTouch();
+			if (free == -1)
+			{
+				continue;
+			}
+			SlTouchRecord* const record = &m_records[free];
+			m_windowsIds[m] = static_cast<int>(input.dwID);
+			if (m_isFirstUpdate != 0)
+			{
+				m_recordIds[m_mapped] = 0;
+				++m_mapped;
+				continue;
+			}
+			m_recordIds[m_mapped] = record->m_id;
+			++m_mapped;
+			if (free < 0)
+			{
+				continue;
+			}
+			const DWORD now = GetTickCount();
+			record->m_startTicks = now;
+			record->m_lastTicks = now;
+			record->m_state = kTouch_Began;
+			record->m_x = static_cast<float>(input.x);
+			record->m_startX = static_cast<float>(input.x);
+			record->m_touch.m_startId = record->m_id;
+			record->m_y = static_cast<float>(input.y);
+			record->m_startY = static_cast<float>(input.y);
+			record->m_touch.m_heldSeconds = 0.0f;
+			record->m_touch.m_frame = m_frame;
+			record->m_touch.m_flags = 3;
+			Transform(&record->m_touch.m_x, static_cast<float>(input.x), static_cast<float>(input.y));
+			record->m_touch.m_startX = record->m_touch.m_x;
+			record->m_touch.m_startY = record->m_touch.m_y;
+			record->m_touch.m_touchState = 0;
+		}
+		delete[] batch->m_inputs;
+		delete batch;
+	}
+	g_SlTouchPad_Platform_queueLock.Lock();
+	g_SlTouchPad_Platform_queue.clear();
+	g_SlTouchPad_Platform_queueLock.Unlock();
+	m_isFirstUpdate = 0;
+	// this frame's events
+	for (unsigned int i = 0; i < kMaxTouches; ++i)
+	{
+		SlTouchRecord* const record = &m_records[i];
+		if (record->m_state == kTouch_None)
+		{
+			continue;
+		}
+		const unsigned short id = record->m_id;
+		if (m_eventCounts[kList_Active] < kMaxTouches)
+		{
+			m_events[kList_Active][m_eventCounts[kList_Active]] = id;
+			++m_eventCounts[kList_Active];
+		}
+		if (record->m_state == kTouch_Held)
+		{
+			if (m_eventCounts[kList_Moved] < kMaxTouches)
+			{
+				m_events[kList_Moved][m_eventCounts[kList_Moved]] = id;
+				++m_eventCounts[kList_Moved];
+			}
+		}
+		else
+		{
+			if (m_eventCounts[kList_Began] < kMaxTouches)
+			{
+				m_events[kList_Began][m_eventCounts[kList_Began]] = id;
+				++m_eventCounts[kList_Began];
+			}
+		}
+	}
+}
+
+// a WM_TOUCH message's points queued (in client coordinates) and its handle closed
+void SlTouchPad_Platform::QueueTouchInput(unsigned int count, void* handleIn)
+{
+	const HTOUCHINPUT handle = static_cast<HTOUCHINPUT>(handleIn);
+	typedef BOOL(WINAPI* GetInfoFn)(HTOUCHINPUT, UINT, PTOUCHINPUT, int);
+	typedef BOOL(WINAPI* CloseFn)(HTOUCHINPUT);
+	const GetInfoFn getInfo = reinterpret_cast<GetInfoFn>(g_SlInput_Platform_GetTouchInputInfo);
+	const CloseFn close = reinterpret_cast<CloseFn>(g_SlInput_Platform_CloseTouchInputHandle);
+	if (g_SlTouchPad_Platform_queue.size() > 0x20 || getInfo == 0 || close == 0)
+	{
+		return;
+	}
+	SlTouchInputBatch* const batch = new SlTouchInputBatch;
+	if (batch == 0)
+	{
+		return;
+	}
+	batch->m_inputs = 0;
+	batch->m_count = count;
+	batch->m_inputs = new TOUCHINPUT[count];
+	if (batch->m_inputs == 0)
+	{
+		delete batch;
+		return;
+	}
+	if (!getInfo(handle, batch->m_count, batch->m_inputs, sizeof(TOUCHINPUT)))
+	{
+		delete[] batch->m_inputs;
+		delete batch;
+		return;
+	}
+	RECT client;
+	GetClientRect(g_SlInput_Platform_window, &client);
+	for (unsigned int i = 0; i < batch->m_count; ++i)
+	{
+		POINT point;
+		point.x = batch->m_inputs[i].x / 100;
+		point.y = batch->m_inputs[i].y / 100;
+		ScreenToClient(g_SlInput_Platform_window, &point);
+		batch->m_inputs[i].x = point.x;
+		batch->m_inputs[i].y = point.y;
+	}
+	g_SlTouchPad_Platform_queueLock.Lock();
+	g_SlTouchPad_Platform_queue.push_back(batch);
+	g_SlTouchPad_Platform_queueLock.Unlock();
+	close(handle);
+}

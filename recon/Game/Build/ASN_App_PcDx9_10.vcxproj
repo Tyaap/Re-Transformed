@@ -1,0 +1,1792 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{5C2E8A41-7D3B-4F96-A1E0-3B9D6C4F2E17}</ProjectGuid>
+    <RootNamespace>ASN_App</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <SartRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..'))\</SartRoot>
+    <SartRecon>$(SartRoot)recon\</SartRecon>
+    <SartToolchains Condition="'$(SartToolchains)'=='' and '$(SART_TOOLCHAINS)'!=''">$(SART_TOOLCHAINS)\</SartToolchains>
+    <SartToolchains Condition="'$(SartToolchains)'==''">$(SartRoot)toolchains\</SartToolchains>
+    <SartSdk>$(SartToolchains)sdk\</SartSdk>
+  </PropertyGroup>
+  <Import Project="$(SartToolchains)vc10\MSBuild\vc10.props" />
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v100</PlatformToolset>
+    <CharacterSet>NotSet</CharacterSet>
+    <UseOfMfc>false</UseOfMfc>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(SartToolchains)vc10\MSBuild\vc10.toolset.props" />
+    <Import Project="$(SartRecon)ATG\SumoEngine\Sdk\SeCore\PcDx9\PropertySheets\SeCore_PcDx9.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(SartRoot)build\PcDx9\$(Configuration)\</OutDir>
+    <IntDir>$(OutDir)obj\</IntDir>
+    <TargetName Condition="'$(Configuration)'=='Release'">ASN_App_PcDx9_Final</TargetName>
+    <TargetName Condition="'$(Configuration)'=='Debug'">ASN_App_PcDx9_Debug</TargetName>
+    <LinkIncremental>false</LinkIncremental>
+    <GenerateManifest>false</GenerateManifest>
+    <EmbedManifest>false</EmbedManifest>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <Optimization>MaxSpeed</Optimization>
+      <OmitFramePointers></OmitFramePointers>
+      <BufferSecurityCheck>true</BufferSecurityCheck>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <WarningLevel>Level3</WarningLevel>
+      <DisableSpecificWarnings>4996;4291;4351;4355</DisableSpecificWarnings>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <PreprocessorDefinitions>NO_GZIP</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SartRoot)recon;$(SartSdk)dxsdk_jun10\DXSDK\Include;$(SartSdk)steamworks_sdk_123a\public\steam;$(SartSdk)zlib-1.2.7;$(SartSdk)wwise_v2012.2_4419\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/GA</AdditionalOptions>
+      <DebugInformationFormat></DebugInformationFormat>
+      <MinimalRebuild>false</MinimalRebuild>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <ResourceCompile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </ResourceCompile>
+    <Link>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TargetMachine>MachineX86</TargetMachine>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <GenerateMapFile>true</GenerateMapFile>
+      <MapFileName>$(OutDir)$(TargetName).map</MapFileName>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <FixedBaseAddress>true</FixedBaseAddress>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+      <LargeAddressAware>true</LargeAddressAware>
+      <SetChecksum>true</SetChecksum>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <AdditionalOptions>/FORCE:UNRESOLVED /PDBALTPATH:%_PDB%</AdditionalOptions>
+      <AdditionalLibraryDirectories>$(SartSdk)dxsdk_jun10\DXSDK\Lib\x86;$(SartSdk)steamworks_sdk_123a\redistributable_bin;$(SartSdk)wwise_v2012.2_4419\Win32_vc100\Release\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d9.lib;d3dx9.lib;dinput8.lib;XInput.lib;dxguid.lib;DxErr.lib;steam_api.lib;kernel32.lib;user32.lib;shell32.lib;gdi32.lib;advapi32.lib;ole32.lib;oleaut32.lib;shlwapi.lib;uuid.lib;sensorsapi.lib;AkSoundEngine.lib;AkMusicEngine.lib;AkMemoryMgr.lib;AkStreamMgr.lib;AkVorbisDecoder.lib;AkSilenceSource.lib;AkAudioInputSource.lib;AkParametricEQFX.lib;AkDelayFX.lib;AkPeakLimiterFX.lib;AkMatrixReverbFX.lib;AkMeterFX.lib;AkRoomVerbFX.lib;AkSoundSeedImpactFX.lib;AkMotionGenerator.lib;AkRumble.lib</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>false</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration>
+      <AdditionalOptions>/FORCE:UNRESOLVED /PDBALTPATH:%_PDB%</AdditionalOptions>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ResourceCompile Include="ASN_App.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ExternalLibraries\zlib\PcDx9\zlib_PcDx9_10.vcxproj">
+      <Project>{6D96C8D1-745D-49F8-95FE-8D62942445C9}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeNodeBase_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeNodeBase_ExtraData_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeManagedNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeManagerBase_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeMessageManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeDebugRenderStub_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeMemoryManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeCore\SeClockManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeGraphNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeDefinitionNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeInstanceNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeTransform_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeFolder_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeLocator_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSceneGraph\SeScene_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeLight_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeCamera_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeTexture_Tasks_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeTexture_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeMaterial_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeEntity_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeArea_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeSky_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeEntityShadow_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeRuntimePrims_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeWindow_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeShadow_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeResource\SeResource_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeResource\SeFile_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeRender\SeDecal_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeUtilsManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeRamp_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeCubeMapRenderer_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeDynamicCubeMapRenderer_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeTimeLineManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeTimeLineEvents_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeTimeLineNodes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeTimeLineFlowControlEvents_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeInput\SeInputManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleParams_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleSystem_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleSystem_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleStyle_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleEmitter_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleAffector_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleAffector_Basic_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleAffector_Collision_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleAffector_Turbulance_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeParticle\SeParticleReference_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeUtils\SeSpline_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeGI\SeGIManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeGI\SeGI_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePhysics\SePhysicsManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePhysics\SeCollisionNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePhysics\SeCollisionMaterialNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAnimation\SeAnimation_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAnimation\SeAnimationNodes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAnimation\SeAnimationStreamNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAnimation\SeAnimatorLocator_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\TriggerPhantom\TriggerPhantomManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\TriggerPhantom\TriggerPhantomNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\WeaponPodManager\WeaponPodManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\WeaponPodManager\WeaponPodNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\DriftZoneMarkerManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_WwiseManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_SoundBank_Node_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Environment_Node_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Event_Node_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Listener_Node_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Event_ParamControl_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Event_Volume_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\DriftZoneMarker_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\DynamicObjectManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\DynamicObject_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\CameoObjectManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\SoftResetManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\GameEffectScreenSplash_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\GameEffectScreenPortal_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\GameEffectScreenFade_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\CameoObject_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\WaterManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\ShaderDefinitionBase_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\Water13SplashDefinitions_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\Water13Node_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\WaterTrailDefinition_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\WaveGen_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\SurfaceWaveSwapNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\CatchupRespot_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\TrafficManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeSumoTool\ST_EmSumoToolManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\ErrorHandlingManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\MemoryCard\SeMemoryCardManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\GameManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\SumoToolRenderNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\SecondaryScreenManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\cFrontEndManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\FrontEndmanager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\WaterShader2Definition_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\WaterShader3Definition_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\WaterShader4Definition_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\LavaShader1Definition_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Water\AfterburnerWaterShaderDefinition_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\RaceAppFrontEnd_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\ModelViewerFrontEnd_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeWorkspace\SeProject_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SeWorkspace\SeWorkspace_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Navigation\NavPathManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Navigation\NavPath_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SePostFx_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeToneMappingNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeColourGradingNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeFogNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeFSAANode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeDOFNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeLensFlareNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SePostFx\SeToneMappingRefNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\SgNodeVapourTrail_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\ViewportOverlayNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\MiniMapInstance_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\TrackRenderNode_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\RaceNetworkManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\HUDInstance_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\HUDVersusOverlay_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\GameEffectAllStar_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\SeTimeLinePerformAction_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\RaceNodeManager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\WeaponCamera_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\WiiURearViewCamera_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\JumboMapHUD_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\Race\JumboMapInstance_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SumoAvatar\SumoAvatar_Manager_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\SE_RTTI\SumoAvatar\SumoAvatarInstance_SE_RTTI.cpp" />
+    <ClCompile Include="$(SartRecon)Game\Common\RaceApp.cpp" />
+    <ClCompile Include="$(SartRecon)Game\PcDx9\PcControllerSetup.cpp" />
+    <ClCompile Include="$(SartRecon)Game\PcDx9\PcGameSettings.cpp" />
+    <ClCompile Include="$(SartRecon)Game\PcDx9\RaceApp_Platform.cpp" />
+    <ClCompile Include="$(SartRecon)Tools\ExcelConverter\GameFiles\ExcelData.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeCore\PcDx9\SeCore_PcDx9_10.vcxproj">
+      <Project>{30BA94DC-722F-5AA1-A525-AAD48251C8F8}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeParticle\PcDx9\SeParticle_PcDx9_10.vcxproj">
+      <Project>{C8C8B837-BEF0-5A9A-BBC1-7745716BEB47}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeRender\PcDx9\SeRender_PcDx9_10.vcxproj">
+      <Project>{1FDCEB7C-F7FC-5DC5-94DC-3AF892FB2EBF}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeSceneGraph\PcDx9\SeSceneGraph_PcDx9_10.vcxproj">
+      <Project>{EBA60649-4D30-5389-B0E1-5EB18BEEC687}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlAnimation\PcDx9\SlAnimation_PcDx9_10.vcxproj">
+      <Project>{4AB018AF-1037-5698-8C5A-9612D8D64F67}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_Wwise_PcDx9_10.vcxproj">
+      <Project>{B1F3FB9E-692D-5405-8B81-AA4AE56FD94D}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlCore\PcDx9\SlCore_PcDx9_10.vcxproj">
+      <Project>{8690AB87-1CB4-5531-AB82-432228DC14EA}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlFile\PcDx9\SlFile_PcDx9_10.vcxproj">
+      <Project>{B4D7A83E-8BBB-5451-909F-333A9CC5A360}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlInput\PcDx9\SlInput_PcDx9_10.vcxproj">
+      <Project>{D2B31059-76FF-5ED6-9BB9-3829FB488250}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlParticle\PcDx9\SlParticle_PcDx9_10.vcxproj">
+      <Project>{EAFE049A-633C-5B85-BDFF-B017EFB8AD5C}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlResourceDatabase\PcDx9\SlResourceDatabase_PcDx9_10.vcxproj">
+      <Project>{18F392E4-53D6-551E-947E-522109F4738A}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlRuntimePrim\PcDx9\SlRuntimePrim_PcDx9_10.vcxproj">
+      <Project>{68D68A14-A2BF-5D69-896A-3CD924328C14}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlSimpleMemoryLayer\PcDx9\SlSimpleMemoryLayer_PcDx9_10.vcxproj">
+      <Project>{150557A3-635F-5342-8F39-388DE3A6966F}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\Race\PcDx9\Race_PcDx9_10.vcxproj">
+      <Project>{23C87778-81AE-5D44-A5EB-71E0C6E923F5}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\Movie\PcDx9\Movie_PcDx9_10.vcxproj">
+      <Project>{79173891-C666-5B97-AA9E-48DB111E03EB}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlDecompress\PcDx9\SlDecompress_PcDx9_10.vcxproj">
+      <Project>{5536640A-5CFA-5A03-B939-FFB92F2A2C2B}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlMaths\PcDx9\SlMaths_PcDx9_10.vcxproj">
+      <Project>{32FA6FDD-CC62-5F18-BCF8-3C65EDEF5F02}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlModel\PcDx9\SlModel_PcDx9_10.vcxproj">
+      <Project>{F9422575-A686-5933-9F0D-E25C32BAE255}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlPhysics\PcDx9\SlPhysics_PcDx9_10.vcxproj">
+      <Project>{E724A36B-31EF-52F5-8E6F-7F0D95C52EA2}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlRender_PcDx9_10.vcxproj">
+      <Project>{9D44A7E2-E048-51B7-BEEA-6AB24EA2A1D4}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\Navigation\PcDx9\Navigation_PcDx9_10.vcxproj">
+      <Project>{526C6094-1A30-5004-AA29-364F7DD5A23D}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\Water\PcDx9\Water_PcDx9_10.vcxproj">
+      <Project>{0646ACDB-216E-561F-A94B-668D45EFABD3}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\SumoNet\PcDx9\SumoNet_PcDx9_10.vcxproj">
+      <Project>{128BCCD0-4817-5044-AC36-CB1747ACD6F7}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\SumoPlatform\PcDx9\SumoPlatform_PcDx9_10.vcxproj">
+      <Project>{9E429E1D-6D6D-5C9A-9D61-7A94AA92E992}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\SeSumoTool\PcDx9\SeSumoTool_PcDx9_10.vcxproj">
+      <Project>{60A90F15-0829-50D0-AA9D-7CAF66689336}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeAnimation\PcDx9\SeAnimation_PcDx9_10.vcxproj">
+      <Project>{D050EE46-80E4-58CF-BDC8-C99BDFF7E091}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeAudio_Wwise\PcDx9\SeAudio_Wwise_PcDx9_10.vcxproj">
+      <Project>{2164A3BD-D137-54E2-A0B5-5DD3E641EDB1}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeGI\PcDx9\SeGI_PcDx9_10.vcxproj">
+      <Project>{749376AD-64B3-5D72-9F17-5AC7E3E780CB}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeInput\PcDx9\SeInput_PcDx9_10.vcxproj">
+      <Project>{61A9C02A-E6F2-5907-81A6-9C6F2A9ADDC4}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SePhysics\PcDx9\SePhysics_PcDx9_10.vcxproj">
+      <Project>{3FAE08E9-F307-5420-AB8C-F5322B1E0CFF}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SePostFx\PcDx9\SePostFx_PcDx9_10.vcxproj">
+      <Project>{2A0A0D0B-D978-5111-B4B0-17633424BBAE}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeResource\PcDx9\SeResource_PcDx9_10.vcxproj">
+      <Project>{E0E876B5-821F-519D-8B33-1DE06FFBF193}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeUtils\PcDx9\SeUtils_PcDx9_10.vcxproj">
+      <Project>{8C729682-E450-5DF2-B67A-DAFBDA240037}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoEngine\Sdk\SeWorkspace\PcDx9\SeWorkspace_PcDx9_10.vcxproj">
+      <Project>{4F03AEDF-81DC-5868-9CFD-D1BF70E93708}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlGI\PcDx9\SlGI_PcDx9_10.vcxproj">
+      <Project>{0D48D17D-969B-5DEB-B723-F1359F8C6198}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlMemory\PcDx9\SlMemory_PcDx9_10.vcxproj">
+      <Project>{F78E2AB7-78B9-572B-B64D-C324007E7750}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneManager_PcDx9_10.vcxproj">
+      <Project>{16A3CC1E-66EF-548E-98BD-B2D2FE4F60B2}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlSkeleton\PcDx9\SlSkeleton_PcDx9_10.vcxproj">
+      <Project>{D703106E-DBEA-5C27-8108-FC6595CF0DE1}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ATG\SumoLibraries\Sdk\SlUtils\PcDx9\SlUtils_PcDx9_10.vcxproj">
+      <Project>{B2568401-D219-5EE8-934F-9DBB91E6CA70}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ExternalLibraries\cri\PcDx9\cri_base_PcDx9_10.vcxproj">
+      <Project>{51BCDD26-4714-5FCD-9009-56DF64A3C85F}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ExternalLibraries\cri\PcDx9\cri_movie_PcDx9_10.vcxproj">
+      <Project>{8B7C2B5C-B475-5B89-848C-395E7C0646E2}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\MemoryCard\PcDx9\MemoryCard_PcDx9_10.vcxproj">
+      <Project>{41725601-8C28-5531-8AEF-732D1464F959}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\StatData\PcDx9\StatData_PcDx9_10.vcxproj">
+      <Project>{A213B83A-0D49-55AE-8E61-EFB8B44F5791}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\StatManager\PcDx9\StatManager_PcDx9_10.vcxproj">
+      <Project>{BE0E6196-01DA-51EF-9817-45AEDD1361D0}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\SumoAvatar\PcDx9\SumoAvatar_PcDx9_10.vcxproj">
+      <Project>{2F6EFF7B-1A41-59D1-A90E-2F1D41FA5B4A}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\TriggerPhantom\PcDx9\TriggerPhantom_PcDx9_10.vcxproj">
+      <Project>{4502098F-920B-5E42-B63F-74A76F100690}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Libraries\WeaponPodManager\PcDx9\WeaponPodManager_PcDx9_10.vcxproj">
+      <Project>{09BFED63-4E75-55D0-9293-BB3AE464E3AC}</Project>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeNodeBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeManagerBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeGlobalNodeStateDirtyFlags_v2.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeAttribute.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeTexture_Tasks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeDecal.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeMaterial.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeSceneGraphWindowCache_v2.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeGraphNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimAllocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\SlAudio_Wwise.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\SlAudio_Wwise_AkIOHookAsync.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlString.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlDebug.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileHandle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileProjectConfigLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFile_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlTouchPad_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlMouse_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlKeyboard_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlGamepad_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlGamepadXbox_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticle_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlResourceDatabase\SlResourceDatabase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRuntimePrim\SlRuntimePrim.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSimpleMemoryLayer\SlSimpleMemoryLayer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceAppFrontEnd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\JumboMapInstance.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\FrontEndmanager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VehicleAudio.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ModelViewerFrontEnd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cFrontEndManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectAllStar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ErrorHandlingManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WiiURearViewCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectVapourTrail.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SecondaryScreenManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameConfig.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceHandler.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MessageManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\EntityVisibilityManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Racer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameraManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ShieldManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerAllStarPower.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AllStarCoinManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameDatabase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameAudioManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ResourceManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_GameSyncs.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyPlayChooseNetType.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cFrontEndScene.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\MoviePlayer2.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GamePause.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameDataLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimSequenceManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DynamicObject_ChevronControl.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Mine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cButtonBar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cHeaderHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\c3dManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cTouchMenuHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyPlayGameModeSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPopupHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cBackFromGame.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cStartup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ControlScheme.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCompressedPosition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ScoringSystemSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceDirector.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_Versus.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeCaptureChao.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_Overtake.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_Pursuit.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeShinobi.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeBillyHatchet.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeBattle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeBarriers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VehicleModel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerSlowdownService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerLives.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Shield.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponFxDatabase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_UFO.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Blast.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_1stPlaceAttack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_IceCannon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkLogFileEvent.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponIconService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WaterAmbience.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_Doppler.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_DistanceBasedMixing.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CarSkidMarks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowPodiumSequence.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowRewardEarned.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowAwards.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowResultsGrandPrix.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowResultsMatchMaking.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowResultsPartyPlay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowResultsSingleRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowResultsTimeAttack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowStandingsPartyPlay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowStandingsGrandPrix.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowFinalOptionsMenu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowSelectDifficulty.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateManageRaceEnd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ViewportManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowTopThree.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourStaticAttacker.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoAttackerFollowTrack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourDropper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourAnimatedHazard.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStatePostResults.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cLobby.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cMainMenuScene.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cCharacterSelectMulti.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cGrandPrixSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AudioDebugMenu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cMatchMakingMenu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Track_LightSetInfo.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyPlayNoneGPTrackSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cTimeAttackSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VehicleAudioBoat.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectBoost.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_PursuitSweeper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_PursuitMine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_PursuitBarriers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BallOnChain.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BoatShadow.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_Base.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponAnim_Flippy.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponAnim_1stPlaceAttack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponAnim_IceCannon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cWorldTourChapterSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cWorldTourEventDetailsAndDiffSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDOverlayText.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cCareerMenu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cCharacterLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cGrandPrixDiffSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyPlayDiffSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cSingleRaceDiffSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cLoadingScreen.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cOptionsAudio.obj" />
+    <SartLinkObject Include="$(IntDir)SeNodeBase_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeNodeBase_ExtraData_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeManagedNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeManagerBase_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeMessageManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeDebugRenderStub_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeMemoryManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeClockManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeGraphNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeDefinitionNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeInstanceNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTransform_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeFolder_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeLocator_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeScene_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeLight_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeCamera_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTexture_Tasks_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTexture_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeMaterial_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeEntity_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeArea_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeSky_Attributes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeEntityShadow_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeRuntimePrims_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeWindow_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeShadow_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeResource_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeFile_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeDecal_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeUtilsManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeRamp_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeCubeMapRenderer_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeDynamicCubeMapRenderer_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTimeLineManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTimeLineEvents_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTimeLineNodes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTimeLineFlowControlEvents_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeInputManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleParams_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleSystem_Attributes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleSystem_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleStyle_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleEmitter_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleAffector_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleAffector_Basic_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleAffector_Collision_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleAffector_Turbulance_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeParticleReference_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeSpline_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeGIManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeGI_Attributes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SePhysicsManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeCollisionNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeCollisionMaterialNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAnimation_Attributes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAnimationNodes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAnimationStreamNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAnimatorLocator_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)TriggerPhantomManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)TriggerPhantomNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WeaponPodManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WeaponPodNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)DriftZoneMarkerManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_WwiseManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Wwise_SoundBank_Node_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Wwise_Environment_Node_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Wwise_Event_Node_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Wwise_Listener_Node_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Event_ParamControl_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Wwise_Attributes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeAudio_Wwise_Event_Volume_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)DriftZoneMarker_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)DynamicObjectManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)DynamicObject_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)CameoObjectManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SoftResetManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)GameEffectScreenSplash_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)GameEffectScreenPortal_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)GameEffectScreenFade_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)CameoObject_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WaterManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)ShaderDefinitionBase_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)Water13SplashDefinitions_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)Water13Node_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WaterTrailDefinition_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WaveGen_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SurfaceWaveSwapNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)CatchupRespot_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)TrafficManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)ST_EmSumoToolManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)ErrorHandlingManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeMemoryCardManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)GameManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SumoToolRenderNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SecondaryScreenManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)cFrontEndManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)FrontEndmanager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WaterShader2Definition_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WaterShader3Definition_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WaterShader4Definition_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)LavaShader1Definition_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)AfterburnerWaterShaderDefinition_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)RaceAppFrontEnd_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)ModelViewerFrontEnd_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeProject_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeWorkspace_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)NavPathManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)NavPath_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SePostFx_Attributes_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeToneMappingNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeColourGradingNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeFogNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeFSAANode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeDOFNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeLensFlareNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeToneMappingRefNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SgNodeVapourTrail_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)ViewportOverlayNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)MiniMapInstance_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)TrackRenderNode_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)RaceNetworkManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)HUDInstance_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)HUDVersusOverlay_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)GameEffectAllStar_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SeTimeLinePerformAction_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)RaceNodeManager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WeaponCamera_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)WiiURearViewCamera_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)JumboMapHUD_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)JumboMapInstance_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SumoAvatar_Manager_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)SumoAvatarInstance_SE_RTTI.obj" />
+    <SartLinkObject Include="$(IntDir)RaceApp.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompBufferSet.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompressStream.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompress.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlMatrixStack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlModel\SlModelLibrary.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionSweepAndPrune.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionGlobals.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlVertexDeclaration.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlTexture.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlRenderer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlDisplay_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlPrimitive.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlModel\SlModelResource_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlMaterialRegistration.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlMaterialBinding.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlMaterial2.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlRenderer_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavPath.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterShader4Definition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterTrailDefinition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\AfterburnerWaterShaderDefinition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterShader2Definition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterShader3Definition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\LavaShader1Definition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterSceneTaskHD.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterTrail.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterSceneThread.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13Renderable_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetTestBed.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoPlatform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ST_EmSumoToolManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ObjectManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\FontManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\QuickLookupManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ST_EmRenderer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarPhysics.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreMarksPool.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\MoviePlayer2Pc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavAStar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\KSiffLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\SiffLoader_NavigationData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAnimation\SeAnimationManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAnimation\SeAnimationNodes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAnimation\SeAnimationStreamNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAnimation\SeAnimation_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAnimation\SeAnimatorLocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAnimation\SeAnimatorLocator_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Event_ParamControl.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_WwiseManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Wwise_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Wwise_Environment_Node.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Wwise_Event_Node.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Wwise_Event_Volume.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Wwise_Listener_Node.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_Wwise_SoundBank_Node.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeAudio_Wwise\SeAudio_WwiseManager_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeApp.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeClockManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeDebugRenderStub.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeManagedNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeMemoryManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeMemoryManager_Allocate.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeMessageManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeNodeBase_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeNodeBase_ExtraData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeRTTI.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeRuntime_Attribute.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeApp_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeCore\SeMemoryManager_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeGI\SeGIManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeGI\SeGINodes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeGI\SeGI_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeInput\SeInput.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeInput\SeInputManager_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeInput\SeInput_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Basic.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Basic_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Collision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Collision_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Turbulance.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleAffector_Turbulance_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleCloner.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleEmitter.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleEmitter_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleManager_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleReference.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleReference_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleShaders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleStyle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleStyle_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleSystem_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeParticle\SeParticleManager_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\SeCollisionMaterialNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\SeCollisionMaterialNode_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\SeCollisionNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\SeCollisionNode_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\SePhysicsManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePhysics\SePhysics_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeColourGradingNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeColourGradingNode_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeDOFNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeFSAANode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeFogNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeLensFlareNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SePostFxDataParameters.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SePostFxManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SePostFx_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeToneMappingNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeToneMappingNode_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeToneMappingRefNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SePostFx\SeToneMappingRefNode_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeArea.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeArea_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeCamera_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeDecalShaders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeDecal_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeEntity.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeEntityShadow.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeEntityShadow_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeEntity_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeLight.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeLight_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeMaterialShaders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeMaterial_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeMaterial_Tasks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeRuntimePrims.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeRuntimePrims_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeShadow.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeShadow_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeSky.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeSky_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeTexture.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeTextureData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeTexture_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindowLetterboxWindowTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow_Tasks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow_Tasks_Create.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow_Tasks_RenderMain.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow_Tasks_RuntimePrims.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeRender\SeWindow_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeResource\SeFile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeResource\SeFile_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeResource\SeResource.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeResource\SeResource_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeResource\SeResource_BinaryLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeDefinitionNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeFolder.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeFolder_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeGraphNode_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeInstanceNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeLocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeLocator_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeScene.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeScene_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeTransform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSceneGraph\SeTransform_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeCubeMapRenderer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeDynamicCubeMapRenderer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeRamp.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeRamp_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeSpline.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeSpline_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeTimeLineAttributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeTimeLineEvents.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeTimeLineFlowControlEvents.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeTimeLineManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeTimeLineNodes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeUtilsManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeUtils\SeUtils_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeWorkspace\SeProject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeWorkspace\SeProject_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeWorkspace\SeWorkspace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeWorkspace\SeWorkspace_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumo.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumoSpu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimRegistration.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumoSpuEvaluate_Ref.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\AkFilePackage.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\AkFilePackageLUT.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\SlAudio_Wwise_AkIOHookBlocking.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\SlAudio_Wwise_FileLocation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\SlAudio_Wwise_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlColour.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlCore.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlMemoryFunctions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlThBlockingBitDoler.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlCallStack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlClock_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlThreadGateBank_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlCore\SlThread_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompBatch_MuxFile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompressor_Copy.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompressor_Deflate.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDemux.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlDecompress\SlDecompress_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileAsyncJob.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileHandleDefault.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileHandleMemory.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileHandlePackFile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileSystemDefault.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileSystemEntry.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlFile\SlFileSystemPackFile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlGI\SlGIDeferredShadingTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlGamePad.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlGamepadTouchTilt_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlGamepadVirtual_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlInput.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlInputDevice.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlInputShaders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlKeyboard.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlSingleTouch.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlTiltSensorClasses.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlTiltSensor_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlTouchPad.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlInput\SlInput_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlCullSphere.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlMathUtils.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlMatrix4Helpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlMatrixRotate.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlMoveTowards.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMaths\SlSoftwareHalf.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMemory\SlMemoryManagerBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMemory\SlMemoryManager_FasterList.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMemory\SlMemoryManager_SeparateListWithTagPool.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlMemory\SlMemoryManager_SmallBlock.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlModel\SlCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlModel\SlModel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlModel\SlModelRegistration.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlModel\SlPvsData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleAffector.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleAffector_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleContainer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleContainerSprite.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleContainer_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleEmitter.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleEmitter_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleStyle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticleUtils_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlParticle\SlParticle_TaskList_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlAeroplaneDrift.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlAeroplaneSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatBuoyancy.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatControls.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatInAir.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatNitro.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatOutboardMotor.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatSetupSaveLoad.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatWaterTest.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraAeroplaneSubject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraBoatSubject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraCarSubject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraChase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentBoost.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentTargetSlide.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraPerlinNoise.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraSaveLoad.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarAerodynamics.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarControls.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarDifferential.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarDriveDifferential.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarDriveLine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarEngine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarGearbox.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarInAir.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarNitro.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarPowerslide.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarSetupSaveLoad.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarSuspension.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreCurveBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreCurveSimple.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreFrictionArcade.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreFrictionBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreFrictionBrush.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreFrictionSemiEmperical.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreMarks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarTyreModel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarWeightTransfer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarWheel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlAeroplane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlArcadeDriftBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBarrelRoll.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatDrift.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBoatPhysics.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlBulletCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraBlender.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentAccel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentEulers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentFOV.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentImpacts.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentRubberNeck.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraComponentShake.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCameraTrackSide.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarArcadeDrift.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarDamage.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCarRollingRoad.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeConvex.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeMesh.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapePlane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmBoxBox.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmConvexConvex.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmSphereSphere.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmSphereTriangle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmTriangleBox.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionGJKEpa.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionPoint.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionRay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionRayGroup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionResult.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlConstraintBallSocket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlPhysicsBody.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlPhysicsSolverContactConstraint.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlRcListener.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlSlowDown.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShape.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeBox.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeCylinder.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeGroup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeOptimisedConcave.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeSphere.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollShapeTriangle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmConvexConcave.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmGroup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmRayTriangle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionAlgorithmTable.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionObjectBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionPairManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionPhantom.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionRayBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionSimplex.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCollisionWorld.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlCoreDataCurve.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlPhysics.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlPhysicsRigidBody.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlPhysicsSolver.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlPhysicsSolverConstraint.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlPhysics\SlXml.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlDefaultMaterials.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlDisplay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlIndexStream.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlRenderBuffer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlRenderState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlRenderTarget.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlSampler.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlTempPrimitive.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlThreadScratch.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlVertexStream.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlConstantBuffer_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlIndexStream_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlMaterial2_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlMaterialBinding_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlMaterialRegistration_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlPrimitive_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlRenderState_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlTempPrimitive_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlTexture_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlVertexDeclaration_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRender\SlVertexStream_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlResourceDatabase\SlResourceAllocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlRuntimePrim\SlRuntimePrim_RenderTasks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneCopyRenderTargetTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneDOFTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneDeferredShadingTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneEntity.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneFogTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneForwardRenderAllTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneForwardRenderTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneGBufferTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneLight.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneManagerAllocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneManagerMaterials.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneModel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlScenePSSMMaskTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlScenePSSMTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlScenePassThroughTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlScenePostObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlScenePostTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneSSAOFogTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneSSAOTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneSortList.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneSphereTree.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneTaskList.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneThreading.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneTonalBloomColourGradingTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneUnlitModelsTask.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneManager_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlScenePSSMTask_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneSortList_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSceneManager\SlSceneTaskHelper_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSkeleton\SlSkeletonLib.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSkeleton\SlSkeletonPose.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlSkeleton\SlSkeletonPose_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlUtils\SlRamp.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlUtils\SlSplineInterpolation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlUtils\SlUtilsAllocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_adxdec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_cs.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_error.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_fs_win.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_allocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_heap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_heap_users.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_hn_manager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_sj.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_sjrbf.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_sjrbf_criheap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_sjuni.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_sjuni_criheap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_delegate.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_usfcmn.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_usfdmx.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_utfcmn.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_utfrtv.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_utfrtv_index.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_utfrtv_obj.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_utfrtv_obj_criheap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_base\cri_utfrtv_obj_heap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\cri_adec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\cri_cft.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\cri_cft_init.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crimv_common.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crimv_initialize.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crimveasy_memreader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crimveasy_player.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crimvply_amng.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crimvply_lib.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crivdec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\crivmpv_lib.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\cri_crs_win.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\cri_err.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\sj_crs.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\sj_err.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\sj_mem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\sj_rbf.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\sj_uni.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\svm.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\dct_ac.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\dct_fsri.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\dct_isse.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\dct_isse2.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_api.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_conceal.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_frm.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_idct.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_mc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_prd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2v_slice.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2vamc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\m2vaprd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mcp_not.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_bdec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_cdec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_cmc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_conceal.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_dec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_deli.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_err.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_frm.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_get.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_hdec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_lib.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_m2v.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_mc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_multi.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_slice.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_support.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_umc_m2v.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_umct.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpv_vlc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\mpvabdec.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\memcpyd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\cri_movie\memsetd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\CriSmpMvFileReaderWin32fsLoc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\CriSmpMvSoundPc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\CriSmpMvSystemTimerLoc.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\CriSmpTimerLoc.obj" />
+    <SartLinkObject Include="$(IntDir)PcControllerSetup.obj" />
+    <SartLinkObject Include="$(IntDir)PcGameSettings.obj" />
+    <SartLinkObject Include="$(IntDir)RaceApp_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\MemoryCard\SeMemoryCardManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\MemoryCard\System_SaveGameCommon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\MemoryCard\SystemSaveGame_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Movie\MoviePlayer2Shaders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\Line3.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavMaths.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavUtils.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\SplineCatmullRom.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavObjectInfo.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavPathManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavRacingLineLocation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\NavRacingLineTracker.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Navigation\Navigation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AIProfile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationControllerStream.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateAllStar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateDrive.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateExplosion.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateOvertake.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStatePreRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateRaceEnd.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateSelectFromPool.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateSelector.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateSpinOut.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateSquash.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateStartline.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateStatusEffect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateSuperSonic.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateTransform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationStateTwoWheels.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Animator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_AllStarMusic.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_Announcer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_DrawEventsToScreen.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_DynamicSoundBank.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_EngineKillSwitch.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_FixedPoolItem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_GameMusicCallback.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Audio_Occlusion.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIBoatArena.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIBoatTrackLowLod.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAICarTrackLowLod.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIPlaneArena.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIPlaneBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIPlaneTrackLowLod.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIVersusBoat.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIVersusCar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIVersusPlane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourDisabled.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourGrid.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourRemote.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourRespot.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourRollingStart.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourRollingStartBoat.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourRollingStartPlane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BoostLevelSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BoostService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BoostSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BoostStart.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BoostTypeSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourDropperFollowTrack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourStaticFidget.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoObjectManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CarManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CarRaceStats.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CatchupRespot.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DriftBoostService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DriftZone.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DriftZoneMarker.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DriftZoneMarkerManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Driver.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DriverManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DynamicObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DynamicObjectManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Experience.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MenuInterfaceForwarders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SumoToolRenderNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cASNProfile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cFriendsMenu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cGameDatabaseHelpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cGrandPrixPodium.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cLicence.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cLicenceStickerAssign.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cLicenceStickerGrid.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cLobbyVote.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cMenuHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cMiniLeaderboard.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cNetwork.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cOptions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cOptionsController.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cOptionsCredits.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyMenu.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyPlayMiniGameModeSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cPartyPlayTrackSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cProgressUnlockHelpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cScoreBoards.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cSingleRaceTrackSelect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cStartGame.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cTitleScreen.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cUnlockPopupHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cVerticalMenuHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cWarpGate.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\cWorldTourSelectEvent.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectAnimation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectBoat.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectScreenFade.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectScreenPortal.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectScreenSplash.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectScreenSplashShaders.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectSlipstream.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameModeInformation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateIdle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateLoadGameData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStatePlayGame.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStatePostResultsGrandPrix.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStatePostResultsOnline.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateRestartRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateSetupGameData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowCountDown.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowGrid.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowInstructions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateShowPreGameSequence.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateSyncNetwork.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDHashMap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDInstance.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMBattle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMCentralTextString.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMChao.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMChickenLegBoost.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMChickenLegHealth.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMDRCReticule.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMDriftScore.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMEliminated.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMHealthBar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMRevive.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMRingRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMShinobi.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMTimeAttack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMTimeAttackWT.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMTimer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_GMVersusScore.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_HomingBoltReticule.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_HomingReticule.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_LockOnReticule.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_MiniMap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_NameTag.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_NameTagGroup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_NavTagGroup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_PlaceholderText.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_Position.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_PowerUp.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_Reticule.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_ScoringMoveText.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_StarBar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDObject_WarningIndicator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDOverlayScene.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HUDVersusOverlay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HoverPlaneParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\HudObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Inventory.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\JumboMapHUD.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\LeaderboardFEHelpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ManagedParticleSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MayaCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MessageAllocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MiniMapInstance.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MiniMapManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MiniMapSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MotionFXRumble.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NearMissPlane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetCollidable.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetCollisionManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetCompressedVector.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_ChangeNavLine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_ContinualFiring.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_DestroyWeapon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_DetonateWeapon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_EvadeWeapon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_GenericCollidable.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_GenericRacer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_HandleCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_LaunchWeapon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_PerformStunt.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RaceComplete.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RaceModeEvent.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RacerCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RacerEvent.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RacerFinished.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RacerWeaponPodCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_RespotRacer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_Score.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_StartBoostLevel.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetMessage_WeaponEffect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetUtilAppImpl.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetVecCompress.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkFEHelpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkInterpolatePosition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkMethodBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NightsRingsService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NovicePilotDetector.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\OrbitalCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\PartyManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\PopUpManagerRenderLists.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Progress.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNetMessageFactory.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNetPlay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNetReplay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNetworkManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNodeManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeBoostChallenge.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeCheckpointChallenge.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeFree.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeItemCollect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypePanza.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypePanzaSpawner.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeTargetSmash.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeTimeTrial.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_GrandPrixRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_HotLap.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_RaceDestruction.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerAirShield.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerAudio.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponseBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponsePlane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerEffects.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerMods.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerNetReplayService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerNetworkService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerStunt.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerView.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AIWeaponsManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AnimationProcNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIBoatBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIBoatTrack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAICarArena.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAICarBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAICarTrack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIPlaneNights.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIPlanePanza.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourAIPlaneTrack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\BehaviourHuman.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoBehaviourFlagman.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameoObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameraApprovalViewerSubject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CameraReplaySubject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\CustomCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Doppelganger.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DynamicObject_FormationControl.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\DynamicObject_WaterFloat.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\FreeCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameCameraChase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameCameraComponentElevation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectAirDust.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectAirEngine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectBoatWaterDriftSpray.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectBoatWaterJet.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectCarTyreSmoke.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectDriftBoostParticles.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectImpactCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectParticleSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectSurfaceCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectTransform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameEffectsManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GameStateViewer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\GenericWeaponEffect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\JumpAssist.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MiniMapCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MiniMapTrackGen_Base.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\MiniMapTrackGen_Full.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkMethodLinear.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkMethodLinearLeastSquares.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NetworkMethodLinearNew.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NovicePilotsAid.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\PursuitCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\PursuitWeaponUI.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeAllStarsMechanic.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeArenaBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeConga.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeDriftChallenge.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeJetSetTag.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypePanzaEnemy.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeTilt.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameTypeTrackBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_DeRez.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_Knockout.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_PursuitVehicle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Race_GameType_RingRace.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerAnimation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCarriedObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionListener.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponseBoat.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponseBoatAvoid.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponseCar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponsePlaneAvoid.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponsePlaneHover.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponseSlideWall.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionResponseVehicleVehicle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerCollisionSphere.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerGhost.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerHandOfGod.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerMarkerService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerNavMarker.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerPlaneUpListener.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerReactions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RacerTransformService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ReplayCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ScoringMoveService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SeTimeLinePerformAction.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SpectreService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TargetingSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Track.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TrackPreviewCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TrackSideCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Traffic.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\UIDataFunctions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VecInterpLinearLeastSquares.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VehicleAudioCar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VehicleAudioPlane.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VersusCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ViewportOverlayNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WarningIndicatorService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WaterSplashAudio.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponAnim_UFO.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponCamera.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_Blast.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_Explosion.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponHelpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponHomingChaseMode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncherAllStarEffects.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncherManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncher_Mine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncher_RCHomingMissle.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncher_Rocket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Firework.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_MachineGun.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_RCHomingMissile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Rocket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponPodMagnet.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSinMovement.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponTargetAquisition.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponTargetLocator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RankedMatchSort.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ResourceHandlerGeneric.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ResourceHandlerSumoTool.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ResourceList.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SaveLoadBridge.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SceneHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ServiceFactory.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\ServiceList.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SgNodeVapourTrail.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SoftResetManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\StateMachine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\StatusEffect.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\StickerFunctions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SuMTRand.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\SurfaceWaveSwapNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TabletObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TargetSmash_Target.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TargetingAir.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TickerMessage.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TouchGestureHelper.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Tournament.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TrackManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TrackRenderNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TrackSideObjects.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TrafficManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\TransformButton.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\User.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\UserManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\VehicleScalingService.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WaveGen.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffectSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_1stPlaceAttack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_Flippy.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_HomingMissile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_SlowdownShunt.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_SpinOut.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_Squash.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_Stun.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponEffect_UFO.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponHitSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLaunchSetupData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncher_Blast.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponLauncher_MachineGun.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObjectAllStarEffects.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObjectCollision.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObjectEffects.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObjectSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_AllStarBlast.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_AllStarMine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_AllStarRocket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Boost.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Explosion.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponObject_Pursuit.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetupManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_1stPlaceAttack.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_AllStar.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_Blast.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_Explosion.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_Mine.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_RCHomingMissile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\WeaponSetup_Rocket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\World.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\AudioQueueEntry.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\iSQueuePriTTL.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\iSEngAuSim.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ST_EmSumoToolNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ST_EmTextureManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ST_SiffLoader.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\Hash.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\CallbackObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\GouraudObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\GroupObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\KeyFrameEntry.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\KeyFrameManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\MarkerObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\MessageBox.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ObjectDefManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ObjectEntry.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\PointerAreaObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SceneEntry.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SceneManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\ScissorObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader_Font.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader_KeyFrame.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader_Object.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader_QuickLookup.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader_Scene.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffLoader_Text.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\SiffRenderQueue.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\TextManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\TextObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SeSumoTool\TextureObject.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatData\StatDriftTotalParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatData\StatSimpleParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatData\StatTimerParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatData\Stat_BaseParams.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatManager\StatDriftTotal.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatManager\StatManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatManager\StatSimple.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\StatManager\StatTimer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\SumoAvatarInstance.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\SumoAvatarInstance_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\SumoAvatarManager_Attributes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\SumoAvatar_Manager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\SumoAvatarInstance_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoAvatar\SumoAvatarManager_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetBoardsRankings.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetBoardsReadLocals.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetBoardsWriteLocals.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetClipOutFile.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetMatchSearch.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetSteamClientBeginAuth.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\NetSteamServerDetails.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SoundInput.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SoundInputMgr.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SoundInputMgrBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetBoardsRankingsWrite.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetBoardsReadFriends.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetBoardsReadRanks.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetCharacter.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetFloatCompress.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetHelpers.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetHostManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetId.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetInPacket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetLocalSlots.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetLocals.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatch.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchInviteJoin.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchOptionsState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchPeer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchPlayer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchPresence.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchRosterGenerator.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchSetupState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMatchState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMessage.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetMessageManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetNotifications.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetOutCoalescePacket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetOutPacket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPacketFlowControl.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPacketManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetParty.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPartyPeer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPartyPlayer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPartyPresence.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPartyState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPeerListState.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetPlay.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetReliableInManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetReliableOutManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetSocket.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetSteamConnection.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetSteamLobby.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetSteamServer.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetSupport.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetUnreliableInManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetUnreliableOutManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetVoiceManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoNet\SumoNetVoiceSteam.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\AchievementSystem.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoDLCObject_Platform_Base.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoFriendList.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoPlatformSupport.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoPresence.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoUser.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoUserManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoDLCObject_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoPlatform_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SumoPlatform\SumoUser_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\TriggerPhantom\TriggerPhantomManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\TriggerPhantom\TriggerPhantomNode.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\ShaderDefinitionBase.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13CircularSplash.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13Node.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13QuadVisitor.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13Renderable.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13Renderable_PlatformCommon.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13Simulation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13SimulationProperties.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13SplashDefinitions.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13SurfaceWaves.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\Water13TidalWave.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterFloater.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterNodes.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterRegistration.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterShaderData.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterUtils.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterRenderHelper_platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Water\WaterTrail_Platform.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\ItemAllocation.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\PickupBehaviour.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\PickupBehaviour_AllStarMedal.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\PickupBehaviour_WeaponPod.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\WeaponPodManager.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\WeaponPodManager\WeaponPodNode.obj" />
+    <SartLinkObject Include="$(IntDir)ExcelData.obj" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />
+  <Target Name="SartLinkOrder" AfterTargets="ComputeReferenceLinkInputs">
+    <ItemGroup>
+      <_SartLinkRest Include="@(Link)" Exclude="@(SartLinkObject)" />
+      <_SartLinkObj Include="@(Link)" Exclude="@(_SartLinkRest)" />
+    </ItemGroup>
+    <Error Condition="'@(_SartLinkObj->Count())' != '@(SartLinkObject->Count())'"
+           Text="SartLinkOrder: @(SartLinkObject->Count()) objects listed, @(_SartLinkObj->Count()) in the link" />
+    <ItemGroup>
+      <Link Remove="@(Link)" />
+      <Link Include="@(SartLinkObject);@(_SartLinkRest)" />
+    </ItemGroup>
+  </Target>
+</Project>

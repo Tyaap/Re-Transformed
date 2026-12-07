@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{3F0B6E61-2A57-4C1E-9D0B-5A8E1C7D4B21}</ProjectGuid>
+    <RootNamespace>ASN_App</RootNamespace>
+    <ProjectName>ASN_App</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+    <SartRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</SartRoot>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartGameDir Condition="'$(SartGameDir)'==''">C:\Program Files (x86)\Steam\steamapps\common\Sonic &amp; All-Stars Racing Transformed</SartGameDir>
+    <OutDir Condition="'$(Configuration)'!='Debug'">$(SartRoot)build\PcDx9\Release\</OutDir>
+    <OutDir Condition="'$(Configuration)'=='Debug'">$(SartRoot)build\PcDx9\Debug\</OutDir>
+    <IntDir>$(SartRoot)build\vs\</IntDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <NMakeBuildCommandLine>"$(SartRoot)build.bat" Release</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>"$(SartRoot)build.bat" Release /t:Rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>"$(SartRoot)build.bat" Release /t:Clean</NMakeCleanCommandLine>
+    <NMakeOutput>$(SartRoot)build\PcDx9\Release\ASN_App_PcDx9_Final.exe</NMakeOutput>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <LocalDebuggerCommand>$(SartRoot)build\PcDx9\Release\ASN_App_PcDx9_Final.exe</LocalDebuggerCommand>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <NMakeBuildCommandLine>"$(SartRoot)build.bat" Debug</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>"$(SartRoot)build.bat" Debug /t:Rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>"$(SartRoot)build.bat" Debug /t:Clean</NMakeCleanCommandLine>
+    <NMakeOutput>$(SartRoot)build\PcDx9\Debug\ASN_App_PcDx9_Debug.exe</NMakeOutput>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <LocalDebuggerCommand>$(SartRoot)build\PcDx9\Debug\ASN_App_PcDx9_Debug.exe</LocalDebuggerCommand>
+    <LocalDebuggerCommandArguments>$(SartReconArgs)</LocalDebuggerCommandArguments>
+  </PropertyGroup>
+  <PropertyGroup>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+    <LocalDebuggerWorkingDirectory>$(SartGameDir)</LocalDebuggerWorkingDirectory>
+    <LocalDebuggerEnvironment>SteamAppId=212480
+SteamGameId=212480
+$(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Game\Common\RaceApp.cpp" />
+    <ClCompile Include="..\recon\Game\PcDx9\PcControllerSetup.cpp" />
+    <ClCompile Include="..\recon\Game\PcDx9\PcGameSettings.cpp" />
+    <ClCompile Include="..\recon\Game\PcDx9\RaceApp_Platform.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\MemoryCard\SeMemoryCardManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Navigation\NavPath_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Navigation\NavPathManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\CameoObject_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\CameoObjectManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\CatchupRespot_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\cFrontEndManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DriftZoneMarker_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DriftZoneMarkerManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DynamicObject_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DynamicObjectManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\ErrorHandlingManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\FrontEndmanager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectAllStar_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectScreenFade_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectScreenPortal_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectScreenSplash_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\HUDInstance_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\HUDVersusOverlay_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\JumboMapHUD_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\JumboMapInstance_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\MiniMapInstance_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\ModelViewerFrontEnd_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\RaceAppFrontEnd_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\RaceNetworkManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\RaceNodeManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SecondaryScreenManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SeTimeLinePerformAction_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SgNodeVapourTrail_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SoftResetManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SumoToolRenderNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SurfaceWaveSwapNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\TrackRenderNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\TrafficManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\ViewportOverlayNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\WaveGen_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\WeaponCamera_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\WiiURearViewCamera_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimation_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimationNodes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimationStreamNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimatorLocator_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Event_ParamControl_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Environment_Node_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Event_Node_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Event_Volume_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Listener_Node_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_SoundBank_Node_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_WwiseManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeClockManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeDebugRenderStub_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeManagedNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeManagerBase_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeMemoryManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeMessageManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeNodeBase_ExtraData_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeNodeBase_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeGI\SeGI_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeGI\SeGIManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeInput\SeInputManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_Basic_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_Collision_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_Turbulance_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleEmitter_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleParams_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleReference_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleStyle_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleSystem_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleSystem_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePhysics\SeCollisionMaterialNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePhysics\SeCollisionNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePhysics\SePhysicsManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeColourGradingNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeDOFNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeFogNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeFSAANode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeLensFlareNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SePostFx_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeToneMappingNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeToneMappingRefNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeArea_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeCamera_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeDecal_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeEntity_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeEntityShadow_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeLight_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeMaterial_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeRuntimePrims_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeShadow_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeSky_Attributes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeTexture_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeTexture_Tasks_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeWindow_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeResource\SeFile_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeResource\SeResource_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeDefinitionNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeFolder_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeGraphNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeInstanceNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeLocator_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeScene_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeTransform_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSumoTool\ST_EmSumoToolManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeCubeMapRenderer_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeDynamicCubeMapRenderer_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeRamp_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeSpline_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineEvents_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineFlowControlEvents_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineNodes_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeUtilsManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeWorkspace\SeProject_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeWorkspace\SeWorkspace_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SumoAvatar\SumoAvatar_Manager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\SumoAvatar\SumoAvatarInstance_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\TriggerPhantom\TriggerPhantomManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\TriggerPhantom\TriggerPhantomNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\AfterburnerWaterShaderDefinition_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\LavaShader1Definition_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\ShaderDefinitionBase_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\Water13Node_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\Water13SplashDefinitions_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterShader2Definition_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterShader3Definition_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterShader4Definition_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterTrailDefinition_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\WeaponPodManager\WeaponPodManager_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Game\SE_RTTI\WeaponPodManager\WeaponPodNode_SE_RTTI.cpp" />
+    <ClCompile Include="..\recon\Tools\ExcelConverter\GameFiles\ExcelData.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\Game\Common\RaceApp.h" />
+    <ClInclude Include="..\recon\Game\PcDx9\PcControllerSetup.h" />
+    <ClInclude Include="..\recon\Game\PcDx9\PcGameSettings.h" />
+    <ClInclude Include="..\recon\Game\PcDx9\RaceApp_Platform.h" />
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\Column.h" />
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\ColumnCell.h" />
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\ExcelData.h" />
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\Worksheet.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\Tools\ExcelConverter\GameFiles\ExcelData.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{6238782C-C674-5834-9905-A9F28CF5EBEA}</ProjectGuid>
+    <ProjectName>SlModel</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlModel\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlModel is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlCamera.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModel.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModelLibrary.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModelRegistration.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModelResource_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlPvsData.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlCamera.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModel.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModelLibrary.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModelRegistration.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlModelResource.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlPvsData.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlPvsTypes.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlModel\Common\SlCamera.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

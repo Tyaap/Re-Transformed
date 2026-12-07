@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="dev_libs">
+      <UniqueIdentifier>{86341ea2-feb5-5717-b98e-cc40d6a18afe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2">
+      <UniqueIdentifier>{487c25c0-c02f-58d0-a1cf-3597f2cef73e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src">
+      <UniqueIdentifier>{2d66135d-6001-5877-bec6-5b6ad39ea882}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriAdxDec">
+      <UniqueIdentifier>{6e185d5b-69ff-58fe-9c54-bb953e34afc3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriCs">
+      <UniqueIdentifier>{076724d0-b92b-576c-bdb5-147f9a85483d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriError">
+      <UniqueIdentifier>{bfffae03-5b3d-59c9-89ea-27b735ba4bf1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriFs">
+      <UniqueIdentifier>{2a12d92f-6bed-50c2-8ff3-1a748d2897a7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriHeap">
+      <UniqueIdentifier>{77655b7c-706a-547e-935c-187778a02137}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriHnManager">
+      <UniqueIdentifier>{9adfdc0e-0739-5fc5-a590-ae4819f1624c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriSj">
+      <UniqueIdentifier>{c3907bae-c7fd-5d9c-8a14-e594a7519c66}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriThread">
+      <UniqueIdentifier>{4c21bf77-c058-5fbd-a871-a32cd16aa46c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriUsf">
+      <UniqueIdentifier>{5a0f10b6-15e5-519b-90da-385ba5862349}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dev_libs\CriBase2\src\CriUtf">
+      <UniqueIdentifier>{01832473-4ccb-5ceb-9282-5d118239c3c4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriAdxDec\cri_adxdec.cpp">
+      <Filter>dev_libs\CriBase2\src\CriAdxDec</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriAdxDec\CriAdx.h">
+      <Filter>dev_libs\CriBase2\src\CriAdxDec</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriCs\cri_cs.cpp">
+      <Filter>dev_libs\CriBase2\src\CriCs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriError\cri_error.cpp">
+      <Filter>dev_libs\CriBase2\src\CriError</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriError\CriError.h">
+      <Filter>dev_libs\CriBase2\src\CriError</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriFs\cri_fs_win.cpp">
+      <Filter>dev_libs\CriBase2\src\CriFs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\cri_allocator.cpp">
+      <Filter>dev_libs\CriBase2\src\CriHeap</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\cri_heap.cpp">
+      <Filter>dev_libs\CriBase2\src\CriHeap</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\cri_heap_users.cpp">
+      <Filter>dev_libs\CriBase2\src\CriHeap</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriAllocator.h">
+      <Filter>dev_libs\CriBase2\src\CriHeap</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriHeap.h">
+      <Filter>dev_libs\CriBase2\src\CriHeap</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHeap\CriHeapType.h">
+      <Filter>dev_libs\CriBase2\src\CriHeap</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriHnManager\cri_hn_manager.cpp">
+      <Filter>dev_libs\CriBase2\src\CriHnManager</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sj.cpp">
+      <Filter>dev_libs\CriBase2\src\CriSj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjrbf.cpp">
+      <Filter>dev_libs\CriBase2\src\CriSj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjrbf_criheap.cpp">
+      <Filter>dev_libs\CriBase2\src\CriSj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjuni.cpp">
+      <Filter>dev_libs\CriBase2\src\CriSj</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\cri_sjuni_criheap.cpp">
+      <Filter>dev_libs\CriBase2\src\CriSj</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriSj\CriSjObjects.h">
+      <Filter>dev_libs\CriBase2\src\CriSj</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriThread\cri_delegate.cpp">
+      <Filter>dev_libs\CriBase2\src\CriThread</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\cri_usfcmn.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUsf</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\cri_usfdmx.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUsf</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUsf\CriUsfHeader.h">
+      <Filter>dev_libs\CriBase2\src\CriUsf</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfcmn.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_index.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj_criheap.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\cri_utfrtv_obj_heap.cpp">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\dev_libs\CriBase2\src\CriUtf\CriUtfRtv.h">
+      <Filter>dev_libs\CriBase2\src\CriUtf</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

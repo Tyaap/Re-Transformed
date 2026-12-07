@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\Source">
+      <UniqueIdentifier>{aa876793-1ad0-5928-912b-2640c8b82d3f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game">
+      <UniqueIdentifier>{ac6dd2b5-b6d5-581e-9822-390e12f26f05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Source">
+      <UniqueIdentifier>{74da1172-4685-51ae-8901-ebbced455434}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\Line3.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\Line3.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\NavMaths.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\NavMaths.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\NavUtils.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\NavUtils.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\SplineCatmullRom.cpp">
+      <Filter>Common\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\SplineCatmullRom.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\CheckForBestParams.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\eNavObjectType.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\KSiffLoader.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\KSiffLoader.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavAStar.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavAStar.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavAStarNode.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavBlockerMesh.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavFileHandle.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\Navigation.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\Navigation.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavLoader.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavLoader.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavObject.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObject.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectCluster.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavObjectInfo.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectInfo.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectInstance.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectRoute.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectRouteNode.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectSearchClosedList.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavPath.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavPath.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavPathManager.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavPathManager.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineLocation.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineLocation.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineTracker.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineTracker.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavSpatialGroup.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavStart.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavTrafficRoute.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavTrafficRouteNode.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavTrafficSpawn.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SeGraphTraverse.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\SiffLoader_NavigationData.cpp">
+      <Filter>Game\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SiffLoader_NavigationData.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SiffRelocation.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SumoHash.h">
+      <Filter>Game\Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

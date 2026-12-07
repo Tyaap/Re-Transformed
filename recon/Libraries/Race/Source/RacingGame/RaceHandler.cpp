@@ -1,0 +1,3404 @@
+#include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include <windows.h>
+#include "Libraries/Race/Source/RacerAllStarPower.h"
+#include "CameraManager.h"
+#include "Libraries/Race/Source/DynamicObjectManager.h"
+#include "Libraries/Race/Source/GameDatabase.h"
+#include "Libraries/Race/Source/GameInfo.h"
+#include "Libraries/Race/Source/Inventory.h"
+#include "Libraries/Race/Source/NetMessage_GenericRacer.h"
+#include "Libraries/Race/Source/NetMessage_RaceComplete.h"
+#include "Libraries/Race/Source/NetMessage_RaceModeEvent0.h"
+#include "Libraries/Race/Source/NetMessage_RacerFinished.h"
+#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "Libraries/Race/Source/RaceNetworkManager.h"
+#include "Race_GameTypeBase.h"
+#include "Libraries/Race/Source/Racer.h"
+#include "Libraries/Race/Source/RacerAudio.h"
+#include "Libraries/Race/Source/RacerCompressedPosition.h"
+#include "Libraries/Race/Source/CarRaceStats.h"
+#include "SeCore/Common/SeClockManager.h"
+#include "SeRender/Common/SeCamera.h"
+#include "SeCore/Common/SeNodeBase.h"
+
+#include "Libraries/Race/Source/ServiceList.h"
+#include "SlPhysics/Common/Camera/SlCameraBase.h"
+#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "SlInput/Common/SlGamepad.h"
+#include "SlRender/Common/SlRenderer.h"
+#include "Libraries/Race/Source/StateBase.h"
+
+#include "Libraries/Race/Source/StateMachine.h"
+#include "Track.h"
+#include "Libraries/Race/Source/User.h"
+#include "Libraries/Water/Common/WaterManager.h"
+#include "Libraries/Race/Source/WeaponManager.h"
+#include "Libraries/Race/Source/World.h"
+#include "Libraries/Race/Source/Frontend/cASNProfile.h"
+#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "Libraries/Race/Source/HUDManager.h"
+#include "Libraries/Race/Source/MiniMapManager.h"
+#include "RacePosition.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "Libraries/SumoNet/SumoNet/NetMessage.h"
+#include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
+#include "TrackHashes.h"
+#include <stdlib.h>
+#include <string.h>
+#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
+#include "RaceHandlerObject.h"
+#include "Libraries/Race/Source/Finisher.h"
+#include "Libraries/Race/Source/RaceHandlerScenicCamera.h"
+#include "Libraries/Race/Source/GameConfig.h"
+
+#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SeParticle/Common/SeParticleManager.h"
+#include "GameEffectsManager.h"
+#include "Libraries/Navigation/Game/Source/Navigation.h"
+#include "Libraries/Race/Source/UserManager.h"
+
+#include "Libraries/Race/Source/GameDataLoader.h"
+#include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
+#include "SePhysics/Common/SePhysicsManager.h"
+#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "Libraries/Race/Source/HUDInstance.h"
+#include "HudMsgParam.h"
+#include "GameAudioManager.h"
+#include "Libraries/Race/Source/MotionFXRumble.h"
+#include "RacerTransformService.h"
+#include "Libraries/Race/Source/RaceNetReplay.h"
+
+#include "Libraries/Race/Source/GameManager.h"
+#include "SeRender/Common/SeWindowManager.inl"
+#include "SlPhysics/Common/Shared/SlRcListener.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "cFrontEndManager.h"
+#include "GameCamera.h"
+#include "SlInput/Common/SlInputDevice.h"
+#include "TrackSideCamera.h"
+#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "Libraries/Race/Source/MessageManager.h"
+#include "Libraries/Race/Source/StatusEffect.h"
+#include "Libraries/Race/Source/MessageReceiver.h"
+#include <new>
+#include "Race_GameTypeTrackBase.h"
+#include "SlParticle/Common/SlParticleEmitter.h"
+#include "Libraries/Race/Source/Race_GameTypeTimeTrial.h"
+#include "SeParticle/Common/SeParticleSystem.h"
+#include "SlParticle/Common/SlParticleSystem.h"
+#include "Libraries/Race/Source/TrackSideObjects.h"
+#include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
+#include "SeCore/Common/SeRTTI.h"
+#include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
+#include "SeUtils/Common/SeTimeLineManager.h"
+#include "Libraries/Race/Source/CameoObjectManager.h"
+#include "SeAnimation/Common/SeAnimationManager.h"
+#include "SeAnimation/Common/SeAnimationStreamNode.h"
+#include <vector>
+#include "SlMemory/Common/SlMemory.h"
+#include "Libraries/Race/Source/RaceNodeManager.h"
+#include "SeSceneGraph/Common/SeFolder.h"
+#include "SeCore/Common/SeApp.h"
+#include "SeSceneGraph/Common/SeGraphNode.h"
+#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeAnimation/Common/SeAnimationNodes.h"
+#include "Libraries/Race/Source/SuMTRand.h"
+#include "Libraries/Race/Source/ScoringMoveSetup.h"
+#include "Libraries/StatManager/Common/Source/StatManager.h"
+#include "Libraries/StatManager/Common/Source/StatTimer.h"
+#include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
+#include "ScoringMove.h"
+#include "Libraries/Race/Source/Experience.h"
+#include "Libraries/StatManager/Common/Source/StatSimple.h"
+#include "Libraries/Race/Source/PauseHandler.h"
+#include "Libraries/Race/Source/RaceDirector.h"
+#include "Libraries/Race/Source/TickerMessage.h"
+#include "Libraries/Race/Source/Race_GameType_HotLap.h"
+#include "Libraries/Race/Source/Race_GameType_GrandPrixRace.h"
+#include "Libraries/Race/Source/Race_GameTypeBarriers.h"
+#include "Libraries/Race/Source/Race_GameTypePanza.h"
+#include "Libraries/Race/Source/Race_GameTypeRace.h"
+#include "Libraries/Race/Source/Race_GameTypeItemCollect.h"
+#include "Libraries/Race/Source/Race_GameTypeBattle.h"
+#include "Race_GameTypeAllStarsMechanic.h"
+#include "Race_GameTypeBillyHatchet.h"
+#include "Libraries/Race/Source/RacingGame/Race_GameType_DeRez.h"
+#include "Libraries/Race/Source/Race_GameTypeTargetSmash.h"
+#include "Race_GameTypeShinobi.h"
+#include "Race_GameTypeJetSetTag.h"
+#include "Race_GameTypeTilt.h"
+#include "Libraries/Race/Source/RacingGame/Race_GameType_Overtake.h"
+#include "Libraries/Race/Source/RacingGame/Race_GameType_Pursuit.h"
+#include "Race_GameTypeConga.h"
+#include "Libraries/Race/Source/RacingGame/Race_GameType_RingRace.h"
+#include "Libraries/Race/Source/RacingGame/Race_GameType_Knockout.h"
+#include "Libraries/Race/Source/Race_GameTypeCheckpointChallenge.h"
+#include "Libraries/Race/Source/Race_GameTypeDestruction.h"
+#include "Race_GameTypeCaptureChao.h"
+#include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
+#include "Libraries/Race/Source/Race_GameTypeFree.h"
+#include "Libraries/Race/Source/Race_GameTypeBoostChallenge.h"
+#include "Race_GameTypeDriftChallenge.h"
+#include "Libraries/Race/Source/CarManager.h"
+#include "Libraries/Race/Source/DriverManager.h"
+#include "Libraries/Race/Source/Driver.h"
+#include "Libraries/Race/Source/RacerAnimParams.h"
+#include "Libraries/Race/Source/VehicleModel.h"
+#include "Libraries/Race/Source/ResourceName.h"
+#include "SeCore/Common/SePtr.h"
+#include "SeRender/Common/SeWindow.h"
+#include "SeCore/Common/SeManagerBase.h"
+#include "SeSceneGraph/Common/SeTransform.h"
+#include "SeCore/Common/SeNodeBase.inl"
+#include "Libraries/Race/Source/TrackManager.h"
+#include "Libraries/Race/Source/RacerEffects.h"
+#include "WeaponLaunchProperties.h"
+
+#include "SlSceneManager/Common/SlSceneSSAOTask.h"
+#include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
+#include "Libraries/Race/Source/GameModeInformation.h"
+#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "SlCore/Common/SlDebug.h"
+#include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include "SlCore/Common/SlMemoryFunctions.h"
+#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
+#include "SlPhysics/Common/Shared/SlPhysicsManager.h"
+#include <float.h>
+#include "SeCore/Common/SeMessageManagerTypes.h"
+#include "Libraries/Race/Source/RacingGame/WeaponType.h"
+#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+
+Driver** RaceHandler::m_ppDrivers;                                          // 0x00BCE928
+int RaceHandler::m_iNumFinishers;                                           // 0x00BCE904
+Race_GameTypeBase* RaceHandler::m_pGameSecondaryType; // 0x00BCE90C
+EventInfo* RaceHandler::m_pCurrentEvent;                                // 0x00BCE918
+GameInfo* RaceHandler::m_pCurrentGame;                                         // 0x00BCE914
+RaceHandlerObject* RaceHandler::m_pRaceHandler;                           // 0x00BCE95C
+RacePosition* RaceHandler::m_pRacePositions;                                // 0x00BCE82C
+RacePosition RaceHandler::m_PreviousRacePositions[10];   // 0x00BCE830
+
+Finisher RaceHandler::m_FinalPositions[10];                                   // 0x00BCE8B0
+unsigned int RaceHandler::m_EliminatedRacers[10];           // 0x00BCE880
+unsigned int RaceHandler::m_SetupState;                                       // 0x00BCE948
+int RaceHandler::m_eGameResult;                                             // 0x00BCE930
+char RaceHandler::m_bIsRaceTimerActive;                                     // 0x00BCE939
+char RaceHandler::m_bInPostRaceTimer;                                                  // 0x00BCE958
+int RaceHandler::m_iNumLaps;                                                // 0x00BCE908
+int RaceHandler::m_iNumEliminated;                                                // 0x00BCE900
+float RaceHandler::m_fTimeLimit;                                           // 0x00BCE8A8
+StopWatchTimer RaceHandler::m_RaceTime;                                   // 0x00BCE97C
+StopWatchTimer RaceHandler::m_PostRaceTimer;                             // 0x00BCE988
+int RaceHandler::m_bPauseAsSoonAsReady;                                     // 0x00BCE968
+int RaceHandler::m_bDontEstimateTimes;                                               // 0x00BCE964
+
+RaceHandlerScenicCamera RaceHandler::m_CameraRequest = { 0, 1, -1 };          // 0x00B67B18
+RaceHandlerScenicCamera RaceHandler::m_CurrentCamera = { 0, 1, -1 };           // 0x00B67B24
+
+namespace
+{
+	// Guessed: the names (what each step of SetupGameWorld_Internal creates). The setup step, in m_SetupState.
+	enum
+	{
+		kSetupState_Tables = 0,
+		kSetupState_Racers = 1,
+		kSetupState_Track = 2,
+		kSetupState_Effects = 3,
+		kSetupState_Cars = 4,
+		kSetupState_WaitForLoad = 5,
+		kSetupState_Views = 6,
+		kSetupState_Ready = 0xFF
+	};
+
+	const float kNoEstimate = FLT_MAX;
+	const double kNoEstimateLimit = static_cast<double>(FLT_MAX);
+
+	const unsigned int kItem_AllStar = FM_FULLALLSTAR;
+
+	const unsigned int kNumScoringMoves = sizeof(static_cast<Experience*>(0)->m_moveCounts) / sizeof(int);
+}
+
+void* m_QaGroupHandle;                                                      // 0x00BCE96C
+
+struct RaceTriggeredNode
+{
+	bool m_isOff;
+	unsigned int m_uid;
+};
+
+typedef ::std::vector<RaceTriggeredNode> RaceTriggeredNodes;
+
+RaceTriggeredNodes* g_RaceHandler_TriggeredNodes;                        // 0x00BCE970
+RaceTriggeredNodes* g_RaceHandler_TriggeredNodesLate;                    // 0x00BCE974
+RaceTriggeredNodes* g_RaceHandler_TriggeredAnimations;                   // 0x00BCE978
+
+// Creation. The race handler object (4 bytes) clears the race handler's 32-word block and the QA group
+// handle, owns a new state machine (0x4C bytes) and resets the race state. OnCreate makes that object once,
+// the driver, car (ten pointers each) and race position (ten pairs) arrays, names the state machine
+// "GameManager" (its word cleared) and flushes it, notes the "trackpreview" command line switch and resets.
+// ExposeVariables clears the block (k_MESHFLAGS) too and, with the connection listener and no group yet, adds
+// the "QA Helpers" switches (the listener's functions are stubs; the group comes back 0).
+
+unsigned int k_MESHFLAGS[32];                                               // 0x00BCE7A0
+int RaceHandler::m_bCmdLineTrackPreview;                                    // 0x00BCE960
+
+RaceDirector RaceHandler::m_RaceDirector;                         // 0x00BCE9D8
+Ticker::MessageManager RaceHandler::m_TickerManager;             // 0x00BCF070
+
+// the static ticker message manager's dynamic initializer (the object stays in the image mirror)
+int RaceHandler::m_bUpdateVehicles;                                       // 0x00BCE94C
+float RaceHandler::m_fUpdateVehicleTimer;                                        // 0x00BCE950
+int RaceHandler::m_bUpdateCameras;                                            // 0x00BCE954
+
+int RaceHandler::m_eTeamType;                                                // 0x00BCE8AC
+int RaceHandler::m_eTeamResult;                                                // 0x00BCE93C
+unsigned char RaceHandler::m_sIndividualResult;                                      // 0x00BCE938
+
+// The world setup's racer/track/viewport helpers (the original's names). Driver types 7, 8 and 9 (GameConfig)
+// are the ones that never get a viewport of their own, unless the split screen renderer gives the first four
+// one each.
+
+Race_GameTypeBase* RaceHandler::m_pGameType;                                     // 0x00BCE910
+Racer** RaceHandler::m_ppCar;                                     // 0x00BCE920
+Track* RaceHandler::m_pTrack;                                     // 0x00BCE91C
+World* RaceHandler::m_pWorld;                                               // 0x00BCE92C
+::eRaceSituation RaceHandler::m_eRaceSituation;                                          // 0x00BCE944
+::eRaceType RaceHandler::m_eRaceType;                                          // 0x00BCE940
+int RaceHandler::m_iNumActiveRacers;                                        // 0x00BCE934
+int RaceHandler::m_iNumCarsInRace;                                          // 0x00BCE924
+
+void RaceHandler::PreUpdate(float deltaTime)
+{
+	if (m_SetupState == kSetupState_Ready && m_pWorld != 0)
+	{
+		m_pWorld->PreUpdate(deltaTime);
+	}
+}
+
+void RaceHandler::PostUpdate(float dt)
+{
+	if (m_SetupState != kSetupState_Ready)
+	{
+		return;
+	}
+	if (m_pWorld != 0)
+	{
+		m_pWorld->PostUpdate(dt);
+	}
+	if (m_pGameType != 0)
+	{
+		m_pGameType->PostUpdate(dt);
+		if (m_pGameSecondaryType != 0)
+		{
+			m_pGameSecondaryType->PostUpdate(dt);
+		}
+	}
+}
+
+void RaceHandler::Render()
+{
+	if (m_SetupState == kSetupState_Ready)
+	{
+		for (int i = 0; i < m_iNumCarsInRace; ++i)
+		{
+			if (m_ppCar[i] != 0)
+			{
+				m_ppCar[i]->Render();
+			}
+		}
+		if (m_pGameType != 0)
+		{
+			m_pGameType->Render();
+		}
+	}
+	if (m_pRaceHandler != 0 && m_pRaceHandler->m_stateMachine != 0)
+	{
+		StateMachine* const machine = m_pRaceHandler->m_stateMachine;
+		machine->OnRender();
+	}
+}
+
+// the shake of the audio debug menu and a racer message: every active racer's hit state goes to 3
+void RaceHandler::StartShake()
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		if (m_ppCar != 0 && i >= 0 && i < m_iNumCarsInRace)
+		{
+			Racer* const racer = m_ppCar[i];
+			if (racer != 0)
+			{
+				racer->m_hitState = Racer::kHitState_Event;
+			}
+		}
+	}
+}
+
+int RaceHandler::GetCurrentStateID()
+{
+	const StateBase* const state = m_pRaceHandler->m_stateMachine->m_pCurrent;
+	if (state != 0)
+	{
+		return state->m_id;
+	}
+	return 0;
+}
+
+void RaceHandler::SetFullScreen(bool useGameCamera)
+{
+	if (m_pWorld != 0)
+	{
+		RaceHandler::m_pWorld->m_pCameraManager->SetFullScreen();
+		if (useGameCamera)
+		{
+			RaceHandler::m_pWorld->m_pCameraManager->SetFullscreenCameraToGameCamera(0);
+		}
+	}
+}
+
+void RaceHandler::SetGameViewports()
+{
+	if (m_pWorld != 0)
+	{
+		RaceHandler::m_pWorld->m_pCameraManager->SetGameViewports();
+	}
+}
+
+int RaceHandler::StartGame(GameConfig* config)
+{
+	int started = 0;
+	m_pCurrentEvent = config->m_pEvent;
+	if (m_pCurrentEvent != 0)
+	{
+		m_pCurrentGame = GameDatabase::GetGame(static_cast<unsigned int>(m_pCurrentEvent->m_round1));
+		if (m_pCurrentGame != 0)
+		{
+			m_pRaceHandler->m_stateMachine->Flush();
+			m_pRaceHandler->m_stateMachine->ReqGoto(StateID_LoadGameData);
+			started = 1;
+		}
+	}
+	return started;
+}
+
+int RaceHandler::IsGameStopped()
+{
+	if (m_pWorld == 0)
+	{
+		return 1;
+	}
+	if (m_pWorld->m_pHUDManager->m_running == 0 &&
+		m_pWorld->m_pMiniMapManager->IsRunning() == 0)
+	{
+		if (m_pWorld != 0 && RaceHandler::m_pWorld->m_pCameraManager->IsRunning() != 0)
+		{
+			return 0;
+		}
+		return 1;
+	}
+	return 0;
+}
+
+// every racer on a viewport in use gets its default game camera back
+void RaceHandler::ResetGameCameras()
+{
+	const int views = m_pWorld->m_pCameraManager->m_numViewsInUse;
+	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	{
+		Racer* const racer = m_ppCar[i];
+		if (racer != 0)
+		{
+			const int view = static_cast<int>(racer->m_view);
+			if (view >= 0 && view < views)
+			{
+				racer->SetDefaultGameCamera(0.0f);
+			}
+		}
+	}
+}
+
+void RaceHandler::CreateRacer(int index)
+{
+	const int type = g_GameConfig.m_driverTypes[index];
+	RacerInfo* const info = g_GameConfig.m_pRacerInfo[index];
+	if (type != EControlType_AI && type != EControlType_RemoteAI && g_GameConfig.m_carFlags[index] != 0)
+	{
+		m_ppCar[index] = m_pWorld->m_pCarManager->AddPlayerCar(info, GameDataLoader::m_carPath[index]);
+		m_ppDrivers[index] = 0;
+		return;
+	}
+	m_ppCar[index] = m_pWorld->m_pCarManager->AddCar(info, GameDataLoader::m_carPath[index]);
+	m_ppDrivers[index] = m_pWorld->m_pDriverManager->AddDriver(info, GameDataLoader::m_DriverPath[index].name);
+}
+
+// the track with its navigation file, added to the world; the compressed position range and the
+// weapons' default launch position follow its centre
+void RaceHandler::CreateTrack()
+{
+	m_pTrack = m_pWorld->m_pTrackManager->CreateTrack(g_GameConfig.m_pTrack, GameDataLoader::m_NavData);
+	m_pTrack->AddToWorld();
+	RacerCompressedPosition::OnTrackSetup(m_pTrack);
+	WeaponLaunchProperties::ms_DefaultPosition = RacerCompressedPosition::ms_absoluteBox.m_centre;
+}
+
+void RaceHandler::SetAllRacersAlternateState(unsigned int alternate)
+{
+	// not in the animation viewer event
+	if (g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
+	{
+		return;
+	}
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		if (m_ppCar[i] != 0)
+		{
+			m_ppCar[i]->SetIsAlternateVersion(alternate, 1);
+		}
+	}
+}
+
+Racer* RaceHandler::GetCarWithPhysicsBody(const SlBody* body)
+{
+	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	{
+		Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0 && racer->GetPhysicsBody() == body)
+		{
+			return racer;
+		}
+	}
+	return 0;
+}
+
+void RaceHandler::RestartRace()
+{
+	m_pRaceHandler->m_stateMachine->ReqGoto(StateID_RestartRace);
+}
+
+void RaceHandler::StartRollingStart()
+{
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			racer->SwitchToRollingStart();
+		}
+	}
+}
+void RaceHandler::Reset()
+{
+	m_fTimeLimit = 0.0f;
+	m_SetupState = kSetupState_Tables;
+	m_eRaceSituation = ::eRaceSituation_None;
+	m_bIsRaceTimerActive = 0;
+	m_bInPostRaceTimer = 0;
+	m_eGameResult = 0;
+	m_iNumLaps = 0;
+	m_iNumActiveRacers = 0;
+	m_iNumFinishers = 0;
+	m_iNumEliminated = 0;
+	for (int i = 0; i < 10; ++i)
+	{
+		m_EliminatedRacers[i] = 0;
+	}
+	memset(m_FinalPositions, 0, sizeof(m_FinalPositions));
+	memset(m_PreviousRacePositions, 0, sizeof(m_PreviousRacePositions));
+	m_RaceTime.m_fTime = 0.0f;
+	m_PostRaceTimer.m_fTime = 0.0f;
+	m_CameraRequest.m_pGroup = 0;
+	m_CameraRequest.m_type = ::eCameraGroupType_Sequence;
+	m_CameraRequest.m_index = -1;
+	m_CurrentCamera.m_pGroup = 0;
+	m_CurrentCamera.m_type = ::eCameraGroupType_Sequence;
+	m_CurrentCamera.m_index = -1;
+
+	if (m_pGameType != 0)
+	{
+		m_pGameType->Reset();
+		m_pGameType->OnRestart();
+	}
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->Reset();
+		m_pGameSecondaryType->OnRestart();
+	}
+	if (DynamicObjectManager::ms_pSE_RTTI_SINGLETON != 0)
+	{
+		DynamicObjectManager::ms_pSE_RTTI_SINGLETON->Enable(1);
+	}
+	m_bPauseAsSoonAsReady = 0;
+	m_bDontEstimateTimes = 0;
+}
+
+void RaceHandler::SetupPositionArrays()
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		m_pRacePositions[i].m_key = 0.0f;
+		m_pRacePositions[i].m_racer = i;
+		m_FinalPositions[i].m_racer = 0xFF;
+		m_FinalPositions[i].m_reason = 0;
+	}
+}
+
+// every active racer's stats restart on the race's laps, the racers' starting order
+// counted from the back
+
+void RaceHandler::InitCarRaceStats()
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		Racer* const car = GetCar(i);
+		RacerStats* const stats = car != 0 ? car->m_pRacerStats : 0;
+		if (stats != 0)
+		{
+			stats->Init(m_iNumActiveRacers - i - 1, m_iNumLaps);
+		}
+	}
+}
+
+void RaceHandler::UpdateRacerInfos()
+{
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			RacerStats* const stats = racer->m_pRacerStats;
+			if (stats != 0)
+			{
+				stats->Update();
+			}
+		}
+	}
+}
+
+void RaceHandler::ResetRacerAudio()
+{
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			RacerAudio* const audio = static_cast<RacerAudio*>(
+				racer->m_services.GetService(ServiceHash_RACERAUDIO));
+			if (audio != 0)
+			{
+				audio->ResetDriverMode();
+			}
+		}
+	}
+}
+
+void RaceHandler::UpdateTimers()
+{
+	if (m_bIsRaceTimerActive == 0)
+	{
+		return;
+	}
+
+	m_RaceTime.m_fTime += SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			RacerStats* const stats = racer->m_pRacerStats;
+			if (stats != 0)
+			{
+				stats->UpdateLapTime(m_RaceTime.m_fTime);
+			}
+		}
+	}
+}
+
+void RaceHandler::UpdatePostRaceTimer()
+{
+	m_PostRaceTimer.m_fTime += SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+}
+
+void RaceHandler::UpdateCurrentPositions()
+{
+	memset(m_pRacePositions, 0, m_iNumActiveRacers * sizeof(RacePosition));
+
+	// the secondary game type may take over the ordering
+	if (m_pGameSecondaryType != 0)
+	{
+		if (m_pGameSecondaryType->OverridePositionsAsSecondary() != 0)
+		{
+			m_pGameSecondaryType->UpdateCurrentPositions(
+				m_pRacePositions);
+			return;
+		}
+	}
+	if (m_pGameType != 0)
+	{
+		m_pGameType->UpdateCurrentPositions(m_pRacePositions);
+	}
+}
+
+int RaceHandler::GetCurrentPosition(int racerIndex)
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		if (m_pRacePositions[i].m_racer == racerIndex)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+float RaceHandler::GetDistanceBetweenPositions(int first, int second)
+{
+	if (first < m_iNumActiveRacers && second < m_iNumActiveRacers)
+	{
+		return m_pRacePositions[first].m_key - m_pRacePositions[second].m_key;
+	}
+	return 0.0f;
+}
+
+bool RaceHandler::GetIsFinished(int racer)
+{
+	for (int i = 0; i < m_iNumFinishers; ++i)
+	{
+		if (m_FinalPositions[i].m_racer == racer)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+int RaceHandler::GetFinishReason(int racerIndex)
+{
+	for (int i = 0; i < m_iNumFinishers; ++i)
+	{
+		if (m_FinalPositions[i].m_racer == racerIndex)
+		{
+			return m_FinalPositions[i].m_reason;
+		}
+	}
+	return 0;
+}
+
+int RaceHandler::GetFinalPositionForRacer(int racerIndex)
+{
+	for (int i = 0; i < m_iNumFinishers; ++i)
+	{
+		if (m_FinalPositions[i].m_racer == racerIndex)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+int RaceHandler::GetNumHumanFinishers()
+{
+	int count = 0;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (GetIsFinished(i) && !racer->IsUnderAiControl())
+		{
+			++count;
+		}
+	}
+	return count;
+}
+
+unsigned int RaceHandler::GetNumHumanRacers()
+{
+	int count = 0;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0 && !racer->IsUnderAiControl())
+		{
+			++count;
+		}
+	}
+	return count;
+}
+
+int RaceHandler::GetBestHumanRacer()
+{
+	int best = -1;
+	int bestPosition = 9999;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			const int position = racer->m_pRacerStats->m_position;
+			if (!racer->IsUnderAiControl() && position < bestPosition)
+			{
+				best = i;
+				bestPosition = position;
+			}
+		}
+	}
+	return best;
+}
+
+int RaceHandler::GetBestAIRacer()
+{
+	int best = -1;
+	int bestPosition = 9999;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			const int position = racer->m_pRacerStats->m_position;
+			if (racer->IsUnderAiControl() && position < bestPosition)
+			{
+				best = i;
+				bestPosition = position;
+			}
+		}
+	}
+	return best;
+}
+
+// A racer's position counting only the other racers that are neither AI (control 7) nor remote
+// (9): its position less the number of such racers ahead of it.
+
+int RaceHandler::GetPositionAI(int index, int id)
+{
+	int ahead = 0;
+	const Racer* const racer = RaceHandler::GetCar(index);
+	const int position = racer->m_pRacerStats->m_position;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const other = RaceHandler::GetCar(i);
+		const int control = other->m_control;
+		if (control == EControlType_AI || control == EControlType_RemoteAI || other->m_index == id)
+		{
+			continue;
+		}
+		if (position > other->m_pRacerStats->m_position)
+		{
+			++ahead;
+		}
+	}
+	return position - ahead;
+}
+
+RacePosition* RaceHandler::GetRacerInFront(int place, unsigned int humans, unsigned int ai)
+{
+	for (int i = place - 1; i >= 0; --i)
+	{
+		const Racer* const racer = GetCar(m_pRacePositions[i].m_racer);
+		if (racer != 0 && (racer->IsUnderAiControl() ? ai != 0 : humans != 0))
+		{
+			return &RaceHandler::m_pRacePositions[i];
+		}
+	}
+	return 0;
+}
+
+RacePosition* RaceHandler::GetRacerBehind(int place, unsigned int humans, unsigned int ai)
+{
+	for (int i = place + 1; i < m_iNumCarsInRace; ++i)
+	{
+		const Racer* const racer = GetCar(m_pRacePositions[i].m_racer);
+		if (racer != 0 && (racer->IsUnderAiControl() ? ai != 0 : humans != 0))
+		{
+			return &RaceHandler::m_pRacePositions[i];
+		}
+	}
+	return 0;
+}
+
+float RaceHandler::EstimateTime(int racerIndex, float leaderTime, float leaderDistance)
+{
+	const Racer* const racer = RaceHandler::GetCar(racerIndex);
+	RacerStats* const stats = racer != 0 ? racer->m_pRacerStats : 0;
+
+	if (m_bDontEstimateTimes != 0)
+	{
+		if (racer != 0 && (racer->m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+		{
+			return kNoTime;
+		}
+		return 0.0f;
+	}
+
+	if (stats == 0)
+	{
+		return kNoTime;
+	}
+	if (leaderTime >= kNoTime)
+	{
+		stats->m_finishTime = leaderTime;
+		return kNoTime;
+	}
+
+	// a human in a one lap (elimination style) event gets no time
+	if (!RaceHandler::GetCar(racerIndex)->IsUnderAiControl() && m_pCurrentEvent->m_numRounds == 1)
+	{
+		stats->m_finishTime = kNoTime;
+		return kNoTime;
+	}
+
+	if (leaderDistance < 1.0f)
+	{
+		leaderDistance = 1.0f;
+	}
+	const float fraction = stats->GetCurrentTrackDistance(1) / leaderDistance;
+	float scale = 1.0f;
+	if (!(fraction > 1.0f))
+	{
+		scale = fraction;
+		if (fraction < 0.75f)
+		{
+			scale = fraction / 3.0f + 0.5f;
+		}
+	}
+	const float estimate = leaderTime / scale;
+	stats->m_finishTime = estimate;
+	return estimate;
+}
+
+// The final order: the finishers sorted by race time, or by position between two racers that both finished
+// without completing the race (TimeOver, Beaten); the game type (the secondary one when there is one) may
+// reorder them; every finisher then takes its place as its position. A forced position for racer 0
+// (1-based) swaps racer 0's entry into that place.
+
+namespace
+{
+	// the qsort comparator of SortFinalPositions.
+	int __cdecl CompareFinishers(const void* left, const void* right)
+	{
+		const Finisher& a = *static_cast<const Finisher*>(left);
+		const Finisher& b = *static_cast<const Finisher*>(right);
+		const Racer* const ra = RaceHandler::GetCar(a.m_racer);
+		const RacerStats* const sa = ra != 0 ? ra->m_pRacerStats : 0;
+		const Racer* const rb = RaceHandler::GetCar(b.m_racer);
+		const RacerStats* const sb = rb != 0 ? rb->m_pRacerStats : 0;
+		if ((a.m_reason == ::eFinishReason_Beaten || a.m_reason == ::eFinishReason_TimeOver) && (b.m_reason == ::eFinishReason_Beaten || b.m_reason == ::eFinishReason_TimeOver))
+		{
+			if (sa->m_position > sb->m_position)
+			{
+				return 1;
+			}
+			if (sa->m_position < sb->m_position)
+			{
+				return -1;
+			}
+			return 0;
+		}
+		if (sa->m_finishTime > sb->m_finishTime)
+		{
+			return 1;
+		}
+		if (sa->m_finishTime < sb->m_finishTime)
+		{
+			return -1;
+		}
+		return 0;
+	}
+}
+
+void RaceHandler::SortFinalPositions()
+{
+	qsort(m_FinalPositions, m_iNumFinishers, sizeof(Finisher), CompareFinishers);
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->SortFinalPositions(m_FinalPositions, m_iNumFinishers);
+	}
+	else
+	{
+		m_pGameType->SortFinalPositions(m_FinalPositions, m_iNumFinishers);
+	}
+	for (int i = 0; i < m_iNumFinishers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(m_FinalPositions[i].m_racer);
+		RacerStats* const stats = racer != 0 ? racer->m_pRacerStats : 0;
+		stats->m_position = i;
+	}
+	const int forced = g_GameConfig.m_forcedPlayerPosition - 1;
+	if (forced < 0 || forced >= m_iNumFinishers || m_iNumFinishers <= 0)
+	{
+		return;
+	}
+	for (int i = 0; i < m_iNumFinishers; ++i)
+	{
+		if (m_FinalPositions[i].m_racer == 0)
+		{
+			const Finisher swapped = m_FinalPositions[forced];
+			m_FinalPositions[forced] = m_FinalPositions[i];
+			m_FinalPositions[i] = swapped;
+		}
+	}
+}
+
+void RaceHandler::OnNetMessage_FillWater()
+{
+	WaterManager::ms_pSE_RTTI_SINGLETON->FillAllWater(false);
+}
+
+// the racer's finish (its time and why) goes to every peer
+void RaceHandler::SendNetMessage_RacerFinished(Racer* racer, ::eFinishReason reason)
+{
+	RaceNetMessageFactory* const factory = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory;
+	SumoNet::NetMessageManager* const sender = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageManager;
+	if (factory == 0 || sender == 0)
+	{
+		return;
+	}
+	NetMessage_RacerFinished* const message = static_cast<NetMessage_RacerFinished*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_RacerFinished));
+	if (message == 0)
+	{
+		return;
+	}
+	const RacerStats* const stats = racer->m_pRacerStats;
+	message->SetRacerIndex(racer->m_index);
+	message->SetFinishTime(stats->m_finishTime);
+	message->SetReason(reason);
+	RaceNetDebugPrintf("Sending racer %d finished message (Reason: %d)...\n", racer->m_index, static_cast<int>(reason));
+	sender->SendMessage(message, 0);
+}
+
+void RaceHandler::OnNetMessage_RacerFinished(NetMessage_RacerFinished* message)
+{
+	const int index = message->GetRacerIndex();
+	const ::eFinishReason reason = message->GetReason();
+	const float finishTime = message->GetFinishTime();
+	Racer* const racer = RaceHandler::GetCar(index);
+	switch (reason)
+	{
+	case ::eFinishReason_Finished:
+		::MessageManager::Send(MSG_RACE_COMPLETED, 0, racer, 0, 1);
+		break;
+	case ::eFinishReason_TimeOver:
+		::MessageManager::Send(MSG_RACE_TIMEUP, 0, racer, 0, 1);
+		break;
+	case ::eFinishReason_Eliminated:
+		::MessageManager::Send(MSG_RACE_ELIMINATED, 0, racer, 0, 1);
+		break;
+	case ::eFinishReason_Failed:
+		::MessageManager::Send(MSG_RACE_FAILED, 0, racer, 0, 1);
+		break;
+	case ::eFinishReason_Beaten:
+		::MessageManager::Send(MSG_RACE_DNF, 0, racer, 0, 1);
+		break;
+	default:
+		break;
+	}
+	m_FinalPositions[m_iNumFinishers].m_racer = index;
+	m_FinalPositions[m_iNumFinishers].m_reason = reason;
+	++m_iNumFinishers;
+	const unsigned int viewport = racer->m_view;
+	if (viewport != Racer::kNoView)
+	{
+		HUD::MsgParam mask(static_cast<int>(0xFFFFDFFF));
+		m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_HIDE_ELEMENTS, viewport,
+			&mask, 1);
+		HUD::MsgParam off(0);
+		m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_MODS_ENABLE_GROUP, racer->m_view,
+			&off, 1);
+	}
+	racer->m_pRacerStats->m_finishTime = finishTime;
+	SortFinalPositions();
+	racer->StopAllStarPower(0);
+}
+
+void RaceHandler::SendNetMessage_RaceComplete(::eGameResult result, unsigned int all)
+{
+	RaceNetMessageFactory* const factory = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory;
+	SumoNet::NetMessageManager* const sender = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageManager;
+	if (factory == 0 || sender == 0)
+	{
+		return;
+	}
+	NetMessage_RaceComplete* const message = static_cast<NetMessage_RaceComplete*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_RaceComplete));
+	if (message == 0)
+	{
+		return;
+	}
+	message->SetParameters(result, all);
+	RaceNetDebugPrintf("Sending race complete message...\n");
+	sender->SendMessage(message, 0);
+}
+
+void RaceHandler::RaceEventInterface(int racerIndex, int event, int param, void* data)
+{
+	if (m_pGameType != 0)
+	{
+		m_pGameType->RaceEventInterface(racerIndex, event, param, data);
+		if (m_pGameSecondaryType != 0)
+		{
+			m_pGameSecondaryType->RaceEventInterface(racerIndex, event, param, data);
+		}
+	}
+}
+
+// the first human in the positions
+int RaceHandler::IsLeadingHuman(Racer* racer)
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const car = RaceHandler::GetCar(m_pRacePositions[i].m_racer);
+		if (!(car->IsUnderAiControl()))
+		{
+			return car == racer;
+		}
+	}
+	return 0;
+}
+
+// the first AI racer in the positions
+int RaceHandler::IsLeadingAI(Racer* racer)
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const car = RaceHandler::GetCar(m_pRacePositions[i].m_racer);
+		if (car->IsUnderAiControl())
+		{
+			return car == racer;
+		}
+	}
+	return 0;
+}
+
+Racer* RaceHandler::GetRacerOfControlType(EControlTypes type)
+{
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		Racer* const racer = m_ppCar[i];
+		if (racer != 0 && static_cast<unsigned int>(racer->m_control) == static_cast<unsigned int>(type))
+		{
+			return racer;
+		}
+	}
+	return 0;
+}
+
+// the racer that a viewport shows
+Racer* RaceHandler::GetCarForViewport(int viewport)
+{
+	if (m_ppCar != 0)
+	{
+		for (int i = 0; i < m_iNumCarsInRace; ++i)
+		{
+			Racer* const racer = m_ppCar[i];
+			if (racer != 0 && static_cast<int>(racer->m_view) == viewport)
+			{
+				return racer;
+			}
+		}
+	}
+	return 0;
+}
+
+// the data pointer is the new state (1 on, 0 off). Switching it off also calls an empty body
+// (the window and the context), left out here.
+void SeWindowNode::Set3DRenderingTask(SlRenderContext&, void* data)
+{
+	m_bRender3D = reinterpret_cast<unsigned int>(data);
+}
+
+void RaceHandler::ExposeVariables()
+{
+	for (int i = 0; i < 32; ++i)
+	{
+		k_MESHFLAGS[i] = 0;
+	}
+	SlRcListener* const listener = SlPhysicsManager::ms_pConnectionListener;
+	if (listener == 0 || m_QaGroupHandle != 0)
+	{
+		return;
+	}
+	m_QaGroupHandle = listener->AddGroup("QA Helpers", 0, 0, 0, 7);
+	listener->AddGap(m_QaGroupHandle, "Set Before Next Race");
+	listener->AddExposedBool(m_QaGroupHandle, "Instant_Finish", &g_GameConfig.m_forceRaceComplete, 1, 0);
+	listener->AddExposedBool(m_QaGroupHandle, "One Lap Race", &g_GameConfig.m_debugOneLapRace, 1, 0);
+	listener->AddExposedInt(m_QaGroupHandle, "Fruit_Machine_Gift", &g_GameConfig.m_debugFruitMachineAward, 0, 0x2C, 1, 0);
+	listener->AddGap(m_QaGroupHandle, "Set During Race");
+	listener->AddExposedInt(m_QaGroupHandle, "Finish Position", &g_GameConfig.m_forcedPlayerPosition, 0, 10, 1, 0);
+	listener->AddExposedFloat(m_QaGroupHandle, "Scoring Move Multiplier", &ScoringMoveSetup::globalScoreMultiplier, 1.0f, 10.0f, 1.0f, 1, 0);
+	listener->AddExposedBool(m_QaGroupHandle, "Pass_WT_Event", &g_GameConfig.m_allEventsSucceed, 1, 0);
+	listener->AddGap(m_QaGroupHandle, "Debug Rendering");
+	listener->AddExposedBool(m_QaGroupHandle, "Show SignIn Status", &g_SignInDebugDrawEnabled, 1, 0);
+	listener->AddExposedBool(m_QaGroupHandle, "Show Rich Presence", &g_PresenceDebugDrawEnabled, 1, 0);
+	listener->AddExposedBool(m_QaGroupHandle, "Show Trigger Phantoms", &g_bShowTriggerPhantoms, 1, 0);
+}
+
+RaceHandlerObject::RaceHandlerObject()
+{
+	for (int i = 0; i < 32; ++i)
+	{
+		k_MESHFLAGS[i] = 0;
+	}
+	m_QaGroupHandle = 0;
+	m_stateMachine = new StateMachine();
+	RaceHandler::Reset();
+}
+
+void RaceHandler::OnCreate()
+{
+	if (m_pRaceHandler == 0)
+	{
+		m_pRaceHandler = new RaceHandlerObject();
+	}
+	m_pWorld = 0;
+	m_pTrack = 0;
+	m_pCurrentEvent = 0;
+	m_pCurrentGame = 0;
+	m_pGameType = 0;
+	m_pGameSecondaryType = 0;
+	if (g_pGlobalAllocator == 0)
+	{
+		g_pGlobalAllocator = GetGlobalAllocator();
+	}
+	m_ppDrivers = static_cast<Driver**>(g_pGlobalAllocator->Alloc(0x28, 4, 1, 0));
+	if (g_pGlobalAllocator == 0)
+	{
+		g_pGlobalAllocator = GetGlobalAllocator();
+	}
+	m_ppCar = static_cast<Racer**>(g_pGlobalAllocator->Alloc(0x28, 4, 1, 0));
+	if (g_pGlobalAllocator == 0)
+	{
+		g_pGlobalAllocator = GetGlobalAllocator();
+	}
+	m_pRacePositions = static_cast<RacePosition*>(g_pGlobalAllocator->Alloc(0x50, 4, 1, 0));
+	m_iNumCarsInRace = 10;
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		m_ppDrivers[i] = 0;
+		m_ppCar[i] = 0;
+		m_pRacePositions[i].m_racer = 0;
+		m_pRacePositions[i].m_key = 0.0f;
+	}
+	m_pRaceHandler->m_stateMachine->m_pOwnerObject = 0;
+	m_pRaceHandler->m_stateMachine->SetName("GameManager");
+	m_pRaceHandler->m_stateMachine->Flush();
+	m_bCmdLineTrackPreview = SeApp::ms_pSingleton->FindCommandLineArg("trackpreview") != 0;
+	Reset();
+}
+
+// Shutting the race handler down: the "QA Helpers" debug variables leave the physics manager's
+// connection listener (UnexposeVariables, inlined; RemoveGroup is the shared empty body
+// 0x0079C370 in this build) and the race handler object goes (its destructor, inlined, deletes the
+// object its first word points at).
+void RaceHandler::OnDelete()
+{
+	if (SlPhysicsManager::ms_pConnectionListener != 0 && m_QaGroupHandle != 0)
+	{
+		SlPhysicsManager::ms_pConnectionListener->RemoveGroup("QA Helpers", 0);
+		m_QaGroupHandle = 0;
+	}
+	RaceHandlerObject* const handler = m_pRaceHandler;
+	if (handler != 0)
+	{
+		delete handler->m_stateMachine;
+		operator delete(handler);
+		m_pRaceHandler = 0;
+	}
+}
+
+// one viewport per racer that has its own (at least one; four with the split screen renderer),
+// plus one for the DRC player on the secondary screen unless "NoDRCViewport" is given (never on
+// PC: IsDRCPlayer is false). The racers' render masks and default cameras follow their viewport.
+void RaceHandler::CreateGameViewports()
+{
+	const int secondary = g_GameConfig.m_secondaryScreenUser;
+	int numViewports = 0;
+	int numAssigned = 0;
+	int drcRacer = -1;
+	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	{
+		m_ppCar[i]->m_view = Racer::kNoView;
+		if (m_ppCar[i]->IsDRCPlayer() && secondary >= 0)
+		{
+			drcRacer = i;
+		}
+		else if (((g_GameConfig.m_driverTypes[i] != EControlType_AI && g_GameConfig.m_driverTypes[i] != EControlType_RemoteAI && g_GameConfig.m_driverTypes[i] != EControlType_Remote) || (g_GameConfig.m_splitScreenRender != 0 && i < 4)))
+		{
+			++numViewports;
+		}
+		if (((g_GameConfig.m_driverTypes[i] != EControlType_AI && g_GameConfig.m_driverTypes[i] != EControlType_RemoteAI && g_GameConfig.m_driverTypes[i] != EControlType_Remote) || (g_GameConfig.m_splitScreenRender != 0 && i < 4)))
+		{
+			m_ppCar[i]->m_view = numViewports - 1;
+			++numAssigned;
+		}
+	}
+	if (drcRacer >= 0 && SeApp::ms_pSingleton->FindCommandLineArg("NoDRCViewport") == 0)
+	{
+		m_ppCar[drcRacer]->m_view = numViewports;
+	}
+	if (numAssigned <= 0)
+	{
+		m_ppCar[0]->m_view = 0;
+	}
+	if (numViewports <= 0)
+	{
+		numViewports = 1;
+	}
+	if (g_GameConfig.m_splitScreenRender != 0)
+	{
+		numViewports = 4;
+	}
+	m_pWorld->m_pCameraManager->CreateViewports(numViewports,
+		(drcRacer >= 0 && SeApp::ms_pSingleton->FindCommandLineArg("NoDRCViewport") == 0) ? 1 : 0);
+
+	int total = numViewports;
+	int drcViewport = 0;
+	if (drcRacer >= 0)
+	{
+		drcViewport = 1;
+		++total;
+	}
+	SlSceneSSAOTask::s_bMultiViewportLowQualityEnabled = drcViewport;
+	SlSceneTonalBloomColourGradingTask::s_bMultiViewportLowQualityEnabled = drcViewport;
+
+	const unsigned int mask = total > 1 ? 2 : 1;
+	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	{
+		if (m_ppCar[i] != 0)
+		{
+			Racer* const racer = m_ppCar[i];
+			const int view = static_cast<int>(racer->m_view);
+			if (view >= 0 && view < total)
+			{
+				racer->m_renderMask = mask << view;
+			}
+		}
+	}
+
+	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
+	{
+		if (m_ppCar[i] != 0)
+		{
+			Racer* const racer = m_ppCar[i];
+			int view = static_cast<int>(racer->m_view);
+			RacerEffects* const effects = static_cast<RacerEffects*>(racer->m_services.GetService(ServiceHash_RACEREFFECTS));
+			if (effects != 0)
+			{
+				effects->InitForViewport();
+			}
+			if (view >= 0 && view < total)
+			{
+				GameCamera* const camera = racer->m_pGameCamera;
+				if (g_GameConfig.m_splitScreenRender != 0 && g_GameConfig.m_numCars == 1)
+				{
+					m_pWorld->m_pCameraManager->SetDefaultGameCameraForViewport(0, camera);
+					m_pWorld->m_pCameraManager->SetDefaultGameCameraForViewport(1, camera);
+					m_pWorld->m_pCameraManager->SetDefaultGameCameraForViewport(2, camera);
+					view = 3;
+				}
+				m_pWorld->m_pCameraManager->SetDefaultGameCameraForViewport(view, camera);
+			}
+		}
+	}
+}
+
+// the car's drive mode from its vehicle model (0, 1 or 2, else 3) and the car in the track's
+// world; a replay only forces the vehicle transform of that model
+void RaceHandler::InitCar1(Racer* racer, bool replay)
+{
+	Track* const track = m_pTrack;
+	if (!replay)
+	{
+		::eDriveMode mode = ::eDriveMode_Any;
+		switch (racer->GetRacerTransformService()->m_model)
+		{
+		case ::eVehicleType_Car:
+			mode = ::eDriveMode_Car;
+			break;
+		case ::eVehicleType_Plane:
+			mode = ::eDriveMode_Plane;
+			break;
+		case ::eVehicleType_Boat:
+			mode = ::eDriveMode_Boat;
+			break;
+		}
+		racer->SetDriveMode(mode);
+		racer->AddToWorld(static_cast<SeInstanceNode*>(track->m_pRoot.Get()));
+		return;
+	}
+	switch (racer->GetRacerTransformService()->m_model)
+	{
+	case ::eVehicleType_Plane:
+		racer->ForceVehicleTransform(::eDriveMode_Plane, 0);
+		return;
+	case ::eVehicleType_Boat:
+		racer->ForceVehicleTransform(::eDriveMode_Boat, 0);
+		return;
+	}
+	racer->ForceVehicleTransform(::eDriveMode_Car, 0);
+}
+
+// the driver and the racer's animation parameters point at the racer; outside a replay the
+// driver goes into the world on the vehicle's entity and body node
+void RaceHandler::InitDriver(Racer* racer, Driver* driver, bool replay)
+{
+	if (driver == 0)
+	{
+		return;
+	}
+	driver->m_pRacer = racer;
+	racer->m_pAnimationParams->m_pRacer = racer;
+	driver->SetAnimParams(racer->m_pAnimationParams);
+	if (!replay)
+	{
+		VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+		driver->AddToWorld(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()), racer->GetEntity(::eVehicleType_Current),
+			static_cast<SeInstanceNode*>(model->m_pBodyNode.Get()));
+	}
+}
+
+void RaceHandler::InitGridPosition(Racer* racer, int slot, int maxStarts, int columns, unsigned int variant)
+{
+	using namespace SlSimdMath;
+	Track* const track = m_pTrack;
+	SlMatrix4R rows;
+	StoreIdentity(rows.AsMatrix4());
+	SlMatrix4& matrix = rows.AsMatrix4();
+	const int numStarts = static_cast<int>(track->m_startLocators.GetSize());
+	if (numStarts != 0)
+	{
+		SeInstanceTransformNode* const* const locators = track->m_startLocators.m_ppItems;
+		if (m_eRaceType == ::eRaceType_Arena)
+		{
+			const unsigned int last = static_cast<unsigned int>(numStarts - 1);
+			CopyMatrix(matrix, locators[static_cast<unsigned int>(racer->m_index) < last ? static_cast<unsigned int>(racer->m_index) : last]->m_world);
+		}
+		else
+		{
+			const SlMat start(locators[0]->m_world);
+			start.r[0].Store(matrix.row[0]);
+			start.r[1].Store(matrix.row[1]);
+			start.r[2].Store(matrix.row[2]);
+			start.r[3].Store(matrix.row[3]);
+			if ((g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer) || numStarts < maxStarts)
+			{
+				const float width = columns * 4.0f;
+				const float across = width * -0.5f + 2.0f + static_cast<float>(static_cast<unsigned int>(slot % columns)) * 4.0f;
+				const float back = static_cast<float>(static_cast<unsigned int>(slot / columns)) * -6.0f;
+				const SlVec offset = _mm_setr_ps(across, 0.0f, back, 0.0f);
+				SlVector4 position = (SplatY(offset) * start.r[1] + SplatX(offset) * start.r[0]) + (SplatZ(offset) * start.r[2] + start.r[3]);
+				position.W() = 1.0f;
+				matrix.row[3] = position;
+			}
+		}
+	}
+	if (track->GetNumGridPositions(static_cast<unsigned int>(racer->m_driveMode), 0) > 0)
+	{
+		unsigned int grid = 0;
+		if (g_GameConfig.m_replayMode == EReplayMode_Playing)
+		{
+			const RaceNetReplay* const match = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
+			if (match != 0)
+			{
+				grid = match->m_racerWords[racer->m_index];
+			}
+		}
+		else
+		{
+			const unsigned int position = Network_IsNetworkGame() ? (Network_GetGridPos(racer->m_index) & 0xFF) : static_cast<unsigned int>(racer->m_index);
+			grid = static_cast<unsigned int>(m_iNumActiveRacers) - position - 1;
+			if (racer->IsUnderAiControl())
+			{
+				grid = static_cast<unsigned int>(racer->m_index) + (g_GameConfig.m_numAI - m_iNumActiveRacers);
+			}
+			g_GameConfig.m_teams[racer->m_index] = grid;
+		}
+		racer->m_gridSlot = grid;
+		SlMatrix4R slotMatrix;
+		if (track->GenerateGridPosition(static_cast<int>(grid), slotMatrix.AsMatrix4(), static_cast<unsigned int>(racer->m_driveMode), variant, racer, static_cast<unsigned int>(track->IsRollingStart())))
+		{
+			CopyMatrix(matrix, slotMatrix.AsMatrix4());
+		}
+	}
+	if (track->m_pInfo->m_nameHash == HASH_skiesofarcadia)
+	{
+		matrix.row[3].Y() = matrix.row[3].Y() + 3.0f;
+	}
+	racer->ResetAtTransform(matrix.row[3], matrix, 1, 1, 0, 0);
+}
+
+void RaceHandler::SetInitialRaceState(int numRacers, int numLaps, float timeLimit)
+{
+	m_iNumLaps = g_GameConfig.m_debugOneLapRace != 0 ? 1 : numLaps;
+	m_fTimeLimit = timeLimit;
+	m_iNumActiveRacers = numRacers;
+	m_RaceTime.m_fEndTime = timeLimit;
+	m_RaceTime.m_fStartTime = timeLimit;
+	m_iNumFinishers = 0;
+	m_iNumEliminated = 0;
+	m_RaceTime.m_fTime = 0.0f;
+	m_bIsRaceTimerActive = 1;
+	SetupPositionArrays();
+	m_eGameResult = 0;
+}
+void RaceHandler::AddFinisher(int racerIndex, ::eFinishReason reason)
+{
+	int found = 0;
+	for (; found < m_iNumFinishers; ++found)
+	{
+		if (m_FinalPositions[found].m_racer == racerIndex)
+		{
+			break;
+		}
+	}
+
+	// not a finisher yet: announce it (the host does in a network game)
+	if (found == m_iNumFinishers)
+	{
+		Racer* const racer = RaceHandler::GetCar(racerIndex);
+		if (racer != 0 && (!Network_IsNetworkGame() || Network_AmIHost()))
+		{
+			SendNetMessage_RacerFinished(racer, reason);
+		}
+	}
+}
+
+float RaceHandler::GetDistanceBetweenRacers(int first, int second)
+{
+	if (first >= m_iNumActiveRacers || second >= m_iNumActiveRacers)
+	{
+		return 0.0f;
+	}
+	const int firstPlace = GetCurrentPosition(first);
+	const int secondPlace = GetCurrentPosition(second);
+	if (firstPlace < 0 || secondPlace < 0)
+	{
+		return 0.0f;
+	}
+	return GetDistanceBetweenPositions(firstPlace, secondPlace);
+}
+
+int RaceHandler::GetNumLocalHumanFinishers()
+{
+	int count = 0;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (GetIsFinished(i))
+		{
+			const int control = racer->m_control;
+			if (!(control == EControlType_AI || control == EControlType_RemoteAI) && control != EControlType_Remote)
+			{
+				++count;
+			}
+		}
+	}
+	return count;
+}
+
+unsigned int RaceHandler::GetNumLocalHumanRacers()
+{
+	unsigned int count = 0;
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(i);
+		if (racer != 0)
+		{
+			const int control = racer->m_control;
+			if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
+			{
+				++count;
+			}
+		}
+	}
+	return count;
+}
+
+// The post-race timer (the flag says it runs): once a racer has finished for good (reason 1) and, offline,
+// no human racer still racing has been idle for under 7.5 s, it starts with the game's post-race seconds
+// (both copies of them hold the value; the elapsed time restarts). Returns whether it runs.
+
+char RaceHandler::StartPostRaceTimer()
+{
+	if (m_bInPostRaceTimer != 0)
+	{
+		return m_bInPostRaceTimer;
+	}
+	int finisher = 0;
+	while (true)
+	{
+		if (finisher >= m_iNumFinishers)
+		{
+			return 0;
+		}
+		if (m_FinalPositions[finisher].m_reason == 1)
+		{
+			break;
+		}
+		++finisher;
+	}
+	if (!Network_IsNetworkGame())
+	{
+		for (int i = 0; i < m_iNumActiveRacers; ++i)
+		{
+			if (m_ppCar == 0 || i < 0 || i >= m_iNumCarsInRace)
+			{
+				continue;
+			}
+			const Racer* const racer = m_ppCar[i];
+			if (racer == 0)
+			{
+				continue;
+			}
+			const int control = racer->m_control;
+			if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote)
+			{
+				continue;
+			}
+			bool finished = false;
+			for (int f = 0; f < m_iNumFinishers; ++f)
+			{
+				if (m_FinalPositions[f].m_racer == i)
+				{
+					finished = true;
+					break;
+				}
+			}
+			if (!finished && racer->m_idleTimer < 7.5f)
+			{
+				return m_bInPostRaceTimer;
+			}
+		}
+	}
+	m_bInPostRaceTimer = 1;
+	const int seconds = m_pCurrentGame->m_postRaceCountdownTime;
+	if (seconds > 0)
+	{
+		m_PostRaceTimer.m_fEndTime = static_cast<float>(seconds);
+		m_PostRaceTimer.m_fStartTime = m_PostRaceTimer.m_fEndTime;
+		m_PostRaceTimer.m_fTime = 0.0f;
+		return 1;
+	}
+	m_PostRaceTimer.m_fTime = 0.0f;
+	return 0;
+}
+
+void RaceHandler::PerformTimeOutAction()
+{
+	for (int i = m_iNumFinishers; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const racer = RaceHandler::GetCar(m_pRacePositions[i].m_racer);
+		racer->m_pRacerStats->m_finishTime = m_fTimeLimit;
+		SlDebugPrintfNoLevel("Adding Racer %u finisher. PerformTimeOutAction().\n", static_cast<unsigned int>(racer->m_index));
+		AddFinisher(m_pRacePositions[i].m_racer, ::eFinishReason_TimeOver);
+	}
+}
+
+void RaceHandler::ForceRacersToFinish()
+{
+	float referenceTime = 0.0f;
+	float referenceDistance = 0.0f;
+	if (m_iNumFinishers > 0)
+	{
+		const Racer* const last = RaceHandler::GetCar(m_FinalPositions[m_iNumFinishers - 1].m_racer);
+		if (last != 0 && last->m_pRacerStats != 0)
+		{
+			referenceTime = last->m_pRacerStats->m_finishTime;
+			referenceDistance = last->m_pRacerStats->GetCurrentTrackDistance(1);
+		}
+	}
+	m_pGameType->OnCustomForceFinish();
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->OnCustomForceFinish();
+	}
+	for (int i = m_iNumFinishers; i < m_iNumActiveRacers; ++i)
+	{
+		const int racer = m_pRacePositions[i].m_racer;
+		SlDebugPrintfNoLevel("Adding Racer %u finisher. ForceRacersToFinish().\n", racer);
+		int reason;
+		if (EstimateTime(racer, referenceTime, referenceDistance) < kNoEstimateLimit)
+		{
+			reason = 1;
+		}
+		else
+		{
+			referenceTime = kNoEstimate;
+			reason = 5;
+		}
+		AddFinisher(racer, static_cast<::eFinishReason>(reason));
+	}
+}
+
+void RaceHandler::ForceRaceComplete()
+{
+	ForceRacersToFinish();
+	m_eGameResult = ::eGameResult_Complete;
+}
+
+void RaceHandler::UpdateRaceCompleteStatus()
+{
+	if (!(!Network_IsNetworkGame() || Network_AmIHost()) || m_eGameResult != 0)
+	{
+		return;
+	}
+
+	if (m_pGameType != 0)
+	{
+		m_pGameType->UpdateGameOverCheck();
+	}
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->UpdateGameOverCheck();
+	}
+
+	const int humans = GetNumHumanRacers();
+	const int humanFinishers = GetNumHumanFinishers();
+	if (m_fTimeLimit > 0.0f && m_RaceTime.m_fTime >= m_RaceTime.m_fEndTime)
+	{
+		// out of time
+		SendNetMessage_RaceComplete(::eGameResult_TimeOut, 0);
+		return;
+	}
+	if (humans != 0)
+	{
+		if (humans == humanFinishers)
+		{
+			SendNetMessage_RaceComplete(::eGameResult_Complete, 1);
+		}
+	}
+	else if (m_iNumFinishers == m_iNumActiveRacers)
+	{
+		SendNetMessage_RaceComplete(::eGameResult_Complete, 0);
+	}
+}
+
+bool RaceHandler::StartScenicCameras(const char* name, ::eCameraGroupType type, int index)
+{
+	const Track* const track = m_pTrack;
+	m_CameraRequest.m_pGroup = name;
+	m_CameraRequest.m_type = static_cast<int>(type);
+	m_CameraRequest.m_index = index;
+	if (track == 0 || name == 0)
+	{
+		return false;
+	}
+	const unsigned int count = static_cast<unsigned int>(track->m_cameraGroups.size());
+	for (unsigned int i = 0; i < count; ++i)
+	{
+		if (strcmp(track->m_cameraGroups[i]->m_name, name) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void RaceHandler::OnNetMessage_RaceComplete(NetMessage_RaceComplete* message)
+{
+	::eGameResult result;
+	unsigned int forceFinish;
+	message->GetParameters(result, forceFinish);
+	if (result == ::eGameResult_TimeOut)
+	{
+		PerformTimeOutAction();
+	}
+	if (forceFinish != 0)
+	{
+		ForceRacersToFinish();
+	}
+	m_pWorld->m_pWeaponManager->KillAllWeapons();
+	m_eGameResult = result;
+}
+
+int RaceHandler::IsLeadingLocal(Racer* racer)
+{
+	// the best placed racer that is controlled on this machine
+	for (int i = 0; i < m_iNumActiveRacers; ++i)
+	{
+		const Racer* const candidate = RaceHandler::GetCar(m_pRacePositions[i].m_racer);
+		const int control = candidate->m_control;
+		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
+		{
+			return candidate == racer;
+		}
+	}
+	return 0;
+}
+
+void RaceHandler::ApplyFruitMachineEffect(Racer* racer, int item, int challenge)
+{
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON == 0)
+	{
+		return;
+	}
+	if (item == -1)
+	{
+		item = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetFruitMachineWinItemHash(static_cast<unsigned int>(racer->m_index));
+	}
+	if (item == 0)
+	{
+		return;
+	}
+	const ::User* const user = racer->m_pUser;
+	if (user != 0 && static_cast<int>(user->m_fruitMachine) == 1)
+	{
+		racer->m_pRacerStats->SetFruitMachineChallenge(item, challenge);
+		racer->m_pRacerStats->m_fruitItem = -1;
+		return;
+	}
+	Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
+	if (inventory != 0)
+	{
+		racer->m_pRacerStats->m_fruitItem = -1;
+		racer->m_pRacerStats->SetFruitMachineChallenge(-1, 0);
+		// (a switch on the item hash; some wins add a weapon, some keep the item)
+		switch (item)
+		{
+		case FM_BOOST:
+			inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 0);
+			return;
+		case FM_TRIPLEICECANNON:
+			inventory->AddWeapon(::kWPN_NON_HOMING_ROCKET, 0, 0, 0, 0);
+			break;
+		case FM_SUPERGLOVE:
+			inventory->AddWeapon(::kWPN_SUPER_GLOVE, 0, 0, 0, 0);
+			return;
+		case FM_ALLSTARUPGRADE:
+			return;
+		case FM_GLOVE:
+			inventory->AddWeapon(::kWPN_SHIELD, 0, 0, 0, 0);
+			return;
+		case FM_TRIPLEBOOST:
+			inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 0);
+			break;
+		case FM_RC:
+			inventory->AddWeapon(KWPN_RC_HOMING_MISSILE, 0, 0, 0, 0);
+			return;
+		case FM_HANDLINGUPGRADE:
+			return;
+		case FM_ACCELERATIONUPGRADE:
+			return;
+		case FM_TRIPLERC:
+			inventory->AddWeapon(KWPN_RC_HOMING_MISSILE, 0, 0, 0, 0);
+			break;
+		case FM_BLOWFISH:
+			inventory->AddWeapon(::kWPN_MINE, 0, 0, 0, 0);
+			return;
+		case FM_FLIPPY:
+			inventory->AddWeapon(::kWPN_FLIPPY, 0, 0, 0, 0);
+			return;
+		case FM_TNT:
+			inventory->AddWeapon(::kWPN_BLAST, 0, 0, 0, 0);
+			return;
+		case FM_UFO:
+			inventory->AddWeapon(::kWPN_WARP, 0, 0, 0, 0);
+			return;
+		case FM_TRIPLEBLOWFISH:
+			inventory->AddWeapon(::kWPN_MINE, 0, 0, 0, 0);
+			break;
+		case FM_TRIPLEGLOVE:
+			inventory->AddWeapon(::kWPN_SHIELD, 0, 0, 0, 0);
+			break;
+		case FM_ICECANNON:
+			inventory->AddWeapon(::kWPN_NON_HOMING_ROCKET, 0, 0, 0, 0);
+			return;
+		case FM_TOPSPEEDUPGRADE:
+			return;
+		default:
+			break;
+		}
+	}
+	racer->m_pRacerStats->m_fruitItem = item;
+	const int control = racer->m_control;
+	if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote &&
+		static_cast<unsigned int>(racer->m_pRacerStats->m_fruitItem) == kItem_AllStar)
+	{
+		racer->SendNetMessage_EnableAllStar();
+	}
+	racer->UpdateInventory();
+}
+
+void RaceHandler::ProcessLapFMGifts(Racer* racer, int award, int lap)
+{
+	Inventory* const inventory = static_cast<Inventory*>(
+		racer->m_services.GetService(ServiceHash_INVENTORY));
+	if (inventory == 0)
+	{
+		return;
+	}
+
+	switch (award)
+	{
+	case FM_TRIPLERC:
+		inventory->AddWeapon(KWPN_RC_HOMING_MISSILE, 0, 0, 0, 0);
+		break;
+	case FM_TRIPLEBOOST:
+		inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 0);
+		break;
+	case FM_ALLSTAR:
+		// an all star on the second lap
+		if (lap == 2)
+		{
+			racer->SendNetMessage_EnableAllStar();
+			AllStar::RacerAllStarPower* const allStar = static_cast<AllStar::RacerAllStarPower*>(racer->m_services.GetService(ServiceHash_ALLSTARPOWER));
+			if (allStar != 0)
+			{
+				allStar->m_startRequested = 1;
+			}
+		}
+		break;
+	case FM_TRIPLEICECANNON:
+		inventory->AddWeapon(::kWPN_NON_HOMING_ROCKET, 0, 0, 0, 0);
+		break;
+	case FM_TRIPLEBLOWFISH:
+		inventory->AddWeapon(::kWPN_MINE, 0, 0, 0, 0);
+		break;
+	case FM_TRIPLEGLOVE:
+		inventory->AddWeapon(::kWPN_SHIELD, 0, 0, 0, 0);
+		break;
+	default:
+		break;
+	}
+}
+
+Race_GameTypeTimeTrial::Race_GameTypeTimeTrial()
+{
+	m_sortAscending = 1;
+}
+
+// Every racer back on the start: the game type places it, or else the two-column grid does.
+void RaceHandler::InitStartingGrid(unsigned int variant)
+{
+	for (int i = 0; i != m_iNumActiveRacers; ++i)
+	{
+		Racer* const racer = m_ppCar[i];
+		if (racer == 0)
+		{
+			continue;
+		}
+		racer->ResetHandOfGod();
+		if (!m_pGameType->InitGridPosition(racer, racer->m_index, m_iNumActiveRacers))
+		{
+			InitGridPosition(racer, racer->m_index, m_iNumActiveRacers, 2, variant);
+		}
+	}
+}
+
+void RaceHandler::InitCar2(::User* user, Racer* racer, Driver* driver, bool replay)
+{
+	racer->m_pUser = user;
+	racer->SetMyDriver(driver);
+	if (!replay && g_ASNProfile != 0)
+	{
+		SlGamepad* const gamepad = racer->GetGamepad();
+		if (user != 0 && gamepad != 0 && user->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad)
+		{
+			gamepad->m_advancedControls = user->m_controlOptions.m_advanced != 0;
+		}
+	}
+	if (!m_pGameType->InitGridPosition(racer, racer->m_index, m_iNumActiveRacers))
+	{
+		InitGridPosition(racer, racer->m_index, m_iNumActiveRacers, 2, 0);
+	}
+	racer->SetTrack(m_pTrack);
+	racer->InitialiseRacerServices(replay);
+	racer->SetDefaultAnimations();
+	racer->m_pendingEvents = 0;
+	racer->m_statusController.ClearAllStatus();
+	racer->SetEnabled(1);
+	racer->resetSkidMarks();
+}
+
+// Small helpers of the race handler: the free roam track game type of
+// PreLoadCreateGameWorld is made as a track game type base with its own vtable and a field set. Every emitter of a node's
+// particle system is fired (emitter flag 1 set first; the node comes by value). A window node's 3D rendering (flag 0x80000)
+// is set on or off, flushing the render callback (empty in this build) when it goes off.
+
+// StopRace: the career statistics of every local player's car (not a network, AI or remote car; its user,
+// the user's statistics): the racing timer stopped, the track's "Track completed race: STAT_TRACK_<NAME>"
+// count raised and every scoring move the user made (the counts, one per move of the scoring move table,
+// 178 moves of 0xD8 bytes, the name, used when its id is set) added to its "Scoring move: <NAME>" count.
+// Then the race is finished (situation 5), Wwise is told (audio event message 0x26, 0x2A) and the race
+// timer stops.
+void RaceHandler::StopRace()
+{
+	for (int i = 0; i < 10; ++i)
+	{
+		if (m_ppCar == 0 || i < 0 || i >= m_iNumCarsInRace)
+		{
+			continue;
+		}
+		Racer* const racer = m_ppCar[i];
+		if (racer == 0)
+		{
+			continue;
+		}
+		const int control = racer->m_control;
+		::User* const user = racer->m_pUser;
+		if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote ||
+			user == 0)
+		{
+			continue;
+		}
+		StatManager* const stats = &user->m_stats;
+		StatTimer* const timer = static_cast<StatTimer*>(stats->Get(SlStringIdHash<24>::Calc("Total time spent racing", kFnvOffsetBasis), 0));
+		if (timer != 0)
+		{
+			timer->Stop();
+		}
+		SlStringT<char> track(racer->m_pTrack->m_pInfo->m_pTrackEntity);
+		track.SetToUpper();
+		SlStringT<char> trackStat("Track completed race: STAT_TRACK_");
+		trackStat += track.AsChar();
+		StatSimple* const stat = static_cast<StatSimple*>(stats->Get(trackStat.GetHash(), 0));
+		if (stat != 0)
+		{
+			stat->m_params.m_value += 1;
+		}
+		for (unsigned int move = 0; move < kNumScoringMoves; ++move)
+		{
+			const ScoringMove& record = ScoringMoveSetup::scoringMoves[move];
+			if (record.m_id == 0)
+			{
+				continue;
+			}
+			const int count = racer->m_pUser->m_experience.m_moveCounts[move];
+			SlStringT<char> moveStat("Scoring move: ");
+			SlStringT<char> name(record.m_text);
+			name.SetToUpper();
+			moveStat += name.AsChar();
+			StatSimple* const stat2 = static_cast<StatSimple*>(stats->Get(moveStat.GetHash(), 0));
+			if (stat2 != 0)
+			{
+				stat2->m_params.m_value += count;
+			}
+		}
+	}
+	m_eRaceSituation = ::eRaceSituation_Finished;
+	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
+	{
+		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 0x2A);
+	}
+	m_bIsRaceTimerActive = 0;
+}
+
+int RaceHandler::CoopInventory()
+{
+	// local multiplayer shares the items in the games that allow it
+	if (m_pCurrentGame->m_coopInventory != 0 && !Network_IsNetworkGame() && GetNumLocalHumanRacers() > 1 &&
+		GetGameMode() != eGameMode_Online && GetGameMode() != eGameMode_TimeAttack)
+	{
+		return 1;
+	}
+	return 0;
+}
+
+void RaceHandler::UpdateManualCamera()
+{
+	static int iCurrentRacer;                                             // 0x00BCF45C
+	static bool bPause;                                                   // 0x00BCF460
+	if (m_iNumActiveRacers - 1 <= RaceNetReplay::ms_ReplayCamCurrentRacer)
+	{
+		RaceNetReplay::ms_ReplayCamCurrentRacer = m_iNumActiveRacers - 1;
+	}
+	if (m_eRaceSituation != ::eRaceSituation_Racing)
+	{
+		RaceNetReplay::ms_ReplayCamCurrentRacer = 0;
+		bPause = false;
+		return;
+	}
+	SlInputDevice* const device = g_pInputDevices->empty() ? 0 : (*g_pInputDevices)[0];
+	RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
+	if (device == 0)
+	{
+		return;
+	}
+	World* const world = m_pWorld;
+	CameraManager* const cameras = world->m_pCameraManager;
+	Racer* const current = RaceHandler::GetCar(RaceNetReplay::ms_ReplayCamCurrentRacer);
+	if (GameManager::ms_pSE_RTTI_SINGLETON->m_manualCameraMode != 0 &&
+		((device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_held & SlGamepadButton_LeftTrigger) == 0 || (device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_held & SlGamepadButton_RightTrigger) == 0))
+	{
+		world->m_pHUDManager->ShowHud();
+		return;
+	}
+	if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed & SlGamepadButton_LeftThumb) != 0)
+	{
+		++RaceNetReplay::ms_ReplayCamCurrentRacer;
+		if (m_iNumActiveRacers - 1 < RaceNetReplay::ms_ReplayCamCurrentRacer)
+		{
+			RaceNetReplay::ms_ReplayCamCurrentRacer = 0;
+		}
+	}
+	if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed) & SlGamepadButton_A) != 0)
+	{
+		GameCamera* const camera = current->m_pGameCamera;
+		const unsigned int type = camera->m_type;
+		TrackSideCamera* const trackSide = static_cast<TrackSideCamera*>(camera->m_pCameras[4]);
+		if (type == 4)
+		{
+			trackSide->SetParameters(5.0f, 2.0f, 2.0f, 50.0f);
+			camera->SwitchTo(10);
+		}
+		else if (type == 10)
+		{
+			camera->SwitchTo(5);
+		}
+		else if (type == 5)
+		{
+			current->SetDefaultGameCamera(0.0f);
+		}
+		else
+		{
+			camera->SwitchTo(4);
+			trackSide->SetParameters(60.0f, 10.0f, 20.0f, 150.0f);
+		}
+	}
+	float zoom = RaceNetReplay::ms_ReplayFov;
+	GameCamera* const camera = current->m_pGameCamera;
+	if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_repeating) & SlGamepadButton_DPadUp) != 0)
+	{
+		zoom = zoom - 0.1f;
+	}
+	if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_repeating) & SlGamepadButton_DPadDown) != 0)
+	{
+		zoom = zoom + 0.1f;
+	}
+	RaceNetReplay::ms_ReplayFov = zoom;
+	camera->m_pCameras[static_cast<int>(camera->m_type)]->m_info.m_fov = zoom;
+	if (iCurrentRacer != RaceNetReplay::ms_ReplayCamCurrentRacer)
+	{
+		iCurrentRacer = RaceNetReplay::ms_ReplayCamCurrentRacer;
+		Racer* const next = RaceHandler::GetCar(RaceNetReplay::ms_ReplayCamCurrentRacer);
+		if (next != 0)
+		{
+			next->SetDefaultGameCamera(0.0f);
+			cameras->SetDefaultGameCameraForViewport(0, next->m_pGameCamera);
+			cameras->ResetViewportToDefaultCamera(0);
+			current->m_view = Racer::kNoView;
+			next->m_view = 0;
+		}
+	}
+	world->m_pHUDManager->HideHud();
+	if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed & SlGamepadButton_Back) != 0)
+	{
+		if (replay != 0)
+		{
+			const bool paused = !bPause;
+			SlPhysicsManager* const physics = SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager;
+			bPause = paused;
+			physics->m_singleStep = paused ? 1 : 0;
+			physics->m_running = 1;
+			replay->Pause(paused);
+		}
+	}
+	else if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed) & SlGamepadButton_DPadLeft) != 0 && replay != 0 && replay->IsPaused() != 0)
+	{
+		replay->Rewind();
+	}
+}
+
+// The field resized: racers past the new count leave the world, new ones are copies of racer 0
+// using the first character's files, driving what the first model slot's vehicle says.
+
+void RaceHandler::ChangeNumberOfRacers(int count)
+{
+	if (count == 0 || count == m_iNumActiveRacers)
+	{
+		return;
+	}
+	Racer** const cars = new Racer * [count];
+	Driver** const drivers = new Driver * [count];
+	memset(cars, 0, count * sizeof(Racer*));
+	memset(drivers, 0, count * sizeof(Driver*));
+	const int previous = m_iNumActiveRacers;
+	const int kept = count < previous ? count : previous;
+	m_iNumActiveRacers = 0;
+	int i = 0;
+	for (; i != kept; ++i)
+	{
+		cars[i] = m_ppCar[i];
+		drivers[i] = m_ppDrivers[i];
+		if (cars[i] != 0)
+		{
+			++m_iNumActiveRacers;
+		}
+	}
+	for (; i < previous; ++i)
+	{
+		m_pWorld->m_pCarManager->RemoveCar(m_ppCar[i]);
+		m_ppCar[i] = 0;
+		m_pWorld->m_pDriverManager->RemoveDriver(m_ppDrivers[i]);
+		m_ppDrivers[i] = 0;
+	}
+	delete[] m_ppCar;
+	delete[] m_ppDrivers;
+	m_ppCar = cars;
+	m_ppDrivers = drivers;
+	for (; i < count; ++i)
+	{
+		m_ppCar[i] = m_pWorld->m_pCarManager->AddCar(m_ppCar[0]->m_pRacerInfo, GameDataLoader::m_carPath[0]);
+		m_ppDrivers[i] = m_pWorld->m_pDriverManager->AddDriver(m_ppCar[0]->m_pRacerInfo, GameDataLoader::m_DriverPath[0].name);
+		Racer* const racer = m_ppCar[i];
+		::eDriveMode mode = ::eDriveMode_Any;
+		switch (racer->GetRacerTransformService()->m_model)
+		{
+		case ::eVehicleType_Car:
+			mode = ::eDriveMode_Car;
+			break;
+		case ::eVehicleType_Plane:
+			mode = ::eDriveMode_Plane;
+			break;
+		case ::eVehicleType_Boat:
+			mode = ::eDriveMode_Boat;
+			break;
+		}
+		racer->SetDriveMode(mode);
+		racer->AddToWorld(static_cast<SeInstanceNode*>(m_pTrack->m_pRoot.Get()));
+		Driver* const driver = m_ppDrivers[i];
+		if (driver != 0)
+		{
+			driver->m_pRacer = racer;
+			racer->m_pAnimationParams->m_pRacer = racer;
+			driver->SetAnimParams(racer->m_pAnimationParams);
+			VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+			driver->AddToWorld(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()), racer->GetEntity(::eVehicleType_Current),
+				static_cast<SeInstanceNode*>(model->m_pBodyNode.Get()));
+		}
+		InitCar2(m_ppCar[0]->m_pUser, m_ppCar[i], m_ppDrivers[i], false);
+		if (m_ppCar[i] != 0)
+		{
+			++m_iNumActiveRacers;
+		}
+	}
+	m_iNumCarsInRace = m_iNumActiveRacers;
+	delete[] m_pRacePositions;
+	m_pRacePositions = new RacePosition[m_iNumCarsInRace];
+	for (i = 0; i != m_iNumCarsInRace; ++i)
+	{
+		m_pRacePositions[i].m_racer = i;
+		m_pRacePositions[i].m_key = 0.0f;
+	}
+}
+
+// Update: in the race (situation 4) the profile's play time grows and a pause asked for before the race was
+// ready starts for the master player's racer; once set up (0xFF) the world and the game modes update; then
+// the race state machine (of the handler), the director, the navigation, a pending setup refresh of every
+// racer (after a second) and their cameras, the manual camera (replays, all-AI races, the free camera), the
+// track preview camera toggle (the first pad's button 0x10 of channel 10) and the ticker messages.
+void RaceHandler::Update(float dt)
+{
+	if (m_eRaceSituation == ::eRaceSituation_Racing)
+	{
+		if (g_ASNProfile != 0)
+		{
+			g_ASNProfile->m_totalPlayTime += dt;
+		}
+		if (m_bPauseAsSoonAsReady == 1)
+		{
+			m_bPauseAsSoonAsReady = 0;
+			for (int i = 0; i < m_iNumActiveRacers; ++i)
+			{
+				if (RaceHandler::GetCar(i)->m_control == cFrontEndManager::m_MasterPlayerDevice)
+				{
+					PauseHandler* const pause = &GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler;
+					if (!pause->IsPaused())
+					{
+						pause->StartPause(i, 1, 1);
+					}
+					break;
+				}
+			}
+		}
+	}
+	if (m_SetupState == kSetupState_Ready)
+	{
+		if (m_pWorld != 0)
+		{
+			m_pWorld->Update(dt);
+		}
+		if (m_pGameType != 0)
+		{
+			m_pGameType->Update(dt);
+			if (m_pGameSecondaryType != 0)
+			{
+				m_pGameSecondaryType->Update(dt);
+			}
+		}
+	}
+	m_pRaceHandler->m_stateMachine->OnUpdate();
+	m_RaceDirector.OnUpdate(dt);
+	Siff::NavData::Navigation::Update();
+	bool cameras = false;
+	if (m_bUpdateVehicles != 0 && (m_fUpdateVehicleTimer += dt, m_fUpdateVehicleTimer > 1.0f))
+	{
+		for (int i = 0; i < m_iNumCarsInRace; ++i)
+		{
+			Racer* const racer = RaceHandler::GetCar(i);
+			if (racer != 0)
+			{
+				racer->UpdateCarSetup();
+				racer->UpdateBoatSetup();
+				racer->UpdatePlaneSetup();
+			}
+		}
+		m_bUpdateVehicles = 0;
+		m_fUpdateVehicleTimer = 0.0f;
+		m_bUpdateCameras = 1;
+		cameras = true;
+	}
+	else if (m_bUpdateCameras != 0)
+	{
+		cameras = true;
+	}
+	if (cameras)
+	{
+		for (int i = 0; i < m_iNumCarsInRace; ++i)
+		{
+			Racer* const racer = RaceHandler::GetCar(i);
+			if (racer != 0)
+			{
+				racer->UpdateCameras();
+			}
+		}
+		m_bUpdateCameras = 0;
+	}
+	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 || GameManager::ms_pSE_RTTI_SINGLETON->m_manualCameraMode != 0)
+	{
+		UpdateManualCamera();
+	}
+	if (m_bCmdLineTrackPreview != 0)
+	{
+		Racer* const racer = m_ppCar != 0 && m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
+		SlInputDevice* const pad = g_pInputDevices->empty() ? 0 : (*g_pInputDevices)[0];
+		if (racer != 0 && pad != 0)
+		{
+			GameCamera* const camera = racer->m_pGameCamera;
+			if (camera != 0 && (static_cast<unsigned char>(pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_pressed) & SlGamepadButton_A) != 0)
+			{
+				if (static_cast<int>(camera->m_type) == 8)
+				{
+					racer->SetDefaultGameCamera(0.0f);
+					racer->GetEntity(::eVehicleType_Current)->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
+				}
+				else
+				{
+					camera->SwitchTo(8);
+					racer->GetEntity(::eVehicleType_Current)->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
+				}
+			}
+		}
+	}
+	if (m_eRaceSituation >= ::eRaceSituation_PreGame && m_eRaceSituation <= ::eRaceSituation_Finished)
+	{
+		m_TickerManager.Update(dt);
+	}
+}
+
+void RaceHandler_TriggerNodeEmitters(SePtr<SeNodeBase > node)
+{
+	SeInstanceParticleSystemNode* const owner = static_cast<SeInstanceParticleSystemNode*>(node.Get());
+	const SlInstanceParticleSystem* const system = owner->m_pSystem;
+	if (system == 0)
+	{
+		return;
+	}
+	const unsigned int count = system->m_emitters.m_uCount;
+	for (unsigned int i = 0; i < count; ++i)
+	{
+		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(owner->m_pSystem->m_emitters.m_ppData[i]);
+		if (emitter != 0)
+		{
+			emitter->m_uFlags |= 1;
+			emitter->Trigger();
+		}
+	}
+}
+
+// The overlay effect window ("OverlayEffectWindow", found by its name's hash among the window manager's
+// instances) is taken out of the active windows.
+
+void RaceHandler::DestroyOverlayEffectWindow()
+{
+	const SeManagerBase* const windows = static_cast<const SeManagerBase*>(SeWindowManager::ms_pSE_RTTI_SINGLETON);
+	const SePtr<SeInstanceNode> window(windows->FindInstance(SlStringIdHash<20>::Calc("OverlayEffectWindow", kFnvOffsetBasis)).Get());
+	if (window.Get() != 0)
+	{
+		SeWindowManager::RemoveActiveWindow(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window.Get())));
+	}
+}
+
+void RaceHandler::StartRace()
+{
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		Racer* const racer = (m_ppCar != 0 && i >= 0 && i < m_iNumCarsInRace) ? m_ppCar[i] : 0;
+		if (racer == 0)
+		{
+			continue;
+		}
+		const int control = racer->m_control;
+		::User* const user = racer->m_pUser;
+		if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote ||
+			user == 0)
+		{
+			continue;
+		}
+		Stat_Base* const timer = user->m_stats.Get(SlStringIdHash<24>::Calc("Total time spent racing", kFnvOffsetBasis), 0);
+		if (timer != 0)
+		{
+			static_cast<StatTimer*>(timer)->Start();
+		}
+		if (racer->m_pDriver != 0)
+		{
+			SlStringT<char> character(racer->m_pDriver->m_modelPath);
+			character.SetToUpper();
+			SlStringT<char> key("Character Selection: STAT_CHAR_");
+			key += character;
+			Stat_Base* const stat = racer->m_pUser->m_stats.Get(key.GetHash(), 0);
+			if (stat != 0)
+			{
+				static_cast<StatSimple*>(stat)->m_params.m_value += 1;
+			}
+		}
+		SlStringT<char> track(racer->m_pTrack->m_pInfo->m_pTrackEntity);
+		track.SetToUpper();
+		SlStringT<char> key("Track Selection: STAT_TRACK_");
+		key += track;
+		Stat_Base* const stat2 = racer->m_pUser->m_stats.Get(key.GetHash(), 0);
+		if (stat2 != 0)
+		{
+			static_cast<StatSimple*>(stat2)->m_params.m_value += 1;
+		}
+	}
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		Racer* const racer = (m_ppCar != 0 && i >= 0 && i < m_iNumCarsInRace) ? m_ppCar[i] : 0;
+		if (racer == 0)
+		{
+			continue;
+		}
+		racer->SwitchToDefaultControl();
+		if (racer->IsInRollingStart() == 0)
+		{
+			racer->PickRandomSafeRacingLineForDriveMode(1, 1, 0, 0);
+		}
+		::User* const user = racer->m_pUser;
+		if (user != 0)
+		{
+			user->m_experience.StartRace(racer);
+		}
+		const int index = racer->m_index;
+		if (m_pGameType != 0)
+		{
+			m_pGameType->RaceEventInterface(index, static_cast<int>(HASH_StartRace), 0, 0);
+			if (m_pGameSecondaryType != 0)
+			{
+				m_pGameSecondaryType->RaceEventInterface(index, static_cast<int>(HASH_StartRace), 0, 0);
+			}
+		}
+		AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(racer->m_services.GetService(ServiceHash_ALLSTARPOWER));
+		if (power != 0)
+		{
+			power->StartRace(user != 0 ? user->m_allStarPoints : 0);
+		}
+	}
+	m_eRaceSituation = ::eRaceSituation_Racing;
+	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
+	{
+		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 0x29);
+	}
+	if (m_pGameType != 0)
+	{
+		m_pGameType->Start();
+	}
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->Start();
+	}
+	m_bIsRaceTimerActive = 1;
+	if (SeApp::ms_pSingleton->FindCommandLineArg("notrackfurniture") != 0)
+	{
+		const SePtr<SeInstanceNode > furniture(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance("TrackFurniture").Get());
+		if (furniture.Get() != 0)
+		{
+			furniture.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+		}
+	}
+}
+
+// StopScenicCameras: when asked and a scenic camera is playing in the track's camera group (entries {root,
+// node}, 8 bytes each, counted), every camera's node loses flag 4 and the first animation stream under its
+// root is stopped, reset and weighted 0; then the group is cleared, the viewports go back to their default
+// camera (5) and no scenic camera plays. SetTaggedNodesActive: every instance in every manager tagged like
+// the node ("NoTag" when unset) enabled or disabled.
+void RaceHandler::StopScenicCameras(bool stopAnimations)
+{
+	// the test is on the getter's address, not its result, so it always passes (the original's test)
+	if (&TriggerPhantom_GetRaceTrack)
+	{
+		if (stopAnimations)
+		{
+			Track_AnimatedCameraGroup* const group = m_pTrack->m_pCameraGroup;
+			if (group != 0 && m_CurrentCamera.m_index >= 0)
+			{
+				for (int i = 0; i < static_cast<int>(group->m_count); ++i)
+				{
+					Track_ScenicCamera* const entry = &group->m_pCameras[i];
+					if (entry == 0)
+					{
+						continue;
+					}
+					SeNodeBase* const node = entry->m_pCamera;
+					node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
+					const SePtr<SeGraphNode > stream(entry->m_pRoot->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI).Get());
+					SeInstanceAnimationStreamNode* const animation = static_cast<SeInstanceAnimationStreamNode*>(stream.Get());
+					if (animation != 0)
+					{
+						animation->OnStopTrigger();
+						animation->OnReset();
+						animation->m_weight = 0.0f;
+					}
+				}
+			}
+		}
+		m_pTrack->SetCurrentCameraGroup(0);
+	}
+	m_pWorld->m_pCameraManager->ResetViewportToDefaultCamera(5);
+	m_CurrentCamera.m_index = -1;
+	m_CameraRequest.m_pGroup = 0;
+}
+
+// The scenic cameras (a block of words: [0] a requested group name, [1] its play mode, [2] its first camera,
+// [3] the group playing, [4] its mode, [5] the camera playing, -1 none). StartScenicCamera selects the named
+// group (when named) and plays one of its cameras: its node and root flagged 4, the root's first animation
+// stream weighted 1 and started, the camera put on viewport 5 (blend -1). (Its random pick tests the camera
+// index it has just cleared against 3, so it never happens.) UpdateScenicCameras takes a pending
+// request, then when the playing camera's stream has finished (its flag cleared) moves on by the mode: 1 the
+// next camera or stop at the end, 2 the next camera looping, 3 stop, 4 another camera at random (three tries
+// to differ, then the next one).
+void StartScenicCamera(const char* group, int mode, unsigned int index)
+{
+	RaceHandler::m_CurrentCamera.m_index = -1;
+	if (group != 0)
+	{
+		RaceHandler::m_pTrack->SetCurrentCameraGroup(group);
+	}
+	Track_AnimatedCameraGroup* const cameras = RaceHandler::m_pTrack->m_pCameraGroup;
+	if (cameras == 0)
+	{
+		return;
+	}
+	const unsigned int count = cameras->m_count;
+	if (static_cast<int>(count) <= 0)
+	{
+		return;
+	}
+	if (RaceHandler::m_CurrentCamera.m_index == 3)
+	{
+		index = RandDraw.genrand_u32() % count;
+	}
+	Track_ScenicCamera* const entry = &cameras->m_pCameras[index];
+	if (entry == 0)
+	{
+		return;
+	}
+	const SePtr<SeGraphNode > stream(entry->m_pRoot->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI).Get());
+	SeInstanceAnimationStreamNode* const animation = static_cast<SeInstanceAnimationStreamNode*>(stream.Get());
+	if (animation == 0)
+	{
+		return;
+	}
+	entry->m_pCamera->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableUpdate, 0);
+	entry->m_pRoot->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableUpdate, 0);
+	animation->m_weight = 1.0f;
+	animation->OnTrigger();
+	RaceHandler::m_pWorld->m_pCameraManager->SetMayaCameraForViewport(5, static_cast<SeInstanceCameraNode*>(entry->m_pCamera), -1.0f, 0, 0);
+	RaceHandler::m_CurrentCamera.m_index = static_cast<int>(index);
+	if (mode != ::eCameraGroupType_None)
+	{
+		RaceHandler::m_CurrentCamera.m_type = mode;
+	}
+}
+
+void RaceHandler::UpdateScenicCameras()
+{
+	if (m_pTrack == 0)
+	{
+		return;
+	}
+	if (m_CameraRequest.m_pGroup != 0)
+	{
+		StartScenicCamera(m_CameraRequest.m_pGroup, m_CameraRequest.m_type, static_cast<unsigned int>(m_CameraRequest.m_index));
+		m_CurrentCamera.m_pGroup = m_CameraRequest.m_pGroup;
+		m_CurrentCamera.m_type = m_CameraRequest.m_type;
+		m_CurrentCamera.m_index = m_CameraRequest.m_index;
+		m_CameraRequest.m_pGroup = 0;
+	}
+	const int current = m_CurrentCamera.m_index;
+	Track_AnimatedCameraGroup* const cameras = RaceHandler::m_pTrack->m_pCameraGroup;
+	if (cameras == 0 || current < 0)
+	{
+		return;
+	}
+	Track_ScenicCamera* const entry = &cameras->m_pCameras[current];
+	if (entry == 0)
+	{
+		return;
+	}
+	const SePtr<SeGraphNode > stream(entry->m_pRoot->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI).Get());
+	const SeInstanceAnimationStreamNode* const animation = static_cast<const SeInstanceAnimationStreamNode*>(stream.Get());
+	if (animation == 0 || animation->m_playing != 0)
+	{
+		return;
+	}
+	const int count = static_cast<int>(cameras->m_count);
+	int next = current;
+	bool stop = false;
+	switch (m_CurrentCamera.m_type)
+	{
+	case ::eCameraGroupType_Sequence:
+		next = current + 1;
+		stop = count <= next;
+		break;
+	case ::eCameraGroupType_Loop:
+		next = current + 1;
+		if (count <= next)
+		{
+			next = 0;
+		}
+		break;
+	case ::eCameraGroupType_Single:
+		stop = true;
+		break;
+	case ::eCameraGroupType_Random:
+	{
+		unsigned int pick;
+		int tries = 3;
+		for (;;)
+		{
+			pick = RandDraw.genrand_u32() % cameras->m_count;
+			if (--tries < 0)
+			{
+				if (pick == static_cast<unsigned int>(current))
+				{
+					++pick;
+				}
+				break;
+			}
+			if (pick != static_cast<unsigned int>(current))
+			{
+				break;
+			}
+		}
+		next = static_cast<int>(pick);
+		if (count <= next)
+		{
+			next = 0;
+		}
+		break;
+	}
+	default:
+		break;
+	}
+	if (stop || next < 0)
+	{
+		StopScenicCameras(false);
+		return;
+	}
+	Track_ScenicCamera* const last = &cameras->m_pCameras[current];
+	if (last != 0)
+	{
+		last->m_pCamera->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
+		last->m_pRoot->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
+	}
+	StartScenicCamera(0, 0, static_cast<unsigned int>(next));
+}
+
+void RaceHandler::SynchronisedUpdate()
+{
+	if (m_SetupState != kSetupState_Ready)
+	{
+		return;
+	}
+
+	// the state machine's update.
+	StateMachine* const machine = m_pRaceHandler->m_stateMachine;
+	machine->OnSynchronisedUpdate();
+
+	if (m_pWorld != 0)
+	{
+		m_pWorld->SynchronisedUpdate();
+		if (m_pGameType != 0)
+		{
+			m_pGameType->SynchronisedUpdate();
+		}
+	}
+	UpdateScenicCameras();
+}
+
+void RaceHandler::DestroyGameWorld()
+{
+	DestroyOverlayEffectWindow();
+	if (m_pWorld != 0)
+	{
+		m_pWorld->m_pMiniMapManager->Destroy();
+	}
+
+	m_pTrack = 0;
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		m_ppDrivers[i] = 0;
+		m_ppCar[i] = 0;
+	}
+
+	if (m_pGameType != 0)
+	{
+		m_pGameType->DestroyGameModeUI();
+		m_pGameType->Stop();
+		delete m_pGameType;
+		m_pGameType = 0;
+	}
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->Stop();
+		delete m_pGameSecondaryType;
+		m_pGameSecondaryType = 0;
+	}
+	if (m_pWorld != 0)
+	{
+		delete m_pWorld;
+		m_pWorld = 0;
+	}
+
+	m_pCurrentEvent = 0;
+	m_pCurrentGame = 0;
+	m_pGameType = 0;
+	m_pGameSecondaryType = 0;
+}
+
+// RaceHandler::PlayAnimationStream: an animation stream under an animator node (its parent; the empty parent
+// for a node flagged parentless, bit 0 of its byte) made the one that plays. Every animation stream among
+// the animator's descendants (its first child and that child's siblings and children, by the graph search)
+// is gathered. With several of them and keepVisible set, they are all reset and given a weight of 1 when
+// visible, else 0; if any is visible their number is returned. Otherwise the other streams are stopped with
+// weight 0, and this one gets rate and weight 1 and is started; 0 is returned. A node that is not under an
+// animator is left alone (0).
+
+int RaceHandler::PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode > stream, bool, bool keepVisible)
+{
+	SeInstanceAnimationStreamNode* const node = stream.Get();
+	if (node == 0)
+	{
+		return 0;
+	}
+	const SePtr<SeNodeBase > parent(node->GetParent().Get());
+	if (!parent->IsA(SeInstanceAnimatorNode::m_SE_RTTI))
+	{
+		return 0;
+	}
+	const SePtr<SeNodeBase > animator(parent.Get());
+	Se_TPointerArray<SeGraphNode > streams;
+	SeGraphNodeFindVisitor visitor = { &streams };
+	static_cast<SeGraphNode*>(animator.Get())->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, visitor, 0);
+	if (1 < streams.GetSize() && keepVisible)
+	{
+		int visible = 0;
+		for (unsigned int i = 0; i < streams.GetSize(); ++i)
+		{
+			const SePtr<SeNodeBase > held(streams[i]);
+			SeInstanceAnimationStreamNode* const other = static_cast<SeInstanceAnimationStreamNode*>(held.Get());
+			other->OnReset();
+			if ((other->m_nodeFlags & SeNodeBaseFlag_Enabled) != 0)
+			{
+				other->m_weight = 1.0f;
+				++visible;
+			}
+			else
+			{
+				other->m_weight = 0.0f;
+			}
+		}
+		if (visible != 0)
+		{
+			return visible;
+		}
+	}
+	for (unsigned int i = 0; i < streams.GetSize(); ++i)
+	{
+		const SePtr<SeNodeBase > held(streams[i]);
+		SeInstanceAnimationStreamNode* const other = static_cast<SeInstanceAnimationStreamNode*>(held.Get());
+		if (other != node)
+		{
+			other->OnStopTrigger();
+			other->m_weight = 0.0f;
+		}
+	}
+	node->m_speed = 1.0f;
+	node->m_weight = 1.0f;
+	node->OnTrigger();
+	return 0;
+}
+
+// 3D rendering on and off: the default window's flag is changed on the render thread
+// (SeWindowNode::Set3DRenderingTask, queued with SlRenderer::QueueTask, which takes the address of the
+// member function; the new state rides as the data pointer). The default window is copied out by an
+// unnamed helper.
+
+void RaceHandler::Disable3DRendering()
+{
+	SlRenderer::AddRenderTask(SeWindowManager::GetDefaultWindow().Get(), &SeWindowNode::Set3DRenderingTask, reinterpret_cast<const void*>(0), 0);
+}
+
+void RaceHandler::Enable3DRendering()
+{
+	SlRenderer::AddRenderTask(SeWindowManager::GetDefaultWindow().Get(), &SeWindowNode::Set3DRenderingTask, reinterpret_cast<const void*>(1), 0);
+}
+
+// ResetTriggers: on a restart the water is emptied, the dynamic objects and time lines reset, and the three
+// lists of things the race set off (std::vector<{?, uid}>) are unwound from the back: the scene nodes of the
+// first two (found by uid among every manager's definitions and instances, through SeApp) are reset, between
+// them the trigger phantoms; the animation stream instances of the third (the animation manager's
+// FindInstance(uid)) are restarted (with its third argument set) and, when that does nothing, stopped (their
+// state word cleared).
+void ResetTriggers(bool restart)
+{
+	if (!restart)
+	{
+		return;
+	}
+	WaterManager::ms_pSE_RTTI_SINGLETON->EmptyAllWater(true);
+	DynamicObjectManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	SeTimeLineManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	RaceTriggeredNodes* const nodes = g_RaceHandler_TriggeredNodes;
+	if (nodes != 0)
+	{
+		while (!nodes->empty())
+		{
+			const RaceTriggeredNode entry = nodes->back();
+			const unsigned int uid = entry.m_uid;
+			const SePtr<SeNodeBase > node(SeApp::ms_pSingleton->FindNodeByUid(uid, 1, 1).Get());
+			if (node.Get() != 0)
+			{
+				node.Get()->OnReset();
+			}
+			nodes->pop_back();
+		}
+	}
+	RaceTriggeredNodes* const lateNodes = g_RaceHandler_TriggeredNodesLate;
+	if (lateNodes != 0)
+	{
+		while (!lateNodes->empty())
+		{
+			const RaceTriggeredNode entry = lateNodes->back();
+			const unsigned int uid = entry.m_uid;
+			const SePtr<SeNodeBase > node(SeApp::ms_pSingleton->FindNodeByUid(uid, 1, 1).Get());
+			if (node.Get() != 0)
+			{
+				node.Get()->OnReset();
+			}
+			lateNodes->pop_back();
+		}
+	}
+	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	RaceTriggeredNodes* const animations = g_RaceHandler_TriggeredAnimations;
+	if (animations == 0)
+	{
+		return;
+	}
+	while (!animations->empty())
+	{
+		const RaceTriggeredNode entry = animations->back();
+		const unsigned int uid = entry.m_uid;
+		const SePtr<SeInstanceNode > node(SeAnimationManager::ms_pSE_RTTI_SINGLETON->FindInstance(uid).Get());
+		if (node.Get() != 0 && RaceHandler::PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode >(static_cast<SeInstanceAnimationStreamNode*>(node.Get())), false, true) == 0)
+		{
+			static_cast<SeInstanceAnimationStreamNode*>(node.Get())->Pause();
+		}
+		animations->pop_back();
+	}
+}
+
+void RaceHandler::StopGame()
+{
+	if (m_pWorld != 0)
+	{
+		m_pWorld->m_pAudioManager->QuitFromRace();
+		RaceHandler::m_pWorld->m_pCameraManager->ResetViewports();
+	}
+	m_pRaceHandler->m_stateMachine->Flush();
+	m_pRaceHandler->m_stateMachine->ReqGoto(StateID_Idle);
+	m_RaceDirector.OnStop();
+	RaceHandler::Reset();
+	if (m_pWorld != 0)
+	{
+		RaceHandler::m_pWorld->m_pCameraManager->ResetViewportToDefaultCamera(-1);
+		m_pWorld->m_pMiniMapManager->Stop();
+		m_pWorld->StopGame();
+	}
+	RaceTriggeredNodes** const lists[] = { &g_RaceHandler_TriggeredNodes, &g_RaceHandler_TriggeredNodesLate, &g_RaceHandler_TriggeredAnimations };
+	for (unsigned int i = 0; i < 3; ++i)
+	{
+		delete* lists[i];
+	}
+	for (unsigned int i = 0; i < 3; ++i)
+	{
+		*lists[i] = 0;
+	}
+	DynamicObjectManager::ms_pSE_RTTI_SINGLETON->Enable(0);
+	SeWindowManager::GetDefaultWindow().Get()->m_flags |= 1;
+}
+
+// PreLoadCreateGameWorld: the race starts from nothing (no game types, the race type 0, no racers or
+// drivers) with a new world (0x44 bytes) and the game type of the current game's mode (its hash): each mode
+// news its game type (16-aligned; the race type 1 races, 2 free play, 3 modes against the clock or the field,
+// 4 the item and party modes), the race-and-battle mode (HASH_BattleRace) also a battle type as the secondary,
+// the Pursuit modes flag their sweeper (0 or 1); an unknown mode is free play. The types are set up and the
+// three triggered node lists made (0x10 bytes, empty) and given room for 0x200 each.
+void RaceHandler::PreLoadCreateGameWorld()
+{
+	m_pGameType = 0;
+	m_pGameSecondaryType = 0;
+	m_eRaceType = ::eRaceType_None;
+	m_eTeamType = 1;
+	m_eTeamResult = 0;
+	m_sIndividualResult = 0xFF;
+	for (int i = 0; i < m_iNumCarsInRace; ++i)
+	{
+		m_ppDrivers[i] = 0;
+		m_ppCar[i] = 0;
+	}
+	m_pWorld = new World();
+	const unsigned int mode = m_pCurrentGame->m_mode;
+	void* memory;
+	switch (mode)
+	{
+	case HASH_HotLapWT:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypeHotLap();
+		break;
+	case HASH_HotLap:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x5B0, 0x10);
+		m_pGameType = new (memory) Race_GameTypeHotLap();
+		break;
+	case HASH_BattleArena:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeBattle();
+		break;
+	case HASH_TimeTrial:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAlloc(0x120);
+		m_pGameType = new (memory) Race_GameTypeTimeTrial();
+		break;
+	case HASH_GrandPrixRace:
+		m_eRaceType = ::eRaceType_Race;
+		memory = MemAllocAligned(0x120, 0x10);
+		m_pGameType = new (memory) Race_GameTypeGrandPrixRace();
+		break;
+	case HASH_Barriers:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x7F7B0, 0x10);
+		m_pGameType = new (memory) Race_GameTypeBarriers();
+		break;
+	case HASH_AllStarsMechanic:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x238A0, 0x10);
+		m_pGameType = new (memory) Race_GameTypeAllStarsMechanic();
+		break;
+	case HASH_BoostChallenge:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypeBoostChallenge();
+		break;
+	case HASH_Panza:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x2B020, 0x10);
+		m_pGameType = new (memory) Race_GameTypePanza();
+		break;
+	case HASH_BoostRace:
+		m_eRaceType = ::eRaceType_Race;
+		m_pGameType = new (0x10) Race_GameTypeRace();
+		break;
+	case HASH_ItemCollect:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeItemCollect();
+		break;
+	case HASH_Race:
+		m_eRaceType = ::eRaceType_Race;
+		memory = MemAllocAligned(0x110, 0x10);
+		m_pGameType = new (memory) Race_GameTypeRace();
+		break;
+	case HASH_BillyHatcher:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeBillyHatchet();
+		break;
+	case HASH_DeRez:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypeDeRez();
+		break;
+	case HASH_TargetSmash:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeTargetSmash();
+		break;
+	case HASH_Shinobi:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeShinobi();
+		break;
+	case HASH_Tilt:
+		m_eRaceType = ::eRaceType_Arena;
+		memory = MemAllocAligned(0x6E0, 0x10);
+		m_pGameType = new (memory) Race_GameTypeTilt();
+		break;
+	case HASH_Knockout:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x1F0, 0x10);
+		m_pGameType = new (memory) Race_GameTypeKnockout();
+		break;
+	case HASH_Overtake:
+	case HASH_OvertakeDestruction:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x710, 0x10);
+		m_pGameType = new (memory) Race_GameTypeOvertake();
+		break;
+	case HASH_Pursuit:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypePursuit();
+		static_cast<Race_GameTypePursuit*>(m_pGameType)->m_vehicle.m_dRCMode = 0;
+		break;
+	case HASH_WiiUPursuit:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypePursuit();
+		static_cast<Race_GameTypePursuit*>(m_pGameType)->m_vehicle.m_dRCMode = 1;
+		break;
+	case HASH_CrazyConga:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeConga();
+		break;
+	case HASH_RingRace:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0x2A0, 0x10);
+		m_pGameType = new (memory) Race_GameTypeRingRace();
+		break;
+	case HASH_DriftChallenge:
+		m_eRaceType = ::eRaceType_Challenge;
+		memory = MemAllocAligned(0xD080, 0x10);
+		m_pGameType = new (memory) Race_GameTypeDriftChallenge();
+		break;
+	case HASH_CheckpointChallenge:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypeCheckpointChallenge();
+		break;
+	case HASH_CaptureTheChao:
+		m_eRaceType = ::eRaceType_Arena;
+		m_pGameType = new (0x10) Race_GameTypeCaptureChao();
+		break;
+	case HASH_JetSetTag:
+		m_eRaceType = ::eRaceType_Arena;
+		memory = MemAllocAligned(0x3220, 0x10);
+		m_pGameType = new (memory) Race_GameTypeJetSetTag();
+		break;
+	case HASH_Destruction:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypeDestruction();
+		break;
+	case HASH_BattleRace:
+		m_eRaceType = ::eRaceType_Race;
+		m_pGameType = new (0x10) Race_GameTypeRace();
+		m_pGameSecondaryType = new (0x10) Race_GameTypeBattle();
+		break;
+	case HASH_Versus:
+		m_eRaceType = ::eRaceType_Challenge;
+		m_pGameType = new (0x10) Race_GameTypeVersus();
+		break;
+	default:
+		m_eRaceType = ::eRaceType_Free;
+		m_pGameType = new (0x10) Race_GameTypeFree();
+		break;
+	}
+	if (m_pGameType != 0)
+	{
+		m_pGameType->Init();
+		m_pGameType->LoadResources();
+	}
+	if (m_pGameSecondaryType != 0)
+	{
+		m_pGameSecondaryType->Init();
+		m_pGameSecondaryType->LoadResources();
+	}
+	if (g_RaceHandler_TriggeredNodes == 0)
+	{
+		g_RaceHandler_TriggeredNodes = new RaceTriggeredNodes();
+	}
+	if (g_RaceHandler_TriggeredNodesLate == 0)
+	{
+		g_RaceHandler_TriggeredNodesLate = new RaceTriggeredNodes();
+	}
+	if (g_RaceHandler_TriggeredAnimations == 0)
+	{
+		g_RaceHandler_TriggeredAnimations = new RaceTriggeredNodes();
+	}
+	g_RaceHandler_TriggeredNodes->reserve(0x200);
+	g_RaceHandler_TriggeredNodesLate->reserve(0x200);
+	g_RaceHandler_TriggeredAnimations->reserve(0x200);
+}
+
+// ResetEverything: the world and the scene managers reset (OnReset: water, time lines, folders, trigger
+// phantoms, cameo objects, weapon pods and the manager), every animation stream instance of the animation
+// manager (instances deriving from SeInstanceAnimationStreamNode) reset, the triggers reset, the track's
+// furniture set 1 put back and its light blends shown, the on-load triggers fired and the race audio
+// restarted.
+void RaceHandler::ResetEverything(bool restart)
+{
+	m_pWorld->OnReset();
+	WaterManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	SeTimeLineManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	SeFolderManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	CameoObjectManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	WeaponPodManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	RaceNodeManager::ms_pSE_RTTI_SINGLETON->OnReset();
+	SeAnimationManager* const animations = SeAnimationManager::ms_pSE_RTTI_SINGLETON;
+	animations->m_instanceLock.Lock();
+	++animations->m_instanceWalks;
+	for (SeManagedNodeMap::const_iterator entry = animations->m_pInstances->begin(); entry != animations->m_pInstances->end(); ++entry)
+	{
+		SeNodeBase* const instance = entry->second;
+		if (instance->DerivesFrom(SeInstanceAnimationStreamNode::m_SE_RTTI) != 0)
+		{
+			instance->OnReset();
+		}
+	}
+	--animations->m_instanceWalks;
+	animations->m_instanceLock.Unlock();
+	ResetTriggers(restart);
+	if (m_pTrack != 0)
+	{
+		m_pWorld->m_pTrackSideObjectManager->UseFurnitureSet(static_cast<::eFurnitureSet>(1), static_cast<SeInstanceNode*>(m_pTrack->m_pRoot.Get()));
+		m_pTrack->ResetLightBlendVisible();
+	}
+	static_cast<TriggerPhantomManager*>(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON)->TriggerOnLoads();
+	m_pWorld->m_pAudioManager->RestartAudio(1);
+}
+
+// Guessed: name. Sets or clears one node flag; a change is recorded in the list (ResetTriggers undoes it).
+static inline void SetNodeFlag(const SePtr<SeNodeBase >& node, unsigned int flag, bool on, RaceTriggeredNodes* triggered)
+{
+	const bool wasOn = (static_cast<unsigned char>(node.Get()->m_nodeFlags) & flag) != 0;
+	if (wasOn != on && triggered != 0)
+	{
+		RaceTriggeredNode entry;
+		entry.m_isOff = !on;
+		entry.m_uid = node.Get()->m_uid;
+		triggered->push_back(entry);
+	}
+	if (on)
+	{
+		node.Get()->ModifyNodeBaseFlags(flag, 0);
+	}
+	else
+	{
+		node.Get()->ModifyNodeBaseFlags(0, flag);
+	}
+}
+
+void HideNode(SePtr<SeNodeBase > node)
+{
+	SetNodeFlag(node, SeNodeBaseFlag_EnableRender, false, g_RaceHandler_TriggeredNodesLate);
+}
+
+void ShowNode(SePtr<SeNodeBase > node)
+{
+	SetNodeFlag(node, SeNodeBaseFlag_EnableRender, true, g_RaceHandler_TriggeredNodesLate);
+}
+
+void DisableNode(SePtr<SeNodeBase > node)
+{
+	SetNodeFlag(node, SeNodeBaseFlag_Enabled, false, g_RaceHandler_TriggeredNodes);
+}
+
+void EnableNode(SePtr<SeNodeBase > node)
+{
+	SetNodeFlag(node, SeNodeBaseFlag_Enabled, true, g_RaceHandler_TriggeredNodes);
+}
+
+void SetTaggedNodesActive(SePtr<SeNodeBase > node, int enable)
+{
+	const char* tag = node.Get()->m_pTag;
+	if (tag == 0)
+	{
+		tag = "NoTag";
+	}
+	for (SeManagerBase* manager = SeApp::ms_pSingleton->m_pManagers; manager != 0; manager = manager->m_pNextManager)
+	{
+		Se_TPointerArray<SeManagedNode > found;
+		manager->FindInstancesByTag(tag, found);
+		for (unsigned int i = 0; i < found.GetSize(); ++i)
+		{
+			if (enable == 0)
+			{
+				DisableNode(SePtr<SeNodeBase >(found[i]));
+			}
+			else
+			{
+				EnableNode(SePtr<SeNodeBase >(found[i]));
+			}
+		}
+	}
+}
+
+// RaceHandler_TriggerAnimationStream: a time line or racer message starts an
+// animation stream: its uid is remembered for the reset ({1, uid} pushed on the list at
+// 0x00BCE978, std::vector::push_back 0x006B13E0) and the stream is made the one that plays.
+
+void RaceHandler_TriggerAnimationStream(SePtr<SeNodeBase > stream)
+{
+	if (stream.Get() == 0)
+	{
+		return;
+	}
+	if (g_RaceHandler_TriggeredAnimations != 0)
+	{
+		RaceTriggeredNode entry;
+		entry.m_isOff = true;
+		entry.m_uid = stream->m_uid;
+		g_RaceHandler_TriggeredAnimations->push_back(entry);
+	}
+	RaceHandler::PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode >(static_cast<SeInstanceAnimationStreamNode*>(stream.Get())), false, false);
+}
+
+// One step of the race world setup (all the remaining steps from state 3 when immediately): the
+// racer tables, the racers one per call, the track, the effects / weapons / racing lines and a full
+// reset, each car's control and vehicle, then (once loaded) the fade out, and finally the cameras,
+// mini map, HUD, game mode UI, screen effects, audio and rumble. Returns 1 once the world is ready
+// (state 0xFF); every call prints its time.
+int RaceHandler::SetupGameWorld_Internal(bool immediately)
+{
+	static int setup_car_idx;
+	static int total_setup_time;
+	const DWORD start = GetTickCount();
+	int result = 0;
+	switch (m_SetupState)
+	{
+	case kSetupState_Tables:
+		if (!immediately)
+		{
+			if (m_ppCar == 0 || m_iNumCarsInRace != 10)
+			{
+				MemFreeTemp(m_ppDrivers);
+				MemFreeTemp(m_ppCar);
+				MemFreeTemp(m_pRacePositions);
+				m_ppDrivers = new Driver * [10];
+				m_ppCar = new Racer * [10];
+				m_pRacePositions = new RacePosition[10];
+				m_iNumCarsInRace = 10;
+				for (int i = 0; i < m_iNumCarsInRace; ++i)
+				{
+					m_ppDrivers[i] = 0;
+					m_ppCar[i] = 0;
+					m_pRacePositions[i].m_racer = 0;
+					m_pRacePositions[i].m_key = 0.0f;
+				}
+			}
+			setup_car_idx = 0;
+			total_setup_time = 0;
+			m_SetupState = kSetupState_Racers;
+		}
+		// fall through
+	case kSetupState_Racers:
+		if (!immediately)
+		{
+			CreateRacer(setup_car_idx++);
+			if (setup_car_idx >= g_GameConfig.m_numCars)
+			{
+				m_SetupState = kSetupState_Track;
+			}
+			break;
+		}
+		// fall through
+	case kSetupState_Track:
+		if (!immediately)
+		{
+			CreateTrack();
+			m_SetupState = kSetupState_Effects;
+			break;
+		}
+		// fall through
+	case kSetupState_Effects:
+		if (immediately)
+		{
+			SeParticleManager::ms_pSE_RTTI_SINGLETON->OnReset();
+		}
+		m_pWorld->m_pEffectsManager->CreateEffects();
+		if (!immediately)
+		{
+			m_pWorld->m_pEffectsManager->CreateEffectsFromDatabase(*GameDatabase::m_weaponFxDatabase);
+		}
+		m_pWorld->m_pWeaponManager->Create(immediately);
+		if (Siff::NavData::Navigation::s_pNavigation != 0)
+		{
+			Siff::NavData::Navigation::s_pNavigation->EnableAllRacingLines();
+		}
+		ResetEverything(immediately);
+		setup_car_idx = 0;
+		m_SetupState = kSetupState_Cars;
+		// fall through
+	case kSetupState_Cars:
+		if (m_ppCar[setup_car_idx] != 0)
+		{
+			const int control = g_GameConfig.m_driverTypes[setup_car_idx];
+			const ::eVehicleTypes vehicle = static_cast<::eVehicleTypes>(m_pTrack->GetVehicleTypeForStartPos(setup_car_idx));
+			m_ppCar[setup_car_idx]->m_control = control;
+			m_ppCar[setup_car_idx]->GetRacerTransformService()->m_model = vehicle;
+			InitCar1(m_ppCar[setup_car_idx], immediately);
+			if (m_ppDrivers[setup_car_idx] != 0)
+			{
+				InitDriver(m_ppCar[setup_car_idx], m_ppDrivers[setup_car_idx], immediately);
+			}
+			::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->FindOrAddUser(control);
+			InitCar2(user, m_ppCar[setup_car_idx], m_ppDrivers[setup_car_idx], immediately);
+		}
+		if (++setup_car_idx >= m_iNumCarsInRace)
+		{
+			m_SetupState = kSetupState_WaitForLoad;
+		}
+		break;
+	case kSetupState_WaitForLoad:
+		if (GameDataLoader::IsLoadingFinished() &&
+			(m_pGameType == 0 || m_pGameType->HasLoadedResources()))
+		{
+			if (!immediately && !GameConfig_IsApprovalsViewerEvent())
+			{
+				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.2f, ::eFaderOptions_OverEverything);
+			}
+			m_SetupState = kSetupState_Views;
+		}
+		break;
+	case kSetupState_Views:
+		if (immediately || !EmSumoToolNode::IsFadeActive())
+		{
+			SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running = 1;
+			if (!immediately)
+			{
+				CreateGameViewports();
+			}
+			ResetGameCameras();
+			const CameraManager* const cameras = m_pWorld->m_pCameraManager;
+			const unsigned int numViews = cameras->m_numViewsInUse;
+			const unsigned int secondScreen = cameras->m_secondScreen;
+			if ((m_pTrack == 0 || m_pTrack->m_pInfo == 0 || m_pTrack->m_pInfo->m_arena == 0) &&
+				!GameConfig_IsApprovalsViewerEvent() && numViews == 1)
+			{
+				m_pWorld->m_pMiniMapManager->Create();
+			}
+			unsigned int flags = m_pCurrentGame->m_flags;
+			if (numViews > 1)
+			{
+				flags &= ~2u;
+			}
+			m_pWorld->m_pHUDManager->Setup(numViews, secondScreen, flags, immediately);
+			HUD::HUDManager* const hud = m_pWorld->m_pHUDManager;
+			for (int i = 0; i < m_iNumActiveRacers; ++i)
+			{
+				Racer* const racer = GetCar(i);
+				if (racer == 0 || racer->m_pUser == 0)
+				{
+					continue;
+				}
+				HUD::HUDInstance* const instance = hud->m_instances[racer->m_view];
+				if (instance == 0)
+				{
+					continue;
+				}
+				// the control layout flags of the racer's HUD
+				HUD::MsgParam layout(0x70000);
+				HUD::MsgParam altLayout(0);
+				if (racer->m_pUser->m_controlOptions.GetActiveAltControl() == UserControlOptions::kAltControl_Touch)
+				{
+					altLayout.m_int = 0x30000;
+					layout.m_int = 0x50000;
+				}
+				else if (racer->m_pUser->m_controlOptions.GetActiveAltControl() == UserControlOptions::kAltControl_Tilt)
+				{
+					altLayout.m_int = 0x50000;
+					layout.m_int = 0x30000;
+				}
+				::User* const user = racer->m_pUser;
+				if (user->m_controlOptions.m_advanced == 0)
+				{
+					layout.m_int |= 0x80000;
+				}
+				else if (user->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad)
+				{
+					altLayout.m_int |= 0x80000;
+				}
+				instance->HandleMessage(HUD::HUD_MSG_DISABLE_ELEMENTS, &layout, 1);
+				instance->HandleMessage(HUD::HUD_MSG_HIDE_ELEMENTS, &layout, 1);
+				instance->HandleMessage(HUD::HUD_MSG_ENABLE_ELEMENTS, &altLayout, 1);
+				instance->HandleMessage(HUD::HUD_MSG_SHOW_ELEMENTS, &altLayout, 1);
+			}
+			m_pGameType->SetupGameModeUI(immediately);
+			if (!immediately)
+			{
+				m_pWorld->m_pEffectsManager->CreateScreenPortalEffect(numViews);
+				m_pWorld->m_pEffectsManager->CreateScreenSplashes(numViews);
+			}
+			m_pWorld->m_pAudioManager->SetUpGameWorld(immediately);
+			for (int i = 0; i < m_iNumCarsInRace; ++i)
+			{
+				if (m_ppCar[i] != 0)
+				{
+					ServiceBase* const service = m_ppCar[i]->m_services.GetService(ServiceHash_MOTIONFX_RUMBLE);
+					if (service != 0)
+					{
+						static_cast<MotionFXRumble*>(service)->Setup();
+					}
+				}
+			}
+			if (GameDataLoader::IsLoadingFinished())
+			{
+				if (m_pGameType != 0)
+				{
+					m_pGameType->ReadyToStart();
+				}
+				if (m_pGameSecondaryType != 0)
+				{
+					m_pGameSecondaryType->ReadyToStart();
+				}
+			}
+			if (RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory != 0)
+			{
+				RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory->ResetBuffers();
+			}
+			m_SetupState = kSetupState_Ready;
+		}
+		break;
+	case kSetupState_Ready:
+		result = 1;
+		break;
+	}
+	const int elapsed = static_cast<int>(GetTickCount() - start);
+	total_setup_time += elapsed;
+	SlDebugPrintfNoLevel("RaceHandler::SetupGameWorld() - Time: %d ms\n", elapsed);
+	if (result != 0)
+	{
+		SlDebugPrintfNoLevel("RaceHandler::SetupGameWorld() - Total Time: %d ms\n", total_setup_time);
+	}
+	return result;
+}
+
+// all at once (looping until the internal setup reports done) or one step
+int RaceHandler::SetupGameWorld(bool immediately)
+{
+	if (immediately)
+	{
+		m_SetupState = kSetupState_Effects;
+		while (SetupGameWorld_Internal(immediately) == 0)
+		{
+		}
+		return 1;
+	}
+	return SetupGameWorld_Internal(false);
+}
+
+// the race end timer running and past its limit
+bool RaceHandler_PostRaceTimeUp()
+{
+	return RaceHandler::m_bInPostRaceTimer != 0 && RaceHandler::m_PostRaceTimer.m_fTime >= RaceHandler::m_PostRaceTimer.m_fEndTime;
+}

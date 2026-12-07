@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\adler32.c" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\compress.c" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\crc32.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\crc32.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\deflate.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\deflate.h" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\gzguts.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\inffast.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\inffast.h" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\inffixed.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\inflate.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\inflate.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\inftrees.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\inftrees.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\trees.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\trees.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\uncompr.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\zconf.h" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\zlib.h" />
+    <ClCompile Include="..\toolchains\sdk\zlib-1.2.7\zutil.c" />
+    <ClInclude Include="..\toolchains\sdk\zlib-1.2.7\zutil.h" />
+  </ItemGroup>
+</Project>

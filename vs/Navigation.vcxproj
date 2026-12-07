@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{78BC8454-7861-5701-95DB-F52B05977F85}</ProjectGuid>
+    <ProjectName>Navigation</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\Navigation\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo Navigation is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\Line3.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\NavMaths.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\NavUtils.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Common\Source\SplineCatmullRom.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\KSiffLoader.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavAStar.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\Navigation.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavLoader.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavObject.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavObjectInfo.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavPath.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavPathManager.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineLocation.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineTracker.cpp" />
+    <ClCompile Include="..\recon\Libraries\Navigation\Game\Source\SiffLoader_NavigationData.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\Line3.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\NavMaths.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\NavUtils.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Common\Source\SplineCatmullRom.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\CheckForBestParams.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\eNavObjectType.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\KSiffLoader.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavAStar.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavAStarNode.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavBlockerMesh.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavFileHandle.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\Navigation.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavLoader.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObject.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectCluster.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectInfo.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectInstance.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectRoute.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectRouteNode.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavObjectSearchClosedList.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavPath.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavPathManager.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineLocation.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavRacingLineTracker.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavSpatialGroup.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavStart.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavTrafficRoute.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavTrafficRouteNode.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\NavTrafficSpawn.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SeGraphTraverse.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SiffLoader_NavigationData.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SiffRelocation.h" />
+    <ClInclude Include="..\recon\Libraries\Navigation\Game\Source\SumoHash.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

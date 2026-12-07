@@ -1,0 +1,7 @@
+# set up by setup.bat
+/toolchains/
+# build output (build.bat, Visual Studio)
+.build/
+/build/
+/.vs/
+*.user

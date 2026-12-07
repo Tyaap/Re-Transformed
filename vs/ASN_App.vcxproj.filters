@@ -1,0 +1,535 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Game">
+      <UniqueIdentifier>{ac6dd2b5-b6d5-581e-9822-390e12f26f05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Common">
+      <UniqueIdentifier>{b395d334-ba6e-50cc-a169-c90f3600511a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\PcDx9">
+      <UniqueIdentifier>{145db08c-a0b4-51b5-ba6b-9912dd40a867}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI">
+      <UniqueIdentifier>{cb489287-edfd-58e9-bda8-10183f087e9f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\MemoryCard">
+      <UniqueIdentifier>{1a34f339-eab8-5e31-9bcb-b2eccbd7c325}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\Navigation">
+      <UniqueIdentifier>{7e88f37c-9959-5b07-b00e-b8b461ad4d37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\Race">
+      <UniqueIdentifier>{5248ec1b-8ab3-542c-8557-8f88318a8ed3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeAnimation">
+      <UniqueIdentifier>{e25ed3ee-1649-590a-bb23-6be9e69de148}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeAudio_Wwise">
+      <UniqueIdentifier>{d5f48dfb-f828-54ed-a673-c6718bba7255}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeCore">
+      <UniqueIdentifier>{74996857-f902-5a68-8a08-1ccf614c54eb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeGI">
+      <UniqueIdentifier>{d79f209b-a973-56f2-a498-9d9440a3219f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeInput">
+      <UniqueIdentifier>{2e85bcb4-940a-5840-8be4-2a67c5580ed6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeParticle">
+      <UniqueIdentifier>{2dce3a23-6ea6-5126-9db1-97f90d77f090}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SePhysics">
+      <UniqueIdentifier>{9eec043f-2379-55a5-ab2d-41a71eb62896}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SePostFx">
+      <UniqueIdentifier>{bfef2ee9-a6ad-5008-9d6a-529bcab82fd3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeRender">
+      <UniqueIdentifier>{e991f47f-da51-5a3f-830f-362344349233}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeResource">
+      <UniqueIdentifier>{794567ae-a154-509d-b51a-9f83aecefea4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeSceneGraph">
+      <UniqueIdentifier>{cdb69597-afe3-55ac-85d9-8024533c2ece}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeSumoTool">
+      <UniqueIdentifier>{229b4fe6-5b39-5c2f-8e74-12d330ac1eb3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeUtils">
+      <UniqueIdentifier>{dd7c86fb-bf94-5b56-a27c-d636022aa770}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SeWorkspace">
+      <UniqueIdentifier>{889359c6-ab3e-5572-9319-3ac7c7dce876}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\SumoAvatar">
+      <UniqueIdentifier>{1fbb5d5f-cf72-5dc4-b020-936459a1820c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\TriggerPhantom">
+      <UniqueIdentifier>{aad87953-ea06-5299-97ed-1d78011eff98}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\Water">
+      <UniqueIdentifier>{7e5d3198-4bf2-5b9b-a540-9f094d040783}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\SE_RTTI\WeaponPodManager">
+      <UniqueIdentifier>{fd3385c8-4807-51bd-b8f3-bf8e8d74a5d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools">
+      <UniqueIdentifier>{41d7f91d-3379-5e4d-b1b0-1c3e7da6dc16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\ExcelConverter">
+      <UniqueIdentifier>{209766c8-4069-5480-ad7a-63aba9f0e598}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\ExcelConverter\GameFiles">
+      <UniqueIdentifier>{cb5cf534-bc33-5c66-9187-43efdc5134aa}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Game\Common\RaceApp.cpp">
+      <Filter>Game\Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Game\Common\RaceApp.h">
+      <Filter>Game\Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Game\PcDx9\PcControllerSetup.cpp">
+      <Filter>Game\PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Game\PcDx9\PcControllerSetup.h">
+      <Filter>Game\PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Game\PcDx9\PcGameSettings.cpp">
+      <Filter>Game\PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Game\PcDx9\PcGameSettings.h">
+      <Filter>Game\PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Game\PcDx9\RaceApp_Platform.cpp">
+      <Filter>Game\PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Game\PcDx9\RaceApp_Platform.h">
+      <Filter>Game\PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Game\SE_RTTI\MemoryCard\SeMemoryCardManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\MemoryCard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Navigation\NavPath_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Navigation\NavPathManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\CameoObject_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\CameoObjectManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\CatchupRespot_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\cFrontEndManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DriftZoneMarker_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DriftZoneMarkerManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DynamicObject_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\DynamicObjectManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\ErrorHandlingManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\FrontEndmanager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectAllStar_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectScreenFade_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectScreenPortal_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameEffectScreenSplash_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\GameManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\HUDInstance_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\HUDVersusOverlay_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\JumboMapHUD_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\JumboMapInstance_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\MiniMapInstance_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\ModelViewerFrontEnd_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\RaceAppFrontEnd_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\RaceNetworkManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\RaceNodeManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SecondaryScreenManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SeTimeLinePerformAction_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SgNodeVapourTrail_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SoftResetManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SumoToolRenderNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\SurfaceWaveSwapNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\TrackRenderNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\TrafficManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\ViewportOverlayNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\WaveGen_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\WeaponCamera_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Race\WiiURearViewCamera_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Race</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimation_Attributes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAnimation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimationNodes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAnimation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimationStreamNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAnimation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAnimation\SeAnimatorLocator_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAnimation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Event_ParamControl_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Attributes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Environment_Node_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Event_Node_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Event_Volume_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_Listener_Node_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_Wwise_SoundBank_Node_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeAudio_Wwise\SeAudio_WwiseManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeAudio_Wwise</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeClockManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeDebugRenderStub_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeManagedNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeManagerBase_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeMemoryManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeMessageManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeNodeBase_ExtraData_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeCore\SeNodeBase_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeCore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeGI\SeGI_Attributes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeGI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeGI\SeGIManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeGI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeInput\SeInputManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeInput</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_Basic_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_Collision_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleAffector_Turbulance_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleEmitter_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleParams_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleReference_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleStyle_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleSystem_Attributes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeParticle\SeParticleSystem_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeParticle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePhysics\SeCollisionMaterialNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePhysics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePhysics\SeCollisionNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePhysics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePhysics\SePhysicsManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePhysics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeColourGradingNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeDOFNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeFogNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeFSAANode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeLensFlareNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SePostFx_Attributes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeToneMappingNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SePostFx\SeToneMappingRefNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SePostFx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeArea_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeCamera_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeDecal_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeEntity_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeEntityShadow_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeLight_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeMaterial_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeRuntimePrims_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeShadow_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeSky_Attributes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeTexture_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeTexture_Tasks_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeRender\SeWindow_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeRender</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeResource\SeFile_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeResource</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeResource\SeResource_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeResource</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeDefinitionNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeFolder_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeGraphNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeInstanceNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeLocator_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeScene_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSceneGraph\SeTransform_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSceneGraph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeSumoTool\ST_EmSumoToolManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeSumoTool</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeCubeMapRenderer_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeDynamicCubeMapRenderer_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeRamp_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeSpline_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineEvents_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineFlowControlEvents_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeTimeLineNodes_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeUtils\SeUtilsManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeUtils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeWorkspace\SeProject_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeWorkspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SeWorkspace\SeWorkspace_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SeWorkspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SumoAvatar\SumoAvatar_Manager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SumoAvatar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\SumoAvatar\SumoAvatarInstance_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\SumoAvatar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\TriggerPhantom\TriggerPhantomManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\TriggerPhantom</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\TriggerPhantom\TriggerPhantomNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\TriggerPhantom</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\AfterburnerWaterShaderDefinition_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\LavaShader1Definition_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\ShaderDefinitionBase_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\Water13Node_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\Water13SplashDefinitions_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterShader2Definition_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterShader3Definition_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterShader4Definition_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\Water\WaterTrailDefinition_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\Water</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\WeaponPodManager\WeaponPodManager_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\WeaponPodManager</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Game\SE_RTTI\WeaponPodManager\WeaponPodNode_SE_RTTI.cpp">
+      <Filter>Game\SE_RTTI\WeaponPodManager</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\Column.h">
+      <Filter>Tools\ExcelConverter\GameFiles</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\ColumnCell.h">
+      <Filter>Tools\ExcelConverter\GameFiles</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Tools\ExcelConverter\GameFiles\ExcelData.cpp">
+      <Filter>Tools\ExcelConverter\GameFiles</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\ExcelData.h">
+      <Filter>Tools\ExcelConverter\GameFiles</Filter>
+    </ClInclude>
+    <None Include="..\recon\Tools\ExcelConverter\GameFiles\ExcelData.inl">
+      <Filter>Tools\ExcelConverter\GameFiles</Filter>
+    </None>
+    <ClInclude Include="..\recon\Tools\ExcelConverter\GameFiles\Worksheet.h">
+      <Filter>Tools\ExcelConverter\GameFiles</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

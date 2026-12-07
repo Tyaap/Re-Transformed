@@ -1,0 +1,4201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{94ceab5d-7960-58c7-8412-9d2496252cf4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Frontend">
+      <UniqueIdentifier>{15f73639-e137-5bc7-98a5-0224c21c1edd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\iSAudience">
+      <UniqueIdentifier>{3752beb7-ae5e-54b2-b205-2bf3e1703b23}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\iSCarClasses">
+      <UniqueIdentifier>{397a20f2-eb3c-5913-8c24-2653d996395c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\RacingGame">
+      <UniqueIdentifier>{5547e7c3-30cf-5d88-99a9-4b5f600fda3a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AIProfile.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AIProfile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AIProfileTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AllStar_functions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AllStarGenericFxSetupParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AllStarRacerSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AllStarSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationControllerStream.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationControllerStream.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationState.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationState.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateAllStar.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateAllStar.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateCollision.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateCollision.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateDrive.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateDrive.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateExplosion.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateExplosion.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateOvertake.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateOvertake.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStatePreRace.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStatePreRace.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateRaceEnd.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateRaceEnd.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateRaceEndApplause.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateRaceEndLose.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateReverse.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateSelectFromPool.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateSelector.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateSelector.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateSelectReactionFromPool.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateSpinOut.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateSpinOut.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateSquash.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateSquash.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateStartline.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateStartLine.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateStatusEffect.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateStatusEffect.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateSuperSonic.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateSuperSonic.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateTransform.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateTransform.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimationStateTwoWheels.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimationStateTwoWheels.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Animator.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Animator.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AnimSequenceManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimSequenceManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimStateCallback.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimStateInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AnimStateQueueItem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_AllStarMusic.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Audio_AllStarMusic.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_Announcer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Audio_Announcer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_DistanceBasedMixing.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_Doppler.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Audio_Doppler.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_DrawEventsToScreen.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_DynamicSoundBank.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Audio_DynamicSoundBank.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_EngineKillSwitch.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_FixedPoolItem.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_GameMusicCallback.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_GameSyncs.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Audio_Occlusion.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Audio_Occlusion.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\AudioDebugMenu.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioDebugMenu.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioDistanceBaseMixing.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioFixedPoolItem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioGameSyncs.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioOcclusionTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioRTCPs.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioStates.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\AudioSwitches.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BarrierScore.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIBoatArena.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIBoatArena.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIBoatTrackLowLod.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIBoatTrackLowLod.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAICarTrackLowLod.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAICarTrackLowLod.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneArena.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneArena.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneBase.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneTrackLowLod.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIPlaneTrackLowLod.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIVersusBoat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIVersusBoat.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIVersusCar.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIVersusCar.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourAIVersusPlane.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourAIVersusPlane.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourBase.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourDisabled.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourDisabled.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourGrid.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourGrid.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourRemote.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourRemote.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourRespot.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourRespot.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourRollingStart.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourRollingStart.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourRollingStartBoat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourRollingStartBoat.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BehaviourRollingStartPlane.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BehaviourRollingStartPlane.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BoatShadow.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoatShadow.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostChallengeRecord.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostDriftLevel.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BoostLevelSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostLevelSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostRecord.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BoostService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BoostSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BoostStart.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostStart.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostTriggerCondition.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\BoostTypeSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\BoostTypeSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CameoAttackerFollowTrack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoAttackerFollowTrack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoAttackerRoute.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CameoBehaviourDropperFollowTrack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoBehaviourDropperFollowTrack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CameoBehaviourStaticAttacker.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoBehaviourStaticAttacker.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CameoBehaviourStaticFidget.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoBehaviourStaticFidget.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoFidgetRecord.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CameoObjectManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CameoObjectManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CarManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CarManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CarRaceStats.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CarRaceStats.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\CatchupRespot.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CatchupRespot.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CharacterAnimationData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CharacterXPInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CheckpointChallengeTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\cMovingAvg.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ControlMapping.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ControlScheme.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ControlScheme.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CSizedStringGen.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\CSizedStringGen.inl">
+      <Filter>Source</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\CurrentKeyFrameState.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DialogueArgs.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DisplayListNode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DopplerCalcuator.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DrawEventsOnScreen.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DrawEventsOnScreenEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DriftBoostService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DriftBoostService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DriftZone.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DriftZone.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DriftZoneMarker.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DriftZoneMarker.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DriftZoneMarkerManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DriftZoneMarkerManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DriveModeWeaponEffectSetupParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Driver.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Driver.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DriverManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DriverManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DynamicObject.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DynamicObject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\DynamicObjectManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DynamicObjectManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\DynamicSoundBankTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eAnimatorPriorityLevel.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eControlButtonType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eControlFunction.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eControlType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\EControlTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eDifficultyClass.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eGameResult.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\EngineKillSwitch.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\EntityVisibilityCallback.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\EntityVisibilityManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\EntityVisibilityManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\EntityVisibilityTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eRacerEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\EReplayMode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\eResourceType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ErrorHandlingManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ErrorHandlingManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Experience.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Experience.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Finisher.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\FirstPlaceAttackVarients.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\AnnouncerShoutHashes.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\ButtonGlyph.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\c3dManagerAssetInfo.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cASNProfile.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cASNProfile.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cBackFromGame.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cBackFromGame.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cButtonBar.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cButtonBar.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cCareerMenu.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cCareerMenu.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cCharacterSelectMulti.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cCharacterSelectMulti.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cFriendsMenu.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cFriendsMenu.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cFrontEndScene.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cFrontEndScene.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cGameDatabaseHelpers.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cGameDatabaseHelpers.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cGrandPrixDiffSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cGrandPrixDiffSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cGrandPrixPodium.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cGrandPrixPodium.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cGrandPrixSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cGrandPrixSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cHeaderHelper.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cHeaderHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cLicence.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cLicence.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cLicenceStickerAssign.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cLicenceStickerAssign.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cLicenceStickerGrid.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cLicenceStickerGrid.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cLoadingScreen.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cLoadingScreen.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cLobby.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cLobby.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cLobbyVote.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cLobbyVote.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cMainMenuScene.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cMainMenuScene.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cMatchMakingMenu.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cMatchMakingMenu.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cMenuHelper.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cMenuHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cMiniLeaderboard.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cMiniLeaderboard.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cMouseMenuHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cNetwork.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cNetwork.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cOptions.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cOptions.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cOptionsAudio.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cOptionsAudio.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cOptionsController.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cOptionsController.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cOptionsCredits.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cOptionsCredits.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyMenu.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyMenu.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayChooseNetType.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayChooseNetType.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayDiffSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayDiffSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayGameModeSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayGameModeSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayMiniGameModeSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayMiniGameModeSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayNoneGPTrackSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayNoneGPTrackSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayTrackSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPartyPlayTrackSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cPopupHelper.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cPopupHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cProgressUnlockHelpers.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cProgressUnlockHelpers.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cScoreBoards.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cScoreBoards.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cSingleRaceDiffSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cSingleRaceDiffSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cSingleRaceTrackSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cSingleRaceTrackSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cStartGame.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cStartGame.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cStartup.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cStartup.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cTimeAttackSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cTimeAttackSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cTitleScreen.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cTitleScreen.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cTouchAreaList.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cTouchMenuHelper.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cTouchMenuHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cUnlockPopupHelper.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cUnlockPopupHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cUnlockPopupTypes.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cVerticalMenuHelper.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cVerticalMenuHelper.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cWarpGate.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cWarpGate.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cWorldTourChapterSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cWorldTourChapterSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cWorldTourEventDetailsAndDiffSelect.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cWorldTourEventDetailsAndDiffSelect.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\cWorldTourSelectEvent.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\cWorldTourSelectEvent.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\FeLicenceInfo.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\FeUnlock.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\GPEventInfo.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\Frontend\GrandPrixPodiumCharacter.inl">
+      <Filter>Source\Frontend</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\HotLapGhostData.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\MenuInterfaceForwarders.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\MenuInterfaceForwarders.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\MiniLeaderboardCache.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\MouseCursorRecord.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\SumoNetOnlineId.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Frontend\SumoToolRenderNode.cpp">
+      <Filter>Source\Frontend</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\SumoToolRenderNode.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\TimeAttackBoardCache.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\TouchArea.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\TouchMenuAreaType.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\UnlockHashes.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\WTBaseNodeInfo.h">
+      <Filter>Source\Frontend</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\FrontEndmanager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\FrontEndManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameConfig.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameConfig.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameDatabase.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameDatabase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameDatabaseRecords.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameDataLoader.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameDataLoader.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffect.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffect.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectAnimation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectAnimation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectBoat.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectBoat.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectScreenFade.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectScreenFade.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectScreenPortal.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectScreenPortal.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectScreenSplash.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectScreenSplash.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectScreenSplashShaders.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectScreenSplashShaders.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameEffectSlipstream.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectSlipstream.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameEventTypeHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameModeInformation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameModeInformation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameMusicCB.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GamePause.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GamePause.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_Idle.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_LoadGameData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_PostResults.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_PostResultsGrandPrix.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_PostResultsOnline.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_RestartRace.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_SaveGame.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_SetupGameData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowAwards.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowCountdown.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowGrid.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowInstructions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowPodiumSequence.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowResultsMatchMaking.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowResultsPartyPlay.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\GameState_ShowRewardEarned_PlayerGrowXP.inl">
+      <Filter>Source</Filter>
+    </None>
+    <None Include="..\recon\Libraries\Race\Source\GameState_ShowRewardEarned_stXPGrow.inl">
+      <Filter>Source</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowStandingsPartyPlay.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameState_SyncNetwork.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateIdle.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateLoadGameData.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateManageRaceEnd.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStatePlayGame.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameStatePlayGame.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStatePostResults.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStatePostResultsGrandPrix.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStatePostResultsOnline.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameStatePostResultsOnline.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateRestartRace.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateSetupGameData.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowAwards.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowCountDown.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowFinalOptionsMenu.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowGrid.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowInstructions.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowPodiumSequence.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowPreGameSequence.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowResultsGrandPrix.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameStateShowResultsGrandPrix.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowResultsMatchMaking.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowResultsPartyPlay.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowResultsSingleRace.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowResultsTimeAttack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowRewardEarned.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GameStateShowRewardEarned.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowSelectDifficulty.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowStandingsGrandPrix.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowStandingsPartyPlay.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateShowTopThree.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\GameStateSyncNetwork.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_FruitMachineAwards.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_HUDHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTableAnimationHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GrandPrixTournament.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GrandPrixTournamentTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HomingBoltReticuleParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HomingReticulePosition.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HoverPlaneParams.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HoverPlaneParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUD_functions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDHashMap.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDHashMap.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDInstance.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDInstance.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDMsgID.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HudObject.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMBadnickHealth.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMBattle.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMBattle.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMCentralTextString.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMCentralTextString.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMChao.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMChao.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMChickenLegBoost.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMChickenLegBoost.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMChickenLegHealth.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMChickenLegHealth.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMDRCReticule.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMDRCReticule.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMDriftScore.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMDriftScore.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMEliminated.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMEliminated.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMHealthBar.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMHealthBar.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMPlayerHealth.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMRevive.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMRevive.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMRingRace.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMRingRace.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMShinobi.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMShinobi.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMTimeAttack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMTimeAttack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMTimeAttackWT.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMTimeAttackWT.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMTimer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMTimer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMVersusBar.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_GMVersusScore.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_GMVersusScore.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_HomingBoltReticule.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_HomingBoltReticule.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_HomingReticule.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_HomingReticule.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_LetterBox.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_LockOnReticule.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_LockOnReticule.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_MiniMap.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_MiniMap.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_NameTag.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_NameTag.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_NameTagGroup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_NameTagGroup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_NavTagGroup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_NavTagGroup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_PlaceholderText.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_PlaceholderText.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_Position.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_Position.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_PowerUp.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_PowerUp.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_Reticule.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_Reticule.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_ScoringMoveText.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_ScoringMoveText.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_StarBar.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_StarBar.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_SuperSnazzyText.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_TabletPause.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_TabletWeaponBack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_TabletWeaponForward.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_Tutorial.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDObject_WarningIndicator.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObject_WarningIndicator.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObjectID.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDObjectNames.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDOverlay.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDOverlay_Text.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDOverlayDisplayListNode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDOverlayScene.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDOverlayScene.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDOverlayText.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDQueuedText.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDQueuedTextItem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDSetupToggle.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDTextObject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDTutorialString.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\HUDVersusOverlay.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\HUDVersusOverlayScene.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\INetMessageFactory.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\InstanceNode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\InterpolatePosition.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Inventory.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Inventory.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\inventory_context.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\InventorySlot.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\iSAudience\AudioQueueEntry.cpp">
+      <Filter>Source\iSAudience</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\iSAudience\AudioQueueEntry.h">
+      <Filter>Source\iSAudience</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\iSAudience\iSQueuePriTTL.cpp">
+      <Filter>Source\iSAudience</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\iSAudience\iSQueuePriTTL.h">
+      <Filter>Source\iSAudience</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\iSCarClasses\iSEngAuSim.cpp">
+      <Filter>Source\iSCarClasses</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\iSCarClasses\iSEngAuSim.h">
+      <Filter>Source\iSCarClasses</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\iSEngAuSimConfig.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\JumboMapHUD.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\JumboMapHUD.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\JumboMapTables.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\JumboMapWeaponIcon.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\kRumbleType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\kWeaponAudioEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\LeaderboardFEHelpers.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\LeaderboardFEHelpers.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ManagedParticleSystem.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ManagedParticleSystem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MayaCamera.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MayaCamera.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MessageAllocator.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MessageAllocator.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MessageManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MessageManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MessageReceiver.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MiniMapInstance.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapInstance.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MiniMapManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\MiniMapManager.inl">
+      <Filter>Source</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapMarker.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MiniMapSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapSetupRecord.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MiniMapWindowParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MixEntry.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ModelViewerFrontEnd.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ModelViewerFrontEnd.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\MotionFXRumble.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MotionFXRumble.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\MsgID.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NameTagSumoToolHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NavTagParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NearMissPlane.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NearMissPlane.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetBoardsUserData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetCollidable.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetCollidable.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetCollidableList.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetCollidableObject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetCollidableType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetCollisionManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetCollisionManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetCompressedVector.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetCompressedVector.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_ChangeNavLine.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_ChangeNavLine.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_ContinualFiring.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_ContinualFiring.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_DestroyWeapon.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_DestroyWeapon.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_DetonateWeapon.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_DetonateWeapon.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_EvadeWeapon.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_EvadeWeapon.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_GenericCollidable.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_GenericCollidable.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_GenericRacer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_GenericRacer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_HandleCollision.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_HandleCollision.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_LaunchWeapon.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_LaunchWeapon.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_PerformStunt.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_PerformStunt.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RaceComplete.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RaceComplete.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RaceModeComplex.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RaceModeEvent.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RaceModeEvent0.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RaceModeEvent1.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RaceModeEvent2.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RacerCollision.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RacerCollision.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RacerEvent.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RacerEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RacerFinished.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RacerFinished.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RacerWeaponPodCollision.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RacerWeaponPodCollision.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_RespotRacer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_RespotRacer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_Score.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_Score.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_StartBoostLevel.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_StartBoostLevel.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetMessage_WeaponEffect.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetMessage_WeaponEffect.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetUtilAppImpl.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetUtilAppImpl.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetVecCompress.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetVecCompress.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetworkFEHelpers.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetworkFEHelpers.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetworkInterpolatePosition.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetworkLogFileEvent.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetworkLogFileEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NetworkMethodBase.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NetworkMethodBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NightsRingsService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NightsRingsService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\NovicePilotDetector.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\NovicePilotDetector.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\OrbitalCamera.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\OrbitalCamera.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\PartyManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PartyManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PauseHandler.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PauseMenu.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PauseMenuCallback.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PauseMenuOption.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PauseMenuPopupCallback.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Point.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PopupHelper_functions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\PopUpManagerRenderLists.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PopUpManagerTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\PositionXPInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Progress.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Progress.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ProgressRecord.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameType_GrandPrixRace.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameType_GrandPrixRace.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameType_HotLap.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameType_HotLap.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameType_RaceDestruction.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeBarriers.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeBarriers.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeBattle.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeBattle.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeBoostChallenge.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeBoostChallenge.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeCheckpointChallenge.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeCheckpointChallenge.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeDestruction.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeFree.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeFree.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeItemCollect.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeItemCollect.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypePanza.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypePanza.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypePanzaSpawner.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypePanzaSpawner.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeRace.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeRace.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeTargetSmash.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeTargetSmash.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameTypeTimeTrial.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Race_GameTypeTimeTrial.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceAppFrontEnd.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceAppFrontEnd.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceDirector.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceDirector.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceEventHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceHandlerScenicCamera.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceNetMessageFactory.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNetMessageFactory.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceNetPlay.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNetPlay.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceNetReplay.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNetReplay.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNetReplayTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNetTurnFlags.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceNetworkManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNetworkManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RaceNodeManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RaceNodeManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Racer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Racer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerAirShield.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerAirShield.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerAllStarPower.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerAllStarPower.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerAnimParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerAudio.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerAudio.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerCollisionResponseBase.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerCollisionResponseBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerCollisionResponsePlane.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerCollisionResponsePlane.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerCompressedPosition.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerCompressedPosition.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerEffects.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerEffects.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerMods.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerMods.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerNetInputChannel.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerNetReplayService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerNetReplayService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerNetworkService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerNetworkService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerParams.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerPhysicsOverrides.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerSlowdownService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerSlowdownService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerSlowdownSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerStunt.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacerStunt.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacerView.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIArmMessage.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\AIWeaponsManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIWeaponsManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AIWobbleParams.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\AllStarCoinManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarCoinManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarMechanics_WaveObject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarMechanics_WaveSpawner.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AllStarMechanicTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\AnimationProcNode.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AnimationProcNode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AnimList.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ArenaCollisionListener.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\ArenaObject.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ASMMechanic.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ASNProfileSave.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AudioNodesType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AudioSwooshHashes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AutoGenType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BallOnChain.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BallOnChain.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BallOnChainCollisionListener.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIBoatBase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIBoatBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIBoatTrack.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIBoatTrack.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAICarArena.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAICarArena.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAICarBase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAICarBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAICarTrack.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAICarTrack.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIPlaneNights.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIPlaneNights.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIPlanePanza.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIPlanePanza.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIPlaneTrack.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourAIPlaneTrack.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourHuman.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BehaviourHuman.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\BillyHatchetEventSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\c3dManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\c3dManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\c3dManagerNavigation.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourAnimatedHazard.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourAnimatedHazard.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourBase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourDropper.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourDropper.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourFlagman.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourFlagman.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameoBehaviourTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameoObject.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameoObject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameraApprovalViewerSubject.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameraApprovalViewerSubject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\CameraBase.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameraEffectNode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameraManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameraManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CameraReplaySubject.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CameraReplaySubject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CarSkidMarks.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CarSkidMarks.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CarSkidMarksTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\cCharacterLoader.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\cCharacterLoader.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\cFrontEndManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\cFrontEndManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CharacterHashes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CollisionSeverity.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CollisionThresholds.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CollisionTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\CustomCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CustomCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Doppelganger.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Doppelganger.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\DriftChallengeRacer.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\DriftZoneVertPair.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\DynamicGameLoader.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\DynamicObject_ChevronControl.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\DynamicObject_FormationControl.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\DynamicObject_WaterFloat.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eCameraGroupType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eDriveMode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eFinishReason.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eFrontEndMode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eMixType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eRaceModeEvent.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\eVehicleTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\FeSceneEntry.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\FixedPoolObjectBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\FreeCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\FreeCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\FrontEndFruitMachine.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GAMAE.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameAudioManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameAudioManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameCameraChase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameCameraChase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameCameraComponentElevation.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameCameraComponentElevation.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectAirDust.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectAirDust.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectAirEngine.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectAirEngine.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectAllStar.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectAllStar.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectBoatWaterDriftSpray.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectBoatWaterDriftSpray.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectBoatWaterJet.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectBoatWaterJet.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectBoost.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectBoost.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectCarTyreSmoke.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectCarTyreSmoke.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectDriftBoostParticles.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectDriftBoostParticles.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectImpactCollision.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectImpactCollision.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectParticleSystem.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectParticleSystem.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectPoolEntry.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectsManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectsManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectsManager.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectSurfaceCollision.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectSurfaceCollision.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectTransform.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectTransform.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectVapourTrail.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectVapourTrail.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameState_Viewer.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GameStateViewer.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameStateViewer.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameStringHashes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GenericWeaponEffect.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GenericWeaponEffect.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GenHashTable_GameEffectHashes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\HudMsgParam.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\HUDQueuedTextCallback.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\JumboMapInstance.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\JumboMapInstance.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\JumboMapSceneTask_uv.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\JumpAssist.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\JumpAssist.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\LauncherTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\LightSetClasses.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\MachineGunPSystem.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Message.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\MiniMap_functions.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapRacingLineMesh.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapTrackGen_Base.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapTrackGen_Base.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapTrackGen_Full.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\MiniMapTrackGen_Full.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NavRacingLineRef.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NavTrackMarker.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NetPacketObject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\NetworkMethodLinear.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NetworkMethodLinear.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\NetworkMethodLinearLeastSquares.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NetworkMethodLinearLeastSquares.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\NetworkMethodLinearNew.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NetworkMethodLinearNew.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\NovicePilotsAid.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\NovicePilotsAid.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\OutputRouting.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PanzaModeTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\PursuitCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PursuitCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PursuitClassTuning.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PursuitEndCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PursuitSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\PursuitWeaponUI.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\PursuitWeaponUI.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_DeRez.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_DeRez.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Knockout.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Knockout.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Overtake.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Overtake.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Pursuit.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Pursuit.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_PursuitBarriers.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_PursuitBarriers.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_PursuitMine.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_PursuitSweeper.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_PursuitVehicle.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_PursuitVehicle.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_RingRace.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_RingRace.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Versus.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameType_Versus.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeAllStarsMechanic.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeAllStarsMechanic.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeArenaBase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeArenaBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeBase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeBillyHatchet.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeBillyHatchet.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeCaptureChao.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeCaptureChao.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeConga.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeConga.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeDriftChallenge.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeDriftChallenge.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeJetSetTag.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeJetSetTag.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypePanzaEnemy.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypePanzaEnemy.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeShinobi.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeShinobi.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeTilt.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeTilt.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeTrackBase.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Race_GameTypeTrackBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RaceHandler.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RaceHandler.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RaceHandlerObject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacePosition.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\Racer_DelayedTeleportSettings.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerAnimation.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerAnimation.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerAnimInputs.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCarriedObject.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCarriedObject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionListener.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionListener.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseBoat.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseBoat.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseBoatAvoid.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseBoatAvoid.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseCar.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseCar.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponsePlaneAvoid.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponsePlaneAvoid.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponsePlaneHover.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponsePlaneHover.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall_Input.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall_Output.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseVehicleVehicle.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseVehicleVehicle.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionSphere.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionSphere.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerGhost.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerGhost.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerHandOfGod.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerHandOfGod.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerHoverSetup_ControlSchemeSetup.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerInputBlendSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerLives.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerLives.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerLives_HeartBeat.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerMarkerService.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerMarkerService.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerMarkerSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerNavMarker.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerNavMarker.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerParamsClasses.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerPendingReaction.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerPlaneUpListener.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerPlaneUpListener.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerReactions.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerReactions.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerSlideWallTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerTransformService.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerTransformService.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RaceSituation.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RaceType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RCHomingVarients.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\ReplayCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ReplayCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RingRaceTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RoundInfoPursuitAttacks.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ScoringMove.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ScoringMoveQueue.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\ScoringMoveService.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ScoringMoveService.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ScreenMarkerBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\SeTimeLinePerformAction.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\ShieldManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ShieldManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ShieldRenderInfo.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\SinMovementController_SinMovementData.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SkidSegmentState.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SlowdownOriginator.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SlowdownSeverity.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SmsMsgParam.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\SpectreService.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SpectreService.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\sRudders.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\stFrontEndExposedGlobals.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\StopWatchTimer.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SumoDLCCallback.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SumoPlatformInitData.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SurfaceType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\sWaterProps.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\sWheelForkBase.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\TargetingSystem.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TargetingSystem.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Track.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Track.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackCameraRail.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackHashes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackParts.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackPortal.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\TrackPreviewCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackPreviewCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\TrackSideCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackSideCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackSideCameraCollisionListener.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\Traffic.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\Traffic.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TransformCommand.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TyreSmokeSurface.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\uAnimFlags.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\UIDataFunctions.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\UIDataFunctions.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VapourTrailParams.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\VecInterpLinearLeastSquares.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VecLinearLeastSquares.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\VehicleAudioBoat.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VehicleAudioBoat.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\VehicleAudioCar.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VehicleAudioCar.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\VehicleAudioPlane.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VehicleAudioPlane.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VehicleStartGrid.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\VersusCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\VersusCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\ViewportOverlayNode.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ViewportOverlayNode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ViewportOverlayNodeRenderTaskData.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WarningIndicatorService.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WarningIndicatorService.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WaterAmbience.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterAmbience.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WaterSplashAudio.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterSplashAudio.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaterSurfaceSample.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveCar.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveDef.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WaveSoundParams.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\weapon_locator_positions.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_Flippy.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_Flippy.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_IceCannon.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_IceCannon.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_UFO.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_UFO.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnimTransform.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAutoAimSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera_CameraOffset.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Base.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Base.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Blast.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Blast.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Explosion.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Explosion.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffectBlastTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponFixedPool.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponFxClasses.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponHelpers.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponHelpers.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponHitLevel.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponHomingChaseMode.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponHomingChaseMode.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_AirIceCannon.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_ArenaNonHomingRocket.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_ArenaRocket.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_ArenaTorpedo.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Boost.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Firework.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Flippy.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Mine.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Mine.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_NonHomingRocket.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Pursuit.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_RCHomingMissile.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_RCHomingMissle.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Rocket.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Rocket.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Shield.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_SuperGlove.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Time.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Torpedo.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_Warp.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncher_WaterIceCannon.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncherAllStarEffects.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncherAllStarEffects.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncherManager.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLauncherManager.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponLaunchProperties.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponMessagePayloads.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_1stPlaceAttack.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_1stPlaceAttack.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Blast.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Blast.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Firework.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Firework.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_MachineGun.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_MachineGun.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Mine.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Mine.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_RCHomingMissile.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_RCHomingMissile.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Rocket.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Rocket.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Shield.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponObject_Shield.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnet.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnet.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnetSetup.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnetSetup_VehicleParams.inl">
+      <Filter>Source\RacingGame</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponSetup1stPlaceAttackTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponSinMovement.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponSinMovement.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponSurfaceTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetAquisition.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetAquisition.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetLocator.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetLocator.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponTargetLocatorTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponType.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WiiURearViewCamera.cpp">
+      <Filter>Source\RacingGame</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WiiURearViewCamera.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ZeitgeistTypes.h">
+      <Filter>Source\RacingGame</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\RankedMatchSort.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RankedMatchSort.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RCHomingVehicleSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceDataBaseEntry.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceEntryMap.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ResourceHandlerGeneric.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ResourceHandlerSumoTool.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceHandlerSumoTool.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ResourceList.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceList.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceListEntry.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceLoadEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ResourceManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ResourceName.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\RewardInteresting.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SaveLoadBridge.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SaveLoadBridge.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ScaleParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SceneHelper.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SceneHelper.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SceneItem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SceneRecord.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SceneTask.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ScoreBoardInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ScoringMoveSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ScoringSystemSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ScoringSystemSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ScreenPortalParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ScreenSplashParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SecondaryScreenManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SecondaryScreenManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\SecondaryScreenManager_sTouchRegister.inl">
+      <Filter>Source</Filter>
+    </None>
+    <None Include="..\recon\Libraries\Race\Source\SecondaryScreenManager_TouchCallback.inl">
+      <Filter>Source</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ServiceBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ServiceFactory.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ServiceFactory.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ServiceHash.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ServiceItem.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ServiceList.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ServiceList.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\sGameFile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SgNodeVapourTrail.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SgNodeVapourTrail.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SiffLoaderClass.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SmoVector2.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SoftResetManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SoftResetManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SoftResetState.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SoftResetType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StateBase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StateID.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\StateMachine.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StateMachine.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StaticQueue.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\status_type.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\StatusEffect.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StatusEffect.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StatusSlot.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\StickerFunctions.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\StickerFunctions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SumoNetMatchFound.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SumoNetMatchSearch.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SumoPlatformPlatform.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SumoToolCallback.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SumoUserEvent.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SuMTRand.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SuMTRand.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\SurfaceWaveSwapNode.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\SurfaceWaveSwapNode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TabletObject.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TabletObject.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TabletSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TabletSetupLayout.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TargetingAir.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TargetingAir.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TargetSmash_Target.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TargetSmash_Target.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TargetSmashDifficulty.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TextHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TickerMessage.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TickerMessage.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TimeTrialPlayer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ToolSceneManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TouchGestureHelper.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Tournament.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Race\Source\Track_LightSetInfo.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Track_LightSetInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TrackManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TrackManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TrackRenderNode.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TrackRenderNode.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TrackSideObjects.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TrackSideObjects.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TrafficManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TrafficManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\TransformButton.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\TransformButton.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\User.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\User.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\UserManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\UserManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\Vector3f.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\VehicleAudio.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudio.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioBoatTweaks.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioCarTweaks.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioDefNodes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioInstanceMap.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioPlaneTweaks.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleAudioTweaks.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\VehicleModel.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleModel.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\VehicleScalingService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleScalingService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\VehicleScalingSetup_functions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\ViewportManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ViewportManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WarningIndicatorParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WaveGen.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WaveGen.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponAnim_1stPlaceAttack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponAnim_1stPlaceAttack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_1stPlaceAttack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_1stPlaceAttack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_Flippy.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_Flippy.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_HomingMissile.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_HomingMissile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_IceCannon.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_IceCannon.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_SlowdownShunt.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_SlowdownShunt.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_SpinOut.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_SpinOut.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_Squash.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_Squash.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_Stun.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_Stun.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffect_UFO.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffect_UFO.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponEffectSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffectSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponEffectSetupParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponFx.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponFx_functions.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponFxDatabase.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponFxDatabase.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponFxDefinitionType.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitEntry.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitResult.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponHitSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponHitSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponIconService.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponIconService.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponLaunchData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponLauncher_AllStarBlast.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponLauncher_Blast.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponLauncher_Blast.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponLauncher_MachineGun.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponLauncher_MachineGun.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponLaunchSetupData.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponLaunchSetupData.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponManagerTypes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_AllStarBlast.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_AllStarBlast.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_AllStarMine.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_AllStarMine.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_AllStarRocket.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_AllStarRocket.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_Boost.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_Boost.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_Explosion.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_Explosion.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_MachineGunParams.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_Pursuit.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_Pursuit.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObject_UFO.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObject_UFO.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObjectAllStarEffects.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObjectAllStarEffects.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObjectCollision.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObjectCollision.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObjectEffects.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObjectEffects.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponObjectSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponObjectSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponQueuedLaunch.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponRemoteFiring.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_1stPlaceAttack.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_1stPlaceAttack.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_AllStar.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_AllStar.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_Blast.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_Blast.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_Explosion.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_Explosion.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_ExplosionGroup.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_Mine.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_Mine.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_RCHomingMissile.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_RCHomingMissile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetup_Rocket.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_Rocket.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_UFO.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_UFOAnim.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetup_UFOSurface.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\Race\Source\WeaponSetupAllStarParams.inl">
+      <Filter>Source</Filter>
+    </None>
+    <ClCompile Include="..\recon\Libraries\Race\Source\WeaponSetupManager.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WeaponSetupManager.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Race\Source\World.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Race\Source\World.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\WTEventInfo.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\ZeitgeistFile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{02C56573-DABE-5070-822C-AD1532FFD1AD}</ProjectGuid>
+    <ProjectName>Movie</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\Movie\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo Movie is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvFileReaderWin32fsLoc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvSoundPc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvSystemTimerLoc.cpp" />
+    <ClCompile Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpTimerLoc.cpp" />
+    <ClCompile Include="..\recon\Libraries\Movie\Source\MoviePlayer2.cpp" />
+    <ClCompile Include="..\recon\Libraries\Movie\Source\MoviePlayer2Pc.cpp" />
+    <ClCompile Include="..\recon\Libraries\Movie\Source\MoviePlayer2Shaders.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvFileReaderWin32fs.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvFileReaderWin32fsLoc.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvSoundPc.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvSystemTimer.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpMvSystemTimerLoc.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpTimer.h" />
+    <ClInclude Include="..\recon\ExternalLibraries\cri\samples\crimovie\simple_playback\CriSmpTimerLoc.h" />
+    <ClInclude Include="..\recon\Libraries\Movie\Source\MoviePlayer2.h" />
+    <ClInclude Include="..\recon\Libraries\Movie\Source\MoviePlayer2Request.h" />
+    <ClInclude Include="..\recon\Libraries\Movie\Source\MoviePlayer2Shaders.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

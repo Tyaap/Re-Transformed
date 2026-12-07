@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystem.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystem.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\AchievementSystemPlatform.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoAchievementData.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoDLCObject_Platform_Base.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendList.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoFriendRecord.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <None Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatform.inl">
+      <Filter>Common</Filter>
+    </None>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformLanguage.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformPreInitData.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformRegion.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformSupport.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformSupport.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoPlatformTypes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoPresence.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoUser.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUser.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUser_Platform.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUserInfoCache.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\Common\SumoUserManager.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\Common\SumoUserManager.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoDLCObject_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoDLCObject_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoPlatform_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\SumoPlatform\PcDx9\SumoUser_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

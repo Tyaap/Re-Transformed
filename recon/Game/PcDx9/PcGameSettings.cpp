@@ -1,0 +1,264 @@
+// The settings the player keeps in Documents\SART\settings.xml, and what they set in the
+// application and in the libraries' init parameters when the window manager opens.
+#include "Game/PcDx9/PcGameSettings.h"
+#include "SeCore/Common/SeApp.h"
+#include "SlPhysics/Common/SlXMLAttribute.h"
+#include "SlPhysics/Common/SlXMLFileLoader.h"
+#include "Libraries/SumoPlatform/Common/SumoPlatform.h"
+#include "SlAnimation/Common/SlEngineInitParams.h"
+#include "SlMemory/Common/SlMemory.h"
+#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererInitCommand.h"
+#include "SlSceneManager/Common/SlSceneManagerSettings.h"
+#include "SlCore/Common/SlStringT.h"
+#include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
+#include <shlobj.h>
+#include <shlwapi.h>
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+#include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
+#include "SlPhysics/Common/SlXml.h"
+#include "ATG/SumoEngine/Sdk/SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
+
+void PcGameSettings::SetDefaults()
+{
+	const SeApp* const app = SeApp::ms_pSingleton;
+	m_width = app->m_settings.m_width;
+	m_height = app->m_settings.m_height;
+	m_bpp = 32;
+	m_refresh = 60;
+	m_fullscreen = app->m_settings.m_windowed == 0;
+	m_deviceGuidWords[0] = 0;
+	m_deviceGuidWords[1] = 0;
+	m_deviceGuidWords[2] = 0;
+	m_deviceGuidWords[3] = 0;
+	m_waterLevel = 2;
+	m_textureLevel = 2;
+	m_modelLevel = 2;
+	m_shadowLevel = 2;
+	m_ambientOcclusion = 1;
+	m_antialias = 1;
+	m_motionBlur = 1;
+	m_screenSplash = 1;
+	m_vsync = 1;
+	m_language = kLanguage_Platform;
+}
+
+// "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
+GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text)
+{
+	memset(out, 0, sizeof(*out));
+	unsigned int parts[11];
+	sscanf_s(text.AsChar(), "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+		&parts[0], &parts[1], &parts[2], &parts[3], &parts[4], &parts[5],
+		&parts[6], &parts[7], &parts[8], &parts[9], &parts[10]);
+	out->Data1 = parts[0];
+	out->Data2 = static_cast<unsigned short>(parts[1]);
+	out->Data3 = static_cast<unsigned short>(parts[2]);
+	out->Data4[0] = static_cast<unsigned char>(parts[3]);
+	out->Data4[1] = static_cast<unsigned char>(parts[4]);
+	out->Data4[2] = static_cast<unsigned char>(parts[5]);
+	out->Data4[3] = static_cast<unsigned char>(parts[6]);
+	out->Data4[4] = static_cast<unsigned char>(parts[7]);
+	out->Data4[5] = static_cast<unsigned char>(parts[8]);
+	out->Data4[6] = static_cast<unsigned char>(parts[9]);
+	out->Data4[7] = static_cast<unsigned char>(parts[10]);
+	return out;
+}
+
+int PcGameSettings::ReadXml(SlXMLAttribute* root)
+{
+	SlXMLAttribute* const settings = root->FindChildConst("settings");
+	if (settings != 0)
+	{
+		Deserialise(settings, "language", &m_language, 0.0f, 10000.0f, 1.0f);
+	}
+
+	SlXMLAttribute* const device = root->FindChildConst("device");
+	if (device != 0)
+	{
+		SlXMLAttribute* const guid = device->FindChildConst("guid");
+		if (guid != 0)
+		{
+			SlStringT<char> text;
+			text = guid->m_value;
+			guid->m_type = SlXMLAttributeType_String;
+			guid->m_pData = &text;
+			GUID parsed;
+			m_deviceGuid = *PcGameSettings_ParseGuid(&parsed, text);
+		}
+	}
+
+	SlXMLAttribute* const screenMode = root->FindChildConst("screenmode");
+	if (screenMode != 0)
+	{
+		Deserialise(screenMode, "width", &m_width, 0.0f, 10000.0f, 1.0f);
+		Deserialise(screenMode, "height", &m_height, 0.0f, 10000.0f, 1.0f);
+		Deserialise(screenMode, "bpp", &m_bpp, 0.0f, 10000.0f, 1.0f);
+		Deserialise(screenMode, "refresh", &m_refresh, 0.0f, 10000.0f, 1.0f);
+		Deserialise(screenMode, "fullscreen", &m_fullscreen, 0.0f, 10000.0f, 1.0f);
+	}
+
+	SlXMLAttribute* const setup = root->FindChildConst("setup");
+	if (setup != 0)
+	{
+		Deserialise(setup, "waterlevel", &m_waterLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(setup, "texturelevel", &m_textureLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(setup, "modellevel", &m_modelLevel, 0.0f, 10000.0f, 1.0f);
+		Deserialise(setup, "shadowlevel", &m_shadowLevel, 0.0f, 10000.0f, 1.0f);
+	}
+
+	SlXMLAttribute* const options = root->FindChildConst("options");
+	if (options != 0)
+	{
+		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "antialias", &m_antialias, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
+	}
+	return 1;
+}
+
+int PcGameSettings::Load()
+{
+	SetDefaults();
+	wchar_t path[MAX_PATH];
+	if (SHGetFolderPathW(0, CSIDL_PERSONAL, 0, 0, path) >= 0)
+	{
+		PathAppendW(path, L"\\SART\\settings.xml");
+		FILE* const file = _wfopen(path, L"rb");
+		if (file != 0)
+		{
+			fseek(file, 0, SEEK_END);
+			const size_t size = ftell(file);
+			if (size != 0)
+			{
+				fseek(file, 0, SEEK_SET);
+				if (g_pGlobalAllocator == 0)
+				{
+					g_pGlobalAllocator = GetGlobalAllocator();
+				}
+				unsigned char* const data = static_cast<unsigned char*>(g_pGlobalAllocator->Alloc(size, 4, 1, 0));
+				fread(data, size, 1, file);
+				SlXMLFileLoader loader(data, size);
+				SlXMLAttribute* const config = loader.FindAttribute("config", 0);
+				if (config != 0)
+				{
+					ReadXml(config);
+				}
+				if (g_pGlobalAllocator == 0)
+				{
+					g_pGlobalAllocator = GetGlobalAllocator();
+				}
+				g_pGlobalAllocator->Free(data, 1);
+			}
+			fclose(file);
+		}
+	}
+	return 1;
+}
+
+namespace
+{
+	// An accessor with a function static.
+	PcGameSettings& Settings()
+	{
+		static PcGameSettings s_settings;
+		return s_settings;
+	}
+}
+
+void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitParams& display,
+	SlAnimManagerInitParams& animation, SlResourceDatabaseInitParams& resources,
+	SlEngineAllocatorParams& allocators, SlSceneManagerSettings& scene)
+{
+	Settings().Load();
+	switch (Settings().m_language)
+	{
+	case PcGameSettings::kLanguage_English:
+		SumoPlatform::GetInstance()->m_language = SumoPlatformLanguage_English;
+		break;
+	case PcGameSettings::kLanguage_French:
+		SumoPlatform::GetInstance()->m_language = SumoPlatformLanguage_French;
+		break;
+	case PcGameSettings::kLanguage_German:
+		SumoPlatform::GetInstance()->m_language = SumoPlatformLanguage_German;
+		break;
+	case PcGameSettings::kLanguage_Italian:
+		SumoPlatform::GetInstance()->m_language = SumoPlatformLanguage_Italian;
+		break;
+	case PcGameSettings::kLanguage_Spanish:
+		SumoPlatform::GetInstance()->m_language = SumoPlatformLanguage_Spanish;
+		break;
+	}
+
+	SeApp::ms_pSingleton->m_settings.m_width = Settings().m_width;
+	SeApp::ms_pSingleton->m_settings.m_height = Settings().m_height;
+	SeApp::ms_pSingleton->m_settings.m_displayColourBits = Settings().m_bpp;
+	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
+	switch (Settings().m_fullscreen)
+	{
+	case PcGameSettings::kScreenMode_Windowed:
+		SeApp::ms_pSingleton->m_settings.m_windowed = 1;
+		SeApp::ms_pSingleton->m_settings.m_desktopFullScreen = 0;
+		break;
+	case PcGameSettings::kScreenMode_Desktop:
+		SeApp::ms_pSingleton->m_settings.m_windowed = 1;
+		SeApp::ms_pSingleton->m_settings.m_desktopFullScreen = 1;
+		SeApp::ms_pSingleton->m_settings.m_width = GetSystemMetrics(SM_CXSCREEN);
+		SeApp::ms_pSingleton->m_settings.m_height = GetSystemMetrics(SM_CYSCREEN);
+		break;
+	default:
+		SeApp::ms_pSingleton->m_settings.m_windowed = 0;
+		SeApp::ms_pSingleton->m_settings.m_desktopFullScreen = 0;
+		break;
+	}
+
+	const PcGameSettings& device = Settings();
+	SeApp::ms_pSingleton->m_deviceGuidWord0 = device.m_deviceGuidWords[0];
+	SeApp::ms_pSingleton->m_deviceGuidWord1 = device.m_deviceGuidWords[1];
+	SeApp::ms_pSingleton->m_deviceGuidWord2 = device.m_deviceGuidWords[2];
+	SeApp::ms_pSingleton->m_deviceGuidWord3 = device.m_deviceGuidWords[3];
+	SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = Settings().m_ambientOcclusion;
+	SeApp::ms_pSingleton->m_settings.m_antiAliasing = Settings().m_antialias;
+	SeApp::ms_pSingleton->m_settings.m_splitScreen = Settings().m_modelLevel == 0;
+	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
+	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
+	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
+	switch (Settings().m_shadowLevel)
+	{
+	case 0:
+		SeApp::ms_pSingleton->m_settings.m_shadowLevel = 0;
+		break;
+	case 1:
+		SeApp::ms_pSingleton->m_settings.m_shadowLevel = 1;
+		break;
+	case 2:
+		SeApp::ms_pSingleton->m_settings.m_shadowLevel = 2;
+		break;
+	}
+
+	renderer.m_listenerCount = 0x20000;
+	renderer.m_pRenderAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	renderer.m_pGpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	renderer.m_commandRingSize = 0x600000;
+	renderer.m_scratchSize = 0x400000;
+	renderer.m_stackSize = 0x200000;
+	display.m_window = SeApp::ms_pSingleton->m_platform.GetWindow();
+	display.m_presentInterval = 2;
+	animation.m_pAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	animation.m_pAllocator0C = &g_SeSceneGraphCacheHeapAllocator;
+	resources.m_pCpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	resources.m_pGpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	resources.m_entryTableSize = 0x4000;
+	resources.m_handlerTableSize = 0x180;
+	allocators.m_pSceneAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	allocators.m_pTempAllocator = &g_SeSceneGraphCacheHeapAllocator;
+	scene.m_maxEntities = 0x2000;
+	scene.m_sortListSize = 0x1000;
+	display.m_noIntZ = SeApp::ms_pSingleton->FindCommandLineArg("nointz") != 0;
+	SeApp::ms_pSingleton->m_platform.m_escapeQuits = 0;
+	SeApp::ms_pSingleton->m_platform.m_hIcon = LoadIconW(GetModuleHandleW(0), MAKEINTRESOURCEW(7));
+	SeApp::ms_pSingleton->SetUidName("ASN", 1);
+}

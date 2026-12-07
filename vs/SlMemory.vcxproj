@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{B2E4AB3C-39AC-5EF7-91BF-AA1DD4C588A3}</ProjectGuid>
+    <ProjectName>SlMemory</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlMemory\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlMemory is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_FasterList.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_SeparateListWithTagPool.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_SmallBlock.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManagerBase.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlDebugHeap.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlHeapListSmbCombined.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemory.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryChunk.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_FasterList.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_SeparateListWithTagPool.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_SmallBlock.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManager_SmallBlockPool.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryManagerBase.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlMemory\Common\SlMemoryPoolBlock.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

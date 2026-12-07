@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\Libraries\Water\Common\AfterburnerWaterShaderDefinition.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\AfterburnerWaterShaderDefinition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\ClassWaterCallback.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\IWaterCallback.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\LavaShader1Definition.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\LavaShader1Definition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\QuadVisitorBase.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\ShaderDefinitionBase.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\ShaderDefinitionBase.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\SimulationCoordinateQuadVisitor.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\SimulationGroupVisitor.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\SimulationVisitor.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13CircularSplash.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13CircularSplash.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13FillTask.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Node.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Node.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Quad.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13QuadVisitor.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Renderable.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Renderable.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Renderable_PlatformCommon.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Renderable_PlatformCommon.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13Simulation.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13Simulation.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13SimulationProperties.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SimulationProperties.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SimulationQuad.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SplashDefinition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13SplashDefinitions.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SplashDefinitions.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SplashTypes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13SurfaceWaves.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13SurfaceWaves.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\Water13TidalWave.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\Water13TidalWave.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterFloater.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterData.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterHandle.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterManager.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterManager.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterNodes.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterNodes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterPropertiesQuadVisitor.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterRegistration.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterRegistration.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneTaskGuard.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterSceneTaskHD.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneTaskHD.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneTaskWindow.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterSceneThread.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSceneThread.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShader2Definition.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShader2Definition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShader3Definition.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShader3Definition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShader4Definition.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShader4Definition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterShaderData.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShaderData.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterShaderUtils.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterSimulationBatch.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTaskBuffer.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterTrail.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTrail.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterTrailDefinition.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTrailDefinition.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterTrailTypes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\Common\WaterUtils.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterWaveTypes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\PcDx9\Water13Renderable_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\PcDx9\Water13Renderable_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\PcDx9\WaterRenderHelper_platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\Libraries\Water\PcDx9\WaterRenderHelper_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\Libraries\Water\PcDx9\WaterTrail_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

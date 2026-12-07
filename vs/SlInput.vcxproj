@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{D5C56522-15E1-54F2-99D8-CD4BF01355B2}</ProjectGuid>
+    <ProjectName>SlInput</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlInput\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlInput is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamePad.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadTouchTilt_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadVirtual_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadXbox_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInput.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputDevice.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputShaders.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlKeyboard.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlKeyboard_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlSingleTouch.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTiltSensor_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTiltSensorClasses.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTouchPad.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\PcDx9\SlGamepad_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\PcDx9\SlInput_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\PcDx9\SlMouse_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\PcDx9\SlTouchPad_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlDirectInput.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepad.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepad_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadMapping.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadTouchTilt_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadVirtual_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGamepadXbox_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlGuid.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInput.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputCallback.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputDevice.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputDevices.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputEvent.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputEventHandler.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputMappings.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlInputShaders.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlKeyboard.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlKeyboard_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlKeyboardRecord.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlMouse.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlMouse_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlMousePosition.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlPadChannelState.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlSensorId.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlSensorKeys.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlSingleTouchTracker.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTiltSensor_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTiltSensorClasses.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTouchPad.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTouchPad_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTouchPadTypes.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\PcDx9\SlInput_Platform.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlInput\Common\SlTouchPad.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

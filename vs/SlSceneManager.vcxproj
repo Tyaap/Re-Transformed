@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{4C3DBE2F-D25C-5F32-BA97-FB3756C696DE}</ProjectGuid>
+    <ProjectName>SlSceneManager</ProjectName>
+    <Keyword>MakeFileProj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SartRoot>$(MSBuildThisFileDirectory)..\</SartRoot>
+    <IntDir>$(SartRoot)build\vs\SlSceneManager\</IntDir>
+    <OutDir>$(IntDir)</OutDir>
+    <IncludePath>$(SartRoot)toolchains\vc10\VC\include;$(SartRoot)toolchains\vc10\WinSDK\Include</IncludePath>
+    <ExternalIncludePath></ExternalIncludePath>
+    <NMakeBuildCommandLine>echo SlSceneManager is built by build.bat</NMakeBuildCommandLine>
+    <NMakePreprocessorDefinitions>_MT;_DLL;NO_GZIP</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SartRoot)recon\ATG\SumoEngine\Sdk;$(SartRoot)recon\ATG\SumoLibraries\Sdk;$(SartRoot)recon;$(SartRoot)toolchains\sdk\dxsdk_jun10\DXSDK\Include;$(SartRoot)toolchains\sdk\steamworks_sdk_123a\public\steam;$(SartRoot)toolchains\sdk\zlib-1.2.7;$(SartRoot)toolchains\sdk\wwise_v2012.2_4419\include</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++14 /Zc:sizedDealloc- /D_MSC_VER=1600 /D_HAS_CHAR16_T_LANGUAGE_SUPPORT=1</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneCamera.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneCopyRenderTargetTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneDeferredShadingTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneDOFTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneEntity.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneFogTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneForwardRenderAllTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneForwardRenderTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneGBufferTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneLight.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManager.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerAllocator.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerMaterials.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneModel.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePassThroughTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePostObject.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePostTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePSSMMaskTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePSSMTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSortList.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSphereTree.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOFogTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTaskList.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneThreading.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTonalBloomColourGradingTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneUnlitModelsTask.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneManager_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlScenePSSMTask_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneSortList_Platform.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneTaskHelper_Platform.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlModelWorkInstance.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlResPtr.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSamplerState.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneAllocator.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneCamera.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneCopyRenderTargetTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneDecal.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneDecalModel.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneDeferredShadingTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneDOFTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneEntity.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneFogTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneForwardRenderAllTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneForwardRenderTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneGBufferTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneLight.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManager.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerMaterials.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManagerSettings.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneModel.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePassThroughTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePostObject.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePostTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePSSMMaskTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePSSMMaskTask_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlScenePSSMTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneRef.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneRtti.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneRttiEnsureVTableAtZeroOffset.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSortList.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSphereTree.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSphereTreeCallback.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOFogTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneSSAOTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTaskList.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneThreading.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneTonalBloomColourGradingTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneUnlitModelsTask.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneViewState.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSSAOSettings.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneManager_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlScenePSSMTask_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneTaskHelper.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneTaskHelper_Platform.h" />
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlTextureFormat.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSceneManager.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

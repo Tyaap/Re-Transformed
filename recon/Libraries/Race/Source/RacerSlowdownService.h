@@ -1,0 +1,44 @@
+#pragma once
+#include "Libraries/Race/Source/RacingGame/SlowdownOriginator.h"
+#include "RacerSlowdownSetup.h"
+#include "ServiceBase.h"
+
+class Message;
+class Racer;
+class SlXMLAttribute;
+class SlowdownSeverity;
+
+class RacerSlowdownService : public ServiceBase
+{
+public:
+    virtual ~RacerSlowdownService(); // 0x007BCC20
+    virtual void OnMsg(Message*) override; // 0x0068CB30
+    virtual void InitialiseService(); // 0x007BC540
+    virtual void SetServiceObject(void*); // 0x00609E50
+    virtual void UpdateService(float); // 0x007BCC60
+    virtual void Render(); // 0x0075B850
+
+    float GetPositionModifier(const RacerSlowdownSetup::SlowdownModifier *modifier) const;  // 0x007BC610
+    int IsSlowing() const;
+    static RacerSlowdownSetup defaultSetup;  // 0x00C4BEF0
+
+    void Reset();  // 0x007BC5B0
+    // GetPositionModifier(const RacerSlowdownSetup::SlowdownModifier*) const;  // 0x007BC610
+    float GetImmunityDuration(unsigned int);  // 0x007BC690
+    RacerSlowdownService();  // 0x007BCBB0
+    void ActivateSlowdown(SlowdownSeverity, SlowdownOriginator);  // 0x007BCE30
+    static void SerialiseSetup(SlXMLAttribute*, unsigned int);  // 0x007BD620
+    // IsSlowing() const;  // 0x007D7290
+
+    Racer * m_pRacer; // +0x14
+    int m_initialised; // +0x18
+    RacerSlowdownSetup * m_pSetup; // +0x1C
+    int m_lastSeverity; // +0x20
+    float m_timeSinceSlowdown; // +0x24
+    int m_activeSeverity; // +0x28
+    int m_surfaceKind; // +0x2C
+    float m_timeLeft; // +0x30
+    float m_timeSinceHit; // +0x34
+    float m_hitStamp; // +0x38
+    float m_clock; // +0x3C
+};

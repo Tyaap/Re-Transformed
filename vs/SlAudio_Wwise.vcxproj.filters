@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\FilePackage">
+      <UniqueIdentifier>{09f3e168-7c5f-5a01-9cc4-a26be98419ef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\FilePackage\AkFilePackage.cpp">
+      <Filter>Common\FilePackage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\FilePackage\AkFilePackageLUT.cpp">
+      <Filter>Common\FilePackage</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\FilePackage\SlAudio_Wwise_FilePackage.h">
+      <Filter>Common\FilePackage</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_AkIOHookAsync.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_AkIOHookAysnc.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_AkIOHookBlocking.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_FileLocation.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_Wwise_LowLevelIO.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_WwiseCallBackObject.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_WwiseSoundFrame.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlAudio_WwiseSoundFrameLists.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SlThreadGate.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\SpeakerVolumes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\Common\WwiseSdk.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_Wwise_Platform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_Wwise_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_WwiseInitParams_Platform.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAudio_Wwise\PcDx9\SlAudio_WwiseMemoryHooks.h">
+      <Filter>PcDx9</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
