@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. The SLP helpers (SlParticleUtils_Platform.cpp; the original build
-// names them SLP::Perform...). The helpers are in a namespace, which the header generator would
-// turn into a class, so they are declared here. The frame buffer is in SlParticleContainerTypes.h.
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleContainerTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+// The SLP helpers (defined in SlParticleUtils_Platform.cpp). The frame buffer is in SlParticleContainerTypes.h.
+#include "SlParticleContainerTypes.h"
+#include "SlMaths/Common/SlVector4.h"
 
 class SlParticleStyle;
 

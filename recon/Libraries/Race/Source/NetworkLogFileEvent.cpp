@@ -1,35 +1,35 @@
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include "NetworkLogFileEvent.h"
 #include "SlFile/Common/SlFileAsyncJob.h"
 #include "SlFile/Common/SlFileHandle.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "SlCore/Common/SlDebug.h"
 #include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include "SlCore/Common/SlDebug.h"
 
-// The network log (sub_007F0000) collects text in a 2 MB buffer (its used-byte count) while it is
+// The network log collects text in a 2 MB buffer (its used-byte count) while it is
 // open and has a file. A message that would not fit closes the log with
 // "!!!" written instead; with streaming on each piece is also written to the file at
 // once. When the file's write job reports the end (operation 2, result 4) the log is closed: the
 // file goes, the buffer is freed and the log is off.
 // The names are descriptive.
-// A formatted network debug line: printed and added to the network log.
 
-int g_NetworkLog_Streaming;                                                  // 0x00C4DE68
-int g_NetworkLog_Open;                                                       // 0x00C4DE6C
-SlFileHandle* g_NetworkLog_File;                                   // 0x00C4DE70
-NetworkLogFileEvent g_NetworkLog_FileEvent;                        // 0x00B94E84 (the file's event handler)
-char* g_NetworkLog_Buffer;                                                  // 0x00C4DE74
-unsigned int g_NetworkLog_Used;                                              // 0x00C4DE78
+int g_NetworkLog_Streaming;  // 0x00C4DE68
+int g_NetworkLog_Open;  // 0x00C4DE6C
+SlFileHandle* g_NetworkLog_File;  // 0x00C4DE70
+NetworkLogFileEvent g_NetworkLog_FileEvent;  // 0x00B94E84 (the file's event handler)
+char* g_NetworkLog_Buffer;  // 0x00C4DE74
+unsigned int g_NetworkLog_Used;  // 0x00C4DE78
 
 namespace
 {
 	const unsigned int kBufferLimit = 0x1FFFFD;
 }
 
+// A formatted network debug line: printed and added to the network log.
 void RaceNetDebugPrintf(const char* format, ...)
 {
-	char text[0x400];
+	char text[1024];
 	va_list arguments;
 	va_start(arguments, format);
 	vsprintf(text, format, arguments);

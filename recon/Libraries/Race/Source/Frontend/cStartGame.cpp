@@ -1,21 +1,15 @@
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "GPEventInfo.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameManager.h"
-
 #include "Libraries/Race/Source/PartyManager.h"
-
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
-
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/Race/Source/UserManager.h"
-
 #include "WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "cASNProfile.h"
 #include "cCharacterSelectMulti.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
@@ -23,29 +17,28 @@
 #include "cMainMenuScene.h"
 #include "cStartGame.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <vector>
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
 #include "cLobby.h"
 #include "cPartyPlayChooseNetType.h"
-#include <string.h>
 #include "SlCore/Common/SlStringT.h"
-
 #include "cGrandPrixSelect.h"
 #include "cPartyPlayGameModeSelect.h"
 #include "cSingleRaceTrackSelect.h"
 #include "cTimeAttackSelect.h"
-#include <stdio.h>
-
 #include "cWorldTourChapterSelect.h"
 #include "cWorldTourSelectEvent.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <vector>
+#include <string.h>
+#include <stdio.h>
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_updateStep: beginning, starting the chosen mode (until the memory card is idle), waiting for matchmaking's save.
+	// Guessed: the names. The scene's steps in m_updateStep: beginning, starting the chosen mode (until the memory card is
+	// idle), waiting for matchmaking's save.
 	enum
 	{
 		kStep_Begin = 0,
@@ -66,7 +59,7 @@ namespace
 	};
 }
 
-// ---- party play ---------------------------------------------------------------------------------------
+// Party play
 
 cStartGame::cStartGame()
 {
@@ -109,7 +102,8 @@ void cStartGame::PassOnModsToGame()
 void cStartGame::Finish()
 {
 	const bool partyLeft = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_networkErrorShown != 0 &&
-		(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_Matchmaking || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal));
+		(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_Matchmaking ||
+			(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal));
 	if (!partyLeft)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLoadingScreen", new ::cLoadingScreen(), 3);
@@ -119,26 +113,26 @@ void cStartGame::Finish()
 }
 
 // a random character of the list other than the one with the hash 'exclude' (0: any)
-RacerInfo* cStartGame::GetRandomAvailableUnlockedCharacter(::std::vector<RacerInfo* >* characters, unsigned int exclude)
+RacerInfo* cStartGame::GetRandomAvailableUnlockedCharacter(std::vector<RacerInfo*>* characters, unsigned int exclude)
 {
 	unsigned int random = RandGame.genrand_u32();
 	const unsigned int count = static_cast<unsigned int>(characters->size());
 	unsigned int pick = random % count;
 	if (exclude != 0)
 	{
-		while ((*characters).at(pick)->m_hash == exclude)
+		while (characters->at(pick)->m_hash == exclude)
 		{
 			random = RandGame.genrand_u32();
 			pick = random % count;
 		}
 	}
-	return (*characters).at(pick);
+	return characters->at(pick);
 }
 
 // takes the character with the hash out of the list
-void __stdcall cStartGame::RemoveCharacterFromList(::std::vector<RacerInfo* >* characters, unsigned int hash)
+void __stdcall cStartGame::RemoveCharacterFromList(std::vector<RacerInfo*>* characters, unsigned int hash)
 {
-	for (::std::vector<RacerInfo* >::iterator it = characters->begin(); it != characters->end(); ++it)
+	for (std::vector<RacerInfo*>::iterator it = characters->begin(); it != characters->end(); ++it)
 	{
 		if ((*it)->m_hash == hash)
 		{
@@ -152,13 +146,13 @@ void __stdcall cStartGame::RemoveCharacterFromList(::std::vector<RacerInfo* >* c
 // race chosen in the track select
 void cStartGame::QuickRaceStart()
 {
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 	{
-		const unsigned int chosen = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+		const unsigned int chosen = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 		if (chosen != 0)
 		{
-			::cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
+			cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
 		}
 	}
 	if (!(SeApp::ms_pSingleton->FindManager("GameManager") != 0))
@@ -182,12 +176,12 @@ void cStartGame::QuickRaceStart()
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
-			unsigned int character = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
+			unsigned int character = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
 			if (character == 0 || GameDatabase::GetRacer(character) == 0)
 			{
-				character = ::cStartGame::GetRandomAvailableUnlockedCharacter(&characters, 0)->m_hash;
+				character = cStartGame::GetRandomAvailableUnlockedCharacter(&characters, 0)->m_hash;
 			}
-			::cStartGame::RemoveCharacterFromList(&characters, character);
+			cStartGame::RemoveCharacterFromList(&characters, character);
 			RacerInfo* const racer = GameDatabase::GetRacer(character);
 			if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(car))
 			{
@@ -202,10 +196,10 @@ void cStartGame::QuickRaceStart()
 		g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 		RemoveCharacterFromList(&characters, racer->m_hash);
 	}
-	::cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	if (frontEnd->m_dlcTrackChosen == 0)
 	{
-		const ::std::vector<GPInfo* > cups = FeGameDatabaseHelpers::GetAllGPs();
+		const std::vector<GPInfo*> cups = FeGameDatabaseHelpers::GetAllGPs();
 		const GPInfo* const cup = cups[cSingleRaceTrackSelect::m_uiSelectedSR];
 		unsigned int track = static_cast<unsigned int>(cup->m_events[cSingleRaceTrackSelect::m_uiSelectedSRTrack].m_track);
 		if (track == Hash("seasidehill"))
@@ -226,13 +220,13 @@ void cStartGame::QuickRaceStart()
 // is the special one (Skies of Arcadia, console Pursuit: the GamePad player)
 void cStartGame::MiniGameStart()
 {
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 	{
-		const unsigned int chosen = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+		const unsigned int chosen = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 		if (chosen != 0)
 		{
-			::cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
+			cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
 		}
 	}
 	if (!(SeApp::ms_pSingleton->FindManager("GameManager") != 0))
@@ -294,7 +288,7 @@ void cStartGame::MiniGameStart()
 		}
 		else
 		{
-			character = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+			character = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 			if (character == 0)
 			{
 				character = GetRandomAvailableUnlockedCharacter(&characters, special)->m_hash;
@@ -317,7 +311,7 @@ void cStartGame::MiniGameStart()
 // remembers which kind of matchmaking it played
 void cStartGame::MatchMakingStart()
 {
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	if (!(SeApp::ms_pSingleton->FindManager("GameManager") != 0))
 	{
 		return;
@@ -376,17 +370,16 @@ void cStartGame::MatchMakingStart()
 	{
 		return;
 	}
-	const unsigned int played = Network_GetGameType();
-	switch (played)
+	switch (Network_GetGameType())
 	{
 	case NetGameType_Race:
-		user->SetPlayedFlag(0x20);
+		user->SetPlayedFlag(32);
 		break;
 	case NetGameType_Battle:
-		user->SetPlayedFlag(0x21);
+		user->SetPlayedFlag(33);
 		break;
 	case NetGameType_LuckyDip:
-		user->SetPlayedFlag(0x22);
+		user->SetPlayedFlag(34);
 		break;
 	}
 	g_ASNProfile->OnSave();
@@ -396,13 +389,13 @@ void cStartGame::MatchMakingStart()
 // time attack: only the local players, the AI difficulty fixed at 3, on the chosen race
 void cStartGame::TAStart()
 {
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 	{
-		const unsigned int chosen = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+		const unsigned int chosen = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 		if (chosen != 0)
 		{
-			::cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
+			cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
 		}
 	}
 	if (!(SeApp::ms_pSingleton->FindManager("GameManager") != 0))
@@ -426,9 +419,8 @@ void cStartGame::TAStart()
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
-			// as the other modes' player car, but the car is added before the master pad test here
 			const unsigned int member = static_cast<unsigned int>(car);
-			unsigned int character = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+			unsigned int character = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 			if (character == 0 || GameDatabase::GetRacer(character) == 0)
 			{
 				character = GetRandomAvailableUnlockedCharacter(&characters, 0)->m_hash;
@@ -443,10 +435,10 @@ void cStartGame::TAStart()
 			}
 		}
 	}
-	::cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	if (frontEnd->m_dlcTrackChosen == 0)
 	{
-		const ::std::vector<GPInfo* > cups = FeGameDatabaseHelpers::GetAllGPs();
+		const std::vector<GPInfo*> cups = FeGameDatabaseHelpers::GetAllGPs();
 		const GPEventInfo* const event = &cups[cTimeAttackSelect::m_uiSelectedTA]->m_events[cTimeAttackSelect::m_uiSelectedTATrack];
 		unsigned int track = static_cast<unsigned int>(event->m_track);
 		if (track == Hash("seasidehill"))
@@ -462,18 +454,18 @@ void cStartGame::TAStart()
 	}
 }
 
-// ---- grand prix -------------------------------------------------------------------------------------
-// a grand prix: the local players and random AI characters, one of the AI cars picked as the rival
-//, and the cup's four tracks written into the event (Seaside Hill as its second layout)
+// Grand prix
+// a grand prix: the local players and random AI characters, one of the AI cars picked as the rival,
+// and the cup's four tracks written into the event (Seaside Hill as its second layout)
 void cStartGame::GPStart()
 {
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 	{
-		const unsigned int chosen = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+		const unsigned int chosen = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 		if (chosen != 0)
 		{
-			::cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
+			cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
 		}
 	}
 	if (!(SeApp::ms_pSingleton->FindManager("GameManager") != 0))
@@ -486,7 +478,7 @@ void cStartGame::GPStart()
 		g_GameConfig.SetEventInfo(event);
 	}
 	const unsigned int cup = cGrandPrixSelect::m_uiSelectedGP;
-	const ::std::vector<GPInfo* > cups = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> cups = FeGameDatabaseHelpers::GetAllGPs();
 	const GPInfo* const gp = cups[cup];
 	g_GameConfig.m_limit = 0;
 	g_GameConfig.m_missing = 0;
@@ -496,17 +488,17 @@ void cStartGame::GPStart()
 	g_GameConfig.m_game = 0;
 	g_GameConfig.m_useTrackGames = 1;
 	g_GameConfig.m_startValue = -1;
-	::std::vector< unsigned int > aiCars;
+	std::vector<unsigned int> aiCars;
 	for (int car = 0; car < g_GameConfig.m_pEvent->m_maxRacers; ++car)
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
-			unsigned int character = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
+			unsigned int character = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
 			if (character == 0 || GameDatabase::GetRacer(character) == 0)
 			{
-				character = ::cStartGame::GetRandomAvailableUnlockedCharacter(&characters, 0)->m_hash;
+				character = cStartGame::GetRandomAvailableUnlockedCharacter(&characters, 0)->m_hash;
 			}
-			::cStartGame::RemoveCharacterFromList(&characters, character);
+			cStartGame::RemoveCharacterFromList(&characters, character);
 			RacerInfo* const racer = GameDatabase::GetRacer(character);
 			if (static_cast<int>(cFrontEndManager::m_MasterPlayerDevice) == PartyManager::GetPadIndexByCount(car))
 			{
@@ -550,18 +542,18 @@ void cStartGame::GPStart()
 // some player already drives replaced by a random character
 void cStartGame::WorldTourStart()
 {
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 	{
-		const unsigned int chosen = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
+		const unsigned int chosen = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 		if (chosen != 0)
 		{
-			::cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
+			cStartGame::RemoveCharacterFromList(&characters, GameDatabase::GetRacer(chosen)->m_hash);
 		}
 	}
 	g_ASNProfile->m_starsSeen = FeGameDatabaseHelpers::GetStarsEarned();
-	::std::vector<RacerInfo* > rivals;
-	::std::vector<RacerInfo* > taken;
+	std::vector<RacerInfo*> rivals;
+	std::vector<RacerInfo*> taken;
 	const WTBaseNodeInfo node = GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter]
 		->m_nodes[cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter]];
 	const WTEventInfo* const event = node.m_pEvent;
@@ -618,7 +610,7 @@ void cStartGame::WorldTourStart()
 		for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
 		{
 			char name[64];
-			sprintf_s(name, 0x40, "Round_%d_rival", round + 1);
+			sprintf_s(name, sizeof(name), "Round_%d_rival", round + 1);
 			rivals.push_back(GameDatabase::GetRacer(static_cast<unsigned int>(table->m_rivals[g_GameConfig.m_difficulty + round * 4])));
 		}
 		for (unsigned int round = 0; round < static_cast<unsigned int>(table->m_numberRounds); ++round)
@@ -631,7 +623,7 @@ void cStartGame::WorldTourStart()
 	{
 		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
 		{
-			unsigned int character = static_cast<unsigned int>(::cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
+			unsigned int character = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
 			if (character == 0)
 			{
 				character = GetRandomAvailableUnlockedCharacter(&characters, 0)->m_hash;
@@ -703,14 +695,14 @@ void cStartGame::PartyPlayStart()
 		MiniGameStart();
 		return;
 	}
-	::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	if (cPartyPlayChooseNetType::m_bIsLocal)
 	{
 		for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 		{
 			if (PartyManager::GetMemberCharacter(PartyManager::GetPadIndexByCount(member)) != -1)
 			{
-				const ::std::vector<RacerInfo* > playable = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
+				const std::vector<RacerInfo*> playable = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
 				const int chosen = PartyManager::GetMemberCharacter(PartyManager::GetPadIndexByCount(member));
 				RemoveCharacterFromList(&characters, playable[chosen]->m_hash);
 			}
@@ -805,7 +797,7 @@ void cStartGame::PartyPlayStart()
 				}
 				else
 				{
-					const ::std::vector<RacerInfo* > playable = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
+					const std::vector<RacerInfo*> playable = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
 					character = playable[chosen]->m_hash;
 					RemoveCharacterFromList(&characters, character);
 				}
@@ -831,7 +823,7 @@ void cStartGame::PartyPlayStart()
 }
 
 // whether a character (by hash) is in the list
-bool cStartGame::IsCharacterInList(::std::vector<RacerInfo* >* list, unsigned int hash)
+bool cStartGame::IsCharacterInList(std::vector<RacerInfo*>* list, unsigned int hash)
 {
 	for (unsigned int i = 0; i < list->size(); ++i)
 	{
@@ -846,10 +838,11 @@ bool cStartGame::IsCharacterInList(::std::vector<RacerInfo* >* list, unsigned in
 // fills the game config once, then waits for the memory card
 void cStartGame::Update()
 {
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_Matchmaking || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal))
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_Matchmaking ||
+		(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == kMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal))
 	{
-		const int flow = cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true);
-		if (flow != ::cFrontEndManager::kNetFlow_Continue && flow != ::cFrontEndManager::kNetFlow_InGame)
+		const int flow = cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true);
+		if (flow != cFrontEndManager::kNetFlow_Continue && flow != cFrontEndManager::kNetFlow_InGame)
 		{
 			NextState();
 			return;

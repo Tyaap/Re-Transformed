@@ -1,8 +1,8 @@
 // A game camera's subject on an aeroplane: a camera subject watching the aeroplane's physics.
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlCameraAeroplaneSubject.h"
-#include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCameraSubject.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 
 SlCameraAeroplaneSubject::SlCameraAeroplaneSubject(SlAeroplane& physics)

@@ -4,5 +4,5 @@
 class WeaponLauncher_AirIceCannon : public WeaponLauncher_Rocket
 {
 public:
-    WeaponLauncher_AirIceCannon();  // 0x006F9B80
+	WeaponLauncher_AirIceCannon();  // 0x006F9B80
 };

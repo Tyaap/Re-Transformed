@@ -1,7 +1,7 @@
 #pragma once
 // The curve maths of the spline nodes: arc lengths of a cubic Hermite segment found by Gauss-Legendre
 // integration of its speed, and the parameter at a given distance along it.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 
 namespace SlSimdMath { class SlVector4; }
 

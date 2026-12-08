@@ -1,16 +1,13 @@
 // The ring race game mode's lives display: five pieces (object rows 0x1D0..0x1D4); the first
 // lives pieces get the "life" texture and the rest the "lost" texture (the second argument
 // is not used).
-//
-// kTexture_Life / kTexture_Lost are name hashes whose strings
-// are not known (which is which is read from the comparison with the remaining lives).
 #include "CSizedStringGen.inl"
 #include "CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeConga.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_GMChao.h"
 #include "HUDObject_GMRingRace.h"
@@ -22,7 +19,7 @@ namespace HUD
 {
 	namespace
 	{
-		const int kFirstLifeObject = 0x1D0;
+		const int kFirstLifeObject = 464;
 		const int kLifePieces = 5;
 		const unsigned int kTexture_Life = 0xE9A953EE;
 		const unsigned int kTexture_Lost = 0x4822F89F;
@@ -51,7 +48,7 @@ namespace HUD
 		for (int i = 0; i < kLifePieces; ++i)
 		{
 			const unsigned int object = g_HUDObjectNames[lifeObjects[i]].m_hashes[m_viewColumn];
-			SceneManager* const scene = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			SceneManager* const scene = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			if (i < lives)
 			{
 				scene->SetNewTexture(object, kTexture_Life);
@@ -66,7 +63,7 @@ namespace HUD
 // 0x00714540 folded on PC with HUD::HUDObject_GMCentralTextString::Reset
 	void HUDObject_GMRingRace::Reset()
 	{
-		this->::HUD::HUDObject::Reset();
+		HUD::HUDObject::Reset();
 	}
 
 // 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)

@@ -1,6 +1,5 @@
 #pragma once
-// The maths constants (float; the double expressions use static_cast<double>(kX), which VC10 folds to the
-// widened constant). Guessed: SlMathsConstants.h (no Wii U symbol names the file).
+// The maths constants (float). Guessed: SlMathsConstants.h.
 
 const float kPi = 3.1415927f;
 const float kTwoPi = 6.2831855f;

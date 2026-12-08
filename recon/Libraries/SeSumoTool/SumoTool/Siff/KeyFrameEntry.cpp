@@ -1,5 +1,5 @@
 // Evaluates a key frame table at a time: finds the pair of frames around it and interpolates every
-// field the override flags leave alone. Not verified against the running game.
+// field the override flags leave alone.
 
 #include "SiffKeyFrame.h"
 #include "PLAYBACKTYPE.h"
@@ -12,7 +12,7 @@ namespace
 {
 	enum
 	{
-		kLinearSearchLimit = 0xA
+		kLinearSearchLimit = 10
 	};
 }
 
@@ -74,19 +74,23 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Si
 		data.m_frame = static_cast<unsigned int>((end - start) * t + start);
 		if ((flags & OverrideType_Red) == 0)
 		{
-			data.m_red = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_red) - static_cast<float>(current->m_red)) * t + static_cast<float>(current->m_red)));
+			data.m_red = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_red) -
+				static_cast<float>(current->m_red)) * t + static_cast<float>(current->m_red)));
 		}
 		if ((flags & OverrideType_Green) == 0)
 		{
-			data.m_green = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_green) - static_cast<float>(current->m_green)) * t + static_cast<float>(current->m_green)));
+			data.m_green = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_green) -
+				static_cast<float>(current->m_green)) * t + static_cast<float>(current->m_green)));
 		}
 		if ((flags & OverrideType_Blue) == 0)
 		{
-			data.m_blue = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_blue) - static_cast<float>(current->m_blue)) * t + static_cast<float>(current->m_blue)));
+			data.m_blue = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_blue) -
+				static_cast<float>(current->m_blue)) * t + static_cast<float>(current->m_blue)));
 		}
 		if ((flags & OverrideType_Alpha) == 0)
 		{
-			data.m_alpha = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_alpha) - static_cast<float>(current->m_alpha)) * t + static_cast<float>(current->m_alpha)));
+			data.m_alpha = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_alpha) -
+				static_cast<float>(current->m_alpha)) * t + static_cast<float>(current->m_alpha)));
 		}
 		if ((flags & OverrideType_Position) == 0)
 		{
@@ -124,7 +128,8 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Si
 		gouraud.m_visible = data.m_visible;
 		for (unsigned int i = 0; i < sizeof(gouraud.m_cornerColours); ++i)
 		{
-			gouraud.m_cornerColours[i] = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_cornerColours[i]) - static_cast<float>(current->m_cornerColours[i])) * t + static_cast<float>(current->m_cornerColours[i])));
+			gouraud.m_cornerColours[i] = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_cornerColours[i]) -
+				static_cast<float>(current->m_cornerColours[i])) * t + static_cast<float>(current->m_cornerColours[i])));
 		}
 		return;
 	}
@@ -288,19 +293,23 @@ void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, fl
 			data.m_frame = static_cast<unsigned int>((static_cast<float>(current[1].m_frame) - static_cast<float>(current->m_frame)) * t + static_cast<float>(current->m_frame));
 			if ((flags & OverrideType_Red) == 0)
 			{
-				data.m_red = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_red) - static_cast<float>(current->m_red)) * t + static_cast<float>(current->m_red)));
+				data.m_red = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_red) -
+					static_cast<float>(current->m_red)) * t + static_cast<float>(current->m_red)));
 			}
 			if ((flags & OverrideType_Green) == 0)
 			{
-				data.m_green = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_green) - static_cast<float>(current->m_green)) * t + static_cast<float>(current->m_green)));
+				data.m_green = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_green) -
+					static_cast<float>(current->m_green)) * t + static_cast<float>(current->m_green)));
 			}
 			if ((flags & OverrideType_Blue) == 0)
 			{
-				data.m_blue = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_blue) - static_cast<float>(current->m_blue)) * t + static_cast<float>(current->m_blue)));
+				data.m_blue = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_blue) -
+					static_cast<float>(current->m_blue)) * t + static_cast<float>(current->m_blue)));
 			}
 			if ((flags & OverrideType_Alpha) == 0)
 			{
-				data.m_alpha = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_alpha) - static_cast<float>(current->m_alpha)) * t + static_cast<float>(current->m_alpha)));
+				data.m_alpha = static_cast<unsigned char>(static_cast<int>((static_cast<float>(current[1].m_alpha) -
+					static_cast<float>(current->m_alpha)) * t + static_cast<float>(current->m_alpha)));
 			}
 			if ((flags & OverrideType_Position) == 0)
 			{

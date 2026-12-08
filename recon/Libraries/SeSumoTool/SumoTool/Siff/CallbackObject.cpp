@@ -1,23 +1,23 @@
 
 #include "SiffObjectTransform.h"
 #include "ObjectManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/CallbackObject.h"
+#include "CallbackObject.h"
 #include "KeyFrameManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "SceneManager.h"
 #include "SiffRenderList.h"
 #include "SumoToolPosData.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextureObject.h"
+#include "TextureObject.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmTextureManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/GouraudObject.h"
+#include "GouraudObject.h"
 #include "SiffKeyFrame.h"
 
 namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 
 int CCallbackObject::GetObjectSize()
 {
-	return 0x208;
+	return sizeof(CCallbackObject);
 }
 
 void CCallbackObject::FixupPointers()
@@ -59,7 +59,7 @@ void CCallbackObject::UpdateRenderProperties()
 
 namespace
 {
-	unsigned short kCornerColour[4] = { 0, 2, 3, 1 };                 // 0x00BC32E8
+	unsigned short kCornerColour[4] = { 0, 2, 3, 1 };  // 0x00BC32E8
 
 	struct Corner
 	{
@@ -68,7 +68,7 @@ namespace
 	};
 }
 
-// Render: when it and its group are shown and it can be seen, the quad goes to the game's callback: its
+// when it and its group are shown and it can be seen, the quad goes to the game's callback: its
 // corners through the transform, the texture coordinates of the record and the colours of the key frame
 // (with a group, multiplied by the group's).
 bool CCallbackObject::Render()

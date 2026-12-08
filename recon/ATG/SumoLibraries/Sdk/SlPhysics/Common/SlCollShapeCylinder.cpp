@@ -1,14 +1,12 @@
-// SlCollShapeCylinder.cpp: split from SlCollShape.cpp (the Wii U object SlCollShapeCylinder holds these functions).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <math.h>
 #include <string.h>
 
 // Cylinders (radius and half height 0.5 along y by default)
-
 SlCollShapeCylinder::SlCollShapeCylinder()
 {
 	m_radius = 0.5f;

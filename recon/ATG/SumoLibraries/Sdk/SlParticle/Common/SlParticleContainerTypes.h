@@ -1,7 +1,5 @@
 #pragma once
-// Hand-written. A particle container's frame buffer (two of them from SlParticleContainer, laid out from the
-// container's constructor, Init, AllocateBuffers and Tick in ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleContainer.cpp
-// and the container tasks).
+// A particle container's frame buffer (two of them per SlParticleContainer).
 // The two buffers are swapped each frame: capacity, live count, the particles spawned this frame (made live
 // when the bounds are updated), then ten streams of one vector per particle and the bounds of the live
 // particles. The streams: 0 the age (x age, y life, z the frame it was born, w a random 0..256), 1 the
@@ -11,10 +9,10 @@
 // A spawn event (0x70 bytes, in the container's SlParticleSpawnEventArray) is where an emitter is and was
 // this frame and how many particles it asks for; the reserve task grants it what fits from the first free
 // slot.
-// Not verified against the running game. The names are assumed.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+// The names are assumed.
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <string.h>
 
 namespace SlSimdMath { class SlVector4; }
@@ -49,28 +47,28 @@ struct SlParticleContainerBuffer
 		memset(m_streams, 0, sizeof(m_streams));
 	}
 
-	unsigned int m_capacity;                // +0x00 particles
-	unsigned int m_count;                   // +0x04 live
-	unsigned int m_spawned;                 // +0x08
-	unsigned int m_frameCount;                // +0x0C
+	unsigned int m_capacity; // +0x00 particles
+	unsigned int m_count; // +0x04 live
+	unsigned int m_spawned; // +0x08
+	unsigned int m_frameCount; // +0x0C
 	SlSimdMath::SlVector4* m_streams[10]; // +0x10 one vector per particle each
-	unsigned int m_unknown38[2];            // +0x38
-	SlSimdMath::SlVector4 m_min;          // +0x40
-	SlSimdMath::SlVector4 m_max;          // +0x50
+	unsigned int m_unknown38[2]; // +0x38
+	SlSimdMath::SlVector4 m_min; // +0x40
+	SlSimdMath::SlVector4 m_max; // +0x50
 };
 
 struct SlParticleSpawnEvent
 {
-	SlSimdMath::SlMatrix4 m_world;                // +0x00
-	SlSimdMath::SlVector4 m_previousPosition;     // +0x40
-	SlParticleContainer* m_pContainer;            // +0x50
-	unsigned int m_spawnFlags;                       // +0x54
-	SlInstanceParticleEmitter* m_pEmitter;        // +0x58
-	unsigned int m_spawnDelay;                       // +0x5C
-	unsigned int m_requested;                       // +0x60
-	unsigned int m_granted;                         // +0x64
-	int m_first;                                    // +0x68 the first slot granted
-	float m_dt;                                     // +0x6C
+	SlSimdMath::SlMatrix4 m_world; // +0x00
+	SlSimdMath::SlVector4 m_previousPosition; // +0x40
+	SlParticleContainer* m_pContainer; // +0x50
+	unsigned int m_spawnFlags; // +0x54
+	SlInstanceParticleEmitter* m_pEmitter; // +0x58
+	unsigned int m_spawnDelay; // +0x5C
+	unsigned int m_requested; // +0x60
+	unsigned int m_granted; // +0x64
+	int m_first; // +0x68 the first slot granted
+	float m_dt; // +0x6C
 };
 
 class SlInstanceParticleAffector;

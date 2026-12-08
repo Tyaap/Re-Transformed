@@ -4,9 +4,6 @@
 // seconds, or an override set with SetRGB), a flash animation and a warning animation for the
 // last five (mode 2: six) seconds. The first viewport's timer also tells the HUD manager once
 // (message 0x78) that a timer is running.
-//
-// The table names g_HUDGMTimer* (per viewport scene object
-// hashes), the member names and kObjectID_GMTimer are descriptive.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
@@ -18,20 +15,18 @@
 #include "HUDManager.h"
 #include "HUDObject_GMTimer.h"
 #include "HUDObjectNames.h"
+#include "GenHashTable_HUDHashes.h"
+#include "SlCore/Common/SlColour.h"
+#include "HUDObject.h"
+#include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
-#include "GenHashTable_HUDHashes.h"
-
-// the HUD object colour of one viewport (0x0066FAB0, HUDInstance.cpp)
-#include "SlCore/Common/SlColour.h"
-#include "Libraries/Race/Source/HUDObject.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace HUD
 {
 	namespace
 	{
-		const unsigned int kStringSize = 0x40;
+		const unsigned int kStringSize = 64;
 
 		const unsigned int kKeyframe_BarA = HUDHash_100;
 		const unsigned int kKeyframe_BarB = HUDHash_0;
@@ -74,8 +69,7 @@ namespace HUD
 		HUDObject::Reset();
 		InternalReset();
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL].m_hashes[m_viewColumn];
-		SceneManager* const keyScenes = ToolSceneManager();
-		keyScenes->SetToKeyframe(object, kKeyframe_Reset, true);
+		ToolSceneManager()->SetToKeyframe(object, kKeyframe_Reset, true);
 	}
 
 	void HUDObject_GMTimer::Update(float deltaTime)
@@ -162,8 +156,7 @@ namespace HUD
 			if (m_warningShown == 0)
 			{
 				const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_COUNT_CENTRAL_2].m_hashes[m_viewColumn];
-				SceneManager* const playScenes = ToolSceneManager();
-				playScenes->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, kAnim_Loop, PLAYBACK_LINEAR, -1, true);
+				ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, kAnim_Loop, PLAYBACK_LINEAR, -1, true);
 			}
 			m_warningShown = 1;
 		}
@@ -236,7 +229,6 @@ namespace HUD
 	{
 		m_flashTime = 3.0f;
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL].m_hashes[m_viewColumn];
-		SceneManager* const playScenes2 = ToolSceneManager();
-		playScenes2->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, kAnim_Loop, PLAYBACK_LINEAR, -1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, kAnim_Loop, PLAYBACK_LINEAR, -1, true);
 	}
 }

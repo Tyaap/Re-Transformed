@@ -2,29 +2,21 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include "Libraries/Race/Source/SurfaceWaveSwapNode.h"
-
+#include "SurfaceWaveSwapNode.h"
 #include "Libraries/Water/Common/Water13Node.h"
 #include "Libraries/Water/Common/Water13SplashDefinitions.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "Libraries/Water/Common/WaterManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-
 class SeMenu;
 
-// the definition node's constructor: SeDefinitionNode's, then this class's vtable
+// the definition node's constructor: SeDefinitionNode's
 SurfaceWaveSwapDefinitionNode::SurfaceWaveSwapDefinitionNode()
 {
 }
@@ -151,20 +143,20 @@ int SurfaceWaveSwapInstanceNode::OnPostLoadResolve()
 {
 	if (m_waterInstance.Get() == 0)
 	{
-		m_waterInstance = SePtr<SeNodeBase >(WaterManager::ms_pSE_RTTI_SINGLETON->FindInstance(m_uiWaterInstanceUid));
+		m_waterInstance = SePtr<SeNodeBase>(WaterManager::ms_pSE_RTTI_SINGLETON->FindInstance(m_uiWaterInstanceUid));
 	}
 	if (m_surfaceWaves.Get() == 0)
 	{
-		m_surfaceWaves = SePtr<SeNodeBase >(WaterManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_uiWaveDefinitionUid));
+		m_surfaceWaves = SePtr<SeNodeBase>(WaterManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_uiWaveDefinitionUid));
 	}
 	return m_waterInstance.Get() != 0 && m_surfaceWaves.Get() != 0;
 }
 
 // creates the instance node under the given name, or else under the definition's own name ("NoName"
 // when it has none) with its uid, and fills it in from the definition
-SePtr<SeInstanceNode > SurfaceWaveSwapDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SurfaceWaveSwapDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = static_cast<SeInstanceNode*>(SeCreateNode<SurfaceWaveSwapInstanceNode>(this, name));
@@ -175,23 +167,21 @@ SePtr<SeInstanceNode > SurfaceWaveSwapDefinitionNode::Instance(const char* name,
 		instance = static_cast<SeInstanceNode*>(SeCreateNode<SurfaceWaveSwapInstanceNode>(this, ownName,
 			m_uid));
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void SurfaceWaveSwapInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("WaterInstance", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_waterInstance, 1, -1, -1, 0);
-	child1->AddPickerType(Water13InstanceNode::m_SE_RTTI.m_pName);
-	SeAttribute* const child2 = attributes->AddChild("SurfaceWaves", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_surfaceWaves, 1, -1, -1, 0);
-	child2->AddPickerType(Water13SurfaceWavesDefNode::m_SE_RTTI.m_pName);
-	{
-		SeAttribute* const child = attributes->AddChild("Blend_Time", SeDataType(7, 0, 0x7FFFFFFF), &m_fBlendTime, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = 0.0f;
-		child->m_type.m_fMax = 1000.0f;
-	}
+	SeAttribute* const waterInstance = attributes->AddChild("WaterInstance", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_waterInstance, 1, -1, -1, 0);
+	waterInstance->AddPickerType(Water13InstanceNode::m_SE_RTTI.m_pName);
+	SeAttribute* const surfaceWaves = attributes->AddChild("SurfaceWaves", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_surfaceWaves, 1, -1, -1, 0);
+	surfaceWaves->AddPickerType(Water13SurfaceWavesDefNode::m_SE_RTTI.m_pName);
+	SeAttribute* const blendTime = attributes->AddChild("Blend_Time", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fBlendTime, 1, -1, -1, 0);
+	blendTime->m_type.m_fStep = 0.1f;
+	blendTime->m_type.m_fScale = 1.0f;
+	blendTime->m_type.m_fMin = 0.0f;
+	blendTime->m_type.m_fMax = 1000.0f;
 	attributes->AddChild("m_uiWaterInstanceUid", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_uiWaterInstanceUid, 1, -1, -1, 0);
 	attributes->AddChild("m_uiWaveDefinitionUid", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_uiWaveDefinitionUid, 1, -1, -1, 0);
 }

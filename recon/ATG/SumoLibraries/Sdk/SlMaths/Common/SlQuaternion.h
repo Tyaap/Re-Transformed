@@ -1,7 +1,7 @@
 #pragma once
-// Hand-written. SlSimdMath's quaternion (x, y, z, w): an aligned SSE value like SlVector4, so the quaternion helpers that take an
-// SlVector4 (QuaternionRows) take one directly. Assumed: that it shares SlVector4's layout.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+// SlSimdMath's quaternion (x, y, z, w): an aligned SSE value like SlVector4, so the quaternion helpers that take an
+// SlVector4 (QuaternionRows) take one directly. Guessed: that it shares SlVector4's layout.
+#include "SlSimd.h"
 #include <math.h>
 
 namespace SlSimdMath { class SlQuaternion; }
@@ -16,19 +16,24 @@ namespace SlSimdMath
 		inline SlQuaternion& operator=(const SlVec& value) { m = value.m; return *this; }
 		// a quaternion kept as four plain floats (an unaligned member, such as the network methods'
 		// received orientation): the same x, y, z, w seen as a quaternion
-		inline static SlQuaternion& At(SlVector4& value) { return *static_cast<SlQuaternion*>(static_cast<void*>(&value)); }
-		inline static const SlQuaternion& At(const SlVector4& value) { return *static_cast<const SlQuaternion*>(static_cast<const void*>(&value)); }
+		inline static SlQuaternion& At(SlVector4& value)
+		{
+			return *static_cast<SlQuaternion*>(static_cast<void*>(&value));
+		}
+		inline static const SlQuaternion& At(const SlVector4& value)
+		{
+			return *static_cast<const SlQuaternion*>(static_cast<const void*>(&value));
+		}
 	};
 
-	// the rotation of a matrix's three rows as a quaternion (x87 on the rows' floats), packed. Guessed: the
-	// name and that it is one shared inline (SlCarInAir writes the same steps out)
+	// the rotation of a matrix's rows as a quaternion, packed. Guessed: the name and that it is one shared inline.
 	inline SlVec QuaternionFromRows(const SlSimdMath::SlMatrix4& m)
 	{
 		const float m00 = m.row[0].X(), m01 = m.row[0].Y(), m02 = m.row[0].Z();
 		const float m10 = m.row[1].X(), m11 = m.row[1].Y(), m12 = m.row[1].Z();
 		const float m20 = m.row[2].X(), m21 = m.row[2].Y(), m22 = m.row[2].Z();
 		float x, y, z, w;
-		const float trace = m22 + m00 + m11;
+		const float trace = m11 + m00 + m22;
 		if (trace > 0.0f)
 		{
 			const float s = sqrtf(trace + 1.0f);

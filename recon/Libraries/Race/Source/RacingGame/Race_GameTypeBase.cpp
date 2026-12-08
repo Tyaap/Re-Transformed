@@ -1,4 +1,4 @@
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
+#include "Race_GameTypeBase.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/NetMessage_RaceModeComplex.h"
 #include "Libraries/Race/Source/NetMessage_RaceModeEvent0.h"
@@ -11,20 +11,19 @@
 #include "Libraries/Race/Source/Race_GameTypeBoostChallenge.h"
 #include "Race_GameTypeCaptureChao.h"
 #include "Libraries/Race/Source/Race_GameTypeCheckpointChallenge.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_DeRez.h"
+#include "Race_GameType_DeRez.h"
 #include "Libraries/Race/Source/Race_GameTypeDestruction.h"
 #include "Race_GameTypeDriftChallenge.h"
 #include "Libraries/Race/Source/Race_GameType_HotLap.h"
 #include "Libraries/Race/Source/Race_GameTypeItemCollect.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Knockout.h"
+#include "Race_GameType_Knockout.h"
 #include "Libraries/Race/Source/Race_GameTypePanza.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Pursuit.h"
+#include "Race_GameType_Pursuit.h"
 #include "Race_GameTypeTilt.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
+#include "Race_GameType_Versus.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionSphere.h"
 #include "RacerGhost.h"
-
 #include "RacerLives.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/ResourceList.h"
@@ -42,26 +41,22 @@
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlowdownSeverity.h"
 #include "SmsMsgParam.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
-#include <stdlib.h>
-#include <string.h>
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include <new>
 #include "Libraries/Race/Source/MiniMapSetup.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/GameInfo.h"
-
 #include "SeSceneGraph/Common/SeFolder.h"
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Track.h"
 #include "Libraries/Race/Source/Race_GameTypeFree.h"
@@ -69,43 +64,45 @@
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Libraries/Race/Source/HUDSetup.h"
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
 #include "Libraries/Race/Source/MiniMapManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include <stdio.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include <float.h>
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "eRaceModeEvent.h"
+#include "GameStringHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdlib.h>
+#include <string.h>
+#include <new>
+#include <stdio.h>
+#include <float.h>
 
 class Finisher;
 
-ResourceList Race_GameTypeBase::m_GameModeResources;          // 0x00BD5144
-ResourceList Race_GameTypeBase::m_GameModeResourcesReload;    // 0x00BD5148
+ResourceList Race_GameTypeBase::m_GameModeResources;  // 0x00BD5144
+ResourceList Race_GameTypeBase::m_GameModeResourcesReload;  // 0x00BD5148
 
 namespace
 {
 	const int kNumSwipeTimers = 10;
 
-	const unsigned int kNameSize = 0x40;
-	const unsigned int kMaxNameLength = 0x10;
+	const unsigned int kNameSize = 64;
+	const unsigned int kMaxNameLength = 16;
 	const float kTutorialTime = 8.0f;
 
 	const unsigned int kNumFinishReasons = 6;
@@ -114,16 +111,14 @@ namespace
 	const unsigned int kIcon_Target = 0x7D65CAFC;
 }
 
-static const char* SetupHud = "ui\\frontend\\gamemodes_hud\\gamemodes_hud";                         // 0x00B77C28
+static const char* SetupHud = "ui\\frontend\\gamemodes_hud\\gamemodes_hud";  // 0x00B77C28
 
-// The track's map bounds: the X and Z of the locators tagged BottomLeft and TopRight, when both exist.
-
-::SlCameraBase* Race_GameTypeBase::CreateCustomCamera(Racer*)
+SlCameraBase* Race_GameTypeBase::CreateCustomCamera(Racer*)
 {
 	return 0;
 }
 
-// only Overtake counts used time pickups (PC: folded empty body 0x0068CB30)
+// only Overtake counts used time pickups
 void Race_GameTypeBase::TimePickupUsed(Racer*)
 {
 }
@@ -145,9 +140,7 @@ void Race_GameTypeBase::SortFinalPositions(Finisher*, int)
 {
 }
 
-// The constructor: the mini map camera set up, a 20 s timer default, the mode's flags and the ten racer slots
-// (cleared, with their floats at -1).
-
+// The constructor: a 20 s warning default, the mode's flags and the ten racer slots (cleared, with their floats at -1).
 Race_GameTypeBase::Race_GameTypeBase()
 {
 	m_warningStart = 20.0f;
@@ -171,7 +164,7 @@ Race_GameTypeBase::Race_GameTypeBase()
 	m_interestedInVehicularCollision = 1;
 	m_firstRun = 1;
 	m_showEliminations = 1;
-	for (int i = 0; i < 10; ++i)
+	for (int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		m_eliminated[i] = 0;
 		m_eliminationTimers[i] = -1.0f;
@@ -235,7 +228,7 @@ void Race_GameTypeBase::UpdateCurrentPositions(RacePosition* positions)
 		if (m_addFinishers != 0 && stats->GetIsMyRaceComplete() != 0)
 		{
 			SlDebugPrintfNoLevel("Adding Racer %u finisher. UpdateCurrentPositions().\n", positions[i].m_racer);
-			RaceHandler::AddFinisher(positions[i].m_racer, ::eFinishReason_Finished);
+			RaceHandler::AddFinisher(positions[i].m_racer, eFinishReason_Finished);
 		}
 	}
 }
@@ -392,19 +385,19 @@ void Race_GameTypeBase::OnNetMessage_RaceModeEvent(int racer, int event, int val
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GhostTouch:
+	case eRaceModeEvent_GhostTouch:
 		GhostyTouch(racer, value);
 		return;
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		ProcessGameWonMessage(racer, value);
 		return;
-	case ::eRaceModeEvent_Eliminated:
+	case eRaceModeEvent_Eliminated:
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. OnNetMessage_RaceModeEvent().\n", racer);
-		RaceHandler::AddFinisher(racer, ::eFinishReason_Eliminated);
+		RaceHandler::AddFinisher(racer, eFinishReason_Eliminated);
 		return;
-	case ::eRaceModeEvent_Finished:
+	case eRaceModeEvent_Finished:
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. OnNetMessage_RaceModeEvent().\n", racer);
-		RaceHandler::AddFinisher(racer, ::eFinishReason_Finished);
+		RaceHandler::AddFinisher(racer, eFinishReason_Finished);
 		return;
 	}
 	SlDebugPrintfNoLevel("Unhandled Event message\n");
@@ -437,8 +430,8 @@ void Race_GameTypeBase::GetPlayerName(int racer, char* name)
 	}
 	if (strlen(name) > kMaxNameLength)
 	{
-		name[0xE] = '.';
-		name[0xF] = '\0';
+		name[14] = '.';
+		name[15] = '\0';
 	}
 }
 
@@ -484,8 +477,8 @@ void Race_GameTypeBase::RemoveGhosts()
 			continue;
 		}
 
-		racer->m_statusController.ClearStatus(::status_Eliminated);
-		racer->m_statusController.ClearStatus(::status_Ghost);
+		racer->m_statusController.ClearStatus(status_Eliminated);
+		racer->m_statusController.ClearStatus(status_Ghost);
 
 		const ServiceList* const services = &racer->m_services;
 		RacerGhost* const ghost = static_cast<RacerGhost*>(services->GetService(ServiceHash_RACERGHOST));
@@ -504,8 +497,8 @@ void Race_GameTypeBase::RemoveGhosts()
 
 void Race_GameTypeBase::ProcessGhostCollisions(Racer* first, Racer* second)
 {
-	const bool firstIsGhost = first != 0 && (first->m_statusController.m_activeStatusMask & ::status_Ghost) != 0;
-	const bool secondIsGhost = second != 0 && (second->m_statusController.m_activeStatusMask & ::status_Ghost) != 0;
+	const bool firstIsGhost = first != 0 && (first->m_statusController.m_activeStatusMask & status_Ghost) != 0;
+	const bool secondIsGhost = second != 0 && (second->m_statusController.m_activeStatusMask & status_Ghost) != 0;
 
 	Racer* toucher;
 	Racer* ghost;
@@ -528,9 +521,9 @@ void Race_GameTypeBase::ProcessGhostCollisions(Racer* first, Racer* second)
 		}
 	}
 
-	if (toucher != 0 && ghost != 0 && (toucher->m_statusController.m_activeStatusMask & ::status_Immune) == 0)
+	if (toucher != 0 && ghost != 0 && (toucher->m_statusController.m_activeStatusMask & status_Immune) == 0)
 	{
-		SendNetMessage_RaceModeEvent(toucher->m_index, ::eRaceModeEvent_GhostTouch, ghost->m_index, 0);
+		SendNetMessage_RaceModeEvent(toucher->m_index, eRaceModeEvent_GhostTouch, ghost->m_index, 0);
 	}
 }
 
@@ -541,7 +534,6 @@ void Race_GameTypeBase::SerialiseXmlData(SlXMLAttribute* parent, unsigned int fl
 	{
 		return;
 	}
-	// Race_GameTypeTargetSmash: the shared empty body on the PC
 	Race_GameTypeBarriers::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeBoostChallenge::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeCheckpointChallenge::SerialiseModeXmlData(parent, flags);
@@ -549,12 +541,10 @@ void Race_GameTypeBase::SerialiseXmlData(SlXMLAttribute* parent, unsigned int fl
 	Race_GameTypeDestruction::SerialiseModeXmlData(parent, flags);
 	Race_GameTypePursuit::SerialiseModeXmlData(parent, flags);
 	Race_GameTypePanza::SerialiseModeXmlData(parent, flags);
-	// Race_GameTypeOvertake: the shared empty body on the PC
 	Race_GameTypeItemCollect::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeKnockout::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeVersus::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeDriftChallenge::SerialiseModeXmlData(parent, flags);
-	// Race_GameTypeRingRace: the shared empty body on the PC
 	Race_GameTypeHotLap::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeCaptureChao::SerialiseModeXmlData(parent, flags);
 }
@@ -581,7 +571,7 @@ int Race_GameTypeBase::GetWtEventDiff()
 	return g_GameConfig.m_difficulty;
 }
 
-// an empty loop over the racers in game mode 1 (the body was compiled out)
+// the online check has an empty loop over the racers and nothing else
 void Race_GameTypeBase::OnFinalPositionsUpdated()
 {
 	if (GetGameMode() == eGameMode_Online)
@@ -598,22 +588,20 @@ void Race_GameTypeBase::ResetEliminationDisable(unsigned int racerIndex)
 	if (racer != 0)
 	{
 		VehicleModel* const model = racer->GetVehicleModel(
-			static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+			static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 		if (model != 0)
 		{
 			model->Enable(1, 1);
 		}
 		racer->m_statusController
-			.ClearStatus(::status_Immune);
+			.ClearStatus(status_Immune);
 	}
 	m_eliminationTimers[racerIndex] = -1.0f;
 }
 
-// ShowEliminatedSwipe: the announcer calls the finish reason (0x80CE5B0D finished, 0xA8D1618A
-// time over, 0xA00C90C6 eliminated, 0x1DFDA63D failed) and, for a racer with a view, the HUD
-// clears the swipe (0x84), shows it with the reason's text (0x86; the hashes are made once), and
-// hides the 0x57 and 0x3C overlays.
-void Race_GameTypeBase::ShowEliminatedSwipe(unsigned int racerIndex, ::eFinishReason reason)
+// plays the finish reason's announcer shout and, for a racer with a view, shows the eliminated swipe
+// with the reason's text and hides the timer and health bar
+void Race_GameTypeBase::ShowEliminatedSwipe(unsigned int racerIndex, eFinishReason reason)
 {
 	static const unsigned int s_texts[kNumFinishReasons] = {
 		Hash("MODE_FINISHED"), Hash("MODE_FINISHED"), Hash("TIME_OVER"), Hash("ELIMINATED"), Hash("FAILED"), Hash("TIME_OVER"),
@@ -677,7 +665,7 @@ void Race_GameTypeBase::UpdateEliminated(float dt)
 			Racer* const car = RaceHandler::GetCar(i);
 			if (car != 0)
 			{
-				VehicleModel* const model = car->GetVehicleModel(static_cast<::eVehicleTypes>(car->GetVehicleModelType()));
+				VehicleModel* const model = car->GetVehicleModel(static_cast<eVehicleTypes>(car->GetVehicleModelType()));
 				if (model != 0)
 				{
 					model->Disable(1, 1);
@@ -688,8 +676,7 @@ void Race_GameTypeBase::UpdateEliminated(float dt)
 	}
 }
 
-// The free play mode has nothing of its own to release: its destructor is the game type base's.
-
+// The free play mode has nothing of its own to release.
 Race_GameTypeFree::~Race_GameTypeFree()
 {
 }
@@ -711,7 +698,7 @@ void Race_GameTypeBase::OnRestart()
 }
 
 // while ready or running: the mode updates (online only while the game runs), the tutorial shows
-// once (with the "Newtron" sticker for a random character online in game mode 1), the game timer
+// once (with the "Newtron" sticker for a random character online), the game timer
 // runs, and the eliminations are updated
 void Race_GameTypeBase::Update(float dt)
 {
@@ -830,7 +817,7 @@ void Race_GameTypeBase::UpdateGameTimer(float dt)
 	}
 	if (!Network_IsNetworkGame() || Network_AmIHost())
 	{
-		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions[0].m_racer, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions[0].m_racer, eRaceModeEvent_GameWon, 0, 0);
 	}
 	if (m_time < 0.0f)
 	{
@@ -897,7 +884,7 @@ void Race_GameTypeBase::HideTutorialMessageText(int racer)
 // system's colour modifier.
 void Race_GameTypeBase::InstanceParticlesParent(char* name, SeInstanceNode* parent, float* colour, float scale)
 {
-	GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
+	GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
 	effect->OnInstance(parent, name, 0, 1);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(effect);
 	effect->Start(0.0f);
@@ -916,7 +903,7 @@ void Race_GameTypeBase::InstanceParticlesParent(char* name, SeInstanceNode* pare
 void Race_GameTypeBase::InstanceParticles(char* name, SlSimdMath::SlMatrix4& matrix, float* colour)
 {
 	SeInstanceNode* const parent = RaceHandler::m_pTrack->m_pEffectsNode;
-	GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
+	GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
 	effect->OnInstance(parent, name, 0, 1);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(effect);
 	effect->Start(0.0f);
@@ -1008,7 +995,7 @@ unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, uns
 			}
 			const int index = racer->m_index;
 			int shown = RaceHandler::m_pWorld->m_pMiniMapManager->GetRacerDisplay(viewer, index) ? 1 : 0;
-			if (shown != 0 && ((racer->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) != 0 || racer->m_alphaMul < 0.01f))
+			if (shown != 0 && ((racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0 || racer->m_alphaMul < 0.01f))
 			{
 				shown = 0;
 			}
@@ -1020,7 +1007,7 @@ unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, uns
 			item.m_position = racer->GetPhysPosition();
 			item.m_scale = scale;
 			item.m_icon = racer->GetBigIconHash();
-			if ((racer->m_statusController.m_activeStatusMask & ::status_RecentlyHit) != 0)
+			if ((racer->m_statusController.m_activeStatusMask & status_RecentlyHit) != 0)
 			{
 				item.m_marked = 1;
 			}
@@ -1052,7 +1039,7 @@ unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, uns
 	return used;
 }
 
-// The destructor: the mode stops (run state 6), resets its game nodes, puts the second screen back to its normal
+// The destructor: the mode stops, resets its game nodes, puts the second screen back to its normal
 // mode and lets go of its resources.
 Race_GameTypeBase::~Race_GameTypeBase()
 {
@@ -1062,8 +1049,8 @@ Race_GameTypeBase::~Race_GameTypeBase()
 	DeloadResources();
 }
 
-// LoadResources: once asked (value 1) the mode adds its own (by its virtual function), the game mode HUD
-// ("ui/frontend/gamemodes/hud_gamemo...", type 4) joins the game mode resources and both lists start loading (value 2).
+// the mode starts its setup load (StartSetupLoad), the game mode HUD (SetupHud) joins the game mode resources, then both
+// lists start loading.
 void Race_GameTypeBase::LoadResources()
 {
 	if (m_loadState != kGameTypeState_Unloaded)
@@ -1073,14 +1060,14 @@ void Race_GameTypeBase::LoadResources()
 	StartSetupLoad();
 	{
 		const SlStringT<char> hud(SetupHud);
-		m_GameModeResources.AddResource(hud, ::eResourceType_SumoTool, false);
+		m_GameModeResources.AddResource(hud, eResourceType_SumoTool, false);
 	}
 	m_GameModeResources.StartLoadResources();
 	m_GameModeResourcesReload.StartLoadResources();
 	m_loadState = kGameTypeState_Loading;
 }
 
-// the base has no game nodes of its own (its copy folded with the other empty functions)
+// the base has no game nodes of its own
 void Race_GameTypeBase::ResetGameNodes()
 {
 }
@@ -1104,14 +1091,14 @@ void Race_GameTypeBase::ProcessGameWonMessage(int, int)
 		RaceHandler::ForceRaceComplete();
 		if ((!Network_IsNetworkGame() || Network_AmIHost()) && RaceHandler::m_eGameResult == 0)
 		{
-			RaceHandler::SendNetMessage_RaceComplete(::eGameResult_Complete, 1);
+			RaceHandler::SendNetMessage_RaceComplete(eGameResult_Complete, 1);
 		}
 	}
 	m_showEliminations = 0;
 }
 
-// The tutorial's text on the HUD of every player -- or of one -- with a viewport who is watching nothing
-// else: the old one goes (message 0x2E), the upper-cased new one comes (message 0x2D). The scale goes unused.
+// The tutorial text on the HUD of every player (or of one) with a viewport who is not an AI or remote racer: the
+// old text is cleared, then the upper-cased new one is set. The scale is unused.
 void Race_GameTypeBase::ShowTutorialText(const char* text, float, int racerIndex)
 {
 	if (text == 0)
@@ -1149,9 +1136,8 @@ void Race_GameTypeBase::ShowTutorialText(const char* text, float, int racerIndex
 	}
 }
 
-// ShowMessageText: a message (upper-cased when asked) on the HUD (message 0x39: the text, its
-// scale, the callback and the flags) of every player -- or of one -- with a viewport who is
-// neither eliminated (0x4000000) nor finished.
+// a popup message (its text, scale, callback and flags; upper-cased when asked) on the HUD of every player (or of one)
+// with a viewport who is neither eliminated nor finished.
 void Race_GameTypeBase::ShowMessageText(const char* text, float scale, int racerIndex, HUD::HUDQueuedTextCallback* callback, unsigned int flags, unsigned int upperCase)
 {
 	if (text == 0)
@@ -1175,7 +1161,7 @@ void Race_GameTypeBase::ShowMessageText(const char* text, float scale, int racer
 		}
 		const int control = racer->m_control;
 		if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote ||
-			(racer->m_statusController.m_activeStatusMask & 0x4000000) != 0 || RaceHandler::GetIsFinished(i) != 0)
+			(racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0 || RaceHandler::GetIsFinished(i) != 0)
 		{
 			continue;
 		}
@@ -1197,7 +1183,6 @@ void Race_GameTypeBase::ShowGlobalText(const char* text, float time, HUD::HUDQue
 
 // The host blows the racer up: a launch of its own explosion, half a unit up from the racer's
 // node, going straight up.
-
 void Race_GameTypeBase::ExplodeRacer(Racer* racer)
 {
 	using namespace SlSimdMath;
@@ -1206,23 +1191,23 @@ void Race_GameTypeBase::ExplodeRacer(Racer* racer)
 		return;
 	}
 	WeaponLaunchProperties props;
-	props.m_type = ::kWPN_EXPLOSION_ROCKET;
+	props.m_type = kWPN_EXPLOSION_ROCKET;
 	props.m_pRacer = racer;
 	props.m_pTarget = racer;
-	(SlVec(static_cast<SeInstanceTransformNode*>(racer->GetNode().Get())->m_local.row[3]) + SlVec(static_cast<SeInstanceTransformNode*>(racer->GetNode().Get())->m_local.row[1]) * 0.5f).Store(props.m_position);
+	(SlVec(static_cast<SeInstanceTransformNode*>(racer->GetNode().Get())->m_local.row[3]) +
+		SlVec(static_cast<SeInstanceTransformNode*>(racer->GetNode().Get())->m_local.row[1]) * 0.5f).Store(props.m_position);
 	props.m_surface = WeaponSurfaceTypes_Land;
 	props.m_launcher = 0;
-	props.m_direction = SlSimdMath::SlVec(g_SlVector4_YAxis);
+	props.m_direction = SlVec(g_SlVector4_YAxis);
 	RaceHandler::m_pWorld->m_pWeaponManager->LaunchEX(&props);
 }
 
 // A folder under a track's root folder, by a path of tags or names each ended by a slash. The root
 // is shown on the way. None when a part of the path is not there.
-
-SePtr<SeInstanceNode > Race_GameTypeBase::FindTrackFolder(const char* trackName, const char* path)
+SePtr<SeInstanceNode> Race_GameTypeBase::FindTrackFolder(const char* trackName, const char* path)
 {
-	SePtr<SeInstanceNode > result;
-	SePtr<SeInstanceNode > folder = SePtr<SeGraphNode >(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(FnvHashString(trackName)));
+	SePtr<SeInstanceNode> result;
+	SePtr<SeInstanceNode> folder = SePtr<SeGraphNode>(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(FnvHashString(trackName)));
 	if (folder.Get() != 0)
 	{
 		folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1238,15 +1223,15 @@ SePtr<SeInstanceNode > Race_GameTypeBase::FindTrackFolder(const char* trackName,
 				continue;
 			}
 			part[length] = 0;
-			SePtr<SeInstanceNode > child = folder->m_pFirstChild;
+			SePtr<SeInstanceNode> child = folder->m_pFirstChild;
 			while (child.Get() != 0 && !(child->IsA(SeInstanceFolderNode::m_SE_RTTI)
 				&& (_stricmp(child->GetTag(), part) == 0 || _stricmp(child->GetName(), part) == 0)))
 			{
-				child = SePtr<SeInstanceNode >(child->m_pNextSibling);
+				child = SePtr<SeInstanceNode>(child->m_pNextSibling);
 			}
 			if (child.Get() == 0)
 			{
-				return SePtr<SeInstanceNode >();
+				return SePtr<SeInstanceNode>();
 			}
 			// the folder reached so far is what the function returns: a path with no '/' gives none
 			folder = result = child;
@@ -1257,11 +1242,12 @@ SePtr<SeInstanceNode > Race_GameTypeBase::FindTrackFolder(const char* trackName,
 	return result;
 }
 
+// The track's map bounds: the X and Z of the locators tagged BottomLeft and TopRight, when both exist.
 void Race_GameTypeBase::InitMiniMapMarkers()
 {
-	Se_TPointerArray<SeManagedNode > found;
-	SlSimdMath::SlVec(_mm_setr_ps(-1.0f, 0.0f, -1.0f, 1.0f)).Store(m_trackBoundsMin);
-	SlSimdMath::SlVec(_mm_setr_ps(1.0f, 0.0f, 1.0f, 1.0f)).Store(m_trackBoundsMax);
+	Se_TPointerArray<SeManagedNode> found;
+	SlSimdMath::SlVec(-1.0f, 0.0f, -1.0f, 1.0f).Store(m_trackBoundsMin);
+	SlSimdMath::SlVec(1.0f, 0.0f, 1.0f, 1.0f).Store(m_trackBoundsMax);
 	SeManagerBase* const manager = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0)
 	{
@@ -1323,7 +1309,7 @@ MiniMap::MiniMapSetup::Camera* Race_GameTypeBase::SetupMiniMapCam()
 	return &m_miniMapCamera;
 }
 
-void Race_GameTypeBase::PlayerEliminated(unsigned int index, ::eFinishReason reason)
+void Race_GameTypeBase::PlayerEliminated(unsigned int index, eFinishReason reason)
 {
 	const int racerIndex = static_cast<int>(index);
 	Racer* const racer = RaceHandler::m_ppCar != 0 && racerIndex >= 0 && racerIndex < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[racerIndex] : 0;
@@ -1331,11 +1317,11 @@ void Race_GameTypeBase::PlayerEliminated(unsigned int index, ::eFinishReason rea
 	{
 		return;
 	}
-	if (reason != ::eFinishReason_Finished)
+	if (reason != eFinishReason_Finished)
 	{
 		StatusController* const status = &racer->m_statusController;
-		status->SetStatus(::status_Eliminated, kStatusForever);
-		status->ClearStatus(::status_Immune);
+		status->SetStatus(status_Eliminated, kStatusForever);
+		status->ClearStatus(status_Immune);
 		GameEffectsManager* const effects = RaceHandler::m_pWorld->m_pEffectsManager;
 		GameEffect* const effect = effects->GetFreeFromPool(GameEffectHash_Eliminated_01);
 		if (effect != 0)
@@ -1359,9 +1345,9 @@ void Race_GameTypeBase::GhostyTouch(int racerIndex, int ghostIndex)
 	if (racer != 0 && ghost != 0)
 	{
 		const unsigned int status = racer->m_statusController.m_activeStatusMask;
-		if ((status & 8) == 0)
+		if ((status & status_Shield) == 0)
 		{
-			if ((status & ::status_Immune) == 0)
+			if ((status & status_Immune) == 0)
 			{
 				ghost = RaceHandler::GetCar(ghostIndex);
 				unsigned int hits = 0;
@@ -1375,7 +1361,7 @@ void Race_GameTypeBase::GhostyTouch(int racerIndex, int ghostIndex)
 				{
 					if (authority != 0)
 					{
-						ghost->SendNetMessage_RacerEvent(::eRacerEvent_GainLife, -1);
+						ghost->SendNetMessage_RacerEvent(eRacerEvent_GainLife, -1);
 					}
 					RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_POWERUP_SHOW, ghost->m_view, 0, 0);
 					ghost->m_pRacerStats->m_ghostLives = 0;
@@ -1389,30 +1375,27 @@ void Race_GameTypeBase::GhostyTouch(int racerIndex, int ghostIndex)
 					}
 					++m_eliminated[ghostIndex];
 					ghost->HandleScoringMessage(HASH_Score_BattleResurected, 0, 1);
-					const GenHashTable_AnimationHashes reaction = HASH_Reaction_HappyBig;
-					ghost->RequestRacerReaction(reaction, 0.75f, 1);
+					ghost->RequestRacerReaction(HASH_Reaction_HappyBig, 0.75f, 1);
 				}
-				racer->m_statusController.SetStatus(::status_Immune, 3.0f);
+				racer->m_statusController.SetStatus(status_Immune, 3.0f);
 				SlowdownSeverity severity;
 				severity.m_value = SlowdownSeverity::kSeverity_Heavy;
-				WeaponObject::ApplyFullWeaponEffect(racer, ::status_SpinOut, severity);
+				WeaponObject::ApplyFullWeaponEffect(racer, status_SpinOut, severity);
 				RacerLives* const lives = static_cast<RacerLives*>(racer->m_services.GetService(ServiceHash_RACERLIVES));
 				if (lives != 0)
 				{
 					lives->Damage(1.0f, 0, ghostIndex);
 				}
-				const GenHashTable_AnimationHashes hitReaction = HASH_Reaction_Happy;
-				ghost->RequestRacerReaction(hitReaction, 0.0f, 1);
-				const GenHashTable_AnimationHashes hurtReaction = HASH_Reaction_Sad;
-				racer->RequestRacerReaction(hurtReaction, 0.0f, 1);
+				ghost->RequestRacerReaction(HASH_Reaction_Happy, 0.0f, 1);
+				racer->RequestRacerReaction(HASH_Reaction_Sad, 0.0f, 1);
 				ExplodeRacer(racer);
 			}
 		}
 		else
 		{
 			RaceHandler::m_pWorld->m_pWeaponManager->ShieldHit(racer, 0, static_cast<SeInstanceTransformNode*>(ghost->GetNode().Get())->m_local.row[3], 0);
-			racer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
-			ghost->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
+			racer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
+			ghost->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 		}
 	}
 }

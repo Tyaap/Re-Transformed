@@ -12,24 +12,21 @@
 #include "SlPhysics/Common/Car/CarEngine.h"
 #include "SlPhysics/Common/Car/CarGearbox.h"
 #include "CarPhysics.h"
-#include "SlPhysics/Common/Shared/SlCarRollingRoad.h"
+#include "SlCarRollingRoad.h"
 #include "CarWeightTransfer.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysics/Common/SlCoreDataCurve.h"
 #include "SlBodyTimeStepClass.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include <malloc.h>
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlPhysics/Common/Car/SlCarControls.h"
+#include <malloc.h>
+#include <math.h>
 
-class half;
-
-float g_CarRollingRoad_MaxTime = 59.999996f;                           // 0x00BC1CF4 (60 seconds)
+float g_CarRollingRoad_MaxTime = 59.999996f;  // 0x00BC1CF4 (60 seconds)
 
 namespace
 {
@@ -263,7 +260,7 @@ void CarRollingRoad::DoRollingRoad()
 	}
 }
 
-// 0x0042BD40 folded into SlCollShapeMesh::GetLocalInertia on PC (identical code)
+// 0x0042BD40
 void SlCollShapePlane::GetLocalInertia(float, SlSimdMath::SlVector4& inertia) const
 {
 	inertia = g_SlVector4_Zero;

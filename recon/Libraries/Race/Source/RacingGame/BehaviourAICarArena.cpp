@@ -2,33 +2,37 @@
 #include "SlPhysics/Common/Car/CarGearbox.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "BehaviourAICarArena.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Navigation/Game/Source/NavPath.h"
-
 #include "Libraries/Navigation/Game/Source/NavAStar.h"
 #include "BehaviourAICarBase.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class Message;
 
 namespace
 {
 	const float kCarPassFraction = 0.86f;
+
+	// the navigation path the arena's cars steer on
+	NavigablePathInstance& CarArenaPath()
+	{
+		return NavigablePathInstance::s_NavPath;
+	}
 }
 
 // The pedals for a speed: flat out below it, full brake above it. In the automatic reverse gear
 // the speed counts as negative.
-
 void BehaviourAICarArena::SetPedalsForSpeed(float targetSpeed, float& throttle, float& brake)
 {
-	float speed = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_speed;
-	if (static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_automatic != 0 &&
-		static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_pGearbox->m_gear == 0)
+	float speed = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_speed;
+	if (static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_automatic != 0 &&
+		static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_pGearbox->m_gear == 0)
 	{
 		speed = -speed;
 	}
@@ -52,21 +56,9 @@ bool BehaviourAIBase::TargetInView(const SlSimdMath::SlVector4& point, const SlS
 	return Dot3(SlVec(target) - SlVec(from), SlVec(point) - SlVec(from)).X() > threshold;
 }
 
-namespace
-{
-	// the navigation path: a function of the original's (name guessed): UpdateSteeringTarget
-	// calls GetNearestNode / GetNodePos / GetNodeRadius through the vtable; on s_NavPath itself they bind directly
-	// kept: a function of the original (see below)
-	NavigablePathInstance& CarArenaPath()
-	{
-		return NavigablePathInstance::s_NavPath;
-	}
-}
-
-// 0x00837940: forwards to BehaviourAICarBase::UpdateSteering (0x0083A270)
 void BehaviourAICarArena::UpdateSteering()
 {
-	this->::BehaviourAICarBase::UpdateSteering();
+	BehaviourAICarBase::UpdateSteering();
 }
 
 void BehaviourAICarArena::OnMsg(Message*)
@@ -107,7 +99,7 @@ void BehaviourAICarArena::OnEnter()
 // move reverses (speed x -100) for four.
 void BehaviourAICarArena::AdjustSpeedForTarget(float& throttle, float& brake)
 {
-	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	const float maxSpeed = car->GetSpeedMaxMps();
 	float speed;
 	if (m_steerState == kSteer_None)
@@ -155,10 +147,9 @@ void BehaviourAICarArena::AdjustSpeedForTarget(float& throttle, float& brake)
 	SetPedalsForSpeed(speed, throttle, brake);
 }
 
-// UpdateControls: the target and the steering are worked out, the speed is adjusted for the target
+// the target and the steering are worked out, the speed is adjusted for the target
 // (accelerator, brake) and the racer driven with them and the steering, no hand brake or clutch,
 // automatic gears.
-
 void BehaviourAICarArena::UpdateControls()
 {
 	float brake = 0.0f;
@@ -176,7 +167,6 @@ void BehaviourAICarArena::UpdateControls()
 }
 
 // Whether the car is further along the path's first leg than the given distance.
-
 bool BehaviourAICarArena::SkipPassedNode(float fraction)
 {
 	if (NavigablePathInstance::s_NavPath.m_pPath == 0 || m_pathIndex + 1 >= m_path.GetSize())
@@ -185,13 +175,13 @@ bool BehaviourAICarArena::SkipPassedNode(float fraction)
 	}
 	const unsigned int next = m_path[m_pathIndex + 1];
 	using namespace SlSimdMath;
-	const SlVec position(m_pRacer->m_models[::eVehicleType_Car].m_pBody->m_worldTransform.row[3]);
+	const SlVec position(m_pRacer->m_models[eVehicleType_Car].m_pBody->m_worldTransform.row[3]);
 	const SlVec from(NavigablePathInstance::s_NavPath.GetNodePos(m_path[m_pathIndex]));
 	const SlVec to(NavigablePathInstance::s_NavPath.GetNodePos(next));
 	return Dot3(position - from, to - from).X() > fraction;
 }
 
-// As for the boat: the behaviour is reset; the path's storage goes with the member.
+// the behaviour is reset: the path is emptied and the timers and steering state go back to their start values.
 void BehaviourAICarArena::Reset()
 {
 	BehaviourAICarBase::Reset();

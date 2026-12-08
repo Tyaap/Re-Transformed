@@ -7,32 +7,32 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "World.h"
 #include "TickerMessage.h"
-#include <string.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
 
 void Ticker::stTickerObject::GetString(char* out)
 {
 	const unsigned int hash = m_hash;
 	if (hash != 0 && hash != 0xFFFFFFFF)
 	{
-		const char* const text = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(Hash("TICKER_TEXT"), hash);
+		const char* const text = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(Hash("TICKER_TEXT"), hash);
 		if (text != 0)
 		{
-			strcpy_s(out, 0x100, text);
+			strcpy_s(out, 256, text);
 			return;
 		}
-		strcpy_s(out, 0x100, "(Unknown Hash)");
+		strcpy_s(out, 256, "(Unknown Hash)");
 		return;
 	}
-	strcpy_s(out, 0x100, m_text.AsChar());
+	strcpy_s(out, 256, m_text.AsChar());
 }
 
 void Ticker::MessageManager::Clear()
 {
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("TICKER_TEXT")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("TICKER_TEXT")))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("TICKER_TEXT"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("TICKER_TEXT"));
 	}
 	m_queue.Clear();
 }
@@ -40,7 +40,7 @@ void Ticker::MessageManager::Clear()
 Ticker::MessageManager::MessageManager()
 	: m_queue(Ticker::stTickerObject(0))
 {
-	m_pGenerator = new CSizedStringGen(0x100);
+	m_pGenerator = new CSizedStringGen(256);
 }
 
 Ticker::MessageManager::~MessageManager()
@@ -63,23 +63,24 @@ void Ticker::MessageManager::Update(float dt)
 	{
 		return;
 	}
-	bool sceneReady = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("TICKER_TEXT")) != 0;
+	bool sceneReady = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("TICKER_TEXT")) != 0;
 	if (!sceneReady)
 	{
 		const unsigned int renderList = RaceHandler::m_pWorld == 0 ? 0 : RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
-		sceneReady = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("TICKER_TEXT"), true, renderList) != 0;
+		sceneReady = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("TICKER_TEXT"), true, renderList) != 0;
 	}
 	Ticker::stTickerObject& record = m_queue.Front();
 	switch (record.m_state)
 	{
 	case Ticker::stTickerObject::kState_Start:
 	{
-		char text[0x100];
+		char text[256];
 		record.GetString(text);
-		strcpy_s(m_pGenerator->m_pBuffer, 0x100, text);
+		strcpy_s(m_pGenerator->m_pBuffer, 256, text);
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash("TICKER_TEXT\\MESSAGE_TEXT"), m_pGenerator);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("TICKER_TEXT\\TICKER"), Hash("SCROLL_ON_START"), Hash("SCROLL_ON_END"), PLAYBACK_LINEAR, true);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetOverrideType(Hash("TICKER_TEXT\\MESSAGE_TEXT"), OverrideType_Colour);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("TICKER_TEXT\\TICKER"),
+			Hash("SCROLL_ON_START"), Hash("SCROLL_ON_END"), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetOverrideType(Hash("TICKER_TEXT\\MESSAGE_TEXT"), OverrideType_Colour);
 		CurrentKeyFrameState* const state = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(Hash("TICKER_TEXT\\MESSAGE_TEXT"));
 		if (state != 0)
 		{
@@ -92,7 +93,7 @@ void Ticker::MessageManager::Update(float dt)
 		break;
 	}
 	case Ticker::stTickerObject::kState_ScrollOn:
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("TICKER_TEXT\\MESSAGE_TEXT")))
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("TICKER_TEXT\\MESSAGE_TEXT")))
 		{
 			record.m_state = Ticker::stTickerObject::kState_Hold;
 		}
@@ -104,12 +105,13 @@ void Ticker::MessageManager::Update(float dt)
 		if (record.m_holdTime < held)
 		{
 			record.m_state = Ticker::stTickerObject::kState_ScrollOff;
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("TICKER_TEXT\\TICKER"), Hash("SCROLL_OFF_START"), Hash("SCROLL_OFF_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("TICKER_TEXT\\TICKER"),
+				Hash("SCROLL_OFF_START"), Hash("SCROLL_OFF_END"), PLAYBACK_LINEAR, true);
 		}
 		break;
 	}
 	case Ticker::stTickerObject::kState_ScrollOff:
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("TICKER_TEXT\\MESSAGE_TEXT")))
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("TICKER_TEXT\\MESSAGE_TEXT")))
 		{
 			record.m_state = Ticker::stTickerObject::kState_Done;
 		}
@@ -119,7 +121,7 @@ void Ticker::MessageManager::Update(float dt)
 		record.m_timer = record.m_holdTime;
 		if (sceneReady)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("TICKER_TEXT"));
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("TICKER_TEXT"));
 		}
 		break;
 	default:

@@ -5,21 +5,14 @@
 // name contains "ZoneProfile" is a catch-up zone container (one zone per column, chained) and
 // every sheet containing "OpponentsProfile" an opponent container (eleven opponents, the columns
 // used round robin), whose opponents carry their "Segment<n>..." catch-up segments.
-// The list heads are the console build ms_p* statics, in the same order: weapons, vehicle
+// The list heads are the ms_p* statics, in the same order: weapons, vehicle
 // handling, abilities, catch-up segments, opponents, opponent containers, games, catch-up zones and
 // zone containers. Shutdown frees the first seven only (the zone lists are leaked).
-// The class names AIProfile_Base, AIProfile_Opponent and
-// ProjectileAimingSetup are from the matched symbols; AIProfile_VehicleHandling, AIProfile_Weapons,
-// AIProfile_Abilities, AIProfile_CatchupZone(Container), AIProfile_OpponentContainer,
-// AIProfile_CatchupSegment and AIProfile_Game are formed from the console build Add* function names;
 // AIProjectileWeaponSetup, AIHomingWeaponSetup, AIMineWeaponSetup, AIVehicleHandlingSetup,
 // AISkillRange and all member names are guesses (members named after the spreadsheet cells they
-// are read from). The console AddWeapons / AddCatchupZoneContainer / AddOpponentContainer /
-// AddOpponent / AddCatchupSegment / AddGame / AddCatchupZone are part of Init.
+// are read from).
 #include "SlMemory/Common/SlMemory.h"
-#include <stdio.h>
-#include <string.h>
-#include "Libraries/Race/Source/AIProfile.h"
+#include "AIProfile.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
@@ -28,16 +21,18 @@
 #include "SuMTRand.h"
 #include "GameDatabase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 
-AIProfile_Weapons* AIProfileManager::ms_pWeapons;                          // 0x00BD0C90
-AIProfile_VehicleHandling* AIProfileManager::ms_pVehicleHandling;          // 0x00BD0C94
-AIProfile_Abilities* AIProfileManager::ms_pAbilities;                      // 0x00BD0C98
-AIProfile_CatchupSegment* AIProfileManager::ms_pCatchupSegment;            // 0x00BD0C9C
-AIProfile_Opponent* AIProfileManager::ms_pOpponent;                        // 0x00BD0CA0
-AIProfile_OpponentContainer* AIProfileManager::ms_pOpponentContainer;      // 0x00BD0CA4
-AIProfile_Game* AIProfileManager::ms_pGame;                                // 0x00BD0CA8
-AIProfile_CatchupZone* AIProfileManager::ms_pCatchupZone;                  // 0x00BD0CAC
+AIProfile_Weapons* AIProfileManager::ms_pWeapons;  // 0x00BD0C90
+AIProfile_VehicleHandling* AIProfileManager::ms_pVehicleHandling;  // 0x00BD0C94
+AIProfile_Abilities* AIProfileManager::ms_pAbilities;  // 0x00BD0C98
+AIProfile_CatchupSegment* AIProfileManager::ms_pCatchupSegment;  // 0x00BD0C9C
+AIProfile_Opponent* AIProfileManager::ms_pOpponent;  // 0x00BD0CA0
+AIProfile_OpponentContainer* AIProfileManager::ms_pOpponentContainer;  // 0x00BD0CA4
+AIProfile_Game* AIProfileManager::ms_pGame;  // 0x00BD0CA8
+AIProfile_CatchupZone* AIProfileManager::ms_pCatchupZone;  // 0x00BD0CAC
 AIProfile_CatchupZoneContainer* AIProfileManager::ms_pCatchupZoneContainer; // 0x00BD0CB0
 
 AIProjectileWeaponSetup::AIProjectileWeaponSetup()
@@ -231,7 +226,7 @@ AIProfile_Base* AIProfileManager::AddAbilities(unsigned int hash)
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_Weapons* AIProfileManager::AddWeapons(unsigned int hash)
 {
 	AIProfile_Weapons* const profile = new AIProfile_Weapons;
@@ -241,7 +236,7 @@ AIProfile_Weapons* AIProfileManager::AddWeapons(unsigned int hash)
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_CatchupZoneContainer* AIProfileManager::AddCatchupZoneContainer(unsigned int hash)
 {
 	AIProfile_CatchupZoneContainer* const profile = new AIProfile_CatchupZoneContainer;
@@ -251,7 +246,7 @@ AIProfile_CatchupZoneContainer* AIProfileManager::AddCatchupZoneContainer(unsign
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_OpponentContainer* AIProfileManager::AddOpponentContainer(unsigned int hash)
 {
 	AIProfile_OpponentContainer* const profile = new AIProfile_OpponentContainer;
@@ -261,7 +256,7 @@ AIProfile_OpponentContainer* AIProfileManager::AddOpponentContainer(unsigned int
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_Opponent* AIProfileManager::AddOpponent(unsigned int hash)
 {
 	AIProfile_Opponent* const profile = new AIProfile_Opponent;
@@ -271,7 +266,7 @@ AIProfile_Opponent* AIProfileManager::AddOpponent(unsigned int hash)
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_CatchupSegment* AIProfileManager::AddCatchupSegment(unsigned int hash)
 {
 	AIProfile_CatchupSegment* const profile = new AIProfile_CatchupSegment;
@@ -281,7 +276,7 @@ AIProfile_CatchupSegment* AIProfileManager::AddCatchupSegment(unsigned int hash)
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_Game* AIProfileManager::AddGame(unsigned int hash)
 {
 	AIProfile_Game* const profile = new AIProfile_Game;
@@ -291,7 +286,7 @@ AIProfile_Game* AIProfileManager::AddGame(unsigned int hash)
 	return profile;
 }
 
-// a new profile at the head of its list (no PC copy, in line in Init)
+// a new profile at the head of its list
 AIProfile_CatchupZone* AIProfileManager::AddCatchupZone(unsigned int hash)
 {
 	AIProfile_CatchupZone* const profile = new AIProfile_CatchupZone;

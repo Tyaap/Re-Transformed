@@ -5,10 +5,7 @@
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
 #include "SlSceneModel.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <string.h>
-#include <malloc.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneTask.h"
 #include "SlSceneManager.h"
 #include "SlSceneSortList.h"
@@ -30,10 +27,13 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneThreading.h"
 #include "SlSceneAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlCore/Common/SlDebug.h"
-#include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
+#include "SlSceneDeferredShadingTask.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
+#include <new>
+#include <string.h>
+#include <malloc.h>
 
 // The deferred G-buffer task's targets: the four buffers (also the task's four colour targets), the
 // depth and the viewport and scissor over the first buffer.
@@ -42,8 +42,8 @@ namespace
 {
 	typedef SlResPtr<SlTexture> TexturePtr;
 
-	const unsigned int kMaxInstances = 0x200;
-	const unsigned int kInstanceRecordSize = 0x110;
+	const unsigned int kMaxInstances = 512;
+	const unsigned int kInstanceRecordSize = 272;
 
 	// what a model's instance is drawn with
 	static_assert(sizeof(SlModelWorkInstance) == kInstanceRecordSize, "layout of SlModelWorkInstance");
@@ -71,16 +71,12 @@ void SlSceneGBufferTask::ClearTargets(SlRenderContext& context, const float* col
 	state.m_masks[1] = 0x3FFFC000;
 	state.m_masks[0] = 0x0C000000;
 	SlRenderStateManager::PushState(context, state, 1);
-	SlConstantBuffer* const buffer = m_clearMaterial.Get()->m_pConstantBuffers[0];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_clearMaterial.Get()->LockConstants(context, 0);
 	constants[0] = clear[0];
 	constants[1] = clear[1];
 	constants[2] = clear[2];
 	constants[3] = clear[3];
-	if (m_clearMaterial.Get()->m_pConstantBuffers[0] != 0)
-	{
-		m_clearMaterial.Get()->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	m_clearMaterial.Get()->UnlockConstants(0);
 	m_clearMaterial.Get()->Set(context, 0, 0);
 	m_quad->Draw(context);
 	m_clearMaterial.Get()->Unset(context);
@@ -141,7 +137,7 @@ void SlSceneGBufferTask::Process(SlRenderContext& context, SlSceneManager* manag
 	view->m_pCamera->Set(context);
 	m_pSceneManager->SetCullMatrix(&context.m_vpFrustum);
 	m_pSceneManager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum,
-		static_cast<SlSceneSphereTreeCallback*>(this));
+		this);
 	SlSceneSortList* const list = m_pSortList;
 	m_pSceneManager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, list);
 	SlSceneThreading::GetInstance().ProcessTask(context, this, list, 0);
@@ -163,7 +159,7 @@ void SlSceneGBufferTask::ThreadProcess(SlRenderContext& context, SlSceneSortList
 	}
 	if (list->m_capacity <= list->m_count)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 0x9A);
+		SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 154);
 		SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_overflow + list->m_capacity);
 	}
 	list->m_platform.Sort();
@@ -212,7 +208,7 @@ void SlSceneGBufferTask::ThreadProcess(SlRenderContext& context, SlSceneSortList
 	}
 }
 
-// a scene task named "GBuffer" (first "GBufferTask") with nothing made yet; pass 2
+// a scene task named "GBuffer"; Init makes its targets, state and sort list
 SlSceneGBufferTask::SlSceneGBufferTask()
 {
 	m_128 = 0;
@@ -315,8 +311,8 @@ void SlSceneGBufferTask::Init(SlRenderContext& context, const TexturePtr& first,
 		m_binding->Create(context, shader, m_quad->m_declaration);
 	}
 	material->m_binding = m_binding;
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x20, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(32, 16);
 	SlSceneSortList* const list = new (memory) SlSceneSortList();
 	m_pSortList = list;
-	list->Init(0x1000);
+	list->Init(4096);
 }

@@ -1,10 +1,9 @@
 #pragma once
-// Hand-written. The spawn flags word of SlParticleEmitterSpawnParams (+0x44) as bit fields: the
-// emitter's attributes (SeParticleEmitter_Attributes.cpp) give LinkPosAndVel bit 0, InterFrameInterpolation
-// bit 1, EmitterVelocity bit 2 and NormaliseVelocity bit 3 and the whole word as SpawnParamsFlags; the
-// copy assignment copies the four low bits one by one, then the rest.
+// The spawn flags word of SlParticleEmitterSpawnParams as bit fields: the emitter's attributes
+// (SeParticleEmitter_Attributes.cpp) give LinkPosAndVel bit 0, InterFrameInterpolation bit 1, EmitterVelocity bit 2 and
+// NormaliseVelocity bit 3 and the whole word as SpawnParamsFlags.
 //
-// Known: the bit positions and the attribute names. Assumed: the member spelling.
+// Guessed: the member spelling.
 
 struct SlParticleSpawnFlagBits
 {

@@ -3,29 +3,28 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/Race_GameTypePanza.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
-#include <stdio.h>
-#include <string.h>
-
 #include "RaceHandler.h"
 #include "Race_GameTypeTrackBase.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameTypePanzaEnemy.h"
+#include "Race_GameTypePanzaEnemy.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeUtils/Common/SeSpline.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
 
 namespace
 {
-	const unsigned int kNoSlot = 0xC;
+	const unsigned int kNoSlot = 12;
 	const int kNoString = 0xAA3B91;
 
 	enum
@@ -92,7 +91,7 @@ unsigned int Race_GameTypePanza::CreateEnemyFromDataBase(char* sheet, const char
 			}
 			else if (_stricmp(type, "EggRobo") == 0)
 			{
-				slot = 0xB;
+				slot = 11;
 			}
 			else
 			{
@@ -127,9 +126,8 @@ unsigned int Race_GameTypePanza::CreateEnemyFromDataBase(char* sheet, const char
 	return slot;
 }
 
-// The length of the spline an object follows: this build answers 0 (the spawner divides the object's spline
+// The length of the spline an object follows: always 0 (the spawner divides the object's spline
 // speed by it).
-
 float Panza_WaveObject::GetSplineLength(SeInstanceSplineNode*)
 {
 	return 0.0f;
@@ -212,7 +210,7 @@ void Panza_WaveObject::CheckHitByWeapon()
 	}
 	if (racer->IsLocallyControlled())
 	{
-		RaceHandler::RaceEventInterface(racer->m_index, ::kRaceEvent_BarrierShot, phantom->m_linkUids[0], phantom);
+		RaceHandler::RaceEventInterface(racer->m_index, kRaceEvent_BarrierShot, phantom->m_linkUids[0], phantom);
 	}
 }
 
@@ -273,7 +271,6 @@ void Panza_WaveObject::OnCreate(int wave, int kind)
 // A change of behaviour: 3 only from 0, 1 or 2; a hit (4) scores a popup and loses a life, the last one turning it
 // into 5, otherwise it is marked hit and speeds up, and its behaviour stays as it was. Being destroyed (5) bursts at the
 // object, puts it back at the origin and hides it.
-
 void Panza_WaveObject::SetBehaviour(int behaviour)
 {
 	const int current = m_state;
@@ -326,6 +323,7 @@ void Panza_WaveObject::SetBehaviour(int behaviour)
 	}
 	m_state = behaviour;
 }
+
 void Panza_WaveObject::FightGrunt(float dt)
 {
 	CheckHitByWeapon();
@@ -344,12 +342,12 @@ void Panza_WaveObject::FightGrunt(float dt)
 			return;
 		}
 		m_shotTimer = m_shotDelay;
-		const int free = static_cast<int>(m_pMode->FindInactiveObject(1));
-		if (free >= 0)
+		const int freeIndex = static_cast<int>(m_pMode->FindInactiveObject(1));
+		if (freeIndex >= 0)
 		{
 			SlSimdMath::SlMatrix4 matrix;
 			SlSimdMath::SlMat(static_cast<SeInstanceTransformNode*>(m_node.Get())->m_world).Store(matrix);
-			Panza_WaveObject* const projectile = &m_pMode->m_objects[free];
+			Panza_WaveObject* const projectile = &m_pMode->m_objects[freeIndex];
 			projectile->m_created = 0;
 			projectile->SetObjectMatrix(matrix);
 			projectile->OnCreate(1, 0);
@@ -384,9 +382,8 @@ void Panza_WaveObject::MoveBullet(float dt)
 	SlSimdMath::SlVector4 target = racer->GetPhysPosition();
 	if (m_homing == 0)
 	{
-		const SlSimdMath::SlVector4& direction = m_direction;
 		const SlSimdMath::SlVector4& position = static_cast<SeInstanceTransformNode*>(m_node.Get())->m_local.row[3];
-		(SlSimdMath::SlVec(direction) * 100.0f + SlSimdMath::SlVec(position)).Store(target);
+		(SlSimdMath::SlVec(m_direction) * 100.0f + SlSimdMath::SlVec(position)).Store(target);
 	}
 	SlSimdMath::SlVector4 moved;
 	MoveHomingToTarget(moved, target, m_projectileSpeed, dt);
@@ -398,7 +395,7 @@ void Panza_WaveObject::MoveBullet(float dt)
 	}
 }
 
-// MoveSpline: the object is put (keeping its turn) at its place along its spline (the place clamped to 0..1 first,
+// the object is put (keeping its turn) at its place along its spline (the place clamped to 0..1 first,
 // then moved on by speed * dt) and faced to the first racer. At the end of the spline it turns back (flag 4), dies
 // (flag 2) or starts again when the spline is a loop; unless it is immortal (flag 2) its life runs down, and it
 // dies when the life is gone.
@@ -465,9 +462,9 @@ void Panza_WaveObject::MoveSpline(float dt)
 void Panza_WaveObject::Update_Introduce(float dt)
 {
 	m_timer -= dt;
-	if (m_timer < 0.0f && m_state != 2)
+	if (m_timer < 0.0f && m_state != kState_Fight)
 	{
-		m_state = 2;
+		m_state = kState_Fight;
 	}
 	CheckHitByWeapon();
 }

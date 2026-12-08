@@ -2,23 +2,19 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "WeaponHelpers.h"
 #include "WeaponLauncherAllStarEffects.h"
-
 #include "WeaponLauncher_Mine.h"
 #include "WeaponObject_Mine.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
 #include "Libraries/Race/Source/WeaponSetup_Mine.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponType.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/WeaponLaunchSetupData.h"
 #include "WeaponLaunchProperties.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// Identifiers that are not from the matched symbols
-// (locals, m_recoilTime, the k* constants) are descriptive guesses.
+#include <math.h>
 
 using SlSimdMath::SlVector4;
 
@@ -69,7 +65,7 @@ SlSimdMath::SlVector4 WeaponLauncher_Mine::GetDirection(int index)
 			!WeaponObject_Mine::IsWeaponFiringBackwards(m_fireHeldAlt, *setup))
 		{
 			// lead the target: aim at where it will be when the mine gets there
-			const SlSimdMath::SlVector4 launchPosition = GetPosition(::weapon_locator_position_Front);
+			const SlSimdMath::SlVector4 launchPosition = GetPosition(weapon_locator_position_Front);
 			const int targetId = GetTargetID();
 			if (targetId >= 0)
 			{
@@ -125,7 +121,7 @@ void WeaponLauncher_Mine::UpdateMultiShot(WeaponLaunchProperties& properties)
 	SlSimdMath::CopyMatrix(turned, g_SlMatrix4_Identity);
 	SlMatrix_RotateLocalY(-turn * kDegreesToRadians, turned.AsMatrix4());
 	SlSimdMath::Normalise3(SlSimdMath::TransformNormal(SlSimdMath::SlVec(&properties.m_direction.X()), turned)).Store(&properties.m_direction.X());
-	properties.m_vectorA = GetLaunchOffset(backwards ? ::weapon_locator_position_Rear : ::weapon_locator_position_Front);
+	properties.m_vectorA = GetLaunchOffset(backwards ? weapon_locator_position_Rear : weapon_locator_position_Front);
 	properties.m_vectorA.X() += side;
 	properties.m_vectorA.W() = 1.0f;
 	++m_shot;
@@ -136,11 +132,10 @@ WeaponLauncher_Mine::WeaponLauncher_Mine()
 	m_weaponType = kWPN_MINE;
 }
 
-// The All-Star mine launcher: a mine launcher with the All-Star effects, weapon type 0x19.
-
+// The All-Star mine launcher: a mine launcher with the All-Star effects.
 WeaponLauncher_AllStarMine::WeaponLauncher_AllStarMine()
 {
-	m_weaponType = ::kWPN_MINE_ALLSTAR;
+	m_weaponType = kWPN_MINE_ALLSTAR;
 }
 
 // 0x008153A0 folded on PC with WeaponLauncher_AllStarRocket::OnReload

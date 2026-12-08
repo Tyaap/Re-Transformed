@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written. Track name hashes (Track::m_nameHash; GetEventType also maps some).
+// Track name hashes (Track::m_nameHash; GetEventType also maps some).
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
-// Known: names, values. Assumed: enumerators (like the GenHashTable_* tables), the enum unnamed.
+// Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
 enum
 {
 	HASH_billyhatcher = 0xC5C9DEA1,

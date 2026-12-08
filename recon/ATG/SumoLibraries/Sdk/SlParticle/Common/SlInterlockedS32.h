@@ -1,10 +1,7 @@
 #pragma once
-// Hand-written. SlInterlockedS32 (name and constructor from the original): a 32-bit counter changed only
-// through the kernel32 interlocked calls. Its constructor zeroes it with InterlockedExchange, so
-// every static one has a dynamic initializer of its own, and no destructor.
-// Known: the size (4 bytes), the constructor; the reads are InterlockedExchangeAdd(&value, 0).
-// Assumed: the member function names.
-// Not verified against the running game.
+// SlInterlockedS32 (name and constructor from the original): a 32-bit counter changed only through the kernel32
+// interlocked calls. Its constructor zeroes it with InterlockedExchange, so every static one has a dynamic initializer
+// of its own, and no destructor. Guessed: the member function names.
 #include "SlRender/Common/SlInterlocked.h"
 
 class SlInterlockedS32
@@ -43,5 +40,5 @@ public:
 		return InterlockedCompareExchange(&m_value, exchange, comparand);
 	}
 
-	long volatile m_value;      // +0x0
+	long volatile m_value; // +0x0
 };

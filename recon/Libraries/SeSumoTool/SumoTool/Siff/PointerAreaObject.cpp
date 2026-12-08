@@ -1,7 +1,7 @@
 #include "CPointerAreaObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "SceneEntry.h"
 #include "KeyFrameManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "SiffKeyFrame.h"
 #include "SiffObjectTransform.h"
 
@@ -44,6 +44,7 @@ bool CPointerAreaObject::IsPointInsideObject(float x, float y) const
 	const bool side3 = (cornerY[3] - cornerY[0]) * (x - cornerX[0]) - (y - cornerY[0]) * (cornerX[3] - cornerX[0]) < 0.0f;
 	return side0 == side1 && side1 == side2 && side2 == side3;
 }
+
 bool CPointerAreaObject::GetCornerVerts(float* corners) const
 {
 	const Siff::Object::PointerAreaObject* const data = static_cast<const Siff::Object::PointerAreaObject*>(GetData());
@@ -113,7 +114,7 @@ void CPointerAreaObject::UpdateRenderProperties()
 
 int CPointerAreaObject::GetObjectSize()
 {
-	return 316;
+	return sizeof(CPointerAreaObject);
 }
 
 bool CPointerAreaObject::Render()

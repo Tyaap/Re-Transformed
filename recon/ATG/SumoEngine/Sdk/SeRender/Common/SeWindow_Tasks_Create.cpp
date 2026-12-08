@@ -1,5 +1,4 @@
-#include "SeRender/Common/SeWindow_Tasks_Create.h"
-
+#include "SeWindow_Tasks_Create.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneCopyRenderTargetTask.h"
 #include "SlSceneManager/Common/SlSceneDOFTask.h"
@@ -9,8 +8,7 @@
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include <new>
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SlSceneManager/Common/SlSceneCamera.h"
 #include "SlGI/Common/SlGIDeferredShadingTask.h"
@@ -25,122 +23,120 @@
 #include "SlSceneManager/Common/SlSceneUnlitModelsTask.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlModel/Common/SlCamera.h"
-#include "SeRender/Common/SeTexture.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeTexture.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeApp.h"
-
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlTextureLock.h"
+#include "SlRender/Common/SlTextureLock.h"
 #include "SlRender/Common/SlTexture.inl"
 #include "SlMaths/Common/SlMatrixStack.h"
-
 #include "SlModel/Common/SlCamera.inl"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SeWindow.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlSceneManager/PcDx9/SlTextureFormat.h"
+#include <new>
 
 // Guessed: the function names.
 
 // The scene library's allocation hook (malloc by default).
-
 SlSceneRef<SlSceneCamera> SeWindow_CreateSceneCamera()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneCamera), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneCamera), 16);
 	return SlSceneRef<SlSceneCamera>(new (memory) SlSceneCamera());
 }
 
 // (handed back as a plain task: the deferred window keeps it as its last screen task)
 SlSceneRef<SlSceneTask> SeWindow_CreateForwardRenderTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneForwardRenderTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneForwardRenderTask), 16);
 	return SlSceneRef<SlSceneTask>(new (memory) SlSceneForwardRenderTask());
 }
 
 SlSceneRef<SlSceneForwardRenderAllTask> SeWindow_CreateForwardRenderAllTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneForwardRenderAllTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneForwardRenderAllTask), 16);
 	return SlSceneRef<SlSceneForwardRenderAllTask>(new (memory) SlSceneForwardRenderAllTask());
 }
 
 SlSceneRef<SlSceneDeferredShadingTask> SeWindow_CreateDeferredShadingTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDeferredShadingTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDeferredShadingTask), 16);
 	return SlSceneRef<SlSceneDeferredShadingTask>(new (memory) SlSceneDeferredShadingTask());
 }
 
 SlSceneRef<SlSceneTonalBloomColourGradingTask> SeWindow_CreateTonalBloomColourGradingTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTonalBloomColourGradingTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTonalBloomColourGradingTask), 16);
 	return SlSceneRef<SlSceneTonalBloomColourGradingTask>(new (memory) SlSceneTonalBloomColourGradingTask());
 }
 
 SlSceneRef<SlSceneGBufferTask> SeWindow_CreateGBufferTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneGBufferTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneGBufferTask), 16);
 	return SlSceneRef<SlSceneGBufferTask>(new (memory) SlSceneGBufferTask());
 }
 
 SlSceneRef<SlSceneSSAOTask> SeWindow_CreateSSAOTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneSSAOTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneSSAOTask), 16);
 	return SlSceneRef<SlSceneSSAOTask>(new (memory) SlSceneSSAOTask());
 }
 
 // (handed back as a plain task: the window keeps it as its flare-before task)
 SlSceneRef<SlSceneTask> SeWindow_CreatePassThroughTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePassThroughTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePassThroughTask), 16);
 	return SlSceneRef<SlSceneTask>(new (memory) SlScenePassThroughTask());
 }
 
 SlSceneRef<SlScenePSSMTask> SeWindow_CreatePSSMTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePSSMTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePSSMTask), 16);
 	return SlSceneRef<SlScenePSSMTask>(new (memory) SlScenePSSMTask());
 }
 
 SlSceneRef<SlScenePSSMMaskTask> SeWindow_CreatePSSMMaskTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePSSMMaskTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePSSMMaskTask), 16);
 	return SlSceneRef<SlScenePSSMMaskTask>(new (memory) SlScenePSSMMaskTask());
 }
 
 SlSceneRef<SlSceneCopyRenderTargetTask> SeWindow_CreateCopyRenderTargetTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneCopyRenderTargetTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneCopyRenderTargetTask), 16);
 	return SlSceneRef<SlSceneCopyRenderTargetTask>(new (memory) SlSceneCopyRenderTargetTask());
 }
 
 SlSceneRef<SlSceneFogTask> SeWindow_CreateFogTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneFogTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneFogTask), 16);
 	return SlSceneRef<SlSceneFogTask>(new (memory) SlSceneFogTask());
 }
 
 SlSceneRef<SlSceneSSAOFogTask> SeWindow_CreateSSAOFogTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneSSAOFogTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneSSAOFogTask), 16);
 	return SlSceneRef<SlSceneSSAOFogTask>(new (memory) SlSceneSSAOFogTask());
 }
 
 SlSceneRef<SlSceneUnlitModelsTask> SeWindow_CreateUnlitModelsTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x108, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneUnlitModelsTask), 16);
 	return SlSceneRef<SlSceneUnlitModelsTask>(new (memory) SlSceneUnlitModelsTask());
 }
 
 SlSceneRef<SlSceneDOFTask> SeWindow_CreateDOFTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDOFTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDOFTask), 16);
 	return SlSceneRef<SlSceneDOFTask>(new (memory) SlSceneDOFTask());
 }
 
 SlSceneRef<SlSceneDeferredGIShadingTask> SeWindow_CreateDeferredGIShadingTask()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDeferredGIShadingTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDeferredGIShadingTask), 16);
 	return SlSceneRef<SlSceneDeferredGIShadingTask>(new (memory) SlSceneDeferredGIShadingTask());
 }
 
@@ -203,7 +199,6 @@ void SeWindowNode::DeleteDeferredRenderTasks(SlRenderContext&)
 // The window's render tasks taken off its base task list and dropped (tone mapping, flare, last,
 // copy target), its ten render targets dropped, the base task list deleted, then the model
 // library shut down.
-
 void SeWindowNode::DeleteRenderTasks(SlRenderContext& context)
 {
 	m_pBaseTaskList->Remove(SlSceneRef<SlSceneTask>(m_toneMappingTask));
@@ -227,7 +222,7 @@ void SeWindowNode::DeleteRenderTasks(SlRenderContext& context)
 	SlModelLibrary::Shutdown(context);
 }
 
-// 0x0055AA00: a render task (thunk the function index does not list)
+// Render-thread entry point: removes the window's DOF task.
 void SeWindowNode::RemoveDOFTaskWrapper(SlRenderContext&, void* window)
 {
 	static_cast<SeWindowNode*>(window)->RemoveDOFTaskInternal();
@@ -255,7 +250,6 @@ void SeWindowNode::AddDOFTaskInternal(SlRenderContext& context)
 // the camera task, the screen and scene cameras and the library camera dropped; a window with its
 // own user task list (flag 0x200) deletes that list, any other deletes its deferred or forward
 // render tasks; then the ten render target nodes are released.
-
 void SeWindowNode::OnDeleteWindowTask(SlRenderContext& context, void*)
 {
 	if (!m_camera.IsNull())
@@ -303,8 +297,8 @@ void SeWindowNode::OnDeleteWindowTask(SlRenderContext& context, void*)
 
 void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 0x10);
-	m_pTaskList = new (memory) SlSceneTaskList(0x32);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 16);
+	m_pTaskList = new (memory) SlSceneTaskList(50);
 
 	const SlResPtr<SlTexture> target = GetTargetTexture(context);
 	float scaleX = static_cast<float>(target->m_width) / g_MouseRangeX;
@@ -378,12 +372,12 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	unsigned int cascades;
 	if (quality != 0)
 	{
-		shadowSize = 0x400;
+		shadowSize = 1024;
 		cascades = 3;
 	}
 	else
 	{
-		shadowSize = 0x200;
+		shadowSize = 512;
 		cascades = 2;
 	}
 	if (m_settings.m_hasShadowQuality != 0)
@@ -408,9 +402,9 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	m_gBufferTask = SeWindow_CreateGBufferTask();
 	m_gBufferTask->Init(context, gBuffer0, gBuffer1, gBuffer2, gBuffer3, depth);
 	m_gBufferTask->m_clear.m_flags = clearFlags;
-	const SlColourfRGBA& background = m_backgroundColour;
-	const SlColourfRGBA clearColour(static_cast<float>(background[0] / (background[0] + 0.5)), static_cast<float>(background[1] / (background[1] + 0.5)),
-		background[2] / (background[2] + 0.5f), background[3]);
+	const SlColourfRGBA clearColour(static_cast<float>(m_backgroundColour[0] / (m_backgroundColour[0] + 0.5)),
+		static_cast<float>(m_backgroundColour[1] / (m_backgroundColour[1] + 0.5)),
+		m_backgroundColour[2] / (m_backgroundColour[2] + 0.5f), m_backgroundColour[3]);
 	m_gBufferTask->m_clear.m_colour = clearColour;
 	m_gBufferTask->SetSceneCamera(m_sceneCamera);
 	m_pTaskList->Add(SlSceneRef<SlSceneTask>(m_gBufferTask));
@@ -493,8 +487,8 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 
 void SeWindowNode::CreateForwardRenderTasks(SlRenderContext& context)
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 0x10);
-	m_pBaseTaskList = new (memory) SlSceneTaskList(0x32);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 16);
+	m_pBaseTaskList = new (memory) SlSceneTaskList(50);
 
 	SlResPtr<SlTexture> target = GetTargetTexture(context);
 	unsigned int width;
@@ -502,8 +496,8 @@ void SeWindowNode::CreateForwardRenderTasks(SlRenderContext& context)
 	m_platform.GetTargetSize(context, &width, &height);
 	if (m_targets[3].Get() == 0)
 	{
-		m_targets[3] = m_platform.CreateRenderTexture(context, width, height, 0xD, 1);
-		m_targets[4] = m_platform.CreateRenderTexture(context, width, height, 0xD, 1);
+		m_targets[3] = m_platform.CreateRenderTexture(context, width, height, 13, 1);
+		m_targets[4] = m_platform.CreateRenderTexture(context, width, height, 13, 1);
 	}
 	const SlResPtr<SlTexture> colour = m_targets[3];
 	const SlResPtr<SlTexture> colourCopy = m_targets[4];
@@ -584,7 +578,7 @@ void SeWindowNode::RemoveDOFTask()
 	}
 }
 
-// 0x0055D7A0: a render task (thunk the function index does not list)
+// Render-thread entry point: adds the window's DOF task.
 void SeWindowNode::AddDOFTaskWrapper(SlRenderContext& context, void* window)
 {
 	static_cast<SeWindowNode*>(window)->AddDOFTaskInternal(context);
@@ -640,8 +634,8 @@ void SeWindowNode::UpdateTargets_Task(SlRenderContext& context, void* data)
 	}
 	else
 	{
-		void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 0x10);
-		m_pUserTaskList = new (memory) SlSceneTaskList(0x32);
+		void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTaskList), 16);
+		m_pUserTaskList = new (memory) SlSceneTaskList(50);
 	}
 	m_platform.OnUpdateTargets(context, data);
 }
@@ -660,7 +654,7 @@ void SeWindowNode::AddDOFTask()
 // position and colour, and position, colour and texture coordinate.
 void SeWindowManager::CreateObjects_Task(SlRenderContext& context, void*)
 {
-	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(0x400, 0x10, 0, 0)), 0x10);
+	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(1024, 16, 0, 0)), 16);
 	char modelLibraryData;
 	SlModelLibrary::Init(context, &modelLibraryData);
 	ms_pSE_RTTI_SINGLETON->m_pFrameTarget = g_SlDefaultColourTarget;

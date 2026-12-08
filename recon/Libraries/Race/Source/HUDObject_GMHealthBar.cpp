@@ -3,9 +3,6 @@
 // when it changes, an optional text, a pursuit icon and a colour override for all its parts. The
 // player and badnik health meters (rows 0x167 / 0x16B) are simpler bars that pulse and play a
 // sound when their size changes and flash red while it is below 5%.
-//
-// The table names g_HUDGMHealthBar* / g_HUDGMPlayerHealth* /
-// g_HUDGMBadnickHealth* (per viewport scene object hashes) and the member names are descriptive.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
@@ -22,16 +19,16 @@
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlColour.h"
 #include "SlCore/Common/SlStringT.h"
+#include "HUDObject.h"
+#include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
-#include "Libraries/Race/Source/HUDObject.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace HUD
 {
 	namespace
 	{
-		const unsigned int kStringSize = 0x40;
+		const unsigned int kStringSize = 64;
 		const int kNoCount = static_cast<int>(0xAC1DFADE);
 
 		const unsigned int kKeyframe_A = HUDHash_100;
@@ -75,8 +72,7 @@ namespace HUD
 		HUDObject::Reset();
 		InternalReset();
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewColumn];
-		SceneManager* const keyScenes = ToolSceneManager();
-		keyScenes->SetToKeyframe(object, kKeyframe_Reset, true);
+		ToolSceneManager()->SetToKeyframe(object, kKeyframe_Reset, true);
 	}
 
 	void HUDObject_GMHealthBar::Update(float deltaTime)

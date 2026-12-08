@@ -5,7 +5,7 @@
 // near miss and novice pilot setups.
 //
 // RacerParamsCollision and RacerParamsBumpySurfaces have nested types, so they are declared in the
-// hand header RacerParamsClasses.h.
+// RacerParamsClasses.h.
 //
 // The member names follow the XML names (the original
 // strings).
@@ -16,14 +16,12 @@
 #include "NearMissPlane.h"
 #include "NovicePilotDetector.h"
 #include "Libraries/Race/Source/RacingGame/NovicePilotsAid.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "RacerParams.h"
-
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/RacingGame/RacerParamsClasses.h"
+#include "WeaponFx.h"
 #include <stdio.h>
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/WeaponFx.h"
 
 void RacerParamsCollision::WallParams::Serialise(const char* name, SlXMLAttribute* parent, unsigned int flags)
 {
@@ -76,7 +74,7 @@ void RacerParamsCollision::Serialise(SlXMLAttribute* parent, unsigned int flags)
 			RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
 			if (racer != 0 && IsValidXmlName(racer->m_pName))
 			{
-				sprintf_s(key, 0x100, "%s_weight", racer->m_pName);
+				sprintf_s(key, sizeof(key), "%s_weight", racer->m_pName);
 				SlXML::AccessU32(characters, key, &racer->m_pSetupOverrides->m_weightClass, flags, 0, 2);
 			}
 		}
@@ -85,7 +83,7 @@ void RacerParamsCollision::Serialise(SlXMLAttribute* parent, unsigned int flags)
 		const char* names[3] = { "0_Light", "1_Medium", "2_Heavy" };
 		for (unsigned int i = 0; i < 3; ++i)
 		{
-			sprintf_s(key, 0x100, "%s_WeightMul", names[i]);
+			sprintf_s(key, sizeof(key), "%s_WeightMul", names[i]);
 			SlXML::AccessF32(weight, key, &m_weight.m_weightMul[i], flags, 0.0f, 5.0f, 0.01f);
 		}
 		SlXML::AccessGap(weight, "SlowdownWeightMultipliers", flags);
@@ -94,12 +92,12 @@ void RacerParamsCollision::Serialise(SlXMLAttribute* parent, unsigned int flags)
 		names[2] = "Slowdown_2_Heavy";
 		for (unsigned int i = 0; i < 3; ++i)
 		{
-			sprintf_s(key, 0x100, "%s_WeightMul", names[i]);
+			sprintf_s(key, sizeof(key), "%s_WeightMul", names[i]);
 			SlXML::AccessF32(weight, key, &m_weight.m_slowdownWeightMul[i], flags, 0.0f, 5.0f, 0.01f);
 		}
 		SlXML::AccessF32(weight, "SlowdownWeightTimer", &m_slowdownWeightTimer, flags, 0.0f, 5.0f, 0.01f);
 		SlXML::AccessGap(weight, "AllStarPowerWeightMultiplier", flags);
-		sprintf_s(key, 0x100, "%s_WeightMul", "AllStarPower");
+		sprintf_s(key, sizeof(key), "%s_WeightMul", "AllStarPower");
 		SlXML::AccessF32(weight, key, &m_weight.m_allStarPowerWeightMul, flags, 0.0f, 5.0f, 0.01f);
 		SlXML::AccessGap(weight, "AIWeightMultipliers", flags);
 		SlXML::AccessF32(weight, "AIWeightMul", &m_aiWeightMul, flags, 0.0f, 1.0f, 0.01f);
@@ -231,7 +229,7 @@ RacerParamsEffects::RacerParamsEffects()
 	m_airDustEnable = 1;
 }
 
-// three sBumpDef blocks (Light, Medium, Heavy) of seven values each (their constructors inlined)
+// three sBumpDef blocks (Light, Medium, Heavy) of seven values each
 RacerParamsBumpySurfaces::RacerParamsBumpySurfaces()
 {
 }
@@ -326,9 +324,9 @@ void RacerParamsClassSettings::Serialise(SlXMLAttribute* parent, unsigned int fl
 	SlXML::AccessF32(group, "PlaneClass_B", &m_planeClass[1], flags, 0.0f, 2.0f, 0.01f);
 	SlXML::AccessF32(group, "PlaneClass_C", &m_planeClass[0], flags, 0.0f, 2.0f, 0.01f);
 	SlXML::AccessF32(group, "PlaneClass_Arena", &m_planeClass[4], flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group2 = SlXML::AccessAttribute(parent, "Ghost", flags, 1);
-	SlXML::AccessF32(group2, "GhostDragMul", &m_ghostDragMul, flags, 0.0f, 1.0f, 0.01f);
-	SlXML::AccessF32(group2, "GhostSpeedMul", &m_ghostSpeedMul, flags, 1.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const ghost = SlXML::AccessAttribute(parent, "Ghost", flags, 1);
+	SlXML::AccessF32(ghost, "GhostDragMul", &m_ghostDragMul, flags, 0.0f, 1.0f, 0.01f);
+	SlXML::AccessF32(ghost, "GhostSpeedMul", &m_ghostSpeedMul, flags, 1.0f, 2.0f, 0.01f);
 }
 
 RacerParamsRacerStatOverride::RacerParamsRacerStatOverride()

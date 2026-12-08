@@ -1,6 +1,4 @@
 // CRI utility: words copied.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 
 extern "C"

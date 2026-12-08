@@ -93,7 +93,6 @@ namespace SumoNet
 		return count;
 	}
 
-	// marks the first unused roster character equal to the character as used
 	// Moves slot and localUser on to the next place of the setup holding this character; false at
 	// the end.
 	bool NetMatchRosterGenerator::FindCharacterInSetup(const NetCharacter& character, int& slot, int& localUser) const
@@ -121,7 +120,7 @@ namespace SumoNet
 		{
 			return;
 		}
-		bool used[0x40];
+		bool used[64];
 		memset(used, 0, sizeof(used));
 		for (int row = 0; row < m_maxHumans; ++row)
 		{
@@ -161,6 +160,7 @@ namespace SumoNet
 		}
 	}
 
+	// marks the first unused roster character equal to the character as used
 	void NetMatchRosterGenerator::SetUsedFlagOnce(bool* used, const NetCharacter& character) const
 	{
 		for (int i = 0; i < m_numRosterChars; ++i)
@@ -299,7 +299,8 @@ namespace SumoNet
 					else
 					{
 						const NetMatchPeer* const peer = m_pMatch->GetPeer(id);
-						if (peer->m_status == SumoNet::NetMatchPeer::kStatus_Kicked || peer->m_status == SumoNet::NetMatchPeer::kStatus_Gone || (!force && !player->m_character.IsInitialised()))
+						if (peer->m_status == SumoNet::NetMatchPeer::kStatus_Kicked ||
+							peer->m_status == SumoNet::NetMatchPeer::kStatus_Gone || (!force && !player->m_character.IsInitialised()))
 						{
 							m_pSetupState->ClearPlayer(slot, localUser);
 						}
@@ -403,9 +404,9 @@ namespace SumoNet
 		{
 			const NetMatchPeer* const peer = m_pMatch->m_pPeers[peerIndex];
 			int count = 0;
-			const NetCharacter* characters[0x40];
+			const NetCharacter* characters[64];
 			GetFreeCharacters(peer, false, characters, &count);
-			if (peer->m_status < 2)
+			if (peer->m_status < SumoNet::NetMatchPeer::kStatus_Waiting)
 			{
 				RaceNetDebugPrintf("Warning: Not selecting a character for peer %d as they haven't joined yet.\n", peerIndex);
 			}
@@ -450,7 +451,7 @@ namespace SumoNet
 		for (int peerIndex = 0; peerIndex < m_pMatch->m_numPeers; ++peerIndex)
 		{
 			const NetMatchPeer* const peer = m_pMatch->m_pPeers[peerIndex];
-			if (peer->m_status > 1)
+			if (peer->m_status > SumoNet::NetMatchPeer::kStatus_Joining)
 			{
 				for (int i = 0; i < peer->m_numPlayers; ++i)
 				{
@@ -506,7 +507,7 @@ namespace SumoNet
 	void NetMatchRosterGenerator::AddComPlayers()
 	{
 		int count = 0;
-		const NetCharacter* characters[0x40];
+		const NetCharacter* characters[64];
 		GetFreeCharacters(0, true, characters, &count);
 		int added = 0;
 		for (int slot = 0; slot < m_maxHumans; ++slot)

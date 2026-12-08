@@ -1,8 +1,7 @@
 #pragma once
-// Hand-written. The engine's texture formats (SlTexture::m_format): the index of g_SlTextureFormats
-// (SlTexture_Platform.cpp), which gives each its Direct3D 9 format and bits per pixel.
-// 14 has the same Direct3D format as 13 on PC; the table has 22 rows, 18-21 empty.
-// Known: the values and their Direct3D formats. Assumed: the enumerator names (the PC build has none).
+// The engine's texture formats (SlTexture::m_format): the index of g_SlTextureFormats (SlTexture_Platform.cpp), which
+// gives each its Direct3D 9 format and bits per pixel. 14 has the same Direct3D format as 13; the table has 22 rows,
+// 18-21 empty. Guessed: the enumerator names.
 enum SlTextureFormat
 {
 	SlTextureFormat_Unknown = 0,

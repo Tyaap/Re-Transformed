@@ -1,25 +1,21 @@
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "User.h"
-#include <stdio.h>
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include <vector>
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "GameDataLoader.h"
-
 #include "Experience.h"
 #include "Progress.h"
 #include "Libraries/StatManager/Common/Source/StatManager.h"
@@ -27,12 +23,14 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeApp.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/PcDx9/SlInput_Platform.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "RaceNetworkManager.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <vector>
 
 // the tutorials' names by index (their icon and screen names)
 extern const char g_User_TutorialNames[32][32] =
@@ -42,44 +40,39 @@ extern const char g_User_TutorialNames[32][32] =
 	"TRAFFIC_ATTACK_101", "TRAFFIC_ATTACK_LINKS", "BOOST_CHALLENGE_101", "PURSUIT_101", "VERSUS_101",
 	"VERSUS_BEAT_PLAYER", "CAPTURE_THE_CHAO_101", "CAPTURE_THE_CHAO_RETURN", "BATTLE_101", "BATTLE_GHOST",
 	"HOT_LAP_WT", "BATTLE_RACE", "NEAR_MISS_BOOST", "TEAM_WEAPON_SLOT", "HOT_LAP_WT", "EVASION_AIR"
-};    // 0x00A03E30
+};  // 0x00A03E30
 
 namespace
 {
 	const unsigned int kTutorial_KeyframeTick = 0x60B3298Du;
 }
 
-// A race's finish moves the player's ratings: last to first of the field is -1 .. 1, and that moves it less the more
+// A race's finish moves the player's ratings: first to last of the field is -1 .. 1, and that moves it less the more
 // games have been played (down to a minimum after the falloff games). Once settled, the weighted rating moves by the
 // latest game's weight only. Both ratings stay in 0 .. 100.
-
 void User::RecordFinishPosition(unsigned char position, unsigned char count)
 {
 	// -1 for first place through 1 for last
 	const float result = count > 1 ? static_cast<float>(position) * (1.0f / static_cast<float>(count - 1)) * 2.0f - 1.0f : -1.0f;
-	const float step = (::stFrontEndExposedGlobals::GetInstance()->m_maxVariancePerGame - ::stFrontEndExposedGlobals::GetInstance()->m_minMaxVariancePerGame) / static_cast<float>(::stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames);
-	const float change = (::stFrontEndExposedGlobals::GetInstance()->m_maxVariancePerGame - static_cast<float>(m_ratedGames) * step) * result;
+	const float step = (stFrontEndExposedGlobals::GetInstance()->m_maxVariancePerGame - stFrontEndExposedGlobals::GetInstance()->m_minMaxVariancePerGame) / static_cast<float>(stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames);
+	const float change = (stFrontEndExposedGlobals::GetInstance()->m_maxVariancePerGame - static_cast<float>(m_ratedGames) * step) * result;
 	const int played = m_ratedGames + 1;
-	const int falloff = static_cast<int>(::stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames);
+	const int falloff = static_cast<int>(stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames);
 	m_ratedGames = static_cast<unsigned char>(played < falloff ? played : falloff);
-	const float weight = m_ratedGames < ::stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames ? 1.0f : ::stFrontEndExposedGlobals::GetInstance()->m_latestGameWeighting;
+	const float weight = m_ratedGames < stFrontEndExposedGlobals::GetInstance()->m_varianceFalloffGames ? 1.0f : stFrontEndExposedGlobals::GetInstance()->m_latestGameWeighting;
 	const int weighted = static_cast<unsigned char>(change * weight + static_cast<float>(m_rating));
 	m_weightedRating = static_cast<signed char>(weighted >= 100 ? 100 : (weighted > 0 ? weighted : 0));
 	const int rating = static_cast<unsigned char>(change + static_cast<float>(m_rating));
 	m_rating = static_cast<signed char>(rating >= 100 ? 100 : (rating > 0 ? rating : 0));
 }
 
-// The fruit machine: a gift forced on the racer (the machine counts as a gift, and the item is
-// applied with challenge 1), and the challenge a won challenge machine gives with its item.
-
+// The fruit machine: a gift forced on the racer; the machine is set to a gift and the item is applied with challenge 1.
 void User::ForceFruitMachineGift(Racer* racer, int item)
 {
 	m_fruitMachine = kFruitMachine_Gift;
 	RaceHandler::ApplyFruitMachineEffect(racer, item, 1);
 }
 
-// The racer of this user and the matchmaking played flags (bits 0x20-0x22 of the progress set;
-// the profile keeps the saved copy, and the menus read that one).
 // the first active racer this user drives (none: null)
 Racer* User::FindMyRacer()
 {
@@ -97,7 +90,7 @@ Racer* User::FindMyRacer()
 	return 0;
 }
 
-// a 64 bit set of what the user has played: the bit set
+// sets a bit in the 64 bit set of what the user has played
 void User::SetPlayedFlag(unsigned char bit)
 {
 	m_progressFlags |= static_cast<unsigned __int64>(1) << bit;
@@ -106,31 +99,31 @@ void User::SetPlayedFlag(unsigned char bit)
 // the played flags 0x20-0x22 cleared, the rest kept
 void User::ClearMatchmakingPlayedFlags()
 {
-	m_progressFlags &= ~(static_cast<unsigned __int64>(7) << 0x20);
+	m_progressFlags &= ~(static_cast<unsigned __int64>(7) << 32);
 }
 
 // the first matchmaking played flag the saved profile has set (0x20 / 0x21 / 0x22; none: 0)
 unsigned char User::GetMatchmakingPlayedFlag() const
 {
 	const unsigned __int64 flags = g_ASNProfile->m_progressFlags;
-	if ((flags & (static_cast<unsigned __int64>(1) << 0x20)) != 0)
+	if ((flags & (static_cast<unsigned __int64>(1) << 32)) != 0)
 	{
-		return 0x20;
+		return 32;
 	}
-	if ((flags & (static_cast<unsigned __int64>(1) << 0x21)) != 0)
+	if ((flags & (static_cast<unsigned __int64>(1) << 33)) != 0)
 	{
-		return 0x21;
+		return 33;
 	}
-	if ((flags & (static_cast<unsigned __int64>(1) << 0x22)) != 0)
+	if ((flags & (static_cast<unsigned __int64>(1) << 34)) != 0)
 	{
-		return 0x22;
+		return 34;
 	}
 	return 0;
 }
 
 int User::HasPassedTutorial(unsigned char tutorial)
 {
-	if (tutorial < 0x20 && (m_progressFlags & (static_cast<unsigned __int64>(1) << tutorial)) == 0)
+	if (tutorial < 32 && (m_progressFlags & (static_cast<unsigned __int64>(1) << tutorial)) == 0)
 	{
 		return 0;
 	}
@@ -153,7 +146,7 @@ unsigned int User::GetTutorialTick()
 
 void User::ShowTutIcon()
 {
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	if (scenes == 0 || scenes->IsSceneCreated(m_tutorialScene) == 0)
 	{
 		return;
@@ -166,7 +159,7 @@ void User::ShowTutIcon()
 
 void User::HideTutIcon()
 {
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	if (scenes != 0 && scenes->IsSceneCreated(m_tutorialScene) != 0)
 	{
 		scenes->HideScene(m_tutorialScene);
@@ -174,16 +167,15 @@ void User::HideTutIcon()
 }
 
 // Deactivating the active tutorial: at once (no time given, in a race) it goes (the active slot
-// -1, a 10 s cool down, the hide state 5), its icon goes and the racer's tutorial message hides;
+// -1, a 10 s cool down, the state Removed), its icon goes and the racer's tutorial message hides;
 // a time given only starts its count down when none is running. Destroying the icon kills its
-// scene and unloads the interface resources once nothing is loading (state 0); while loading,
-// state 5 becomes 6.
-
+// scene and unloads the interface resources once nothing is loading (state None); while loading,
+// Removed becomes RemoveWhenLoaded.
 void User::DestroyTutIcon()
 {
 	if (!GameDataLoader::IsLoadingDynamicUIResources())
 	{
-		SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		if (scenes != 0)
 		{
 			if (scenes->IsSceneCreated(m_tutorialScene) != 0)
@@ -211,10 +203,10 @@ void User::Initialise(unsigned int stats)
 	m_unknown650 = 0;
 	m_progress.Reset();
 	m_ratedGames = 0;
-	m_weightedRating = static_cast<unsigned char>(static_cast<int>(::stFrontEndExposedGlobals::GetInstance()->m_initialRating));
-	const unsigned char second = static_cast<unsigned char>(static_cast<int>(::stFrontEndExposedGlobals::GetInstance()->m_initialRating));
+	m_weightedRating = static_cast<unsigned char>(static_cast<int>(stFrontEndExposedGlobals::GetInstance()->m_initialRating));
+	const unsigned char initialRating = static_cast<unsigned char>(static_cast<int>(stFrontEndExposedGlobals::GetInstance()->m_initialRating));
 	m_tutorialTime = 0.0f;
-	m_rating = second;
+	m_rating = initialRating;
 	m_tutorialCooldown = 0.0f;
 	m_tutorialFlags = 0;
 	m_tutorialPassTime = 0.0f;
@@ -264,7 +256,7 @@ void User::SetTutorialState(int tutorial, unsigned int passed)
 	{
 		m_tutorialState = UserTutorialState_Passed;
 		m_tutorialPassTime = 2.0f;
-		SceneManager* const scene = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* const scene = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		if (scene != 0)
 		{
 			scene->SetToKeyframe(GetTutorialIcon(), kTutorial_KeyframeTick, true);
@@ -305,11 +297,11 @@ void User::DeactivateTutorial(int tutorial, float time)
 }
 
 // UpdateTutorials, each frame: the shown tutorial's time runs down (then it is deactivated, or
-// set to state 1 when it was activated with flags), as does the cool down. A tutorial waiting
-// to show (state 1) shows once the interface resources are in: its tip text (or "PlaceHolder")
+// marked passed when it was activated with flags), as does the cool down. A tutorial waiting
+// to show (Waiting) shows once the interface resources are in: its tip text (or "PlaceHolder")
 // goes on the HUD for the racer, its icon scene ("TUTORIAL_ICONS_<name>") is created and its icon
-// animates with the tick hidden. A passed one (state 4) is removed when its pass time runs out
-// (state 5); state 6 removes the icon once resources are in, and a finished race removes it.
+// animates with the tick hidden. A passed one (Passed) is removed when its pass time runs out
+// (Removed); RemoveWhenLoaded removes the icon once resources are in, and a finished race removes it.
 void User::UpdateTutorials()
 {
 	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
@@ -360,7 +352,7 @@ void User::UpdateTutorials()
 					gameType->ShowTutorialText(reinterpret_cast<const char*>(buffer), 9999.0f, racer->m_index);
 				}
 			}
-			SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			if (scenes != 0)
 			{
 				char name[64];
@@ -406,7 +398,7 @@ void User::UpdateTutorials()
 		DestroyTutIcon();
 	}
 	const Racer* const racer = FindMyRacer();
-	if (racer != 0 && (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing || RaceHandler::GetIsFinished(racer->m_index)) &&
+	if (racer != 0 && (RaceHandler::m_eRaceSituation != eRaceSituation_Racing || RaceHandler::GetIsFinished(racer->m_index)) &&
 		(m_tutorialState == UserTutorialState_Shown || m_tutorialState == UserTutorialState_Waiting))
 	{
 		DestroyTutIcon();
@@ -468,16 +460,17 @@ int User::GetFruitMachineType()
 	const float time = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction +
 		static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds);
 	m_random.Seed(static_cast<unsigned int>(time * 1000.0f));
-	if (GetGameMode() == eGameMode_Online || GetGameMode() == eGameMode_PartyPlay || GetGameMode() == eGameMode_GrandPrix || GetGameMode() == eGameMode_SingleRace || GetGameMode() == eGameMode_WorldTour)
+	if (GetGameMode() == eGameMode_Online || GetGameMode() == eGameMode_PartyPlay || GetGameMode() == eGameMode_GrandPrix ||
+		GetGameMode() == eGameMode_SingleRace || GetGameMode() == eGameMode_WorldTour)
 	{
 		const unsigned char roll = static_cast<unsigned char>(static_cast<unsigned char>(m_random.genrand_u32()) % 100);
-		const float giftScale = (::stFrontEndExposedGlobals::GetInstance()->m_maxChanceOfGift - ::stFrontEndExposedGlobals::GetInstance()->m_minChanceOfGift) *
+		const float giftScale = (stFrontEndExposedGlobals::GetInstance()->m_maxChanceOfGift - stFrontEndExposedGlobals::GetInstance()->m_minChanceOfGift) *
 			(static_cast<int>(m_weightedRating) / 100.0f);
-		const float fruitChance = (::stFrontEndExposedGlobals::GetInstance()->m_minChanceOfGift + giftScale) * g_ASNProfile->m_fruitLuck;
-		const float challengeScale = (::stFrontEndExposedGlobals::GetInstance()->m_maxChanceOfChallenge - ::stFrontEndExposedGlobals::GetInstance()->m_minChanceOfChallenge) *
+		const float fruitChance = (stFrontEndExposedGlobals::GetInstance()->m_minChanceOfGift + giftScale) * g_ASNProfile->m_fruitLuck;
+		const float challengeScale = (stFrontEndExposedGlobals::GetInstance()->m_maxChanceOfChallenge - stFrontEndExposedGlobals::GetInstance()->m_minChanceOfChallenge) *
 			((100.0f - static_cast<int>(m_weightedRating)) / 100.0f);
 		const float draw = static_cast<float>(roll);
-		const float goldChance = (::stFrontEndExposedGlobals::GetInstance()->m_minChanceOfChallenge + challengeScale) * g_ASNProfile->m_fruitLuck;
+		const float goldChance = (stFrontEndExposedGlobals::GetInstance()->m_minChanceOfChallenge + challengeScale) * g_ASNProfile->m_fruitLuck;
 		if (draw < fruitChance + goldChance)
 		{
 			m_fruitMachine = fruitChance > draw ? kFruitMachine_Gift : kFruitMachine_Challenge;
@@ -503,7 +496,7 @@ int User::ActivateTutorial(int tutorial, float time, unsigned int flags)
 		return 1;
 	}
 	const Racer* const racer = FindMyRacer();
-	if (racer != 0 && (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing || RaceHandler::GetIsFinished(racer->m_index)))
+	if (racer != 0 && (RaceHandler::m_eRaceSituation != eRaceSituation_Racing || RaceHandler::GetIsFinished(racer->m_index)))
 	{
 		return 1;
 	}
@@ -516,7 +509,7 @@ int User::ActivateTutorial(int tutorial, float time, unsigned int flags)
 		}
 		return 0;
 	}
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	if (scenes == 0 || scenes->IsSceneCreated(m_tutorialScene) != 0 || GameDataLoader::IsLoadingDynamicUIResources())
 	{
 		return 1;
@@ -529,14 +522,13 @@ int User::ActivateTutorial(int tutorial, float time, unsigned int flags)
 	char path[256];
 	sprintf_s(path, sizeof(path), "ui\\frontend\\tutorials\\%s", g_User_TutorialNames[tutorial]);
 	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(m_tutorialSound, 0, 0);
-	GameDataLoader::AddDynamicUIResource(path, ::eResourceType_SumoTool);
+	GameDataLoader::AddDynamicUIResource(path, eResourceType_SumoTool);
 	GameDataLoader::StartLoadDynamicUIResources();
 	return 1;
 }
 
-// A new user: the control options' defaults (rumble and pilot aid on, button layout 2), no stats
-// (a grow step of 1), the seed 0x12345678, no device; then Initialise(1), no retry event and the
-// fruit machine mode 10.
+// A new user: the control options' defaults (rumble and pilot aid on, the pad alternative control, the low button
+// position, the other options off), no device; then Initialise(1), no retry event and no fruit machine mode.
 User::User()
 {
 	m_controlOptions.m_invertStunts = 0;
@@ -558,7 +550,6 @@ User::User()
 }
 
 // The destructor is the stat array's (its storage freed unless borrowed, then emptied).
-
 User::~User()
 {
 }
@@ -621,8 +612,8 @@ void User::UpdateProgressionAwards()
 	}
 	unsigned int played;
 	{
-		const ::std::vector<TrackInfo* > normal = FeGameDatabaseHelpers::GetPlayedNoneArenaTracks(true);
-		const ::std::vector<TrackInfo* > mirrored = FeGameDatabaseHelpers::GetPlayedMirroredNoneArenaTracks(true);
+		const std::vector<TrackInfo*> normal = FeGameDatabaseHelpers::GetPlayedNoneArenaTracks(true);
+		const std::vector<TrackInfo*> mirrored = FeGameDatabaseHelpers::GetPlayedMirroredNoneArenaTracks(true);
 		played = static_cast<unsigned int>(mirrored.size() + 5 + normal.size());
 	}
 	if (GameManager::ms_pSE_RTTI_SINGLETON->GetStickerCriteria("Nomad") <= static_cast<int>(played))
@@ -634,7 +625,7 @@ void User::UpdateProgressionAwards()
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(this, "House Party Of The Dead", 1, 0);
 	}
 	int fantasy = 0;
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetUnlockedGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetUnlockedGPs();
 	const int count = static_cast<int>(gps.size());
 	bool victoryLane = true;
 	bool gale = true;

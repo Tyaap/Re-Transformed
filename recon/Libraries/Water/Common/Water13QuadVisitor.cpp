@@ -4,21 +4,20 @@
 #include "Water13SplashTypes.h"
 #include "SimulationCoordinateQuadVisitor.h"
 #include "WaterPropertiesQuadVisitor.h"
-#include <float.h>
-
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "SimulationVisitor.h"
 #include "SimulationGroupVisitor.h"
 #include "Water13Quad.h"
 #include "Water13Simulation.h"
+#include "WaterTrailTypes.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "WaterNodes.h"
+#include "WaterTrail.h"
+#include <float.h>
 #include <malloc.h>
 #include <stdlib.h>
-#include "WaterTrailTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Water/Common/WaterNodes.h"
-#include "Libraries/Water/Common/WaterTrail.h"
 
 bool Water13Visitors::WaterPropertiesQuadVisitor::Visit()
 {
@@ -50,7 +49,6 @@ Water13Visitors::SimulationVisitor::SimulationVisitor(const SlSimdMath::SlVector
 // the quad visitor, a bit per point still to find, the mask and the bounds (starting empty) over
 // every point and the point its depth below; the scratch size is room for the points in the
 // simulation's space, aligned.
-
 Water13Visitors::SimulationGroupVisitor::SimulationGroupVisitor(const SlSimdMath::SlVector4* points, const SlSimdMath::SlSimdFloat* depths, WaterSurfacePropertiesBase** properties, unsigned int count, Water13Visitors::QuadVisitorBase& quad, unsigned int mask)
 {
 	using namespace SlSimdMath;
@@ -72,7 +70,7 @@ Water13Visitors::SimulationGroupVisitor::SimulationGroupVisitor(const SlSimdMath
 		Min(SlVec(m_boundsMin), below).Store(m_boundsMin);
 		Max(SlVec(m_boundsMax), below).Store(m_boundsMax);
 	}
-	m_scratchSize = (count + 1) * 0x10;
+	m_scratchSize = (count + 1) * 16;
 }
 
 void BlendQuadCorners(const Water13GridCell* a, const Water13GridCell* b, const Water13GridCell* c,
@@ -106,10 +104,9 @@ void BlendQuadCorners(const Water13GridCell* a, const Water13GridCell* b, const 
 	(SlVec(d->m_lighting) * wd + SlVec(out->m_lighting)).Store(out->m_lighting);
 }
 
-namespace Water13Visitors {
-// The tree walks' shared stack: one object in the original (Wii U Water13Visitors::sAABBTreeStack, 0x204 bytes,
-// the count at +0x200; the type's and its functions' names are guessed: all inlined on both platforms. Used through
-// member functions: the original keeps the dead m_count = 0 store, which the build drops when the address is never taken).
+namespace Water13Visitors
+{
+// The tree walks' shared stack.
 struct AABBTreeStack
 {
 	void Clear() { m_count = 0; }
@@ -117,17 +114,16 @@ struct AABBTreeStack
 	const Water13SimulationQuadNode* Pop() { const Water13SimulationQuadNode* const node = m_nodes[m_count - 1]; --m_count; return node; }
 	bool IsEmpty() const { return m_count == 0; }
 
-	const Water13SimulationQuadNode* m_nodes[0x80];
+	const Water13SimulationQuadNode* m_nodes[128];
 	int m_count;
 };
 
-AABBTreeStack sAABBTreeStack;                                               // 0x00EC0338
+AABBTreeStack sAABBTreeStack;  // 0x00EC0338
 
-// The group visit's leaf quads, a ring (a local of 0x408 bytes on both platforms, the indices at +0x400 / +0x404 and
-// the head re-read after every element store: one object; names guessed).
+// The group visit's leaf quads, a ring of quad indices (names guessed).
 struct QuadRing
 {
-	int m_quads[0x100];
+	int m_quads[256];
 	unsigned int m_head;
 	unsigned int m_tail;
 };
@@ -138,7 +134,7 @@ struct QuadRing
 // (on a shared stack, the first child first) to every leaf whose bounds meet: a quad not hidden by
 // the mask gets the point dropped onto its surface (w 1) and, when that is inside its edges (0.1
 // of slack), goes to the quad visitor. True as soon as the quad visitor is satisfied.
-bool Water13Visitors::SimulationVisitor::VisitSimulation(::Water13Simulation* simulation)
+bool Water13Visitors::SimulationVisitor::VisitSimulation(Water13Simulation* simulation)
 {
 	using namespace SlSimdMath;
 	const SlVec minZ = SplatZ(SlVec(m_boundsMin)) * SlVec(simulation->m_inverseMatrix.r2) + SlVec(simulation->m_inverseMatrix.r3);
@@ -215,7 +211,7 @@ bool Water13Visitors::SimulationVisitor::VisitSimulation(::Water13Simulation* si
 // into the simulation's space (in aligned scratch on the stack), and for each quad in turn each of
 // them dropped onto the quad's plane and, when inside its edges (less 0.1), handed to the quad
 // visitor with its depth and properties; a point the visitor finds is done. True when all are.
-bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(::Water13Simulation* simulation)
+bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(Water13Simulation* simulation)
 {
 	using namespace SlSimdMath;
 	const SlVec minX = SplatX(SlVec(m_boundsMin)) * SlVec(simulation->m_inverseMatrix.r0);
@@ -244,7 +240,7 @@ bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(::Water13Simulatio
 			{
 				ring.m_quads[ring.m_head] = node->m_quad;
 				unsigned int next = ring.m_head + 1;
-				if (next == 0x100)
+				if (next == 256)
 				{
 					next = 0;
 				}
@@ -283,7 +279,7 @@ bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(::Water13Simulatio
 	{
 		const int quadIndex = ring.m_quads[ring.m_tail];
 		unsigned int next = ring.m_tail + 1;
-		if (next == 0x100)
+		if (next == 256)
 		{
 			next = 0;
 		}
@@ -325,8 +321,6 @@ bool Water13Visitors::SimulationGroupVisitor::VisitSimulation(::Water13Simulatio
 	} while (ring.m_head != ring.m_tail);
 	return m_remaining == 0;
 }
-
-// 2^-22 (twice the float epsilon) in every lane
 
 // The simulation coordinate visitor's (Visit) blend of its quad's four corner cells:
 // each corner weighted by one lane of the weights, x for the first, w for the last.
@@ -391,7 +385,7 @@ bool Water13Visitors::SimulationCoordinateQuadVisitor::Visit()
 	{
 		// each corner's share of the edge on to the next one
 		const SlVec shares = lengths / (Swizzle<0x39>(lengths) + lengths);
-		SlSimdMath::SlVector4 t;
+		SlVector4 t;
 		if ((onEdge & 1) != 0)
 		{
 			shares.Store(t);
@@ -421,7 +415,7 @@ bool Water13Visitors::SimulationCoordinateQuadVisitor::Visit()
 	const SlVec tangents = SlVec(_mm_sqrt_ps((one - cosine * cosine).m)) / (cosine + one);
 	const SlVec weights = (Swizzle<0x93>(tangents) + tangents) / lengths;
 	const SlVec total = SplatW(weights) + (SplatZ(weights) + (SplatY(weights) + weights));
-	SlSimdMath::SlVector4 normalised;
+	SlVector4 normalised;
 	(weights / SplatX(total)).Store(normalised);
 	BlendQuadCorners(a, b, c, d, &m_cell, normalised);
 	return true;
@@ -449,12 +443,12 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::VisitQuick()
 	}
 	(SlVec::Splat(height) * SlVec(m_pQuad->m_plane) + SlVec(m_cell.m_centre)).Store(m_pProperties->m_surface);
 	const float above = (SplatY(SlVec(m_localPoint)) - SplatY(SlVec(m_pProperties->m_surface))).X();
-	if (above > SlVec(m_depth).X())   // the original goes on when equal or unordered (0x00465D6C)
+	if (above > SlVec(m_depth).X())   // goes on when equal or unordered (0x00465D6C)
 	{
 		return false;
 	}
 
-	const ::Water13Simulation* const simulation = m_pSimulation;
+	const Water13Simulation* const simulation = m_pSimulation;
 	WaterSurfacePropertiesBase* const surface = m_pProperties;
 	const SlVec local(surface->m_surface);
 	TransformPoint(local, simulation->m_matrix).Store(surface->m_surface);
@@ -463,7 +457,7 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::VisitQuick()
 	m_pProperties->m_flags = m_pQuad->m_mask;
 	m_pProperties->m_surfaceType = m_pQuad->m_surfaceType;
 	m_pProperties->m_found = 1;
-	::WaterSurfaceSample* const sample = m_pProperties->m_pSample;
+	WaterSurfaceSample* const sample = m_pProperties->m_pSample;
 	if (sample != 0)
 	{
 		sample->m_point.m_centre = m_cell.m_centre;
@@ -493,7 +487,7 @@ namespace
 	const SlSimdConst::Vec4 kWaterThree = { { 3.0f, 3.0f, 3.0f, 3.0f } };
 }
 
-extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4];   // 0x00AA33A0 (Water13CircularSplash.cpp)
+extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4];  // 0x00AA33A0 (Water13CircularSplash.cpp)
 
 bool Water13Visitors::WaterPropertiesQuadVisitor::VisitFull()
 {
@@ -517,7 +511,7 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::VisitFull()
 	}
 	(SplatX(SplatY(SlVec(displacement))) * SlVec(m_pQuad->m_plane) + SlVec(m_cell.m_centre)).Store(m_pProperties->m_surface);
 	const float above = (SplatY(SlVec(m_localPoint)) - SplatY(SlVec(m_pProperties->m_surface))).X();
-	if (above > SlVec(m_depth).X())   // the original goes on when equal or unordered (0x0046582F)
+	if (above > SlVec(m_depth).X())   // goes on when equal or unordered (0x0046582F)
 	{
 		return false;
 	}
@@ -531,14 +525,16 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::VisitFull()
 	const SlVec q = h * h + SlVec(g_SlVector4_One);
 	const SlVec r = _mm_rsqrt_ps(q.m);
 	const SlVec n = (ConstantAt(&kWaterThree) - r * q * r) * (SlVec(cHalf) * r);
-	const SlVec slopes = SlVec(_mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0xE0>(SlVec(g_SlVector4_One)).m, Swizzle<0xE0>(h).m), ConstantAt(g_SlVector4_MaskYW).m), Swizzle<0xE0>(h).m)) * Swizzle<0xA0>(n);
+	const SlVec slopes = SlVec(_mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0xE0>(SlVec(g_SlVector4_One)).m, Swizzle<0xE0>(h).m),
+		ConstantAt(g_SlVector4_MaskYW).m), Swizzle<0xE0>(h).m)) * Swizzle<0xA0>(n);
 	const SlVec along = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x10>(SlVec(g_SlVector4_Zero)).m, Swizzle<0x10>(slopes).m), ConstantAt(&kWaterMaskXW).m), Swizzle<0x10>(slopes).m);
-	const SlVec across = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x0B>(SlVec(g_SlVector4_Zero)).m, Swizzle<0x0B>(slopes).m), ConstantAt(&kWaterMaskZW).m), Swizzle<0x0B>(slopes).m);
+	const SlVec across = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x0B>(SlVec(g_SlVector4_Zero)).m, Swizzle<0x0B>(slopes).m),
+		ConstantAt(&kWaterMaskZW).m), Swizzle<0x0B>(slopes).m);
 	const SlVec slopeNormal = Cross3(along, across);
 	const SlVec side = Normalise3(Cross3(binormal, normal));
 	const SlVec localNormal = SplatY(slopeNormal) * ClearW(normal) + SplatX(slopeNormal) * side + SplatZ(slopeNormal) * ClearW(binormal);
 
-	const ::Water13Simulation* const simulation = m_pSimulation;
+	const Water13Simulation* const simulation = m_pSimulation;
 	WaterSurfacePropertiesBase* const surface = m_pProperties;
 	const SlVec local(surface->m_surface);
 	(SplatX(local) * SlVec(simulation->m_matrix.row[0]) + SplatY(local) * SlVec(simulation->m_matrix.row[1]) +
@@ -566,7 +562,7 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::VisitFull()
 	m_pProperties->m_flags = m_pQuad->m_mask;
 	m_pProperties->m_surfaceType = m_pQuad->m_surfaceType;
 	m_pProperties->m_found = 1;
-	::WaterSurfaceSample* const sample = m_pProperties->m_pSample;
+	WaterSurfaceSample* const sample = m_pProperties->m_pSample;
 	if (sample != 0)
 	{
 		sample->m_point.m_centre = m_cell.m_centre;

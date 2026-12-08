@@ -1,12 +1,8 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). SlCore's lockable: a lock word set while the owner is busy and
-// the listener told around it; the sweep and prune, the pair managers and the constraints are lockables, the
-// collision world the sweep and prune's listener.
+// SlCore's lockable: a lock word set while the owner is busy and the listener told around it; the sweep and prune,
+// the pair managers and the constraints are lockables, the collision world the sweep and prune's listener.
 //
-// Known: the class names (SlCoreLockable, SlCoreLockableListener and its OnLock / OnUnlock), the
-// constructor (two InterlockedExchange of the lock, the listener cleared: every PC owner's
-// constructor). Assumed: the member names.
-// Not verified against the running game.
+// Guessed: the member names.
 #include "SlRender/Common/SlInterlocked.h"
 
 // Told when a lockable (a constraint while it is being reset) is locked and unlocked (the original's SlCoreLockableListener:
@@ -47,6 +43,6 @@ public:
 		}
 	}
 
-	volatile long m_lock;                   // +0x0 set while locked
-	SlCoreLockableListener* m_pListener;  // +0x4
+	volatile long m_lock; // +0x0 set while locked
+	SlCoreLockableListener* m_pListener; // +0x4
 };

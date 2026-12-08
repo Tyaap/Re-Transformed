@@ -1,9 +1,4 @@
-// with the timer's creation beside them in the image (decomp/_unsorted/sub_004D0000.cpp).
-// The CRI sample timer for the PC: the game's frame time added up.
-//
-// Names other than the classes' are descriptive guesses.
-//
-// Its time is the game's frame time added up (0x00E9A9D0), in milliseconds.
+// The CRI sample timer for the PC: the game's frame time added up, in milliseconds.
 #include "CriSmpTimer.h"
 #include "CriSmpTimerLoc.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -12,7 +7,7 @@
 
 extern "C"
 {
-	float g_criSmpTimer_Elapsed;                                    // 0x00E9A9D0
+	float g_criSmpTimer_Elapsed;  // 0x00E9A9D0
 }
 
 float CriSmpTimer_GetGameTime();   // the game's frame time (MoviePlayer2.cpp)
@@ -24,7 +19,7 @@ CriSmpTimerLoc* criSmpTimerLoc_Create()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	CriSmpTimerLoc* const self = new (g_pGlobalAllocator->Alloc(0x28, 4, 0, 0)) CriSmpTimerLoc;
+	CriSmpTimerLoc* const self = new (g_pGlobalAllocator->Alloc(sizeof(CriSmpTimerLoc), 4, 0, 0)) CriSmpTimerLoc;
 	QueryPerformanceFrequency(&self->m_frequency);
 	QueryPerformanceCounter(&self->m_startCount);
 	self->m_running = 0;

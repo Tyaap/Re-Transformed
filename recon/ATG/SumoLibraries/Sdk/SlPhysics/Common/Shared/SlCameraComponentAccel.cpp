@@ -2,23 +2,20 @@
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentAccelInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
-#include "SlPhysics/Common/Shared/SlCameraComponentAccel.h"
+#include "SlCameraComponentAccel.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlCameraComponentCommonClass.h"
 #include "SlCameraLagSpring.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
 
 using SlSimdMath::SlVector4;
 
-// 0x004AC8D0: 0 below "low", 1 above "high", the fraction in between
-// 0x004A58C0: moves *value towards target by at most step
-
 namespace
 {
-	const double kSpeedScale = static_cast<double>(2.2367573f);     // the float 2.2367573, read as a double
+	const double kSpeedScale = static_cast<double>(2.2367573f);     // metres per second to miles per hour
 	const double kMinSpeedChange = static_cast<double>(0.1f);
 }
 
@@ -117,14 +114,14 @@ void SlCameraComponentAccelInstance::UpdatePositionAcceleration(const SlCameraCo
 		leanBack = amount * def.m_fMaxDistDeltaOffsetDownhill;
 	}
 	float sideways = 0.0f;
-	const float side = common.m_pSubject->m_boostAmount;
-	if (side < 0.0f)
+	const float boost = common.m_pSubject->m_boostAmount;
+	if (boost < 0.0f)
 	{
-		sideways = -side * def.m_fMaxDistOffsetOnBrake;
+		sideways = -boost * def.m_fMaxDistOffsetOnBrake;
 	}
-	else if (0.0f < side)
+	else if (0.0f < boost)
 	{
-		sideways = def.m_fMaxDistOffsetOnAccel * side;
+		sideways = def.m_fMaxDistOffsetOnAccel * boost;
 	}
 	const float back = sideways - leanBack;
 	SlMoveTowards(&m_backOffset, back, fabsf(m_backOffset - back) * dt * def.m_fSpeedMul);
@@ -158,14 +155,12 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 	{
 		return;
 	}
-	const SlCameraSubject* const subject = common.m_pSubject;
-	float& offset = m_landSpring.m_offset;
-	if (subject->m_airTime > 0.0f && m_landedCopy >= 1.0f)
+	if (common.m_pSubject->m_airTime > 0.0f && m_landedCopy >= 1.0f)
 	{
 		// in the air: rising (up and velocity agree) or falling
 		float goal;
 		float rate;
-		if (SlSimdMath::Dot3(SlSimdMath::SlVec(subject->m_up), SlSimdMath::SlVec(subject->m_velocity)).X() < 0.0f)
+		if (SlSimdMath::Dot3(SlSimdMath::SlVec(common.m_pSubject->m_up), SlSimdMath::SlVec(common.m_pSubject->m_velocity)).X() < 0.0f)
 		{
 			goal = def.m_fFallingHeightOffset;
 			rate = def.m_fFallingBlendSpeed;
@@ -182,13 +177,13 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 			m_climbRate = 0.0f;
 			m_timeLanded = 0.0f;
 		}
-		const float climb = fabsf(goal - offset) * rate;
-		if (subject->m_airTime != 0.0f)
+		const float climb = fabsf(goal - m_landSpring.m_offset) * rate;
+		if (common.m_pSubject->m_airTime != 0.0f)
 		{
 			const float step = climb * m_climbRate < 0.0 ? def.m_fDecelerationRate * common.m_dt : def.m_fAccelerationRate * common.m_dt;
 			SlMoveTowards(&m_climbRate, climb, step);
 		}
-		SlMoveTowards(&offset, goal, fabsf(m_climbRate) * common.m_dt);
+		SlMoveTowards(&m_landSpring.m_offset, goal, fabsf(m_climbRate) * common.m_dt);
 		m_timeInAir = common.m_dt + m_timeInAir;
 	}
 	else
@@ -196,7 +191,7 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 		if (m_timeLanded == 0.0f)
 		{
 			// just landed: how long the fall took decides the landing weight
-			if (offset > 0.0f)
+			if (m_landSpring.m_offset > 0.0f)
 			{
 				if (m_timeFalling > def.m_fLandingHeightTimeForMaxOffset)
 				{
@@ -209,16 +204,8 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 				else
 				{
 					const float range = def.m_fLandingHeightTimeForMaxOffset - def.m_fLandingHeightTimeForMinOffset;
-					float weight = range > 0.0f ? (m_timeFalling - def.m_fLandingHeightTimeForMinOffset) / range : 0.0f;
-					if (weight < 0.0f)
-					{
-						weight = 0.0f;
-					}
-					else if (weight > 1.0f)
-					{
-						weight = 1.0f;
-					}
-					m_landWeight = weight;
+					m_landWeight = range > 0.0f ? (m_timeFalling - def.m_fLandingHeightTimeForMinOffset) / range : 0.0f;
+					m_landWeight = m_landWeight < 0.0f ? 0.0f : (m_landWeight > 1.0f ? 1.0f : m_landWeight);
 				}
 			}
 			else
@@ -227,7 +214,7 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 			}
 			m_shakeWeight = m_landWeight;
 			// the landing lift from the target's vertical speed in its own frame
-			const SlSimdMath::SlVector4 local = SlSimdMath::InverseRotate(SlSimdMath::SlVec(subject->m_velocity), subject->m_transform);
+			const SlSimdMath::SlVector4 local = SlSimdMath::InverseRotate(SlSimdMath::SlVec(common.m_pSubject->m_velocity), common.m_pSubject->m_transform);
 			const float localUp = local.Y();
 			float lift = def.m_fLandingSpeedMul * localUp;
 			const float lowest = -def.m_fLandingMaxSpeed;
@@ -239,34 +226,23 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 			{
 				lift = def.m_fLandingMaxSpeed;
 			}
-			float& landLift = m_landSpring.m_speed;
-			landLift = landLift > lift ? lift : landLift;
+			m_landSpring.m_speed = m_landSpring.m_speed > lift ? lift : m_landSpring.m_speed;
 			m_shakeTime = def.m_fLandShakeMaxTime;
 		}
-		float& landLift = m_landSpring.m_speed;
-		if (landed != 0 && landLift < 0.0f && offset < 0.0f)
+		if (landed != 0 && m_landSpring.m_speed < 0.0f && m_landSpring.m_offset < 0.0f)
 		{
-			landLift = 0.0f;
+			m_landSpring.m_speed = 0.0f;
 		}
-		SlCameraSpring* const spring = &m_landSpring;
-		spring->m_stiffness = def.m_fLandingSpringStrength;
-		spring->m_damping = landLift < 0.0f ? def.m_fLandingSpringDampening : def.m_fLandingSpringUpDampening;
-		spring->Update(common.m_dt, 0.0f);
-		if (offset < 0.0f)
+		m_landSpring.m_stiffness = def.m_fLandingSpringStrength;
+		m_landSpring.m_damping = m_landSpring.m_speed < 0.0f ? def.m_fLandingSpringDampening : def.m_fLandingSpringUpDampening;
+		m_landSpring.Update(common.m_dt, 0.0f);
+		if (m_landSpring.m_offset < 0.0f)
 		{
 			m_landWeight = 0.0f;
 		}
 		if (m_shakeTime > 0.0f && def.m_fLandShakeMaxTime > 0.0f && m_shakeWeight > 0.0f)
 		{
-			float fade = m_shakeTime / def.m_fLandShakeMaxTime;
-			if (fade < 0.0f)
-			{
-				fade = 0.0f;
-			}
-			else if (fade > 1.0f)
-			{
-				fade = 1.0f;
-			}
+			const float fade = m_shakeTime / def.m_fLandShakeMaxTime < 0.0f ? 0.0f : (m_shakeTime / def.m_fLandShakeMaxTime > 1.0f ? 1.0f : m_shakeTime / def.m_fLandShakeMaxTime);
 			m_shakeTime = m_shakeTime - common.m_dt;
 			float y = 0.0f;
 			float x = 0.0f;
@@ -288,7 +264,7 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 		m_timeFalling = 0.0f;
 		m_landedCopy = m_timeLanded;
 	}
-	position.Y() = position.Y() + offset;
+	position.Y() = position.Y() + m_landSpring.m_offset;
 }
 
 void SlCameraSpring::Update(float dt, float target)

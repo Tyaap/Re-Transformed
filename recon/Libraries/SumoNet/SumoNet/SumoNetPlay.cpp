@@ -4,12 +4,12 @@
 #include "NetPlay.h"
 #include "SumoNetSizedOutPacket.h"
 #include "SumoNetTime.h"
-#include <windows.h>
 #include "NetId.h"
 #include "NetInPacket.h"
 #include "NetOutPacket.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "Libraries/Race/Source/NetUtilAppImpl.h"
+#include <windows.h>
 
 namespace SumoNet
 {
@@ -100,8 +100,8 @@ namespace SumoNet
 		m_numPreTurnPeers = 0;
 	}
 
-// PreUpdate: with a session the frame time is measured: the milliseconds since the net
-// manager's start (a FILETIME) give the step from the last frame's, added to the play time while playing (flag 8).
+	// with a session the frame time is measured: the milliseconds since the net
+	// manager's start (a FILETIME) give the step from the last frame's, added to the play time while playing (flag 8).
 	void NetPlay::PreUpdate()
 	{
 		if (m_pMatch == 0)
@@ -267,7 +267,7 @@ namespace SumoNet
 		record.m_flags |= kPeerFlag_Started;
 		if (countingDown != 0)
 		{
-			UpdatePreTurnCountDown(packet.Read(0xE), record);
+			UpdatePreTurnCountDown(packet.Read(14), record);
 		}
 		if (packet.m_bitPos != packet.m_numBits)
 		{
@@ -408,14 +408,14 @@ namespace SumoNet
 			memmove(&record, &record + 1, (m_numPreTurnPeers - i - 1) * sizeof(PreTurnPeer));
 			--m_numPreTurnPeers;
 		}
-		for (unsigned int i = 0; i < m_numPreTurnPeers; ++i)
+		for (int i = 0; i < m_numPreTurnPeers; ++i)
 		{
 			SendReliablePreTurnMessage(m_preTurnPeers[i]);
 		}
 		MoveToPreTurnState();
 	}
 
-	// every peer of the turn still in the round has started (the play in EAX)
+	// every peer of the turn still in the round has started
 	bool NetPlay::HavePeersStarted()
 	{
 		const int count = m_numPreTurnPeers;
@@ -435,44 +435,29 @@ namespace SumoNet
 	// receiver's own id given as the host's), sent reliably.
 	void NetPlay::SendReliablePreTurnMessage(Peer& target)
 	{
-		SumoNet::NetMatch* const match = m_pMatch;
-		const unsigned short targetBase = target.m_id & 0xFFF8;
-		const SumoNet::NetMatchPeer* targetPeer = 0;
-		for (unsigned int i = 0; i < match->m_numPeers; ++i)
-		{
-			const SumoNet::NetMatchPeer* const peer = match->m_pPeers[i];
-			if (peer != 0 && peer->m_id.m_uData == targetBase)
-			{
-				targetPeer = peer;
-				break;
-			}
-		}
+		const SumoNet::NetMatchPeer* const targetPeer = m_pMatch->GetPeer(SumoNet::NetId(target.m_id));
 		unsigned short ids[12] = { 0 };
-		for (unsigned int i = 0; i < m_numPreTurnPeers; ++i)
+		SumoNet::NetSizedOutPacket<256> packet;
+		for (int i = 0; i < m_numPreTurnPeers; ++i)
 		{
 			unsigned short id = m_preTurnPeers[i].m_id;
 			if (targetPeer->m_id.m_uData == id)
 			{
-				id = match->m_pMyPeer->m_id.m_uData;
+				id = m_pMatch->m_pMyPeer->m_id.m_uData;
 			}
 			ids[i] = id;
 		}
-		SumoNet::NetSizedOutPacket<256> packet;
 		packet.Write(kMessage_PreTurn, 2);
 		packet.Write(m_pMatch->GetRoundNum() & 1, 1);
 		packet.Write(m_flags.m_parity & 1u, 1);
 		packet.Write(m_numPreTurnPeers, 4);
 		packet.Write(m_seed, 16);
 		packet.WriteBytes(reinterpret_cast<const unsigned char*>(ids), m_numPreTurnPeers * 2);
-		if (targetPeer != 0)
-		{
-			match->ReliableSend(targetPeer->m_id, packet, m_channelA, SumoNet::NetReliable::PriorityType_Default, 0, 0);
-		}
+		m_pMatch->ReliableSend(targetPeer->m_id, packet, m_channelA, SumoNet::NetReliable::PriorityType_Default, 0, 0);
 	}
 
-	// A client's list from the host: taken on while waiting to join or after a turn (state 1 or 6:
-	// the parity, the seed and the peers, none started), and the next turn's wait begins (the packet
-	// in EAX).
+	// A client's list from the host: taken on while waiting to join or after a turn (state 1 or 6: the parity, the seed
+	// and the peers, none started), and the next turn's wait begins.
 	void NetPlay::RecvReliablePreTurnMessage(SumoNet::NetInPacket& packet)
 	{
 		const unsigned int parity = packet.Read(1);

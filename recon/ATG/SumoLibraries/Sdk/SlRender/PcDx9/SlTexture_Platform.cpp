@@ -1,11 +1,8 @@
-// A texture's Direct3D part: the owning texture, the device texture,
-// two more device objects, the pool (D3DPOOL_MANAGED unless the texture
-// is made otherwise) and the file image it is made from (size, data, a DDS image:
-// depth, mip count). A texture outside the managed pool keeps a device listener
-// (SlTextureDeviceListener, pointing back at the part) in the render device's map so that it can be made again after a device reset.
-// The function names, DeviceListener and the counter
-// name are descriptive.
-#include "SlRender/PcDx9/SlTexture_Platform.h"
+// A texture's Direct3D part: the owning texture, the device texture, two more device objects, the pool
+// (D3DPOOL_MANAGED unless the texture is made otherwise) and the file image it is made from (size, data, a DDS image:
+// depth, mip count). A texture outside the managed pool keeps a device listener (SlTextureDeviceListener, pointing
+// back at the part) in the render device's map so that it can be made again after a device reset.
+#include "SlTexture_Platform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlTexture.h"
@@ -13,14 +10,16 @@
 #include "SlRenderContext.h"
 #include "SlRenderDevice.h"
 #include "SlRender/Common/SlTexture.inl"
+#include "SlRender/Common/SlRenderAllocator.h"
+#include "SlRender/Common/SlResourceCounter.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/SlDebug.h"
+#include "SlCore/Common/SlStringT.h"
 #include <d3dx9.h>
 #include <dxerr.h>
 #include <map>
-#include "SlRender/Common/SlRenderAllocator.h"
-#include "SlRender/Common/SlResourceCounter.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "SlCore/Common/SlDebug.h"
-#include "SlCore/Common/SlStringT.h"
+
+unsigned int g_SlTexture_Platform_cubeMapsSaved;  // 0x00EEC474 numbers the files of each cube map saved
 
 namespace
 {
@@ -56,9 +55,8 @@ void SlTexture_AdoptDeviceTexture(SlTexture* texture, const SlTexture* previous)
 	}
 }
 
-// The device texture made from the file image: a cube map for a cube texture,
-// a volume for an image deeper than 1, a plain texture otherwise; a failure is reported with the
-// Direct3D error. The PC passes the part in ECX and the context in EDX.
+// The device texture made from the file image: a cube map for a cube texture, a volume for an image deeper than 1, a
+// plain texture otherwise; a failure is reported with the Direct3D error.
 void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* platform, SlRenderContext* context)
 {
 	if (platform->m_pTexture != 0)
@@ -80,17 +78,20 @@ void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* pla
 	{
 		if (image->m_depth < 2)
 		{
-			result = D3DXCreateTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_p2D);
+			result = D3DXCreateTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool,
+				D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_p2D);
 		}
 		else
 		{
-			result = D3DXCreateVolumeTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_pVolume);
+			result = D3DXCreateVolumeTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, D3DX_DEFAULT, mips, 0,
+				D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_pVolume);
 		}
 		CheckCreateResult(result, "file", platform->m_pOwner->m_pName);
 	}
 	else
 	{
-		result = D3DXCreateCubeTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_pCube);
+		result = D3DXCreateCubeTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool, D3DX_FILTER_NONE,
+			D3DX_FILTER_NONE, 0, &info, 0, &platform->m_pCube);
 		CheckCreateResult(result, "cube map file", platform->m_pOwner->m_pName);
 	}
 }
@@ -121,8 +122,6 @@ void SlTexture_PlatformUnregister(SlTexture* texture)
 	texture->m_platform.m_pSurfaceC = 0;
 }
 
-// a texture's device side made when its resource arrives (managed pool first; the create can
-// move it to another pool, which then needs a listener; the PC pops its two arguments itself)
 // the platform part of a new texture, listening to the device from the start
 void SlTexturePlatform_Construct(SlTexture_Platform* platform, SlTexture* owner)
 {
@@ -136,6 +135,8 @@ void SlTexturePlatform_Construct(SlTexture_Platform* platform, SlTexture* owner)
 	SlRenderDevice_AddListener<SlTextureDeviceListener>(platform, platform);
 }
 
+// a texture's device side made when its resource arrives (managed pool first; the create can
+// move it to another pool, which then needs a listener)
 void __stdcall SlTexture_PlatformRegister(SlTexture* texture, SlRenderContext* context)
 {
 	InterlockedIncrement(&g_SlTextureCounter.m_count);
@@ -188,10 +189,8 @@ unsigned int SlTextureRegistration::UnRegisterTexture(void* data, unsigned int, 
 	return 1;
 }
 
-// The render device's listeners: a resource outside the managed pool is told when the device is
-// lost and when it has been reset, with the render context (the PC passes it in EDI). A
-// listener taken out is destroyed (not freeing) and freed.
-
+// The render device's listeners: a resource outside the managed pool is told when the device is lost and when it has
+// been reset, with the render context. A listener taken out is destroyed (not freeing) and freed.
 void SlRenderDevice_UnregisterResource(void* platform)
 {
 	const DeviceListenerMap::iterator it = g_SlRenderDevice->m_listeners.find(reinterpret_cast<unsigned int>(platform));
@@ -267,8 +266,8 @@ void SlTextureDeviceListener::OnDeviceLost(SlRenderContext&)
 // the Direct3D format of each of the engine's texture formats, and its bits per pixel
 struct SlTextureFormatDesc
 {
-	D3DFORMAT m_format;                                 // +0x00
-	unsigned int m_bitsPerPixel;                        // +0x04
+	D3DFORMAT m_format; // +0x00
+	unsigned int m_bitsPerPixel; // +0x04
 };
 
 const SlTextureFormatDesc g_SlTextureFormats[22] =
@@ -291,7 +290,7 @@ const SlTextureFormatDesc g_SlTextureFormats[22] =
 	{ D3DFMT_R32F, 32 },
 	{ D3DFMT_G32R32F, 64 },
 	{ D3DFMT_A32B32G32R32F, 128 },
-};    // 0x00A621D8
+};  // 0x00A621D8
 
 // the texture becomes the given surface (a device back buffer): what it held is released, and its
 // size, pool and format are read from the surface
@@ -385,7 +384,6 @@ IDirect3DSurface9* SlTexture_Platform::GetSurfaceLevel(SlRenderContext&, unsigne
 
 // The device texture made from the owner's description; whatever the part held before is released.
 // A depth format is one level of depth stencil in the default pool.
-
 void SlTexturePlatform_CreateDeviceTexture(SlTexture_Platform* platform, SlRenderContext* context)
 {
 	SlTexture* owner = platform->m_pOwner;
@@ -550,8 +548,6 @@ void SlTexture_Platform::Lock(SlRenderContext& context, SlTextureLock* lock, uns
 		lock->m_pBits = static_cast<char*>(locked.pBits);
 	}
 }
-
-unsigned int g_SlTexture_Platform_cubeMapsSaved;   // 0x00EEC474 numbers the files of each cube map saved
 
 // Writes the texture out under a lower case name. A format 1 texture goes to a .bmp, others to a .dds; a cube map
 // writes each face to a file of its own, numbered by how many cube maps were saved, then the whole map.

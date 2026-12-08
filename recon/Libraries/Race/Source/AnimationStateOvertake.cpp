@@ -1,10 +1,8 @@
 #include "AnimationStateOvertake.h"
 #include "RacerAnimParams.h"
 #include "GenHashTableAnimationHashes.h"
-
-// 0x00B6957C, state of the "draw" random number generator (xorshift 13/17/5)
 #include "SuMTRand.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 AnimationStateOvertake::AnimationStateOvertake(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_SelectAnimToPlay)

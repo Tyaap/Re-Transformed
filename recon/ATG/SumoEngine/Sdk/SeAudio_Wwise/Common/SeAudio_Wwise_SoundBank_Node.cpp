@@ -1,24 +1,21 @@
-#include "ATG/SumoEngine/Sdk/SeAudio_Wwise/Common/SeAudio_Wwise_SoundBank_Node.h"
+#include "SeAudio_Wwise_SoundBank_Node.h"
 #include "SeAudio_WwiseManager.h"
-
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"  // AK_Success, AK_BankAlreadyLoaded
-
+#include "SlAudio_Wwise/Common/WwiseSdk.h"  // AK_Success, AK_BankAlreadyLoaded
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
-#include <string.h>
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
+#include <string.h>
 
 class SeMenu;
 
@@ -145,7 +142,7 @@ SeManagerBase* SeAudio_Wwise_SoundBank_InstanceNode::GetManager() const
 // room for 512 instances from the start
 SeAudio_Wwise_SoundBank_DefinitionNode::SeAudio_Wwise_SoundBank_DefinitionNode()
 {
-	const_cast<Se_TPointerArray<SeInstanceNode>*>(GetInstances())->Reserve(0x200);
+	const_cast<Se_TPointerArray<SeInstanceNode>*>(GetInstances())->Reserve(512);
 }
 
 SE_RTTI* SeAudio_Wwise_SoundBank_DefinitionNode::GetSE_RTTI() const  // 0x004F8540
@@ -203,8 +200,7 @@ SeAudio_Wwise_SoundBank_InstanceNode::SeAudio_Wwise_SoundBank_InstanceNode()
 	{
 		static_cast<SeAudio_WwiseManager*>(*SeAudio_Wwise_SoundBank_InstanceNode::m_SE_RTTI.m_ppManager)->AddBank(this);
 	}
-	SoundBankCallback* const callback = new SoundBankCallback();
-	m_pCallback = callback;
+	m_pCallback = new SoundBankCallback();
 	m_pCallback->m_pBank = this;
 	m_bankName.Clear();
 	m_strippedName.Clear();
@@ -213,7 +209,7 @@ SeAudio_Wwise_SoundBank_InstanceNode::SeAudio_Wwise_SoundBank_InstanceNode()
 	m_unknown1BC = 0;
 }
 
-// out of the manager, the callback dropped (no PC copy, in line at each call)
+// out of the manager, the callback dropped
 void SeAudio_Wwise_SoundBank_InstanceNode::CleanUp()
 {
 	SeAudio_WwiseManager* const manager = static_cast<SeAudio_WwiseManager*>(GetManager());

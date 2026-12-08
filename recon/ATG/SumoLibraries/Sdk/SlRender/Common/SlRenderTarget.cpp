@@ -1,4 +1,4 @@
-#include "SlRender/Common/SlRenderTarget.h"
+#include "SlRenderTarget.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlTexture.h"
 

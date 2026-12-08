@@ -1,12 +1,7 @@
-// The game's name hash: Bob Jenkins' "lookup2" hash with the golden ratio start value
-// 0x9E3779B9 for a and b and 0x04C11DB7 as the initial value, over the bytes of the string.
-// Hash returns 0 for a null string.
-// mix takes its three references in ECX/EDX/EAX and sumohash takes the data pointer in ECX with
-// its constant third argument (the initial value) dropped. Hash itself is a plain
-// cdecl function and is exact. The header (Hash_functions.h) declares Hash as taking a
-// const char*; this file does not include it.
+// The game's name hash: Bob Jenkins' "lookup2" hash with the golden ratio start value 0x9E3779B9 for a and b and
+// 0x04C11DB7 as the initial value, over the bytes of the string.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Hash.h"
 #include "Libraries/Navigation/Game/Source/SumoHash.h"
 
 void mix(unsigned int& a, unsigned int& b, unsigned int& c)

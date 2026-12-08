@@ -1,41 +1,38 @@
 #include "SeAudio_WwiseManager.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
-
+#include "SeAudio_Wwise_Environment_Node.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeGameResult.h"
-#include <windows.h>
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
-#include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
+#include "SeAudio_Wwise_Event_Node.h"
+#include "SeAudio_Event_ParamControl.h"
 #include "SlCore/Common/SlStringT.h"
-
 #include "SeRender/Common/SeWindow.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTRefCountedPointerArray.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeTRefCountedPointerArray.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtrBase.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeRender/Common/SeWindowManager.inl"
-#include <new>
 #include "SeCore/Common/SeAttribute.h"
 #include "SeAudio_WwiseEventList.h"
-
-#include <malloc.h>
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_SoundBank_Node.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeAudio_Wwise_SoundBank_Node.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeAudio_Wwise_Listener_Node.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Attributes.h"
-#include <stdio.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeAudio_Wwise_Attributes.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlString.h"
 #include "SeAudio_Wwise/PcDx9/SeAudio_WwiseManager_Platform.h"
+#include <windows.h>
+#include <new>
+#include <malloc.h>
+#include <stdio.h>
 
 namespace
 {
@@ -52,9 +49,9 @@ namespace
 	};
 }
 
-void SeAudio_WwiseManager_UpdateEventPicker(SeAudio_WwiseManager* manager, SeDefinitionNode* definition);   // 0x004FEE30
+void SeAudio_WwiseManager_UpdateEventPicker(SeAudio_WwiseManager* manager, SeDefinitionNode* definition);  // 0x004FEE30
 
-SeAudio_WwiseManager* SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;   // 0x00E9A3E4
+SeAudio_WwiseManager* SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3E4
 
 void SeAudio_WwiseManager::OnClose()
 {
@@ -116,7 +113,7 @@ int SeAudio_WwiseManager::Is2DSoundPlaying(unsigned int playingId, unsigned int 
 	return playing;
 }
 
-// GetNumPlayingOnChannel: how many events play on a 2D channel's game object (0 while the channel
+// how many events play on a 2D channel's game object (0 while the channel
 // is not in use).
 unsigned int SeAudio_WwiseManager::GetNumPlayingOnChannel(int channel)
 {
@@ -136,7 +133,7 @@ int SeAudio_WwiseManager::OnOpen()
 	return 1;
 }
 
-// 0x00689AB0 folded into RaceApp_FrontEndManager::OnGameStart on PC (vtable slot 14; the class's own override)
+// 0x00689AB0
 SeOnGameResult SeAudio_WwiseManager::OnGameStart(unsigned int flags)
 {
 	return SeManagerBase::OnGameStart(flags);
@@ -152,7 +149,7 @@ int SeAudio_WwiseManager::OnReset()
 }
 
 // The banks flagged to load at start (bank flag 4) among the manager's banks are loaded (state 4:
-// loading) or unloaded (state 2: unloading) together.
+// loading) or unloaded (state 2: unload requested) together.
 void SeAudio_WwiseManager::LoadOnStartSoundBanks()
 {
 	for (unsigned int i = 0; i < m_banks.GetSize(); ++i)
@@ -330,18 +327,17 @@ void SeAudio_WwiseManager::RemoveMusicObject(MusicObjectCallBack* object)
 	{
 		return;
 	}
-	Se_TPointerArray<MusicObjectCallBack >& objects = m_musicObjects;
-	if (objects.GetSize() != 0 && objects.m_ppItems == 0)
+	if (m_musicObjects.GetSize() != 0 && m_musicObjects.m_ppItems == 0)
 	{
 		return;
 	}
-	for (unsigned int i = 0; i < objects.GetSize(); ++i)
+	for (unsigned int i = 0; i < m_musicObjects.GetSize(); ++i)
 	{
-		if (objects[i] == object)
+		if (m_musicObjects[i] == object)
 		{
-			objects[i] = objects[objects.GetSize() - 1];
-			objects[objects.GetSize() - 1] = 0;
-			--objects.m_count;
+			m_musicObjects[i] = m_musicObjects[m_musicObjects.GetSize() - 1];
+			m_musicObjects[m_musicObjects.GetSize() - 1] = 0;
+			--m_musicObjects.m_count;
 			return;
 		}
 	}
@@ -367,9 +363,8 @@ void SeAudio_WwiseManager::LoadInitSoundBank()
 	{
 		return;
 	}
-	SePtr<SeNodeBase>& bank = m_gameBankDefinition;
-	bank = SeCreateNode<SeAudio_Wwise_SoundBank_DefinitionNode>();
-	bank.Get()->SetUidName("SeAudio_Wwise_SoundBank_Definition_Node_GameManagedDef", 1);
+	m_gameBankDefinition = SeCreateNode<SeAudio_Wwise_SoundBank_DefinitionNode>();
+	m_gameBankDefinition.Get()->SetUidName("SeAudio_Wwise_SoundBank_Definition_Node_GameManagedDef", 1);
 	m_initState = kInit_Loading;
 	SlAudio_Wwise::LoadBank("Init", m_initBankRequest, m_pCallbackObject);
 }
@@ -407,8 +402,7 @@ SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::FindOrCreateBank(con
 	return bank.Get();
 }
 
-// a game bank found or made by name and loaded, once the manager has its bank definition; a
-// prepared bank (flag 8) is prepared rather than loaded
+// a game bank found or made by name and loaded, once the manager has its bank definition
 SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::LoadGameBank(const SlStringT<char>& name)
 {
 	if (m_gameBankDefinition.Get() == 0)
@@ -423,6 +417,7 @@ SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::LoadGameBank(const S
 	return bank;
 }
 
+// LoadGameBank for a bank flagged as prepared (flag 8)
 SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::PrepareGameBank(const SlStringT<char>& name)
 {
 	if (m_gameBankDefinition.Get() == 0)
@@ -444,10 +439,10 @@ SeAudio_WwiseManager::SeAudio_WwiseManager()
 	m_banks.m_count = 0;
 	m_gameBanks.Clear();
 	m_environments.m_count = 0;
-	m_musicObjects.Reserve(0x80);
-	m_banks.Reserve(0x80);
-	m_gameBanks.Reserve(0x80);
-	m_environments.Reserve(0x80);
+	m_musicObjects.Reserve(128);
+	m_banks.Reserve(128);
+	m_gameBanks.Reserve(128);
+	m_environments.Reserve(128);
 	SoundManagerCallBack* const callBack = new SoundManagerCallBack();
 	m_pCallbackObject = callBack;
 	callBack->m_pManager = this;
@@ -524,8 +519,7 @@ void SeAudio_WwiseManager::SendAudioEventMessage(int kind, int value)
 
 // A listener is an instance of the one listener definition (made on the first call), named after its
 // index and put into the world.
-
-SePtr<SeAudio_Wwise_Listener_InstanceNode > SeAudio_WwiseManager::CreateListener(unsigned int index)
+SePtr<SeAudio_Wwise_Listener_InstanceNode> SeAudio_WwiseManager::CreateListener(unsigned int index)
 {
 	if (m_pListenerDefinition.Get() == 0)
 	{
@@ -534,13 +528,13 @@ SePtr<SeAudio_Wwise_Listener_InstanceNode > SeAudio_WwiseManager::CreateListener
 		definition->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 		if (m_pListenerDefinition.Get() == 0)
 		{
-			return SePtr<SeAudio_Wwise_Listener_InstanceNode >();
+			return SePtr<SeAudio_Wwise_Listener_InstanceNode>();
 		}
 	}
 	SlStringT<char> name;
 	name.Sprintf("Listener_%u", index);
-	const SePtr<SeInstanceNode > instance = m_pListenerDefinition->Instance(name.AsChar(), 0, 1);
-	SePtr<SeAudio_Wwise_Listener_InstanceNode > listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(instance.Get()));
+	const SePtr<SeInstanceNode> instance = m_pListenerDefinition->Instance(name.AsChar(), 0, 1);
+	SePtr<SeAudio_Wwise_Listener_InstanceNode> listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(instance.Get()));
 	listener->SetListenerIndex(index);
 	listener.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 	AddToWorld(listener);
@@ -548,10 +542,10 @@ SePtr<SeAudio_Wwise_Listener_InstanceNode > SeAudio_WwiseManager::CreateListener
 }
 
 // The thirteen 2D objects, one for each set of output routes (all, each controller, the speaker with each), and the
-// four listeners; then the manager is created.
+// four listeners.
 void SeAudio_WwiseManager::CreateAudioObjects()
 {
-	unsigned int masks[13] = { 1, 0x3F, 0x3E, 2, 4, 8, 0x10, 0x20, 3, 5, 9, 0x11, 0x21 };
+	unsigned int masks[kNum2DChannels] = { 1, 0x3F, 0x3E, 2, 4, 8, 0x10, 0x20, 3, 5, 9, 0x11, 0x21 };
 	for (int i = 0; i < 13; ++i)
 	{
 		SlStringT<char> name(GetName());
@@ -611,7 +605,7 @@ void SeAudio_WwiseManager::StopAllSounds(unsigned int keepChannels)
 		}
 		for (unsigned int i = 0; i < definition->GetInstances()->GetSize(); ++i)
 		{
-			const SePtr<SeInstanceNode > instance = definition->GetInstance(i);
+			const SePtr<SeInstanceNode> instance = definition->GetInstance(i);
 			instance.Get()->OnReset();
 		}
 	}
@@ -633,7 +627,6 @@ void SeAudio_WwiseManager::StopAllSounds(unsigned int keepChannels)
 }
 
 // The listeners that hear a sound, for every event, parameter control and volume event there is.
-
 void SeAudio_WwiseManager::SetActiveListeners(unsigned int listeners)
 {
 	m_instanceLock.Lock();
@@ -683,13 +676,12 @@ SePtr<SeNodeBase> SeAudio_WwiseManager::GetListener(unsigned int index)
 // the first listener follows the main render node
 void SeAudio_WwiseManager::OnPostManagersInitialised()
 {
-	// The empty function called here is left out; its name is unknown.
 	const SePtr<SeNodeBase> listener(GetListener(0).Get());
 	if (listener.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeWindowNode > attached(SeWindowManager::GetDefaultWindow().Get());
+	const SePtr<SeWindowNode> attached(SeWindowManager::GetDefaultWindow().Get());
 	if (attached.Get() != 0)
 	{
 		static_cast<SeAudio_Wwise_Listener_InstanceNode*>(listener.Get())->SetAttachedNode(attached.Get());
@@ -708,13 +700,12 @@ SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::UnLoadGameBank(const
 	{
 		bank->UnLoad();
 	}
-	m_gameBanks.RemovePtr(SePtr<SeNodeBase >(bank), 0);
+	m_gameBanks.RemovePtr(SePtr<SeNodeBase>(bank), 0);
 	return bank;
 }
 
-// a game bank unloaded and taken out of the game banks; the bank is returned (0 when the
-// manager has none)
-// a prepared game bank goes the same way (the PC build tail-jumps to UnLoadGameBank)
+// a game bank unloaded and taken out of the game banks; the bank is returned (0 when the manager has none).
+// A prepared game bank goes the same way.
 SeAudio_Wwise_SoundBank_InstanceNode* SeAudio_WwiseManager::UnPrepareGameBank(const SlStringT<char>& name)
 {
 	return UnLoadGameBank(name);
@@ -795,13 +786,12 @@ SeAudio_WwiseEventEntry::~SeAudio_WwiseEventEntry()
 bool SeAudio_WwiseEventEntry::IsBefore(const SeAudio_WwiseEventEntry& other) const
 {
 	const SlStringT<char>& theirs = other.m_name.m_text;
-	const SlStringT<char>& mine = m_name.m_text;
 	const char* const a = theirs.AsChar();
-	const char* const b = mine.AsChar();
+	const char* const b = m_name.m_text.AsChar();
 	unsigned int i = 0;
 	for (; i < theirs.m_uLength; ++i)
 	{
-		if (i < mine.m_uLength&& a[i] != b[i])
+		if (i < m_name.m_text.m_uLength&& a[i] != b[i])
 		{
 			return a[i] > b[i];
 		}
@@ -821,7 +811,7 @@ SeAudio_WwiseEventEntry::SeAudio_WwiseEventEntry()
 	m_id = -1;
 }
 
-void SeAudio_WwiseEventList::FillPicker(Se_TDataArray<SeAttributeEnumName >* names, Se_TDataArray<int>* ids) const
+void SeAudio_WwiseEventList::FillPicker(Se_TDataArray<SeAttributeEnumName>* names, Se_TDataArray<int>* ids) const
 {
 	names->DestroyAll();
 	names->Add(SeAttributeEnumName("None"));
@@ -840,7 +830,7 @@ SeAudio_WwiseEventLists::~SeAudio_WwiseEventLists()
 
 // a type marked stale is read again from SoundFrame (its objects' names, id 0), indexed and sorted
 // by name; then the picker is filled from it
-void SeAudio_WwiseSoundFrame::UpdateEventList(unsigned int type, Se_TDataArray<SeAttributeEnumName >* names, Se_TDataArray<int>* ids)
+void SeAudio_WwiseSoundFrame::UpdateEventList(unsigned int type, Se_TDataArray<SeAttributeEnumName>* names, Se_TDataArray<int>* ids)
 {
 	if (m_stale[type] != 0)
 	{

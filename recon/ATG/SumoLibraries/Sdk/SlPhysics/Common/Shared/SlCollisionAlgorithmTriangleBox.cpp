@@ -3,9 +3,9 @@
 // the nine edge axes). An overlap test reports the overlap; an update hands the pair on to the
 // convex pair's algorithm for the depth.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 
 // whether the plane through vertex with this normal passes through the box of these half
 // extents at the origin

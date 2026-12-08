@@ -1,5 +1,5 @@
 #include "CameoBehaviourFlagman.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
+#include "CameoObject.h"
 #include "CameraManager.h"
 #include "GameCamera.h"
 #include "Libraries/Race/Source/GameInfo.h"
@@ -11,36 +11,35 @@
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "CameraApprovalViewerSubject.h"
 #include "Track.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlCore/Common/SlStringT.h"
 #include "TrackHashes.h"
-#include <math.h>
 #include "SeCore/Common/SeRTTI.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "CameoBehaviourBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
-	// the flagman's state (m_state): set by OnEnter, SetMoveToStartLine, SetWaveFlag, PlayFinalLapAnimation and PlayFinishAnimation, then stepped by OnUpdate (guessed names)
+	// the flagman's state (m_state): set by OnEnter, SetMoveToStartLine, SetWaveFlag, PlayFinalLapAnimation and
+	// PlayFinishAnimation, then stepped by OnUpdate (guessed names)
 	enum State
 	{
 		kState_Idle = 0,
@@ -78,10 +77,10 @@ namespace
 	};
 }
 
-float g_Flagman_FloatHeight = 3.25f;                                         // 0x00B7E180
-float g_Flagman_FinalLapCrossSection = 0.5f;                                 // 0x00B7E184
-float g_Flagman_FinalLapHeight = -10.5f;                                     // 0x00B7E188
-float g_Flagman_RaisedTrackExtra = 35.0f;                                    // 0x00B7E18C
+float g_Flagman_FloatHeight = 3.25f;  // 0x00B7E180
+float g_Flagman_FinalLapCrossSection = 0.5f;  // 0x00B7E184
+float g_Flagman_FinalLapHeight = -10.5f;  // 0x00B7E188
+float g_Flagman_RaisedTrackExtra = 35.0f;  // 0x00B7E18C
 
 float CameoBehaviourFlagman::CosineInterpolate(float a, float b, float t)
 {
@@ -112,9 +111,6 @@ void CameoBehaviourFlagman::SetWaveFlag()
 		PlayAnimation(wave, 0, 1.0f);
 	}
 }
-
-// The flagman drops his racing line tracker; the cameo behaviour's destructor
-// runs after it.
 
 void CameoBehaviourFlagman::PlayFinishAnimation()
 {
@@ -176,27 +172,25 @@ bool CameoBehaviourFlagman::IsAnimationPlaying(int state)
 	return animation != 0 && animation->m_playing != 0;
 }
 
-// An SeGraphNode inline (emitted in this file): the node itself when it derives from the class of
-// that id (DerivesFrom(const unsigned int&)), else the first match among its next
-// siblings, else among its children.
-
+// the first node of the given type: this node when it derives from that class (DerivesFrom(const unsigned int&)), else the first
+// match among its next siblings, else among its children.
 SeGraphNode* SeGraphNode::FindFirstDecendantInternalByType(unsigned int typeId)
 {
 	if (DerivesFrom(typeId) != 0)
 	{
 		return this;
 	}
-	SeGraphNode* const child = m_pNextSibling;
-	if (child != 0)
+	SeGraphNode* const nextSibling = m_pNextSibling;
+	if (nextSibling != 0)
 	{
-		SeGraphNode* const found = child->FindFirstDecendantInternalByType(typeId);
+		SeGraphNode* const found = nextSibling->FindFirstDecendantInternalByType(typeId);
 		if (found != 0)
 		{
 			return found;
 		}
 	}
-	SeGraphNode* const next = m_pFirstChild;
-	return next != 0 ? next->FindFirstDecendantInternalByType(typeId) : 0;
+	SeGraphNode* const firstChild = m_pFirstChild;
+	return firstChild != 0 ? firstChild->FindFirstDecendantInternalByType(typeId) : 0;
 }
 
 void CameoBehaviourFlagman::OnEnter()
@@ -276,7 +270,7 @@ void CameoBehaviourFlagman::OnEnter()
 
 void CameoBehaviourFlagman::UpdateFloatyBob()
 {
-	static float wave = -3.1415927f;                                        // 0x00B7E1D0
+	static float wave = -3.1415927f;  // 0x00B7E1D0
 	using namespace SlSimdMath;
 	if (m_bobEnabled == 0 || m_object.Get() == 0 || m_state == kState_Idle || m_state == kState_WaveEnd || m_state == kState_Leave || m_state == kState_FinalLap)
 	{
@@ -309,20 +303,20 @@ void CameoBehaviourFlagman::UpdateFloatyBob()
 	SetW(SlVec(point), SlVec(cOne)).Store(&point.X());
 	SlVec(SlVec(point) + SlVec(up)).Store(matrix.row[3]);
 	CameoObjectInstanceNode* const object = m_object.Get();
-	SlSimdMath::CopyMatrix(object->m_local, matrix.AsMatrix4());
+	CopyMatrix(object->m_local, matrix.AsMatrix4());
 	object->m_bLocalChanged = 1;
 	object->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
+		CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
 	}
 }
 
 void CameoBehaviourFlagman::UpdateScailing()
 {
-	static float s_fMaxScale = 4.5f;                                        // 0x00B7E1D4
-	static float s_fMinScale = 1.8f;                                        // 0x00B7E1DC
-	static float s_fMaxDistance = 240.0f;                                   // 0x00B7E1D8
+	static float s_fMaxScale = 4.5f;  // 0x00B7E1D4
+	static float s_fMinScale = 1.8f;  // 0x00B7E1DC
+	static float s_fMaxDistance = 240.0f;  // 0x00B7E1D8
 	CameoObjectInstanceNode* const node = m_object.Get();
 	const Racer* const racer = m_pRacer;
 	if (node == 0 || racer == 0 || RaceHandler::m_pWorld == 0 || RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse != 1 || racer->m_view != 0)
@@ -335,7 +329,7 @@ void CameoBehaviourFlagman::UpdateScailing()
 	if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 	{
 		const GameCamera* const cameras = m_pRacer->m_pGameCamera;
-		const ::SlCameraBase* const camera = cameras->m_pCameras[cameras->m_type];
+		const SlCameraBase* const camera = cameras->m_pCameras[cameras->m_type];
 		const float t = LengthSq3(SlVec(camera->m_info.m_position) - SlVec(local.row[3])).X() / (s_fMaxDistance * s_fMaxDistance);
 		scale = CosineInterpolate(s_fMinScale, s_fMaxScale, t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t));
 	}
@@ -347,7 +341,7 @@ void CameoBehaviourFlagman::UpdateScailing()
 	object->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
+		CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
 	}
 	m_scale = scale;
 }
@@ -379,12 +373,12 @@ void CameoBehaviourFlagman::Reset()
 	CameoObjectInstanceNode* const node = m_object.Get();
 	if (node != 0)
 	{
-		SlSimdMath::CopyMatrix(node->m_local, m_matrix);
+		CopyMatrix(node->m_local, m_matrix);
 		node->m_bLocalChanged = 1;
 		node->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
+			CopyMatrix(node->m_initialMatrix, node->m_local);
 		}
 	}
 	m_waveCount = 2;
@@ -464,25 +458,25 @@ void CameoBehaviourFlagman::OnUpdate()
 			if (m_faceRacer == 0)
 			{
 				m_tracker.m_location.GetTrackDir(&forward);
-				forward = SlSimdMath::SlVec(forward) * -1.0f;
+				forward = SlVec(forward) * -1.0f;
 			}
 			else
 			{
 				// towards the racer, level
 				SlVector4 toRacer = SlVec(m_pRacer->GetPhysPosition()) - m_object.Get()->m_world.row[3];
 				toRacer.Y() = 0.0f;
-				forward = Normalise3(SlSimdMath::SlVec(toRacer));
+				forward = Normalise3(SlVec(toRacer));
 			}
-			Cross3(up, SlSimdMath::SlVec(forward)).Store(matrix.row[0]);
+			Cross3(up, SlVec(forward)).Store(matrix.row[0]);
 			up.Store(matrix.row[1]);
-			SlSimdMath::SlVec(forward).Store(matrix.row[2]);
+			SlVec(forward).Store(matrix.row[2]);
 			CameoObjectInstanceNode* const object = m_object.Get();
-			SlSimdMath::CopyMatrix(object->m_local, matrix.AsMatrix4());
+			CopyMatrix(object->m_local, matrix.AsMatrix4());
 			object->m_bLocalChanged = 1;
 			object->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
+				CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
 			}
 			m_scale = 1.0f;
 			if (t == 1.0f)
@@ -580,15 +574,15 @@ void CameoBehaviourFlagman::SetMoveToStartLine(float time)
 		location.GetTrackSide(&matrix.AsMatrix4().row[0]);
 		m_tracker.m_location.GetTrackDir(&matrix.AsMatrix4().row[2]);
 		SlVec(SlVec::Splat(-1.0f) * SlVec(matrix.row[2])).Store(matrix.row[2]);
-		const __m128 from = SlSimdMath::SlVec(m_moveFrom).m;
-		SlSimdMath::SlVec(_mm_shuffle_ps(from, _mm_unpackhi_ps(from, SlVec(cOne).m), 0xC4)).Store(matrix.row[3]);
+		const __m128 from = SlVec(m_moveFrom).m;
+		SlVec(_mm_shuffle_ps(from, _mm_unpackhi_ps(from, SlVec(cOne).m), 0xC4)).Store(matrix.row[3]);
 		CameoObjectInstanceNode* const object = m_object.Get();
-		SlSimdMath::CopyMatrix(object->m_local, matrix.AsMatrix4());
+		CopyMatrix(object->m_local, matrix.AsMatrix4());
 		object->m_bLocalChanged = 1;
 		object->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
+			CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
 		}
 		m_scale = 1.0f;
 	}
@@ -625,12 +619,12 @@ void CameoBehaviourFlagman::PlayFinalLapAnimation(Racer* racer)
 		back.Store(matrix.row[2]);
 		SetW(SlVec(m_moveTo), SlVec(cOne)).Store(matrix.row[3]);
 		CameoObjectInstanceNode* const object = m_object.Get();
-		SlSimdMath::CopyMatrix(object->m_local, matrix.AsMatrix4());
+		CopyMatrix(object->m_local, matrix.AsMatrix4());
 		object->m_bLocalChanged = 1;
 		object->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
+			CopyMatrix(m_object.Get()->m_initialMatrix, m_object.Get()->m_local);
 		}
 		m_scale = 1.0f;
 		PlayFlagManAnimation(kAnim_CameoFlyIn, 0);

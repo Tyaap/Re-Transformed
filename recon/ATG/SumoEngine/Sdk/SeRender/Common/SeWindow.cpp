@@ -1,36 +1,29 @@
 #include "SeCore/Common/SePtrBase.h"
-#include "SeRender/Common/SeWindow.h"
+#include "SeWindow.h"
 #include "SeCore/Common/SeRTTI.h"
-
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeCore/Common/SeManagedNode.h"
 #include "SeCore/Common/SeMessageManager.h"
-
 #include "SlModel/Common/SlPvsData.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SeCameraManager.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <stdexcept>
-#include <string.h>
-#include <windows.h>
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlRenderCommand.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SeWindowLetterboxWindowTask.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlSceneManager/Common/SlSceneTaskList.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererInitCommand.h"
+#include "SlRender/Common/SlRendererInitCommand.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -38,52 +31,55 @@
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlAnimation/Common/SlEngineInitParams.h"
 #include "SlSceneManager/Common/SlSceneManagerSettings.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlMaths/Common/SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeletonLib.h"
+#include "SlSkeleton/Common/SlSkeletonLib.h"
 #include "SlRuntimePrim/Common/SlRuntimePrim.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SeWindowCallbackData.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlModel/Common/SlModelLibrary.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeWindowNodeCreationParams.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "SeRender/Common/SeCamera.h"
-
+#include "SlCore/Common/SlColourStatic.h"
+#include "SeCamera.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "SlCore/Common/SlColourf.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
 #include "SlGI/Common/SlGIDeferredShadingTask.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
 #include "SlInput/Common/SlInput.h"
 #include "SeRender/PcDx9/SeWindow_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererStatics.h"
 #include "Game/PcDx9/PcGameSettings.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeWindowCameraPayload.h"
+#include "SeWindowCameraPayload.h"
+#include <new>
+#include <stdexcept>
+#include <string.h>
+#include <windows.h>
 
 class SeDefinitionTextureNode;
 class SlRuntimePrimRenderBuffer;
 
-unsigned int* SeWindowManager::ms_pCombinedItemVisData;                            // 0x00BC40E0
-unsigned int g_RemoveSceneFromWindowsHash;                                   // 0x00BC4120
-unsigned int g_RemoveSceneFromWindowsHashGuard;                              // 0x00BC4124
+unsigned int* SeWindowManager::ms_pCombinedItemVisData;  // 0x00BC40E0
+unsigned int g_RemoveSceneFromWindowsHash;  // 0x00BC4120
+unsigned int g_RemoveSceneFromWindowsHashGuard;  // 0x00BC4124
 
 // the manager's window lists (std::list<SePtr<SeWindowNode>>)
-typedef ::std::list<SePtr<SeWindowNode> > SeWindowList;
+typedef std::list<SePtr<SeWindowNode> > SeWindowList;
 
-SeWindowList* SeWindowManager::ms_pActiveRenderWindows;                     // 0x00BC40D0
-SeWindowList* SeWindowManager::ms_pActiveRenderTaskWindows;                 // 0x00BC40CC (the render thread's copy)
+SeWindowList* SeWindowManager::ms_pActiveRenderWindows;  // 0x00BC40D0
+SeWindowList* SeWindowManager::ms_pActiveRenderTaskWindows;  // 0x00BC40CC (the render thread's copy)
 
 namespace
 {
@@ -94,14 +90,14 @@ namespace
 		kAppCallback_Render = 4
 	};
 
-	const unsigned int kMatrixStackDepth = 0x10;
-	const unsigned int kSceneGraphCacheNodes = 0x3000;
-	const unsigned int kCallbackListSize = 0x80;
+	const unsigned int kMatrixStackDepth = 16;
+	const unsigned int kSceneGraphCacheNodes = 12288;
+	const unsigned int kCallbackListSize = 128;
 }
 
-unsigned int SeWindowManager::m_bPreClearBackBuffer;                         // 0x00BC40D8
-float g_MouseRangeX = 1000.0f;                                        // 0x00B063CC  1000.0
-float g_MouseRangeY = 1000.0f;                                        // 0x00B063D0  1000.0
+unsigned int SeWindowManager::m_bPreClearBackBuffer;  // 0x00BC40D8
+float g_MouseRangeX = 1000.0f;  // 0x00B063CC
+float g_MouseRangeY = 1000.0f;  // 0x00B063D0
 
 // Each update: the combined visibility data, the scene graph cache (dumped when asked; the dirty parts
 // cleaned unless the cache is held, flag 8: a dirty graph cleans everything), the nodes and world transforms
@@ -110,24 +106,24 @@ float g_MouseRangeY = 1000.0f;                                        // 0x00B06
 // its own size and factor; a camera that is not in the graph updates its world transform itself; then the
 // window's OnUpdate. The display's aspect is the default window's width and height, 1280 x 720 without one.
 
-int g_SeWindowManager_DumpSceneGraphOnce;                           // 0x00BC40E4
+int g_SeWindowManager_DumpSceneGraphOnce;  // 0x00BC40E4
 
-SlMutex g_unknown00BC40F8;                                       // 0x00BC40F8
+SlMutex g_unknown00BC40F8;  // 0x00BC40F8
 
 // A render task: when the manager's objects go, so do the frame's targets, the windows it remembers,
 // the occlusion quad's resources and both window lists; the scene graph cache starts over.
 
-SePtr<SeWindowNode> SeWindowManager::ms_pDefaultWindow;   // 0x00BC40E8 the default window
-SePtr<SeWindowNode> SeWindowManager::m_pSelectedWindow;   // 0x00BC40F0 the window last made active
-SlResPtr<SlMaterial2> SeWindowManager::m_pMaterial;   // 0x00BC4114 the occlusion query material
-SlResPtr<SlVertexDeclaration> SeWindowManager::m_pVertexDeclaration;   // 0x00BC4118 the occlusion query vertices (position, colour)
-SlResPtr<SlVertexDeclaration> SeWindowManager::m_pVertexDeclaration_PTC;   // 0x00BC411C position, colour, texture coordinates
+SePtr<SeWindowNode> SeWindowManager::ms_pDefaultWindow;  // 0x00BC40E8 the default window
+SePtr<SeWindowNode> SeWindowManager::m_pSelectedWindow;  // 0x00BC40F0 the window last made active
+SlResPtr<SlMaterial2> SeWindowManager::m_pMaterial;  // 0x00BC4114 the occlusion query material
+SlResPtr<SlVertexDeclaration> SeWindowManager::m_pVertexDeclaration;  // 0x00BC4118 the occlusion query vertices (position, colour)
+SlResPtr<SlVertexDeclaration> SeWindowManager::m_pVertexDeclaration_PTC;  // 0x00BC411C position, colour, texture coordinates
 
-SlSceneManager* SeWindowManager::ms_pSceneManager;                                 // 0x00BC40DC
+SlSceneManager* SeWindowManager::ms_pSceneManager;  // 0x00BC40DC
 
-SeWindowManager* SeWindowManager::ms_pSE_RTTI_SINGLETON;          // 0x00E9A3A4
+SeWindowManager* SeWindowManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3A4
 
-SeWindowNode* SeWindowManager::ms_pActiveWindow;                  // 0x00BC40D4
+SeWindowNode* SeWindowManager::ms_pActiveWindow;  // 0x00BC40D4
 
 // the renderer finishes its queue when the app changes state (presenting on the second shutdown pass only)
 void SeWindowManager::OnRendererFlush(int event)
@@ -147,7 +143,7 @@ void SeWindowManager::OnRendererFlush(int event)
 }
 
 // Windows only take scenes at the tail (AddChildTail); adding at the head does nothing.
-void SeWindowNode::AddChildHead(const SePtr<SeGraphNode >&)
+void SeWindowNode::AddChildHead(const SePtr<SeGraphNode>&)
 {
 }
 
@@ -233,10 +229,10 @@ SeWindowNodeCreationParams::SeWindowNodeCreationParams()
 	m_deferred = 1;
 	m_unknown5C = 1;
 	m_enableRenderDebug = 1;
-	m_unknown64 = 1;
+	m_renderUnkeyedPrims = 1;
 	m_clearAll = 1;
-	m_unknown6C = 1;
-	m_unknown70 = 1;
+	m_clearDepth = 1;
+	m_clearStencil = 1;
 	m_useRectAspect = 1;
 	m_addRootScene = 1;
 	m_useToneMapping = 1;
@@ -248,7 +244,7 @@ SeWindowNodeCreationParams::SeWindowNodeCreationParams()
 
 void SeWindowManager::SetPreRenderClearBackBuffer(unsigned int clear)
 {
-	SlRenderer::QueueFunctionTask(&SetPreRenderClearBackBuffer_Task, &clear, 4);
+	SlRenderer::QueueFunctionTask(&SetPreRenderClearBackBuffer_Task, &clear, sizeof(clear));
 }
 
 // a point in -1 .. 1 screen space taken to 0 .. the mouse range
@@ -314,11 +310,11 @@ int SeWindowManager::OnOpen()
 	skeletons.m_pAllocator04 = anim.m_pAllocator0C;
 	SlSkeletonLib::Init(skeletons);
 	SlRenderer::Init(renderer, display, SeApp_RenderInitCallback);
-	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(g_SlRenderAllocator.Alloc(kMatrixStackDepth * sizeof(SlSimdMath::SlMatrix4), 0x10)),
+	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(g_SlRenderAllocator.Alloc(kMatrixStackDepth * sizeof(SlSimdMath::SlMatrix4), 16)),
 		kMatrixStackDepth);
 	SlRenderer_SetAllocators(allocators);
 	SlUserDefaultMaterial_QueueRegister();
-	ms_pSceneManager = new (g_SlRenderAllocator.Alloc(sizeof(SlSceneManager), 0x10)) SlSceneManager();
+	ms_pSceneManager = new (g_SlRenderAllocator.Alloc(sizeof(SlSceneManager), 16)) SlSceneManager();
 	ms_pSceneManager->Init(scene);
 	SlRenderer::Sync();
 	SeSceneGraphCache_v25::Cache::Initialise(kSceneGraphCacheNodes);
@@ -338,7 +334,7 @@ void SeWindowManager::OnClose()
 {
 	ms_pSceneManager->Shutdown();
 	SlRenderer::Sync();
-	// made in the render allocator (OnInit), so it goes back there
+	// made in the render allocator (OnOpen), so it goes back there
 	SlSceneManager* const manager = ms_pSceneManager;
 	if (manager != 0)
 	{
@@ -353,7 +349,7 @@ void SeWindowManager::OnClose()
 // Window callbacks: an object is registered once per callback type.
 void SeWindowManager::RemoveWindowCallback(SlRenderContext&, int type, SeBaseClass* object)
 {
-	Se_TPointerArray<SeBaseClass >& objects = m_callbackObjects[type];
+	Se_TPointerArray<SeBaseClass>& objects = m_callbackObjects[type];
 	if ((objects.GetSize() != 0 && objects.m_ppItems == 0) || objects.GetSize() == 0)
 	{
 		return;
@@ -376,14 +372,14 @@ void SeWindowManager::RemoveWindowCallback(SlRenderContext&, int type, SeBaseCla
 	--objects.m_count;
 	if (removed != 0)
 	{
-		// the last entry goes (the original's index is the count less one)
+		// the last entry goes (its index is the count less one)
 		m_callbackEntries[type].m_entries.RemoveAtSwap(m_callbackEntries[type].m_entries.m_count - 1);
 	}
 }
 
 void SeWindowManager::AddWindowCallback(SlRenderContext&, int type, SeBaseClass* object)
 {
-	Se_TPointerArray<SeBaseClass >& objects = m_callbackObjects[type];
+	Se_TPointerArray<SeBaseClass>& objects = m_callbackObjects[type];
 	if (objects.GetSize() == 0 || objects.m_ppItems != 0)
 	{
 		for (unsigned int i = 0; i < objects.GetSize(); ++i)
@@ -403,22 +399,21 @@ void SeWindowManager::AddWindowCallback(SlRenderContext&, int type, SeBaseClass*
 	m_callbackEntries[type].m_entries.Add();
 }
 
-void SeWindowNode::SetRenderTarget(unsigned int index, SePtr<SeDefinitionTextureNode > texture)
+void SeWindowNode::SetRenderTarget(unsigned int index, SePtr<SeDefinitionTextureNode> texture)
 {
 	m_renderTargets[index] = texture;
 }
 
-void SeWindowNode::SetCamera(SePtr<SeInstanceCameraNode > camera)
+void SeWindowNode::SetCamera(SePtr<SeInstanceCameraNode> camera)
 {
 	m_pCamera = camera;
 }
 
 // A long way down the update order (priority 50).
-
 SeWindowManager::SeWindowManager()
 	: m_displaySetup(this)
 {
-	m_iPriority = 0x32;
+	m_iPriority = 50;
 }
 
 SE_RTTI* SeWindowManager::GetSE_RTTI() const  // 0x0053FB80
@@ -474,7 +469,6 @@ void SeWindowManager::OnDeleteObjects()
 // windows with a camera render. The managers' post traversal step, the render thread's frame
 // task (with the runtime primitives' finished buffer), the managers' post display list step, then
 // the renderer and the animation manager are synchronised.
-
 void SeWindowManager::OnRender()
 {
 	using SeSceneGraphCache_v25::Cache;
@@ -486,11 +480,15 @@ void SeWindowManager::OnRender()
 	{
 		SeWindowNode* const window = it->Get();
 		const unsigned int flags = window->m_nodeFlags;
-		if (((~flags & SeNodeBaseFlag_DisableThisRender) | (flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_RenderActive))) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender))
+		if (((~flags & SeNodeBaseFlag_DisableThisRender) |
+			(flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_RenderActive))) == (SeNodeBaseFlag_Enabled |
+			SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender))
 		{
 			window->m_nodeFlags |= SeNodeBaseFlag_RenderActive;
 		}
-		else if (((~flags & SeNodeBaseFlag_DisableThisRender) | (flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))) != (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_DisableThisRender) && (flags & SeNodeBaseFlag_RenderActive) != 0)
+		else if (((~flags & SeNodeBaseFlag_DisableThisRender) |
+			(flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))) != (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender |
+			SeNodeBaseFlag_DisableThisRender) && (flags & SeNodeBaseFlag_RenderActive) != 0)
 		{
 			window->OnDeactivateRender();
 		}
@@ -531,7 +529,7 @@ void SeWindowManager::UpdateCombinedItemVisData()
 	const unsigned int words = vis->m_wordsPerViewport;
 	if (ms_pCombinedItemVisData == 0)
 	{
-		ms_pCombinedItemVisData = static_cast<unsigned int*>(SlGlobalMalloc(words * 4, 0x20, 0, 1));
+		ms_pCombinedItemVisData = static_cast<unsigned int*>(SlGlobalMalloc(words * sizeof(unsigned int), 32, 0, 1));
 	}
 	unsigned int* const combinedEnd = ms_pCombinedItemVisData + words;
 	bool first = true;
@@ -540,7 +538,9 @@ void SeWindowManager::UpdateCombinedItemVisData()
 	{
 		const SeWindowNode* const window = it->Get();
 		const unsigned int flags = window->m_nodeFlags;
-		if (((~flags & SeNodeBaseFlag_DisableThisUpdate) | (flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) != (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_DisableThisUpdate) || window->m_bUserTasks || window->m_pCamera.Get() == 0)
+		if (((~flags & SeNodeBaseFlag_DisableThisUpdate) |
+			(flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) != (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate |
+			SeNodeBaseFlag_DisableThisUpdate) || window->m_bUserTasks || window->m_pCamera.Get() == 0)
 		{
 			continue;
 		}
@@ -552,12 +552,12 @@ void SeWindowManager::UpdateCombinedItemVisData()
 		}
 		if (source == 0)
 		{
-			memset(ms_pCombinedItemVisData, 0xFF, words * 4);
+			memset(ms_pCombinedItemVisData, 0xFF, words * sizeof(unsigned int));
 			return;
 		}
 		if (first)
 		{
-			memcpy(ms_pCombinedItemVisData, source, words * 4);
+			memcpy(ms_pCombinedItemVisData, source, words * sizeof(unsigned int));
 			first = false;
 		}
 		else
@@ -570,7 +570,7 @@ void SeWindowManager::UpdateCombinedItemVisData()
 	}
 }
 
-int SeWindowNode::HasScene(SePtr<SeInstanceSceneNode > scene)
+int SeWindowNode::HasScene(SePtr<SeInstanceSceneNode> scene)
 {
 	const SeSceneGraphCache_v25::SceneList::const_iterator end = m_scenes.end();
 	for (SeSceneGraphCache_v25::SceneList::const_iterator it = m_scenes.begin(); it != end; ++it)
@@ -595,8 +595,7 @@ int SeWindowNode::OnCreatedObjectFromFile()
 	return 1;
 }
 
-// Guessed: the name. Every window node in the manager's tree: an empty call on its member at +0xF8
-// (nothing happens).
+// Guessed: the name. Reallocates the scene graph cache's memory, then every window node's render cache.
 void SeWindowManager::OnLevelUnloaded()
 {
 	SeSceneGraphCache_v25::Cache::ReAllocateMemory();
@@ -652,8 +651,10 @@ void SeWindowManager::OnUpdate()
 		SeWindowNode* const window = it->Get();
 		const unsigned int flags = window->m_nodeFlags;
 		SeInstanceCameraNode* const camera = window->m_pCamera.Get();
-		// 1 and 4 set, 0x20 clear, as the clear bits inverted merged with the set bits (0x00540436)
-		if ((((~flags & SeNodeBaseFlag_DisableThisUpdate) | (flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) ^ (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_DisableThisUpdate)) != 0 || camera == 0)
+		// 1 and 4 set, 0x20 clear, as the clear bits inverted merged with the set bits
+		if ((((~flags & SeNodeBaseFlag_DisableThisUpdate) |
+			(flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) ^ (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate |
+			SeNodeBaseFlag_DisableThisUpdate)) != 0 || camera == 0)
 		{
 			continue;
 		}
@@ -662,7 +663,7 @@ void SeWindowManager::OnUpdate()
 			const float size = window->m_rect.m_width / window->m_rect.m_height;
 			camera->SetAspect(SeWindowManager_GetDefaultAspect() * size * window->m_aspectScale);
 		}
-		// the camera read from the window again after the aspect (0x00540491)
+		// the camera read from the window again after the aspect
 		const SeGraphNode* const parent = window->m_pCamera.Get()->GetParent().Get();
 		if (parent == 0)
 		{
@@ -672,7 +673,7 @@ void SeWindowManager::OnUpdate()
 	}
 }
 
-void SeWindowNode::UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode > camera)
+void SeWindowNode::UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode> camera)
 {
 	SeWindowCameraPayload* const payload = SeQueueMemberRenderCommand<SeWindowNode, SeWindowCameraPayload>(this, &SeWindowNode::OnUpdateCameraTask);
 	const SeInstanceCameraNode* const node = camera.Get();
@@ -696,7 +697,6 @@ void SeWindowNode::UpdateRenderThreadCamera(SePtr<SeInstanceCameraNode > camera)
 }
 
 // the window's own time, wrapped so a float keeps its precision, then the camera for this frame
-
 void SeWindowNode::OnUpdate()
 {
 	m_time = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime * m_speed + m_time;
@@ -710,7 +710,7 @@ void SeWindowNode::OnUpdate()
 }
 
 // Scenes and the active window list.
-void SeWindowNode::AddScene(SePtr<SeInstanceSceneNode > scene)
+void SeWindowNode::AddScene(SePtr<SeInstanceSceneNode> scene)
 {
 	SeInstanceSceneNode* const node = scene.Get();
 	node->ModifyNodeBaseFlags(SeNodeBaseFlag_InGraph | SeNodeBaseFlag_Transform, 0);
@@ -732,7 +732,7 @@ void SeWindowNode::AddScene(SePtr<SeInstanceSceneNode > scene)
 	SeSceneGraphCache_v2::ms_tDirtyFlags.m_uFlags |= 1;
 }
 
-int SeWindowManager::AddActiveWindowHead(SePtr<SeWindowNode > window)
+int SeWindowManager::AddActiveWindowHead(SePtr<SeWindowNode> window)
 {
 	ms_pActiveRenderWindows->push_front(window);
 	const int count = static_cast<int>(ms_pActiveRenderWindows->size());
@@ -741,7 +741,7 @@ int SeWindowManager::AddActiveWindowHead(SePtr<SeWindowNode > window)
 	return count;
 }
 
-int SeWindowManager::AddActiveWindow(SePtr<SeWindowNode > window)
+int SeWindowManager::AddActiveWindow(SePtr<SeWindowNode> window)
 {
 	ms_pActiveRenderWindows->push_back(window);
 	const int count = static_cast<int>(ms_pActiveRenderWindows->size());
@@ -750,9 +750,9 @@ int SeWindowManager::AddActiveWindow(SePtr<SeWindowNode > window)
 	return count;
 }
 
-void SeWindowNode::AddChildTail(const SePtr<SeGraphNode >& child)
+void SeWindowNode::AddChildTail(const SePtr<SeGraphNode>& child)
 {
-	AddScene(SePtr<SeInstanceSceneNode >(static_cast<SeInstanceSceneNode*>(child.Get())));
+	AddScene(SePtr<SeInstanceSceneNode>(static_cast<SeInstanceSceneNode*>(child.Get())));
 }
 
 void SeWindowNode::OnDelete()
@@ -769,7 +769,7 @@ void SeWindowNode::OnDelete()
 }
 
 // every window node (the manager's node tree, under its lock) that shows the scene drops it
-void SeWindowManager::RemoveScene(SePtr<SeInstanceSceneNode > scene)
+void SeWindowManager::RemoveScene(SePtr<SeInstanceSceneNode> scene)
 {
 	m_instanceLock.Lock();
 	++m_instanceWalks;
@@ -779,7 +779,7 @@ void SeWindowManager::RemoveScene(SePtr<SeInstanceSceneNode > scene)
 		if (window->DerivesFrom(SeWindowNode::m_SE_RTTI) != 0 && window->HasScene(scene) != 0)
 		{
 			// (removed through a copy of the reference, made at the call)
-			window->m_scenes.remove(SePtr<SeInstanceSceneNode >(scene));
+			window->m_scenes.remove(SePtr<SeInstanceSceneNode>(scene));
 		}
 	}
 	--m_instanceWalks;
@@ -801,12 +801,12 @@ void SeWindowManager::OnMessage(SeMessageBase* message)
 	if (message->m_pTarget.Get()->DerivesFrom(id) != 0)
 	{
 		SeInstanceSceneNode* const scene = static_cast<SeInstanceSceneNode*>(message->m_pTarget.Get());
-		const SePtr<SeInstanceSceneNode > keep(scene);
+		const SePtr<SeInstanceSceneNode> keep(scene);
 		RemoveScene(scene);
 	}
 }
 
-int SeWindowManager::RemoveActiveWindow(SePtr<SeWindowNode > window)
+int SeWindowManager::RemoveActiveWindow(SePtr<SeWindowNode> window)
 {
 	if (m_pSelectedWindow.Get() == window.Get())
 	{
@@ -897,12 +897,11 @@ SeWindowNode::~SeWindowNode()
 	m_pLetterbox = 0;
 }
 
-// SeWindowNode::Create: a window node from its creation parameters (named, its camera or the
+// a window node from its creation parameters (named, its camera or the
 // camera manager's debug one, the scene root's scene, its flags, colour and rect). A rect marked
 // 16:9 (render mask bit 0) is fitted to the main window's shape around the screen's middle, with
 // a letterbox task for the bars when it changes; the window's targets are made on the render
 // thread from a copy of the parameters.
-
 SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 {
 	SeWindowNode* const node = SeCreateNode<SeWindowNode>();
@@ -919,12 +918,12 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 			static_cast<SeInstanceSceneNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())));
 	}
 	node->m_bClearColourRGBA = params.m_clearAll;
-	node->m_bClearDepth = params.m_unknown6C;
-	node->m_bClearStencil = params.m_unknown70;
+	node->m_bClearDepth = params.m_clearDepth;
+	node->m_bClearStencil = params.m_clearStencil;
 	node->m_backgroundColour = params.m_backgroundColour;
 	node->m_bRenderDeferred = params.m_deferred;
 	node->m_bEnableRenderDebug = params.m_enableRenderDebug;
-	node->m_bUnknownBit20 = params.m_unknown64;
+	node->m_bRenderUnkeyedPrims = params.m_renderUnkeyedPrims;
 	if (params.m_enableRenderDebug != 0)
 	{
 		node->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRenderDebug, 0);
@@ -939,8 +938,8 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 	else
 	{
 		const SlTexture* const target = SeWindowManager::ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get();
-		const float x = static_cast<float>(target != 0 ? target->m_width : 0x500u) / g_MouseRangeX;
-		const float y = static_cast<float>(target != 0 ? target->m_height : 0x2D0u) / g_MouseRangeY;
+		const float x = static_cast<float>(target != 0 ? target->m_width : 1280u) / g_MouseRangeX;
+		const float y = static_cast<float>(target != 0 ? target->m_height : 720u) / g_MouseRangeY;
 		float scale = x / y;
 		scale = static_cast<float>(scale / static_cast<double>(16.0f / 9.0f));
 		const float scaled = scale * 1000.0f;
@@ -971,7 +970,7 @@ SeWindowNode* SeWindowNode::Create(const SeWindowNodeCreationParams& params)
 	return node;
 }
 
-// OnPostManagersInitialised: the "DefaultWindow" (the app's default window colour, black without
+// the "DefaultWindow" (the app's default window colour, black without
 // an app; depth of field unless the display mode is 1) is made, marked (node flag 0x40000) and
 // made active.
 void SeWindowManager::OnPostManagersInitialised()
@@ -992,8 +991,7 @@ void SeWindowManager::OnPostManagersInitialised()
 	AddActiveWindow(ms_pDefaultWindow);
 }
 
-// A window leaving rendering hands its task lists to the render thread. The task does nothing on PC.
-
+// A window leaving rendering hands its task lists to the render thread. The task does nothing.
 void SeWindowNode::OnDeactivateRender()
 {
 	SlRenderer::AddRenderTask(this, &SeWindowNode::OnDeactivateTaskList, 0, 0);
@@ -1002,6 +1000,7 @@ void SeWindowNode::OnDeactivateRender()
 void SeWindowNode::OnDeactivateTaskList(SlRenderContext&, void*)
 {
 }
+
 void SeWindowLetterboxWindowTask::Exit_Task(SlRenderContext&, void*)
 {
 	m_primitive = SlResPtr<SlPrimitive>();

@@ -1,13 +1,11 @@
-// The shared pool of tyre mark segments: the segment array the skid marks own, the
-// free list segments are taken from (GetNew, inlined in CarTyreMarks::UpdateWheel), the list of
-// segments returned since the last Decay (Return, inlined in CarTyreMarks::PreUpdate / Reset), the
-// free count and the pool size. The lists run through the segments' m_pNext. Decay appends the
-// returned list to the end of the free one and empties it.
+// The shared pool of tyre mark segments: the segment array the skid marks own, the free list segments are taken from
+// (GetNew), the list of segments returned since the last Decay (Return), the free count and the pool size. The lists
+// run through the segments' m_pNext. Decay appends the returned list to the end of the free one and empties it.
 #include "SlMemory/Common/SlMemory.h"
 #include "CarTyreMarksPool.h"
-#include "SlPhysics/Common/Car/CarTyreMarkStrip.h"
+#include "CarTyreMarkStrip.h"
 
-CarTyreMarksPool g_TyreMarkPool;                                   // 0x00BC1CD0
+CarTyreMarksPool g_TyreMarkPool;  // 0x00BC1CD0
 
 void CarTyreMarksPool::Decay()
 {
@@ -31,8 +29,8 @@ void CarTyreMarksPool::Decay()
 	m_pReturned = 0;
 }
 
-// a free segment in front of the strip's newest, continuing from it when asked (one point carried over); none when
-// the pool is empty (in line in CarTyreMarks::PreUpdate across objects, /GL)
+// a free segment in front of the strip's newest, continuing from it when asked (one point carried over); none when the
+// pool is empty
 CarTyreMarkSegment* CarTyreMarksPool::GetNew(CarTyreMarkSegment* newest, unsigned int continueFrom)
 {
 	CarTyreMarkSegment* const segment = m_pFree;
@@ -55,8 +53,7 @@ CarTyreMarkSegment* CarTyreMarksPool::GetNew(CarTyreMarkSegment* newest, unsigne
 	return segment;
 }
 
-// a chain of segments back to the returned list, every segment counted free (in line in CarTyreMarks::Reset /
-// PreUpdate across objects, /GL)
+// a chain of segments back to the returned list, every segment counted free
 void CarTyreMarksPool::Return(CarTyreMarkSegment* segment)
 {
 	if (segment == 0)

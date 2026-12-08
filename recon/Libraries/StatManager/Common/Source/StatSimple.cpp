@@ -14,7 +14,7 @@
 #include "StatTimer.h"
 #include "Libraries/StatData/Common/Source/StatTimerParams.h"
 
-StatSimple::StatSimple(::Stat_BaseParams* params)
+StatSimple::StatSimple(Stat_BaseParams* params)
 	: m_params(*static_cast<StatSimple_Params*>(params))
 {
 	m_pParams = &m_params;

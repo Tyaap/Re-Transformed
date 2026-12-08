@@ -152,7 +152,6 @@
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SteamAuthEntry.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetAddr.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetAddrId.h" />
-    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBannedId.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardIds.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsRankings.h" />
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardsRecord.h" />

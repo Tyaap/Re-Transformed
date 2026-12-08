@@ -1,16 +1,13 @@
 // The nitro takes the controls' boost (no more than the throttle) and fades out over the setup's
 // fall-off time once released; while on it scales the motor's thrust and torque, the buoyancy's drag
 // and the motor's least anti pitch (towards the larger of the motor's and the nitro's).
-//
-// Calling convention: whole-program optimisation passes the nitro in EDX; written as an ordinary
-// member (differs by design).
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-#include "SlPhysics/Common/Boat/SlBoatControls.h"
-#include "SlPhysics/Common/Boat/SlBoatWaterTest.h"
-#include "SlPhysics/Common/Boat/SlBoatNitro.h"
-#include "SlPhysics/Common/Boat/SlBoatSetupSaveLoad.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlBoatBuoyancy.h"
+#include "SlBoatControls.h"
+#include "SlBoatWaterTest.h"
+#include "SlBoatNitro.h"
+#include "SlBoatSetupSaveLoad.h"
+#include "SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "BoatSetup.h"
 

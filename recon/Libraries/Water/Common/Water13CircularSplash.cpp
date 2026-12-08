@@ -1,6 +1,6 @@
 // The circular splash: an outward ring round its centre.
 #include "ClassWaterCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
@@ -9,9 +9,9 @@
 #include "Water13SplashTypes.h"
 #include "WaterManager.h"
 #include "SlSceneManager/Common/SlSceneManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdTrig.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdTrig.h"
 #include "Water13CircularSplash.h"
 #include "Water13Quad.h"
 #include "Water13SurfaceWaves.h"
@@ -19,15 +19,15 @@
 #include "WaterSceneTaskGuard.h"
 #include "WaterSceneThread.h"
 #include "WaterWaveTypes.h"
-#include <math.h>
-#include <new>
 #include "Water13SplashDefinition.h"
 #include "Libraries/Race/Source/WaveGen.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
+#include <new>
 
 // the y and w lanes set (a select mask)
-extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4] = { 0u, 0xFFFFFFFFu, 0u, 0xFFFFFFFFu };   // 0x00AA33A0
+extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4] = { 0u, 0xFFFFFFFFu, 0u, 0xFFFFFFFFu };  // 0x00AA33A0
 
 // each kind of splash is told apart by the hash of its owner's name
 unsigned int Water13CircularSplash::Splash::GetClassUid() const
@@ -40,7 +40,8 @@ Water13CircularSplash::Splash::Splash(const Water13CircularSplash::Definition& d
 {
 	const float amplitudeOverRange = definition.m_amplitude / definition.m_range;
 	SlSimdMath::SlVec::Splat(definition.m_range).Store(m_range);
-	SlSimdMath::Select(SlSimdMath::Swizzle<0xE4>(coordinate), SlSimdMath::Swizzle<0xE4>(SlSimdMath::SlVec(g_SlVector4_Origin)), SlSimdMath::ConstantAt(g_SlVector4_MaskYW)).Store(m_centre);
+	SlSimdMath::Select(SlSimdMath::Swizzle<0xE4>(coordinate), SlSimdMath::Swizzle<0xE4>(SlSimdMath::SlVec(g_SlVector4_Origin)),
+		SlSimdMath::ConstantAt(g_SlVector4_MaskYW)).Store(m_centre);
 	const SlSimdMath::SlVec state(definition.m_phase, definition.m_amplitude, definition.m_phase, definition.m_amplitude);
 	state.Store(m_state);
 	state.Store(m_renderData);
@@ -58,14 +59,12 @@ Water13Splash::~Water13Splash()
 // slows to nothing under its damping, and the render thread gets the new state.
 namespace
 {
-	const __declspec(align(16)) unsigned int kCircularSpeedLane[4] = { 0xFFFFFFFF, 0, 0, 0 };                     // 0x00AABA10
+	const __declspec(align(16)) unsigned int kCircularSpeedLane[4] = { 0xFFFFFFFF, 0, 0, 0 };  // 0x00AABA10
 
-	// kept: the task's layout (callback, spare word, state), a type, not a helper
 	struct CircularSplashUpdateTask
 	{
 		typedef ClassWaterCallback<Water13CircularSplash::Splash> Callback;
 
-		// kept: the layout type's constructor
 		explicit CircularSplashUpdateTask(Water13CircularSplash::Splash* splash) : m_callback(splash, &Water13CircularSplash::Splash::OnUpdate)
 		{
 		}
@@ -75,9 +74,17 @@ namespace
 		SlSimdMath::SlVector4 m_state;
 	};
 
-	// pi, 2 pi, 1 / pi, 1 / 2 pi (a header-style constant)
+	// pi, 2 pi, 1 / pi, 1 / 2 pi
 	static const SlSimdConst::Vec4 kCircularPiConstants = { { 3.1415927f, 6.2831855f, 0.31830987f, 0.15915494f } };
 	static const __declspec(align(16)) unsigned int kCircularMaskYW[4] = { 0, 0xFFFFFFFF, 0, 0xFFFFFFFF };
+
+	// mask ? b : a, by xor
+	inline SlSimdMath::SlVec XorSelect(const SlSimdMath::SlVec& a, const SlSimdMath::SlVec& b, const SlSimdMath::SlVec& mask)
+	{
+		using namespace SlSimdMath;
+		const SlVec first = Swizzle<0xE4>(a);
+		return Xor(And(Xor(Swizzle<0xE4>(b), first), mask), first);
+	}
 }
 
 void Water13CircularSplash::Splash::OnUpdate(void* task)
@@ -100,10 +107,10 @@ bool Water13CircularSplash::Splash::PreIntergrate(const SlSimdMath::SlVector4& s
 	(SlVec(step) * m_decay + m_state).Store(m_state);
 	SetW(SlVec(m_coefficients), SlVec(inverseStep)).Store(m_coefficients);
 
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(0x30));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
 	CircularSplashUpdateTask* const task = new (header + 1) CircularSplashUpdateTask(this);
-	header->m_dataOffset = 0x10;
-	header->m_size = 0x30;
+	header->m_dataOffset = 16;
+	header->m_size = 48;
 	task->m_state = m_state;
 	return true;
 }
@@ -128,17 +135,6 @@ float Water13CircularSplash::Splash::GetHeight(const SlSimdMath::SlVector4& posi
 	return ramp * m_state.X() * sine * sine;
 }
 
-namespace
-{
-	// mask ? b : a, by xor (inline)
-	inline SlSimdMath::SlVec XorSelect(const SlSimdMath::SlVec& a, const SlSimdMath::SlVec& b, const SlSimdMath::SlVec& mask)
-	{
-		using namespace SlSimdMath;
-		const SlVec first = Swizzle<0xE4>(a);
-		return Xor(And(Xor(Swizzle<0xE4>(b), first), mask), first);
-	}
-}
-
 void Water13CircularSplash::Splash::Apply(const Water13Renderable_Platform::SimulationJobData& job) const
 {
 	using namespace SlSimdMath;
@@ -158,7 +154,7 @@ void Water13CircularSplash::Splash::Apply(const Water13Renderable_Platform::Simu
 	const SlVec pi = SplatX(piConstants);
 	const SlVec coefficients(m_coefficients);
 	const SlVec scale = SplatX(coefficients);
-	const SlVec slopeScale = SlSimdMath::SlVec(SlSimdMath::cZero) - scale * SplatY(piConstants);
+	const SlVec slopeScale = SlVec(cZero) - scale * SplatY(piConstants);
 	const SlVec rampSlope = SplatY(coefficients);
 	const SlVec rampOffset = SplatZ(coefficients);
 	const SlVec zero = SlVec::Zero();
@@ -194,7 +190,6 @@ void Water13CircularSplash::Splash::Apply(const Water13Renderable_Platform::Simu
 // distance across per lane and scale the ramp. The push along the flat direction and the lift
 // (lane 1) are added to the displacement; w gets the lift's growth from lane 1 to lane 3 (the
 // previous ring) times m_coefficients.w (1 / step).
-
 void Water13CircularSplash::Splash::Apply(const SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& displacement) const
 {
 	using namespace SlSimdMath;
@@ -205,7 +200,7 @@ void Water13CircularSplash::Splash::Apply(const SlSimdMath::SlVector4& position,
 	const SlVec rampOffset = SplatZ(coefficients);
 	const SlVec scale = SplatX(coefficients);
 	const SlVec rampSlope = SplatY(coefficients);
-	const SlVec slopeScale = SlSimdMath::SlVec(SlSimdMath::cZero) - scale * SplatY(piConstants);
+	const SlVec slopeScale = SlVec(cZero) - scale * SplatY(piConstants);
 	const SlVec offset = XorSelect(SlVec(position), SlVec(cWAxis), ConstantAt(kCircularMaskYW)) - SlVec(m_centre);
 	const SlVec offsetSq = offset * offset;
 	const SlVec pairs = Swizzle<0x4E>(offsetSq) + offsetSq;
@@ -230,7 +225,7 @@ void Water13CircularSplash::Splash::Apply(const SlSimdMath::SlVector4& position,
 }
 
 // every kind of splash hands out its render data the same way: on the PC the copy kept is
-// Water13SurfaceWaves::Splash::GetRenderData (0x0046BB30, identical code)
+// Water13SurfaceWaves::Splash::GetRenderData (identical code)
 const void* Water13CircularSplash::Splash::GetRenderData() const
 {
 	return &m_renderData;

@@ -3,11 +3,8 @@
 // {weapon name, WeaponHitResult}, 12 bytes each, saved in the "WeaponHits" XML attribute twice
 // over: once as "Slowdown/SlowdownSeverity" and once as "CoinDrops/NumCoinsToDrop".
 //
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: WeaponHitEntry, m_entries, m_result, m_slowdownSeverity and m_numCoinsToDrop (named
-// in w31.overrides.csv, after the XML names), kNumEntries, the ranges' constants and all
-// parameter and local names. The weapon names are the strings the constructor stores; which
-// weapon each is (Ice_Level1..3 for the ice weapon, UF0_* for the UFO) is read from the names only.
+// The weapon names are the strings the constructor stores; which weapon each is (Ice_Level1..3 for the ice weapon,
+// UF0_* for the UFO) is read from the names only.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponHitResult.h"
@@ -114,16 +111,15 @@ void WeaponHitSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 
 // GetWeaponHitSetup: the table entry for a weapon type and level (the ice and UFO weapons have
 // three levels, the hot rod a side push); weapons without an entry get a shared empty result
-// (a function-local static). The second overload hands back the
-// severity one lower (the table's 0 means none, the game's -1) and the coins.
+// (a function-local static).
 const WeaponHitResult* WeaponHitSetup::GetWeaponHitSetup(WeaponType type, unsigned int level) const
 {
 	const WeaponHitResult* result = 0;
 	switch (type)
 	{
-	case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON_ALT:
 		switch (level)
 		{
 		case 0:
@@ -137,19 +133,19 @@ const WeaponHitResult* WeaponHitSetup::GetWeaponHitSetup(WeaponType type, unsign
 			break;
 		}
 		break;
-	case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT:
+	case kWPN_FLIPPY: case kWPN_FLIPPY_ALT:
 		result = &m_entries[6].m_result;
 		break;
-	case ::kWPN_MINE:
+	case kWPN_MINE:
 		result = &m_entries[9].m_result;
 		break;
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 		result = &m_entries[7].m_result;
 		break;
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		result = level == 0 ? &m_entries[10].m_result : &m_entries[11].m_result;
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		switch (level)
 		{
 		case 0:
@@ -169,16 +165,16 @@ const WeaponHitResult* WeaponHitSetup::GetWeaponHitSetup(WeaponType type, unsign
 	case KWPN_RC_HOMING_MISSILE:
 		result = &m_entries[8].m_result;
 		break;
-	case ::kWPN_EXPLOSION_BOMB:
+	case kWPN_EXPLOSION_BOMB:
 		result = &m_entries[16].m_result;
 		break;
-	case ::kWPN_EXPLOSION_ROCKET:
+	case kWPN_EXPLOSION_ROCKET:
 		result = &m_entries[15].m_result;
 		break;
-	case ::kWPN_EXPLOSION_NON_HOMING_ROCKET:
+	case kWPN_EXPLOSION_NON_HOMING_ROCKET:
 		result = &m_entries[13].m_result;
 		break;
-	case ::kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_PUFFERFISH:
 		result = &m_entries[14].m_result;
 		break;
 	default:
@@ -192,6 +188,7 @@ const WeaponHitResult* WeaponHitSetup::GetWeaponHitSetup(WeaponType type, unsign
 	return result;
 }
 
+// The second overload hands back the severity one lower (the table's 0 means none, the game's -1) and the coins.
 void WeaponHitSetup::GetWeaponHitSetup(WeaponType type, unsigned int level, SlowdownSeverity& severity, unsigned int& coins) const
 {
 	const WeaponHitResult* const result = GetWeaponHitSetup(type, level);

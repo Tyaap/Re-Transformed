@@ -1,8 +1,4 @@
-// Identifiers that are not from the matched symbols
-// (m_bitStart, m_bitPos, m_pData, locals, parameter names) are descriptive guesses.
-// ReadString(char*, int) is PeekString followed by advancing the position (used in ReadBytes and
-// three other callers). The calls to BitPacker::UnPackBits and PeekString below are the same calls
-// with the same arguments.
+// ReadString(char*, int) is PeekString followed by advancing the position (used in ReadBytes and three other callers).
 #include "SlMemory/Common/SlMemory.h"
 #include "BitPacker.h"
 #include "NetInPacket.h"

@@ -9,7 +9,6 @@
 #include "StatManager.h"
 #include "StatSimple.h"
 #include "StatTimer.h"
-
 #include "Libraries/StatData/Common/Source/Stat_BaseParams.h"
 #include "SlMemory/Common/SlMemory.h"
 
@@ -45,22 +44,22 @@ Stat_Base* StatManager::GetByIndex(unsigned int index)
 	return m_stats[index];
 }
 
-Stat_Base* StatManager::CreateStat(const ::Stat_BaseParams& params)
+Stat_Base* StatManager::CreateStat(const Stat_BaseParams& params)
 {
-	::Stat_BaseParams* const source = const_cast<::Stat_BaseParams*>(&params);
+	Stat_BaseParams* const source = const_cast<Stat_BaseParams*>(&params);
 	switch (params.m_type)
 	{
-	case ::Stat_BaseParams::kStatType_DriftTotal:
+	case Stat_BaseParams::kStatType_DriftTotal:
 		return new StatDriftTotal(source);
-	case ::Stat_BaseParams::kStatType_Timer:
+	case Stat_BaseParams::kStatType_Timer:
 		return new StatTimer(source);
-	case ::Stat_BaseParams::kStatType_Simple:
+	case Stat_BaseParams::kStatType_Simple:
 		return new StatSimple(source);
 	}
 	return 0;
 }
 
-int StatManager::Add(const ::Stat_BaseParams& params)
+int StatManager::Add(const Stat_BaseParams& params)
 {
 	int result = 0;
 	Stat_Base* const stat = CreateStat(params);

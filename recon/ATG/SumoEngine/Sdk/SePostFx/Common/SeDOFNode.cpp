@@ -1,30 +1,24 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SePostFx/Common/SeDOFNode.h"
-
+#include "SeDOFNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <new>
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlSceneManager/Common/SlSceneDOFTask.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SePostFxManager.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
+#include <new>
 
 class SeMenu;
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager the
-// class' SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below. The g_<Class>_RTTI names are descriptive.
 
 SeManagerBase* SeDOFDefinitionNode::GetManager() const
 {
@@ -237,21 +231,21 @@ void SeDOFTargetDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, Se
 void SeDOFInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";
-	attributes->AddChild("Direct_Settings", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("Near_unblurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_nearUnblurredDist, 1, -1, -1, 0);
-	attributes->AddChild("Near_blurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurredDist, 1, -1, -1, 0);
-	attributes->AddChild("Far_unblurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_farUnblurredDist, 1, -1, -1, 0);
-	attributes->AddChild("Far_blurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_farBlurredDist, 1, -1, -1, 0);
-	SeAttribute* const child6 = attributes->AddChild("Near_blur_strength", SeDataType(2055, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurStrength, 1, -1, -1, 0);
-	child6->m_type.m_fMin = 0.0f;
-	child6->m_type.m_fMax = 1.0f;
-	SeAttribute* const child7 = attributes->AddChild("Far_blur_strength", SeDataType(2055, 0, 0x7FFFFFFF), &m_parameters.m_farBlurStrength, 1, -1, -1, 0);
-	child7->m_type.m_fMin = 0.0f;
-	child7->m_type.m_fMax = 1.0f;
-	attributes->AddChild("DOF_Target_Settings", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Direct_Settings", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Near_unblurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_nearUnblurredDist, 1, -1, -1, 0);
+	attributes->AddChild("Near_blurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurredDist, 1, -1, -1, 0);
+	attributes->AddChild("Far_unblurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_farUnblurredDist, 1, -1, -1, 0);
+	attributes->AddChild("Far_blurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_farBlurredDist, 1, -1, -1, 0);
+	SeAttribute* const nearBlurStrength = attributes->AddChild("Near_blur_strength", SeDataType(0x807, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurStrength, 1, -1, -1, 0);
+	nearBlurStrength->m_type.m_fMin = 0.0f;
+	nearBlurStrength->m_type.m_fMax = 1.0f;
+	SeAttribute* const farBlurStrength = attributes->AddChild("Far_blur_strength", SeDataType(0x807, 0, 0x7FFFFFFF), &m_parameters.m_farBlurStrength, 1, -1, -1, 0);
+	farBlurStrength->m_type.m_fMin = 0.0f;
+	farBlurStrength->m_type.m_fMax = 1.0f;
+	attributes->AddChild("DOF_Target_Settings", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("DOF_Target_Node", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_parameters.m_target, 1, -1, -1, 0);
 	attributes->AddChild("DOF_Target_Node_Uid", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_parameters.m_targetUid, 1, -1, -1, 0);
-	attributes->AddChild("Debug_Attributes", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Debug_Attributes", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("Disable_DOF", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_parameters.m_disable, 1, -1, -1, 0);
 	attributes->AddChild("blend0", SeDataType(0x10007, 0, 0x7FFFFFFF), &m_parameters.m_blend0, 1, -1, -1, 0);
 	attributes->AddChild("blend1", SeDataType(0x10007, 0, 0x7FFFFFFF), &m_parameters.m_blend1, 1, -1, -1, 0);
@@ -262,23 +256,23 @@ void SeDOFInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 void SeDOFTargetInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";
-	SeAttribute* const child1 = attributes->AddChild("Near_unblurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_nearUnblurredDist, 1, -1, -1, 0);
-	child1->m_type.m_fMin = 0.0f;
-	SeAttribute* const child2 = attributes->AddChild("Near_blurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurredDist, 1, -1, -1, 0);
-	child2->m_type.m_fMin = 0.0f;
-	SeAttribute* const child3 = attributes->AddChild("Far_unblurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_farUnblurredDist, 1, -1, -1, 0);
-	child3->m_type.m_fMin = 0.0f;
-	SeAttribute* const child4 = attributes->AddChild("Far_blurred_dist", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_farBlurredDist, 1, -1, -1, 0);
-	child4->m_type.m_fMin = 0.0f;
-	SeAttribute* const child5 = attributes->AddChild("Near_blur_strength", SeDataType(2055, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurStrength, 1, -1, -1, 0);
-	child5->m_type.m_fMin = 0.0f;
-	child5->m_type.m_fMax = 1.0f;
-	SeAttribute* const child6 = attributes->AddChild("Far_blur_strength", SeDataType(2055, 0, 0x7FFFFFFF), &m_parameters.m_farBlurStrength, 1, -1, -1, 0);
-	child6->m_type.m_fMin = 0.0f;
-	child6->m_type.m_fMax = 1.0f;
+	SeAttribute* const nearUnblurredDist = attributes->AddChild("Near_unblurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_nearUnblurredDist, 1, -1, -1, 0);
+	nearUnblurredDist->m_type.m_fMin = 0.0f;
+	SeAttribute* const nearBlurredDist = attributes->AddChild("Near_blurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurredDist, 1, -1, -1, 0);
+	nearBlurredDist->m_type.m_fMin = 0.0f;
+	SeAttribute* const farUnblurredDist = attributes->AddChild("Far_unblurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_farUnblurredDist, 1, -1, -1, 0);
+	farUnblurredDist->m_type.m_fMin = 0.0f;
+	SeAttribute* const farBlurredDist = attributes->AddChild("Far_blurred_dist", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_farBlurredDist, 1, -1, -1, 0);
+	farBlurredDist->m_type.m_fMin = 0.0f;
+	SeAttribute* const nearBlurStrength = attributes->AddChild("Near_blur_strength", SeDataType(0x807, 0, 0x7FFFFFFF), &m_parameters.m_nearBlurStrength, 1, -1, -1, 0);
+	nearBlurStrength->m_type.m_fMin = 0.0f;
+	nearBlurStrength->m_type.m_fMax = 1.0f;
+	SeAttribute* const farBlurStrength = attributes->AddChild("Far_blur_strength", SeDataType(0x807, 0, 0x7FFFFFFF), &m_parameters.m_farBlurStrength, 1, -1, -1, 0);
+	farBlurStrength->m_type.m_fMin = 0.0f;
+	farBlurStrength->m_type.m_fMax = 1.0f;
 }
 
-// depth of field defaults: in focus from 50 to 200 (10 wide), the blur split evenly in three
+// depth of field defaults: sharp from 10 to 50, blurred out to 1 near and 200 far, the three blends split evenly
 SeDOFParameters::SeDOFParameters()
 {
 	m_nearUnblurredDist = 10.0f;
@@ -297,7 +291,6 @@ SeDOFParameters::SeDOFParameters()
 
 // After loading, the focus target is found from its uid through the application (FindNodeByUid, definitions
 // and instances); resolved when it was found and the instance base resolved.
-
 int SeDOFInstanceNode::OnPostLoadResolve()
 {
 	int resolved = 1;
@@ -309,9 +302,9 @@ int SeDOFInstanceNode::OnPostLoadResolve()
 	return SeInstanceNode::OnPostLoadResolve() & resolved;
 }
 
-SePtr<SeInstanceNode > SeDOFTargetDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDOFTargetDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceSceneNode>(this, name);
@@ -321,20 +314,20 @@ SePtr<SeInstanceNode > SeDOFTargetDefinitionNode::Instance(const char* name, SeI
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeInstanceSceneNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // The node's parameters go to the render thread each frame: the task is
-// queued with SlRenderer::QueueTask, which takes the address of the member function.
+// queued with SlRenderer::AddRenderTask, which takes the address of the member function.
 void SeDOFInstanceNode::OnRender()
 {
-	SlRenderer::AddRenderTask(this, &SeDOFInstanceNode::OnUpdateForSceneManagerTask, &m_parameters, 0x38);
+	SlRenderer::AddRenderTask(this, &SeDOFInstanceNode::OnUpdateForSceneManagerTask, &m_parameters, sizeof(m_parameters));
 }
 
-SePtr<SeInstanceNode > SeDOFDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDOFDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeDOFInstanceNode>(this, name);
@@ -344,6 +337,6 @@ SePtr<SeInstanceNode > SeDOFDefinitionNode::Instance(const char* name, SeInstanc
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeDOFInstanceNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }

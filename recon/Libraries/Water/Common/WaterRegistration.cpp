@@ -4,7 +4,7 @@
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "Water13Renderable.h"
 #include "Water13Simulation.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 
 void WaterRegistration::Create()
 {

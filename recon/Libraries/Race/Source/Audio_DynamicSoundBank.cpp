@@ -1,20 +1,20 @@
-#include "Libraries/Race/Source/Audio_DynamicSoundBank.h"
+#include "Audio_DynamicSoundBank.h"
 #include "GameDataLoader.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/Race/Source/RacingGame/DynamicGameLoader.inl"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 void DynamicSoundBank::GatherResources()
 {
 	const char* const bank = m_pBankName;
 	if (bank != 0)
 	{
-		GameDataLoader::AddDynamicResource(bank, ::eResourceType_PreparedSoundBank);
+		GameDataLoader::AddDynamicResource(bank, eResourceType_PreparedSoundBank);
 	}
 }
 
-// the first sound with the event id, or none (no PC copy: in line in LoadAllSounds, UnloadAllSounds and OnCallBack)
+// the first sound with the event id, or none
 DynamicSoundBankSound* DynamicSoundBank::FindSound(unsigned int eventId)
 {
 	for (unsigned int i = 0; i < m_sounds.m_count; ++i)
@@ -27,20 +27,18 @@ DynamicSoundBankSound* DynamicSoundBank::FindSound(unsigned int eventId)
 	return 0;
 }
 
-// the sound's event prepared when it is not loaded (no PC copy: in line in LoadAllSounds)
+// the sound's event prepared when it is not loaded
 void DynamicSoundBank::LoadSound(unsigned int eventId)
 {
 	DynamicSoundBankSound* const sound = FindSound(eventId);
 	if (sound != 0 && sound->m_state == DynamicSoundBankSoundState_NotLoaded)
 	{
-		SlAudio_Wwise::PrepareEvents(&sound->m_eventId, 1, static_cast<SlAudio_WwiseCallBackObject*>(this));
+		SlAudio_Wwise::PrepareEvents(&sound->m_eventId, 1, this);
 		sound->m_state = DynamicSoundBankSoundState_Loading;
 	}
 }
 
-// A new bank (a pending loader) has no sounds and no bank file; a bank going away unprepares its
-// loaded sounds, drops them and stops being the callback of bank loads.
-
+// A new bank has no sounds and no bank file.
 DynamicSoundBank::DynamicSoundBank() : m_pBankName(0)
 {
 }
@@ -83,19 +81,18 @@ void DynamicSoundBank::OnCallBack(unsigned int bankId, int type, unsigned int*, 
 	}
 }
 
-// Every sound of the bank that is loaded has its event unprepared (the first entry with that id;
-// the bank is the callback) and becomes unloading.
-// the sound's event unprepared when it is loaded (no PC copy: in line in UnloadAllSounds)
+// the sound with the event id, when it is loaded, has its event unprepared (the bank is the callback) and becomes unloading
 void DynamicSoundBank::UnloadSound(unsigned int eventId)
 {
 	DynamicSoundBankSound* const sound = FindSound(eventId);
 	if (sound != 0 && sound->m_state == DynamicSoundBankSoundState_Loaded)
 	{
-		SlAudio_Wwise::UnPrepareEvents(&sound->m_eventId, 1, static_cast<SlAudio_WwiseCallBackObject*>(this));
+		SlAudio_Wwise::UnPrepareEvents(&sound->m_eventId, 1, this);
 		sound->m_state = DynamicSoundBankSoundState_Unloading;
 	}
 }
 
+// a bank going away unprepares its loaded sounds, drops them and stops being the callback of bank loads.
 DynamicSoundBank::~DynamicSoundBank()
 {
 	UnloadAllSounds();

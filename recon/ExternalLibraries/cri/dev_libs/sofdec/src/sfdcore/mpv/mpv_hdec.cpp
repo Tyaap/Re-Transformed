@@ -1,21 +1,19 @@
-// The decoder (an MPV handle, CriMpvDecoder.h) reads the MPEG headers from a stream joint (SJ: an
-// interface whose slot 6 gets a chunk of a lane, slot 7 ungets and slot 8 puts it back; a chunk
-// is a byte pointer and a length). The sequence header is read with the library's bit reader:
-// big-endian words from a word-aligned pointer, the current word shifted by the bits used, the
-// next word preloaded (the MPV_GETBITS macros below). The PC build passes the decoder and the
-// stream to the static helpers in registers (EAX / ESI / EDI); they are written with ordinary
-// parameters.
+// The decoder (an MPV handle, CriMpvDecoder.h) reads the MPEG headers from a stream joint (SJ: an interface whose slot
+// 6 gets a chunk of a lane, slot 7 ungets and slot 8 puts it back; a chunk is a byte pointer and a length). The
+// sequence header is read with the library's bit reader: big-endian words from a word-aligned pointer, the current word
+// shifted by the bits used, the next word preloaded (the MPV_GETBITS macros below).
 
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <stdlib.h>
 #include <string.h>
+
 extern "C"
 {
-	unsigned int MPV_GoNextDelimSj(SJ sj);                                   // 0x00905240
+	unsigned int MPV_GoNextDelimSj(SJ sj);  // 0x00905240
 	int mpvhdec_AnalyUd(int len, MpvDecoder* dec, unsigned char* data);
-	const unsigned char* g_mpvhdec_ZigzagTables[3];                   // 0x00EECD90 (the second, 0x00EECD94, is the default)
-	const unsigned char* g_mpvhdec_IntraMatrices[3];                  // 0x00EECDA0
+	const unsigned char* g_mpvhdec_ZigzagTables[3];  // 0x00EECD90 (element 1 is the default)
+	const unsigned char* g_mpvhdec_IntraMatrices[3];  // 0x00EECDA0
 
 	void MPV_GetPicUsr(const MpvDecoder* dec, void** usr, int* size);
 	unsigned int mpvhdec_GetCurDelim(SJ sj, SJCK* chunk);
@@ -40,75 +38,75 @@ extern "C"
 	{
 		0, &mpvsl_DecodeIPictureMacroblocks, &mpvsl_DecodePredictedMacroblocks,
 		&mpvsl_DecodeBPictureMacroblocks, &mpvsl_DecodeDPictureMacroblocks
-	};    // 0x00A5D2EC
+	};  // 0x00A5D2EC
 }
 
 // the next big-endian word, a byte at a time (the first byte sign-extended), the pointer walked past it
 #define MPV_READ32(dst, q)                \
-    dst = static_cast<signed char>(*(q)++); \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;
+	dst = static_cast<signed char>(*(q)++); \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;
 
 // the bit reader: cur holds the next bits at its top, next the following word, bit the bits used
 #define MPV_GETBITS(n, dst)                                              \
-    if (bit < 32 - (n))                                                  \
-    {                                                                    \
-        bit += (n);                                                      \
-        dst = cur >> (32 - (n));                                         \
-        cur <<= (n);                                                     \
-    }                                                                    \
-    else                                                                 \
-    {                                                                    \
-        bit -= 32 - (n);                                                 \
-        if (bit == 0)                                                    \
-        {                                                                \
-            dst = cur >> (32 - (n));                                     \
-            cur = next;                                                  \
-        }                                                                \
-        else                                                             \
-        {                                                                \
-            dst = (next >> ((n) - bit) | cur) >> (32 - (n));             \
-            cur = next << bit;                                           \
-        }                                                                \
-        MPV_READ32(next, p);                                              \
-    }
+	if (bit < 32 - (n))                                                  \
+	{                                                                    \
+		bit += (n);                                                      \
+		dst = cur >> (32 - (n));                                         \
+		cur <<= (n);                                                     \
+	}                                                                    \
+	else                                                                 \
+	{                                                                    \
+		bit -= 32 - (n);                                                 \
+		if (bit == 0)                                                    \
+		{                                                                \
+			dst = cur >> (32 - (n));                                     \
+			cur = next;                                                  \
+		}                                                                \
+		else                                                             \
+		{                                                                \
+			dst = (next >> ((n) - bit) | cur) >> (32 - (n));             \
+			cur = next << bit;                                           \
+		}                                                                \
+		MPV_READ32(next, p);                                              \
+	}
 
 #define MPV_SKIPBITS(n)                                                  \
-    bit += (n);                                                          \
-    if (bit < 32)                                                        \
-    {                                                                    \
-        cur <<= (n);                                                     \
-    }                                                                    \
-    else                                                                 \
-    {                                                                    \
-        bit -= 32;                                                       \
-        cur = next << bit;                                               \
-        MPV_READ32(next, p);                                              \
-    }
+	bit += (n);                                                          \
+	if (bit < 32)                                                        \
+	{                                                                    \
+		cur <<= (n);                                                     \
+	}                                                                    \
+	else                                                                 \
+	{                                                                    \
+		bit -= 32;                                                       \
+		cur = next << bit;                                               \
+		MPV_READ32(next, p);                                              \
+	}
 
 #define MPV_GETBIT(dst)                                                  \
-    dst = static_cast<int>(cur) < 0 ? 1u : 0u;                           \
-    if (bit == 31)                                                       \
-    {                                                                    \
-        bit = 0;                                                         \
-        cur = next;                                                      \
-        MPV_READ32(next, p);                                              \
-    }                                                                    \
-    else                                                                 \
-    {                                                                    \
-        ++bit;                                                           \
-        cur <<= 1;                                                       \
-    }
+	dst = static_cast<int>(cur) < 0 ? 1u : 0u;                           \
+	if (bit == 31)                                                       \
+	{                                                                    \
+		bit = 0;                                                         \
+		cur = next;                                                      \
+		MPV_READ32(next, p);                                              \
+	}                                                                    \
+	else                                                                 \
+	{                                                                    \
+		++bit;                                                           \
+		cur <<= 1;                                                       \
+	}
 
 // the table functions with C++ linkage (mpv_umct.cpp, mpv_umc_m2v.cpp)
-void mpvlib_OutputIntraDcMb(MpvDecoder* dec);                                // 0x00912DF0
-void MPVUMC_Intra(MpvDecoder* dec);                                          // 0x009BA720
-void MpvDecoder_RedoSkippedMacroblocks(MpvDecoder* dec, int count);          // 0x009BA740
-void MpvDecoder_ForwardMacroblock(MpvDecoder* dec);                          // 0x009BA8C0
-void MpvDecoder_BackwardMacroblock(MpvDecoder* dec);                         // 0x009BA8F0
-void MpvDecoder_BidirectionalMacroblock(MpvDecoder* dec);                    // 0x009BA920
-void MpvDecoder_CopySkippedMacroblocks(MpvDecoder* dec, int count);          // 0x009BA970
+void mpvlib_OutputIntraDcMb(MpvDecoder* dec);  // 0x00912DF0
+void MPVUMC_Intra(MpvDecoder* dec);  // 0x009BA720
+void MpvDecoder_RedoSkippedMacroblocks(MpvDecoder* dec, int count);  // 0x009BA740
+void MpvDecoder_ForwardMacroblock(MpvDecoder* dec);  // 0x009BA8C0
+void MpvDecoder_BackwardMacroblock(MpvDecoder* dec);  // 0x009BA8F0
+void MpvDecoder_BidirectionalMacroblock(MpvDecoder* dec);  // 0x009BA920
+void MpvDecoder_CopySkippedMacroblocks(MpvDecoder* dec, int count);  // 0x009BA970
 
 extern "C"
 {
@@ -265,8 +263,8 @@ unsigned int mpvhdec_GetCurDelim(SJ sj, SJCK* chunk)
 	return MPV_CheckDelim(chunk->data);
 }
 
-// the stream's codec, found once (+0x15FC): 2 when the header after the first sequence end is an
-// MPEG-2 one (delimiter flag 0x10), 1 for any other header
+// the stream's codec, found once: 2 when the header after the first sequence end is an MPEG-2 one (delimiter flag
+// 0x10), 1 for any other header
 int mpvhdec_GetCodec(MpvDecoder* dec, SJCK* chunk)
 {
 	int codec = dec->m_codec;
@@ -295,7 +293,7 @@ int mpvhdec_GetCodec(MpvDecoder* dec, SJCK* chunk)
 	return codec;
 }
 
-// the scan order of the decoder's mode (+0x143C; mode 0 takes the second table)
+// the scan order of the decoder's mode (mode 0 takes the second table)
 void mpvhdec_InitZigzag(MpvDecoder* dec)
 {
 	int mode = dec->m_cond.m_mode;
@@ -306,7 +304,7 @@ void mpvhdec_InitZigzag(MpvDecoder* dec)
 	dec->m_zigzag = g_mpvhdec_ZigzagTables[mode];
 }
 
-// the default intra quantiser matrix of the mode (+0xC00) and the flat non-intra one (+0xC40)
+// the default intra quantiser matrix of the mode and the flat non-intra one
 void mpvhdec_InitIqm(MpvDecoder* dec)
 {
 	int mode = dec->m_cond.m_mode;
@@ -366,11 +364,10 @@ int mpvhdec_DecGscSj(MpvDecoder* dec, SJ sj)
 	return 0;
 }
 
-// the picture header: the temporal reference (10 bits), the picture type (3), the VBV delay
-// (16); the picture counters (+0x16AC per I or P picture, +0x16B0 within, +0x14C4 both); for P
-// and B pictures the forward vector (full pel, the f code: its size and range), for B also the
-// backward one; the type's tables (by MPEG-1 or not, +0x1428, and the decoder's set, +0x1438);
-// and the extra information skipped (-3 when it runs past the chunk)
+// the picture header: the temporal reference (10 bits), the picture type (3), the VBV delay (16); the picture counters
+// (per I or P picture, within a reference and both counters); for P and B pictures the forward vector (full pel, the f code:
+// its size and range), for B also the backward one; the type's tables (by MPEG-1 or not, and the decoder's
+// set); and the extra information skipped (-3 when it runs past the chunk)
 int mpvhdec_DecPscSj(MpvDecoder* dec, SJ sj)
 {
 	SJCK* const chunk = &dec->m_chunk;
@@ -463,8 +460,8 @@ int mpvhdec_DecPscSj(MpvDecoder* dec, SJ sj)
 	return 0;
 }
 
-// the sequence's user data: "IDCPREC" sets the DC precision (+0x1638, 3 when set), "STCCODE"
-// the three timing values (+0x1600 .. +0x1608); codes 8 and 9 give -1
+// the sequence's user data: "IDCPREC" sets the DC precision (3 when set), "STCCODE" the three timing values; codes 8
+// and 9 give -1
 int mpvhdec_DecSeqUdsc(MpvDecoder* dec, const char* data, int len)
 {
 	const char* const text = data + 4;
@@ -683,10 +680,9 @@ int mpvhdec_DecEscSj(MpvDecoder* dec, SJ sj)
 	return 0;
 }
 
-// user data of the current header level (+0x1658): its length up to the next delimiter (-1 when
-// it runs to the end), the sequence's parsed, the bytes copied to the level's user stream
-// (+0x165C by level, 12 bytes each) with its callback (+0x1660 / +0x1664), and a picture's kept
-// (+0x168C, at most +0x1690 bytes, the size +0x1694)
+// user data of the current header level: its length up to the next delimiter (-1 when it runs to the end), the
+// sequence's parsed, the bytes copied to the level's user stream with its callback, and a picture's kept (at most the
+// picture user buffer's size)
 int mpvhdec_AnalyUd(int len, MpvDecoder* dec, unsigned char* data)
 {
 	const int level = dec->m_level;
@@ -751,9 +747,8 @@ int mpvhdec_AnalyUd(int len, MpvDecoder* dec, unsigned char* data)
 	return result;
 }
 
-// after an error: a pending error (+0x1624) counts (+0x1628, +0x14E8; +0x14EC unless the decoder
-// gives up, +0x1414 clear) and the stream skips four bytes at a time to the next delimiter of the
-// kinds asked for (0, or -2 / -3 when none is found)
+// after an error: a pending error counts (the error counters; the decoder may give up) and the
+// stream skips four bytes at a time to the next delimiter of the kinds asked for (0, or -2 / -3 when none is found)
 int MPVHDEC_RecoverSj(MpvDecoder* dec, unsigned int mask, SJ sj)
 {
 	if (dec->m_errorPending != 0)

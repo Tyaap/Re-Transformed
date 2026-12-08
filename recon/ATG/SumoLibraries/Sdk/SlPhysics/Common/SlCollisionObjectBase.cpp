@@ -2,10 +2,9 @@
 // yet. Becoming visible takes an id from the world (a freed one first, else the next); becoming
 // invisible gives it back. Frozen objects need an id: without one the frozen bits are cleared.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlCollisionObjectClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 
 SlCollisionObjectBase::SlCollisionObjectBase()
 {

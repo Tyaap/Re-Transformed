@@ -1,18 +1,17 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponHitResult.h"
 #include "WeaponSetup_AllStar.h"
-#include "Libraries/Race/Source/WeaponSetup_Blast.h"
+#include "WeaponSetup_Blast.h"
 #include "WeaponSetup_ExplosionGroup.h"
-#include "Libraries/Race/Source/WeaponManager.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "WeaponManager.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "ATG/SumoEngine/Sdk/SePostFx/Common/SlLensFlareState.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlCore/Common/MemAllocNew.h"
+#include "GameConfig.h"
+#include "SePostFx/Common/SlLensFlareState.h"
+#include "VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 
@@ -26,6 +25,7 @@ WeaponSetup_AllStar::~WeaponSetup_AllStar()
 	m_pExplosionGroup = 0;
 	m_pRacerInfo = 0;
 }
+
 // Guessed: the k* names, the parameter names.
 
 // The hit result stores the severity one up (0 = none).
@@ -126,7 +126,6 @@ WeaponSetup_MineGroup::WeaponSetup_MineGroup()
 // Made once: the weapon's setup group (the rocket and mine groups with an explosion group of
 // their own; the blast group through MemAlloc), then, if there is one, the weapon type and the
 // racer record linked both ways.
-
 void WeaponSetup_AllStar::Create(WeaponType type, RacerInfo* racer)
 {
 	if (m_pRocketGroup != 0)

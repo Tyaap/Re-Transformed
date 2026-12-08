@@ -7,15 +7,15 @@
 #include "ServiceBase.h"
 #include "ServiceFactory.h"
 #include "ServiceList.h"
-#include <string.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include <string.h>
 
 class Message;
 
 namespace
 {
-	const unsigned int kMaxItems = 0x30;
-	const unsigned int kMaxListItems = 0x30;
+	const unsigned int kMaxItems = 48;
+	const unsigned int kMaxListItems = 48;
 	const unsigned int kNumLists = 8;
 	const unsigned int kFlag_Activate = 0x100;
 
@@ -91,7 +91,7 @@ ServiceList::ServiceList()
 	{
 		m_lists[type].m_type = static_cast<int>(type);
 		m_lists[type].m_count = 0;
-		for (int i = 0; i < 0x30; ++i)
+		for (int i = 0; i < 48; ++i)
 		{
 			m_lists[type].m_items[i] = 0;
 		}
@@ -100,7 +100,7 @@ ServiceList::ServiceList()
 }
 
 // adds the item to a callback list (once, while there is room)
-void ServiceList::RegisterServiceCallback(::service_item& item, int type)
+void ServiceList::RegisterServiceCallback(service_item& item, int type)
 {
 	const unsigned int count = m_lists[type].m_count;
 	if (count >= kMaxListItems)
@@ -117,7 +117,8 @@ void ServiceList::RegisterServiceCallback(::service_item& item, int type)
 	m_lists[type].m_items[count] = &item;
 	m_lists[type].m_count = count + 1;
 }
-void ServiceList::UnregisterServiceCallback(::service_item& item, int type)
+
+void ServiceList::UnregisterServiceCallback(service_item& item, int type)
 {
 	for (unsigned int i = 0; i < m_lists[type].m_count; ++i)
 	{
@@ -193,7 +194,7 @@ void ServiceList::DestroyServices()
 {
 	for (unsigned int i = 0; i < m_numItems; ++i)
 	{
-		::service_item& item = m_items[i];
+		service_item& item = m_items[i];
 		delete item.m_pService;
 		item.m_pService = 0;
 		item.m_hash = 0;
@@ -204,7 +205,7 @@ void ServiceList::DestroyServices()
 	{
 		m_lists[type].m_type = static_cast<int>(type);
 		m_lists[type].m_count = 0;
-		for (int i = 0; i < 0x30; ++i)
+		for (int i = 0; i < 48; ++i)
 		{
 			m_lists[type].m_items[i] = 0;
 		}
@@ -213,7 +214,7 @@ void ServiceList::DestroyServices()
 	m_listsToClean = 0;
 }
 
-void ServiceList::RegisterServiceCallbacks(::service_item& item)
+void ServiceList::RegisterServiceCallbacks(service_item& item)
 {
 	if (item.m_flags == 0)
 	{
@@ -266,7 +267,7 @@ void ServiceList::ActivateService(unsigned int hash)
 }
 
 // the service's callbacks go; its lists are cleaned later
-void ServiceList::UnregisterServiceCallbacks(::service_item& item)
+void ServiceList::UnregisterServiceCallbacks(service_item& item)
 {
 	if (item.m_flags == 0)
 	{
@@ -407,7 +408,7 @@ void ServiceList::AddService(ServiceBase* service, const char* name, void* objec
 	{
 		return;
 	}
-	::service_item item;
+	service_item item;
 	item.m_pService = service;
 	strcpy(item.m_name, name);
 	item.m_hash = Hash(name);

@@ -1,6 +1,6 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/GouraudObject.h"
+#include "GouraudObject.h"
 #include "SiffKeyFrame.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "ObjectManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "SiffObjectTransform.h"
@@ -213,7 +213,7 @@ bool CGouraudObject::Render()
 	return true;
 }
 
-// UpdateRenderProperties: the screen transform at the record's origin, then the on-screen test of its box.
+// the screen transform at the record's origin, then the on-screen test of its box.
 void CGouraudObject::UpdateRenderProperties()
 {
 	const Siff::Object::GouraudObject* const data = static_cast<const Siff::Object::GouraudObject*>(GetData());

@@ -1,11 +1,7 @@
 #pragma once
 #include <stddef.h>
 
-// Hand-written. CRI Sofdec MPEG video
-// (MPV): the 0x1700-byte decoder handle (MPV_Create) used by mpv_lib, mpv_hdec, mpv_slice,
-// mpv_small, mpv_m2v, mpv_err, mpv_support and crivmpv_lib. Field names are descriptive guesses
-// from the code that uses them (Assumed:), m_unknown<OFF> where nothing tells; the offsets and
-// sizes are checked below.
+// CRI Sofdec MPEG video (MPV): the decoder handle (MPV_Create) and the structures the MPV library files share.
 #include "ExternalLibraries/cri/dev_libs/adx/src/sj/CriSj.h"
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriSj/CriSjObjects.h"
 
@@ -31,18 +27,18 @@ extern "C"
 	// set, nonzero: the "Alt" set), interleaved as the library lays them out
 	struct MpvMacroblockFuncs
 	{
-		MpvSkipMacroblocksFn m_skipAlt[10];                     // +0x000
-		MpvMacroblockFn m_fn1580Alt[10];                        // +0x028
-		MpvMacroblockFn m_output[20];                           // +0x050
-		MpvMacroblockFn m_fn157C[10];                           // +0x0A0
-		MpvMacroblockFn m_fn1578[10];                           // +0x0C8
-		MpvMacroblockFn m_fn1578Alt[10];                        // +0x0F0
-		MpvMacroblockFn m_fn157CAlt[10];                        // +0x118
-		MpvSkipMacroblocksFn m_skip[10];                        // +0x140
-		MpvMacroblockFn m_fn1580[10];                           // +0x168
-		MpvMacroblockFn m_outputAlt[20];                        // +0x190
+		MpvSkipMacroblocksFn m_skipAlt[10];  // +0x000
+		MpvMacroblockFn m_fn1580Alt[10];  // +0x028
+		MpvMacroblockFn m_output[20];  // +0x050
+		MpvMacroblockFn m_fn157C[10];  // +0x0A0
+		MpvMacroblockFn m_fn1578[10];  // +0x0C8
+		MpvMacroblockFn m_fn1578Alt[10];  // +0x0F0
+		MpvMacroblockFn m_fn157CAlt[10];  // +0x118
+		MpvSkipMacroblocksFn m_skip[10];  // +0x140
+		MpvMacroblockFn m_fn1580[10];  // +0x168
+		MpvMacroblockFn m_outputAlt[20];  // +0x190
 	};
-	extern MpvMacroblockFuncs g_mpvlib_Funcs;                   // 0x00CDC238
+	extern MpvMacroblockFuncs g_mpvlib_Funcs;  // 0x00CDC238
 	typedef void (*MpvProgressFn)(void* argument);
 	typedef void (*MpvUserDataFn)(unsigned int context, int level);
 	typedef void (*MpvErrorFn)(void* object, int code);
@@ -141,13 +137,13 @@ typedef void (*MpvSliceOutputFn)(MpvSliceState* slice);
 struct MpvConditions
 {
 	unsigned char m_unused0[0x4];
-	int m_cond1;  // Assumed: nonzero = errors do not count against the decoder (+0x14EC)
+	int m_cond1;  // Guessed: nonzero = errors do not count against the decoder (+0x14EC)
 	unsigned char m_unused8[0x8];
-	int m_cond4;  // Assumed: a table set selector of the picture header
-	int m_cond5;  // Assumed: 5 motion compensation blocks when set
-	int m_cond6;  // Assumed: the stream kind (3 = not MPEG-1)
+	int m_cond4;  // Guessed: a table set selector of the picture header
+	int m_cond5;  // Guessed: 5 motion compensation blocks when set
+	int m_cond6;  // Guessed: the stream kind (3 = not MPEG-1)
 	unsigned char m_unused1C[0xC];
-	int m_cond10;  // Assumed: the second table set; a thumbnail decode when set (an eighth of the size)
+	int m_cond10;  // Guessed: the second table set; a thumbnail decode when set (an eighth of the size)
 	int m_mode;  // the decoder's mode (zigzag order, intra matrix, block functions)
 	int m_pictureKind;  // picks the picture decode function
 	unsigned int m_threadAffinity;  // the multi-threaded decoder's affinity mask
@@ -172,11 +168,11 @@ struct MpvPicAtr
 	int m_gopCount;
 	int m_sequenceCount;
 	unsigned int m_unknown38;
-	int m_useMpeg2Decoder;  // Assumed: 1 = decoded by the MPEG-2 decoder  Guessed: the name.
+	int m_useMpeg2Decoder;  // Guessed: 1 = decoded by the MPEG-2 decoder  Guessed: the name.
 	unsigned int m_unknown40;
 	unsigned int m_unknown44;
 	unsigned int m_frameRateCode;
-	unsigned int m_bitRate2;  // Assumed: a copy of the sequence header's +0x154C
+	unsigned int m_bitRate2;  // Guessed: a copy of the sequence header's +0x154C
 	unsigned short m_unknown50;
 	unsigned short m_unknown52;
 	unsigned char m_unknown54;
@@ -201,10 +197,10 @@ struct MpvPicAtr
 	unsigned char m_unused6C[0x14];
 };
 
-// Assumed: a reference picture (three plane pointers and two sizes
+// Guessed: a reference picture (three plane pointers and two sizes
 struct MpvPicture
 {
-	unsigned char* m_planeU;  // Assumed: the chroma and luma planes
+	unsigned char* m_planeU;  // Guessed: the chroma and luma planes
 	unsigned char* m_planeV;
 	unsigned char* m_planeY;
 	short m_chromaStride;
@@ -225,25 +221,25 @@ struct MpvFrame
 	unsigned char m_unused42[0x2];
 };
 
-// the MPEG-2 decoder plug-in's entry points (g_mpvm2v_Interface, 0x00FDCE80): every slot empty
+// the MPEG-2 decoder plug-in's entry points (g_mpvm2v_Interface): every slot empty
 // unless a decoder registers itself (none does in this build); the handle is the decoder's own
 struct MpvM2vInterface
 {
-	void (*m_decodeFrame)(void* m2v, SJ sj, MpvFrame* frame);                         // +0x00
-	void (*m_getBitRate)(void* m2v, int* frameRateCode);                              // +0x04
-	void (*m_setCond)(void* m2v, int condition, int value);                           // +0x08
-	void (*m_reset)(void* m2v);                                                       // +0x0C
-	void (*m_getLinkFlg)(void* m2v, int* closedGop, int* brokenLink);                 // +0x10
-	void (*m_getPicUsr)(void* m2v, int index, int* size);                             // +0x14
-	int (*m_decodePicAtr)(void* m2v, SJ sj);                                          // +0x18
-	void (*m_destroy)(void* m2v);                                                     // +0x1C
-	void* (*m_create)(MpvMulti* multi);                                               // +0x20 given the decoder's multi-threaded decoder
-	void (*m_setPicUsrBuf)(void* m2v, void* buffer, int size);                        // +0x24
-	void (*m_finish)();                                                               // +0x28
-	void (*m_init)(int alignment, void* work, int size);                              // +0x2C
-	void* m_setup;                                                                    // +0x30 non-zero once set up
+	void (*m_decodeFrame)(void* m2v, SJ sj, MpvFrame* frame);  // +0x00
+	void (*m_getBitRate)(void* m2v, int* frameRateCode);  // +0x04
+	void (*m_setCond)(void* m2v, int condition, int value);  // +0x08
+	void (*m_reset)(void* m2v);  // +0x0C
+	void (*m_getLinkFlg)(void* m2v, int* closedGop, int* brokenLink);  // +0x10
+	void (*m_getPicUsr)(void* m2v, int index, int* size);  // +0x14
+	int (*m_decodePicAtr)(void* m2v, SJ sj);  // +0x18
+	void (*m_destroy)(void* m2v);  // +0x1C
+	void* (*m_create)(MpvMulti* multi);  // +0x20 given the decoder's multi-threaded decoder
+	void (*m_setPicUsrBuf)(void* m2v, void* buffer, int size);  // +0x24
+	void (*m_finish)();  // +0x28
+	void (*m_init)(int alignment, void* work, int size);  // +0x2C
+	void* m_setup;  // +0x30 non-zero once set up
 	void (*m_setUsrSj)(void* m2v, int index, SJ sj, MpvUserDataFn callback, unsigned int context);  // +0x34
-	void (*m_getPicAtr)(void* m2v, MpvPicAtr* atr);                                   // +0x38
+	void (*m_getPicAtr)(void* m2v, MpvPicAtr* atr);  // +0x38
 	void (*m_getVbvBufSiz)(void* m2v, int* bitRate, int* vbvDelay, int* vbvBufferSize);  // +0x3C
 };
 
@@ -261,7 +257,7 @@ struct MpvIdctBlock
 // the IDCT of a list of blocks (put, or added to the prediction)
 typedef void (*MpvIdctFn)(const MpvIdctBlock* blocks);
 
-// a motion vector's code (forward at +0x1590, backward at +0x15B4)
+// a motion vector's code (forward, backward)
 struct MpvVector
 {
 	unsigned int m_fullPel;
@@ -293,7 +289,8 @@ struct MpvErrorRecord
 	int m_errors;
 };
 
-// the block motion compensation predicts (MpvDecoder +0x134C): the predictors (mpvumct08_*) write a pel of the destination from the reference (and its next row, for the vertical halves). Not verified against the running game.
+// the block motion compensation predicts (MpvDecoder): the predictors (mpvumct08_*) write a pel of the destination from
+// the reference (and its next row, for the vertical halves).
 struct MpvMcBlock
 {
 	unsigned char m_unused0[0x18];
@@ -305,7 +302,6 @@ struct MpvMcBlock
 	unsigned char m_unused2C[0x18];
 };
 
-// an MPV decoder handle (MPV_Create): the blocks and matrices, the bit reader and tables, the conditions, the picture attributes and the decoding state
 // one row of the decoder's motion compensation table
 struct MpvMcTableEntry
 {
@@ -323,6 +319,7 @@ enum MpvPredictDirection
 	kMpvPredictBoth = 3
 };
 
+// an MPV decoder handle (MPV_Create): the blocks and matrices, the bit reader and tables, the conditions, the picture attributes and the decoding state
 struct MpvDecoder
 {
 	short m_blocks[6][64];  // the macroblock's six 8x8 coefficient blocks
@@ -435,64 +432,64 @@ struct MpvDecoder
 	unsigned char m_unused16C0[0x40];
 };
 
-// the decoder's VLC lookup tables (0x00EECDAC): mpvvlc_SetDflPtr points them at the tables built
+// the decoder's VLC lookup tables: mpvvlc_SetDflPtr points them at the tables built
 // in mpv_vlc.cpp and the constant DCT code tables; MPVVLC_Init with a work then at the work's copies
 // (MpvVlcWorkCopy). Long code tables are indexed by the code's bits from its first 1.
 struct MpvVlcPointers
 {
-	const short* codes15;                       // +0x00 the 15-bit DCT codes (the constant tables below, or their copies)
-	const short* codes16;                       // +0x04
-	const unsigned short* motionCodeShort;      // +0x08
-	const unsigned short* mbTypeP;              // +0x0C
-	const unsigned short* mbAddrIncCShort;      // +0x10
-	const unsigned short* mbAddrIncC;           // +0x14 the B picture increments + types, likewise
-	const unsigned char* dcSizeLuminance;       // +0x18 the DC size codes (short tables: 8-bit DC precision)
-	const unsigned short* mbAddrIncShort;       // +0x1C
-	const unsigned short* mbAddrIncBShort;      // +0x20
-	const unsigned short* mbAddrIncB;           // +0x24 the P picture increments + types: long codes (< 0x80) by 11 bits; short ones >> 6
-	const unsigned short* mbTypeB;              // +0x28
-	const short* codes13;                       // +0x2C
+	const short* codes15;  // +0x00 the 15-bit DCT codes (the constant tables below, or their copies)
+	const short* codes16;  // +0x04
+	const unsigned short* motionCodeShort;  // +0x08
+	const unsigned short* mbTypeP;  // +0x0C
+	const unsigned short* mbAddrIncCShort;  // +0x10
+	const unsigned short* mbAddrIncC;  // +0x14 the B picture increments + types, likewise
+	const unsigned char* dcSizeLuminance;  // +0x18 the DC size codes (short tables: 8-bit DC precision)
+	const unsigned short* mbAddrIncShort;  // +0x1C
+	const unsigned short* mbAddrIncBShort;  // +0x20
+	const unsigned short* mbAddrIncB;  // +0x24 the P picture increments + types: long codes (< 0x80) by 11 bits; short ones >> 6
+	const unsigned short* mbTypeB;  // +0x28
+	const short* codes13;  // +0x2C
 	const unsigned char* dcSizeChrominanceLong; // +0x30 and the long ones (higher DC precisions)
-	const unsigned short* codedBlockPattern;    // +0x34 coded_block_pattern by 9 bits (built by mpvvlc_InitDctTables)
-	const unsigned char* dcSizeChrominance;     // +0x38
-	const unsigned short* mbAddrInc;            // +0x3C the I picture increments: long codes by 11 bits; short ones >> 6
-	const unsigned short* motionCode;           // +0x40
-	const short* codes11;                       // +0x44
-	const unsigned char* dcSizeLuminanceLong;   // +0x48
-	const short* codes17;                       // +0x4C
-	const short* codes14;                       // +0x50
-	const unsigned int* intRunLevel;            // +0x54 the DCT codes by their top byte (MpvDecoder::m_codesByByte)
+	const unsigned short* codedBlockPattern;  // +0x34 coded_block_pattern by 9 bits (built by mpvvlc_InitDctTables)
+	const unsigned char* dcSizeChrominance;  // +0x38
+	const unsigned short* mbAddrInc;  // +0x3C the I picture increments: long codes by 11 bits; short ones >> 6
+	const unsigned short* motionCode;  // +0x40
+	const short* codes11;  // +0x44
+	const unsigned char* dcSizeLuminanceLong;  // +0x48
+	const short* codes17;  // +0x4C
+	const short* codes14;  // +0x50
+	const unsigned int* intRunLevel;  // +0x54 the DCT codes by their top byte (MpvDecoder::m_codesByByte)
 };
 
-// the copies MPVVLC_Init makes in the shared work (+0x12F0), filled from the end down
+// the copies MPVVLC_Init makes in the shared work, filled from the end down
 struct MpvVlcWorkCopy
 {
-	unsigned short mbTypeB[0x40];               // +0x000
-	unsigned short mbTypeP[0x20];               // +0x080
-	unsigned short motionCodeShort[0x20];       // +0x0C0
-	unsigned short motionCode[0x80];            // +0x100
-	unsigned char dcSizeChrominance[0x80];      // +0x200
-	unsigned char dcSizeLuminance[0x80];        // +0x280
-	short codes17[0x10];                        // +0x300
-	short codes16[0x10];                        // +0x320
-	short codes15[0x10];                        // +0x340
-	short codes14[0x10];                        // +0x360
-	short codes13[0x10];                        // +0x380
-	short codes11[0x8];                         // +0x3A0
-	unsigned int intRunLevel[0x80];             // +0x3B0
+	unsigned short mbTypeB[0x40];  // +0x000
+	unsigned short mbTypeP[0x20];  // +0x080
+	unsigned short motionCodeShort[0x20];  // +0x0C0
+	unsigned short motionCode[0x80];  // +0x100
+	unsigned char dcSizeChrominance[0x80];  // +0x200
+	unsigned char dcSizeLuminance[0x80];  // +0x280
+	short codes17[0x10];  // +0x300
+	short codes16[0x10];  // +0x320
+	short codes15[0x10];  // +0x340
+	short codes14[0x10];  // +0x360
+	short codes13[0x10];  // +0x380
+	short codes11[0x8];  // +0x3A0
+	unsigned int intRunLevel[0x80];  // +0x3B0
 };
 
 extern "C"
 {
-	extern MpvVlcPointers g_mpvvlc_Pointers;                               // 0x00EECDAC
+	extern MpvVlcPointers g_mpvvlc_Pointers;  // 0x00EECDAC
 }
 
-// the work shared by the handles (after them in MPV_Init's work, +0x360 past the last)
+// the work shared by the handles (after them in MPV_Init's work)
 struct MpvSharedWork
 {
 	unsigned char m_unused0[0x1100];
 	short m_dcCodeMasks[0x10];  // the DC size code's bits cleared, by code length (g_mpvbdec_CodeMasks)
-	unsigned char m_zigzag[0x40];           // +0x1120 the scan order for the first table
+	unsigned char m_zigzag[0x40];  // +0x1120 the scan order for the first table
 	unsigned char m_zigzagAlternate[0x40];  // +0x1160 and for the second
 	float m_scales[0x40];  // +0x11A0 the inverse transform's scales, in zigzag order
 	char m_codeLengths[0x20];
@@ -510,7 +507,7 @@ struct M2vBits
 	const unsigned char* data;
 };
 
-// the MPEG-2 video decoder's state (mpv_m2v.cpp
+// the MPEG-2 video decoder's state (mpv_m2v.cpp)
 struct MpvM2v
 {
 	unsigned char m_unused0[0x18];
@@ -725,7 +722,7 @@ struct CriMvPlane
 	unsigned int m_pitch;
 };
 
-// a decoded frame's information (the 2.00 layout, names after 2.68's CriMvFrameInfo where the use matches)
+// a decoded frame's information
 struct CriMvFrameInfo
 {
 	union
@@ -763,7 +760,7 @@ struct CrivmpvFrameInfo
 	CriMvFrameInfo m_info;
 };
 
-// the video parameters the decoder reports (criVmpv_GetVideoParameter, 2.68 names: the first words of CriMvVideoParameters), only the display size is written by this version
+// the video parameters the decoder reports (criVmpv_GetVideoParameter); only the display size is written by this decoder
 struct CrivmpvVideoParameters
 {
 	unsigned int m_maxWidth;
@@ -861,56 +858,55 @@ struct CriMvPlyImageBuffer
 	CriMvPlane m_plane;
 };
 
-// the video decoder interface criVdec forwards to (criVmpv's table 0x00BBCF60), slot names after
+// the video decoder interface criVdec forwards to (criVmpv's table), slot names after
 // the criVdec functions that call them
 struct CriVdecInterface
 {
-	void (*Initialize)();                                                                                     // +0x00
-	void (*Finalize)();                                                                                       // +0x04
+	void (*Initialize)();  // +0x00
+	void (*Finalize)();  // +0x04
 	CriVmpv* (*Create)(_criheap_struct* heap, int width, int height, int frames, void* buffer, int size, int extra);  // +0x08
-	void (*Destroy)(CriVmpv* vmpv);                                                                           // +0x0C
-	CriSjObject* (*GetInputSj)(CriVmpv* vmpv);                                                                 // +0x10
-	int (*GetStatus)(CriVmpv* vmpv);                                                                          // +0x14
-	void (*Execute)(CriVmpv* vmpv);                                                                           // +0x18
-	int (*DecodeFrame)(CriVmpv* vmpv);                                                                        // +0x1C
-	void (*SkipFrame)(CriVmpv* vmpv);                                                                         // +0x20
-	void (*Start)(CriVmpv* vmpv);                                                                             // +0x24
-	void (*RequestStop)(CriVmpv* vmpv);                                                                       // +0x28
-	void (*TerminateSupply)(CriVmpv* vmpv);                                                                   // +0x2C
-	int (*GetNumPictureData)(CriVmpv* vmpv);                                                                  // +0x30
-	int (*GetNumDecPool)(CriVmpv* vmpv);                                                                      // +0x34
-	unsigned int (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvFrameInfo* info);                                    // +0x38
-	const void* m_getFrameBuffer;                                                                             // +0x3C empty in this version
-	int (*CopyFrameYuvBuffers)(CriVmpv* vmpv, const CriMvPlane* planes, CriMvFrameInfo* info);                // +0x40
-	unsigned int (*GetFramePointer)(CriVmpv* vmpv, CriMvFrameInfo* info);                                     // +0x44
-	void (*ReleaseFramePointer)(CriVmpv* vmpv, const CriMvFrameInfo* frame);                                  // +0x48
-	void (*GetVideoParameter)(CriVmpv* vmpv, CrivmpvVideoParameters* parameters);                             // +0x4C
+	void (*Destroy)(CriVmpv* vmpv);  // +0x0C
+	CriSjObject* (*GetInputSj)(CriVmpv* vmpv);  // +0x10
+	int (*GetStatus)(CriVmpv* vmpv);  // +0x14
+	void (*Execute)(CriVmpv* vmpv);  // +0x18
+	int (*DecodeFrame)(CriVmpv* vmpv);  // +0x1C
+	void (*SkipFrame)(CriVmpv* vmpv);  // +0x20
+	void (*Start)(CriVmpv* vmpv);  // +0x24
+	void (*RequestStop)(CriVmpv* vmpv);  // +0x28
+	void (*TerminateSupply)(CriVmpv* vmpv);  // +0x2C
+	int (*GetNumPictureData)(CriVmpv* vmpv);  // +0x30
+	int (*GetNumDecPool)(CriVmpv* vmpv);  // +0x34
+	unsigned int (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvFrameInfo* info);  // +0x38
+	const void* m_getFrameBuffer;  // +0x3C empty in this version
+	int (*CopyFrameYuvBuffers)(CriVmpv* vmpv, const CriMvPlane* planes, CriMvFrameInfo* info);  // +0x40
+	unsigned int (*GetFramePointer)(CriVmpv* vmpv, CriMvFrameInfo* info);  // +0x44
+	void (*ReleaseFramePointer)(CriVmpv* vmpv, const CriMvFrameInfo* frame);  // +0x48
+	void (*GetVideoParameter)(CriVmpv* vmpv, CrivmpvVideoParameters* parameters);  // +0x4C
 	void (*GetOffsetConcatenated)(CriVmpv* vmpv, int picture, unsigned long long* time, unsigned long long* rate);  // +0x50
 	void (*GetFramePoolInfo)(CriVmpv* vmpv, int* numPictures, int* lane1, int* lane3, int* lane2, int* lane0);  // +0x54
-	void (*SetFramerate)(CriVmpv* vmpv, int framerate);                                                       // +0x58
-	const void* m_setSeekPosition;                                                                            // +0x5C empty in this version
+	void (*SetFramerate)(CriVmpv* vmpv, int framerate);  // +0x58
+	const void* m_setSeekPosition;  // +0x5C empty in this version
 };
 
-// the alpha channel decoder's interface (0x00BBCFC0): the same first twelve slots, then the
-// alpha frames' own
+// the alpha channel decoder's interface: the same first twelve slots, then the alpha frames' own
 struct CriVdecAlphaInterface
 {
-	void (*Initialize)();                                                                                     // +0x00
-	void (*Finalize)();                                                                                       // +0x04
+	void (*Initialize)();  // +0x00
+	void (*Finalize)();  // +0x04
 	CriVmpv* (*Create)(_criheap_struct* heap, int width, int height, int frames, void* buffer, int size, int extra);  // +0x08
-	void (*Destroy)(CriVmpv* vmpv);                                                                           // +0x0C
-	CriSjObject* (*GetInputSj)(CriVmpv* vmpv);                                                                 // +0x10
-	int (*GetStatus)(CriVmpv* vmpv);                                                                          // +0x14
-	void (*Execute)(CriVmpv* vmpv);                                                                           // +0x18
-	int (*DecodeFrame)(CriVmpv* vmpv);                                                                        // +0x1C
-	void (*SkipFrame)(CriVmpv* vmpv);                                                                         // +0x20
-	void (*Start)(CriVmpv* vmpv);                                                                             // +0x24
-	void (*RequestStop)(CriVmpv* vmpv);                                                                       // +0x28
-	void (*TerminateSupply)(CriVmpv* vmpv);                                                                   // +0x2C
-	int (*GetNumDecPool)(CriVmpv* vmpv);                                                                      // +0x30
-	unsigned int (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);                               // +0x34
-	unsigned int (*CopyFrameBuffers)(CriVmpv* vmpv, const CriMvPlane* target, CriMvAlphaFrameInfo* info);     // +0x38
-	const void* m_getFrameBuffer;                                                                             // +0x3C empty in this version
-	unsigned int (*GetFramePointer)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);                                // +0x40
-	void (*ReleaseFramePointer)(CriVmpv* vmpv, const CriMvAlphaFrameInfo* frame);                             // +0x44
+	void (*Destroy)(CriVmpv* vmpv);  // +0x0C
+	CriSjObject* (*GetInputSj)(CriVmpv* vmpv);  // +0x10
+	int (*GetStatus)(CriVmpv* vmpv);  // +0x14
+	void (*Execute)(CriVmpv* vmpv);  // +0x18
+	int (*DecodeFrame)(CriVmpv* vmpv);  // +0x1C
+	void (*SkipFrame)(CriVmpv* vmpv);  // +0x20
+	void (*Start)(CriVmpv* vmpv);  // +0x24
+	void (*RequestStop)(CriVmpv* vmpv);  // +0x28
+	void (*TerminateSupply)(CriVmpv* vmpv);  // +0x2C
+	int (*GetNumDecPool)(CriVmpv* vmpv);  // +0x30
+	unsigned int (*GetNextFrameInfo)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);  // +0x34
+	unsigned int (*CopyFrameBuffers)(CriVmpv* vmpv, const CriMvPlane* target, CriMvAlphaFrameInfo* info);  // +0x38
+	const void* m_getFrameBuffer;  // +0x3C empty in this version
+	unsigned int (*GetFramePointer)(CriVmpv* vmpv, CriMvAlphaFrameInfo* info);  // +0x40
+	void (*ReleaseFramePointer)(CriVmpv* vmpv, const CriMvAlphaFrameInfo* frame);  // +0x44
 };

@@ -1,19 +1,17 @@
 #include "CarManager.h"
-#include "Libraries/Race/Source/Racer.h"
-
+#include "Racer.h"
 #include "SeResource/Common/SeFile.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "GameConfig.h"
 #include "ResourceManager.h"
 #include "SlPhysics/Common/Shared/SlRcListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "VehicleAudioTweaks.h"
 
 class World;
 
-// Identifiers that are not from the matched symbols
-// (m_pCars, kMaxCars, the locals) are descriptive guesses. The six functions are the same loop
-// with a different Racer method; which is which follows the callee and the World caller of each.
+// The six functions are the same loop with a different Racer method; which is which follows the callee and the World
+// caller of each.
 
 namespace
 {
@@ -143,7 +141,7 @@ Racer* CarManager::AddPlayerCar(RacerInfo* info, const ResourceName* files)
 		if (m_pCars[i] == 0)
 		{
 			CarCreation creation;
-			// the creation clears its files first (inline; nothing is held yet)
+			// the creation clears its files first; nothing is held yet
 			SeNodeRelease::Release(creation.m_carFile);
 			SeNodeRelease::Release(creation.m_boatFile);
 			SeNodeRelease::Release(creation.m_planeFile);
@@ -185,10 +183,10 @@ Racer* CarManager::AddPlayerCar(RacerInfo* info, const ResourceName* files)
 			}
 			creation.m_characterName = info->m_pName;
 			creation.m_name2 = files[0].name;
-			Racer* const racer = new (0x10) Racer(creation, i, info);
+			Racer* const racer = new (16) Racer(creation, i, info);
 			if (SlPhysicsManager::ms_pConnectionListener != 0)
 			{
-				SlPhysicsManager::ms_pConnectionListener->m_pWatchedBody = racer->m_models[::eVehicleType_Car].m_pBody;
+				SlPhysicsManager::ms_pConnectionListener->m_pWatchedBody = racer->m_models[eVehicleType_Car].m_pBody;
 			}
 			m_pCars[i] = racer;
 			return racer;
@@ -204,7 +202,7 @@ Racer* CarManager::AddCar(RacerInfo* info, const ResourceName* files)
 		if (m_pCars[i] == 0)
 		{
 			CarCreation creation;
-			// the creation clears its files first (inline; nothing is held yet)
+			// the creation clears its files first; nothing is held yet
 			SeNodeRelease::Release(creation.m_carFile);
 			SeNodeRelease::Release(creation.m_boatFile);
 			SeNodeRelease::Release(creation.m_planeFile);
@@ -246,10 +244,10 @@ Racer* CarManager::AddCar(RacerInfo* info, const ResourceName* files)
 			}
 			creation.m_characterName = info->m_pName;
 			creation.m_name2 = files[0].name;
-			Racer* const racer = new (0x10) Racer(creation, i, info);
+			Racer* const racer = new (16) Racer(creation, i, info);
 			if (SlPhysicsManager::ms_pConnectionListener != 0)
 			{
-				SlPhysicsManager::ms_pConnectionListener->m_pWatchedBody = racer->m_models[::eVehicleType_Car].m_pBody;
+				SlPhysicsManager::ms_pConnectionListener->m_pWatchedBody = racer->m_models[eVehicleType_Car].m_pBody;
 			}
 			m_pCars[i] = racer;
 			return racer;

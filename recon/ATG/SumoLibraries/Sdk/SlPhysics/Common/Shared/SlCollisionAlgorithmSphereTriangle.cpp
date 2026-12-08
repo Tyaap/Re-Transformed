@@ -2,12 +2,12 @@
 // nearest the sphere's centre (Ericson's Voronoi-region walk) inside the radius is a touch. An
 // update reports the penetration along the line from that point to the centre (the triangle's
 // face normal when the centre lies on the triangle), with the sphere's deepest point along it.
-// The edge-BC region's point is measured from vertex A in the executable (Ericson has B); kept.
+// The edge-BC region's point is measured from vertex A (Ericson has B).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 
 void SlCollisionAlgorithmSphereTriangle::ClosestPointOnTriangleToPoint(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4* vertices, SlSimdMath::SlVector4& closest)
 {
@@ -134,7 +134,7 @@ void SlCollisionAlgorithmSphereTriangle::ProcessCollision(const SlCollisionAlgor
 	}
 
 	SlSimdMath::SlVector4 normal;
-	if (distanceSq > 1e-4f)   // (a float epsilon compared as a double)
+	if (distanceSq > 1e-4f)
 	{
 		normal = SlSimdMath::Normalise3(toNearest);
 	}

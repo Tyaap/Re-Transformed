@@ -1,9 +1,7 @@
 // The small block manager's sanity check (called by SeMemoryManager::ValidateHeaps): the free list
-// walk takes the manager on the stack; a broken list calls the failure handler, which stops in the
-// debugger when one is attached and answers false.
-// The handler is the file's ValidateError, passed to
-// FullSanityCheck as its bool (*)() argument.
-#include "SlMemory/Common/SlMemory.h"
+// walk checks each free block against its pool; a broken block calls ValidateError, which stops in
+// the debugger when one is attached and answers false.
+#include "SlMemory.h"
 #include "SlMemoryManager_SmallBlock.h"
 #include <windows.h>
 #include <string.h>
@@ -22,7 +20,7 @@ bool SlMemoryManager_SmallBlock::FullSanityCheck() const
 	return CheckIntegrity(this);
 }
 
-// a pool over the memory at the cursor: its blocks linked as the free list; the end of the pool back
+// a pool over the memory at the cursor: its blocks linked as the free list; returns the pool's end
 char* SlMemoryManager_SmallBlockElement::Init(char* memory, const SlMemoryManager_SmallBlockSize& size)
 {
 	m_blockSize = size.m_blockSize;

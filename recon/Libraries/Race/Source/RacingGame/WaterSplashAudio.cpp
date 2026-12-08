@@ -1,28 +1,26 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/RacingGame/WaterSplashAudio.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "WaterSplashAudio.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <float.h>
-#include <math.h>
-#include <new>
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlCore/Common/SlStringT.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
-
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/Water/Common/Water13Simulation.h"
 #include "Libraries/Water/Common/Water13CircularSplash.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
+#include <math.h>
+#include <new>
 
-int g_WaveAudio_NextId;                                              // 0x00BCF8B4
+int g_WaveAudio_NextId;  // 0x00BCF8B4
 
 namespace
 {
@@ -60,7 +58,7 @@ int WaveAudio::GetClosestListenerPosition(const SlSimdMath::SlVector4& point, Sl
 	{
 		return 0;
 	}
-	const Se_TPointerArray<SeInstanceNode >* const instances = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_pListenerDefinition->GetInstances();
+	const Se_TPointerArray<SeInstanceNode>* const instances = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_pListenerDefinition->GetInstances();
 	const SeInstanceTransformNode* best = 0;
 	float bestDistance = FLT_MAX;
 	for (unsigned int i = 0; i < instances->GetSize(); ++i)
@@ -217,7 +215,7 @@ WaveAudio::WaveAudio(WaterSplashAudioManager* manager)
 	m_volume->SetUidName(name.AsChar(), 1);
 	for (int i = 0; i < 2; ++i)
 	{
-		m_events[i] = SePtr<SeAudio_Wwise_Event_InstanceNode >(static_cast<SeAudio_Wwise_Event_InstanceNode*>(m_volume->Instance(0, 0, 1).Get()));
+		m_events[i] = SePtr<SeAudio_Wwise_Event_InstanceNode>(static_cast<SeAudio_Wwise_Event_InstanceNode*>(m_volume->Instance(0, 0, 1).Get()));
 		m_events[i]->OnUpdate();
 	}
 	m_pManager = manager;
@@ -233,7 +231,7 @@ WaveAudio::~WaveAudio()
 	}
 }
 
-void WaterSplashAudioManager::AddSplash(Water13Splash* splash, ::Water13Simulation* simulation, const void* definition,
+void WaterSplashAudioManager::AddSplash(Water13Splash* splash, Water13Simulation* simulation, const void* definition,
 	const SlSimdMath::SlVector4& position)
 {
 	const unsigned int count = m_waves.GetSize();
@@ -269,7 +267,7 @@ WaterSplashAudioManager::WaterSplashAudioManager()
 {
 	for (int i = 0; i < kWaveCount; ++i)
 	{
-		WaveAudio* const wave = new (0x10) WaveAudio(this);
+		WaveAudio* const wave = new (16) WaveAudio(this);
 		m_waves.Add(wave);
 		for (int k = 0; k < 2; ++k)
 		{

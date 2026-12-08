@@ -1,4 +1,4 @@
-#include "Libraries/SumoNet/SumoNet/SumoNetLocalSlots.h"
+#include "SumoNetLocalSlots.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "NetLocals.h"
 #include "steam_api.h"
@@ -16,24 +16,24 @@ namespace
 		if (SteamFriends() != 0 && SteamFriends()->GetPersonaName() != 0)
 		{
 			// a min of the length: the name is read and measured again when it fits
-			const size_t length = 0x1F < strlen(SteamFriends()->GetPersonaName()) ? 0x1F : strlen(SteamFriends()->GetPersonaName());
+			const size_t length = 31 < strlen(SteamFriends()->GetPersonaName()) ? 31 : strlen(SteamFriends()->GetPersonaName());
 			strncpy(name, SteamFriends()->GetPersonaName(), length);
 			named = true;
 		}
 		if (!named)
 		{
-			DWORD size = 0x20;
+			DWORD size = 32;
 			GetUserNameA(name, &size);
 		}
-		name[0x1F] = '\0';
+		name[31] = '\0';
 		if (index != 0)
 		{
-			char suffix[0x10];
+			char suffix[16];
 			sprintf_s(suffix, sizeof(suffix), "(%d)", index);
 			size_t at = strlen(name);
-			if (0x1C <= at)
+			if (28 <= at)
 			{
-				at = 0x1C;
+				at = 28;
 			}
 			name[at] = suffix[0];
 			name[at + 1] = suffix[1];
@@ -43,7 +43,7 @@ namespace
 	}
 }
 
-// a local player's slot (in EDI): its pad, Steam id and name
+// a local player's slot: its pad, Steam id and name
 bool SumoNet_FillLocalSlot(SumoNet::NetLocalPlayer* slot, unsigned int index)
 {
 	memset(slot, 0, sizeof(*slot));

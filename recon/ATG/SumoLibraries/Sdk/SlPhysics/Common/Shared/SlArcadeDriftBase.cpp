@@ -1,10 +1,8 @@
-#include "SlPhysics/Common/Shared/SlArcadeDriftBase.h"
-
+#include "SlArcadeDriftBase.h"
 #include "SlPhysics/Common/SlXML.h"
-#include <math.h>
 #include "SlArcadeDriftBaseClass.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include <math.h>
 
 class SlXMLAttribute;
 
@@ -89,8 +87,7 @@ void SlArcadeDriftExtraRate::DecTimer(float a, float b)
 
 // The power p for which a value halving its distance to the target each unit of time
 // (start + (target - start) * 0.5^time) covers the same share of the range start..end as
-// 0.5^p: log(share) / log(0.5); a share of 0 when the range is empty. The parameter names are
-// guesses.
+// 0.5^p: log(share) / log(0.5); a share of 0 when the range is empty.
 float SlArcadeDriftBase::GetPowerToKeepDefaultTheSame(float start, float target, float time, float end)
 {
 	const float range = end - start;
@@ -111,8 +108,7 @@ float SlArcadeDriftBase::GetPowerToKeepDefaultTheSame(float start, float target,
 	return logShare / logHalf;
 }
 
-// The base's virtual functions (the class is in SlArcadeDriftBaseClass.h): the destructor only
-// puts the vtable back; Reset resets the stick rate and the extra rate (InternalReset).
+// Nothing to release.
 SlArcadeDriftBase::~SlArcadeDriftBase()
 {
 }

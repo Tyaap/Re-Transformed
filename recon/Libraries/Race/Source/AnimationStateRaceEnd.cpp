@@ -1,13 +1,7 @@
-// RaceEnd plays stream 0 until it stops or has looped once, then stream 1 (m_phase 1, then 2).
-// RaceEndLose plays a loser animation; every so often (m_nextChangeTime, then a probability that
-// grows by 0.4% per update) it switches to a randomly chosen stream, favouring the first four of
-// a longer list, and goes back to the base stream (index 0) between them.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_phase and m_nextChangeTime (named in w31.overrides.csv),
-// g_RaceEndLoseAnimHashes, kLoseTable* and the other k* constants, the
-// helper functions and all locals. The table holds 14 animation hashes; the
-// table OnEnter sets is its last five entries.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; a local stand-in of that size (one 32-bit hash) is given here, as in AnimationStateSquash.cpp.
+// RaceEnd plays stream 0 until it stops or has looped once, then stream 1 (m_phase 1, then 2). RaceEndLose plays a
+// loser animation; every so often (m_nextChangeTime, then a probability that grows by 0.4% per update) it switches to a
+// randomly chosen stream, favouring the first four of a longer list, and goes back to the base stream (index 0) between
+// them. The table holds 14 animation hashes; the table OnEnter sets is its last five entries.
 #include "AnimationControllerStream.h"
 #include "AnimationStateRaceEnd.h"
 #include "AnimationStateRaceEndApplause.h"
@@ -15,10 +9,8 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-
-// 0x00B6957C, state of the "draw" random number generator (xorshift 13/17/5)
 #include "SuMTRand.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // 0x00BAB2B0
 GenHashTable_AnimationHashes g_RaceEndLoseAnimHashes[14] = {
@@ -36,14 +28,14 @@ GenHashTable_AnimationHashes g_RaceEndLoseAnimHashes[14] = {
 	static_cast<GenHashTable_AnimationHashes>(0xA5A694),
 	static_cast<GenHashTable_AnimationHashes>(0),
 	static_cast<GenHashTable_AnimationHashes>(0x56413F2E)
-};              // 0x00BAB2B0
+};  // 0x00BAB2B0
 
 namespace
 {
 	const int kNoStream = -1;
 
 	const int kLoseTableCount = 14;
-	const int kLoseEnterTableFirst = 9;     // 0x00BAB2D4 is entry 9 of the table
+	const int kLoseEnterTableFirst = 9;  // 0x00BAB2D4 is entry 9 of the table
 	const int kLoseEnterTableCount = 5;
 
 	const float kProbabilityStart = 0.1f;
@@ -77,7 +69,7 @@ AnimationStateRaceEndLose::AnimationStateRaceEndLose(GenHashTable_AnimationHashe
 	: AnimationStateSelector(stateHash, name, kSelectMode_Random)
 {
 	m_nextChangeTime = 0.0f;
-	m_10 = 1;
+	m_queueExit = 1;
 	SetAnimTable(g_RaceEndLoseAnimHashes, kLoseTableCount);
 }
 

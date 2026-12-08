@@ -1,34 +1,29 @@
 #include "Message.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/StateMachine.h"
-
 #include "WeaponObject_Blast.h"
 #include "Libraries/Race/Source/WeaponSetup_Blast.h"
-
 #include "RacePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WeaponType.h"
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <float.h>
-#include <math.h>
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/StateBase.h"
-
 #include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/WeaponManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/RaceDirector.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
-#include "Libraries/Race/Source/RacingGame/AIWeaponsManager.h"
+#include "AIWeaponsManager.h"
 #include "WeaponObject.h"
 #include "WeaponObject_RCHomingMissile.h"
 #include "WeaponObject_Rocket.h"
@@ -37,10 +32,12 @@
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
+#include <math.h>
 
 namespace
 {
-	const unsigned int kKind_LocalAim = 0x43;
+	const unsigned int kKind_LocalAim = 67;
 
 	const unsigned int kMaxThreats = 5;
 
@@ -133,58 +130,58 @@ void WeaponsBehaviourManager::Update()
 		{
 			switch (m_pInventory->GetWeaponInSlot(slot))
 			{
-			case ::kWPN_ROCKET:
-			case ::kWPN_ROCKET_ALT:
-			case ::kWPN_ARENA_ROCKET:
-			case ::kWPN_TORPEDO:
-			case ::kWPN_TORPEDO_ALT:
-			case ::kWPN_ARENA_TORPEDO:
-			case ::kWPN_ROCKET_ALLSTAR:
+			case kWPN_ROCKET:
+			case kWPN_ROCKET_ALT:
+			case kWPN_ARENA_ROCKET:
+			case kWPN_TORPEDO:
+			case kWPN_TORPEDO_ALT:
+			case kWPN_ARENA_TORPEDO:
+			case kWPN_ROCKET_ALLSTAR:
 			case KWPN_RC_HOMING_MISSILE:
 				wanted = StateID_WeaponBehaviourHomingRocket;
 				break;
-			case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+			case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 				wanted = StateID_WeaponBehaviourBees;
 				active = true;
 				break;
-			case ::kWPN_NON_HOMING_ROCKET:
-			case ::kWPN_NON_HOMING_ROCKET_ALT:
-			case ::kWPN_ARENA_NON_HOMING_ROCKET:
-			case ::kWPN_WATER_ICE_CANNON:
-			case ::kWPN_AIR_ICE_CANNON:
+			case kWPN_NON_HOMING_ROCKET:
+			case kWPN_NON_HOMING_ROCKET_ALT:
+			case kWPN_ARENA_NON_HOMING_ROCKET:
+			case kWPN_WATER_ICE_CANNON:
+			case kWPN_AIR_ICE_CANNON:
 				wanted = StateID_WeaponBehaviourNonHomingRocket;
 				break;
-			case ::kWPN_FLIPPY:
-			case ::kWPN_FLIPPY_ALT:
+			case kWPN_FLIPPY:
+			case kWPN_FLIPPY_ALT:
 				wanted = StateID_WeaponBehaviourFlippyMissile;
 				break;
-			case ::kWPN_ALLSTAR:
+			case kWPN_ALLSTAR:
 				wanted = StateID_WeaponBehaviourAllStar;
 				active = true;
 				break;
-			case ::kWPN_BOOST:
+			case kWPN_BOOST:
 				wanted = StateID_WeaponBehaviourBoost;
 				active = true;
 				break;
-			case ::kWPN_SHIELD:
-			case ::kWPN_SUPER_GLOVE:
+			case kWPN_SHIELD:
+			case kWPN_SUPER_GLOVE:
 				wanted = StateID_WeaponBehaviourShield;
 				active = true;
 				break;
-			case ::kWPN_MINE:
-			case ::kWPN_MINE_ALLSTAR:
+			case kWPN_MINE:
+			case kWPN_MINE_ALLSTAR:
 				wanted = StateID_WeaponBehaviourMine;
 				active = true;
 				break;
-			case ::kWPN_FIREWORK:
+			case kWPN_FIREWORK:
 				wanted = StateID_WeaponBehaviourFirework;
 				break;
-			case ::kWPN_BLAST:
-			case ::kWPN_BLAST_ALLSTAR:
+			case kWPN_BLAST:
+			case kWPN_BLAST_ALLSTAR:
 				wanted = StateID_WeaponBehaviourBlast;
 				active = true;
 				break;
-			case ::kWPN_WARP:
+			case kWPN_WARP:
 				wanted = StateID_WeaponBehaviourUFO;
 				break;
 			default:
@@ -264,13 +261,12 @@ void WeaponBehaviourBase::UpdateIgnoredRacers(int ignoreCoolingDown)
 		{
 			continue;
 		}
-		const AIProfile_Weapons* const setup = m_pSetup;
 		bool ignore;
-		if (setup->m_canTargetHumans == 0 && !racer->IsUnderAiControl())
+		if (m_pSetup->m_canTargetHumans == 0 && !racer->IsUnderAiControl())
 		{
 			ignore = true;
 		}
-		else if (setup->m_canTargetAI == 0 && racer->IsUnderAiControl())
+		else if (m_pSetup->m_canTargetAI == 0 && racer->IsUnderAiControl())
 		{
 			ignore = true;
 		}
@@ -427,7 +423,7 @@ int WeaponBehaviourBase::CheckAngleToTarget(float limit, Racer* target)
 	SlVec heading;
 	if (m_pRacer->IsDrifting() != 0)
 	{
-		heading = Normalise3(SlSimdMath::SlVec(m_pRacer->GetLinVelocity()));
+		heading = Normalise3(SlVec(m_pRacer->GetLinVelocity()));
 	}
 	else
 	{
@@ -437,7 +433,6 @@ int WeaponBehaviourBase::CheckAngleToTarget(float limit, Racer* target)
 	{
 		heading = SlVec::Zero() - heading;
 	}
-	// the cosine stays a SIMD scalar, compared on the x87 stack
 	const SlVec cosine = Dot3(heading, SlVec(direction));
 	const float clamped = cosine.X() < -1.0f ? -1.0f : (cosine.X() > 1.0f ? 1.0f : cosine.X());
 	return fabsf(acosf(clamped)) < limit;
@@ -466,7 +461,7 @@ void WeaponBehaviourBase::UseWeapon(unsigned int backwards, unsigned int, unsign
 		SlVector4 aim = Normalise3(SlVec(point) - m_pRacer->GetPhysPosition());
 		if (m_id == kKind_LocalAim)
 		{
-			aim = InverseRotate(SlSimdMath::SlVec(aim), m_pRacer->GetPhysicsBody()->m_shapeTransform);
+			aim = InverseRotate(SlVec(aim), m_pRacer->GetPhysicsBody()->m_shapeTransform);
 		}
 		else if (backwards != 0)
 		{
@@ -564,7 +559,7 @@ Racer* WeaponBehaviourBase::GetBestTarget(ProjectileAimingSetup* ahead, Projecti
 			heading = SlVec::Zero() - heading;
 		}
 		const float limit = static_cast<float>(setup->m_hitConeAngle * kDegreesToRadians);
-		const float cosine = Dot3(heading, SlSimdMath::SlVec(direction)).X();
+		const float cosine = Dot3(heading, SlVec(direction)).X();
 		const float clamped = cosine < -1.0f ? -1.0f : (cosine > 1.0f ? 1.0f : cosine);
 		const float angle = fabsf(acosf(clamped));
 		if (angle < limit)
@@ -606,7 +601,7 @@ Racer* WeaponBehaviourBase::GetBestTarget(ProjectileAimingSetup* ahead, Projecti
 			aimOffset = RandGame.genrand_f32(0.0f, 1.0f) * aimOffset;
 			aimOffset = aimOffset + setup->m_minMissDist;
 		}
-		if ((m_pRacer->m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+		if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) == 0)
 		{
 			const float followUpChance = best->IsUnderAiControl() ? setup->m_followUpComputer : setup->m_followUpHuman;
 			if (RandGame.genrand_f32(0.0f, 1.0f) < followUpChance)
@@ -785,13 +780,12 @@ void WeaponBehaviourMine::OnUpdate()
 	{
 	case kAim_FollowBehind:
 	{
-		Racer* const target = m_pTarget;
-		if (m_pRacer->m_lineTracker.GetTrackDistTo(&target->m_lineTracker) < 0.0f || IsUnderCancellableAttack() != 0)
+		if (m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker) < 0.0f || IsUnderCancellableAttack() != 0)
 		{
 			m_aimState = kAim_DropNow;
 			return;
 		}
-		target->GetPhysPosition();
+		m_pTarget->GetPhysPosition();
 		Message* const lock = ::MessageManager::Send(MSG_SET_AI_WEAPONTRACKING, 0, m_pRacer, 0, 1);
 		lock->m_weaponLock.m_pTarget = m_pTarget;
 		lock->m_weaponLock.m_aimOffset = m_aimOffset;
@@ -810,12 +804,10 @@ void WeaponBehaviourMine::OnUpdate()
 		OnReset();
 		return;
 	case kAim_Fire:
-	{
-		Racer* const target = m_pTarget;
-		if (target != 0)
+		if (m_pTarget != 0)
 		{
-			const float ahead = m_pRacer->m_lineTracker.GetTrackDistTo(&target->m_lineTracker);
-			Message* const warning = ::MessageManager::Send(MSG_SET_AI_WEAPONFIRED, 0, target, 0, 1);
+			const float ahead = m_pRacer->m_lineTracker.GetTrackDistTo(&m_pTarget->m_lineTracker);
+			Message* const warning = ::MessageManager::Send(MSG_SET_AI_WEAPONFIRED, 0, m_pTarget, 0, 1);
 			warning->m_incomingWeapon.m_pShooter = m_pRacer;
 			if (ahead < 0.0f)
 			{
@@ -825,7 +817,6 @@ void WeaponBehaviourMine::OnUpdate()
 		}
 		UseWeapon(ConfirmFire() ? 0 : 1, 0, 0);
 		return;
-	}
 	default:
 		break;
 	}
@@ -836,10 +827,9 @@ void WeaponBehaviourMine::OnUpdate()
 		m_aimState = kAim_DropNow;
 		return;
 	}
-	Racer* const target = GetBestTarget(&m_pSetup->m_mine.m_forwards, 0,
+	m_pTarget = GetBestTarget(&m_pSetup->m_mine.m_forwards, 0,
 		m_aimOffset, m_aimStraight, ForceFireWeapon());
-	m_pTarget = target;
-	if (target != 0)
+	if (m_pTarget != 0)
 	{
 		m_aimTimer = kLockTime;
 		m_aimState = kAim_FollowBehind;
@@ -1366,13 +1356,13 @@ void WeaponBehaviourBlast::OnUpdate()
 		if (weapon == 0)
 		{
 			Racer* const racer = m_pRacer;
-			if ((racer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+			if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 			{
-				weapon = RaceHandler::m_pWorld->m_pWeaponManager->GetActiveWeapon(::kWPN_BLAST_ALLSTAR, racer);
+				weapon = RaceHandler::m_pWorld->m_pWeaponManager->GetActiveWeapon(kWPN_BLAST_ALLSTAR, racer);
 			}
 			else
 			{
-				weapon = RaceHandler::m_pWorld->m_pWeaponManager->GetActiveWeapon(::kWPN_BLAST, racer);
+				weapon = RaceHandler::m_pWorld->m_pWeaponManager->GetActiveWeapon(kWPN_BLAST, racer);
 			}
 			m_pActiveBlast = weapon;
 			if (weapon != 0)

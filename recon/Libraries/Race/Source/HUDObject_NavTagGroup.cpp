@@ -1,14 +1,11 @@
-// Four navigation tags (HUD object row 0x14F; the tags use rows 0x150..0x15F, 16-byte aligned
-// blocks) that follow the group: reset, update, show / hide, enable / disable are passed on to
-// each of them.
-// kTag* names are descriptive; the tags are created with
-// the names "NameTag0".."NameTag3".
-#include "Libraries/Race/Source/HUDObject_NameTag.h"
+// Four navigation tags that follow the group: reset, update, show / hide, enable / disable are passed on to
+// each of them. The tags are created with the names "NameTag0".."NameTag3".
+#include "HUDObject_NameTag.h"
 #include "HUDObject_NavTagGroup.h"
 #include "NavTagParams.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace HUD
 {
@@ -26,13 +23,13 @@ namespace HUD
 		m_tags[1] = 0;
 		m_tags[2] = 0;
 		m_tags[3] = 0;
-		m_tags[0] = new (0x10) HUDObject_NavTag("NameTag0", index, HUD::HUD_OBJ_MARKER_GROUP_1, HUD::HUD_OBJ_IMAGE_1,
+		m_tags[0] = new (16) HUDObject_NavTag("NameTag0", index, HUD::HUD_OBJ_MARKER_GROUP_1, HUD::HUD_OBJ_IMAGE_1,
 			HUD::HUD_OBJ_MARKER_1, HUD::HUD_OBJ_MARKER_5);
-		m_tags[1] = new (0x10) HUDObject_NavTag("NameTag1", index, HUD::HUD_OBJ_MISSION_GROUP_2, HUD::HUD_OBJ_IMAGE_3,
+		m_tags[1] = new (16) HUDObject_NavTag("NameTag1", index, HUD::HUD_OBJ_MISSION_GROUP_2, HUD::HUD_OBJ_IMAGE_3,
 			HUD::HUD_OBJ_MARKER_2, HUD::HUD_OBJ_MARKER_6);
-		m_tags[2] = new (0x10) HUDObject_NavTag("NameTag2", index, HUD::HUD_OBJ_MISSION_GROUP_3, HUD::HUD_OBJ_IMAGE_4,
+		m_tags[2] = new (16) HUDObject_NavTag("NameTag2", index, HUD::HUD_OBJ_MISSION_GROUP_3, HUD::HUD_OBJ_IMAGE_4,
 			HUD::HUD_OBJ_MARKER_3, HUD::HUD_OBJ_MARKER_7);
-		m_tags[3] = new (0x10) HUDObject_NavTag("NameTag3", index, HUD::HUD_OBJ_MARKER_GROUP_4, HUD::HUD_OBJ_IMAGE_2,
+		m_tags[3] = new (16) HUDObject_NavTag("NameTag3", index, HUD::HUD_OBJ_MARKER_GROUP_4, HUD::HUD_OBJ_IMAGE_2,
 			HUD::HUD_OBJ_MARKER_4, HUD::HUD_OBJ_MARKER_8);
 	}
 
@@ -130,7 +127,7 @@ namespace HUD
 		}
 		const HUD::NavTagParams* block = params;
 		unsigned int used = 0;
-		for (unsigned int i = 0; i < 4; ++i)
+		for (unsigned int i = 0; i < kNumTags; ++i)
 		{
 			if (m_tags[i]->m_on != 0)
 			{

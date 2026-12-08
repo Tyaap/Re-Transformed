@@ -10,10 +10,10 @@
 // dropped fourth component.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlAnimation/Common/SumoAnimSpu.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace SlSimdMath
 {
@@ -34,33 +34,40 @@ static unsigned int SumoAnimGetStrideUnpacked(unsigned int format)
 
 // the decoder and the key stride of each packing type (KeyFrameAccess::type)
 SumoAnimDecodeFn g_SumoAnimDecoders[4] = { SumoAnimDecodeRaw, SumoAnimDecodeBitPacked, SumoAnimDecodeBitPackedQuaternion,
-										  SumoAnimDecodePackedQuaternion48 };   // 0x00B0AF2C
+										  SumoAnimDecodePackedQuaternion48 };  // 0x00B0AF2C
 SumoAnimStrideFn g_SumoAnimStrides[4] = { SumoAnimGetStrideUnpacked, SumoAnimGetStrideFromBitPacked, SumoAnimGetStrideFromBitPacked,
-										 SumoAnimGetStrideUnpacked };   // 0x00B0AF3C
+										 SumoAnimGetStrideUnpacked };  // 0x00B0AF3C
 
 extern const unsigned char g_SumoAnimNibbleBits[16] = { 0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 }; // 0x009D1E50 the bit length of each nibble
-extern const unsigned int g_SumoAnimSignExtend[33] = { 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFC, 0xFFFFFFF8, 0xFFFFFFF0, 0xFFFFFFE0, 0xFFFFFFC0, 0xFFFFFF80, 0xFFFFFF00, 0xFFFFFE00, 0xFFFFFC00, 0xFFFFF800, 0xFFFFF000, 0xFFFFE000, 0xFFFFC000, 0xFFFF8000, 0xFFFF0000, 0xFFFE0000, 0xFFFC0000, 0xFFF80000, 0xFFF00000, 0xFFE00000, 0xFFC00000, 0xFF800000, 0xFF000000, 0xFE000000, 0xFC000000, 0xF8000000, 0xF0000000, 0xE0000000, 0xC0000000, 0x80000000, 0 }; // 0x009D1E70 ~0 << n
+extern const unsigned int g_SumoAnimSignExtend[33] =
+{
+	0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFC, 0xFFFFFFF8, 0xFFFFFFF0, 0xFFFFFFE0, 0xFFFFFFC0, 0xFFFFFF80,
+	0xFFFFFF00, 0xFFFFFE00, 0xFFFFFC00, 0xFFFFF800, 0xFFFFF000, 0xFFFFE000, 0xFFFFC000, 0xFFFF8000,
+	0xFFFF0000, 0xFFFE0000, 0xFFFC0000, 0xFFF80000, 0xFFF00000, 0xFFE00000, 0xFFC00000, 0xFF800000,
+	0xFF000000, 0xFE000000, 0xFC000000, 0xF8000000, 0xF0000000, 0xE0000000, 0xC0000000, 0x80000000,
+	0,
+}; // 0x009D1E70 ~0 << n
 extern const unsigned int g_SumoAnimSignBit[33] = {
 	1u, 2u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u,
 	0x100u, 0x200u, 0x400u, 0x800u, 0x1000u, 0x2000u, 0x4000u, 0x8000u,
 	0x10000u, 0x20000u, 0x40000u, 0x80000u, 0x100000u, 0x200000u, 0x400000u, 0x800000u,
 	0x1000000u, 0x2000000u, 0x4000000u, 0x8000000u, 0x10000000u, 0x20000000u, 0x40000000u, 0x80000000u,
 	0x80u
-};                            // 0x009D1EF8 1 << (n - 1)
+};  // 0x009D1EF8 1 << (n - 1)
 extern const int g_SumoAnimExponentBias[12] = {
 	128, 127, 126, 124, 120, 112, 96, 64,
 	0, -128, -384, 0
-};                                // 0x009D1F78 per exponent width
+};  // 0x009D1F78 per exponent width
 extern const unsigned int g_SumoAnimBitMasks[33] = {
 	0u, 1u, 3u, 7u, 0xFu, 0x1Fu, 0x3Fu, 0x7Fu,
 	0xFFu, 0x1FFu, 0x3FFu, 0x7FFu, 0xFFFu, 0x1FFFu, 0x3FFFu, 0x7FFFu,
 	0xFFFFu, 0x1FFFFu, 0x3FFFFu, 0x7FFFFu, 0xFFFFFu, 0x1FFFFFu, 0x3FFFFFu, 0x7FFFFFu,
 	0xFFFFFFu, 0x1FFFFFFu, 0x3FFFFFFu, 0x7FFFFFFu, 0xFFFFFFFu, 0x1FFFFFFFu, 0x3FFFFFFFu, 0x7FFFFFFFu,
 	0xFFFFFFFFu
-};                           // 0x009D1FA8 (1 << n) - 1
-float g_SumoAnimQuaternionScale;                                             // 0x00BC43F4 (a function's static)
-float g_SumoAnimQuaternionOffset;                                            // 0x00BC43F0
-unsigned int g_SumoAnimQuaternionInit;                               // 0x00BC43F8 its guard
+};  // 0x009D1FA8 (1 << n) - 1
+float g_SumoAnimQuaternionScale;  // 0x00BC43F4 (a function's static)
+float g_SumoAnimQuaternionOffset;  // 0x00BC43F0
+unsigned int g_SumoAnimQuaternionInit;  // 0x00BC43F8 its guard
 
 // (a + (b - a) w) with w kept 1
 void LerpVector(float* out, const float* a, const float* b, const float* weights)
@@ -117,10 +124,9 @@ unsigned int SumoAnimGetStrideFromBitPacked(unsigned int format)
 }
 
 // a 128-bit mask of the first `bits` bits (most significant first)
-
 void SumoAnimGenerateBitMask(unsigned int* mask, unsigned int bits)
 {
-	// 0x0057C920: the word holding the end is picked by range, the bits below it full and the
+	// the word holding the end is picked by range, the bits below it full and the
 	// bits above it clear (a mask past 128 bits leaves the last word clear)
 	unsigned int words[4];
 	if (bits >= 96)
@@ -171,7 +177,8 @@ unsigned int SumoAnimCountBits128(const unsigned int* mask)
 	unsigned int value0 = mask[0];
 	value0 = value0 - ((value0 >> 1) & 0x55555555);
 	value0 = ((value0 >> 2) & 0x33333333) + (value0 & 0x33333333);
-	return ((((value3 >> 4) + value3) & 0x0F0F0F0F) * 0x01010101 >> 24) + ((((value2 >> 4) + value2) & 0x0F0F0F0F) * 0x01010101 >> 24) + ((((value1 >> 4) + value1) & 0x0F0F0F0F) * 0x01010101 >> 24) + ((((value0 >> 4) + value0) & 0x0F0F0F0F) * 0x01010101 >> 24);
+	return ((((value3 >> 4) + value3) & 0x0F0F0F0F) * 0x01010101 >> 24) + ((((value2 >> 4) + value2) & 0x0F0F0F0F) * 0x01010101 >> 24) +
+		((((value1 >> 4) + value1) & 0x0F0F0F0F) * 0x01010101 >> 24) + ((((value0 >> 4) + value0) & 0x0F0F0F0F) * 0x01010101 >> 24);
 }
 
 // the first set bit (most significant first), 128 for none
@@ -184,7 +191,7 @@ unsigned int SumoAnimFirstSetBit128(const unsigned int* mask)
 	}
 	if (word == 4)
 	{
-		return 0x80;
+		return 128;
 	}
 	unsigned int value = mask[word];
 	unsigned int zeros = 32;
@@ -402,36 +409,36 @@ void SumoAnimEvaluate(char* joints, float* floats, const SlAnimDataSumo* animati
 	const unsigned char* const translationMasks = rotationMasks + maskBytes * rotations;
 	const unsigned char* const scaleMasks = translationMasks + maskBytes * translations;
 	const unsigned char* const floatMasks = scaleMasks + maskBytes * scales;
-	const unsigned char* const rotationFlags = base + block[0xF];
+	const unsigned char* const rotationFlags = base + block[15];
 	const unsigned char* const translationFlags = rotationFlags + ((rotations + 7) >> 3);
 	const unsigned char* const scaleFlags = translationFlags + ((translations + 7) >> 3);
 	const unsigned char* const floatFlags = scaleFlags + ((scales + 7) >> 3);
 	// each group's first-key, key and last-key data and its key flags; the last-key offsets are in a table (from the table itself)
-	const unsigned char* const tables = base + block[0x10];
+	const unsigned char* const tables = base + block[16];
 	const unsigned short* const lastOffsets = reinterpret_cast<const unsigned short*>(tables);
 	const unsigned char* const rotationFirst = base + block[2];
 	const unsigned char* const rotationKeys = base + block[6];
 	const unsigned char* const rotationLast = tables + lastOffsets[2];
-	const unsigned char* const rotationKeyFlags = base + block[0xB];
+	const unsigned char* const rotationKeyFlags = base + block[11];
 	const unsigned char* const translationFirst = base + block[3];
 	const unsigned char* const translationKeys = base + block[7];
 	const unsigned char* const translationLast = tables + lastOffsets[3];
-	const unsigned char* const translationKeyFlags = base + block[0xC];
+	const unsigned char* const translationKeyFlags = base + block[12];
 	const unsigned char* const scaleFirst = base + block[4];
 	const unsigned char* const scaleKeys = base + block[8];
 	const unsigned char* const scaleLast = tables + lastOffsets[4];
-	const unsigned char* const scaleKeyFlags = base + block[0xD];
+	const unsigned char* const scaleKeyFlags = base + block[13];
 	const unsigned char* const floatFirst = base + block[5];
 	const unsigned char* const floatKeys = base + block[9];
 	const unsigned char* const floatLast = tables + lastOffsets[5];
-	const unsigned char* const floatKeyFlags = base + block[0xE];
+	const unsigned char* const floatKeyFlags = base + block[14];
 	frame -= block[0];
 	unsigned int window[4];
 	unsigned int upTo[4];
 	SumoAnimGenerateBitMask(window, blockFrames);
 	SumoAnimGenerateBitMask(upTo, frame);
 	KeyFrameAccess access;
-	SumoAnimEvaluateConstants(joints, 0x30, constRotations, constRotationIndices, constRotationValues,
+	SumoAnimEvaluateConstants(joints, 48, constRotations, constRotationIndices, constRotationValues,
 		types[0], constRotationFormats, 4);
 	access.firstData = rotationFirst;
 	access.keyData = rotationKeys;
@@ -449,7 +456,7 @@ void SumoAnimEvaluate(char* joints, float* floats, const SlAnimDataSumo* animati
 	access.formats = rotationFormats;
 	access.type = types[0];
 	EvaluateFrames<SlSimdMath::SlVector4>(rotations, access, frame, t, types[0], rotationIndices, joints, 0x30, SlerpQuaternion, 4, window, upTo);
-	SumoAnimEvaluateConstants(joints + 0x10, 0x30, constTranslations, constTranslationIndices, constTranslationValues,
+	SumoAnimEvaluateConstants(joints + 16, 48, constTranslations, constTranslationIndices, constTranslationValues,
 		types[1], constTranslationFormats, 3);
 	access.firstData = translationFirst;
 	access.keyData = translationKeys;
@@ -466,8 +473,8 @@ void SumoAnimEvaluate(char* joints, float* floats, const SlAnimDataSumo* animati
 	access.maskBytes = maskBytes;
 	access.formats = translationFormats;
 	access.type = types[1];
-	EvaluateFrames<SlSimdMath::SlVector4>(translations, access, frame, t, types[1], translationIndices, joints + 0x10, 0x30, LerpVector, 3, window, upTo);
-	SumoAnimEvaluateConstants(joints + 0x20, 0x30, constScales, constScaleIndices, constScaleValues,
+	EvaluateFrames<SlSimdMath::SlVector4>(translations, access, frame, t, types[1], translationIndices, joints + 16, 0x30, LerpVector, 3, window, upTo);
+	SumoAnimEvaluateConstants(joints + 32, 48, constScales, constScaleIndices, constScaleValues,
 		types[2], constScaleFormats, 3);
 	access.firstData = scaleFirst;
 	access.keyData = scaleKeys;
@@ -484,7 +491,7 @@ void SumoAnimEvaluate(char* joints, float* floats, const SlAnimDataSumo* animati
 	access.maskBytes = maskBytes;
 	access.formats = scaleFormats;
 	access.type = types[2];
-	EvaluateFrames<SlSimdMath::SlVector4>(scales, access, frame, t, types[2], scaleIndices, joints + 0x20, 0x30, LerpVector, 3, window, upTo);
+	EvaluateFrames<SlSimdMath::SlVector4>(scales, access, frame, t, types[2], scaleIndices, joints + 32, 0x30, LerpVector, 3, window, upTo);
 	if (floats != 0)
 	{
 		SumoAnimEvaluateConstants(reinterpret_cast<char*>(floats), 4, constFloats, constFloatIndices, constFloatValues,
@@ -532,7 +539,7 @@ static float SumoAnimDecodeFloat(unsigned int value, unsigned int mantissaBits, 
 			exponent = 0;
 			mantissa = 0;
 		}
-		else if (exponent >= 0x100)
+		else if (exponent >= 256)
 		{
 			exponent = 0xFF;
 			mantissa = 0x7FFFFF;
@@ -619,7 +626,7 @@ unsigned int SumoAnimDecodePackedQuaternion48(float* out, const unsigned char* d
 		| (static_cast<unsigned int>(bytes[4]) << 8) | bytes[5];
 	const unsigned int high = (static_cast<unsigned int>(bytes[0]) << 8) | bytes[1];
 	SumoAnimDecodeQuaternion48(out, high, low);
-	return 0x30;
+	return 48;
 }
 
 // bit-packed floats: each component's width from its ten format bits (sign, exponent,

@@ -1,15 +1,13 @@
-// The mine weapon's tuning (WeaponSetup_Mine; WeaponSetup_MineGroup holds one per surface):
-// the saved XML values are listed in order below.
-// The generated classes have no member names for these
-// values, so they are reached by offset (At); the XML names are the original strings.
+// The mine weapon's tuning (WeaponSetup_Mine; WeaponSetup_MineGroup holds one per surface): the saved XML values are
+// listed in order below.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponLaunchSetupData.h"
 #include "WeaponObjectSetup.h"
 #include "WeaponSetup_Mine.h"
-#include "Libraries/Race/Source/WeaponManager.h"
+#include "WeaponManager.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 

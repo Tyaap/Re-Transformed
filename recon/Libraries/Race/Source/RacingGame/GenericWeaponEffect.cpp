@@ -1,20 +1,17 @@
 #include "Libraries/Race/Source/GameEffectAnimation.h"
 #include "GameEffectParticleSystem.h"
 #include "GenericWeaponEffect.h"
-
 #include "Libraries/Race/Source/ManagedParticleSystem.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
+#include "GameEffectVapourTrail.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "GameEffectsManager.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "VapourTrailParams.h"
 #include "WeaponFxClasses.h"
-#include <new>
 #include "SeCore/Common/SePtrBase.h"
-
 #include "GameEffectsManager.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/World.h"
@@ -24,25 +21,24 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include <vector>
+#include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/WeaponFx.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "WeaponObject.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <vector>
 
-// An animation (by name hash; the empty name's hash means none) added to an asset's
-// animation effect: its index (the effect's count less one), or -1.
-unsigned int g_SlStringT_EmptyHash = 0x97F6E8C2u;                                  // 0x00B916C0 (the hash of an empty name)
+unsigned int g_SlStringT_EmptyHash = 0x97F6E8C2u;  // 0x00B916C0 (the hash of an empty name)
 
-int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GenericWeaponEffectSlot* slot);   // 0x007D91B0
+int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GenericWeaponEffectSlot* slot);  // 0x007D91B0
 
 GenericWeaponEffectSlot* GenericWeaponEffect::AllocAsset()
 {
-	if (m_numAssets < 0x10)
+	if (m_numAssets < 16)
 	{
 		++m_numAssets;
 		return &m_slots[m_numAssets - 1];
@@ -50,6 +46,8 @@ GenericWeaponEffectSlot* GenericWeaponEffect::AllocAsset()
 	return 0;
 }
 
+// An animation (by name hash; the empty name's hash means none) added to an asset's
+// animation effect: its index (the effect's count less one), or -1.
 int GenericWeaponEffect_AddAnimation(unsigned int animation, GenericWeaponEffectSlot* slot, int flags)
 {
 	int index = -1;
@@ -138,10 +136,8 @@ int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GenericWeaponEffect
 	return hash != g_SlStringT_EmptyHash && slot != 0 && slot->m_pSetup->m_column.GetHash() == hash;
 }
 
-// FindAsset: once the effect has its model, the asset (0x18 bytes each) whose name hashes (FNV-1a, cached in it) to the one asked
-// for; none otherwise. GenericWeaponEffect_CreateParticleSystem: a particle effect of the given kind under the node at the given
-// scale, made through the weapon helpers.
-
+// once the effect has its model, the asset (0x18 bytes each) whose name hashes (FNV-1a, cached in it) to the one asked
+// for; none otherwise.
 GenericWeaponEffectSlot* GenericWeaponEffect::FindAsset(unsigned int hash)
 {
 	if (m_hasModel == 0)
@@ -166,7 +162,7 @@ namespace
 {
 	GameEffectAnimation* CreateModel(unsigned int model, SePtr<SeInstanceNode> parent)
 	{
-		GameEffectAnimation* const effect = new (0x10) GameEffectAnimation();
+		GameEffectAnimation* const effect = new (16) GameEffectAnimation();
 		if (effect == 0)
 		{
 			return 0;
@@ -184,6 +180,7 @@ namespace
 	}
 }
 
+// a particle effect of the given kind under the node at the given scale, made through the weapon helpers
 GameEffectParticleSystem* GenericWeaponEffect_CreateParticleSystem(unsigned int kind, SePtr<SeInstanceNode> parent, float scale)
 {
 	GameEffectParticleSystem* system = 0;
@@ -200,7 +197,7 @@ void GenericWeaponEffect::StopParticleSystems()
 			GameEffectParticleSystem* const effect = static_cast<GameEffectParticleSystem*>(m_slots[i].m_pEffect);
 			if (effect != 0)
 			{
-				ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode >(effect->GetSystem()->Get()), 0);
+				ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode>(effect->GetSystem()->Get()), 0);
 			}
 		}
 	}
@@ -208,7 +205,7 @@ void GenericWeaponEffect::StopParticleSystems()
 
 // The effect keeps sixteen effect slots (0x18 bytes each: two words, a node pointer, an id (-1 when free)
 // and a word) and clears its own words after them. A slot going away first stops its effect, then drops
-// the node. The slot class name is descriptive.
+// the node.
 GenericWeaponEffectSlot::GenericWeaponEffectSlot()
 {
 	m_kind = kKind_None;
@@ -219,7 +216,7 @@ GenericWeaponEffectSlot::GenericWeaponEffectSlot()
 }
 
 // a weapon effect slot's scene node, counted
-SePtr<SeGraphNode > GenericWeaponEffectSlot::GetNode() const
+SePtr<SeGraphNode> GenericWeaponEffectSlot::GetNode() const
 {
 	return m_node;
 }
@@ -227,7 +224,6 @@ SePtr<SeGraphNode > GenericWeaponEffectSlot::GetNode() const
 // A vapour trail for a slot: when the parameters' node is a transform instance, the effects
 // manager's vapour trail definition is instanced under it and the trail takes
 // the parameters and starts; none otherwise.
-
 SePtr<SeInstanceNodeVapourTrail> GenericWeaponEffect_CreateVapourTrail(const VapourTrailParams& params)
 {
 	SePtr<SeInstanceNodeVapourTrail> trail;
@@ -248,11 +244,10 @@ SePtr<SeInstanceNodeVapourTrail> GenericWeaponEffect_CreateVapourTrail(const Vap
 	return trail;
 }
 
-// The slot kinds after the particle systems (2) are the vapour trail (3) and the locator node (4),
-// named by CreateAsset's messages. GenericWeaponEffect_FindLocator: the locator node of the name
+// The slot kinds after the particle systems (2) are the vapour trail (3) and the locator node (4).
+// GenericWeaponEffect_FindLocator: the locator node of the name
 // under the model's root. SetVapourTrail / SetLocator: the slot becomes that kind with the node
 // and its setup.
-
 SePtr<SeGraphNode> GenericWeaponEffect_FindLocator(const char* name, SePtr<SeGraphNode> root)
 {
 	return SePtr<SeGraphNode>(root->FindNodeByName(name).Get());
@@ -276,7 +271,6 @@ void GenericWeaponEffectSlot::SetLocator(SePtr<SeGraphNode> node, const void* se
 // end in two seconds, a particle system (2) is stopped through the weapon helpers and a
 // vapour trail (3) stops and fades over two seconds; then the slot is
 // emptied (no effect or node, no animation, kind 0, no setup).
-
 void GenericWeaponEffectSlot::Stop()
 {
 	const int kind = m_kind;
@@ -337,7 +331,7 @@ SePtr<SeGraphNode> GenericWeaponEffectSlot::GetSceneNode() const
 	return node;
 }
 
-// CreateAsset: one row of the weapon's effect sheet becomes a slot of the effect, by the row's type: a
+// one row of the weapon's effect sheet becomes a slot of the effect, by the row's type: a
 // model (kind 1), a particle system (2), a poly trail (3, only when the caller gives trail parameters;
 // it follows the parent with the row's material and texture, "(none)" meaning none), a locator node
 // (4), an animation of the parent's model (5) or a trigger on the parent's animation (6). The slot is
@@ -467,7 +461,8 @@ void GenericWeaponEffect_CreateAssetTree(std::vector<WeaponFx::FxAsset>& assets,
 			continue;
 		}
 		GenericWeaponEffectSlot* const slot = GenericWeaponEffect::CreateAsset(&asset, parent, parentSlot, effect, scale, trailParams);
-		if (slot == 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_None || (slot->m_pEffect == 0 && slot->m_node.Get() == 0) || slot->m_pSetup == 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_AnimTrigger)
+		if (slot == 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_None || (slot->m_pEffect == 0 && slot->m_node.Get() == 0) ||
+			slot->m_pSetup == 0 || slot->m_kind == GenericWeaponEffectSlot::kKind_AnimTrigger)
 		{
 			continue;
 		}
@@ -484,8 +479,6 @@ void GenericWeaponEffect_CreateAssetTree(std::vector<WeaponFx::FxAsset>& assets,
 // transform node under the parent and keeps the rows. The rows under the root hang from that
 // node; with an earlier effect, the rows under each of its rows hang from that row's slot and node;
 // with entity nodes given, the rows under an entity's id hang from that entity.
-// The overload for a weapon takes the group of the weapon's owner, and tells when nothing was made.
-
 void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponFx::FxDefinitionGroup* group, unsigned int context, float scale,
 	const VapourTrailParams* trailParams, GenericWeaponEffect* previous, SeInstanceNode* const* entities, const unsigned int* entityIds, unsigned int entityCount)
 {
@@ -532,6 +525,7 @@ void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponFx::F
 	m_hasModel = 1;
 }
 
+// the overload for a weapon takes the group of the weapon's owner, and tells when nothing was made
 void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponObject& weapon, unsigned int context, float scale)
 {
 	Racer* const owner = weapon.m_pOwnerRacer;
@@ -552,10 +546,9 @@ void GenericWeaponEffect::Create(SePtr<SeInstanceNode> parent, const WeaponObjec
 	}
 }
 
-// Destroy: with a model, the particle system slots stop first and then every other slot, the
+// with a model, the particle system slots stop first and then every other slot, the
 // slots are forgotten, the model node leaves the graph (RemoveFromGraph(1)) and is let
-// go, and the effect has no model or extra node. The destructor destroys, lets
-// the model reference go and destroys the sixteen slots (last first, as the array's destructor).
+// go, and the effect has no model or extra node.
 void GenericWeaponEffect::Destroy()
 {
 	if (m_hasModel == 0)

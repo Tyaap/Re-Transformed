@@ -14,7 +14,7 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
@@ -38,13 +38,9 @@
 #include "cMouseMenuHelper.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include <new>
-#include <stdio.h>
-#include <string.h>
-#include <vector>
 #include "AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/NetBoardsUserData.h"
 #include "cPartyPlayChooseNetType.h"
@@ -52,10 +48,12 @@
 #include "Libraries/Race/Source/LeaderboardFEHelpers.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
+#include <vector>
 
-unsigned int cMatchMakingMenu::m_uiSelectedPos;                             // 0x00C52610
-// zero-initialised data of this file (formerly mirrored from the executable)
-// the controller scene's objects and texts, hashed (not read by this file; the name is a guess)
+unsigned int cMatchMakingMenu::m_uiSelectedPos;  // 0x00C52610
 unsigned int g_DrcSceneObjects[32] =
 {
 	Hash("DRC"),
@@ -90,13 +88,13 @@ unsigned int g_DrcSceneObjects[32] =
 	Hash("ON"),
 	Hash("OFF_START"),
 	Hash("OFF_END")
-};    // 0x00C523C0
+};  // 0x00C523C0
 unsigned int g_cMatchMakingMenu_HelpTexts[3] =
 {
 	Hash("HIGHLIGHT_MATCH_RACE"),
 	Hash("HIGHLIGHT_MATCH_ARENA"),
 	Hash("HIGHLIGHT_MATCH_LUCKYDIP")
-};      // 0x00C52654
+};  // 0x00C52654
 
 namespace
 {
@@ -107,7 +105,8 @@ namespace
 		kPreStep_Opening = 1
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them, waiting for the leaderboard write.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them, waiting for the
+	// leaderboard write.
 	enum
 	{
 		kPostStep_Close = 0,
@@ -142,11 +141,11 @@ cMatchMakingMenu::cMatchMakingMenu()
 {
 	m_back = 0;
 	cPartyPlayChooseNetType::m_bIsLocal = false;
-	m_pWins = new CSizedStringGen(0x1E);
-	m_pGamesPlayed = new CSizedStringGen(0x1E);
-	m_pRatio = new CSizedStringGen(0x1E);
-	m_pRankNumber = new CSizedStringGen(0x1E);
-	m_pTopThree = new CSizedStringGen(0x1E);
+	m_pWins = new CSizedStringGen(30);
+	m_pGamesPlayed = new CSizedStringGen(30);
+	m_pRatio = new CSizedStringGen(30);
+	m_pRankNumber = new CSizedStringGen(30);
+	m_pTopThree = new CSizedStringGen(30);
 	m_pRank = new CSizedStringGen(5);
 	m_entryPos = cMatchMakingMenu::m_uiSelectedPos;
 	m_entryPos2 = cMatchMakingMenu::m_uiSelectedPos;
@@ -173,12 +172,11 @@ cMatchMakingMenu::~cMatchMakingMenu()
 }
 
 // the "network connection lost" popup closed: back to the main menu
-void cMatchMakingMenu_OnNetworkLostClosed(void* data, int button)
+void cMatchMakingMenu_OnNetworkLostClosed(void* data, int)
 {
-	(void)button;
 	if (data != 0)
 	{
-		::cMatchMakingMenu* const menu = static_cast<::cMatchMakingMenu*>(data);
+		cMatchMakingMenu* const menu = static_cast<cMatchMakingMenu*>(data);
 		menu->m_toMainMenu = 1;
 		menu->NextState();
 	}
@@ -208,8 +206,7 @@ void cMatchMakingMenu::ClearData()
 {
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
-	SceneManager* const scenes = ToolSceneManager();
-	scenes->KillScene(Hash("MATCHMAKING_PLAYLIST_SELECT"));
+	ToolSceneManager()->KillScene(Hash("MATCHMAKING_PLAYLIST_SELECT"));
 }
 
 // on to the lobby, or back (or after a lost connection) to the main menu
@@ -231,17 +228,17 @@ void cMatchMakingMenu::OverrideInfo()
 		ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\RANK"), m_pRank);
 	}
 
-	sprintf_s(m_pTopThree->m_pBuffer, 0x1E, "%d", g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_TopThree]);
+	sprintf_s(m_pTopThree->m_pBuffer, 30, "%d", g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_TopThree]);
 	ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\TOP_3_NUMBER"), m_pTopThree);
 
-	sprintf_s(m_pWins->m_pBuffer, 0x1E, "%d", g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Wins]);
+	sprintf_s(m_pWins->m_pBuffer, 30, "%d", g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Wins]);
 	ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\WINS"), m_pWins);
 
-	sprintf_s(m_pGamesPlayed->m_pBuffer, 0x1E, "%d", g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Played]);
+	sprintf_s(m_pGamesPlayed->m_pBuffer, 30, "%d", g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Played]);
 	ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\GAMES_PLAYED"), m_pGamesPlayed);
 
 	const int wins = g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Wins];
-	sprintf_s(m_pRatio->m_pBuffer, 0x1E, "%d/%d", wins, g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Played] - wins);
+	sprintf_s(m_pRatio->m_pBuffer, 30, "%d/%d", wins, g_ASNProfile->m_matchmakingStats[m_uiSelectedPos][kStat_Played] - wins);
 	ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\RATIO"), m_pRatio);
 }
 
@@ -295,26 +292,26 @@ void cMatchMakingMenu::UpdateScreenRank()
 	}
 	if (shown && score != 0 && score != 0xFFFFFFFF)
 	{
-		sprintf_s(m_pRankNumber->m_pBuffer, 0x1E, "%d", score);
+		sprintf_s(m_pRankNumber->m_pBuffer, 30, "%d", score);
 	}
 	else
 	{
-		sprintf_s(m_pRankNumber->m_pBuffer, 0x1E, "1000");
+		sprintf_s(m_pRankNumber->m_pBuffer, 30, "1000");
 	}
 	ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\RANK"), m_pRankNumber);
 }
 
-// moves the selection (2 / 4 up / down, 8 / 0x10 left / right, wrapping within the row; 0 shows
+// moves the selection (up and down, left and right, wrapping within the row; move 0 only shows
 // it), plays the highlight's move and every option's state, then the help text and the details
 void cMatchMakingMenu::Navigate(unsigned int move)
 {
 	switch (move)
 	{
-	case ::cFrontEndManager::Button_Up:
-	case ::cFrontEndManager::Button_Down:
+	case cFrontEndManager::Button_Up:
+	case cFrontEndManager::Button_Down:
 		m_uiSelectedPos = m_uiSelectedPos <= 2 ? m_uiSelectedPos + 3 : m_uiSelectedPos - 3;
 		break;
-	case ::cFrontEndManager::Button_Left:
+	case cFrontEndManager::Button_Left:
 		if (m_uiSelectedPos == 0)
 		{
 			m_uiSelectedPos = 2;
@@ -328,7 +325,7 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 			m_uiSelectedPos -= 1;
 		}
 		break;
-	case ::cFrontEndManager::Button_Right:
+	case cFrontEndManager::Button_Right:
 		if (m_uiSelectedPos == 2)
 		{
 			m_uiSelectedPos = 0;
@@ -344,7 +341,7 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 		break;
 	}
 	char object[50];
-	sprintf_s(object, 0x32, "POS_%d", m_uiSelectedPos + 1);
+	sprintf_s(object, sizeof(object), "POS_%d", m_uiSelectedPos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_POS"), Hash(object), Hash(object), PLAYBACK_LINEAR, true);
 	// the highlight animation of a direction, played on an object
 	if (move == 0)
@@ -355,23 +352,23 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 	{
 		switch (move)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_GROUP"), Hash("SELECT_RIGHT_START"), Hash("SLECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_GROUP"), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_GROUP"), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_GROUP"), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
 	}
 	for (unsigned int option = 0; option < 6; ++option)
 	{
-		sprintf_s(object, 0x32, "MATCHMAKING_PLAYLIST_SELECT\\OPTION_%d", option + 1);
+		sprintf_s(object, sizeof(object), "MATCHMAKING_PLAYLIST_SELECT\\OPTION_%d", option + 1);
 		if (move == 0)
 		{
 			if (option == m_uiSelectedPos)
@@ -387,16 +384,16 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 		{
 			switch (move)
 			{
-			case ::cFrontEndManager::Button_Left:
+			case cFrontEndManager::Button_Left:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_RIGHT_START"), Hash("SLECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Right:
+			case cFrontEndManager::Button_Right:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Down:
+			case cFrontEndManager::Button_Down:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Up:
+			case cFrontEndManager::Button_Up:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 				break;
 			}
@@ -409,7 +406,7 @@ void cMatchMakingMenu::Navigate(unsigned int move)
 	if (move != 0)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cMatchMakingMenu_HelpTexts[m_uiSelectedPos], Hash("MENUSCENE"));
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		OverrideInfo();
 		UpdateScreenRank();
 	}
@@ -467,12 +464,12 @@ void cMatchMakingMenu::PreUpdate()
 {
 	if (m_preUpdateStep == kPreStep_Open)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_GP_Battle_Online, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_GP_Battle_Online, OutputRouting_Main);
 		if (static_cast<char>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_inTransition) != 0)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
 		}
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+		cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
 		header->SetDetails(Hash("MENUSCENE"), Hash("MATCHMAKING"), Hash("SUBHEADER_MATCHMAKINGMENU"), 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 		ToolSceneManager()->CreateScene(Hash("MATCHMAKING_PLAYLIST_SELECT"), true, 0);
@@ -483,15 +480,15 @@ void cMatchMakingMenu::PreUpdate()
 		ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\TITLE_1"), Hash("RACE"));
 		ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\TITLE_2"), Hash("PLAYLIST_9"));
 		ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\TITLE_3"), Hash("PLAYLIST_10"));
-		sprintf_s(m_pRankNumber->m_pBuffer, 0x1E, "-");
+		sprintf_s(m_pRankNumber->m_pBuffer, 30, "-");
 		ToolSceneManager()->ChangeTextObjectString(Hash("MATCHMAKING_PLAYLIST_SELECT\\RANK"), m_pRankNumber);
 		char object[50];
-		sprintf_s(object, 0x32, "POS_%d", m_uiSelectedPos + 1);
+		sprintf_s(object, sizeof(object), "POS_%d", m_uiSelectedPos + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_POS"), Hash(object), Hash(object), PLAYBACK_LINEAR, true);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_GROUP"), Hash("SELECT_UP_END"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 		for (unsigned int option = 0; option < 6; ++option)
 		{
-			sprintf_s(object, 0x32, "MATCHMAKING_PLAYLIST_SELECT\\OPTION_%d", option + 1);
+			sprintf_s(object, sizeof(object), "MATCHMAKING_PLAYLIST_SELECT\\OPTION_%d", option + 1);
 			if (option == m_uiSelectedPos)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_UP_END"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
@@ -506,21 +503,23 @@ void cMatchMakingMenu::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("MATCHMAKING_PLAYLIST_SELECT\\NORMAL_%d"), 0, 1,
 			::cTouchMenuArea::AreaType_Touch, 3, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		::cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
+		cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
 		mouse->m_pListener = this;
 		mouse->Start();
-		::cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
+		cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->Start();
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		bar->SetText(Hash("MENUSCENE"), g_cMatchMakingMenu_HelpTexts[m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
 			Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Opening;
 	}
-	if (!cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() || !cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() || !cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
+	if (!cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() ||
+		!cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() ||
+		!cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		return;
 	}
@@ -529,10 +528,10 @@ void cMatchMakingMenu::PreUpdate()
 		return;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillTransitionScene();
-	::cMiniLeaderboard* const leaderboard = new (kMemAlloc) ::cMiniLeaderboard();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMiniLeaderboard", leaderboard, 0x4B);
+	cMiniLeaderboard* const leaderboard = new (kMemAlloc) cMiniLeaderboard();
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMiniLeaderboard", leaderboard, 75);
 	::cMiniLeaderboard::SetCallingScreen("cMatchMakingMenu");
-	if (::cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, true))
+	if (cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, true))
 	{
 		RefreshRank();
 	}
@@ -601,23 +600,22 @@ void cMatchMakingMenu::TouchMenu_AreaPressed(unsigned int area)
 	}
 	if (area == m_uiSelectedPos)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		NextState();
 		return;
 	}
 	// move the highlight to the touched cell by stepping onto it from a neighbour
-	// (2 up, 4 down, 8 left, 0x10 right)
 	const unsigned int selected = m_uiSelectedPos;
 	if (area / 3 == selected / 3)
 	{
 		if (selected < area)
 		{
 			m_uiSelectedPos = area - 1;
-			Navigate(::cFrontEndManager::Button_Right);
+			Navigate(cFrontEndManager::Button_Right);
 			return;
 		}
 		m_uiSelectedPos = area + 1;
-		Navigate(::cFrontEndManager::Button_Left);
+		Navigate(cFrontEndManager::Button_Left);
 		return;
 	}
 	if (selected % 3 == area % 3)
@@ -625,24 +623,24 @@ void cMatchMakingMenu::TouchMenu_AreaPressed(unsigned int area)
 		if (selected < area)
 		{
 			m_uiSelectedPos = area - 3;
-			Navigate(::cFrontEndManager::Button_Down);
+			Navigate(cFrontEndManager::Button_Down);
 			return;
 		}
 		m_uiSelectedPos = area + 3;
-		Navigate(::cFrontEndManager::Button_Up);
+		Navigate(cFrontEndManager::Button_Up);
 		return;
 	}
 	if (selected % 3 < area % 3)
 	{
 		m_uiSelectedPos = area - 1;
-		Navigate(::cFrontEndManager::Button_Right);
+		Navigate(cFrontEndManager::Button_Right);
 		return;
 	}
 	m_uiSelectedPos = area + 1;
-	Navigate(::cFrontEndManager::Button_Left);
+	Navigate(cFrontEndManager::Button_Left);
 }
 
-// the pointer over one of the shown play lists steps the selection onto it (IMouseMenu slot 6)
+// the pointer over one of the shown play lists steps the selection onto it
 void cMatchMakingMenu::MouseMenu_AreaRollOver(unsigned int area)
 {
 	if (area >= 3 || area == m_uiSelectedPos)
@@ -652,19 +650,19 @@ void cMatchMakingMenu::MouseMenu_AreaRollOver(unsigned int area)
 	const unsigned int selected = m_uiSelectedPos;
 	if (area / 3 == selected / 3)
 	{
-		const unsigned int direction = selected < area ? ::cFrontEndManager::Button_Right : ::cFrontEndManager::Button_Left;
+		const unsigned int direction = selected < area ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left;
 		m_uiSelectedPos = selected < area ? area - 1 : area + 1;
 		Navigate(direction);
 		return;
 	}
 	if (selected % 3 == area % 3)
 	{
-		const unsigned int direction = selected < area ? ::cFrontEndManager::Button_Down : ::cFrontEndManager::Button_Up;
+		const unsigned int direction = selected < area ? cFrontEndManager::Button_Down : cFrontEndManager::Button_Up;
 		m_uiSelectedPos = selected < area ? area - 3 : area + 3;
 		Navigate(direction);
 		return;
 	}
-	const unsigned int direction = selected % 3 < area % 3 ? ::cFrontEndManager::Button_Right : ::cFrontEndManager::Button_Left;
+	const unsigned int direction = selected % 3 < area % 3 ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left;
 	m_uiSelectedPos = selected % 3 < area % 3 ? area - 1 : area + 1;
 	Navigate(direction);
 }
@@ -676,10 +674,10 @@ void cMatchMakingMenu::PostUpdate()
 {
 	if (m_postUpdateStep == kPostStep_Close)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_back);
-		::cMiniLeaderboard::TriggerOff();
+		cMiniLeaderboard::TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Stop(true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
@@ -687,12 +685,12 @@ void cMatchMakingMenu::PostUpdate()
 		platform->m_userManager.GetMasterUser()->m_friendList.Repopulate();
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		char object[50];
-		sprintf_s(object, 0x32, "POS_%d", m_uiSelectedPos + 1);
+		sprintf_s(object, sizeof(object), "POS_%d", m_uiSelectedPos + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_POS"), Hash(object), Hash(object), PLAYBACK_LINEAR, true);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("MATCHMAKING_PLAYLIST_SELECT\\HILITE_GROUP"), Hash("SELECT_UP_END"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 		for (unsigned int option = 0; option < 6; ++option)
 		{
-			sprintf_s(object, 0x32, "MATCHMAKING_PLAYLIST_SELECT\\OPTION_%d", option + 1);
+			sprintf_s(object, sizeof(object), "MATCHMAKING_PLAYLIST_SELECT\\OPTION_%d", option + 1);
 			if (option == m_uiSelectedPos)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_UP_END"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
@@ -704,7 +702,8 @@ void cMatchMakingMenu::PostUpdate()
 		}
 		m_postUpdateStep = kPostStep_Closing;
 	}
-	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished() && cMiniLeaderboard::m_bHasTriggeredOff)
 	{
 		const unsigned int group = Hash("MATCHMAKING_PLAYLIST_SELECT\\MAINGROUP");
@@ -741,7 +740,7 @@ void cMatchMakingMenu::PostUpdate()
 	{
 		if (m_cache[m_uiSelectedPos][kCache_Score] == 0 && m_readStarted == 0)
 		{
-			::cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, false);
+			cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, false);
 			const int started = Leaderboards_StartRead(LeaderboardMode_Matchmaking, static_cast<int>(m_uiSelectedPos),
 				m_board);
 			m_boardState = started == -1 ? cMatchMakingMenuBoardState_Failed : cMatchMakingMenuBoardState_Reading;
@@ -792,7 +791,7 @@ void cMatchMakingMenu::Update()
 		}
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
 		cLobby::m_MatchMakingPlayList = FeGameDatabaseHelpers::GetAllMatchMakingEvents(m_uiSelectedPos);
 		switch (m_uiSelectedPos)
@@ -807,30 +806,29 @@ void cMatchMakingMenu::Update()
 			Announcer::PlayAnnouncerShout(HASH_Playlist_LuckyDip, 0, 0, 2000);
 			break;
 		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	else if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
-		Navigate(::cFrontEndManager::Button_Right);
+		Navigate(cFrontEndManager::Button_Right);
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	else if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
-		// (and Navigate(::cFrontEndManager::Button_Left))
-		Navigate(::cFrontEndManager::Button_Left);
+		Navigate(cFrontEndManager::Button_Left);
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_back = 1;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	else if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new (kMemAlloc) ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new (kMemAlloc) cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 	}
 	if (PartyManager::IsNetworkAvailableForMaster(false) && m_writing != 0)
 	{
@@ -854,9 +852,8 @@ void cMatchMakingMenu::Update()
 	{
 		LeaderboardUpdate();
 	}
-	if (::cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, true))
+	if (cMiniLeaderboard::SetLeaderboard(LeaderboardMode_Matchmaking, m_uiSelectedPos, true))
 	{
-		// (RefreshRank inline)
 		RefreshRank();
 	}
 }

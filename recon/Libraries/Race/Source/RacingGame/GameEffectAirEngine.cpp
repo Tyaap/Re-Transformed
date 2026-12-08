@@ -3,21 +3,19 @@
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeParticle/Common/SeParticleSystem.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The jet exhaust of a plane: the primary flame (the base's particle system) and two boost systems
-//. The intensity setters drive the systems' colour, life, spawn rate and scale modifiers.
-
+// The jet exhaust of a plane: the primary flame (the base's particle system) and two boost systems. The intensity setters
+// drive the systems' colour, life, spawn rate and scale modifiers.
 void GameEffectAirEngine::PrimaryEngineSetIntensity(float intensity, float boost)
 {
 	SeInstanceParticleSystemNode* const primary = m_pParticleInstance;
@@ -49,13 +47,12 @@ void GameEffectAirEngine::BoostEngineSetIntensity(float intensity)
 	GameEffectParticleSystem::SetSpawnModifier(m_boostSystems[1], 1.0f, -1);
 }
 
-// Update: while the clock steps and the physics runs. An active effect on a plane racer with a
+// while the clock steps and the physics runs. An active effect on a plane racer with a
 // particle system: the boost blend rises at twice the time step while boosting and falls at
 // three times it otherwise (clamped to 0..1), but is then forced to zero: the boost systems are on at
 // no intensity and the primary flame is at full intensity with the plane's throttle as its boost.
 // The boost systems take the primary system's frame relative to the followed node. Otherwise the
 // primary system is switched off.
-
 int GameEffectAirEngine::Update(float dt)
 {
 	using namespace SlSimdMath;
@@ -68,9 +65,9 @@ int GameEffectAirEngine::Update(float dt)
 	{
 		GameEffectParticleSystem::Update(dt);
 		Racer* const racer = m_pRacer;
-		if (racer != 0 && m_pParticleInstance.Get() != 0 && racer->m_driveMode == ::eDriveMode_Plane)
+		if (racer != 0 && m_pParticleInstance.Get() != 0 && racer->m_driveMode == eDriveMode_Plane)
 		{
-			SlAeroplane* const plane = static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody);
+			SlAeroplane* const plane = static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody);
 			if (plane != 0)
 			{
 				float throttle;
@@ -117,7 +114,7 @@ int GameEffectAirEngine::Update(float dt)
 	return 0;
 }
 
-// Attach: the particle system's node goes to the engine node.
+// the particle system's node goes to the engine node.
 void GameEffectAirEngine::Attach(SeInstanceTransformNode* parent, SeInstanceTransformNode* engine, SlSimdMath::SlVector4*)
 {
 	AttachNode(m_pParticleInstance.Get(), parent, engine);

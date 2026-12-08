@@ -1,18 +1,17 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "BehaviourAIPlaneTrackLowLod.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-// BehaviourAIPlaneTrackLowLod: the low-detail plane track behaviour; its constructor, destructor
-// and update forward to BehaviourAIPlaneTrack (OnEnter lies in the versus plane object).
+// the low-detail plane track behaviour: its update forwards to BehaviourAIPlaneTrack; the constructor and
+// destructor reset the base behaviour.
 BehaviourAIPlaneTrackLowLod::BehaviourAIPlaneTrackLowLod()
 {
 	BehaviourBase::Reset();
 }
 
-// 0x008348B0: forwards to BehaviourAIPlaneTrack::OnUpdate (0x00834800)
 void BehaviourAIPlaneTrackLowLod::OnUpdate()
 {
-	this->::BehaviourAIPlaneTrack::OnUpdate();
+	BehaviourAIPlaneTrack::OnUpdate();
 }
 
 BehaviourAIPlaneTrackLowLod::~BehaviourAIPlaneTrackLowLod()

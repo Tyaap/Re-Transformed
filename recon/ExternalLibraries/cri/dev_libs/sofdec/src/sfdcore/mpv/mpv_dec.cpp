@@ -1,7 +1,5 @@
 // CRI MPV: the decoder core's version check and the macroblock decoders of a slice (D, I, B and P
 // pictures) with their motion vector components.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 
 extern "C"
@@ -31,24 +29,21 @@ extern "C"
 
 // the next big-endian word, a byte at a time (the first byte sign-extended), the pointer walked past it
 #define MPV_READ32(dst, q)                \
-    dst = static_cast<signed char>(*(q)++); \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;
+	dst = static_cast<signed char>(*(q)++); \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;
 
-// The slice decoder for intra pictures (in the decoder table 0x00A5D2EC): reads macroblocks from
-// the stream's chunk until the next start code (23 zero bits), an invalid address increment, the
-// picture's last macroblock or an abort.
+// The slice decoder for D pictures: reads macroblocks from the stream's chunk until the next start code
+// (23 zero bits), an invalid address increment, the picture's last macroblock or an abort.
 //
-// The bit reader: `current` holds the next bits from its top, `next` the following word, `used`
-// how many bits of `next`'s predecessor are consumed (0 .. 31), `data` the word after `next`
-// (words are big-endian). The macroblock decoders read and advance the same state at +0x1280.
-// Each macroblock: its address increment (macroblock_address_increment through the long or the
-// short table: stuffing repeats, an escape adds 33), its position (+0x15D8 address, +0x15DC row,
-// +0x15E0 column, +0x15E8 the increment entry's type bits), the macroblock decoder (+0x1568) and
-// its output (+0x1570), the progress callback every +0x1450 macroblocks (+0x1454 with +0x1458),
-// then one bit: another macroblock follows. With 0x800 bytes or less of the chunk left, the
-// decoded part goes back to the stream and a new chunk is taken.
+// The bit reader: `current` holds the next bits from its top, `next` the following word, `used` how many bits of
+// `next`'s predecessor are consumed (0 .. 31), `data` the word after `next` (words are big-endian). The macroblock
+// decoders read and advance the same state. Each macroblock: its address increment (macroblock_address_increment
+// through the long or the short table: stuffing repeats, an escape adds 33), its position (the address, the row and
+// the column), the increment entry's type bits, the macroblock decoder and its output, the progress callback every
+// m_progressInterval macroblocks, then one bit: another macroblock follows. With 0x800 bytes or less of the
+// chunk left, the decoded part goes back to the stream and a new chunk is taken.
 
 namespace
 {

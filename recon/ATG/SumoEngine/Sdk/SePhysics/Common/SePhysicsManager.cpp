@@ -2,9 +2,7 @@
 // ray of its own ("SePhysicsRay") that it adds to the world's collision world. Opening it routes the physics
 // library's memory through the scene graph cache's high allocator, steps the world each frame before the
 // update (by the clock's frame time and step count) and closing it destroys the world. ResetWorld (the game
-// manager's, when a game starts outside the tools) makes a new world in place of the old one. (The calls to
-// the shared empty function are kept: the empty members they name are not known.)
-// ResetWorld is a descriptive name.
+// manager's, when a game starts outside the tools) makes a new world in place of the old one.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -12,15 +10,15 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlPhysics/Common/SlCollisionWorld.h"
 #include "SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
-#include <string.h>
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include <new>
+#include <string.h>
 
-SePhysicsManager* SePhysicsManager::ms_pSE_RTTI_SINGLETON;                             // 0x00E9A3CC
+SePhysicsManager* SePhysicsManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3CC
 
 namespace SeSceneGraphCache_v2 { void* AllocHigh(unsigned int size, unsigned int alignment); }  // 0x0050C7B0
 namespace SeSceneGraphCache_v2 { void Free(void* memory); }  // 0x0050C7D0
@@ -104,7 +102,7 @@ int SePhysicsManager::ResetWorld()
 	return 1;
 }
 
-// the app's callbacks 0 and 3, node flag 8, the physics library's memory through the engine's,
+// the app's callbacks 0 and 3, the render debug node flag, the physics library's memory through the engine's,
 // then the world and the ray in it
 int SePhysicsManager::OnOpen()
 {

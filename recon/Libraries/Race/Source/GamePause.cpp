@@ -1,5 +1,5 @@
 #include "WTEventInfo.h"
-#include "Libraries/Race/Source/GamePause.h"
+#include "GamePause.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "ToolSceneManager.h"
 #include "PauseHandler.h"
@@ -15,36 +15,31 @@
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cVerticalMenuHelper.h"
 #include "PartyManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "AudioDebugMenu.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "UserManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
 #include "GrandPrixTournament.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
-#include <stdio.h>
-#include <string.h>
 #include "GameDatabase.h"
-
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "SlCore/Common/SlStringT.h"
-
 #include "Libraries/Race/Source/Frontend/cGrandPrixSelect.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "CarRaceStats.h"
+#include "ErrorHandlingManager.h"
 #include "SlInput/Common/SlInput.h"
 #include "SecondaryScreenManager.h"
-#include "Libraries/Race/Source/StateMachine.h"
+#include "StateMachine.h"
 #include "Libraries/Race/Source/Frontend/cHeaderHelper.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandlerObject.h"
@@ -58,42 +53,42 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "HUDInstance.h"
-
 #include "ControlScheme.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlInput/Common/SlGamepadTouchTilt_Platform.h"
 #include "CSizedStringGen.inl"
 #include "PauseMenuCallback.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
+#include "SceneHelper.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "ServiceHash.h"
 #include "SlInput/PcDx9/SlInput_Platform.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "RaceNetworkManager.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 #include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
-	// the output of the pause music / sounds (no controller); a "return 0" in the PC build
+	// the output of the pause music / sounds (no controller)
 	// Guessed: the names.
 	enum
 	{
-		kSndCat_PauseMusic = 0x13,
-		kSndCat_PauseSound = 0x14
+		kSndCat_PauseMusic = 19,
+		kSndCat_PauseSound = 20
 	};
 
 	const unsigned int kNumFinishPositions = 10;
 
 	const unsigned int kOption_SoundEffects = 0x7F5A6A80;
-	const unsigned int kDefaultBrightness = 0x4B;
-	const unsigned int kDefaultVolume = 0x4B;
+	const unsigned int kDefaultBrightness = 75;
+	const unsigned int kDefaultVolume = 75;
 
 	const unsigned int kOptionHash_TiltCalibration = 0x67999C17;
 
@@ -110,13 +105,13 @@ namespace
 }
 
 // the one audio debug menu the pause handler opens (constructed at start-up, destroyed at exit)
-AudioDebugMenu g_AudioDebugMenu;                                   // 0x00BD6C80
+AudioDebugMenu g_AudioDebugMenu;  // 0x00BD6C80
 
-// ---- pausing, the controller screen and the difficulty panel -----------------------------------------
+// Pausing, the controller screen and the difficulty panel
 
-int g_UsePadSlots;                                                           // 0x00BC7B6C
+int g_UsePadSlots;  // 0x00BC7B6C
 
-// ---- building the menus: the rows, the handler's nine menus and their texts ------------------------
+// Building the menus: the rows, the handler's nine menus and their texts
 
 int PauseHandler::GetRenderListHash()
 {
@@ -250,7 +245,7 @@ const PauseMenuOption* PauseMenu::GetOption(unsigned int option) const
 	}
 	if (option >= m_numOptions)
 	{
-		return &m_options[10];
+		return &m_options[kMaxOptions];
 	}
 	return &m_options[option];
 }
@@ -265,7 +260,7 @@ const PauseMenuOption* PauseMenu::GetOptionFromHash(unsigned int hash) const
 			return GetOption(i);
 		}
 	}
-	return &m_options[10];
+	return &m_options[kMaxOptions];
 }
 
 // while the tilt calibration pop-up is up: once its choice animation has played the scene goes
@@ -293,16 +288,16 @@ bool PauseMenu::UpdateTiltCalibration()
 			{
 				return false;
 			}
-			if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash(object)) != 0)
+			if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash(object)) != 0)
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("TILT_CALIBRATION"));
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("TILT_CALIBRATION"));
 				m_tiltCalibrating = 0;
 				m_tiltPressed = 0;
 			}
 		}
 		else
 		{
-			if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("TILT_CALIBRATION\\POP_UP_TILT_CALIBRATION")) != 0)
+			if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("TILT_CALIBRATION\\POP_UP_TILT_CALIBRATION")) != 0)
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Update(false);
 			}
@@ -311,6 +306,7 @@ bool PauseMenu::UpdateTiltCalibration()
 	}
 	return false;
 }
+
 void PauseMenu::CallExit(unsigned int option)
 {
 	const PauseMenuHook exit = m_exitCallback;
@@ -366,8 +362,8 @@ void PauseMenu::TouchMenu_Progress()
 			break;
 		}
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(pad, ::cFrontEndManager::Button_Accept);
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(pad, cFrontEndManager::Button_Accept);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 }
 
 void PauseMenu::SetHelperText(unsigned int option)
@@ -416,24 +412,24 @@ void PauseMenu::SetHelperText(unsigned int option)
 		{
 			if (canUnpause != 0)
 			{
-				::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+				cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 				buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 3, false, "{A}", accept, "{B}", back, "{G}",
 					Hash("UNPAUSE"), 0);
 			}
 			else
 			{
-				::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+				cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 				buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 2, false, "{A}", accept, "{B}", back, 0);
 			}
 		}
 		else if (canUnpause != 0)
 		{
-			::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+			cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 			buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 2, false, "{B}", back, "{G}", Hash("UNPAUSE"), 0);
 		}
 		else
 		{
-			::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+			cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 			buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 1, false, "{B}", back, 0);
 		}
 	}
@@ -441,23 +437,23 @@ void PauseMenu::SetHelperText(unsigned int option)
 	{
 		if (canUnpause != 0)
 		{
-			::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+			cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 			buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 2, false, "{A}", accept, "{G}", Hash("UNPAUSE"), 0);
 		}
 		else
 		{
-			::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+			cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 			buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 1, false, "{A}", accept, 0);
 		}
 	}
 	else if (canUnpause != 0)
 	{
-		::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 1, false, "{G}", Hash("UNPAUSE"), 0);
 	}
 	else
 	{
-		::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		buttonBar->SetText(Hash("HEADER"), GetOption(option)->m_text, false, 0, false, 0);
 	}
 	if (m_primaryGoesBack != 0)
@@ -483,8 +479,8 @@ void PauseMenu::TouchMenu_AreaReleased(unsigned int area)
 		handler->m_difficultyPressed = 0;
 		if (static_cast<unsigned char>(g_ASNProfile->m_allStarClass) != 0 || area != 3)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 		}
 	}
 }
@@ -505,22 +501,32 @@ bool PauseHandler::IsPaused()
 	}
 	return m_pActiveMenu != 0 || g_AudioDebugMenu.m_request == AudioDebugMenu::kRequest_Open;
 }
+
 void PauseHandler::AudioStartPause()
 {
 	if (m_audioPaused == 0)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Pause, RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, kSndCat_PauseMusic));
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Pause, RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, kSndCat_PauseSound));
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Pause,
+			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None,
+			kSndCat_PauseMusic));
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Pause,
+			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None,
+			kSndCat_PauseSound));
 		RaceHandler::m_pWorld->m_pAudioManager->SetMixingState(AudioState_Paused);
 		m_audioPaused = 1;
 	}
 }
+
 void PauseHandler::AudioEndPause()
 {
 	if (m_audioPaused != 0)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, kSndCat_PauseMusic));
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Unpause, RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, kSndCat_PauseSound));
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None,
+			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None,
+			kSndCat_PauseMusic));
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Unpause,
+			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None,
+			kSndCat_PauseSound));
 		RaceHandler::m_pWorld->m_pAudioManager->SetMixingState(AudioState_Normal_DEFAULT);
 		m_audioPaused = 0;
 	}
@@ -552,7 +558,7 @@ void PauseHandler::ChangeRumbleValue(void* value)
 			rumble->SetEnabled(on);
 			if (on)
 			{
-				car->PostRumbleEvent(::kStop_Rumble_Level_2_FallOff, 0);
+				car->PostRumbleEvent(kStop_Rumble_Level_2_FallOff, 0);
 			}
 		}
 	}
@@ -603,15 +609,15 @@ void PauseHandler::ShowControllerConfig(Racer* racer)
 	const char* config;
 	if (racer->m_pUser->m_controlOptions.m_advanced != 0)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(pointers, Hash("ADVANCED_CONFIG"), Hash("ADVANCED_CONFIG"), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(pointers, Hash("ADVANCED_CONFIG"), Hash("ADVANCED_CONFIG"), PLAYBACK_LINEAR, true);
 		config = "ADVANCED_CONFIG";
 	}
 	else
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(pointers, Hash("DEFAULT_CONFIG"), Hash("DEFAULT_CONFIG"), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(pointers, Hash("DEFAULT_CONFIG"), Hash("DEFAULT_CONFIG"), PLAYBACK_LINEAR, true);
 		config = "DEFAULT_CONFIG";
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash("CONTROLLER_OPTIONS\\TITLE_ADV"), Hash(config));
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash("CONTROLLER_OPTIONS\\TITLE_ADV"), Hash(config));
 }
 
 // the on-screen buttons' position (high, middle, low) and the matching pointer picture
@@ -627,15 +633,18 @@ void PauseHandler::ChangeButtonPosition(void* value)
 	{
 	case UserControlOptions::kButtonPosition_High:
 		user->m_controlOptions.m_buttonPosition = UserControlOptions::kButtonPosition_High;
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\POINTERS_POS_TILT"), Hash("HIGH"), Hash("HIGH"), PLAYBACK_LINEAR, false);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\POINTERS_POS_TILT"),
+			Hash("HIGH"), Hash("HIGH"), PLAYBACK_LINEAR, false);
 		break;
 	case UserControlOptions::kButtonPosition_Middle:
 		user->m_controlOptions.m_buttonPosition = UserControlOptions::kButtonPosition_Middle;
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\POINTERS_POS_TILT"), Hash("MIDDLE"), Hash("MIDDLE"), PLAYBACK_LINEAR, false);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\POINTERS_POS_TILT"),
+			Hash("MIDDLE"), Hash("MIDDLE"), PLAYBACK_LINEAR, false);
 		break;
 	case UserControlOptions::kButtonPosition_Low:
 		user->m_controlOptions.m_buttonPosition = UserControlOptions::kButtonPosition_Low;
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\POINTERS_POS_TILT"), Hash("LOW_"), Hash("LOW_"), PLAYBACK_LINEAR, false);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\POINTERS_POS_TILT"),
+			Hash("LOW_"), Hash("LOW_"), PLAYBACK_LINEAR, false);
 		break;
 	}
 }
@@ -735,7 +744,7 @@ void PauseHandler::ChangeGamma(void* value)
 	const unsigned int brightness = *static_cast<unsigned int*>(value);
 	if (g_ASNProfile != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavTicker, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavTicker, OutputRouting_Main);
 		g_ASNProfile->SetBrightness(brightness, false);
 	}
 }
@@ -845,16 +854,16 @@ void PauseHandler::DisplayGPInfo()
 		ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\GAME_MODE_TITLE"), gp->m_nameHash, Hash("GOAL_TEXT"));
 		if (gp->m_bestTime > 0.0f && gp->m_bestTime < FLT_MAX)
 		{
-			strcpy_s(m_pPanelTexts[0]->m_pBuffer, 0x40, CreateStringFromTimeMS(gp->m_bestTime, false, false));
+			strcpy_s(m_pPanelTexts[0]->m_pBuffer, 64, CreateStringFromTimeMS(gp->m_bestTime, false, false));
 		}
 		else
 		{
-			strcpy_s(m_pPanelTexts[0]->m_pBuffer, 0x40, "--:--:--");
+			strcpy_s(m_pPanelTexts[0]->m_pBuffer, 64, "--:--:--");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\GRAND_PRIX_BEST_TIME_TITLE"), m_pPanelTexts[0]);
 	}
 	char texture[64];
-	sprintf_s(texture, 0x40, "GP_Coin_%s.tga", medals[m_difficulty]);
+	sprintf_s(texture, sizeof(texture), "GP_Coin_%s.tga", medals[m_difficulty]);
 	ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), (Hash(texture)));
 }
 
@@ -866,7 +875,7 @@ void PauseHandler::DisplaySRInfo()
 	ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\GAME_MODE_ICON"), event->m_sumoToolImageHash);
 	ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\GOAL_TEXT"), (Hash("RACE_DESC")), Hash("GOAL_TEXT"));
 	char texture[64];
-	sprintf_s(texture, 0x40, "Medal_Generic_%s.tga", medals[m_difficulty]);
+	sprintf_s(texture, sizeof(texture), "Medal_Generic_%s.tga", medals[m_difficulty]);
 	ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), (Hash(texture)));
 }
 
@@ -878,6 +887,7 @@ unsigned int PauseHandler::GetPauseRenderList()
 	}
 	return 0;
 }
+
 PauseMenuCallback PauseMenu::GetCallback(unsigned int option) const
 {
 	if (option == 0xFFFFFFFF)
@@ -917,11 +927,11 @@ void PauseMenu::GoBack(unsigned int option)
 		m_goingBack = 0;
 		if (m_isSubMenu != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 		}
 		else
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 		}
 		if (m_hibernating != 0)
 		{
@@ -951,11 +961,11 @@ PauseMenu::~PauseMenu()
 	m_goingBack = 0;
 	if (m_isSubMenu != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 	}
 	else
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 	}
 	if (m_hibernating != 0)
 	{
@@ -1000,7 +1010,7 @@ void PauseMenu::TouchMenu_SelectionChanged(unsigned int touchObject)
 	if (found != 0 && m_selected != option)
 	{
 		m_selected = option;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		SetHelperText(m_selected);
 	}
 }
@@ -1014,7 +1024,7 @@ PauseHandler::~PauseHandler()
 	}
 }
 
-// a racer can pause during the race (situation 4) when it is a human with a pad, has not finished,
+// a racer can pause during the race when it is a human with a pad, has not finished,
 // is not teleporting, the clock is not frame stepping and the countdown is not showing
 bool PauseHandler::CanRacerPause(Racer* racer)
 {
@@ -1024,7 +1034,7 @@ bool PauseHandler::CanRacerPause(Racer* racer)
 	}
 	const EventInfo* const event = g_GameConfig.m_pEvent;
 	if ((event != 0 && event->m_nameHash == HASH_ApprovalsViewer) || g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 ||
-		RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+		RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		return 0;
 	}
@@ -1045,7 +1055,7 @@ bool PauseHandler::CanRacerPause(Racer* racer)
 	{
 		return 0;
 	}
-	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON != 0 && static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("COUNTDOWN")) != 0)
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON != 0 && EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("COUNTDOWN")) != 0)
 	{
 		return 0;
 	}
@@ -1118,7 +1128,7 @@ void PauseHandler::EndLittlePause(unsigned int withAudio)
 void PauseHandler::StartPausePlatformCallback(int racer, unsigned int controller, unsigned int a, unsigned int b)
 {
 	Racer* const car = RaceHandler::GetCar(racer);
-	if (car != 0 && (CanRacerPause(car) != 0 || RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown))
+	if (car != 0 && (CanRacerPause(car) != 0 || RaceHandler::m_eRaceSituation == eRaceSituation_Countdown))
 	{
 		m_requestPending = 1;
 		m_requestRacer = racer;
@@ -1156,7 +1166,7 @@ void PauseHandler::EndPauseImmediately(unsigned int showHud, unsigned int restar
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->m_pGamepad = 0;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	g_UsePadSlots = 0;
-	if (showHud != 0 && RaceHandler::m_eRaceSituation != ::eRaceSituation_Countdown)
+	if (showHud != 0 && RaceHandler::m_eRaceSituation != eRaceSituation_Countdown)
 	{
 		RaceHandler::m_pWorld->m_pHUDManager->ShowHud();
 	}
@@ -1246,11 +1256,11 @@ void PauseHandler::EndPause(void*)
 		menu->m_goingBack = 0;
 		if (menu->m_isSubMenu != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 		}
 		else
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 		}
 		if (menu->m_hibernating != 0)
 		{
@@ -1275,7 +1285,7 @@ void PauseHandler::EndPause(void*)
 		SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running = 1;
 		SeClockManager::ms_pSE_RTTI_SINGLETON->Resume();
 	}
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Countdown)
 	{
 		RaceHandler::m_pWorld->m_pHUDManager->ShowHud();
 	}
@@ -1353,7 +1363,7 @@ void PauseHandler::TimeTrialEnd(void*)
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. TimeTrialEnd().\n", i);
-		RaceHandler::AddFinisher(i, ::eFinishReason_Finished);
+		RaceHandler::AddFinisher(i, eFinishReason_Finished);
 	}
 	RaceHandler::ForceRaceComplete();
 	EndPauseImmediately(0, 1);
@@ -1486,11 +1496,11 @@ void PauseMenu::Init(PauseHandler* handler, PauseMenu* parent, bool animate, boo
 	{
 		if (m_isSubMenu != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		}
 		else
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
 		}
 	}
 	if (m_initCallback != 0)
@@ -1583,7 +1593,7 @@ int PauseHandler::GetPausingRacer()
 			continue;
 		}
 		const ControlScheme* const scheme = racer->GetControlScheme();
-		if (scheme->GetInputAmount(::eControlFunction_Pause, pad, ::eControlButtonType_Pressed, 0) != 0.0f)
+		if (scheme->GetInputAmount(eControlFunction_Pause, pad, eControlButtonType_Pressed, 0) != 0.0f)
 		{
 			return i;
 		}
@@ -1596,7 +1606,7 @@ int PauseHandler::GetPausingRacer()
 void PauseHandler::StartPause(int racerIndex, unsigned int takeFocus, unsigned int openMenu)
 {
 	const unsigned int pad = PartyManager::IsInitialised() != 0 ? PartyManager::GetPadIndexByCount(racerIndex) : 0;
-	::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[pad]);
 	bar->m_gamepadIndex = 0;
 	m_racer = racerIndex;
@@ -1667,7 +1677,7 @@ void PauseHandler::StartPause(int racerIndex, unsigned int takeFocus, unsigned i
 	if (PartyManager::IsInitialised() != 0)
 	{
 		const char* const name = PartyManager::GetMemberName(PartyManager::GetPadIndexByCount(racerIndex));
-		strcpy_s(m_pSubTitle->m_pBuffer, 0x40, name);
+		strcpy_s(m_pSubTitle->m_pBuffer, 64, name);
 	}
 	ToolSceneManager()->ShowObject(Hash("HEADER\\SUB_TITLE_TEXT"), true);
 	ToolSceneManager()->ChangeTextObjectString(Hash("HEADER\\SUB_TITLE_TEXT"), m_pSubTitle);
@@ -1693,7 +1703,7 @@ void PauseHandler::StartPause(int racerIndex, unsigned int takeFocus, unsigned i
 	}
 }
 
-// a pause pressed again (0x200) by the racer who paused ends the pause
+// the start button pressed again by the racer who paused ends the pause
 void PauseHandler::HandlePause()
 {
 	if (m_allowed == 0)
@@ -1712,14 +1722,14 @@ void PauseHandler::HandlePause()
 		{
 			continue;
 		}
-		if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(control) & ::cFrontEndManager::Button_Start) == 0 || m_pActiveMenu == 0 ||
+		if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(control) & cFrontEndManager::Button_Start) == 0 || m_pActiveMenu == 0 ||
 			m_pActiveMenu->m_canUnpause == 0 || m_step != 0 || m_menuOpened != 0)
 		{
 			continue;
 		}
 		if (i != m_racer)
 		{
-			if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("GRADS\\MAINGROUP")))
+			if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("GRADS\\MAINGROUP")))
 			{
 				continue;
 			}
@@ -1814,18 +1824,18 @@ void PauseHandler::ChangeTiltValue(void* value)
 		}
 	}
 	car->GetGamepad();
-	::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[car->m_control]);
 	bar->m_gamepadIndex = 0;
 	PauseMenu* const menu = m_pActiveMenu;
 	menu->m_goingBack = 0;
 	if (menu->m_isSubMenu != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 	}
 	else
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 	}
 	if (menu->m_hibernating != 0)
 	{
@@ -1847,11 +1857,11 @@ void PauseHandler::ChangeMicrophoneEnabled(void* value)
 	menu->m_goingBack = 0;
 	if (menu->m_isSubMenu != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 	}
 	else
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 	}
 	if (menu->m_hibernating != 0)
 	{
@@ -1985,7 +1995,7 @@ void PauseHandler::OnControllerOptionInit(PauseMenu* menu, unsigned int stage)
 // title, icon, goal and target (with its {n}, {p}, {d} and {t} fields), the medal and the stars
 void PauseHandler::DisplayWTInfo()
 {
-	static const char* positions[10] = {
+	static const char* positions[kNumFinishPositions] = {
 		"FINISH_1ST", "FINISH_2ND", "FINISH_3RD", "FINISH_4TH",
 		"FINISH_5TH", "FINISH_6TH", "FINISH_7TH", "FINISH_8TH",
 		"FINISH_9TH", "FINISH_10TH"
@@ -2014,7 +2024,7 @@ void PauseHandler::DisplayWTInfo()
 		bonus = static_cast<unsigned int>(GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonusXP_PerClass + 3]);
 		break;
 	}
-	sprintf_s(m_pPanelTexts[0]->m_pBuffer, 0x40, "%d", bonus);
+	sprintf_s(m_pPanelTexts[0]->m_pBuffer, 64, "%d", bonus);
 	ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\EVENT_XP_POINTS"), m_pPanelTexts[0]);
 	ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\GAME_MODE_TITLE"), event->m_sumoToolRefHash, Hash("GOAL_TEXT"));
 	ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\GAME_MODE_ICON"), event->m_sumoToolImageHash);
@@ -2022,19 +2032,19 @@ void PauseHandler::DisplayWTInfo()
 
 	if (info->m_timeBased)
 	{
-		sprintf_s(m_pPanelTexts[1]->m_pBuffer, 0x40, "%s",
+		sprintf_s(m_pPanelTexts[1]->m_pBuffer, 64, "%s",
 			::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(selected));
 	}
 	else
 	{
 		const int value = ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalValue(selected);
 		char number[64];
-		sprintf_s(number, 0x40, "%d", value);
+		sprintf_s(number, sizeof(number), "%d", value);
 		SlStringT<char> target(ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), event->m_targetHash));
 		target.Replace("{n}", number);
 		if (value >= 1 && value <= kNumFinishPositions)
 		{
-			sprintf_s(number, 0x40, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), (Hash(positions[value - 1]))));
+			sprintf_s(number, sizeof(number), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), (Hash(positions[value - 1]))));
 			target.Replace("{p}", number);
 		}
 		const unsigned int versusNames[4] = { Hash("VERSUS_EASY"), Hash("VERSUS_MEDIUM"), Hash("VERSUS_HARD"), Hash("VERSUS_EXPERT") };
@@ -2043,12 +2053,12 @@ void PauseHandler::DisplayWTInfo()
 		target.Replace("{d}", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), versusNames[selected]));
 		target.Replace("{t}", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), tankNames[selected]));
 		target.SetToUpper();
-		strcpy_s(m_pPanelTexts[1]->m_pBuffer, 0x40, target.AsChar());
+		strcpy_s(m_pPanelTexts[1]->m_pBuffer, 64, target.AsChar());
 	}
 	ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\EVENT_TARGET"), m_pPanelTexts[1]);
 	ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\EVENT_GOAL"), event->m_objectiveHash, Hash("GOAL_TEXT"));
 	char texture[64];
-	sprintf_s(texture, 0x40, "Medal_%s_%s.tga", "WorldTour", medals[selected]);
+	sprintf_s(texture, sizeof(texture), "Medal_%s_%s.tga", "WorldTour", medals[selected]);
 	ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), (Hash(texture)));
 
 	// a star per class: earned ones lit, the selected one flashing
@@ -2058,27 +2068,23 @@ void PauseHandler::DisplayWTInfo()
 		char object[50];
 		char from[30];
 		char to[30];
-		sprintf_s(object, 0x32, "DIFFICULTY_SELECT\\STAR_%d", star + 1);
-		sprintf_s(from, 0x1E, "EARNED");
-		sprintf_s(to, 0x1E, "EARNED");
+		sprintf_s(object, sizeof(object), "DIFFICULTY_SELECT\\STAR_%d", star + 1);
+		sprintf_s(from, sizeof(from), "EARNED");
+		sprintf_s(to, sizeof(to), "EARNED");
 		if (earned <= star)
 		{
 			if (selected < star)
 			{
-				sprintf_s(from, 0x1E, "UNEARNED");
-				sprintf_s(to, 0x1E, "UNEARNED");
+				sprintf_s(from, sizeof(from), "UNEARNED");
+				sprintf_s(to, sizeof(to), "UNEARNED");
 			}
 			else
 			{
-				sprintf_s(from, 0x1E, "FLASH_LOOP_START");
-				sprintf_s(to, 0x1E, "FLASH_LOOP_END");
+				sprintf_s(from, sizeof(from), "FLASH_LOOP_START");
+				sprintf_s(to, sizeof(to), "FLASH_LOOP_END");
 			}
 		}
-		SceneManager* const playScenes = ToolSceneManager();
-		const unsigned int end = Hash(to);
-		const unsigned int loopStart = Hash(from);
-		const unsigned int start = Hash(from);
-		playScenes->PlayObjectAnimByHash(Hash(object), start, loopStart, end, PLAYBACK_LINEAR, -1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash(from), Hash(from), Hash(to), PLAYBACK_LINEAR, -1, true);
 	}
 }
 
@@ -2107,22 +2113,16 @@ void PauseHandler::DisplayInfo()
 	switch (mode)
 	{
 	case eGameMode_WorldTour:
-	{
 		DisplayWTInfo();
 		break;
-	}
 	case eGameMode_SingleRace:
-	{
 		DisplaySRInfo();
 		break;
-	}
 	case eGameMode_GrandPrix:
-	{
 		DisplayGPInfo();
 		break;
 	}
-	}
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	const unsigned int end = Hash("KEYFRAME_26");
 	const unsigned int start = Hash("KEYFRAME_22");
 	scenes->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\FLARE_MEDAL"), start, end, PLAYBACK_LINEAR, true);
@@ -2167,11 +2167,11 @@ void PauseMenu::Callback(unsigned int option, unsigned int confirmed)
 			m_goingBack = 0;
 			if (m_isSubMenu != 0)
 			{
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			}
 			else
 			{
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 			}
 			if (m_hibernating == 0)
 			{
@@ -2218,7 +2218,7 @@ void PauseMenu::Update()
 		bool moved = false;
 		if ((buttons & 4) != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			unsigned int selected = m_selected;
 			do
 			{
@@ -2246,7 +2246,7 @@ void PauseMenu::Update()
 		}
 		else if ((buttons & 2) != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			const unsigned int count = m_numOptions;
 			unsigned int selected = m_selected;
 			for (;;)
@@ -2358,7 +2358,7 @@ void PauseMenu::Update()
 		const unsigned int value = option->m_value == 0;
 		option->m_value = value;
 		m_pMenuHelper->MoveToggle(GetOption(m_selected)->m_row - m_firstTouchObject + 9, value);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
 		Callback(m_selected, 0);
 		return;
 	}
@@ -2408,7 +2408,7 @@ void PauseMenu::Update()
 	{
 		if (!((type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff || type == PauseMenuOptionType_Three) && compact))
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			Callback(m_selected, 0);
 			if (!compact)
 			{
@@ -2431,17 +2431,20 @@ void PauseMenu::Update()
 	ToolSceneManager()->CreateScene(Hash("TILT_CALIBRATION"), true, 0);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\POP_UP_TILT_CALIBRATION"), Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT_POINTER"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_CANCEL_POINTER"), 1, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT_POINTER"), 2, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	::cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT_POINTER"), 0,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_CANCEL_POINTER"), 1,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT_POINTER"), 2,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
 	mouse->m_pListener = this;
 	mouse->Start();
-	::cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
+	cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
 	touch->m_pListener = this;
 	touch->SetDefaultPadAndTracker();
 	touch->Start();
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 }
 
 // a slider / multi option's value changed by touch
@@ -2476,7 +2479,7 @@ void PauseMenu::TouchMenu_ValueChanged(unsigned int area, unsigned int value)
 	{
 		option->m_value = high << 16 | value;
 		Callback(i, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
 
@@ -2491,11 +2494,11 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 	{
 		if (selected == 3)
 		{
-			sprintf_s(from, 0x32, "%d_TO_%d_END", 3, 4);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_END", 3, 4);
 		}
 		else
 		{
-			sprintf_s(from, 0x32, "%d_TO_%d_START", selected + 1, selected + 2);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_START", selected + 1, selected + 2);
 		}
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(from), Hash(from), PLAYBACK_LINEAR, true);
 	}
@@ -2505,17 +2508,17 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 		int last;
 		if (move == 0x10)
 		{
-			sprintf_s(from, 0x32, "%d_TO_%d_START", selected, selected + 1);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_START", selected, selected + 1);
 			first = m_difficulty;
 			last = first;
 		}
 		else
 		{
-			sprintf_s(from, 0x32, "%d_TO_%d_START", selected + 2, selected + 1);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_START", selected + 2, selected + 1);
 			last = m_difficulty;
 			first = last + 2;
 		}
-		sprintf_s(to, 0x32, "%d_TO_%d_END", first, last + 1);
+		sprintf_s(to, sizeof(to), "%d_TO_%d_END", first, last + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(arrived ? to : from), Hash(to), PLAYBACK_LINEAR, true);
 	}
 	ToolSceneManager()->ShowObject(Hash("DIFFICULTY_SELECT\\HILITE"), true);
@@ -2528,7 +2531,7 @@ void PauseHandler::SetDifficulty(unsigned int move, bool arrived)
 	help[5] = Hash("HIGHLIGHT_WT_BCLASS_NO_AI");
 	help[6] = Hash("HIGHLIGHT_WT_ACLASS_NO_AI");
 	help[7] = Hash("HIGHLIGHT_WT_SCLASS_NO_AI");
-	::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->SetText(Hash("HEADER"), 0, false, 2, false, "{A}", Hash("SELECT"), "{B}", Hash("BACK"), 0);
 	// (with only human racers the "no AI" texts, four entries on)
 	const int index = m_difficulty + (RaceHandler::m_iNumActiveRacers == RaceHandler::GetNumHumanRacers() ? 4 : 0);
@@ -2560,13 +2563,14 @@ void PauseMenu::TouchMenu_AreaPressed(unsigned int area)
 		}
 		handler->m_difficulty = area;
 		handler->SetDifficulty(0, false);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		return;
 	}
 	if (area == kTilt_Cancel)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_CANCEL"), Hash("PRESS_START"), Hash("PRESS_END"), PLAYBACK_LINEAR, true);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_CANCEL"),
+			Hash("PRESS_START"), Hash("PRESS_END"), PLAYBACK_LINEAR, true);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 		m_tiltChoice = kTilt_Cancel;
 	}
 	else
@@ -2574,21 +2578,19 @@ void PauseMenu::TouchMenu_AreaPressed(unsigned int area)
 		switch (area)
 		{
 		case kTilt_SetLeft:
-		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT"), Hash("PRESS_START"), Hash("PRESS_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT"),
+				Hash("PRESS_START"), Hash("PRESS_END"), PLAYBACK_LINEAR, true);
 			break;
-		}
 		case kTilt_SetRight:
-		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT"), Hash("PRESS_START"), Hash("PRESS_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT"),
+				Hash("PRESS_START"), Hash("PRESS_END"), PLAYBACK_LINEAR, true);
 			break;
-		}
 		}
 		if (g_pTouchScreenDevice != 0)
 		{
 			g_pTouchScreenDevice->CalibrateTilt();
 		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		m_tiltChoice = area;
 	}
 	m_tiltPressed = 1;
@@ -2766,8 +2768,8 @@ void PauseHandler::Update()
 			}
 			else if ((buttons & 0x40) != 0)
 			{
-				SceneManager* const scenes = ToolSceneManager();
-				scenes->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, false);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\MAINGROUP"), Hash("ON"),
+					Hash("OFF"), PLAYBACK_LINEAR, false);
 				m_difficultyAnimDone = 1;
 				m_step = 0;
 			}
@@ -2775,7 +2777,7 @@ void PauseHandler::Update()
 			{
 				m_difficulty = selected;
 				SetDifficulty(move, false);
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			}
 		}
 	}
@@ -2785,7 +2787,7 @@ void PauseHandler::Update()
 		m_fadeTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_time + m_fadeTime;
 		if (m_fadeDelay <= m_fadeTime)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_TileLargeOn, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_TileLargeOn, OutputRouting_Main);
 			m_fadeSoundPlayed = 1;
 		}
 	}
@@ -2864,19 +2866,21 @@ void PauseHandler::RestartRace(void*)
 	{
 		// three classes only
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_POS"), Hash("3_OPTIONS"), Hash("3_OPTIONS"), PLAYBACK_LINEAR, true);
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int endHash = Hash("3_OPTIONS");
-		const unsigned int startHash = Hash("3_OPTIONS");
-		scenes->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\STARS_GROUP"), startHash, endHash, PLAYBACK_LINEAR, false);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\STARS_GROUP"), Hash("3_OPTIONS"),
+			Hash("3_OPTIONS"), PLAYBACK_LINEAR, false);
 		ToolSceneManager()->HideObject(Hash("DIFFICULTY_SELECT\\4_SELECT_ALL_STAR_CLASS"), true);
 		ToolSceneManager()->HideObject(Hash("DIFFICULTY_SELECT\\STAR_4_MOVE"), true);
 	}
 	ToolSceneManager()->HideObject(Hash("DIFFICULTY_SELECT\\HILITE"), true);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\C_BUTTON_SELECT"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\B_BUTTON_SELECT"), 1, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\A_BUTTON_SELECT"), 2, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\ALL_STAR_BUTTON_SELECT"), 3, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\C_BUTTON_SELECT"), 0,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\B_BUTTON_SELECT"), 1,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\A_BUTTON_SELECT"), 2,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\ALL_STAR_BUTTON_SELECT"), 3,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = m_pActiveMenu;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = m_pActiveMenu;
@@ -2967,7 +2971,7 @@ PauseHandler::PauseHandler()
 	m_controllerMenu.m_isSubMenu = 1;
 
 	// audio options
-	m_audioMenu.AddOption(&PauseHandler::ChangeSoundEffectVolume, 0x7F5A6A80, 100, PauseMenuOptionType_Slider, HASH_SOUND_EFFECTS_DESC);   // SOUND_EFFECTS_DESC
+	m_audioMenu.AddOption(&PauseHandler::ChangeSoundEffectVolume, kOption_SoundEffects, 100, PauseMenuOptionType_Slider, HASH_SOUND_EFFECTS_DESC);   // SOUND_EFFECTS_DESC
 	m_audioMenu.AddOption(&PauseHandler::ChangeMusicVolume, HASH_MUSIC, 100, PauseMenuOptionType_Slider, HASH_MUSIC_DESC);         // MUSIC, MUSIC_DESC
 	m_audioMenu.AddOption(&PauseHandler::ChangeVoiceVolume, HASH_VOICE, 100, PauseMenuOptionType_Slider, HASH_VOICE_DESC);         // VOICE, VOICE_DESC
 	m_audioMenu.AddOption(&PauseHandler::ChangeCrowdVolume, HASH_CROWD, 100, PauseMenuOptionType_Slider, HASH_CROWD_DESC);         // CROWD, CROWD_DESC
@@ -3043,10 +3047,10 @@ PauseHandler::PauseHandler()
 	m_pModeMenus[4] = &m_timeTrialMenu;
 	m_pModeMenus[5] = &m_cupMenu;
 
-	m_pSubTitle = new CSizedStringGen(0x40);
+	m_pSubTitle = new CSizedStringGen(64);
 	for (int i = 0; i < 2; ++i)
 	{
-		m_pPanelTexts[i] = new CSizedStringGen(0x40);
+		m_pPanelTexts[i] = new CSizedStringGen(64);
 	}
 	m_audioPaused = 0;
 }

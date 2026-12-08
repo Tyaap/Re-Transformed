@@ -1,33 +1,29 @@
-// The party play standings between rounds: the "PARTY_PLAY" scene with each racer's name, party play points
-// total, icon, position change and stickers, a "continue" button, and state 0xE.
-// Members are read raw: the step, the saved input focus, ten CSizedStringGen each (names, points), a StateTimer
-// (duration, elapsed, limit). The k* names and the locals are descriptive guesses.
+// The party play standings between rounds: the "PARTY_PLAY" scene with each racer's name, party play points total,
+// icon, position change and stickers, and a "continue" button.
 #include "CSizedStringGen.inl"
-
 #include "CSizedStringGen.h"
 #include "GameState_ShowStandingsPartyPlay.h"
 #include "ResourceManager.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "Libraries/Race/Source/Frontend/cHeaderHelper.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/GameStateShowResultsGrandPrix.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SceneHelper.h"
+#include "GameStateShowResultsGrandPrix.h"
+#include "VehicleAudioTweaks.h"
 
-CSceneHelper g_StandingsPartyPlay_stringsScene;                // 0x00C4FE40  "POST_RACE_STRINGS"
-static CSceneHelper g_StandingsPartyPlay;                       // 0x00C4FEA0  "PARTY_PLAY"
-extern const unsigned char g_ResultsColour_Player[5][4];                // 0x00A317A8, one per local player
+CSceneHelper g_StandingsPartyPlay_stringsScene;  // 0x00C4FE40  "POST_RACE_STRINGS"
+static CSceneHelper g_StandingsPartyPlay;  // 0x00C4FEA0  "PARTY_PLAY"
 
 namespace
 {
 	const unsigned int kNumTextLists = 2;
 	const unsigned int kNumTexts = 10;
-	const unsigned int kTextSize = 0x40;
+	const unsigned int kTextSize = 64;
 
 	enum
 	{
@@ -66,8 +62,8 @@ void GameState_ShowStandingsPartyPlay::OnEnter()
 
 void GameState_ShowStandingsPartyPlay::OnLoadResources()
 {
-	g_pResourceManager->LoadResource(SlStringT<char>(kLeaderboardResource), ::eResourceType_SumoTool, false);
-	g_pResourceManager->LoadResource(SlStringT<char>(kStickersResource), ::eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kLeaderboardResource), eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kStickersResource), eResourceType_SumoTool, false);
 }
 
 void GameState_ShowStandingsPartyPlay::OnUpdate()
@@ -131,7 +127,7 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_step = kStep_Showing;
 		break;
 	}
@@ -139,9 +135,7 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished())
 		{
 			m_step = kStep_Shown;
-			m_timer.m_fLimit = kShowTime;
-			m_timer.m_fDuration = kShowTime;
-			m_timer.m_fElapsed = 0.0f;
+			m_timer.Start(kShowTime);
 		}
 		break;
 	case kStep_Shown:
@@ -150,7 +144,7 @@ void GameState_ShowStandingsPartyPlay::OnUpdate()
 			scene.PlayObjectAnim("STANDINGS", "ANIM_OFF_START", "ANIM_OFF_END", PLAYBACK_LINEAR, true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			m_step = kStep_Hiding;
 		}
 		break;
@@ -180,7 +174,7 @@ void GameState_ShowStandingsPartyPlay::OnExit()
 	{
 		for (unsigned int i = 0; i < kNumTexts; ++i, ++text)
 		{
-			delete* text;
+			delete *text;
 		}
 	}
 	ReleaseFocus(m_focus);

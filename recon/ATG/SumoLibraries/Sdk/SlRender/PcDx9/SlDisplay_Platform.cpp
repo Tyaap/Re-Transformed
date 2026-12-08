@@ -3,13 +3,10 @@
 // one is pending); a lost device that can be reset again (D3DERR_DEVICENOTRESET) is reset, and the
 // render context remembers whether the device is still not usable. A resize of the window
 // leaves the new back buffer size for the next present, which resets the device.
-// The two function names and the globals' names are
-// descriptive.
-#include "SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlDisplay_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRenderContext.h"
-#include <d3d9.h>
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlParticle/Common/SlSemaphore.h"
@@ -18,22 +15,35 @@
 #include "SlDeviceResourceCache.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/Common/SlRenderTarget.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererInitCommand.h"
-
-#include "SlRender/PcDx9/SlTexture_Platform.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererInitCommand.h"
+#include "SlTexture_Platform.h"
 #include "SlCore/Common/SlDebug.h"
-#include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
+#include "SlMaterialRegistration_Platform.h"
+#include <d3d9.h>
 
-IDirect3DDevice9* g_SlDisplay_D3DDevice;                                   // 0x00E99054
-SlResPtr<SlTexture> g_SlDefaultColourTarget;                    // 0x00EBFF88
-IDirect3DQuery9* g_SlDisplay_EventQuery;                                    // 0x00E9A8F0
-int g_SlDisplay_EventQueryIssued;                                            // 0x00E9A8F4
-int g_SlDisplay_EventQuerySupported;                                         // 0x00E9A8F8
-unsigned int g_SlDisplay_PendingWidth;                                       // 0x00E99014 (the back buffer size a resize asked for)
-unsigned int g_SlDisplay_PendingHeight;                                      // 0x00E99018
-int g_SlDisplay_ResizePending;                                               // 0x00E9A8FC
-int g_SlDisplay_Platform_WindowClosed;                               // 0x00E9A900 (SlDisplay_Platform_Present stops presenting)
+IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
+SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
+IDirect3DQuery9* g_SlDisplay_EventQuery;  // 0x00E9A8F0
+int g_SlDisplay_EventQueryIssued;  // 0x00E9A8F4
+int g_SlDisplay_EventQuerySupported;  // 0x00E9A8F8
+unsigned int g_SlDisplay_PendingWidth;  // 0x00E99014 (the back buffer size a resize asked for)
+unsigned int g_SlDisplay_PendingHeight;  // 0x00E99018
+int g_SlDisplay_ResizePending;  // 0x00E9A8FC
+int g_SlDisplay_Platform_WindowClosed;  // 0x00E9A900 (SlDisplay_Platform_Present stops presenting)
+SlResPtr<SlTexture> g_SlDefaultDepthTarget;  // 0x00EBFF8C
+SlInterlockedS32 g_SlRenderer_LockCount;  // 0x00EBFF90
+IDirect3D9* g_SlDisplay_D3D;  // 0x00E99058
+SlSemaphore g_SlRenderer_DeviceSemaphore;  // 0x00BC1B7C held while the device is used
+IUnknown* g_SlDisplay_DeviceObject;  // 0x00E9A914
+SlDeviceResourceCache* g_SlDisplay_DeviceResources;  // 0x00E99084
+D3DPRESENT_PARAMETERS g_SlDisplay_Platform_presentParams;  // 0x00E9901C what the device was made and is reset with
+int g_SlDisplay_isWidescreen = 1;  // 0x00BC1334 the display is 16:9
+LARGE_INTEGER g_SlDisplay_Platform_counterFrequency = { 1, 0 };  // 0x00BC1338 the counter's frequency
+int g_SlRenderer_deferredShading = 1;  // 0x00BC1340 deferred shading: the depth target's format is 10 rather than 8
+unsigned int g_SlDisplay_Platform_resetting;  // 0x00E9A904 the device could not be reset this time
+LARGE_INTEGER g_SlDisplay_Platform_lastPresentCounter;  // 0x00E9A8E0 the counter at the last present
+LARGE_INTEGER g_SlDisplay_Platform_counterNow;  // 0x00E9A8E8 the counter now
 
 // the GPU has caught up with the query IssueEventQuery put in the command stream
 void SlDisplay_Platform::WaitForEventQuery()
@@ -78,11 +88,6 @@ void SlDisplay_Platform::ResizeTask(SlRenderContext&, void* data)
 	g_SlDisplay_PendingHeight = size[1];
 	g_SlDisplay_ResizePending = 1;
 }
-
-SlResPtr<SlTexture> g_SlDefaultDepthTarget;                     // 0x00EBFF8C
-SlInterlockedS32 g_SlRenderer_LockCount;                                   // 0x00EBFF90
-IDirect3D9* g_SlDisplay_D3D;                                                // 0x00E99058
-SlSemaphore g_SlRenderer_DeviceSemaphore;                                 // 0x00BC1B7C held while the device is used
 
 // Everything of the display goes when the renderer shuts down (a task of the render thread).
 void SlDisplay_Platform::ShutdownTask(SlRenderContext&, void*)
@@ -166,9 +171,6 @@ void SlScene_FlushPrims(SlRenderContext& context, void*)
 	SlRenderList_Complete(context, bank);
 }
 
-IUnknown* g_SlDisplay_DeviceObject;                                        // 0x00E9A914
-SlDeviceResourceCache* g_SlDisplay_DeviceResources;                        // 0x00E99084
-
 SlDeviceResource::~SlDeviceResource()
 {
 	if (m_pFirst != 0)
@@ -187,13 +189,12 @@ SlDeviceResourceGroup::~SlDeviceResourceGroup()
 {
 	for (std::vector<SlDeviceResource*>::iterator it = m_resources.begin(); it != m_resources.end(); ++it)
 	{
-		delete* it;
+		delete *it;
 	}
 	m_resources.clear();
 }
 
-// What a reset of the device lets go: a device object and the table of device resources, neither of
-// which the PC build ever sets.
+// What a reset of the device lets go: a device object and the table of device resources.
 void SlDisplay_ReleaseDeviceResources()
 {
 	if (g_SlDisplay_DeviceObject != 0)
@@ -332,12 +333,6 @@ void SlRenderContext::ResetStateCache()
 	m_pPixelShader = 0;
 	m_pVertexShader = 0;
 }
-
-D3DPRESENT_PARAMETERS g_SlDisplay_Platform_presentParams;   // 0x00E9901C what the device was made and is reset with
-int g_SlDisplay_isWidescreen = 1;                                    // 0x00BC1334 the display is 16:9
-LARGE_INTEGER g_SlDisplay_Platform_counterFrequency = { 1, 0 };   // 0x00BC1338 the counter's frequency
-int g_SlRenderer_deferredShading = 1;                // 0x00BC1340 deferred shading: the depth target's format is 10 rather than 8
-unsigned int g_SlDisplay_Platform_resetting;                 // 0x00E9A904 the device could not be reset this time
 
 namespace
 {
@@ -480,9 +475,6 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 	g_SlDisplay_Platform_resetting = 0;
 	g_SlRenderer_DeviceSemaphore.Signal();
 }
-
-LARGE_INTEGER g_SlDisplay_Platform_lastPresentCounter;        // 0x00E9A8E0 the counter at the last present
-LARGE_INTEGER g_SlDisplay_Platform_counterNow;                // 0x00E9A8E8 the counter now
 
 // The present: without vsync it waits for a sixtieth of a second since the last one. A device that was
 // lost or could not be reset gets another try, a pending window size resets it. Afterwards the back buffer
@@ -627,19 +619,17 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 		const DWORD behaviour = (m_caps.m_devCaps & D3DDEVCAPS_PUREDEVICE) != 0
 			? D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE
 			: D3DCREATE_HARDWARE_VERTEXPROCESSING;
-		IDirect3DDevice9* device;
-		g_SlDisplay_D3D->CreateDevice(adapter, D3DDEVTYPE_HAL, static_cast<HWND>(display.m_window), behaviour, &g_SlDisplay_Platform_presentParams, &device);
-		g_SlDisplay_D3DDevice = device;
+		g_SlDisplay_D3D->CreateDevice(adapter, D3DDEVTYPE_HAL, static_cast<HWND>(display.m_window), behaviour, &g_SlDisplay_Platform_presentParams, &g_SlDisplay_D3DDevice);
 	}
 	else
 	{
 		g_SlDisplay_D3DDevice = display.m_pDevice;
-		display.m_pDevice->AddRef();
+		g_SlDisplay_D3DDevice->AddRef();
 		IDirect3DSwapChain9* swapChain;
-		display.m_pDevice->GetSwapChain(0, &swapChain);
+		g_SlDisplay_D3DDevice->GetSwapChain(0, &swapChain);
 		swapChain->GetPresentParameters(&g_SlDisplay_Platform_presentParams);
 		memset(&m_caps, 0, sizeof(m_caps));
-		display.m_pDevice->GetDeviceCaps(caps);
+		g_SlDisplay_D3DDevice->GetDeviceCaps(caps);
 	}
 	m_pDevice = g_SlDisplay_D3DDevice;
 	m_deviceLost = 0;
@@ -661,7 +651,7 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 		params.m_width = 640;
 		params.m_height = 480;
 		params.m_depth = 1;
-		params.m_format = 10;
+		params.m_format = kFormat_Depth10;
 		params.m_arraySize = 1;
 		params.m_renderTarget = 0;
 		params.m_ownsSurface = 0;
@@ -674,7 +664,7 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 			texture->m_width = 640;
 			texture->m_height = 480;
 			texture->m_depth = 1;
-			texture->m_format = 10;
+			texture->m_format = kFormat_Depth10;
 			texture->m_arraySize = 1;
 			texture->m_cubeMap = 0;
 			texture->m_platform.Create(*this, &params);

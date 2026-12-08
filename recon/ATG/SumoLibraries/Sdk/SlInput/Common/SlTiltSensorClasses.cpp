@@ -3,12 +3,7 @@
 // (SlTiltSensorEvents) and the tilt reader (SlTiltReader); the file is named after
 // SlInput/Common/SlTiltSensorClasses.h.
 #include <windows.h>
-#include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
-#include <list>
-#include <map>
-#include <new>
 #include <math.h>
 #include <sensorsapi.h>
 #include <sensors.h>
@@ -16,11 +11,11 @@
 #include <initguid.h>
 #include "SlSensorKeys.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlTiltSensorClasses.h"
-#include "SlInput/Common/SlTiltSensor_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlTiltSensor_Platform.h"
+#include "SlInputDevices.h"
 
 struct IPortableDeviceValues;
 struct ISensor;
@@ -50,7 +45,7 @@ namespace
 	};
 }
 
-// --- SlSensorDataReader: a reader of one kind of data report ---
+// SlSensorDataReader: a reader of one kind of data report
 
 SlSensorDataReader::SlSensorDataReader()
 {
@@ -92,7 +87,6 @@ HRESULT __stdcall SlOrientationSensorReader::SetDefault(void* out)
 	return S_OK;
 }
 
-// both readers' deleting destructor (one copy)
 // the rotation matrix (a vector of bytes) and the timestamp
 HRESULT __stdcall SlOrientationSensorReader::Read(ISensor* sensor, ISensorDataReport* report, void* out)
 {
@@ -238,7 +232,7 @@ HRESULT __stdcall SlTiltSensorEvents::OnLeave(REFSENSOR_ID id)
 	return m_pOwner->RemoveSensor(id);
 }
 
-// --- SlTiltSensorEvents: the sensors' event sink (only leaving is handled) ---
+// SlTiltSensorEvents: the sensors' event sink (only leaving is handled)
 
 HRESULT __stdcall SlTiltSensorEvents::QueryInterface(REFIID iid, void** object)
 {
@@ -258,7 +252,7 @@ SlTiltSensorEvents::SlTiltSensorEvents(SlTiltSensor_Platform* owner)
 	m_pOwner = owner;
 }
 
-// --- SlTiltReader: the tilt from one sensor (the accelerometer when there is one) ---
+// SlTiltReader: the tilt from one sensor (the accelerometer when there is one)
 
 SlTiltReader::SlTiltReader(GUID orientationId, GUID accelerometerId)
 {
@@ -313,7 +307,7 @@ SlTiltReader::~SlTiltReader()
 {
 }
 
-// nothing to calibrate on the PC (folded empty body, 0x0075B850; guessed name)
+// nothing to calibrate on the PC (guessed name)
 void SlTiltReader::Calibrate()
 {
 }

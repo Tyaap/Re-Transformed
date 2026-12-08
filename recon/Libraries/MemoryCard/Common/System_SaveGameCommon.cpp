@@ -3,14 +3,13 @@
 // state (the previous one is kept) to "start the file operation" (1) with the
 // operation to do; Update runs the state's handler (virtual functions of the platform
 // class). Failures go to the error state (9) with a message id and a time.
-// The message ids are text hashes whose strings are
-// not known.
-#include "Libraries/MemoryCard/Common/System_SaveGameCommon.h"
+// The message ids are hashes of the message text.
+#include "System_SaveGameCommon.h"
 #include "SaveGameErrorHashes.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "SlFile/Common/SlHeapAllocator.h"
-#include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
+#include "SeMemoryCardManager.h"
+#include "Libraries/Race/Source/Frontend/cASNProfile.h"
 
 void SaveGameFileSystemCommon::ChangeState(unsigned int state)
 {
@@ -200,7 +199,7 @@ void SaveGameFileSystemCommon::SetErrorState(unsigned int message, bool closeDev
 	m_errorShown = 1;
 	m_unknownB = 0;
 	m_message = message;
-	m_messageTime = 0xB4;
+	m_messageTime = 180;
 	m_saveChecksum = -1;
 	ChangeState(kState_Error);
 	if (message == 0x09EAA31C || message == 0x93D2A880)
@@ -360,7 +359,7 @@ void SaveGameFileSystemCommon::SetSave(SeMemoryCardSave* save)
 	{
 		m_pSaveBuffer->dataSize = size;
 	}
-	m_pSaveBuffer->fileSize = m_pSaveBuffer->dataSize + 0x10;
+	m_pSaveBuffer->fileSize = m_pSaveBuffer->dataSize + 16;
 	m_pSaveBuffer->allocSize = (m_pSaveBuffer->fileSize + 0x7FF) & 0xFFFFF800;
 }
 

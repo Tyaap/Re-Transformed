@@ -1,13 +1,11 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. The Enter / Leave helpers guard the calls with a
-// structured exception handler in the original.
+// The Enter / Leave helpers guard the calls with a structured exception handler in the original.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <string.h>
 #include <windows.h>
 
 extern "C"
 {
-	const char* g_criCs_VersionString;                              // 0x00CDA504
+	const char* g_criCs_VersionString;  // 0x00CDA504
 	extern const char g_criCs_Version[] = "\nCRI Critical Section/PCx86 Ver.1.00.03 Build:Mar 12 2009 21:35:25\n\0Append: MSC1400\n";   // 0x00A5CD80
 
 	void criCs_ImplantVersion();
@@ -30,7 +28,7 @@ extern "C"
 	void criCs_Destroy(CRITICAL_SECTION* cs)
 	{
 		DeleteCriticalSection(cs);
-		memset(cs, 0, 0x18);
+		memset(cs, 0, sizeof(CRITICAL_SECTION));
 	}
 
 	int criCs_EnterCriticalSection(CRITICAL_SECTION* cs)

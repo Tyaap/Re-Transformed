@@ -1,25 +1,24 @@
-#include "SlSceneManager/Common/SlScenePostTask.h"
+#include "SlScenePostTask.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
 #include "SlRender/Common/SlDisplay.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlRender/Common/SlRenderStateManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlMatrixStack.h"
 #include "SlRender/Common/SlMaterial2.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneRef.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlSceneAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include <new>
 
 class SlSceneManager;
 
 // Class ids of the render / scene tasks: allocated on first use from the global counter
 // into a function-local static (a guard bit and the id). Is compares an id with
-// the class's own and then with its base's (inlined).
-
+// the class's own and then with its base's.
 int SlScenePostTask::Id() const
 {
 	return SlScenePostTask::ClassId();
@@ -31,13 +30,12 @@ int SlScenePostTask::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
-// Process: the post objects (the count and the array of them) draw into the task's target in its
-// viewport (its size) with its render state after the target is cleared, under a pixel space
-// orthographic projection (left-handed, y down) moved to
-// the top left corner and the identity world and view; each object's draw function runs.
+// the post objects (the count and the array of them) draw into the task's target in its viewport (its size) with its
+// render state after the target is cleared, under a pixel space orthographic projection (left-handed, y down) moved
+// to the top left corner and the identity world and view; each object's draw function runs.
 void SlScenePostTask::Process(SlRenderContext& context, SlSceneManager* scene)
 {
 	SlDisplay::BeginScene(context, 0);
@@ -82,7 +80,7 @@ void SlSceneRefArray_Free(const SlAllocator::HeapAllocator* allocator, SlSceneRe
 	allocator->m_pFree(references);
 }
 
-template class ::SlSceneRef<SlScenePostObject>;
+template class SlSceneRef<SlScenePostObject>;
 
 SlScenePostTask::SlScenePostTask()
 {
@@ -93,7 +91,7 @@ SlScenePostTask::SlScenePostTask()
 
 SlSceneRef<SlScenePostTask> SlScenePostTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x110, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePostTask), 16);
 	SlScenePostTask* const task = new (memory) SlScenePostTask();
 	return SlSceneRef<SlScenePostTask>(task);
 }

@@ -14,31 +14,31 @@
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SlResPtr.h"
 #include "SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlRender/Common/SlTempPrimitive.h"
-#include <math.h>
-#include <string.h>
-#include <new>
 #include "SlSceneTask.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlSceneDeferredShadingTask.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
 class SlSceneManager;
 
-bool SlSceneDOFTask::ms_bEnabled;                                           // 0x00BC6A00
-bool SlSceneDOFTask::ms_bFullResolution;                                    // 0x00BC6A01
-bool SlSceneDOFTask::ms_bTrackPosition;                                     // 0x00BC6A02
-float SlSceneDOFTask::ms_dofLerpScale[4];                           // 0x00BC69F0
-float SlSceneDOFTask::ms_dofLerpBias[4];                            // 0x00BC69E0
-float SlSceneDOFTask::ms_nearDistances[2];                          // 0x00BC69D0
-float SlSceneDOFTask::ms_farDistances[2];                           // 0x00BC69C8
-float SlSceneDOFTask::ms_nearStrength;                                      // 0x00BC69C4
-float SlSceneDOFTask::ms_farStrength;                                       // 0x00BC69C0
-SlSimdMath::SlVector4 SlSceneDOFTask::ms_positionToTrack;         // 0x00BC6A10
+bool SlSceneDOFTask::ms_bEnabled;  // 0x00BC6A00
+bool SlSceneDOFTask::ms_bFullResolution;  // 0x00BC6A01
+bool SlSceneDOFTask::ms_bTrackPosition;  // 0x00BC6A02
+float SlSceneDOFTask::ms_dofLerpScale[4];  // 0x00BC69F0
+float SlSceneDOFTask::ms_dofLerpBias[4];  // 0x00BC69E0
+float SlSceneDOFTask::ms_nearDistances[2];  // 0x00BC69D0
+float SlSceneDOFTask::ms_farDistances[2];  // 0x00BC69C8
+float SlSceneDOFTask::ms_nearStrength;  // 0x00BC69C4
+float SlSceneDOFTask::ms_farStrength;  // 0x00BC69C0
+SlSimdMath::SlVector4 SlSceneDOFTask::ms_positionToTrack;  // 0x00BC6A10
 
 namespace
 {
@@ -48,7 +48,7 @@ namespace
 	typedef SlResPtr<SlMaterialBinding> DofBindingPtr;
 }
 
-// a viewport over the whole texture (in line at every PC site)
+// a viewport over the whole texture
 void SlSceneDOFTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)
 {
 	viewport.m_x = 0;
@@ -65,6 +65,8 @@ void SlSceneDOFTask::SetupViewport(const TexturePtr& texture, SlViewport& viewpo
 	viewport.m_scissorHeight = height;
 }
 
+// the 13 taps of a 5x5 diamond (|x| + |y| <= 2) with Gaussian weights (rho 1) scaled so that
+// they sum to the multiplier
 void SlSceneDOFTask::GetSampleOffsetsGaussBlur5x5(unsigned int width, unsigned int height, float* offsets, float* weights, float multiplier)
 {
 	const float tu = 1.0f / static_cast<float>(width);
@@ -126,8 +128,6 @@ void SlSceneDOFTask::SetDOFParams(bool enabled, float nearStart, float nearEnd, 
 	ms_positionToTrack = position;
 }
 
-// the 13 taps of a 5x5 diamond (|x| + |y| <= 2) with Gaussian weights (rho 1) scaled so that
-// they sum to the multiplier
 // the two dimensional normal distribution's density at (x, y)
 float SlSceneDOFTask::GaussianDistribution(float x, float y, float rho)
 {
@@ -138,8 +138,7 @@ float SlSceneDOFTask::GaussianDistribution(float x, float y, float rho)
 
 void SlSceneDOFTask::SetShaderConstants(SlRenderContext& context)
 {
-	SlConstantBuffer* const buffer = m_material->m_pConstantBuffers[0];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_material->LockConstants(context, 0);
 	float nearStart;
 	float nearEnd;
 	float farStart;
@@ -161,16 +160,16 @@ void SlSceneDOFTask::SetShaderConstants(SlRenderContext& context)
 		farStart = ms_farDistances[0];
 		farEnd = ms_farDistances[1];
 	}
-	constants[0xC] = 1.0f / (nearEnd - nearStart);
-	constants[0xD] = nearStart;
-	constants[0xE] = ms_nearStrength;
-	constants[0x9C] = 1.0f / (farEnd - farStart);
-	constants[0x9D] = farStart;
-	constants[0x9E] = ms_farStrength;
-	memcpy(constants + 0x94, ms_dofLerpScale, sizeof(ms_dofLerpScale));
-	memcpy(constants + 0x98, ms_dofLerpBias, sizeof(ms_dofLerpBias));
-	constants[0x10] = 0.0f;
-	constants[0x11] = 0.5f / static_cast<float>(m_source->m_height);
+	constants[12] = 1.0f / (nearEnd - nearStart);
+	constants[13] = nearStart;
+	constants[14] = ms_nearStrength;
+	constants[156] = 1.0f / (farEnd - farStart);
+	constants[157] = farStart;
+	constants[158] = ms_farStrength;
+	memcpy(constants + 148, ms_dofLerpScale, sizeof(ms_dofLerpScale));
+	memcpy(constants + 152, ms_dofLerpBias, sizeof(ms_dofLerpBias));
+	constants[16] = 0.0f;
+	constants[17] = 0.5f / static_cast<float>(m_source->m_height);
 	constants[0] = 1.0f / static_cast<float>(m_source->m_width);
 	constants[1] = 1.0f / static_cast<float>(m_source->m_height);
 	constants[4] = 1.0f / static_cast<float>(m_downsampled->m_width);
@@ -180,11 +179,8 @@ void SlSceneDOFTask::SetShaderConstants(SlRenderContext& context)
 	const float farPlane = projection->m_far;
 	constants[8] = farPlane / (farPlane - nearPlane);
 	constants[9] = (-nearPlane * farPlane) / (farPlane - nearPlane);
-	GetSampleOffsetsGaussBlur5x5(m_downsampled->m_width, m_downsampled->m_height, constants + 0x14, constants + 0x54, 1.0f);
-	if (m_material->m_pConstantBuffers[0] != 0)
-	{
-		m_material->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	GetSampleOffsetsGaussBlur5x5(m_downsampled->m_width, m_downsampled->m_height, constants + 20, constants + 84, 1.0f);
+	m_material->UnlockConstants(0);
 }
 
 // the work targets at half size (full with ms_bFullResolution) and the output at full size
@@ -225,7 +221,6 @@ void SlSceneDOFTask::DrawFullScreenQuad(SlRenderContext& context, const TextureP
 	unsigned short* indices = 0;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
-	// (half a texel left and up; each store reads the pointers again)
 	vertices[0] = -1.0f - 1.0f / static_cast<float>(target->m_width);
 	vertices[1] = 1.0f / static_cast<float>(target->m_height) + 1.0f;
 	vertices[2] = 0.0f;
@@ -267,11 +262,11 @@ void SlSceneDOFTask::DoDownsample(SlRenderContext& context, const TexturePtr& so
 	SetupViewport(destination, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(2);
-	sampler.SetMagFilter(2);
-	sampler.SetMipFilter(2);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &source);
 	m_material->SetSamplerState(context, 0, sampler);
 	sampler.SetMinFilter(SlTextureFilter_Point);
@@ -309,11 +304,11 @@ void SlSceneDOFTask::DoGaussianBlur(SlRenderContext& context, const TexturePtr& 
 	SetupViewport(destination, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(2);
-	sampler.SetMagFilter(2);
-	sampler.SetMipFilter(2);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &source);
 	m_material->SetSamplerState(context, 0, sampler);
 	m_material->Set(context, 1, 0);
@@ -346,11 +341,11 @@ void SlSceneDOFTask::DoDofNearCoc(SlRenderContext& context, const TexturePtr& do
 	SetupViewport(destination, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(2);
-	sampler.SetMagFilter(2);
-	sampler.SetMipFilter(2);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &downsampled);
 	m_material->SetSamplerState(context, 0, sampler);
 	m_material->SetTexture(context, 1, &blurred);
@@ -385,11 +380,11 @@ void SlSceneDOFTask::DoSmallBlur(SlRenderContext& context, const TexturePtr& sou
 	SetupViewport(destination, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(2);
-	sampler.SetMagFilter(2);
-	sampler.SetMipFilter(2);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &source);
 	m_material->SetSamplerState(context, 0, sampler);
 	m_material->Set(context, 3, 0);
@@ -423,11 +418,11 @@ void SlSceneDOFTask::DoApplyDepthOfField(SlRenderContext& context)
 	SetupViewport(m_source, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(2);
-	sampler.SetMagFilter(2);
-	sampler.SetMipFilter(2);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &m_source);
 	m_material->SetSamplerState(context, 0, sampler);
 	m_material->SetTexture(context, 1, &m_downsampled);
@@ -460,7 +455,7 @@ void SlSceneDOFTask::DoApplyDepthOfField(SlRenderContext& context)
 	SlRenderer::PopViewport(context);
 }
 
-// a straight copy (source blend 1, destination blend 5)
+// a straight copy blended with the source factor One and the destination factor InvSrcAlpha
 void SlSceneDOFTask::DoCopy(SlRenderContext& context, const TexturePtr& source, const TexturePtr& destination)
 {
 	SlRenderTarget target;
@@ -470,11 +465,11 @@ void SlSceneDOFTask::DoCopy(SlRenderContext& context, const TexturePtr& source, 
 	SetupViewport(destination, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(1);
-	sampler.SetMagFilter(1);
-	sampler.SetMipFilter(1);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &source);
 	m_material->SetSamplerState(context, 0, sampler);
 	m_material->Set(context, 5, 0);
@@ -537,7 +532,7 @@ int SlSceneDOFTask::Id() const  // 0x0062D300
 
 int SlSceneDOFTask::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(SlSceneDOFTask::Id()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneDOFTask::Id()) || id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // every resource of the task is dropped (in member order)
@@ -567,7 +562,7 @@ void SlSceneDOFTask::Init(SlRenderContext& context, const TexturePtr& source, co
 	elements[0].m_offset = 0;
 	elements[0].m_words[1] = 0x305;
 	elements[1].m_stream = 0;                                   // the texture coordinate: two floats at 12
-	elements[1].m_offset = 0xC;
+	elements[1].m_offset = 12;
 	elements[1].m_type = 5;
 	elements[1].m_count = 2;
 	elements[1].m_usageAndIndex = 3;                         // usage 3 (texture coordinate), index 0
@@ -578,7 +573,8 @@ void SlSceneDOFTask::Init(SlRenderContext& context, const TexturePtr& source, co
 	}
 	SlMaterial2* const material = m_material.Get();
 	{
-		const DofMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("dof.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const DofMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("dof.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		material->Instance(context, found);
 	}
 	{

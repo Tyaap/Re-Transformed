@@ -1,16 +1,15 @@
 // The HUD manager owns one HUD instance per viewport (up to five), the viewport overlay node and the overlay scene.
 // OnMsg passes a racer's lap (message 0xD) and transform (0x18..0x1A, while the global flag is set) messages to that
 // racer's viewport's instance (HUDInstance::OnLapComplete and HUDInstance::OnTransform; HUDInstance.cpp). Destroy
-// leaves the scenes to OnDestroyCleanup (also not in the function list), queued as a render task.
+// leaves the scenes to OnDestroyCleanup, queued as a render task.
 // The member names, kMsg_* and the local function names are descriptive.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/Message.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-
 #include "SlRender/Common/SlRenderer.h"
 #include "User.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
@@ -24,21 +23,20 @@
 #include "MiniMapManager.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/MsgID.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "MsgID.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 namespace
 {
 	const unsigned int kMaxInstances = 5;
 
-	const char* SceneNamePrefixes[5] = { "HUD_1PLAYER", "HUD_2PLAYER", "HUD_4PLAYER", "HUD_4PLAYER", "HUD_2PLAYER_DRC" };   // 0x00B6B4DC
+	const char* SceneNamePrefixes[kMaxInstances] = { "HUD_1PLAYER", "HUD_2PLAYER", "HUD_4PLAYER", "HUD_4PLAYER", "HUD_2PLAYER_DRC" };   // 0x00B6B4DC
 }
 
 namespace HUD
@@ -193,7 +191,7 @@ namespace HUD
 
 	void HUDManager::HandleMessage(MsgID id, unsigned int viewport, const MsgParam* params, unsigned int count)
 	{
-		if (viewport != 0xFFFFFFFF && viewport <= 0x5 && m_instances[viewport] != 0)
+		if (viewport != 0xFFFFFFFF && viewport <= 5 && m_instances[viewport] != 0)
 		{
 			m_instances[viewport]->HandleMessage(id, params, count);
 		}
@@ -275,19 +273,16 @@ namespace HUD
 		SlRenderer::AddRenderTask(this, &HUDManager::OnDestroyCleanup, 0, 0);
 	}
 
-// Create: one HUD instance per viewport (0xDC bytes, 16 byte aligned), each built on the scene named by the layout
-// for that many players (by count; a second screen (DRC) takes the last player's layout away and gives it
-// HUD_2PLAYER_DRC) and the player number ("<layout>_P<n>"; the DRC's is the bare name, player -1). The HUD hash map
-// learns the names, the minimap its SumoTool callback (0xA40BB883); then the viewport overlay instance and the overlay
-// scene (0x158 bytes) are made. Flag 0x10 marks the manager created.
-// the HUD layout for one to four players, and the one of a second screen (the DRC)
-
+	// Create: one HUD instance per viewport, each built on the scene named by the layout for that many players (by count;
+	// a second screen (DRC) takes the last player's layout away and gives it HUD_2PLAYER_DRC) and the player number
+	// ("<layout>_P<n>"; the DRC's is the bare name, player -1). The HUD hash map learns the names, the minimap its SumoTool
+	// callback; then the viewport overlay instance and the overlay scene are made. Flag 0x10 marks the manager created.
 	void HUDManager::Create(unsigned int players, unsigned int secondScreen, unsigned int flags)
 	{
 		m_mask |= 0x10;
 		m_numInstances = players;
 		const char* const layout = SceneNamePrefixes[(secondScreen != 0 ? players - 1 : players) - 1];
-		const char* names[5];
+		const char* names[kMaxInstances];
 		unsigned int numbers[6];
 		if (players != 0)
 		{
@@ -322,7 +317,7 @@ namespace HUD
 			{
 				name.Sprintf("%s_P%u", names[i], numbers[i]);
 			}
-			m_instances[i] = new (0x10) HUD::HUDInstance(i);
+			m_instances[i] = new (16) HUD::HUDInstance(i);
 			m_instances[i]->Create(flags, static_cast<GenHashTable_HUDHashes>(Hash(name.AsChar())));
 		}
 		CreateViewportOverlayInstance();
@@ -330,10 +325,10 @@ namespace HUD
 		HUD::HUDOverlayScene::Create();
 	}
 
-// On the render thread: the instances and the overlay scene go.
+	// On the render thread: the instances and the overlay scene go.
 	void HUDManager::OnDestroyCleanup(SlRenderContext& context, void* data)
 	{
-		for (unsigned int i = 0; i < 5; ++i)
+		for (unsigned int i = 0; i < kMaxInstances; ++i)
 		{
 			if (m_instances[i] != 0)
 			{
@@ -347,8 +342,8 @@ namespace HUD
 		m_overlayScene = 0;
 	}
 
-// CreateViewportOverlayInstance: the overlay's definition and instance exist once per game; the
-// first HUD to get here makes both and hangs the instance under the scene root.
+	// the overlay's definition and instance exist once per game; the
+	// first HUD to get here makes both and hangs the instance under the scene root.
 	void HUDManager::CreateViewportOverlayInstance()
 	{
 		if (m_overlayNode.Get() != 0)

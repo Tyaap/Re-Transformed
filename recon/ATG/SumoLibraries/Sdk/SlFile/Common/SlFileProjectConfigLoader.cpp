@@ -7,19 +7,18 @@
 // SlRuntimeConfigCategory is a descriptive name.
 #include "SlFile.h"
 #include "SlFileHandle.h"
-#include "SlFile/Common/SlFileProjectConfigLoader.h"
+#include "SlFileProjectConfigLoader.h"
 #include "SlFileDevice.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
-#include <new>
+#include "SlCore/Common/SlDebug.h"
 #include <stdlib.h>
 #include <vector>
-#include "SlCore/Common/SlDebug.h"
 
 struct SlRuntimeConfigProperty
 {
-	SlStringT<char> m_name;     // +0x00 (the strings are 0x20 apart here too)
-	SlStringT<char> m_value;    // +0x20
+	SlStringT<char> m_name; // +0x00
+	SlStringT<char> m_value; // +0x20
 
 	SlRuntimeConfigProperty(const SlStringT<char>& name, const SlStringT<char>& value)
 	{
@@ -30,13 +29,13 @@ struct SlRuntimeConfigProperty
 
 struct SlRuntimeConfigCategory
 {
-	SlStringT<char> m_name;                          // +0x00
-	std::vector<SlRuntimeConfigProperty> m_properties;   // +0x20
+	SlStringT<char> m_name; // +0x00
+	std::vector<SlRuntimeConfigProperty> m_properties; // +0x20
 };
 
-int g_SlRuntimeConfig_loaded;                                                // 0x00BC5E08
-SlStringT<char> g_SlRuntimeConfig_script;                                 // 0x00BC5E0C
-std::vector<SlRuntimeConfigCategory> g_SlRuntimeConfig_categories;          // 0x00BC5E2C
+int g_SlRuntimeConfig_loaded;  // 0x00BC5E08
+SlStringT<char> g_SlRuntimeConfig_script;  // 0x00BC5E0C
+std::vector<SlRuntimeConfigCategory> g_SlRuntimeConfig_categories;  // 0x00BC5E2C
 
 namespace
 {
@@ -46,7 +45,7 @@ namespace
 // the category of a name (by its hash), 0 when there is none
 SlRuntimeConfigCategory* SlRuntimeProjectConfigLoader::FindCategory(const SlStringT<char>& name)
 {
-	const unsigned int hash = const_cast<SlStringT<char> &>(name).GetHash();
+	const unsigned int hash = const_cast<SlStringT<char>&>(name).GetHash();
 	for (unsigned int i = 0; i < g_SlRuntimeConfig_categories.size(); ++i)
 	{
 		if (g_SlRuntimeConfig_categories[i].m_name.GetHash() == hash)
@@ -84,13 +83,12 @@ void SlRuntimeProjectConfigLoader::AddProperty(const SlStringT<char>& category, 
 
 void SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& script)
 {
-	SlStringT<char> fields[3];    // (0x20 apart, as the vector strings)
+	SlStringT<char> fields[3];
 	// the parser's states: the character each one waits for and the field it collects (built on the stack)
 	const int kExpected[6] = { '[', ']', '\n', '=', '\n', -1 };
 	const int kField[5] = { -1, 0, -1, 1, 2 };
 	int state = 0;
 	unsigned int collected = 0;
-	int properties = 0;
 	for (unsigned int i = 0; i < script.GetLength(); ++i)
 	{
 		const char c = script.AsChar()[i];
@@ -142,10 +140,8 @@ void SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& scri
 				}
 				SlDebugPrintfNoLevel("Adding Property:[%s] %s = %s\n", fields[0].AsChar(), fields[1].AsChar(), fields[2].AsChar());
 				AddProperty(fields[0], fields[1], fields[2]);
-				// The empty function called here is left out; its name is unknown.
 			}
 			state = 0;
-			++properties;
 		}
 	}
 }
@@ -158,7 +154,7 @@ void SlRuntimeProjectConfigLoader::LoadProjectConfig()
 	const bool exists = SlFile::DoesFileExist(SlStringT<char>(kConfigFile), device) != 0;
 	if (!exists)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlFileProjectConfigLoader.cpp", 0x56);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlFileProjectConfigLoader.cpp", 86);
 		SlDebugPrintf(SlDebugLevel_Error, "SlRuntimeProjectConfigLoader::LoadProjectConfig Failed to find runtime config file RuntimeSumoEngine.Config in default working path");
 		return;
 	}

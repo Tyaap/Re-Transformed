@@ -1,9 +1,6 @@
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneModel.h"
-#include <math.h>
-#include <string.h>
-#include <new>
 #include "SlScenePSSMTask.h"
 #include "SlSceneManager/PcDx9/SlScenePSSMTask_Platform.h"
 #include "SlSceneTask.h"
@@ -21,21 +18,24 @@
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlSceneManager.h"
-#include "SlSceneManager/Common/SlSceneLight.h"
+#include "SlSceneLight.h"
 #include "SlMaths/Common/SlMatrixStack.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager.inl"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/RacingGame/TrackHashes.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
-unsigned int g_SlVector4_SignMask[4] = { 0x80000000u, 0x80000000u, 0x80000000u, 0x80000000u };                                // 0x00BC1B30
-int g_SlScene_InstanceBatches;                                               // 0x00BC6A94
-unsigned int g_GameModeHash;                                                 // 0x00BCC530
+unsigned int g_SlVector4_SignMask[4] = { 0x80000000u, 0x80000000u, 0x80000000u, 0x80000000u };  // 0x00BC1B30
+int g_SlScene_InstanceBatches;  // 0x00BC6A94
+unsigned int g_GameModeHash;  // 0x00BCC530
 
 namespace
 {
 	const unsigned int kMaxSplits = 4;
-	const unsigned int kMaxInstances = 0x200;
+	const unsigned int kMaxInstances = 512;
 	const unsigned int kShadowConstants = 7;                 // the constant buffer slot of the shadow constants
 }
 
@@ -52,7 +52,7 @@ void SlScenePSSMTask::Invalidate()
 
 void SlScenePSSMTask::SetLightMatrix(const SlSimdMath::SlMatrix4& matrix)
 {
-	// compared word by word, the difference kept (0x00642FE0)
+	// compared word by word, the difference kept
 	const unsigned int* const light = reinterpret_cast<const unsigned int*>(&m_lightSource);
 	const unsigned int* const words = reinterpret_cast<const unsigned int*>(&matrix);
 	int diff = 0;
@@ -81,7 +81,7 @@ void SlScenePSSMTask::EstimateWorldSphere(SlRenderContext&, SlSceneManager* mana
 	m_pSceneManager = manager;
 	m_worldSphere.m_sphere = g_SlVector4_Zero;
 	manager->m_pSphereTreeFactory->RangeTest(g_SlVector4_Zero,
-		1000000.0f, static_cast<SlSceneSphereTreeCallback*>(this));
+		1000000.0f, this);
 	for (unsigned int i = 0; i < kMaxSplits; ++i)
 	{
 		if (m_useWorldSphere[i] != 0)
@@ -109,11 +109,11 @@ void SlScenePSSMTask::EstimateWorldSphere(SlRenderContext&, SlSceneManager* mana
 // clear), then the platform part's targets.
 void SlScenePSSMTask::Init(SlRenderContext& context, unsigned int size, unsigned int splits)
 {
-	const unsigned int count = splits > 4 ? 4 : splits;
+	const unsigned int count = splits > kMaxSplits ? kMaxSplits : splits;
 	m_cascadeCount = count;
 	m_maxCascades = count;
 	m_size = size;
-	// no colour writes for the deferred renderer (the call's result as the field, 0x006431D0)
+	// no colour writes for the deferred renderer
 	const unsigned int colourWrites = SlRenderer_IsDeferredShading() != 0 ? 0 : 0xF;
 	m_renderState.m_masks[1] |= 0x3C000;
 	m_renderState.m_bits2.m_colourWriteMask = 0;
@@ -132,7 +132,7 @@ void SlScenePSSMTask::Init(SlRenderContext& context, unsigned int size, unsigned
 		m_clear.m_colour[0] = 0.0f;
 		m_clear.m_colour[3] = 0.0f;
 		m_clear.m_flags = kClear_ColourMask | kClear_Depth;
-		m_renderMode = 0xC;
+		m_renderMode = 12;
 	}
 	else
 	{
@@ -170,7 +170,6 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 	}
 	const unsigned int splits = m_maxCascades;
 	const float lambda = m_lambda;
-	const SlSimdMath::SlMatrix4& light = m_lightMatrix;
 	using namespace SlSimdMath;
 	for (unsigned int i = 0; i < splits; ++i)
 	{
@@ -218,10 +217,11 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		}
 		// the centre in light space, snapped, and back into the world
 		const float halfSize = static_cast<float>(m_size) * 0.5f;
-		const float snapX = radius * static_cast<float>(ceil(Dot3(SlVec(centre), SlVec(light.row[0])).X() * halfSize / radius)) / halfSize;
-		const float snapY = radius * static_cast<float>(ceil(Dot3(SlVec(light.row[1]), SlVec(centre)).X() * halfSize / radius)) / halfSize;
-		const float snapZ = radius * static_cast<float>(ceil(Dot3(SlVec(light.row[2]), SlVec(centre)).X() * halfSize / radius)) / halfSize;
-		const SlVec world = SlVec::Splat(snapX) * SlVec(light.row[0]) + SlVec(light.row[1]) * SlVec::Splat(snapY) + SlVec(light.row[2]) * SlVec::Splat(snapZ);
+		const float snapX = radius * static_cast<float>(ceil(Dot3(SlVec(centre), SlVec(m_lightMatrix.row[0])).X() * halfSize / radius)) / halfSize;
+		const float snapY = radius * static_cast<float>(ceil(Dot3(SlVec(m_lightMatrix.row[1]), SlVec(centre)).X() * halfSize / radius)) / halfSize;
+		const float snapZ = radius * static_cast<float>(ceil(Dot3(SlVec(m_lightMatrix.row[2]), SlVec(centre)).X() * halfSize / radius)) / halfSize;
+		const SlVec world = SlVec::Splat(snapX) * SlVec(m_lightMatrix.row[0]) + SlVec(m_lightMatrix.row[1]) * SlVec::Splat(snapY) +
+			SlVec(m_lightMatrix.row[2]) * SlVec::Splat(snapZ);
 		// the split's sphere in view space (for the shader) and in the world
 		SlVector4& viewSphere = m_viewSpheres[i];
 		viewSphere = TransformPoint(world, view->m_viewMatrix);
@@ -230,12 +230,12 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		worldSphere = world;
 		worldSphere.W() = radius * radius;
 		// the light's view: the light basis at the eye, the extent back along its direction
-		const SlVec eye = SlVec(light.row[2]) * SlVec::Splat(extent) + world;
-		InverseAffine(m_splitViews[i], SlMat(SlVec(light.row[0]), SlVec(light.row[1]), SlVec(light.row[2]), eye));
-		SlSimdMath::SlMatrixStack::PushUnitMatrix();
-		SlSimdMath::SlMatrixStack::OrthoRH(-radius, radius, -radius, radius, 0.0f, extent + extent);
-		SlSimdMath::SlMatrixStack::GetMatrix(&m_splitProjections[i]);
-		SlSimdMath::SlMatrixStack::PopMatrix();
+		const SlVec eye = SlVec(m_lightMatrix.row[2]) * SlVec::Splat(extent) + world;
+		InverseAffine(m_splitViews[i], SlMat(SlVec(m_lightMatrix.row[0]), SlVec(m_lightMatrix.row[1]), SlVec(m_lightMatrix.row[2]), eye));
+		SlMatrixStack::PushUnitMatrix();
+		SlMatrixStack::OrthoRH(-radius, radius, -radius, radius, 0.0f, extent + extent);
+		SlMatrixStack::GetMatrix(&m_splitProjections[i]);
+		SlMatrixStack::PopMatrix();
 		m_splitDistance[i] = splitFar;
 	}
 }
@@ -311,9 +311,9 @@ void SlScenePSSMTask::RenderScene(SlRenderContext& context, SlSceneManager* mana
 	SlModelLibrary::SetProjectionMatrix(context, m_splitProjections[split]);
 	m_pSceneManager = manager;
 	manager->SetCullMatrix(0);
-	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, static_cast<SlSceneSphereTreeCallback*>(this));
+	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, this);
 	manager->GatherRenderables(context, m_sceneCamera->m_gatherMask, m_modelMask, m_gatherFlags, 0);
-	// the task's ThreadProcess virtual (SlSceneTask; the base vtable is not typed yet)
+	// the task's ThreadProcess
 	static_cast<SlSceneTask*>(this)->ThreadProcess(context, manager->m_pSortList, static_cast<unsigned int>(minimumSize));
 	SlRenderStateManager::PopState(context, 1);
 	SlRenderer::PopViewport(context);
@@ -329,7 +329,7 @@ void SlScenePSSMTask::ThreadProcess(SlRenderContext& context, SlSceneSortList* l
 	}
 	if (list->m_count >= list->m_capacity)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 0x9A);
+		SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 154);
 		SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_overflow + list->m_capacity);
 	}
 	list->m_platform.Sort();
@@ -392,7 +392,7 @@ void SlScenePSSMTask::ThreadProcess(SlRenderContext& context, SlSceneSortList* l
 		}
 		else
 		{
-			model->m_platform.RenderInstances(context, count, m_instances, 0xC);
+			model->m_platform.RenderInstances(context, count, m_instances, 12);
 		}
 	}
 }
@@ -419,8 +419,7 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	UpdateSplits(context, manager);
 	const unsigned int splits = m_cascadeCount;
 	SlConstantBuffer* const constants = context.m_boundBuffers[kShadowConstants];
-	constants->m_locked = 1;
-	float* cb = constants->m_platform.Lock(context);
+	float* cb = constants->Lock(context);
 	for (unsigned int i = 0; i < splits; ++i)
 	{
 		memcpy(cb + i * 4, &m_worldSpheres[i], sizeof(float) * 4);
@@ -429,7 +428,7 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	cb[17] = 6.25e-5f;
 	cb[18] = 0.0f;
 	cb[19] = 0.0f;
-	constants->m_locked = 0;
+	constants->Unlock();
 	SlDisplay::BeginScene(context, 0);
 	g_SlScene_InstanceBatches = 0;
 	for (unsigned int i = 0; i < splits; ++i)
@@ -441,11 +440,10 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 		}
 	}
 	SlDisplay::EndScene(context, 0);
-	constants->m_locked = 1;
-	cb = constants->m_platform.Lock(context);
+	cb = constants->Lock(context);
 	for (unsigned int i = 0; i < splits; ++i)
 	{
-		float* const band = cb + 0x50 / 4 + i * 4;
+		float* const band = cb + 80 / 4 + i * 4;
 		const float count = static_cast<float>(m_maxCascades);
 		band[0] = 0.5f;
 		band[1] = -0.5f / count;
@@ -456,13 +454,13 @@ void SlScenePSSMTask::Process(SlRenderContext& context, SlSceneManager* manager)
 		SlSimdMath::SlMatrixStack::MultiMatrix(m_splitViews[i]);
 		SlSimdMath::SlMatrixStack::GetMatrix(&shadow);
 		SlSimdMath::SlMatrixStack::PopMatrix();
-		SlMatrix4_StoreTransposed3x4(cb + 0x90 / 4 + i * 12, shadow);
+		SlMatrix4_StoreTransposed3x4(cb + 144 / 4 + i * 12, shadow);
 	}
-	constants->m_locked = 0;
+	constants->Unlock();
 	SlSamplerState sampler;
-	sampler.SetMinFilter(1);
-	sampler.SetMagFilter(1);
-	sampler.SetMipFilter(1);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
 	sampler.SetDepthCompare(1);
 	SlRenderer_SetSamplerTexture(context, 7, &sampler, &m_shadowTexture);
 	context.m_vertexConstantsSet &= 0xFFFFFF7F;

@@ -6,7 +6,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include <stddef.h>
 
-CriSmpTimerLoc* criSmpTimerLoc_Create();                                  // 0x004DE890
+CriSmpTimerLoc* criSmpTimerLoc_Create();  // 0x004DE890
 
 CriSmpMvSystemTimerLoc::~CriSmpMvSystemTimerLoc()
 {

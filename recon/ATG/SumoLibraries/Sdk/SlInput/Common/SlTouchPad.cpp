@@ -1,22 +1,19 @@
 #include "SlGamepad.h"
 #include "SlTouchPad.h"
-
 #include "SlTouchPad.inl"
-
+#include "SlMemory/Common/SlMemory.h"
+#include "SlTouchPad_Platform.h"
+#include "SlSingleTouchTracker.h"
+#include "SlInputDevice.h"
+#include "SlInputDevices.h"
+#include "SlMouse_Platform.h"
 #include <windows.h>
 #include <string.h>
 #include <vector>
 #include <new>
-#include "SlMemory/Common/SlMemory.h"
-#include "SlTouchPad_Platform.h"
 
-#include "SlSingleTouchTracker.h"
-#include "SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlMouse_Platform.h"
-
-float g_SlMouseTouchPad_width = 960.0f;                               // 0x00B15458
-float g_SlMouseTouchPad_height = 544.0f;                              // 0x00B1545C
+float g_SlMouseTouchPad_width = 960.0f;  // 0x00B15458
+float g_SlMouseTouchPad_height = 544.0f;  // 0x00B1545C
 
 namespace
 {
@@ -420,7 +417,7 @@ void SlMouseTouchPad::UpdateTouchDatabase()
 	}
 }
 
-// Nothing to power on the PC.
+// Nothing to power.
 void SlTouchPad::SetPowered(unsigned int, unsigned int)
 {
 }
@@ -465,8 +462,7 @@ void SlMouseTouchPad::ClearAllTouches(int keep)
 	SlTouchPad::ClearAllTouches(0);
 }
 
-// the touch of that id cancelled or dropped. The field is also cleared when it is already
-// 0 (so nothing changes); what it is is not known.
+// the touch of that id cancelled or dropped.
 void SlMouseTouchPad::ClearTouch(short id, int cancel)
 {
 	if (m_record.m_id == static_cast<unsigned short>(id))
@@ -501,7 +497,6 @@ void SlMouseTouchPad::ClearTouch(short id, int cancel)
 }
 
 // the touch pad a mouse drives
-
 SlMouseTouchPad::SlMouseTouchPad()
 {
 	m_cursorX = 0;

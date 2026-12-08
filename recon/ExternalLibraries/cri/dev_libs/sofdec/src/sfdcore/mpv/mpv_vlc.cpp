@@ -9,35 +9,35 @@
 //   macroblock type (MbType*), DCT coefficients (Dct*): value << 8 | length
 //   motion code (MotionCode*): length << 8 | the code as a signed byte (0x7F: no code)
 //   DC size (DcSize*, bytes): size << 4 | length
-// The tables share one block at 0x00DF7A98; the decoder reaches them through the pointers at
-// 0x00EECDAC (mpvvlc_SetDflPtr) or through copies in its work (mpvvlc_SetupVlc).
+// The tables share one block; the decoder reaches them through the pointers set by mpvvlc_SetDflPtr,
+// or through copies in its work (mpvvlc_SetupVlc).
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <string.h>
 
 struct MpvVlcTables
 {
-	unsigned char dcSizeChrominanceLong[0x400];   // +0x0000 (pointer 0xC)
-	unsigned short codedBlockPattern[0x200];      // +0x0400 (pointer 0xD)
-	unsigned int intRunLevel[0x80];               // +0x0800 (pointer 0x15)
-	unsigned short mbAddrIncC[0x80];              // +0x0A00 (pointer 0x5)
-	unsigned short mbTypeB[0x40];                 // +0x0B00 (pointer 0xA)
-	unsigned short motionCode[0x80];              // +0x0B80 (pointer 0x10)
-	unsigned short mbAddrIncBShort[0x20];         // +0x0C80 (pointer 0x8)
-	unsigned short mbAddrIncShort[0x40];          // +0x0CC0 (pointer 0x7)
-	unsigned short motionCodeShort[0x20];         // +0x0D40 (pointer 0x2)
-	unsigned short mbTypeP[0x20];                 // +0x0D80 (pointer 0x3)
-	unsigned char dcSizeLuminance[0x80];          // +0x0DC0 (pointer 0x6)
-	unsigned short mbAddrIncCShort[0x20];         // +0x0E40 (pointer 0x4)
-	unsigned char dcSizeChrominance[0x80];        // +0x0E80 (pointer 0xE)
-	unsigned char dcSizeLuminanceLong[0x400];     // +0x0F00 (pointer 0x12)
-	unsigned short mbAddrInc[0x100];              // +0x1300 (pointer 0xF)
-	unsigned short mbAddrIncB[0x80];              // +0x1500 (pointer 0x9)
+	unsigned char dcSizeChrominanceLong[0x400];  // +0x0000 (pointer 0xC)
+	unsigned short codedBlockPattern[0x200];  // +0x0400 (pointer 0xD)
+	unsigned int intRunLevel[0x80];  // +0x0800 (pointer 0x15)
+	unsigned short mbAddrIncC[0x80];  // +0x0A00 (pointer 0x5)
+	unsigned short mbTypeB[0x40];  // +0x0B00 (pointer 0xA)
+	unsigned short motionCode[0x80];  // +0x0B80 (pointer 0x10)
+	unsigned short mbAddrIncBShort[0x20];  // +0x0C80 (pointer 0x8)
+	unsigned short mbAddrIncShort[0x40];  // +0x0CC0 (pointer 0x7)
+	unsigned short motionCodeShort[0x20];  // +0x0D40 (pointer 0x2)
+	unsigned short mbTypeP[0x20];  // +0x0D80 (pointer 0x3)
+	unsigned char dcSizeLuminance[0x80];  // +0x0DC0 (pointer 0x6)
+	unsigned short mbAddrIncCShort[0x20];  // +0x0E40 (pointer 0x4)
+	unsigned char dcSizeChrominance[0x80];  // +0x0E80 (pointer 0xE)
+	unsigned char dcSizeLuminanceLong[0x400];  // +0x0F00 (pointer 0x12)
+	unsigned short mbAddrInc[0x100];  // +0x1300 (pointer 0xF)
+	unsigned short mbAddrIncB[0x80];  // +0x1500 (pointer 0x9)
 };
 
 extern "C"
 {
-	MpvVlcTables g_mpvvlc_Tables;                                          // 0x00DF7A98
+	MpvVlcTables g_mpvvlc_Tables;  // 0x00DF7A98
 	// the constant DCT code tables, run << 8 | level, from their first code (mpvvlc_SetDflPtr points
 	// g_mpvvlc_Pointers at them)
 	extern const short g_mpvvlc_Codes17[0x10] = { 0x1201, 0x1101, 0x1001, 0xF01, 0x306, 0x210, 0x20F, 0x20E, 0x20D, 0x20C, 0x20B, 0x11F, 0x11E, 0x11D, 0x11C, 0x11B };  // 0x00A5E808
@@ -61,7 +61,7 @@ namespace
 	const unsigned short kNoMotionCode = 0x7F;
 }
 
-// The intra run / level table (0x80 words at 0x00DF8298, by the code's next 7 bits): each entry
+// The intra run / level table (0x80 words, indexed by the code's next 7 bits): each entry
 // holds the code's length (bits 16 ..), the run (bits 8 ..) and the level (bits 0 ..).
 extern "C"
 {
@@ -895,7 +895,7 @@ extern "C"
 		return table;
 	}
 
-	// the tables' addresses kept for the decoder (0x00EECDAC ..; the constant tables at 0x00A5E808)
+	// the tables' pointers kept for the decoder
 	void mpvvlc_SetDflPtr()
 	{
 		MpvVlcTables& t = g_mpvvlc_Tables;

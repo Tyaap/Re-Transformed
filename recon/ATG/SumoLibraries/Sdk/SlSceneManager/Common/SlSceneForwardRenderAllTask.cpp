@@ -1,19 +1,17 @@
 #include "SlSceneForwardRenderAllTask.h"
 #include "SlSceneTask.h"
 #include "SlSceneManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlTexture.h"
-#include <malloc.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlDisplay.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlLight.h"
+#include "SlRender/Common/SlLight.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
-#include "SlSceneManager/Common/SlSceneLight.h"
+#include "SlSceneLight.h"
 #include "SlSceneManager.h"
 #include "SlModel/Common/SlModel.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
@@ -21,21 +19,10 @@
 #include "SlSceneSortList.h"
 #include "SlSceneSphereTree.h"
 #include "SlCore/Common/SlDebug.h"
+#include <new>
+#include <malloc.h>
 
-// A scene task named "ForwardRenderAll" (its sphere tree callback part) with its word clear.
-// The task for every model (flags 0x1F): the colour target (flags 2) and the depth target, the
-// gather flags 2, blending off and the colour, depth and stencil state bits as the deferred
-// renderer's unlit pass sets them, the clear flags 0x30 and the viewport and scissor over the
-// colour target. The third texture is not used.
-// The forward pass over everything: the target cleared, the camera set, the visible models and
-// the manager's unlit entities gathered and sorted. The ambient is the sum of the first light
-// list; the lights of the second are set with those casting shadows first. Unlit renderables
-// draw with no ambient and no lights. The sorted list is drawn twice - the renderables of
-// passes 0x11 as pass 1, then those of pass 2 as pass 2 - with runs of instances of one model
-// batched into the task's instance records; then the models of pass 4 are gathered and drawn.
-// Each pass only when the pass mask has its bit.
-
-unsigned int g_SlSceneForwardRenderAll_Passes = 7u;                                   // 0x00B192E8 (7: all three passes)
+unsigned int g_SlSceneForwardRenderAll_Passes = 7u;  // 0x00B192E8 (7: all three passes)
 
 namespace
 {
@@ -105,6 +92,13 @@ void SlSceneForwardRenderAllTask::Init(SlRenderContext&, const SlResPtr<SlTextur
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
 }
 
+// The forward pass over everything: the target cleared, the camera set, the visible models and
+// the manager's unlit entities gathered and sorted. The ambient is the sum of the first light
+// list; the lights of the second are set with those casting shadows first. Unlit renderables
+// draw with no ambient and no lights. The sorted list is drawn twice - the renderables of
+// passes 0x11 as pass 1, then those of pass 2 as pass 2 - with runs of instances of one model
+// batched into the task's instance records; then the models of pass 4 are gathered and drawn.
+// Each pass only when the pass mask has its bit.
 void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManager* manager)
 {
 	using SlSimdMath::SlVec;
@@ -118,7 +112,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 	view->m_pCamera->Set(context);
 	m_pSceneManager = manager;
 	manager->SetCullMatrix(0);
-	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, static_cast<SlSceneSphereTreeCallback*>(this));
+	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, this);
 	manager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, 0);
 
 	SlSceneSortList* const list = manager->m_pSortList;
@@ -136,7 +130,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 	{
 		if (list->m_capacity <= list->m_count)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", kSortListFile, 0x9A);
+			SlDebugPrintfNoLevel("%s(%d)\n", kSortListFile, 154);
 			SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_overflow + list->m_capacity);
 		}
 		list->m_platform.Sort();
@@ -173,7 +167,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			}
 		}
 
-		SlSceneEntity** const instances = static_cast<SlSceneEntity**>(_alloca(0x200 * sizeof(SlSceneEntity*)));
+		SlSceneEntity** const instances = static_cast<SlSceneEntity**>(_alloca(512 * sizeof(SlSceneEntity*)));
 		unsigned int unlit = 0;
 		unsigned int lightOffset = lightsUsed;
 
@@ -210,7 +204,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			const unsigned int keyLow = entry->m_key[0];
 			const unsigned int keyHigh = entry->m_key[1];
 			unsigned int count = 0;
-			while (count < 0x200)
+			while (count < 512)
 			{
 				if ((entry->m_pEntity->m_passFlags & 0x11) != 0)
 				{
@@ -279,7 +273,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 			const unsigned int keyLow = entry->m_key[0];
 			const unsigned int keyHigh = entry->m_key[1];
 			unsigned int count = 0;
-			while (count < 0x200)
+			while (count < 512)
 			{
 				if ((entry->m_pEntity->m_passFlags & 2) != 0)
 				{
@@ -319,7 +313,7 @@ void SlSceneForwardRenderAllTask::Process(SlRenderContext& context, SlSceneManag
 		manager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, 4, 1, 0);
 		if (list->m_capacity <= list->m_count)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", kSortListFile, 0x9A);
+			SlDebugPrintfNoLevel("%s(%d)\n", kSortListFile, 154);
 			SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_overflow + list->m_capacity);
 		}
 		list->m_platform.Sort();

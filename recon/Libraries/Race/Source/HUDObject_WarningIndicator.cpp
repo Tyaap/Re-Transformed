@@ -1,42 +1,41 @@
-// Resetting the warning indicator resets the HUD object and then its own state.
 #include "CurrentKeyFrameState.h"
 #include "ToolSceneManager.h"
-
 #include "HUDObject_WarningIndicator.h"
 #include "HUDObjectNames.h"
 #include "WarningIndicatorParams.h"
 #include "GenHashTable_HUDHashes.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_NameTag.h"
 #include "HUD_functions.h"
-#include <math.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
+// Resetting the warning indicator resets the HUD object and then its own state.
 void HUD::HUDObject_WarningIndicator::Reset()
 {
 	HUDObject::Reset();
 	InternalReset();
 }
 
-float g_HUD_IncomingOffsetX = 44.0f;                                   // 0x00B77874
-float g_HUD_IncomingOffsetY = 33.0f;                                   // 0x00B77934
-float g_HUD_IncomingOffsetZ = 33.0f;                                  // 0x00B779A0
-float g_HUD_WarningBlinkTime = 0.2f;                                  // 0x00B779A4  (0.2)
-float g_HUD_WarningFlashTime = 1.0f;                                  // 0x00B779A8
-unsigned int g_HUD_LockOnColourBreaking = 0xFF2AFA00;                 // 0x00B779C8
-unsigned int g_HUD_LockOnColourLocked = 0xFF002AE5u;                               // 0x00B779CC
+float g_HUD_IncomingOffsetX = 44.0f;  // 0x00B77874
+float g_HUD_IncomingOffsetY = 33.0f;  // 0x00B77934
+float g_HUD_IncomingOffsetZ = 33.0f;  // 0x00B779A0
+float g_HUD_WarningBlinkTime = 0.2f;  // 0x00B779A4  (0.2)
+float g_HUD_WarningFlashTime = 1.0f;  // 0x00B779A8
+unsigned int g_HUD_LockOnColourBreaking = 0xFF2AFA00;  // 0x00B779C8
+unsigned int g_HUD_LockOnColourLocked = 0xFF002AE5u;  // 0x00B779CC
 
 namespace
 {
 	const unsigned int kNumMarkers = 8;
-	const int kNoObject = 0x229;                // the spare HUD object: a marker that shows nothing
+	const int kNoObject = 553;                // the spare HUD object: a marker that shows nothing
 }
 
-// Update (while the object is on): the eight markers' flash timers and the indicator's flash
+// the eight markers' flash timers and the indicator's flash
 // timer run down to 0; the blink timer restarts at 0.2 s
 // whenever it runs out.
 void HUD::HUDObject_WarningIndicator::Update(float dt)
@@ -73,7 +72,7 @@ void HUD::HUDObject_WarningIndicator::Update(float dt)
 	}
 }
 
-// SetMarker: one incoming marker takes its parameters.
+// one incoming marker takes its parameters.
 void HUD::HUDObject_WarningIndicator::SetMarker(const HUD::WarningIndicatorParams* params, int index)
 {
 	if (m_on != 0)
@@ -215,9 +214,10 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 	}
 	reticleState->m_scaleX = scale;
 	reticleState->m_scaleY = scale;
-	ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn], static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha));
+	ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_VEHICLE_LOCK_ON].m_hashes[m_viewColumn],
+		static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha));
 
-	const int pieces[2] = { 0x20C, 0x20A };
+	const int pieces[2] = { 524, 522 };
 	for (unsigned int i = 0; i < 2; ++i)
 	{
 		const unsigned int object = g_HUDObjectNames[pieces[i]].m_hashes[m_viewColumn];
@@ -255,11 +255,12 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 		iconState->m_scaleX = iconScale;
 		iconState->m_scaleY = iconScale;
 		iconState->m_rotation = -reticleState->m_rotation;
-		ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn], static_cast<OverrideType>(OverrideType_Rotation | OverrideType_Scale));
+		ToolSceneManager()->SetOverrideType(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn],
+			static_cast<OverrideType>(OverrideType_Rotation | OverrideType_Scale));
 	}
 	if (icon == 0)
 	{
-		static const unsigned int origTexture = Hash("Droplets_Weapon_Lock_Exclamation.tga");   // 0x00BD509C, guard 0x00BD50A0
+		static const unsigned int origTexture = Hash("Droplets_Weapon_Lock_Exclamation.tga");   // 0x00BD509C
 		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn], origTexture);
 	}
 	else
@@ -272,9 +273,9 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 HUD::HUDObject_IncomingMarker::HUDObject_IncomingMarker()
 {
 	m_object = kNoObject;
-	m_arrow = kNoObject;
 	m_icon = kNoObject;
-	m_unknown14 = kNoObject;
+	m_arrow = kNoObject;
+	m_back = kNoObject;
 	m_view = 0;
 	Reset();
 }
@@ -283,7 +284,7 @@ void HUD::HUDObject_IncomingMarker::Reset()
 {
 	m_opacity = 0.0f;
 	m_scale = 1.0f;
-	m_refreshArrow = 1;
+	m_refreshIcon = 1;
 	m_flashPeriod = 0.0f;
 	m_flashTimer = 0.0f;
 	const int object = m_object;
@@ -304,7 +305,7 @@ void HUD::HUDObject_IncomingMarker::Reset()
 void HUD::HUDObject_WarningIndicator::InternalReset()
 {
 	HUD::HUDObject_IncomingMarker* marker = m_markers;
-	int count = 8;
+	int count = kNumMarkers;
 	do
 	{
 		marker->Reset();
@@ -323,18 +324,15 @@ void HUD::HUDObject_WarningIndicator::Show(unsigned int)
 	const unsigned int indicator = g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_GROUP].m_hashes[m_viewColumn];
 	ToolSceneManager()->ShowObject(indicator, true);
 	const unsigned int again = g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_GROUP].m_hashes[m_viewColumn];
-	SceneManager* const keyScenes = ToolSceneManager();
-	keyScenes->SetToKeyframe(again, HUDHash_ON, true);
+	ToolSceneManager()->SetToKeyframe(again, HUDHash_ON, true);
 	InternalReset();
 }
 
-// HUDObject_IncomingMarker::SetParams: the marker of an incoming weapon (not the spare marker,
-// object 0x229) keeps the shortest flash period it is given (the timer restarts with it) and the
-// opacity; a visible marker is placed at the weapon's screen position (through the racer's view),
-// sized, turned towards it (its angle + pi) and offset by its size; its arrow turns the other way
-// at the icon scale; its icon flashes between the two warning textures (or shows the droplet
-// texture when it is a droplet), in the locked colour; the arrow's texture follows the weapon's
-// icon.
+// the marker of an incoming weapon (not the spare marker, object 0x229) keeps the shortest flash period it is given
+// (the timer restarts with it) and the opacity; a visible marker is placed at the weapon's screen position (through
+// the racer's view), sized, turned towards it (its angle + pi) and offset by its size; its icon turns the other way
+// at the arrow scale; its arrow flashes between the two warning textures (or shows the droplet texture when it is a
+// droplet), in the locked colour; the icon's texture follows the weapon's arrow.
 void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams& params)
 {
 	if (m_object == kNoObject)
@@ -370,63 +368,61 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 			state->m_rotation = angle;
 			HUD::HUDObject_NameTag::OffsetXYByRotation(angle, -g_HUD_IncomingOffsetX * m_scale, g_HUD_IncomingOffsetY * m_scale,
 				-g_HUD_IncomingOffsetZ * m_scale, view, &state->m_x, &state->m_y);
-			CurrentKeyFrameState* const arrow = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_arrow].m_hashes[m_view]);
-			if (arrow != 0)
+			CurrentKeyFrameState* const icon = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_icon].m_hashes[m_view]);
+			if (icon != 0)
 			{
-				arrow->m_rotation = -angle;
-				arrow->m_scaleX = params.m_iconScale;
-				arrow->m_scaleY = params.m_iconScale;
-				const unsigned int arrowObject = g_HUDObjectNames[m_arrow].m_hashes[m_view];
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetOverrideType(arrowObject, static_cast<OverrideType>(OverrideType_Rotation | OverrideType_Scale));
+				icon->m_rotation = -angle;
+				icon->m_scaleX = params.m_iconScale;
+				icon->m_scaleY = params.m_iconScale;
+				const unsigned int iconObject = g_HUDObjectNames[m_icon].m_hashes[m_view];
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetOverrideType(iconObject, static_cast<OverrideType>(OverrideType_Rotation | OverrideType_Scale));
 			}
 			if (params.m_droplet != 0)
 			{
-				const unsigned int icon = g_HUDObjectNames[m_icon].m_hashes[m_view];
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetNewTexture(icon, 0x74F65BB8);
+				const unsigned int arrow = g_HUDObjectNames[m_arrow].m_hashes[m_view];
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(arrow, 0x74F65BB8);
 			}
 			else if (IsFlashOn())
 			{
-				HUD::SetObjectTextureByRow(m_view, m_icon, 0xF31FDDE3);
+				HUD::SetObjectTextureByRow(m_view, m_arrow, 0xF31FDDE3);
 			}
 			else
 			{
-				HUD::SetObjectTextureByRow(m_view, m_icon, 0x9CF7CA35);
+				HUD::SetObjectTextureByRow(m_view, m_arrow, 0x9CF7CA35);
 			}
-			CurrentKeyFrameState* const iconState = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_icon].m_hashes[m_view]);
+			CurrentKeyFrameState* const arrowState = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_arrow].m_hashes[m_view]);
 			const unsigned int colour = g_HUD_LockOnColourLocked;
-			if (iconState != 0)
+			if (arrowState != 0)
 			{
-				iconState->m_red = static_cast<unsigned char>(colour);
-				iconState->m_green = static_cast<unsigned char>(colour >> 8);
-				iconState->m_blue = static_cast<unsigned char>(colour >> 16);
-				const unsigned int iconObject = g_HUDObjectNames[m_icon].m_hashes[m_view];
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetOverrideType(iconObject, OverrideType_Colour);
+				arrowState->m_red = static_cast<unsigned char>(colour);
+				arrowState->m_green = static_cast<unsigned char>(colour >> 8);
+				arrowState->m_blue = static_cast<unsigned char>(colour >> 16);
+				const unsigned int arrowObject = g_HUDObjectNames[m_arrow].m_hashes[m_view];
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetOverrideType(arrowObject, OverrideType_Colour);
 			}
 			object = g_HUDObjectNames[m_object].m_hashes[m_view];
-			scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			overrideType = 0x18E;
 		}
 		else
 		{
 			state->m_alpha = 0;
 			object = g_HUDObjectNames[m_object].m_hashes[m_view];
-			scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			overrideType = 0x80;
 		}
 		scenes->SetOverrideType(object, static_cast<OverrideType>(overrideType));
 	}
-	if (m_refreshArrow != 0 || m_weaponIcon != params.m_icon)
+	if (m_refreshIcon != 0 || m_weaponIcon != params.m_icon)
 	{
 		const unsigned int weapon = params.m_icon;
 		m_weaponIcon = weapon;
-		const unsigned int arrowObject = g_HUDObjectNames[m_arrow].m_hashes[m_view];
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetNewTexture(arrowObject, weapon);
+		const unsigned int iconObject = g_HUDObjectNames[m_icon].m_hashes[m_view];
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(iconObject, weapon);
 	}
-	m_refreshArrow = 0;
+	m_refreshIcon = 0;
 }
 
-// The destructor: the eight incoming markers are destroyed (the vector destructor iterator, last to first), then the HUD
-// object goes.
 HUD::HUDObject_WarningIndicator::~HUDObject_WarningIndicator()
 {
 }
@@ -441,10 +437,10 @@ HUD::HUDObject_WarningIndicator::HUDObject_WarningIndicator(unsigned int view)
 	for (unsigned int i = 0; i < kNumMarkers; ++i)
 	{
 		HUD::HUDObject_IncomingMarker& marker = m_markers[i];
-		marker.m_icon = 0x1F9 + i;
-		marker.m_unknown14 = 0x201 + i;
-		marker.m_object = 0x1E9 + i;
-		marker.m_arrow = 0x1F1 + i;
+		marker.m_arrow = HUD::HUD_OBJ_INCOMING_WEAPON_ARROW + i;
+		marker.m_back = HUD::HUD_OBJ_INCOMING_WEAPON_BACK + i;
+		marker.m_object = HUD::HUD_OBJ_INCOMING_WEAPON + i;
+		marker.m_icon = HUD::HUD_OBJ_INCOMING_WEAPON_ICON + i;
 		marker.m_view = view;
 	}
 	InternalReset();

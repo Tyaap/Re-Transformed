@@ -3,6 +3,6 @@
 class WaterRegistration
 {
 public:
-    static void Create();  // 0x00461920
-    static void Destroy();  // 0x004619B0
+	static void Create();  // 0x00461920
+	static void Destroy();  // 0x004619B0
 };

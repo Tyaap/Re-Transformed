@@ -1,9 +1,8 @@
-// SlCallStack.cpp: on the PC its code follows SlClock_Platform's GetSystemTime.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMemory/Common/SlDebugHeap.h"
+#include "SlMemory/Common/SlDebugHeap.h"
 
 // the return addresses of the calling frames (EBP chain) within this thread's stack, the first
-// `skip` frames left out and a repeated address kept once; the number stored
+// `skip` frames left out and a repeated address kept once; the number stored is returned.
 int SlGetCallStack(void** addresses, int count, int skip)
 {
 	unsigned int* frame = 0;

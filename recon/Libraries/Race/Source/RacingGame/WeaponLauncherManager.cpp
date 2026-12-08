@@ -4,9 +4,7 @@
 #include "Libraries/Race/Source/ServiceList.h"
 #include "WeaponHelpers.h"
 #include "WeaponLaunchProperties.h"
-
 #include "WeaponLauncherManager.h"
-
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject_RCHomingMissile.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
@@ -14,18 +12,15 @@
 #include "Libraries/Race/Source/WeaponSetup_RCHomingMissile.h"
 #include "Libraries/Race/Source/WeaponSetup_Rocket.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WeaponAutoAimSetup.h"
-#include <string.h>
 #include "WeaponLauncher_NonHomingRocket.h"
 #include "WeaponLauncher_WaterIceCannon.h"
 #include "WeaponLauncher_AirIceCannon.h"
 #include "WeaponLauncher_Flippy.h"
 #include "WeaponLauncher_Firework.h"
 #include "WeaponLauncher_Pursuit.h"
-
 #include "WeaponLauncher_ArenaRocket.h"
 #include "WeaponLauncher_Torpedo.h"
 #include "WeaponLauncher_ArenaTorpedo.h"
@@ -35,15 +30,13 @@
 #include "WeaponLauncher_Shield.h"
 #include "WeaponLauncher_SuperGlove.h"
 #include "WeaponLauncher_Warp.h"
-#include <math.h>
 #include "SeCore/Common/SePtrBase.h"
 #include "WeaponTargetLocator.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "WeaponObject_1stPlaceAttack.h"
 #include "Libraries/Race/Source/WeaponLauncher_AllStarBlast.h"
-
 #include "Libraries/Race/Source/WeaponLauncher_Blast.h"
 #include "Libraries/Race/Source/WeaponLauncher_MachineGun.h"
 #include "WeaponLauncher_Mine.h"
@@ -52,26 +45,24 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <math.h>
 
 // A weapon launcher is the object a racer's inventory holds for a weapon it can fire: its owner,
 // weapon type, reload time, "fire held" state, the recoil timer, the owner's inventory, the launcher
 // setup, the target locator (its current target record), the previous owner and how long fire
 // has been held.
-// Members are read raw. GetWeaponType passes the weapon manager to the (static) type mapping
-// function; it is not used.
 
 namespace
 {
-	const unsigned int kMaxPending = 0x20;
-	const int kPoolSize = 0xC9;
+	const unsigned int kMaxPending = 32;
+	const int kPoolSize = 201;
 }
 
-// The launcher pool (a WeaponFixedPool of 201 launchers) and the launchers waiting to be freed (up to 32; their number is kept
-// too). Create takes a free launcher of the weapon's launcher type (the table: launcher type, how many, weapon type), gives it its
-// owner and lets it set up; Destroy frees a launcher at once when it is ready (ReadyToDestroy), otherwise it waits on the list
-// until Update finds it ready.
-// The pool functions are the WeaponFixedPool template's (UseType is shared with the other pools). The static Create is passed the
-// manager (the world's weapon manager's launchers); that is written out here.
+// The launcher pool (a WeaponFixedPool of 201 launchers) and the launchers waiting to be freed (up to 32; their
+// number is kept too). Create takes a free launcher of the weapon's launcher type (the table: launcher type, how
+// many, weapon type), gives it its owner and lets it set up; Destroy frees a launcher at once when it is ready
+// (ReadyToDestroy), otherwise it waits on the list until Update finds it ready.
 
 struct LauncherTypeEntry
 {
@@ -106,10 +97,10 @@ LauncherTypeEntry g_LauncherTypes[25] = {
 	{ 22, 8, 26 },
 	{ 23, 12, 7 },
 	{ 24, 5, 39 }
-};                                 // 0x00B6BA98 .. 0x00B6BBCC
+};  // 0x00B6BA98 .. 0x00B6BBCC
 const int kNumLauncherTypes = sizeof(g_LauncherTypes) / sizeof(g_LauncherTypes[0]);  // the loops end at the table's end
 
-int g_WeaponLauncherBase_NextId;                                             // 0x00BD0C48
+int g_WeaponLauncherBase_NextId;  // 0x00BD0C48
 
 void WeaponLauncherManager::UpdateRemoteLauncher(Racer* racer)
 {
@@ -189,12 +180,10 @@ void WeaponLauncherBase::OnUpdateInventory(int shots)
 	}
 }
 
-// PredictLinearVelocity: the velocity to launch at (from a position, at a speed) so that a
+// the velocity to launch at (from a position, at a speed) so that a
 // projectile meets a target moving at a constant velocity: the earliest positive time t of
 // |d + v t| = speed t (d the offset to the target, v its velocity) gives d / t + v; 0 when the
 // target cannot be reached.
-// OnCreate clears the launcher (reload scale 1, no owner, no target node, the target
-// locator reset) and gives it the next launcher id.
 int WeaponLauncherBase::PredictLinearVelocity(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& target,
 	const SlSimdMath::SlVector4& targetVelocity, float speed, SlSimdMath::SlVector4& velocity)
 {
@@ -244,7 +233,7 @@ unsigned int WeaponLauncherBase::GetWeaponType(unsigned int alternate) const
 	return m_weaponType;
 }
 
-// the all star move's launcher fires by starting the owner's all star move (Racer::StartAllStarPower, which only sends the start message)
+// the all star move's launcher fires by sending the owner the all star start message
 void WeaponLauncher_AllStarMove::CheckForLaunch(unsigned int fire, unsigned int, unsigned int, unsigned int)
 {
 	if (fire == 0)
@@ -392,24 +381,23 @@ void WeaponLauncherBase::UpdateDirection()
 		return;
 	}
 	SlVector4& direction = m_direction;
-	const WeaponTarget* const aim = m_targetLocator.m_pBestTarget;
+	const WeaponTarget* const aim = m_targetLocator.m_reticules[0].m_pTarget;
 	Racer* const target = (m_hasSetup != 0 && aim != 0) ? aim->m_pRacer : 0;
 	if (target != 0)
 	{
 		const SlVector4 to = target->GetPhysPosition();
-		(SlSimdMath::SlVec(to) - GetPosition(::weapon_locator_position_Front)).Store(direction);
+		(SlVec(to) - GetPosition(weapon_locator_position_Front)).Store(direction);
 	}
 	else
 	{
 		const SlVector4 length = SlVec(_mm_set_ss(500.0f));
-		(SplatX(SlSimdMath::SlVec(length)) * racer->GetPhysicsBody()->m_shapeTransform.row[2]).Store(direction);
+		(SplatX(SlVec(length)) * racer->GetPhysicsBody()->m_shapeTransform.row[2]).Store(direction);
 	}
 	Normalise3(SlVec(direction)).Store(direction);
 }
 
 // The locator aims from where the launcher's first position is, relative to the racer (nothing when that
 // position is the origin); then it looks for targets over the frame's time.
-
 void WeaponLauncherBase::UpdateAutoAim()
 {
 	using namespace SlSimdMath;
@@ -419,10 +407,10 @@ void WeaponLauncherBase::UpdateAutoAim()
 	}
 	const SlVector4 position = m_pOwner->GetPhysPosition();
 	SlVec offset = SlVec(g_SlVector4_Zero);
-	const SlVector4 launch = GetPosition(::weapon_locator_position_Front);
+	const SlVector4 launch = GetPosition(weapon_locator_position_Front);
 	if (AllLess(SlVec::Zero(), SplatX(Sqrt(LengthSq3(SlVec(launch))))))
 	{
-		offset = SlSimdMath::SlVec(GetPosition(::weapon_locator_position_Front)) - SlSimdMath::SlVec(position);   // the returned value read in place (0x006F96C7)
+		offset = SlVec(GetPosition(weapon_locator_position_Front)) - SlVec(position);
 	}
 	offset.Store(m_targetLocator.m_muzzleOffset);
 	m_targetLocator.UpdateTargetLocator(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
@@ -436,9 +424,9 @@ int WeaponLauncherBase::GetTargetID()
 	{
 		return targetting->m_pTargetRacer->m_index;
 	}
-	if (m_hasSetup != 0 && m_targetLocator.m_pBestTarget != 0)
+	if (m_hasSetup != 0 && m_targetLocator.m_reticules[0].m_pTarget != 0)
 	{
-		const Racer* const target = m_targetLocator.m_pBestTarget->m_pRacer;
+		const Racer* const target = m_targetLocator.m_reticules[0].m_pTarget->m_pRacer;
 		if (target != 0)
 		{
 			return target->m_index;
@@ -456,7 +444,7 @@ WeaponLauncherManager::WeaponLauncherManager() : m_pool(kPoolSize)
 // every launcher in use freed (25 passes), the waiting list emptied
 void WeaponLauncherManager::Reset()
 {
-	for (int pass = 0x19; pass != 0; --pass)
+	for (int pass = 25; pass != 0; --pass)
 	{
 		unsigned int index = 0;
 		FixedPoolObjectBase<WeaponLauncherBase>* object = 0;
@@ -539,6 +527,8 @@ void WeaponLauncherManager::Update(float dt)
 	}
 }
 
+// Clears the launcher (recoil time 1, no owner, no target node, the target locator reset) and gives it
+// the next launcher id.
 void WeaponLauncherBase::OnCreate()
 {
 	m_recoilTime = 1.0f;
@@ -572,7 +562,7 @@ void WeaponLauncherBase::SetFireHeld(unsigned int held, unsigned int heldAlt)
 
 Racer* WeaponLauncherBase::GetTargetedRacer()
 {
-	const WeaponTarget* const target = m_targetLocator.m_pBestTarget;
+	const WeaponTarget* const target = m_targetLocator.m_reticules[0].m_pTarget;
 	if (target != 0)
 	{
 		return target->m_pRacer;
@@ -582,39 +572,38 @@ Racer* WeaponLauncherBase::GetTargetedRacer()
 
 // The launchers' constructors (each sets its weapon type after its base's constructor; the launchers derived straight
 // from WeaponLauncherBase have no base constructor of their own).
-
 WeaponLauncher_NonHomingRocket::WeaponLauncher_NonHomingRocket()
 {
-	m_weaponType = ::kWPN_NON_HOMING_ROCKET;
+	m_weaponType = kWPN_NON_HOMING_ROCKET;
 }
 
 WeaponLauncher_WaterIceCannon::WeaponLauncher_WaterIceCannon()
 {
-	m_weaponType = ::kWPN_WATER_ICE_CANNON;
+	m_weaponType = kWPN_WATER_ICE_CANNON;
 }
 
 WeaponLauncher_AirIceCannon::WeaponLauncher_AirIceCannon()
 {
-	m_weaponType = ::kWPN_AIR_ICE_CANNON;
+	m_weaponType = kWPN_AIR_ICE_CANNON;
 }
 
 WeaponLauncher_Flippy::WeaponLauncher_Flippy()
 {
-	m_weaponType = ::kWPN_FLIPPY;
+	m_weaponType = kWPN_FLIPPY;
 }
 
 WeaponLauncher_Firework::WeaponLauncher_Firework()
 {
-	m_weaponType = ::kWPN_FIREWORK;
+	m_weaponType = kWPN_FIREWORK;
 }
 
 WeaponLauncher_Pursuit::WeaponLauncher_Pursuit()
 {
-	m_weaponType = ::kWPN_PURSUIT;
+	m_weaponType = kWPN_PURSUIT;
 }
 
 // The members construct themselves (the target locator, the sixteen locator node pointers, the target
-// node); defined here, between the launchers that call it and the ones below.
+// node).
 WeaponLauncherBase::WeaponLauncherBase()
 {
 	m_weaponType = 0xFFFFFFFF;
@@ -622,15 +611,15 @@ WeaponLauncherBase::WeaponLauncherBase()
 	m_hasSetup = 0;
 }
 
-// GetCurrentLaunchLocator: the launch locator node for that position (up to 4) on the racer's current vehicle model (up to 3):
-// node references (0x20 bytes per position and 8 per model); none otherwise.
-SePtr<SeInstanceNode> WeaponLauncherBase::GetCurrentLaunchLocator(::weapon_locator_positions position)
+// the launch locator node for that position (up to 4) on the racer's current vehicle model (up to 3):
+// the node, or none when there is no locator.
+SePtr<SeInstanceNode> WeaponLauncherBase::GetCurrentLaunchLocator(weapon_locator_positions position)
 {
 	Racer* const racer = m_pOwner;
 	if (racer != 0 && static_cast<int>(position) < 4)
 	{
 		const int model = racer->GetVehicleModelType();
-		if (model <= 0x2)
+		if (model <= 2)
 		{
 			SeInstanceNode* const locator =
 				m_locators[static_cast<int>(position) * 4 + model].Get();
@@ -645,8 +634,7 @@ SePtr<SeInstanceNode> WeaponLauncherBase::GetCurrentLaunchLocator(::weapon_locat
 }
 
 // Where the launch locator is in the frame of the racer's vehicle (zero with no locator).
-
-SlSimdMath::SlVector4 WeaponLauncherBase::GetLaunchOffset(::weapon_locator_positions position)
+SlSimdMath::SlVector4 WeaponLauncherBase::GetLaunchOffset(weapon_locator_positions position)
 {
 	SlSimdMath::SlVector4 offset = SlSimdMath::SlVec(g_SlVector4_Zero);
 	if (m_pOwner != 0)
@@ -655,7 +643,7 @@ SlSimdMath::SlVector4 WeaponLauncherBase::GetLaunchOffset(::weapon_locator_posit
 		if (locator.Get() != 0)
 		{
 			const SlSimdMath::SlVec point(static_cast<const SeInstanceTransformNode*>(locator.Get())->m_world.row[3]);
-			const SlSimdMath::SlMat vehicle(m_pOwner->GetEntity(::eVehicleType_Current)->m_world);
+			const SlSimdMath::SlMat vehicle(m_pOwner->GetEntity(eVehicleType_Current)->m_world);
 			offset = SlSimdMath::SetW(SlSimdMath::TransformNormal(point - vehicle.r[3], SlSimdMath::Transpose(vehicle)), point);
 		}
 	}
@@ -671,7 +659,6 @@ SlSimdMath::SlVector4 WeaponLauncherBase::GetLaunchOffset(::weapon_locator_posit
 // for weapons that fire behind), the owner's override direction, the launcher and the shots (those
 // in the current slot after a long hold, within the weapon's limits). While held, racer flag
 // 0x20000 says whether the weapon needs a debounce.
-
 void WeaponLauncherBase::CheckForLaunch(unsigned int pressed, unsigned int held, unsigned int released, unsigned int alternate)
 {
 	WeaponManager* const weapons = RaceHandler::m_pWorld->m_pWeaponManager;
@@ -681,8 +668,12 @@ void WeaponLauncherBase::CheckForLaunch(unsigned int pressed, unsigned int held,
 	unsigned int launch = 0;
 	if ((m_pendingLaunch == 0 && pressed != 0) || held != 0 || released != 0)
 	{
-		minShots = WeaponManager::GetMinConcurrentShotsForWeapon(static_cast<WeaponType>(alternate != 0 ? RaceHandler::m_pWorld->m_pWeaponManager->GetAltWeaponTypeFromMainType(static_cast<WeaponType>(m_weaponType)) : static_cast<int>(m_weaponType)), m_pOwner);
-		maxShots = WeaponManager::GetMaxConcurrentShotsForWeapon(static_cast<WeaponType>(alternate != 0 ? RaceHandler::m_pWorld->m_pWeaponManager->GetAltWeaponTypeFromMainType(static_cast<WeaponType>(m_weaponType)) : static_cast<int>(m_weaponType)), m_pOwner);
+		minShots = WeaponManager::GetMinConcurrentShotsForWeapon(static_cast<WeaponType>(alternate != 0
+			? RaceHandler::m_pWorld->m_pWeaponManager->GetAltWeaponTypeFromMainType(static_cast<WeaponType>(m_weaponType))
+			: static_cast<int>(m_weaponType)), m_pOwner);
+		maxShots = WeaponManager::GetMaxConcurrentShotsForWeapon(static_cast<WeaponType>(alternate != 0
+			? RaceHandler::m_pWorld->m_pWeaponManager->GetAltWeaponTypeFromMainType(static_cast<WeaponType>(m_weaponType))
+			: static_cast<int>(m_weaponType)), m_pOwner);
 		if (OnDerivedWantsLaunch() != 0)
 		{
 			pressed = 1;
@@ -731,8 +722,8 @@ void WeaponLauncherBase::CheckForLaunch(unsigned int pressed, unsigned int held,
 	properties.m_launchGroup = m_launcherId;
 	properties.m_ignoreMask = m_pOwner != 0 ? m_pOwner->m_launchSetting : 0;
 	const unsigned int backwards = weapons->IsWeaponFiringBackwards(properties.m_type, properties.m_alternate, properties.m_pRacer) != 0;
-	properties.m_position = GetPosition(static_cast<::weapon_locator_positions>(backwards));
-	properties.m_vectorA = GetLaunchOffset(static_cast<::weapon_locator_positions>(backwards));
+	properties.m_position = GetPosition(static_cast<weapon_locator_positions>(backwards));
+	properties.m_vectorA = GetLaunchOffset(static_cast<weapon_locator_positions>(backwards));
 	UpdateAutoAim();
 	UpdateDirection();
 	properties.m_targetIndex = GetTargetID();
@@ -762,7 +753,6 @@ void WeaponLauncherBase::CheckForLaunch(unsigned int pressed, unsigned int held,
 // WeaponLauncher_1stPlaceAttack::CheckForLaunch: with the launch argument the fire is held
 // and on a press the attack launches from the racer on its surface (when 1 or 2) with the launcher's
 // variant; otherwise the base's check.
-
 void WeaponLauncher_1stPlaceAttack::CheckForLaunch(unsigned int pressed, unsigned int held, unsigned int released, unsigned int launch)
 {
 	if (launch == 0)
@@ -780,11 +770,11 @@ void WeaponLauncher_1stPlaceAttack::CheckForLaunch(unsigned int pressed, unsigne
 	if (racer != 0)
 	{
 		const int type = racer->m_driveMode;
-		if (type == ::eDriveMode_Plane)
+		if (type == eDriveMode_Plane)
 		{
 			surface = type;
 		}
-		else if (type == ::eDriveMode_Boat)
+		else if (type == eDriveMode_Boat)
 		{
 			surface = type;
 		}
@@ -796,140 +786,139 @@ void WeaponLauncher_1stPlaceAttack::CheckForLaunch(unsigned int pressed, unsigne
 
 WeaponLauncher_1stPlaceAttack::WeaponLauncher_1stPlaceAttack()
 {
-	m_weaponType = ::kWPN_1ST_PLACE_ATTACK_PROJECTILE;
+	m_weaponType = kWPN_1ST_PLACE_ATTACK_PROJECTILE;
 }
 
 WeaponLauncher_ArenaRocket::WeaponLauncher_ArenaRocket()
 {
-	m_weaponType = ::kWPN_ARENA_ROCKET;
+	m_weaponType = kWPN_ARENA_ROCKET;
 }
 
 WeaponLauncher_Torpedo::WeaponLauncher_Torpedo()
 {
-	m_weaponType = ::kWPN_TORPEDO;
+	m_weaponType = kWPN_TORPEDO;
 }
 
 WeaponLauncher_ArenaTorpedo::WeaponLauncher_ArenaTorpedo()
 {
-	m_weaponType = ::kWPN_ARENA_TORPEDO;
+	m_weaponType = kWPN_ARENA_TORPEDO;
 }
 
 WeaponLauncher_ArenaNonHomingRocket::WeaponLauncher_ArenaNonHomingRocket()
 {
-	m_weaponType = ::kWPN_ARENA_NON_HOMING_ROCKET;
+	m_weaponType = kWPN_ARENA_NON_HOMING_ROCKET;
 }
 
 WeaponLauncher_Time::WeaponLauncher_Time()
 {
-	m_weaponType = ::kWPN_TIME;
+	m_weaponType = kWPN_TIME;
 }
 
 WeaponLauncher_Boost::WeaponLauncher_Boost()
 {
-	m_weaponType = ::kWPN_BOOST;
+	m_weaponType = kWPN_BOOST;
 }
 
 WeaponLauncher_Shield::WeaponLauncher_Shield()
 {
-	m_weaponType = ::kWPN_SHIELD;
+	m_weaponType = kWPN_SHIELD;
 }
 
 WeaponLauncher_SuperGlove::WeaponLauncher_SuperGlove()
 {
-	m_weaponType = ::kWPN_SUPER_GLOVE;
+	m_weaponType = kWPN_SUPER_GLOVE;
 }
 
 WeaponLauncher_Warp::WeaponLauncher_Warp()
 {
-	m_weaponType = ::kWPN_WARP;
+	m_weaponType = kWPN_WARP;
 }
 
 WeaponLauncher_AllStarMove::WeaponLauncher_AllStarMove()
 {
-	m_weaponType = ::kWPN_ALLSTAR;
+	m_weaponType = kWPN_ALLSTAR;
 }
 
-// A new launcher of the type, once set up. The types are only known by what they make here.
-
+// A new launcher of the type, set up by OnCreate.
 WeaponLauncherBase* WeaponLauncherManager::CreateLauncherType(LauncherTypes type)
 {
 	WeaponLauncherBase* launcher = 0;
 	switch (type)
 	{
-	case ::kLauncher_AllStarMove:
-		launcher = new (0x10u) WeaponLauncher_AllStarMove();
+	case kLauncher_AllStarMove:
+		launcher = new (16u) WeaponLauncher_AllStarMove();
 		break;
-	case ::kLauncher_NonHomingRocket:
-		launcher = new (0x10u) WeaponLauncher_NonHomingRocket();
+	case kLauncher_NonHomingRocket:
+		launcher = new (16u) WeaponLauncher_NonHomingRocket();
 		break;
-	case ::kLauncher_Rocket:
-		launcher = new (0x10u) WeaponLauncher_Rocket();
+	case kLauncher_Rocket:
+		launcher = new (16u) WeaponLauncher_Rocket();
 		break;
-	case ::kLauncher_ArenaRocket:
-		launcher = new (0x10u) WeaponLauncher_ArenaRocket();
+	case kLauncher_ArenaRocket:
+		launcher = new (16u) WeaponLauncher_ArenaRocket();
 		break;
-	case ::kLauncher_Torpedo:
-		launcher = new (0x10u) WeaponLauncher_Torpedo();
+	case kLauncher_Torpedo:
+		launcher = new (16u) WeaponLauncher_Torpedo();
 		break;
-	case ::kLauncher_ArenaTorpedo:
-		launcher = new (0x10u) WeaponLauncher_ArenaTorpedo();
+	case kLauncher_ArenaTorpedo:
+		launcher = new (16u) WeaponLauncher_ArenaTorpedo();
 		break;
-	case ::kLauncher_ArenaNonHomingRocket:
-		launcher = new (0x10u) WeaponLauncher_ArenaNonHomingRocket();
+	case kLauncher_ArenaNonHomingRocket:
+		launcher = new (16u) WeaponLauncher_ArenaNonHomingRocket();
 		break;
-	case ::kLauncher_AllStarRocket:
-		launcher = new (0x10u) WeaponLauncher_AllStarRocket();
+	case kLauncher_AllStarRocket:
+		launcher = new (16u) WeaponLauncher_AllStarRocket();
 		break;
-	case ::kLauncher_AllStarMine:
-		launcher = new (0x10u) WeaponLauncher_AllStarMine();
+	case kLauncher_AllStarMine:
+		launcher = new (16u) WeaponLauncher_AllStarMine();
 		break;
-	case ::kLauncher_AllStarBlast:
-		launcher = new (0x10u) WeaponLauncher_AllStarBlast();
+	case kLauncher_AllStarBlast:
+		launcher = new (16u) WeaponLauncher_AllStarBlast();
 		break;
-	case ::kLauncher_Boost:
-		launcher = new (0x10u) WeaponLauncher_Boost();
+	case kLauncher_Boost:
+		launcher = new (16u) WeaponLauncher_Boost();
 		break;
-	case ::kLauncher_Shield:
-		launcher = new (0x10u) WeaponLauncher_Shield();
+	case kLauncher_Shield:
+		launcher = new (16u) WeaponLauncher_Shield();
 		break;
-	case ::kLauncher_Mine:
-		launcher = new (0x10u) WeaponLauncher_Mine();
+	case kLauncher_Mine:
+		launcher = new (16u) WeaponLauncher_Mine();
 		break;
-	case ::kLauncher_Blast:
-		launcher = new (0x10u) WeaponLauncher_Blast();
+	case kLauncher_Blast:
+		launcher = new (16u) WeaponLauncher_Blast();
 		break;
-	case ::kLauncher_Warp:
-		launcher = new (0x10u) WeaponLauncher_Warp();
+	case kLauncher_Warp:
+		launcher = new (16u) WeaponLauncher_Warp();
 		break;
-	case ::kLauncher_1stPlaceAttack:
-		launcher = new (0x10u) WeaponLauncher_1stPlaceAttack();
+	case kLauncher_1stPlaceAttack:
+		launcher = new (16u) WeaponLauncher_1stPlaceAttack();
 		break;
-	case ::kLauncher_AirIceCannon:
-		launcher = new (0x10u) WeaponLauncher_AirIceCannon();
+	case kLauncher_AirIceCannon:
+		launcher = new (16u) WeaponLauncher_AirIceCannon();
 		break;
-	case ::kLauncher_WaterIceCannon:
-		launcher = new (0x10u) WeaponLauncher_WaterIceCannon();
+	case kLauncher_WaterIceCannon:
+		launcher = new (16u) WeaponLauncher_WaterIceCannon();
 		break;
-	case ::kLauncher_RCHomingMissile:
-		launcher = new (0x10u) WeaponLauncher_RCHomingMissile();
+	case kLauncher_RCHomingMissile:
+		launcher = new (16u) WeaponLauncher_RCHomingMissile();
 		break;
-	case ::kLauncher_Flippy:
-		launcher = new (0x10u) WeaponLauncher_Flippy();
+	case kLauncher_Flippy:
+		launcher = new (16u) WeaponLauncher_Flippy();
 		break;
-	case ::kLauncher_Time:
-		launcher = new (0x10u) WeaponLauncher_Time();
+	case kLauncher_Time:
+		launcher = new (16u) WeaponLauncher_Time();
 		break;
-	case ::kLauncher_SuperGlove:
-		launcher = new (0x10u) WeaponLauncher_SuperGlove();
+	case kLauncher_SuperGlove:
+		launcher = new (16u) WeaponLauncher_SuperGlove();
 		break;
-	case ::kLauncher_Firework:
-		launcher = new (0x10u) WeaponLauncher_Firework();
+	case kLauncher_Firework:
+		launcher = new (16u) WeaponLauncher_Firework();
 		break;
-	case ::kLauncher_MachineGun:
-		launcher = new (0x10u) WeaponLauncher_MachineGun();
+	case kLauncher_MachineGun:
+		launcher = new (16u) WeaponLauncher_MachineGun();
 		break;
-	case ::kLauncher_Pursuit:
-		launcher = new (0x10u) WeaponLauncher_Pursuit();
+	case kLauncher_Pursuit:
+		launcher = new (16u) WeaponLauncher_Pursuit();
 		break;
 	default:
 		return 0;
@@ -941,7 +930,7 @@ WeaponLauncherBase* WeaponLauncherManager::CreateLauncherType(LauncherTypes type
 	return launcher;
 }
 
-SlSimdMath::SlVector4 WeaponLauncherBase::GetPosition(::weapon_locator_positions position)
+SlSimdMath::SlVector4 WeaponLauncherBase::GetPosition(weapon_locator_positions position)
 {
 	if (m_pOwner != 0)
 	{
@@ -961,32 +950,31 @@ SlSimdMath::SlVector4 WeaponLauncherBase::GetPosition(::weapon_locator_positions
 
 // A fire point of a racer's vehicle: the named locator under the vehicle's entity, if it is a transform
 // node. The launcher keeps all four fire points of each of the three vehicles.
-
-SePtr<SeInstanceTransformNode > WeaponLauncherBase::GetLocator(Racer* racer, ::weapon_locator_positions position, ::eVehicleTypes vehicle)
+SePtr<SeInstanceTransformNode> WeaponLauncherBase::GetLocator(Racer* racer, weapon_locator_positions position, eVehicleTypes vehicle)
 {
 	if (racer == 0)
 	{
-		return SePtr<SeInstanceTransformNode >();
+		return SePtr<SeInstanceTransformNode>();
 	}
-	SePtr<SeInstanceTransformNode > locator;
-	const SePtr<SeInstanceTransformNode > entity(racer->GetEntity(vehicle));
+	SePtr<SeInstanceTransformNode> locator;
+	const SePtr<SeInstanceTransformNode> entity(racer->GetEntity(vehicle));
 	if (entity.Get() == 0)
 	{
-		return SePtr<SeInstanceTransformNode >();
+		return SePtr<SeInstanceTransformNode>();
 	}
-	SePtr<SeGraphNode > node;
+	SePtr<SeGraphNode> node;
 	switch (position)
 	{
-	case ::weapon_locator_position_Front:
+	case weapon_locator_position_Front:
 		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointfront").Get());
 		break;
-	case ::weapon_locator_position_Rear:
+	case weapon_locator_position_Rear:
 		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointrear").Get());
 		break;
-	case ::weapon_locator_position_Left:
+	case weapon_locator_position_Left:
 		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointleft").Get());
 		break;
-	case ::weapon_locator_position_Right:
+	case weapon_locator_position_Right:
 		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointright").Get());
 		break;
 	default:
@@ -994,10 +982,10 @@ SePtr<SeInstanceTransformNode > WeaponLauncherBase::GetLocator(Racer* racer, ::w
 	}
 	if (node.Get() != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 	{
-		locator = SePtr<SeInstanceTransformNode >(static_cast<SeInstanceTransformNode*>(node.Get()));
+		locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node.Get()));
 		return locator;
 	}
-	return SePtr<SeInstanceTransformNode >();
+	return SePtr<SeInstanceTransformNode>();
 }
 
 // The pool's slots get the number of launchers of each type the table asks for; none is pending.
@@ -1035,7 +1023,7 @@ void WeaponLauncherBase::SetupWeaponLocators(Racer* racer)
 	{
 		for (int position = 0; position < 4; ++position)
 		{
-			m_locators[position * 4 + vehicle] = GetLocator(racer, static_cast<::weapon_locator_positions>(position), static_cast<::eVehicleTypes>(vehicle)).Get();
+			m_locators[position * 4 + vehicle] = GetLocator(racer, static_cast<weapon_locator_positions>(position), static_cast<eVehicleTypes>(vehicle)).Get();
 		}
 	}
 }

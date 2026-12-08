@@ -1,13 +1,5 @@
-// The file reads a game-data blob exported from spreadsheets: ExcelData -> Worksheet -> Column,
-// where a Column is a list of (name hash, cell type, value) cells.
-// FruitMachineChallengeInfo::Populate; it is reconstructed in GameDatabase.cpp)
-// InitHashes() is inlined before every FixupData; the function the map called InitHashes is GameManager::StatsInit.
-// Its cell type names ("float", "string", "int", "uint") give
-// ExcelData::Hash_Float, Hash_String, Hash_Int and Hash_Uint.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: Hash, ColumnCell and its members, m_cellCount,
-// m_nameHash, m_columnCount, m_base, m_worksheetCount, m_worksheets and the
-// parameter names.
+// The file reads a game-data blob exported from spreadsheets: ExcelData -> Worksheet -> Column, where a Column is a
+// list of (name hash, cell type, value) cells.
 #include "SlMemory/Common/SlMemory.h"
 #include "ExcelData.inl"
 #include "Column.h"
@@ -16,10 +8,10 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 
 // the four cell type ids: the hashes of the type names (InitHashes)
-unsigned int ExcelData::Hash_Float;                  // 0x00BD0144
-unsigned int ExcelData::Hash_String;                 // 0x00BD0148
-unsigned int ExcelData::Hash_Int;                    // 0x00BD014C
-unsigned int ExcelData::Hash_Uint;                   // 0x00BD0150
+unsigned int ExcelData::Hash_Float;  // 0x00BD0144
+unsigned int ExcelData::Hash_String;  // 0x00BD0148
+unsigned int ExcelData::Hash_Int;  // 0x00BD014C
+unsigned int ExcelData::Hash_Uint;  // 0x00BD0150
 
 unsigned int Column::GetUint(unsigned int hash, unsigned int defaultValue)
 {
@@ -83,7 +75,7 @@ Column* Worksheet::GetColumnByIndex(unsigned int index)
 	return 0;
 }
 
-// nothing is freed: the data blob belongs to the resource that loaded it (out of line)
+// nothing is freed: the data blob belongs to the resource that loaded it
 ExcelData::~ExcelData()
 {
 }
@@ -132,7 +124,7 @@ Worksheet* ExcelData::GetWorksheetByIndex(unsigned int index)
 	return 0;
 }
 
-// the out-of-line copy of the loaders' inline: attach the data and fix up its pointers
+// attach the data blob and fix up its pointers
 void ExcelData::Load(void* data)
 {
 	InitHashes();

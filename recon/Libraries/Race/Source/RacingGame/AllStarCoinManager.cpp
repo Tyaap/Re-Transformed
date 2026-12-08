@@ -1,18 +1,13 @@
 #include "AllStarCoinManager.h"
-
 #include "Libraries/Race/Source/Racer.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <new>
 #include "SeCore/Common/SePtr.h"
-
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -23,22 +18,23 @@
 #include "WeaponHelpers.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
-
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
 
 class GameEffectParticleSystem;
 class SlXMLAttribute;
 
 // the setup the "AllStarCoins" group edits (its constructor's defaults)
-AllStarCoinSetup AllStarCoinManager::m_setup;                             // 0x00B69A20
+AllStarCoinSetup AllStarCoinManager::m_setup;  // 0x00B69A20
 
 using SlSimdMath::SlVec;
 using SlSimdMath::SlMatN;
@@ -123,13 +119,13 @@ void AllStarCoinManager::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	m_setup.Serialise(group, flags);
 }
 
-SePtr<SeDefinitionNode > WeaponPodManager::GetDefinitionNode() const
+SePtr<SeDefinitionNode> WeaponPodManager::GetDefinitionNode() const
 {
 	return m_pDefinitionNode;
 }
 
 // a coin gets its pod and model instances, the pod starting hidden
-void DroppedAllStarCoin::SetNodes(SePtr<WeaponPodInstanceNode > node, SePtr<SeInstanceTransformNode > extra)
+void DroppedAllStarCoin::SetNodes(SePtr<WeaponPodInstanceNode> node, SePtr<SeInstanceTransformNode> extra)
 {
 	m_node = node;
 	m_extraNode = extra;
@@ -157,14 +153,16 @@ void DroppedAllStarCoin::Reset()
 		m_node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		static_cast<SeGraphNode*>(m_node.Get())->SignalDirty();
 		m_node.Get()->m_bLocalChanged = 1;
-		SlMatN(SlSimdMath::SlVec(SlSimdMath::cXAxis), SlSimdMath::SlVec(SlSimdMath::cYAxis), SlSimdMath::SlVec(SlSimdMath::cZAxis), SlSimdMath::SlVec(SlSimdMath::cWAxis)).Store(m_node.Get()->m_local);
+		SlMatN(SlSimdMath::SlVec(SlSimdMath::cXAxis), SlSimdMath::SlVec(SlSimdMath::cYAxis), SlSimdMath::SlVec(SlSimdMath::cZAxis),
+			SlSimdMath::SlVec(SlSimdMath::cWAxis)).Store(m_node.Get()->m_local);
 		m_node->OnReset();
 	}
 	if (m_extraNode.Get() != 0)
 	{
 		static_cast<SeGraphNode*>(m_extraNode.Get())->SignalDirty();
 		m_extraNode.Get()->m_bLocalChanged = 1;
-		SlMatN(SlSimdMath::SlVec(SlSimdMath::cXAxis), SlSimdMath::SlVec(SlSimdMath::cYAxis), SlSimdMath::SlVec(SlSimdMath::cZAxis), SlSimdMath::SlVec(SlSimdMath::cWAxis)).Store(m_extraNode.Get()->m_local);
+		SlMatN(SlSimdMath::SlVec(SlSimdMath::cXAxis), SlSimdMath::SlVec(SlSimdMath::cYAxis), SlSimdMath::SlVec(SlSimdMath::cZAxis),
+			SlSimdMath::SlVec(SlSimdMath::cWAxis)).Store(m_extraNode.Get()->m_local);
 	}
 }
 
@@ -224,12 +222,7 @@ void DroppedAllStarCoin::Update(float dt)
 		const SlVec row2 = SlSimdMath::Normalise3(forward);
 		const float lift = AllStarCoinManager::m_setup.m_coinCollisionBox.Y() * 0.5f;
 		SlMatN(row0, row1, row2, SlVec::Splat(lift) * row1 + position).Store(node->m_local);
-		node->m_bLocalChanged = 1;
-		node->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-		}
+		node->LocalMatrixChanged();
 	}
 	m_node->SetBoxSize(AllStarCoinManager::m_setup.m_coinCollisionBox);
 
@@ -288,9 +281,9 @@ void AllStarCoinManager::CreateCoinPool()
 		return;
 	}
 	static const unsigned int allStarCoinHash = SlStringIdHash<92>::Calc("assets/default/track_furniture/scenes/pickupstar_entity.mb:se_entity_root_pickup_star.model", kFnvOffsetBasis);
-	const SePtr<SeDefinitionTransformNode > modelDefinition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(allStarCoinHash);
-	const SePtr<WeaponPodDefinitionNode > podDefinition = WeaponPodManager::ms_pSE_RTTI_SINGLETON->GetDefinitionNode();
-	const SePtr<SeGraphNode > root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
+	const SePtr<SeDefinitionTransformNode> modelDefinition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(allStarCoinHash);
+	const SePtr<WeaponPodDefinitionNode> podDefinition = WeaponPodManager::ms_pSE_RTTI_SINGLETON->GetDefinitionNode();
+	const SePtr<SeGraphNode> root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
 	if (modelDefinition.Get() != 0 && podDefinition.Get() != 0 && root.Get() != 0)
 	{
 		m_coinPool = SeCreateNode<SeInstanceTransformNode>();
@@ -309,13 +302,13 @@ void AllStarCoinManager::CreateCoinPool()
 		for (unsigned int i = 0; i < 16; ++i)
 		{
 			name.Sprintf("DroppedAllStarCoin_Pod_%u", i);
-			const SePtr<WeaponPodInstanceNode > pod = podDefinition->Instance(name.AsChar(), 0, 1);
+			const SePtr<WeaponPodInstanceNode> pod = podDefinition->Instance(name.AsChar(), 0, 1);
 			if (pod.Get() != 0)
 			{
 				pod->SetWeaponPodHash(0x54D8412F);
 				pod->CreateLightColumnParticles();
 				name.Sprintf("DroppedAllStarCoin_Model_%u", i);
-				const SePtr<SeInstanceTransformNode > model = modelDefinition->Instance(name.AsChar(), pod.Get(), 1);
+				const SePtr<SeInstanceTransformNode> model = modelDefinition->Instance(name.AsChar(), pod.Get(), 1);
 				if (model.Get() != 0)
 				{
 					m_coinPool->AddChildTail(pod);
@@ -328,15 +321,13 @@ void AllStarCoinManager::CreateCoinPool()
 	}
 }
 
-// A dropped coin holds two node references and starts reset; its destructor drops
-// them (the second first). The coin manager makes its 16 coins (0x90 bytes each), starts
-// off with no coin pool and resets.
-
+// A dropped coin starts out reset.
 DroppedAllStarCoin::DroppedAllStarCoin()
 {
 	Reset();
 }
 
+// the manager starts off with no coin pool and resets
 AllStarCoinManager::AllStarCoinManager()
 {
 	m_enabled = 0;
@@ -344,18 +335,17 @@ AllStarCoinManager::AllStarCoinManager()
 	Reset();
 }
 
-// the coin pool made (a tail call)
+// makes the coin pool
 void AllStarCoinManager::Create()
 {
 	CreateCoinPool();
 }
 
-// While the manager is on and coins are out, each of its 16 dropped coins (0x90 bytes each) that is live
+// While the manager is on and coins are out, each of its 16 dropped coins that is live
 // is updated; a coin that ends is reset and counted off.
-
 void AllStarCoinManager::Update(float dt)
 {
-	if (m_enabled != 0 && m_active > 0)   // unsigned > 0 (0x006D294F jbe)
+	if (m_enabled != 0 && m_active > 0)
 	{
 		for (unsigned int i = 0; i < 16; ++i)
 		{
@@ -440,10 +430,10 @@ void AllStarCoinManager::OnMessage_DropAllStarCoins(Racer* racer, unsigned int c
 	{
 		return;
 	}
-	if (racer->GetEntity(::eVehicleType_Current) != 0)
+	if (racer->GetEntity(eVehicleType_Current) != 0)
 	{
 		GameEffectParticleSystem* system = 0;
-		WeaponHelpers::CreateParticleSystem(system, GameEffectHash_CoinSpawn_01, SePtr<SeInstanceNode>(racer->GetEntity(::eVehicleType_Current)), 2.0f);
+		WeaponHelpers::CreateParticleSystem(system, GameEffectHash_CoinSpawn_01, SePtr<SeInstanceNode>(racer->GetEntity(eVehicleType_Current)), 2.0f);
 	}
 	SlSimdMath::SlVector4 side;
 	SlSimdMath::SlVector4 up;
@@ -501,7 +491,7 @@ void AllStarCoinManager::SendMessage_DropAllStarCoins(Racer& racer, unsigned int
 	OnMessage_DropAllStarCoins(&racer, count, position, drop, seed);
 }
 
-// 0x006D2DE0: drops the coins only while the manager is enabled and there are coins to drop
+// drops the coins only while the manager is enabled and there are coins to drop
 int AllStarCoinManager::DropCoins(Racer& racer, unsigned int count)
 {
 	if (m_enabled != 0 && count != 0)

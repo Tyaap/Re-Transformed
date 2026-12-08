@@ -1,6 +1,6 @@
 // Text chunks (text packs) are registered with the load set's text manager by Link and taken out
 // again by Unlink. Both do nothing without a load set.
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "TextLoader.h"
 
 void TextLoader::Link(char* data, unsigned int size, bool flag, void* loadSet, const char* name) const

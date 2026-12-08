@@ -4,5 +4,5 @@
 class WeaponLauncher_Blast : public WeaponLauncherBase
 {
 public:
-    WeaponLauncher_Blast();  // 0x006FA880
+	WeaponLauncher_Blast();  // 0x006FA880
 };

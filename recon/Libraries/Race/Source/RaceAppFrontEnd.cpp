@@ -1,16 +1,15 @@
 #include "WTEventInfo.h"
-#include "Libraries/Race/Source/RaceAppFrontEnd.h"
+#include "RaceAppFrontEnd.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-
 #include "SuMTRand.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlInput/Common/SlInput.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlPadChannelState.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlInput/Common/SlGamepadTouchTilt_Platform.h"
 #include "SlInput/Common/SlTouchPad.h"
@@ -18,29 +17,26 @@
 #include "GameConfig.h"
 #include "SlCore/Common/SlStringT.h"
 #include "GameDatabase.h"
-
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include <stdio.h>
-#include <string.h>
 #include "FrontEndManager.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "PartyManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "ResourceManager.h"
 #include "Libraries/SumoAvatar/Common/SumoAvatarManager_Attributes.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "AIProfileTypes.h"
-#include "Libraries/Race/Source/AIProfile.h"
+#include "AIProfile.h"
 #include "SlFile/Common/SlFile.h"
-#include <stdlib.h>
 #include "NetBoardsUserData.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
@@ -50,27 +46,29 @@
 #include "RaceNetworkManager.h"
 #include "RaceNetReplay.h"
 #include "Libraries/SumoNet/SumoNet/NetMatchOptionsState.h"
-
-#include "Libraries/Race/Source/ModelViewerFrontEnd.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "ModelViewerFrontEnd.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
+#include "LeaderboardFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/Frontend/cTimeAttackSelect.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatformSupport.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GamePause.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "GamePause.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
 class SeMenu;
 namespace SumoNet { class NetOnlineId; }
 
-unsigned int g_RaceApp_SelectingPad;                                         // 0x00BC6C7C  pad that pressed select (0 for touch)
-int m_uSelectedGameProfile;                                                 // 0x00BC6CC8
-::cASNProfile* g_RaceApp_TestProfile;            // 0x00BC6D24
+unsigned int g_RaceApp_SelectingPad;  // 0x00BC6C7C  pad that pressed select (0 for touch)
+int m_uSelectedGameProfile;  // 0x00BC6CC8
+cASNProfile* g_RaceApp_TestProfile;  // 0x00BC6D24
 // g_RaceApp_TestSaveLoadStep: the Test Save/Load row's steps, one a frame. Guessed: the names.
 enum
 {
@@ -80,32 +78,32 @@ enum
 	kTestSaveLoad_WaitSave = 3,
 	kTestSaveLoad_Done = 4
 };
-bool g_RaceApp_TestSaveLoadStarted;                                          // 0x00BC6CE8
-int g_RaceApp_TrackIndex;                                                    // 0x00BC6CA8
-int m_uSpecificPlayer;                                                // 0x00BC6CD0
-int g_RaceApp_SavedTrackIndex;                                               // 0x00BC6D20
-int g_RaceApp_Cars[10];                          // 0x00BC6C80
-int g_RaceApp_SavedCars[10];                     // 0x00BC6CF8
-int g_RaceApp_NumRacers = 1;                                          // 0x00B61D58
-int g_RaceApp_PrivateView = -1;                                              // 0x00B61D5C
-int g_RaceApp_PlayerRacer = -1;                                       // 0x00B61D60
-int g_RaceApp_NumLaps = -1;                                                  // 0x00B61D64
-int g_RaceApp_NumAI = -1;                                                    // 0x00B61D68
-int g_RaceApp_MenuMode = eFrontEndMode_SingleRace;                                           // 0x00B61D6C
-int g_RaceApp_Difficulty = 1;                                         // 0x00B61D70
-int g_RaceApp_UseLan = 1;                                                    // 0x00B61D74
-int g_RaceApp_WorldTourEvent = -1;                                    // 0x00B61D78  -1: none
+bool g_RaceApp_TestSaveLoadStarted;  // 0x00BC6CE8
+int g_RaceApp_TrackIndex;  // 0x00BC6CA8
+int m_uSpecificPlayer;  // 0x00BC6CD0
+int g_RaceApp_SavedTrackIndex;  // 0x00BC6D20
+int g_RaceApp_Cars[10];  // 0x00BC6C80
+int g_RaceApp_SavedCars[10];  // 0x00BC6CF8
+int g_RaceApp_NumRacers = 1;  // 0x00B61D58
+int g_RaceApp_PrivateView = -1;  // 0x00B61D5C
+int g_RaceApp_PlayerRacer = -1;  // 0x00B61D60
+int g_RaceApp_NumLaps = -1;  // 0x00B61D64
+int g_RaceApp_NumAI = -1;  // 0x00B61D68
+int g_RaceApp_MenuMode = eFrontEndMode_SingleRace;  // 0x00B61D6C
+int g_RaceApp_Difficulty = 1;  // 0x00B61D70
+int g_RaceApp_UseLan = 1;  // 0x00B61D74
+int g_RaceApp_WorldTourEvent = -1;  // 0x00B61D78  -1: none
 
 // one row of a debug menu: its position (rows 16 units apart), its id (the update's switch value),
 // the texts and the setting it shows (none for a plain action)
 struct RaceAppMenuItem
 {
-	float m_x;                                                  // +0x0
-	float m_y;                                                  // +0x4
-	int m_id;                                                   // +0x8
-	const char* m_pPrefix;                                      // +0xC  empty in every row seen
-	const char* m_pLabel;                                       // +0x10
-	int* m_pValue;                                              // +0x14
+	float m_x; // +0x0
+	float m_y; // +0x4
+	int m_id; // +0x8
+	const char* m_pPrefix; // +0xC  empty in every row seen
+	const char* m_pLabel; // +0x10
+	int* m_pValue; // +0x14
 };
 
 namespace
@@ -177,50 +175,50 @@ namespace
 
 	enum
 	{
-		kRow_Race = 0x08,
-		kRow_GameMode = 0x09,
-		kRow_StartGame = 0x0A,
-		kRow_SelectCar = 0x0B,
-		kRow_Track = 0x0C,
-		kRow_Mirror = 0x0D,
-		kRow_SplitScreenTracks = 0x0E,
-		kRow_SplitScreenFps = 0x0F,
-		kRow_PrivateView = 0x10,
-		kRow_Players = 0x11,
-		kRow_AnimViewer = 0x12,
-		kRow_FrontEnd = 0x13,
-		kRow_NoDemo = 0x14,
-		kRow_Demo = 0x15,
-		kRow_AssetViewer = 0x16,
-		kRow_MenuMode = 0x17,
-		kRow_RaceStart = 0x1D,
-		kRow_NetRaceStart = 0x1E,
-		kRow_PlayReplay = 0x1F,
-		kRow_SaveLoad = 0x20,
-		kRow_ReplayStart = 0x21,
-		kRow_NumLaps = 0x22,
-		kRow_NumAI = 0x23,
-		kRow_AllAI = 0x24,
-		kRow_Profile = 0x25,
-		kRow_Lan = 0x26,
-		kRow_CreateNetwork = 0x27,
-		kRow_JoinNetwork = 0x28,
-		kRow_SendInvite = 0x2B,
-		kRow_ReadInvites = 0x2C,
-		kRow_Leaderboards = 0x2D,
-		kRow_Character = 0x3F,
-		kRow_CarClass = 0x41,
-		kRow_Difficulty = 0x42,
-		kRow_WorldTourEvent = 0x43,
-		kRow_QAHelpers = 0x44,
-		kRow_RaceEndsImmediately = 0x45,
-		kRow_RaceEndsAfterOneLap = 0x46,
-		kRow_FinishingPosition = 0x47,
-		kRow_WTPass = 0x48,
-		kRow_TestAllStarPower = 0x49,
+		kRow_Race = 8,
+		kRow_GameMode = 9,
+		kRow_StartGame = 10,
+		kRow_SelectCar = 11,
+		kRow_Track = 12,
+		kRow_Mirror = 13,
+		kRow_SplitScreenTracks = 14,
+		kRow_SplitScreenFps = 15,
+		kRow_PrivateView = 16,
+		kRow_Players = 17,
+		kRow_AnimViewer = 18,
+		kRow_FrontEnd = 19,
+		kRow_NoDemo = 20,
+		kRow_Demo = 21,
+		kRow_AssetViewer = 22,
+		kRow_MenuMode = 23,
+		kRow_RaceStart = 29,
+		kRow_NetRaceStart = 30,
+		kRow_PlayReplay = 31,
+		kRow_SaveLoad = 32,
+		kRow_ReplayStart = 33,
+		kRow_NumLaps = 34,
+		kRow_NumAI = 35,
+		kRow_AllAI = 36,
+		kRow_Profile = 37,
+		kRow_Lan = 38,
+		kRow_CreateNetwork = 39,
+		kRow_JoinNetwork = 40,
+		kRow_SendInvite = 43,
+		kRow_ReadInvites = 44,
+		kRow_Leaderboards = 45,
+		kRow_Character = 63,
+		kRow_CarClass = 65,
+		kRow_Difficulty = 66,
+		kRow_WorldTourEvent = 67,
+		kRow_QAHelpers = 68,
+		kRow_RaceEndsImmediately = 69,
+		kRow_RaceEndsAfterOneLap = 70,
+		kRow_FinishingPosition = 71,
+		kRow_WTPass = 72,
+		kRow_TestAllStarPower = 73,
 	};
 
-	// the game types (g_RaceApp_GameType, the g_RaceApp_GameTypes row), named from the rows' name strings
+	// the game types (g_RaceApp_GameType, the g_RaceApp_GameTypes row)
 	enum
 	{
 		kGameType_FreeDriveNoAI,
@@ -282,6 +280,14 @@ namespace
 		kNetOption_Cpus = 4,
 		kNumNetOptions = 5
 	};
+
+	// the height of the row the counter stands on; the counter then moves on by advance (2 leaves a gap)
+	float NextMenuRow(int& line, int advance)
+	{
+		const float y = static_cast<float>(line * kMenuRowHeight);
+		line += advance;
+		return y;
+	}
 }
 
 struct RaceAppGameType
@@ -307,78 +313,65 @@ struct RaceAppPlaytestEvent
 RaceAppPlaytestEvent g_RaceApp_PlaytestEvents[2] = {
 	{ 31, "Ring Race" },
 	{ 37, "Boost Challenge" }
-};                      // 0x00B61DA4  Ring Race, Boost Challenge
+};  // 0x00B61DA4  Ring Race, Boost Challenge
 
 extern RaceAppMenuItem g_RaceApp_Events[29];
-RaceAppMenuItem* g_RaceApp_EventTable = g_RaceApp_Events;                   // 0x00B61DB4 the main menu shown
-int g_RaceApp_EventCount = 29;                                        // 0x00B61DB8
-int g_RaceApp_DemoEventCount = 6;                                     // 0x00B61DBC
+RaceAppMenuItem* g_RaceApp_EventTable = g_RaceApp_Events;  // 0x00B61DB4 the main menu shown
+int g_RaceApp_EventCount = 29;  // 0x00B61DB8
+int g_RaceApp_DemoEventCount = 6;  // 0x00B61DBC
 
 RaceAppGameType g_RaceApp_GameTypes[kNumGameTypes] = {
-	{ "FreeDriveNoAI", 37945742, 0, "", "" },
-	{ "SingleRace", 1426653127, 0, "", "" },
-	{ "BattleArena", 1148482492, 1, "", "arena_jetsetradio_ld" },
-	{ "BattleRace", -431268392, 0, "", "" },
-	{ "CaptureTheChao", -860613260, 1, "", "arena_starlightcarnival_ld" },
-	{ "Swag", 1960876052, 1, "", "" },
-	{ "CrazyConga", -1160072871, 1, "", "arena_starlightcarnival_ld" },
-	{ "TargetSmash", -1048956908, 0, "", "" },
-	{ "BoostChallenge", 1018857908, 0, "", "" },
-	{ "HotLap", 2044800348, 0, "", "" },
-	{ "HotLapWT", 2011781852, 0, "", "" },
-	{ "Pursuit", -1132717617, 0, "", "" },
-	{ "DriftChallenge", -1334869621, 0, "", "" },
-	{ "Overtake", -1614825061, 0, "", "panzerdragoon" },
-	{ "GoldenAxe", -938917388, 0, "", "panzerdragoon" },
-	{ "SkiesOfArcadia", -188996948, 1, "", "arena_skiesofarcadia_ld" },
-	{ "Knockout", -2085497861, 0, "", "" },
-	{ "Versus", -329748382, 0, "", "" },
-	{ "GP1", 153037300, 0, "", "" },
-	{ "GP2", 153037300, 0, "", "" },
-	{ "GP3", 153037300, 0, "", "" },
-	{ "GP4", 153037300, 0, "", "" },
-	{ "GP5", 153037300, 0, "", "" },
-	{ "RingRace", -1387033203, 0, "", "skysanctuary" },
-	{ "JetSetTag", -911381210, 1, "", "arena_jetsetradio_ld" },
-	{ "Shinobi", -1593168521, 1, "", "arena_shinobi_ld" },
-	{ "BillyHatcher", 1813534482, 1, "", "arena_monkeyball_ld" },
-	{ "AllStarsMechanic", 814756442, 0, "", "panzerdragoon" },
-	{ "WiiUPursuit", -417652177, 0, "", "panzerdragoon" },
-	{ "BoostRace", 1644125506, 0, "", "" }
-};                             // 0x00B61DC0
+	{ "FreeDriveNoAI", 0x0243018E, 0, "", "" },
+	{ "SingleRace", HASH_SingleRace, 0, "", "" },
+	{ "BattleArena", HASH_BattleArena, 1, "", "arena_jetsetradio_ld" },
+	{ "BattleRace", HASH_BattleRace, 0, "", "" },
+	{ "CaptureTheChao", HASH_CaptureTheChao, 1, "", "arena_starlightcarnival_ld" },
+	{ "Swag", HASH_Swag, 1, "", "" },
+	{ "CrazyConga", HASH_CrazyConga, 1, "", "arena_starlightcarnival_ld" },
+	{ "TargetSmash", HASH_TargetSmash, 0, "", "" },
+	{ "BoostChallenge", HASH_BoostChallenge, 0, "", "" },
+	{ "HotLap", HASH_HotLap, 0, "", "" },
+	{ "HotLapWT", HASH_HotLapWT, 0, "", "" },
+	{ "Pursuit", HASH_Pursuit, 0, "", "" },
+	{ "DriftChallenge", HASH_DriftChallenge, 0, "", "" },
+	{ "Overtake", HASH_Overtake, 0, "", "panzerdragoon" },
+	{ "GoldenAxe", HASH_GoldenAxe, 0, "", "panzerdragoon" },
+	{ "SkiesOfArcadia", HASH_SkiesOfArcadia, 1, "", "arena_skiesofarcadia_ld" },
+	{ "Knockout", HASH_Knockout, 0, "", "" },
+	{ "Versus", HASH_Versus, 0, "", "" },
+	{ "GP1", HASH_GrandPrixRace, 0, "", "" },
+	{ "GP2", HASH_GrandPrixRace, 0, "", "" },
+	{ "GP3", HASH_GrandPrixRace, 0, "", "" },
+	{ "GP4", HASH_GrandPrixRace, 0, "", "" },
+	{ "GP5", HASH_GrandPrixRace, 0, "", "" },
+	{ "RingRace", HASH_RingRace, 0, "", "skysanctuary" },
+	{ "JetSetTag", HASH_JetSetTag, 1, "", "arena_jetsetradio_ld" },
+	{ "Shinobi", HASH_Shinobi, 1, "", "arena_shinobi_ld" },
+	{ "BillyHatcher", HASH_BillyHatcher, 1, "", "arena_monkeyball_ld" },
+	{ "AllStarsMechanic", HASH_AllStarsMechanic, 0, "", "panzerdragoon" },
+	{ "WiiUPursuit", HASH_WiiUPursuit, 0, "", "panzerdragoon" },
+	{ "BoostRace", HASH_BoostRace, 0, "", "" }
+};  // 0x00B61DC0
 
-int g_RaceApp_SavedNumRacers = -1;                                    // 0x00B61FA0  -1 = nothing saved
-int g_RaceApp_SavedPrivateView = -1;                                         // 0x00B61FA4
-unsigned int g_RaceApp_TestSaveLoadStep = 0xFFFFFFFFu;         // 0x00B61FA8
+int g_RaceApp_SavedNumRacers = -1;  // 0x00B61FA0  -1 = nothing saved
+int g_RaceApp_SavedPrivateView = -1;  // 0x00B61FA4
+unsigned int g_RaceApp_TestSaveLoadStep = 0xFFFFFFFFu;  // 0x00B61FA8
 // 0x00B61FB0: the attachment the test writes (a dictionary entry)
-char g_RaceApp_TestAttachment[0x17C] =
+char g_RaceApp_TestAttachment[380] =
 "attachment noun 1 a an act or means of fastening; b the state of being fastened.2 liking or affection \225 His attachment for the car was obsessive. 3 an extra partthat can be fitted to a machine, often used for changing its function slightly\225 a diffuser attachment for the hairdryer. 4 a legal seizure of a person or property.5 a temporary period of working with a different group.";
-SlQuickRand32 g_RaceApp_TestRandom;                                       // 0x00B62148  the leaderboard test's random scores
-unsigned char g_RaceApp_GameTypeFlag;                                        // 0x00BC6CD4
-int g_RaceApp_GameType;                                                      // 0x00BC6CCC
+SlQuickRand32 g_RaceApp_TestRandom;  // 0x00B62148  the leaderboard test's random scores
+unsigned char g_RaceApp_GameTypeFlag;  // 0x00BC6CD4
+int g_RaceApp_GameType;  // 0x00BC6CCC
 
-int g_RaceApp_Mirrored;                                                      // 0x00BC6CAC
-int g_RaceApp_DemoDifficulty;                                            // 0x00BC6CC4
-int g_RaceApp_MenuStep;                                                      // 0x00BC6CBC
-int g_RaceApp_SplitScreenFpsTest;                                            // 0x00BC6CB0
-int g_RaceApp_SplitScreenTracks;                                             // 0x00BC6CB4
-int g_RaceApp_AllAI;                                                         // 0x00BC6CC0
-int g_RaceApp_DemoMenuLine;                                                  // 0x00BC6CEC
-int g_RaceApp_EventMenuLine;                                                 // 0x00BC6CF0
-int g_RaceApp_QuickMenuLine;                                                 // 0x00BC6CF4
-
-namespace
-{
-	// the height of the row the counter stands on; the counter then moves on (2 leaves a gap). The
-	// original reads the counter before it adds and multiplies the value it read: an inline's local
-	// kept: the menu tables' initialisers advance the counter by 0, 1 or 2 per row (no ++ form for 0 and 2)
-	float NextMenuRow(int& line, int advance)
-	{
-		const float y = static_cast<float>(line * kMenuRowHeight);
-		line += advance;
-		return y;
-	}
-}
+int g_RaceApp_Mirrored;  // 0x00BC6CAC
+int g_RaceApp_DemoDifficulty;  // 0x00BC6CC4
+int g_RaceApp_MenuStep;  // 0x00BC6CBC
+int g_RaceApp_SplitScreenFpsTest;  // 0x00BC6CB0
+int g_RaceApp_SplitScreenTracks;  // 0x00BC6CB4
+int g_RaceApp_AllAI;  // 0x00BC6CC0
+int g_RaceApp_DemoMenuLine;  // 0x00BC6CEC
+int g_RaceApp_EventMenuLine;  // 0x00BC6CF0
+int g_RaceApp_QuickMenuLine;  // 0x00BC6CF4
 
 RaceAppMenuItem g_RaceApp_DemoEvents[6] =            // descriptive name
 {
@@ -388,7 +381,7 @@ RaceAppMenuItem g_RaceApp_DemoEvents[6] =            // descriptive name
 	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 1), kRow_SelectCar, "", "Select Character", &g_RaceApp_Cars[0] },
 	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 1), kRow_CarClass, "", "Select Class", 0 },
 	{ 0.0f, NextMenuRow(g_RaceApp_DemoMenuLine, 0), kRow_Profile, "SetGameProfile", "Select AI Profile", &m_uSelectedGameProfile },
-};    // 0x00B62150
+};  // 0x00B62150
 
 RaceAppMenuItem g_RaceApp_Events[29] =            // descriptive name
 {
@@ -421,7 +414,7 @@ RaceAppMenuItem g_RaceApp_Events[29] =            // descriptive name
 	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_AnimViewer, "ApprovalsViewer", "Anin Viewer", 0 },
 	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 1), kRow_QAHelpers, "", "QA Helpers", 0 },
 	{ 0.0f, NextMenuRow(g_RaceApp_EventMenuLine, 0), kRow_Race, "SingleRaceNoIntro", "Single Race (Skip Intro)", 0 },
-};    // 0x00B621E0
+};  // 0x00B621E0
 
 RaceAppMenuItem g_RaceApp_QuickMenu[7] =            // descriptive name
 {
@@ -432,7 +425,7 @@ RaceAppMenuItem g_RaceApp_QuickMenu[7] =            // descriptive name
 	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 2), kRow_StartGame, "", "Start Game", 0 },
 	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 1), kRow_Players, "", "Select Players", &g_RaceApp_NumRacers },
 	{ 0.0f, NextMenuRow(g_RaceApp_QuickMenuLine, 0), kRow_Character, "", "Select Character", g_RaceApp_Cars },
-};    // 0x00B62498
+};  // 0x00B62498
 
 RaceAppMenuItem g_RaceApp_RaceSetupMenu[4] =            // descriptive name
 {
@@ -440,7 +433,7 @@ RaceAppMenuItem g_RaceApp_RaceSetupMenu[4] =            // descriptive name
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 2), kRow_NumLaps, "", "Num Laps", &g_RaceApp_NumLaps },
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 3), kRow_NumAI, "", "Num AI  ", &g_RaceApp_NumAI },
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 4), kRow_AllAI, "", "All AI  ", &g_RaceApp_AllAI },
-};    // 0x00B62540
+};  // 0x00B62540
 
 // the cheats menu (rows kRow_RaceEndsImmediately .. kRow_TestAllStarPower)
 RaceAppMenuItem g_RaceApp_CheatMenu[5] =                                        // descriptive name
@@ -450,30 +443,27 @@ RaceAppMenuItem g_RaceApp_CheatMenu[5] =                                        
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 2), kRow_FinishingPosition, "", "Finishing Position", &g_GameConfig.m_forcedPlayerPosition },
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 3), kRow_WTPass, "", "WT Pass", &g_GameConfig.m_allEventsSucceed },
 	{ 0.0f, static_cast<float>(kMenuRowHeight * 4), kRow_TestAllStarPower, "", "Test All Star Power", &g_GameConfig.m_testAllStarPower },
-};    // 0x00B625A0
+};  // 0x00B625A0
 
-// Into the front end: the state chosen says whether this is the demo or the asset viewer (unless the game
-// manager keeps its own demo setting); then the front end's trigger and our own stop.
-unsigned char g_RaceApp_FrontEndTriggered;                                  // 0x00BC6CD7
+unsigned char g_RaceApp_FrontEndTriggered;  // 0x00BC6CD7
 
-unsigned char g_RaceApp_RaceOption;                                           // 0x00BC6CD6  toggled on a race row
+unsigned char g_RaceApp_RaceOption;  // 0x00BC6CD6  toggled on a race row
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
 
-unsigned int AnyPadPressed(unsigned int channel, unsigned int buttons);     // 0x0065D950
+unsigned int AnyPadPressed(unsigned int channel, unsigned int buttons);  // 0x0065D950
 
 RaceApp_FrontEndManager* RaceApp_FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A418
 
 // the shared OnOpen of the managers that only want their per-frame update (callback kind 1)
 int RaceApp_FrontEndManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 
-// OnPostManagersInitialised: the resource manager opened, input focus on channel 1, the state
-// set, the game's tag line flag from -NoTagLine, and the avatars initialised when there are any
-// (there are none: both are the avatar manager's stub bodies).
+// Opens the resource manager, sets input focus on channel 1 and the state, sets the tag line flag from
+// -NoTagLine, and initialises the avatars when there are any.
 void RaceApp_FrontEndManager::OnPostManagersInitialised()
 {
 	ResourceManager::Open();
@@ -487,9 +477,11 @@ void RaceApp_FrontEndManager::OnPostManagersInitialised()
 	}
 }
 
+// Into the front end: the state chosen says whether this is the demo or the asset viewer (unless the game
+// manager keeps its own demo setting); then the front end's trigger and our own stop.
 void RaceApp_FrontEndManager::TriggerFrontEnd()
 {
-	::cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	if (frontEnd == 0)
 	{
 		return;
@@ -538,7 +530,7 @@ void RaceApp_FrontEndManager::UpdateMenu_TestSaveLoad()
 {
 	if (g_RaceApp_TestProfile == 0)
 	{
-		g_RaceApp_TestProfile = new ::cASNProfile();
+		g_RaceApp_TestProfile = new cASNProfile();
 	}
 	if (!g_RaceApp_TestSaveLoadStarted)
 	{
@@ -602,7 +594,7 @@ void RaceApp_FrontEndManager::OnRegisterAttributes(SeAttribute* attributes, SeMe
 	m_SE_RTTI.m_pszIcon = "Icons/Sonic.bmp";
 }
 
-static int FindNameInList(const ::std::vector<SlStringT<char> >& list, const char* name)
+static int FindNameInList(const std::vector<SlStringT<char> >& list, const char* name)
 {
 	if (list.size() != 0)
 	{
@@ -619,13 +611,11 @@ static int FindNameInList(const ::std::vector<SlStringT<char> >& list, const cha
 	return -1;
 }
 
-// in line on the PC
 inline int RaceApp_FrontEndManager::GetIndexForTrack(const char* name)
 {
 	return FindNameInList(m_trackList, name);
 }
 
-// in line on the PC
 inline int RaceApp_FrontEndManager::GetIndexForCar(const char* name)
 {
 	return FindNameInList(m_carList, name);
@@ -635,9 +625,6 @@ inline int RaceApp_FrontEndManager::GetIndexForCar(const char* name)
 // restored by OnRaceMode_Unselect), makes sure the multi-racer modes have two racers and sets
 // the mode's defaults: the boss / special characters (gilius and four chickenlegblue, beat,
 // joemusashi, aiai), the player racer, and the mode's own track (some modes in menu mode 3).
-// GetNetworkTypeName names a network game type (internal name, display name; the arena types
-// force an arena track, the challenge types use the shinobi track).
-
 void RaceApp_FrontEndManager::OnRaceMode_Select(unsigned int mode)
 {
 	m_setupSaved = 1;
@@ -720,7 +707,7 @@ void RaceApp_FrontEndManager::OnRaceMode_Select(unsigned int mode)
 
 void RaceApp_FrontEndManager::GetGameTypeName(unsigned int type, char* name)
 {
-	static unsigned int oldIDX = 0xFADEu;                                  // 0x00B62618
+	static unsigned int oldIDX = 0xFADEu;  // 0x00B62618
 	int track = -1;
 	g_RaceApp_GameTypeFlag = 0;
 	if (name == 0)
@@ -880,7 +867,7 @@ int RaceApp_NameComesBefore(SlStringT<char> a, SlStringT<char> b)
 // side buttons), otherwise 0.
 int RaceApp_FrontEndManager::HandleCursorMovement(int& cursor, int min, int count, bool wrap, bool held, unsigned int pad)
 {
-	static float time = 0.0f;                                              // 0x00BC6E18
+	static float time = 0.0f;  // 0x00BC6E18
 	bool up = false;
 	bool down = false;
 	bool stickUp = false;
@@ -1129,8 +1116,8 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectSpecificPlayer()
 	}
 }
 
-// The cursor over the car list; once chosen the car goes to the network game (a local game goes
-// back to the setup page), and the online page leaves when the server confirmed it.
+// The cursor over the car list. In the network game the chosen car is requested as the local character;
+// otherwise the chosen car goes back to the main menu. The online page leaves when the server confirmed it.
 void RaceApp_FrontEndManager::UpdateMenu_SelectCar()
 {
 	if (HandleCursorMovement(g_RaceApp_Cars[m_uSpecificPlayer], 0, static_cast<int>(m_carList.size()), true, false, m_networkLocalPlayer) != 0)
@@ -1185,7 +1172,6 @@ void RaceApp_FrontEndManager::UpdateMenu_SelectGameProfile()
 
 // The replay list: on a pick the network manager's replay is created and loads the picked file
 // from Data\\replays; the music and the voices are muted for it and the front end moves on.
-
 void RaceApp_FrontEndManager::UpdateMenu_SelectReplay()
 {
 	if (HandleCursorMovement(g_RaceApp_MenuStep, 0, static_cast<int>(m_replayFiles.size()), true, false, 0xFFFFFFFFu) == 0)
@@ -1251,7 +1237,7 @@ void RaceApp_FrontEndManager::UpdateMenu_Cheats()
 	}
 }
 
-// The race setup menu: "Start Game" goes to the countdown states; the rest step their settings,
+// The race setup menu: "Start Game" goes to the race start states; the rest step their settings,
 // laps through 0..5 and the AI count through -1 (the default) up to what the racers leave free.
 void RaceApp_FrontEndManager::UpdateMenu_RaceSetup()
 {
@@ -1880,10 +1866,10 @@ void RaceApp_FrontEndManager::UpdateMenu_NetGame()
 	}
 }
 
-// UpdateMenu_TestLeaderboards: a debug menu that drives the leaderboards with the first pad. Back (0x80) leaves it
+// a debug menu that drives the leaderboards with the first pad. Back (0x80) leaves it
 // (through a release when the test started). The pad signs in when the network is down. The test opens the boards,
-// reads the first page (a random score of 100..9999 ready); then up / down page through the records, left / right
-// (0x1 / 0x2) pick board 0 or 1, 0x1000 draws a new score, 0x4000 the next filter (of three), select (0x10) writes
+// reads the first page (a random score of 100..9999 ready); then left / right page through the records, up / down
+// pick board 0 or 1 (0x1 / 0x2), 0x1000 draws a new score, 0x4000 the next filter (of three), select (0x10) writes
 // the score with test user data, 0x20 writes an attachment and 0x40 reads again. Each read, write or attachment is
 // followed until it ends: then the page is read again (an attachment write reads the player's attachment back
 // first); a failure (or a network error) waits for select.
@@ -2032,6 +2018,8 @@ void RaceApp_FrontEndManager::UpdateMenu_TestLeaderboards()
 	}
 }
 
+// GetNetworkTypeName names a network game type (internal name, display name; the arena types
+// force an arena track, the challenge types use the shinobi track).
 void RaceApp_FrontEndManager::GetNetworkTypeName(unsigned int type, char* name, char* display)
 {
 	g_RaceApp_GameTypeFlag = 0;
@@ -2106,7 +2094,6 @@ RaceApp_FrontEndManager::~RaceApp_FrontEndManager()
 // A pad not yet in the party joins it with the buttons 0x4F0 (the menu gamepads never do). While the panel is open
 // (state 1) a member can be picked, then (state 2) back or a yes/no asks to remove that member. Returns whether the
 // panel is closed, so the front end may go on; not on the update someone joined or left.
-
 bool RaceApp_FrontEndManager::UpdateParty()
 {
 	for (unsigned int pad = 0; pad <SlInput::GetNumInputDevices(); ++pad)
@@ -2151,18 +2138,18 @@ bool RaceApp_FrontEndManager::UpdateParty()
 // the value following a key: one word, in the shared buffer
 static char* GetParameterValue(const char* found)
 {
-	static char cWorkingBuffer[0x40];                                       // 0x00BC6DD8
-	strncpy(cWorkingBuffer, found, 0x40);
+	static char cWorkingBuffer[64];  // 0x00BC6DD8
+	strncpy(cWorkingBuffer, found, 64);
 	return strtok(cWorkingBuffer, " \r\n");
 }
 
 void RaceApp_FrontEndManager::LoadConfiguredDemo()
 {
 	const int kCars = 10;
-	const unsigned int kGameTypes = 30;
+	const unsigned int kGameTypes = kNumGameTypes;
 	const unsigned int kDifficulties = 4;
 
-	char path[0x32];
+	char path[50];
 	sprintf_s(path, sizeof(path), "config\\config.txt");
 	const ResourceData* const resource = g_pResourceManager->GetResource(SlStringT<char>(path));
 	if (!ResourceManager::FileExists(SlStringT<char>(path)))
@@ -2182,7 +2169,7 @@ void RaceApp_FrontEndManager::LoadConfiguredDemo()
 	g_RaceApp_NumAI = -1;
 	for (unsigned int car = 0; car < kCars; ++car)
 	{
-		char key[0x10];
+		char key[16];
 		sprintf(key, "CAR%d=", car);
 		found = strstr(text, key);
 		g_RaceApp_Cars[car] = -1;
@@ -2225,11 +2212,11 @@ void RaceApp_FrontEndManager::LoadConfiguredDemo()
 	}
 }
 
-// OnTrigger: soft reset polling stops. In the game the menu starts at its event list (the demo one for a playtest
+// soft reset polling stops. In the game the menu starts at its event list (the demo one for a playtest
 // demo); in the tool the configured track is looked up, the countdown set to 3 seconds and the quick menu shown,
 // starting the game unless accept (0x10) is held on the first pad. Either way an empty car or track list gives
-// state 0x4B. Without the tuning sheet the fade restarts and pad slots go; the scene root is shown, the main
-// window cleared to the clear colour and the front end shown (flags 0..3).
+// state 0x4B. Unless the front end was gone through before, the fade restarts and pad slots go; the scene root is
+// shown, the main window is cleared to black and the front end is shown.
 void RaceApp_FrontEndManager::OnTrigger()
 {
 	SoftResetManager::ms_pSE_RTTI_SINGLETON->DisablePolling();
@@ -2242,7 +2229,7 @@ void RaceApp_FrontEndManager::OnTrigger()
 		if (m_playtestDemo == 0)
 		{
 			g_RaceApp_EventTable = g_RaceApp_Events;
-			g_RaceApp_EventCount = 0x1D;
+			g_RaceApp_EventCount = 29;
 		}
 		else
 		{
@@ -2257,7 +2244,7 @@ void RaceApp_FrontEndManager::OnTrigger()
 			g_RaceApp_TrackIndex = GetIndexForTrack(g_GameConfig.m_pTrack->m_pTrackEntity);
 			if (g_RaceApp_TrackIndex == -1)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\RaceAppFrontEnd.cpp", 0x2A1);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\RaceAppFrontEnd.cpp", 673);
 				SlDebugPrintf(SlDebugLevel_Warning, "Unknown track name");
 				g_RaceApp_TrackIndex = 0;
 			}
@@ -2289,9 +2276,7 @@ void RaceApp_FrontEndManager::OnTrigger()
 		g_UsePadSlots = 0;
 	}
 	SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
-	{
-		SeWindowManager::GetDefaultWindow().Get()->m_backgroundColour = SlColourStatic<SlColourfRGBA>::BLACK;
-	}
+	SeWindowManager::GetDefaultWindow().Get()->m_backgroundColour = SlColourStatic<SlColourfRGBA>::BLACK;
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug, 0);
 }
 
@@ -2466,14 +2451,13 @@ void RaceApp_FrontEndManager::PopulateProfileList()
 }
 
 // The replays are the .derp files in the data directory's Replays folder.
-
 void RaceApp_FrontEndManager::PopulateReplayList()
 {
 	SlStringT<char> path(ResourceManager::m_szDataDirectory);
 	path += "Replays";
-	::std::vector<SlStringT<char> > files;
+	std::vector<SlStringT<char> > files;
 	SlFile::GetFileNamesInDirectory(&files, path);
-	for (::std::vector<SlStringT<char> >::const_iterator file = files.begin(); file != files.end(); ++file)
+	for (std::vector<SlStringT<char> >::const_iterator file = files.begin(); file != files.end(); ++file)
 	{
 		const SlStringT<char> entry(file->GetFilename());
 		if (entry.FindFirst(".derp") != -1)
@@ -2609,11 +2593,11 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 			int control;
 			if (Network_IsPlayerAI(i))
 			{
-				control = 7;
+				control = EControlType_AI;
 			}
 			else
 			{
-				control = 8;
+				control = EControlType_Remote;
 				if (pad >= 0)
 				{
 					control = pad;
@@ -2703,7 +2687,7 @@ void RaceApp_FrontEndManager::UpdateMenu_StartGame()
 		}
 	}
 
-	::std::vector<SlStringT<char> > grid;
+	std::vector<SlStringT<char> > grid;
 	if (m_state == kState_ReplayStart)
 	{
 		RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
@@ -2927,7 +2911,7 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 	if (m_playtestDemo == 0)
 	{
 		g_RaceApp_EventTable = g_RaceApp_Events;
-		g_RaceApp_EventCount = 0x1D;
+		g_RaceApp_EventCount = 29;
 	}
 	else
 	{
@@ -2945,7 +2929,7 @@ void RaceApp_FrontEndManager::OnInitialiseCompleted()
 	}
 }
 
-// OnUpdate: nothing while the party is initialised and its update says so; otherwise the front
+// nothing while the party is initialised and its update says so; otherwise the front
 // end's state runs. State 1 waits for the file system, the game database (loading step 4) and the
 // game manager's preload: then the front end is initialised, the profiles listed, shown (flags
 // 0xE; hidden in tool mode) and the next state picked (0x13 or 0x14 by whether the front end was
@@ -2974,7 +2958,7 @@ void RaceApp_FrontEndManager::OnUpdate()
 			{
 				ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug, 0);
 			}
-			m_state = g_RaceApp_FrontEndTriggered == 0 ? 0x14 : 0x13;
+			m_state = g_RaceApp_FrontEndTriggered == 0 ? kState_NoDemo : kState_FrontEnd;
 			if (game != 0)
 			{
 				if (game->m_demoByFrontEndState != 0)
@@ -3102,5 +3086,5 @@ void RaceApp_FrontEndManager::OnRender()
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void RaceApp_FrontEndManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }

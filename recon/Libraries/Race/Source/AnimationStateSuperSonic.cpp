@@ -1,14 +1,10 @@
-// Identifiers that are not from the matched symbols
-// (locals, m_timeInState, the k* constants and the helper functions in the anonymous
-// namespace) are descriptive guesses.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; this file gives it a local stand-in definition of that size (one 32-bit hash) to be able to define the constructor. Remove it once the real definition exists.
 #include "AnimationControllerStream.h"
 #include "AnimationStateSuperSonic.h"
 #include "Driver.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerAnimParams.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {

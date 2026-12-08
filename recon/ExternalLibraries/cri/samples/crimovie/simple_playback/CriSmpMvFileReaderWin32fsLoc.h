@@ -1,7 +1,6 @@
 #pragma once
-// The CRI Movie sample file reader for the PC (hand header, docs/Overrides.csv): Win32 file calls
-// made on a thread of its own, asked for by events; each request's status is 1 busy, 2 done or 3
-// failed.
+// The CRI Movie sample file reader for the PC: Win32 file calls made on a thread of its own, asked for by events;
+// each request's status is 1 busy, 2 done or 3 failed.
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriHeap/CriAllocator.h"
 #include "CriSmpMvFileReaderWin32fs.h"
 #include <stddef.h>
@@ -43,21 +42,21 @@ public:
 	virtual ~CriSmpMvFileReaderWin32fsLoc(); // 0x004DDAB0
 	virtual void Destroy(); // 0x004DDAE0
 
-	_criheap_struct* m_heap;                  // +0x4
-	HANDLE m_file;                              // +0x8
-	char m_pad0C[4];                            // +0xC
-	int m_unknown10;                           // +0x10
-	int m_unknown14;                           // +0x14
-	DWORD m_readTotal;                          // +0x18  the bytes read in all
-	DWORD m_lastRead;                           // +0x1C  the bytes the last read gave
-	int m_openStatus;                           // +0x20
-	int m_closeStatus;                          // +0x24
-	int m_readStatus;                           // +0x28
-	const char* m_path;                         // +0x2C
-	unsigned char* m_readBuffer;                // +0x30
-	long long m_readSize;                       // +0x38
-	HANDLE m_events[kRequests];                 // +0x40
-	HANDLE m_thread;                            // +0x50
+	_criheap_struct* m_heap;  // +0x4
+	HANDLE m_file;  // +0x8
+	char m_pad0C[4];  // +0xC
+	int m_unknown10;  // +0x10
+	int m_unknown14;  // +0x14
+	DWORD m_readTotal;  // +0x18  the bytes read in all
+	DWORD m_lastRead;  // +0x1C  the bytes the last read gave
+	int m_openStatus;  // +0x20
+	int m_closeStatus;  // +0x24
+	int m_readStatus;  // +0x28
+	const char* m_path;  // +0x2C
+	unsigned char* m_readBuffer;  // +0x30
+	long long m_readSize;  // +0x38
+	HANDLE m_events[kRequests];  // +0x40
+	HANDLE m_thread;  // +0x50
 };
 
-CriSmpMvFileReaderWin32fsLoc* criSmpMvFileReaderWin32fsLoc_Create(_criheap_struct* heap);   // 0x004DDA20
+CriSmpMvFileReaderWin32fsLoc* criSmpMvFileReaderWin32fsLoc_Create(_criheap_struct* heap);  // 0x004DDA20

@@ -1,5 +1,5 @@
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -7,19 +7,17 @@
 #include "Race_GameTypeTrackBase.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "RacePosition.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoEngine/Sdk/SePostFx/Common/SlLensFlareState.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SePostFx/Common/SlLensFlareState.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SeAudio_Wwise_Event_InstanceNode;
@@ -38,10 +36,9 @@ int Race_GameTypeTrackBase::GetLeaderCurrentLap()
 	return 0;
 }
 
-// GetTrackBeyondRacer: the racing line location the given distance ahead of a racer (from its
+// the racing line location the given distance ahead of a racer (from its
 // line tracker), lifted half a metre (the location's across), and its world position on
-// the track surface; false when there is no such racer. (stdcall in this build, ret 0x10.)
-
+// the track surface; false when there is no such racer.
 bool Race_GameTypeTrackBase::GetTrackBeyondRacer(unsigned int racerIndex, float distance, NavRacingLineLocation& location, SlSimdMath::SlVector4& position)
 {
 	if (RaceHandler::m_ppCar == 0 || static_cast<int>(racerIndex) < 0 || static_cast<int>(racerIndex) >= RaceHandler::m_iNumCarsInRace)
@@ -64,8 +61,8 @@ bool Race_GameTypeTrackBase::GetTrackBeyondRacer(unsigned int racerIndex, float 
 	position = location.LocalToWorldSurface()->m_position;
 	return true;
 }
-// The racer that set off a trigger is the first racer in its hit mask (-1 without a trigger).
 
+// The racer that set off a trigger is the first racer in its hit mask (-1 without a trigger).
 int Race_GameTypeTrackBase::GetRacerLaunchedWeapon(TriggerPhantomInstanceNode* trigger)
 {
 	if (trigger == 0)
@@ -75,7 +72,7 @@ int Race_GameTypeTrackBase::GetRacerLaunchedWeapon(TriggerPhantomInstanceNode* t
 	return trigger->GetFirstRacerIndexInHitMask();
 }
 
-// IsPlayerBoosting: whether the racer of an index is boosting (IsBoosting 1).
+// whether the racer of an index is boosting (IsBoosting() is 1).
 bool Race_GameTypeTrackBase::IsPlayerBoosting(unsigned int index)
 {
 	if (RaceHandler::m_ppCar != 0 && static_cast<int>(index) >= 0 && static_cast<int>(index) < RaceHandler::m_iNumCarsInRace)
@@ -138,7 +135,6 @@ Race_GameTypeTrackBase::Race_GameTypeTrackBase()
 
 // The trigger phantom under the object's node, from the phantom definition with this hash, and every
 // phantom directly under that: the owner's id, the message it sends and its index; Trigger_Weapon on each.
-
 void GameTypeRace_Trigger::SetupPhantom(int id, unsigned int definition, unsigned int message, int numActivations, unsigned int link)
 {
 	SeDefinitionNode* const found = TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->FindDefinition(definition).Get();
@@ -146,7 +142,7 @@ void GameTypeRace_Trigger::SetupPhantom(int id, unsigned int definition, unsigne
 	{
 		return;
 	}
-	m_phantom = SePtr<TriggerPhantomInstanceNode >(static_cast<TriggerPhantomInstanceNode*>(found->Instance(0, m_node.Get(), 1).Get()));
+	m_phantom = SePtr<TriggerPhantomInstanceNode>(static_cast<TriggerPhantomInstanceNode*>(found->Instance(0, m_node.Get(), 1).Get()));
 	TriggerPhantomInstanceNode* const phantom = m_phantom.Get();
 	if (phantom == 0)
 	{
@@ -158,7 +154,7 @@ void GameTypeRace_Trigger::SetupPhantom(int id, unsigned int definition, unsigne
 	phantom->m_linkUids[1] = link;
 	phantom->m_flags |= TriggerPhantomInstanceNode::kFlag_Weapon;
 	phantom->m_numActivations = numActivations;
-	for (SePtr<SeGraphNode > at = phantom->m_pFirstChild; at.Get() != 0; at = at->m_pNextSibling)
+	for (SePtr<SeGraphNode> at = phantom->m_pFirstChild; at.Get() != 0; at = at->m_pNextSibling)
 	{
 		if (at->DerivesFrom(TriggerPhantomInstanceNode::m_SE_RTTI) != 0)
 		{
@@ -168,7 +164,7 @@ void GameTypeRace_Trigger::SetupPhantom(int id, unsigned int definition, unsigne
 			child->m_linkUids[1] = link;
 			child->m_numActivations = numActivations;
 			child->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRenderDebug, 0);
-			child->m_flags |= 8;
+			child->m_flags |= TriggerPhantomInstanceNode::kFlag_Weapon;
 		}
 	}
 }
@@ -191,7 +187,6 @@ PoolObjectEntry::~PoolObjectEntry()
 }
 
 // A trigger starts with no object or phantom node, no time left, hidden and not pooled, and no audio.
-
 GameTypeRace_Trigger::GameTypeRace_Trigger()
 {
 	m_node = 0;

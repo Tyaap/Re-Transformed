@@ -1,19 +1,17 @@
 // Each display maps to a device (one word per display); the display is cloned onto
-// the device in the clone mode unless that is 2 (off). The device maps are plain
-// ints here (console SlDisplayDeviceMap).
-// The mode's name is descriptive.
+// the device in the clone mode unless that is 2 (off).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlDisplay.h"
-#include <d3d9.h>
 #include "SlRenderEventCallback.h"
 #include "SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlRender/PcDx9/SlRenderStateManager_Platform.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
+#include <d3d9.h>
 
-unsigned int SlDisplay::ms_uDisplayFrameID = 1u;                                 // 0x00BC0D54
-int SlDisplay::ms_DisplayDeviceClone = 2;                        // 0x00BC0E14
-int SlDisplay::ms_DisplayDeviceMap[2] = { 0, 1 };                                // 0x00BC1318
+unsigned int SlDisplay::ms_uDisplayFrameID = 1u;  // 0x00BC0D54
+int SlDisplay::ms_DisplayDeviceClone = 2;  // 0x00BC0E14
+int SlDisplay::ms_DisplayDeviceMap[2] = { 0, 1 };  // 0x00BC1318
 
 int SlDisplay::IsDisplayCloned()
 {
@@ -35,7 +33,7 @@ void SlDisplay::SetCloneDisplayOff()
 	ms_DisplayDeviceClone = 2;
 }
 
-// the renderer's shutdown task: the platform display's
+// the renderer's shutdown task: the platform display's ShutdownTask does the work
 void SlDisplay::Shutdown(SlRenderContext& context, void* data)
 {
 	SlDisplay_Platform::ShutdownTask(context, data);

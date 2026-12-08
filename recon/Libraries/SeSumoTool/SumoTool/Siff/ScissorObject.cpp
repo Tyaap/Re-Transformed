@@ -1,13 +1,9 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "SceneEntry.h"
 #include "CScissorObject.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "KeyFrameManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
-
-namespace
-{
-	const int kObjectSize = 0x150;
-}
+#include "SiffLoader.h"
+#include <float.h>
 
 const void* CScissorObject::GetData() const
 {
@@ -28,7 +24,7 @@ CScissorObject::CScissorObject(const Siff::Object::TableEntry* entry)
 
 int CScissorObject::GetObjectSize()
 {
-	return kObjectSize;
+	return sizeof(CScissorObject);
 }
 
 // The scissor is applied through the renderer while the object is visible and in a layer.
@@ -91,5 +87,5 @@ void CScissorObject::UpdateRenderProperties()
 		m_clipRight = x0;
 		m_clipLeft = x1;
 	}
-	m_clipValid = m_clipRight - m_clipLeft > 1.1920929e-07f && m_clipBottom - m_clipTop > 1.1920929e-07f;
+	m_clipValid = m_clipRight - m_clipLeft > FLT_EPSILON && m_clipBottom - m_clipTop > FLT_EPSILON;
 }

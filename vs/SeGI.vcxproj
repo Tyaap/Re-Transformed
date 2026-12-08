@@ -45,8 +45,5 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeGI\Common\SeGINodes.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeGI\Common\SeGiTypes.h" />
   </ItemGroup>
-  <ItemGroup>
-    <None Include="..\recon\ATG\SumoEngine\Sdk\SeGI\Common\SeGiInstanceVolume_InterpolationIndexResult.inl" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

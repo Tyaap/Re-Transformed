@@ -2,7 +2,6 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
-
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
@@ -12,19 +11,16 @@
 #include "cHeaderHelper.h"
 #include "cPartyPlayChooseNetType.h"
 #include "cPartyPlayGameModeSelect.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <vector>
 #include "AnnouncerShoutHashes.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
-#include <stdio.h>
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "cTouchAreaList.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "cFrontEndScene.h"
 #include "Libraries/Race/Source/RacingGame/cCharacterLoader.h"
-#include <string.h>
 #include "Libraries/Race/Source/RacingGame/c3dManager.h"
 #include "cMainMenuScene.h"
 #include "cStartGame.h"
@@ -44,24 +40,27 @@
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/SumoPlatform/Common/SumoUser_Platform.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeRender/Common/SeCamera.h"
 #include "cPartyMenu.h"
 #include "cWorldTourSelectEvent.h"
 #include "SeRender/Common/SeWindowManager.inl"
-#include <new>
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <vector>
+#include <stdio.h>
+#include <string.h>
+#include <new>
 
-unsigned char g_cCharacterSelectMulti_selectionChanged[4];                   // 0x00C51BB8
-unsigned int g_cCharacterSelectMulti_numCharacterCells;                      // 0x00C51BC4
-::std::vector<RacerInfo* > cCharacterSelectMulti::m_unlockedchars;            // 0x00C51C08  the unlocked RacerInfos
+unsigned char g_cCharacterSelectMulti_selectionChanged[4];  // 0x00C51BB8
+unsigned int g_cCharacterSelectMulti_numCharacterCells;  // 0x00C51BC4
+std::vector<RacerInfo*> cCharacterSelectMulti::m_unlockedchars;  // 0x00C51C08  the unlocked RacerInfos
 
 namespace
 {
@@ -78,7 +77,8 @@ namespace
 		kStep_Input = 0
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep: the pointer area killed, five frames to settle, its parts triggered off, waiting for them.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: the pointer area killed, five frames to settle, its parts
+	// triggered off, waiting for them.
 	enum
 	{
 		kPostStep_Begin = 0,
@@ -90,23 +90,21 @@ namespace
 	const unsigned int kNoPad = 0xFFFFF;
 
 	const unsigned int kSlots = 5;
-	const unsigned int kFullRoster = 0x23;
+	const unsigned int kFullRoster = 35;
 	const unsigned int kRandomCells = 14;
 }
 
-// The stat bars (six pips per stat) and the mod pips of a player's panel.
+unsigned int cCharacterSelectMulti::m_uiSelectedMod[4];  // 0x00C51B90
 
-unsigned int cCharacterSelectMulti::m_uiSelectedMod[4];             // 0x00C51B90
+// The grid
+std::vector<RacerInfo*> g_cCharacterSelectMulti_gridCells;  // 0x00C51C18  the cells of the grid
 
-// ---- the grid ------------------------------------------------------------------------------------
-::std::vector<RacerInfo* > g_cCharacterSelectMulti_gridCells;                  // 0x00C51C18  the cells of the grid
+unsigned int cCharacterSelectMulti::m_uiSelectedChar[4];  // 0x00C51BA4
 
-unsigned int cCharacterSelectMulti::m_uiSelectedChar[4];            // 0x00C51BA4
-
-bool g_s_bNeverInitialised = true;                                    // 0x00BA21A0  s_bNeverInitialised
-char g_cCharacterSelectMulti_secondaryScene[] = "CHARACTER_SELECT";                 // 0x00BA21A4  the second screen's scene name
-char g_cCharacterSelectMulti_noScene[] = "XX";                                // 0x00BA21B8  the scene name of a player without a scene
-unsigned int g_cCharacterSelectMulti_lastRacer;                              // 0x00C51BC0  the data base's last racer
+bool g_s_bNeverInitialised = true;  // 0x00BA21A0  s_bNeverInitialised
+char g_cCharacterSelectMulti_secondaryScene[] = "CHARACTER_SELECT";  // 0x00BA21A4  the second screen's scene name
+char g_cCharacterSelectMulti_noScene[] = "XX";  // 0x00BA21B8  the scene name of a player without a scene
+unsigned int g_cCharacterSelectMulti_lastRacer;  // 0x00C51BC0  the data base's last racer
 
 unsigned int cCharacterSelectMulti::GetNumSelectingPlayers()
 {
@@ -240,7 +238,7 @@ void cCharacterSelectMulti::PlayModAudio(unsigned int mod, RacerInfo* racer)
 bool cCharacterSelectMulti::IsMainGroupAnimFinished()
 {
 	char name[100];
-	sprintf_s(name, 100, "%s\\MAINGROUP", &m_sceneName);
+	sprintf_s(name, sizeof(name), "%s\\MAINGROUP", m_sceneName);
 	if (ToolSceneManager()->IsObjectAnimFinished(Hash(name)) == 0)
 	{
 		return false;
@@ -260,22 +258,24 @@ bool cCharacterSelectMulti::IsOnRandomSlot(unsigned int pad)
 
 int cCharacterSelectMulti::GetRandomSlotWidth()
 {
-	if (g_cCharacterSelectMulti_numCharacterCells < 0x1E)
+	if (g_cCharacterSelectMulti_numCharacterCells < 30)
 	{
-		return 0x1E - static_cast<int>(g_cCharacterSelectMulti_numCharacterCells);
+		return 30 - static_cast<int>(g_cCharacterSelectMulti_numCharacterCells);
 	}
 	return static_cast<int>(kFullRoster) - static_cast<int>(g_cCharacterSelectMulti_numCharacterCells);
 }
 
 bool cCharacterSelectMulti::DoesPlayerNeedToPick(unsigned int pad)
 {
-	return pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad);
+	return pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+		cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad);
 }
 
 void cCharacterSelectMulti::GetPlayerScreenInfo(unsigned int pad, char** sceneName, unsigned int& screen, bool& secondary,
 	unsigned int& loaderSlot)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		// the mini game's secondary screen player: no scene
 		*sceneName = g_cCharacterSelectMulti_noScene;
@@ -293,7 +293,7 @@ void cCharacterSelectMulti::GetPlayerScreenInfo(unsigned int pad, char** sceneNa
 		return;
 	}
 
-	*sceneName = &m_sceneName;
+	*sceneName = m_sceneName;
 	secondary = false;
 	if (GetNumSelectingPlayers() == 1)
 	{
@@ -322,7 +322,8 @@ bool cCharacterSelectMulti::IsCharacterAvailable(unsigned int cell)
 	}
 
 	// online: the host's rules decide
-	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayGameModeSelect::m_bModeIsMinigame)) &&
+	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ||
+		(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayGameModeSelect::m_bModeIsMinigame)) &&
 		!cPartyPlayChooseNetType::m_bIsLocal && Network_IsJoinedGame() && cell < cCharacterSelectMulti::m_unlockedchars.size())
 	{
 		if (IsCharacterMii(cell) != 0)
@@ -336,15 +337,20 @@ bool cCharacterSelectMulti::IsCharacterAvailable(unsigned int cell)
 	}
 
 	// the mini games built around a character do not offer that character
-	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) && cPartyPlayGameModeSelect::m_uiModeSelectedHash == Hash("Shinobi") && (cCharacterSelectMulti::m_unlockedchars[cell] != 0 && cCharacterSelectMulti::m_unlockedchars[cell]->m_hash == Hash("joemusashi")))
+	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) &&
+		cPartyPlayGameModeSelect::m_uiModeSelectedHash == Hash("Shinobi") &&
+		(cCharacterSelectMulti::m_unlockedchars[cell] != 0 && cCharacterSelectMulti::m_unlockedchars[cell]->m_hash == Hash("joemusashi")))
 	{
 		return 0;
 	}
-	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) && cPartyPlayGameModeSelect::m_uiModeSelectedHash == Hash("BillyHatcher") && (cCharacterSelectMulti::m_unlockedchars[cell] != 0 && cCharacterSelectMulti::m_unlockedchars[cell]->m_hash == Hash("aiai")))
+	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) &&
+		cPartyPlayGameModeSelect::m_uiModeSelectedHash == Hash("BillyHatcher") &&
+		(cCharacterSelectMulti::m_unlockedchars[cell] != 0 && cCharacterSelectMulti::m_unlockedchars[cell]->m_hash == Hash("aiai")))
 	{
 		return 0;
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_TimeAttack && (cCharacterSelectMulti::m_unlockedchars[cell] != 0 && cCharacterSelectMulti::m_unlockedchars[cell]->m_hash == Hash("mii")))
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_TimeAttack &&
+		(cCharacterSelectMulti::m_unlockedchars[cell] != 0 && cCharacterSelectMulti::m_unlockedchars[cell]->m_hash == Hash("mii")))
 	{
 		return 0;
 	}
@@ -379,11 +385,11 @@ void cCharacterSelectMulti::SortOutSelctability()
 	const unsigned int unavailable = Hash("POS_1");
 	for (unsigned int screen = 0; screen < screens; ++screen)
 	{
-		const char* const scene = screen == 0 ? &m_sceneName : g_cCharacterSelectMulti_secondaryScene;
+		const char* const scene = screen == 0 ? m_sceneName : g_cCharacterSelectMulti_secondaryScene;
 		for (unsigned int cell = 0; cell < cCharacterSelectMulti::m_unlockedchars.size(); ++cell)
 		{
 			char name[100];
-			sprintf_s(name, 100, "%s\\PROGRESS_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\PROGRESS_%d", scene, cell);
 			if (IsCharacterAvailable(cell))
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), available, available, PLAYBACK_LINEAR, true);
@@ -397,7 +403,7 @@ void cCharacterSelectMulti::SortOutSelctability()
 }
 
 // Loads the pad's picked character into its loader (a locked cell shows "Locked", the random slot
-// "Random"), with the pad's user (its +8 word) for the Mii.
+// "Random"), with the pad's user id for the Mii.
 void cCharacterSelectMulti::ShowCharacter(int pad)
 {
 	char* scene;
@@ -441,8 +447,8 @@ void cCharacterSelectMulti::ClearData()
 	}
 
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
-	scenes->KillScene(Hash(&m_sceneName));
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
+	scenes->KillScene(Hash(m_sceneName));
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	if (GetNumScreens() == 2)
 	{
@@ -455,7 +461,8 @@ void cCharacterSelectMulti::ClearData()
 // flashes the stat pips a newly highlighted mod changes (from the old mod's values to the new)
 void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, RacerModsInfo* newMod, unsigned int pad)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -464,7 +471,8 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 	bool secondary;
 	unsigned int unused;
 	GetPlayerScreenInfo(pad, &sceneName, screen, secondary, unused);
-	const unsigned int modBits[7] = { RacerInfo::kMod_Default, RacerInfo::kMod_Challenge, RacerInfo::kMod_LevelUp1, RacerInfo::kMod_LevelUp2, RacerInfo::kMod_LevelUp3, RacerInfo::kMod_LevelUp4, RacerInfo::kMod_Super };
+	const unsigned int modBits[7] = { RacerInfo::kMod_Default, RacerInfo::kMod_Challenge, RacerInfo::kMod_LevelUp1,
+		RacerInfo::kMod_LevelUp2, RacerInfo::kMod_LevelUp3, RacerInfo::kMod_LevelUp4, RacerInfo::kMod_Super };
 	if ((racer->m_unlockedMods & modBits[m_uiSelectedMod[pad]]) == 0)
 	{
 		return;
@@ -477,7 +485,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 		const int total = racer->m_speed + newMod->m_speed;
 		if (change != 0 && total == 6)
 		{
-			sprintf_s(name, 100, "%s\\P%d_SPEED_%d_GROUP", sceneName, screen + 1, total);
+			sprintf_s(name, sizeof(name), "%s\\P%d_SPEED_%d_GROUP", sceneName, screen + 1, total);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("FADE_END"), Hash("FADE_END"), PLAYBACK_LINEAR, true);
 		}
 		for (int pip = 1;; ++pip)
@@ -489,7 +497,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 			}
 			if (pip != 6 || total != 6)
 			{
-				sprintf_s(name, 100, "%s\\P%d_SPEED_%d_GROUP", sceneName, screen + 1, pip);
+				sprintf_s(name, sizeof(name), "%s\\P%d_SPEED_%d_GROUP", sceneName, screen + 1, pip);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_2"), Hash("KEYFRAME_2"), PLAYBACK_LINEAR, true);
 			}
 		}
@@ -499,7 +507,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 		const int total = racer->m_acceleration + newMod->m_acceleration;
 		if (change != 0 && total == 6)
 		{
-			sprintf_s(name, 100, "%s\\P%d_ACC_%d_GROUP", sceneName, screen + 1, total);
+			sprintf_s(name, sizeof(name), "%s\\P%d_ACC_%d_GROUP", sceneName, screen + 1, total);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("FADE_END"), Hash("FADE_END"), PLAYBACK_LINEAR, true);
 		}
 		for (int pip = 1;; ++pip)
@@ -511,7 +519,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 			}
 			if (pip != 6 || total != 6)
 			{
-				sprintf_s(name, 100, "%s\\P%d_ACC_%d_GROUP", sceneName, screen + 1, pip);
+				sprintf_s(name, sizeof(name), "%s\\P%d_ACC_%d_GROUP", sceneName, screen + 1, pip);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_2"), Hash("KEYFRAME_2"), PLAYBACK_LINEAR, true);
 			}
 		}
@@ -521,7 +529,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 		const int total = racer->m_handling + newMod->m_handling;
 		if (change != 0 && total == 6)
 		{
-			sprintf_s(name, 100, "%s\\P%d_HAND_%d_GROUP", sceneName, screen + 1, total);
+			sprintf_s(name, sizeof(name), "%s\\P%d_HAND_%d_GROUP", sceneName, screen + 1, total);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("FADE_END"), Hash("FADE_END"), PLAYBACK_LINEAR, true);
 		}
 		for (int pip = 1;; ++pip)
@@ -533,7 +541,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 			}
 			if (pip != 6 || total != 6)
 			{
-				sprintf_s(name, 100, "%s\\P%d_HAND_%d_GROUP", sceneName, screen + 1, pip);
+				sprintf_s(name, sizeof(name), "%s\\P%d_HAND_%d_GROUP", sceneName, screen + 1, pip);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_2"), Hash("KEYFRAME_2"), PLAYBACK_LINEAR, true);
 			}
 		}
@@ -543,7 +551,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 		const int total = racer->m_boost + newMod->m_boost;
 		if (change != 0 && total == 6)
 		{
-			sprintf_s(name, 100, "%s\\P%d_BOOST_%d_GROUP", sceneName, screen + 1, total);
+			sprintf_s(name, sizeof(name), "%s\\P%d_BOOST_%d_GROUP", sceneName, screen + 1, total);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("FADE_END"), Hash("FADE_END"), PLAYBACK_LINEAR, true);
 		}
 		for (int pip = 1;; ++pip)
@@ -555,7 +563,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 			}
 			if (pip != 6 || total != 6)
 			{
-				sprintf_s(name, 100, "%s\\P%d_BOOST_%d_GROUP", sceneName, screen + 1, pip);
+				sprintf_s(name, sizeof(name), "%s\\P%d_BOOST_%d_GROUP", sceneName, screen + 1, pip);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_2"), Hash("KEYFRAME_2"), PLAYBACK_LINEAR, true);
 			}
 		}
@@ -565,7 +573,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 		const int total = racer->m_allStar + newMod->m_allStar;
 		if (change != 0 && total == 6)
 		{
-			sprintf_s(name, 100, "%s\\P%d_STAR_%d_GROUP", sceneName, screen + 1, total);
+			sprintf_s(name, sizeof(name), "%s\\P%d_STAR_%d_GROUP", sceneName, screen + 1, total);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("FADE_END"), Hash("FADE_END"), PLAYBACK_LINEAR, true);
 		}
 		for (int pip = 1;; ++pip)
@@ -577,7 +585,7 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 			}
 			if (pip != 6 || total != 6)
 			{
-				sprintf_s(name, 100, "%s\\P%d_STAR_%d_GROUP", sceneName, screen + 1, pip);
+				sprintf_s(name, sizeof(name), "%s\\P%d_STAR_%d_GROUP", sceneName, screen + 1, pip);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_2"), Hash("KEYFRAME_2"), PLAYBACK_LINEAR, true);
 			}
 		}
@@ -587,7 +595,8 @@ void cCharacterSelectMulti::FlashMods(RacerInfo* racer, RacerModsInfo* oldMod, R
 // the seven mod pips of a player's panel: on for every mod the highlighted racer has
 void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -607,7 +616,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 	if (info != 0)
 	{
 		// one mod pip: lit when the character has the mod
-		sprintf_s(name, 100, "%s\\P%d_PIP_1", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_1", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 1))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -616,7 +625,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_PIP_2", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_2", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 2))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -625,7 +634,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_PIP_3", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_3", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 4))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -634,7 +643,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_PIP_4", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_4", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 8))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -643,7 +652,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_PIP_5", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_5", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 0x10))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -652,7 +661,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_PIP_6", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_6", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 0x20))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -661,7 +670,7 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_PIP_7", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_7", sceneName, screen + 1);
 		if (FeGameDatabaseHelpers::HasCharacterGotMod(info->m_hash, 0x40))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
@@ -673,19 +682,19 @@ void cCharacterSelectMulti::FixUpPips(unsigned int pad)
 	}
 	else
 	{
-		sprintf_s(name, 100, "%s\\P%d_PIP_1", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_1", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_PIP_2", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_2", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_PIP_3", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_3", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_PIP_4", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_4", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_PIP_5", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_5", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_PIP_6", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_6", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_PIP_7", sceneName, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_PIP_7", sceneName, screen + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("OFF"), PLAYBACK_LINEAR, true);
 	}
 }
@@ -778,7 +787,7 @@ void cCharacterSelectMulti::Finish()
 		break;
 	case eFrontEndMode_WorldTour:
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cWorldTourEventDetailsAndDiffSelect",
-			new ::cWorldTourEventDetailsAndDiffSelect(), 3);
+			new cWorldTourEventDetailsAndDiffSelect(), 3);
 		cWorldTourSelectEvent::m_bResetAssets = true;
 		break;
 	case eFrontEndMode_GrandPrix:
@@ -821,7 +830,8 @@ void cCharacterSelectMulti::Finish()
 // Left (8) / right (0x10) through the character's owned mods (indices 0 .. 6).
 void cCharacterSelectMulti::SelectMod(unsigned int pad, unsigned int direction)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -849,11 +859,11 @@ void cCharacterSelectMulti::SelectMod(unsigned int pad, unsigned int direction)
 		{
 			return;
 		}
-		sprintf_s(name, 100, "%s\\P%d_MOD_GROUP", scene, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_MOD_GROUP", scene, screen + 1);
 		GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LEFT_SELECT_START"), Hash("SWITCH_LEFT"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, screen + 1);
-		sprintf_s(start, 0x1E, "POS_%d_START", *mod);
-		sprintf_s(end, 0x1E, "POS_%d_END", *mod);
+		sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, screen + 1);
+		sprintf_s(start, sizeof(start), "POS_%d_START", *mod);
+		sprintf_s(end, sizeof(end), "POS_%d_END", *mod);
 		GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 		m_switchedRight[pad] = 0;           // switched to the left
 		m_padBusy[pad] = 1;
@@ -888,11 +898,11 @@ void cCharacterSelectMulti::SelectMod(unsigned int pad, unsigned int direction)
 		{
 			return;
 		}
-		sprintf_s(name, 100, "%s\\P%d_MOD_GROUP", scene, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_MOD_GROUP", scene, screen + 1);
 		GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("RIGHT_SELECT_START"), Hash("SWITCH_RIGHT"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, screen + 1);
-		sprintf_s(start, 0x1E, "POS_%d_START", *mod + 1);
-		sprintf_s(end, 0x1E, "POS_%d_END", *mod + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, screen + 1);
+		sprintf_s(start, sizeof(start), "POS_%d_START", *mod + 1);
+		sprintf_s(end, sizeof(end), "POS_%d_END", *mod + 1);
 		GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 		m_switchedRight[pad] = 1;           // switched to the right
 		m_padBusy[pad] = 1;
@@ -913,7 +923,7 @@ void cCharacterSelectMulti::SelectMod(unsigned int pad, unsigned int direction)
 			return;
 		}
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 }
 
 // Resets the stat bars' flash objects, then flashes the bars the selected mod changes.
@@ -933,25 +943,25 @@ void cCharacterSelectMulti::TriggerFlash(unsigned int pad)
 	for (int level = 1; level <= 6; ++level)
 	{
 		char name[100];
-		sprintf_s(name, 100, "%s\\P%d_SPEED_%d_FLASH", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_SPEED_%d_FLASH", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_ACC_%d_FLASH", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_ACC_%d_FLASH", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_HAND_%d_FLASH", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_HAND_%d_FLASH", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_BOOST_%d_FLASH", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_BOOST_%d_FLASH", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_STAR_%d_FLASH", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_STAR_%d_FLASH", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_SPEED_%d_GROUP", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_SPEED_%d_GROUP", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_ACC_%d_GROUP", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_ACC_%d_GROUP", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_HAND_%d_GROUP", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_HAND_%d_GROUP", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_BOOST_%d_GROUP", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_BOOST_%d_GROUP", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_STAR_%d_GROUP", scene, player, level);
+		sprintf_s(name, sizeof(name), "%s\\P%d_STAR_%d_GROUP", scene, player, level);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
 	}
 	if (racer == 0)
@@ -982,8 +992,8 @@ void cCharacterSelectMulti::CharactersLayoutChange()
 		bool secondary;
 		unsigned int loaderSlot;
 		GetPlayerScreenInfo(pad, &scene, screen, secondary, loaderSlot);
-		const SePtr<SeWindowNode > node = m_characterNode;
-		::cCharacterLoader* const loader = m_pLoaders[loaderSlot];
+		const SePtr<SeWindowNode> node = m_characterNode;
+		cCharacterLoader* const loader = m_pLoaders[loaderSlot];
 		loader->m_secondary = secondary;
 		loader->m_window = node;
 	}
@@ -997,14 +1007,14 @@ void cCharacterSelectMulti::SetUpGrid()
 	const unsigned int screens = GetNumScreens();
 	for (unsigned int screen = 0; screen < screens; ++screen)
 	{
-		const char* const scene = screen == 0 ? &m_sceneName : g_cCharacterSelectMulti_secondaryScene;
+		const char* const scene = screen == 0 ? m_sceneName : g_cCharacterSelectMulti_secondaryScene;
 		for (unsigned int cell = 0; cell < cCharacterSelectMulti::m_unlockedchars.size(); ++cell)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_STATE_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_STATE_%d", scene, cell);
 			ToolSceneManager()->SetNewTexture(Hash(name), cCharacterSelectMulti::m_unlockedchars[cell]->m_charSelectIconHash);
-			sprintf_s(name, 100, "%s\\CHAR_GLOW_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_GLOW_%d", scene, cell);
 			ToolSceneManager()->SetNewTexture(Hash(name), cCharacterSelectMulti::m_unlockedchars[cell]->m_charSelectIconGlowHash);
-			sprintf_s(name, 100, "%s\\MAXED_ICON_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\MAXED_ICON_%d", scene, cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 			if (cCharacterSelectMulti::m_unlockedchars[cell]->m_unlockedMods == RacerInfo::kMod_All)
 			{
@@ -1017,241 +1027,249 @@ void cCharacterSelectMulti::SetUpGrid()
 				ToolSceneManager()->SetNewTexture(Hash(name), Hash("Notification_ExclamationMark.tga"));
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\PROGRESS_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\PROGRESS_%d", scene, cell);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("POS_1"), Hash("POS_1"), PLAYBACK_LINEAR, true);
 		}
 
-		const ::std::vector<RacerInfo*> locked = FeGameDatabaseHelpers::GetLockedCharacters(true);
+		const std::vector<RacerInfo*> locked = FeGameDatabaseHelpers::GetLockedCharacters(true);
 		for (unsigned int cell = cCharacterSelectMulti::m_unlockedchars.size(); cell < cCharacterSelectMulti::m_unlockedchars.size() + locked.size(); ++cell)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_STATE_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_STATE_%d", scene, cell);
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Locked_Normal.tga"));
-			sprintf_s(name, 100, "%s\\CHAR_GLOW_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_GLOW_%d", scene, cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\MAXED_ICON_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\MAXED_ICON_%d", scene, cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 			ToolSceneManager()->HideObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_STATE_%d", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_STATE_%d", cell);
 				ToolSceneManager()->SetNewTexture(Hash(name), Hash("Locked_Normal.tga"));
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_GLOW_%d", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_GLOW_%d", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
-				sprintf_s(name, 100, "CHARACTER_SELECT\\MAXED_ICON_%d", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\MAXED_ICON_%d", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
 			}
 		}
 		for (unsigned int cell = static_cast<unsigned int>(locked.size()) + cCharacterSelectMulti::m_unlockedchars.size(); cell < kFullRoster; ++cell)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_STATE_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_STATE_%d", scene, cell);
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Locked_Normal.tga"));
-			sprintf_s(name, 100, "%s\\CHAR_GLOW_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_GLOW_%d", scene, cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\MAXED_ICON_%d", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\MAXED_ICON_%d", scene, cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_STATE_%d", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_STATE_%d", cell);
 				ToolSceneManager()->SetNewTexture(Hash(name), Hash("Locked_Normal.tga"));
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_GLOW_%d", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_GLOW_%d", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
-				sprintf_s(name, 100, "CHARACTER_SELECT\\MAXED_ICON_%d", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\MAXED_ICON_%d", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
 			}
 		}
 
 		g_cCharacterSelectMulti_numCharacterCells = g_cCharacterSelectMulti_gridCells.size();
-		sprintf_s(name, 100, "%s\\CHAR_TOP_2_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_TOP_2_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_TOP_3_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_TOP_3_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_BOTTOM_2_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_2_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_BOTTOM_3_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_3_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_BOTTOM_4_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_4_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_BOTTOM_5_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_5_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_EXTRA_4_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_EXTRA_4_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\CHAR_EXTRA_5_COL_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\CHAR_EXTRA_5_COL_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
 		if (m_useSecondaryPad != 0)
 		{
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_TOP_2_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_TOP_2_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_TOP_3_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_TOP_3_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_2_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_2_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_3_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_3_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_4_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_4_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_5_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_5_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_EXTRA_4_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_EXTRA_4_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_EXTRA_5_COL_MOVE");
+			sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_EXTRA_5_COL_MOVE");
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 
 		// the random slot takes the rest of the grid: its frame and its button
 		switch (g_cCharacterSelectMulti_numCharacterCells)
 		{
-		case 0x16:
-			sprintf_s(name, 100, "%s\\CHAR_TOP_3_COL_MOVE", scene);
+		case 22:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_TOP_3_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_TOP_3_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_TOP_3_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_TOP_3_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_TOP_3_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_TOP_3_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_TOP_3_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x17:
-			sprintf_s(name, 100, "%s\\CHAR_TOP_2_COL_MOVE", scene);
+		case 23:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_TOP_2_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_TOP_2_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_TOP_2_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_TOP_2_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_TOP_2_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_TOP_2_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_TOP_2_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x19:
-			sprintf_s(name, 100, "%s\\CHAR_BOTTOM_5_COL_MOVE", scene);
+		case 25:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_5_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_5_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_5_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_BOTTOM_5_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_BOTTOM_5_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_BOTTOM_5_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_BOTTOM_5_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x1A:
-			sprintf_s(name, 100, "%s\\CHAR_BOTTOM_4_COL_MOVE", scene);
+		case 26:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_4_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_4_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_4_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_BOTTOM_4_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_BOTTOM_4_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_BOTTOM_4_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_BOTTOM_4_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x1B:
-			sprintf_s(name, 100, "%s\\CHAR_BOTTOM_3_COL_MOVE", scene);
+		case 27:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_3_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_3_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_3_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_BOTTOM_3_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_BOTTOM_3_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_BOTTOM_3_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_BOTTOM_3_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x1C:
-			sprintf_s(name, 100, "%s\\CHAR_BOTTOM_2_COL_MOVE", scene);
+		case 28:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_BOTTOM_2_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_BOTTOM_2_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_BOTTOM_2_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_BOTTOM_2_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_BOTTOM_2_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_BOTTOM_2_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_BOTTOM_2_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x1E:
-			sprintf_s(name, 100, "%s\\CHAR_EXTRA_5_COL_MOVE", scene);
+		case 30:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_EXTRA_5_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_EXTRA_5_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_EXTRA_5_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_EXTRA_5_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_EXTRA_5_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_EXTRA_5_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_EXTRA_5_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
-		case 0x1F:
-			sprintf_s(name, 100, "%s\\CHAR_EXTRA_4_COL_MOVE", scene);
+		case 31:
+			sprintf_s(name, sizeof(name), "%s\\CHAR_EXTRA_4_COL_MOVE", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_EXTRA_4_COL_MOVE");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_EXTRA_4_COL_MOVE");
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
-			sprintf_s(name, 100, "%s\\BUTTON_EXTRA_4_COL_SPEC", scene);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_EXTRA_4_COL_SPEC", scene);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\BUTTON_EXTRA_4_COL_SPEC");
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\BUTTON_EXTRA_4_COL_SPEC");
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash(name), g_cCharacterSelectMulti_numCharacterCells,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			break;
 		}
 
 		// the cells the random slot covers are hidden (a single random cell keeps its own)
 		unsigned int cell = g_cCharacterSelectMulti_numCharacterCells;
-		if (cell == 0x18 || cell == 0x1D || cell == 0x22)
+		if (cell == 24 || cell == 29 || cell == 34)
 		{
 			cell = g_cCharacterSelectMulti_numCharacterCells + 1;
 		}
 		for (; cell < kFullRoster; ++cell)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_%d_MOVE", scene, cell);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_%d_MOVE", scene, cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 			if (m_useSecondaryPad != 0)
 			{
-				sprintf_s(name, 100, "CHARACTER_SELECT\\CHAR_%d_MOVE", cell);
+				sprintf_s(name, sizeof(name), "CHARACTER_SELECT\\CHAR_%d_MOVE", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
 			}
 		}
 		const unsigned int cells = g_cCharacterSelectMulti_numCharacterCells;
-		if (cells == 0x18)
+		if (cells == 24)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_STATE_24", scene);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_STATE_24", scene);
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Random_IconSmall.tga"));
 		}
-		else if (cells == 0x1D)
+		else if (cells == 29)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_STATE_29", scene);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_STATE_29", scene);
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Random_IconSmall.tga"));
 		}
-		else if (cells == 0x22)
+		else if (cells == 34)
 		{
-			sprintf_s(name, 100, "%s\\CHAR_STATE_34", scene);
+			sprintf_s(name, sizeof(name), "%s\\CHAR_STATE_34", scene);
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Random_IconSmall.tga"));
 		}
 	}
@@ -1261,7 +1279,8 @@ void cCharacterSelectMulti::SetUpGrid()
 // the racer's bonuses), the unlock text for a locked character, or the "join" prompt for an empty pad.
 void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool jump, bool showJoin)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -1278,29 +1297,29 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 	}
 	const int player = screen + 1;
 	char name[100];
-	const ::std::vector<RacerInfo*> unlocked = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
-	const ::std::vector<RacerInfo*> locked = FeGameDatabaseHelpers::GetLockedCharacters(true);
+	const std::vector<RacerInfo*> unlocked = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
+	const std::vector<RacerInfo*> locked = FeGameDatabaseHelpers::GetLockedCharacters(true);
 	const unsigned int selected = m_uiSelectedChar[pad];
 
 	if (unlocked.size() - 1 < selected && !onRandom)
 	{
 		// a locked character: its unlock text
-		sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);
 		ToolSceneManager()->ShowObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\P%d_CHAR_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_GROUP", scene, player);
 		ToolSceneManager()->HideObject(Hash(name), true);
 		if (secondary || GetNumSelectingPlayers() == 1)
 		{
-			sprintf_s(name, 100, "%s\\P%d_CHAR_LEVEL", scene, player);
+			sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_LEVEL", scene, player);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P%d_CHAR_TITLE", scene, player);
+			sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_TITLE", scene, player);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P%d_LEVEL_TEXT", scene, player);
+			sprintf_s(name, sizeof(name), "%s\\P%d_LEVEL_TEXT", scene, player);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_STATS", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_STATS", scene, player);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\P%d_UNLOCK_TEXT", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_UNLOCK_TEXT", scene, player);
 		RacerInfo* const racer = locked[selected - unlocked.size()];
 		SceneManager* const sceneManager = ToolSceneManager();
 		sceneManager->ChangeTextObjectString(Hash(name), static_cast<unsigned int>(racer->m_unlockText));
@@ -1311,23 +1330,24 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 	if (showJoin && !secondary && GetNumSelectingPlayers() != 1)
 	{
 		// nobody on this pad yet: the join prompt
-		sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);
 		ToolSceneManager()->ShowObject(Hash(name), true);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_START"), Hash("MOD_ON_START"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_UNLOCK_TEXT", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_UNLOCK_TEXT", scene, player);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\P%d_CHAR_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_GROUP", scene, player);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\P%d_STATS", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_STATS", scene, player);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\P%d_JOIN_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_JOIN_GROUP", scene, player);
 		ToolSceneManager()->ShowObject(Hash(name), true);
 		SceneManager* const playScenes = ToolSceneManager();
 		const unsigned int loopEnd = Hash("JOIN_LOOP_END");
 		const unsigned int loopStart = Hash("JOIN_LOOP_START");
 		const unsigned int start = Hash("JOIN_LOOP_START");
 		playScenes->PlayObjectAnimByHash(Hash(name), start, loopStart, loopEnd, PLAYBACK_LINEAR, -1, true);
-		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal))
+		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ||
+			(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal))
 		{
 			const unsigned int hash = Hash(name);
 			GetSceneManager()->HideObject(hash, true);
@@ -1337,7 +1357,7 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 
 	if (m_shownPlayers <PartyManager::CountMemberNum())
 	{
-		sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_START"), Hash("MOD_ON_START"), PLAYBACK_LINEAR, true);
 	}
 
@@ -1348,52 +1368,52 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 	{
 		racer = 0;
 		SceneManager* const scenes = ToolSceneManager();
-		sprintf_s(title, 0x32, "%s", scenes->GetTextString(Hash(scene), Hash("RANDOM_CHARACTER")));
+		sprintf_s(title, sizeof(title), "%s", scenes->GetTextString(Hash(scene), Hash("RANDOM_CHARACTER")));
 	}
 	else
 	{
 		racer = unlocked[selected];
-		strncpy_s(title, 0x32, racer->m_pDisplayName, 0x32);
+		strncpy_s(title, sizeof(title), racer->m_pDisplayName, sizeof(title));
 	}
 	CSizedStringGen* const titleText = m_pTitleTexts[pad];
-	sprintf_s(titleText->m_pBuffer, 0x32, "%s", title);
-	sprintf_s(name, 100, "%s\\P%d_CHAR_TITLE", scene, player);
+	sprintf_s(titleText->m_pBuffer, 50, "%s", title);
+	sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_TITLE", scene, player);
 	ToolSceneManager()->ChangeTextObjectString(Hash(name), titleText);
-	sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);
 	ToolSceneManager()->ShowObject(Hash(name), true);
-	sprintf_s(name, 100, "%s\\P%d_HALF_UNLOCK_TEXT", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_HALF_UNLOCK_TEXT", scene, player);
 	ToolSceneManager()->HideObject(Hash(name), true);
-	sprintf_s(name, 100, "%s\\P%d_UNLOCK_TEXT", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_UNLOCK_TEXT", scene, player);
 	ToolSceneManager()->HideObject(Hash(name), true);
 
 	// the mod pips
-	sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, player);
 	const unsigned int mod = m_uiSelectedMod[pad];
 	char start[50];
 	char end[50];
-	sprintf_s(start, 0x32, "POS_%d_START", mod + 1);
-	sprintf_s(end, 0x32, "POS_%d_END", mod + 1);
+	sprintf_s(start, sizeof(start), "POS_%d_START", mod + 1);
+	sprintf_s(end, sizeof(end), "POS_%d_END", mod + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 	FixUpPips(pad);
 
-	sprintf_s(name, 100, "%s\\P%d_CHAR_LEVEL", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_LEVEL", scene, player);
 	CSizedStringGen* const levelText = m_pLevelTexts[pad];
 	if (racer == 0)
 	{
 		// random: no level and empty bars
-		sprintf_s(levelText->m_pBuffer, 0x32, "");
+		sprintf_s(levelText->m_pBuffer, 50, "");
 		ToolSceneManager()->ChangeTextObjectString(Hash(name), levelText);
-		sprintf_s(name, 100, "%s\\P%d_LEVEL_TEXT", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_LEVEL_TEXT", scene, player);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\P%d_SPEED_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_SPEED_GROUP", scene, player);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_ACC_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_ACC_GROUP", scene, player);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_BOOST_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_BOOST_GROUP", scene, player);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_HAND_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_HAND_GROUP", scene, player);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
-		sprintf_s(name, 100, "%s\\P%d_STAR_GROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_STAR_GROUP", scene, player);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
 		return;
 	}
@@ -1420,17 +1440,17 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 	{
 		level = 6;
 	}
-	sprintf_s(levelText->m_pBuffer, 0x32, "%d", level);
+	sprintf_s(levelText->m_pBuffer, 50, "%d", level);
 	if (level == 6)
 	{
-		sprintf_s(levelText->m_pBuffer, 0x32, "");
+		sprintf_s(levelText->m_pBuffer, 50, "");
 		levelText->m_pBuffer[0] = '\xEF';
 		levelText->m_pBuffer[1] = '\x80';
 		levelText->m_pBuffer[2] = '\x80';
 		levelText->m_pBuffer[3] = 0;
 	}
 	ToolSceneManager()->ChangeTextObjectString(Hash(name), levelText);
-	sprintf_s(name, 100, "%s\\P%d_LEVEL_TEXT", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_LEVEL_TEXT", scene, player);
 	ToolSceneManager()->ShowObject(Hash(name), true);
 
 	// the selected mod's stats (the base mods for an unknown mod index)
@@ -1456,17 +1476,17 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 		mods = GameDatabase::GetRacerModsInfo(racer->m_superMod);
 		break;
 	}
-	sprintf_s(name, 100, "%s\\P%d_SPEED_GROUP", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_SPEED_GROUP", scene, player);
 	const int speed = static_cast<int>(mods->m_speed + racer->m_speed);
 	if (fromCurrent)
 	{
-		sprintf_s(start, 0x32, "POS_%d_END", speed);
+		sprintf_s(start, sizeof(start), "POS_%d_END", speed);
 	}
 	else
 	{
-		sprintf_s(start, 0x32, "POS_1_START");
+		sprintf_s(start, sizeof(start), "POS_1_START");
 	}
-	sprintf_s(end, 0x32, "POS_%d_END", speed);
+	sprintf_s(end, sizeof(end), "POS_%d_END", speed);
 	if (speed == 0)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
@@ -1478,17 +1498,17 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 		const unsigned int startHash = jump ? Hash(end) : Hash(start);
 		scenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
 	}
-	sprintf_s(name, 100, "%s\\P%d_ACC_GROUP", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_ACC_GROUP", scene, player);
 	const int acceleration = static_cast<int>(mods->m_acceleration + racer->m_acceleration);
 	if (fromCurrent)
 	{
-		sprintf_s(start, 0x32, "POS_%d_END", acceleration);
+		sprintf_s(start, sizeof(start), "POS_%d_END", acceleration);
 	}
 	else
 	{
-		sprintf_s(start, 0x32, "POS_1_START");
+		sprintf_s(start, sizeof(start), "POS_1_START");
 	}
-	sprintf_s(end, 0x32, "POS_%d_END", acceleration);
+	sprintf_s(end, sizeof(end), "POS_%d_END", acceleration);
 	if (acceleration == 0)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
@@ -1500,17 +1520,17 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 		const unsigned int startHash = jump ? Hash(end) : Hash(start);
 		scenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
 	}
-	sprintf_s(name, 100, "%s\\P%d_BOOST_GROUP", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_BOOST_GROUP", scene, player);
 	const int boost = static_cast<int>(mods->m_boost + racer->m_boost);
 	if (fromCurrent)
 	{
-		sprintf_s(start, 0x32, "POS_%d_END", boost);
+		sprintf_s(start, sizeof(start), "POS_%d_END", boost);
 	}
 	else
 	{
-		sprintf_s(start, 0x32, "POS_1_START");
+		sprintf_s(start, sizeof(start), "POS_1_START");
 	}
-	sprintf_s(end, 0x32, "POS_%d_END", boost);
+	sprintf_s(end, sizeof(end), "POS_%d_END", boost);
 	if (boost == 0)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
@@ -1522,17 +1542,17 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 		const unsigned int startHash = jump ? Hash(end) : Hash(start);
 		scenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
 	}
-	sprintf_s(name, 100, "%s\\P%d_HAND_GROUP", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_HAND_GROUP", scene, player);
 	const int handling = static_cast<int>(racer->m_handling + mods->m_handling);
 	if (fromCurrent)
 	{
-		sprintf_s(start, 0x32, "POS_%d_END", handling);
+		sprintf_s(start, sizeof(start), "POS_%d_END", handling);
 	}
 	else
 	{
-		sprintf_s(start, 0x32, "POS_1_START");
+		sprintf_s(start, sizeof(start), "POS_1_START");
 	}
-	sprintf_s(end, 0x32, "POS_%d_END", handling);
+	sprintf_s(end, sizeof(end), "POS_%d_END", handling);
 	if (handling == 0)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
@@ -1544,17 +1564,17 @@ void cCharacterSelectMulti::UpdateStats(unsigned int pad, bool fromCurrent, bool
 		const unsigned int startHash = jump ? Hash(end) : Hash(start);
 		scenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
 	}
-	sprintf_s(name, 100, "%s\\P%d_STAR_GROUP", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_STAR_GROUP", scene, player);
 	const int allStar = static_cast<int>(mods->m_allStar + racer->m_allStar);
 	if (fromCurrent)
 	{
-		sprintf_s(start, 0x32, "POS_%d_END", allStar);
+		sprintf_s(start, sizeof(start), "POS_%d_END", allStar);
 	}
 	else
 	{
-		sprintf_s(start, 0x32, "POS_1_START");
+		sprintf_s(start, sizeof(start), "POS_1_START");
 	}
-	sprintf_s(end, 0x32, "POS_%d_END", allStar);
+	sprintf_s(end, sizeof(end), "POS_%d_END", allStar);
 	if (allStar == 0)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("KEYFRAME_1"), Hash("KEYFRAME_1"), PLAYBACK_LINEAR, true);
@@ -1582,7 +1602,8 @@ int cCharacterSelectMulti::GetSelectedRacerHash(unsigned int pad)
 // A pad confirmed its mod: the player is ready (the panel shows the ready loop).
 void cCharacterSelectMulti::ConfirmMod(unsigned int pad)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -1602,11 +1623,11 @@ void cCharacterSelectMulti::ConfirmMod(unsigned int pad)
 	m_confirmed[pad] = 1;
 	if (GetNumSelectingPlayers() == 1)
 	{
-		sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+		sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
 		char name2[100];
-		sprintf_s(name2, 100, "%s\\GRID_POS", scene);
-		if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+		sprintf_s(name2, sizeof(name2), "%s\\GRID_POS", scene);
+		if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 		}
@@ -1615,7 +1636,7 @@ void cCharacterSelectMulti::ConfirmMod(unsigned int pad)
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_1"), Hash("POS_1"), PLAYBACK_LINEAR, false);
 		}
 		UpdateStats(pad, true, false, false);
-		sprintf_s(name, 100, "%s\\P1_MOD_PIPS", scene);
+		sprintf_s(name, sizeof(name), "%s\\P1_MOD_PIPS", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
 	else
@@ -1623,44 +1644,38 @@ void cCharacterSelectMulti::ConfirmMod(unsigned int pad)
 		if (!secondary)
 		{
 			const int player = screen + 1;
-			sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, player);
+			sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_START"), Hash("SELECT_END"), PLAYBACK_LINEAR, true);
 			UpdateStats(pad, true, false, false);
-			sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, player);
+			sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, player);
 			char end[30];
-			sprintf_s(end, 0x1E, "POS_%d_END", *mod);
+			sprintf_s(end, sizeof(end), "POS_%d_END", *mod);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(end), Hash(end), PLAYBACK_LINEAR, true);
-			sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, player);
+			sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, player);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P%d_CHAR_GROUP", scene, player);
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int loopEnd = Hash("READY_LOOP_END");
-			const unsigned int loopStart = Hash("READY_LOOP_START");
-			const unsigned int start = Hash("READY_LOOP_START");
-			playScenes->PlayObjectAnimByHash(Hash(name), start, loopStart, loopEnd, PLAYBACK_LINEAR, -1, true);
+			sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_GROUP", scene, player);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("READY_LOOP_START"), Hash("READY_LOOP_START"),
+				Hash("READY_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		}
 		else
 		{
 			UpdateStats(pad, true, false, false);
-			sprintf_s(name, 100, "%s\\P1_ARROW_LEFT", scene);
+			sprintf_s(name, sizeof(name), "%s\\P1_ARROW_LEFT", scene);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P1_ARROW_LEFT_SELECT", scene);
+			sprintf_s(name, sizeof(name), "%s\\P1_ARROW_LEFT_SELECT", scene);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P1_ARROW_RIGHT", scene);
+			sprintf_s(name, sizeof(name), "%s\\P1_ARROW_RIGHT", scene);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P1_ARROW_RIGHT_SELECT", scene);
+			sprintf_s(name, sizeof(name), "%s\\P1_ARROW_RIGHT_SELECT", scene);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P1_MOD_PIPS", scene);
+			sprintf_s(name, sizeof(name), "%s\\P1_MOD_PIPS", scene);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\P%d_TITLE_GROUP", scene, screen + 1);
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int loopEnd = Hash("READY_LOOP_END");
-			const unsigned int loopStart = Hash("READY_LOOP_START");
-			const unsigned int start = Hash("READY_LOOP_START");
-			playScenes->PlayObjectAnimByHash(Hash(name), start, loopStart, loopEnd, PLAYBACK_LINEAR, -1, true);
+			sprintf_s(name, sizeof(name), "%s\\P%d_TITLE_GROUP", scene, screen + 1);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("READY_LOOP_START"), Hash("READY_LOOP_START"),
+				Hash("READY_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		}
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 }
 
 // the mod panel's touch areas: 1 / 2 previous / next mod, 3 confirm
@@ -1715,38 +1730,38 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 	const unsigned int screens = GetNumScreens();
 	for (unsigned int screen = 0; screen < screens; ++screen)
 	{
-		const char* const scene = screen == 0 ? &m_sceneName : g_cCharacterSelectMulti_secondaryScene;
+		const char* const scene = screen == 0 ? m_sceneName : g_cCharacterSelectMulti_secondaryScene;
 		for (unsigned int i = 1; i < 5; ++i)
 		{
-			sprintf_s(name, 100, "%s\\HILITE_P1_%d_POS", scene, i);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P1_%d_POS", scene, i);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 		for (unsigned int i = 1; i < 3; ++i)
 		{
-			sprintf_s(name, 100, "%s\\HILITE_P2_%d_POS", scene, i);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P2_%d_POS", scene, i);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 		for (unsigned int i = 3; i < 5; ++i)
 		{
-			sprintf_s(name, 100, "%s\\HILITE_P%d_POS", scene, i);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P%d_POS", scene, i);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 		for (int width = 2; width < 6; ++width)
 		{
-			sprintf_s(name, 100, "%s\\HILITE_P1_%d_COL", scene, width);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P1_%d_COL", scene, width);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\HILITE_P2_%d_COL", scene, width);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P2_%d_COL", scene, width);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\HILITE_P3_%d_COL", scene, width);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P3_%d_COL", scene, width);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\HILITE_P4_%d_COL", scene, width);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P4_%d_COL", scene, width);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 	}
 
 	// per pad, the other pads on the same cell
 	const unsigned int secondaryIndex = m_useSecondaryPad != 0 ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad;
-	::std::vector<unsigned int> sharers[5];
+	std::vector<unsigned int> sharers[5];
 	for (unsigned int i = 0; i < members; ++i)
 	{
 		for (unsigned int j = 0; j < members; ++j)
@@ -1755,11 +1770,13 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			{
 				continue;
 			}
-			if (PartyManager::GetPadIndexByCount(i) == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if (PartyManager::GetPadIndexByCount(i) == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				continue;
 			}
-			if (PartyManager::GetPadIndexByCount(j) == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if (PartyManager::GetPadIndexByCount(j) == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				continue;
 			}
@@ -1781,7 +1798,8 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 	for (unsigned int member = 0; member < members; ++member)
 	{
 		const unsigned int pad = PartyManager::GetPadIndexByCount(member);
-		if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+		if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+			cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 		{
 			continue;
 		}
@@ -1792,7 +1810,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 		GetPlayerScreenInfo(pad, &scene, screen, secondary, loaderSlot);
 		char* const posName = m_posNames[pad];
 		char* const hiliteName = m_hiliteNames[pad];
-		const ::std::vector<unsigned int>& others = sharers[pad];
+		const std::vector<unsigned int>& others = sharers[pad];
 		const bool onRandom = g_cCharacterSelectMulti_numCharacterCells != kFullRoster &&
 			g_cCharacterSelectMulti_numCharacterCells <= m_uiSelectedChar[pad];
 
@@ -1800,56 +1818,56 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 		{
 			// one player on the cell (the objects are numbered by player, from 1)
 			const int playerNumber = screen + 1;
-			sprintf_s(name, 100, "%s\\HILITE_P1_%d_POS", scene, playerNumber);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P1_%d_POS", scene, playerNumber);
 			sprintf_s(posName, 100, "%s", name);
 			sprintf_s(hiliteName, 100, "%s\\HILITE_P1_%d", scene, playerNumber);
 			ToolSceneManager()->ShowObject(Hash(name), false);
 			ToolSceneManager()->ShowObject(Hash(hiliteName), true);
 			if (onRandom && GetRandomSlotWidth() != 1)
 			{
-				sprintf_s(object, 100, "%s\\HILITE_P1_%d", scene, playerNumber);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_P1_%d", scene, playerNumber);
 				ToolSceneManager()->HideObject(Hash(object), true);
 				switch (GetRandomSlotWidth())
 				{
 				case 2:
-					sprintf_s(object, 100, "%s\\HILITE_P1_2_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P1_2_COL", scene);
 					if (selecting > 1 && !secondary)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P1_2_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P1_2_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(fourth, 100, "%s\\HILITE_2_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_2_COL", scene);
 					break;
 				case 3:
-					sprintf_s(object, 100, "%s\\HILITE_P1_3_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P1_3_COL", scene);
 					if (selecting > 1 && !secondary)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P1_3_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P1_3_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(fourth, 100, "%s\\HILITE_3_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_3_COL", scene);
 					break;
 				case 4:
-					sprintf_s(object, 100, "%s\\HILITE_P1_4_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P1_4_COL", scene);
 					if (selecting > 1 && !secondary)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P1_4_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P1_4_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(fourth, 100, "%s\\HILITE_4_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_4_COL", scene);
 					break;
 				case 5:
-					sprintf_s(object, 100, "%s\\HILITE_P1_5_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P1_5_COL", scene);
 					if (selecting > 1 && !secondary)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P1_5_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P1_5_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(fourth, 100, "%s\\HILITE_5_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_5_COL", scene);
 					break;
 				}
 				ToolSceneManager()->SetOverrideType(Hash(fourth), OverrideType_Colour);
@@ -1864,18 +1882,18 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				{
 					continue;
 				}
-				sprintf_s(positionAnimation, 0x32, "POS_%d", m_uiSelectedChar[pad]);
+				sprintf_s(positionAnimation, sizeof(positionAnimation), "POS_%d", m_uiSelectedChar[pad]);
 				if (!secondary && GetNumSelectingPlayers() > 1)
 				{
-					sprintf_s(positionAnimation, 0x32, g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1"
-						: g_cCharacterSelectMulti_numCharacterCells == 0x1E ? "POS_2"
+					sprintf_s(positionAnimation, sizeof(positionAnimation), g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
+						: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
 						: "POS_3");
 				}
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(posName), Hash(positionAnimation), Hash(positionAnimation), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(hiliteName), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				continue;
 			}
-			sprintf_s(object, 100, "%s\\HILITE_1P_%d", scene, playerNumber);
+			sprintf_s(object, sizeof(object), "%s\\HILITE_1P_%d", scene, playerNumber);
 			ToolSceneManager()->SetOverrideType(Hash(object), OverrideType_Colour);
 			state = ToolSceneManager()->GetObjectState(Hash(object));
 			if (state != 0)
@@ -1886,7 +1904,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			}
 			if (animate)
 			{
-				sprintf_s(positionAnimation, 0x32, "POS_%d", m_uiSelectedChar[pad]);
+				sprintf_s(positionAnimation, sizeof(positionAnimation), "POS_%d", m_uiSelectedChar[pad]);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(posName), Hash(positionAnimation), Hash(positionAnimation), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(hiliteName), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			}
@@ -1903,11 +1921,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			const int width = onRandom ? GetRandomSlotWidth() : 1;
 			if (width == 1)
 			{
-				sprintf_s(name, 100, "%s\\HILITE_P3_POS", scene);
+				sprintf_s(name, sizeof(name), "%s\\HILITE_P3_POS", scene);
 				sprintf_s(posName, 100, "%s", name);
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P3", scene);
 				ToolSceneManager()->ShowObject(Hash(name), true);
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_3P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_3P", scene);
 				ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(animation));
 				if (state != 0)
@@ -1916,7 +1934,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 					state->m_green = green[pad];
 					state->m_blue = blue[pad];
 				}
-				sprintf_s(animation, 100, "%s\\HILITE_MID_3P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_MID_3P", scene);
 				ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(animation));
 				if (state != 0)
@@ -1925,7 +1943,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 					state->m_green = green[others[0]];
 					state->m_blue = blue[others[0]];
 				}
-				sprintf_s(animation, 100, "%s\\HILITE_RIGHT_3P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_3P", scene);
 				ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(animation));
 				if (state != 0)
@@ -1940,52 +1958,52 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				switch (width)
 				{
 				case 2:
-					sprintf_s(object, 100, "%s\\HILITE_P3_2_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P3_2_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P3_2_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P3_2_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_3P_2_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_MID_3P_2_COL", scene);
-					sprintf_s(third, 100, "%s\\HILITE_RIGHT_3P_2_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_3P_2_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_MID_3P_2_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_RIGHT_3P_2_COL", scene);
 					break;
 				case 3:
-					sprintf_s(object, 100, "%s\\HILITE_P3_3_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P3_3_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P3_3_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P3_3_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_3P_3_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_MID_3P_3_COL", scene);
-					sprintf_s(third, 100, "%s\\HILITE_RIGHT_3P_3_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_3P_3_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_MID_3P_3_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_RIGHT_3P_3_COL", scene);
 					break;
 				case 4:
-					sprintf_s(object, 100, "%s\\HILITE_P3_4_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P3_4_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P3_4_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P3_4_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_3P_4_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_MID_3P_4_COL", scene);
-					sprintf_s(third, 100, "%s\\HILITE_RIGHT_3P_4_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_3P_4_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_MID_3P_4_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_RIGHT_3P_4_COL", scene);
 					break;
 				case 5:
-					sprintf_s(object, 100, "%s\\HILITE_P3_5_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P3_5_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P3_5_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P3_5_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_3P_5_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_MID_3P_5_COL", scene);
-					sprintf_s(third, 100, "%s\\HILITE_RIGHT_3P_5_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_3P_5_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_MID_3P_5_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_RIGHT_3P_5_COL", scene);
 					break;
 				}
 				ToolSceneManager()->SetOverrideType(Hash(left), OverrideType_Colour);
@@ -2018,11 +2036,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			{
 				continue;
 			}
-			sprintf_s(animation, 0x32, "POS_%d", cCharacterSelectMulti::m_uiSelectedChar[pad]);
-			if (::cCharacterSelectMulti::GetRandomSlotWidth() != 1 && this->IsOnRandomSlot(pad))
+			sprintf_s(animation, 50, "POS_%d", cCharacterSelectMulti::m_uiSelectedChar[pad]);
+			if (cCharacterSelectMulti::GetRandomSlotWidth() != 1 && this->IsOnRandomSlot(pad))
 			{
-				sprintf_s(animation, 0x32, g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1"
-					: g_cCharacterSelectMulti_numCharacterCells == 0x1E ? "POS_2"
+				sprintf_s(animation, 50, g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
+					: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
 					: "POS_3");
 			}
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(posName), Hash(animation), Hash(animation), PLAYBACK_LINEAR, true);
@@ -2041,11 +2059,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			const int width = onRandom ? GetRandomSlotWidth() : 1;
 			if (width == 1)
 			{
-				sprintf_s(name, 100, "%s\\HILITE_P4_POS", scene);
+				sprintf_s(name, sizeof(name), "%s\\HILITE_P4_POS", scene);
 				sprintf_s(posName, 100, "%s", name);
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P4", scene);
 				ToolSceneManager()->ShowObject(Hash(name), true);
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_TOP_4P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_TOP_4P", scene);
 				ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(animation));
 				if (state != 0)
@@ -2054,7 +2072,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 					state->m_green = 0xE3;
 					state->m_blue = 0xFF;
 				}
-				sprintf_s(animation, 100, "%s\\HILITE_RIGHT_TOP_4P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_TOP_4P", scene);
 				ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(animation));
 				if (state != 0)
@@ -2063,7 +2081,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 					state->m_green = 0x00;
 					state->m_blue = 0xE3;
 				}
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_BOTTOM_4P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_BOTTOM_4P", scene);
 				ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(animation));
 				if (state != 0)
@@ -2072,7 +2090,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 					state->m_green = 0xE3;
 					state->m_blue = 0x00;
 				}
-				sprintf_s(animation, 100, "%s\\HILITE_RIGHT_BOTTOM_4P", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_BOTTOM_4P", scene);
 				last = animation;
 			}
 			else
@@ -2080,56 +2098,56 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				switch (width)
 				{
 				case 2:
-					sprintf_s(object, 100, "%s\\HILITE_P4_2_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P4_2_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P4_2_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P4_2_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(third, 100, "%s\\HILITE_LEFT_TOP_4P_2_COL", scene);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_BOTTOM_4P_2_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_TOP_4P_2_COL", scene);
-					sprintf_s(fourth, 100, "%s\\HILITE_RIGHT_BOTTOM_4P_2_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_LEFT_TOP_4P_2_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_BOTTOM_4P_2_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_TOP_4P_2_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_RIGHT_BOTTOM_4P_2_COL", scene);
 					break;
 				case 3:
-					sprintf_s(object, 100, "%s\\HILITE_P4_3_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P4_3_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P4_3_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P4_3_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(third, 100, "%s\\HILITE_LEFT_TOP_4P_3_COL", scene);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_BOTTOM_4P_3_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_TOP_4P_3_COL", scene);
-					sprintf_s(fourth, 100, "%s\\HILITE_RIGHT_BOTTOM_4P_3_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_LEFT_TOP_4P_3_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_BOTTOM_4P_3_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_TOP_4P_3_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_RIGHT_BOTTOM_4P_3_COL", scene);
 					break;
 				case 4:
-					sprintf_s(object, 100, "%s\\HILITE_P4_4_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P4_4_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P4_4_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P4_4_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(third, 100, "%s\\HILITE_LEFT_TOP_4P_4_COL", scene);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_BOTTOM_4P_4_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_TOP_4P_4_COL", scene);
-					sprintf_s(fourth, 100, "%s\\HILITE_RIGHT_BOTTOM_4P_4_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_LEFT_TOP_4P_4_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_BOTTOM_4P_4_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_TOP_4P_4_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_RIGHT_BOTTOM_4P_4_COL", scene);
 					break;
 				case 5:
-					sprintf_s(object, 100, "%s\\HILITE_P4_5_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P4_5_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P4_5_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P4_5_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(third, 100, "%s\\HILITE_LEFT_TOP_4P_5_COL", scene);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_BOTTOM_4P_5_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_TOP_4P_5_COL", scene);
-					sprintf_s(fourth, 100, "%s\\HILITE_RIGHT_BOTTOM_4P_5_COL", scene);
+					sprintf_s(third, sizeof(third), "%s\\HILITE_LEFT_TOP_4P_5_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_BOTTOM_4P_5_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_TOP_4P_5_COL", scene);
+					sprintf_s(fourth, sizeof(fourth), "%s\\HILITE_RIGHT_BOTTOM_4P_5_COL", scene);
 					break;
 				}
 				ToolSceneManager()->SetOverrideType(Hash(third), OverrideType_Colour);
@@ -2171,11 +2189,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			{
 				continue;
 			}
-			sprintf_s(positionAnimation, 0x32, "POS_%d", m_uiSelectedChar[pad]);
+			sprintf_s(positionAnimation, sizeof(positionAnimation), "POS_%d", m_uiSelectedChar[pad]);
 			if (GetRandomSlotWidth() != 1 && onRandom)
 			{
-				sprintf_s(positionAnimation, 0x32, g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1"
-					: g_cCharacterSelectMulti_numCharacterCells == 0x1E ? "POS_2"
+				sprintf_s(positionAnimation, sizeof(positionAnimation), g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
+					: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
 					: "POS_3");
 			}
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(posName), Hash(positionAnimation), Hash(positionAnimation), PLAYBACK_LINEAR, true);
@@ -2199,11 +2217,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			const int width = onRandom ? GetRandomSlotWidth() : 1;
 			if (width == 1)
 			{
-				sprintf_s(name, 100, "%s\\HILITE_P2_2_POS", scene);
+				sprintf_s(name, sizeof(name), "%s\\HILITE_P2_2_POS", scene);
 				sprintf_s(posName, 100, "%s", name);
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P2_2", scene);
 				ToolSceneManager()->ShowObject(Hash(name), true);
-				sprintf_s(object, 100, "%s\\HILITE_LEFT_2P_2", scene);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_LEFT_2P_2", scene);
 				ToolSceneManager()->SetOverrideType(Hash(object), OverrideType_Colour);
 				state = ToolSceneManager()->GetObjectState(Hash(object));
 				if (state != 0)
@@ -2212,7 +2230,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 					state->m_green = green[pad];
 					state->m_blue = blue[pad];
 				}
-				sprintf_s(object, 100, "%s\\HILITE_RIGHT_2P_2", scene);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_RIGHT_2P_2", scene);
 				rightName = object;
 			}
 			else
@@ -2220,48 +2238,48 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				switch (width)
 				{
 				case 2:
-					sprintf_s(object, 100, "%s\\HILITE_P2_2_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P2_2_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P2_2_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P2_2_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_2P_2_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_2P_2_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_2P_2_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_2P_2_COL", scene);
 					break;
 				case 3:
-					sprintf_s(object, 100, "%s\\HILITE_P2_3_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P2_3_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P2_3_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P2_3_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_2P_3_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_2P_3_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_2P_3_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_2P_3_COL", scene);
 					break;
 				case 4:
-					sprintf_s(object, 100, "%s\\HILITE_P2_4_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P2_4_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P2_4_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P2_4_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_2P_4_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_2P_4_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_2P_4_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_2P_4_COL", scene);
 					break;
 				case 5:
-					sprintf_s(object, 100, "%s\\HILITE_P2_5_COL", scene);
+					sprintf_s(object, sizeof(object), "%s\\HILITE_P2_5_COL", scene);
 					if (selecting > 1)
 					{
 						sprintf_s(posName, 100, "%s\\HILITE_P2_5_COL_POS", scene);
 					}
 					sprintf_s(hiliteName, 100, "%s\\HILITE_P2_5_COL", scene);
 					ToolSceneManager()->ShowObject(Hash(object), true);
-					sprintf_s(left, 100, "%s\\HILITE_LEFT_2P_5_COL", scene);
-					sprintf_s(animation, 100, "%s\\HILITE_RIGHT_2P_5_COL", scene);
+					sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_2P_5_COL", scene);
+					sprintf_s(animation, sizeof(animation), "%s\\HILITE_RIGHT_2P_5_COL", scene);
 					break;
 				}
 				ToolSceneManager()->SetOverrideType(Hash(left), OverrideType_Colour);
@@ -2286,11 +2304,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 			{
 				continue;
 			}
-			sprintf_s(animation, 0x32, "POS_%d", cCharacterSelectMulti::m_uiSelectedChar[pad]);
-			if (::cCharacterSelectMulti::GetRandomSlotWidth() != 1 && this->IsOnRandomSlot(pad))
+			sprintf_s(animation, 50, "POS_%d", cCharacterSelectMulti::m_uiSelectedChar[pad]);
+			if (cCharacterSelectMulti::GetRandomSlotWidth() != 1 && this->IsOnRandomSlot(pad))
 			{
-				sprintf_s(animation, 0x32, g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1"
-					: g_cCharacterSelectMulti_numCharacterCells == 0x1E ? "POS_2"
+				sprintf_s(animation, 50, g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
+					: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
 					: "POS_3");
 			}
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(posName), Hash(animation), Hash(animation), PLAYBACK_LINEAR, true);
@@ -2301,11 +2319,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 		const int width = onRandom ? GetRandomSlotWidth() : 1;
 		if (width == 1)
 		{
-			sprintf_s(name, 100, "%s\\HILITE_P2_1_POS", scene);
+			sprintf_s(name, sizeof(name), "%s\\HILITE_P2_1_POS", scene);
 			sprintf_s(posName, 100, "%s", name);
 			sprintf_s(hiliteName, 100, "%s\\HILITE_P2_1", scene);
 			ToolSceneManager()->ShowObject(Hash(name), true);
-			sprintf_s(left, 100, "%s\\HILITE_LEFT_2P_1", scene);
+			sprintf_s(left, sizeof(left), "%s\\HILITE_LEFT_2P_1", scene);
 			ToolSceneManager()->SetOverrideType(Hash(left), OverrideType_Colour);
 			state = ToolSceneManager()->GetObjectState(Hash(left));
 			if (state != 0)
@@ -2314,55 +2332,55 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				state->m_green = green[pad];
 				state->m_blue = blue[pad];
 			}
-			sprintf_s(left, 100, "%s\\HILITE_RIGHT_2P_1", scene);
+			sprintf_s(left, sizeof(left), "%s\\HILITE_RIGHT_2P_1", scene);
 		}
 		else
 		{
 			switch (width)
 			{
 			case 2:
-				sprintf_s(object, 100, "%s\\HILITE_P2_2_COL", scene);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_P2_2_COL", scene);
 				if (selecting > 1)
 				{
 					sprintf_s(posName, 100, "%s\\HILITE_P2_2_COL_POS", scene);
 				}
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P2_2_COL", scene);
 				ToolSceneManager()->ShowObject(Hash(object), true);
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_2P_2_COL", scene);
-				sprintf_s(left, 100, "%s\\HILITE_RIGHT_2P_2_COL", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_2P_2_COL", scene);
+				sprintf_s(left, sizeof(left), "%s\\HILITE_RIGHT_2P_2_COL", scene);
 				break;
 			case 3:
-				sprintf_s(object, 100, "%s\\HILITE_P2_3_COL", scene);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_P2_3_COL", scene);
 				if (selecting > 1)
 				{
 					sprintf_s(posName, 100, "%s\\HILITE_P2_3_COL_POS", scene);
 				}
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P2_3_COL", scene);
 				ToolSceneManager()->ShowObject(Hash(object), true);
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_2P_3_COL", scene);
-				sprintf_s(left, 100, "%s\\HILITE_RIGHT_2P_3_COL", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_2P_3_COL", scene);
+				sprintf_s(left, sizeof(left), "%s\\HILITE_RIGHT_2P_3_COL", scene);
 				break;
 			case 4:
-				sprintf_s(object, 100, "%s\\HILITE_P2_4_COL", scene);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_P2_4_COL", scene);
 				if (selecting > 1)
 				{
 					sprintf_s(posName, 100, "%s\\HILITE_P2_4_COL_POS", scene);
 				}
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P2_4_COL", scene);
 				ToolSceneManager()->ShowObject(Hash(object), true);
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_2P_4_COL", scene);
-				sprintf_s(left, 100, "%s\\HILITE_RIGHT_2P_4_COL", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_2P_4_COL", scene);
+				sprintf_s(left, sizeof(left), "%s\\HILITE_RIGHT_2P_4_COL", scene);
 				break;
 			case 5:
-				sprintf_s(object, 100, "%s\\HILITE_P2_5_COL", scene);
+				sprintf_s(object, sizeof(object), "%s\\HILITE_P2_5_COL", scene);
 				if (selecting > 1)
 				{
 					sprintf_s(posName, 100, "%s\\HILITE_P2_5_COL_POS", scene);
 				}
 				sprintf_s(hiliteName, 100, "%s\\HILITE_P2_5_COL", scene);
 				ToolSceneManager()->ShowObject(Hash(object), true);
-				sprintf_s(animation, 100, "%s\\HILITE_LEFT_2P_5_COL", scene);
-				sprintf_s(left, 100, "%s\\HILITE_RIGHT_2P_5_COL", scene);
+				sprintf_s(animation, sizeof(animation), "%s\\HILITE_LEFT_2P_5_COL", scene);
+				sprintf_s(left, sizeof(left), "%s\\HILITE_RIGHT_2P_5_COL", scene);
 				break;
 			}
 			ToolSceneManager()->SetOverrideType(Hash(animation), OverrideType_Colour);
@@ -2384,11 +2402,11 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 		}
 		if (animate)
 		{
-			sprintf_s(animation, 0x32, "POS_%d", m_uiSelectedChar[pad]);
+			sprintf_s(animation, 50, "POS_%d", m_uiSelectedChar[pad]);
 			if (GetRandomSlotWidth() != 1 && onRandom)
 			{
-				sprintf_s(animation, 0x32, g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1"
-					: g_cCharacterSelectMulti_numCharacterCells == 0x1E ? "POS_2"
+				sprintf_s(animation, 50, g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
+					: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
 					: "POS_3");
 			}
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(posName), Hash(animation), Hash(animation), PLAYBACK_LINEAR, true);
@@ -2406,7 +2424,8 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 // highlight and replays the cells' cursor animations; with updateStats the stats panel follows.
 void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direction, bool updateStats, bool showJoin)
 {
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -2421,16 +2440,16 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 		}
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			row = row == 0 ? 6 : row - 1;
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			row = row == 6 ? 0 : row + 1;
 			break;
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			column = column == 0 ? 4 : column - 1;
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			column = column == 4 ? 0 : column + 1;
 			break;
 		}
@@ -2444,7 +2463,7 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 			for (unsigned int screen = 0; screen < screens; ++screen)
 			{
 				char name[100];
-				sprintf_s(name, 100, "%s\\MAXED_ICON_%d", screen == 0 ? &m_sceneName : g_cCharacterSelectMulti_secondaryScene,
+				sprintf_s(name, sizeof(name), "%s\\MAXED_ICON_%d", screen == 0 ? m_sceneName : g_cCharacterSelectMulti_secondaryScene,
 					m_uiSelectedChar[pad]);
 				ToolSceneManager()->HideObject(Hash(name), true);
 			}
@@ -2474,11 +2493,11 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 	unsigned int loaderSlot;
 	GetPlayerScreenInfo(pad, &scene, screen, secondary, loaderSlot);
 	char animation[50];
-	sprintf_s(animation, 0x32, "POS_%d", m_uiSelectedChar[pad]);
+	sprintf_s(animation, sizeof(animation), "POS_%d", m_uiSelectedChar[pad]);
 	if (!secondary && GetNumSelectingPlayers() > 1 && GetRandomSlotWidth() != 1 && IsOnRandomSlot(pad))
 	{
-		sprintf_s(animation, 0x32, g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1"
-			: g_cCharacterSelectMulti_numCharacterCells == 0x1E ? "POS_2"
+		sprintf_s(animation, sizeof(animation), g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
+			: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
 			: "POS_3");
 	}
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(m_posNames[pad]), Hash(animation), Hash(animation), PLAYBACK_LINEAR, true);
@@ -2490,16 +2509,16 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(m_hiliteNames[pad]), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(m_hiliteNames[pad]), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(m_hiliteNames[pad]), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(m_hiliteNames[pad]), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
@@ -2519,12 +2538,12 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 		}
 		char object[100];
 		char flare[50];
-		sprintf_s(object, 0x32, "%s\\CHAR_%d", scene, cell);
-		sprintf_s(flare, 0x32, "%s\\FLARE_%d", scene, cell);
+		sprintf_s(object, 50, "%s\\CHAR_%d", scene, cell);
+		sprintf_s(flare, sizeof(flare), "%s\\FLARE_%d", scene, cell);
 		if (g_cCharacterSelectMulti_numCharacterCells <= cell)
 		{
 			const char* frame = 0;
-			if (g_cCharacterSelectMulti_numCharacterCells < 0x1E)
+			if (g_cCharacterSelectMulti_numCharacterCells < 30)
 			{
 				switch (GetRandomSlotWidth())
 				{
@@ -2556,7 +2575,7 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 			}
 			if (frame != 0)
 			{
-				sprintf_s(object, 0x32, frame, scene);
+				sprintf_s(object, 50, frame, scene);
 			}
 		}
 		const bool selected = cell == m_uiSelectedChar[pad];
@@ -2583,16 +2602,16 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 		}
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
@@ -2620,7 +2639,7 @@ void cCharacterSelectMulti::SetHighlighters(unsigned int pad, unsigned int direc
 void cCharacterSelectMulti::SwitchToSinglePlayer()
 {
 	cPartyMenu::m_Disabled = true;
-	for (unsigned int pad = 0; pad < 5; ++pad)
+	for (unsigned int pad = 0; pad < kSlots; ++pad)
 	{
 		m_choosingMod[pad] = 0;
 		m_modConfirmed[pad] = 0;
@@ -2628,7 +2647,7 @@ void cCharacterSelectMulti::SwitchToSinglePlayer()
 		m_pLoaders[pad]->TriggerUnLoad();
 	}
 	m_unknown4BC = 0;
-	char* const scene = &m_sceneName;
+	char* const scene = m_sceneName;
 	ToolSceneManager()->KillScene(Hash(scene));
 	if (m_useSecondaryPad != 0)
 	{
@@ -2637,26 +2656,24 @@ void cCharacterSelectMulti::SwitchToSinglePlayer()
 		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->Kill();
-	{
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
-		const unsigned int sub = Hash("SUB_CHARACTER_SELECT");
-		const unsigned int title = Hash("SELECT_A_CHARACTER");
-		header->SetDetails(Hash("MENUSCENE"), title, sub, 1, 0);
-	}
+	cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+	const unsigned int sub = Hash("SUB_CHARACTER_SELECT");
+	const unsigned int title = Hash("SELECT_A_CHARACTER");
+	header->SetDetails(Hash("MENUSCENE"), title, sub, 1, 0);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 	m_useSecondaryPad = 0;
-	sprintf_s(scene, 0x32, "CHARACTER_SELECT");
+	sprintf_s(scene, sizeof(m_sceneName), "CHARACTER_SELECT");
 	ToolSceneManager()->CreateScene(Hash(scene), true, 0);
 
 	char name[100];
-	sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+	sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 	char name2[100];
-	sprintf_s(name2, 100, "%s\\GRID_POS", scene);
-	if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+	sprintf_s(name2, sizeof(name2), "%s\\GRID_POS", scene);
+	if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 	}
@@ -2664,7 +2681,7 @@ void cCharacterSelectMulti::SwitchToSinglePlayer()
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_1"), Hash("POS_1"), PLAYBACK_LINEAR, false);
 	}
-	sprintf_s(name, 100, "%s\\INFO_SWEEP", scene);
+	sprintf_s(name, sizeof(name), "%s\\INFO_SWEEP", scene);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 	SetUpGrid();
 	for (unsigned int pad = 0; pad < 4; ++pad)
@@ -2673,11 +2690,11 @@ void cCharacterSelectMulti::SwitchToSinglePlayer()
 	}
 	if (m_choosingMod[(PartyManager::GetMasterMember())] != 0)
 	{
-		sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+		sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_END"), Hash("MOD_ON_END"), PLAYBACK_LINEAR, true);
 		char name3[100];
-		sprintf_s(name3, 100, "%s\\GRID_POS", scene);
-		if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+		sprintf_s(name3, sizeof(name3), "%s\\GRID_POS", scene);
+		if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name3), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 		}
@@ -2686,11 +2703,16 @@ void cCharacterSelectMulti::SwitchToSinglePlayer()
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name3), Hash("POS_1"), Hash("POS_1"), PLAYBACK_LINEAR, false);
 		}
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\CHAR_STATE_%d"), 0, 0, ::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_LEFT"), 0x100, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_RIGHT"), 0x200, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_MOD_ICON"), 0x300, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\CHAR_STATE_%d"), 0, 0,
+		::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_LEFT"), 0x100, 1,
+		::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_RIGHT"), 0x200, 1,
+		::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_MOD_ICON"), 0x300, 1,
+		::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"),
+		::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	CharactersLayoutChange();
 }
 
@@ -2704,7 +2726,7 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		secondaryScreen->SetActAsPrimaryDisplay(0);
 	}
 	m_pLoaders[0]->TriggerUnLoad();
-	char* const scene = &m_sceneName;
+	char* const scene = m_sceneName;
 	ToolSceneManager()->KillScene(Hash(scene));
 	if (m_useSecondaryPad != 0)
 	{
@@ -2712,20 +2734,20 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		ToolSceneManager()->KillScene(Hash("GRADS_WIIU"));
 		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
 	}
-	sprintf_s(scene, 0x32, "CHAR_SELECT_MULTIPLAYER");
+	sprintf_s(scene, sizeof(m_sceneName), "CHAR_SELECT_MULTIPLAYER");
 	ToolSceneManager()->CreateScene(Hash(scene), true, 0);
 	char name[100];
 	if (GetNumSelectingPlayers() > 1)
 	{
-		sprintf_s(name, 100, "%s\\WIIU_GAME_PAD_MOVE", scene);
+		sprintf_s(name, sizeof(name), "%s\\WIIU_GAME_PAD_MOVE", scene);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
 	m_unknown4BC = 0;
-	sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+	sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 	char name2[100];
-	sprintf_s(name2, 100, "%s\\GRID_POS", scene);
-	if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+	sprintf_s(name2, sizeof(name2), "%s\\GRID_POS", scene);
+	if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 	}
@@ -2737,12 +2759,10 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 	m_useSecondaryPad = GetNumScreens() == 2;
-	{
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
-		const unsigned int sub = Hash("SUB_CHARACTER_SELECT");
-		const unsigned int title = Hash("SELECT_A_CHARACTER");
-		header->SetDetails(Hash("MENUSCENE"), title, sub, 1, 0);
-	}
+	cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+	const unsigned int sub = Hash("SUB_CHARACTER_SELECT");
+	const unsigned int title = Hash("SELECT_A_CHARACTER");
+	header->SetDetails(Hash("MENUSCENE"), title, sub, 1, 0);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 	SetUpGrid();
@@ -2756,7 +2776,7 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		GetPlayerScreenInfo(pad, &padScene, screen, secondary, loaderSlot);
 		if (!secondary)
 		{
-			sprintf_s(name, 100, "%s\\P%d_INFO_SWEEP", padScene, screen + 1);
+			sprintf_s(name, sizeof(name), "%s\\P%d_INFO_SWEEP", padScene, screen + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		}
 		if (m_choosingMod[pad] == 0)
@@ -2765,16 +2785,16 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		}
 		if (!secondary)
 		{
-			sprintf_s(name, 100, "%s\\P%d_INFOGROUP", padScene, screen + 1);
+			sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", padScene, screen + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_END"), Hash("MOD_ON_END"), PLAYBACK_LINEAR, true);
 		}
 		else
 		{
-			sprintf_s(name, 100, "%s\\MAINGROUP", padScene);
+			sprintf_s(name, sizeof(name), "%s\\MAINGROUP", padScene);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_END"), Hash("MOD_ON_END"), PLAYBACK_LINEAR, true);
 			char name3[100];
-			sprintf_s(name3, 100, "%s\\GRID_POS", padScene);
-			if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+			sprintf_s(name3, sizeof(name3), "%s\\GRID_POS", padScene);
+			if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name3), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 			}
@@ -2786,7 +2806,8 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		UpdateStats(pad, false, false, false);
 	}
 	CharactersLayoutChange();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\CHAR_STATE_%d"), 0, 0, ::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\CHAR_STATE_%d"), 0, 0,
+		::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	if (cFrontEndManager::m_MasterPlayerDevice == 1)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL_"), 0x100, 2, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
@@ -2796,7 +2817,9 @@ void cCharacterSelectMulti::SwitchToMultiPlayer()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL"), 0x100, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_RIGHT_NORMAL"), 0x200, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_MOD_ICON"), 0x300, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_MOD_ICON"), 0x300,
+		(cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1,
+		TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 }
 
 // The constructor. Per pad (five slots) a character loader, two name texts
@@ -2812,13 +2835,13 @@ cCharacterSelectMulti::cCharacterSelectMulti()
 		{
 			selected[slot] = 0;
 		}
-		m_pLoaders[slot] = new (0x10) ::cCharacterLoader();
+		m_pLoaders[slot] = new (16) cCharacterLoader();
 		m_confirmed[slot] = 0;
 		m_modConfirmed[slot] = 0;
 		m_choosingMod[slot] = 0;
 		m_padBusy[slot] = 0;
-		m_pTitleTexts[slot] = new CSizedStringGen(0x32);
-		m_pLevelTexts[slot] = new CSizedStringGen(0x32);
+		m_pTitleTexts[slot] = new CSizedStringGen(50);
+		m_pLevelTexts[slot] = new CSizedStringGen(50);
 	}
 	g_s_bNeverInitialised = false;
 	m_backingOut = 0;
@@ -2926,11 +2949,11 @@ cCharacterSelectMulti::~cCharacterSelectMulti()
 	}
 }
 
-// ---- the scene's enter and leave steps -----------------------------------------------------------
+// The scene's enter and leave steps
 
 void cCharacterSelectMulti::PreUpdate()
 {
-	char* const scene = &m_sceneName;
+	char* const scene = m_sceneName;
 	char name[100];
 	if (m_preUpdateStep == kPreStep_Open)
 	{
@@ -2943,21 +2966,19 @@ void cCharacterSelectMulti::PreUpdate()
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
 		}
-		{
-			const unsigned int sub = Hash("SUB_CHARACTER_SELECT");
-			const unsigned int title = Hash("SELECT_A_CHARACTER");
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("MENUSCENE"), title, sub, 1, 0);
-		}
+		const unsigned int sub = Hash("SUB_CHARACTER_SELECT");
+		const unsigned int title = Hash("SELECT_A_CHARACTER");
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("MENUSCENE"), title, sub, 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 		if (GetNumSelectingPlayers() == 1)
 		{
-			sprintf_s(scene, 0x32, "CHARACTER_SELECT");
+			sprintf_s(scene, sizeof(m_sceneName), "CHARACTER_SELECT");
 			m_shownPlayers = 1;
 			FillOutOldPlayerArray();
 		}
 		else
 		{
-			sprintf_s(scene, 0x32, "CHAR_SELECT_MULTIPLAYER");
+			sprintf_s(scene, sizeof(m_sceneName), "CHAR_SELECT_MULTIPLAYER");
 			m_shownPlayers = GetNumSelectingPlayers();
 			FillOutOldPlayerArray();
 			SecondaryScreenManager* const secondaryScreen = SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;
@@ -2967,19 +2988,19 @@ void cCharacterSelectMulti::PreUpdate()
 			}
 		}
 		ToolSceneManager()->CreateScene(Hash(scene), true, 0);
-		sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+		sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 		if (GetNumSelectingPlayers() > 1)
 		{
-			sprintf_s(name, 100, "%s\\WIIU_GAME_PAD_MOVE", scene);
+			sprintf_s(name, sizeof(name), "%s\\WIIU_GAME_PAD_MOVE", scene);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 		m_unknown4BC = 0;
 		if (GetNumSelectingPlayers() == 1)
 		{
 			char name2[100];
-			sprintf_s(name2, 100, "%s\\GRID_POS", scene);
-			if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+			sprintf_s(name2, sizeof(name2), "%s\\GRID_POS", scene);
+			if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 			}
@@ -2999,15 +3020,21 @@ void cCharacterSelectMulti::PreUpdate()
 		GetNumScreens();
 		if (selecting == 1)
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\CHAR_STATE_%d"), 0, 0, ::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_LEFT"), 0x100, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_RIGHT"), 0x200, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_MOD_ICON"), 0x300, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\CHAR_STATE_%d"), 0, 0,
+				::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_LEFT"),
+				0x100, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_ARROW_RIGHT"),
+				0x200, 1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHARACTER_SELECT\\P%d_MOD_ICON"), 0x300,
+				1, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"),
+				::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 		else
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\CHAR_STATE_%d"), 0, 0, ::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\CHAR_STATE_%d"),
+				0, 0, ::cTouchMenuArea::AreaType_Touch, 0x23, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			if (cFrontEndManager::m_MasterPlayerDevice == 1)
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL_"), 0x100, 2, ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
@@ -3017,9 +3044,11 @@ void cCharacterSelectMulti::PreUpdate()
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_LEFT_NORMAL"), 0x100, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			}
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_ARROW_RIGHT_NORMAL"), 0x200, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_MOD_ICON"), 0x300, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAR_SELECT_MULTIPLAYER\\P%d_MOD_ICON"),
+				0x300, (cFrontEndManager::m_MasterPlayerDevice + 1), ::cTouchMenuArea::AreaType_Touch, 1,
+				TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
-		// the scene's IMouseMenu (+4) and ITouchMenu (this) drive the pointer helpers
+		// the scene listens to the mouse and touch helpers, which drive the pointer
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -3027,21 +3056,19 @@ void cCharacterSelectMulti::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		const int mode = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode;
 		const bool licence = !((mode == eFrontEndMode_Online || mode == eFrontEndMode_PartyPlay) && cLobby::m_bFromLobby && !cPartyPlayChooseNetType::m_bIsLocal);
-		{
-			const unsigned int licenceText = Hash("LICENCE");
-			const unsigned int backText = Hash("BACK");
-			const unsigned int selectText = Hash("SELECT");
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, licence, 3, false, "{A}", selectText, "{B}", backText, "{Y}", licenceText, 0);
-		}
+		const unsigned int licenceText = Hash("LICENCE");
+		const unsigned int backText = Hash("BACK");
+		const unsigned int selectText = Hash("SELECT");
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, licence, 3, false, "{A}", selectText, "{B}", backText, "{Y}", licenceText, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Opening;
 	}
 	if (m_preUpdateStep != kPreStep_Opening)
 	{
 		return;
 	}
-	sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+	sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 	if (ToolSceneManager()->IsObjectAnimFinished(Hash(name)) == 0 || !cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() ||
 		!cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() || !cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
@@ -3050,14 +3077,14 @@ void cCharacterSelectMulti::PreUpdate()
 	Announcer::PlayAnnouncerShout(HASH_Select_Character, 0, 0, 2000);
 	if (GetNumSelectingPlayers() == 1)
 	{
-		sprintf_s(name, 100, "%s\\INFO_SWEEP", scene);
+		sprintf_s(name, sizeof(name), "%s\\INFO_SWEEP", scene);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 	}
 	else
 	{
 		for (unsigned int player = 0; player < 4; ++player)
 		{
-			sprintf_s(name, 100, "%s\\P%d_INFO_SWEEP", scene, player + 1);
+			sprintf_s(name, sizeof(name), "%s\\P%d_INFO_SWEEP", scene, player + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		}
 		GetNumScreens();
@@ -3075,8 +3102,8 @@ void cCharacterSelectMulti::PreUpdate()
 		bool secondary;
 		unsigned int loaderSlot;
 		GetPlayerScreenInfo(pad, &padScene, screen, secondary, loaderSlot);
-		const SePtr<SeWindowNode > node = m_characterNode;
-		::cCharacterLoader* const loader = m_pLoaders[loaderSlot];
+		const SePtr<SeWindowNode> node = m_characterNode;
+		cCharacterLoader* const loader = m_pLoaders[loaderSlot];
 		loader->m_secondary = secondary;
 		loader->m_window = node;
 		ShowCharacter(pad);
@@ -3089,7 +3116,9 @@ void cCharacterSelectMulti::PreUpdate()
 void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 {
 	bool ownCharacter = false;
-	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayGameModeSelect::m_bModeIsMinigame)) && !cPartyPlayChooseNetType::m_bIsLocal &&
+	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ||
+		(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayGameModeSelect::m_bModeIsMinigame)) &&
+		!cPartyPlayChooseNetType::m_bIsLocal &&
 		Network_IsJoinedGame())
 	{
 		const unsigned int cell = m_uiSelectedChar[pad];
@@ -3140,53 +3169,44 @@ void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 		}
 		else if (!secondary)
 		{
-			sprintf_s(name, 100, "%s\\P%d_CHAR_GROUP", scene, screen + 1);
-			{
-				SceneManager* const playScenes = ToolSceneManager();
-				const unsigned int loopEnd = Hash("READY_LOOP_END");
-				const unsigned int loopStart = Hash("READY_LOOP_START");
-				const unsigned int start = Hash("READY_LOOP_START");
-				playScenes->PlayObjectAnimByHash(Hash(name), start, loopStart, loopEnd, PLAYBACK_LINEAR, -1, true);
-			}
+			sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_GROUP", scene, screen + 1);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("READY_LOOP_START"), Hash("READY_LOOP_START"),
+				Hash("READY_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		}
 		else
 		{
-			sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+			sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_START"), Hash("MOD_ON_END"), PLAYBACK_LINEAR, true);
-			sprintf_s(name, 100, "%s\\GRID_POS", scene);
+			sprintf_s(name, sizeof(name), "%s\\GRID_POS", scene);
 			{
-				const char* const position = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
+				const char* const position = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
 				const unsigned int endHash = Hash(position);
 				const unsigned int startHash = Hash(position);
 				const unsigned int hash = Hash(name);
 				GetSceneManager()->PlayObjectAnimByHash(hash, startHash, endHash, PLAYBACK_LINEAR, false);
 			}
-			sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, screen + 1);
-			sprintf_s(end, 0x1E, "POS_%d_END", m_uiSelectedMod[pad]);
+			sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, screen + 1);
+			sprintf_s(end, sizeof(end), "POS_%d_END", m_uiSelectedMod[pad]);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(end), Hash(end), PLAYBACK_LINEAR, true);
-			sprintf_s(name, 100, "%s\\P%d_TITLE_GROUP", scene, screen + 1);
-			{
-				SceneManager* const playScenes = ToolSceneManager();
-				const unsigned int loopEnd = Hash("READY_LOOP_END");
-				const unsigned int loopStart = Hash("READY_LOOP_START");
-				const unsigned int start = Hash("READY_LOOP_START");
-				playScenes->PlayObjectAnimByHash(Hash(name), start, loopStart, loopEnd, PLAYBACK_LINEAR, -1, true);
-			}
+			sprintf_s(name, sizeof(name), "%s\\P%d_TITLE_GROUP", scene, screen + 1);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("READY_LOOP_START"), Hash("READY_LOOP_START"),
+				Hash("READY_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 			SetHighlighters(pad, 0, false, false);
 			UpdateStats(pad, true, false, false);
 			TriggerFlash(pad);
 			m_noModShown = 0;
 		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		return;
 	}
 
 	if (!IsCharacterAvailable(cell) && !ownCharacter)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Error, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Error, OutputRouting_Main);
 		return;
 	}
-	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+	if (pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame)
+		? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 	{
 		return;
 	}
@@ -3196,7 +3216,7 @@ void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 	{
 		m_uiSelectedMod[pad] = 0;
 	}
-	sprintf_s(name, 100, "%s_CharSelect", racer->m_pName);
+	sprintf_s(name, sizeof(name), "%s_CharSelect", racer->m_pName);
 	Announcer::PlayAnnouncerShout(Hash(name), 0, 0, 2000);
 	bool confirmMod = false;
 	if (FeGameDatabaseHelpers::GetCharacterModsOwned(racer->m_hash) == 1)
@@ -3207,17 +3227,17 @@ void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 		if (GetNumSelectingPlayers() == 1)
 		{
 			m_noModShown = 1;
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			return;
 		}
 		if (!secondary)
 		{
-			sprintf_s(name, 100, "%s\\P%d_CHAR_GROUP", scene, screen + 1);
+			sprintf_s(name, sizeof(name), "%s\\P%d_CHAR_GROUP", scene, screen + 1);
 			GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("READY_LOOP_START"), Hash("READY_LOOP_START"), Hash("READY_LOOP_END"), PLAYBACK_LINEAR, -1, true);
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			return;
 		}
-		sprintf_s(name, 100, "%s\\P%d_TITLE_GROUP", scene, screen + 1);
+		sprintf_s(name, sizeof(name), "%s\\P%d_TITLE_GROUP", scene, screen + 1);
 		GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("READY_LOOP_START"), Hash("READY_LOOP_START"), Hash("READY_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		m_confirmed[pad] = 0;
 		confirmMod = true;
@@ -3229,11 +3249,11 @@ void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 	const int player = screen + 1;
 	if (GetNumSelectingPlayers() == 1 || secondary)
 	{
-		sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+		sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_START"), Hash("MOD_ON_END"), PLAYBACK_LINEAR, true);
 		char name2[100];
-		sprintf_s(name2, 100, "%s\\GRID_POS", scene);
-		if (g_cCharacterSelectMulti_numCharacterCells >= 0x1E)
+		sprintf_s(name2, sizeof(name2), "%s\\GRID_POS", scene);
+		if (g_cCharacterSelectMulti_numCharacterCells >= 30)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_3"), Hash("POS_3"), PLAYBACK_LINEAR, false);
 		}
@@ -3241,22 +3261,22 @@ void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("POS_1"), Hash("POS_1"), PLAYBACK_LINEAR, false);
 		}
-		sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, player);
-		sprintf_s(end, 0x1E, "POS_%d_END", m_uiSelectedMod[pad]);
+		sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, player);
+		sprintf_s(end, sizeof(end), "POS_%d_END", m_uiSelectedMod[pad]);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(end), Hash(end), PLAYBACK_LINEAR, true);
 		m_pLoaders[0]->TriggerZoomIn();
 	}
 	else
 	{
-		sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, player);
+		sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, player);
 		{
 			const unsigned int endHash = Hash("MOD_ON_END");
 			const unsigned int startHash = Hash("MOD_ON_START");
 			const unsigned int hash = Hash(name);
 			GetSceneManager()->PlayObjectAnimByHash(hash, startHash, endHash, PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, player);
-		sprintf_s(end, 0x1E, "POS_%d_END", m_uiSelectedMod[pad]);
+		sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, player);
+		sprintf_s(end, sizeof(end), "POS_%d_END", m_uiSelectedMod[pad]);
 		{
 			const unsigned int endHash = Hash(end);
 			const unsigned int startHash = Hash(end);
@@ -3271,19 +3291,18 @@ void cCharacterSelectMulti::ConfirmCharacter(unsigned int pad)
 
 	// the mod's icon and title
 	RacerInfo* const info = cCharacterSelectMulti::m_unlockedchars[m_uiSelectedChar[pad]];
-	const ::std::vector<unsigned int> mods = FeGameDatabaseHelpers::GetModFlags();
+	const std::vector<unsigned int> mods = FeGameDatabaseHelpers::GetModFlags();
 	const unsigned int texture = FeGameDatabaseHelpers::GetModTextureHash(info, mods[m_uiSelectedMod[pad]]);
 	const unsigned int title = FeGameDatabaseHelpers::GetModTitle(info, mods[m_uiSelectedMod[pad]]);
-	sprintf_s(name, 100, "%s\\P%d_MOD_ICON", scene, player);
+	sprintf_s(name, sizeof(name), "%s\\P%d_MOD_ICON", scene, player);
 	ToolSceneManager()->SetNewTexture(Hash(name), texture);
-	sprintf_s(name, 100, "%s\\P%d_TITLE", scene, player);
-	SceneManager* const scenes = ToolSceneManager();
-	scenes->ChangeTextObjectString(Hash(name), title);
+	sprintf_s(name, sizeof(name), "%s\\P%d_TITLE", scene, player);
+	ToolSceneManager()->ChangeTextObjectString(Hash(name), title);
 	if (confirmMod)
 	{
 		ConfirmMod(pad);
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 }
 
 // the character grid: touching a cell moves the highlight there, touching it again confirms
@@ -3323,7 +3342,8 @@ void cCharacterSelectMulti::TouchMenu_AreaPressed(unsigned int area)
 
 	for (unsigned int i = 0; i <PartyManager::CountMemberNum(); ++i)
 	{
-		if (i != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+		if (i != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+			cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 		{
 			if (i == pad)
 			{
@@ -3371,11 +3391,11 @@ void cCharacterSelectMulti::PostUpdate()
 		}
 		return;
 	}
-	char* const scene = &m_sceneName;
+	char* const scene = m_sceneName;
 	char name[100];
 	if (step == kPostStep_Close)
 	{
-		sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+		sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 		if (m_backingOut == 0)
 		{
 			{
@@ -3388,8 +3408,8 @@ void cCharacterSelectMulti::PostUpdate()
 			{
 				GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF_NO_MOD_START"), Hash("OFF_NO_MOD_END"), PLAYBACK_LINEAR, false);
 			}
-			sprintf_s(name, 100, "%s\\GRID_POS", scene);
-			const char* const position = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
+			sprintf_s(name, sizeof(name), "%s\\GRID_POS", scene);
+			const char* const position = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
 			GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(position), Hash(position), PLAYBACK_LINEAR, false);
 			if (GetNumScreens() == 2)
 			{
@@ -3398,8 +3418,8 @@ void cCharacterSelectMulti::PostUpdate()
 				{
 					GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("OFF_NO_MOD_START"), Hash("OFF_NO_MOD_END"), PLAYBACK_LINEAR, false);
 				}
-				const char* const position2 = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
-				GetSceneManager()->PlayObjectAnimByHash(Hash("CHARACTER_SELECT\\GRID_POS"), Hash(position2), Hash(position2), PLAYBACK_LINEAR, false);
+				const char* const secondPosition = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
+				GetSceneManager()->PlayObjectAnimByHash(Hash("CHARACTER_SELECT\\GRID_POS"), Hash(secondPosition), Hash(secondPosition), PLAYBACK_LINEAR, false);
 			}
 		}
 		else
@@ -3410,13 +3430,13 @@ void cCharacterSelectMulti::PostUpdate()
 				const unsigned int start = Hash("BACK_START");
 				scenes->PlayObjectAnimByHash(Hash(name), start, end, PLAYBACK_LINEAR, false);
 			}
-			sprintf_s(name, 100, "%s\\GRID_POS", scene);
-			const char* const position3 = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
-			GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(position3), Hash(position3), PLAYBACK_LINEAR, false);
+			sprintf_s(name, sizeof(name), "%s\\GRID_POS", scene);
+			const char* const position = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
+			GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(position), Hash(position), PLAYBACK_LINEAR, false);
 			if (GetNumScreens() == 2)
 			{
 				GetSceneManager()->PlayObjectAnimByHash(Hash("CHARACTER_SELECT\\MAINGROUP"), Hash("BACK_START"), Hash("BACK_END"), PLAYBACK_LINEAR, false);
-				const char* const position4 = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
+				const char* const position4 = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
 				GetSceneManager()->PlayObjectAnimByHash(Hash("CHARACTER_SELECT\\GRID_POS"), Hash(position4), Hash(position4), PLAYBACK_LINEAR, false);
 			}
 		}
@@ -3424,7 +3444,7 @@ void cCharacterSelectMulti::PostUpdate()
 		{
 			SetHighlighters(pad, 0, true, false);
 		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_backingOut != 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
@@ -3434,7 +3454,7 @@ void cCharacterSelectMulti::PostUpdate()
 	{
 		GetNumScreens();
 		char name[100];
-		sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+		sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 		if (ToolSceneManager()->IsObjectAnimFinished(Hash(name)) != 0 && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 		{
@@ -3448,11 +3468,11 @@ void cCharacterSelectMulti::Update()
 	// the character node follows the main render node's camera node
 	if (m_characterNode.Get() != 0)
 	{
-		const SePtr<SeWindowNode > main = SeWindowManager::GetDefaultWindow();
-		const SePtr<SeInstanceCameraNode > camera(main.Get()->m_pCamera.Get());
+		const SePtr<SeWindowNode> main = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeInstanceCameraNode> camera(main.Get()->m_pCamera.Get());
 		m_characterNode.Get()->m_pCamera = camera;
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true) != ::cFrontEndManager::kNetFlow_Continue)
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true) != cFrontEndManager::kNetFlow_Continue)
 	{
 		NextState();
 		return;
@@ -3466,7 +3486,7 @@ void cCharacterSelectMulti::Update()
 		NextState();
 		return;
 	}
-	unsigned int previous[5];
+	unsigned int previous[kSlots];
 	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
 	{
 		const unsigned int pad = PartyManager::GetPadIndexByCount(member);
@@ -3525,19 +3545,16 @@ void cCharacterSelectMulti::Update()
 			unsigned int loaderSlot2;
 			this->GetPlayerScreenInfo(pad, &sceneName, screen2, secondary2, loaderSlot2);
 			RacerInfo* const racer = cCharacterSelectMulti::m_unlockedchars[cCharacterSelectMulti::m_uiSelectedChar[pad]];
-			const ::std::vector<unsigned int> mods = FeGameDatabaseHelpers::GetModFlags();
+			const std::vector<unsigned int> mods = FeGameDatabaseHelpers::GetModFlags();
 			const unsigned int texture = FeGameDatabaseHelpers::GetModTextureHash(racer, mods[cCharacterSelectMulti::m_uiSelectedMod[pad]]);
 			const unsigned int title = FeGameDatabaseHelpers::GetModTitle(racer, mods[cCharacterSelectMulti::m_uiSelectedMod[pad]]);
 			const int player2 = screen2 + 1;
 			char name2[100];
-			sprintf_s(name2, 100, "%s\\P%d_MOD_ICON", sceneName, player2);
+			sprintf_s(name2, sizeof(name2), "%s\\P%d_MOD_ICON", sceneName, player2);
 			ToolSceneManager()->SetNewTexture(Hash(name2), texture);
-			sprintf_s(name2, 100, "%s\\P%d_TITLE", sceneName, player2);
-			{
-				SceneManager* const scenes2 = ToolSceneManager();
-				scenes2->ChangeTextObjectString(Hash(name2), title);
-			}
-			sprintf_s(name2, 100, "%s\\P%d_MOD_GROUP", sceneName, player2);
+			sprintf_s(name2, sizeof(name2), "%s\\P%d_TITLE", sceneName, player2);
+			ToolSceneManager()->ChangeTextObjectString(Hash(name2), title);
+			sprintf_s(name2, sizeof(name2), "%s\\P%d_MOD_GROUP", sceneName, player2);
 			if (this->m_switchedRight[pad] == 0)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("SWITCH_LEFT"), Hash("LEFT_SELECT_END"), PLAYBACK_LINEAR, true);
@@ -3546,9 +3563,9 @@ void cCharacterSelectMulti::Update()
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("SWITCH_RIGHT"), Hash("RIGHT_SELECT_END"), PLAYBACK_LINEAR, true);
 			}
-			sprintf_s(name2, 100, "%s\\P%d_MOD_PIPS", sceneName, player2);
+			sprintf_s(name2, sizeof(name2), "%s\\P%d_MOD_PIPS", sceneName, player2);
 			char end[30];
-			sprintf_s(end, 0x1E, "POS_%d_END", cCharacterSelectMulti::m_uiSelectedMod[pad] + 1);
+			sprintf_s(end, sizeof(end), "POS_%d_END", cCharacterSelectMulti::m_uiSelectedMod[pad] + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash(end), Hash(end), PLAYBACK_LINEAR, true);
 			this->FixUpPips(pad);
 			this->TriggerFlash(pad);
@@ -3641,7 +3658,8 @@ void cCharacterSelectMulti::Update()
 			{
 				static_cast<SlGamepadMenu_Platform*>(g_InputDevicesByPad[cFrontEndManager::m_MasterPlayerDevice])->m_subPadActive[1] = 1;
 			}
-			if (newPad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if (newPad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				if (GetNumSelectingPlayers() > 1)
 				{
@@ -3705,17 +3723,18 @@ void cCharacterSelectMulti::Update()
 			unsigned int loaderSlot;
 			GetPlayerScreenInfo(pad, &scene, screen, secondary, loaderSlot);
 			char name[100];
-			const bool miniGameSecondary = pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad);
+			const bool miniGameSecondary = pad == ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad);
 			if (!miniGameSecondary && m_modConfirmed[pad] != 0)
 			{
 				// the mod chooser's opening animation: flash the stats once it has played
 				if (GetNumSelectingPlayers() == 1 || secondary)
 				{
-					sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+					sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 				}
 				else
 				{
-					sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, screen + 1);
+					sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, screen + 1);
 				}
 				if (ToolSceneManager()->IsObjectAnimFinished(Hash(name)) == 0)
 				{
@@ -3733,7 +3752,8 @@ void cCharacterSelectMulti::Update()
 			}
 
 			const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(static_cast<unsigned int>(FrontEnd_PassThrough(static_cast<int>(pad))));
-			if ((buttons & 0x20) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if ((buttons & 0x20) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				// confirm
 				if (m_confirmed[pad] == 0)
@@ -3752,7 +3772,8 @@ void cCharacterSelectMulti::Update()
 			if ((buttons & 0x40) != 0)
 			{
 				// back: out of the mod choice, out of the ready state, or out of the scene
-				if (m_choosingMod[pad] != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+				if (m_choosingMod[pad] != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+					cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 				{
 					m_choosingMod[pad] = 0;
 					if (m_confirmed[pad] == 0)
@@ -3761,20 +3782,18 @@ void cCharacterSelectMulti::Update()
 						if (GetNumSelectingPlayers() == 1 || secondary)
 						{
 							m_pLoaders[0]->TriggerZoomOut();
-							sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+							sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 							ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_END"), Hash("MOD_ON_START"), PLAYBACK_LINEAR, true);
-							sprintf_s(name, 100, "%s\\GRID_POS", scene);
-							{
-								SceneManager* const scenes = ToolSceneManager();
-								const char* const position = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
-								const unsigned int endHash = Hash(position);
-								const unsigned int startHash = Hash(position);
-								scenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, false);
-							}
+							sprintf_s(name, sizeof(name), "%s\\GRID_POS", scene);
+							SceneManager* const scenes = ToolSceneManager();
+							const char* const position = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
+							const unsigned int endHash = Hash(position);
+							const unsigned int startHash = Hash(position);
+							scenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, false);
 						}
 						else
 						{
-							sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, screen + 1);
+							sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, screen + 1);
 							ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_END"), Hash("MOD_ON_START"), PLAYBACK_LINEAR, true);
 						}
 					}
@@ -3784,47 +3803,49 @@ void cCharacterSelectMulti::Update()
 						m_modConfirmed[pad] = 0;
 						if (GetNumSelectingPlayers() > 1 && !secondary)
 						{
-							sprintf_s(name, 100, "%s\\P%d_INFOGROUP", scene, screen + 1);
+							sprintf_s(name, sizeof(name), "%s\\P%d_INFOGROUP", scene, screen + 1);
 							ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("DESELECT_START"), Hash("DESELECT_END"), PLAYBACK_LINEAR, true);
-							sprintf_s(name, 100, "%s\\P%d_MOD_PIPS", scene, screen + 1);
+							sprintf_s(name, sizeof(name), "%s\\P%d_MOD_PIPS", scene, screen + 1);
 							ToolSceneManager()->ShowObject(Hash(name), true);
 						}
 						else if (secondary)
 						{
 							m_pLoaders[0]->TriggerZoomOut();
-							sprintf_s(name, 100, "%s\\P1_ARROW_LEFT", scene);
+							sprintf_s(name, sizeof(name), "%s\\P1_ARROW_LEFT", scene);
 							ToolSceneManager()->ShowObject(Hash(name), true);
-							sprintf_s(name, 100, "%s\\P1_ARROW_LEFT_SELECT", scene);
+							sprintf_s(name, sizeof(name), "%s\\P1_ARROW_LEFT_SELECT", scene);
 							ToolSceneManager()->ShowObject(Hash(name), true);
-							sprintf_s(name, 100, "%s\\P1_ARROW_RIGHT", scene);
+							sprintf_s(name, sizeof(name), "%s\\P1_ARROW_RIGHT", scene);
 							ToolSceneManager()->ShowObject(Hash(name), true);
-							sprintf_s(name, 100, "%s\\P1_ARROW_RIGHT_SELECT", scene);
+							sprintf_s(name, sizeof(name), "%s\\P1_ARROW_RIGHT_SELECT", scene);
 							ToolSceneManager()->ShowObject(Hash(name), true);
-							sprintf_s(name, 100, "%s\\P1_MOD_PIPS", scene);
+							sprintf_s(name, sizeof(name), "%s\\P1_MOD_PIPS", scene);
 							ToolSceneManager()->ShowObject(Hash(name), true);
-							sprintf_s(name, 100, "%s\\MAINGROUP", scene);
+							sprintf_s(name, sizeof(name), "%s\\MAINGROUP", scene);
 							ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("MOD_ON_END"), Hash("MOD_ON_START"), PLAYBACK_LINEAR, true);
-							sprintf_s(name, 100, "%s\\GRID_POS", scene);
-							const char* const position2 = g_cCharacterSelectMulti_numCharacterCells < 0x1E ? "POS_1" : "POS_3";
-							GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(position2), Hash(position2), PLAYBACK_LINEAR, false);
+							sprintf_s(name, sizeof(name), "%s\\GRID_POS", scene);
+							const char* const position = g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1" : "POS_3";
+							GetSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(position), Hash(position), PLAYBACK_LINEAR, false);
 						}
 					}
 					SetHighlighters(pad, 0, false, false);
 					UpdateStats(pad, true, false, false);
 					TriggerFlash(pad);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 					continue;
 				}
 				if (pad == cFrontEndManager::m_MasterPlayerDevice)
 				{
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 					m_backingOut = 1;
 					NextState();
 				}
 				else
 				{
 					m_confirmed[pad] = 0;
-					if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && !cPartyPlayGameModeSelect::m_bModeIsMinigame)) &&
+					if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ||
+						(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+						!cPartyPlayGameModeSelect::m_bModeIsMinigame)) &&
 						!cPartyPlayChooseNetType::m_bIsLocal && Network_IsJoinedGame())
 					{
 						Network_ClearLocalCharacter(pad);
@@ -3832,12 +3853,13 @@ void cCharacterSelectMulti::Update()
 				}
 				continue;
 			}
-			if ((buttons & 0x10) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if ((buttons & 0x10) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				if (m_choosingMod[pad] == 0)
 				{
-					SetHighlighters(pad, ::cFrontEndManager::Button_Right, true, false);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+					SetHighlighters(pad, cFrontEndManager::Button_Right, true, false);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
 				else if (m_confirmed[pad] == 0)
 				{
@@ -3845,12 +3867,13 @@ void cCharacterSelectMulti::Update()
 				}
 				continue;
 			}
-			if ((buttons & 8) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if ((buttons & 8) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				if (m_choosingMod[pad] == 0)
 				{
-					SetHighlighters(pad, ::cFrontEndManager::Button_Left, true, false);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+					SetHighlighters(pad, cFrontEndManager::Button_Left, true, false);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
 				else if (m_confirmed[pad] == 0)
 				{
@@ -3858,31 +3881,33 @@ void cCharacterSelectMulti::Update()
 				}
 				continue;
 			}
-			if ((buttons & 2) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if ((buttons & 2) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				if (m_choosingMod[pad] == 0)
 				{
-					SetHighlighters(pad, ::cFrontEndManager::Button_Up, true, false);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+					SetHighlighters(pad, cFrontEndManager::Button_Up, true, false);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
 				continue;
 			}
-			if ((buttons & 4) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay && cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
+			if ((buttons & 4) != 0 && pad != ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay &&
+				cPartyPlayGameModeSelect::m_bModeIsMinigame) ? SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_pad : kNoPad))
 			{
 				if (m_choosingMod[pad] == 0)
 				{
-					SetHighlighters(pad, ::cFrontEndManager::Button_Down, true, false);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+					SetHighlighters(pad, cFrontEndManager::Button_Down, true, false);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
 				continue;
 			}
 			if ((buttons & 0x100) != 0 && GetNumScreens() == 1 && pad == cFrontEndManager::m_MasterPlayerDevice)
 			{
 				// the licence screen
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-				::cLicence::SetLicenceType(false, 0);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cLicence::SetLicenceType(false, 0);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 		}
 	}

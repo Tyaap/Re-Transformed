@@ -1,8 +1,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlBulletCollision.h"
 #include "SlCollisionWorldClasses.h"
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 
 // A fast body can pass through a surface between two steps: a ray from its last position to its current
 // one finds what it would have missed, and a contact is added for it at the hit, the body's end of it at
@@ -17,7 +16,7 @@ void SlBulletCollision::UserCollisionDetect(unsigned int collisionMask)
 		return;
 	}
 	const SlVector4 direction = SlVec(m_pBody->m_pShape->m_aabb.m_centre) - SlVec(m_lastPosition);
-	if (!(Dot3(SlSimdMath::SlVec(direction), SlSimdMath::SlVec(direction)).X() > 0.0f))
+	if (!(Dot3(SlVec(direction), SlVec(direction)).X() > 0.0f))
 	{
 		return;
 	}

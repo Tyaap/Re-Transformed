@@ -1,24 +1,24 @@
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerStunt.h"
 #include "GenHashTableAnimationHashes.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/BoostSetup.h"
+#include "BoostSetup.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "User.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "World.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
 #include "Libraries/Race/Source/RacingGame/RacerHandOfGod.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/BoostService.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlStuntDirection.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "GameDatabase.h"
+#include "NetworkFEHelpers.h"
+#include "BoostService.h"
+#include "SlPhysics/Common/Shared/SlStuntDirection.h"
+#include "VehicleAudioTweaks.h"
 
 namespace SMS { class MsgParam; }
 
@@ -67,9 +67,6 @@ RacerStunt::~RacerStunt()
 {
 }
 
-// SlowdownSeverity is only forward declared in Types.h; it is passed as one 32-bit value (as in
-// RacerSlowdownService.cpp).
-
 void RacerStunt::OnFaliedStunt(unsigned int landed, unsigned int quiet)
 {
 	if (m_pending == 0)
@@ -102,7 +99,7 @@ void RacerStunt::OnFaliedStunt(unsigned int landed, unsigned int quiet)
 		m_pRacer->RequestRacerReaction(reaction, 0.0f, 1);
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x46, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 70, 550, 128, 2000);
 		}
 	}
 	m_pending = 0;
@@ -153,7 +150,7 @@ void RacerStunt::OnSuccessfulStunt()
 		}
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x47, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
 		const unsigned int message[5] = { stunts, static_cast<unsigned int>(directions[0]), static_cast<unsigned int>(directions[1]),
 										  static_cast<unsigned int>(directions[2]), static_cast<unsigned int>(directions[3]) };
@@ -161,7 +158,9 @@ void RacerStunt::OnSuccessfulStunt()
 		{
 			m_pRacer->HandleScoringMessage(HASH_Score_Stunt, reinterpret_cast<const SMS::MsgParam*>(message), 5);
 		}
-		if (m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote && stunts >= 4 && m_pRacer->m_pUser != 0 && directions[0] != 0 && directions[1] != 0 && directions[2] != 0 && directions[3] != 0)
+		if (m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI &&
+			m_pRacer->m_control != EControlType_Remote && stunts >= 4 && m_pRacer->m_pUser != 0 && directions[0] != 0 &&
+			directions[1] != 0 && directions[2] != 0 && directions[3] != 0)
 		{
 			GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pRacer->m_pUser, "Virtua Trickster", 1, 0);
 		}
@@ -177,7 +176,7 @@ void RacerStunt::OnSuccessfulStunt()
 	m_pending = 0;
 }
 
-// InvalidateStunt: the stunt in progress fails, as OnFaliedStunt.
+// the stunt in progress fails, as OnFaliedStunt.
 void RacerStunt::InvalidateStunt(unsigned int landed, unsigned int quiet)
 {
 	OnFaliedStunt(landed, quiet);
@@ -196,8 +195,8 @@ void RacerStunt::UpdateService(float)
 	{
 		return;
 	}
-	if ((racer->m_statusController.m_activeStatusMask & 0x40) != 0 &&
-		racer->GetAllStarDriveMode() != ::eDriveMode_Plane)
+	if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&
+		racer->GetAllStarDriveMode() != eDriveMode_Plane)
 	{
 		return;
 	}

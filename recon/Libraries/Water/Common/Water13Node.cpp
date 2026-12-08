@@ -1,38 +1,33 @@
-// The editor attributes of a water instance: the uids of its surface waves node and of
-// its shader definition, each through a small helper that takes the attribute list in
-// edi on the PC, then its simulation properties.
+// The editor attributes of a water instance: the uids of its surface waves node and of its shader definition, each
+// through a small helper that takes the attribute list, then its simulation properties.
 #include "SeCore/Common/SeAttribute.h"
-
 #include "Water13SimulationProperties.h"
-#include <new>
-#include "Libraries/Water/Common/Water13Node.h"
+#include "Water13Node.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Water13Simulation.h"
-
 #include "SeCore/Common/SePtrBase.h"
-
 #include "WaterNodes.h"
 #include "Water13Renderable.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include <windows.h>
 #include "WaterManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SeAnimation/Common/SeGraphNodeFlagForUpdate.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
-// the managers of the surface waves and the shader definitions, each behind a holder
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Water/Common/ShaderDefinitionBase.h"
-#include "Libraries/Water/Common/Water13SplashDefinitions.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "ShaderDefinitionBase.h"
+#include "Water13SplashDefinitions.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Water/Common/WaterSceneTaskHD.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "WaterSceneTaskHD.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <new>
+#include <windows.h>
 
 class SeMenu;
 
@@ -53,7 +48,7 @@ void Water13InstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu* 
 	m_properties.RegisterAttributes(attributes, menu);
 }
 
-// a transform definition with no water data yet; constructed in ESI
+// a transform definition with no water data yet
 Water13DefNode::Water13DefNode()
 {
 }
@@ -102,13 +97,13 @@ void Water13DefNode::QueueDeletionTask()
 // on the render thread: the simulation forgets the renderable, then both references go
 void Water13DefNode::OnCleanupTask(SlRenderContext&, void*)
 {
-	::Water13Simulation* const simulation = m_simulation.Get();
+	Water13Simulation* const simulation = m_simulation.Get();
 	if (simulation != 0 && simulation->m_pProperties != 0)
 	{
 		simulation->m_pProperties->SetRenderable(SlResPtr<Water13Renderable>());
 	}
 	m_renderable = SlResPtr<Water13Renderable>();
-	m_simulation = SlResPtr< ::Water13Simulation>();
+	m_simulation = SlResPtr< Water13Simulation>();
 }
 
 int Water13InstanceNode::OnScheduledForDeletion()
@@ -123,7 +118,7 @@ int Water13InstanceNode::OnScheduledForDeletion()
 // The water's resource lookups (the database's template for the renderable and the simulation,
 // out of line here; the flags argument is 0 and 1).
 template SlResPtr<Water13Renderable> SlResourceDatabase::FindResourceByHash<Water13Renderable>(unsigned int, unsigned int, int);
-template SlResPtr< ::Water13Simulation> SlResourceDatabase::FindResourceByHash< ::Water13Simulation>(unsigned int, unsigned int, int);
+template SlResPtr< Water13Simulation> SlResourceDatabase::FindResourceByHash< Water13Simulation>(unsigned int, unsigned int, int);
 
 int Water13InstanceNode::OnReset()
 {
@@ -168,17 +163,17 @@ void Water13InstanceNode::OnCleanupTask(SlRenderContext&, void*)
 	m_sceneEntity = SlSceneRef<WaterSimulationNode>();
 }
 
-// The simulation's world matrix and its inverse (matrix in EAX).
+// The simulation's world matrix and its inverse.
 void Water13Simulation::SetWorldMatrix(const SlSimdMath::SlMatrix4& world)
 {
 	m_matrix = world;
 	SlSimdMath::Inverse(SlSimdMath::SlMat(world)).Store(m_inverseMatrix);
 }
 
-// a new scene entity, counted (the reference returned through EDI)
+// a new scene entity, counted
 SlSceneRef<WaterSimulationNode> WaterSimulationNode_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(WaterSimulationNode), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(WaterSimulationNode), 16);
 	return SlSceneRef<WaterSimulationNode>(new (memory) WaterSimulationNode);
 }
 
@@ -206,12 +201,14 @@ SePtr<SeInstanceNode> Water13DefNode::Instance(const char* name, SeInstanceNode*
 // both resources must exist at the current version; the simulation shares the renderable's cells
 int Water13DefNode::OnPostLoadResolve()
 {
-	const SlResPtr<Water13Renderable> renderable = SlResourceDatabase::FindResourceByHash<Water13Renderable>(m_renderableHash, SlStringIdHash<18>::Calc("Water13Renderable", kFnvOffsetBasis) >> 4, 0);
+	const SlResPtr<Water13Renderable> renderable = SlResourceDatabase::FindResourceByHash<Water13Renderable>(m_renderableHash,
+		SlStringIdHash<18>::Calc("Water13Renderable", kFnvOffsetBasis) >> 4, 0);
 	if (renderable.Get() == 0)
 	{
 		return 0;
 	}
-	const SlResPtr< ::Water13Simulation> simulation = SlResourceDatabase::FindResourceByHash< ::Water13Simulation>(m_simulationHash, SlStringIdHash<18>::Calc("Water13Simulation", kFnvOffsetBasis) >> 4, 1);
+	const SlResPtr< ::Water13Simulation> simulation = SlResourceDatabase::FindResourceByHash< ::Water13Simulation>(m_simulationHash,
+		SlStringIdHash<18>::Calc("Water13Simulation", kFnvOffsetBasis) >> 4, 1);
 	if (simulation.Get() == 0)
 	{
 		return 0;
@@ -220,13 +217,12 @@ int Water13DefNode::OnPostLoadResolve()
 	{
 		return 0;
 	}
-	m_simulation = SlResPtr< ::Water13Simulation>(simulation);
+	m_simulation = SlResPtr< Water13Simulation>(simulation);
 	m_renderable = SlResPtr<Water13Renderable>(renderable);
 	m_simulation->m_pCells = m_renderable->m_pCells;
 	return 1;
 }
 
-// (the object in ESI)
 Water13InstanceNode::Water13InstanceNode()
 	: m_wavesUid(0),
 	m_shaderUid(0),
@@ -238,7 +234,7 @@ Water13InstanceNode::~Water13InstanceNode()
 {
 }
 
-// the reference (in EDI) from its uid; true if it is set, or if there is no uid
+// the reference from its uid; true if it is set, or if there is no uid
 int Water13_ResolveWaves(SePtr<Water13SurfaceWavesDefNode>& waves, const unsigned int& uid)
 {
 	if (uid != 0)
@@ -300,22 +296,16 @@ int Water13InstanceNode::OnPostLoadResolve()
 int Water13InstanceNode::OnCreateObjects()
 {
 	m_sceneEntity = WaterSimulationNode_Create();
-	WaterSimulationNode* const entity = m_sceneEntity.Get();
-	entity->SetLayerMask(0);
-	entity->SetWindowMask(0x10000FFF);
-	entity->SetDrawFlags(0x4000003F);
+	m_sceneEntity->SetLayerMask(0);
+	m_sceneEntity->SetWindowMask(0x10000FFF);
+	m_sceneEntity->SetDrawFlags(0x4000003F);
 	const Water13DefNode* const definition = GetDefinitionPtr<Water13DefNode*>();
 	if (definition != 0 && m_properties.m_placedStage < 2)
 	{
 		m_properties.m_placedStage = 2;
 		const SlSimdMath::SlMat inverse = SlSimdMath::Inverse(SlSimdMath::SlMat(definition->m_matrix));
 		SlSimdMath::Multiply(m_local, inverse).Store(m_local);
-		m_bLocalChanged = 1;
-		SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-		}
+		LocalMatrixChanged();
 	}
 	return 1;
 }
@@ -474,7 +464,7 @@ int Water13InstanceNode::OnCreatedObjectFromFile()
 }
 
 // 0x0045BAE0 folded into SeInstanceEntityNode::GetSlSceneObject on PC (vtable slot 73; the class's own override)
-SlSceneRef<SlSceneObject > Water13InstanceNode::GetSlSceneObject()
+SlSceneRef<SlSceneObject> Water13InstanceNode::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_sceneEntity.Get());
+	return SlSceneRef<SlSceneObject>(m_sceneEntity.Get());
 }

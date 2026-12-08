@@ -2,9 +2,9 @@
 // hands on the direction between the two deepest points (when they are more than 1e-6 apart) and
 // the points.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlCollisionGjkEpa.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 
 void SlCollisionAlgorithmConvexConvex::ProcessCollision(const SlCollisionAlgorithmData& data) const
 {

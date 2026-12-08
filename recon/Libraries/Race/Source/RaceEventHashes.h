@@ -1,7 +1,7 @@
 #pragma once
-// Hand-written. The race events RaceHandler::RaceEventInterface hands the game types that are neither racer
-// events (eRacerEvent.h) nor game-type hashes (GameEventTypeHashes.h): hashes, from the code that sends them.
-// Known: the values and the senders. Guessed: the names (no strings found for them).
+// The race events RaceHandler::RaceEventInterface hands the game types that are neither racer events (eRacerEvent.h)
+// nor game-type hashes (GameEventTypeHashes.h): hashes, from the code that sends them. Guessed: the names (no strings
+// found for them).
 enum
 {
 	kRaceEvent_LapDone = 0x01CCDCF9,       // a racer finished a lap (CarRaceStats)

@@ -1,6 +1,6 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). The SumoTool list: an intrusive doubly linked list of
-// nodes (head, tail). The hook is a type with the node's links: GetNext / GetPrevious.
+// The SumoTool list: an intrusive doubly linked list of nodes (head, tail). The hook is a type with the node's links:
+// GetNext / GetPrevious.
 
 template <class T, class Hook>
 class SumoList

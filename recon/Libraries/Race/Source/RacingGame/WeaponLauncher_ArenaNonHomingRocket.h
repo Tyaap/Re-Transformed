@@ -1,8 +1,8 @@
 #pragma once
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 
 class WeaponLauncher_ArenaNonHomingRocket : public WeaponLauncherBase
 {
 public:
-    WeaponLauncher_ArenaNonHomingRocket();  // 0x006FA490
+	WeaponLauncher_ArenaNonHomingRocket();  // 0x006FA490
 };

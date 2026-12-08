@@ -3,11 +3,13 @@
 
 class CSteamID;
 
-namespace SumoNet {
+namespace SumoNet
+{
 class SteamAuthEntry
 {
 public:
-    unsigned long long m_time; // +0x0
-    CSteamID m_user; // +0x8
+	unsigned int m_time; // +0x0
+	char m_unknown4[0x4];
+	CSteamID m_user; // +0x8
 };
 }

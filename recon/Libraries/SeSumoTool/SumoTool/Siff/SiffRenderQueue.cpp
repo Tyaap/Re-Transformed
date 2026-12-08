@@ -1,5 +1,5 @@
 // AddObjectUnsorted, RemoveObject and InsertSorted take the node or object they work on as an argument.
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
+#include "ObjectEntry.h"
 #include "SceneManager.h"
 #include "SiffRenderList.h"
 #include <string.h>

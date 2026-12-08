@@ -1,7 +1,7 @@
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SoundInputMgr.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
 
 void SoundInputMgr::SetVolume(float volume)
 {
@@ -16,7 +16,6 @@ float SoundInputMgr::GetVolume()
 }
 
 // the manager starts with the default volume (0.75, a float shared with the camera tuning)
-
 SoundInputMgr::SoundInputMgr()
 	: m_volume(g_SlSharedFloat_0_75)
 {
@@ -24,6 +23,6 @@ SoundInputMgr::SoundInputMgr()
 
 SoundInputMgr* SoundInputMgr::Instance()
 {
-	static SoundInputMgr instance;                                            // 0x00EEC97C
+	static SoundInputMgr instance;  // 0x00EEC97C
 	return &instance;
 }

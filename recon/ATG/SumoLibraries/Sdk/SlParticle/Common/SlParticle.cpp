@@ -5,17 +5,16 @@
 // the platform's frame with the updating flag set; EndFrame swaps the buffer index
 // and clears the flag.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
+#include "SePointerArray.h"
 #include "SlParticle.h"
-
 #include "SlParticle_Platform.h"
 #include "SlParticleInitParams.h"
+#include "SlParticleAllocator.h"
 #include <windows.h>
 
-#include "SlParticleAllocator.h"
-SlInterlockedS32 g_SlParticle_BufferIndex;                              // 0x00BC661C
-SlAllocator::HeapAllocator g_SlParticleAllocator;                         // 0x00BC6620
-SlParticleStaticInit g_SlParticle_StaticInit;                      // 0x00BC6AFC
+SlInterlockedS32 g_SlParticle_BufferIndex;  // 0x00BC661C
+SlAllocator::HeapAllocator g_SlParticleAllocator;  // 0x00BC6620
+SlParticleStaticInit g_SlParticle_StaticInit;  // 0x00BC6AFC
 
 void SlParticle::EndFrame()
 {
@@ -34,8 +33,8 @@ void SlParticle::StartUpdate()
 void SlParticle::Init(const SlParticleInitParams& params)
 {
 	g_SlParticleAllocator = *params.m_pAllocators;
-	g_SlParticle_RenderSystems.Reserve(0x200);
-	g_SlParticle_RenderSystems.m_uGrowBy = 0x20;
+	g_SlParticle_RenderSystems.Reserve(512);
+	g_SlParticle_RenderSystems.m_uGrowBy = 32;
 	SlParticle_Platform::Init(params);
 	g_SlParticle_BufferIndex.Set(0);
 	if (g_SlParticle_StaticInit.m_initialised == 0)

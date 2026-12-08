@@ -1,11 +1,7 @@
-// The reticule is a scene object that follows a rectangle (m_position: the on-screen box of the
-// target) and shrinks with its range: ApplyScaling picks a keyframe by where the range lies between two limits in the HUD setup record and places the object at the middle
-// of the rectangle. Update hides it again while no target is locked (m_lockState 0).
-//
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: every member named in w31.overrides.csv (m_reticuleObjectID, m_lockState,
-// m_fPivotX, m_unused38, m_fPivotY), the g_* globals (g_HUDScreenOffsetX/Y, the two floats the position gets added to), GetSceneManager, kObjectID_*
-// and kHash_*; the hashes are name hashes whose strings are not known.
+// The reticule is a scene object that follows a rectangle (m_position: the on-screen box of the target) and shrinks
+// with its range: ApplyScaling picks a keyframe by where the range lies between two limits in the HUD setup record
+// and places the object at the middle of the rectangle. Update hides it again while no target is locked (m_lockState
+// 0).
 #include "CurrentKeyFrameState.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -14,11 +10,11 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_HomingReticule.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/HUDObject.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "HUDObject.h"
+#include "WeaponFx.h"
 
-float g_HUDScreenOffsetX;                                         // 0x00BD4FB0
-float g_HUDScreenOffsetY;                                                    // 0x00BD4FAC
+float g_HUDScreenOffsetX;  // 0x00BD4FB0
+float g_HUDScreenOffsetY;  // 0x00BD4FAC
 
 namespace HUD
 {
@@ -27,7 +23,7 @@ namespace HUD
 		const unsigned int kHash_RangeKeyframeFrom = 0xD1B772B9;
 		const unsigned int kHash_RangeKeyframeTo = 0xF0B36A04;
 
-		const int kReticuleObjectID = 0x10B;        // scene object row used by ApplyScaling
+		const int kReticuleObjectID = 267;        // scene object row used by ApplyScaling
 	}
 
 	HUDObject_HomingReticule::HUDObject_HomingReticule(unsigned int index)
@@ -107,8 +103,8 @@ namespace HUD
 		ToolSceneManager()->SetOverrideType(object, OverrideType_Position);
 	}
 
-// SetPosition: the position (box and range) is taken, the target locked, the reticule scaled to it
-// and shown.
+	// the position (box and range) is taken, the target locked, the reticule scaled to it
+	// and shown.
 	void HUDObject_HomingReticule::SetPosition(const HUD::HomingReticulePosition& position)
 	{
 		if (m_on == 0)
@@ -121,7 +117,7 @@ namespace HUD
 		Show(1);
 	}
 
-// Reset clears the target and the position; OnTransitionOffEnd drops the target only.
+	// Reset clears the target and the position; OnTransitionOffEnd drops the target only.
 	void HUDObject_HomingReticule::Reset()
 	{
 		HUD::HUDObject::Reset();

@@ -1,7 +1,5 @@
-// Registers no attributes; the managers are hidden from the editor (Wii U 0227B8D4 stores to
-// SeManagerBase::m_SE_RTTI too).
-#include "Libraries/SumoAvatar/Common/SumoAvatarManager_Attributes.h"
-
+// Registers no attributes; the managers are hidden from the editor.
+#include "SumoAvatarManager_Attributes.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 

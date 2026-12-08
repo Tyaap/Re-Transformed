@@ -1,8 +1,6 @@
-#include "SeSceneGraph/Common/SeTransform.h"
-
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SeTransform.h"
+#include "SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
@@ -14,13 +12,13 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlFile/Common/SlHeapAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 
 #pragma warning(disable : 4355)   // 'this' in a member initializer list (the constructors below)
 
-SeTransformManager* SeTransformManager::ms_pSE_RTTI_SINGLETON;      // 0x00E9A370
+SeTransformManager* SeTransformManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A370
 
 // The manager holds only its platform part, which knows the manager.
 SeTransformManager::SeTransformManager() : m_platform(*this)
@@ -165,9 +163,9 @@ void SeInstanceTransformNode::OnRemovedFromGraphInternal()
 	OnRemovedFromGraph();
 }
 
-// Joining the graph: the nearest animator above the node is found again, the node is flagged as in the graph
-// (0x20000000 in both flag words) and told so; bit 1 of the transform flags says its parent is in the graph too.
-
+// Joining the graph: the nearest animator above the node is found again, the node is flagged as a transform node
+// (SeNodeBaseFlag_Transform, and 0x20000000 in its edit flags) and told so; bit 1 of the transform flags says its
+// parent is in the graph too.
 void SeInstanceTransformNode::OnAddedToGraphInternal()
 {
 	m_pAnimator = 0;
@@ -192,10 +190,9 @@ int SeInstanceTransformNode::OnCommitCurrentTransformToInitialState()
 	return 1;
 }
 
-// InstanceDataAndHeirarchy: an instance made under a transform instance takes the definition's
-// matrix times the parent's world matrix as its world matrix; under anything else (or no parent)
-// the identity. The instance is marked dirty either way, then the definition node does the rest.
-
+// an instance made under a transform instance takes the definition's matrix times the parent's world matrix as its
+// world matrix; under anything else (or no parent) the identity. The instance is marked dirty either way, then the
+// definition node does the rest.
 void SeDefinitionTransformNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInstanceNode* parent, unsigned int flags)
 {
 	using namespace SlSimdMath;
@@ -232,12 +229,7 @@ void SeDefinitionTransformNode::InstanceData(SeInstanceTransformNode* instance)
 	{
 		SlSimdMath::CopyMatrix(instance->m_local, m_matrix);
 	}
-	instance->m_bLocalChanged = 1;
-	instance->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(instance->m_initialMatrix, instance->m_local);
-	}
+	instance->LocalMatrixChanged();
 }
 
 // The world matrix: under an animator, the node's visibility (node flag 2) may follow an animator
@@ -276,10 +268,10 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 		}
 		if ((m_flags & 1) != 0 && static_cast<int>(m_flags << 21) >> 22 < static_cast<int>(animator->m_jointCount))
 		{
-			const SlSimdMath::SlMatrix4& joint = *animator->GetJointMatrix(static_cast<int>(m_flags << 21) >> 22);
+			const SlMatrix4& joint = *animator->GetJointMatrix(static_cast<int>(m_flags << 21) >> 22);
 			if (m_pPreviousWorld != 0)
 			{
-				SlSimdMath::CopyMatrix(*m_pPreviousWorld, m_world);
+				CopyMatrix(*m_pPreviousWorld, m_world);
 			}
 			const SlMatN jointMatrix(SlVec(joint.row[0]), SlVec(joint.row[1]), SlVec(joint.row[2]), SlVec(joint.row[3]));
 			MultiplyN(MultiplyN(m_local, jointMatrix), animator->m_world).Store(m_world);
@@ -290,12 +282,12 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 	{
 		if (m_pPreviousWorld != 0)
 		{
-			SlSimdMath::CopyMatrix(*m_pPreviousWorld, m_world);
+			CopyMatrix(*m_pPreviousWorld, m_world);
 		}
 		const SeGraphNode* const parent = GetParent().Get();
 		if (parent == 0 || (m_transformFlags & 1) == 0 || (m_transformFlags & 2) == 0)
 		{
-			SlSimdMath::CopyMatrix(m_world, m_local);
+			CopyMatrix(m_world, m_local);
 		}
 		else
 		{
@@ -324,10 +316,9 @@ void SeInstanceTransformNode::OnUpdateWorldTransform()
 	}
 }
 
-// OnPostLoadResolve: once the instance's base has resolved, a node that was waiting for it (flag
+// once the instance's base has resolved, a node that was waiting for it (flag
 // 0x2000000 when the resolve began, and no longer) takes its definition's transform flags and
 // flags its parent for an update; it reports itself resolved then whatever the base said.
-
 int SeInstanceTransformNode::OnPostLoadResolve()
 {
 	const unsigned int wasUnresolved = m_nodeBits.m_definitionUnresolved;
@@ -366,13 +357,6 @@ SeTransformManager_Platform::SeTransformManager_Platform(SeTransformManager& man
 SeDefinitionTransformNode::~SeDefinitionTransformNode()
 {
 }
-
-// The instance's local transform and its initial state: committing copies the current transform
-// into the initial one; resetting copies it back (the node marked dirty and its time cleared)
-// before the graph node's own reset. InstanceData copies the definition's transform flags (the
-// low 22 bits of m_transformFlags into the instance's m_flags; bit 0 of m_inheritTransforms into m_transformFlags)
-// and its matrix (identity when flag 1 says so) to the instance, marks the transform changed
-// (m_transformFlags 4, dirty bit) and, in edit mode, makes it the initial state too.
 
 SeInstanceTransformNode::~SeInstanceTransformNode()
 {

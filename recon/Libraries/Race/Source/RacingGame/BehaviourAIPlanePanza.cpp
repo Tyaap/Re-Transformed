@@ -3,12 +3,10 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <math.h>
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/ControlScheme.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
 #include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/WeaponManager.h"
@@ -16,12 +14,13 @@
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Message.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 void BehaviourAIPlanePanza::ChangeRacingLineOffsets()
 {
@@ -41,9 +40,9 @@ void BehaviourAIPlanePanza::UpdateControls()
 	BehaviourAIPlaneBase::UpdateControls();
 	SlInputDevice* const pad = m_pRacer->GetGamepad();
 	const ControlScheme* const scheme = &ControlSchemeList::GetPadSchemeList(static_cast<SlGamepad*>(pad), m_pRacer->m_pUser)->m_schemes[2];
-	const bool fire = scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Pressed, 0) > 0.5f;
-	const bool second = scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Down, 0) > 0.5f;
-	const bool third = scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Released, 0) > 0.5f;
+	const bool fire = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f;
+	const bool second = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Down, 0) > 0.5f;
+	const bool third = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Released, 0) > 0.5f;
 	const EventInfo* const event = g_GameConfig.m_pEvent;
 	WeaponLauncherManager* const launchers = &RaceHandler::m_pWorld->m_pWeaponManager->m_launchers;
 	if (event == 0 || event->m_nameHash != HASH_ApprovalsViewer)
@@ -60,7 +59,7 @@ BehaviourAIPlanePanza::~BehaviourAIPlanePanza()
 void BehaviourAIPlanePanza::UpdateSpeed()
 {
 	using namespace SlSimdMath;
-	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
+	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
 	if (speed > m_targetSpeed)
 	{
 		m_throttle = 0.0f;
@@ -73,7 +72,7 @@ void BehaviourAIPlanePanza::UpdateSteeringTarget()
 {
 	using namespace SlSimdMath;
 	float sideOffset = m_sideOffset;
-	const SlBody* const body = m_pRacer->m_models[::eVehicleType_Plane].m_pBody;
+	const SlBody* const body = m_pRacer->m_models[eVehicleType_Plane].m_pBody;
 	const float speed = Sqrt(LengthSq3(SlVec(body->m_velocity.m_linear))).X();
 	m_navCluster.OnUpdate(m_pTracker, speed, &sideOffset);
 	const float lookAhead = speed + speed;
@@ -83,7 +82,7 @@ void BehaviourAIPlanePanza::UpdateSteeringTarget()
 	{
 		m_lookAhead = static_cast<float>(m_lookAhead + 0.0);
 	}
-	const SlVector4& position = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+	const SlVector4& position = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
 	const float trackDist = m_pTracker->GetTrackDist();
 	Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
 	if (navigation == 0)
@@ -129,7 +128,7 @@ void BehaviourAIPlanePanza::OnMsg(Message* message)
 	case MSG_LANDPLANE:
 	{
 		FindRacingLineParams query;
-		query.m_position = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+		query.m_position = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
 		query.m_lineMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Car;
 		query.m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Car;
 		m_pTracker->PickRandomSafeRacingLine(query);

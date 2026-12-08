@@ -1,24 +1,19 @@
-// PC-only helpers it calls.
 // The HUD tuning block: reticule, homing reticule and homing bolt reticule values, then the mini map, racer marker and warning
 // indicator setups and (PC only) the tablet layout: eight 0x28 byte layout records (high / medium / low positions and a scale,
 // each record's group named by one of its fields) and the map / scoring move / versus bar placement. When loading (flags 0) four
 // debug toggles are exposed through the physics manager's connection listener; each change tells every HUD instance to lay
 // itself out again (HUD messages HUD_MSG_DISABLE_ELEMENTS, 0x31, 0x32 and 0x30).
-// TabletSetup, HUDSetup_RefreshTabletLayout and the stand-in record names are descriptive. The connection listener's AddGroup and
-// AddExposedFunction do nothing in this build.
 #include "HUDSetup.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/RacingGame/WarningIndicatorService.h"
 #include "HUDInstance.h"
-#include "Libraries/Race/Source/HUDObjectID.h"
+#include "HUDObjectID.h"
 #include "TabletSetup.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
-
 #include "World.h"
 #include "HUDManager.h"
-
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlRcListener.h"
 
 namespace
@@ -105,15 +100,14 @@ HUD::TabletSetup::TabletSetup()
 	m_topOfScoringMove = 0.055f;
 	for (unsigned int i = 0; i < kNumLayouts; ++i)
 	{
-		TabletSetupLayout& layout = m_layouts[i];
-		layout.m_position[0][0] = 0.0f;
-		layout.m_position[0][1] = 0.0f;
-		layout.m_position[1][0] = 0.0f;
-		layout.m_position[1][1] = 0.0f;
-		layout.m_position[2][0] = 0.0f;
-		layout.m_position[2][1] = 0.0f;
-		layout.m_scale[0] = 1.0f;
-		layout.m_scale[1] = 1.0f;
+		m_layouts[i].m_position[0][0] = 0.0f;
+		m_layouts[i].m_position[0][1] = 0.0f;
+		m_layouts[i].m_position[1][0] = 0.0f;
+		m_layouts[i].m_position[1][1] = 0.0f;
+		m_layouts[i].m_position[2][0] = 0.0f;
+		m_layouts[i].m_position[2][1] = 0.0f;
+		m_layouts[i].m_scale[0] = 1.0f;
+		m_layouts[i].m_scale[1] = 1.0f;
 	}
 	m_layouts[0].m_name = "Acceleration";
 	m_layouts[0].m_object = HUD::HUD_OBJ_TABLET_ACCELERATION;

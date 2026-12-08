@@ -2,7 +2,7 @@
 // (m_pRacer) and its network service (m_pService).
 #include "SlMemory/Common/SlMemory.h"
 #include "NetworkMethodBase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class Racer;
 class RacerNetworkService;

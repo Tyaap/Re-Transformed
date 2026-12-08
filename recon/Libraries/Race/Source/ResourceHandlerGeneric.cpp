@@ -1,7 +1,6 @@
-// A finished read of a resource file (op 3, state 4) marks the resource manager's entry of that
-// file (by the name of the job's file) as loaded (the loaded flag). The null-entry path's store through a null-based
-// address is not reproduced.
-// Members are reached by offset.
+// A finished read of a resource file (op 3, state 4) marks the resource manager's entry of that file (by the name of
+// the job's file) as loaded (the loaded flag). The null-entry path's store through a null-based address is not
+// reproduced.
 #include "ResourceLoadEvent.h"
 #include "ResourceManager.h"
 #include "SlFile/Common/SlFileAsyncJob.h"

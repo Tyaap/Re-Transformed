@@ -1,15 +1,9 @@
-// universal joint (the original file is not named in the image; by the library's naming it is
-// sj_uni.c, beside sj_mem.c and sj_rbf.c).
+// universal joint (by the library's naming, sj_uni.c, beside sj_mem.c and sj_rbf.c).
 //
-// Every name is a descriptive guess (after the library's
-// sj_mem / sj_rbf), as are all parameter lists. The internal functions take the joint (and some
-// arguments) in registers in the original (whole-program optimisation); here they are ordinary
-// parameters.
+// Every name is a descriptive guess (after the library's sj_mem / sj_rbf), as are all parameter lists.
 //
-// A universal joint (0x30 bytes, 0xC0 in a static pool): its interface, in use (+0x4), chunks may
-// be split and merged (+0x5), its UUID (+0x8), the chains (+0xC, 0x10 bytes each: the next, the
-// chunk at +0x8) and their count (+0x10), the free chains (+0x14), the four lanes (+0x18), the
-// error callback (+0x28 / +0x2C).
+// A universal joint: its interface, in use, chunks may be split and merged, its UUID, the chains (each: the next, the
+// chunk) and their count, the free chains, the four lanes, the error callback.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriSj.h"
 #include <string.h>
@@ -19,8 +13,8 @@ extern "C" const char g_sj_BuildString[] = "\nSJ/PCx86 Ver.6.44 Build:Mar 19 200
 
 extern "C"
 {
-	int g_sjuni_InitCount;                                          // 0x00CDC218
-	char g_sjuni_Pool[0x2400];                                      // 0x00FEDEA0
+	int g_sjuni_InitCount;  // 0x00CDC218
+	char g_sjuni_Pool[0x2400];  // 0x00FEDEA0
 
 	void sjuni_Init();
 	void sjuni_Finish();
@@ -41,7 +35,7 @@ extern "C"
 	{
 		if (--g_sjuni_InitCount == 0)
 		{
-			memset(g_sjuni_Pool, 0, 0x2400);
+			memset(g_sjuni_Pool, 0, sizeof(g_sjuni_Pool));
 		}
 	}
 
@@ -57,7 +51,7 @@ extern "C"
 			sjrbf_Error("E2004090262", " : Specified handle is invalid.");
 			return;
 		}
-		memset(sj, 0, 0x30);
+		memset(sj, 0, sizeof(SjUni));
 		sj->m_inUse = 0;
 	}
 
@@ -447,5 +441,5 @@ extern "C"
 		&SJUNI_GetNumData,
 		&SJUNI_IsGetChunk,
 		&SJUNI_EntryErrFunc
-	};    // 0x00BBD0D0
+	};  // 0x00BBD0D0
 }  // extern "C"

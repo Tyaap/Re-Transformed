@@ -1,4 +1,4 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Race/Source/Racer.h"
@@ -9,12 +9,11 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
@@ -23,10 +22,7 @@ void RacerGhost::SetServiceObject(void* object)
 	m_pRacer = static_cast<Racer*>(object);
 }
 
-// The ghost while its racer is set and it is on: the lives shown (the racer stats) light that many
-// of the three life nodes (flag 2), and the effect height moves towards 0.15 (-0.1 for a plane) at
-// five units a second, the effect placed that high. Disabling stops both effects and hides the
-// ghost's model.
+// Disabling stops both effects and hides the ghost's model.
 void RacerGhost::Disable()
 {
 	if (m_enabled == 0)
@@ -45,6 +41,7 @@ void RacerGhost::Disable()
 	}
 }
 
+// the three life nodes: the lives shown are rendered, the rest are not
 void RacerGhost::UpdateLifeContainer()
 {
 	for (int i = 0; i < 3; ++i)
@@ -115,19 +112,19 @@ void RacerGhost::InitialiseService()
 		(void)middle;
 		(void)top;
 	}
-	const SlCollShape* shape = m_pRacer->m_models[::eVehicleType_Car].m_pBody->m_pShape;
+	const SlCollShape* shape = m_pRacer->m_models[eVehicleType_Car].m_pBody->m_pShape;
 	if (shape->m_shapeType == SlCollShape::kShape_Group)
 	{
 		const SlAABB_CE& bounds = static_cast<const SlCollShapeGroup*>(shape)->m_localAABB;
 		m_trailLength = bounds.m_extent.Z() - bounds.m_centre.Z();
 	}
-	shape = m_pRacer->m_models[::eVehicleType_Boat].m_pBody->m_pShape;
+	shape = m_pRacer->m_models[eVehicleType_Boat].m_pBody->m_pShape;
 	if (shape->m_shapeType == SlCollShape::kShape_Group)
 	{
 		const SlAABB_CE& bounds = static_cast<const SlCollShapeGroup*>(shape)->m_localAABB;
 		m_trailLengthBoat = bounds.m_extent.Z() - bounds.m_centre.Z();
 	}
-	shape = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_pShape;
+	shape = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_pShape;
 	if (shape->m_shapeType == SlCollShape::kShape_Group)
 	{
 		const SlAABB_CE& bounds = static_cast<const SlCollShapeGroup*>(shape)->m_localAABB;
@@ -153,6 +150,8 @@ void RacerGhost::InitialiseService()
 	Disable();
 }
 
+// While the ghost is on and its racer is set: the lives shown follow the racer's stats, and the
+// effect height moves towards 0.15 (-0.1 for a plane) at five units a second.
 void RacerGhost::UpdateService(float dt)
 {
 	if (m_pRacer == 0 || m_enabled == 0)
@@ -165,7 +164,7 @@ void RacerGhost::UpdateService(float dt)
 		m_livesShown = stats->m_ghostLives;
 	}
 	UpdateLifeContainer();
-	const float target = m_pRacer->m_driveMode == ::eDriveMode_Plane ? -0.1f : 0.15f;
+	const float target = m_pRacer->m_driveMode == eDriveMode_Plane ? -0.1f : 0.15f;
 	SlMoveTowards(&m_height, target, dt * 5.0f);
 	SlSimdMath::SlVector4 height(SlSimdMath::SlVec(0.0f, m_height, 0.0f, 1.0f));
 	GameEffectParticleSystem* const ghost = &m_ghostEffect;
@@ -183,11 +182,11 @@ void RacerGhost::UpdateTransform()
 	}
 	float length = m_trailLength;
 	const int mode = m_pRacer->m_driveMode;
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
 		length = m_trailLengthBoat;
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
 		length = m_trailLengthPlane;
 	}
@@ -198,17 +197,12 @@ void RacerGhost::UpdateTransform()
 	SlSimdMath::SlMat frame(g_SlMatrix4_Identity);
 	const SlSimdMath::SlVector4 lift = SlSimdMath::SimdFloat(0.9f);
 	{
-		const SePtr<SeInstanceNode > racerNode = m_pRacer->GetNode();
+		const SePtr<SeInstanceNode> racerNode = m_pRacer->GetNode();
 		const SlSimdMath::SlVector4& up = static_cast<SeInstanceTransformNode*>(racerNode.Get())->m_local.row[1];
 		frame.r[3] = SlSimdMath::SplatX(SlSimdMath::SlVec(lift)) * SlSimdMath::SlVec(up) + frame.r[3];
 	}
 	SlSimdMath::Multiply(local, frame).Store(model->m_local);
-	model->m_bLocalChanged = 1;
-	model->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(model->m_initialMatrix, model->m_local);
-	}
+	model->LocalMatrixChanged();
 }
 
 // The ghost comes on: effects started, model shown, the racer's weapon taken, and the lives left

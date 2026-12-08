@@ -5,8 +5,8 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "NetPacketFlowControl.h"
 #include "SumoNetTime.h"
-#include <string.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <string.h>
 
 void SumoNet::NetPacketFlowControl::Init(int bandwidth, int maxRounds, int updateRate, int granularity, int maxPacketBytes)
 {

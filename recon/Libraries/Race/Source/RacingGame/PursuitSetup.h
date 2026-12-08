@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. The setup records of Bad Nick's tank (PursuitVehicle) in the pursuit game mode, laid out
-// from the reads and writes in Race_GameTypePursuit::PopulateSetup / SetPursuitVariables and
-// PursuitVehicle's attack functions. The names are descriptive.
+// The setup records of the pursuit tank (PursuitVehicle) in the pursuit game mode.
 
-// one round of the chase (PursuitVehicle +0x268, 3 of them): how long the tank stays exposed and
+// one round of the chase (3 of them in PursuitVehicle): how long the tank stays exposed and
 // its two speeds
 struct PursuitRoundInfo
 {
@@ -16,7 +14,7 @@ struct PursuitRoundInfo
 	float m_unknown18;
 };
 
-// one attack of a round (PursuitVehicle +0x2BC, 4 per round: mine, barrier, impulse and a spare):
+// one attack of a round (4 per round: mine, barrier, impulse and a spare):
 // its kind (0 mine, 1 barrier, 2 impulse), the waves and their timing, and the kind's settings
 struct PursuitAttackDef
 {
@@ -45,7 +43,7 @@ struct PursuitAttackDef
 	char m_unknown3C[0x4];
 };
 
-// one step of a health level's attack cycle (PursuitVehicle +0xCBC, 32 per level)
+// one step of a health level's attack cycle (32 per level)
 struct PursuitAttackCycle
 {
 	unsigned int m_attack;      // 3 = none, just stay exposed for m_time
@@ -53,7 +51,7 @@ struct PursuitAttackCycle
 	unsigned int m_param;
 	float m_time;
 };
-// a racer's record in the pursuit (Race_GameTypePursuit +0x2554, one per racer)
+// a racer's record in the pursuit (one per racer)
 struct PursuitRacerRecord
 {
 	float m_outOfRangeTime;     // out of range of the tank
@@ -65,7 +63,7 @@ struct PursuitRacerRecord
 	float m_timer;              // immunity after a hit
 };
 
-// a used time pickup (Race_GameTypePursuit +0x28A0, 32 of them): its node and the time it stays away
+// a used time pickup (32 of them): its node and the time it stays away
 class TriggerPhantomInstanceNode;
 struct PursuitUsedPickup
 {

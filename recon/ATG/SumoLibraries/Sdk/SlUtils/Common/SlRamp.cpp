@@ -1,15 +1,31 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRamp.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlUtilsAllocator.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlDebug.h"
+#include <string.h>
 
 namespace
 {
-	const unsigned int kAlignment = 0x10;
-	const unsigned int kLookupSize = 0x100;
+	const unsigned int kAlignment = 16;
+	const unsigned int kLookupSize = 256;
+
+	// moves key `from` to `to`, up or down
+	inline void MoveRampKey(SlRampVector4* ramp, unsigned int from, unsigned int to)
+	{
+		if (from <= to)
+		{
+			if (from < to)
+			{
+				ramp->MoveKeyUp(from, to);
+			}
+		}
+		else
+		{
+			ramp->MoveKeyDown(to, from);
+		}
+	}
 }
 
 void SlRampf32::Init(unsigned char keyCount, unsigned int withLookup)
@@ -103,26 +119,6 @@ void SlRampVector4::MoveKeyUp(unsigned int low, unsigned int high)
 	m_positions.m_pData[high] = time;
 }
 
-namespace
-{
-	// moves key `from` to `to`. Kept: ReorderKey keeps the up / down choice at three sites whose own test
-	// already decides it (MoveKeyDown x4, MoveKeyUp x3), so the name is a guess
-	inline void MoveRampKey(SlRampVector4* ramp, unsigned int from, unsigned int to)
-	{
-		if (from <= to)
-		{
-			if (from < to)
-			{
-				ramp->MoveKeyUp(from, to);
-			}
-		}
-		else
-		{
-			ramp->MoveKeyDown(to, from);
-		}
-	}
-}
-
 bool SlRampVector4::ReorderKey(bool forward, float time, unsigned int* index)
 {
 	if (!forward)
@@ -208,10 +204,10 @@ void SlRampVector4::EnsureKeySpacing()
 			}
 		}
 		++tries;
-	} while (moved == true && tries < 100);   // cmp bl, 1 (0x0065057C)
+	} while (moved == true && tries < 100);
 	if (tries >= 100)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlUtils/Common/SlRamp.h", 0x2D8);
+		SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlUtils/Common/SlRamp.h", 728);
 		SlDebugPrintf(SlDebugLevel_Error, "SlRampVecor4 cannot ensure valid distances between pairs, multiple elements are too close together");
 	}
 }
@@ -238,6 +234,7 @@ int SlRampVector4::SetKeyTime(unsigned int index, const SlSimdMath::SlSimdFloat&
 	}
 	return -1;
 }
+
 void SlRampVector4::Init(unsigned char keyCount, unsigned int withLookup)
 {
 	SetLookup(0);

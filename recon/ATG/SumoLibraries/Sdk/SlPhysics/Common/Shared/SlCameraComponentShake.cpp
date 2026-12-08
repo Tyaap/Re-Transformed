@@ -1,26 +1,22 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
-
 #include "SlCameraComponentShakeInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlCameraComponentCommonClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-
-// 0x004A58C0: moves *value towards target by at most step
+#include <math.h>
 
 namespace
 {
 	const float kBumpInterval = 2.0f;
 }
 
-// SlCameraSpring::UpdateCritical(dt): a critically damped step of the spring (descriptive name; PC
-// 0x004C9BB0 keeps it out of line, its only caller UpdateCollisionBump)
+// A critically damped step of the spring.
 void SlCameraSpring::UpdateCritical(float dt)
 {
 	const float kd = m_stiffness * dt;
@@ -53,10 +49,10 @@ void SlCameraComponentShakeInstance::UpdateCollisionBump(const SlCameraComponent
 	}
 	m_bumpTimer = common.m_dt + m_bumpTimer;
 	using namespace SlSimdMath;
-	// the bump's size per axis, then the springs' offsets; its w lane is only set by a bump (the
-	// original adds whatever the local holds)
+	// the bump's size per axis, then the springs' offsets; its w lane is only set by a bump (otherwise the
+	// local's w is added as it is)
 	SlVector4 out;
-	const SlSimdMath::SlVector4& impulse = common.m_pSubject->m_impulse;
+	const SlVector4& impulse = common.m_pSubject->m_impulse;
 	if (m_bumpTimer > kBumpInterval)
 	{
 		const float lengthSq = LengthSq3(SlVec(impulse)).X();
@@ -79,7 +75,8 @@ void SlCameraComponentShakeInstance::UpdateCollisionBump(const SlCameraComponent
 		springs[i].m_stiffness = def.m_fBumpSpringStr;
 		springs[i].m_damping = 0.0f;
 		// clamped to the bump spring limit, the lower bound tested first
-		springs[i].m_speed = springs[i].m_speed < -(&def.m_vBumpMaxSpringVel.X())[i] ? -(&def.m_vBumpMaxSpringVel.X())[i] : (springs[i].m_speed > (&def.m_vBumpMaxSpringVel.X())[i] ? (&def.m_vBumpMaxSpringVel.X())[i] : springs[i].m_speed);
+		springs[i].m_speed = springs[i].m_speed < -(&def.m_vBumpMaxSpringVel.X())[i] ? -(&def.m_vBumpMaxSpringVel.X())[i]
+			: (springs[i].m_speed > (&def.m_vBumpMaxSpringVel.X())[i] ? (&def.m_vBumpMaxSpringVel.X())[i] : springs[i].m_speed);
 		springs[i].UpdateCritical(common.m_dt);
 		out[i] = springs[i].m_offset;
 	}
@@ -136,12 +133,11 @@ void SlCameraComponentShakeInstance::UpdateSpeedShake(const SlCameraComponentCom
 	{
 		return;
 	}
-	const SlCameraSubject* const subject = common.m_pSubject;
 	float yaw = 0.0f;
 	float pitch = 0.0f;
 	float roll = 0.0f;
-	const float speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(subject->m_velocity))).X() * 2.2367573f;
-	const float slope = subject->m_slopeAngle;
+	const float speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(common.m_pSubject->m_velocity))).X() * kMetresPerSecondToMph;
+	const float slope = common.m_pSubject->m_slopeAngle;
 	float sway;
 	if (slope < 0.0f)
 	{
@@ -151,7 +147,8 @@ void SlCameraComponentShakeInstance::UpdateSpeedShake(const SlCameraComponentCom
 	{
 		sway = SlUnitRatio(fabsf(slope), 0.0f, def.m_fUphillAngleForMaxShake) * def.m_fSpeedMaxAngleAtMaxShakeUphill;
 	}
-	const float extra = def.m_fSpeedMaxAngleAtMaxShakeBoost * subject->m_boostShake + sway;
+	const float boost = def.m_fSpeedMaxAngleAtMaxShakeBoost * common.m_pSubject->m_boostShake;
+	const float extra = boost + sway;
 	if (def.m_fSpeedMinSpeed < speed && 0.0f < def.m_fSpeedMaxSpeed - def.m_fSpeedMinSpeed)
 	{
 		float t = (speed - def.m_fSpeedMinSpeed) / (def.m_fSpeedMaxSpeed - def.m_fSpeedMinSpeed);

@@ -4,11 +4,10 @@
 // closest-point result is a local of UpdateClosest (Bullet caches it in the solver).
 // The names are the original's where it has them, Bullet's otherwise.
 #include "SlCollisionSimplex.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <float.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 using SlSimdMath::SlVec;
-using SlSimdMath::SlVector4;
 using SlSimdMath::SlVector4;
 
 static inline float Dot(const SlVec& a, const SlVec& b)
@@ -41,7 +40,7 @@ void SlSimplex::UpdateUsedVertices(const SlBaryCentrics& result)
 	}
 }
 
-bool SlSimplex::UpdateClosest()
+int SlSimplex::UpdateClosest()
 {
 	SlBaryCentrics result;
 	switch (m_numVertices)
@@ -69,15 +68,15 @@ bool SlSimplex::UpdateClosest()
 	case 4:
 	{
 		const SlVector4 p = g_SlVector4_Zero;
-		if (!ClosestPointTetrahedron(p, m_simplexVectorW[0], m_simplexVectorW[1], m_simplexVectorW[2], m_simplexVectorW[3], result))
+		if (ClosestPointTetrahedron(p, m_simplexVectorW[0], m_simplexVectorW[1], m_simplexVectorW[2], m_simplexVectorW[3], result) == 0)
 		{
 			if (result.m_degenerate != 0)
 			{
-				return false;
+				return 0;
 			}
 			// the origin is inside the tetrahedron
 			m_cachedV = g_SlVector4_Zero;
-			return true;
+			return 1;
 		}
 		m_cachedP1 = g_SlVector4_Zero;
 		for (int i = 0; i < 4; ++i)
@@ -92,7 +91,7 @@ bool SlSimplex::UpdateClosest()
 		break;
 	}
 	default:
-		return false;
+		return 0;
 	}
 	m_cachedV = m_cachedP1;
 	(SlVec(m_cachedV) - SlVec(m_cachedP2)).Store(m_cachedV);
@@ -100,7 +99,7 @@ bool SlSimplex::UpdateClosest()
 	return result.IsValid();
 }
 
-bool SlSimplex::ClosestPointPoint(SlBaryCentrics& result)
+int SlSimplex::ClosestPointPoint(SlBaryCentrics& result)
 {
 	const SlVec p1 = SlVec(m_simplexPointsP[0]);
 	const SlVec p2 = SlVec(m_simplexPointsQ[0]);
@@ -109,10 +108,10 @@ bool SlSimplex::ClosestPointPoint(SlBaryCentrics& result)
 	p2.Store(m_cachedP2);
 	(SlVec(m_cachedV) - p2).Store(m_cachedV);
 	result.SetBarycentricCoordinates(1.0f, 0.0f, 0.0f, 0.0f);
-	return true;
+	return 1;
 }
 
-bool SlSimplex::ClosestPointLine(SlBaryCentrics& result)
+int SlSimplex::ClosestPointLine(SlBaryCentrics& result)
 {
 	const SlVec from = SlVec(m_simplexVectorW[0]) * SlSimdMath::SlVec(g_SlVector4_NegativeOne);
 	const SlVec v = SlVec(m_simplexVectorW[1]) - SlVec(m_simplexVectorW[0]);
@@ -228,7 +227,7 @@ void SlSimplex::ClosestPointTriangle(const SlVector4& p, const SlVector4& a, con
 	result.SetBarycentricCoordinates(1.0f - v - w, v, w, 0.0f);
 }
 
-bool SlSimplex::ClosestPointTetrahedron(const SlVector4& p, const SlVector4& a, const SlVector4& b, const SlVector4& c, const SlVector4& d, SlBaryCentrics& result)
+int SlSimplex::ClosestPointTetrahedron(const SlVector4& p, const SlVector4& a, const SlVector4& b, const SlVector4& c, const SlVector4& d, SlBaryCentrics& result)
 {
 	SlBaryCentrics tempResult;
 
@@ -246,11 +245,11 @@ bool SlSimplex::ClosestPointTetrahedron(const SlVector4& p, const SlVector4& a, 
 	if (pointOutsideABC < 0 || pointOutsideACD < 0 || pointOutsideADB < 0 || pointOutsideBDC < 0)
 	{
 		result.m_degenerate = 1;
-		return false;
+		return 0;
 	}
 	if (pointOutsideABC == 0 && pointOutsideACD == 0 && pointOutsideADB == 0 && pointOutsideBDC == 0)
 	{
-		return false;
+		return 0;
 	}
 
 	float bestSqDist = FLT_MAX;
@@ -317,5 +316,5 @@ bool SlSimplex::ClosestPointTetrahedron(const SlVector4& p, const SlVector4& a, 
 			result.SetBarycentricCoordinates(0.0f, tempResult.m_barycentricCoords[0], tempResult.m_barycentricCoords[2], tempResult.m_barycentricCoords[1]);
 		}
 	}
-	return true;
+	return 1;
 }

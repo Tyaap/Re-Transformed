@@ -1,15 +1,5 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: every m_ data member, all parameter and local names, the k* constants,
-// the parameter lists of Read / Seek / parsePath (only their stack sizes and use are known) and
-// the constructor's parameter.
-//
 // A file "opened" by this reader is a block of memory. The path given to Open is text of the
 // form "MFS:<address in hex>.<size in hex>".
-//
-// Base destructor: the original has ~CriMvFileReaderInterface inlined (it only stores the
-// interface vtable). The generated header declares that destructor without a body, so this
-// file's destructor calls it instead of storing the vtable itself.
-// parsePath is a separate function in the original; this build inlines it into Open as well.
 #include "CriMvEasyFileReaderMem.h"
 #include <stdlib.h>
 #include <string.h>

@@ -1,20 +1,17 @@
 // The car physics setup's defaults: the constructors of the setup groups (in-air, arcade drift, power
 // slide, wheel, tyre, driveline, control, general) and of the whole car setup.
 #include "SlMemory/Common/SlMemory.h"
-
-#include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
-
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SlCarSetupSaveLoad.h"
+#include "SlCarSetup.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <xmmintrin.h>
 
-float g_CarInAirSetup_aftertouchMax = 0.43633232f;      // 0x00BC33D8 25 degrees (in radians) per second
+float g_CarInAirSetup_aftertouchMax = 0.43633232f;  // 0x00BC33D8 25 degrees (in radians) per second
 // tuning defaults kept in writable data
-float g_CarInAirSetup_aftertouchAccel = 0.34906584f;     // 0x00BC3404 20 degrees (in radians) per second per second
+float g_CarInAirSetup_aftertouchAccel = 0.34906584f;  // 0x00BC3404 20 degrees (in radians) per second per second
 
 CarInAirSetup::CarInAirSetup()
 {

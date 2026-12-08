@@ -1,91 +1,82 @@
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "VehicleModel.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "SlPhysics/Common/Car/CarTyreMarks.h"
-
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/BallOnChain.h"
 #include "Libraries/Race/Source/RacingGame/NovicePilotsAid.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "Racer.h"
+#include "GameConfig.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Race/Source/RacingGame/AnimationProcNode.h"
-#include "Libraries/Race/Source/Animator.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "Animator.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
-
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-#include "Libraries/Race/Source/RacerParams.h"
+#include "RacerParams.h"
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-
 #include "Libraries/Race/Source/RacingGame/WaterSurfaceSample.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Car/CarDriveLine.h"
 #include "SlPhysics/Common/Car/CarEngine.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
-
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneDrift.h"
-#include <math.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include <new>
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionListener.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <windows.h>
 #include "SlRender/Common/SlMaterial2.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlRender/Common/SlRenderAllocator.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModel.h"
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "GameDatabase.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
-
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include <stdio.h>
-#include "Libraries/Race/Source/BoatShadow.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "BoatShadow.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeEntity.h"
-
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatformRegion.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SlRender/Common/SlSampler.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/Driver.h"
+#include "Driver.h"
 #include "Libraries/Race/Source/RacingGame/CarSkidMarks.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "GenHashTableAnimationHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/RacingGame/SurfaceType.h"
 #include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
+#include <windows.h>
+#include <string.h>
+#include <stdio.h>
 
 class half;
 class sAnimStateInfo;
@@ -98,15 +89,15 @@ class sAnimStateInfo;
 int g_VehicleModel_SkidMarkWheels[10] = {
 	0, 1, 2, 3, 4, 4, 4, 4,
 	4, 4
-};                    // 0x00B8D490
+};  // 0x00B8D490
 int g_VehicleModel_WheelPairs[10][2] = { { 0, 4 },{ 1, 4 },{ 2, 4 },{ 3, 4 },{ 0, 1 },{ 2, 3 },{ 2, 0 },{ 3, 1 },{ 2, 0 },{ 3, 1 } }; // 0x00B8D4B8
-unsigned int g_SuspensionType3Hash = 0x2EBD8896u;                                  // 0x00B8D524 (0x2EBD8896: its name is not in the executable)
-float g_VehicleModel_TurnRate = 5.0f;                                 // 0x00B8D528
-float g_VehicleModel_YawCounterSteer = 0.17453292f;                   // 0x00B8D52C
+unsigned int g_SuspensionType3Hash = 0x2EBD8896u;  // 0x00B8D524 (0x2EBD8896)
+float g_VehicleModel_TurnRate = 5.0f;  // 0x00B8D528
+float g_VehicleModel_YawCounterSteer = 0.17453292f;  // 0x00B8D52C
 
 namespace
 {
-	float kTrackScrollRate = 3.0f;                      // 0x00B8D530  (writable data in the original)
+	float kTrackScrollRate = 3.0f;  // 0x00B8D530 (writable)
 	const float kLightRate = 8.0f;
 
 	const unsigned int kNoRay = 0xFFFFFFFF;
@@ -128,14 +119,17 @@ namespace
 	};
 }
 
-// Resetting at a transform: the body is placed (SetWorldTransform, with the rotation rows of the matrix and the position), its velocities zeroed
-// (waking it), and when asked validated (a car: ValidateResetPosition(flags, 2); a plane: its reset; a boat: ValidateResetPosition(flags, -1));
-// the balls on chains reset and the model is told. A car's ten wheel records take the turn of their physics wheel (4 = none; the wheel's own
+// Resetting at a transform: the body is placed (SetWorldTransform, with the rotation rows of the matrix and the position),
+// its velocities zeroed
+// (waking it), and when asked validated (a car: ValidateResetPosition(flags, 2); a plane: its reset; a boat:
+// ValidateResetPosition(flags, -1));
+// the balls on chains reset and the model is told. A car's ten wheel records take the turn of their physics wheel (4 = none;
+// the wheel's own
 // turn, the turn it heads for); the tyre marks break their strips.
 
-unsigned int g_WishboneHash = SlStringIdHash<9>::Calc("Wishbone", kFnvOffsetBasis);                                         // 0x00C4BD40
-unsigned int g_SwingarmHash = SlStringIdHash<9>::Calc("Swingarm", kFnvOffsetBasis);                                         // 0x00C4BD44
-unsigned int g_DoubleForkBaseHash = SlStringIdHash<15>::Calc("DoubleForkBase", kFnvOffsetBasis);                                   // 0x00C4BD48
+unsigned int g_WishboneHash = SlStringIdHash<9>::Calc("Wishbone", kFnvOffsetBasis);  // 0x00C4BD40
+unsigned int g_SwingarmHash = SlStringIdHash<9>::Calc("Swingarm", kFnvOffsetBasis);  // 0x00C4BD44
+unsigned int g_DoubleForkBaseHash = SlStringIdHash<15>::Calc("DoubleForkBase", kFnvOffsetBasis);  // 0x00C4BD48
 
 float CarWheel::GetSkidLeftWidth() const
 {
@@ -147,7 +141,7 @@ float CarWheel::GetSkidRightWidth() const
 	return m_slideGrip > m_spinSkid ? m_slideGrip : m_spinSkid;
 }
 
-// ResetRotations: every rotating part (props, rudders, wing flaps, thrusters) stops at angle 0.
+// every rotating part (props, rudders, wing flaps, thrusters) stops at angle 0.
 void VehicleModel::ResetRotations()
 {
 	for (int i = 0; i < 4; ++i)
@@ -175,9 +169,6 @@ void VehicleModel::OnPostIntegrate(float dt)
 	}
 }
 
-// The vehicle model keeps its tyre marks in a member.
-// Members are read raw.
-
 void VehicleModel::resetSkidMarks()
 {
 	CarTyreMarks* const marks = m_pTyreMarks;
@@ -190,7 +181,7 @@ void VehicleModel::resetSkidMarks()
 unsigned int VehicleModelSetup_Hash(const void* setup, unsigned int hash)
 {
 	const char* const bytes = static_cast<const char*>(setup);
-	for (unsigned int i = 0; i < 0x54; ++i)
+	for (unsigned int i = 0; i < 84; ++i)
 	{
 		hash = (hash * kFnvPrime) ^ bytes[i];
 	}
@@ -199,7 +190,7 @@ unsigned int VehicleModelSetup_Hash(const void* setup, unsigned int hash)
 
 void VehicleModel::UpdateShadow()
 {
-	if (m_type != ::eVehicleType_Car && m_pShadow != 0 && m_pEntity != 0)
+	if (m_type != eVehicleType_Car && m_pShadow != 0 && m_pEntity != 0)
 	{
 		m_pShadow->Update(m_shadowMatrix);
 	}
@@ -265,17 +256,17 @@ void VehicleModel::RemoveFromWorld()
 // set it directly; the balls on chains reset
 void VehicleModel::SetLinVelocity(const SlSimdMath::SlVector4& velocity)
 {
-	if (m_type == ::eVehicleType_Car)
+	if (m_type == eVehicleType_Car)
 	{
 		static_cast<CarPhysics*>(m_pBody)->SetLinearVelocityChange(velocity);
 		static_cast<CarPhysics*>(m_pBody)->SetDriveLineToMatchSpeed();
 	}
-	else if (m_type == ::eVehicleType_Boat)
+	else if (m_type == eVehicleType_Boat)
 	{
 		m_pBody->SetLinearVelocity(velocity);
 		static_cast<BoatPhysics*>(m_pBody)->SetDriveLineToMatchSpeed();
 	}
-	else if (m_type == ::eVehicleType_Plane)
+	else if (m_type == eVehicleType_Plane)
 	{
 		m_pBody->SetLinearVelocity(velocity);
 	}
@@ -309,21 +300,15 @@ void VehicleModel::ResetAtTransform(const SlSimdMath::SlVector4& position, const
 			const int type = m_type;
 			switch (type)
 			{
-			case ::eVehicleType_Car:
-			{
+			case eVehicleType_Car:
 				static_cast<CarPhysics*>(m_pBody)->ValidateResetPosition(flags, 2);
 				break;
-			}
-			case ::eVehicleType_Plane:
-			{
+			case eVehicleType_Plane:
 				m_pBody->Reset();
 				break;
-			}
-			case ::eVehicleType_Boat:
-			{
+			case eVehicleType_Boat:
 				static_cast<BoatPhysics*>(m_pBody)->ValidateResetPosition(flags, 0xFFFFFFFF);
 				break;
-			}
 			}
 		}
 		for (unsigned int i = 0; i < 2; ++i)
@@ -340,7 +325,7 @@ void VehicleModel::ResetAtTransform(const SlSimdMath::SlVector4& position, const
 			root->OnUpdateWorldTransform();
 		}
 	}
-	if (m_type == ::eVehicleType_Car)
+	if (m_type == eVehicleType_Car)
 	{
 		for (unsigned int i = 0; i < 10; ++i)
 		{
@@ -374,7 +359,7 @@ void VehicleModel::OnUpdateVehicleMaterials(SlRenderContext& context, void* data
 	const unsigned int slot = record->m_slot;
 	SlConstantBuffer* buffer = slot < 8 ? record->m_pMaterial->m_pConstantBuffers[slot] : 0;
 	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
-	// the offset is twice the byte offset of the colour in the buffer (the original adds it in bytes)
+	// the offset is twice the byte offset of the colour in the buffer
 	float* const colour = reinterpret_cast<float*>(reinterpret_cast<unsigned char*>(constants) + (record->m_offset >> 1));
 	colour[0] = scale * red;
 	colour[1] = scale * green;
@@ -382,7 +367,7 @@ void VehicleModel::OnUpdateVehicleMaterials(SlRenderContext& context, void* data
 	buffer = slot < 8 ? record->m_pMaterial->m_pConstantBuffers[slot] : 0;
 	if (buffer != 0)
 	{
-		buffer->m_locked = 0;
+		buffer->Unlock();
 	}
 }
 
@@ -397,38 +382,32 @@ void VehicleModel::OnUpdateTankTrackMaterials(SlRenderContext& context, void* da
 	}
 	const float scroll = static_cast<float>(fmod(static_cast<double>(task->m_scroll), 1.0));
 	const unsigned int slot = task->m_material.m_slot;
-	SlConstantBuffer* buffer = slot < 8 ? task->m_material.m_pMaterial->m_pConstantBuffers[slot] : 0;
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = task->m_material.m_pMaterial->LockConstants(context, slot);
 	// the offset is twice the byte offset of the colour; the scroll is its z
 	reinterpret_cast<float*>(reinterpret_cast<unsigned char*>(constants) + (task->m_material.m_offset >> 1))[2] = scroll;
-	buffer = task->m_material.m_slot < 8 ? task->m_material.m_pMaterial->m_pConstantBuffers[task->m_material.m_slot] : 0;
-	if (buffer != 0)
-	{
-		buffer->m_locked = 0;
-	}
+	task->m_material.m_pMaterial->UnlockConstants(task->m_material.m_slot);
 }
 
 // SlPhysicsAllocator::Construct<T>: the physics allocator's memory (alignment 0x10), constructed
-
 void* SlPhysicsAllocator_ConstructCarPhysics()
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(CarPhysics), 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(CarPhysics), 16);
 	return new (memory) CarPhysics();
 }
 
 void* SlPhysicsAllocator_ConstructBoatPhysics()
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(BoatPhysics), 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(BoatPhysics), 16);
 	return new (memory) BoatPhysics();
 }
 
 void* SlPhysicsAllocator_ConstructAeroplane()
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlAeroplane), 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlAeroplane), 16);
 	return new (memory) SlAeroplane();
 }
 
-// GetWheelPosFromRay: where a wheel sits on its ray of the group. The ray's first hit flagged in
+// where a wheel sits on its ray of the group. The ray's first hit flagged in
 // material word 0 (bit 0) that hit something puts it at the hit (no nearer than the minimum fraction
 // along the ray) moved along the hit normal; otherwise it is at the ray's end. Either way it is then
 // pulled back up the ray by the radius.
@@ -470,26 +449,26 @@ void VehicleModel::SynchronisedUpdate()
 	}
 }
 
-SlBody* VehicleModel::CreatePhysicsBody(::eVehicleTypes type, Racer* racer)
+SlBody* VehicleModel::CreatePhysicsBody(eVehicleTypes type, Racer* racer)
 {
 	SlBody* body = 0;
 	switch (type)
 	{
-	case ::eVehicleType_Car:
+	case eVehicleType_Car:
 	{
 		body = static_cast<SlBody*>(SlPhysicsAllocator_ConstructCarPhysics());
-		RacerCollisionListener* const listener = new (0x10) RacerCollisionListener(*body, ::eVehicleType_Car, racer);
+		RacerCollisionListener* const listener = new (16) RacerCollisionListener(*body, eVehicleType_Car, racer);
 		m_pListener = listener;
 		body->SetCollisionListener(listener);
-		CarTyreMarks* const marks = new (0x10) CarTyreMarks();
+		CarTyreMarks* const marks = new (16) CarTyreMarks();
 		m_pTyreMarks = marks;
 		marks->Create(10);
 		break;
 	}
-	case ::eVehicleType_Boat:
+	case eVehicleType_Boat:
 	{
 		body = static_cast<SlBody*>(SlPhysicsAllocator_ConstructBoatPhysics());
-		RacerCollisionListener* const listener = new (0x10) RacerCollisionListener(*body, ::eVehicleType_Boat, racer);
+		RacerCollisionListener* const listener = new (16) RacerCollisionListener(*body, eVehicleType_Boat, racer);
 		m_pListener = listener;
 		body->SetCollisionListener(listener);
 		for (int i = 0; i < 4; ++i)
@@ -498,16 +477,16 @@ SlBody* VehicleModel::CreatePhysicsBody(::eVehicleTypes type, Racer* racer)
 			{
 				g_pGlobalAllocator = GetGlobalAllocator();
 			}
-			::WaterSurfaceSample* const sample = static_cast<::WaterSurfaceSample*>(g_pGlobalAllocator->Alloc(sizeof(::WaterSurfaceSample), 0x10, 0, 0));
+			WaterSurfaceSample* const sample = static_cast<WaterSurfaceSample*>(g_pGlobalAllocator->Alloc(sizeof(WaterSurfaceSample), 16, 0, 0));
 			sample->m_valid = 0;
 			static_cast<BoatPhysics*>(body)->m_pBuoyancy->m_corners[i].m_water.m_pSample = sample;
 		}
 		break;
 	}
-	case ::eVehicleType_Plane:
+	case eVehicleType_Plane:
 	{
 		body = static_cast<SlBody*>(SlPhysicsAllocator_ConstructAeroplane());
-		RacerCollisionListener* const listener = new (0x10) RacerCollisionListener(*body, ::eVehicleType_Plane, racer);
+		RacerCollisionListener* const listener = new (16) RacerCollisionListener(*body, eVehicleType_Plane, racer);
 		m_pListener = listener;
 		body->SetCollisionListener(listener);
 		break;
@@ -516,8 +495,8 @@ SlBody* VehicleModel::CreatePhysicsBody(::eVehicleTypes type, Racer* racer)
 	return body;
 }
 
-// the physics body into the world (and the balls on chains on), the alternate form noted; the root shown (not for the alternate form) and its
-// transforms visited, then the shadow.
+// the physics body into the world (and the balls on chains on), the alternate form noted; the root shown (not for the
+// alternate form) and its transforms visited, then the shadow.
 void VehicleModel::Enable(unsigned int physics, unsigned int visual)
 {
 	SlBody* const body = m_pBody;
@@ -589,16 +568,14 @@ void VehicleModel::Disable(unsigned int physics, unsigned int visual)
 	}
 }
 
-// UpdateSkidMarks: with tyre marks the old marks decay (CarTyreMarks::PreUpdate), then
-// each of the ten wheel records (0x470 bytes each) adds a mark point (UpdateWheel). A
-// record marks when the racer has none of the status bits 0x6000000, its model is shown,
-// it has a ray in the model's ray group (an index into its rays, -1
-// for none) and its physics wheel (the first index of its pair) exists. The point is the ray's
-// first flagged hit (material word 0 bit 0) that hit something, lifted 0.05 along the hit normal
-// (and kept with the record). A grip-mode car marks across the wheel's contact side on
-// the wheel's surface, as hard as its wider skid width; a drifting one across its forward axis
-// laid on the ground, on the hit's surface, fully in drift states 2..4. A transforming racer
-// (animation state hash 0x77E564C0) or a surface that always marks marks fully; surface 0 never.
+// with tyre marks the old marks decay (CarTyreMarks::PreUpdate), then each of the ten wheel records (0x470 bytes
+// each) adds a mark point (UpdateWheel). A record marks when the racer has none of the status bits 0x6000000, its
+// model is shown, it has a ray in the model's ray group (an index into its rays, -1 for none) and its physics wheel
+// (the first index of its pair) exists. The point is the ray's first flagged hit (material word 0 bit 0) that hit
+// something, lifted 0.05 along the hit normal (and kept with the record). A grip-mode car marks across the wheel's
+// contact side on the wheel's surface, as hard as its wider skid width; a drifting one across its forward axis laid
+// on the ground, on the hit's surface, fully in drift states 2..4. A transforming racer (animation state hash
+// 0x77E564C0) or a surface that always marks marks fully; surface 0 never.
 void VehicleModel::UpdateSkidMarks(float dt)
 {
 	using namespace SlSimdMath;
@@ -608,10 +585,10 @@ void VehicleModel::UpdateSkidMarks(float dt)
 	}
 	Animator* const animator = m_pRacer->GetVehicleAnimator();
 	m_pTyreMarks->PreUpdate(dt);
-	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	for (unsigned int i = 0; i < 10; ++i)
 	{
-		::sWheel& record = m_wheels[i];
+		sWheel& record = m_wheels[i];
 		float intensity = 0.0f;
 		float width = 0.0f;
 		unsigned int surface = 0;
@@ -619,7 +596,7 @@ void VehicleModel::UpdateSkidMarks(float dt)
 		SlVector4 across = SlVec(g_SlVector4_Zero);
 		SlVector4 normal = SlVec(g_SlVector4_Zero);
 		CarWheel* wheel;
-		if ((m_pRacer->m_statusController.m_activeStatusMask & 0x6000000) == 0 && record.m_pRollNode.Get() != 0 && record.m_ray != -1 &&
+		if ((m_pRacer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0 && record.m_pRollNode.Get() != 0 && record.m_ray != -1 &&
 			(wheel = car->m_pWheels[g_VehicleModel_WheelPairs[i][0]]) != 0)
 		{
 			unsigned int found = 0xFFFFFFFF;
@@ -689,13 +666,7 @@ void VehicleModel_ResetTransformsToDefinition(SePtr<SeGraphNode> node)
 		transform->m_flags &= ~1u;
 		const SeDefinitionTransformNode* const definition =
 			(transform->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? static_cast<SeDefinitionTransformNode*>(transform->m_pDefinition.Get()) : 0;
-		SlSimdMath::CopyMatrix(transform->m_local, definition->m_matrix);
-		transform->m_bLocalChanged = 1;
-		transform->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(transform->m_initialMatrix, transform->m_local);
-		}
+		transform->SetLocalMatrix(definition->m_matrix);
 	}
 	for (SePtr<SeGraphNode> child(node->m_pFirstChild); child.Get() != 0; child = child->m_pNextSibling)
 	{
@@ -724,7 +695,7 @@ SeInstanceTransformNode* VehicleModel_FindFlaggedTransformParent(SePtr<SeGraphNo
 
 // the fork's node moved off its rest position along its local y axis by tan(angle) times the
 // fork's length (rest w), plus the offset; the node then updates its transforms
-void UpdateForkPosition(::sWheelForkBase& fork, float angle, const SlSimdMath::SlVector4& offset)
+void UpdateForkPosition(sWheelForkBase& fork, float angle, const SlSimdMath::SlVector4& offset)
 {
 	SeInstanceTransformNode* const node = fork.m_pNode.Get();
 	if (node == 0)
@@ -796,10 +767,10 @@ void VehicleModel::AddToWorld(SeInstanceNode* parent)
 		{
 			const char* const parentName = parent->GetShortName();
 			SlDebugPrintfNoLevel("VehicleModel::AddToWorld()%s -> %s\n", root->GetShortName(), parentName);
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\VehicleModel.cpp", 0x547);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\VehicleModel.cpp", 1351);
 			SlDebugPrintf(SlDebugLevel_Info, "Vehicle is being parented to node %s. If it's not visible, check this node and it's parent's are enabled!",
 				parent->GetShortName());
-			parent->AddChildTail(SePtr<SeGraphNode >(m_pEntity));
+			parent->AddChildTail(SePtr<SeGraphNode>(m_pEntity));
 		}
 	}
 	if (m_pBody != 0)
@@ -818,11 +789,11 @@ void VehicleModel::AddToWorld(SeInstanceNode* parent)
 	Disable(1, 1);
 }
 
-// UpdateWheelRoll: for a car, each wheel record's roll node whose physics wheel (the first index of its pair) exists takes the identity turned
+// for a car, each wheel record's roll node whose physics wheel (the first index of its pair) exists takes the identity turned
 // about x by the wheel's roll as its rotation rows, marked dirty row by row, and is told.
 void VehicleModel::UpdateWheelRoll(float)
 {
-	if (m_type != ::eVehicleType_Car)
+	if (m_type != eVehicleType_Car)
 	{
 		return;
 	}
@@ -850,23 +821,21 @@ void VehicleModel::UpdateWheelRoll(float)
 	}
 }
 
-// UpdateWheelTurn: for a car each wheel record with a turn node takes from its physics wheels (the
-// pairs of wheel indices, 4 for none) the
-// average of their tyre offset (scaled for flat / burst / spiked tyres by the racer parameters) as its
-// tyre offset (what GetWheelPosFromRay moves the wheel along the hit normal by); its turn heads for
-// the wheels' turn -- or, in gears 2 .. 4, for the counter-steer clamped to the
-// wheels' slip against the body's yaw rate -- at a rate and the node
-// is turned about Y by it and rolled about Z by the wheels' camber, then updated.
+// for a car each wheel record with a turn node takes from its physics wheels (the pairs of wheel indices, 4 for none)
+// the average of their tyre offset (scaled for flat / burst / spiked tyres by the racer parameters) as its tyre
+// offset (what GetWheelPosFromRay moves the wheel along the hit normal by); its turn heads for the wheels' turn --
+// or, in drift states 2 .. 4, for the counter-steer clamped to the wheels' slip against the body's yaw rate -- at a
+// rate and the node is turned about Y by it and rolled about Z by the wheels' camber, then updated.
 void VehicleModel::UpdateWheelTurn(float dt)
 {
-	if (m_type != ::eVehicleType_Car)
+	if (m_type != eVehicleType_Car)
 	{
 		return;
 	}
 	const CarPhysics* const physics = static_cast<const CarPhysics*>(m_pBody);
 	for (int w = 0; w < 10; ++w)
 	{
-		::sWheel& wheel = m_wheels[w];
+		sWheel& wheel = m_wheels[w];
 		float& turn = wheel.m_turn;
 		if (wheel.m_pTurnNode.Get() == 0)
 		{
@@ -982,7 +951,7 @@ void VehicleModel::UpdateWheelTurn(float dt)
 	}
 }
 
-// UpdateWheelPosition: the wheels of a car sit where their suspension rays hit. Each wheel record
+// the wheels of a car sit where their suspension rays hit. Each wheel record
 // with a ray casts it down its axis from its reference node's frame (as long as the setup's
 // suspension travel plus the racer's extra length, front or rear, plus the graphical radius and
 // move); the group casts them all at once; then each wheel's position node is placed on its hit:
@@ -993,7 +962,7 @@ void VehicleModel::UpdateWheelTurn(float dt)
 void VehicleModel::UpdateWheelPosition(float)
 {
 	using namespace SlSimdMath;
-	if (m_type != ::eVehicleType_Car)
+	if (m_type != eVehicleType_Car)
 	{
 		return;
 	}
@@ -1002,7 +971,7 @@ void VehicleModel::UpdateWheelPosition(float)
 	// the rays, cast down from each wheel's reference frame
 	for (int i = 0; i < 10; ++i)
 	{
-		::sWheel& wheel = m_wheels[i];
+		sWheel& wheel = m_wheels[i];
 		const CarWheelSetup* const setup = &car->m_pSetup->m_wheels[g_VehicleModel_WheelPairs[i][0]];
 		if (wheel.m_ray == kNoRay || setup == 0)
 		{
@@ -1039,7 +1008,7 @@ void VehicleModel::UpdateWheelPosition(float)
 	// the wheels placed on their hits
 	for (int i = 0; i < 10; ++i)
 	{
-		::sWheel& wheel = m_wheels[i];
+		sWheel& wheel = m_wheels[i];
 		SeInstanceTransformNode* const node = wheel.m_pPositionNode.Get();
 		const CarWheelSetup* const setup = &car->m_pSetup->m_wheels[g_VehicleModel_WheelPairs[i][0]];
 		if (node == 0 || setup == 0)
@@ -1058,7 +1027,7 @@ void VehicleModel::UpdateWheelPosition(float)
 			SlVector4 hits[2];
 			for (unsigned int k = 0; k < 2; ++k)
 			{
-				const ::sWheel& other = m_wheels[pair[k]];
+				const sWheel& other = m_wheels[pair[k]];
 				hits[k] = GetWheelPosFromRay(m_rayGroup, other.m_ray, setup->m_mFWheelRadiusGraphical,
 					other.m_minRayFraction, other.m_tyreOffset);
 			}
@@ -1066,7 +1035,7 @@ void VehicleModel::UpdateWheelPosition(float)
 			SlVec middle = SetW(SlVec::Splat(0.5f) * across + SlVec(hits[1]), SlVec(1.0f, 1.0f, 1.0f, 1.0f));
 			// with a first fork, the axle slides along the fork's axis (through its pivot, x 0) to
 			// the height of the middle above the pivot (in the reference frame's y, over pivot w)
-			const ::sWheelForkBase& fork = wheel.m_fork0;
+			const sWheelForkBase& fork = wheel.m_fork0;
 			if (fork.m_pNode.Get() != 0)
 			{
 				SlVector4 pivot = SetW(SlVec(fork.m_pivot), SlVec(1.0f, 1.0f, 1.0f, 1.0f));
@@ -1202,7 +1171,7 @@ void VehicleModel::UpdateWheelPosition(float)
 void VehicleModel::UpdateRudderPositions(float dt)
 {
 	const RacerInfo* const info = m_pRacer->m_pRacerInfo;
-	if (m_type == ::eVehicleType_Boat)
+	if (m_type == eVehicleType_Boat)
 	{
 		const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pBody);
 		if (boat == 0)
@@ -1214,7 +1183,7 @@ void VehicleModel::UpdateRudderPositions(float dt)
 		const float accel = info->m_rudderVelocity;
 		for (int i = 0; i < 4; ++i)
 		{
-			::sRudders& rudder = m_rudders[i];
+			sRudders& rudder = m_rudders[i];
 			SeInstanceTransformNode* const node = rudder.m_pNode.Get();
 			if (node == 0)
 			{
@@ -1259,7 +1228,7 @@ void VehicleModel::UpdateRudderPositions(float dt)
 			node->OnUpdateWorldTransform();
 		}
 	}
-	if (m_type != ::eVehicleType_Plane)
+	if (m_type != eVehicleType_Plane)
 	{
 		return;
 	}
@@ -1278,7 +1247,7 @@ void VehicleModel::UpdateRudderPositions(float dt)
 	const float targets[4] = { roll + pitch * -1.0f, roll + pitch, roll + pitch * -1.0f, roll + pitch };
 	for (int i = 0; i < 4; ++i)
 	{
-		::sRudders& flap = m_wingFlaps[i];
+		sRudders& flap = m_wingFlaps[i];
 		SeInstanceTransformNode* const node = flap.m_pNode.Get();
 		if (node == 0)
 		{
@@ -1304,7 +1273,7 @@ void VehicleModel::UpdateRudderPositions(float dt)
 	}
 	for (int i = 0; i < 4; ++i)
 	{
-		::sRudders& rudder = m_rudders[i];
+		sRudders& rudder = m_rudders[i];
 		SeInstanceTransformNode* const node = rudder.m_pNode.Get();
 		if (node == 0)
 		{
@@ -1330,15 +1299,14 @@ void VehicleModel::UpdateRudderPositions(float dt)
 	}
 }
 
-// UpdateThrusterPositions: the four thrusters ease (at the racer's thruster speed) toward the
-// angle of what the vehicle is doing: braking (brake over 0), boosting, accelerating (throttle) or
-// at rest; each turns about x.
+// the four thrusters ease (at the racer's thruster speed) toward the angle of what the vehicle is doing: braking
+// (brake over 0), boosting, accelerating (throttle) or at rest; each turns about x.
 void VehicleModel::UpdateThrusterPositions(float dt)
 {
 	float throttle = 0.0f;
 	float brake = 0.0f;
 	float boost = 0.0f;
-	if (m_type == ::eVehicleType_Boat)
+	if (m_type == eVehicleType_Boat)
 	{
 		if (m_pBody == 0)
 		{
@@ -1349,7 +1317,7 @@ void VehicleModel::UpdateThrusterPositions(float dt)
 		brake = controls->m_brake;
 		throttle = controls->m_throttle;
 	}
-	if (m_type == ::eVehicleType_Plane)
+	if (m_type == eVehicleType_Plane)
 	{
 		const SlAeroplane* const plane = static_cast<SlAeroplane*>(m_pBody);
 		if (plane == 0)
@@ -1360,7 +1328,7 @@ void VehicleModel::UpdateThrusterPositions(float dt)
 		brake = plane->m_controls.m_brake;
 		throttle = plane->m_controls.m_throttle;
 	}
-	if (m_type == ::eVehicleType_Car)
+	if (m_type == eVehicleType_Car)
 	{
 		if (m_pBody == 0)
 		{
@@ -1405,7 +1373,7 @@ void VehicleModel::UpdateThrusterPositions(float dt)
 	}
 	for (int i = 0; i < 4; ++i)
 	{
-		::sRudders& thruster = m_thrusters[i];
+		sRudders& thruster = m_thrusters[i];
 		SeInstanceTransformNode* const node = thruster.m_pNode.Get();
 		if (node == 0)
 		{
@@ -1436,7 +1404,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 	float fraction = 0.0f;
 	const int kind = m_type;
 	SlBody* const physics = m_pBody;
-	if (kind == ::eVehicleType_Boat)
+	if (kind == eVehicleType_Boat)
 	{
 		if (physics == 0)
 		{
@@ -1447,7 +1415,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 		full = info->m_boatPropMaxVelocity;
 		fraction = motor->m_propSpeed / motor->m_maxEngineSpeed;
 	}
-	else if (kind == ::eVehicleType_Plane)
+	else if (kind == eVehicleType_Plane)
 	{
 		if (physics == 0)
 		{
@@ -1460,7 +1428,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 		const float b = controls.m_throttleAssist;
 		fraction = a <= b ? b : a;
 	}
-	else if (kind == ::eVehicleType_Car)
+	else if (kind == eVehicleType_Car)
 	{
 		if (physics == 0)
 		{
@@ -1469,7 +1437,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 		idle = info->m_carPropIdleVelocity;
 		const CarEngine* const engine = static_cast<const CarPhysics*>(physics)->m_pDriveLine->m_pEngine;
 		full = info->m_carPropMaxVelocity;
-		fraction = (engine->m_velocity * 9.549296f) / (engine->m_maxRotations * 9.549296f);
+		fraction = (engine->m_velocity * kRadPerSecToRpm) / (engine->m_maxRotations * kRadPerSecToRpm);
 	}
 	const float speed = idle + (full - idle) * fraction;
 	if (speed == 0.0f)
@@ -1478,7 +1446,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 	}
 	for (int i = 0; i < 4; ++i)
 	{
-		::sWaterProps& prop = m_props[i];
+		sWaterProps& prop = m_props[i];
 		SeInstanceTransformNode* const node = prop.m_pNode.Get();
 		if (node == 0)
 		{
@@ -1519,7 +1487,7 @@ void VehicleModel::UpdatePropPositions(float dt)
 // the wheels of a car
 void VehicleModel::UpdateWheelPositions(float dt)
 {
-	if (m_type == ::eVehicleType_Car)
+	if (m_type == eVehicleType_Car)
 	{
 		UpdateWheelRoll(dt);
 		UpdateWheelTurn(dt);
@@ -1534,7 +1502,7 @@ void VehicleModel::SetTransform(const SlSimdMath::SlMatrix4& matrix)
 	SlSimdMath::CopyMatrix(m_shadowMatrix, matrix);
 	if (m_pEntity != 0)
 	{
-		SePtr<SeInstanceNode > shadow = m_pRacer->GetNode();
+		SePtr<SeInstanceNode> shadow = m_pRacer->GetNode();
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(shadow.Get());
 		node->SignalDirty();
 		node->m_bLocalChanged = 1;
@@ -1586,12 +1554,12 @@ sWheel::~sWheel()
 void VehicleModel::UpdateTankTracks(float dt)
 {
 	const Racer* const racer = m_pRacer;
-	if (racer->m_driveMode != ::eDriveMode_Car)
+	if (racer->m_driveMode != eDriveMode_Car)
 	{
 		return;
 	}
 	float scroll = 0.0f;
-	const CarPhysics* const car = static_cast<const CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody);
+	const CarPhysics* const car = static_cast<const CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody);
 	if (car != 0)
 	{
 		scroll = -car->m_pWheels[0]->m_forwardSpeed * dt;
@@ -1600,7 +1568,7 @@ void VehicleModel::UpdateTankTracks(float dt)
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0 && m_trackMaterial.m_pMaterial.Get() != 0)
 	{
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateTankTrackMaterials, &m_trackMaterial, 0x24);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateTankTrackMaterials, &m_trackMaterial, 36);
 	}
 }
 
@@ -1671,7 +1639,7 @@ void VehicleModel::UpdateBrakeLights(float dt)
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0)
 	{
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateVehicleMaterials, &m_lightMaterial, 0x24);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateVehicleMaterials, &m_lightMaterial, 36);
 	}
 }
 
@@ -1733,20 +1701,20 @@ void VehicleModel::Update(float dt)
 	UpdateTankTracks(dt);
 	const SlBody* const body = m_pBody;
 	Racer* const racer = m_pRacer;
-	if (body != 0 && (static_cast<unsigned char>(body->m_stateFlags) & SlCollisionObjectBase::kState_Active) != 0 && m_type == ::eVehicleType_Plane && racer != 0)
+	if (body != 0 && (static_cast<unsigned char>(body->m_stateFlags) & SlCollisionObjectBase::kState_Active) != 0 && m_type == eVehicleType_Plane && racer != 0)
 	{
 		racer->m_pGhostLine->RenderDebug();
 	}
 }
 
-// SetupModel: the loaded model's nodes found. Its entities are coloured white (and, unless the game
+// the loaded model's nodes found. Its entities are coloured white (and, unless the game
 // keeps dynamic LODs, lose them); the body node is found by name; a transform node is created under
 // the root. A car finds each wheel's suspension, strut and wheel nodes by the racer's names (their
 // local transforms reset to their definitions), its mount from the suspension type (a double fork
 // base also finds the forks ForkFL / ForkFR) and records the wheel's rest frames, its forks and its
 // ray in the ray group. Every vehicle but type 3 finds its props, rudders, wing flaps and thrusters
 // (Prop1 .. Thrust4); the stunt pivot (else the vehicle body) locator and the body locator last.
-void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char* bodyName)
+void VehicleModel::SetupModel(eVehicleTypes type, RacerInfo* info, const char* bodyName)
 {
 	using namespace SlSimdMath;
 	if (m_pEntity.Get() == 0)
@@ -1758,7 +1726,7 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 	SeInstanceEntityNode::SetColourMul(entity, white, 1, 1);
 	if (GameManager::ms_pSE_RTTI_SINGLETON->m_dynamicLods == 0)
 	{
-		Se_TPointerArray<SeGraphNode > entities;
+		Se_TPointerArray<SeGraphNode> entities;
 		SeGraphNodeFindVisitor visitor = { &entities };
 		m_pEntity->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 		for (unsigned int i = 0; i < entities.GetSize(); ++i)
@@ -1773,7 +1741,7 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 	m_pTransformNode = SeCreateNode<SeInstanceTransformNode>();
 	m_pEntity->AddChildTail(SePtr<SeGraphNode>(m_pTransformNode));
 
-	if (type == ::eVehicleType_Car)
+	if (type == eVehicleType_Car)
 	{
 		// the forks of a double fork base at the front
 		m_hasFrontForks = 0;
@@ -1786,7 +1754,7 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 		}
 		for (int i = 0; i < 10; ++i)
 		{
-			::sWheel& wheel = m_wheels[i];
+			sWheel& wheel = m_wheels[i];
 			wheel.m_pPositionNode = m_pEntity->FindChildWithTag(info->m_pSuspensions[i]);
 			wheel.m_pTurnNode = m_pEntity->FindChildWithTag(info->m_pStruts[i]);
 			wheel.m_pRollNode = m_pEntity->FindChildWithTag(info->m_pWheels[i]);
@@ -1821,7 +1789,7 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 		}
 		for (int i = 0; i < 10; ++i)
 		{
-			::sWheel& wheel = m_wheels[i];
+			sWheel& wheel = m_wheels[i];
 			SeInstanceTransformNode* const suspension = wheel.m_pPositionNode.Get();
 			if (suspension == 0)
 			{
@@ -1837,10 +1805,10 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 			// each fork's rest offset from the suspension node, its axis (the fork's up, without x)
 			// and its pivot (one unit up the fork, in the reference frame; w the negated cosine of
 			// the fork's tilt from the up)
-			::sWheelForkBase* const forks[2] = { &wheel.m_fork0, &wheel.m_fork1 };
+			sWheelForkBase* const forks[2] = { &wheel.m_fork0, &wheel.m_fork1 };
 			for (unsigned int k = 0; k < 2; ++k)
 			{
-				::sWheelForkBase& fork = *forks[k];
+				sWheelForkBase& fork = *forks[k];
 				const SeInstanceTransformNode* const node = fork.m_pNode.Get();
 				if (node == 0)
 				{
@@ -1869,9 +1837,8 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 			}
 			Multiply(Inverse(SlMat(wheel.m_pReferenceNode->m_world)), roll->m_world).Store(wheel.m_rollInReference);
 			// the wheel's ray, its results in the record
-			SlCoreArray<InternalRay>& rays = m_rayGroup.m_rays;
-			wheel.m_ray = rays.Add();
-			rays[wheel.m_ray].SetResultPointers(wheel.m_rayResults, 5);
+			wheel.m_ray = m_rayGroup.m_rays.Add();
+			m_rayGroup.m_rays[wheel.m_ray].SetResultPointers(wheel.m_rayResults, 5);
 			const SeInstanceTransformNode* const turn = wheel.m_pTurnNode.Get();
 			if (turn != 0)
 			{
@@ -1883,7 +1850,7 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 			}
 		}
 	}
-	if (type != ::eVehicleType_Transform)
+	if (type != eVehicleType_Transform)
 	{
 		for (int i = 0; i < 4; ++i)
 		{
@@ -1919,7 +1886,6 @@ void VehicleModel::SetupModel(::eVehicleTypes type, RacerInfo* info, const char*
 }
 
 // The procedural animation nodes (m_parts).
-
 void VehicleModel::CleanupProcNodes()
 {
 	for (unsigned int i = 0; i < m_parts.size(); ++i)
@@ -1935,7 +1901,7 @@ void VehicleModel::OnSetRegionLogo(SlRenderContext& context, void*)
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > entities;
+	Se_TPointerArray<SeGraphNode> entities;
 	SeGraphNodeFindVisitor visitor = { &entities };
 	m_pEntity->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	SlResPtr<SlTexture> logos[3];
@@ -2047,7 +2013,7 @@ SlResPtr<SlMaterial2> VehicleMaterial::FindMaterial(SeInstanceTransformNode* roo
 	{
 		return SlResPtr<SlMaterial2>();
 	}
-	Se_TPointerArray<SeGraphNode > entities;
+	Se_TPointerArray<SeGraphNode> entities;
 	SeGraphNodeFindVisitor visitor = { &entities };
 	root->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < entities.GetSize(); ++i)
@@ -2098,12 +2064,12 @@ void VehicleModel::Destroy()
 	}
 	if (m_pBody != 0)
 	{
-		if (m_type == ::eVehicleType_Boat)
+		if (m_type == eVehicleType_Boat)
 		{
 			for (int i = 0; i < 4; ++i)
 			{
 				WaterSurfaceProperties& water = static_cast<BoatPhysics*>(m_pBody)->m_pBuoyancy->m_corners[i].m_water;
-				::WaterSurfaceSample* const sample = water.m_pSample;
+				WaterSurfaceSample* const sample = water.m_pSample;
 				if (sample != 0)
 				{
 					if (g_pGlobalAllocator == 0)
@@ -2148,7 +2114,7 @@ void VehicleModel::AddProcNode(const char* name, AnimationProcNode::eAxis axis, 
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > animator(root->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
+	const SePtr<SeGraphNode> animator(root->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 	if (animator.Get() == 0)
 	{
 		return;
@@ -2158,13 +2124,13 @@ void VehicleModel::AddProcNode(const char* name, AnimationProcNode::eAxis axis, 
 	{
 		return;
 	}
-	SePtr<SeInstanceTransformNode > transform;
-	const SePtr<SeGraphNode > found(m_pEntity->FindNodeByName(name).Get());
+	SePtr<SeInstanceTransformNode> transform;
+	const SePtr<SeGraphNode> found(m_pEntity->FindNodeByName(name).Get());
 	if (found.Get() != 0 && found->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 	{
-		transform = SePtr<SeInstanceTransformNode >(static_cast<SeInstanceTransformNode*>(found.Get()));
+		transform = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(found.Get()));
 	}
-	node->Init(transform, SePtr<SeInstanceAnimatorNode >(static_cast<SeInstanceAnimatorNode*>(animator.Get())), name, axis, input, data);
+	node->Init(transform, SePtr<SeInstanceAnimatorNode>(static_cast<SeInstanceAnimatorNode*>(animator.Get())), name, axis, input, data);
 	m_parts.push_back(node);
 }
 
@@ -2222,14 +2188,14 @@ VehicleModel::~VehicleModel()
 	Destroy();
 }
 
-// Create: the model file's entity ("<name>_car.mb", "_boat.mb", "_plane.mb" or "_transform.mb") is
+// the model file's entity ("<name>_car.mb", "_boat.mb", "_plane.mb" or "_transform.mb") is
 // instanced -- or, for a racer flagged 4, the racer node's "se_animator_bdjoe_car.skeleton" taken
-// -- and set up with the racer's attach-player locator; an animator is made for it when there is an
+// And set up with the racer's attach-player locator; an animator is made for it when there is an
 // animation state. The physics body made for the type is finished for it (cars take the entity's
 // name), marked by type (car 0x10, plane 0x40, boat 0x20) and gets balls on chains for the racer's
 // "chain0N_link01" nodes. Boats get a shadow; the Segabot gets its region logo; a brake light material
 // gets its colour (the info's 0..1 RGB) and a tank track material is looked up. The model starts hidden.
-void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sAnimStateInfo* animState,
+void VehicleModel::Create(Racer* racer, eVehicleTypes type, SeFile* file, sAnimStateInfo* animState,
 	RacerAnimParams* animParams, RacerInfo* info)
 {
 	m_pRacer = racer;
@@ -2237,22 +2203,20 @@ void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sA
 	m_pFile = file;
 	m_pBody = 0;
 	m_pTyreMarks = 0;
-	char modelName[0x100];
+	char modelName[256];
 	const char* attach;
 	switch (type)
 	{
-	case ::eVehicleType_Plane:
+	case eVehicleType_Plane:
 		sprintf(modelName, "%s_plane.mb", info->m_pName);
 		attach = info->m_pAttachPlayerToPlane;
 		break;
-	case ::eVehicleType_Boat:
-	{
+	case eVehicleType_Boat:
 		sprintf(modelName, "%s_boat.mb", info->m_pName);
 		attach = info->m_pAttachPlayerToBoat;
-		m_pShadow = new (0x10) BoatShadow(info->m_pName);
+		m_pShadow = new (16) BoatShadow(info->m_pName);
 		break;
-	}
-	case ::eVehicleType_Transform:
+	case eVehicleType_Transform:
 		sprintf(modelName, "%s_transform.mb", info->m_pName);
 		attach = info->m_pAttachPlayerToTransformer;
 		break;
@@ -2297,7 +2261,7 @@ void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sA
 		{
 			Animator* const animator = new Animator();
 			m_pAnimator = animator;
-			animator->Create(m_pEntity.Get(), animState, animParams, ::eAnimatorPriorityLevel_Low, type == ::eVehicleType_Transform);
+			animator->Create(m_pEntity.Get(), animState, animParams, eAnimatorPriorityLevel_Low, type == eVehicleType_Transform);
 		}
 	}
 	SlBody* const body = m_pBody;
@@ -2306,7 +2270,7 @@ void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sA
 		SePtr<SeInstanceTransformNode> link;
 		switch (m_type)
 		{
-		case ::eVehicleType_Car:
+		case eVehicleType_Car:
 		{
 			static_cast<CarPhysics*>(body)->OnCreate();
 			const char* name;
@@ -2320,14 +2284,14 @@ void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sA
 			}
 			body->SetName(name);
 			body->m_userFlags = kBodyUser_Car;
-			SeInstanceTransformNode* const entity = m_pRacer->m_models[::eVehicleType_Car].m_pEntity.Get();
+			SeInstanceTransformNode* const entity = m_pRacer->m_models[eVehicleType_Car].m_pEntity.Get();
 			if (entity != 0)
 			{
 				BallOnChain** ball = m_pBalls;
 				for (int chain = 1; chain <= 2; ++chain, ++ball)
 				{
-					char linkName[0x10];
-					sprintf_s(linkName, 0x10, "chain0%d_link0%d", chain, 1);
+					char linkName[16];
+					sprintf_s(linkName, sizeof(linkName), "chain0%d_link0%d", chain, 1);
 					link = entity->FindNodeByName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
@@ -2337,18 +2301,18 @@ void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sA
 			}
 			break;
 		}
-		case ::eVehicleType_Plane:
+		case eVehicleType_Plane:
 		{
 			static_cast<SlAeroplane*>(body)->OnCreate();
 			body->m_userFlags = kBodyUser_Plane;
-			SeInstanceTransformNode* const entity = m_pRacer->m_models[::eVehicleType_Plane].m_pEntity.Get();
+			SeInstanceTransformNode* const entity = m_pRacer->m_models[eVehicleType_Plane].m_pEntity.Get();
 			if (entity != 0)
 			{
 				BallOnChain** ball = m_pBalls;
 				for (int chain = 1; chain <= 2; ++chain, ++ball)
 				{
-					char linkName[0x10];
-					sprintf_s(linkName, 0x10, "chain0%d_link0%d", chain, 1);
+					char linkName[16];
+					sprintf_s(linkName, sizeof(linkName), "chain0%d_link0%d", chain, 1);
 					link = entity->FindNodeByName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{
@@ -2358,18 +2322,18 @@ void VehicleModel::Create(Racer* racer, ::eVehicleTypes type, SeFile* file, ::sA
 			}
 			break;
 		}
-		case ::eVehicleType_Boat:
+		case eVehicleType_Boat:
 		{
 			static_cast<BoatPhysics*>(body)->OnCreate();
 			body->m_userFlags = kBodyUser_Boat;
-			SeInstanceTransformNode* const entity = m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get();
+			SeInstanceTransformNode* const entity = m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get();
 			if (entity != 0)
 			{
 				BallOnChain** ball = m_pBalls;
 				for (int chain = 1; chain <= 2; ++chain, ++ball)
 				{
-					char linkName[0x10];
-					sprintf_s(linkName, 0x10, "chain0%d_link0%d", chain, 1);
+					char linkName[16];
+					sprintf_s(linkName, sizeof(linkName), "chain0%d_link0%d", chain, 1);
 					link = entity->FindNodeByName(linkName);
 					if (link.Get() != 0 && *ball == 0)
 					{

@@ -1,8 +1,7 @@
 #pragma once
-// Types.h: include
-// Hand-written. The region of the user's locale (SumoPlatform::m_localeRegion, set by
+// The region of the user's locale (SumoPlatform::m_localeRegion, set by
 // SumoPlatform_GetLocaleRegion from its country table; the fields stay int): the type name is the
-// original's (Wii U SumoPlatform_Platform::GetRegion(SumoPlatformRegion&)), the enumerator names are
+// original's, the enumerator names are
 // Guessed from the countries the table gives each value. 7, 10 and 12 are in no table row (VehicleModel's
 // logo switch still lists them): Guessed, by their number only.
 enum SumoPlatformRegion

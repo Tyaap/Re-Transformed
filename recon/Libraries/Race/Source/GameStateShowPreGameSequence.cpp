@@ -1,22 +1,16 @@
-// The track introduction before a race: once the track intro and result resources are in, the loading screen
-// goes, the "INLINE3_TRACK_INTRO" scene shows the track's logo over the scenic intro cameras and waits for
-// confirm (or, online, two seconds); in mirror mode the picture flips back and forth a few times first. Then
-// the countdown state (5) follows.
-// The state's members are read raw (three bases): the ITouchMenu base, the IMouseMenu base, a StateTimer
-// (duration, elapsed, limit), "intro scene created", "loading screen killed", "intro scenes killed", "skip",
-// "confirm sound played", a second StateTimer for the mirror flips, the flips left, "start the mirror intro",
-// "end the mirror intro", "re-enable soft reset polling", and the state's ResourceList. The k* names are
-// descriptive guesses; the render node accessor has no name.
+// The track introduction before a race: once the track intro and result resources are in, the loading screen goes, the
+// "INLINE3_TRACK_INTRO" scene shows the track's logo over the scenic intro cameras and waits for confirm (or, online,
+// two seconds); in mirror mode the picture flips back and forth a few times first. Then the countdown state (5)
+// follows. The k* names are descriptive guesses; the render node accessor has no name.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "GameConfig.h"
 #include "GameDataLoader.h"
-#include "Libraries/Race/Source/StateMachine.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "StateMachine.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-
+#include "Racer.h"
 #include "ResourceList.h"
 #include "ResourceManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -27,26 +21,25 @@
 #include "SlInput/Common/SlInput.h"
 #include "SoftResetManager.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "TrackManager.h"
 #include "World.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
-
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
-#include <stdio.h>
-#include <string.h>
 #include "ToolSceneManager.h"
 #include "SeRender/Common/SeWindowManager.inl"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
-#include "Libraries/Race/Source/GamePause.h"
+#include "GamePause.h"
 #include "SeCore/Common/SeMessageManagerTypes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 
 namespace
 {
@@ -77,12 +70,12 @@ void GameState_ShowPreGameSequence::ShowTrackLogo() const
 	{
 		return;
 	}
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash(name), true, 0))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash(name), true, 0))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetNewTexture(Hash("INLINE3_TRACK_INTRO\\TRACK_LOGO"), logo, Hash(name));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(Hash("INLINE3_TRACK_INTRO\\TRACK_LOGO"), logo, Hash(name));
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_TrackCharacterTitleOn, OutputRouting_Main);
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("INLINE3_TRACK_INTRO\\TRACK_LOGO"), Hash("AMIN_ON_START"), Hash("ANIM_ON_END"),
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_TrackCharacterTitleOn, OutputRouting_Main);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("INLINE3_TRACK_INTRO\\TRACK_LOGO"), Hash("AMIN_ON_START"), Hash("ANIM_ON_END"),
 		PLAYBACK_LINEAR, true);
 }
 
@@ -106,9 +99,7 @@ void GameState_ShowPreGameSequence::CreateTrackIntroScene()
 			if (g_GameConfig.m_mirrored != 0)
 			{
 				m_startMirror = 1;
-				m_mirrorTimer.m_fLimit = 1.0f;
-				m_mirrorTimer.m_fDuration = 1.0f;
-				m_mirrorTimer.m_fElapsed = 0.0f;
+				m_mirrorTimer.Start(1.0f);
 			}
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar
 				->RemapTextObjButtons(Hash("INLINE3_TRACK_INTRO\\TEXT_BUTTON_1"), 0, 0, 0, false);
@@ -145,48 +136,47 @@ void GameState_ShowPreGameSequence::OnLoadResources()
 			char resource[64];
 			sprintf_s(resource, sizeof(resource), "ui\\frontend\\raceresults\\raceresults%s",
 				racer->m_pRacerInfo->m_pName);
-			icons.AddResource(SlStringT<char>(resource), ::eResourceType_SumoTool, false);
+			icons.AddResource(SlStringT<char>(resource), eResourceType_SumoTool, false);
 		}
 		icons.StartLoadResources();
 	}
 	char trackIntro[128];
 	sprintf_s(trackIntro, sizeof(trackIntro), "ui\\frontend\\track_intro\\track_intro_%s",
 		RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_pTrackIntroIP);
-	ResourceList& resources = m_resources;
-	resources.ClearResourceList();
-	resources.AddResource(SlStringT<char>("ui\\frontend\\track_intro\\track_intro"), ::eResourceType_SumoTool, false);
-	resources.AddResource(SlStringT<char>(trackIntro), ::eResourceType_SumoTool, false);
-	resources.StartLoadResources();
+	m_resources.ClearResourceList();
+	m_resources.AddResource(SlStringT<char>("ui\\frontend\\track_intro\\track_intro"), ::eResourceType_SumoTool, false);
+	m_resources.AddResource(SlStringT<char>(trackIntro), eResourceType_SumoTool, false);
+	m_resources.StartLoadResources();
 }
 
 void GameState_ShowPreGameSequence::KillLoadingScreen()
 {
 	Hash("ONLINELOADING");
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("LOADING_ANIM_SCENE")) &&
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("LOADING_ANIM_SCENE")) &&
 		(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour || cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_TimeAttack))
 	{
 		// the world tour loading screen
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("WORLD_TOUR_LOADING"));
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(Hash("LOADING_ANIM_SCENE"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("WORLD_TOUR_LOADING"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(Hash("LOADING_ANIM_SCENE"));
 		g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Loading_WorldTour\\Loading_WorldTour"));
 		char resource[100];
 		sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", g_GameConfig.m_pTrack->m_pLoadingScreen);
 		g_pResourceManager->UnloadResource(SlStringT<char>(resource));
 	}
-	else if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("FRUIT_MACHINE")))
+	else if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("FRUIT_MACHINE")))
 	{
 		// the grand prix loading screen
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("FRUIT_MACHINE"));
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("FRUIT_MACHINE_LOADING_ICON"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("FRUIT_MACHINE"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("FRUIT_MACHINE_LOADING_ICON"));
 		g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"));
 		char resource[100];
 		sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", g_GameConfig.m_pTrack->m_pLoadingScreen);
 		g_pResourceManager->UnloadResource(SlStringT<char>(resource));
 	}
-	else if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("SMALLLOADING")))
+	else if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SMALLLOADING")))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(Hash("SMALLLOADING"));
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(Hash("LOADING_ANIM_SCENE"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(Hash("SMALLLOADING"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(Hash("LOADING_ANIM_SCENE"));
 	}
 	m_loadingKilled = true;
 	RaceHandler::Enable3DRendering();
@@ -199,13 +189,13 @@ void GameState_ShowPreGameSequence::OnSynchronisedUpdate()
 	{
 		KillLoadingScreen();
 		CreateTrackIntroScene();
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, eFaderOptions_OverEverything);
 	}
 }
 
 void GameState_ShowPreGameSequence::OnEnter()
 {
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, OutputRouting_Main);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None, OutputRouting_Main);
 	RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_Intro);
 	RaceHandler::m_pWorld->m_pAudioManager->StopMusic();
 	RaceHandler::m_pWorld->m_pAudioManager->PlayMusic();
@@ -218,7 +208,7 @@ void GameState_ShowPreGameSequence::OnEnter()
 	m_confirmPlayed = false;
 	m_restorePolling = 1;
 	RaceHandler::m_pTrack->Enable();
-	RaceHandler::m_eRaceSituation = ::eRaceSituation_PreGame;
+	RaceHandler::m_eRaceSituation = eRaceSituation_PreGame;
 	RaceHandler::SetFullScreen(false);
 	RaceHandler::SetAllRacersAlternateState(1);
 	RaceHandler::UpdateRacerInfos();
@@ -231,20 +221,18 @@ void GameState_ShowPreGameSequence::OnEnter()
 	}
 	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
-		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 0x28);
+		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 40);
 	}
 	m_sceneCreated = 0;
 	const float introTime = Network_IsNetworkGame() ? kOnlineIntroTime : kIntroTime;
-	m_timer.m_fLimit = introTime;
-	m_timer.m_fDuration = introTime;
-	m_timer.m_fElapsed = 0.0f;
+	m_timer.Start(introTime);
 	m_mirrorTimer.m_fElapsed = 0.0f;
 	m_flipsLeft = 0;
 	m_endMirror = 0;
 	m_startMirror = 0;
 	if (g_GameConfig.m_mirrored != 0)
 	{
-		SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
+		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node != 0)
 		{
 			node.Get()->m_flags &= ~kRenderFlag_Mirrored;
@@ -289,7 +277,7 @@ void GameState_ShowPreGameSequence::OnExit()
 	}
 	if (g_GameConfig.m_mirrored != 0)
 	{
-		SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
+		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node != 0)
 		{
 			node.Get()->m_flags |= kRenderFlag_Mirrored;
@@ -299,7 +287,7 @@ void GameState_ShowPreGameSequence::OnExit()
 
 void GameState_ShowPreGameSequence::FlipTrack()
 {
-	SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
+	SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 	if (node != 0)
 	{
 		// the mirrored bit (22) inverted as a one-bit field: the new bit merged into the flags
@@ -340,9 +328,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 			if (g_GameConfig.m_mirrored != 0)
 			{
 				m_startMirror = 1;
-				m_mirrorTimer.m_fLimit = 1.0f;
-				m_mirrorTimer.m_fDuration = 1.0f;
-				m_mirrorTimer.m_fElapsed = 0.0f;
+				m_mirrorTimer.Start(1.0f);
 			}
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar
 				->RemapTextObjButtons(Hash("INLINE3_TRACK_INTRO\\TEXT_BUTTON_1"), 0, 0, 0, false);
@@ -355,7 +341,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 		if (!Network_IsNetworkGame())
 		{
 			if (m_timer.m_fElapsed > 1.0f &&
-				(cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & ::cFrontEndManager::Button_Accept) != 0)
+				(cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & cFrontEndManager::Button_Accept) != 0)
 			{
 				m_skip = 1;
 			}
@@ -369,7 +355,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 	{
 		if (!m_confirmPlayed)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			m_confirmPlayed = true;
 		}
 		if (!m_introKilled)
@@ -392,9 +378,7 @@ void GameState_ShowPreGameSequence::OnUpdate()
 				ToolSceneManager()->KillScene(Hash(name));
 			}
 			m_introKilled = true;
-			m_timer.m_fLimit = kLeaveDelay;
-			m_timer.m_fDuration = kLeaveDelay;
-			m_timer.m_fElapsed = 0.0f;
+			m_timer.Start(kLeaveDelay);
 		}
 		else if (m_timer.m_fLimit <= m_timer.m_fElapsed)
 		{
@@ -446,7 +430,5 @@ void GameState_ShowPreGameSequence::OnUpdate()
 			next = kMirrorFlipTime;
 		}
 	}
-	m_mirrorTimer.m_fLimit = next;
-	m_mirrorTimer.m_fDuration = next;
-	m_mirrorTimer.m_fElapsed = 0.0f;
+	m_mirrorTimer.Start(next);
 }

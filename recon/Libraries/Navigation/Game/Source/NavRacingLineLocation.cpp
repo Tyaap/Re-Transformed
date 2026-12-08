@@ -1,25 +1,21 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "NavObjectCluster.h"
 #include "NavObjectInstance.h"
-
 #include "NavRacingLineLocation.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "NavRacingLineTracker.h"
-
 #include "NavSpatialGroup.h"
-
 #include "Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "CheckForBestParams.h"
+#include "Libraries/Navigation/Common/Source/Line3.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
 #include <math.h>
 #include <string.h>
 #include <algorithm>
 #include <float.h>
-#include "CheckForBestParams.h"
-#include "Libraries/Navigation/Common/Source/Line3.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
 
 namespace
 {
@@ -60,6 +56,15 @@ namespace
 			return index >= static_cast<int>(line->m_count) - 1 ? index : index + 1;
 		}
 		return (index + 1) % static_cast<int>(line->m_count);
+	}
+
+	int PreviousSegment(const Line* line, int index)
+	{
+		if (line->m_looped == 0)
+		{
+			return index < 1 ? 0 : index - 1;
+		}
+		return (static_cast<int>(line->m_count) - 1 + index) % static_cast<int>(line->m_count);
 	}
 }
 
@@ -371,10 +376,7 @@ float NavRacingLineLocation::FindDistanceOnTargetRacingLine(const Siff::NavData:
 
 // The world position on the surface: the surface points across the track on this segment's link
 // and on the next segment's (the same segment at the end of an open line, wrapping round on a
-// looped one), blended by the position along the segment. The PC passes the link on the stack
-// to its surface helper (a link-time calling convention); it is called as a member here.
-// GetMatrixOnSurface without positions uses the location's own.
-
+// looped one), blended by the position along the segment.
 NavRacingLineLocation* NavRacingLineLocation::LocalToWorldSurface()
 {
 	Line* const line = m_pLine;
@@ -393,7 +395,7 @@ NavRacingLineLocation* NavRacingLineLocation::LocalToWorldSurface()
 		next = (segment + 1) % static_cast<int>(line->m_count);
 	}
 	const Seg* const segments = line->m_pSegments;
-	// the two links' points (filled by the calls: the copy call copies nothing in) blended as vectors
+	// the two links' surface points, blended along the segment
 	SlSimdMath::SlVector4 from;
 	SlSimdMath::SlVector4 to;
 	segments[segment].m_pLink->GetPositionOnSurface(m_across, &from, 0);
@@ -403,6 +405,7 @@ NavRacingLineLocation* NavRacingLineLocation::LocalToWorldSurface()
 	return this;
 }
 
+// with no positions given, the location's own across and along are used.
 void NavRacingLineLocation::GetMatrixOnSurface(SlSimdMath::SlMatrix4* matrix) const
 {
 	GetMatrixOnSurface(matrix, m_across, m_along);
@@ -439,13 +442,13 @@ NavRacingLineLocation* NavRacingLineLocation::LocalToWorld()
 	const Link* const to = line->m_pSegments[NextSegment(line, index)].m_pLink;
 	const float along = m_along;
 	using namespace SlSimdMath;
-	const SlVec right = SlSimdMath::SlVec::Splat(along) * SlVec(to->m_crossSectionStart) + SlSimdMath::SlVec::Splat(1.0f - along) * SlVec(from->m_crossSectionStart);
-	const SlVec left = SlSimdMath::SlVec::Splat(along) * SlVec(to->m_crossSectionEnd) + SlSimdMath::SlVec::Splat(1.0f - along) * SlVec(from->m_crossSectionEnd);
+	const SlVec right = SlVec::Splat(along) * SlVec(to->m_crossSectionStart) + SlVec::Splat(1.0f - along) * SlVec(from->m_crossSectionStart);
+	const SlVec left = SlVec::Splat(along) * SlVec(to->m_crossSectionEnd) + SlVec::Splat(1.0f - along) * SlVec(from->m_crossSectionEnd);
 	right.Store(m_edgeStart);
 	(left - right).Store(m_acrossDirection);
 	Normalise3(SlVec(m_acrossDirection)).Store(m_acrossDirection);
 	const float across = m_across;
-	(SlSimdMath::SlVec::Splat(across) * left + SlSimdMath::SlVec::Splat(1.0f - across) * right).Store(m_position);
+	(SlVec::Splat(across) * left + SlVec::Splat(1.0f - across) * right).Store(m_position);
 	return this;
 }
 
@@ -459,7 +462,9 @@ void NavRacingLineLocation::GetTrackDir(SlSimdMath::SlVector4* direction) const
 	}
 	const int index = m_segment;
 	const float along = m_along;
-	SlSimdMath::Normalise3(SlSimdMath::SlVec::Splat(along) * SlSimdMath::SlVec(line->m_pSegments[NextSegment(line, index)].m_pLink->m_direction) + SlSimdMath::SlVec::Splat(1.0f - along) * SlSimdMath::SlVec(line->m_pSegments[index].m_pLink->m_direction)).Store(*direction);
+	SlSimdMath::Normalise3(SlSimdMath::SlVec::Splat(along) *
+		SlSimdMath::SlVec(line->m_pSegments[NextSegment(line, index)].m_pLink->m_direction) + SlSimdMath::SlVec::Splat(1.0f - along) *
+		SlSimdMath::SlVec(line->m_pSegments[index].m_pLink->m_direction)).Store(*direction);
 }
 
 // the track up: the from waypoints' stored vectors, blended and normalised
@@ -485,7 +490,11 @@ void NavRacingLineLocation::GetTrackSide(SlSimdMath::SlVector4* side) const
 		return;
 	}
 	const int index = m_segment;
-	SlSimdMath::Normalise3(SlSimdMath::SlVec::Splat(m_along) * SlSimdMath::Cross3(SlSimdMath::SlVec(line->m_pSegments[NextSegment(line, index)].m_pLink->m_pFrom->m_side), SlSimdMath::SlVec(line->m_pSegments[NextSegment(line, index)].m_pLink->m_direction)) + SlSimdMath::SlVec::Splat(1.0f - m_along) * SlSimdMath::Cross3(SlSimdMath::SlVec(line->m_pSegments[index].m_pLink->m_pFrom->m_side), SlSimdMath::SlVec(line->m_pSegments[index].m_pLink->m_direction))).Store(*side);
+	SlSimdMath::Normalise3(SlSimdMath::SlVec::Splat(m_along) *
+		SlSimdMath::Cross3(SlSimdMath::SlVec(line->m_pSegments[NextSegment(line, index)].m_pLink->m_pFrom->m_side),
+		SlSimdMath::SlVec(line->m_pSegments[NextSegment(line, index)].m_pLink->m_direction)) + SlSimdMath::SlVec::Splat(1.0f - m_along) *
+		SlSimdMath::Cross3(SlSimdMath::SlVec(line->m_pSegments[index].m_pLink->m_pFrom->m_side),
+		SlSimdMath::SlVec(line->m_pSegments[index].m_pLink->m_direction))).Store(*side);
 }
 
 // the world position for the location's place across and along, without changing the location
@@ -501,9 +510,9 @@ SlSimdMath::SlVector4 NavRacingLineLocation::GetWorldPosInTrackSpace() const
 	const Link* const from = line->m_pSegments[index].m_pLink;
 	const Link* const to = line->m_pSegments[NextSegment(line, index)].m_pLink;
 	using namespace SlSimdMath;
-	const SlVec left = SlSimdMath::SlVec::Splat(m_along) * SlVec(to->m_crossSectionEnd) + SlSimdMath::SlVec::Splat(1.0f - m_along) * SlVec(from->m_crossSectionEnd);
-	const SlVec right = SlSimdMath::SlVec::Splat(m_along) * SlVec(to->m_crossSectionStart) + SlSimdMath::SlVec::Splat(1.0f - m_along) * SlVec(from->m_crossSectionStart);
-	return SlSimdMath::SlVec::Splat(m_across) * left + SlSimdMath::SlVec::Splat(1.0f - m_across) * right;
+	const SlVec left = SlVec::Splat(m_along) * SlVec(to->m_crossSectionEnd) + SlVec::Splat(1.0f - m_along) * SlVec(from->m_crossSectionEnd);
+	const SlVec right = SlVec::Splat(m_along) * SlVec(to->m_crossSectionStart) + SlVec::Splat(1.0f - m_along) * SlVec(from->m_crossSectionStart);
+	return SlVec::Splat(m_across) * left + SlVec::Splat(1.0f - m_across) * right;
 }
 
 // the side of the segment's link, from its two waypoints' sides blended along (the stored
@@ -516,13 +525,13 @@ SlSimdMath::SlVector4 NavRacingLineLocation::GetUpInTrackSpace() const
 		return m_position;
 	}
 	const Link* const link = line->m_pSegments[m_segment].m_pLink;
-	return SlSimdMath::Normalise3(SlSimdMath::SlVec::Splat(m_along) * SlSimdMath::SlVec(link->m_pTo->m_side) + SlSimdMath::SlVec::Splat(1.0f - m_along) * SlSimdMath::SlVec(link->m_pFrom->m_side));
+	return SlSimdMath::Normalise3(SlSimdMath::SlVec::Splat(m_along) * SlSimdMath::SlVec(link->m_pTo->m_side) +
+		SlSimdMath::SlVec::Splat(1.0f - m_along) * SlSimdMath::SlVec(link->m_pFrom->m_side));
 }
 
 // Points across the racing line at the location's place along it, the distance from the
 // surface and the on-track test, from the racing line's NavRacingLine::GetPositionOnSurface
 // and GetPointOnCrossSection.
-
 SlSimdMath::SlVector4 NavRacingLineLocation::GetPositionOnRacinglineSurface(float across, SlSimdMath::SlVector4* normal) const
 {
 	Line* const line = m_pLine;
@@ -626,20 +635,8 @@ float NavRacingLineLocation::GetTrackSpeedMps(const SlSimdMath::SlVector4& veloc
 }
 
 // The smooth point on a segment (a Catmull-Rom spline through the previous, this, the next and
-// the one after segments' positions), and the respot positions: a copy (0x4C bytes) in the middle
+// the one after segments' positions), and the respot positions: a copy in the middle
 // of the track, moved past the segments whose from waypoint forbids respotting (flag 2).
-
-namespace
-{
-	int PreviousSegment(const Line* line, int index)
-	{
-		if (line->m_looped == 0)
-		{
-			return index < 1 ? 0 : index - 1;
-		}
-		return (static_cast<int>(line->m_count) - 1 + index) % static_cast<int>(line->m_count);
-	}
-}
 
 SlSimdMath::SlVector4 NavRacingLineLocation::GetSmoothPointOnRacingLine(unsigned int segment, float t) const
 {
@@ -704,9 +701,8 @@ void NavRacingLineLocation::GetBackwardRespotPosition(NavRacingLineLocation* res
 	respot->m_pLink = line->m_pSegments[respot->m_segment].m_pLink;
 }
 
-// the frame on the racing line surface at a place across and along: the track direction (row 2),
-// the surface normal (row 1), their cross product (row 0) and the surface point (row 3); nothing
-// without a racing line. (The PC passes the location on the stack and the matrix in EDI.)
+// the frame on the racing line surface at a place across and along: the track direction (row 2), the surface normal
+// (row 1), their cross product (row 0) and the surface point (row 3); nothing without a racing line.
 void NavRacingLineLocation::GetMatrixOnSurface(SlSimdMath::SlMatrix4* matrix, float across, float along) const
 {
 	Line* const line = m_pLine;
@@ -729,10 +725,9 @@ void NavRacingLineLocation::GetMatrixOnSurface(SlSimdMath::SlMatrix4* matrix, fl
 	rows[3] = point;
 }
 
-// a world position to the location: the segment stays; the place along it is where the position
-// lies between the two links' planes, the place across where it lies between the cross section's
-// ends at that place (m_edgeStart and the direction across, normalised); the link is the
-// segment's. (The PC passes the position in EAX.)
+// a world position to the location: the segment stays; the place along it is where the position lies between the two
+// links' planes, the place across where it lies between the cross section's ends at that place (m_edgeStart and the
+// direction across, normalised); the link is the segment's.
 void NavRacingLineLocation::WorldToLocal(const SlSimdMath::SlVector4& world)
 {
 	Line* const line = m_pLine;
@@ -741,14 +736,13 @@ void NavRacingLineLocation::WorldToLocal(const SlSimdMath::SlVector4& world)
 		return;
 	}
 	using namespace SlSimdMath;
-	SlVector4& position = m_position;
-	position = world;
+	m_position = world;
 	const int index = m_segment;
 	Link* const from = line->m_pSegments[index].m_pLink;
 	const Link* const to = line->m_pSegments[NextSegment(line, index)].m_pLink;
 	m_pLink = from;
-	const float a = Dot3(SlVec(position), SlVec(from->m_forward)).X() - from->m_planeDistance;
-	const float b = Dot3(SlVec(to->m_forward), SlVec(position)).X() - to->m_planeDistance;
+	const float a = Dot3(SlVec(m_position), SlVec(from->m_forward)).X() - from->m_planeDistance;
+	const float b = Dot3(SlVec(to->m_forward), SlVec(m_position)).X() - to->m_planeDistance;
 	m_along = a / (a - b);
 	const float s = 1.0f - m_along;
 	const SlVec right = SlVec::Splat(s) * from->m_crossSectionStart + SlVec::Splat(m_along) * to->m_crossSectionStart;
@@ -757,10 +751,10 @@ void NavRacingLineLocation::WorldToLocal(const SlSimdMath::SlVector4& world)
 	right.Store(m_edgeStart);
 	span.Store(m_acrossDirection);
 	Normalise3(SlVec(m_acrossDirection)).Store(m_acrossDirection);
-	m_across = Dot3(SlVec(position) - right, span).X() / Dot3(span, span).X();
+	m_across = Dot3(SlVec(m_position) - right, span).X() / Dot3(span, span).X();
 }
 
-int g_NavRacingLineLocation_ClusterPass = 1;                          // 0x00BBF888
+int g_NavRacingLineLocation_ClusterPass = 1;  // 0x00BBF888
 
 // The navigation objects ahead: every link within `distance` keeps the trackers in its spatial
 // group (visited once per pass). A tracker joins the cluster when it is on a racing line, its
@@ -832,10 +826,7 @@ SlSimdMath::SlVector4 NavRacingLineLocation::GetPointDownRacingLine(float distan
 		return g_SlVector4_Zero;
 	}
 	int segment = m_segment;
-	const float length = line->m_pSegments[segment].m_length;
-	const float along = m_along;
-	const float left = backwards ? length * along : (1.0f - along) * length;
-	float t;
+	const float left = backwards ? line->m_pSegments[segment].m_length * m_along : (1.0f - m_along) * line->m_pSegments[segment].m_length;
 	if (distance > left)
 	{
 		distance -= left;
@@ -859,29 +850,36 @@ SlSimdMath::SlVector4 NavRacingLineLocation::GetPointDownRacingLine(float distan
 				segment += static_cast<int>(line->m_count);
 			}
 		}
-		const float segmentLength = line->m_pSegments[segment].m_length;
-		t = backwards ? 1.0f - distance / segmentLength : distance / segmentLength;
+		const float t = backwards ? 1.0f - distance / line->m_pSegments[segment].m_length : distance / line->m_pSegments[segment].m_length;
+		const SlSimdMath::SlVector4 point = GetSmoothPointOnRacingLine(static_cast<unsigned int>(segment), t);
+		if (location == 0)
+		{
+			return point;
+		}
+		location->m_pLine = line;
+		location->m_segment = segment;
+		location->m_pLink = line->m_pSegments[segment].m_pLink;
+		location->WorldToLocal(point);
+		location->AdjustAcrossSeg(across);
+		return location->m_position;
 	}
-	else
-	{
-		t = backwards ? along - distance / length : distance / length + along;
-	}
+	const float t = backwards ? m_along - distance / line->m_pSegments[segment].m_length : distance / line->m_pSegments[segment].m_length + m_along;
 	const SlSimdMath::SlVector4 point = GetSmoothPointOnRacingLine(static_cast<unsigned int>(segment), t);
 	if (location == 0)
 	{
 		return point;
 	}
 	location->m_pLine = line;
-	location->m_segment = segment;
-	location->m_pLink = line->m_pSegments[segment].m_pLink;
+	location->m_segment = m_segment;
+	location->m_pLink = line->m_pSegments[m_segment].m_pLink;
 	location->WorldToLocal(point);
 	location->AdjustAcrossSeg(across);
 	return location->m_position;
 }
 
-int NavRacingLineLocation::ms_iBigSearchRequests;                           // 0x00E9AA1C
-int NavRacingLineLocation::ms_iBigSearchRequestMax;                         // 0x00E9AA20
-int NavRacingLineLocation::ms_iBigSearchRequestRecentPeak;                  // 0x00E9AA24
+int NavRacingLineLocation::ms_iBigSearchRequests;  // 0x00E9AA1C
+int NavRacingLineLocation::ms_iBigSearchRequestMax;  // 0x00E9AA20
+int NavRacingLineLocation::ms_iBigSearchRequestRecentPeak;  // 0x00E9AA24
 
 // the searches this update; the recent peak starts again every 120th update
 void NavRacingLineLocation::ClearBigSearchRequestCount()
@@ -901,7 +899,7 @@ void NavRacingLineLocation::ClearBigSearchRequestCount()
 //
 // UpdatePositionInternal searches outwards from the current segment, alternately forwards and
 // backwards, for at most the given number of tries (0x7FFFFFFF: unlimited, counted in
-// 0x00E9AA1C with the most at 0x00E9AA20, giving up past 99999 such searches). A segment that
+// ms_iBigSearchRequests with the most at ms_iBigSearchRequestMax, giving up past kMaxUnlimitedSearches). A segment that
 // holds the position is taken when, if asked, the position lies across the track (0 .. 1) and its
 // height over the surface is within the waypoint's limits (above and below, when the location
 // uses them and the waypoint has them) or else within the given height; failing
@@ -1012,7 +1010,7 @@ int NavRacingLineLocation::UpdatePositionInternal(float heightLimit, int tries, 
 	params.m_bestBehindDistance = FLT_MAX;
 	params.m_up = SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f);
 	params.m_position = m_position;
-	bool goBack = true;
+	int goBack = 1;
 	params.m_best = -1;
 	params.m_include = 0xFFFFFFFF;
 	params.m_bestBehind = -1;
@@ -1059,7 +1057,7 @@ int NavRacingLineLocation::UpdatePositionInternal(float heightLimit, int tries, 
 		}
 		const Line* const ownLine = m_pLine;
 		const int ownCount = static_cast<int>(ownLine->m_count);
-		if (goBack)
+		if (goBack != 0)
 		{
 			backward = (ownCount - 1 + backward) % ownCount;
 			params.m_segment = forward;
@@ -1069,7 +1067,7 @@ int NavRacingLineLocation::UpdatePositionInternal(float heightLimit, int tries, 
 			forward = (forward + 1) % ownCount;
 			params.m_segment = backward;
 		}
-		goBack = !goBack;
+		goBack = goBack == 0;
 		--tries;
 	}
 	if (params.m_best < 0)
@@ -1108,7 +1106,7 @@ void NavRacingLineLocation::CalculateSides(NavObjectInstance* instance) const
 	const Siff::NavData::NavWaypointLink* const to = line->m_pSegments[next].m_pLink;
 	const SlVec up = Normalise3(Cross3(SlVec(to->m_pFrom->m_side), SlVec(to->m_direction)) * SlVec::Splat(t) +
 		Cross3(SlVec(from->m_pFrom->m_side), SlVec(from->m_direction)) * SlVec::Splat(s));
-	const float width = to->m_width * t + from->m_width * s;
+	const float width = m_pLine->m_pSegments[next].m_pLink->m_width * t + m_pLine->m_pSegments[index].m_pLink->m_width * s;
 	const SlVec reach = SlVec(instance->m_combinedRadius) / SlVec(SimdFloat(width));
 
 	const SlVec radiusUp = SplatX(SlVec(instance->m_radius)) * up;

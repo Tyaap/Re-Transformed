@@ -1,16 +1,11 @@
 #pragma once
-// Hand-written. The Wwise file packages the game's low-level I/O reads (reconstructed from the PC
-// build; the game compiled this code from Audiokinetic's sample low-level I/O, which the build does
-// not use: only the SDK's public headers are included).
-// A file package is a file of banks and streamed files with a header ("AKPK", the header size,
-// then the version and the sizes of four look-up tables: the languages, the banks, the streamed
-// files and the external sources). The package object goes right after the header in the memory
-// it is loaded into. CAkFilePackageLowLevelIO<Hook, Package> puts the packages in front of an I/O
-// hook: a file found in a package is opened from the package's file (its first block, size and
-// the package's block size as the custom parameter size), anything else goes to the hook.
-// The package versions of the two hooks are in SlAudio_Wwise_LowLevelIO.h.
-// Not verified against the running game.
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"
+// The Wwise file packages the game's low-level I/O reads. A file package is a file of banks and streamed files with a
+// header ("AKPK", the header size, then the version and the sizes of four look-up tables: the languages, the banks, the
+// streamed files and the external sources). The package object goes right after the header in the memory it is loaded
+// into. CAkFilePackageLowLevelIO<Hook, Package> puts the packages in front of an I/O hook: a file found in a package is
+// opened from the package's file (its first block, size and the package's block size as the custom parameter size),
+// anything else goes to the hook. The package versions of the two hooks are in SlAudio_Wwise_LowLevelIO.h.
+#include "SlAudio_Wwise/Common/WwiseSdk.h"
 #include <AK/SoundEngine/Common/AkMemoryMgr.h>
 #include <AK/SoundEngine/Common/AkStreamMgrModule.h>
 #include <malloc.h>
@@ -45,7 +40,7 @@ public:
 		AkUInt32 languageID;
 	};
 
-	// a table: its count, then the entries sorted by id, then language (the sample's FileLUT)
+	// a table: its count, then the entries sorted by id, then language
 #pragma pack(push, 4)
 	template <class T>
 	struct FileTable
@@ -57,26 +52,26 @@ public:
 	typedef FileTable<FileEntry32> FileTable32;
 	typedef FileTable<FileEntry64> FileTable64;
 
-	CAkFilePackageLUT();                                                    // 0x005861A0
-	virtual ~CAkFilePackageLUT();                                           // 0x005861C0 (the deleting form 0x00586470)
+	CAkFilePackageLUT();  // 0x005861A0
+	virtual ~CAkFilePackageLUT();  // 0x005861C0 (the deleting form 0x00586470)
 
-	AKRESULT Setup(AkUInt8* header, AkUInt32 headerSize);                  // 0x005861D0
-	AKRESULT SetCurLanguage(const AkOSChar* language);                      // 0x005864B0
-	const FileEntry32* LookupFile(AkFileID fileID, AkFileSystemFlags* flags);   // 0x00586710
-	const FileEntry64* LookupFile(AkUInt64 fileID, AkFileSystemFlags* flags);   // 0x00586750
+	AKRESULT Setup(AkUInt8* header, AkUInt32 headerSize);  // 0x005861D0
+	AKRESULT SetCurLanguage(const AkOSChar* language);  // 0x005864B0
+	const FileEntry32* LookupFile(AkFileID fileID, AkFileSystemFlags* flags);  // 0x00586710
+	const FileEntry64* LookupFile(AkUInt64 fileID, AkFileSystemFlags* flags);  // 0x00586750
 
-	AkFileID GetSoundBankID(const AkOSChar* bankName);              // 0x00586230
-	AkUInt64 GetExternalID(const AkOSChar* name);                    // 0x00586500
-	static void _MakeLower(AkOSChar* text);                                 // 0x00586300
+	AkFileID GetSoundBankID(const AkOSChar* bankName);  // 0x00586230
+	AkUInt64 GetExternalID(const AkOSChar* name);  // 0x00586500
+	static void _MakeLower(AkOSChar* text);  // 0x00586300
 
-	const FileEntry32* LookupFile32(AkFileID fileID, const FileTable32* table, bool languageSpecific);   // 0x005865E0 (LookupFile<AkFileID>)
-	const FileEntry64* LookupFile64(AkUInt64 fileID, const FileTable64* table, bool languageSpecific);   // 0x00586670 (LookupFile<AkUInt64>)
+	const FileEntry32* LookupFile32(AkFileID fileID, const FileTable32* table, bool languageSpecific);  // 0x005865E0 (LookupFile<AkFileID>)
+	const FileEntry64* LookupFile64(AkUInt64 fileID, const FileTable64* table, bool languageSpecific);  // 0x00586670 (LookupFile<AkUInt64>)
 
-	AkUInt16 m_curLangID;                   // +0x4
+	AkUInt16 m_curLangID; // +0x4
 	// a sorted table of names (offsets from the map) and their ids
 	struct StringMap
 	{
-		AkUInt32 GetID(const AkOSChar* text);                               // 0x00586350
+		AkUInt32 GetID(const AkOSChar* text);  // 0x00586350
 		struct StringEntry
 		{
 			AkUInt32 uOffset;
@@ -86,10 +81,10 @@ public:
 		StringEntry strings[1];
 	};
 
-	StringMap* m_pLangMap;                  // +0x8
-	const FileTable32* m_pSoundBanks;       // +0xC
-	const FileTable32* m_pStmFiles;         // +0x10
-	const FileTable64* m_pExternals;        // +0x14
+	StringMap* m_pLangMap; // +0x8
+	const FileTable32* m_pSoundBanks; // +0xC
+	const FileTable32* m_pStmFiles; // +0x10
+	const FileTable64* m_pExternals; // +0x14
 };
 
 // The package file's standard stream (opened by name, read synchronously) and its block size.
@@ -123,34 +118,34 @@ public:
 	{
 	}
 
-	AKRESULT Read(void* buffer, AkUInt32 size, AkUInt32& sizeRead, AkPriority priority, AkReal32 throughput);   // 0x0057DF70
-	void Close();                                                           // 0x0057DFD0
-	AkUInt32 GetBlockSize();                                                // 0x0057DFF0
+	AKRESULT Read(void* buffer, AkUInt32 size, AkUInt32& sizeRead, AkPriority priority, AkReal32 throughput);  // 0x0057DF70
+	void Close();  // 0x0057DFD0
+	AkUInt32 GetBlockSize();  // 0x0057DFF0
 
-	AK::IAkStdStream* m_pStream;            // +0x0
-	AkUInt32 m_uBlockSize;                  // +0x4
+	AK::IAkStdStream* m_pStream; // +0x0
+	AkUInt32 m_uBlockSize; // +0x4
 };
 
-// A package in memory: the next package (+0x4, the I/O's list), its tables, its id (the hash of its
-// name), header size (the sample's CAkFilePackage::m_uHeaderSize), and the pool, memory and whether the pool is its own. Destroy runs the destructor
-// and gives the memory back.
+// A package in memory: the next package (the I/O's list), its tables, its id (the hash of its name),
+// its header size, and the pool, memory and whether the pool is its own. Destroy runs the
+// destructor and gives the memory back.
 class CAkFilePackage
 {
 public:
-	virtual void Destroy();                                                 // 0x00586790
+	virtual void Destroy();  // 0x00586790
 	virtual ~CAkFilePackage() {}                                            // the deleting form
 
 	template <class T_PACKAGE>
 	static T_PACKAGE* Create(const AkOSChar* name, AkMemPoolId pool, AkUInt32 headerSize, AkUInt32 blockAlign, AkUInt32& reservedHeaderSize,
-		AkUInt8*& headerBuffer);                       // 0x0057F170 (<CAkDiskPackage>)
+		AkUInt8*& headerBuffer);  // 0x0057F170 (<CAkDiskPackage>)
 
-	CAkFilePackage* pNextItem;              // +0x4
-	CAkFilePackageLUT lut;                  // +0x8
-	AkUInt32 ID;                            // +0x20
-	AkUInt32 m_uHeaderSize;                 // +0x24
-	AkMemPoolId m_poolID;                   // +0x28
-	void* m_pToRelease;                     // +0x2C
-	bool m_bIsInternalPool;                 // +0x30
+	CAkFilePackage* pNextItem; // +0x4
+	CAkFilePackageLUT lut; // +0x8
+	AkUInt32 ID; // +0x20
+	AkUInt32 m_uHeaderSize; // +0x24
+	AkMemPoolId m_poolID; // +0x28
+	void* m_pToRelease; // +0x2C
+	bool m_bIsInternalPool; // +0x30
 
 protected:
 	CAkFilePackage(AkUInt32 id, AkUInt32 headerSize, AkMemPoolId pool, void* memory, bool internalPool)
@@ -163,15 +158,15 @@ protected:
 class CAkDiskPackage : public CAkFilePackage
 {
 public:
-	CAkDiskPackage(AkUInt32 id, AkUInt32 headerSize, AkMemPoolId pool, void* memory, bool internalPool);   // 0x0057EC30
-	virtual void Destroy();                                                 // 0x0057EC80
+	CAkDiskPackage(AkUInt32 id, AkUInt32 headerSize, AkMemPoolId pool, void* memory, bool internalPool);  // 0x0057EC30
+	virtual void Destroy();  // 0x0057EC80
 
 	static CAkDiskPackage* Create(AkFilePackageReader& reader, const AkOSChar* name, AkMemPoolId pool, AkUInt32 headerSize, AkUInt32& reservedHeaderSize,
-		AkUInt8*& headerBuffer);                  // 0x0057F330
+		AkUInt8*& headerBuffer);  // 0x0057F330
 
-	AkFilePackageReader m_reader;           // +0x34
-	AkFileHandle m_hFile;                   // +0x3C
-	void* m_pCustomParam;                   // +0x40
+	AkFilePackageReader m_reader; // +0x34
+	AkFileHandle m_hFile; // +0x3C
+	void* m_pCustomParam; // +0x40
 };
 
 // a synchronous read of the package file (the deadline from the throughput, none without one)

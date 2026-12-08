@@ -1,5 +1,3 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses.
 #include "CameoBehaviourDropperFollowTrack.h"
 #include "Libraries/Race/Source/RacingGame/CameoObject.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -8,11 +6,11 @@
 #include "SeUtils/Common/SeSpline.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourDropper.h"
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourBase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
 

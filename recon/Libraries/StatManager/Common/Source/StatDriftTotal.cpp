@@ -14,7 +14,7 @@
 #include "StatTimer.h"
 #include "Libraries/StatData/Common/Source/StatTimerParams.h"
 
-StatDriftTotal::StatDriftTotal(::Stat_BaseParams* params)
+StatDriftTotal::StatDriftTotal(Stat_BaseParams* params)
 	: m_params(*static_cast<StatDriftTotal_Params*>(params))
 {
 	m_pParams = &m_params;

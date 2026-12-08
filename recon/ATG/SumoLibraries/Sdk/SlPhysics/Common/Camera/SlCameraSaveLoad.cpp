@@ -1,15 +1,13 @@
-// The camera component definitions saved to the XML (euler, boost, accel, impact, fov, shake, target slide, rubber neck, collision and track side camera components, chase params); each function saves one component's tuning
-// Differs by design: these setup serialisers are written as ordinary member functions of (parent,
-// flags). The member offsets are read raw (At); the XML names, ranges and steps are from the code.
+// The camera component definitions saved to the XML (euler, boost, accel, impact, fov, shake, target slide, rubber
+// neck, collision and track side camera components, chase params); each function saves one component's tuning.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
-
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCameraSaveLoad.h"
 #include "SlPhysics/Common/SlXML.h"
+#include "SlCameraChase.h"
+#include "SlSharedFloats.h"
 #include <new>
 #include <stdio.h>
-#include "SlCameraChase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
 
 class SlXMLAttribute;
 
@@ -106,26 +104,25 @@ void SlCameraTrackSideDef::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	m_collisionDef.Serialise(parent, flags);
 }
 
-// (anonymous namespace)::AddPerlinNoise: the body takes the parent attribute and the name
-// written with the parameter list used here.
+// Saves one Perlin noise block: a gap named by name, then its values keyed as name.field.
 namespace
 {
 	void AddPerlinNoise(SlCameraPerlinNoise* noise, SlXMLAttribute* parent, const char* name, unsigned int flags)
 	{
 		char key[256];
 		SlXML::AccessGap(parent, name, flags);
-		sprintf_s(key, 0x100, "%s.%s", name, "fYawScale");
+		sprintf_s(key, sizeof(key), "%s.%s", name, "fYawScale");
 		SlXML::AccessF32(parent, key, &noise->m_fYawScale, flags, 0.0f, 2.0f, 0.01f);
-		sprintf_s(key, 0x100, "%s.%s", name, "fPitchScale");
+		sprintf_s(key, sizeof(key), "%s.%s", name, "fPitchScale");
 		SlXML::AccessF32(parent, key, &noise->m_fPitchScale, flags, 0.0f, 2.0f, 0.01f);
-		sprintf_s(key, 0x100, "%s.%s", name, "fRollScale");
+		sprintf_s(key, sizeof(key), "%s.%s", name, "fRollScale");
 		SlXML::AccessF32(parent, key, &noise->m_fRollScale, flags, 0.0f, 2.0f, 0.01f);
-		sprintf_s(key, 0x100, "%s.%s", name, "fSmooth");
+		sprintf_s(key, sizeof(key), "%s.%s", name, "fSmooth");
 		SlXML::AccessF32(parent, key, &noise->m_fSmooth, flags, 0.0f, 1.0f, 0.01f);
-		sprintf_s(key, 0x100, "%s.%s", name, "fPerlinPersitenc");
+		sprintf_s(key, sizeof(key), "%s.%s", name, "fPerlinPersitenc");
 		SlXML::AccessF32(parent, key, &noise->m_fPerlinPersistence, flags, 0.0f, 10.0f, 0.01f);
-		sprintf_s(key, 0x100, "%s.%s", name, "uPerlinOctaves");
-		SlXML::AccessU32(parent, key, &noise->m_uPerlinOctaves, flags, 1, 0x14);
+		sprintf_s(key, sizeof(key), "%s.%s", name, "uPerlinOctaves");
+		SlXML::AccessU32(parent, key, &noise->m_uPerlinOctaves, flags, 1, 20);
 	}
 }
 
@@ -201,7 +198,7 @@ void SlCameraComponentImpactDef::Serialise(const char* name, SlXMLAttribute* par
 	SlXML::AccessF32(group, "fImpactMaxAngle", &m_fImpactMaxAngle, flags, 0.0f, 10.0f, 0.1f);
 	SlXML::AccessF32(group, "fShakeRate", &m_fShakeRate, flags, 0.0f, 20.0f, 0.01f);
 	char key[256];
-	sprintf_s(key, 0x100, "%sShakePerlin", name);
+	sprintf_s(key, sizeof(key), "%sShakePerlin", name);
 	AddPerlinNoise(&m_shakePerlin, group, key, flags);
 }
 
@@ -295,7 +292,6 @@ void SlCameraChaseParams::Serialise(SlXMLAttribute* parent, unsigned int flags)
 
 // The definitions' defaults (constructors). Two floats come from globals set at startup
 // (their values are not known statically).
-
 SlCameraComponentImpactDef::SlCameraComponentImpactDef()
 {
 	m_fImpactStiffnessIn = 80.0f;
@@ -320,9 +316,9 @@ SlCameraComponentImpactDef::SlCameraComponentImpactDef()
 SlCameraComponentShakeDef::SlCameraComponentShakeDef()
 {
 	m_fSpeedMinSpeed = 50.0f;
-	SlSimdMath::SlVec(_mm_setr_ps(3.0f, 2.2f, 1.5f, 0.0f)).Store(m_vBumpVelMul);
+	SlSimdMath::SlVec(3.0f, 2.2f, 1.5f, 0.0f).Store(m_vBumpVelMul);
 	m_fSpeedMaxSpeed = 130.0f;
-	SlSimdMath::SlVec(_mm_setr_ps(20.0f, 20.0f, 20.0f, 0.0f)).Store(m_vBumpMaxSpringVel);
+	SlSimdMath::SlVec(20.0f, 20.0f, 20.0f, 0.0f).Store(m_vBumpMaxSpringVel);
 	m_fSpeedRateAtMaxSpeed = 0.0f;
 	m_bEnabled = 1;
 	m_bBumpEnabled = 0;

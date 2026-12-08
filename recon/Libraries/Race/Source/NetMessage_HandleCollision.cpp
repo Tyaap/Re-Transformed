@@ -1,22 +1,11 @@
-// The destructor belongs to another file, so it is not defined here.
-// This class has no SetParameters / GetParameters of its own.
-// Notes:
-// - Write works out for both objects whether they are "phantom" types before it writes anything.
-// - In Read, NetCollisionManager::FindCollidablePhantomObjectFromID is called on the
-// NetCollisionManager inside RaceNetworkManager, like FindCollidableObjectFromUID.
-// - The 16-bit UID is passed to FindCollidableObjectFromUID zero-extended.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_pCollidableA, m_pCollidableB, the k*
-// constants, RaceNetworkManager::ms_pSE_RTTI_SINGLETON,
-// NetCollisionManager::FindCollidablePhantomObjectFromID and all locals.
-// The constructor's parameter is RaceNetMessageFactory::EMessageType (the matched symbols).
+// Guessed: m_pCollidableA, m_pCollidableB, the k* constants and NetCollisionManager::FindCollidablePhantomObjectFromID.
 #include "NetMessage_HandleCollision.h"
 #include "NetCollisionManager.h"
 #include "NetCollidableObject.h"
 #include "RaceNetworkManager.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "WeaponFx.h"
 
 NetMessage_HandleCollision::NetMessage_HandleCollision(RaceNetMessageFactory::EMessageType messageType)
 	: SumoNet::NetMessage(static_cast<unsigned char>(messageType))

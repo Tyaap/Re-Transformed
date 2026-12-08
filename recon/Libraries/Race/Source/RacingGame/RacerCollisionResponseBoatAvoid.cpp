@@ -3,9 +3,8 @@
 // ray's first hit steers it away (towards the side the surface faces), harder the more glancingly it meets the surface on the
 // level, and its steering input eases towards that. The phantom pushes the boat off what it touches (OnAddPoint: the racer
 // parameters for near, range, push and damping).
-// The racer, the boat body's own members and the racer parameters are still read by offset.
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
@@ -13,25 +12,25 @@
 #include "RacerCollisionResponseBoatAvoid.h"
 #include "Libraries/Race/Source/RacerParams.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "RacerParamsClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-unsigned int g_RacerCollisionResponseBoatAvoid_Mask = 0x80000u;                 // 0x00BB4FAC
-float g_BoatAvoid_RayStep = 20.0f;                                           // 0x00BB506C (20)
-float g_BoatAvoid_Cooldown = 0.05f;                                          // 0x00BB50D8 (0.05)
+unsigned int g_RacerCollisionResponseBoatAvoid_Mask = 0x80000u;  // 0x00BB4FAC
+float g_BoatAvoid_RayStep = 20.0f;  // 0x00BB506C (20)
+float g_BoatAvoid_Cooldown = 0.05f;  // 0x00BB50D8 (0.05)
 
 namespace
 {
@@ -103,8 +102,9 @@ void RacerCollisionResponseBoatAvoid::Update(float dt, BoatPhysics* boat)
 				const SlVec forward = SlSimdMath::Normalise3(forwardAxis - SlSimdMath::Dot3Splat(forwardAxis, up) * up);
 				const SlVec across = normal - SlSimdMath::Dot3Splat(up, normal) * up;
 				const SlVec product = across * forward;
-				// (the clamp evaluates its argument at each use)
-				const float clamped = fabsf(SlSimdMath::Sum3(product).X()) < 0.0f ? 0.0f : (fabsf(SlSimdMath::Sum3(product).X()) > 1.0f ? 1.0f : fabsf(SlSimdMath::Sum3(product).X()));
+				// the magnitude of the product, clamped to 0..1
+				const float clamped = fabsf(SlSimdMath::Sum3(product).X()) < 0.0f ? 0.0f
+					: (fabsf(SlSimdMath::Sum3(product).X()) > 1.0f ? 1.0f : fabsf(SlSimdMath::Sum3(product).X()));
 				const float radians = asinf(clamped);
 				const float degrees = static_cast<float>(radians * static_cast<double>(kRadiansToDegrees));
 				const float quarter = degrees / 90.0f;
@@ -157,14 +157,14 @@ void RacerCollisionResponseBoatAvoid::OnAddPoint(SlCollisionPoint* point)
 }
 
 // The constructor: the look-ahead ray (5 results) and the sphere phantom around the boat, both
-// colliding with collision type 2 against flags 0x10000 and in the physics manager's collision world.
+// colliding as CollisionTypes_AvoidRay against CollisionTypes_World, in the physics manager's collision world.
 RacerCollisionResponseBoatAvoid::RacerCollisionResponseBoatAvoid()
 {
 	m_ray.SetName("BoatAvoidRay");
 	m_ray.SetCollisionType(CollisionTypes_AvoidRay);
 	m_ray.SetCollisionFlags(CollisionTypes_World);
 	m_ray.SetResultPointers(m_rayResults, 5);
-	m_pSphere = new (0x10) SlCollShapeSphere();
+	m_pSphere = new (16) SlCollShapeSphere();
 	m_phantom.m_debugColour = SlColourStatic<SlColourRGBA>::BLUE.m_packed;
 	m_phantom.SetName("BoatAvoidPhantom");
 	m_phantom.SetShape(m_pSphere);

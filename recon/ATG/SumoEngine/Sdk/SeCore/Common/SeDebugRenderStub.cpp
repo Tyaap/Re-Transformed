@@ -1,12 +1,12 @@
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
-#include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlAABBCE.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlAABB_MinMax.h"
+#include "SeDebugRenderManager.h"
+#include "SeRTTI.h"
+#include "SlMaths/Common/SlAABBCE.h"
+#include "SlMaths/Common/SlAABB_MinMax.h"
 #include "SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeRttiTemplates.h"
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
+// the members set to their defaults.
 // The stub draws nothing.
 // The rest of the debug drawing interface: every call draws nothing. Names and order from the original's
 // interface. Colours are packed 32-bit.
@@ -14,7 +14,7 @@
 class SeMenu;
 class SlTexture;
 
-SeDebugRenderManager* SeDebugRenderManager::ms_pSE_RTTI_SINGLETON;                         // 0x00E9A364
+SeDebugRenderManager* SeDebugRenderManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A364
 
 SeDebugRenderManager::SeDebugRenderManager()
 {

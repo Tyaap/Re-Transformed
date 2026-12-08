@@ -1,11 +1,10 @@
 #pragma once
-// Hand-written: SumoAVLTree. The nodes are the objects themselves; the
+// SumoAVLTree. The nodes are the objects themselves; the
 // Hook is a type of the node's class whose inline statics give a node's key and its links (depth, left, right,
 // parent). A node's depth is its longest way down; a side more than one deeper than the other is rotated up,
 // and a rebalance walks from the changed node to the root. Lower keys go left.
-// Instances: the scenes (SceneManager +0x00, CSceneEntry::TreeHook), the render callbacks (SceneManager +0x04,
-// CSumoToolCallbackClass::hook1), the render lists (SceneManager +0x58, SmoToolRenderList::SmoToolRenderListHook)
-// and the tool objects (ObjectManager +0x00, CToolTreeNode::ToolTreeTreeHook).
+// Instances: the scenes (SceneManager's tree, CSceneEntry::TreeHook), the render callbacks (CSumoToolCallbackClass::hook1),
+// the render lists (SmoToolRenderList::SmoToolRenderListHook) and the tool objects (CToolTreeNode::ToolTreeTreeHook).
 template <class Key, class T, class Hook, bool B>
 class SumoAVLTree
 {
@@ -24,7 +23,7 @@ public:
 	bool Insert(T* node);
 	bool Remove(T* node);
 
-	T* m_pRoot;                                 // +0x00
+	T* m_pRoot; // +0x00
 };
 
 // the node with the key, or none
@@ -316,17 +315,20 @@ bool SumoAVLTree<Key, T, Hook, B>::Remove(T* node)
 	{
 		link = Hook::GetLeft(parent) == node ? &Hook::GetLeft(parent) : &Hook::GetRight(parent);
 	}
-	T* const left = Hook::GetLeft(node);
-	T* const right = Hook::GetRight(node);
 	T* changed;
-	if (left != 0 && right != 0)
+	if (Hook::GetLeft(node) != 0 && Hook::GetRight(node) != 0)
 	{
-		T* last = left;
-		while (Hook::GetRight(last) != 0)
+		T* last = Hook::GetLeft(node);
+		while (last != 0)
 		{
-			last = Hook::GetRight(last);
+			T* const right = Hook::GetRight(last);
+			if (right == 0)
+			{
+				break;
+			}
+			last = right;
 		}
-		if (last == left)
+		if (last == Hook::GetLeft(node))
 		{
 			*link = last;
 			Hook::GetParent(last) = Hook::GetParent(node);
@@ -361,15 +363,15 @@ bool SumoAVLTree<Key, T, Hook, B>::Remove(T* node)
 	}
 	else
 	{
-		if (left != 0)
+		if (Hook::GetLeft(node) != 0)
 		{
-			*link = left;
-			Hook::GetParent(left) = Hook::GetParent(node);
+			*link = Hook::GetLeft(node);
+			Hook::GetParent(Hook::GetLeft(node)) = Hook::GetParent(node);
 		}
-		else if (right != 0)
+		else if (Hook::GetRight(node) != 0)
 		{
-			*link = right;
-			Hook::GetParent(right) = Hook::GetParent(node);
+			*link = Hook::GetRight(node);
+			Hook::GetParent(Hook::GetRight(node)) = Hook::GetParent(node);
 		}
 		else
 		{

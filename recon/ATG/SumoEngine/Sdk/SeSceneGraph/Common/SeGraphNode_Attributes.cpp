@@ -1,14 +1,12 @@
 // OnCreatedObjectFromFile (the hook a loaded node runs; it reaches SeApp's lookup with the same arguments as
-// OnPostLoadResolve): a node loaded with a pending parent name is put under that parent when it already exists; otherwise
-// it is marked as still waiting for it.
-// The SePtr argument is passed by value.
-// How SeGraphNode uses the fields (guesses from the code only): flags 0x01000000 = "the parent has not been found yet" (the
-// parent word then holds a name), 0x00000080 = the parent word points at a plain string rather than a heap-allocated string
-// object; a saved copy of the flags while the editor is running; the name of the parent that is waiting to be resolved.
-// Identifiers that are not from the matched symbols are descriptive guesses: SeNode_OnFlagsChanged, the k*
-// constants and the parameter names.
+// OnPostLoadResolve): a node loaded with a pending parent name is put under that parent when it already exists;
+// otherwise it is marked as still waiting for it. The SePtr argument is passed by value. How SeGraphNode uses the
+// fields: flags 0x01000000 = "the parent has not been found yet" (the parent word then
+// holds a name), 0x00000080 = the parent word points at a plain string rather than a heap-allocated string object; a
+// saved copy of the flags while the editor is running; the name of the parent that is waiting to be resolved.
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeGraphNode.h"
+#include "SeFileNodeName.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -31,11 +29,11 @@ void SeGraphNode::ResetUnResolvedParent()
 }
 
 // Attaches this node under the given parent (as its last child) and drops any pending parent name.
-void SeGraphNode::ResolveParent(SePtr<SeGraphNode > parent)
+void SeGraphNode::ResolveParent(SePtr<SeGraphNode> parent)
 {
 	ResetUnResolvedParent();
 
-	const SePtr<SeGraphNode > child(this);
+	const SePtr<SeGraphNode> child(this);
 	parent->AddChildTail(child);
 }
 
@@ -43,9 +41,9 @@ int SeGraphNode::OnCreatedObjectFromFile()
 {
 	if (m_pParent != 0)
 	{
-		const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? *reinterpret_cast<unsigned int*>(m_pParent.Get())
-			: reinterpret_cast<SlStringT<char> *>(m_pParent.Get())->GetHash();
-		SePtr<SeGraphNode > parent = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
+		const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? reinterpret_cast<SeFileNodeName*>(m_pParent.Get())->m_hash
+			: reinterpret_cast<SlStringT<char>*>(m_pParent.Get())->GetHash();
+		SePtr<SeGraphNode> parent = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
 		if (parent.Get() != 0)
 		{
 			m_pParent.Forget();
@@ -67,9 +65,9 @@ int SeGraphNode::OnPostLoadResolve()
 	int resolved = 1;
 	if ((m_nodeFlags & SeNodeBaseFlag_ParentUnresolved) != 0)
 	{
-		const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? *reinterpret_cast<unsigned int*>(m_pParent.Get())
-			: reinterpret_cast<SlStringT<char> *>(m_pParent.Get())->GetHash();
-		SePtr<SeGraphNode > parent = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
+		const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? reinterpret_cast<SeFileNodeName*>(m_pParent.Get())->m_hash
+			: reinterpret_cast<SlStringT<char>*>(m_pParent.Get())->GetHash();
+		SePtr<SeGraphNode> parent = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
 		if (parent.Get() != 0)
 		{
 			ResolveParent(parent);

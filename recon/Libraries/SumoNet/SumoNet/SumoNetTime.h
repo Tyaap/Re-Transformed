@@ -1,13 +1,12 @@
 #pragma once
-// Hand-written. The SumoNet clock (SumoNetTime.cpp: ClearNetTime, ResetNetTime,
-// GetNetTime, GetNetUtcTime, GetNetUtcTimeDiff, g_uNetStartTime). The start time is a FILETIME count;
-// GetNetTime is the milliseconds since it (the low word of the 64-bit difference).
-// ResetNetTime is a call. Known: the names (the original's symbols), the bodies.
+// The SumoNet clock (SumoNetTime.cpp: ClearNetTime, ResetNetTime, GetNetTime, GetNetUtcTime, GetNetUtcTimeDiff,
+// g_uNetStartTime). The start time is a FILETIME count; GetNetTime is the milliseconds since it (the low word of the
+// 64-bit difference). ResetNetTime is a call.
 #include <windows.h>
 
 namespace SumoNet
 {
-	extern unsigned long long g_uNetStartTime;                                  // 0x00E9A960
+	extern unsigned long long g_uNetStartTime;  // 0x00E9A960
 
 	inline unsigned long long GetNetUtcTime()
 	{
@@ -26,7 +25,7 @@ namespace SumoNet
 		g_uNetStartTime = 0;
 	}
 
-	void ResetNetTime();                                                        // 0x0047E400
+	void ResetNetTime();  // 0x0047E400
 
 	inline unsigned int GetNetTime()
 	{

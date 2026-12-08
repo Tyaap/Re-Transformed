@@ -6,21 +6,19 @@
 // data), writes it to Steam Cloud, shares it and attaches it to the board. Its state: 1 finding,
 // 2 uploading, 4 sharing the clip, 3 done, 5 failed.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/NetBoardsReadLocals.h"
-
+#include "NetBoardsReadLocals.h"
 #include "NetBoardsWriteLocals.h"
 #include "NetLocals.h"
 #include "SumoNetBoardIds.h"
 #include "SumoNetBoardsSteam.h"
+#include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include "SumoNetSupport.h"
 #include <new>
 #include <windows.h>
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
 
 // the leaderboard's id by table and column (its low byte)
-extern "C" const unsigned int* const g_NetBoardsWriteLocals_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };   // 0x00A60160
+extern "C" const unsigned int* const g_NetBoardsWriteLocals_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A60160
 
-// (the writer in EAX)
 SumoNet::NetBoardsWriteLocals::NetBoardsWriteLocals()
 {
 	m_state = StateType_Idle;
@@ -28,14 +26,12 @@ SumoNet::NetBoardsWriteLocals::NetBoardsWriteLocals()
 	m_leaderboard = 0;
 }
 
-// (the writer in EDI)
 SumoNet::NetBoardsWriteLocals::~NetBoardsWriteLocals()
 {
 	m_leaderboard = 0;
 }
 
-// the first record's score written to a board (by table and column; the column in EAX): its
-// leaderboard is found first
+// the first record's score written to a board (by table and column): its leaderboard is found first
 void SumoNet::NetBoardsWriteLocals::Init(const SumoNet::NetLocals& locals, NetBoardsRankingsData* rankings, int table, int column, NetBoardsRecord** records)
 {
 	const int state = m_state;
@@ -141,7 +137,7 @@ void SumoNet::NetBoardsWriteLocals::OnFindLeaderboard(LeaderboardFindResult_t* r
 	{
 		m_leaderboard = result->m_hSteamLeaderboard;
 		m_state = StateType_Uploading;
-		// the details are taken before the interface call, the score after it (0x004EEDA0)
+		// the details are taken before the interface call, the score after it
 		const int* const details = m_pRecord->m_details;
 		const SteamAPICall_t call = SteamUserStats()->UploadLeaderboardScore(
 			m_leaderboard, k_ELeaderboardUploadScoreMethodKeepBest,
@@ -211,7 +207,9 @@ void NetBoardsWrite::Update()
 		{
 			m_state = StateType_Failed;
 		}
-		else if (m_reader.m_state == SumoNet::NetBoardsReadLocals::StateType_Failed || (m_reader.m_state != SumoNet::NetBoardsReadLocals::StateType_Finding && m_reader.m_state != SumoNet::NetBoardsReadLocals::StateType_Reading))
+		else if (m_reader.m_state == SumoNet::NetBoardsReadLocals::StateType_Failed ||
+			(m_reader.m_state != SumoNet::NetBoardsReadLocals::StateType_Finding &&
+			m_reader.m_state != SumoNet::NetBoardsReadLocals::StateType_Reading))
 		{
 			m_state = StateType_Writing;
 			Commit();
@@ -228,8 +226,8 @@ bool NetBoardsWrite::IsBusy() const
 	return m_state != StateType_Failed && 0 < m_state && m_state < StateType_Done;
 }
 
-// a local's record: the score and extra word, its name and id from the locals' slot (the
-// active one), and the details (in EDI: two bytes and eight words)
+// a local's record: the score and extra word, its name and id from the locals' slot (the active one), and the details
+// (two bytes and eight words)
 void NetBoardsWrite::SetRecord(int index, unsigned long long score, const SumoNet::NetBoards::UserData* details)
 {
 	NetBoardsRecord* const record = &m_records[index];
@@ -238,12 +236,12 @@ void NetBoardsWrite::SetRecord(int index, unsigned long long score, const SumoNe
 	record->m_scoreLow = static_cast<int>(score);
 	const SumoNet::NetLocalPlayer& player = m_locals.m_players[index];
 	const char* const name = (player.m_flags & SumoNet::NetLocalPlayer::kFlag_Guest) == 0 ? player.m_data.m_name : player.m_data.m_guestName;
-	strncpy_s(record->m_name, 0x20, name, 0x1F);
-	record->m_name[0x1F] = 0;
-	memcpy(record->m_user.m_bytes, player.m_data.m_userId.m_bytes, 0x10);
+	strncpy_s(record->m_name, sizeof(record->m_name), name, sizeof(record->m_name) - 1);
+	record->m_name[sizeof(record->m_name) - 1] = 0;
+	memcpy(record->m_user.m_bytes, player.m_data.m_userId.m_bytes, 16);
 	record->m_detailBytes[1] = static_cast<unsigned char>(details->m_values[0]);
 	record->m_detailBytes[0] = static_cast<unsigned char>(details->m_values[1]);
-	memcpy(&record->m_detailBytes[8], &details->m_values[2], 0x20);
+	memcpy(&record->m_detailBytes[8], &details->m_values[2], 32);
 }
 
 // the records stamped with the time and handed to the writer
@@ -280,7 +278,10 @@ void NetBoardsWrite::UpdateWriting()
 		m_state = StateType_Failed;
 		return;
 	}
-	if (writerState == SumoNet::NetBoardsWriteLocals::StateType_Failed || (writerState != SumoNet::NetBoardsWriteLocals::StateType_Finding && writerState != SumoNet::NetBoardsWriteLocals::StateType_Uploading && writerState != SumoNet::NetBoardsWriteLocals::StateType_Sharing))
+	if (writerState == SumoNet::NetBoardsWriteLocals::StateType_Failed ||
+		(writerState != SumoNet::NetBoardsWriteLocals::StateType_Finding &&
+		writerState != SumoNet::NetBoardsWriteLocals::StateType_Uploading &&
+		writerState != SumoNet::NetBoardsWriteLocals::StateType_Sharing))
 	{
 		m_state = StateType_Done;
 	}

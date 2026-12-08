@@ -1,12 +1,10 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "GameDatabase.h"
 #include "SlPhysics/Common/SlXML.h"
-
-#include "Libraries/Race/Source/MiniMapSetup.h"
+#include "MiniMapSetup.h"
+#include "MiniMapSetupRecord.h"
+#include "WeaponFx.h"
 #include <stdio.h>
-
-#include "MiniMapSetupRecord.h"   // the stand-in for the MiniMap::MiniMapSetup struct (see the note above)
-#include "Libraries/Race/Source/WeaponFx.h"
 
 MiniMap::MiniMapSetup::Camera::Camera()
 {
@@ -26,7 +24,7 @@ MiniMap::MiniMapSetup::Camera::Camera()
 	m_orthoSize = 500.0f;
 }
 
-// MiniMap::MiniMapSetup::Serialise
+// the minimap setup's XML attributes
 void MiniMapSetupRecord::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	if (parent == 0)
@@ -64,12 +62,12 @@ void MiniMapSetupRecord::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	SlXML::AccessBool(group, "ShowBorder", &m_showBorder, flags);
 	SlXML::AccessF32(group, "BorderRadius", &m_borderRadius, flags, 0.0f, 2.0f, 0.01f);
 	SlXML::AccessF32(group, "BorderWidth", &m_borderWidth, flags, 0.0f, 0.1f, 0.001f);
-	SlXML::AccessU32(group, "BorderNumSegments", &m_borderNumSegments, flags, 4, 0x200);
+	SlXML::AccessU32(group, "BorderNumSegments", &m_borderNumSegments, flags, 4, 512);
 	SlXML::AccessGap(group, "MapMarkers", flags);
 	SlXML::AccessBool(group, "ShowStartFinishLine", &m_showStartFinishLine, flags);
 	SlXML::AccessBool(group, "ShowTransformGates", &m_showTransformGates, flags);
 	SlXML::AccessGap(group, "TheseOptionsRequireQuitToMainMenu", flags);
-	SlXML::AccessU32(group, "ViewportSize", &m_viewportSize, flags, 1, 0x400);
+	SlXML::AccessU32(group, "ViewportSize", &m_viewportSize, flags, 1, 1024);
 	SlXML::AccessBool(group, "UseFixedTrackWidth", &m_useFixedTrackWidth, flags);
 	SlXML::AccessBool(group, "AlignTrackUpToYAxis", &m_alignTrackUpToYAxis, flags);
 	SlXML::AccessF32(group, "TrackWidth", &m_trackWidth, flags, 0.0f, 100.0f, 0.1f);
@@ -102,7 +100,7 @@ void MiniMapSetupRecord::Serialise(SlXMLAttribute* parent, unsigned int flags)
 			continue;
 		}
 		char name[256];
-		sprintf_s(name, 0x100, "%s", track->m_pDisplayName);
+		sprintf_s(name, sizeof(name), "%s", track->m_pDisplayName);
 		for (char* c = name; *c != 0; ++c)
 		{
 			if ((*c < 'A' || *c > 'z') && (*c < '0' || *c > '9') && *c != '-' && *c != '_' && *c != '.')
@@ -120,7 +118,7 @@ void MiniMapSetupRecord::Serialise(SlXMLAttribute* parent, unsigned int flags)
 
 MiniMapSetupRecord::MiniMapSetupRecord()
 {
-	m_viewportSize = 0x100;
+	m_viewportSize = 256;
 	m_viewportOffsetX = -30.0f;
 	m_viewportOffsetY = 30.0f;
 	m_unknownC = 0.0f;
@@ -139,7 +137,7 @@ MiniMapSetupRecord::MiniMapSetupRecord()
 	m_showBorder = 1;
 	m_borderRadius = 0.98f;
 	m_borderWidth = 0.03f;
-	m_borderNumSegments = 0x40;
+	m_borderNumSegments = 64;
 	m_showStartFinishLine = 1;
 	m_showTransformGates = 1;
 	m_iconScale = 0.5f;

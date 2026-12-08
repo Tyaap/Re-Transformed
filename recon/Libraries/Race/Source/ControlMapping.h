@@ -1,22 +1,13 @@
 #pragma once
-// Hand-written. A control scheme's mapping of one control function to an input
-// (Libraries/Race/Source/ControlScheme.cpp): the input itself, or one of three touch controls that
-// stand in for it, by the mapping's kind. The generated header of ControlMappingTable includes
-// this one (docs/Overrides.csv: hand).
-// Layout from the table constructor (each entry's inline constructor) and the readers
-// of the parts: the input (by kind), the button, the
-// slider and the dial. The parts' shape 1 is a model on the track (an index into
-// the table, 0x18 bytes per model), shape 2 a rectangle on the touch pad; the
-// effects are handles the readers start and stop. Guessed: every name. Not verified against the
-// running game.
+// A control scheme's mapping of one control function to an input (Libraries/Race/Source/ControlScheme.cpp): the input
+// itself, or one of three touch controls that stand in for it, by the mapping's kind. Layout from the table constructor
+// (each entry's inline constructor) and the readers of the parts: the input (by kind), the button, the slider and the
+// dial. The parts' shape 1 is a model on the track (an index into the table, 0x18 bytes per model), shape 2 a rectangle
+// on the touch pad; the effects are handles the readers start and stop. Guessed: every name.
 
 #include "eControlType.h"
 
-class SlTouchPad;
-class SlSingleTouchTracker;
-
-// kind 3: pressed while a touch is inside the area
-// What a touch control is hit-tested against. Known: the values (ControlScheme); Guessed: the names.
+// kind 3: pressed while a touch is inside the area a touch control is hit-tested against. Guessed: the names.
 enum eTouchShape
 {
 	eTouchShape_None = 0,   // never pressed
@@ -46,20 +37,19 @@ public:
 		m_shape = eTouchShape_Model;
 	}
 
-	unsigned int m_pad;                 // +0x00 the gamepad's touch pad
+	unsigned int m_pad; // +0x00 the gamepad's touch pad
 	union
 	{
-		float m_left;                   // +0x04 eTouchShape_Rect
-		int m_model;                    // +0x04 eTouchShape_Model
+		float m_left; // +0x04 eTouchShape_Rect
+		int m_model; // +0x04 eTouchShape_Model
 	};
-	float m_top;                        // +0x08
-	float m_right;                      // +0x0C
-	float m_bottom;                     // +0x10
-	int m_idleEffect;                   // +0x14 stopped when nothing presses the button
-	int m_pressEffect;                  // +0x18 started when a touch does
-	unsigned char m_minTouchState;      // +0x1C a touch counts from this state on (SlTouch +0x18)
-	unsigned char m_pad1D[3];
-	::eTouchShape m_shape;              // +0x20
+	float m_top; // +0x08
+	float m_right; // +0x0C
+	float m_bottom; // +0x10
+	int m_idleEffect; // +0x14 stopped when nothing presses the button
+	int m_pressEffect; // +0x18 started when a touch does
+	unsigned char m_minTouchState; // +0x1C a touch counts from this state on
+	eTouchShape m_shape; // +0x20
 };
 
 // kind 4: a touch dragged across the range rectangle, started inside the start rectangle; the
@@ -91,29 +81,29 @@ public:
 		m_shape = eTouchShape_Model;
 	}
 
-	unsigned int m_pad;                 // +0x00
+	unsigned int m_pad; // +0x00
 	union
 	{
-		float m_left;                   // +0x04 eTouchShape_Rect: the range
-		int m_model;                    // +0x04 eTouchShape_Model
+		float m_left; // +0x04 eTouchShape_Rect: the range
+		int m_model; // +0x04 eTouchShape_Model
 	};
-	float m_top;                        // +0x08
-	float m_right;                      // +0x0C
-	float m_bottom;                     // +0x10
+	float m_top; // +0x08
+	float m_right; // +0x0C
+	float m_bottom; // +0x10
 	union
 	{
-		float m_startLeft;              // +0x14 eTouchShape_Rect: where the touch must begin
-		int m_startModel;               // +0x14 eTouchShape_Model: the model it must begin on
+		float m_startLeft; // +0x14 eTouchShape_Rect: where the touch must begin
+		int m_startModel; // +0x14 eTouchShape_Model: the model it must begin on
 	};
-	float m_startTop;                   // +0x18
-	float m_startRight;                 // +0x1C
-	float m_startBottom;                // +0x20
-	float m_minValue;                   // +0x24
-	float m_maxValue;                   // +0x28
-	int m_idleEffect;                   // +0x2C
-	int m_pressEffect;                  // +0x30
-	int m_axis;                         // +0x34 2 vertical, else horizontal
-	::eTouchShape m_shape;              // +0x38
+	float m_startTop; // +0x18
+	float m_startRight; // +0x1C
+	float m_startBottom; // +0x20
+	float m_minValue; // +0x24
+	float m_maxValue; // +0x28
+	int m_idleEffect; // +0x2C
+	int m_pressEffect; // +0x30
+	int m_axis; // +0x34 2 vertical, else horizontal
+	eTouchShape m_shape; // +0x38
 };
 
 // kind 5: a touch turning a model on the track
@@ -137,13 +127,13 @@ public:
 		m_minDistance = minDistance;
 	}
 
-	unsigned int m_pad;                 // +0x00
-	int m_model;                        // +0x04
-	int m_idleEffect;                   // +0x08
-	int m_pressEffect;                  // +0x0C
-	float m_angle;                      // +0x10 the direction of the drag that counts
-	float m_angleRange;                 // +0x14 and how far off it may be
-	float m_minDistance;                // +0x18 how far the touch must be dragged
+	unsigned int m_pad; // +0x00
+	int m_model; // +0x04
+	int m_idleEffect; // +0x08
+	int m_pressEffect; // +0x0C
+	float m_angle; // +0x10 the direction of the drag that counts
+	float m_angleRange; // +0x14 and how far off it may be
+	float m_minDistance; // +0x18 how far the touch must be dragged
 };
 
 class ControlMapping
@@ -152,7 +142,7 @@ public:
 	ControlMapping()
 	{
 		m_input = -1;
-		m_kind = ::eControlType_Button;
+		m_kind = eControlType_Button;
 		m_inverted = 0;
 		m_allowNegative = 0;
 		m_clamped = 1;
@@ -161,14 +151,14 @@ public:
 	explicit ControlMapping(int input)
 	{
 		m_input = input;
-		m_kind = ::eControlType_Button;
+		m_kind = eControlType_Button;
 		m_inverted = 0;
 		m_allowNegative = 0;
 		m_clamped = 1;
 	}
 
 	// a template line's mapping (Libraries/Race/Source/ControlScheme.cpp): the input, its kind and direction
-	ControlMapping(int input, ::eControlType kind, int inverted)
+	ControlMapping(int input, eControlType kind, int inverted)
 	{
 		m_input = input;
 		m_kind = kind;
@@ -182,7 +172,7 @@ public:
 	{
 		m_input = 0;
 		m_button = button;
-		m_kind = ::eControlType_TouchButton;
+		m_kind = eControlType_TouchButton;
 		m_inverted = 0;
 		m_allowNegative = 0;
 		m_clamped = 1;
@@ -192,7 +182,7 @@ public:
 	{
 		m_input = 0;
 		m_slider = slider;
-		m_kind = ::eControlType_TouchSlider;
+		m_kind = eControlType_TouchSlider;
 		m_inverted = inverted;
 		m_allowNegative = 0;
 		m_clamped = 1;
@@ -202,27 +192,27 @@ public:
 	{
 		m_input = 0;
 		m_dial = dial;
-		m_kind = ::eControlType_TouchDial;
+		m_kind = eControlType_TouchDial;
 		m_inverted = 0;
 		m_allowNegative = 0;
 		m_clamped = 1;
 	}
-	int m_input;                       // +0x00 -1 for none; kind 2: pad, touch, axis bytes
-	ControlTouchSlider m_slider;        // +0x04
-	ControlTouchButton m_button;        // +0x40
-	ControlTouchDial m_dial;            // +0x64
-	::eControlType m_kind;              // +0x80
-	int m_inverted;                     // +0x84
-	int m_allowNegative;                // +0x88
-	int m_clamped;                      // +0x8C to [0 or -1, 1]
+	int m_input; // +0x00 -1 for none; kind 2: pad, touch, axis bytes
+	ControlTouchSlider m_slider; // +0x04
+	ControlTouchButton m_button; // +0x40
+	ControlTouchDial m_dial; // +0x64
+	eControlType m_kind; // +0x80
+	int m_inverted; // +0x84
+	int m_allowNegative; // +0x88
+	int m_clamped; // +0x8C to [0 or -1, 1]
 };
 
 // one mapping per control function
 class ControlMappingTable
 {
 public:
-	enum { kFunctionCount = 0x37 };
-	ControlMappingTable();                                                  // 0x0075B3F0
+	enum { kFunctionCount = 55 };
+	ControlMappingTable();  // 0x0075B3F0
 
 	ControlMapping m_entries[kFunctionCount];
 };
@@ -231,6 +221,6 @@ public:
 // it to, by the two styles of the default controls
 struct ControlMappingTemplate
 {
-	int m_function;                     // +0x00
-	ControlMapping m_mappings[2];       // +0x04
+	int m_function; // +0x00
+	ControlMapping m_mappings[2]; // +0x04
 };

@@ -1,7 +1,7 @@
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
 #include "SlPhysics/Common/Boat/SlBoatInAir.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "RaceHandler.h"
@@ -12,16 +12,15 @@
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/HUDManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include <float.h>
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Track.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
+#include <math.h>
 
 // The "hand of god" service: notices a racer that is stuck, beached, flying off or going the
 // wrong way and puts it back on the track.
@@ -70,6 +69,7 @@ void RacerHandOfGod::InitialiseService()
 		m_offLineTime = 0.0f;
 	}
 }
+
 // The constructor clears the racer state and the timers and starts the best distance at -FLT_MAX.
 RacerHandOfGod::RacerHandOfGod()
 {
@@ -83,10 +83,10 @@ RacerHandOfGod::RacerHandOfGod()
 // A car off its wheels and against another vehicle for too long is respotted.
 void RacerHandOfGod::UpdateInvertedTime(float dt)
 {
-	const CarPhysics* const car = static_cast<const CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+	const CarPhysics* const car = static_cast<const CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	if (car != 0 && !(car->m_pInAir->m_groundTimer > 0.0f) && car->m_pInAir->m_airTime > 0.0f)
 	{
-		const VehicleModel* const model = m_pRacer->GetVehicleModel(::eVehicleType_Car);
+		const VehicleModel* const model = m_pRacer->GetVehicleModel(eVehicleType_Car);
 		if (model->m_pListener != 0 && model->m_pListener->m_vehicleHit != RacerCollisionListener::kHit_None)
 		{
 			dt += m_invertedTime;
@@ -95,7 +95,7 @@ void RacerHandOfGod::UpdateInvertedTime(float dt)
 			{
 				return;
 			}
-			m_pRacer->RequestRespot(RespotReason_Inverted, ::eDriveMode_Any, 0xFFFFFFFF);
+			m_pRacer->RequestRespot(RespotReason_Inverted, eDriveMode_Any, 0xFFFFFFFF);
 		}
 	}
 	m_invertedTime = 0.0f;
@@ -104,7 +104,7 @@ void RacerHandOfGod::UpdateInvertedTime(float dt)
 // a boat that sits out of the water and moves slower than "maxSpeed"
 int RacerHandOfGod::TestBoatGrounded(float maxSpeed)
 {
-	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 	if (boat == 0 || boat->m_pManager == 0 || boat->m_pManager->m_running == 0 || !(boat->m_speed < maxSpeed) || boat->m_pInAir->m_state != BoatInAir::kState_Collision)
 	{
 		return 0;
@@ -115,7 +115,7 @@ int RacerHandOfGod::TestBoatGrounded(float maxSpeed)
 // a boat in the physics world that is airborne or out of the water with hardly any hull submerged
 int RacerHandOfGod::TestBoatInAir(Racer& racer)
 {
-	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(racer.m_models[::eVehicleType_Boat].m_pBody);
+	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(racer.m_models[eVehicleType_Boat].m_pBody);
 	if (boat != 0 && boat->m_pManager != 0)
 	{
 		const int waterState = boat->m_pInAir->m_state;
@@ -127,7 +127,7 @@ int RacerHandOfGod::TestBoatInAir(Racer& racer)
 	return 0;
 }
 
-// TestDrivingWrongWay: in a race of type 1 or 3 (or with the hand of god forced on), a racer that
+// in a race of type 1 or 3 (or with the hand of god forced on), a racer that
 // is not teleporting is going the wrong way when its direction of travel (the normalised linear
 // velocity) points more than slightly against the track direction (dot below -0.1) and either its
 // vehicle faces against the track too (its forward axis, the shape transform's z row) or it is
@@ -137,7 +137,7 @@ unsigned int RacerHandOfGod::TestDrivingWrongWay()
 {
 	using namespace SlSimdMath;
 	unsigned int wrongWay = 0;
-	if ((m_pRacer != 0 && (RaceHandler::m_eRaceType == ::eRaceType_Race || RaceHandler::m_eRaceType == ::eRaceType_Challenge)) || ms_bForceHandOfGodOn != 0)
+	if ((m_pRacer != 0 && (RaceHandler::m_eRaceType == eRaceType_Race || RaceHandler::m_eRaceType == eRaceType_Challenge)) || ms_bForceHandOfGodOn != 0)
 	{
 		if (m_pRacer->IsInTeleportState(0))
 		{
@@ -172,25 +172,25 @@ void RacerHandOfGod::UpdateGroundedTime(float dt)
 		{
 			return;
 		}
-		m_pRacer->RequestRespot(RespotReason_Grounded, ::eDriveMode_Any, 0xFFFFFFFF);
+		m_pRacer->RequestRespot(RespotReason_Grounded, eDriveMode_Any, 0xFFFFFFFF);
 	}
 	m_groundedTime = 0.0f;
 }
 
 unsigned int RacerHandOfGod::TestSurfaceVehicleInAir(Racer& racer)
 {
-	if (racer.GetDriveMode(1) == ::eDriveMode_Boat)
+	if (racer.GetDriveMode(1) == eDriveMode_Boat)
 	{
 		return static_cast<unsigned int>(TestBoatInAir(racer));
 	}
-	if (racer.GetDriveMode(1) != ::eDriveMode_Car)
+	if (racer.GetDriveMode(1) != eDriveMode_Car)
 	{
 		// a plane is always "in the air"
-		return racer.GetDriveMode(1) == ::eDriveMode_Plane;
+		return racer.GetDriveMode(1) == eDriveMode_Plane;
 	}
 
 	// a car: no wheel on the ground but some time in the air
-	const CarPhysics* const car = static_cast<const CarPhysics*>(racer.m_models[::eVehicleType_Car].m_pBody);
+	const CarPhysics* const car = static_cast<const CarPhysics*>(racer.m_models[eVehicleType_Car].m_pBody);
 	if (car != 0)
 	{
 		const CarInAir* const inAir = car->m_pInAir;
@@ -202,9 +202,9 @@ unsigned int RacerHandOfGod::TestSurfaceVehicleInAir(Racer& racer)
 	return 0;
 }
 
-int RacerHandOfGod::ms_bForceHandOfGodOn;                                    // 0x00C4BDF8  "Force Hand Of God On"
+int RacerHandOfGod::ms_bForceHandOfGodOn;  // 0x00C4BDF8  "Force Hand Of God On"
 
-// UpdateRespotChecks: the checks of an enabled service.
+// the checks of an enabled service.
 //  - Going the wrong way (outside a finished game): the wrong-way time grows (the sign's flash
 //    timer wraps at 1.5 s); past the maximum the racer (unless eliminated) is respotted, the best
 //    distance and the time start again and a shown sign goes; past the minimum the sign shows.
@@ -217,7 +217,7 @@ int RacerHandOfGod::ms_bForceHandOfGodOn;                                    // 
 void RacerHandOfGod::UpdateRespotChecks(float dt)
 {
 	using namespace SlSimdMath;
-	m_pRacer->GetVehicleModel(::eVehicleType_Car);
+	m_pRacer->GetVehicleModel(eVehicleType_Car);
 	if (TestDrivingWrongWay() != 0 && RaceHandler::m_eGameResult == 0)
 	{
 		const float wrongWayTime = m_wrongWayTime + dt;
@@ -228,10 +228,10 @@ void RacerHandOfGod::UpdateRespotChecks(float dt)
 		{
 			m_wrongWayFlashTime = 0.0f;
 		}
-		if ((m_pRacer->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) == 0 &&
+		if ((m_pRacer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0 &&
 			wrongWayTime > GameDatabase::m_pRacerParams->m_handOfGod.m_maxTimeWrongWay)
 		{
-			m_pRacer->RequestRespot(RespotReason_WrongWay, ::eDriveMode_Any, 0xFFFFFFFF);
+			m_pRacer->RequestRespot(RespotReason_WrongWay, eDriveMode_Any, 0xFFFFFFFF);
 			m_bestTrackDist = -FLT_MAX;
 			m_wrongWayTime = 0.0f;
 			if (m_wrongWaySignShown != 0)
@@ -256,7 +256,7 @@ void RacerHandOfGod::UpdateRespotChecks(float dt)
 	}
 	else
 	{
-		const SlVec velocity = SlSimdMath::SlVec(m_pRacer->GetLinVelocity());
+		const SlVec velocity = SlVec(m_pRacer->GetLinVelocity());
 		const float speed = Sqrt(Dot3(velocity, velocity)).X();
 		if (speed >= 0.0f)
 		{
@@ -312,21 +312,21 @@ void RacerHandOfGod::UpdateRespotChecks(float dt)
 			int onLine = 1;
 			switch (m_pRacer->GetDriveMode(1))
 			{
-			case ::eDriveMode_Car:
+			case eDriveMode_Car:
 				if ((m_pRacer->m_lineTracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Car) == 0)
 				{
 					onLine = 0;
 					m_offLineTime += dt;
 				}
 				break;
-			case ::eDriveMode_Plane:
+			case eDriveMode_Plane:
 				if ((m_pRacer->m_lineTracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Plane) == 0)
 				{
 					onLine = 0;
 					m_offLineTime += dt;
 				}
 				break;
-			case ::eDriveMode_Boat:
+			case eDriveMode_Boat:
 				if ((m_pRacer->m_lineTracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags & Siff::NavData::NavRacingLine::eLineFlag_Boat) == 0)
 				{
 					onLine = 0;
@@ -346,33 +346,33 @@ void RacerHandOfGod::UpdateRespotChecks(float dt)
 		}
 		if (respot != 0)
 		{
-			m_pRacer->RequestRespot(RespotReason_OutOfBounds, ::eDriveMode_Any, 0xFFFFFFFF);
+			m_pRacer->RequestRespot(RespotReason_OutOfBounds, eDriveMode_Any, 0xFFFFFFFF);
 		}
 	}
 
 	switch (m_pRacer->m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		UpdateInvertedTime(dt);
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		return;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		UpdateGroundedTime(dt);
 		break;
 	}
 }
 
-// UpdateService: in an arena game (race type 4) a racer, outside a teleport, in the air for longer
+// in an arena game (race type 4) a racer, outside a teleport, in the air for longer
 // than the arena's limit is respotted; an enabled service runs its checks.
 void RacerHandOfGod::UpdateService(float dt)
 {
 	if (m_pRacer != 0)
 	{
-		if (!m_pRacer->IsInTeleportState(0) && RaceHandler::m_eRaceType == ::eRaceType_Arena &&
+		if (!m_pRacer->IsInTeleportState(0) && RaceHandler::m_eRaceType == eRaceType_Arena &&
 			m_pRacer->GetTimeInAir() > GameDatabase::m_pRacerParams->m_handOfGod.m_fArenaMaxTimeInAir)
 		{
-			m_pRacer->RequestRespot(RespotReason_OutOfBounds, ::eDriveMode_Any, 0xFFFFFFFF);
+			m_pRacer->RequestRespot(RespotReason_OutOfBounds, eDriveMode_Any, 0xFFFFFFFF);
 		}
 		if (m_enabled != 0)
 		{

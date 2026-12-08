@@ -1,31 +1,28 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeUtils/Common/SeTimeLinePerformAction.h"
+#include "SeUtils/Common/SeTimeLinePerformAction.h"
 #include "SeUtils/Common/SeTimeLineNodes.h"
-
 #include "SeCore/Common/SePtrBase.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/AudioGameSyncs.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include <math.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "CameoObject.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "CameoBehaviourBase.h"
 #include "Message.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeUtils/Common/SeTimeLineManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SeMenu;
 
@@ -78,12 +75,6 @@ void SeDefinitionTimeLinePerformAction::SetMetaFileSerialise(unsigned int serial
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// The perform action's recipients: the start recipient and the end recipient are looked up by uid through SeApp when loading
-// or when first needed; starting or ending performs the action on its recipient. Resetting resets a recipient that is neither
-// a cameo nor one of the action's ancestors. While playing without single-stepping, the "UpdateMonkeyBallRoll" update action
-// (6) feeds the roll speed of a Wwise event recipient (its distance moved per second, over 45) to RTPC 0x38 on its game object
-// and keeps its matrix.
-
 int SeDefinitionTimeLinePerformAction::OnPostLoadResolve()
 {
 	return SeGraphNode::OnPostLoadResolve() & 1;
@@ -107,6 +98,11 @@ SeDefinitionTimeLinePerformAction::~SeDefinitionTimeLinePerformAction()
 {
 }
 
+// The perform action's recipients: the start recipient and the end recipient are looked up by uid through SeApp when loading
+// or when first needed; starting or ending performs the action on its recipient. Resetting resets a recipient that is neither
+// a cameo nor one of the action's ancestors. While playing without single-stepping, the "UpdateMonkeyBallRoll" update action
+// (6) feeds the roll speed of a Wwise event recipient (its distance moved per second, over 45) to RTPC 0x38 on its game object
+// and keeps its matrix.
 int SeInstanceTimeLinePerformAction::OnReset()
 {
 	if (m_startRecipient.Get() != 0 && !(m_startRecipient.Get()->DerivesFrom(CameoObjectInstanceNode::m_SE_RTTI) != 0) && RecipientIsAncestor(m_startRecipient.Get()) == 0)
@@ -221,7 +217,7 @@ void SeInstanceTimeLinePerformAction::OnEventStart()
 	{
 		m_startRecipient = SeApp::ms_pSingleton->FindNodeByUid(m_startUid, 1, 1);
 	}
-	PerformAction(SePtr<SeNodeBase >(m_startRecipient.Get()), m_startAction);
+	PerformAction(SePtr<SeNodeBase>(m_startRecipient.Get()), m_startAction);
 }
 
 void SeInstanceTimeLinePerformAction::OnEventEnd()
@@ -230,7 +226,7 @@ void SeInstanceTimeLinePerformAction::OnEventEnd()
 	{
 		m_endRecipient = SeApp::ms_pSingleton->FindNodeByUid(m_endUid, 1, 1);
 	}
-	PerformAction(SePtr<SeNodeBase >(m_endRecipient.Get()), m_endAction);
+	PerformAction(SePtr<SeNodeBase>(m_endRecipient.Get()), m_endAction);
 }
 
 int SeInstanceTimeLinePerformAction::OnPostLoadResolve()
@@ -249,9 +245,9 @@ int SeInstanceTimeLinePerformAction::OnPostLoadResolve()
 	return SeInstanceNode::OnPostLoadResolve() & resolved;
 }
 
-SePtr<SeInstanceNode > SeDefinitionTimeLinePerformAction::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionTimeLinePerformAction::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceTimeLinePerformAction>(this, name);
@@ -262,7 +258,7 @@ SePtr<SeInstanceNode > SeDefinitionTimeLinePerformAction::Instance(const char* n
 		instance = SeCreateNode<SeInstanceTimeLinePerformAction>(this, ownName, m_uid);
 	}
 	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 SeInstanceTimeLinePerformAction::~SeInstanceTimeLinePerformAction()
@@ -271,11 +267,10 @@ SeInstanceTimeLinePerformAction::~SeInstanceTimeLinePerformAction()
 }
 
 // PerformAction applies the action's kind to a target node: 1 stop, 2 play (through the race handler, which tells the network),
-// 3 pause an animation stream; 4 / 5 trigger / stop triggering the node; 7 / 8 restart the behaviour of the cameo object the
-// action sits under (or the target, when it is a cameo object); 9 / 10 set / clear the cameo flag numbered (below 32) on that
-// cameo object; 11 / 12 hide / show the node through the race handler (which tells the network).
-// Not verified against the running game. The name PerformAction and the race handler helpers' names are descriptive.
-void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase > target, unsigned int action)
+// 3 pause an animation stream; 4 / 5 trigger / stop triggering the node; 7 / 8 send the behaviour of the cameo object the
+// action sits under (or the target, when it is a cameo object) the play-drop-animation / drop-item message; 9 / 10 set / clear
+// the cameo flag numbered (below 32) on that cameo object; 11 / 12 enable / disable the node (EnableNode / DisableNode).
+void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase> target, unsigned int action)
 {
 	SeNodeBase* const node = target.Get();
 	switch (action)
@@ -289,7 +284,7 @@ void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase > target, u
 	case Action_PlayAnim:
 		if (node != 0 && node->DerivesFrom(SeInstanceAnimationStreamNode::m_SE_RTTI))
 		{
-			RaceHandler_TriggerAnimationStream(SePtr<SeNodeBase >(node));
+			RaceHandler_TriggerAnimationStream(SePtr<SeNodeBase>(node));
 		}
 		break;
 	case Action_PauseAnim:
@@ -314,7 +309,7 @@ void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase > target, u
 	case Action_CameoSpawnDropItem:
 	{
 		CameoObjectInstanceNode* cameo = static_cast<CameoObjectInstanceNode*>(
-			static_cast<SeGraphNode*>(this)->FindAncestorThatDerivesFrom(CameoObjectInstanceNode::m_SE_RTTI));
+			FindAncestorThatDerivesFrom(CameoObjectInstanceNode::m_SE_RTTI));
 		if (cameo == 0)
 		{
 			if (node == 0 || !node->DerivesFrom(CameoObjectInstanceNode::m_SE_RTTI))
@@ -336,7 +331,7 @@ void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase > target, u
 	case Action_UnSetCameoFlag:
 	{
 		CameoObjectInstanceNode* cameo = static_cast<CameoObjectInstanceNode*>(
-			static_cast<SeGraphNode*>(this)->FindAncestorThatDerivesFrom(CameoObjectInstanceNode::m_SE_RTTI));
+			FindAncestorThatDerivesFrom(CameoObjectInstanceNode::m_SE_RTTI));
 		if (cameo == 0)
 		{
 			if (node == 0 || !node->DerivesFrom(CameoObjectInstanceNode::m_SE_RTTI))
@@ -345,7 +340,7 @@ void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase > target, u
 			}
 			cameo = static_cast<CameoObjectInstanceNode*>(node);
 		}
-		if (m_bitIndex >= 0x20)
+		if (m_bitIndex >= 32)
 		{
 			break;
 		}
@@ -363,13 +358,13 @@ void SeInstanceTimeLinePerformAction::PerformAction(SePtr<SeNodeBase > target, u
 	case Action_Enable:
 		if (node != 0)
 		{
-			EnableNode(SePtr<SeNodeBase >(node));
+			EnableNode(SePtr<SeNodeBase>(node));
 		}
 		break;
 	case Action_Disable:
 		if (node != 0)
 		{
-			DisableNode(SePtr<SeNodeBase >(node));
+			DisableNode(SePtr<SeNodeBase>(node));
 		}
 		break;
 	}
@@ -384,30 +379,30 @@ void SeInstanceTimeLinePerformAction::OnRegisterAttributes(SeAttribute* attribut
 		"Action_CameoSpawnDropItem", "Action_SetCameoFlag", "Action_UnSetCameoFlag", "Action_Enable",
 		"Action_Disable",
 	};
-	attributes->AddChild("Activation Action", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const startAction = attributes->AddChild("StartAction", SeDataType(1286, 0, 0x7FFFFFFF), &m_startAction, 1, -1, -1, 0);
+	attributes->AddChild("Activation Action", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const startAction = attributes->AddChild("StartAction", SeDataType(0x506, 0, 0x7FFFFFFF), &m_startAction, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 13; ++i)
 	{
 		startAction->AddEnumValue(actionNames[i], static_cast<int>(i));
 	}
 	attributes->AddChild("StartRecipient", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_startRecipient, 1, -1, -1, 0);
 	attributes->AddChild("StartUid", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_startUid, 1, -1, -1, 0);
-	attributes->AddChild("Deactivation Action", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const endAction = attributes->AddChild("EndAction", SeDataType(1286, 0, 0x7FFFFFFF), &m_endAction, 1, -1, -1, 0);
+	attributes->AddChild("Deactivation Action", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const endAction = attributes->AddChild("EndAction", SeDataType(0x506, 0, 0x7FFFFFFF), &m_endAction, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 13; ++i)
 	{
 		endAction->AddEnumValue(actionNames[i], static_cast<int>(i));
 	}
 	attributes->AddChild("EndRecipient", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_endRecipient, 1, -1, -1, 0);
 	attributes->AddChild("EndUid", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_endUid, 1, -1, -1, 0);
-	attributes->AddChild("Update Action", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const updateAction = attributes->AddChild("UpdateAction", SeDataType(1286, 0, 0x7FFFFFFF), &m_updateAction, 1, -1, -1, 0);
+	attributes->AddChild("Update Action", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const updateAction = attributes->AddChild("UpdateAction", SeDataType(0x506, 0, 0x7FFFFFFF), &m_updateAction, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 13; ++i)
 	{
 		updateAction->AddEnumValue(actionNames[i], static_cast<int>(i));
 	}
-	attributes->AddChild("Cameo flag to set", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const flag = attributes->AddChild("CameoFlag", SeDataType(1286, 0, 0x7FFFFFFF), &m_bitIndex, 1, -1, -1, 0);
+	attributes->AddChild("Cameo flag to set", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const flag = attributes->AddChild("CameoFlag", SeDataType(0x506, 0, 0x7FFFFFFF), &m_bitIndex, 1, -1, -1, 0);
 	const char* flagNames[32] =
 	{
 		"CameoFlag_RespawnAtEndOfSpline", "CameoFlag_AddRemainingTimeToSpawnTime", "CameoFlag_NeverRespawn",

@@ -1,7 +1,6 @@
 // A user's presence: the data (an id string, two text strings, a wide text and the fields around them)
 // and the presence that asks its callback for new data at each update.
-#include "Libraries/SumoPlatform/Common/SumoUser.h"
-#include <stddef.h>
+#include "SumoUser.h"
 
 SumoPresenceData::SumoPresenceData(const SumoPresenceData& other)
 	: m_id(other.m_id),
@@ -24,8 +23,7 @@ SumoPresenceData::~SumoPresenceData()
 
 bool SumoPresenceData::operator==(const SumoPresenceData& other) const
 {
-	bool equal = false;
-	if (m_id == other.m_id
+	return m_id == other.m_id
 		&& m_unknown20 == other.m_unknown20
 		&& m_unknown24 == other.m_unknown24
 		&& m_text28 == other.m_text28
@@ -35,11 +33,7 @@ bool SumoPresenceData::operator==(const SumoPresenceData& other) const
 		&& m_wideText70 == other.m_wideText70
 		&& m_unknown90 == other.m_unknown90
 		&& m_unknown94 == other.m_unknown94
-		&& m_unknown98 == other.m_unknown98)
-	{
-		equal = true;
-	}
-	return equal;
+		&& m_unknown98 == other.m_unknown98;
 }
 
 SumoPresence::SumoPresence() : m_callback(0)

@@ -1,15 +1,12 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-
 #include "VehicleAudioPlane.h"
-
 #include "Libraries/Race/Source/AudioGameSyncs.h"
-
 #include "Libraries/Race/Source/RacerAudio.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
@@ -18,16 +15,16 @@ namespace
 	// Guessed: the names.
 	enum
 	{
-		kEvent_DriftStart = 0x10,
-		kEvent_DriftEnd = 0x11
+		kEvent_DriftStart = 16,
+		kEvent_DriftEnd = 17
 	};
 
-	float kPercent = 100.0f;                            // 0x00BA615C (writable data in the original)
-	float kFullSpeed = 75.0f;                           // 0x00BA6160 (writable data in the original)
-	float kTurnScale = 2.0f;                            // 0x00BA6164 (writable data in the original)
-	float kDegrees = 360.0f;                            // 0x00BA6168 (writable data in the original)
-	float kCollisionThresholdType0 = 5.2f;              // 0x00BA6170 (writable data in the original)
-	float kCollisionThresholdType1 = 11.9f;             // 0x00BA6174 (writable data in the original)
+	float kPercent = 100.0f;  // 0x00BA615C (writable)
+	float kFullSpeed = 75.0f;  // 0x00BA6160 (writable)
+	float kTurnScale = 2.0f;  // 0x00BA6164 (writable)
+	float kDegrees = 360.0f;  // 0x00BA6168 (writable)
+	float kCollisionThresholdType0 = 5.2f;  // 0x00BA6170 (writable)
+	float kCollisionThresholdType1 = 11.9f;  // 0x00BA6174 (writable)
 }
 
 // The plane audio's tuning (the names are the audio debug menu's, AudioDebugMenu.cpp).
@@ -42,7 +39,7 @@ VehicleAudioPlane_Tweaks::VehicleAudioPlane_Tweaks()
 	m_mediumCollision = 11.9f;
 }
 
-VehicleAudioPlane::VehicleAudioPlane(Racer* racer, ::eVehicleTypes vehicleType)
+VehicleAudioPlane::VehicleAudioPlane(Racer* racer, eVehicleTypes vehicleType)
 	: VehicleAudioBase(racer, vehicleType)
 {
 }
@@ -74,11 +71,11 @@ VehicleAudioPlane::~VehicleAudioPlane()
 void VehicleAudioPlane::UpdateEngine(float dt)
 {
 	Racer* const racer = m_pRacer;
-	if (racer->m_driveMode != ::eDriveMode_Plane)
+	if (racer->m_driveMode != eDriveMode_Plane)
 	{
 		return;
 	}
-	const SlAeroplane* const plane = static_cast<const SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody);
+	const SlAeroplane* const plane = static_cast<const SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody);
 	float speedFraction = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(plane->m_velocity.m_linear))).X() / kFullSpeed;
 	speedFraction = speedFraction < 0.0f ? 0.0f : (speedFraction > 1.0f ? 1.0f : speedFraction);
 	float speed = kPercent * speedFraction;
@@ -134,8 +131,8 @@ void VehicleAudioPlane::UpdateSuspension(float)
 void VehicleAudioPlane::UpdateSurfaceContact(float deltaTime)
 {
 	Racer* const racer = m_pRacer;
-	::SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[1].Get());
-	if (racer->m_driveMode != ::eDriveMode_Plane || definition == 0)
+	SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[1].Get());
+	if (racer->m_driveMode != eDriveMode_Plane || definition == 0)
 	{
 		return;
 	}

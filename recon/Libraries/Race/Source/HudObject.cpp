@@ -1,13 +1,3 @@
-// ~HUDObject() is defined in HUDObject_GMCentralTextString.cpp. Functions that are not part of this decomp file are
-// written here.
-// Identifiers that are not from the matched symbols are descriptive guesses: the g_* globals, the k* constants, the helper
-// functions, the parameter and local names, m_pName, m_eObjectID, m_show/m_hideAnimHashA/B, SetObjectOverride2/8 and
-// SceneManager::GetOverrideType. Fields that other reconstructed files already use keep their offset names; what this
-// file shows about them:
-// m_showPending   set elsewhere; when non-zero Update shows the object (only in race situation 4) and clears it
-// m_viewColumn   second constructor argument; column of the scene object hash table and index of the viewport colour (0..4)
-// m_transition  transition state, see HUDObjectTransition
-// m_on  enabled flag: cleared by Disable, gates Show / IsActive / StartTransition
 #include "CurrentKeyFrameState.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -16,7 +6,7 @@
 #include "GenHashTable_HUDHashes.h"
 #include "HUDObject.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace HUD
 {
@@ -224,7 +214,7 @@ namespace HUD
 
 		if (m_showPending != 0)
 		{
-			if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+			if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 			{
 				Show(1);
 			}

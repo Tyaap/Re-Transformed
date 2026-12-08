@@ -1,5 +1,5 @@
 // The scene light's own members: construction, its class id test and destruction.
-#include "SlSceneManager/Common/SlSceneLight.h"
+#include "SlSceneLight.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlMemory/Common/SlMemory.h"
 

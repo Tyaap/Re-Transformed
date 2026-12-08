@@ -1,12 +1,12 @@
 // Copies the stat's one 32-bit value to or from the buffer the editor passes.
 // The value is the accumulated time (m_time), copied as its bits.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/StatData/Common/Source/StatTimerParams.h"
+#include "StatTimerParams.h"
 #include <string.h>
 
 namespace
 {
-	const unsigned int kTimerValueSize = 0xC;
+	const unsigned int kTimerValueSize = 12;
 }
 
 void StatTimer_Params::GetValue(void* out)
@@ -25,10 +25,10 @@ void StatTimer_Params::SetValueFromEditor(void* in)
 	}
 }
 
-// 0x004EBF30 (slot 2): the size of the value GetValue / SetValueFromEditor copy
+// 0x004EBF30: the size of the value GetValue / SetValueFromEditor copy
 unsigned int StatTimer_Params::GetValueSize()
 {
-	return 4;
+	return sizeof(m_time);
 }
 
 void StatTimer_Params::Write(unsigned char*& buffer, unsigned int& size)
@@ -47,5 +47,5 @@ void StatTimer_Params::Write(unsigned char*& buffer, unsigned int& size)
 
 int StatTimer_Params::GetStatSize()
 {
-	return static_cast<int>(m_nameLength) + 0x20;
+	return static_cast<int>(m_nameLength) + 32;
 }

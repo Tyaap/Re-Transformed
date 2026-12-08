@@ -1,14 +1,14 @@
 #include "SlDecompBufferSet.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <windows.h>
-
 #include "SlDecompressAllocator.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
-#include "SlDecompress/Common/SlDemux.h"
-SlMuxFileTypeGroup* g_SlDecompBufferSet_TypeGroups[3];                                    // 0x00E9A444
-SlInterlockedS32 g_SlDecompressAllocator_Allocations;                   // 0x00EBEDF4
+#include "SlDemux.h"
+#include <windows.h>
 
-void SlFileBuffer_Free(SlDecompBufferSetEl* element);                     // 0x00419880 (SlDecomp_Default_FreeFunc)
+SlMuxFileTypeGroup* g_SlDecompBufferSet_TypeGroups[3];  // 0x00E9A444
+SlInterlockedS32 g_SlDecompressAllocator_Allocations;  // 0x00EBEDF4
+
+void SlFileBuffer_Free(SlDecompBufferSetEl* element);  // 0x00419880 (SlDecomp_Default_FreeFunc)
 
 // the library's default allocator (whole words from the global allocator, counted)
 void* SlDecompressAllocator_DefaultAlloc(unsigned int size, unsigned int)
@@ -21,10 +21,10 @@ void* SlDecompressAllocator_DefaultAlloc(unsigned int size, unsigned int)
 	return g_pGlobalAllocator->Alloc(((size + 3) / 4) * 4, 4, 1, 0);
 }
 
-void SlDecompressAllocator_DefaultFree(void* memory);                       // 0x00417AB0
+void SlDecompressAllocator_DefaultFree(void* memory);  // 0x00417AB0
 
 SlAllocator::HeapAllocator g_SlDecompressAllocator = { SlDecompressAllocator_DefaultAlloc, SlDecompressAllocator_DefaultAlloc,
-														SlDecompressAllocator_DefaultFree };   // 0x00BC1688
+														SlDecompressAllocator_DefaultFree };  // 0x00BC1688
 
 // an element for a file of the given type: the element must be free (1001); the type is looked up
 // in the set's group, or the start group (1002 for a bad group, 1003 when it has none, 1004 when
@@ -32,7 +32,6 @@ SlAllocator::HeapAllocator g_SlDecompressAllocator = { SlDecompressAllocator_Def
 namespace
 {
 	// the group's entry for a file type (none: 0)
-	// AllocateBuffer tests the found entry for null after a match.
 	SlMuxFileTypeDef* FindType(const SlMuxFileTypeGroup* group, unsigned int type)
 	{
 		SlMuxFileTypeDef* entry = group->m_pTypes;

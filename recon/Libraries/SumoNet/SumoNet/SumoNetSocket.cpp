@@ -1,12 +1,11 @@
 // A channel of Steam's P2P networking: unreliable packets sent to a peer's Steam id and read from
 // whoever sent them, while the owner's flag (m_pOpen, bit 0; none: always) says the socket is open.
 // Every session request is accepted; failed sessions are only logged.
-// All names are descriptive.
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoNetAddr.h"
 #include "NetSocket.h"
-#include <steam_api.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <steam_api.h>
 
 class CSteamID;
 struct P2PSessionConnectFail_t;
@@ -14,7 +13,7 @@ struct P2PSessionRequest_t;
 
 namespace
 {
-	const int kMaxPacketSize = 0x4B0;
+	const int kMaxPacketSize = 1200;
 }
 
 namespace SumoNet

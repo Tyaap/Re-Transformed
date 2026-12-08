@@ -1,8 +1,6 @@
-// A colour of four bytes; moving it towards another truncates each channel (the x87 cast, as in the image).
-//
-// The name is descriptive.
-#include "SlCore/Common/SlColour.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+// A colour of four bytes; moving it towards another truncates each channel.
+#include "SlColour.h"
+#include "SlColourStatic.h"
 
 // SlColourStatic<SlColourf<0, 1, 2, 3> >::WHITE: opaque white (1, 1, 1, 1).
 template <> SlColourfRGBA SlColourStatic<SlColourfRGBA>::WHITE(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00B11F44

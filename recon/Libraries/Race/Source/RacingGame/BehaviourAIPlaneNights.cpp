@@ -8,15 +8,12 @@
 // turned to face its flight direction (side, up and forward, w cleared) and its velocity is the
 // damped free flight velocity (0.95 per step above 0.001, the tunables)
 // times 50 plus ten times the pull back to the line's centre. The two outputs are not written.
-// ChangeRacingLineOffsets is called as Panza's. Track::GetRoot returns
-// the track's root node (its count) and is a method of the track.
 #include "Libraries/Race/Source/BehaviourAIBase.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
 #include "BehaviourAIPlaneNights.h"
 #include "BehaviourAIPlanePanza.h"
 #include "Libraries/Race/Source/ControlScheme.h"
-
 #include "Message.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
@@ -28,24 +25,23 @@
 #include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <math.h>
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SlInput/Common/SlGamepad.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "RaceHandler.h"
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -61,7 +57,6 @@ namespace
 BehaviourAIPlaneNights::BehaviourAIPlaneNights()
 {
 	BehaviourBase::Reset();
-	// one load from a zero constant only this constructor reads (0x00A2D7B0), not g_SlVector4_Zero
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f)).Store(m_unknown1D0);
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f)).Store(m_flightVelocity);
 	m_flying = 0;
@@ -74,9 +69,9 @@ void BehaviourAIPlaneNights::UpdateControls()
 	UpdateSteering(steerX, steerY);
 	SlInputDevice* const pad = m_pRacer->GetGamepad();
 	const ControlScheme* const scheme = &ControlSchemeList::GetPadSchemeList(static_cast<SlGamepad*>(pad), m_pRacer->m_pUser)->m_schemes[2];
-	const bool first = scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Pressed, 0) > 0.5f;
-	const bool second = scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Down, 0) > 0.5f;
-	const bool third = scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Released, 0) > 0.5f;
+	const bool first = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f;
+	const bool second = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Down, 0) > 0.5f;
+	const bool third = scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Released, 0) > 0.5f;
 	if (g_GameConfig.m_pEvent == 0 || g_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
 	{
 		RaceHandler::m_pWorld->m_pWeaponManager->m_launchers.UpdateLauncher(m_pRacer, first, second, third, 0, 0);
@@ -90,7 +85,7 @@ BehaviourAIPlaneNights::~BehaviourAIPlaneNights()
 
 void BehaviourAIPlaneNights::UpdateSpeed()
 {
-	const SlSimdMath::SlVector4& velocity = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_velocity.m_linear;
+	const SlSimdMath::SlVector4& velocity = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear;
 	float throttle = 1.0f;
 	if (SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(velocity))).X() > m_targetSpeed)
 	{
@@ -102,8 +97,8 @@ void BehaviourAIPlaneNights::UpdateSpeed()
 
 void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 {
-	static float inertia = 0.95f;                                           // 0x00B9F0D0
-	static float velScale = 50.0f;                                          // 0x00B9F0CC
+	static float inertia = 0.95f;  // 0x00B9F0D0
+	static float velScale = 50.0f;  // 0x00B9F0CC
 	using namespace SlSimdMath;
 	SlInputDevice* const pad = m_pRacer->GetGamepad();
 	if (pad == 0)
@@ -149,17 +144,16 @@ void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 	SlVector4 toward = Normalise3(SlVec(target) - SlVec(position));
 	SlVector4 pull = SlVec(centre) - SlVec(position);
 	pull.Y() = 0.0f;
-	if (Sqrt(Dot3(SlSimdMath::SlVec(pull), SlSimdMath::SlVec(pull))).X() > 1.0f)
+	if (Sqrt(Dot3(SlVec(pull), SlVec(pull))).X() > 1.0f)
 	{
 		pull = SlVec::Splat(0.1f) * SlVec(pull);
 	}
 
 	// the frame: forward along the flight velocity (or towards the point ahead while slow)
-	SlVector4& velocity = m_flightVelocity;
 	SlVec heading = SlVec(toward);
-	if (Sqrt(Dot3(SlVec(velocity), SlVec(velocity))).X() > 0.0001f)
+	if (Sqrt(Dot3(SlVec(m_flightVelocity), SlVec(m_flightVelocity))).X() > 0.0001f)
 	{
-		heading = SlVec(velocity);
+		heading = SlVec(m_flightVelocity);
 	}
 	const SlVec forward = Normalise3(heading);
 	const SlVec side = Normalise3(Cross3(SlVec(across), forward));
@@ -172,30 +166,30 @@ void BehaviourAIPlaneNights::UpdateSteering(float&, float&)
 	const float lift = boost * steerY;
 	const SlVector4 push = SlVec::Splat(turn) * SlVec(toward) + SlVec::Splat(lift) * SlVec(across);
 
-	SlBody* const body = racer->m_models[::eVehicleType_Plane].m_pBody;
+	SlBody* const body = racer->m_models[eVehicleType_Plane].m_pBody;
 	SlMatrix4R frame;
 	SlVec(body->m_worldTransform.row[0]).Store(frame.row[0]);
 	SlVec(body->m_worldTransform.row[1]).Store(frame.row[1]);
 	SlVec(body->m_worldTransform.row[2]).Store(frame.row[2]);
 	SlVec(body->m_worldTransform.row[3]).Store(frame.row[3]);
 	body->m_stateFlags |= SlBody::kState_Static;
-	static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody)->m_setup.m_general.m_collisionFilter94 = -1;
-	racer->m_models[::eVehicleType_Plane].m_pBody->m_pShape->m_collisionFlags = CollisionTypes_Trigger;
+	static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_setup.m_general.m_collisionFilter94 = -1;
+	racer->m_models[eVehicleType_Plane].m_pBody->m_pShape->m_collisionFlags = CollisionTypes_Trigger;
 	toward = SlVec::Splat(0.0f);
 	racer->SetLinVelocity(toward);
 	m_flying = 1;
-	if (Sqrt(Dot3(SlVec(velocity), SlVec(velocity))).X() > 0.001f)
+	if (Sqrt(Dot3(SlVec(m_flightVelocity), SlVec(m_flightVelocity))).X() > 0.001f)
 	{
-		(SlVec::Splat(inertia) * velocity).Store(velocity);
+		(SlVec::Splat(inertia) * m_flightVelocity).Store(m_flightVelocity);
 	}
-	(SlVec(velocity) + SlVec(push)).Store(velocity);
-	SlSimdMath::SlVec(sideRow).Store(frame.row[0]);
-	SlSimdMath::SlVec(upRow).Store(frame.row[1]);
-	SlSimdMath::SlVec(forwardRow).Store(frame.row[2]);
-	SlVector4 move = SlVec(velocity);
+	(SlVec(m_flightVelocity) + SlVec(push)).Store(m_flightVelocity);
+	SlVec(sideRow).Store(frame.row[0]);
+	SlVec(upRow).Store(frame.row[1]);
+	SlVec(forwardRow).Store(frame.row[2]);
+	SlVector4 move = SlVec(m_flightVelocity);
 	move = SlVec::Splat(velScale) * SlVec(move) + SlVec::Splat(10.0f) * SlVec(pull);
 	racer->SetLinVelocity(move);
-	racer->m_models[::eVehicleType_Plane].m_pBody->SetWorldTransform(frame.AsMatrix4());
+	racer->m_models[eVehicleType_Plane].m_pBody->SetWorldTransform(frame.AsMatrix4());
 	racer->GetPhysPosition();
 }
 
@@ -208,7 +202,7 @@ void BehaviourAIPlaneNights::OnMsg(Message* message)
 	case MSG_LANDPLANE:
 	{
 		FindRacingLineParams query;
-		query.m_position = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+		query.m_position = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
 		query.m_lineMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Car;
 		query.m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Car;
 		m_pTracker->PickRandomSafeRacingLine(query);
@@ -239,8 +233,8 @@ void BehaviourAIPlaneNights::OnMsg(Message* message)
 	m_reactionTime = RandGame.genrand_f32(0.75f, longest);
 }
 
-// the node of the track entity, counted
-SePtr<SeNodeBase > Track::GetRoot() const
+// the track's root node
+SePtr<SeNodeBase> Track::GetRoot() const
 {
 	return m_pRoot;
 }
@@ -250,7 +244,7 @@ void BehaviourAIPlaneNights::OnEnter()
 	BehaviourAIPlaneBase::OnEnter();
 	SlStringT<char> name;
 	{
-		SePtr<SeNodeBase > node = RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->GetRoot();
+		SePtr<SeNodeBase> node = RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->GetRoot();
 		const char* text = node->GetName();
 		name = text;
 	}
@@ -271,7 +265,6 @@ void BehaviourAIPlaneNights::OnEnter()
 	m_targetSpeed = 0.0f;
 }
 
-// folded on the PC with BehaviourAIPlanePanza::ChangeRacingLineOffsets (0x00832730)
 void BehaviourAIPlaneNights::ChangeRacingLineOffsets()
 {
 	// again in 10 to 20 seconds; up to 5 m either side, 1 to 12 m above the line
@@ -295,7 +288,7 @@ void BehaviourAIPlaneNights::UpdateSteeringTarget()
 {
 	using namespace SlSimdMath;
 	float sideOffset = m_sideOffset;
-	const SlBody* const body = m_pRacer->m_models[::eVehicleType_Plane].m_pBody;
+	const SlBody* const body = m_pRacer->m_models[eVehicleType_Plane].m_pBody;
 	const float speed = Sqrt(LengthSq3(SlVec(body->m_velocity.m_linear))).X();
 	m_navCluster.OnUpdate(m_pTracker, speed, &sideOffset);
 	const float lookAhead = speed + speed;
@@ -305,7 +298,7 @@ void BehaviourAIPlaneNights::UpdateSteeringTarget()
 	{
 		m_lookAhead = static_cast<float>(m_lookAhead + 0.0);
 	}
-	const SlVector4& position = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+	const SlVector4& position = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
 	const float trackDist = m_pTracker->GetTrackDist();
 	Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
 	if (navigation == 0)

@@ -7,16 +7,16 @@
 // throttle; the side velocity is damped. The configuration is the forced one, else the override,
 // else the car's.
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Car/SlCarControls.h"
+#include "SlCarControls.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
+#include "SlCarSetup.h"
 #include "SlPhysics/Common/Shared/CarPowerslide.h"
-#include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlCarWheel.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 // the configuration in use: the forced slide's, else the override, else the car's
 const CarPowerSlideConfig* CarPowerslide::GetConfig() const
@@ -170,7 +170,9 @@ void CarPowerslide::UpdateMaintainSpeed(float speed)
 	}
 	const float throttle = (controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist);
 	const CarPowerSlideConfig* const config = GetConfig();
-	float change = (config->m_mFSpeedMaintainScale * throttle + (1.0f - (controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist)) * GetConfig()->m_mFSpeedMaintainScaleNoAccel) *
+	float change = (config->m_mFSpeedMaintainScale * throttle +
+		(1.0f - (controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist)) *
+		GetConfig()->m_mFSpeedMaintainScaleNoAccel) *
 		(m_maintainedSpeed - speed);
 	const SlVec moving = Normalise3(SlVec(car->m_velocity.m_linear));
 	const SlVec forward(car->m_shapeTransform.row[2]);
@@ -207,7 +209,7 @@ void CarPowerslide::UpdateDampSideVelocity(float dt)
 int CarPowerslide::GetCanPowerslide()
 {
 	const CarPhysics* const car = m_pCar;
-	if (!(m_pConfig->m_mFSpeedMinForDrifting < car->m_velocityChangeLength * 2.2367573f))
+	if (!(m_pConfig->m_mFSpeedMinForDrifting < car->m_velocityChangeLength * kMetresPerSecondToMph))
 	{
 		m_forcedSteer = 0.0f;
 		m_forcedHold = 0.0f;

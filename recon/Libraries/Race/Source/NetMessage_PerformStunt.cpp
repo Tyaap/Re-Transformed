@@ -1,14 +1,9 @@
-// GetStunt is also called by RaceNetworkManager on the type 0x20 message
-// (NetMessage_StartBoostLevel).
-// The destructor calls the non-deleting ~NetMessage, which only stores the
-// SumoNet::NetMessage vtable.
-// Identifiers that are not from the matched symbols
-// (GetStunt, m_stuntPlusOne, the k* constants) are descriptive guesses.
+// GetStunt is also called by RaceNetworkManager on the type 0x20 message (NetMessage_StartBoostLevel).
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_PerformStunt.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 
 namespace
 {

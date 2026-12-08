@@ -1,12 +1,10 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: GetRacer, m_pRacer, the k* constants and the locals.
 #include "NetMessage_DestroyWeapon.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "RaceNetMessageFactory.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -35,9 +33,6 @@ void NetMessage_DestroyWeapon::Write(SumoNet::NetOutPacket& packet) const
 	}
 }
 
-// The index is compared with 10 unsigned and then the body of RaceHandler::GetCar is repeated
-// (m_ppCar non-null, index >= 0, index < m_iNumCarsInRace). GetCar is not written inline in the
-// generated header, so this calls it instead.
 void NetMessage_DestroyWeapon::Read(SumoNet::NetInPacket& packet)
 {
 	NetMessage_GenericCollidable::Read(packet);

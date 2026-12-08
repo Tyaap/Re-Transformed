@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionListener.h"
@@ -8,23 +8,23 @@
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "RacerParamsClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-float g_PlaneAvoid_RayStep = 20.0f;                                          // 0x00BB4884 (20)
-float g_PlaneAvoid_Cooldown = 0.05f;                                         // 0x00BB4944 (0.05)
+float g_PlaneAvoid_RayStep = 20.0f;  // 0x00BB4884 (20)
+float g_PlaneAvoid_Cooldown = 0.05f;  // 0x00BB4944 (0.05)
 
 namespace
 {
@@ -90,8 +90,8 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 	}
 	m_materialMask = 0;
 	int allStarMode = 0;
-	if ((static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & ::status_AllStar) != 0 &&
-		racer->GetAllStarDriveMode() != ::eDriveMode_Plane)
+	if ((static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & status_AllStar) != 0 &&
+		racer->GetAllStarDriveMode() != eDriveMode_Plane)
 	{
 		allStarMode = 1;
 		m_materialMask = 1;
@@ -122,7 +122,7 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 	if (m_ray.RayCast(transform.row[3], ray, CollisionTypes_World, body, 0, g_PlaneAvoid_RayStep, m_materialMask) != 0)
 	{
 		const SlVec normal(m_ray.m_pResults[0].m_normal);
-		const SlSimdMath::SlVector4& groundUp = static_cast<const SlAeroplane*>(body)->m_trackFrame.row[1];
+		const SlSimdMath::SlVector4& groundUp = plane->m_trackFrame.row[1];
 		const float facing = fabsf(SlSimdMath::Dot3(SlVec(groundUp), normal).X());
 		const float sideDot = SlSimdMath::Dot3(SlVec(transform.row[0]), normal).X();
 		const float sideRatio = SlUnitRatio(1.0f - facing, g_PlaneAvoid_RatioLow, 1.0f);
@@ -143,32 +143,28 @@ void RacerCollisionResponsePlaneAvoid::Update(float dt, SlBody* body)
 			// how hard to avoid a surface met at the angle whose sine is the sum of the product given: none at a
 			// glancing angle, full head on (1 - (1 - degrees / 90) ^ power, times the strength). The clamp evaluates
 			// its argument at each use.
-			{
-				const SlVec product = across * forward;
-				const float clamped = fabsf(SlSimdMath::Sum3(product).X()) < 0.0f ? 0.0f : (fabsf(SlSimdMath::Sum3(product).X()) > 1.0f ? 1.0f : fabsf(SlSimdMath::Sum3(product).X()));
-				const float radians = asinf(clamped);
-				const float degrees = static_cast<float>(radians * static_cast<double>(kRadiansToDegrees));
-				const float quarter = degrees / 90.0f;
-				const float square = 1.0f - quarter;
-				steerTarget = (1.0f - powf(square, params->m_collision.m_planeAvoid.m_steerPowerForAngle)) * params->m_collision.m_planeAvoid.m_maxSteerAmount * m_avoidSteer;
-			}
-		}
-		const SlVec ground(groundUp);
-		// the same strength for the pitch
-		{
-			const SlVec product = (SlSimdMath::Dot3Splat(ground, normal) * ground) * SlVec(transform.row[2]);
+			const SlVec product = across * forward;
 			const float clamped = fabsf(SlSimdMath::Sum3(product).X()) < 0.0f ? 0.0f : (fabsf(SlSimdMath::Sum3(product).X()) > 1.0f ? 1.0f : fabsf(SlSimdMath::Sum3(product).X()));
 			const float radians = asinf(clamped);
 			const float degrees = static_cast<float>(radians * static_cast<double>(kRadiansToDegrees));
 			const float quarter = degrees / 90.0f;
 			const float square = 1.0f - quarter;
-			pitchTarget = (1.0f - powf(square, params->m_collision.m_planeAvoid.m_steerPowerForAngle)) * params->m_collision.m_planeAvoid.m_maxSteerAmount * pitchTarget;
+			steerTarget = (1.0f - powf(square, params->m_collision.m_planeAvoid.m_steerPowerForAngle)) * params->m_collision.m_planeAvoid.m_maxSteerAmount * m_avoidSteer;
 		}
+		const SlVec ground(groundUp);
+		// the same strength for the pitch
+		const SlVec product = (SlSimdMath::Dot3Splat(ground, normal) * ground) * SlVec(transform.row[2]);
+		const float clamped = fabsf(SlSimdMath::Sum3(product).X()) < 0.0f ? 0.0f : (fabsf(SlSimdMath::Sum3(product).X()) > 1.0f ? 1.0f : fabsf(SlSimdMath::Sum3(product).X()));
+		const float radians = asinf(clamped);
+		const float degrees = static_cast<float>(radians * static_cast<double>(kRadiansToDegrees));
+		const float quarter = degrees / 90.0f;
+		const float square = 1.0f - quarter;
+		pitchTarget = (1.0f - powf(square, params->m_collision.m_planeAvoid.m_steerPowerForAngle)) * params->m_collision.m_planeAvoid.m_maxSteerAmount * pitchTarget;
 		m_avoiding = 1;
 		m_cooldown = g_PlaneAvoid_Cooldown;
 	}
-	if ((static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & ::status_AllStar) != 0 &&
-		racer->GetAllStarDriveMode() != ::eDriveMode_Plane)
+	if ((static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask) & status_AllStar) != 0 &&
+		racer->GetAllStarDriveMode() != eDriveMode_Plane)
 	{
 		allStarMode = 1;
 	}
@@ -220,14 +216,15 @@ void RacerCollisionResponsePlaneAvoid::OnAddPoint(SlCollisionPoint* point)
 }
 
 // The constructor: the look-ahead ray (5 results, "PlaneAvoidRay") and the sphere phantom ("PlaneAvoidPhantom", its debug
-// colour), both colliding with collision type 2 against flags 0x10000 and in the physics manager's collision world.
+// colour), both of collision type CollisionTypes_AvoidRay and colliding with CollisionTypes_World, in the physics
+// manager's collision world.
 RacerCollisionResponsePlaneAvoid::RacerCollisionResponsePlaneAvoid()
 {
 	m_ray.SetName("PlaneAvoidRay");
 	m_ray.SetCollisionType(CollisionTypes_AvoidRay);
 	m_ray.SetCollisionFlags(CollisionTypes_World);
 	m_ray.SetResultPointers(m_rayResults, 5);
-	m_pSphere = new (0x10) SlCollShapeSphere();
+	m_pSphere = new (16) SlCollShapeSphere();
 	m_phantom.m_debugColour = SlColourStatic<SlColourRGBA>::BLUE.m_packed;
 	m_phantom.SetName("PlaneAvoidPhantom");
 	m_phantom.SetShape(m_pSphere);

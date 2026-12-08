@@ -7,39 +7,35 @@
 // its body as velocities worked out from the last two world matrices each time the world matrix
 // changes (zero when they are too fast: a teleport); a static node is marked dirty while its body
 // moves.
-//
-// CreateShape, the create helpers and
-// SlBody::GetRateFromTransforms are descriptive names.
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "SePhysics/Common/SeCollisionNode.h"
+#include "SeCollisionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SePhysicsManager.h"
 #include "SlPhysics/Common/SlPhysicsRigidBody.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlResourceCollision.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlResourceCollision.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include <new>
+#include <string.h>
 
 class SeMenu;
 
 // the shapes and the body, made by the physics allocator
-template SlCollShapeMesh* SlPhysicsAllocator::Construct<SlCollShapeMesh >();
-template SlRigidBody* SlPhysicsAllocator::Construct<SlRigidBody >();
+template SlCollShapeMesh* SlPhysicsAllocator::Construct<SlCollShapeMesh>();
+template SlRigidBody* SlPhysicsAllocator::Construct<SlRigidBody>();
 
 SE_RTTI* SeDefinitionCollisionNode::GetSE_RTTI() const  // 0x00529CE0
 {
@@ -239,7 +235,7 @@ void SeInstanceCollisionNode::OnUpdatedWorldMatrix()
 		SlSimdMath::SlVec(_mm_set_ss(invFrameTime)).Store(&timeScale.X());
 		if (m_pPreviousWorld == 0)
 		{
-			m_pPreviousWorld = new (0x10) SlSimdMath::SlMatrix4;
+			m_pPreviousWorld = new (16) SlSimdMath::SlMatrix4;
 			SlSimdMath::CopyMatrix(*m_pPreviousWorld, m_world);
 		}
 		SlPhysTransformRate rate;
@@ -302,8 +298,7 @@ int SeInstanceCollisionNode::OnCreatePhysics(SeDefinitionCollisionNode* definiti
 	body->m_stateFlags |= SlCollisionObjectBase::kState_KeepInBroadphase;
 
 	// named after the node's short name
-	const char* const leaf = GetShortName();
-	body->SetName(leaf);
+	body->SetName(GetShortName());
 
 	body->SetActive(m_active);
 	body->SetWorldTransform(m_world);
@@ -370,9 +365,9 @@ void SeInstanceCollisionNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// 0x00529F10 folded on PC with SeInstanceCollisionNode::OnRemovedFromGraph
+// 0x00529F10
 void SeInstanceCollisionNode::OnAddedToGraph()
 {
-	SeInstanceTransformNode::OnRemovedFromGraph();
+	SeInstanceTransformNode::OnAddedToGraph();
 	UpdateCollisionEnabled();
 }

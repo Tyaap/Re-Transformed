@@ -4,9 +4,9 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Water/Common/WaterFloaterHandle.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
@@ -28,23 +28,13 @@ int DynamicObjectInstanceNode::InitWaterFloat()
 			CopyMatrix(transform.AsMatrix4(), m_world);
 			if (m_floaterHandle.Update(transform.AsMatrix4(), kFloatFlags))
 			{
-				SlSimdMath::CopyMatrix(m_local, transform.AsMatrix4());
-				m_bLocalChanged = 1;
-				SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-				}
+				CopyMatrix(m_local, transform.AsMatrix4());
+				LocalMatrixChanged();
 			}
 			else
 			{
-				SlSimdMath::CopyMatrix(m_local, m_world);
-				m_bLocalChanged = 1;
-				SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-				}
+				CopyMatrix(m_local, m_world);
+				LocalMatrixChanged();
 			}
 		}
 	}
@@ -58,11 +48,6 @@ void DynamicObjectInstanceNode::UpdateWaterFloat()
 	if (m_floaterHandle.Update(transform, kFloatFlags) != 0)
 	{
 		SlSimdMath::CopyMatrix(m_local, transform);
-		m_bLocalChanged = 1;
-		SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-		}
+		LocalMatrixChanged();
 	}
 }

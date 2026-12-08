@@ -1,7 +1,7 @@
 #include "GameEffectSurfaceCollision.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -11,34 +11,34 @@
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "RacerCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
-#include <math.h>
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-float g_SurfaceCollision_NormalOffset = -0.1f;    // 0x00BA71BC  -0.1
-float g_SurfaceCollision_MoveThreshold = 0.1f;   // 0x00BA727C  0.1
-float g_SurfaceCollision_VelocityMax = 1.0f;     // 0x00BA72E8  1
-float g_SurfaceCollision_VelocityMin = 0.5f;     // 0x00BA72EC  0.5
-float g_SurfaceCollision_SpawnMax = 1.0f;        // 0x00BA72F0  1
-float g_SurfaceCollision_SpawnMin = 0.5f;        // 0x00BA72F4  0.5
-float g_SurfaceCollision_ScaleMax = 1.0f;        // 0x00BA72F8  1
-float g_SurfaceCollision_ScaleMin = 0.25f;        // 0x00BA72FC  0.25
-float g_SurfaceCollision_SpeedMax = 40.0f;        // 0x00BA7300  40
-float g_SurfaceCollision_SpeedMin = 5.0f;        // 0x00BA7304  5
+float g_SurfaceCollision_NormalOffset = -0.1f;  // 0x00BA71BC  -0.1
+float g_SurfaceCollision_MoveThreshold = 0.1f;  // 0x00BA727C  0.1
+float g_SurfaceCollision_VelocityMax = 1.0f;  // 0x00BA72E8  1
+float g_SurfaceCollision_VelocityMin = 0.5f;  // 0x00BA72EC  0.5
+float g_SurfaceCollision_SpawnMax = 1.0f;  // 0x00BA72F0  1
+float g_SurfaceCollision_SpawnMin = 0.5f;  // 0x00BA72F4  0.5
+float g_SurfaceCollision_ScaleMax = 1.0f;  // 0x00BA72F8  1
+float g_SurfaceCollision_ScaleMin = 0.25f;  // 0x00BA72FC  0.25
+float g_SurfaceCollision_SpeedMax = 40.0f;  // 0x00BA7300  40
+float g_SurfaceCollision_SpeedMin = 5.0f;  // 0x00BA7304  5
 
 void GameEffectSurfaceCollision::Init()
 {
 	SlSimdMath::SlVec(g_SlVector4_Zero).Store(&m_contactPosition.X());
 }
 
-// effect type 0xF, no contact yet
+// no contact yet
 GameEffectSurfaceCollision::GameEffectSurfaceCollision()
 {
 	m_kind = kKind_SurfaceCollision;
@@ -46,7 +46,7 @@ GameEffectSurfaceCollision::GameEffectSurfaceCollision()
 }
 
 // Update (while the effect is on, has a racer and a particle system, the clock is not paused and
-// physics runs, and the racer is not under status 0x40): the particles update; then, when the
+// physics runs, and the racer is not under the all-star status): the particles update; then, when the
 // racer's vehicle listener has a hit and the racer moves faster than the minimum speed, a contact
 // of the vehicle type's surface material (8 for a plane, else 4; not 0x10200) with contact time
 // left places the effect. The point (its local point on the racer's body, flattened to y 0 and
@@ -65,18 +65,18 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 	const bool running = m_isActive && racer != 0 && m_pParticleInstance.Get() != 0 &&
 		(clock->m_stepMode == 0 || clock->m_stepRequested == 1) &&
 		(physics->m_running != 0 || physics->m_singleStepDone != 0) &&
-		(racer->m_statusController.m_activeStatusMask & 0x40) == 0;
+		(racer->m_statusController.m_activeStatusMask & status_AllStar) == 0;
 	int placed = 0;
 	if (running)
 	{
 		GameEffectParticleSystem::Update(deltaTime);
 		const RacerCollisionListener* const listener =
-			racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()))->m_pListener;
+			racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()))->m_pListener;
 		if (listener != 0 && listener->m_vehicleHit != RacerCollisionListener::kHit_None &&
 			LengthSq3(SlVec(racer->GetPhysicsBody()->m_velocity.m_linear)).X() > g_SurfaceCollision_SpeedMin * g_SurfaceCollision_SpeedMin)
 		{
 			unsigned int material = 4;
-			if (racer->m_driveMode == ::eDriveMode_Plane)
+			if (racer->m_driveMode == eDriveMode_Plane)
 			{
 				material = 8;
 			}
@@ -87,7 +87,7 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 				SlVector4 normal = point.m_normal;
 				if (point.m_pObjectA == racer->GetPhysicsBody())
 				{
-					normal = SlSimdMath::SlVec(normal) * SlVec(g_SlVector4_NegativeOne);
+					normal = SlVec(normal) * SlVec(g_SlVector4_NegativeOne);
 				}
 				SlCollisionObject* const own = point.m_pObjectA == racer->GetPhysicsBody() ? point.m_pObjectA : point.m_pObjectB;
 				const SlBody* const body = own->GetAsPhysicsBody();
@@ -119,7 +119,7 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 					SlVec(cXAxis).Store(transform.row[0]);
 					SlVec(cYAxis).Store(transform.row[1]);
 					SlVec(cZAxis).Store(transform.row[2]);
-					SetW(SlSimdMath::SlVec(worldPoint), SlVec(cOne)).Store(transform.row[3]);
+					SetW(SlVec(worldPoint), SlVec(cOne)).Store(transform.row[3]);
 					SetSpawnModifier(m_pParticleInstance, spawn, -1);
 					SetVelModifier(m_pParticleInstance, velocity, -1);
 					SetScaleModifier(m_pParticleInstance, scale, -1);
@@ -150,10 +150,10 @@ int GameEffectSurfaceCollision::Update(float deltaTime)
 // 0x00885AD0 folded on PC with GameEffectAirDust::Stop
 void GameEffectSurfaceCollision::Stop()
 {
-	this->::GameEffectParticleSystem::Stop();
+	GameEffectParticleSystem::Stop();
 }
 
-// Start: the particles start at once (no delay) with no spawn modifier on the system.
+// the particles start at once (no delay) with no spawn modifier on the system.
 void GameEffectSurfaceCollision::Start(float)
 {
 	GameEffectParticleSystem::Start(0.0f);
@@ -163,7 +163,7 @@ void GameEffectSurfaceCollision::Start(float)
 // Instancing the surface effect: the particle definition of the given name (definitions and
 // instances) is reset (OnReset) and instanced on its own (Instance) as the
 // effect's particle system, which is reset too; with a parent it goes under the parent
-// (the parent's AddChild) when it has no parent yet, and its particles start
+// (AddChildHead) when it has no parent yet, and its particles start
 // again.
 
 void GameEffectSurfaceCollision::OnInstance2(SeInstanceNode* parent, char* name, unsigned int)
@@ -191,15 +191,13 @@ void GameEffectSurfaceCollision::OnInstance2(SeInstanceNode* parent, char* name,
 // The surface collision effect switches off its particle system, takes it out of the
 // graph (RemoveFromGraph(1)) and lets it go; the particle effect base's destructor runs
 // after it.
-
 GameEffectSurfaceCollision::~GameEffectSurfaceCollision()
 {
-	SePtr<SeInstanceParticleSystemNode>& system = m_pParticleInstance;
-	SeInstanceParticleSystemNode* const node = system.Get();
+	SeInstanceParticleSystemNode* const node = m_pParticleInstance.Get();
 	if (node != 0)
 	{
 		SetSystemActive(node, false);
-		system->RemoveFromGraph(1);
+		m_pParticleInstance->RemoveFromGraph(1);
 	}
-	system = static_cast<SeInstanceParticleSystemNode*>(0);
+	m_pParticleInstance = static_cast<SeInstanceParticleSystemNode*>(0);
 }

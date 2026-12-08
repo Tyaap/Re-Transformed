@@ -1,13 +1,11 @@
-// The class is in SlSceneEntity.h. Not verified against the running game.
-#include "SlSceneCamera.h"
+// The class is in SlSceneEntity.h.
 #include "SlSceneEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneRef.h"
 #include "SlSceneSortList.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include <new>
 
 // the entity's one renderable goes on the sort list with its sort keys
 void SlSceneEntity::GatherRenderables(SlRenderContext&, unsigned int, unsigned int, SlSceneSortList* list)
@@ -54,10 +52,9 @@ void SlSceneEntity::UpdateCullSphere()
 {
 	using namespace SlSimdMath;
 	const SlVec c(m_boundingSphere);
-	const SlMatrix4& m = m_matrix;
-	const SlVec centre = (SplatX(c) * m.row[0] + SplatY(c) * m.row[1]) + (SplatZ(c) * m.row[2] + m.row[3]);
+	const SlVec centre = (SplatX(c) * m_matrix.row[0] + SplatY(c) * m_matrix.row[1]) + (SplatZ(c) * m_matrix.row[2] + m_matrix.row[3]);
 	const SlVec d(0.577f, 0.577f, 0.577f, 0.0f);
-	const SlVec scale = (SplatX(d) * m.row[0] + SplatY(d) * m.row[1]) + SplatZ(d) * m.row[2];
+	const SlVec scale = (SplatX(d) * m_matrix.row[0] + SplatY(d) * m_matrix.row[1]) + SplatZ(d) * m_matrix.row[2];
 	const SlVec sphere = SetW(centre, SplatX(Sqrt(LengthSq3(scale))) * SplatW(c));
 	sphere.Store(m_cullSphere.m_sphere);
 	SlCullSphere* const out = m_pCullSphere;
@@ -67,10 +64,8 @@ void SlSceneEntity::UpdateCullSphere()
 	}
 }
 
-// Is: the class's own id, then its bases' (inlined, or the next base's Is called). The scene object's base is the class of the
-// stored id; a light is a scene entity; the PSSM task asks the scene task's Is.
-
+// the scene object's own class id, or SlSceneRtti's.
 int SlSceneObject::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(SlSceneObject::ClassId()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneObject::ClassId()) || id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }

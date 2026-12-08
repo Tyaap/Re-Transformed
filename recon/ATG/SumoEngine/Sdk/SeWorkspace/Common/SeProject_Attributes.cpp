@@ -2,7 +2,7 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeProject.h"
-#include "SeWorkspace/Common/SeProject_Attributes.h"
+#include "SeProject_Attributes.h"
 #include "SeProjectManager.h"
 
 class SeMenu;
@@ -64,7 +64,7 @@ SE_RTTI* SeProjectEnd::GetSE_RTTIPtr() const
 // 0x0069E110 folded on PC with ASNDefinitionScreenFadeNode::OnDelete
 void SeProject::OnDelete()
 {
-	this->::SeDefinitionNode::OnDelete();
+	SeDefinitionNode::OnDelete();
 }
 
 void SeProjectEnd::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
@@ -78,7 +78,7 @@ void SeProject::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	m_SE_RTTI.m_isUserCreatable = 0;
 	m_SE_RTTI.m_isSerialised = 0;
 	m_SE_RTTI.m_nodeNameIsAFilename = 1;
-	attributes->AddChild("Master_Project", SeDataType(773, 0, 0x7FFFFFFF), &m_masterProject, 1, -1, -1, 0);
+	attributes->AddChild("Master_Project", SeDataType(0x305, 0, 0x7FFFFFFF), &m_masterProject, 1, -1, -1, 0);
 	attributes->AddChild("Dirty", SeDataType(0x50305, 0, 0x7FFFFFFF), &m_projectFlags, 1, 0, -1, 0);
 	attributes->AddChild("Saveable", SeDataType(0x50305, 0, 0x7FFFFFFF), &m_projectFlags, 1, 1, -1, 0);
 	attributes->AddChild("Edit state", SeDataType(0x50005, 0, 0x7FFFFFFF), &m_projectFlags, 4, 2, -1, 0);

@@ -1,17 +1,15 @@
-#include "SeUtils/Common/SeTimeLineFlowControlEvents.h"
+#include "SeTimeLineFlowControlEvents.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeTimeLineManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SeUtils/Common/SeTimeLineNodes.h"
+#include "SeTimeLineNodes.h"
 #include "SeDefinitionTimelineNode.h"
 
 // Run-time type records (SE_RTTI): the class name, parent record, class id, manager slot, size and
@@ -33,8 +31,6 @@ int SeInstanceTimeLineFlowControlEvent::OnReset()
 	SeInstanceTimeLineEventNodeBase::OnReset();
 	return 1;
 }
-
-// A timeline made from the definition; flag 1 tells whether it sits under an animation stream.
 
 SE_RTTI* SeDefinitionTimeLineFlowControlEvent::GetSE_RTTI() const  // 0x00572EE0
 {
@@ -122,7 +118,7 @@ void SeInstanceTimeLineFlowControlEvent::OnUpdate()
 		return;
 	}
 	const float now = timeline->GetTime();
-	const SeInstanceTimeLineEventNodeBase* const event = static_cast<const SeInstanceTimeLineEventNodeBase*>(this);
+	const SeInstanceTimeLineEventNodeBase* const event = this;
 	if (event->GetActivationTime() < now && now < event->GetActivationTime() + event->GetDurationTime() && m_fired == 0)
 	{
 		m_fired = 1;
@@ -148,8 +144,8 @@ void SeInstanceTimeLineFlowControlEvent::OnUpdate()
 	}
 }
 
-// A flow control event clears its node flag 0x2000 when it is made (the editor's copy of the
-// flags follows, without 0x8), then is made as an instance node.
+// A flow control event clears SeNodeBaseFlag_NoUpdateCallback when it is made, then is made as an
+// instance node.
 int SeInstanceTimeLineFlowControlEvent::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);

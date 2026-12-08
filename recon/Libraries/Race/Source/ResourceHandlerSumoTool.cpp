@@ -1,22 +1,22 @@
-#include "Libraries/Race/Source/ResourceHandlerSumoTool.h"
+#include "ResourceHandlerSumoTool.h"
 #include "ResourceDataBaseEntry.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "zlib.h"
-#include <stdio.h>
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 #include "SlFile/Common/SlFile.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SiffLoaderClass.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlFile/Common/SlFileHandle.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlFile/Common/SlFileAsyncJob.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
+#include <stdio.h>
 
 // The loader of a SumoTool package resource (type 4): it keeps the entry it loads. When
 // the last file of the package arrives, OnEvent links the package and queues MarkFileAsLoaded on
-// the renderer, which marks the entry ready. Not verified against the running game.
+// the renderer, which marks the entry ready.
 // The package goes: each of its two files is unlinked (when it was linked) and freed, the textures of its
 // ".gpu" data unregistered under the entry's name (for the second file, with the suffix of the language),
 // then the load set itself and every file handle but the last.
@@ -54,6 +54,7 @@ namespace
 		kStage_Done = 7
 	};
 }
+
 // a renderer task (OnEvent queues it once the package is linked)
 void SumoToolResourceLoadEvent::MarkFileAsLoaded(SlRenderContext& context, void* data)
 {
@@ -105,12 +106,12 @@ void SumoToolResourceLoadEvent::FreeBufferTask(SlRenderContext& context, void* d
 
 void SumoToolResourceLoadEvent::LinkSumoToolFile()
 {
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\ResourceHandlerSumoTool.cpp", 0x10C);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\ResourceHandlerSumoTool.cpp", 268);
 	SlDebugPrintf(SlDebugLevel_Info, "Setup SumoTool File: %s", m_path.AsChar());
 	SiffLoadSet* const loadSet = static_cast<SiffLoadSet*>(m_pEntry->m_resource.m_data);
 	if (m_bundlePending != 0 && m_pBundle != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\ResourceHandlerSumoTool.cpp", 0x117);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\ResourceHandlerSumoTool.cpp", 279);
 		SlDebugPrintf(SlDebugLevel_Info, "Decompress SumoTool File: %s", m_path.AsChar());
 		SumoToolUnpackTarget targets[6];
 		targets[0].m_pData = &loadSet->m_files[0].m_pData;
@@ -251,7 +252,6 @@ const char* SumoToolResourceLoadEvent::GetSumoToolLanguageExtension()
 		return "_IT";
 	case SumoPlatformLanguage_Spanish:
 		return "_SP";
-		// The cases span 2..7: both ends are listed and give the default
 	case SumoPlatformLanguage_EnglishUS:
 		return "_EN";
 	default:
@@ -264,7 +264,8 @@ const char* SumoToolResourceLoadEvent::GetSumoToolLanguageExtension()
 void SumoToolResourceLoadEvent::OnEvent(SlAsyncFileJob* job)
 {
 	m_lock.Lock();
-	if ((job->GetOp() == SlAsyncFileJob::Op_Close && job->GetState() == SlAsyncFileJob::State_Failed) || (job->GetOp() == SlAsyncFileJob::Op_Read && job->GetState() == SlAsyncFileJob::State_Done))
+	if ((job->GetOp() == SlAsyncFileJob::Op_Close && job->GetState() == SlAsyncFileJob::State_Failed) ||
+		(job->GetOp() == SlAsyncFileJob::Op_Read && job->GetState() == SlAsyncFileJob::State_Done))
 	{
 		if (--m_pendingFiles == 0)
 		{
@@ -280,7 +281,6 @@ void SumoToolResourceLoadEvent::OnEvent(SlAsyncFileJob* job)
 // GPU data (.gpu) and the relocations (.rel), each plain and with the language suffix, into the
 // load set. Every file opened is kept for later and read with its buffer aligned to 0x40; true
 // when any file was read.
-
 bool SumoToolResourceLoadEvent::StartLoad(bool async)
 {
 	bool loaded = false;
@@ -364,7 +364,7 @@ bool SumoToolResourceLoadEvent::StartLoad(bool async)
 			{
 				g_pGlobalAllocator = GetGlobalAllocator();
 			}
-			*data = static_cast<char*>(g_pGlobalAllocator->Alloc(fileSize, 0x40, 1, allocFlags));
+			*data = static_cast<char*>(g_pGlobalAllocator->Alloc(fileSize, 64, 1, allocFlags));
 			*size = handle->GetSize();
 			m_pEntry->m_file = handle;
 			m_fileHandles.push_back(handle);

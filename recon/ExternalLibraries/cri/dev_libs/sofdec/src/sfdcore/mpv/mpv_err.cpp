@@ -1,8 +1,4 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists.
-//
-// An error record: the callback, its object, the last code. The library's is at 0x00CDC224, a
-// handle's at +0x14DC.
+// An error record: the callback, its object and the last code. Each decoder handle has one; the library has one too.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <mmintrin.h>
@@ -13,7 +9,7 @@ extern "C"
 {
 	void mpverr_InitRecord(MpvErrorRecord* record);
 
-	MpvErrorRecord g_mpverr_Record;                                 // 0x00CDC224
+	MpvErrorRecord g_mpverr_Record;  // 0x00CDC224
 }
 
 extern "C"

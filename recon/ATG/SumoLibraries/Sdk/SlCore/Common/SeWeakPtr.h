@@ -1,13 +1,6 @@
 #pragma once
-// Hand-written. A pointer slot that does not count references, 8 bytes like an SePtr.
-// Known from the PC binary (SeDefinitionParticleStyleNode):
-// - constructing it zeroes both words (the style node's constructor does the same for its slots);
-// - assigning compares first and stores only a different pointer, with no reference counting, nulling included;
-// - nothing reads the second word. It is an object of its own, zeroed by its own constructor; an owner's constructor that
-// nulls the slot in its body re-reads the slot before the compare, which a second word zeroed by the slot's own
-// constructor does not give.
-// Guessed: the name (the engine's own name for it is unknown), the second word's type and the interface beyond
-// construction, assignment and access.
+// A pointer slot that does not count references, 8 bytes like an SePtr: assigning stores only a different pointer.
+// Guessed: the name, the second word's type and the interface beyond construction, assignment and access.
 template <class T>
 class SeWeakPtr
 {

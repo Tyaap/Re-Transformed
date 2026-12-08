@@ -2,23 +2,24 @@
 #include "CSizedStringGen.h"
 #include "HUDObject.h"
 
-namespace HUD {
+namespace HUD
+{
 class HUDObject_GMVersusScore : public HUD::HUDObject
 {
 public:
-    virtual ~HUDObject_GMVersusScore(); // 0x00716B30
-    virtual void Reset() override; // 0x00716890
-    virtual void Update(float) override; // 0x007168C0
-    virtual void StartTransition(unsigned int) {} // 0x0068CB30
+	virtual ~HUDObject_GMVersusScore(); // 0x00716B30
+	virtual void Reset() override; // 0x00716890
+	virtual void Update(float) override; // 0x007168C0
+	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-    void swapFaceLoser(unsigned int, unsigned int);  // 0x007168F0
-    void swapFace(unsigned int, unsigned int);  // 0x007169A0
-    HUDObject_GMVersusScore(unsigned int);  // 0x00716A60
-    void SetOpponent(int, unsigned int);  // 0x00716BF0 [scored]
-    void SetLives(int, int);  // 0x00716E70
+	void swapFaceLoser(unsigned int, unsigned int);  // 0x007168F0
+	void swapFace(unsigned int, unsigned int);  // 0x007169A0
+	HUDObject_GMVersusScore(unsigned int);  // 0x00716A60
+	void SetOpponent(int, unsigned int);  // 0x00716BF0
+	void SetLives(int, int);  // 0x00716E70
 
-    int m_wins; // +0x2C
-    CSizedStringGen m_text; // +0x30
+	int m_wins; // +0x2C
+	CSizedStringGen m_text; // +0x30
 };
 }
 

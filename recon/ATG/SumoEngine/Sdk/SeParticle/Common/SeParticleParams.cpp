@@ -1,17 +1,15 @@
 #include "SeCore/Common/SeRTTI.h"
-#include "SeParticle/Common/SeParticleParams.h"
+#include "SeParticleParams.h"
 #include "SeInstanceParticleParamsNode.h"
 #include "SeParticleManager.h"
 
-// The two creation functions for the instance node (cdecl, defined elsewhere). Both allocate a 0x90-byte
-// SeInstanceParticleParamsNode, name it and attach it to the
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -55,10 +53,10 @@ void SeInstanceParticleParamsNode::OnUpdate()
 
 // Creates the instance node for this definition, under the given name or else under the
 // definition's own name, and fills it in from the definition.
-SePtr<SeInstanceNode > SeDefinitionParticleParamsNode::Instance(const char* name, SeInstanceNode* parent,
+SePtr<SeInstanceNode> SeDefinitionParticleParamsNode::Instance(const char* name, SeInstanceNode* parent,
 	unsigned int flags)
 {
-	SePtr<SeInstanceParticleParamsNode > instance;
+	SePtr<SeInstanceParticleParamsNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceParticleParamsNode>(this, name);
@@ -67,12 +65,8 @@ SePtr<SeInstanceNode > SeDefinitionParticleParamsNode::Instance(const char* name
 	{
 		instance = SeCreateNode<SeInstanceParticleParamsNode>(this, GetName(), m_uid);
 	}
-	// A direct call to SeDefinitionNode::InstanceDataAndHeirarchy. The generated SeDefinitionNode
-	// header declares no virtuals, so the call is qualified with this class, which has that same inherited function.
 	SeDefinitionParticleParamsNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	// The local is released after the result has taken its own reference
-	// (presumably a conversion from the SePtr of the derived node class).
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // SeInstanceParticleParamsNode

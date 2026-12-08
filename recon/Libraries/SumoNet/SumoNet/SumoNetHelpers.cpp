@@ -1,11 +1,6 @@
-
 // The signed difference a - b of two counters that wrap around after 2^bits, mapped into
 // [-2^(bits-1), 2^(bits-1)] (so 2 - 14 on a 4 bit counter is +4, not -12).
-//
-// The generated SumoNet_functions.h declares it void with
-// three ints (the return value is used), so it is declared here with its return type instead of
-// including that header.
-#include "Libraries/SumoNet/SumoNet/SumoNetHelpers.h"
+#include "SumoNetHelpers.h"
 
 namespace SumoNet
 {

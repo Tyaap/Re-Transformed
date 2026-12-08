@@ -3,7 +3,7 @@
 // packed: removing one moves the last pair into its place. The table starts at 0x100 pairs and
 // doubles.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 
 SlCollisionPairManager::~SlCollisionPairManager()
@@ -48,8 +48,8 @@ void SlCollisionPairManager::GrowTo(unsigned int capacity)
 	}
 	m_capacity = capacity;
 	m_hashMask = capacity - 1;
-	int* const next = static_cast<int*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(int), 0x10));
-	SlCollisionPair* const pairs = static_cast<SlCollisionPair*>(SlPhysicsAllocator::ms_pAllocateFunc(m_capacity * sizeof(SlCollisionPair), 0x10));
+	int* const next = static_cast<int*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(int), 16));
+	SlCollisionPair* const pairs = static_cast<SlCollisionPair*>(SlPhysicsAllocator::ms_pAllocateFunc(m_capacity * sizeof(SlCollisionPair), 16));
 	if (m_pPairs != 0)
 	{
 		memcpy(pairs, m_pPairs, m_numPairs * sizeof(SlCollisionPair));
@@ -58,7 +58,7 @@ void SlCollisionPairManager::GrowTo(unsigned int capacity)
 	{
 		SlPhysicsAllocator::ms_pFreeFunc(m_pHashTable);
 	}
-	m_pHashTable = static_cast<int*>(SlPhysicsAllocator::ms_pAllocateFunc(m_capacity * sizeof(int), 0x10));
+	m_pHashTable = static_cast<int*>(SlPhysicsAllocator::ms_pAllocateFunc(m_capacity * sizeof(int), 16));
 	for (unsigned int i = 0; i < m_capacity; ++i)
 	{
 		m_pHashTable[i] = -1;
@@ -107,7 +107,7 @@ SlCollisionPair* SlCollisionPairManager::AddCollisionPair(unsigned short idA, un
 	{
 		if (m_capacity == 0)
 		{
-			m_capacity = 0x100;
+			m_capacity = 256;
 		}
 		GrowTo(m_capacity * 2);
 		hash = SlCollisionPair_Hash(idB, idA, m_hashMask);
@@ -213,7 +213,7 @@ int SlCollisionPairManager::RemovePair(unsigned short idA, unsigned short idB)
 	return 1;
 }
 
-// the hash bucket of a pair of object ids (the first in EAX)
+// the hash bucket of a pair of object ids
 unsigned int SlCollisionPair_Hash(unsigned int first, unsigned int second, unsigned int mask)
 {
 	unsigned int key = first << 16 | (second & 0xFFFF);

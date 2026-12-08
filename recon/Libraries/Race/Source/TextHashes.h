@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written. Scene text / object hashes (SceneManager::GetTextString and the scenes) whose names are exe strings.
+// Scene text / object hashes (SceneManager::GetTextString and the scenes) whose names are exe strings.
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
-// Known: names, values. Assumed: enumerators (like the GenHashTable_* tables), the enum unnamed.
+// Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
 enum
 {
 	HASH_BUTTON_BAR = 0x64448F7D,
@@ -112,9 +112,8 @@ enum
 	HASH_QUIT_GAME = 0x682E3DFE,
 	HASH_RESTART_CUP = 0xD11FFDD6,
 	HASH_END_SESSION = 0x0283ECC3,
-	// scene object / key frame names of the HUD and race scenes, recovered by hashing the words of the
-	// known names (work/fp2/scripts/hashwords.py). Known: values. Guessed: names (the hash of the name matches;
-	// not seen as an exe string).
+	// scene object / key frame names of the HUD and race scenes, recovered by hashing the words of the known
+	// names. Guessed: the names (their hashes match).
 	HASH_BOOST_ADDED = 0xF32252C0,
 	HASH_LOAD_END = 0x0D02F4DA,
 	HASH_LOAD_START = 0xBFC05D67,

@@ -3,12 +3,10 @@
 // the ray's object callback. A concave shape's triangles are tested one at a time in the shape's
 // local space (Moller-Trumbore, 1e-6 for a parallel ray); a hit (in front, or anywhere when double
 // sided) goes to the listener, which gives the result to fill in.
-//
-// SlRayIntersectTriangle's name is descriptive.
-#include "SlPhysics/Common/SlCollisionRayBase.h"
+#include "SlCollisionRayBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollShapeClasses.h"
+#include "SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include <intrin.h>
 #include <malloc.h>
@@ -16,7 +14,6 @@
 #include <string.h>
 
 // The ray base
-
 SlCollisionRayBase::SlCollisionRayBase()
 {
 	m_pFilter = 0;
@@ -90,7 +87,6 @@ void SlCollisionRayBase::RayTestAllPairs(unsigned int collisionType)
 
 // The ray-cast triangle: the ray taken into the shape's local space (or the object's, for a shape
 // that is not given; or left alone without an object)
-
 void SlRayCastTriangle::SetupForProcess(SlCollisionObject* object, const SlCollShape* shape, const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& direction, unsigned int doubleSided, unsigned short sapHandle, SlRayCastTriangleListener* listener, unsigned int collisionMask)
 {
 	using namespace SlSimdMath;
@@ -109,7 +105,7 @@ void SlRayCastTriangle::SetupForProcess(SlCollisionObject* object, const SlCollS
 	}
 	else
 	{
-		SlSimdMath::SlMatrix4 inverse;
+		SlMatrix4 inverse;
 		InverseAffine(inverse, SlMat(object->m_worldTransform));
 		TransformPoint(SlVec(start), inverse).Store(m_localStart);
 		TransformNormal(SlVec(direction), inverse).Store(m_localDirection);

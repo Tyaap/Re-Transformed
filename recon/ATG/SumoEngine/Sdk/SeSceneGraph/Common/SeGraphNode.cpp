@@ -1,13 +1,12 @@
 #include "SeGraphNode.h"
 #include "SeInstanceNode.h"
-#include "SeSceneGraph/Common/SeTransform.h"
+#include "SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SeGraphNodeRenderMask.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCore/Common/SePtr.h"
@@ -15,11 +14,11 @@
 #include "SeAnimation/Common/SeGraphNodeFlagForUpdate.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagedNode.h"
 
 // A graph node keeps its parent and, as its initial state, the parent and the node flags (the edit copy without
@@ -32,23 +31,26 @@
 
 namespace
 {
-	const unsigned int kResetFlags = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug | SeNodeBaseFlag_DisableThisRender | SeNodeBaseFlag_DisableThisUpdate | SeNodeBaseFlag_DisableThisRenderDebug | SeNodeBaseFlag_Paused;
+	const unsigned int kResetFlags = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate |
+		SeNodeBaseFlag_EnableRenderDebug | SeNodeBaseFlag_DisableThisRender | SeNodeBaseFlag_DisableThisUpdate |
+		SeNodeBaseFlag_DisableThisRenderDebug | SeNodeBaseFlag_Paused;
 }
+
 // two more node pointers that stay empty: the first is only destroyed at exit, nothing reads it (descriptive
 // name); the second is what an instance whose definition is not resolved yet (flag 0x02000000) reads as its
 // definition: a plain definition pointer (m_pDefinition).
-static SePtr<SeNodeBase > s_emptyNodeRef;                             // 0x00BC42A0
-SeWeakPtr<SeDefinitionNode > SeInstanceNode::ms_pNullDefinition;                     // 0x00BC42A8
+static SePtr<SeNodeBase> s_emptyNodeRef;  // 0x00BC42A0
+SeWeakPtr<SeDefinitionNode> SeInstanceNode::ms_pNullDefinition;  // 0x00BC42A8
 
 // attribute names the file keeps but nothing reads (only constructed and destroyed)
-SlStringT<char> g_DirtyName("Dirty");                                 // 0x00BC42D0
-SlStringT<char> g_EditStateName("EditState");                             // 0x00BC42F0
-SlStringT<char> g_SaveableName("Saveable");                              // 0x00BC42B0
+SlStringT<char> g_DirtyName("Dirty");  // 0x00BC42D0
+SlStringT<char> g_EditStateName("EditState");  // 0x00BC42F0
+SlStringT<char> g_SaveableName("Saveable");  // 0x00BC42B0
 
 // The class mutex and the parent of a node whose parent is
 // not resolved yet (always empty).
-SlMutex SeGraphNode::m_ClassMutex;                                       // 0x00BC4270
-SePtr<SeGraphNode > SeGraphNode::ms_EmptyParent;
+SlMutex SeGraphNode::m_ClassMutex;  // 0x00BC4270
+SePtr<SeGraphNode> SeGraphNode::ms_EmptyParent;
 
 void SeGraphNode::OnDelete()
 {
@@ -56,9 +58,7 @@ void SeGraphNode::OnDelete()
 	SeNodeBase::OnDelete();
 }
 
-// the per-node calls a subtree walk makes when a subtree joins or leaves the graph. SeGraphNode::SignalDirty: a header inline
-// (SeGraphNode.h); its copy here is the member pointer's (SeGraphNode::TraverseDepthFirst).
-
+// the per-node calls a subtree walk makes when a subtree joins or leaves the graph.
 void SeGraphNode::SignalAddedToGraph()
 {
 	OnAddedToGraphInternal();
@@ -90,7 +90,7 @@ void SeGraphNode::OnMessage(SeMessageBase* message)
 		case SeMessageId_Connect:
 			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGraphNode.cpp", 0x1A6);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGraphNode.cpp", 422);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to reset an Sg Node while in Edit mode Ignored!!");
 				return;
 			}
@@ -100,13 +100,13 @@ void SeGraphNode::OnMessage(SeMessageBase* message)
 	SeNodeBase::OnMessage(message);
 }
 
-// TraverseUpdateWorldTransforms: a node that is active and visible (flags 1 and 4) and not frozen (flag 0x20
+// a node that is active and visible (flags 1 and 4) and not frozen (flag 0x20
 // clear) updates its own transform when it has one (flag 0x20000000) and its first child with its children (a
 // call with true); with children set the siblings update on their own (a call with false).
 void SeGraphNode::TraverseUpdateWorldTransforms(bool siblings)
 {
 	const unsigned int flags = m_nodeFlags;
-	if ((((~flags & SeNodeBaseFlag_DisableThisUpdate) | (flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) ^ (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_DisableThisUpdate)) == 0)   // xor form (0x00566D34)
+	if ((((~flags & SeNodeBaseFlag_DisableThisUpdate) | (flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate))) ^ (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_DisableThisUpdate)) == 0)   // 0x00566D34
 	{
 		if ((flags & SeNodeBaseFlag_Transform) != 0)
 		{
@@ -149,16 +149,15 @@ int SeGraphNode::OnCommitCurrentStateToInitialState()
 	return 1;
 }
 
-// A plain graph node has no scene object (the base answer: an empty reference). Walking a subtree depth first
-// calls the member on each node, then walks its children (the first child, then the next sibling).
-SlSceneRef<SlSceneObject > SeGraphNode::GetSlSceneObject()
+// A plain graph node has no scene object (the base answer: an empty reference).
+SlSceneRef<SlSceneObject> SeGraphNode::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >();
+	return SlSceneRef<SlSceneObject>();
 }
 
 int SeGraphNodeRenderMaskVisitor::Visit(SeGraphNode* node)
 {
-	SlSceneRef<SlSceneObject > object = node->GetSlSceneObject();
+	SlSceneRef<SlSceneObject> object = node->GetSlSceneObject();
 	if (object.Get() != 0)
 	{
 		const unsigned int mask = (object->m_drawFlags | (m_set & object->m_windowMask)) & ~(m_clear & object->m_windowMask);
@@ -177,8 +176,7 @@ void SeGraphNode_ModifyRenderMaskTask(SlRenderContext&, SeGraphNodeRenderMaskVis
 }
 
 // The node's scene object goes on or off the render thread's side through a queued task, which
-// takes a reference along and lets it go when it has run. On the PC the two task bodies are folded with
-// Water's identical ones (0x00460C10 / 0x00460C70).
+// takes a reference along and lets it go when it has run.
 struct ActivateDeactivateRenderData
 {
 	static void OnActivateRender(SlRenderContext&, void* data)
@@ -268,14 +266,14 @@ SeGraphNode* SeGraphNode::FindNodeThatDerivesFrom(const SE_RTTI& type)
 	return found;
 }
 
-SePtr<SeGraphNode > SeGraphNode::FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI& type)
+SePtr<SeGraphNode> SeGraphNode::FindFirstDecendantInternalThatDeriveFrom(const SE_RTTI& type)
 {
 	SeGraphNode* const child = m_pFirstChild;
 	if (child != 0)
 	{
-		return SePtr<SeGraphNode >(child->FindNodeThatDerivesFrom(type));
+		return SePtr<SeGraphNode>(child->FindNodeThatDerivesFrom(type));
 	}
-	return SePtr<SeGraphNode >();
+	return SePtr<SeGraphNode>();
 }
 
 SE_RTTI* SeGraphNode::GetSE_RTTI() const  // 0x005670E0
@@ -333,7 +331,7 @@ void SeGraphNode_ModifyRenderMaskRecursiveTask(SlRenderContext&, SeGraphNodeRend
 	}
 }
 
-// ModifyRenderMask: the visitor (the node, the bits to set and to clear) goes to the render thread
+// the visitor (the node, the bits to set and to clear) goes to the render thread
 // as the payload of a render command, which visits the node alone or, recursive, the node and
 // its subtree.
 void SeGraphNode::ModifyRenderMask(unsigned int set, unsigned int clear, unsigned int recursive)
@@ -353,23 +351,22 @@ void SeGraphNode::ModifyRenderMask(unsigned int set, unsigned int clear, unsigne
 	RenderCommand_Submit(payload);
 }
 
-// GetLastChild: the children form a ring through their previous links, so the last child
+// the children form a ring through their previous links, so the last child
 // is the first child's previous one.
-
-SePtr<SeGraphNode > SeGraphNode::GetLastChild()
+SePtr<SeGraphNode> SeGraphNode::GetLastChild()
 {
 	if (m_pFirstChild != 0)
 	{
-		return SePtr<SeGraphNode >(m_pFirstChild->m_pPrevSibling);
+		return SePtr<SeGraphNode>(m_pFirstChild->m_pPrevSibling);
 	}
-	return SePtr<SeGraphNode >();
+	return SePtr<SeGraphNode>();
 }
 
 // A child without a parent goes first among the children: the old first child becomes its next
 // sibling, the ring's last child its previous one (itself when it is the only child); it learns
 // its parent, joins the graph (flag 0x8000, queued for an update, OnAddedToGraphInternal) and so
 // does its subtree (dirty, then added).
-void SeGraphNode::AddChildHead(const SePtr<SeGraphNode >& child)
+void SeGraphNode::AddChildHead(const SePtr<SeGraphNode>& child)
 {
 	SlMutexLock lock(m_ClassMutex);
 	if (child->GetParent().Get() == 0)
@@ -385,7 +382,7 @@ void SeGraphNode::AddChildHead(const SePtr<SeGraphNode >& child)
 		}
 		m_pFirstChild = child;
 		{
-			const SePtr<SeGraphNode > parent(this);
+			const SePtr<SeGraphNode> parent(this);
 			child->SetParent(parent);
 		}
 		if (last == 0)
@@ -393,7 +390,7 @@ void SeGraphNode::AddChildHead(const SePtr<SeGraphNode >& child)
 			last = child;
 		}
 		{
-			const SePtr<SeGraphNode > tail(last);
+			const SePtr<SeGraphNode> tail(last);
 			if (m_pFirstChild.Get() != 0)
 			{
 				m_pFirstChild->m_pPrevSibling = tail;
@@ -413,7 +410,7 @@ void SeGraphNode::AddChildHead(const SePtr<SeGraphNode >& child)
 
 // The node goes into the ring of children right behind this one, under the same parent, and joins the graph
 // like a new child.
-void SeGraphNode::InsertAfter(const SePtr<SeGraphNode >& child)
+void SeGraphNode::InsertAfter(const SePtr<SeGraphNode>& child)
 {
 	SlMutexLock lock(m_ClassMutex);
 	child->SetParent(GetParent());
@@ -429,15 +426,15 @@ void SeGraphNode::InsertAfter(const SePtr<SeGraphNode >& child)
 	{
 		child->m_pNextSibling->m_pPrevSibling = child;
 	}
-	child->m_pPrevSibling = SePtr<SeGraphNode >(this);
+	child->m_pPrevSibling = SePtr<SeGraphNode>(this);
 	if (child->GetPrevSibling().Get() == 0 && child->GetParent().Get() != 0)
 	{
 		child->GetParent()->m_pFirstChild = child;
 	}
 	if (child->m_pNextSibling.Get() == 0)
 	{
-		const SePtr<SeGraphNode > tail(child);
-		const SePtr<SeGraphNode >& parent = GetParent();
+		const SePtr<SeGraphNode> tail(child);
+		const SePtr<SeGraphNode>& parent = GetParent();
 		if (parent->m_pFirstChild.Get() != 0)
 		{
 			parent->m_pFirstChild->m_pPrevSibling = tail;
@@ -456,7 +453,7 @@ void SeGraphNode::InsertAfter(const SePtr<SeGraphNode >& child)
 
 // A child goes last among the children: the old last child's next sibling, the ring's previous one of
 // the first child; it learns its parent and joins the graph like AddChildHead's, subtree too.
-void SeGraphNode::AddChildTail(const SePtr<SeGraphNode >& child)
+void SeGraphNode::AddChildTail(const SePtr<SeGraphNode>& child)
 {
 	SlMutexLock lock(m_ClassMutex);
 	if (m_pFirstChild.Get() == 0)
@@ -468,13 +465,13 @@ void SeGraphNode::AddChildTail(const SePtr<SeGraphNode >& child)
 	{
 		last->m_pNextSibling = child;
 	}
-	child->m_pPrevSibling = SePtr<SeGraphNode >(last);
+	child->m_pPrevSibling = SePtr<SeGraphNode>(last);
 	{
-		const SePtr<SeGraphNode > parent(this);
+		const SePtr<SeGraphNode> parent(this);
 		child->SetParent(parent);
 	}
 	{
-		const SePtr<SeGraphNode > tail(child);
+		const SePtr<SeGraphNode> tail(child);
 		if (m_pFirstChild.Get() != 0)
 		{
 			m_pFirstChild->m_pPrevSibling = tail;
@@ -510,7 +507,7 @@ void SeGraphNode::RemoveFromGraph(unsigned int recursive)
 	if (parent != 0)
 	{
 		last = parent->GetLastChild().Get();
-		parent->OnChildRemoveFromGraph(SePtr<SeNodeBase >(this));
+		parent->OnChildRemoveFromGraph(SePtr<SeNodeBase>(this));
 	}
 	if (m_pNextSibling.Get() != 0)
 	{
@@ -530,21 +527,21 @@ void SeGraphNode::RemoveFromGraph(unsigned int recursive)
 	}
 	if (parent != 0)
 	{
-		const SePtr<SeGraphNode > tail(last);
+		const SePtr<SeGraphNode> tail(last);
 		if (parent->m_pFirstChild.Get() != 0)
 		{
 			parent->m_pFirstChild->m_pPrevSibling = tail;
 		}
 	}
-	SetParent(SePtr<SeGraphNode >());
-	m_pNextSibling = SePtr<SeGraphNode >();
-	m_pPrevSibling = SePtr<SeGraphNode >();
+	SetParent(SePtr<SeGraphNode>());
+	m_pNextSibling = SePtr<SeGraphNode>();
+	m_pPrevSibling = SePtr<SeGraphNode>();
 	if (recursive != 0)
 	{
-		SePtr<SeGraphNode > child = m_pFirstChild;
+		SePtr<SeGraphNode> child = m_pFirstChild;
 		while (child.Get() != 0)
 		{
-			const SePtr<SeGraphNode > current(child);
+			const SePtr<SeGraphNode> current(child);
 			child = current->m_pNextSibling;
 			current->RemoveFromGraph(recursive);
 		}

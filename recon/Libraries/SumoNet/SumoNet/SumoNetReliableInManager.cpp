@@ -3,10 +3,10 @@
 // channel is ordered or fragmented or has no callback yet: an ordered one waits for every older
 // id, a fragmented one for all its fragments, which are joined.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetHelpers.h"
+#include "SumoNetHelpers.h"
 #include "SumoNetPacketManagerClasses.h"
-#include <malloc.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <malloc.h>
 
 namespace SumoNet
 {
@@ -116,8 +116,7 @@ namespace SumoNet
 			RaceNetDebugPrintf("NetReliableInManager warning: discarding packet due to full received ID buffer, please increase RECEIVED_ID_MAX\n");
 			return;
 		}
-		const Channel& channel = m_channels[channelIndex];
-		if (channel.m_initialised == 0 || channel.m_callback == 0 || channel.m_ordered || channel.m_fragmented)
+		if (m_channels[channelIndex].m_initialised == 0 || m_channels[channelIndex].m_callback == 0 || m_channels[channelIndex].m_ordered || m_channels[channelIndex].m_fragmented)
 		{
 			if (m_numPackets == MAX_PACKETS)
 			{
@@ -140,14 +139,13 @@ namespace SumoNet
 		}
 		else
 		{
-			channel.m_callback(channelIndex, packet, m_pPeer, channel.m_pData);
+			m_channels[channelIndex].m_callback(channelIndex, packet, m_pPeer, m_channels[channelIndex].m_pData);
 		}
 		UpdateNextOrderedId(id);
 		UpdateCallbacks();
-		ReceivedId& received = m_receivedIds[m_numReceivedIds];
-		received.m_id = id;
-		received.m_acked = 0;
-		received.m_channel = channelIndex;
+		m_receivedIds[m_numReceivedIds].m_id = id;
+		m_receivedIds[m_numReceivedIds].m_acked = 0;
+		m_receivedIds[m_numReceivedIds].m_channel = channelIndex;
 		++m_numReceivedIds;
 	}
 

@@ -6,12 +6,10 @@
 // Guessed: the instance's member names.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCameraPerlinNoise.h"
-
-#include <math.h>
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
-// The file's own helpers: Noise and SmoothedNoise are in the file's anonymous namespace (each with a
-// float the body does not read), SmoothedNoise and InterpolatedNoise are out of line on the PC.
+// The file's own helpers, in an anonymous namespace.
 namespace
 {
 	inline float Noise(int n)
@@ -28,7 +26,6 @@ namespace
 		return static_cast<float>(Noise(below) * 0.25 + Noise(centre) * 0.5 + Noise(above) * 0.25);
 	}
 
-	// kept: a function of the original (0x004A4F40)
 	float InterpolatedNoise(float x)
 	{
 		const float whole = static_cast<float>(static_cast<int>(x));
@@ -81,9 +78,11 @@ void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, fl
 	const float keep = 1.0f - def.m_fSmooth;
 	const float smoothedPitch = m_previousPitch * keep + def.m_fSmooth * pitch;
 	pitch = smoothedPitch;
-	const float yawNoise = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 40.0), def.m_fPerlinPersistence, octaves) * (def.m_fYawScale * scale));
+	const float yawNoise = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 40.0),
+		def.m_fPerlinPersistence, octaves) * (def.m_fYawScale * scale));
 	yaw = yawNoise * def.m_fSmooth + m_previousYaw * keep;
-	const float rollNoise = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 60.0), def.m_fPerlinPersistence, octaves) * (def.m_fRollScale * scale));
+	const float rollNoise = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 60.0),
+		def.m_fPerlinPersistence, octaves) * (def.m_fRollScale * scale));
 	roll = rollNoise * def.m_fSmooth + m_previousRoll * keep;
 	m_previousPitch = smoothedPitch;
 	m_previousYaw = yaw;

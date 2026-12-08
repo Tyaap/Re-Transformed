@@ -1,24 +1,21 @@
 // The runtime primitives' two vertex declarations (position + colour, and position + colour +
-// texture coordinate), counted resource pointers released at exit. Names from the original build's
-// static members; which is which from the buffers that use them (GetPosColBuffer and GetPosColTexBuffer each read one of them).
+// texture coordinate), counted resource pointers released at exit.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlMaterial2.h"
-
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRuntimePrim.h"
-#include "SlRuntimePrim/Common/SlRuntimePrim_RenderTasks.h"
+#include "SlRuntimePrim_RenderTasks.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlPrimitive.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include "SlRuntimePrimStreams.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 
-// The limits: the four sizes are constant data; the two buffer counts are stored at start-up.
-// The original's counts presumably came from another file; the counts are set here by a start-up object instead.
-SlRuntimePrimPrefs SlRuntimePrim::ms_Prefs = { 30000, 30000, 30000, 30000 };   // 0x00B192C4
+// The limits: the four sizes are constant data; a start-up object below sets the two buffer counts.
+SlRuntimePrimPrefs SlRuntimePrim::ms_Prefs = { 30000, 30000, 30000, 30000 };  // 0x00B192C4
 
 namespace
 {
@@ -33,25 +30,26 @@ namespace
 		}
 	};
 }
+
 static PrefsBufferCounts s_prefsBufferCounts;
-SlResPtr<SlVertexDeclaration> SlRuntimePrim::ms_pvtxDeclaration_PosCol;      // 0x00BC6974
-SlResPtr<SlVertexDeclaration> SlRuntimePrim::ms_pvtxDeclaration_PosColTex;   // 0x00BC693C
-// the chain of render buffers the primitives are written to (the original's ms_BufferChain)
-SlRenderBufferChain<SlRuntimePrimRenderBuffer> SlRuntimePrim::ms_BufferChain;   // 0x00BC6940
-int SlRuntimePrim::ms_bCanSubmit;                                               // 0x00BC6924
+SlResPtr<SlVertexDeclaration> SlRuntimePrim::ms_pvtxDeclaration_PosCol;  // 0x00BC6974
+SlResPtr<SlVertexDeclaration> SlRuntimePrim::ms_pvtxDeclaration_PosColTex;  // 0x00BC693C
+// the chain of render buffers the primitives are written to
+SlRenderBufferChain<SlRuntimePrimRenderBuffer> SlRuntimePrim::ms_BufferChain;  // 0x00BC6940
+int SlRuntimePrim::ms_bCanSubmit;  // 0x00BC6924
 // the buffer primitives are going into; 0 once it is full or none could be had
-SlRuntimePrimRenderBuffer* SlRuntimePrim::ms_pWriteBuffer;                    // 0x00BC6928
+SlRuntimePrimRenderBuffer* SlRuntimePrim::ms_pWriteBuffer;  // 0x00BC6928
 // the same buffer until the end of the frame, when it goes to the render thread
-SlRuntimePrimRenderBuffer* SlRuntimePrim::ms_pSubmitBuffer;                   // 0x00BC692C
+SlRuntimePrimRenderBuffer* SlRuntimePrim::ms_pSubmitBuffer;  // 0x00BC692C
 // the buffer the window is drawing the runtime primitives from (set by its render task)
-SlRuntimePrimRenderBuffer* SlRuntimePrim::ms_pReadBuffer;                     // 0x00BC6930
-ISlRuntimePrimCallback* SlRuntimePrim::ms_pCallbacks;                         // 0x00BC6934
-int SlRuntimePrim::ms_bInitialised;                                             // 0x00BC6938
+SlRuntimePrimRenderBuffer* SlRuntimePrim::ms_pReadBuffer;  // 0x00BC6930
+ISlRuntimePrimCallback* SlRuntimePrim::ms_pCallbacks;  // 0x00BC6934
+int SlRuntimePrim::ms_bInitialised;  // 0x00BC6938
 
 // the primitive types that are never extended by a later request, by SlPrimitiveType
-static const unsigned char s_primitiveTypeCannotExtend[8] = { 0, 0, 1, 0, 1, 1, 0, 1 };   // 0x009F39DC
+static const unsigned char s_primitiveTypeCannotExtend[8] = { 0, 0, 1, 0, 1, 1, 0, 1 };  // 0x009F39DC
 
-const unsigned int SlRuntimePrim::ms_uiMaxFramesToBuffer = 3;   // 0x009F39D8
+const unsigned int SlRuntimePrim::ms_uiMaxFramesToBuffer = 3;  // 0x009F39D8
 
 int SlRuntimePrimStreamPair::AllocatePosCol(unsigned int numIndices, unsigned int numVertices,
 	unsigned int** outIndices, SlPrimVertex_PosCol** outVertices)
@@ -191,7 +189,7 @@ int SlRuntimePrim::GetPosColBuffer(SlMaterial2* material, SlPrimitiveType type, 
 		if (s_warnedIndices == 0)
 		{
 			s_warnedIndices = 1;
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 0x54);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 84);
 			SlDebugPrintfNoLevel("SePrimManager::GetPosColBuffer Cannot satisfy request for %d Indices, %d / %d indices already in use.\n",
 				numIndices, streams.m_indexCount, ms_Prefs.m_maxPosColIndices);
 		}
@@ -202,7 +200,7 @@ int SlRuntimePrim::GetPosColBuffer(SlMaterial2* material, SlPrimitiveType type, 
 		if (s_warnedVertices == 0)
 		{
 			s_warnedVertices = 1;
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 0x5A);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 90);
 			SlDebugPrintfNoLevel("SePrimManager::GetPosColBuffer Cannot satisfy request for %d Vertices, %d / %d vertices already in use.\n",
 				numVertices, streams.m_vertexCount, ms_Prefs.m_maxPosColVertices);
 		}
@@ -288,7 +286,7 @@ int SlRuntimePrim::GetPosColTexBuffer(SlMaterial2* material, SlPrimitiveType typ
 		if (s_warnedIndices == 0)
 		{
 			s_warnedIndices = 1;
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 0xBE);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 190);
 			SlDebugPrintfNoLevel("SePrimManager::GetPosColTexBuffer Cannot satisfy request for %d Indices, %d / %d indices already in use.\n",
 				numIndices, streams.m_indexCount, ms_Prefs.m_maxPosColTexIndices);
 		}
@@ -299,7 +297,7 @@ int SlRuntimePrim::GetPosColTexBuffer(SlMaterial2* material, SlPrimitiveType typ
 		if (s_warnedVertices == 0)
 		{
 			s_warnedVertices = 1;
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 0xC4);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlRuntimePrim.cpp", 196);
 			SlDebugPrintfNoLevel("SePrimManager::GetPosColTexBuffer Cannot satisfy request for %d Vertices, %d / %d vertices already in use.\n",
 				numVertices, streams.m_vertexCount, ms_Prefs.m_maxPosColTexVertices);
 		}

@@ -1,34 +1,32 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "WeaponIconService.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Driver.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
-
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <new>
 #include "GameEffectAnimation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include "Libraries/Race/Source/Racer.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "Racer.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
-// The icon animation keeps the sixteen weapon icon models of its effect's scene (found by name,
-// WeaponIconAnim::ModelNames in the original build), shows the one of the weapon played (the table
+// The icon animation keeps the sixteen weapon icon models of its effect's scene (found by name),
+// shows the one of the weapon played (the table
 // maps the weapon types to a model, -1: none) and hides the others.
 // WeaponIconAnim::Update spins the weapon icon above a racer's head: the angle advances by the
 // spin speed and wraps at 2 pi; the icon's transform is a uniform scale turned about Y by the
@@ -39,9 +37,9 @@
 
 class Message;
 
-float g_WeaponIconAnim_SpinSpeed;                                            // 0x00C4DF2C
-int g_WeaponIconAnim_UseHeadTracking;                                        // 0x00C4DF30
-extern const char* g_WeaponIconService_WeaponTypeNames[0x28] = {
+float g_WeaponIconAnim_SpinSpeed;  // 0x00C4DF2C
+int g_WeaponIconAnim_UseHeadTracking;  // 0x00C4DF30
+extern const char* g_WeaponIconService_WeaponTypeNames[kWPN_MAX_TYPES] = {
 	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
 	"kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN",
 	"kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET", "kWPN_NON_HOMING_ROCKET_ALT", "kWPN_ARENA_NON_HOMING_ROCKET",
@@ -52,38 +50,37 @@ extern const char* g_WeaponIconService_WeaponTypeNames[0x28] = {
 	"kWPN_STARPOWERBOOST", "kWPN_SHOWBOAT", "kWPN_BLAST", "kWPN_BLAST_ALLSTAR",
 	"kWPN_WARP", "kWPN_CHARGELASER", "KWPN_1ST_PLACE_ATTACK", "kWPN_NON_HOMING_STICKY",
 	"KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT"
-};                                 // 0x00B951B0  "kWPN_ROCKET", ...
-float g_WeaponIconAnim_Scale = 1.2f;                                        // 0x00B9526C  (1.2)
-float g_WeaponIconAnim_Height = 1.2f;                                       // 0x00B9532C  (1.2)
+};  // 0x00B951B0  "kWPN_ROCKET", ...
+float g_WeaponIconAnim_Scale = 1.2f;  // 0x00B9526C  (1.2)
+float g_WeaponIconAnim_Height = 1.2f;  // 0x00B9532C  (1.2)
 
 namespace
 {
 	const unsigned int kNumWeaponTypes = kWPN_MAX_TYPES;
-	const unsigned int kNumIconModels = 0x10;
+	const unsigned int kNumIconModels = 16;
 }
 
-// The service: the racer, "initialised", the icon animation and whether
-// it is playing. Only computer, replay and remote racers (control 7 / 9 / 8) show the
-// icon, unless the debug switch shows it for everyone.
-static int EnableWeaponIconForLocalHuman;                                          // 0x00C4DF34
-extern const char* g_WeaponIconModelNames[0x10] = {
+// Only AI-controlled and remote racers show the weapon icon, unless EnableWeaponIconForLocalHuman
+// is set.
+static int EnableWeaponIconForLocalHuman;  // 0x00C4DF34
+extern const char* g_WeaponIconModelNames[kNumIconModels] = {
 	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_ice_cannon.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_charge.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_shield.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_boost.model",
 	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_homing.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_mine.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_blast.model", "assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_first.model",
 	"assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_entity_icon_warp.model", 0, 0, 0,
 	0, 0, 0, 0
-};                            // 0x00A28320  "assets\default\weapons\scenes\..."
+};  // 0x00A28320  "assets\default\weapons\scenes\..."
 
-extern const int g_WeaponIconAnim_ModelForWeapon[0x28] = {
+extern const int g_WeaponIconAnim_ModelForWeapon[kWPN_MAX_TYPES] = {
 	4, -1, 4, 7, 4, -1, 4, -1,
 	-1, 0, -1, 0, 0, -1, 0, -1,
 	15, 12, 12, -1, -1, 14, 3, 2,
 	5, 5, 10, -1, -1, -1, 6, 6,
 	8, 1, -1, -1, 4, 9, 11, 13
-};                     // 0x00A28280  model index per weapon type, -1: none
-unsigned int g_SeEntityWeaponIconsModelHash = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons.model");                         // 0x00C4DF78
-unsigned int g_WeaponiconOnAnimHash_5 = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_anim_stream_weapon_icons|weaponicon_on.anim");                               // 0x00C4DF7C
-unsigned int g_WeaponiconIdleAnimHash_5 = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_anim_stream_weapon_icons|weaponicon_idle.anim");                             // 0x00C4DF80
-unsigned int g_WeaponiconOffAnimHash_3 = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_anim_stream_weapon_icons|weaponicon_off.anim");                              // 0x00C4DF84
+};  // 0x00A28280  model index per weapon type, -1: none
+unsigned int g_SeEntityWeaponIconsModelHash = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons.model");  // 0x00C4DF78
+unsigned int g_WeaponiconOnAnimHash_5 = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_anim_stream_weapon_icons|weaponicon_on.anim");  // 0x00C4DF7C
+unsigned int g_WeaponiconIdleAnimHash_5 = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_anim_stream_weapon_icons|weaponicon_idle.anim");  // 0x00C4DF80
+unsigned int g_WeaponiconOffAnimHash_3 = FnvHashString("assets/default/weapons/scenes/weapon_icons_entity.mb:se_entity_weapon_icons|se_animator_weapon_icons|se_anim_stream_weapon_icons|weaponicon_off.anim");  // 0x00C4DF84
 
 void WeaponIconAnim::Stop()
 {
@@ -107,7 +104,7 @@ WeaponIconService::~WeaponIconService()
 void WeaponIconService::Deactivate()
 {
 	// the icon shows for an AI or remote racer (a local human one only with EnableWeaponIconForLocalHuman)
-	if (m_pRacer == 0 || m_ready == 0 || (!m_pRacer->IsUnderAiControl() && m_pRacer->m_control != ::EControlType_Remote && EnableWeaponIconForLocalHuman == 0))
+	if (m_pRacer == 0 || m_ready == 0 || (!m_pRacer->IsUnderAiControl() && m_pRacer->m_control != EControlType_Remote && EnableWeaponIconForLocalHuman == 0))
 	{
 		return;
 	}
@@ -134,9 +131,9 @@ void WeaponIconAnim::Update(float dt)
 	}
 	using namespace SlSimdMath;
 	SlMatrix4R icon;
-	SlVec(_mm_setr_ps(g_WeaponIconAnim_Scale, 0.0f, 0.0f, 0.0f)).Store(icon.row[0]);
-	SlVec(_mm_setr_ps(0.0f, g_WeaponIconAnim_Scale, 0.0f, 0.0f)).Store(icon.row[1]);
-	SlVec(_mm_setr_ps(0.0f, 0.0f, g_WeaponIconAnim_Scale, 0.0f)).Store(icon.row[2]);
+	SlVec(g_WeaponIconAnim_Scale, 0.0f, 0.0f, 0.0f).Store(icon.row[0]);
+	SlVec(0.0f, g_WeaponIconAnim_Scale, 0.0f, 0.0f).Store(icon.row[1]);
+	SlVec(0.0f, 0.0f, g_WeaponIconAnim_Scale, 0.0f).Store(icon.row[2]);
 	SlVec(cWAxis).Store(icon.row[3]);
 	SlMatrix_RotateLocalY(m_angle, icon.AsMatrix4());
 	const SlMatrix4& bodyMatrix = m_pRacer->GetPhysicsBody()->m_shapeTransform;
@@ -168,7 +165,7 @@ void WeaponIconAnim::Update(float dt)
 		{
 			const HeadTrackingProcNode* const head = m_pRacer->m_pDriver->GetHeadTrackingProcNode();
 			const float along = Dot3(SlVec(head->m_headPosition) - SlVec(surface.row[3]), SlVec(surface.row[1])).X() + g_WeaponIconAnim_Height;
-			const SlVector4 offset = SlVec(_mm_setr_ps(0.0f, along, 0.0f, 1.0f));
+			const SlVector4 offset = SlVec(0.0f, along, 0.0f, 1.0f);
 			position = SlVec::Splat(offset.Y()) * SlVec(surface.row[1]) + SlVec(surface.row[3]);
 		}
 	}
@@ -192,13 +189,13 @@ void WeaponIconService::UpdateServicePostIntegrate(float dt)
 }
 
 // The icon model of an index (none past the sixteen).
-SePtr<SeNodeBase > WeaponIconAnim::GetModel(unsigned int index) const
+SePtr<SeNodeBase> WeaponIconAnim::GetModel(unsigned int index) const
 {
 	if (index < kNumIconModels)
 	{
 		return m_models[index];
 	}
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
 // finds every named model in the effect's scene and hides it
@@ -220,10 +217,10 @@ void WeaponIconAnim::DisableModels()
 		{
 			continue;
 		}
-		const SePtr<SeGraphNode > found(root->FindNodeByName(name).Get());
+		const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
 		if (found.Get() != 0)
 		{
-			m_models[i] = SePtr<SeNodeBase >(found);
+			m_models[i] = SePtr<SeNodeBase>(found);
 			SeNodeBase* const model = m_models[i].Get();
 			model->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		}
@@ -231,13 +228,13 @@ void WeaponIconAnim::DisableModels()
 }
 
 // The icon model of a weapon type.
-SePtr<SeNodeBase > WeaponIconAnim::GetModelForWeapon(unsigned int weapon) const
+SePtr<SeNodeBase> WeaponIconAnim::GetModelForWeapon(unsigned int weapon) const
 {
 	if (weapon < kNumWeaponTypes)
 	{
-		return SePtr<SeNodeBase >(GetModel(g_WeaponIconAnim_ModelForWeapon[weapon]).Get());
+		return SePtr<SeNodeBase>(GetModel(g_WeaponIconAnim_ModelForWeapon[weapon]).Get());
 	}
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
 // hides the model shown, then shows the weapon's and plays the icon's on and idle animations;
@@ -245,7 +242,7 @@ SePtr<SeNodeBase > WeaponIconAnim::GetModelForWeapon(unsigned int weapon) const
 int WeaponIconAnim::Play(WeaponType weapon)
 {
 	int played = 0;
-	const SePtr<SeNodeBase > current(GetModel(m_icon).Get());
+	const SePtr<SeNodeBase> current(GetModel(m_icon).Get());
 	if (current.Get() != 0)
 	{
 		current->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
@@ -256,7 +253,7 @@ int WeaponIconAnim::Play(WeaponType weapon)
 	DisableModels();
 	if (weapon < kNumWeaponTypes)
 	{
-		const SePtr<SeNodeBase > model(GetModelForWeapon(weapon).Get());
+		const SePtr<SeNodeBase> model(GetModelForWeapon(weapon).Get());
 		if (model.Get() != 0)
 		{
 			model->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -277,7 +274,8 @@ int WeaponIconAnim::Play(WeaponType weapon)
 void WeaponIconService::Activate(WeaponType weapon)
 {
 	const unsigned int type = static_cast<unsigned int>(weapon);
-	if (m_pRacer == 0 || m_ready == 0 || (!m_pRacer->IsUnderAiControl() && m_pRacer->m_control != ::EControlType_Remote && EnableWeaponIconForLocalHuman == 0) || type >= kNumWeaponTypes || m_pAnim == 0)
+	if (m_pRacer == 0 || m_ready == 0 || (!m_pRacer->IsUnderAiControl() && m_pRacer->m_control != EControlType_Remote &&
+		EnableWeaponIconForLocalHuman == 0) || type >= kNumWeaponTypes || m_pAnim == 0)
 	{
 		return;
 	}
@@ -296,7 +294,7 @@ void WeaponIconAnim::Create(Racer* racer)
 	m_pRacer = racer;
 	if (m_pEffect == 0)
 	{
-		m_pEffect = new (0x10) GameEffectAnimation();
+		m_pEffect = new (16) GameEffectAnimation();
 		if (m_pEffect != 0)
 		{
 			m_pEffect->Instance(g_SeEntityWeaponIconsModelHash, 0);
@@ -309,8 +307,8 @@ void WeaponIconAnim::Create(Racer* racer)
 				root->SignalDirty();
 				root->m_bLocalChanged = 1;
 				SlSimdMath::CopyMatrix(root->m_local, g_SlMatrix4_Identity);
-				const SePtr<SeGraphNode > node(m_pEffect->m_pRoot);
-				const SePtr<SeNodeBase > sceneRoot = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
+				const SePtr<SeGraphNode> node(m_pEffect->m_pRoot);
+				const SePtr<SeNodeBase> sceneRoot = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
 				static_cast<SeGraphNode*>(sceneRoot.Get())->AddChildTail(node);
 			}
 			RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(m_pEffect);
@@ -334,7 +332,7 @@ void WeaponIconService::InitialiseService()
 {
 	if (m_ready == 0)
 	{
-		m_pAnim = new (0x10) WeaponIconAnim();
+		m_pAnim = new (16) WeaponIconAnim();
 		if (m_pAnim != 0)
 		{
 			m_pAnim->Create(m_pRacer);
@@ -360,7 +358,7 @@ void WeaponIconService::Render()
 {
 }
 
-// 0x00609E50 folded on PC with RacerAudio::SetServiceObject
+// 0x00609E50
 void WeaponIconService::SetServiceObject(void* object)
 {
 	m_pRacer = static_cast<Racer*>(object);

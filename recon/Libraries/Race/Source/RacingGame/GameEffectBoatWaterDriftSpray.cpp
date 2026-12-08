@@ -1,33 +1,33 @@
 #include "SlPhysics/Common/Shared/BoatDrift.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "GameEffectBoatWaterDriftSpray.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/GameEffect.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-float g_DriftSpray_History0;                                                 // 0x00C572AC
-float g_DriftSpray_SpawnFromSpeed = 0.75f;                                   // 0x00BB3D74
-float g_DriftSpray_SpawnFromDrift = 0.25f;                                   // 0x00BB3E34
-float g_DriftSpray_History1 = 0.75f;                                         // 0x00BB3EA0
-float g_DriftSpray_ScaleFromSpeed = 0.75f;                            // 0x00BB3EA4
-float g_DriftSpray_ScaleFromDrift = 0.5f;                             // 0x00BB3EA8
-float g_DriftSpray_History2 = 0.25f;                                         // 0x00BB3EAC
-float g_DriftSpray_VelocityFromSpeed = 0.6f;                          // 0x00BB3EB0
-float g_DriftSpray_VelocityFromDrift = 0.15f;                         // 0x00BB3EB4
-float g_DriftSpray_Life = 1.25f;                                      // 0x00BB3EB8
-float g_DriftSpray_LifeFromSpeed = -0.35f;                            // 0x00BB3EBC
-float g_DriftSpray_Yaw = 1.57f;                                       // 0x00BB3EC0 (1.57)
-float g_DriftSpray_History3 = -0.4f;                                       // 0x00BB3EC4
+float g_DriftSpray_History0;  // 0x00C572AC
+float g_DriftSpray_SpawnFromSpeed = 0.75f;  // 0x00BB3D74
+float g_DriftSpray_SpawnFromDrift = 0.25f;  // 0x00BB3E34
+float g_DriftSpray_History1 = 0.75f;  // 0x00BB3EA0
+float g_DriftSpray_ScaleFromSpeed = 0.75f;  // 0x00BB3EA4
+float g_DriftSpray_ScaleFromDrift = 0.5f;  // 0x00BB3EA8
+float g_DriftSpray_History2 = 0.25f;  // 0x00BB3EAC
+float g_DriftSpray_VelocityFromSpeed = 0.6f;  // 0x00BB3EB0
+float g_DriftSpray_VelocityFromDrift = 0.15f;  // 0x00BB3EB4
+float g_DriftSpray_Life = 1.25f;  // 0x00BB3EB8
+float g_DriftSpray_LifeFromSpeed = -0.35f;  // 0x00BB3EBC
+float g_DriftSpray_Yaw = 1.57f;  // 0x00BB3EC0 (1.57)
+float g_DriftSpray_History3 = -0.4f;  // 0x00BB3EC4
 
 void GameEffectBoatWaterDriftSpray::ResetHistory()
 {
@@ -55,13 +55,13 @@ GameEffectBoatWaterDriftSpray::GameEffectBoatWaterDriftSpray()
 
 int GameEffectBoatWaterDriftSpray::Update(float)
 {
-	static float s_fDepthMin = 0.0f;                                        // 0x00C572F0
-	static float s_fDepthMax = 2.0f;                                        // 0x00BB3F14
-	static float s_fSpeedMin = 5.0f;                                        // 0x00BB3F24
-	static float s_fSpeedMax = 40.0f;                                       // 0x00BB3F20
-	static float s_fAngleMin = 0.25f;                                       // 0x00BB3F1C
-	static float s_fAngleMax = 0.9f;                                        // 0x00BB3F18
-	static float s_fSmoothing = 0.05f;                                      // 0x00BB3F10
+	static float s_fDepthMin = 0.0f;  // 0x00C572F0
+	static float s_fDepthMax = 2.0f;  // 0x00BB3F14
+	static float s_fSpeedMin = 5.0f;  // 0x00BB3F24
+	static float s_fSpeedMax = 40.0f;  // 0x00BB3F20
+	static float s_fAngleMin = 0.25f;  // 0x00BB3F1C
+	static float s_fAngleMax = 0.9f;  // 0x00BB3F18
+	static float s_fSmoothing = 0.05f;  // 0x00BB3F10
 	using namespace SlSimdMath;
 	Racer* const racer = m_pRacer;
 	SeInstanceParticleSystemNode* const system = m_pParticleInstance;
@@ -69,8 +69,8 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 	{
 		return 0;
 	}
-	BoatPhysics* const boat = static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody);
-	if (racer->m_driveMode != ::eDriveMode_Boat || boat == 0)
+	BoatPhysics* const boat = static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody);
+	if (racer->m_driveMode != eDriveMode_Boat || boat == 0)
 	{
 		return 0;
 	}
@@ -123,7 +123,7 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 	history[3] = angle;
 
 	// the spray's turn, the side and the system's inverse (its axes made orthonormal)
-	SlSimdMath::SlMatrix4A turn;
+	SlMatrix4A turn;
 	turn.AsMatrix4().row[0] = SlVec(g_SlMatrix4_Identity.row[0]);
 	turn.AsMatrix4().row[1] = SlVec(g_SlMatrix4_Identity.row[1]);
 	turn.AsMatrix4().row[2] = SlVec(g_SlMatrix4_Identity.row[2]);
@@ -136,7 +136,7 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 		ResetHistory();
 	}
 	m_side = side;
-	const SlSimdMath::SlMatrix4R world = SlSimdMath::SlMatrix4R::At(&system->m_world);
+	const SlMatrix4R world = SlMatrix4R::At(&system->m_world);
 	const SlVec x = Normalise3(SlVec(world.row[0]));
 	const SlVec y = Normalise3(SlVec(world.row[1]));
 	const SlVec z = Cross3(x, y);
@@ -152,7 +152,7 @@ int GameEffectBoatWaterDriftSpray::Update(float)
 			continue;
 		}
 		const SlMat relative = Multiply(anchor->m_world, inverse);
-		SlSimdMath::SlMatrix4A local;
+		SlMatrix4A local;
 		const SlMat product = Multiply(SlMat(turn.AsMatrix4()), relative);
 		for (int r = 0; r < 4; ++r)
 		{

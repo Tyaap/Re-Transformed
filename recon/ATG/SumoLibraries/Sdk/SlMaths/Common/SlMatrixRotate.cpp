@@ -1,14 +1,12 @@
 // Each row (x, y, z, w) of a 4x4 matrix is turned about one axis: the matrix times a rotation.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMathUtils.h"
+#include "SlSimd.h"
 #include <math.h>
 
 namespace
 {
-	// kept: the same in-line row transform at all 12 rows in two fixed add orders: a shared SDK inline
-	// (as SlSimd.h Transform), its own name unknown
-	// a row v through the rotation rows r0..r3: x, y, z, w splatted, then added in the order the
-	// function's source has: (w, y) + (x, z) or (x, z) + (w, y)
+	// Row v times the rotation rows r0..r3 (x, y, z, w splatted). RotateRowWY adds (w, y) and then (x, z);
+	// RotateRowXZ adds (x, z) first.
 	inline __m128 RotateRowWY(const __m128& v, const __m128& r0, const __m128& r1, const __m128& r2, const __m128& r3)
 	{
 		const __m128 w = _mm_mul_ps(_mm_shuffle_ps(v, v, 0xFF), r3);

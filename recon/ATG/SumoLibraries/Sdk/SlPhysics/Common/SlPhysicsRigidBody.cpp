@@ -1,17 +1,16 @@
-// SlPhysicsRigidBody.cpp: split from SlPhysicsBody.cpp (the Wii U object SlPhysicsRigidBody holds these functions).
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlBodyClass.h"
+#include "SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "SlPhysics/Common/SlPhysicsRigidBody.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlPhysicsRigidBody.h"
+#include "SlCollisionObjectClasses.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
+#include <math.h>
 
-// The rigid body: a body with its own vtable and nothing else to set up.
+// The rigid body: a body with nothing else to set up.
 SlRigidBody::SlRigidBody()
 {
 }

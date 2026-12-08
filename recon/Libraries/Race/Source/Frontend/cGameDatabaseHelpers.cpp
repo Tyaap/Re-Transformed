@@ -1,23 +1,16 @@
 
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
-
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-
 #include "cASNProfile.h"
 #include "UnlockHashes.h"
-#include <math.h>
-#include <stdio.h>
-
 #include "WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/UserManager.h"
 #include "FeLicenceInfo.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameInfo.h"
 #include "Libraries/Race/Source/PartyManager.h"
-
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -25,8 +18,10 @@
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include <float.h>
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <stdio.h>
+#include <float.h>
 
 // Front end queries on the game database: a racer's unlocked mods (bit mask of the racer record), grand prix records
 // (best positions, best time), the world tour chapters (events of 0xBC bytes; an event slot has its id, kind hash,
@@ -35,18 +30,17 @@
 // played, new, the same three for the mirrored version, and DLC bits (0x38). DLC tracks only count when
 // GameDatabase::m_bMetalSonicAndOutrunDLCAvailable is set. The game mode lists filter the 0xB4-byte records of
 // GameDatabase::m_pEventData (unlocked, played, new, enabled, hidden). Each returns a std::vector by value.
-// The two "real events" counters are kept under their mapped names although their bodies look swapped (the "Completed"
-// one counts every event of kind "Event", the other only those with stars). The float to integer conversions truncate.
+// The "Completed" count takes every event of kind "Event", the other only those with stars. The float to integer conversions truncate.
 
 namespace
 {
-	const size_t kStringSize = 0x32;
+	const size_t kStringSize = 50;
 
 	const unsigned int kModsPerCharacter = 6;
 	const unsigned int kStaffGhostsPerTrack = 8;
 
-	// the filter of GetUnlockedCharactersInternal (four bytes): sorted into the select grid's order,
-	// player usable, AI usable (both unused on PC), leave out the DLC characters
+	// the filter of GetUnlockedCharactersInternal (four bytes): sorted into the select grid's order, player usable, AI
+	// usable, leave out the DLC characters
 	enum
 	{
 		kFilter_Sorted = 0,
@@ -57,11 +51,9 @@ namespace
 }
 
 // the licence screen's numbers
-FeLicenceInfo g_FeLicenceInfo;                                // 0x00BD15E8
+FeLicenceInfo g_FeLicenceInfo;  // 0x00BD15E8
 
-// The awards of a tier the machine may give this pad: a restricted award needs a game with all-stars, or a mod of the
-// racer's selected set without that stat; one with a track list is refused on those tracks, "noarenas" on any arena.
-
+// the mod bits the racer has unlocked (0 for an unknown racer)
 unsigned int FeGameDatabaseHelpers::GetCharacterModsOwned(unsigned int racerId)
 {
 	const RacerInfo* const racer = GameDatabase::GetRacer(racerId);
@@ -81,16 +73,11 @@ void FeGameDatabaseHelpers::SetCharacterModsBits(unsigned int racerId, unsigned 
 	}
 }
 
-// Mods, grand prix records, the world tour chapter / event lists and the star counts.
-
+// whether the racer has unlocked the one mod given (its bit)
 bool FeGameDatabaseHelpers::HasCharacterGotMod(unsigned int racerId, unsigned int mod)
 {
 	const RacerInfo* const racer = GameDatabase::GetRacer(racerId);
-	if (racer != 0 && (racer->m_unlockedMods & mod) != 0)
-	{
-		return true;
-	}
-	return false;
+	return racer != 0 && (racer->m_unlockedMods & mod) != 0;
 }
 
 bool FeGameDatabaseHelpers::HasCharacterGotModIndex(unsigned int racerId, unsigned int modIndex)
@@ -178,8 +165,7 @@ unsigned int FeGameDatabaseHelpers::GetSuperModTextureHash(unsigned int pack)
 	return Hash("Mod_ArcadePack.tga");
 }
 
-// the text hash of the name of a racer's mod of a type (2 the all-star mod record, 8 / 0x10 / 0x20 the
-// others), 0 when the record's kind is not known
+// the text hash of the name of a racer's mod, 0 when the record's kind is not known
 unsigned int FeGameDatabaseHelpers::GetModNameHash(RacerInfo* racer, unsigned int mod)
 {
 	unsigned int slot = 0;
@@ -404,15 +390,14 @@ void FeGameDatabaseHelpers::GetTimePlayedString(char* buffer, float seconds)
 	{
 		seconds = g_ASNProfile == 0 ? 0.0f : g_ASNProfile->m_totalPlayTime;
 	}
-	// truncated (unsigned conversions of doubles), not rounded
+	// truncated, not rounded
 	const unsigned int hours = static_cast<unsigned int>(seconds / 3600.0f);
 	const unsigned int minutes = static_cast<unsigned int>((seconds - static_cast<float>(hours) * 3600.0f) / 60.0f);
 	sprintf_s(buffer, kStringSize, "%d:%02d", hours, minutes);
 }
 
-// GetModTitle: the title of a mod slot: "MOD_TITLE_1" for the first (and any unknown), the name of the
-// racer's fitted mod for the slots 2, 8, 0x10 and 0x20 (the name of the kind found among the ten), the
-// mod name for slot 4, "MOD_TITLE_7" for 0x40.
+// the title of a mod slot: the name of the racer's fitted mod for the challenge and level up slots,
+// "MOD_TITLE_7" for the super mod, "MOD_TITLE_1" for the default and any other slot.
 unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int slot)
 {
 	switch (slot)
@@ -451,7 +436,7 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 			return 0;
 		}
 	case RacerInfo::kMod_LevelUp1:
-		return GetModNameHash(racer, 4);
+		return GetModNameHash(racer, RacerInfo::kMod_LevelUp1);
 	case RacerInfo::kMod_LevelUp2:
 		{
 			unsigned int kinds[10];
@@ -562,9 +547,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 
 // The racers given, each looked up again by its hash, in the order of their places on the grid; racers with
 // the same place stay in the order given.
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetCharacterGridSortedOrder(::std::vector<RacerInfo* > racers)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetCharacterGridSortedOrder(std::vector<RacerInfo*> racers)
 {
-	::std::vector<RacerInfo* > sorted;
+	std::vector<RacerInfo*> sorted;
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacer(racers[i]->m_hash);
@@ -573,7 +558,7 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 			sorted.push_back(racer);
 			continue;
 		}
-		::std::vector<RacerInfo* >::iterator it = sorted.begin();
+		std::vector<RacerInfo*>::iterator it = sorted.begin();
 		while (it != sorted.end()
 			&& static_cast<unsigned int>(racer->m_gridOrder) >= static_cast<unsigned int>((*it)->m_gridOrder))
 		{
@@ -591,9 +576,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return sorted;
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetUnlockedCharactersInternal(const unsigned char* filter)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetUnlockedCharactersInternal(const unsigned char* filter)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
@@ -626,9 +611,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return racers;
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetPlayedCharacters(bool sorted)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetPlayedCharacters(bool sorted)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
@@ -660,9 +645,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return racers;
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetLockedCharacters(bool sorted)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetLockedCharacters(bool sorted)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
@@ -695,9 +680,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 }
 
 // the seven mod bits, 1 to 0x40
-::std::vector< unsigned int > FeGameDatabaseHelpers::GetModFlags()
+std::vector<unsigned int> FeGameDatabaseHelpers::GetModFlags()
 {
-	::std::vector< unsigned int > flags;
+	std::vector<unsigned int> flags;
 	unsigned int flag = 1;
 	for (unsigned int i = 0; i < 7; ++i)
 	{
@@ -707,9 +692,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return flags;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetAllTracks()
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetAllTracks()
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* const track = GameDatabase::GetTrackFromIndex(i);
@@ -721,9 +706,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetAllUnlockedDLCTracks()
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetAllUnlockedDLCTracks()
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -735,9 +720,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetAllUnlockedNewDLCTracks()
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetAllUnlockedNewDLCTracks()
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -750,9 +735,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetAllNoneArenaTracks(bool noDlc)
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetAllNoneArenaTracks(bool noDlc)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -764,9 +749,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetUnlockedTracks()
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetUnlockedTracks()
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -778,9 +763,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetUnlockedNoneArenaTracks(bool noDlc, bool noSambaOrClassic)
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetUnlockedNoneArenaTracks(bool noDlc, bool noSambaOrClassic)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -793,9 +778,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetPlayedTracks(bool noDlc)
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetPlayedTracks(bool noDlc)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -806,9 +791,10 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	}
 	return tracks;
 }
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetPlayedNoneArenaTracks(bool noDlc)
+
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetPlayedNoneArenaTracks(bool noDlc)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -821,9 +807,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetNewNoneArenaTracks()
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetNewNoneArenaTracks()
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -836,9 +822,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetUnlockedMirroredTracks()
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetUnlockedMirroredTracks()
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -849,9 +835,10 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	}
 	return tracks;
 }
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetUnlockedMirroredNoneArenaTracks(bool noDlc)
+
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetUnlockedMirroredNoneArenaTracks(bool noDlc)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -865,9 +852,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 }
 
 // the flag is tested differently here than in the other lists: (!DLC && !noDlc) || DLC available
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetPlayedMirroredTracks(bool noDlc)
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetPlayedMirroredTracks(bool noDlc)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -878,9 +865,10 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	}
 	return tracks;
 }
-::std::vector<TrackInfo* > FeGameDatabaseHelpers::GetPlayedMirroredNoneArenaTracks(bool noDlc)
+
+std::vector<TrackInfo*> FeGameDatabaseHelpers::GetPlayedMirroredNoneArenaTracks(bool noDlc)
 {
-	::std::vector<TrackInfo* > tracks;
+	std::vector<TrackInfo*> tracks;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		TrackInfo* track = GameDatabase::GetTrackFromIndex(i);
@@ -893,9 +881,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return tracks;
 }
 
-::std::vector<GPInfo* > FeGameDatabaseHelpers::GetAllGPs()
+std::vector<GPInfo*> FeGameDatabaseHelpers::GetAllGPs()
 {
-	::std::vector<GPInfo* > gps;
+	std::vector<GPInfo*> gps;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumGPS; ++i)
 	{
 		GPInfo* const gp = GameDatabase::m_pGPInfo[i];
@@ -904,9 +892,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return gps;
 }
 
-::std::vector<GPInfo* > FeGameDatabaseHelpers::GetUnlockedGPs()
+std::vector<GPInfo*> FeGameDatabaseHelpers::GetUnlockedGPs()
 {
-	::std::vector<GPInfo* > gps;
+	std::vector<GPInfo*> gps;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumGPS; ++i)
 	{
 		GPInfo* const gp = GameDatabase::m_pGPInfo[i];
@@ -917,9 +905,10 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	}
 	return gps;
 }
-::std::vector<GPInfo* > FeGameDatabaseHelpers::GetPlayedGPs()
+
+std::vector<GPInfo*> FeGameDatabaseHelpers::GetPlayedGPs()
 {
-	::std::vector<GPInfo* > gps;
+	std::vector<GPInfo*> gps;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumGPS; ++i)
 	{
 		GPInfo* const gp = GameDatabase::m_pGPInfo[i];
@@ -931,9 +920,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return gps;
 }
 
-::std::vector<GPInfo* > FeGameDatabaseHelpers::GetNewGPs()
+std::vector<GPInfo*> FeGameDatabaseHelpers::GetNewGPs()
 {
-	::std::vector<GPInfo* > gps;
+	std::vector<GPInfo*> gps;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumGPS; ++i)
 	{
 		GPInfo* const gp = GameDatabase::m_pGPInfo[i];
@@ -946,9 +935,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 }
 
 // the four races of a grand prix
-::std::vector<GPEventInfo* > FeGameDatabaseHelpers::GetAllGPEvents(unsigned int gp)
+std::vector<GPEventInfo*> FeGameDatabaseHelpers::GetAllGPEvents(unsigned int gp)
 {
-	::std::vector<GPEventInfo* > events;
+	std::vector<GPEventInfo*> events;
 	GPEventInfo* event = GameDatabase::GetGP(gp)->m_events;
 	for (unsigned int i = 0; i < 4; ++i)
 	{
@@ -958,9 +947,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return events;
 }
 
-::std::vector<WTChapterInfo* > FeGameDatabaseHelpers::GetAllWTChapters()
+std::vector<WTChapterInfo*> FeGameDatabaseHelpers::GetAllWTChapters()
 {
-	::std::vector<WTChapterInfo* > chapters;
+	std::vector<WTChapterInfo*> chapters;
 	for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
 	{
 		WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
@@ -969,9 +958,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return chapters;
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetWTChapterCharacterUnlocks(unsigned int chapterIndex, bool all)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetWTChapterCharacterUnlocks(unsigned int chapterIndex, bool all)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	const WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[chapterIndex];
 	for (unsigned int i = 0; i < chapter->m_numNodes; ++i)
 	{
@@ -989,9 +978,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return racers;
 }
 
-::std::vector<WTChapterInfo* > FeGameDatabaseHelpers::GetUnlockedWTChapters()
+std::vector<WTChapterInfo*> FeGameDatabaseHelpers::GetUnlockedWTChapters()
 {
-	::std::vector<WTChapterInfo* > chapters;
+	std::vector<WTChapterInfo*> chapters;
 	for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
 	{
 		WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
@@ -1003,9 +992,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return chapters;
 }
 
-::std::vector<WTChapterInfo* > FeGameDatabaseHelpers::GetPlayedWTChapters()
+std::vector<WTChapterInfo*> FeGameDatabaseHelpers::GetPlayedWTChapters()
 {
-	::std::vector<WTChapterInfo* > chapters;
+	std::vector<WTChapterInfo*> chapters;
 	for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
 	{
 		WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
@@ -1018,9 +1007,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 }
 
 // every node of the chapter with this hash (the first one that matches)
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetAllWTChaptersEvents(unsigned int chapterHash)
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetAllWTChaptersEvents(unsigned int chapterHash)
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	WTChapterInfo* chapter = 0;
 	for (unsigned int w = 0; w < GameDatabase::m_uNumWTChapters; ++w)
 	{
@@ -1040,9 +1029,9 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 	return events;
 }
 
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetAllWTChaptersEventsByIndex(unsigned int chapterIndex)
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetAllWTChaptersEventsByIndex(unsigned int chapterIndex)
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[chapterIndex];
 	for (unsigned int i = 0; i < chapter->m_numNodes; ++i)
 	{
@@ -1053,7 +1042,7 @@ unsigned int FeGameDatabaseHelpers::GetModTitle(RacerInfo* racer, unsigned int s
 
 int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 {
-	const ::std::vector<WTChapterInfo* > chapters = GetUnlockedWTChapters();
+	const std::vector<WTChapterInfo*> chapters = GetUnlockedWTChapters();
 	int count = 0;
 	for (unsigned int i = 0; i < chapters.size(); ++i)
 	{
@@ -1062,9 +1051,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return count;
 }
 
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetUnlockedWTChaptersEvents(unsigned int chapterHash)
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetUnlockedWTChaptersEvents(unsigned int chapterHash)
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	WTChapterInfo* chapter = 0;
 	for (unsigned int w = 0; w < GameDatabase::m_uNumWTChapters; ++w)
 	{
@@ -1087,9 +1076,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return events;
 }
 
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetPlayedWTChaptersEvents(unsigned int chapterHash)
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetPlayedWTChaptersEvents(unsigned int chapterHash)
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	WTChapterInfo* chapter = 0;
 	for (unsigned int w = 0; w < GameDatabase::m_uNumWTChapters; ++w)
 	{
@@ -1113,9 +1102,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 }
 
 // the race events (kind "Event") of every chapter
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetAllWTChaptersEventsForAllChapters()
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetAllWTChaptersEventsForAllChapters()
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
 	{
 		WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
@@ -1130,9 +1119,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return events;
 }
 
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetAllPlayedWTChaptersEvents()
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetAllPlayedWTChaptersEvents()
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
 	{
 		WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
@@ -1147,9 +1136,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return events;
 }
 
-::std::vector<WTBaseNodeInfo* > FeGameDatabaseHelpers::GetAllNewWTChaptersEvents()
+std::vector<WTBaseNodeInfo*> FeGameDatabaseHelpers::GetAllNewWTChaptersEvents()
 {
-	::std::vector<WTBaseNodeInfo* > events;
+	std::vector<WTBaseNodeInfo*> events;
 	for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
 	{
 		WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
@@ -1165,9 +1154,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return events;
 }
 
-::std::vector<EventInfo* > FeGameDatabaseHelpers::GetAllAvailableGameModes()
+std::vector<EventInfo*> FeGameDatabaseHelpers::GetAllAvailableGameModes()
 {
-	::std::vector<EventInfo* > modes;
+	std::vector<EventInfo*> modes;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumEvents; ++i)
 	{
 		EventInfo* const mode = &GameDatabase::m_pEventData[i];
@@ -1179,9 +1168,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return modes;
 }
 
-::std::vector<EventInfo* > FeGameDatabaseHelpers::GetAllUnlockedGameModes()
+std::vector<EventInfo*> FeGameDatabaseHelpers::GetAllUnlockedGameModes()
 {
-	::std::vector<EventInfo* > modes;
+	std::vector<EventInfo*> modes;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumEvents; ++i)
 	{
 		EventInfo* const mode = &GameDatabase::m_pEventData[i];
@@ -1194,9 +1183,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return modes;
 }
 
-::std::vector<EventInfo* > FeGameDatabaseHelpers::GetAllPlayedGameModes()
+std::vector<EventInfo*> FeGameDatabaseHelpers::GetAllPlayedGameModes()
 {
-	::std::vector<EventInfo* > modes;
+	std::vector<EventInfo*> modes;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumEvents; ++i)
 	{
 		EventInfo* const mode = &GameDatabase::m_pEventData[i];
@@ -1209,9 +1198,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return modes;
 }
 
-::std::vector<EventInfo* > FeGameDatabaseHelpers::GetAllNewGameModes()
+std::vector<EventInfo*> FeGameDatabaseHelpers::GetAllNewGameModes()
 {
-	::std::vector<EventInfo* > modes;
+	std::vector<EventInfo*> modes;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumEvents; ++i)
 	{
 		EventInfo* const mode = &GameDatabase::m_pEventData[i];
@@ -1224,9 +1213,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return modes;
 }
 
-::std::vector<PPEventInfo* > FeGameDatabaseHelpers::GetAllPartyPlayEvents()
+std::vector<PPEventInfo*> FeGameDatabaseHelpers::GetAllPartyPlayEvents()
 {
-	::std::vector<PPEventInfo* > events;
+	std::vector<PPEventInfo*> events;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumPPEvents; ++i)
 	{
 		events.push_back(&GameDatabase::m_pPPEventsInfo[i]);
@@ -1234,9 +1223,9 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 	return events;
 }
 
-::std::vector<PPEventInfo* > FeGameDatabaseHelpers::GetAllPartyPlayEventsForGameMode(unsigned int gameMode)
+std::vector<PPEventInfo*> FeGameDatabaseHelpers::GetAllPartyPlayEventsForGameMode(unsigned int gameMode)
 {
-	::std::vector<PPEventInfo* > events;
+	std::vector<PPEventInfo*> events;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumPPEvents; ++i)
 	{
 		PPEventInfo* const event = &GameDatabase::m_pPPEventsInfo[i];
@@ -1249,34 +1238,34 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 }
 
 // the online events of a kind: 0 race, 1 arena, 2 lucky (anything else counts as race)
-::std::vector<PPEventInfo* > FeGameDatabaseHelpers::GetAllMatchMakingEvents(unsigned int kind)
+std::vector<PPEventInfo*> FeGameDatabaseHelpers::GetAllMatchMakingEvents(unsigned int kind)
 {
-	::std::vector<PPEventInfo* > events;
-	if (kind > ::cASNProfile::kMatchmaking_LuckyDip)
+	std::vector<PPEventInfo*> events;
+	if (kind > cASNProfile::kMatchmaking_LuckyDip)
 	{
-		kind = ::cASNProfile::kMatchmaking_Race;
+		kind = cASNProfile::kMatchmaking_Race;
 	}
 	unsigned int count = GameDatabase::m_uNumOPRaceEvents;
-	if (kind == ::cASNProfile::kMatchmaking_Battle)
+	if (kind == cASNProfile::kMatchmaking_Battle)
 	{
 		count = GameDatabase::m_uNumOPArenaEvents;
 	}
-	else if (kind == ::cASNProfile::kMatchmaking_LuckyDip)
+	else if (kind == cASNProfile::kMatchmaking_LuckyDip)
 	{
 		count = GameDatabase::m_uNumOPLuckyEvents;
 	}
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		PPEventInfo* event = 0;
-		if (kind == ::cASNProfile::kMatchmaking_Race)
+		if (kind == cASNProfile::kMatchmaking_Race)
 		{
 			event = &GameDatabase::m_pOPRaceEventsInfo[i];
 		}
-		else if (kind == ::cASNProfile::kMatchmaking_Battle)
+		else if (kind == cASNProfile::kMatchmaking_Battle)
 		{
 			event = &GameDatabase::m_pOPArenaEventsInfo[i];
 		}
-		else if (kind == ::cASNProfile::kMatchmaking_LuckyDip)
+		else if (kind == cASNProfile::kMatchmaking_LuckyDip)
 		{
 			event = &GameDatabase::m_pOPLuckyEventsInfo[i];
 		}
@@ -1290,14 +1279,14 @@ int FeGameDatabaseHelpers::GetNumberofRealWTEventsNew()
 
 PPEventInfo* FeGameDatabaseHelpers::GetMatchMakingEventByIndex(unsigned int type, unsigned int index)
 {
-	const ::std::vector<PPEventInfo* > events = GetAllMatchMakingEvents(type);
+	const std::vector<PPEventInfo*> events = GetAllMatchMakingEvents(type);
 	return events[index];
 }
 
 // the fruit machine challenges that can be won with a number of players (0..3 = 1..4)
-::std::vector< unsigned int* > FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(int players)
+std::vector<unsigned int*> FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(int players)
 {
-	::std::vector< unsigned int* > challenges;
+	std::vector<unsigned int*> challenges;
 	const unsigned int count = GameDatabase::m_uNumFruitMachineChallenges;
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -1325,7 +1314,7 @@ PPEventInfo* FeGameDatabaseHelpers::GetMatchMakingEventByIndex(unsigned int type
 
 int FeGameDatabaseHelpers::GetGpsWon()
 {
-	const ::std::vector<GPInfo* > gps = GetAllGPs();
+	const std::vector<GPInfo*> gps = GetAllGPs();
 	int won = 0;
 	for (unsigned int i = 0; i < gps.size(); ++i)
 	{
@@ -1340,13 +1329,13 @@ int FeGameDatabaseHelpers::GetGpsWon()
 
 int FeGameDatabaseHelpers::GetMaxGpsWon()
 {
-	const ::std::vector<GPInfo* > gps = GetAllGPs();
+	const std::vector<GPInfo*> gps = GetAllGPs();
 	return static_cast<int>(gps.size());
 }
 
 void FeGameDatabaseHelpers::GetNumGpsWonString(char* text)
 {
-	const ::std::vector<GPInfo* > gps = GetAllGPs();
+	const std::vector<GPInfo*> gps = GetAllGPs();
 	int won = 0;
 	for (unsigned int i = 0; i < gps.size(); ++i)
 	{
@@ -1361,7 +1350,7 @@ void FeGameDatabaseHelpers::GetNumGpsWonString(char* text)
 
 int FeGameDatabaseHelpers::GetStarsEarnedInChapterIndex(unsigned int chapterIndex)
 {
-	const ::std::vector<WTBaseNodeInfo* > events = GetAllWTChaptersEventsByIndex(chapterIndex);
+	const std::vector<WTBaseNodeInfo*> events = GetAllWTChaptersEventsByIndex(chapterIndex);
 	int stars = 0;
 	for (unsigned int i = 0; i < events.size(); ++i)
 	{
@@ -1373,7 +1362,7 @@ int FeGameDatabaseHelpers::GetStarsEarnedInChapterIndex(unsigned int chapterInde
 // three stars per race event, four with the all-star class
 int FeGameDatabaseHelpers::GetStarsPossibleInChapterIndex(unsigned int chapterIndex)
 {
-	const ::std::vector<WTBaseNodeInfo* > events = GetAllWTChaptersEventsByIndex(chapterIndex);
+	const std::vector<WTBaseNodeInfo*> events = GetAllWTChaptersEventsByIndex(chapterIndex);
 	int stars = 0;
 	for (unsigned int i = 0; i < events.size(); ++i)
 	{
@@ -1388,11 +1377,11 @@ int FeGameDatabaseHelpers::GetStarsPossibleInChapterIndex(unsigned int chapterIn
 // every star of every chapter, plus the profile's bonus stars
 int FeGameDatabaseHelpers::GetStarsEarned()
 {
-	const ::std::vector<WTChapterInfo* > chapters = GetAllWTChapters();
+	const std::vector<WTChapterInfo*> chapters = GetAllWTChapters();
 	int stars = 0;
 	for (unsigned int c = 0; c < chapters.size(); ++c)
 	{
-		const ::std::vector<WTBaseNodeInfo* > events = GetAllWTChaptersEvents(chapters[c]->m_nameHash);
+		const std::vector<WTBaseNodeInfo*> events = GetAllWTChaptersEvents(chapters[c]->m_nameHash);
 		for (unsigned int i = 0; i < events.size(); ++i)
 		{
 			stars += events[i]->m_stars;
@@ -1408,7 +1397,7 @@ int FeGameDatabaseHelpers::GetStarsEarned()
 // four stars for each race event of every chapter
 int FeGameDatabaseHelpers::GetMaxStarsPossible()
 {
-	const ::std::vector<WTChapterInfo* > chapters = GetAllWTChapters();
+	const std::vector<WTChapterInfo*> chapters = GetAllWTChapters();
 	int stars = 0;
 	for (unsigned int c = 0; c < chapters.size(); ++c)
 	{
@@ -1455,7 +1444,7 @@ void FeGameDatabaseHelpers::GetStarsEarnedString(char* buffer, unsigned int star
 // the staff ghost levels beaten over the unlocked tracks, normal and mirrored
 int FeGameDatabaseHelpers::GetStaffGhostsBeaten()
 {
-	::std::vector<TrackInfo* > tracks = GetUnlockedNoneArenaTracks(false, false);
+	std::vector<TrackInfo*> tracks = GetUnlockedNoneArenaTracks(false, false);
 	int total = 0;
 	unsigned int count = tracks.size();
 	for (unsigned int i = 0, level = 0; i < count; ++i)
@@ -1489,7 +1478,7 @@ int FeGameDatabaseHelpers::GetStaffGhostsBeaten()
 
 int FeGameDatabaseHelpers::GetMaxStaffGhosts()
 {
-	const ::std::vector<TrackInfo* > tracks = GetAllNoneArenaTracks(false);
+	const std::vector<TrackInfo*> tracks = GetAllNoneArenaTracks(false);
 	return tracks.size() != 0 ? static_cast<int>(tracks.size() * kStaffGhostsPerTrack) : 0;
 }
 
@@ -1498,21 +1487,21 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 {
 	if (beaten != 99)
 	{
-		sprintf_s(text, 0x32, "%d/%d", beaten, GetMaxStaffGhosts());
+		sprintf_s(text, kStringSize, "%d/%d", beaten, GetMaxStaffGhosts());
 		return;
 	}
 	if (total != 0)
 	{
-		sprintf_s(text, 0x32, "%d/%d", GetStaffGhostsBeaten(), total);
+		sprintf_s(text, kStringSize, "%d/%d", GetStaffGhostsBeaten(), total);
 		return;
 	}
 	const int maximum = GetMaxStaffGhosts();
-	sprintf_s(text, 0x32, "%d/%d", GetStaffGhostsBeaten(), maximum);
+	sprintf_s(text, kStringSize, "%d/%d", GetStaffGhostsBeaten(), maximum);
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetAllCharacters(bool sorted, bool noDlc)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAllCharacters(bool sorted, bool noDlc)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
@@ -1544,9 +1533,9 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 	return racers;
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetAllCharactersIncludingDLCEventIfNotGot(bool sorted)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAllCharactersIncludingDLCEventIfNotGot(bool sorted)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
@@ -1563,14 +1552,15 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 }
 
 // every character but the Metal Sonic / OutRun pack and the kind 3 pack (kind 2 when owned)
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetAllCharactersExcludingDLC(bool sorted)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAllCharactersExcludingDLC(bool sorted)
 {
-	::std::vector<RacerInfo* > racers;
+	std::vector<RacerInfo*> racers;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
 	{
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
 		const unsigned int kind = racer->m_dlcPack;
-		if (kind != 1 && (kind != 2 || cFrontEndManager::ms_pSE_RTTI_SINGLETON->IsTimedDLCCharUnlocked(racer)) && racer->m_dlcPack != 3 &&
+		if (kind != kDLCPack_MetalSonicAndOutrun && (kind != kDLCPack_TimedCharacter ||
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->IsTimedDLCCharUnlocked(racer)) && racer->m_dlcPack != kDLCPack_DLC3 &&
 			racer->m_availableInFrontEnd && racer->m_availableOnPc)
 		{
 			racers.push_back(racer);
@@ -1582,7 +1572,8 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 	}
 	return racers;
 }
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetAllUnlockedCharacters(bool sorted, bool noDlc)
+
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAllUnlockedCharacters(bool sorted, bool noDlc)
 {
 	unsigned char filter[4];
 	filter[kFilter_Sorted] = sorted;
@@ -1592,7 +1583,7 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 	return GetUnlockedCharactersInternal(filter);
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(bool sorted)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(bool sorted)
 {
 	unsigned char filter[4];
 	filter[kFilter_Sorted] = sorted;
@@ -1602,7 +1593,7 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 	return GetUnlockedCharactersInternal(filter);
 }
 
-::std::vector<RacerInfo* > FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(bool sorted)
+std::vector<RacerInfo*> FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(bool sorted)
 {
 	unsigned char filter[4] = {};
 	filter[kFilter_AIUseable] = 1;
@@ -1614,7 +1605,7 @@ void FeGameDatabaseHelpers::GetStaffGhostsBeatenString(char* text, unsigned int 
 
 bool FeGameDatabaseHelpers::HaveAllCharactersModsBeenUnlocked()
 {
-	const ::std::vector<RacerInfo* > racers = GetAllCharacters(false, true);
+	const std::vector<RacerInfo*> racers = GetAllCharacters(false, true);
 	unsigned int complete = 0;
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
@@ -1633,20 +1624,20 @@ void FeGameDatabaseHelpers::GetNumCharactersUnlockedString(char* text, unsigned 
 	{
 		if (total == 0)
 		{
-			sprintf_s(text, 0x32, "%d/%d", GetAllUnlockedCharacters(false, false).size(), GetAllCharacters(false, false).size());
+			sprintf_s(text, kStringSize, "%d/%d", GetAllUnlockedCharacters(false, false).size(), GetAllCharacters(false, false).size());
 		}
 		else
 		{
-			sprintf_s(text, 0x32, "%d/%d", GetAllUnlockedCharacters(false, false).size(), total);
+			sprintf_s(text, kStringSize, "%d/%d", GetAllUnlockedCharacters(false, false).size(), total);
 		}
 		return;
 	}
-	sprintf_s(text, 0x32, "%d/%d", unlocked, GetAllCharacters(false, false).size());
+	sprintf_s(text, kStringSize, "%d/%d", unlocked, GetAllCharacters(false, false).size());
 }
 
 int FeGameDatabaseHelpers::GetModsWon()
 {
-	const ::std::vector<RacerInfo* > racers = GetAllCharacters(false, false);
+	const std::vector<RacerInfo*> racers = GetAllCharacters(false, false);
 	int won = 0;
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
@@ -1660,15 +1651,16 @@ int FeGameDatabaseHelpers::GetModsWon()
 	}
 	return won;
 }
+
 int FeGameDatabaseHelpers::GetMaxModsWon()
 {
-	const ::std::vector<RacerInfo* > racers = GetAllCharacters(false, false);
+	const std::vector<RacerInfo*> racers = GetAllCharacters(false, false);
 	return static_cast<int>(racers.size()) * kModsPerCharacter;
 }
 
 void FeGameDatabaseHelpers::GetModsWonString(char* text)
 {
-	const ::std::vector<RacerInfo* > racers = GetAllCharacters(false, false);
+	const std::vector<RacerInfo*> racers = GetAllCharacters(false, false);
 	int won = 0;
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
@@ -1680,7 +1672,7 @@ void FeGameDatabaseHelpers::GetModsWonString(char* text)
 			}
 		}
 	}
-	sprintf_s(text, 0x32, "%d/%d", won, racers.size() * kModsPerCharacter);
+	sprintf_s(text, kStringSize, "%d/%d", won, racers.size() * kModsPerCharacter);
 }
 
 // the percentage of the game complete: grand prix wins by class, staff ghosts, world tour stars,
@@ -1691,9 +1683,9 @@ float FeGameDatabaseHelpers::GetGameCompletePercentage()
 	// all-star mods (12) and all stickers (13)
 	const float* const weights = GameDatabase::GetGameCompleteInfo()->m_values;
 	float total = 0.0f;
-	const ::std::vector<GPInfo* > gpList = GetAllGPs();
+	const std::vector<GPInfo*> gpList = GetAllGPs();
 	const float gps = static_cast<float>(gpList.size());
-	const ::std::vector<GPInfo* > playedGPs = GetPlayedGPs();
+	const std::vector<GPInfo*> playedGPs = GetPlayedGPs();
 	for (unsigned int i = 0; i < playedGPs.size(); ++i)
 	{
 		const GPInfo* const gp = playedGPs[i];
@@ -1717,7 +1709,7 @@ float FeGameDatabaseHelpers::GetGameCompletePercentage()
 			total = weights[0] / gps + total;
 		}
 	}
-	::std::vector<TrackInfo* > tracks = GetPlayedNoneArenaTracks(true);
+	std::vector<TrackInfo*> tracks = GetPlayedNoneArenaTracks(true);
 	for (unsigned int i = 0; i < tracks.size(); ++i)
 	{
 		unsigned int level = 0;
@@ -1782,7 +1774,7 @@ float FeGameDatabaseHelpers::GetGameCompletePercentage()
 		}
 	}
 	const float events = static_cast<float>(GetAllWTChaptersEventsForAllChapters().size());
-	const ::std::vector<WTBaseNodeInfo* > playedEvents = GetAllPlayedWTChaptersEvents();
+	const std::vector<WTBaseNodeInfo*> playedEvents = GetAllPlayedWTChaptersEvents();
 	for (unsigned int i = 0; i < playedEvents.size(); ++i)
 	{
 		const int stars = playedEvents[i]->m_stars;
@@ -1803,7 +1795,7 @@ float FeGameDatabaseHelpers::GetGameCompletePercentage()
 			break;
 		}
 	}
-	const ::std::vector<RacerInfo* > racers = GetAllCharacters(false, true);
+	const std::vector<RacerInfo*> racers = GetAllCharacters(false, true);
 	const float count = static_cast<float>(racers.size());
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
@@ -1835,7 +1827,7 @@ void FeGameDatabaseHelpers::GetGameCompletePercentageString(char* buffer, float 
 // the name of the unlocked character played most (0 when none has been played)
 int FeGameDatabaseHelpers::GetFavouriteCharacterHash()
 {
-	const ::std::vector<RacerInfo* > racers = GetAllUnlockedCharacters(false, false);
+	const std::vector<RacerInfo*> racers = GetAllUnlockedCharacters(false, false);
 	unsigned int favourite = 0xFFFFFFFF;
 	int most = -1;
 	for (unsigned int i = 0; i < racers.size(); ++i)
@@ -1858,9 +1850,9 @@ int FeGameDatabaseHelpers::GetFavouriteCharacterHash()
 	return racers[favourite]->m_charSelectIconHash;
 }
 
-::std::vector<FruitMachineAwardInfo* > FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(unsigned int pad, unsigned int tier)
+std::vector<FruitMachineAwardInfo*> FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(unsigned int pad, unsigned int tier)
 {
-	::std::vector<FruitMachineAwardInfo* > awards;
+	std::vector<FruitMachineAwardInfo*> awards;
 	const unsigned int count = GameDatabase::m_uNumFruitMachineAwards;
 	unsigned int member = 0xFFFFFFFF;
 	for (unsigned int i = 0; i <PartyManager::CountMemberNum(); ++i)
@@ -1934,12 +1926,12 @@ int FeGameDatabaseHelpers::GetFavouriteCharacterHash()
 			const SlStringT<char> tracks(award->m_tracks);
 			if (!tracks.CompareCaseInsensitive("any"))
 			{
-				::std::vector<SlStringT<char> > tokens;
+				std::vector<SlStringT<char> > tokens;
 				{
 					const SlStringT<char> delimiters(",");
 					tracks.Tokenize(tokens, delimiters, 0);
 				}
-				for (::std::vector<SlStringT<char> >::const_iterator token = tokens.begin(); token != tokens.end(); ++token)
+				for (std::vector<SlStringT<char> >::const_iterator token = tokens.begin(); token != tokens.end(); ++token)
 				{
 					if (token->CompareCaseInsensitive("noarenas"))
 					{
@@ -1955,7 +1947,7 @@ int FeGameDatabaseHelpers::GetFavouriteCharacterHash()
 				}
 			}
 		}
-		if (::stFrontEndExposedGlobals::GetInstance()->m_fruitMachineAwardTier[i] == tier && tier <= 3 && allowed)
+		if (stFrontEndExposedGlobals::GetInstance()->m_fruitMachineAwardTier[i] == tier && tier <= 3 && allowed)
 		{
 			awards.push_back(award);
 		}
@@ -1984,8 +1976,8 @@ FeLicenceInfo* FeGameDatabaseHelpers::GetLicenceInfo()
 	}
 	else
 	{
-		g_FeLicenceInfo.m_stickersAwarded += 0x14;
-		g_FeLicenceInfo.m_maxStickers = 0x78;
+		g_FeLicenceInfo.m_stickersAwarded += 20;
+		g_FeLicenceInfo.m_maxStickers = 120;
 	}
 	g_FeLicenceInfo.m_gpsWon = GetGpsWon();
 	g_FeLicenceInfo.m_staffGhostsBeaten = GetStaffGhostsBeaten();

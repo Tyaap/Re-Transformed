@@ -1,9 +1,6 @@
-// The drift score game mode's score counter (object row 0x181): the text "+ <score>" is rebuilt every update and shown
-// through a CSizedStringGen (size and a 0x40 byte buffer). The score is a float and a countdown fades the text out when it
-// reaches zero (set to -1 afterwards, and the score id reset to -1).
-// kObjectID_DriftScore, the table names ::HUD::HUD_OBJ_CENTRAL_TIME_SCORE (g_HUDObjectNames) /::HUD::HUD_OBJ_DRIFT_TIMER
-// (g_HUDObjectNames) (per view object hashes) and the field meanings are descriptive; the animation hashes are the hide
-// animation hashes.
+// The drift score game mode's score counter: the text "+ <score>" is rebuilt every update and shown
+// through a CSizedStringGen. The score is a float; a countdown fades the text out when it reaches zero
+// (the timer then stays at -1), and the score id is reset while no timer runs.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
@@ -20,7 +17,7 @@ namespace HUD
 {
 	namespace
 	{
-		const unsigned int kStringSize = 0x40;
+		const unsigned int kStringSize = 64;
 		const unsigned int kNoScoreId = 0xFFFFFFFF;
 	}
 

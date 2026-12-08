@@ -4,21 +4,19 @@
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
 #include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
 #include "World.h"
 #include "GenHashTable_FruitMachineAwards.h"
-#include "Libraries/Race/Source/BoostSetup.h"
-
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "BoostSetup.h"
+#include "CarRaceStats.h"
 #include "GameDatabase.h"
-
-#include <math.h>
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -28,20 +26,16 @@ namespace
 	const unsigned int kFlag_Rumble = 0xFFFFFDFF;
 	const unsigned int kFlag_Audience = 0x23;
 
-	float kSoundTimerReset = 3.0f;               // 0x00B8E468 (writable data in the original)
+	float kSoundTimerReset = 3.0f;  // 0x00B8E468
 
-	const unsigned int kAudienceVolume = 0x80;
+	const unsigned int kAudienceVolume = 128;
 
 	const unsigned int kType_StartBoost = 8;
 	const unsigned int kMinLevel = 1;
 	const unsigned int kMaxLevel = 6;
 }
 
-BoostSystemSetup* g_pBoostSystemSetup;                             // 0x00BD036C
-
-// The strength picks a place between two levels of the setup (below the first level, the record after the last stands
-// for "none"); the vehicle in use gets the blend and turns its boost on. Whatever the vehicle, the racer's multipliers
-// never fall below normal, nor its drags rise above it.
+BoostSystemSetup* g_pBoostSystemSetup;  // 0x00BD036C
 
 void BoatControls::SetBoost(float amount)
 {
@@ -100,10 +94,9 @@ void BoostService::Reset()
 	m_boostTime = 0.0f;
 }
 
-// 0x007BFB50: forwards to BoostService::Reset (0x007BFA10)
 void BoostService::InitialiseService()
 {
-	this->::BoostService::Reset();
+	BoostService::Reset();
 }
 
 // 0x00609E50 folded on PC with RacerAudio::SetServiceObject
@@ -114,7 +107,6 @@ void BoostService::SetServiceObject(void* object)
 
 float BoostService::GetBoostTimeRemaining() const
 {
-	BoostService* const self = const_cast<BoostService*>(this);
 	if (m_pRacer == 0)
 	{
 		return 0.0f;
@@ -122,7 +114,7 @@ float BoostService::GetBoostTimeRemaining() const
 	float longest = 0.0f;
 	for (int i = 0; i < kRecordCount; ++i)
 	{
-		const float time = self->m_records[i].m_time;
+		const float time = m_records[i].m_time;
 		if (0.0f < time && longest < time)
 		{
 			longest = time;
@@ -169,7 +161,7 @@ void BoostService::RequestBoost(BoostType type, unsigned int level, float time, 
 {
 	BoostSystemSetup* const setup = g_pBoostSystemSetup;
 	Racer* const racer = m_pRacer;
-	if ((racer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0 && AllStar::AllStarSetup::m_defaultSetup.m_useBoost == 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0 && AllStar::AllStarSetup::m_defaultSetup.m_useBoost == 0)
 	{
 		return;
 	}
@@ -239,7 +231,7 @@ void BoostService::RequestBoost(BoostType type, unsigned int level, float time, 
 	record->m_time = *levelTime * bonus;
 	record->m_scale = scale;
 	record->m_cameraEffects = (cameraEffects != 0 && setup->GetUseCameraEffects(type) != 0) ? 1u : 0u;
-	if (record->m_cameraEffects != 0 && (m_pRacer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if (record->m_cameraEffects != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		record->m_cameraEffects = AllStar::AllStarSetup::m_defaultSetup.m_useBoostCameraEffects;
 	}
@@ -264,9 +256,9 @@ void BoostService::UpdateBoostSetup()
 	float force = 1.0f;
 	float drag = 1.0f;
 	float grip = 1.0f;
-	static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_boost = 0.0f;
-	static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_boostActive = 0.0f;
-	static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_boostActive = 0.0f;
+	static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->m_boost = 0.0f;
+	static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_boostActive = 0.0f;
+	static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.m_boostActive = 0.0f;
 
 	const BoostSystemSetup* const setup = g_pBoostSystemSetup;
 	const unsigned int count = setup->m_numLevels;
@@ -286,20 +278,20 @@ void BoostService::UpdateBoostSetup()
 		const BoostLevelSetup& to = *(high <= setup->m_numLevels && high != 0 ? &setup->m_levels[high - 1] : 0);
 		switch (m_pRacer->m_driveMode)
 		{
-		case ::eDriveMode_Car:
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetBoost(1.0f);
+		case eDriveMode_Car:
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetBoost(1.0f);
 			topSpeedMul = from.m_carTopSpeedMul * a + to.m_carTopSpeedMul * t;
 			force = from.m_carTorque * a + to.m_carTorque * t;
 			drag = from.m_carDrag * a + to.m_carDrag * t;
 			grip = from.m_carGrip * a + to.m_carGrip * t;
 			break;
-		case ::eDriveMode_Plane:
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetBoost(1.0f);
+		case eDriveMode_Plane:
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetBoost(1.0f);
 			topSpeedMul = from.m_planeTopSpeedMul * a + to.m_planeTopSpeedMul * t;
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_setup.m_main.m_boostMultiplier = from.m_planeForce * a + to.m_planeForce * t;
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_setup.m_main.m_boostMultiplier = from.m_planeForce * a + to.m_planeForce * t;
 			break;
-		case ::eDriveMode_Boat:
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetBoost(1.0f);
+		case eDriveMode_Boat:
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetBoost(1.0f);
 			topSpeedMul = from.m_boatTopSpeedMul * a + to.m_boatTopSpeedMul * t;
 			force = from.m_boatPropForce * a + to.m_boatPropForce * t;
 			drag = from.m_boatDrag * a + to.m_boatDrag * t;
@@ -324,7 +316,7 @@ void BoostService::PlayBoostEffects()
 
 	if ((m_boostFlags & kFlag_StartSound) != 0)
 	{
-		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Extra_1, ::kWPN_BLAST, m_pRacer, 0, 0);
+		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Extra_1, kWPN_BLAST, m_pRacer, 0, 0);
 	}
 
 	const int state = m_pRacer->m_control;
@@ -335,12 +327,12 @@ void BoostService::PlayBoostEffects()
 
 	if (m_soundTimer <= 0.0f)
 	{
-		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Appear, ::kWPN_BOOST, m_pRacer, 0, 0);
+		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Appear, kWPN_BOOST, m_pRacer, 0, 0);
 		m_soundTimer = kSoundTimerReset;
 	}
 	else
 	{
-		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_PerformAction, ::kWPN_BOOST, m_pRacer, 0, 0);
+		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_PerformAction, kWPN_BOOST, m_pRacer, 0, 0);
 	}
 
 	const unsigned int level = m_boostLevel;
@@ -357,15 +349,15 @@ void BoostService::PlayBoostEffects()
 	case 1:
 		if (rumble)
 		{
-			m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
-			m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_1_FallOff, 0);
+			m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
+			m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_1_FallOff, 0);
 		}
 		break;
 	case 2:
 		if (rumble)
 		{
-			m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_2, 0);
-			m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_2_FallOff, 0);
+			m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_2, 0);
+			m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_2_FallOff, 0);
 		}
 		if ((m_boostFlags & kFlag_Audience) != 0)
 		{
@@ -375,8 +367,8 @@ void BoostService::PlayBoostEffects()
 	default:
 		if (rumble)
 		{
-			m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_3, 0);
-			m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_3_FallOff, 0);
+			m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_3, 0);
+			m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_3_FallOff, 0);
 		}
 		if ((m_boostFlags & kFlag_Audience) != 0)
 		{
@@ -481,7 +473,7 @@ void BoostService::UpdateService(float dt)
 	}
 	if (newLevel < oldLevel && newLevel == 0 && (m_boostFlags & (1u << kType_StartBoost)) == 0 && m_played != 0)
 	{
-		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_FadeAway, ::kWPN_BOOST, m_pRacer, 0, 1);
+		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_FadeAway, kWPN_BOOST, m_pRacer, 0, 1);
 		m_played = 0;
 	}
 	UpdateBoostSetup();

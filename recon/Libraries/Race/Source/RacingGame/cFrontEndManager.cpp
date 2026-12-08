@@ -1,5 +1,4 @@
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeRender/Common/SeCamera.h"
@@ -8,9 +7,8 @@
 #include "SlInput/Common/SlMouse.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "cFrontEndManager.h"
-
 #include "SeCore/Common/SeMessageManagerTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "stFrontEndExposedGlobals.inl"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -20,7 +18,6 @@
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
-
 #include "c3dManager.h"
 #include "Libraries/Race/Source/Frontend/cNetwork.h"
 #include "Libraries/Race/Source/Frontend/cTitleScreen.h"
@@ -34,11 +31,8 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/PopupHelper_functions.h"
-#include <stdio.h>
-#include <string.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Race/Source/GameManager.h"
-
 #include "Libraries/Race/Source/Frontend/cFriendsMenu.h"
 #include "Libraries/Race/Source/Frontend/cLicence.h"
 #include "Libraries/Race/Source/Frontend/cPartyPlayGameModeSelect.h"
@@ -49,7 +43,6 @@
 #include "Libraries/SumoPlatform/Common/SumoUserManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlInput/Common/SlInput.h"
-#include <math.h>
 #include "Libraries/Race/Source/GameDataLoader.h"
 #include "Libraries/Race/Source/UserManager.h"
 #include "Libraries/Race/Source/User.h"
@@ -62,10 +55,9 @@
 #include "Libraries/Race/Source/GrandPrixTournament.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlRender/Common/SlRenderer.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/AnimationState.h"
 #include "Libraries/Race/Source/Frontend/cPartyPlayChooseNetType.h"
 #include "RaceHandler.h"
@@ -78,218 +70,216 @@
 #include "Libraries/Race/Source/Frontend/cMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cVerticalMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cHeaderHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SlCore/PcDx9/SlClock.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSystemTimeFields.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlCore/Common/SlSystemTimeFields.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/LeaderboardFEHelpers.h"
-#include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
+#include "eFrontEndMode.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeWindow.h"
+#include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/GamePause.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
 
 class SeMenu;
 class SlXMLAttribute;
 
 // The scene list, transitions, music and the network lobby flow.
 // The scenes run by the manager are kept in a std::list (head node pointer, count) of FeSceneEntry records allocated by AddScene:
-// {name hash, priority, scene, name[0x32]}. The entry's name is that of the scene being processed. cFrontEndScene keeps its state
+// {name hash, priority, scene, name[0x34]}. The entry's name is that of the scene being processed. cFrontEndScene keeps its state
 // (0 start, 1 pre-update, 2 running, 3 post-update, 4 finished) and its paused flag; its virtual functions are PreUpdate, Update,
 // PostUpdate, ClearData, Finish, RenderDebug and AfterUpdate (names from the scene classes).
 
-SePtr<SeInstanceCameraNode> cFrontEndManager::m_MainCamera;              // 0x00BC7BC8  cFrontEndManager::m_MainCamera
+SePtr<SeInstanceCameraNode> cFrontEndManager::m_MainCamera;  // 0x00BC7BC8  cFrontEndManager::m_MainCamera
 SePtr<SeInstanceCameraNode> cFrontEndManager::m_pDefaultViewportCamera;  // 0x00BC7BD0  cFrontEndManager::m_pDefaultViewportCamera
-SlStringT<char> g_IslandsSoundBank("ASN_Frontend_TrackBank.bnk");                                // 0x00BC7BD8  IslandsSoundBank
-bool cFrontEndManager::m_bGoneThroughFrontEnd;                                                   // 0x00BC7B7C
+SlStringT<char> g_IslandsSoundBank("ASN_Frontend_TrackBank.bnk");  // 0x00BC7BD8  IslandsSoundBank
+bool cFrontEndManager::m_bGoneThroughFrontEnd;  // 0x00BC7B7C
 
 namespace
 {
 	typedef std::list<FeSceneEntry*> SceneList;
 
 	const unsigned int kStrip = 20;
-}
 
-int g_LastMenuDeviceType;                                                    // 0x00BC7B80  type (+0x5A8) of the device that last pressed something
-// Fruit machine helpers.
-// the fruit machine scene's objects, hashed: the player markers, the two layouts and the reel /
-// coin objects, indexed [set][object] (the kFruit_ constants; the PC keeps the first set only)
-unsigned int FruitMachineHashes[][0x7A] =
-{
-	{
-		Hash("FRUIT_MACHINE\\PLAYER1"),
-		Hash("FRUIT_MACHINE\\PLAYER2"),
-		Hash("FRUIT_MACHINE\\PLAYER3"),
-		Hash("FRUIT_MACHINE\\PLAYER4"),
-		Hash("FRUIT_MACHINE\\MULTIPLAYER"),
-		Hash("FRUIT_MACHINE\\SINGLEPLAYER"),
-		Hash("FRUIT_MACHINE\\MAINGROUP"),
-		Hash("FRUIT_MACHINE\\PLAYERLIST"),
-		Hash("FRUIT_MACHINE\\REEL_1"),
-		Hash("FRUIT_MACHINE\\REEL_2"),
-		Hash("FRUIT_MACHINE\\REEL_3"),
-		Hash("FRUIT_MACHINE\\P1_REEL_1"),
-		Hash("FRUIT_MACHINE\\P1_REEL_2"),
-		Hash("FRUIT_MACHINE\\P1_REEL_3"),
-		Hash("FRUIT_MACHINE\\P2_REEL_1"),
-		Hash("FRUIT_MACHINE\\P2_REEL_2"),
-		Hash("FRUIT_MACHINE\\P2_REEL_3"),
-		Hash("FRUIT_MACHINE\\P3_REEL_1"),
-		Hash("FRUIT_MACHINE\\P3_REEL_2"),
-		Hash("FRUIT_MACHINE\\P3_REEL_3"),
-		Hash("FRUIT_MACHINE\\P4_REEL_1"),
-		Hash("FRUIT_MACHINE\\P4_REEL_2"),
-		Hash("FRUIT_MACHINE\\P4_REEL_3"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP"),
-		Hash("FRUIT_MACHINE\\WINNER_TEXT"),
-		Hash("FRUIT_MACHINE\\WINNER_PANEL"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_P1"),
-		Hash("FRUIT_MACHINE\\WINNER_TEXT_P1"),
-		Hash("FRUIT_MACHINE\\WINNER_PANEL_P1"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P1"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P1"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_P2"),
-		Hash("FRUIT_MACHINE\\WINNER_TEXT_P2"),
-		Hash("FRUIT_MACHINE\\WINNER_PANEL_P2"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P2"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P2"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_P3"),
-		Hash("FRUIT_MACHINE\\WINNER_TEXT_P3"),
-		Hash("FRUIT_MACHINE\\WINNER_PANEL_P3"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P3"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P3"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_P4"),
-		Hash("FRUIT_MACHINE\\WINNER_TEXT_P4"),
-		Hash("FRUIT_MACHINE\\WINNER_PANEL_P4"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P4"),
-		Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P4"),
-		Hash("FRUIT_MACHINE\\WARNING_POPUP"),
-		Hash("FRUIT_MACHINE\\WARNING_POPUP_P1"),
-		Hash("FRUIT_MACHINE\\WARNING_POPUP_P2"),
-		Hash("FRUIT_MACHINE\\WARNING_POPUP_P3"),
-		Hash("FRUIT_MACHINE\\WARNING_POPUP_P4"),
-		Hash("FRUIT_MACHINE\\SP_COIN_SLOT"),
-		Hash("FRUIT_MACHINE\\P1_COIN_SLOT"),
-		Hash("FRUIT_MACHINE\\P2_COIN_SLOT"),
-		Hash("FRUIT_MACHINE\\P3_COIN_SLOT"),
-		Hash("FRUIT_MACHINE\\P4_COIN_SLOT"),
-		Hash("FRUIT_MACHINE\\SP_COINCOUNT_TEXT"),
-		Hash("FRUIT_MACHINE\\P1_COINCOUNT_TEXT"),
-		Hash("FRUIT_MACHINE\\P2_COINCOUNT_TEXT"),
-		Hash("FRUIT_MACHINE\\P3_COINCOUNT_TEXT"),
-		Hash("FRUIT_MACHINE\\P4_COINCOUNT_TEXT"),
-		Hash("FRUIT_MACHINE\\SP_BUTTON"),
-		Hash("FRUIT_MACHINE\\P1_BUTTON"),
-		Hash("FRUIT_MACHINE\\P2_BUTTON"),
-		Hash("FRUIT_MACHINE\\P3_BUTTON"),
-		Hash("FRUIT_MACHINE\\P4_BUTTON"),
-		Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING"),
-		Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P1"),
-		Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P2"),
-		Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P3"),
-		Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P4"),
-		Hash("FRUIT_MACHINE\\WIN_GROUP_SP"),
-		Hash("FRUIT_MACHINE\\WIN_GROUP1"),
-		Hash("FRUIT_MACHINE\\WIN_GROUP2"),
-		Hash("FRUIT_MACHINE\\WIN_GROUP3"),
-		Hash("FRUIT_MACHINE\\WIN_GROUP4"),
-		Hash("FRUIT_MACHINE\\YOU_WON_TEXT"),
-		Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P1"),
-		Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P2"),
-		Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P3"),
-		Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P4"),
-		Hash("FRUIT_MACHINE\\LOOP_GROUP"),
-		Hash("FRUIT_MACHINE\\LOOP_GROUP_P1"),
-		Hash("FRUIT_MACHINE\\LOOP_GROUP_P2"),
-		Hash("FRUIT_MACHINE\\LOOP_GROUP_P3"),
-		Hash("FRUIT_MACHINE\\LOOP_GROUP_P4"),
-		Hash("FRUIT_MACHINE\\NO_COINS_GROUP"),
-		Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P1"),
-		Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P2"),
-		Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P3"),
-		Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P4"),
-		Hash("FRUIT_MACHINE\\NOT_ACTIVE"),
-		Hash("FRUIT_MACHINE\\NOT_ACTIVE_P1"),
-		Hash("FRUIT_MACHINE\\NOT_ACTIVE_P2"),
-		Hash("FRUIT_MACHINE\\NOT_ACTIVE_P3"),
-		Hash("FRUIT_MACHINE\\NOT_ACTIVE_P4"),
-		Hash("FRUIT_MACHINE\\YOU_WON_GROUP"),
-		Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P1"),
-		Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P2"),
-		Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P3"),
-		Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P4"),
-		Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER"),
-		Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P1"),
-		Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P2"),
-		Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P3"),
-		Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P4"),
-		Hash("FRUIT_MACHINE_LOADING_ICON\\ICON_GROUP"),
-		Hash("FRUIT_MACHINE_LOADING_ICON\\SEARCHING_TEXT"),
-		Hash("FRUIT_MACHINE_LOADING_ICON\\ICON_GROUP_MULITPLAYER"),
-		Hash("FRUIT_MACHINE_LOADING_ICON\\SEARCHING_TEXT_MULTI"),
-		Hash("FRUIT_MACHINE\\SP_COIN_PLACEHOLDER_LARGE"),
-		Hash("FRUIT_MACHINE\\P1_COIN_PLACEHOLDER_LARGE"),
-		Hash("FRUIT_MACHINE\\P2_COIN_PLACEHOLDER_LARGE"),
-		Hash("FRUIT_MACHINE\\P3_COIN_PLACEHOLDER_LARGE"),
-		Hash("FRUIT_MACHINE\\P4_COIN_PLACEHOLDER_LARGE"),
-		Hash("FRUIT_MACHINE\\POINTER_SINGLE"),
-		Hash("FRUIT_MACHINE\\POINTER_P1"),
-		Hash("FRUIT_MACHINE\\POINTER_P2"),
-		Hash("FRUIT_MACHINE\\POINTER_P3"),
-		Hash("FRUIT_MACHINE\\POINTER_P4")
-	}
-};    // 0x00BC7C60
-
-namespace
-{
-	// the FruitMachineHashes entries in use (the table is at 0x00BC7C60), named from their FRUIT_MACHINE hash
+	// the FruitMachineHashes entries in use, named from their FRUIT_MACHINE hash
 	// strings; a per player group takes the player index on top
 	enum
 	{
-		kFruit_Player1 = 0x00,                   // PLAYER1
-		kFruit_MultiPlayer = 0x04,               // MULTIPLAYER
-		kFruit_SinglePlayer = 0x05,              // SINGLEPLAYER
-		kFruit_MainGroup = 0x06,                 // MAINGROUP
-		kFruit_Reel1 = 0x08,                     // REEL_1
-		kFruit_WinnerPopup = 0x17,               // WINNER_POPUP
-		kFruit_WinnerText = 0x18,                // WINNER_TEXT
-		kFruit_WinnerPopupText = 0x1A,           // WINNER_POPUP_TEXT
-		kFruit_WinnerPopupIcon = 0x1B,           // WINNER_POPUP_ICON
-		kFruit_WarningPopup = 0x30,              // WARNING_POPUP
-		kFruit_SpCoinSlot = 0x35,                // SP_COIN_SLOT
-		kFruit_SpCoinCountText = 0x3A,           // SP_COINCOUNT_TEXT
-		kFruit_SpButton = 0x3F,                  // SP_BUTTON
-		kFruit_LoopPressString = 0x44,           // LOOP_PRESS_STRING
-		kFruit_YouWonText = 0x4E,                // YOU_WON_TEXT
-		kFruit_LoopGroup = 0x53,                 // LOOP_GROUP
-		kFruit_LoopGroupP1 = 0x54,               // LOOP_GROUP_P1
-		kFruit_NoCoinsGroup = 0x58,              // NO_COINS_GROUP
-		kFruit_NoCoinsGroupP1 = 0x59,            // NO_COINS_GROUP_P1
-		kFruit_NotActive = 0x5D,                 // NOT_ACTIVE
-		kFruit_NotActiveP1 = 0x5E,               // NOT_ACTIVE_P1
-		kFruit_YouWonGroup = 0x62,               // YOU_WON_GROUP
-		kFruit_YouWonGroupP1 = 0x63,             // YOU_WON_GROUP_P1
-		kFruit_LoopCoinNumber = 0x67,            // LOOP_COIN_NUMBER
-		kFruit_LoadingIconGroup = 0x6C,          // _LOADING_ICON\ICON_GROUP
-		kFruit_LoadingSearchingText = 0x6D,      // _LOADING_ICON\SEARCHING_TEXT
-		kFruit_LoadingIconGroupMulti = 0x6E,     // _LOADING_ICON\ICON_GROUP_MULITPLAYER
-		kFruit_LoadingSearchingTextMulti = 0x6F, // _LOADING_ICON\SEARCHING_TEXT_MULTI
-		kFruit_SpCoinPlaceholderLarge = 0x70,    // SP_COIN_PLACEHOLDER_LARGE
-		kFruit_PointerSingle = 0x75              // POINTER_SINGLE
+		kFruit_Player1 = 0,                   // PLAYER1
+		kFruit_MultiPlayer = 4,               // MULTIPLAYER
+		kFruit_SinglePlayer = 5,              // SINGLEPLAYER
+		kFruit_MainGroup = 6,                 // MAINGROUP
+		kFruit_Reel1 = 8,                     // REEL_1
+		kFruit_WinnerPopup = 23,               // WINNER_POPUP
+		kFruit_WinnerText = 24,                // WINNER_TEXT
+		kFruit_WinnerPopupText = 26,           // WINNER_POPUP_TEXT
+		kFruit_WinnerPopupIcon = 27,           // WINNER_POPUP_ICON
+		kFruit_WarningPopup = 48,              // WARNING_POPUP
+		kFruit_SpCoinSlot = 53,                // SP_COIN_SLOT
+		kFruit_SpCoinCountText = 58,           // SP_COINCOUNT_TEXT
+		kFruit_SpButton = 63,                  // SP_BUTTON
+		kFruit_LoopPressString = 68,           // LOOP_PRESS_STRING
+		kFruit_YouWonText = 78,                // YOU_WON_TEXT
+		kFruit_LoopGroup = 83,                 // LOOP_GROUP
+		kFruit_LoopGroupP1 = 84,               // LOOP_GROUP_P1
+		kFruit_NoCoinsGroup = 88,              // NO_COINS_GROUP
+		kFruit_NoCoinsGroupP1 = 89,            // NO_COINS_GROUP_P1
+		kFruit_NotActive = 93,                 // NOT_ACTIVE
+		kFruit_NotActiveP1 = 94,               // NOT_ACTIVE_P1
+		kFruit_YouWonGroup = 98,               // YOU_WON_GROUP
+		kFruit_YouWonGroupP1 = 99,             // YOU_WON_GROUP_P1
+		kFruit_LoopCoinNumber = 103,            // LOOP_COIN_NUMBER
+		kFruit_LoadingIconGroup = 108,          // _LOADING_ICON\ICON_GROUP
+		kFruit_LoadingSearchingText = 109,      // _LOADING_ICON\SEARCHING_TEXT
+		kFruit_LoadingIconGroupMulti = 110,     // _LOADING_ICON\ICON_GROUP_MULITPLAYER
+		kFruit_LoadingSearchingTextMulti = 111, // _LOADING_ICON\SEARCHING_TEXT_MULTI
+		kFruit_SpCoinPlaceholderLarge = 112,    // SP_COIN_PLACEHOLDER_LARGE
+		kFruit_PointerSingle = 117              // POINTER_SINGLE
 	};
 
 	const float kReelRest = 0.96666664f;
 }
+
+int g_LastMenuDeviceType;  // 0x00BC7B80  type of the device that last pressed something
+// Fruit machine helpers.
+// the fruit machine scene's objects, hashed: the player markers, the two layouts and the reel /
+// coin objects, indexed [set][object] (the kFruit_ constants; the PC keeps the first set only)
+unsigned int FruitMachineHashes[][122] =
+{
+	Hash("FRUIT_MACHINE\\PLAYER1"),
+	Hash("FRUIT_MACHINE\\PLAYER2"),
+	Hash("FRUIT_MACHINE\\PLAYER3"),
+	Hash("FRUIT_MACHINE\\PLAYER4"),
+	Hash("FRUIT_MACHINE\\MULTIPLAYER"),
+	Hash("FRUIT_MACHINE\\SINGLEPLAYER"),
+	Hash("FRUIT_MACHINE\\MAINGROUP"),
+	Hash("FRUIT_MACHINE\\PLAYERLIST"),
+	Hash("FRUIT_MACHINE\\REEL_1"),
+	Hash("FRUIT_MACHINE\\REEL_2"),
+	Hash("FRUIT_MACHINE\\REEL_3"),
+	Hash("FRUIT_MACHINE\\P1_REEL_1"),
+	Hash("FRUIT_MACHINE\\P1_REEL_2"),
+	Hash("FRUIT_MACHINE\\P1_REEL_3"),
+	Hash("FRUIT_MACHINE\\P2_REEL_1"),
+	Hash("FRUIT_MACHINE\\P2_REEL_2"),
+	Hash("FRUIT_MACHINE\\P2_REEL_3"),
+	Hash("FRUIT_MACHINE\\P3_REEL_1"),
+	Hash("FRUIT_MACHINE\\P3_REEL_2"),
+	Hash("FRUIT_MACHINE\\P3_REEL_3"),
+	Hash("FRUIT_MACHINE\\P4_REEL_1"),
+	Hash("FRUIT_MACHINE\\P4_REEL_2"),
+	Hash("FRUIT_MACHINE\\P4_REEL_3"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP"),
+	Hash("FRUIT_MACHINE\\WINNER_TEXT"),
+	Hash("FRUIT_MACHINE\\WINNER_PANEL"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_P1"),
+	Hash("FRUIT_MACHINE\\WINNER_TEXT_P1"),
+	Hash("FRUIT_MACHINE\\WINNER_PANEL_P1"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P1"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P1"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_P2"),
+	Hash("FRUIT_MACHINE\\WINNER_TEXT_P2"),
+	Hash("FRUIT_MACHINE\\WINNER_PANEL_P2"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P2"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P2"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_P3"),
+	Hash("FRUIT_MACHINE\\WINNER_TEXT_P3"),
+	Hash("FRUIT_MACHINE\\WINNER_PANEL_P3"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P3"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P3"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_P4"),
+	Hash("FRUIT_MACHINE\\WINNER_TEXT_P4"),
+	Hash("FRUIT_MACHINE\\WINNER_PANEL_P4"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_TEXT1_P4"),
+	Hash("FRUIT_MACHINE\\WINNER_POPUP_ICON1_P4"),
+	Hash("FRUIT_MACHINE\\WARNING_POPUP"),
+	Hash("FRUIT_MACHINE\\WARNING_POPUP_P1"),
+	Hash("FRUIT_MACHINE\\WARNING_POPUP_P2"),
+	Hash("FRUIT_MACHINE\\WARNING_POPUP_P3"),
+	Hash("FRUIT_MACHINE\\WARNING_POPUP_P4"),
+	Hash("FRUIT_MACHINE\\SP_COIN_SLOT"),
+	Hash("FRUIT_MACHINE\\P1_COIN_SLOT"),
+	Hash("FRUIT_MACHINE\\P2_COIN_SLOT"),
+	Hash("FRUIT_MACHINE\\P3_COIN_SLOT"),
+	Hash("FRUIT_MACHINE\\P4_COIN_SLOT"),
+	Hash("FRUIT_MACHINE\\SP_COINCOUNT_TEXT"),
+	Hash("FRUIT_MACHINE\\P1_COINCOUNT_TEXT"),
+	Hash("FRUIT_MACHINE\\P2_COINCOUNT_TEXT"),
+	Hash("FRUIT_MACHINE\\P3_COINCOUNT_TEXT"),
+	Hash("FRUIT_MACHINE\\P4_COINCOUNT_TEXT"),
+	Hash("FRUIT_MACHINE\\SP_BUTTON"),
+	Hash("FRUIT_MACHINE\\P1_BUTTON"),
+	Hash("FRUIT_MACHINE\\P2_BUTTON"),
+	Hash("FRUIT_MACHINE\\P3_BUTTON"),
+	Hash("FRUIT_MACHINE\\P4_BUTTON"),
+	Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING"),
+	Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P1"),
+	Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P2"),
+	Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P3"),
+	Hash("FRUIT_MACHINE\\LOOP_PRESS_STRING_P4"),
+	Hash("FRUIT_MACHINE\\WIN_GROUP_SP"),
+	Hash("FRUIT_MACHINE\\WIN_GROUP1"),
+	Hash("FRUIT_MACHINE\\WIN_GROUP2"),
+	Hash("FRUIT_MACHINE\\WIN_GROUP3"),
+	Hash("FRUIT_MACHINE\\WIN_GROUP4"),
+	Hash("FRUIT_MACHINE\\YOU_WON_TEXT"),
+	Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P1"),
+	Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P2"),
+	Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P3"),
+	Hash("FRUIT_MACHINE\\WINNER_MP_TEXT_P4"),
+	Hash("FRUIT_MACHINE\\LOOP_GROUP"),
+	Hash("FRUIT_MACHINE\\LOOP_GROUP_P1"),
+	Hash("FRUIT_MACHINE\\LOOP_GROUP_P2"),
+	Hash("FRUIT_MACHINE\\LOOP_GROUP_P3"),
+	Hash("FRUIT_MACHINE\\LOOP_GROUP_P4"),
+	Hash("FRUIT_MACHINE\\NO_COINS_GROUP"),
+	Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P1"),
+	Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P2"),
+	Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P3"),
+	Hash("FRUIT_MACHINE\\NO_COINS_GROUP_P4"),
+	Hash("FRUIT_MACHINE\\NOT_ACTIVE"),
+	Hash("FRUIT_MACHINE\\NOT_ACTIVE_P1"),
+	Hash("FRUIT_MACHINE\\NOT_ACTIVE_P2"),
+	Hash("FRUIT_MACHINE\\NOT_ACTIVE_P3"),
+	Hash("FRUIT_MACHINE\\NOT_ACTIVE_P4"),
+	Hash("FRUIT_MACHINE\\YOU_WON_GROUP"),
+	Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P1"),
+	Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P2"),
+	Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P3"),
+	Hash("FRUIT_MACHINE\\YOU_WON_GROUP_P4"),
+	Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER"),
+	Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P1"),
+	Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P2"),
+	Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P3"),
+	Hash("FRUIT_MACHINE\\LOOP_COIN_NUMBER_P4"),
+	Hash("FRUIT_MACHINE_LOADING_ICON\\ICON_GROUP"),
+	Hash("FRUIT_MACHINE_LOADING_ICON\\SEARCHING_TEXT"),
+	Hash("FRUIT_MACHINE_LOADING_ICON\\ICON_GROUP_MULITPLAYER"),
+	Hash("FRUIT_MACHINE_LOADING_ICON\\SEARCHING_TEXT_MULTI"),
+	Hash("FRUIT_MACHINE\\SP_COIN_PLACEHOLDER_LARGE"),
+	Hash("FRUIT_MACHINE\\P1_COIN_PLACEHOLDER_LARGE"),
+	Hash("FRUIT_MACHINE\\P2_COIN_PLACEHOLDER_LARGE"),
+	Hash("FRUIT_MACHINE\\P3_COIN_PLACEHOLDER_LARGE"),
+	Hash("FRUIT_MACHINE\\P4_COIN_PLACEHOLDER_LARGE"),
+	Hash("FRUIT_MACHINE\\POINTER_SINGLE"),
+	Hash("FRUIT_MACHINE\\POINTER_P1"),
+	Hash("FRUIT_MACHINE\\POINTER_P2"),
+	Hash("FRUIT_MACHINE\\POINTER_P3"),
+	Hash("FRUIT_MACHINE\\POINTER_P4")
+};  // 0x00BC7C60
 
 extern const char* g_FrontEndAttractCharacters[33] = {
 	"aiai", "alexkidd", "amigo", "amy",
@@ -301,16 +291,16 @@ extern const char* g_FrontEndAttractCharacters[33] = {
 	"tails", "teamfortress", "ulala", "vyse",
 	"wreckitralph", "winter", "summer", "dragon",
 	"yogscast"
-};                         // 0x00B65EB0
+};  // 0x00B65EB0
 
-int g_cFrontEndManager_TerminateStep;                                // 0x00BC7B84
+int g_cFrontEndManager_TerminateStep;  // 0x00BC7B84
 
-int cFrontEndManager::m_bIsCheatOn;                                                       // 0x00BC7B78
+int cFrontEndManager::m_bIsCheatOn;  // 0x00BC7B78
 
-::cFrontEndManager* cFrontEndManager::ms_pSE_RTTI_SINGLETON;        // 0x00E9A410
-int cFrontEndManager::m_bIsAssetViewer;                                     // 0x00BC7B74
-int cFrontEndManager::m_bIsDemo;                                            // 0x00BC7B70
-unsigned int cFrontEndManager::m_MasterPlayerDevice;                        // 0x00BC7B68
+cFrontEndManager* cFrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A410
+int cFrontEndManager::m_bIsAssetViewer;  // 0x00BC7B74
+int cFrontEndManager::m_bIsDemo;  // 0x00BC7B70
+unsigned int cFrontEndManager::m_MasterPlayerDevice;  // 0x00BC7B68
 
 // nothing of its own to drop (the menu interfaces' destructors)
 cFruitMachineCallback::~cFruitMachineCallback()
@@ -336,10 +326,7 @@ bool cFrontEndManager::HasTransitionFinished()
 void cFrontEndManager::FinishTransition()
 {
 	m_inTransition = 0;
-	SceneManager* const scenes = ToolSceneManager();
-	const unsigned int off = Hash("OFF");
-	const unsigned int on = Hash("ON");
-	scenes->PlayObjectAnimByHash(Hash("TRANSITION\\WIPE3D"), on, off, PLAYBACK_LINEAR, false);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("TRANSITION\\WIPE3D"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, false);
 }
 
 void cFrontEndManager::KillTransitionScene()
@@ -353,15 +340,15 @@ enum
 {
 	kTerminate_Stop = 0,
 	kTerminate_DrainFiles = 3,
-	kTerminate_Close = 0x32,
-	kTerminate_Done = 0x33
+	kTerminate_Close = 50,
+	kTerminate_Done = 51
 };
 
 // Shutting down over several frames: everything is stopped, the file jobs drain, the sound gets
 // its last frames (steps 1 to 0x31 update it), then the sound and file systems close.
 int cFrontEndManager::OnTerminate()
 {
-	if (static_cast<unsigned int>(g_cFrontEndManager_TerminateStep - 1) <= 0x30)
+	if (static_cast<unsigned int>(g_cFrontEndManager_TerminateStep - 1) <= 48)
 	{
 		SlAudio_Wwise::Update();
 	}
@@ -405,7 +392,7 @@ void cFrontEndManager::SetInFrontEnd(bool inFrontEnd)
 	m_inFrontEnd = inFrontEnd;
 	if (inFrontEnd == true)
 	{
-		::c3dManager* const islands = m_p3dManager;
+		c3dManager* const islands = m_p3dManager;
 		if (islands != 0)
 		{
 			islands->ResetAudio();
@@ -430,7 +417,7 @@ unsigned int cFrontEndManager::GetControllerState(unsigned int pad)
 
 void cFrontEndManager::StartLoadingFESoundBank()
 {
-	g_pResourceManager->LoadResource(g_IslandsSoundBank, ::eResourceType_SoundBank, false);
+	g_pResourceManager->LoadResource(g_IslandsSoundBank, eResourceType_SoundBank, false);
 }
 
 int cFrontEndManager::IsLoadingFESoundBank()
@@ -455,7 +442,7 @@ char* cFrontEndManager::GoalParse(char* description, bool useText, unsigned int 
 	char value[20];
 	const unsigned int length = static_cast<unsigned int>(strlen(description));
 	unsigned int out = 0;
-	// the goal text buffer is read again at each use (after each sprintf_s, 0x0068D05D..0x0068D22A)
+	// the goal text buffer is read again at each use (after each sprintf_s)
 	for (unsigned int i = 0; i < length; ++i)
 	{
 		if (i < length - 2 && description[i] == '{')
@@ -464,11 +451,11 @@ char* cFrontEndManager::GoalParse(char* description, bool useText, unsigned int 
 			{
 				if (useText)
 				{
-					sprintf_s(value, 0x14, "%s", text);
+					sprintf_s(value, sizeof(value), "%s", text);
 				}
 				else
 				{
-					sprintf_s(value, 0x14, "%d", number);
+					sprintf_s(value, sizeof(value), "%d", number);
 				}
 				sprintf_s(m_pGoalText->m_pBuffer + out, 100 - out, "%s", value);
 				out += static_cast<unsigned int>(strlen(value));
@@ -480,31 +467,31 @@ char* cFrontEndManager::GoalParse(char* description, bool useText, unsigned int 
 				switch (number)
 				{
 				case 1:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_1ST")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_1ST")));
 					break;
 				case 2:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_2ND")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_2ND")));
 					break;
 				case 3:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_3RD")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_3RD")));
 					break;
 				case 4:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_4TH")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_4TH")));
 					break;
 				case 5:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_5TH")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_5TH")));
 					break;
 				case 6:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_6TH")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_6TH")));
 					break;
 				case 7:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_7TH")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_7TH")));
 					break;
 				case 8:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_8TH")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_8TH")));
 					break;
 				case 9:
-					sprintf_s(place, 0x14, "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_9TH")));
+					sprintf_s(place, sizeof(place), "%s", ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("FINISH_9TH")));
 					break;
 				default:
 					// (for other numbers the place buffer is used as it is)
@@ -542,10 +529,10 @@ void cFrontEndManager::SetTuningSheet(const char* sheet)
 {
 	if (sheet != 0 && strcmp(sheet, "") != 0)
 	{
-		sprintf_s(m_tuningSheet, 0x50, "%s", sheet);
+		sprintf_s(m_tuningSheet, sizeof(m_tuningSheet), "%s", sheet);
 		return;
 	}
-	sprintf_s(m_tuningSheet, 0x50, "NULL");
+	sprintf_s(m_tuningSheet, sizeof(m_tuningSheet), "NULL");
 }
 
 // Continue: in the lobby, VoteOver: voting finished (mode Voting), InGame: the game is running and
@@ -583,18 +570,18 @@ int cFrontEndManager::HandleNetworkUpdate(int mode)
 // time in seconds as "m:ss.hh" (or "m:ss.ttt" with millis)
 void cFrontEndManager::GetTimeStringFromFloat(float time, char* text, unsigned int millis)
 {
-	// every conversion truncates (unsigned conversions: fistp with the rounding control set to chop)
+	// every conversion truncates
 	const unsigned int minutes = static_cast<unsigned int>(time / 60.0f);
 	const unsigned int seconds = static_cast<unsigned int>(time - static_cast<float>(minutes * 60));
 	if (millis != 0)
 	{
 		const float fraction = time - static_cast<float>(static_cast<unsigned int>(time));
-		sprintf_s(text, 0x14, "%d:%02d.%03d", minutes, seconds, static_cast<unsigned int>(fraction * 1000.0));
+		sprintf_s(text, 20, "%d:%02d.%03d", minutes, seconds, static_cast<unsigned int>(fraction * 1000.0));
 	}
 	else
 	{
 		const float fraction = time - static_cast<float>(static_cast<unsigned int>(time));
-		sprintf_s(text, 0x14, "%d:%02d.%02d", minutes, seconds, static_cast<unsigned int>(fraction * 100.0));
+		sprintf_s(text, 20, "%d:%02d.%02d", minutes, seconds, static_cast<unsigned int>(fraction * 100.0));
 	}
 }
 
@@ -659,62 +646,30 @@ void cFrontEndManager::SpinReels(unsigned int pad)
 	{
 		char end[64];
 		char start[64];
-		sprintf_s(start, 0x40, "P%d_REEL1_ON_START", m_fruitReelChoice[pad].m_player);
-		sprintf_s(end, 0x40, "P%d_REEL1_OFF_END", m_fruitReelChoice[pad].m_player);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int endHash = Hash(end);
-			const unsigned int startHash = Hash(start);
-			scenes->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 0)], startHash, endHash,
-				PLAYBACK_LINEAR, true);
-		}
-		sprintf_s(start, 0x40, "P%d_REEL2_ON_START", m_fruitReelChoice[pad].m_player);
-		sprintf_s(end, 0x40, "P%d_REEL2_OFF_END", m_fruitReelChoice[pad].m_player);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int endHash = Hash(end);
-			const unsigned int startHash = Hash(start);
-			scenes->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 1)], startHash, endHash,
-				PLAYBACK_LINEAR, true);
-		}
+		sprintf_s(start, sizeof(start), "P%d_REEL1_ON_START", m_fruitReelChoice[pad].m_player);
+		sprintf_s(end, sizeof(end), "P%d_REEL1_OFF_END", m_fruitReelChoice[pad].m_player);
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 0)], Hash(start), Hash(end), PLAYBACK_LINEAR, true);
+		sprintf_s(start, sizeof(start), "P%d_REEL2_ON_START", m_fruitReelChoice[pad].m_player);
+		sprintf_s(end, sizeof(end), "P%d_REEL2_OFF_END", m_fruitReelChoice[pad].m_player);
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 1)], Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 		if ((m_fruitPadFlags[pad] & 1) == 0)
 		{
-			sprintf_s(start, 0x40, "P%d_REEL3_ON_START", m_fruitReelChoice[pad].m_player);
-			sprintf_s(end, 0x40, "P%d_REEL3_OFF_END", m_fruitReelChoice[pad].m_player);
-			{
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int endHash = Hash(end);
-				const unsigned int startHash = Hash(start);
-				scenes->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 2)], startHash, endHash,
-					PLAYBACK_LINEAR, true);
-			}
+			sprintf_s(start, sizeof(start), "P%d_REEL3_ON_START", m_fruitReelChoice[pad].m_player);
+			sprintf_s(end, sizeof(end), "P%d_REEL3_OFF_END", m_fruitReelChoice[pad].m_player);
+			ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_Reel1 + (m_fruitReelChoice[pad].m_player * 3 + 2)],
+				Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 		}
 	}
 	else
 	{
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int end = Hash("SP1_REEL1_ON_END");
-			const unsigned int start = Hash("SP1_REEL1_ON_START");
-			scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 0], start, end,
-				PLAYBACK_LINEAR, true);
-		}
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int end = Hash("SP1_REEL2_ON_END");
-			const unsigned int start = Hash("SP1_REEL2_ON_START");
-			scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 1], start, end,
-				PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 0],
+			Hash("SP1_REEL1_ON_START"), Hash("SP1_REEL1_ON_END"), PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 1],
+			Hash("SP1_REEL2_ON_START"), Hash("SP1_REEL2_ON_END"), PLAYBACK_LINEAR, true);
 		if ((m_fruitPadFlags[pad] & 1) == 0)
 		{
-			{
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int end = Hash("SP1_REEL3_ON_END");
-				const unsigned int start = Hash("SP1_REEL3_ON_START");
-				scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 2], start, end,
-					PLAYBACK_LINEAR, true);
-			}
+			ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_Reel1 + 2],
+				Hash("SP1_REEL3_ON_START"), Hash("SP1_REEL3_ON_END"), PLAYBACK_LINEAR, true);
 		}
 	}
 }
@@ -730,7 +685,7 @@ unsigned char cFrontEndManager::HasSelectedRandomCharacterByPadIndex(unsigned in
 }
 
 // music: 0 = off, 1..10 = the front-end music states; while a jingle plays the request waits
-void cFrontEndManager::PlayFEMusic(::cFrontEndManager::FE_Music music, OutputRouting routing)
+void cFrontEndManager::PlayFEMusic(cFrontEndManager::FE_Music music, OutputRouting routing)
 {
 	if (m_jingle != 0)
 	{
@@ -793,7 +748,7 @@ void cFrontEndManager::UpdateJingleCheck()
 	}
 }
 
-// CreateVoiceScene: in the race the "VOICE" scene is (re)created in the world's viewport (network games only)
+// in the race the "VOICE" scene is (re)created in the world's viewport (network games only)
 void cFrontEndManager::CreateVoiceScene()
 {
 	if (RaceHandler::m_pWorld == 0)
@@ -811,7 +766,7 @@ void cFrontEndManager::CreateVoiceScene()
 	}
 }
 
-// KillVoiceScene: kills the "VOICE" scene when it exists
+// kills the "VOICE" scene when it exists
 void cFrontEndManager::KillVoiceScene()
 {
 	if (ToolSceneManager()->IsSceneCreated(Hash("VOICE")))
@@ -995,7 +950,7 @@ stFrontEndExposedGlobals::stFrontEndExposedGlobals()
 	m_maxChanceModifier = 2.0f;
 	m_latestGameWeighting = 3.0f;
 	m_fMaxEarnedXP = 3000.0f;
-	for (unsigned int i = 0; i < 0x40; ++i)
+	for (unsigned int i = 0; i < 64; ++i)
 	{
 		m_unknown44[i] = 0;
 		m_fruitMachineAwardTier[i] = 0;
@@ -1017,7 +972,7 @@ stFrontEndExposedGlobals::stFrontEndExposedGlobals()
 // controller's state word
 void cFruitMachineCallback::TouchMenu_AreaPressed(unsigned int area)
 {
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_controllerState[area] |= ::cFrontEndManager::Button_Accept;
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_controllerState[area] |= cFrontEndManager::Button_Accept;
 }
 
 void cFrontEndManager::SetMasterPlayer(unsigned int pad)
@@ -1026,7 +981,7 @@ void cFrontEndManager::SetMasterPlayer(unsigned int pad)
 	SumoUserManager& users = SumoPlatform::GetInstance()->m_userManager;
 	SumoUser* const user = users.GetUser(0);
 	SumoPlatform::GetInstance()->m_userManager.SetMasterUser(user);
-	::cButtonBar* const bar = ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+	cButtonBar* const bar = ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[pad]);
 	bar->m_gamepadIndex = 0;
 	bar->RefreshButtonPrompts(pad, 0xFFFFFFFF);
@@ -1060,7 +1015,7 @@ int cFrontEndManager::HasFinishedFruitMachine()
 	if (m_fruitTimer < 10.0f)
 	{
 		const bool cannotAfford = g_ASNProfile != 0 &&
-			g_ASNProfile->m_experience < ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost;
+			g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost;
 		if (!cannotAfford && m_mode != eFrontEndMode_WorldTour && !allDone)
 		{
 			return false;
@@ -1096,9 +1051,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay2 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Up;
-				this->m_repeatTimer[pad] = delay2;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed) & SlGamepadButton_DPadDown) != 0 ||
@@ -1110,9 +1065,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay3 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Down;
-				this->m_repeatTimer[pad] = delay3;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed) & SlGamepadButton_DPadLeft) != 0 ||
@@ -1124,9 +1079,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay4 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Left;
-				this->m_repeatTimer[pad] = delay4;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed) & SlGamepadButton_DPadRight) != 0 ||
@@ -1138,9 +1093,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay5 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Right;
-				this->m_repeatTimer[pad] = delay5;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if (0.4f < device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickY)
@@ -1151,9 +1106,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay6 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Up;
-				this->m_repeatTimer[pad] = delay6;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickY < -0.4f)
@@ -1164,9 +1119,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay7 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Down;
-				this->m_repeatTimer[pad] = delay7;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if (0.4f < device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickX)
@@ -1177,9 +1132,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay8 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Right;
-				this->m_repeatTimer[pad] = delay8;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 		if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickX < -0.4f)
@@ -1190,9 +1145,9 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 			}
 			else
 			{
-				const float delay9 = this->m_repeatDelay[pad];
+				const float delay = this->m_repeatDelay[pad];
 				this->m_controllerState[pad] |= Button_Left;
-				this->m_repeatTimer[pad] = delay9;
+				this->m_repeatTimer[pad] = delay;
 			}
 		}
 	}
@@ -1225,39 +1180,56 @@ void cFrontEndManager::OverrideFruitMachineDetails(unsigned int pad, bool restar
 {
 	if (restartCounter)
 	{
-		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("COIN_ANIM_START"), Hash("COIN_ANIM_START"), PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("COIN_ANIM_START"), Hash("COIN_ANIM_START"),
+			PLAYBACK_LINEAR, true);
 	}
-	ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpButton + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-	ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinPlaceholderLarge + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-	::cASNProfile* const profile = g_ASNProfile;
-	if (profile != 0 && profile->m_experience < ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost)
+	ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpButton +
+		(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+	ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinPlaceholderLarge +
+		(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+	cASNProfile* const profile = g_ASNProfile;
+	if (profile != 0 && profile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost)
 	{
-		ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NoCoinsGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+		ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NoCoinsGroup +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
 		if (restartCounter)
 		{
-			ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("COIN_COUNT_ANIM_START"), Hash("COIN_COUNT_ANIM_START"), PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot +
+				(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("COIN_COUNT_ANIM_START"),
+				Hash("COIN_COUNT_ANIM_START"), PLAYBACK_LINEAR, true);
 		}
-		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpButton + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinPlaceholderLarge + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpButton +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinPlaceholderLarge +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
 	}
 	else
 	{
-		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NoCoinsGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-		ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+		ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NoCoinsGroup +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+		ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("LOOP_START"), Hash("LOOP_START"),
+			Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 	}
-	ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-	ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NotActive + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+	ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonGroup +
+		(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+	ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NotActive +
+		(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
 
 	SceneManager* const scenes = ToolSceneManager();
 	const unsigned int spin = Hash("SPIN");
 	SlStringT<char> text(scenes->GetTextString(Hash("FRUIT_MACHINE"), spin));
 	char cost[8];
-	sprintf_s(cost, 8, "%d", ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost);
+	sprintf_s(cost, sizeof(cost), "%d", ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost);
 	text.Replace("{n}", cost);
-	strcpy_s(m_pFruitTexts[pad * 2 + 1]->m_pBuffer, 0x40, text.AsChar());
-	ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopCoinNumber + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], m_pFruitTexts[pad * 2 + 1]);
+	strcpy_s(m_pFruitTexts[pad * 2 + 1]->m_pBuffer, 64, text.AsChar());
+	ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopCoinNumber +
+		(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], m_pFruitTexts[pad * 2 + 1]);
 }
 
 unsigned int cFrontEndManager::GetNumFruitmachinePlayers()
@@ -1386,7 +1358,7 @@ void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 		}
 		if (g_LastMenuDeviceType != lastType)
 		{
-			::cButtonBar* const bar = this->m_pButtonBar;
+			cButtonBar* const bar = this->m_pButtonBar;
 			bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[m_MasterPlayerDevice]);
 			bar->m_gamepadIndex = 0;
 			bar->RefreshButtonPrompts(m_MasterPlayerDevice, 0xFFFFFFFF);
@@ -1422,13 +1394,12 @@ void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 // the render node's camera becomes the front end's main camera
 void cFrontEndManager::SetCamera()
 {
-	SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
-	const SePtr<SeInstanceCameraNode > camera(m_MainCamera);
+	SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
+	const SePtr<SeInstanceCameraNode> camera(m_MainCamera);
 	node.Get()->m_pCamera = camera;
 }
 
 // Either the islands' or the characters' lights: bit 0 of the node's flags hides it.
-
 void cFrontEndManager::SetLights(bool islands)
 {
 	const SePtr<SeGraphNode> root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
@@ -1475,9 +1446,9 @@ void cFrontEndManager::OnStopTrigger()
 	this->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
 	if (cFrontEndManager::m_pDefaultViewportCamera != 0)
 	{
-		SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
+		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		{
-			const SePtr<SeInstanceCameraNode > camera(cFrontEndManager::m_pDefaultViewportCamera);
+			const SePtr<SeInstanceCameraNode> camera(cFrontEndManager::m_pDefaultViewportCamera);
 			node.Get()->m_pCamera = camera;
 		}
 	}
@@ -1487,9 +1458,9 @@ void cFrontEndManager::RestoreCamera()
 {
 	if (cFrontEndManager::m_pDefaultViewportCamera != 0)
 	{
-		SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
+		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		{
-			const SePtr<SeInstanceCameraNode > camera(cFrontEndManager::m_pDefaultViewportCamera);
+			const SePtr<SeInstanceCameraNode> camera(cFrontEndManager::m_pDefaultViewportCamera);
 			node.Get()->m_pCamera = camera;
 		}
 	}
@@ -1503,7 +1474,7 @@ void cFrontEndManager::OnPostUpdate()
 		if (entry->m_pScene->m_paused == 0)
 		{
 			this->m_pCurrentSceneName = entry->m_name;
-			if (entry->m_pScene->m_state == ::cFrontEndScene::kSceneState_Update)
+			if (entry->m_pScene->m_state == cFrontEndScene::kSceneState_Update)
 			{
 				entry->m_pScene->AfterUpdate();
 			}
@@ -1513,9 +1484,9 @@ void cFrontEndManager::OnPostUpdate()
 	if (m_cursorCreated == 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_residentLoaded == 1)
 	{
 		m_cursorCreated = 1;
-		::cMouseCursor* const cursor = m_pMouseCursor;
+		cMouseCursor* const cursor = m_pMouseCursor;
 		cursor->CreateCursorScene();
-		m_pMouseCursor->SetCursor(::cMouseCursor::kCursor_Pointer, ::cMouseCursor::kPriority_Default);
+		m_pMouseCursor->SetCursor(cMouseCursor::kCursor_Pointer, cMouseCursor::kPriority_Default);
 		m_pMouseHelper->SetDefaultMouse();
 	}
 }
@@ -1536,7 +1507,7 @@ bool cFrontEndManager::DoesSceneExist(const char* name)
 	return 0;
 }
 
-::cFrontEndScene* cFrontEndManager::FindScene(const char* name)
+cFrontEndScene* cFrontEndManager::FindScene(const char* name)
 {
 	if (DoesSceneExist(name))
 	{
@@ -1630,15 +1601,12 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 			ToolSceneManager()->ChangeTextObjectString(Hash("BUTTON_BAR\\WAITING_TEXT"), text);
 			ToolSceneManager()->HideObject(Hash("BUTTON_BAR\\COUNTDOWN_TIMER"), true);
 			ToolSceneManager()->ShowObject(Hash("BUTTON_BAR\\WAITING_GROUP"), true);
-			SceneManager* scenes2 = ToolSceneManager();
+			SceneManager* scenes = ToolSceneManager();
 			const unsigned int on = Hash("ON");
 			const unsigned int off = Hash("OFF");
-			scenes2->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_GROUP"), off, on, PLAYBACK_LINEAR, true);
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int end2 = Hash("WAITING_LOOP_END");
-			const unsigned int start2 = Hash("WAITING_LOOP_START");
-			const unsigned int from = Hash("WAITING_LOOP_START");
-			playScenes->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_ICON"), from, start2, end2, PLAYBACK_LINEAR, -1, true);
+			scenes->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_GROUP"), off, on, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_ICON"), Hash("WAITING_LOOP_START"),
+				Hash("WAITING_LOOP_START"), Hash("WAITING_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 			m_votingWaitShown = 1;
 		}
 		return kNetFlow_Continue;
@@ -1718,10 +1686,8 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 		}
 		ToolSceneManager()->HideObject(Hash("BUTTON_BAR\\TIMER_TEXT"), true);
 		const float frame = 1.0f - static_cast<float>(value) / static_cast<float>(m_countdownLength);
-		SceneManager* const sceneManager = ToolSceneManager();
-		const unsigned int finish = Hash("TIMER_FINISH");
-		const unsigned int start = Hash("TIMER_START");
-		sceneManager->SetObjectKeyframeByHash(Hash("BUTTON_BAR\\COUNTDOWN_TIMER"), start, finish, frame, true);
+		ToolSceneManager()->SetObjectKeyframeByHash(Hash("BUTTON_BAR\\COUNTDOWN_TIMER"), Hash("TIMER_START"),
+			Hash("TIMER_FINISH"), frame, true);
 		SceneManager* const scenes = ToolSceneManager();
 		const unsigned int textHash = Hash("TIME_LEFT");
 		label = scenes->GetTextString(Hash("BUTTON_BAR"), textHash);
@@ -1752,8 +1718,7 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 			Network_GetNumPlayingPeers() >= 2 && Network_AmIHost() && Network_IsLobbyReady() && DoesSceneExist("cLobby"))
 		{
 			const unsigned int pressStart = Hash("PRESS_START");
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->ChangeTextObjectString(Hash("BUTTON_BAR\\WAITING_TEXT"), pressStart, Hash("MENUSCENE"));
+			ToolSceneManager()->ChangeTextObjectString(Hash("BUTTON_BAR\\WAITING_TEXT"), pressStart, Hash("MENUSCENE"));
 		}
 		else
 		{
@@ -1763,22 +1728,19 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 		{
 			ToolSceneManager()->HideObject(Hash("BUTTON_BAR\\COUNTDOWN_TIMER"), true);
 			ToolSceneManager()->ShowObject(Hash("BUTTON_BAR\\WAITING_GROUP"), true);
-			SceneManager* scenes3 = ToolSceneManager();
-			const unsigned int on2 = Hash("ON");
-			const unsigned int off2 = Hash("OFF");
-			scenes3->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_GROUP"), off2, on2, PLAYBACK_LINEAR, true);
-			SceneManager* const playScenes2 = ToolSceneManager();
-			const unsigned int end3 = Hash("WAITING_LOOP_END");
-			const unsigned int start3 = Hash("WAITING_LOOP_START");
-			const unsigned int from2 = Hash("WAITING_LOOP_START");
-			playScenes2->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_ICON"), from2, start3, end3, PLAYBACK_LINEAR, -1, true);
+			SceneManager* scenes = ToolSceneManager();
+			const unsigned int on = Hash("ON");
+			const unsigned int off = Hash("OFF");
+			scenes->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_GROUP"), off, on, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("BUTTON_BAR\\WAITING_ICON"), Hash("WAITING_LOOP_START"),
+				Hash("WAITING_LOOP_START"), Hash("WAITING_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 			m_waitingShown = 1;
 		}
 		return kNetFlow_Continue;
 	}
 
 	CSizedStringGen* const countdown = m_pCountdownText;
-	sprintf_s(countdown->m_pBuffer, 0x32, format, label, value);
+	sprintf_s(countdown->m_pBuffer, 50, format, label, value);
 	ToolSceneManager()->ChangeTextObjectString(Hash("BUTTON_BAR\\COUNTDOWN"), countdown);
 	m_waitingShown = 0;
 	return kNetFlow_Continue;
@@ -1786,7 +1748,7 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 
 void cFrontEndManager::TurnOff3D()
 {
-	SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());    // (from the raw pointer: the temporary is released first)
+	SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 	if (node.Get() != 0)
 	{
 		SeWindowNode* const window = node.Get();
@@ -1804,7 +1766,7 @@ void cFrontEndManager::TurnOff3D()
 
 void cFrontEndManager::TurnOn3D()
 {
-	SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());    // (from the raw pointer: the temporary is released first)
+	SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 	if (node.Get() != 0)
 	{
 		SeWindowNode* const window = node.Get();
@@ -1839,36 +1801,36 @@ cFrontEndManager::cFrontEndManager()
 	m_inTransition = 0;
 	m_firstStart = 1;
 	m_fruitMachineActive = 0;
-	m_pTouchHelperPtr = new ::cTouchMenuHelper;
-	m_pMouseCursor = new ::cMouseCursor;
-	m_pTouchAreaList = new ::cTouchAreaList;
-	m_pMouseHelper = new ::cMouseMenuHelper;
-	m_pButtonBar = new ::cButtonBar;
-	m_pMenu = new ::cMenuHelper;
-	m_pVerticalMenu = new ::cVerticalMenuHelper;
-	m_pHeader = new ::cHeaderHelper;
-	m_pNetwork = new ::cNetwork;
+	m_pTouchHelperPtr = new cTouchMenuHelper;
+	m_pMouseCursor = new cMouseCursor;
+	m_pTouchAreaList = new cTouchAreaList;
+	m_pMouseHelper = new cMouseMenuHelper;
+	m_pButtonBar = new cButtonBar;
+	m_pMenu = new cMenuHelper;
+	m_pVerticalMenu = new cVerticalMenuHelper;
+	m_pHeader = new cHeaderHelper;
+	m_pNetwork = new cNetwork;
 	m_pText1F40 = new CSizedStringGen(10);
-	m_pGiftText = new CSizedStringGen(0x100);
+	m_pGiftText = new CSizedStringGen(256);
 	m_pText1FD8 = new CSizedStringGen(10);
 	for (int i = 0; i < 10; ++i)
 	{
-		m_pTexts1F44[i] = new CSizedStringGen(0x32);
+		m_pTexts1F44[i] = new CSizedStringGen(50);
 	}
 	for (int i = 0; i < 20; ++i)
 	{
-		m_pTargetTexts[i] = new CSizedStringGen(0x32);
+		m_pTargetTexts[i] = new CSizedStringGen(50);
 	}
 	for (int i = 0; i < 5; ++i)
 	{
-		m_pTexts1FC0[i] = new CSizedStringGen(0x200);
+		m_pTexts1FC0[i] = new CSizedStringGen(512);
 	}
 	for (int i = 0; i < 10; ++i)
 	{
-		m_pFruitTexts[i] = new CSizedStringGen(0x40);
+		m_pFruitTexts[i] = new CSizedStringGen(64);
 	}
-	m_pGoalText = new CSizedStringGen(0xC0);
-	m_pCountdownText = new CSizedStringGen(0x32);
+	m_pGoalText = new CSizedStringGen(192);
+	m_pCountdownText = new CSizedStringGen(50);
 	for (int pad = 0; pad < 4; ++pad)
 	{
 		m_repeatDelay[pad] = 0.32f;
@@ -1888,7 +1850,7 @@ cFrontEndManager::cFrontEndManager()
 	m_shoutRandom.Seed(time.m_seconds + time.m_minutes + time.m_hours);
 	m_resetPending = 0;
 	m_pendingTrigger = 0;
-	m_items.Reserve(0x100);
+	m_items.Reserve(256);
 }
 
 // the front end's teardown: it closes (scenes, cameras), drops the leaderboards, deletes the
@@ -1928,7 +1890,6 @@ cFrontEndManager::~cFrontEndManager()
 	delete m_pGiftText;
 	delete m_pGoalText;
 	delete m_pCountdownText;
-	// cFrontEndManager::m_MainCamera (still an untyped ExeData word, docs/DataQueue.csv)
 	cFrontEndManager::m_MainCamera = 0;
 	m_music = FE_Music_None;
 	m_jingle = 0;
@@ -1945,14 +1906,14 @@ void cFrontEndManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void cFrontEndManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x0067F970 folded on PC with DriftZoneMarkerManager::OnOpen
 int cFrontEndManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 2);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
+	SeApp::ms_pSingleton->AddCallback(this, 2);
 	return 1;
 }
 
@@ -1996,7 +1957,6 @@ void cFrontEndManager::OnUpdate()
 	m_p3dManager->Update();
 	m_pNetwork->Update();
 	UpdateControllers(m_controllerPad, true);
-	// (pushes the integer 1: the parameter is probably a bool rather than the float of the declaration)
 	m_mouseHelper.Update(1);
 	m_touchHelper.Update(true);
 	UpdateJingleCheck();
@@ -2011,20 +1971,20 @@ void cFrontEndManager::OnUpdate()
 				this->m_pCurrentSceneName = (*it)->m_name;
 				switch ((*it)->m_pScene->m_state)
 				{
-				case ::cFrontEndScene::kSceneState_Start:
+				case cFrontEndScene::kSceneState_Start:
 					(*it)->m_pScene->NextState();
 					(*it)->m_pScene->PreUpdate();
 					break;
-				case ::cFrontEndScene::kSceneState_PreUpdate:
+				case cFrontEndScene::kSceneState_PreUpdate:
 					(*it)->m_pScene->PreUpdate();
 					break;
-				case ::cFrontEndScene::kSceneState_Update:
+				case cFrontEndScene::kSceneState_Update:
 					(*it)->m_pScene->Update();
 					break;
-				case ::cFrontEndScene::kSceneState_PostUpdate:
+				case cFrontEndScene::kSceneState_PostUpdate:
 					(*it)->m_pScene->PostUpdate();
 					break;
-				case ::cFrontEndScene::kSceneState_Finish:
+				case cFrontEndScene::kSceneState_Finish:
 					(*it)->m_pScene->ClearData();
 					(*it)->m_pScene->Finish();
 					(*it)->m_pScene->NextState();
@@ -2051,7 +2011,7 @@ void cFrontEndManager::KillScene(const char* name)
 	if (it != m_scenes.end())
 	{
 		this->m_pCurrentSceneName = (*it)->m_name;
-		(*it)->m_pScene->m_state = ::cFrontEndScene::kSceneState_Finish;
+		(*it)->m_pScene->m_state = cFrontEndScene::kSceneState_Finish;
 		(*it)->m_pScene->ClearData();
 		(*it)->m_pScene->NextState();
 		delete (*it)->m_pScene;
@@ -2066,7 +2026,7 @@ void cFrontEndManager::KillAllScenes()
 	while (it != m_scenes.end())
 	{
 		this->m_pCurrentSceneName = (*it)->m_name;
-		(*it)->m_pScene->m_state = ::cFrontEndScene::kSceneState_Finish;
+		(*it)->m_pScene->m_state = cFrontEndScene::kSceneState_Finish;
 		(*it)->m_pScene->ClearData();
 		(*it)->m_pScene->NextState();
 		delete (*it)->m_pScene;
@@ -2100,27 +2060,27 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	unsigned int lines[9];
 	if (IsMainScreenMultiplayer() && m_fruitReelChoice[pad].m_reelSet != 1)
 	{
-		lines[0] = 0x13;
-		lines[1] = 0x12;
-		lines[2] = 0x11;
-		lines[3] = 0x13;
-		lines[4] = 0x12;
-		lines[5] = 0x11;
-		lines[6] = 0x13;
-		lines[7] = 0x12;
-		lines[8] = 0x11;
+		lines[0] = 19;
+		lines[1] = 18;
+		lines[2] = 17;
+		lines[3] = 19;
+		lines[4] = 18;
+		lines[5] = 17;
+		lines[6] = 19;
+		lines[7] = 18;
+		lines[8] = 17;
 	}
 	else
 	{
-		lines[0] = 0x13;
-		lines[1] = 0x12;
-		lines[2] = 0x11;
-		lines[3] = 0x10;
-		lines[4] = 0xE;
-		lines[5] = 0xD;
-		lines[6] = 0x10;
-		lines[7] = 0xE;
-		lines[8] = 0xD;
+		lines[0] = 19;
+		lines[1] = 18;
+		lines[2] = 17;
+		lines[3] = 16;
+		lines[4] = 14;
+		lines[5] = 13;
+		lines[6] = 16;
+		lines[7] = 14;
+		lines[8] = 13;
 	}
 	unsigned int stops[9];
 	if (spun != 0)
@@ -2129,21 +2089,21 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	}
 	else if (IsMainScreenMultiplayer() && m_fruitReelChoice[pad].m_reelSet != 1)
 	{
-		stops[0] = 0xF;
-		stops[1] = 0xE;
-		stops[2] = 0xD;
-		stops[3] = 0xE;
-		stops[4] = 0xD;
-		stops[5] = 0xC;
-		stops[6] = 0xE;
-		stops[7] = 0xD;
-		stops[8] = 0xC;
+		stops[0] = 15;
+		stops[1] = 14;
+		stops[2] = 13;
+		stops[3] = 14;
+		stops[4] = 13;
+		stops[5] = 12;
+		stops[6] = 14;
+		stops[7] = 13;
+		stops[8] = 12;
 	}
 	else
 	{
-		stops[0] = 0xE;
-		stops[1] = 0xD;
-		stops[2] = 0xC;
+		stops[0] = 14;
+		stops[1] = 13;
+		stops[2] = 12;
 		stops[3] = 8;
 		stops[4] = 7;
 		stops[5] = 6;
@@ -2176,15 +2136,15 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	case eFrontEndMode_Online:
 	case eFrontEndMode_PartyPlay:
 		// (NaN: a rating that compares with no threshold gets tier 0)
-		if (::stFrontEndExposedGlobals::GetInstance()->m_minRatingForExpertChallenges >= user->m_weightedRating)
+		if (stFrontEndExposedGlobals::GetInstance()->m_minRatingForExpertChallenges >= user->m_weightedRating)
 		{
 			tier = 3;
 		}
-		else if (::stFrontEndExposedGlobals::GetInstance()->m_minRatingForHardChallenges >= user->m_weightedRating)
+		else if (stFrontEndExposedGlobals::GetInstance()->m_minRatingForHardChallenges >= user->m_weightedRating)
 		{
 			tier = 2;
 		}
-		else if (static_cast<float>(user->m_weightedRating) <= ::stFrontEndExposedGlobals::GetInstance()->m_minRatingForMediumChallenges)
+		else if (static_cast<float>(user->m_weightedRating) <= stFrontEndExposedGlobals::GetInstance()->m_minRatingForMediumChallenges)
 		{
 			tier = 1;
 		}
@@ -2212,19 +2172,19 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	m_fruitGiftValue[pad] = tier;
 	user->m_fruitMachineIndex = tier;
 
-	::std::vector< unsigned int* > challenges = FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(m_fruitGiftValue[pad]);
+	std::vector<unsigned int*> challenges = FeGameDatabaseHelpers::GetValidWinFruitMachineChallenges(m_fruitGiftValue[pad]);
 	if (m_fruitWinState[pad] == ::User::kFruitMachine_Gift)
 	{
 		// an award
-		g_ASNProfile->m_fruitLuck = ::stFrontEndExposedGlobals::GetInstance()->m_chanceModifierAfterSomething;
+		g_ASNProfile->m_fruitLuck = stFrontEndExposedGlobals::GetInstance()->m_chanceModifierAfterSomething;
 		unsigned int awardTier = 3;
 		if ((m_mode == eFrontEndMode_PartyPlay || m_mode == eFrontEndMode_Online) && user->m_fruitMachineIndex != 0xFF)
 		{
 			const int row = user->m_fruitMachineIndex;
-			const float w0 = ::stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][0];
-			const float w1 = ::stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][1];
-			const float w2 = ::stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][2];
-			const float w3 = ::stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][3];
+			const float w0 = stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][0];
+			const float w1 = stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][1];
+			const float w2 = stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][2];
+			const float w3 = stFrontEndExposedGlobals::GetInstance()->m_challengeGiftChances[row][3];
 			const unsigned int draw = m_shoutRandom.genrand_u32() % static_cast<unsigned int>(w3 + w2 + w1 + w0);
 			const float value = static_cast<float>(draw);
 			if (value < w3)
@@ -2243,25 +2203,25 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 		}
 		else
 		{
-			const unsigned int draw = m_shoutRandom.genrand_u32() % static_cast<unsigned int>(::stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage + ::stFrontEndExposedGlobals::GetInstance()->m_chance1Percentage + ::stFrontEndExposedGlobals::GetInstance()->m_chance2Percentage + ::stFrontEndExposedGlobals::GetInstance()->m_chance3Percentage) + 1;
-			if (draw <= static_cast<unsigned int>(::stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage))
+			const unsigned int draw = m_shoutRandom.genrand_u32() % static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance1Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance2Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance3Percentage) + 1;
+			if (draw <= static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage))
 			{
 				awardTier = 0;
 			}
-			else if (draw <= static_cast<unsigned int>(::stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage + ::stFrontEndExposedGlobals::GetInstance()->m_chance1Percentage))
+			else if (draw <= static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_chance0Percentage + stFrontEndExposedGlobals::GetInstance()->m_chance1Percentage))
 			{
 				awardTier = 1;
 			}
 			else
 			{
-				const ::stFrontEndExposedGlobals* const tuning = ::stFrontEndExposedGlobals::GetInstance();
+				const stFrontEndExposedGlobals* const tuning = stFrontEndExposedGlobals::GetInstance();
 				if (draw <= static_cast<unsigned int>(tuning->m_chance2Percentage + (tuning->m_chance0Percentage + tuning->m_chance1Percentage)))
 				{
 					awardTier = 2;
 				}
 			}
 		}
-		::std::vector<FruitMachineAwardInfo* > awards = FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(pad, awardTier);
+		std::vector<FruitMachineAwardInfo*> awards = FeGameDatabaseHelpers::GetValidWinFruitMachineAwards(pad, awardTier);
 		const unsigned int count = static_cast<unsigned int>(awards.size());
 		if (count == 0)
 		{
@@ -2284,7 +2244,7 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	else if (m_fruitWinState[pad] == ::User::kFruitMachine_Challenge && !challenges.empty())
 	{
 		// a challenge gift
-		g_ASNProfile->m_fruitLuck = ::stFrontEndExposedGlobals::GetInstance()->m_chanceModifierAfterSomething;
+		g_ASNProfile->m_fruitLuck = stFrontEndExposedGlobals::GetInstance()->m_chanceModifierAfterSomething;
 		m_pFruitWinItem[pad] = 0;
 		m_pFruitWinGift[pad] = challenges[m_shoutRandom.genrand_u32() % static_cast<unsigned int>(challenges.size())];
 		m_fruitReelTexture[pad] = m_shoutRandom.genrand_u32() & 7;
@@ -2313,10 +2273,10 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 		// no prize: the player is luckier next time
 		m_fruitPadDone[pad] = 0;
 		m_fruitWinState[pad] = ::User::kFruitMachine_None;
-		float luck = g_ASNProfile->m_fruitLuck + ::stFrontEndExposedGlobals::GetInstance()->m_chanceModifierChangePerGame;
-		if (::stFrontEndExposedGlobals::GetInstance()->m_maxChanceModifier < luck)
+		float luck = g_ASNProfile->m_fruitLuck + stFrontEndExposedGlobals::GetInstance()->m_chanceModifierChangePerGame;
+		if (stFrontEndExposedGlobals::GetInstance()->m_maxChanceModifier < luck)
 		{
-			luck = ::stFrontEndExposedGlobals::GetInstance()->m_maxChanceModifier;
+			luck = stFrontEndExposedGlobals::GetInstance()->m_maxChanceModifier;
 		}
 		g_ASNProfile->m_fruitLuck = luck;
 		m_pFruitWinItem[pad] = 0;
@@ -2468,14 +2428,15 @@ void cFrontEndManager::SetupFruitMachineReelsForSinglePlayer(unsigned int pad, u
 	}
 }
 
-// SetupFruitMachineReels lays the machine out for the party: alone, the single machine (the multiplayer pop ups hidden); with two or
-// more players, every player's panel is hidden and the panels of the players on the TV (machine set 0) shown again, with the winner
-// pop ups reset. If any pad slot holds a device of type 2 only those devices may play the machine (the device's flag). Every member
-// then gets its reels, its coin counter and the button icons of its slot texts. SetupFruitMachineScene (re)starts the whole machine
-// when its scene exists: clears every pad's machine state, picks each member's player panel (none for a device whose flag says so,
-// or when playing alone), hides the name lists, sets the reels and the coin slots up, plays the machine's intro and the loading icon
-// (or, in mode 2, the background gradient), and hands the touch / mouse helpers the machine's own area list with one area per member
-// (the coin slot), then shows the button bar.
+// SetupFruitMachineReels lays the machine out for the party: alone, the single machine (the multiplayer pop ups
+// hidden); with two or more players, every player's panel is hidden and the panels of the players on the TV (machine
+// set 0) shown again, with the winner pop ups reset. If any pad slot holds a device of type 2 only those devices may
+// play the machine (the device's flag). Every member then gets its reels, its coin counter and the button icons of
+// its slot texts. SetupFruitMachineScene (re)starts the whole machine when its scene exists: clears every pad's
+// machine state, picks each member's player panel (none for a device whose flag says so, or when playing alone),
+// hides the name lists, sets the reels and the coin slots up, plays the machine's intro and the loading icon (or, in
+// mode 2, the background gradient), and hands the touch / mouse helpers the machine's own area list with one area per
+// member (the coin slot), then shows the button bar.
 void cFrontEndManager::SetupFruitMachineReels()
 {
 	const unsigned int count = GetNumFruitmachinePlayers();
@@ -2502,12 +2463,12 @@ void cFrontEndManager::SetupFruitMachineReels()
 			}
 		}
 		ToolSceneManager()->ShowObject(Hash("FRUIT_MACHINE\\MULTIPLAYER_WINNER_POP_UPS"), true);
-		SceneManager* const scenes = ToolSceneManager();
-		scenes->PlayObjectAnimByHash(Hash("FRUIT_MACHINE\\MULTIPLAYER_WINNER_POP_UPS"), Hash("WINNERPOPUP_OFF"), Hash("WINNERPOPUP_OFF"), PLAYBACK_LINEAR, true);
-		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 1 * 5], true);   // 0x00BC7CD0: the win pop up of each player
-		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 2 * 5], true);   // 0x00BC7CE4
-		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 3 * 5], true);   // 0x00BC7CF8
-		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 4 * 5], true);   // 0x00BC7D0C
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("FRUIT_MACHINE\\MULTIPLAYER_WINNER_POP_UPS"),
+			Hash("WINNERPOPUP_OFF"), Hash("WINNERPOPUP_OFF"), PLAYBACK_LINEAR, true);
+		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 1 * 5], true);  // 0x00BC7CD0: the win pop up of each player
+		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 2 * 5], true);  // 0x00BC7CE4
+		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 3 * 5], true);  // 0x00BC7CF8
+		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_WinnerPopup + 4 * 5], true);  // 0x00BC7D0C
 	}
 	else
 	{
@@ -2541,8 +2502,9 @@ void cFrontEndManager::SetupFruitMachineReels()
 	{
 		const unsigned int pad = PartyManager::GetPadIndexByCount(i);
 		SetupFruitMachineReelsForSinglePlayer(pad, 1);
-		sprintf_s(m_pFruitTexts[pad * 2]->m_pBuffer, 0x40, "%02d", g_ASNProfile->m_experience);
-		ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinCountText + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], m_pFruitTexts[pad * 2]);
+		sprintf_s(m_pFruitTexts[pad * 2]->m_pBuffer, 64, "%02d", g_ASNProfile->m_experience);
+		ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinCountText +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], m_pFruitTexts[pad * 2]);
 		SlGamepad* const gamepad = static_cast<SlGamepad*>(SlInput::GetInputDevice(pad));
 		if (gamepad != 0)
 		{
@@ -2571,7 +2533,7 @@ int cFrontEndManager::SetupFruitMachineScene()
 		m_fruitReelTexture[pad] = 0;
 		m_fruitPadFlags[pad] = 0;
 		m_fruitReelMotion[pad].m_position = 0.0f;
-		m_fruitReelMotion[pad].m_speed = ::stFrontEndExposedGlobals::GetInstance()->m_startSpeed;
+		m_fruitReelMotion[pad].m_speed = stFrontEndExposedGlobals::GetInstance()->m_startSpeed;
 		float* const hold = m_fruitReelHold[pad].m_v;
 		hold[2] = 0.0f;
 		hold[0] = 0.0f;
@@ -2584,7 +2546,7 @@ int cFrontEndManager::SetupFruitMachineScene()
 		}
 	}
 	const unsigned int count = GetNumFruitmachinePlayers();
-	SecondaryScreenManager* const secondary = static_cast<SecondaryScreenManager*>(SecondaryScreenManager::ms_pSE_RTTI_SINGLETON);
+	SecondaryScreenManager* const secondary = SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;
 	secondary->SetClone(1);
 	if (IsMainScreenMultiplayer())
 	{
@@ -2598,7 +2560,7 @@ int cFrontEndManager::SetupFruitMachineScene()
 		ToolSceneManager()->ShowObject(FruitMachineHashes[0][kFruit_SinglePlayer], true);
 		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_MultiPlayer], true);
 	}
-	static_cast<SecondaryScreenManager*>(SecondaryScreenManager::ms_pSE_RTTI_SINGLETON)->SetClone(1);
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		const unsigned int pad = PartyManager::GetPadIndexByCount(i);
@@ -2614,14 +2576,14 @@ int cFrontEndManager::SetupFruitMachineScene()
 		m_fruitReelChoice[pad].m_reelSet = 0;
 	}
 	ToolSceneManager()->HideObject(FruitMachineHashes[1][kFruit_MainGroup], true);
-	char name[0x32];
+	char name[50];
 	for (unsigned int i = 1; i < 11; ++i)
 	{
-		sprintf_s(name, 0x32, "FRUIT_MACHINE\\NAMETEXT%d", i);
+		sprintf_s(name, sizeof(name), "FRUIT_MACHINE\\NAMETEXT%d", i);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 0x32, "FRUIT_MACHINE\\LISTNAME%d", i);
+		sprintf_s(name, sizeof(name), "FRUIT_MACHINE\\LISTNAME%d", i);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 0x32, "FRUIT_MACHINE\\LISTNAME%d_ICON", i);
+		sprintf_s(name, sizeof(name), "FRUIT_MACHINE\\LISTNAME%d_ICON", i);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
 	SetupFruitMachineReels();
@@ -2630,49 +2592,41 @@ int cFrontEndManager::SetupFruitMachineScene()
 	{
 		OverrideFruitMachineDetails(PartyManager::GetPadIndexByCount(i), false);
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_FruitMachineAppear, OutputRouting_Main);
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int end = Hash("ON");
-		const unsigned int start = Hash("OFF");
-		scenes->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_MainGroup], start, end, PLAYBACK_LINEAR, true);
-	}
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_FruitMachineAppear, OutputRouting_Main);
+	ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[0][kFruit_MainGroup], Hash("OFF"), Hash("ON"),
+		PLAYBACK_LINEAR, true);
 	if (m_mode != eFrontEndMode_WorldTour)
 	{
 		ToolSceneManager()->ShowObject(Hash("FRUIT_MACHINE_LOADING_ICON\\MAINGROUP"), true);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int end = Hash("ON");
-			const unsigned int start = Hash("OFF");
-			scenes->PlayObjectAnimByHash(Hash("FRUIT_MACHINE_LOADING_ICON\\MAINGROUP"), start, end, PLAYBACK_LINEAR, false);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("FRUIT_MACHINE_LOADING_ICON\\MAINGROUP"), Hash("OFF"),
+			Hash("ON"), PLAYBACK_LINEAR, false);
 		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_LoadingIconGroupMulti - (IsMainScreenMultiplayer() ? 2 : 0)], true);
 		ToolSceneManager()->ShowObject(FruitMachineHashes[0][kFruit_LoadingIconGroup + (IsMainScreenMultiplayer() ? 2 : 0)], true);
 		ToolSceneManager()->HideObject(FruitMachineHashes[0][kFruit_LoadingSearchingTextMulti - (IsMainScreenMultiplayer() ? 2 : 0)], true);
 		ToolSceneManager()->ShowObject(FruitMachineHashes[0][kFruit_LoadingSearchingText + (IsMainScreenMultiplayer() ? 2 : 0)], true);
 		const unsigned int loading = kFruit_LoadingIconGroup + (IsMainScreenMultiplayer() ? 2 : 0);
-		SceneManager* const playScenes = ToolSceneManager();
-		playScenes->PlayObjectAnimByHash(FruitMachineHashes[0][loading], Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[0][loading], Hash("LOOP_START"),
+			Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 	}
 	else
 	{
 		ToolSceneManager()->HideObject(Hash("FRUIT_MACHINE_LOADING_ICON\\MAINGROUP"), true);
 		ToolSceneManager()->HideObject(Hash("FRUIT_MACHINE_LOADING_ICON_DRC\\MAINGROUP"), true);
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int end = Hash("KEYFRAME_4");
-		const unsigned int start = Hash("KEYFRAME_0");
-		scenes->PlayObjectAnimByHash(Hash("FRUIT_MACHINE\\GRAD_BKG"), start, end, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("FRUIT_MACHINE\\GRAD_BKG"), Hash("KEYFRAME_0"),
+			Hash("KEYFRAME_4"), PLAYBACK_LINEAR, true);
 	}
 
 	// the machine's own touch / mouse areas: one per member (its coin slot)
 	SlInput::SetFocusChannel(1);
-	::cTouchAreaList* const areas = &m_fruitAreaList;
+	cTouchAreaList* const areas = &m_fruitAreaList;
 	g_UsePadSlots = 1;
 	areas->Clear();
 	for (unsigned int i = 0; i < GetNumFruitmachinePlayers(); ++i)
 	{
 		const unsigned int pad = PartyManager::GetPadIndexByCount(i);
-		areas->AddArea(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_PointerSingle + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], pad, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_PointerSingle +
+			(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], pad, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	}
 	m_mouseHelper.m_pListener = &m_fruitCallback;
 	m_mouseHelper.m_pAreas = areas;
@@ -2687,7 +2641,7 @@ int cFrontEndManager::SetupFruitMachineScene()
 	return 1;
 }
 
-// FruitMachineHandler: the per frame update of the token fruit machine shown after a race (or in the front end's mode 2,
+// the per frame update of the token fruit machine shown after a race (or in the front end's mode 2,
 // the attract / party machine with announcer shouts). Each party member's pad has a machine state:
 // 0  waiting for the machine's intro and coin counter animations, then shows its details (1)
 // 1  waiting for a coin (button bit 0x20): with enough tokens one is paid (all players' counters update, players who can
@@ -2726,7 +2680,8 @@ void cFrontEndManager::FruitMachineHandler()
 		case kFruitPad_Intro:
 			if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_MainGroup]) != 0)
 			{
-				if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)]) != 0)
+				if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)]) != 0)
 				{
 					m_fruitPadState[pad] = kFruitPad_Ready;
 					OverrideFruitMachineDetails(pad, true);
@@ -2736,8 +2691,8 @@ void cFrontEndManager::FruitMachineHandler()
 
 		case kFruitPad_Ready:
 		{
-			::cASNProfile* const profile = g_ASNProfile;
-			if (m_mode != eFrontEndMode_WorldTour && GameDataLoader::IsLoadingFinished() != 0 && (m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost))
+			cASNProfile* const profile = g_ASNProfile;
+			if (m_mode != eFrontEndMode_WorldTour && GameDataLoader::IsLoadingFinished() != 0 && (m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost))
 			{
 				m_fruitPadState[pad] = kFruitPad_Leave;
 				break;
@@ -2768,77 +2723,82 @@ void cFrontEndManager::FruitMachineHandler()
 			{
 				break;
 			}
-			const unsigned int cost = ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost;
+			const unsigned int cost = stFrontEndExposedGlobals::GetInstance()->m_tokenCost;
 			if (profile->m_experience >= cost)
 			{
-				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NotActive + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpButton + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-				::cASNProfile* const payer = g_ASNProfile;
-				payer->m_experience -= ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost;
+				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_LoopGroup +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NotActive +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpButton +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+				cASNProfile* const payer = g_ASNProfile;
+				payer->m_experience -= stFrontEndExposedGlobals::GetInstance()->m_tokenCost;
 				for (unsigned int i = 0; i <PartyManager::CountMemberNum(); ++i)
 				{
 					const unsigned int other = PartyManager::GetPadIndexByCount(i);
 					CSizedStringGen* const text = m_pFruitTexts[other * 2];
-					sprintf_s(text->m_pBuffer, 0x40, "%02d", g_ASNProfile->m_experience);
+					sprintf_s(text->m_pBuffer, 64, "%02d", g_ASNProfile->m_experience);
 					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinCountText + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], m_pFruitTexts[other * 2]);
-					if (g_ASNProfile->m_experience < ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost &&
+					if (g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost &&
 						static_cast<int>(m_fruitPadState[other]) <= kFruitPad_Ready && other != pad)
 					{
 						// this player can no longer pay
-						ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_NoCoinsGroup + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
-						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_LoopGroup + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
-						SceneManager* const scenes = ToolSceneManager();
-						const unsigned int end = Hash("COIN_COUNT_ANIM_START");
-						const unsigned int start = Hash("COIN_COUNT_ANIM_START");
-						scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], start, end, PLAYBACK_LINEAR, true);
-						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpButton + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
+						ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_NoCoinsGroup +
+							(m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
+						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_LoopGroup +
+							(m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
+						ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinSlot +
+							(m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)],
+							Hash("COIN_COUNT_ANIM_START"), Hash("COIN_COUNT_ANIM_START"), PLAYBACK_LINEAR, true);
+						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpButton +
+							(m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
 						ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[other].m_reelSet][kFruit_SpCoinPlaceholderLarge + (m_fruitReelChoice[other].m_player <= 0 ? 0 : m_fruitReelChoice[other].m_player)], true);
 					}
 				}
-				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonText + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int end = Hash("COIN_COUNT_ANIM_START");
-				const unsigned int start = Hash("COIN_ANIM_START");
-				scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], start, end, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonText +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+				ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("COIN_ANIM_START"),
+					Hash("COIN_COUNT_ANIM_START"), PLAYBACK_LINEAR, true);
 				m_fruitPadState[pad] = kFruitPad_Coin;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Coin, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Coin, OutputRouting_Main);
 			}
 			else
 			{
 				// no tokens: the counter shakes
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_FruitMachineLose, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_FruitMachineLose, OutputRouting_Main);
 				if (m_mode == eFrontEndMode_WorldTour)
 				{
 					switch (static_cast<char>(static_cast<char>(m_shoutRandom.genrand_u32()) % 3))
 					{
 					case 0:
-						Announcer::PlayAnnouncerShout(HASH_TooBad_NoCoins, 0, 0xFA, 2000);
+						Announcer::PlayAnnouncerShout(HASH_TooBad_NoCoins, 0, 250, 2000);
 						break;
 					case 1:
-						Announcer::PlayAnnouncerShout(HASH_Coins_Prizes, 0, 0xFA, 2000);
+						Announcer::PlayAnnouncerShout(HASH_Coins_Prizes, 0, 250, 2000);
 						break;
 					default:
-						Announcer::PlayAnnouncerShout(HASH_CollectCoins, 0, 0xFA, 2000);
+						Announcer::PlayAnnouncerShout(HASH_CollectCoins, 0, 250, 2000);
 						break;
 					}
 				}
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int end = Hash("COIN_COUNT_ANIM_END");
-				const unsigned int start = Hash("COIN_COUNT_ANIM_START");
-				scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], start, end, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("COIN_COUNT_ANIM_START"),
+					Hash("COIN_COUNT_ANIM_END"), PLAYBACK_LINEAR, true);
 				m_fruitPadState[pad] = kFruitPad_Intro;
 			}
 			break;
 		}
 
 		case kFruitPad_Coin:
-			if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)]) != 0)
+			if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_SpCoinSlot +
+				(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)]) != 0)
 			{
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_FruitMachineSpin, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_FruitMachineSpin, OutputRouting_Main);
 				if (m_mode == eFrontEndMode_WorldTour)
 				{
-					Announcer::PlayAnnouncerShout(HASH_Spin, 0, 0xFA, 2000);
+					Announcer::PlayAnnouncerShout(HASH_Spin, 0, 250, 2000);
 				}
 				SetupFruitMachineReelsForSinglePlayer(pad, 0);
 				SpinReels(pad);
@@ -2853,23 +2813,24 @@ void cFrontEndManager::FruitMachineHandler()
 			const bool single = count == 1 || m_fruitReelChoice[pad].m_player == -1;
 			const char* const player = s_players[single ? 0 : m_fruitReelChoice[pad].m_player];
 			const char* const screen = s_screens[m_fruitReelChoice[pad].m_reelSet];
-			char name[0x40];
-			sprintf_s(name, 0x40, "FRUIT_MACHINE%s\\%sREEL_3", screen, player);
+			char name[64];
+			sprintf_s(name, sizeof(name), "FRUIT_MACHINE%s\\%sREEL_3", screen, player);
 			const unsigned int reel3 = Hash(name);
-			sprintf_s(name, 0x40, "FRUIT_MACHINE%s\\%sREEL_2", screen, player);
+			sprintf_s(name, sizeof(name), "FRUIT_MACHINE%s\\%sREEL_2", screen, player);
 			const unsigned int reel2 = Hash(name);
-			sprintf_s(name, 0x40, "FRUIT_MACHINE%s\\%sREEL_1", screen, player);
+			sprintf_s(name, sizeof(name), "FRUIT_MACHINE%s\\%sREEL_1", screen, player);
 			const unsigned int reel1 = Hash(name);
 			const char* const animPlayer = single ? "SP1_" : player;
-			sprintf_s(name, 0x40, "%sREEL3_ON_START", animPlayer);
+			sprintf_s(name, sizeof(name), "%sREEL3_ON_START", animPlayer);
 			const unsigned int start = Hash(name);
-			sprintf_s(name, 0x40, "%sREEL3_ON_END", animPlayer);
+			sprintf_s(name, sizeof(name), "%sREEL3_ON_END", animPlayer);
 			const unsigned int end = Hash(name);
 
 			float dt = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 			m_fruitReelHold[pad].m_v[1] += dt;
-			::stFrontEndExposedGlobals* const globals = ::stFrontEndExposedGlobals::GetInstance();
-			const float minSpeed = static_cast<float>(pow(static_cast<double>(globals->m_speedLossPercentPerBounce), static_cast<double>(static_cast<float>(globals->m_amountOfBounces)))) *
+			stFrontEndExposedGlobals* const globals = stFrontEndExposedGlobals::GetInstance();
+			const float minSpeed = static_cast<float>(pow(static_cast<double>(globals->m_speedLossPercentPerBounce),
+				static_cast<double>(static_cast<float>(globals->m_amountOfBounces)))) *
 				globals->m_speed + 9e-07f;
 			unsigned char& flags = m_fruitPadFlags[pad];
 			float& position = m_fruitReelMotion[pad].m_position;
@@ -2902,11 +2863,11 @@ void cFrontEndManager::FruitMachineHandler()
 								if (globals->m_enableJump != 0)
 								{
 									flags |= 0x80;
-									float* const hold2 = this->m_fruitReelHold[pad].m_v;
+									float* const hold = this->m_fruitReelHold[pad].m_v;
 									const float wait = globals->m_timeToWaitBeforeJump;
-									hold2[2] = wait;
-									hold2[0] = wait;
-									hold2[1] = 0.0f;
+									hold[2] = wait;
+									hold[0] = wait;
+									hold[1] = 0.0f;
 								}
 								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 								flags ^= 0x10;
@@ -2942,11 +2903,11 @@ void cFrontEndManager::FruitMachineHandler()
 								if (globals->m_enableJump != 0)
 								{
 									flags |= 0x80;
-									float* const hold3 = this->m_fruitReelHold[pad].m_v;
+									float* const hold = this->m_fruitReelHold[pad].m_v;
 									const float wait = globals->m_timeToWaitBeforeJump;
-									hold3[2] = wait;
-									hold3[0] = wait;
-									hold3[1] = 0.0f;
+									hold[2] = wait;
+									hold[0] = wait;
+									hold[1] = 0.0f;
 								}
 								ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 								flags ^= 0x20;
@@ -2989,11 +2950,11 @@ void cFrontEndManager::FruitMachineHandler()
 					position = target;
 					speed = 0.0f;
 					flags = static_cast<unsigned char>((flags ^ 8) | 0x80);
-					float* const hold4 = this->m_fruitReelHold[pad].m_v;
+					float* const hold = this->m_fruitReelHold[pad].m_v;
 					const float delay = globals->m_postAnimationDelay;
-					hold4[2] = delay;
-					hold4[0] = delay;
-					hold4[1] = 0.0f;
+					hold[2] = delay;
+					hold[0] = delay;
+					hold[1] = 0.0f;
 					ToolSceneManager()->SetObjectKeyframeByHash(reel3, start, end, position, true);
 					return;
 				}
@@ -3061,8 +3022,8 @@ void cFrontEndManager::FruitMachineHandler()
 				{
 					if (ToolSceneManager()->IsObjectAnimFinished(reel1) != 0)
 					{
-						::cFrontEndScene::StopSound(::cFrontEndScene::kSound_FruitMachineSpin, OutputRouting_Main);
-						::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_FruitMachineStop01, OutputRouting_Main);
+						cFrontEndScene::StopSound(cFrontEndScene::kSound_FruitMachineSpin, OutputRouting_Main);
+						cFrontEndScene::PlaySound(cFrontEndScene::kSound_FruitMachineStop01, OutputRouting_Main);
 						if (m_mode == eFrontEndMode_WorldTour)
 						{
 							Announcer::PlayAnnouncerShout(HASH_Stop_Reels, 0, 0, 2000);
@@ -3079,7 +3040,8 @@ void cFrontEndManager::FruitMachineHandler()
 			{
 				::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(pad);
 				user->m_fruitMachineMode = m_mode;
-				ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerText + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], Hash("TITLE_YOU_WON"));
+				ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerText +
+					(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], Hash("TITLE_YOU_WON"));
 				if (m_fruitWinState[pad] == ::User::kFruitMachine_Gift)
 				{
 					// a reel item
@@ -3092,24 +3054,29 @@ void cFrontEndManager::FruitMachineHandler()
 					Hash("Reel7.tga");
 					Hash("Reel8.tga");
 					const FruitMachineAwardInfo* const item = m_pFruitWinItem[pad];
-					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerText + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], item->m_titleHash);
-					ToolSceneManager()->SetNewTexture(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupIcon + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], m_pFruitWinItem[pad]->m_iconHash);
-					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupText + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], m_pFruitWinItem[pad]->m_nameHash);
+					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerText +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], item->m_titleHash);
+					ToolSceneManager()->SetNewTexture(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupIcon +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)],
+						m_pFruitWinItem[pad]->m_iconHash);
+					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupText +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)],
+						m_pFruitWinItem[pad]->m_nameHash);
 					if (m_mode == eFrontEndMode_WorldTour)
 					{
 						switch (m_pFruitWinItem[pad]->m_chance)
 						{
 						case 0:
-							Announcer::PlayAnnouncerShout(HASH_NotBad, 0, 0x2EE, 2000);
+							Announcer::PlayAnnouncerShout(HASH_NotBad, 0, 750, 2000);
 							break;
 						case 1:
-							Announcer::PlayAnnouncerShout(HASH_Prize, 0, 0x2EE, 2000);
+							Announcer::PlayAnnouncerShout(HASH_Prize, 0, 750, 2000);
 							break;
 						case 2:
-							Announcer::PlayAnnouncerShout(HASH_Reels_Fortune, 0, 0x2EE, 2000);
+							Announcer::PlayAnnouncerShout(HASH_Reels_Fortune, 0, 750, 2000);
 							break;
 						case 3:
-							Announcer::PlayAnnouncerShout(HASH_Star_Prize, 0, 0x2EE, 2000);
+							Announcer::PlayAnnouncerShout(HASH_Star_Prize, 0, 750, 2000);
 							break;
 						}
 					}
@@ -3125,20 +3092,20 @@ void cFrontEndManager::FruitMachineHandler()
 					switch (m_fruitGiftValue[pad])
 					{
 					case 0:
-						sprintf_s(value, 8, "%d", m_pFruitWinGift[pad][3]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][3]);
 						break;
 					case 1:
-						sprintf_s(value, 8, "%d", m_pFruitWinGift[pad][4]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][4]);
 						break;
 					case 2:
-						sprintf_s(value, 8, "%d", m_pFruitWinGift[pad][5]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][5]);
 						break;
 					case 3:
-						sprintf_s(value, 8, "%d", m_pFruitWinGift[pad][6]);
+						sprintf_s(value, sizeof(value), "%d", m_pFruitWinGift[pad][6]);
 						break;
 					}
 					text.Replace("{n}", value);
-					strcpy_s(m_pGiftText->m_pBuffer, 0x100, text.AsChar());
+					strcpy_s(m_pGiftText->m_pBuffer, 256, text.AsChar());
 					unsigned int reels[8];
 					reels[0] = Hash("Reel1.tga");
 					reels[1] = Hash("Reel2.tga");
@@ -3148,62 +3115,58 @@ void cFrontEndManager::FruitMachineHandler()
 					reels[5] = Hash("Reel6.tga");
 					reels[6] = Hash("Reel7.tga");
 					reels[7] = Hash("Reel8.tga");
-					ToolSceneManager()->SetNewTexture(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupIcon + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], reels[m_fruitReelTexture[pad]]);
-					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupText + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], m_pGiftText);
+					ToolSceneManager()->SetNewTexture(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupIcon +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], reels[m_fruitReelTexture[pad]]);
+					ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopupText +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], m_pGiftText);
 					if (m_mode == eFrontEndMode_WorldTour)
 					{
-						Announcer::PlayAnnouncerShout(HASH_Challenge, 0, 0x2EE, 2000);
+						Announcer::PlayAnnouncerShout(HASH_Challenge, 0, 750, 2000);
 					}
 				}
-				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], true);
-				ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonText + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("WINNER"));
-				{
-					SceneManager* const scenes = ToolSceneManager();
-					const unsigned int end = Hash("WINNERPOPUP_OFF");
-					const unsigned int start = Hash("WINNERPOPUP_OFF");
-					scenes->PlayObjectAnimByHash(Hash("FRUIT_MACHINE\\MULTIPLAYER_WINNER_POP_UPS"), start, end, PLAYBACK_LINEAR, false);
-				}
-				{
-					SceneManager* const scenes = ToolSceneManager();
-					const unsigned int end = Hash("WINNERPOPUP_ON");
-					const unsigned int start = Hash("WINNERPOPUP_OFF");
-					scenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], start, end, PLAYBACK_LINEAR, true);
-				}
-				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NotActive + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
-				SceneManager* const playScenes = ToolSceneManager();
-				{
-					playScenes->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonGroup + (m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
-				}
+				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup +
+					(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], true);
+				ToolSceneManager()->ChangeTextObjectString(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonText +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("WINNER"));
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("FRUIT_MACHINE\\MULTIPLAYER_WINNER_POP_UPS"),
+					Hash("WINNERPOPUP_OFF"), Hash("WINNERPOPUP_OFF"), PLAYBACK_LINEAR, false);
+				ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup +
+					(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 5 : 0)], Hash("WINNERPOPUP_OFF"),
+					Hash("WINNERPOPUP_ON"), PLAYBACK_LINEAR, true);
+				ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_NotActive +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+				ToolSceneManager()->ShowObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonGroup +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], true);
+				ToolSceneManager()->PlayObjectAnimByHash(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_YouWonGroup +
+					(m_fruitReelChoice[pad].m_player <= 0 ? 0 : m_fruitReelChoice[pad].m_player)], Hash("LOOP_START"), Hash("LOOP_START"),
+					Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 				m_fruitPadState[pad] = kFruitPad_Prize;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_FruitMachineWin, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_FruitMachineWin, OutputRouting_Main);
 				if (m_mode == eFrontEndMode_WorldTour)
 				{
+					unsigned int shout;
+					switch (static_cast<char>(static_cast<char>(m_shoutRandom.genrand_u32()) % 3))
 					{
-						unsigned int shout;
-						switch (static_cast<char>(static_cast<char>(m_shoutRandom.genrand_u32()) % 3))
-						{
-						case 0:
-							shout = HASH_YouWin;
-							break;
-						case 1:
-							shout = HASH_Winner;
-							break;
-						default:
-							shout = HASH_Spin_Win;
-							break;
-						}
-						Announcer::PlayAnnouncerShout(shout, 0, 0xFA, 2000);
+					case 0:
+						shout = HASH_YouWin;
+						break;
+					case 1:
+						shout = HASH_Winner;
+						break;
+					default:
+						shout = HASH_Spin_Win;
+						break;
 					}
+					Announcer::PlayAnnouncerShout(shout, 0, 250, 2000);
 				}
 			}
 			else
 			{
 				m_fruitPadState[pad] = kFruitPad_Intro;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_FruitMachineLose, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_FruitMachineLose, OutputRouting_Main);
 				if (m_mode == eFrontEndMode_WorldTour)
 				{
-					Announcer::PlayAnnouncerShout(g_ASNProfile->m_experience > 0 ? HASH_Spin_Again : HASH_CollectCoins, 0, 0xFA, 2000);
+					Announcer::PlayAnnouncerShout(g_ASNProfile->m_experience > 0 ? HASH_Spin_Again : HASH_CollectCoins, 0, 250, 2000);
 				}
 			}
 			m_fruitStateTimer = 0.0f;
@@ -3221,7 +3184,7 @@ void cFrontEndManager::FruitMachineHandler()
 					m_fruitPadState[pad] = kFruitPad_Popup;
 				}
 			}
-			else if ((GameDataLoader::IsLoadingFinished() == 0 || !(m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < ::stFrontEndExposedGlobals::GetInstance()->m_tokenCost)) && m_fruitPadDone[pad] == 0)
+			else if ((GameDataLoader::IsLoadingFinished() == 0 || !(m_fruitTimer >= 10.0f || g_ASNProfile == 0 || g_ASNProfile->m_experience < stFrontEndExposedGlobals::GetInstance()->m_tokenCost)) && m_fruitPadDone[pad] == 0)
 			{
 				m_fruitPadState[pad] = kFruitPad_Intro;
 			}
@@ -3233,12 +3196,16 @@ void cFrontEndManager::FruitMachineHandler()
 		}
 
 		case kFruitPad_Popup:
-			if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WarningPopup + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player : 0)]) != 0)
+			if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WarningPopup +
+				(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player : 0)]) != 0)
 			{
-				if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 3 : 0)]) != 0)
+				if (ToolSceneManager()->IsObjectAnimFinished(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup +
+					(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 3 : 0)]) != 0)
 				{
-					ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WarningPopup + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player : 0)], true);
-					ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup + (m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 3 : 0)], true);
+					ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WarningPopup +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player : 0)], true);
+					ToolSceneManager()->HideObject(FruitMachineHashes[m_fruitReelChoice[pad].m_reelSet][kFruit_WinnerPopup +
+						(m_fruitReelChoice[pad].m_player != -1 ? m_fruitReelChoice[pad].m_player * 3 : 0)], true);
 					if ((m_mode == eFrontEndMode_WorldTour || GameDataLoader::IsLoadingFinished() == 0) &&
 						m_fruitPadDone[pad] == 0)
 					{
@@ -3266,29 +3233,28 @@ void cFrontEndManager::OnClose()
 	SoftResetManager::ms_pSE_RTTI_SINGLETON->RemoveListener(this);
 	if (cFrontEndManager::m_pDefaultViewportCamera != 0)
 	{
-		SePtr<SeWindowNode > node(SeWindowManager::GetDefaultWindow().Get());
+		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
 		if (node.Get() != 0)
 		{
-			const SePtr<SeInstanceCameraNode > camera(cFrontEndManager::m_pDefaultViewportCamera);
+			const SePtr<SeInstanceCameraNode> camera(cFrontEndManager::m_pDefaultViewportCamera);
 			node.Get()->m_pCamera = camera;
 		}
 	}
-	SePtr<SeInstanceCameraNode >& mainCamera = m_MainCamera;
-	if (mainCamera.Get() != 0)
+	if (m_MainCamera.Get() != 0)
 	{
-		mainCamera->RemoveFromGraph(1);
+		m_MainCamera->RemoveFromGraph(1);
 	}
-	mainCamera = 0;
+	m_MainCamera = 0;
 	KillAllScenes();
 }
 
-// SoftReset (the SoftResetInterface's): refused while a scene is still being set up (its state is 1); otherwise the popup and all the
+// refused while a scene is still being set up (its state is 1); otherwise the popup and all the
 // scenes go, the network resets, the island camera is switched off and the licence / friends / LAN choices are forgotten.
 int cFrontEndManager::SoftReset()
 {
 	for (SceneList::iterator it = m_scenes.begin(); it != m_scenes.end(); ++it)
 	{
-		if ((*it)->m_pScene->m_state == ::cFrontEndScene::kSceneState_PreUpdate)
+		if ((*it)->m_pScene->m_state == cFrontEndScene::kSceneState_PreUpdate)
 		{
 			return 0;
 		}
@@ -3305,18 +3271,18 @@ int cFrontEndManager::SoftReset()
 
 // adds a scene in priority order unless one of that name runs already; returns the scene
 // that runs under the name
-::cFrontEndScene* cFrontEndManager::AddScene(const char* name, ::cFrontEndScene* scene, unsigned int priority)
+cFrontEndScene* cFrontEndManager::AddScene(const char* name, cFrontEndScene* scene, unsigned int priority)
 {
-	::cFrontEndScene* const existing = FindScene(name);
+	cFrontEndScene* const existing = FindScene(name);
 	if (existing != 0)
 	{
 		return existing;
 	}
-	FeSceneEntry* const entry = static_cast<FeSceneEntry*>(::operator new(0x40));
+	FeSceneEntry* const entry = static_cast<FeSceneEntry*>(::operator new(sizeof(FeSceneEntry)));
 	entry->m_pScene = scene;
 	entry->m_priority = priority;
 	entry->m_hash = Hash(name);
-	sprintf_s(entry->m_name, 0x32, "%s", name);
+	sprintf_s(entry->m_name, 50, "%s", name);
 
 	if (m_scenes.empty())
 	{
@@ -3342,7 +3308,7 @@ void cFrontEndManager::SoftResetCallBack(SoftResetType type)
 	{
 		g_ASNProfile->InitialisePlayerGameOptions(0);
 	}
-	::cTitleScreen* const title = new ::cTitleScreen();
+	cTitleScreen* const title = new cTitleScreen();
 	ms_pSE_RTTI_SINGLETON->AddScene("cTitleScreen", title, 3);
 }
 
@@ -3356,12 +3322,12 @@ void cFrontEndManager::SoftResetCallBack(SoftResetType type)
 // is set up and its podium scene shown.
 void cFrontEndManager::OnTrigger()
 {
-	static_cast<SecondaryScreenManager*>(SecondaryScreenManager::ms_pSE_RTTI_SINGLETON)->SetClone(1);
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
 	SlRenderer::QueueFunctionTask(&FrontEndRenderTask, 0, 0);
 	if (m_firstStart != 0)
 	{
 		m_bGoneThroughFrontEnd = true;
-		m_p3dManager = new ::c3dManager();
+		m_p3dManager = new c3dManager();
 		m_MainCamera = SeCreateNode<SeInstanceCameraNode>();
 		m_MainCamera->m_nearPlane = 0.5f;
 		m_MainCamera->m_farPlane = 12000.0f;
@@ -3369,7 +3335,7 @@ void cFrontEndManager::OnTrigger()
 	memset(m_randomCharacter, 0, sizeof(m_randomCharacter));
 	m_controllerPad = 1;
 	{
-		SePtr<SeWindowNode > node = SeWindowManager::GetDefaultWindow();
+		SePtr<SeWindowNode> node = SeWindowManager::GetDefaultWindow();
 		m_pDefaultViewportCamera = node.Get()->m_pCamera.Get();
 	}
 	SetCamera();
@@ -3409,9 +3375,6 @@ void cFrontEndManager::OnTrigger()
 		ms_pSE_RTTI_SINGLETON->AddScene("cBackFromGame", new ::cBackFromGame(), 0);
 	}
 }
-
-// The "return true" body of several one-line virtuals taking one argument; written as AnimationState's
-// UpdateAnimWeights, one of the slots that holds it.
 
 bool AnimationState::UpdateAnimWeights(float)
 {

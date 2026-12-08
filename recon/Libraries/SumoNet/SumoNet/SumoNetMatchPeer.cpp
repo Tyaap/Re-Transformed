@@ -1,7 +1,7 @@
 // A peer of the match: its latency, status (4 and 5 are leaving / gone), player count, four
 // players and its flags byte (bit 1 ready in the lobby, bit 2 asked to return to the lobby, bit 3
 // game ended).
-#include "Libraries/SumoNet/SumoNet/SumoNetMatchPeer.h"
+#include "SumoNetMatchPeer.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "NetManager.h"
 #include "NetMatch.h"
@@ -12,14 +12,13 @@
 #include "SumoNetVoiceManager.h"
 #include "NetInPacket.h"
 #include "SumoNetCoalescePacket.h"
-#include <windows.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetMatch.h"
+#include "SumoNetMatch.h"
+#include <windows.h>
 
 namespace SumoNet
 {
-	// the voice flag channel's callback (registered with the packet manager): the sending peer reads
-	// the flags (NetMatchPeer::ReadVoiceFlags on the console, folded into this on PC)
+	// the voice flag channel's callback (registered with the packet manager): the peer reads its voice flags from the packet
 	void NetMatchPeer::RecvVoiceFlagsCallback(int, SumoNet::NetInPacket& packet, void* peer, void*)
 	{
 		static_cast<SumoNet::NetMatchPeer*>(peer)->m_voice.ReadVoiceFlags(packet);
@@ -52,7 +51,7 @@ namespace SumoNet
 	}
 }
 
-// the peer (in EAX) leaving or left (status 4 or 5)
+// the peer leaving or left (status 4 or 5)
 bool NetMatch_IsLeaving(const SumoNet::NetMatchPeer* peer)
 {
 	const int state = peer->m_status;
@@ -101,10 +100,9 @@ namespace SumoNet
 		return m_flags.m_lobbyReady;
 	}
 
-// The setters store the new values (a player's rank stats, its three sticker bytes, the flag bits) and tell the peer's change notifier which property
-// changed (12 rank stats, 11 stickers, 5 lobby return, 6 game ended, 7 lobby ready) only when a
-// value really changed.
-
+	// The setters store the new values (a player's rank stats, its three sticker bytes, the flag bits) and tell the
+	// peer's change notifier which property changed (rank stats, stickers, lobby return, game ended, lobby ready) only when
+	// a value really changed.
 	void NetMatchPeer::SetPlayerRankStats(int player, unsigned int a, unsigned int b, unsigned int c, unsigned int d, unsigned int e)
 	{
 		NetMatchPlayer& stats = m_players[player];
@@ -162,10 +160,6 @@ namespace SumoNet
 			PeerDataChanged(kProperty_LobbyReady);
 		}
 	}
-
-// A player's vote cleared (property 9 changes when one was
-// cast) and its score raised (property 10 changes when the amount is not 0); the unlocked
-// characters set (property 13 when they change).
 
 	// Outside a running round a player's flags go with the character; a player who had one (bit 0)
 	// tells the others.
@@ -416,12 +410,11 @@ namespace SumoNet
 		SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
 		match->m_pSocket->Send(m_address, m_outPacket.m_buffer, m_outPacket.m_payload.GetByteSize() + SumoNet::NetOutCoalescePacket::HEADER_BYTES);
 		const int packetBytes = (m_outPacket.GetPayloadBitSize() + 7) / 8 - m_outPacket.GetVoiceByteSize();
-		match->m_flowControl.m_credit -= static_cast<float>(packetBytes * 8 + 0xE0);
+		match->m_flowControl.m_credit -= static_cast<float>(packetBytes * 8 + 224);
 		m_outPacket.Reset();
 	}
 
-// The names and online ids of the peer's players; each id joins the match's recent players.
-
+	// The names and online ids of the peer's players; each id joins the match's recent players.
 	void NetMatchPeer::SetupPlayers(SumoNet::NetInPacket& packet)
 	{
 		RaceNetDebugPrintf("NetMatchPeer: setting up peer: %d\n", m_id.m_uData >> 3);
@@ -434,7 +427,7 @@ namespace SumoNet
 		}
 	}
 
-// The peer's pending voice joins the outgoing packet.
+	// The peer's pending voice joins the outgoing packet.
 	void NetMatchPeer::flush_packet()
 	{
 		SumoNet::NetSizedOutPacket<2048> packet;
@@ -448,8 +441,8 @@ namespace SumoNet
 		}
 	}
 
-// A connected peer plays (status 3) while a round runs, it is in the setup and it has not left the
-// race; otherwise it waits (status 2). A playing peer is flagged active (bit 0).
+	// A connected peer plays (kStatus_Playing) while a round runs, it is in the setup and it has not left the
+	// race; otherwise it waits (kStatus_Waiting). A playing peer is flagged active.
 	void NetMatchPeer::set_my_data()
 	{
 		if (m_status >= kStatus_Waiting && !IsDying())
@@ -469,7 +462,7 @@ namespace SumoNet
 		SetIsPlaying(IsLocalPlaying());
 	}
 
-// The peer is told to leave, once (message 5 with the reason in 3 bits) and is forgotten (status 4).
+	// The peer is sent a kick with the reason in 3 bits, once, and is forgotten (kStatus_Kicked).
 	void NetMatchPeer::Kick(int reason)
 	{
 		if (m_status == kStatus_Kicked || m_status == kStatus_Gone)
@@ -489,7 +482,7 @@ namespace SumoNet
 		RaceNetDebugPrintf("NetMatchPeer: Kicking %d-%s\n", m_id.m_uData >> 3, m_players[0].m_name);
 	}
 
-// A peer's slot cleared for reuse.
+	// A peer's slot cleared for reuse.
 	void NetMatchPeer::Reset()
 	{
 		m_heartBeatTime = 0;
@@ -564,8 +557,9 @@ void __stdcall NetMatchPeer_SetLocals(SumoNet::NetMatchPeer* peer)
 		{
 			memcpy(&player.m_onlineId, &local.m_data.m_userId, sizeof(player.m_onlineId));
 		}
-		strncpy_s(player.m_name, 0x20, (local.m_flags & SumoNet::NetLocalPlayer::kFlag_Guest) != 0 ? local.m_data.m_guestName : local.m_data.m_name, 0x20);
-		player.m_name[0x1F] = 0;
+		strncpy_s(player.m_name, sizeof(player.m_name), (local.m_flags & SumoNet::NetLocalPlayer::kFlag_Guest) != 0
+			? local.m_data.m_guestName : local.m_data.m_name, sizeof(player.m_name));
+		player.m_name[sizeof(player.m_name) - 1] = 0;
 		if (local.m_character.IsInitialised() && !SumoNet::g_NetManager.GetMatch()->HasRoundStarted())
 		{
 			player.m_character.m_data = local.m_character.m_data;
@@ -586,8 +580,8 @@ namespace SumoNet
 		Reset();
 	}
 
-// A ping every quarter second while connecting, every second after; the sent time is kept by its id
-// to work out the latency from the answer.
+	// A ping every quarter second while connecting, every second after; the sent time is kept by its id
+	// to work out the latency from the answer.
 	void NetMatchPeer::SendPing()
 	{
 		const int time = static_cast<int>(SumoNet::GetNetTime());
@@ -608,7 +602,7 @@ namespace SumoNet
 		RaceNetDebugPrintf("Sending ping id %d (time = %d)\n", id, time);
 	}
 
-// A ping is answered with its id.
+	// A ping is answered with its id.
 	void NetMatchPeer::ReceivePing(SumoNet::NetInPacket& packet)
 	{
 		SumoNet::NetSizedOutPacket<4> ack;
@@ -618,9 +612,9 @@ namespace SumoNet
 		RaceNetDebugPrintf("Got Ping id %d Sending Ack\n", id);
 	}
 
-// The answer to a ping: half the time it took, by the id's kept time, is the latency. While the
-// quality is unknown it takes three answers in a row under half a second to settle; after that the
-// latency is averaged with each new answer and gives the quality.
+	// The answer to a ping: half the time it took, by the id's kept time, is the latency. While the
+	// quality is unknown it takes three answers in a row under half a second to settle; after that the
+	// latency is averaged with each new answer and gives the quality.
 	void NetMatchPeer::ReceivePingAck(SumoNet::NetInPacket& packet)
 	{
 		enum
@@ -725,7 +719,7 @@ namespace SumoNet
 		RaceNetDebugPrintf("Connection quality to %d changed to %s\n", m_id.m_uData >> 3, name);
 	}
 
-// One property, or all of them, in the order WritePeerData wrote it.
+	// One property, or all of them, in the order WritePeerData wrote it.
 	void NetMatchPeer::ReadPeerData(SumoNet::NetInPacket* packet)
 	{
 		if (packet == 0)
@@ -811,7 +805,7 @@ namespace SumoNet
 		}
 	}
 
-// This peer asks the one it is talking to, once, to kick it (message 4 without any data), and is gone.
+	// This peer tells the one it is talking to, once, that it is leaving (a leave packet with no data), and is gone (kStatus_Gone).
 	void NetMatchPeer::SendLeave()
 	{
 		if (m_status == kStatus_Kicked || m_status == kStatus_Gone)

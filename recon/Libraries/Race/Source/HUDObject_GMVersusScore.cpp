@@ -5,9 +5,7 @@
 // once a racer is a full lead (|value| >= 1) ahead; a marker hides at |value| >= 100. Markers that
 // were not set in a frame are hidden. With an alternative (tablet) control active the bar is
 // shown and moved by the tablet layout's versus offset.
-//
-// The k* row names and the member names are descriptive.
-#include "Libraries/Race/Source/HUDObject_GMVersusScore.h"
+#include "HUDObject_GMVersusScore.h"
 #include "CSizedStringGen.inl"
 #include "CurrentKeyFrameState.h"
 #include "CSizedStringGen.h"
@@ -16,12 +14,11 @@
 #include "HUDSetup.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeConga.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "User.h"
-
 #include "GenHashTable_HUDHashes.h"
 #include "HUDObject_GMChao.h"
 #include "HUDObject_GMShinobi.h"
@@ -30,17 +27,17 @@
 #include "HUDTextObject.h"
 #include "TabletSetup.h"
 #include "HUDObjectNames.h"
+#include "ToolSceneManager.h"
+#include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
-#include "ToolSceneManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-int g_HUDVersusBarFaces[5] = { 405, 410, 411, 412, 413 };            // 0x00B75EBC
-int g_HUDVersusBarMarkers[5] = { 404, 406, 407, 408, 409 };          // 0x00B75F8C
+int g_HUDVersusBarFaces[5] = { 405, 410, 411, 412, 413 };  // 0x00B75EBC
+int g_HUDVersusBarMarkers[5] = { 404, 406, 407, 408, 409 };  // 0x00B75F8C
 
 namespace
 {
-	const unsigned int kStringSize = 0x40;
+	const unsigned int kStringSize = 64;
 	const unsigned int kKeyframe_Hidden = HUDHash_OFF;
 	const unsigned int kKeyframe_Shown = HUDHash_ON;
 	const unsigned int kKeyframe_MarkerB = 0x3AC155D2;
@@ -69,11 +66,11 @@ namespace HUD
 	void HUDObject_GMVersusScore::swapFaceLoser(unsigned int slot, unsigned int racer)
 	{
 		int rows[5];
-		rows[0] = 0x18E;
-		rows[1] = 0x18F;
-		rows[2] = 0x190;
-		rows[3] = 0x191;
-		rows[4] = 0x192;
+		rows[0] = 398;
+		rows[1] = 399;
+		rows[2] = 400;
+		rows[3] = 401;
+		rows[4] = 402;
 		const unsigned int face = VersusGetFaceHash(racer);
 		if (face != 0)
 		{
@@ -85,10 +82,10 @@ namespace HUD
 	void HUDObject_GMVersusScore::swapFace(unsigned int slot, unsigned int racer)
 	{
 		int rows[5];
-		rows[0] = 0x187;
-		rows[1] = 0x186;
-		rows[2] = 0x185;
-		rows[3] = 0x184;
+		rows[0] = 391;
+		rows[1] = 390;
+		rows[2] = 389;
+		rows[3] = 388;
 		rows[4] = 0;
 		if (slot >= 4)
 		{
@@ -136,43 +133,43 @@ namespace HUD
 		int losers[5];
 		int winnersA[5];
 		int winnersB[5];
-		winnersA[0] = 0x187;
-		winnersA[1] = 0x186;
-		winnersA[2] = 0x185;
-		winnersA[3] = 0x184;
+		winnersA[0] = 391;
+		winnersA[1] = 390;
+		winnersA[2] = 389;
+		winnersA[3] = 388;
 		winnersA[4] = 0;
-		winnersB[0] = 0x189;
-		winnersB[1] = 0x18A;
-		winnersB[2] = 0x18B;
-		winnersB[3] = 0x18C;
+		winnersB[0] = 393;
+		winnersB[1] = 394;
+		winnersB[2] = 395;
+		winnersB[3] = 396;
 		winnersB[4] = 0;
-		losers[0] = 0x18E;
-		losers[1] = 0x18F;
-		losers[2] = 0x190;
-		losers[3] = 0x191;
-		losers[4] = 0x192;
+		losers[0] = 398;
+		losers[1] = 399;
+		losers[2] = 400;
+		losers[3] = 401;
+		losers[4] = 402;
 		for (unsigned int i = 0; i < 5; ++i)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[losers[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[losers[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
 		}
 		if (total != static_cast<unsigned int>(wins))
 		{
 			unsigned int i = 0;
 			do
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[losers[i]].m_hashes[m_viewColumn], kKeyframe_Shown, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[losers[i]].m_hashes[m_viewColumn], kKeyframe_Shown, true);
 				++i;
 			} while (i < total - wins);
 		}
 		for (int i = 0; i < 4; ++i)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[winnersA[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[winnersB[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[winnersA[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[winnersB[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
 		}
 		for (int i = 0; i < wins; ++i)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[winnersA[i]].m_hashes[m_viewColumn], kKeyframe_Shown, true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[winnersB[i]].m_hashes[m_viewColumn], kKeyframe_Shown, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[winnersA[i]].m_hashes[m_viewColumn], kKeyframe_Shown, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[winnersB[i]].m_hashes[m_viewColumn], kKeyframe_Shown, true);
 		}
 		const int humans = RaceHandler::GetNumHumanRacers();
 		unsigned int winner = 0;
@@ -199,16 +196,16 @@ namespace HUD
 			return;
 		}
 		int rows[10];
-		rows[0] = 0x184;
-		rows[1] = 0x185;
-		rows[2] = 0x186;
-		rows[3] = 0x187;
-		rows[4] = 0x188;
-		rows[5] = 0x18E;
-		rows[6] = 0x18F;
-		rows[7] = 0x190;
-		rows[8] = 0x191;
-		rows[9] = 0x192;
+		rows[0] = 388;
+		rows[1] = 389;
+		rows[2] = 390;
+		rows[3] = 391;
+		rows[4] = 392;
+		rows[5] = 398;
+		rows[6] = 399;
+		rows[7] = 400;
+		rows[8] = 401;
+		rows[9] = 402;
 		for (int i = 0; i < 5; ++i)
 		{
 			const unsigned int life = g_HUDObjectNames[rows[i]].m_hashes[m_viewColumn];
@@ -268,7 +265,7 @@ namespace HUD
 		{
 			if (m_active[i] == 0)
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[i]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
 			}
 		}
 		Racer* const racer = RaceHandler::GetCarForViewport(m_viewColumn);
@@ -362,7 +359,7 @@ namespace HUD
 				((value + 1.0f) * 0.5f), true);
 			if (m_blink[slot] != 0 && static_cast<float>(fmod(static_cast<double>(m_timer), 0.25)) > 0.125f)
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn], kKeyframe_Hidden, true);
 			}
 		}
 		m_active[slot] = 1;

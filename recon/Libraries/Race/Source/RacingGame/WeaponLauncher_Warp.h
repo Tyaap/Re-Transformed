@@ -1,8 +1,8 @@
 #pragma once
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 
 class WeaponLauncher_Warp : public WeaponLauncherBase
 {
 public:
-    WeaponLauncher_Warp();  // 0x006FA760
+	WeaponLauncher_Warp();  // 0x006FA760
 };

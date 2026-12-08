@@ -1,17 +1,16 @@
 #include "SeAttribute.h"
-
-#include "SeCore/Common/SeMessageManager.h"
+#include "SeMessageManager.h"
 #include "SeNodeBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SeNodeBase_ExtraData.h"
 #include <string.h>
-#include "SeCore/Common/SeNodeBase_ExtraData.h"
 
 // the suffix that marks a platform-specific attribute name (constructed at start-up)
-SlStringT<char> g_PlatformName("Platform");                  // 0x00BC3ED4
-unsigned int g_SePlatformIndex;                            // 0x00BC3ED0 the running platform (index into g_SePlatformSuffixes)
+SlStringT<char> g_PlatformName("Platform");  // 0x00BC3ED4
+unsigned int g_SePlatformIndex;  // 0x00BC3ED0 the running platform (index into g_SePlatformSuffixes)
 // the platform name suffixes, indexed by platform (0 is the default)
-extern const char* g_SePlatformSuffixes[7] = { "Default", "PcDx9", "Xb360", "Ps3", "WiiU", "Vita", "3DS" };   // 0x00AF0084
+extern const char* g_SePlatformSuffixes[7] = { "Default", "PcDx9", "Xb360", "Ps3", "WiiU", "Vita", "3DS" };  // 0x00AF0084
 
 namespace
 {
@@ -57,11 +56,11 @@ int SeDataType::GetDataTypeSize(unsigned int typeId)
 		return 4;
 	case kDataType_Matrix43:
 	case kDataType_Matrix44:
-		return 0x40;
+		return 64;
 	case kDataType_Quaternion:
 	case kDataType_Vector4:
 	case kDataType_Colour:
-		return 0x10;
+		return 16;
 	default:
 		return -1;
 	}
@@ -266,7 +265,7 @@ void SeAttribute::AddEnumValue(const char* name, int value)
 	m_enumValues.Add(value);
 }
 
-// CopyEnumValues: the choices of another attribute replace the attribute's own.
+// the choices of another attribute replace the attribute's own.
 void SeAttribute::CopyEnumValues(const SeAttribute* source)
 {
 	m_enumNames.Clear();

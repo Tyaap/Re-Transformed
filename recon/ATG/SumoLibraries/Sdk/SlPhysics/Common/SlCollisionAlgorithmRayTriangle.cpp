@@ -1,8 +1,7 @@
-// SlCollisionAlgorithmRayTriangle.cpp: split from SlCollisionRayBase.cpp (the Wii U object SlCollisionAlgorithmRayTriangle holds these functions).
-#include "SlPhysics/Common/SlCollisionRayBase.h"
+#include "SlCollisionRayBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollShapeClasses.h"
+#include "SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include <intrin.h>
 #include <malloc.h>
@@ -18,13 +17,13 @@ void SlRayCastTriangle::ProcessTriangle(const SlCollTriangleData& triangle)
 	{
 		return;
 	}
-	const SlVector4* const v = triangle.m_pVertices;
+	const SlVector4* const vertices = triangle.m_pVertices;
 	SlVector4 edge1;
 	SlVector4 edge2;
-	(SlVec(v[1]) - SlVec(v[0])).Store(edge1);
-	(SlVec(v[2]) - SlVec(v[0])).Store(edge2);
+	(SlVec(vertices[1]) - SlVec(vertices[0])).Store(edge1);
+	(SlVec(vertices[2]) - SlVec(vertices[0])).Store(edge2);
 	float fraction = 1.0e6f;
-	if (!SlRayIntersectTriangle(fraction, m_localStart, edge1, v[0], edge2, m_localDirection))
+	if (!SlRayIntersectTriangle(fraction, m_localStart, edge1, vertices[0], edge2, m_localDirection))
 	{
 		return;
 	}
@@ -61,11 +60,11 @@ void SlRayCastTriangle::ProcessTriangle(const SlCollTriangleData& triangle)
 	}
 	result->m_pObject = m_pObject;
 	result->m_sapHandle = m_sapHandle;
-	if (v != 0)
+	if (vertices != 0)
 	{
-		result->m_triangle0 = v[0];
-		result->m_triangle1 = v[1];
-		result->m_triangle2 = v[2];
+		result->m_triangle0 = vertices[0];
+		result->m_triangle1 = vertices[1];
+		result->m_triangle2 = vertices[2];
 		result->m_onTriangle = 1;
 	}
 	else

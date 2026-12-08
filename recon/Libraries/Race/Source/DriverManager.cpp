@@ -1,18 +1,12 @@
 #include "Driver.h"
-
 #include "DriverManager.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "SeResource/Common/SeFile.h"
 #include "ResourceManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "VehicleAudioTweaks.h"
 
 class World;
-
-// The four Driver functions called here are empty (no argument, and one argument).
-// OnPostIntegrate calls Driver::OnUpdateNodeTransform(): Driver has no OnPostIntegrate.
-// Identifiers that are not from the matched symbols (m_pDrivers, kMaxDrivers, the locals) are
-// descriptive guesses.
 
 namespace
 {
@@ -32,7 +26,6 @@ void DriverManager::Update(float deltaTime)
 }
 
 // The destructor: every driver deleted and its slot cleared.
-
 DriverManager::~DriverManager()
 {
 	for (int i = 0; i < 100; ++i)
@@ -96,7 +89,6 @@ Driver* DriverManager::AddDriver(RacerInfo* info, const SlStringT<char>& name)
 		if (m_pDrivers[i] == 0)
 		{
 			DriverCreation creation;
-			// the creation clears its file first (inline; nothing is held yet)
 			SeNodeRelease::Release(creation.m_file);
 			ResourceManager* const resources = g_pResourceManager;
 			if (resources->GetResource(name) != 0)
@@ -105,7 +97,7 @@ Driver* DriverManager::AddDriver(RacerInfo* info, const SlStringT<char>& name)
 			}
 			creation.m_racerName = info->m_pName;
 			creation.m_name = name;
-			m_pDrivers[i] = new (0x10) Driver(creation, info);
+			m_pDrivers[i] = new (16) Driver(creation, info);
 			return m_pDrivers[i];
 		}
 	}
@@ -114,7 +106,7 @@ Driver* DriverManager::AddDriver(RacerInfo* info, const SlStringT<char>& name)
 
 void DriverManager::RemoveDriver(Driver* driver)
 {
-	for (unsigned int i = 0; i < 100; ++i)
+	for (unsigned int i = 0; i < kMaxDrivers; ++i)
 	{
 		if (m_pDrivers[i] == driver && driver != 0)
 		{

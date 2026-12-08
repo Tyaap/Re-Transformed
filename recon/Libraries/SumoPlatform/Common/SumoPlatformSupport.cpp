@@ -1,20 +1,18 @@
-// The weapon pods draw numbers from a xorshift generator.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoPlatform/Common/SumoPlatformSupport.h"
-#include <windows.h>
+#include "SumoPlatformSupport.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SumoUser.h"
 #include "SumoPlatform.h"
-#include "Libraries/SumoPlatform/Common/SumoPlatformRegion.h"
+#include "SumoPlatformRegion.h"
 #include "AchievementSystem.h"
 #include "Libraries/Race/Source/SumoPlatformPlatform.h"
 #include "SumoUserManager.h"
 #include "SumoUserInfoCache.h"
 #include "SumoUser_Platform.h"
 #include "AchievementSystemPlatform.h"
-
 #include "steam_api.h"
 #include "SlCore/Common/SlDebug.h"
+#include <windows.h>
 
 struct GameOverlayActivated_t;
 struct UserAchievementStored_t;
@@ -44,7 +42,7 @@ bool SumoUser::IsConnectionLost()
 	return true;
 }
 
-// the platform object asked Steam for the user's stats (the system in EAX)
+// the platform object asked Steam for the user's stats
 int AchievementSystem::IsStatsRequested()
 {
 	if (m_pPlatform == 0)
@@ -64,7 +62,7 @@ void SumoPlatform::AddEventListener(void (*function)(int, void*, void*), void* u
 	m_lock.Unlock();
 }
 
-// pairs of words copied into new storage (the destination in EAX)
+// pairs of words copied into new storage
 void SumoFriendList_CopyEntries(unsigned int* destination, const unsigned int* end, const unsigned int* source)
 {
 	for (; source != end; source += 2)
@@ -78,7 +76,7 @@ void SumoFriendList_CopyEntries(unsigned int* destination, const unsigned int* e
 	}
 }
 
-// every user's presence callback (SumoPresence::SetCallbackFunc, inlined), each under its lock
+// sets every user's presence callback, each under that presence's lock
 void SumoUserManager::SetPresenceCallbackFunc(SumoPresence::CallbackFunc callback)
 {
 	for (unsigned int i = 0; i < m_count; ++i)
@@ -138,19 +136,17 @@ void SumoPlatform_Platform::OnGameOverlayActivated(GameOverlayActivated_t* activ
 	m_overlayActive = activated->m_bActive != 0;
 }
 
-// (a destructor pointer of the entries' new[]: the entry in ECX)
 SumoAchievement::~SumoAchievement()
 {
 }
 
-// the entries' new[] (the entry in ECX)
-SumoAchievement::SumoAchievement() : m_id(0), m_achieved(0), m_name("NOT_SET", 0x80), m_description("NOT_SET", 0x80)
+// the entries' new[]
+SumoAchievement::SumoAchievement() : m_id(0), m_achieved(0), m_name("NOT_SET", 128), m_description("NOT_SET", 128)
 {
 }
 
-// (the id in ECX, the flag in EDX, the entry on the stack)
 SumoAchievement::SumoAchievement(int id, int achieved, const SlStringT<char>& name, const SlStringT<char>& description)
-	: m_id(id), m_achieved(achieved), m_name(name.AsChar(), 0x80), m_description(description.AsChar(), 0x80)
+	: m_id(id), m_achieved(achieved), m_name(name.AsChar(), 128), m_description(description.AsChar(), 128)
 {
 }
 
@@ -169,7 +165,7 @@ void AchievementSystem::Create()
 	}
 }
 
-// (the object in ESI) the callbacks registered and the words cleared
+//  the callbacks registered and the words cleared
 AchievementSystem_Platform::AchievementSystem_Platform()
 	: m_statsReceivedCallback(this, &AchievementSystem_Platform::OnUserStatsReceived),
 	m_statsStoredCallback(this, &AchievementSystem_Platform::OnUserStatsStored),
@@ -183,7 +179,6 @@ AchievementSystem_Platform::~AchievementSystem_Platform()
 	FreeData();
 }
 
-// (the object in ESI)
 int AchievementSystem_Platform::FreeData()
 {
 	if (m_ppAchievements != 0)
@@ -199,8 +194,7 @@ int AchievementSystem_Platform::FreeData()
 	return 0;
 }
 
-// (the user in ECX, the achievement in EDX, the object on the stack) Steam takes the name, the id in
-// decimal; the platform thread stores the stats
+//  Steam takes the name, the id in decimal; the platform thread stores the stats
 void AchievementSystem_Platform::Issue(SumoUser* user, SumoAchievement* achievement)
 {
 	if (user->m_pImpl->m_isMaster && achievement->m_achieved == 0 && SteamUserStats() != 0)
@@ -368,8 +362,8 @@ int __stdcall SumoPlatform_GetLocaleRegion(int* region)
 		const GetUserDefaultLocaleNameFn getName = reinterpret_cast<GetUserDefaultLocaleNameFn>(GetProcAddress(kernel, "GetUserDefaultLocaleName"));
 		if (getName != 0)
 		{
-			wchar_t name[0x55];
-			getName(name, 0x55);
+			wchar_t name[85];
+			getName(name, 85);
 			const wchar_t* code = name;
 			while (*code++ != L'-')
 			{
@@ -493,8 +487,8 @@ int __stdcall SumoPlatform_GetLocaleCountry(int* country)
 		const GetUserDefaultLocaleNameFn getName = reinterpret_cast<GetUserDefaultLocaleNameFn>(GetProcAddress(kernel, "GetUserDefaultLocaleName"));
 		if (getName != 0)
 		{
-			wchar_t name[0x55];
-			getName(name, 0x55);
+			wchar_t name[85];
+			getName(name, 85);
 			const wchar_t* code = name;
 			while (*code++ != L'-')
 			{

@@ -3,102 +3,108 @@
 class SeDataType
 {
 public:
-    // the defaults of an attribute's type before Setup / AddChild (SeAttribute::SeAttribute 0x005020E0)
-    SeDataType() : m_uType(0), m_fStep(0.1f), m_fScale(1.0f), m_fMin(0.0f), m_fMax(0.0f) {}
-    SeDataType(const SeDataType &o) : m_uType(o.m_uType), m_fStep(o.m_fStep), m_fScale(o.m_fScale), m_uMin(o.m_uMin), m_uMax(o.m_uMax) {}
-    static int GetDataTypeSize(unsigned int);
-    // GetDataTypeSize(unsigned int) static;  // 0x0050F9C0
-    SeDataType(unsigned int, unsigned int, unsigned int);  // 0x0050FB70
+	// the defaults of an attribute's type before Setup / AddChild (SeAttribute::SeAttribute)
+	SeDataType() : m_uType(0), m_fStep(0.1f), m_fScale(1.0f), m_fMin(0.0f), m_fMax(0.0f) {}
+	SeDataType(const SeDataType& o) : m_uType(o.m_uType), m_fStep(o.m_fStep), m_fScale(o.m_fScale), m_uMin(o.m_uMin), m_uMax(o.m_uMax) {}
+	static int GetDataTypeSize(unsigned int);
+	SeDataType(unsigned int, unsigned int, unsigned int);  // 0x0050FB70
 
-    unsigned int m_uType; // +0x0
-    float m_fStep; // +0x4
-    float m_fScale; // +0x8
-    union { unsigned int m_uMin; int m_iMin; float m_fMin; }; // +0xC
-    union { unsigned int m_uMax; int m_iMax; float m_fMax; }; // +0x10
+	unsigned int m_uType; // +0x0
+	float m_fStep; // +0x4
+	float m_fScale; // +0x8
+	union
+	{
+		unsigned int m_uMin;
+		int m_iMin;
+		float m_fMin;
+	}; // +0xC
+	union
+	{
+		unsigned int m_uMax;
+		int m_iMax;
+		float m_fMax;
+	}; // +0x10
 };
 
 // SeDataType::m_uType (also SeAttribute::m_type): the type id in the low byte, the type
 // in TypeMask (Group a group with no data), the flags above (Guessed: the names)
 enum
 {
-    kAttributeType_Group = 0x700,
-    kAttributeTypeMask = 0xFF00,
-    kAttributeFlag_NotPerNode = 0x200000,
-    kAttributeFlag_Stored = 0x2000000,      // the value is kept in the node's extra data
-    kAttributeFlag_Unsaved = 0x40000000
+	kAttributeType_Group = 0x700,
+	kAttributeTypeMask = 0xFF00,
+	kAttributeFlag_NotPerNode = 0x200000,
+	kAttributeFlag_Stored = 0x2000000,      // the value is kept in the node's extra data
+	kAttributeFlag_Unsaved = 0x40000000
 };
 
 // the type id (the low byte of SeDataType::m_uType): unsigned (range from 0) and signed (from INT_MIN) integers,
 // floats, 64 byte matrices, vectors and colours (16 bytes), a packed colour (4 bytes). Guessed: the names.
 enum
 {
-    kDataType_UInt = 5,
-    kDataType_Int = 6,
-    kDataType_Float = 7,
-    kDataType_Matrix43 = 0xC,
-    kDataType_Matrix44 = 0xD,
-    kDataType_Vector3 = 0xE,
-    kDataType_Quaternion = 0xF,
-    kDataType_Vector4 = 0x10,
-    kDataType_Colour = 0x11,
-    kDataType_Colour32 = 0x12
+	kDataType_UInt = 5,
+	kDataType_Int = 6,
+	kDataType_Float = 7,
+	kDataType_Matrix43 = 12,
+	kDataType_Matrix44 = 13,
+	kDataType_Vector3 = 14,
+	kDataType_Quaternion = 15,
+	kDataType_Vector4 = 16,
+	kDataType_Colour = 17,
+	kDataType_Colour32 = 18
 };
 
 #include "SlCore/Common/SlStringT.h"
-#include "SeCore/Common/Se_TDataArray.h"
+#include "Se_TDataArray.h"
 #include "SeAttributeTypes.h"
-#include "SeCore/Common/SeMessageBase.h"
+#include "SeMessageBase.h"
 
 class SeNodeBase;
 
-class SeAttribute /* public  */
+class SeAttribute
 {
 public:
-    virtual ~SeAttribute(); // 0x005022C0
+	virtual ~SeAttribute(); // 0x005022C0
 
-    SeAttribute *AddChildInternal(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);
-    SeAttribute *AddChildValue(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);
-    template <class T> SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>& name, SeDataType type, const T& value) { const int size = SeDataType::GetDataTypeSize(type.m_uType & 0xFF); if (size != -1 && size != sizeof(T)) { return 0; } type.m_uType |= 0x2000000; SeAttribute* const attribute = AddChild(name, type, 0, 1, -1, -1, 0); attribute->m_elementSize = sizeof(T); attribute->m_pDefaultValue = new (0x10) T(value); return attribute; }  // an array attribute of one element with its default (in line on PC)
+	SeAttribute* AddChildInternal(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510290
+	SeAttribute* AddChildValue(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510390
+	template <class T> SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>& name, SeDataType type, const T& value) { const int size = SeDataType::GetDataTypeSize(type.m_uType & 0xFF); if (size != -1 && size != sizeof(T)) { return 0; } type.m_uType |= kAttributeFlag_Stored; SeAttribute* const attribute = AddChild(name, type, 0, 1, -1, -1, 0); attribute->m_elementSize = sizeof(T); attribute->m_pDefaultValue = new (16) T(value); return attribute; }  // an array attribute of one element with its default
 
-    void AddEnumValue(const char*, int);  // 0x004525D0
-    void ClearEnumValues();  // 0x004F07D0
-    SeAttribute * FindChildByHash(unsigned int, SeAttribute*);  // 0x00500CD0
-    SeAttribute();  // 0x005020E0
-    void Setup(SlStringT<char>, SeDataType, void*, int);  // 0x0050FAB0
-    void SetAttributePointer(SeNodeBase*);  // 0x0050FC10 [callgraph3]
-    // ~SeAttribute();  // 0x0050FE70
-    // AddChildInternal(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510290
-    // AddChildValue(const SlStringT<char>&, SeDataType, int, int, int, int, const SeMessageBase*, SlStringT<char>*, void*);  // 0x00510390
-    SeAttribute * AddChild(const SlStringT<char>&, SeDataType, void*, int, int, unsigned int, SeMessageBase*);  // 0x00510400
-    SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>&, SeDataType);  // 0x005108F0 [callgraph3]
-    void CollectStoredAttributes(Se_TPointerArray<SeAttribute > *);  // 0x00510940
-    void AddPickerType(const SlStringT<char>&);  // 0x00515F90
-    void CopyEnumValues(const SeAttribute*);  // 0x00544960
+	void AddEnumValue(const char*, int);  // 0x004525D0
+	void ClearEnumValues();  // 0x004F07D0
+	SeAttribute* FindChildByHash(unsigned int, SeAttribute*);  // 0x00500CD0
+	SeAttribute();  // 0x005020E0
+	void Setup(SlStringT<char>, SeDataType, void*, int);  // 0x0050FAB0
+	void SetAttributePointer(SeNodeBase*);  // 0x0050FC10
+	SeAttribute* AddChild(const SlStringT<char>&, SeDataType, void*, int, int, unsigned int, SeMessageBase*);  // 0x00510400
+	SeAttribute* AddChildRuntimeAttribute(const SlStringT<char>&, SeDataType);  // 0x005108F0
+	void CollectStoredAttributes(Se_TPointerArray<SeAttribute>*);  // 0x00510940
+	void AddPickerType(const SlStringT<char>&);  // 0x00515F90
+	void CopyEnumValues(const SeAttribute*);  // 0x00544960
 
-    char m_unknown4[0x4];
-    const void * m_pDefaultValue; // +0x8
-    Se_TDataArray<SeAttributeEnumName> m_enumNames; // +0xC
-    char m_unknown24[0x8];
-    Se_TDataArray<int> m_enumValues; // +0x2C
-    char m_unknown44[0x8];
-    SeDataType m_type; // +0x4C
-    union { int m_offset; void * m_pGlobalValue; }; // +0x60
-    int m_userFlags; // +0x64
-    int m_arraySize; // +0x68
-    int m_elementSize; // +0x6C
-    int m_bitIndex; // +0x70
-    int m_bitMask; // +0x74
-    SeMessageBase m_message; // +0x78
-    SeAttribute * m_pParent; // +0xF4
-    Se_TPointerArray<SeAttribute > m_children; // +0xF8
-    Se_TPointerArray<SeAttribute > m_linkedAttributes; // +0x110
-    int m_unknown128; // +0x128
-    SlStringT<char> m_name; // +0x12C
-    SlStringT<char> m_pickerType; // +0x14C
-    int m_unknown16C; // +0x16C
-    unsigned int m_stateFlags; // +0x170
-    void * m_pValue; // +0x174
-    SlStringT<char> m_text; // +0x178
-    SlStringT<char> * m_pExtraDataName; // +0x198
-    char m_unknown19C[0x4]; // up to the class size 0x1A0
+	char m_unknown4[0x4];
+	const void* m_pDefaultValue; // +0x8
+	Se_TDataArray<SeAttributeEnumName> m_enumNames; // +0xC
+	char m_unknown24[0x8];
+	Se_TDataArray<int> m_enumValues; // +0x2C
+	char m_unknown44[0x8];
+	SeDataType m_type; // +0x4C
+	union { int m_offset; void * m_pGlobalValue; }; // +0x60
+	int m_userFlags; // +0x64
+	int m_arraySize; // +0x68
+	int m_elementSize; // +0x6C
+	int m_bitIndex; // +0x70
+	int m_bitMask; // +0x74
+	SeMessageBase m_message; // +0x78
+	SeAttribute* m_pParent; // +0xF4
+	Se_TPointerArray<SeAttribute> m_children; // +0xF8
+	Se_TPointerArray<SeAttribute> m_linkedAttributes; // +0x110
+	int m_unknown128; // +0x128
+	SlStringT<char> m_name; // +0x12C
+	SlStringT<char> m_pickerType; // +0x14C
+	int m_unknown16C; // +0x16C
+	unsigned int m_stateFlags; // +0x170
+	void* m_pValue; // +0x174
+	SlStringT<char> m_text; // +0x178
+	SlStringT<char>* m_pExtraDataName; // +0x198
+	char m_unknown19C[0x4]; // up to the class size 0x1A0
 };

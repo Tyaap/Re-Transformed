@@ -3,18 +3,16 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "WeaponHelpers.h"
 #include "WeaponTargetLocator.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include <emmintrin.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <emmintrin.h>
 
 // The defaults of an auto aim setup; the XML overrides them.
 WeaponAutoAimSetup::WeaponAutoAimSetup()
@@ -65,10 +63,10 @@ void WeaponTargetLocator::Reset()
 {
 	m_rangeScale = 1.0f;
 	m_range = 0.0f;
-	m_locking = 1;
+	m_maxReticules = 1;
 	m_targetsStale = 1;
 	m_fireHeld = 0;
-	m_unknown2B8 = 0;
+	m_numReticules = 0;
 	m_numCandidates = 0;
 
 	for (unsigned int i = 0; i < 10; ++i)
@@ -76,21 +74,18 @@ void WeaponTargetLocator::Reset()
 		WeaponTarget& target = m_targets[i];
 		target.m_pName = "";
 		target.m_pRacer = 0;
-		target.m_unknown8 = 0;
+		target.m_numLocks = 0;
 		// "very far away"
 		SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(3.4028235e37f))).Store(target.m_score);
 		target.m_inView = 0;
 		m_pTargetSlots[i] = 0;
 	}
 
-	m_pBestTarget = 0;
-	m_unknown29C = 0.0f;
-	m_unknown2A0 = 0;
-	m_unknown2A4 = 0.0f;
-	m_unknown2A8 = 0;
-	m_unknown2AC = 0.0f;
-	m_unknown2B0 = 0;
-	m_unknown2B4 = 0.0f;
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		m_reticules[i].m_pTarget = 0;
+		m_reticules[i].m_time = 0.0f;
+	}
 }
 
 bool WeaponTargetLocator::IsCarInFront(Racer* racer)
@@ -149,6 +144,7 @@ void WeaponTargetLocator::GetWeaponTransform(SlSimdMath::SlMatrix4& transform)
 	CopyMatrix(transform, body->m_shapeTransform);
 	(SlVec(m_muzzleOffset) + SlVec(transform.row[3])).Store(transform.row[3]);
 }
+
 WeaponTargetLocator::~WeaponTargetLocator()
 {
 }
@@ -161,19 +157,16 @@ WeaponTargetLocator::WeaponTargetLocator()
 	{
 		target->m_pName = "";
 		target->m_pRacer = 0;
-		target->m_unknown8 = 0;
+		target->m_numLocks = 0;
 		SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(3.4028235e37f))).Store(target->m_score);
 		target->m_inView = 0;
 		++target;
 	} while (--count >= 0);
-	m_pBestTarget = 0;
-	m_unknown29C = 0.0f;
-	m_unknown2A0 = 0;
-	m_unknown2A4 = 0.0f;
-	m_unknown2A8 = 0;
-	m_unknown2AC = 0.0f;
-	m_unknown2B0 = 0;
-	m_unknown2B4 = 0.0f;
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		m_reticules[i].m_pTarget = 0;
+		m_reticules[i].m_time = 0.0f;
+	}
 	m_pRacer = 0;
 	m_pSetup = 0;
 	m_planesBuilt = 0;
@@ -184,10 +177,11 @@ WeaponTargetLocator::WeaponTargetLocator()
 	Reset();
 }
 
-// UpdatePotentialTargets: every active racer (but the owner, those flagged out of lock-on 0x6000000 or 0x40, and those behind) is
-// taken into the weapon's space; one between the setup's minimum and the locator's maximum distance ahead, in the cone and in sight
-// (from the muzzle height) becomes a candidate: its entry (0x30 bytes: the racer, the score, flagged) gets the absolute offset scaled
-// by the setup's distance curve and the count goes up. The entry with the smallest scored x is returned.
+// every active racer (but the owner, those flagged out of lock-on 0x6000000 or 0x40, and those behind) is taken into
+// the weapon's space; one between the setup's minimum and the locator's maximum distance ahead, in the cone and in
+// sight (from the muzzle height) becomes a candidate: its entry (0x30 bytes: the racer, the score, flagged) gets the
+// absolute offset scaled by the setup's distance curve and the count goes up. The entry with the smallest scored x is
+// returned.
 WeaponTarget* WeaponTargetLocator::UpdatePotentialTargets()
 {
 	using namespace SlSimdMath;
@@ -202,8 +196,8 @@ WeaponTarget* WeaponTargetLocator::UpdatePotentialTargets()
 		entry->m_inView = 0;
 		SlVec::Splat(3.4028235e+37f).Store(&entry->m_score.X());
 		Racer* const racer = entry->m_pRacer;
-		if (racer == 0 || racer == m_pRacer || (racer->m_statusController.m_activeStatusMask & 0x6000000) != 0 ||
-			(racer->m_statusController.m_activeStatusMask & 0x40) != 0 || !IsCarInFront(racer))
+		if (racer == 0 || racer == m_pRacer || (racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0 ||
+			(racer->m_statusController.m_activeStatusMask & status_AllStar) != 0 || !IsCarInFront(racer))
 		{
 			continue;
 		}
@@ -222,16 +216,16 @@ WeaponTarget* WeaponTargetLocator::UpdatePotentialTargets()
 		{
 			continue;
 		}
-		SlSimdMath::SlSimdFloat height;
+		SlSimdFloat height;
 		height.m_value = _mm_load_ss(&m_muzzleOffset.Y());
 		if (WeaponHelpers::HasLineOfSight(m_pRacer, racer, height) == 0)
 		{
 			continue;
 		}
-		local = AndNot(SignMask(), SlSimdMath::SlVec(local));
+		local = AndNot(SignMask(), SlVec(local));
 		const float t = (local.Z() - m_pSetup->m_minDistance) / (m_range - m_pSetup->m_minDistance);
 		const SlVec score = SlVec::Splat(m_pSetup->m_worldDistToSelectionDist.GetValue(t)) * SlVec(local);
-		if ((MoveMask(CmpLe(score, SlSimdMath::SlVec(best))) & 1) != 0)
+		if ((MoveMask(CmpLe(score, SlVec(best))) & 1) != 0)
 		{
 			bestEntry = entry;
 			best = score;
@@ -259,7 +253,7 @@ void WeaponTargetLocator::UpdateTargetLocator(float)
 			WeaponTarget* const target = &m_targets[i];
 			target->m_pName = "";
 			target->m_pRacer = 0;
-			target->m_unknown8 = 0;
+			target->m_numLocks = 0;
 			SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_set_ss(3.4028235e37f))).Store(target->m_score);
 			target->m_inView = 0;
 			target->m_pRacer = car;
@@ -273,10 +267,10 @@ void WeaponTargetLocator::UpdateTargetLocator(float)
 		CalculateFOVPlanes();
 		m_planesBuilt = 1;
 	}
-	const int locking = m_pSetup->m_maxNumTargets;
-	m_locking = locking;
-	if (locking != 0)
+	const int maxReticules = m_pSetup->m_maxNumTargets;
+	m_maxReticules = maxReticules;
+	if (maxReticules != 0)
 	{
-		m_pBestTarget = UpdatePotentialTargets();
+		m_reticules[0].m_pTarget = UpdatePotentialTargets();
 	}
 }

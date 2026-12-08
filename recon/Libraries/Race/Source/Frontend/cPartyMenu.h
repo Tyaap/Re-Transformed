@@ -1,23 +1,23 @@
 #pragma once
 #include "cFrontEndScene.h"
 
-class cPartyMenu : public ::cFrontEndScene
+class cPartyMenu : public cFrontEndScene
 {
 public:
-    virtual ~cPartyMenu(); // 0x007565D0
-    virtual void Update() override; // 0x00867150
-    virtual void Finish() override; // 0x0075B850
+	virtual ~cPartyMenu(); // 0x007565D0
+	virtual void Update() override; // 0x00867150
+	virtual void Finish() override; // 0x0075B850
 
-    static bool m_Disabled;  // 0x00C52918
-    static bool m_bCheckPartyMinigamePlayers;  // 0x00C52919
-    static bool m_bDoingPartyMinigamePopup;  // 0x00C5291A
-    static bool m_bQuitPartyMenu;  // 0x00C5291B
+	static bool m_Disabled;  // 0x00C52918
+	static bool m_bCheckPartyMinigamePlayers;  // 0x00C52919
+	static bool m_bDoingPartyMinigamePopup;  // 0x00C5291A
+	static bool m_bQuitPartyMenu;  // 0x00C5291B
 
-    cPartyMenu();  // 0x008670A0
-    void UpdatePadMask();  // 0x008670E0
+	cPartyMenu();  // 0x008670A0
+	void UpdatePadMask();  // 0x008670E0
 
-    unsigned char m_noFriendsButton; // +0x1C
-    unsigned char m_unknown1D; // +0x1D
-    unsigned int m_padMask; // +0x20
-    int m_signingIn; // +0x24
+	unsigned char m_noFriendsButton; // +0x1C
+	unsigned char m_unknown1D; // +0x1D
+	unsigned int m_padMask; // +0x20
+	int m_signingIn; // +0x24
 };

@@ -1,4 +1,4 @@
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSplineInterpolation.h"
 #include <math.h>
 
@@ -6,10 +6,10 @@
 // linear and constant coefficients
 namespace
 {
-	const __declspec(align(16)) float kHermiteSquare[4] = { -3.0f, -2.0f, 3.0f, -1.0f };     // 0x009F4590
-	const __declspec(align(16)) float kHermiteCube[4] = { 2.0f, 1.0f, -2.0f, 1.0f };         // 0x009F45A0
-	const __declspec(align(16)) float kHermiteLinear[4] = { 0.0f, 1.0f, 0.0f, 0.0f };        // 0x009F45B0
-	const __declspec(align(16)) float kHermiteConstant[4] = { 1.0f, 0.0f, 0.0f, 0.0f };      // 0x009F45C0
+	const __declspec(align(16)) float kHermiteSquare[4] = { -3.0f, -2.0f, 3.0f, -1.0f };  // 0x009F4590
+	const __declspec(align(16)) float kHermiteCube[4] = { 2.0f, 1.0f, -2.0f, 1.0f };  // 0x009F45A0
+	const __declspec(align(16)) float kHermiteLinear[4] = { 0.0f, 1.0f, 0.0f, 0.0f };  // 0x009F45B0
+	const __declspec(align(16)) float kHermiteConstant[4] = { 1.0f, 0.0f, 0.0f, 0.0f };  // 0x009F45C0
 
 	// The derivatives of the Hermite basis, as squared, linear and constant coefficients.
 	static const __m128 kBasisSquared = { 6.0f, 3.0f, -6.0f, 3.0f };

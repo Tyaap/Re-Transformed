@@ -6,7 +6,7 @@
 // first) and the match, setup and options states. A peer is in the round while its status is 2 or
 // 3 and it has not left (flag bit 2). The voice manager is SumoNet::g_NetManager.m_pVoice.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetMatch.h"
+#include "SumoNetMatch.h"
 #include "SumoNetAddr.h"
 #include "NetMatch.h"
 #include "NetParty.h"
@@ -14,10 +14,8 @@
 #include "NetSocket.h"
 #include "SumoNetTime.h"
 #include "SumoNetCoalescePacket.h"
-#include <string.h>
 #include "NetId.h"
 #include "HostManager.h"
-#include <windows.h>
 #include "NetManager.h"
 #include "SumoNetVoiceManager.h"
 #include "SumoNetCharacter.h"
@@ -26,34 +24,31 @@
 #include "NetMatchSetupState.h"
 #include "SumoNetSizedOutPacket.h"
 #include "NetInPacket.h"
-#include <steam_api.h>
 #include "BitPacker.h"
-#include <stdlib.h>
 #include "NetEvents.h"
 #include "SumoNetBoardsRankings.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetMatchPeer.h"
+#include "SumoNetSupport.h"
+#include "SumoNetMatchPeer.h"
 #include "Libraries/Race/Source/NetUtilAppImpl.h"
+#include <string.h>
+#include <windows.h>
+#include <steam_api.h>
+#include <stdlib.h>
 
-class CSteamID;
 struct GameLobbyJoinRequested_t;
 
 namespace
 {
-	const unsigned char kNoRound = 0xFF;
-
 	const unsigned short kNetIdPeerMask = 0xFFF8;
 
-	const unsigned int kMatch_LocalsSize = 0x108;
+	const unsigned int kMatch_LocalsSize = 264;
 	const int kPeerSlotCount = 13;
 
-	const unsigned char kTalkHold = 30;
-
-	const unsigned int kRecentSize = 0x10;
+	const unsigned int kRecentSize = 16;
 	const unsigned char kRecentMax = 10;
 
-	const unsigned int kPacketBufferSize = 0x4B0;
+	const unsigned int kPacketBufferSize = 1200;
 
 	const int kPeerDataType = 14;
 }
@@ -177,10 +172,10 @@ namespace SumoNet
 		return m_state != StateType_Idle;
 	}
 
-// Peers and players: a peer by network id (the id's low three bits name a local player and are
-// ignored), whether the match is still joining (states 1 and 2, the console build IsBusy), the players on
-// the peers still in the match other than one (the public count only those not private), the
-// roster generator's setters and the one "initialised" callback (kept when one is set already).
+	// Peers and players: a peer by network id (the id's low three bits name a local player and are
+	// ignored), whether the match is still joining (states 1 and 2), the players on
+	// the peers still in the match other than one (the public count only those not private), the
+	// roster generator's setters and the one "initialised" callback (kept when one is set already).
 	SumoNet::NetMatchPeer* NetMatch::GetPeer(SumoNet::NetId id)
 	{
 		for (unsigned int i = 0; i < m_numPeers; ++i)
@@ -264,9 +259,9 @@ namespace SumoNet
 		return &peer->m_players[player];
 	}
 
-// EndRound: a round that has not ended yet (the ended round, 0xFF for none, behind the current
-// round) ends: the match state's host manager sends the change, and a round state in the options
-// (bits 0x70000 of their last word) clears and is sent too.
+	// a round that has not ended yet (the ended round, 0xFF for none, behind the current
+	// round) ends: the match state's host manager sends the change, and a round state in the options
+	// (bits 0x70000 of their last word) clears and is sent too.
 	void NetMatch::EndRound()
 	{
 		if (m_matchState.IsNewRound())
@@ -283,13 +278,13 @@ namespace SumoNet
 	}
 }
 
-unsigned long long SumoNet::g_uNetStartTime;                          // 0x00E9A960
+unsigned long long SumoNet::g_uNetStartTime;  // 0x00E9A960
 
 namespace SumoNet
 {
-// FindNextMigrateHost: the first of the match's peers that is connected (state 2 or 3), not
-// leaving (flag 4) and not the current host: my peer at once, any other only when heard from in
-// the last four seconds of the net clock; else none (and a debug line).
+	// the first of the match's peers that is connected (state 2 or 3), not
+	// leaving (flag 4) and not the current host: my peer at once, any other only when heard from in
+	// the last four seconds of the net clock; else none (and a debug line).
 	const SumoNet::NetMatchPeer* NetMatch::FindNextMigrateHost() const
 	{
 		for (int i = 0; i < static_cast<int>(m_numPeers); ++i)
@@ -315,7 +310,7 @@ namespace SumoNet
 	}
 }
 
-unsigned short g_SumoNet_NextPeerBase;                                       // 0x00E9A95C
+unsigned short g_SumoNet_NextPeerBase;  // 0x00E9A95C
 
 // the options state copied: the member-wise assignment (the host manager, the bit fields of the options member by member, the lobby name).
 SumoNet::NetMatchOptionsState& SumoNet::NetMatchOptionsState::operator=(const SumoNet::NetMatchOptionsState& other)
@@ -368,16 +363,16 @@ namespace SumoNet
 		{
 			m_lanEnabled = 0;
 		}
-		const bool flag = (flags & kFlag_PresenceOption) != 0;
+		const bool presenceOption = (flags & kFlag_PresenceOption) != 0;
 		m_state = StateType_Starting;
 		m_optionsState = options;
 		m_hostAssigned = 1;
 		m_rosterComplete = 0;
 		memcpy(&m_locals, &locals, kMatch_LocalsSize);
-		m_presence.Host(this, locals, flag);
+		m_presence.Host(this, locals, presenceOption);
 	}
 
-// a match joined (kFlag_ flags: LAN, invited, the presence option passed on)
+	// a match joined (kFlag_ flags: LAN, invited, the presence option passed on)
 	void NetMatch::Join(const SumoNet::NetMatchId& id, const SumoNet::NetLocals& locals, int flags)
 	{
 		if (m_state != StateType_Idle || locals.GetNumLocals() == 0 || locals.IsGuest(0))
@@ -398,17 +393,17 @@ namespace SumoNet
 		{
 			m_lanEnabled = 0;
 		}
-		const bool flag = (flags & kFlag_PresenceOption) != 0;
+		const bool presenceOption = (flags & kFlag_PresenceOption) != 0;
 		m_state = StateType_Starting;
 		memcpy(&m_locals, &locals, kMatch_LocalsSize);
 		if ((flags & kFlag_Invited) != 0)
 		{
 			m_lanInvited = 1;
 		}
-		m_presence.Join(this, id, locals, flag);
+		m_presence.Join(this, id, locals, presenceOption);
 	}
 
-// only the host hands the match over
+	// only the host hands the match over
 	void NetMatch::TransferHost(const SumoNet::NetMatchPeer* peer)
 	{
 		if (m_hostMine)
@@ -418,8 +413,8 @@ namespace SumoNet
 	}
 }
 
-// whether the peer comes before this machine's first player in the peer order (true when there
-// is no peer of mine); only peers in the round count (the match in EAX)
+// whether the peer comes before this machine's first player in the peer order (true when there is no peer of mine);
+// only peers in the round count
 bool SumoNet::NetMatch::PeerHasHigherMigrateAuthority(const SumoNet::NetMatchPeer* candidate) const
 {
 	const SumoNet::NetMatchPeer* const myPeer = m_pMyPeer;
@@ -443,10 +438,9 @@ bool SumoNet::NetMatch::PeerHasHigherMigrateAuthority(const SumoNet::NetMatchPee
 	return false;
 }
 
-// the peer (in EAX) becomes the host (the match in ESI): the host bit is set when it is mine, the
-// peer channel's callback is registered again for the new host, the host's time restarts, the next
-// peer id base becomes the highest id in use (rounded down to 8), and a new host that is not
-// playing ends the round
+// the peer becomes the host: the host bit is set when it is mine, the peer channel's callback is registered again for
+// the new host, the host's time restarts, the next peer id base becomes the highest id in use (rounded down to 8), and
+// a new host that is not playing ends the round
 void SumoNet::NetMatch::OnHostChanged(SumoNet::NetMatchPeer* newHost, bool oldHostGone)
 {
 	RaceNetDebugPrintf("We have a new host! Peer %d\n", newHost->m_id.m_uData >> 3);
@@ -566,7 +560,7 @@ namespace SumoNet
 		m_notifications.Update();
 	}
 
-// the peer whose Steam id (when it has one) is the address's (the address in EDI)
+	// the peer whose Steam id (when it has one) is the address's
 	SumoNet::NetMatchPeer* NetMatch::GetPeer(const SumoNet::NetAddr& address)
 	{
 		for (int i = 0; i < m_numPeers; ++i)
@@ -580,8 +574,7 @@ namespace SumoNet
 		return 0;
 	}
 
-// the peer whose id is the machine part (bits 3 and up) of the id, if it is in the round (the
-// match in EAX)
+	// the peer whose id is the machine part (bits 3 and up) of the id, if it is in the round
 	SumoNet::NetMatchPeer* NetMatch::GetPeerInRound(SumoNet::NetId id) const
 	{
 		const unsigned short base = id.m_uData & 0xFFF8;
@@ -602,9 +595,8 @@ namespace SumoNet
 	}
 }
 
-// the public player slots still free, not counting the peer's players (the match in EDI): the
-// slot options give the players (bits 2..5) and the private slots (bits 6..9); none while not
-// joining or running
+// the public player slots still free, not counting the peer's players: the slot options give the players (bits 2..5)
+// and the private slots (bits 6..9); none while not joining or running
 int SumoNet::NetMatch::GetPublicSlots(const SumoNet::NetMatchPeer* peer) const
 {
 	const int state = m_state;
@@ -612,15 +604,14 @@ int SumoNet::NetMatch::GetPublicSlots(const SumoNet::NetMatchPeer* peer) const
 	{
 		return 0;
 	}
-	const SumoNet::NetMatchOptions& options = m_optionsState.m_options;
-	const int publicFree = static_cast<int>(options.m_playerMax) - static_cast<int>(options.m_privateMax)
+	const int publicFree = static_cast<int>(m_optionsState.m_options.m_playerMax) - static_cast<int>(m_optionsState.m_options.m_privateMax)
 		- GetPublicNum(peer);
 	if (publicFree < 0)
 	{
 		return 0;
 	}
 	const int players = GetPlayerNum(peer);
-	const int free = static_cast<int>(options.m_playerMax) - players;
+	const int free = static_cast<int>(m_optionsState.m_options.m_playerMax) - players;
 	if (publicFree < free)
 	{
 		return publicFree;
@@ -628,8 +619,7 @@ int SumoNet::NetMatch::GetPublicSlots(const SumoNet::NetMatchPeer* peer) const
 	return free < 0 ? 0 : free;
 }
 
-// the average of every peer's players' non-zero ranks (their first rank statistic; the match in
-// EDX); 0 when there are none
+// the average of every peer's players' non-zero ranks; 0 when there are none
 namespace SumoNet
 {
 	int NetMatch::GetAverageRank() const
@@ -651,8 +641,8 @@ namespace SumoNet
 		return count > 0 ? total / count : 0;
 	}
 
-// a free peer (one of the thirteen slots not in the peer list) reset, its three times set to now
-// and appended to the list; none when all are in use (the match in ESI)
+	// a free peer (one of the thirteen slots not in the peer list) reset, its three times set to now and appended to the
+	// list; none when all are in use
 	SumoNet::NetMatchPeer* NetMatch::AddPeer()
 	{
 		for (int slot = 0; slot < kPeerSlotCount; ++slot)
@@ -679,17 +669,16 @@ namespace SumoNet
 		return 0;
 	}
 
-// a peer dropped: the flow control and the packet manager forget it, it is reset, it stops being
-// my peer or the host, and the peer list closes up behind it
+	// a peer dropped: the flow control and the packet manager forget it, it is reset, it stops being
+	// my peer or the host, and the peer list closes up behind it
 	void NetMatch::RemovePeer(SumoNet::NetMatchPeer* peer)
 	{
 		m_flowControl.UnregisterPeer(peer);
 		RaceNetDebugPrintf("Removing Peer %08x (currently %d)\n", peer, m_packetManager.m_peers.GetCount());
-		SumoNet::NetPacketManager& packets = m_packetManager;
 		int index;
-		if (packets.m_peers.Find(peer, index))
+		if (m_packetManager.m_peers.Find(peer, index))
 		{
-			packets.m_peers.RemoveAt(index);
+			m_packetManager.m_peers.RemoveAt(index);
 		}
 		else
 		{
@@ -808,10 +797,9 @@ void SumoNet::NetMatch::UpdatePeers()
 	}
 }
 
-// the connection watched (the match in EDI): while any other peer in the round is still connected
-// (its connection state not 5) the last good time is now; once every other peer has been lost for
-// more than a second the match fails with "Bad connection!" (not for a host with two peers or
-// fewer); a client tells the host first
+// the connection watched: while any other peer in the round is still connected (its connection state not 5) the last
+// good time is now; once every other peer has been lost for more than a second the match fails with "Bad connection!"
+// (not for a host with two peers or fewer); a client tells the host first
 void NetMatch_CheckConnection(SumoNet::NetMatch* self)
 {
 	const unsigned int count = self->m_numPeers;
@@ -819,7 +807,8 @@ void NetMatch_CheckConnection(SumoNet::NetMatch* self)
 	for (int i = static_cast<int>(count) - 1; i >= 0; --i)
 	{
 		const SumoNet::NetMatchPeer* const peer = self->m_pPeers[i];
-		if (peer != self->m_pMyPeer && (peer->m_status == SumoNet::NetMatchPeer::kStatus_Waiting || peer->m_status == SumoNet::NetMatchPeer::kStatus_Playing) && peer->m_connectionState == 5)
+		if (peer != self->m_pMyPeer && (peer->m_status == SumoNet::NetMatchPeer::kStatus_Waiting ||
+			peer->m_status == SumoNet::NetMatchPeer::kStatus_Playing) && peer->m_connectionState == 5)
 		{
 			++lost;
 		}
@@ -876,7 +865,7 @@ namespace SumoNet
 		m_pMyPeer->SetPlayerCharacter(local, character);
 	}
 
-// a local's character cleared (its first byte) on every local sharing the slot, then sent
+	// a local's character cleared (its first byte) on every local sharing the slot, then sent
 	void NetMatch::ResetLocalCharacter(int local)
 	{
 		if (!IsRunning())
@@ -897,8 +886,7 @@ namespace SumoNet
 	}
 }
 
-// a match id (16 bytes; compared by its first 8) remembered in the ring of the last ten unless it
-// is already there (the match in ECX, the id in EDX)
+// a match id (16 bytes; compared by its first 8) remembered in the ring of the last ten unless it is already there
 void SumoNet::NetMatch::AddRecentPlayer(const SumoNet::NetOnlineId& id)
 {
 	for (int i = 0; i < m_numRecentMatches; ++i)
@@ -917,7 +905,7 @@ void SumoNet::NetMatch::AddRecentPlayer(const SumoNet::NetOnlineId& id)
 	m_nextRecentMatch %= kRecentMax;
 }
 
-// the host, once a round has started and is not behind, marks the roster complete (bit 2)
+// the host, when no round is in progress, marks the roster complete (bit 2)
 // and has the roster generator send it to the setup state in one buffer: the header,
 // players, characters, options and slots
 namespace SumoNet
@@ -958,8 +946,9 @@ namespace SumoNet
 		m_packetManager.UnregisterCallback(type, channel);
 	}
 
-// a packet sent reliably to the machine (bits 3 and up) of the id, when it is a peer
-	void NetMatch::ReliableSend(const SumoNet::NetId& to, const SumoNet::NetOutPacket& packet, int channel, int priority, void (*onAck)(int, SumoNet::NetInPacket&, void*, void*), void* ackData)
+	// a packet sent reliably to the machine (bits 3 and up) of the id, when it is a peer
+	void NetMatch::ReliableSend(const SumoNet::NetId& to, const SumoNet::NetOutPacket& packet, int channel, int priority,
+		void (*onAck)(int, SumoNet::NetInPacket&, void*, void*), void* ackData)
 	{
 		SumoNet::NetMatchPeer* const peer = GetPeer(to);
 		if (peer != 0)
@@ -968,26 +957,19 @@ namespace SumoNet
 		}
 	}
 
-// a packet sent unreliably to the machine (bits 3 and up) of the id, when it is a peer
+	// a packet sent unreliably to the machine (bits 3 and up) of the id, when it is a peer
 	void NetMatch::UnreliableSend(const SumoNet::NetId& to, const SumoNet::NetOutPacket& packet, int channel,
 		SumoNet::NetUnreliable::PriorityType priority, int lifetime)
 	{
-		const unsigned short base = to.m_uData & 0xFFF8;
-		for (unsigned int i = 0; i < m_numPeers; ++i)
+		SumoNet::NetMatchPeer* const peer = GetPeer(to);
+		if (peer != 0)
 		{
-			SumoNet::NetMatchPeer* const peer = m_pPeers[i];
-			if (peer == 0 || peer->m_id.m_uData != base)
-			{
-				continue;
-			}
 			m_packetManager.UnreliableSend(peer, packet, channel, priority, lifetime);
-			return;
 		}
 	}
 
-// my peer enters the lobby (state 2; its data sent when that changed), the roster generator is set
-// up (the match, its setup state, the player maximum of the options) and the match state sync
-// starts listening on channel 1 (the match in EDI)
+	// my peer enters the lobby (state 2; its data sent when that changed), the roster generator is set up (the match, its
+	// setup state, the player maximum of the options) and the peer data callback is registered on reliable channel 1
 	void NetMatch::Run()
 	{
 		SumoNet::NetMatchPeer* const myPeer = m_pMyPeer;
@@ -998,8 +980,8 @@ namespace SumoNet
 			&SumoNet::NetMatch::PeerDataCB, this);
 	}
 
-// a round can start when the match runs, I am the host, and every peer is in the lobby (2), ready
-// (flag bit 1) and has only players the setup state knows; otherwise the reason is logged
+	// a round can start when the match runs, I am the host, and every peer is in the lobby (2), ready
+	// (flag bit 1) and has only players the setup state knows; otherwise the reason is logged
 	bool NetMatch::CanStartRound() const
 	{
 		if (!IsRunning())
@@ -1042,8 +1024,8 @@ namespace SumoNet
 		return true;
 	}
 
-// the next round started (the round counter moves on, the options state says the round runs, the
-// host manager is told), when one may start and the rounds are not behind
+	// the next round started (the round counter moves on, the options state says the round runs, the
+	// host manager is told), when one may start and the rounds are not behind
 	bool NetMatch::StartRound()
 	{
 		if (!CanStartRound())
@@ -1062,10 +1044,10 @@ namespace SumoNet
 		return true;
 	}
 
-// a packet from a sender (a Steam address) split into its parts: a peer of the match has its
-// time refreshed and its voice part (when there is one) read; then the match reads the packet. A
-// packet the match cannot read gets its sender kicked by the host (or, for a client, the host told
-// that we leave).
+	// a packet from a sender (a Steam address) split into its parts: a peer of the match has its
+	// time refreshed and its voice part (when there is one) read; then the match reads the packet. A
+	// packet the match cannot read gets its sender kicked by the host (or, for a client, the host told
+	// that we leave).
 	void NetMatch::ReadPacket(const unsigned char* data, unsigned int size, SumoNet::NetAddr& sender)
 	{
 		// the packet's two parts: game data, then voice
@@ -1105,7 +1087,7 @@ namespace SumoNet
 	}
 }
 
-// every packet waiting in the match's queue handed to the match (the match in EAX)
+// every packet waiting in the match's queue handed to the match
 void SumoNet::NetMatch::read_input()
 {
 	unsigned char buffer[kPacketBufferSize];
@@ -1193,36 +1175,33 @@ namespace SumoNet
 		return true;
 	}
 
-// the match set up once its connection is made (joining: a client of the lobby owner; otherwise
-// the host): my peer (my Steam id, the voice locals, the receive callback), the packet queue and
-// flow control, the packet manager and its channels (2, 1, 0 and the party's 4), the callbacks of
-// the rankings, boards and the match state sync, the host peer (the lobby owner, or me with a new
-// machine id) and the connection's links to the roster, match, options and setup states
+	// the match set up once its connection is made (joining: a client of the lobby owner; otherwise
+	// the host): my peer (my Steam id, the voice locals, the receive callback), the packet queue and
+	// flow control, the packet manager and its channels (2, 1, 0 and the party's 4), the callbacks of
+	// the rankings, boards and the match state sync, the host peer (the lobby owner, or me with a new
+	// machine id) and the connection's links to the roster, match, options and setup states
 	void NetMatch::Init(bool joining)
 	{
 		SumoNet::g_NetManager.m_pVoice->SetMatchLocals(m_locals);
 		SumoNet::NetMatchPeer* const me = SumoNet::g_NetManager.GetMatch()->AddPeer();
 		m_pMyPeer = me;
-		const CSteamID steamId = SteamUser()->GetSteamID();
-		me->m_address.m_id.m_steamId = steamId.ConvertToUint64();
+		me->m_address.m_id.m_steamId = SteamUser()->GetSteamID().ConvertToUint64();
 		me->m_address.m_valid = 1;
 		m_pMyPeer->m_private = SumoNet::g_NetManager.GetMatch()->m_lanInvited;
 		NetMatchPeer_SetLocals(m_pMyPeer);
 		m_pMyPeer->m_flags.m_active = false;
 		m_pMyPeer->set_my_data();
-		m_pMyPeer->m_pfnDataChanged = &SumoNet::NetMatch::LocalPeerDataChangedCB;
-		m_pMyPeer->m_pDataChangedData = this;
+		m_pMyPeer->SetDataChangedCallback(&SumoNet::NetMatch::LocalPeerDataChangedCB, this);
 
 		m_packetQueue.m_channel = 1234;
 		m_packetQueue.m_pOpen = &m_presence.m_open;
-		m_flowControl.Init(0x3E800, 1, 5, 8, 0x400);
+		m_flowControl.Init(0x3E800, 1, 5, 8, 1024);
 
-		SumoNet::NetPacketManager& packets = m_packetManager;
-		packets.Init(&PacketManagerSend, this, &SumoNet::NetParty::PacketHeaderSize);
-		packets.InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, 2, true, false);
-		packets.InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, true, true);
-		packets.InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, false, false);
-		packets.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, &HeartBeatCB, this);
+		m_packetManager.Init(&PacketManagerSend, this, &SumoNet::NetParty::PacketHeaderSize);
+		m_packetManager.InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, 2, true, false);
+		m_packetManager.InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, true, true);
+		m_packetManager.InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, false, false);
+		m_packetManager.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, &HeartBeatCB, this);
 		m_peerListState.m_pfnPeerAdded = &NewPeerCB;
 		m_peerListState.m_pPeerAddedContext = this;
 		m_peerListState.m_pfnPeerRemoved = &DeadPeerCB;
@@ -1254,7 +1233,7 @@ namespace SumoNet
 			Run();
 		}
 
-		m_hostManager.Init(&packets, joining, m_pHostPeer);
+		m_hostManager.Init(&m_packetManager, joining, m_pHostPeer);
 		m_hostManager.SetStateSlot(SumoNet::NetPeerListState::kSlot, &m_peerListState);
 		m_hostManager.SetStateSlot(SumoNet::NetMatchState::kSlot, &m_matchState);
 		m_hostManager.SetStateSlot(SumoNet::NetMatchOptionsState::kSlot, &m_optionsState);
@@ -1277,16 +1256,15 @@ namespace SumoNet
 		m_lastGoodTime = SumoNet::GetNetTime();
 	}
 
-// the peers' traffic for the frame: the flow control and my players updated, peer states and the
-// connection checked, the host's state sync sent when due; then, round robin while the budget
-// lasts, each peer gets its time-outs checked, a keep-alive after 200 ms of silence, its queued
-// packets as far as the flow control allows (counting its voice parts), and a flush. The host
-// drops peers that stopped answering (state 4); a client only talks to its host while the host is
-// in order.
+	// the peers' traffic for the frame: the flow control and my players updated, peer states and the
+	// connection checked, the host's state sync sent when due; then, round robin while the budget
+	// lasts, each peer gets its time-outs checked, a keep-alive after 200 ms of silence, its queued
+	// packets as far as the flow control allows (counting its voice parts), and a flush. The host
+	// drops peers that stopped answering (state 4); a client only talks to its host while the host is
+	// in order.
 	void NetMatch::NetWorkUpdate()
 	{
-		SumoNet::NetPacketFlowControl& flow = m_flowControl;
-		flow.Update();
+		m_flowControl.Update();
 		m_pMyPeer->set_my_data();
 		UpdatePeers();
 		if (!m_matchState.GetLenientTimeouts())
@@ -1297,8 +1275,8 @@ namespace SumoNet
 		{
 			m_rosterGenerator.GenerateRoster(false);
 		}
-		for (SumoNet::NetMatchPeer* peer = static_cast<SumoNet::NetMatchPeer*>(flow.GetNextPeer()); peer != 0;
-			peer = static_cast<SumoNet::NetMatchPeer*>(flow.GetNextPeer()))
+		for (SumoNet::NetMatchPeer* peer = static_cast<SumoNet::NetMatchPeer*>(m_flowControl.GetNextPeer()); peer != 0;
+			peer = static_cast<SumoNet::NetMatchPeer*>(m_flowControl.GetNextPeer()))
 		{
 			if (m_hostMine)
 			{
@@ -1311,11 +1289,13 @@ namespace SumoNet
 			{
 				continue;
 			}
-			if (peer->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer->m_status != SumoNet::NetMatchPeer::kStatus_Gone && peer->m_status != SumoNet::NetMatchPeer::kStatus_None)
+			if (peer->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer->m_status != SumoNet::NetMatchPeer::kStatus_Gone &&
+				peer->m_status != SumoNet::NetMatchPeer::kStatus_None)
 			{
 				peer->SendPing();
 			}
-			if (peer->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer->m_status != SumoNet::NetMatchPeer::kStatus_Gone && peer->m_status != SumoNet::NetMatchPeer::kStatus_None
+			if (peer->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer->m_status != SumoNet::NetMatchPeer::kStatus_Gone &&
+				peer->m_status != SumoNet::NetMatchPeer::kStatus_None
 				&& SumoNet::GetNetTime() - peer->m_heartBeatTime >= 200)
 			{
 				SumoNet::NetSizedOutPacket<4> keepAlive;
@@ -1336,7 +1316,7 @@ namespace SumoNet
 				}
 				voiceBits = bytes * 8;
 			}
-			const int allowed = flow.GetPacketByteSize((voiceBits + 7) / 8 + 0x1C);
+			const int allowed = m_flowControl.GetPacketByteSize((voiceBits + 7) / 8 + 28);
 			const unsigned int pending = peer->m_outPacket.m_payload.m_bitPos;
 			unsigned int written;
 			SumoNet::BitPacker::UnPackBits(&written, 16, peer->m_outPacket.m_header.m_pData, 0);
@@ -1354,8 +1334,8 @@ namespace SumoNet
 		}
 	}
 
-// the packet manager's packets for a peer go into the peer's datagram (type 0), sent early to
-// make room when it is full
+	// the packet manager's packets for a peer go into the peer's datagram (type 0), sent early to
+	// make room when it is full
 	void NetMatch::PacketManagerSend(const SumoNet::NetOutPacket& packet, void* peer, void*)
 	{
 		SumoNet::NetMatchPeer* const matchPeer = static_cast<SumoNet::NetMatchPeer*>(peer);
@@ -1371,8 +1351,8 @@ namespace SumoNet
 		return &m_notifications;
 	}
 
-// my peer's join is synchronised: a joining peer (status 1) is marked so (m_joinSynced) and
-// the ids of the other peers are kept
+	// my peer's join is synchronised: a joining peer (status 1) is marked so (m_joinSynced) and
+	// the ids of the other peers are kept
 	void NetMatch::PeerJoinSyncCB(void* data)
 	{
 		SumoNet::NetMatch* const match = static_cast<SumoNet::NetMatch*>(data);
@@ -1390,7 +1370,7 @@ namespace SumoNet
 		}
 	}
 
-// my peer's data sent reliably to a peer that is not mine
+	// my peer's data sent reliably to a peer that is not mine
 	void NetMatch::SendAllPeerData(const SumoNet::NetMatchPeer* peer)
 	{
 		SumoNet::NetSizedOutPacket<512> packet;
@@ -1401,11 +1381,10 @@ namespace SumoNet
 		}
 	}
 
-// a peer added to the peer list (the address in EAX): the host only gives the peer it already
-// knows (by Steam id) its id and registers it with the packet manager; a client matches the host
-// or my peer by Steam id, else takes a new peer slot for it (connecting, registered with the packet
-// manager and the flow control). The peers are sorted by id again, and a new peer other than mine
-// gets my peer's data.
+	// a peer added to the peer list: the host only gives the peer it already knows (by Steam id) its id and registers it
+	// with the packet manager; a client matches the host or my peer by Steam id, else takes a new peer slot for it
+	// (connecting, registered with the packet manager and the flow control). The peers are sorted by id again, and a new
+	// peer other than mine gets my peer's data.
 	void NetMatch::OnNewPeer(const SumoNet::NetAddr& address, const SumoNet::NetId& id)
 	{
 		SumoNet::NetMatchPeer* peer;
@@ -1453,7 +1432,7 @@ namespace SumoNet
 		}
 	}
 
-// a peer removed from the peer list (the id in EAX): its peer (by the id's machine part) dropped
+	// a peer removed from the peer list: its peer (by the id's machine part) dropped
 	void NetMatch::OnDeadPeer(const SumoNet::NetId& id)
 	{
 		SumoNet::NetMatchPeer* const peer = GetPeer(id);
@@ -1463,9 +1442,9 @@ namespace SumoNet
 		}
 	}
 
-// The peer list callbacks (the peer list state's added / removed callbacks, set up by Init): a new
-// peer is matched to the host, to my peer or to a new peer slot, and the peers are kept sorted by
-// id; my peer's data goes to every new peer.
+	// The peer list callbacks (the peer list state's added / removed callbacks, set up by Init): a new
+	// peer is matched to the host, to my peer or to a new peer slot, and the peers are kept sorted by
+	// id; my peer's data goes to every new peer.
 	void NetMatch::NewPeerCB(const SumoNet::NetAddr& address, const SumoNet::NetId& id, void* data)
 	{
 		static_cast<SumoNet::NetMatch*>(data)->OnNewPeer(address, id);
@@ -1476,7 +1455,7 @@ namespace SumoNet
 		static_cast<SumoNet::NetMatch*>(data)->OnDeadPeer(id);
 	}
 
-// Steam: the player accepted a lobby invite; the party master and the lobby go to the invite event
+	// Steam: the player accepted a lobby invite; the party master and the lobby go to the invite event
 	void NetMatch::OnGameLobbyJoinRequested(GameLobbyJoinRequested_t* request)
 	{
 		RaceNetDebugPrintf("Wanted to join lobby : %uul", request->m_steamIDLobby.ConvertToUint64());
@@ -1491,7 +1470,7 @@ namespace SumoNet
 		}
 	}
 
-// The first packet from the host: this machine is joining, the host's peer is in the match.
+	// The first packet from the host: this machine is joining, the host's peer is in the match.
 	void NetMatch::BeginClientJoin()
 	{
 		SumoNet::NetMatchPeer* const me = m_pMyPeer;
@@ -1506,7 +1485,7 @@ namespace SumoNet
 		m_packetManager.RegisterPeer(m_pHostPeer);
 	}
 
-// A peer's data arrived for the first time: it is set up, listed and given the match's states.
+	// A peer's data arrived for the first time: it is set up, listed and given the match's states.
 	void NetMatch::read_join_complete_data(SumoNet::NetInPacket* packet, SumoNet::NetMatchPeer* peer)
 	{
 		if (peer->m_status == SumoNet::NetMatchPeer::kStatus_None)
@@ -1519,8 +1498,8 @@ namespace SumoNet
 		}
 	}
 
-// false when nothing came from the peer for 14 seconds (24 when the match is lenient); a peer that
-// has not got a status yet is sent an empty packet of type 2 to keep it alive
+	// false when nothing came from the peer for 14 seconds (24 when the match is lenient); a peer that
+	// has not got a status yet is sent an empty packet of type 2 to keep it alive
 	bool NetMatch::talk_to_client(SumoNet::NetMatchPeer* peer)
 	{
 		const int timeout = m_matchState.GetLenientTimeouts() ? 24000 : 14000;
@@ -1542,10 +1521,8 @@ namespace SumoNet
 		SumoNet::g_NetManager.m_pVoice->ClearMatchLocals();
 	}
 
-// A packet from the host, on a client: the join reply (2), being kicked out (5, the reason in 3
-// bits) or the host's leaving (6). False for a type a client should not get, or once my peer or
-// the host's has gone (peer status 4, 5). The PC has this in EDI, the type in EAX.
-
+	// A packet from the host, on a client: the join reply (2), being kicked out (5, the reason in 3 bits) or the host's
+	// leaving (6). False for a type a client should not get, or once my peer or the host's has gone (peer status 4, 5).
 	bool NetMatch::client_got_packet(SumoNet::NetPacket::Type type, SumoNet::NetInPacket& packet)
 	{
 		const int myStatus = m_pMyPeer->m_status;
@@ -1611,7 +1588,7 @@ namespace SumoNet
 		}
 	}
 
-// whether the address is on the ban list
+	// whether the address is on the ban list
 	bool NetMatch::IsBannedPeer(const SumoNet::NetAddr& address) const
 	{
 		for (int i = 0; i < m_numBannedIds; ++i)
@@ -1624,10 +1601,9 @@ namespace SumoNet
 		return false;
 	}
 
-// The host's side of joining: a request names how many players want in and whether as private
-// slots. A banned player or one the match cannot hold is kicked; otherwise the peer gets an id no
-// other peer has.
-
+	// The host's side of joining: a request names how many players want in and whether as private
+	// slots. A banned player or one the match cannot hold is kicked; otherwise the peer gets an id no
+	// other peer has.
 	void NetMatch::read_join_request(SumoNet::NetInPacket* packet, SumoNet::NetMatchPeer* peer)
 	{
 		enum
@@ -1698,11 +1674,11 @@ namespace SumoNet
 		}
 	}
 
-// a packet to the host from a peer it knows; false for one it does not expect
+	// a packet to the host from a peer it knows; false for one it does not expect
 	bool NetMatch::host_got_packet(SumoNet::NetPacket::Type type, SumoNet::NetInPacket& part, SumoNet::NetMatchPeer* peer)
 	{
 		const int status = peer->m_status;
-		if (status == 4 || status == 5)
+		if (status == SumoNet::NetMatchPeer::kStatus_Kicked || status == SumoNet::NetMatchPeer::kStatus_Gone)
 		{
 			return false;
 		}
@@ -1718,11 +1694,9 @@ namespace SumoNet
 			read_join_complete_data(&part, peer);
 			return true;
 		case SumoNet::NetPacket::Type_Leave:
-		{
 			RaceNetDebugPrintf("net: got KICK_ME from %d-%s\n", peer->m_id.m_uData, &peer->m_players[0]);
 			peer->SetStatus(SumoNet::NetMatchPeer::kStatus_Gone);
 			return true;
-		}
 		}
 		RaceNetDebugPrintf("net: weird, host got unexpected message type %d\n", type);
 		return false;
@@ -1780,8 +1754,8 @@ namespace SumoNet
 		m_lastJoinRequest = 0;
 	}
 
-// While joining: every peer the host listed must be known and connected before the lobby opens. One
-// that has been alive for 30 seconds without a connection makes this peer ask the host to kick it.
+	// While joining: every peer the host listed must be known and connected before the lobby opens. One
+	// that has been alive for 30 seconds without a connection makes this peer send the host its leave.
 	void NetMatch::UpdatePeerToPeerCheck()
 	{
 		if (m_numJoinSyncIds == 0)
@@ -1800,7 +1774,7 @@ namespace SumoNet
 					continue;
 				}
 				const int status = peer->m_status;
-				if (status != 0 && status != 4 && status != 5)
+				if (status != SumoNet::NetMatchPeer::kStatus_None && status != SumoNet::NetMatchPeer::kStatus_Kicked && status != SumoNet::NetMatchPeer::kStatus_Gone)
 				{
 					known = true;
 					if (peer->m_connectionState == 0)
@@ -1832,11 +1806,10 @@ namespace SumoNet
 		Run();
 	}
 
-// A client watches its host. In a running match a host that has stopped answering (4 s, 8 s when lenient) or is
-// leaving means looking for the next host, and after 20 s (28 s when lenient) the host is given up: a running match
-// marks it gone, and a match still joining has failed. While it answers, the client asks to join every 100 ms and,
-// once accepted, tells the host its players. Returns whether the host is in order.
-
+	// A client watches its host. In a running match a host that has stopped answering (4 s, 8 s when lenient) or is
+	// leaving means looking for the next host, and after 20 s (28 s when lenient) the host is given up: a running match
+	// marks it gone, and a match still joining has failed. While it answers, the client asks to join every 100 ms and,
+	// once accepted, tells the host its players. Returns whether the host is in order.
 	bool NetMatch::talk_to_host()
 	{
 		if (m_pHostPeer->m_status == SumoNet::NetMatchPeer::kStatus_Kicked)
@@ -1891,9 +1864,9 @@ namespace SumoNet
 		return true;
 	}
 
-// The match ends here: while it runs, the host tells every other peer it leaves (type 6 with my
-// id) and a client tells the host; then every peer and every part of the match is reset, the
-// voice's match context emptied and the match left idle.
+	// The match ends here: while it runs, the host tells every other peer it leaves (type 6 with my
+	// id) and a client tells the host; then every peer and every part of the match is reset, the
+	// voice's match context emptied and the match left idle.
 	void NetMatch::Reset()
 	{
 		if (IsRunning())

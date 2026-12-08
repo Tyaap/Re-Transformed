@@ -1,9 +1,8 @@
 #pragma once
-// Hand-written. The Wwise state groups and states of the game (AudioGameSyncs::GetGameState:
-// the index of AudioGameSyncs::GameStates, the Wwise IDs of these names). Groups: Ambience2D (0) with
-// 1-4, Interactive_Music (5) with 6-13, MixStates (14) with 15-24, FE_Music (25) with 26-35.
-// GameAudioManager::SetMusicState / SetMixingState / ChangeLevelAmbience take a state of their group.
-// Known: the values and names (the Wwise strings).
+// The Wwise state groups and states of the game (AudioGameSyncs::GetGameState: the index of AudioGameSyncs::GameStates,
+// the Wwise IDs of these names). Groups: Ambience2D (0) with 1-4, Interactive_Music (5) with 6-13, MixStates (14) with
+// 15-24, FE_Music (25) with 26-35. GameAudioManager::SetMusicState / SetMixingState / ChangeLevelAmbience take a state
+// of their group.
 enum AudioStates
 {
 	AudioState_Ambience2D = 0,

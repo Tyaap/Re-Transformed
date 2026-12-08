@@ -2,20 +2,19 @@
 // distance away, past the subject, at the eye's height plus an offset) with the field of view that
 // fits the subject's width. Starting (state 1) and stopping (state 3) to look back blend between the
 // views over the blend time; state 2 is looking back, 0 not.
-// Differs by design: written as an ordinary member.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCameraBlenderClass.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentRubberNeckInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraInfoClass.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {
-	// one over the 16:9 aspect and radians to degrees, as the build's double constants
+	// the inverse of the 16:9 aspect ratio
 	const double kAspect = 1.0 / 1.7777778f;
 }
 

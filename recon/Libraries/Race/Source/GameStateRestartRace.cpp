@@ -3,14 +3,12 @@
 // (stage 1 waits for the fade, 2 rebuilds, 3 waits ten frames, puts the racers on the starting grid,
 // goes to the next state and fades back in). On exit the "GRADS" scene goes and, in the modes 0
 // and 4, the animation sequence ends.
-//
-// kStage_* and kState_* are descriptive.
 #include "AnimSequenceManager.h"
 #include "CameoObjectManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "GameState_RestartRace.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -18,7 +16,7 @@
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "RaceDirector.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "WeaponManager.h"
@@ -26,13 +24,12 @@
 #include "GrandPrixTournament.h"
 #include "GameConfig.h"
 #include "GameInfo.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "TrackManager.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -42,7 +39,7 @@ namespace
 
 void GameState_RestartRace::ResetAudio()
 {
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, OutputRouting_Main);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None, OutputRouting_Main);
 	RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_Intro);
 	RaceHandler::m_pWorld->m_pAudioManager->StopMusic();
 	RaceHandler::m_pWorld->m_pAudioManager->PlayMusic();
@@ -52,9 +49,9 @@ void GameState_RestartRace::ResetAudio()
 
 void GameState_RestartRace::OnExit()
 {
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("GRADS")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("GRADS")))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("GRADS"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("GRADS"));
 	}
 	if (GetGameMode() == eGameMode_TimeAttack || GetGameMode() == eGameMode_WorldTour)
 	{
@@ -68,7 +65,7 @@ void GameState_RestartRace::OnEnter()
 	GameManager::ms_pSE_RTTI_SINGLETON->StickersReset();
 	CameoObjectManager::ms_pSE_RTTI_SINGLETON->OnReset();
 	m_stage = RestartRaceStage_WaitForFade;
-	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, ::eFaderOptions_OverEverything);
+	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running = 0;
 	SeClockManager::ms_pSE_RTTI_SINGLETON->Pause();
 	m_frames = 0;
@@ -152,7 +149,7 @@ void GameState_RestartRace::OnUpdate()
 		}
 		RaceHandler::InitStartingGrid(0);
 		Goto(StateID_ShowPreGameSequence);
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, kFadeTime, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, kFadeTime, eFaderOptions_OverEverything);
 		return;
 	}
 }

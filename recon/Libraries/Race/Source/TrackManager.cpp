@@ -6,9 +6,9 @@
 #include "ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "GameDatabase.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class World;
 
@@ -53,8 +53,8 @@ int TrackManager::IsLoading()
 	return 0;
 }
 
-// CreateTrack: the one track -- the navigation data set up from the nav resource, then a Track (0x130 bytes, 16 byte aligned) built from the
-// info and a creation record whose path is "levels\<name>\" (flag byte set, everything else clear).
+// the one track: the navigation data set up from the nav resource, then a Track built from the info and a creation record
+// whose path is "levels\<name>\" (flag byte set, everything else clear).
 Track* TrackManager::CreateTrack(TrackInfo* info, SlStringT<char>& navResource)
 {
 	if (m_pTrack != 0)
@@ -80,6 +80,6 @@ Track* TrackManager::CreateTrack(TrackInfo* info, SlStringT<char>& navResource)
 	creation.m_pLightingFile = 0;
 	creation.m_pPvsFile = 0;
 	creation.m_pNavFile = 0;
-	m_pTrack = new (0x10) Track(info, creation);
+	m_pTrack = new (16) Track(info, creation);
 	return m_pTrack;
 }

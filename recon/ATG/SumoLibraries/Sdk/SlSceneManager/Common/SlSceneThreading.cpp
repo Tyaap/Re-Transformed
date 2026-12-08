@@ -1,5 +1,4 @@
-// The class is in SlSceneThreading.h. Its constructor, destructor and Init/Shutdown/StartFrame are
-// empty on PC.
+// The class is in SlSceneThreading.h. Its constructor, destructor and Init/Shutdown/StartFrame are empty.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneTask.h"
 #include "SlSceneThreading.h"

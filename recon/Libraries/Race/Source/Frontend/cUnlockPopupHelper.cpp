@@ -14,32 +14,24 @@
 // cup's node, the event grid's position on entry, a flag for the grid scroll finished / started, its target
 // (y, x), its time and length, its step, the grid back in place, a touch, the touch helper, the mouse
 // helper, the area list, and the upgrade's "finished" callback.
-// The two embedded helpers are built by the constructors the headers call:
-// cMouseMenuHelper::cMouseMenuHelper (the touch helper) and cTouchMenuHelper::cTouchMenuHelper (the mouse
-// helper), as in cFriendsMenu.
-#include <new>
 #include "UnlockHashes.h"
-
-#include <stdio.h>
-#include <string.h>
-#include <vector>
 #include "cUnlockPopupHelper.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "Libraries/Race/Source/Frontend/cGrandPrixSelect.h"
+#include "cGrandPrixSelect.h"
 #include "cMouseMenuHelper.h"
 #include "cProgressUnlockHelpers.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-#include "Libraries/Race/Source/Frontend/cWorldTourChapterSelect.h"
+#include "cWorldTourChapterSelect.h"
 #include "cWorldTourSelectEvent.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "SlCore/Common/SlStringT.h"
@@ -49,18 +41,22 @@
 #include "WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
+#include <vector>
 
-bool cUnlockPopupHelper::m_bJustTriggeredUnlockPopup;                       // 0x00C560B9
-bool cUnlockPopupHelper::m_bTriggeredUnlockPopup;                           // 0x00C560B8
-unsigned int cUnlockPopupHelper::m_FromScreenHash;                          // 0x00C560BC
+bool cUnlockPopupHelper::m_bJustTriggeredUnlockPopup;  // 0x00C560B9
+bool cUnlockPopupHelper::m_bTriggeredUnlockPopup;  // 0x00C560B8
+unsigned int cUnlockPopupHelper::m_FromScreenHash;  // 0x00C560BC
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the unlocks gathered and their resources loading started, waiting for them (then the pop-up on).
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the unlocks gathered and their resources loading started,
+	// waiting for them (then the pop-up on).
 	enum
 	{
 		kPreStep_Load = 0,
@@ -74,7 +70,7 @@ namespace
 		kPostStep_Closing = 1
 	};
 
-	const unsigned int kStringSize = 0x32;
+	const unsigned int kStringSize = 50;
 
 	// the world tour event's upgrade needs no waiting.
 	// A callback whose address is stored.
@@ -90,10 +86,8 @@ void cUnlockPopupHelper::PostUpdate()
 	{
 		if (m_shown != 0 && (m_unlockA != 0 || m_unlockB != 0))
 		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int end = Hash("OFF_END");
-			const unsigned int start = Hash("OFF_START");
-			scenes->PlayObjectAnimByHash(Hash("FRONTEND_UNLOCKS\\MAINGROUP"), start, end, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("FRONTEND_UNLOCKS\\MAINGROUP"), Hash("OFF_START"),
+				Hash("OFF_END"), PLAYBACK_LINEAR, true);
 		}
 		m_postUpdateStep = kPostStep_Closing;
 	}
@@ -263,14 +257,14 @@ void cUnlockPopupHelper::PreUpdate()
 	{
 		if (::cProgressUnlockHelpers::HasACharacterBeenUnlocked())
 		{
-			const ::std::vector<FeUnlock* > characters = ::cProgressUnlockHelpers::GetUnlockedCharacters();
+			const std::vector<FeUnlock*> characters = ::cProgressUnlockHelpers::GetUnlockedCharacters();
 			for (unsigned int i = 0; i < characters.size(); ++i)
 			{
 				const RacerInfo* const racer = (GameDatabase::GetRacer(characters[0]->m_value));
 				char path[50];
-				sprintf_s(path, 0x32, "ui\\frontend\\raceresults\\raceresults%s", racer->m_pName);
+				sprintf_s(path, sizeof(path), "ui\\frontend\\raceresults\\raceresults%s", racer->m_pName);
 				const SlStringT<char> name(path);
-				m_resources.AddResource(name, ::eResourceType_SumoTool, false);
+				m_resources.AddResource(name, eResourceType_SumoTool, false);
 			}
 			m_resources.StartLoadResources();
 		}
@@ -342,7 +336,7 @@ void cUnlockPopupHelper::OverrideData()
 			m_upgrading = 1;
 			m_unlockB = unlock->m_value == Hash("GP6") ? 2 : 1;
 			ToolSceneManager()->KillScene(Hash("FRONTEND_UNLOCKS"));
-			const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+			const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 			unsigned int cup = 0;
 			for (unsigned int i = 0; i < gps.size(); ++i)
 			{
@@ -352,7 +346,7 @@ void cUnlockPopupHelper::OverrideData()
 					break;
 				}
 			}
-			::cGrandPrixSelect::PlayUnlockAnimations(cup);
+			cGrandPrixSelect::PlayUnlockAnimations(cup);
 			m_pUpgradeFinished = cGrandPrixSelect_UpdateTrophyIdle;
 		}
 		else if (unlock->m_value == Hash("GP6"))
@@ -378,7 +372,7 @@ void cUnlockPopupHelper::OverrideData()
 		{
 			m_upgrading = 1;
 			m_unlockB = 2;
-			const ::std::vector<WTChapterInfo* > chapters = FeGameDatabaseHelpers::GetAllWTChapters();
+			const std::vector<WTChapterInfo*> chapters = FeGameDatabaseHelpers::GetAllWTChapters();
 			unsigned int chapter = 0;
 			for (unsigned int i = 0; i < chapters.size(); ++i)
 			{
@@ -388,7 +382,7 @@ void cUnlockPopupHelper::OverrideData()
 					break;
 				}
 			}
-			::cWorldTourChapterSelect::PlayUnlockAnimations(chapter, false);
+			cWorldTourChapterSelect::PlayUnlockAnimations(chapter, false);
 			m_pUpgradeFinished = cWorldTourChapterSelect_UpdateTrophyUnlock;
 		}
 		else
@@ -412,7 +406,7 @@ void cUnlockPopupHelper::OverrideData()
 
 	if (unlock->m_kind == Hash("WT_EVENT"))
 	{
-		::cWorldTourSelectEvent::PlayUnlockAnimations(0);
+		cWorldTourSelectEvent::PlayUnlockAnimations(0);
 		m_pUpgradeFinished = UpgradeAlwaysFinished;
 		m_unlockB = 0;
 		m_unlockA = 0;
@@ -453,7 +447,7 @@ void cUnlockPopupHelper::OverrideData()
 						char c = shortName[i];
 						if (c >= 'a' && c <= 'z')
 						{
-							c -= 0x20;
+							c -= ('a' - 'A');
 						}
 						table[i + 5] = c;
 					}
@@ -484,11 +478,9 @@ void cUnlockPopupHelper::OverrideData()
 		->RemapTextObjButtons(Hash("FRONTEND_UNLOCKS\\BUTTON_PROMPT"), 0, 0, 0, false);
 	HideAllObjects();
 	::GetSceneManager()->ShowObject(Hash("FRONTEND_UNLOCKS\\SUPER_MOD_REWARD"), true);
-	{
-		const unsigned int title = Hash("MOD_TITLE_7");
-		const unsigned int object = Hash("FRONTEND_UNLOCKS\\SUPER_MOD_TITLE");
-		::GetSceneManager()->ChangeTextObjectString(object, title);
-	}
+	const unsigned int title = Hash("MOD_TITLE_7");
+	const unsigned int object = Hash("FRONTEND_UNLOCKS\\SUPER_MOD_TITLE");
+	::GetSceneManager()->ChangeTextObjectString(object, title);
 	Announcer::PlayAnnouncerShout(HASH_ModPack_Unlocked, 0, 0, 2000);
 	// the super mod's pack picture
 	const char* picture = 0;
@@ -519,8 +511,8 @@ void cUnlockPopupHelper::OverrideData()
 		const unsigned int object = Hash("FRONTEND_UNLOCKS\\SUPER_MOD_ICON");
 		::GetSceneManager()->SetNewTexture(object, texture);
 	}
-	::std::vector<RacerInfo* > wearers;
-	const ::std::vector<RacerInfo* > racers = FeGameDatabaseHelpers::GetAllCharactersExcludingDLC(true);
+	std::vector<RacerInfo*> wearers;
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetAllCharactersExcludingDLC(true);
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
 		RacerInfo* racer = racers[i];
@@ -535,14 +527,14 @@ void cUnlockPopupHelper::OverrideData()
 		char object[50];
 		for (unsigned int i = 0; i < count; ++i)
 		{
-			sprintf_s(object, 0x32, "FRONTEND_UNLOCKS\\CHARACTER_%d", i + 1);
+			sprintf_s(object, sizeof(object), "FRONTEND_UNLOCKS\\CHARACTER_%d", i + 1);
 			ToolSceneManager()->SetNewTexture(Hash(object), static_cast<unsigned int>(wearers[i]->m_charSelectIconHash));
 		}
 		if (count < 6)
 		{
 			for (unsigned int slot = count + 1; slot < 7; ++slot)
 			{
-				sprintf_s(object, 0x32, "FRONTEND_UNLOCKS\\CHAR_%d", slot);
+				sprintf_s(object, sizeof(object), "FRONTEND_UNLOCKS\\CHAR_%d", slot);
 				ToolSceneManager()->HideObject(Hash(object), true);
 			}
 		}
@@ -645,15 +637,15 @@ void cUnlockPopupHelper::Update()
 		}
 		m_upgrading = 0;
 		m_hasPopup = 0;
-		if ((buttons & ::cFrontEndManager::Button_Accept) == 0 && m_unlockB <= m_unlockA &&
+		if ((buttons & cFrontEndManager::Button_Accept) == 0 && m_unlockB <= m_unlockA &&
 			m_advanced == 0 && (m_unlockA != 0 || m_unlockB != 0) &&
 			m_pressed == 0)
 		{
 			return;
 		}
-		if ((buttons & ::cFrontEndManager::Button_Accept) != 0 || m_pressed != 0)
+		if ((buttons & cFrontEndManager::Button_Accept) != 0 || m_pressed != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		}
 		m_pressed = 0;
 		if (m_unlockA < m_unlockB)
@@ -689,7 +681,7 @@ void cUnlockPopupHelper::Update()
 		}
 		if (m_eventOpening == 0)
 		{
-			const ::std::vector<FeUnlock* > events = ::cProgressUnlockHelpers::GetUnlockedWTEvents();
+			const std::vector<FeUnlock*> events = ::cProgressUnlockHelpers::GetUnlockedWTEvents();
 			const WTBaseNodeInfo* const event = (FeGameDatabaseHelpers::GetWTEventInChapter(
 				cWorldTourChapterSelect::m_uiSelectedChapter, events[static_cast<unsigned int>(m_eventsDone)]->m_value));
 			if (m_focusStarted == 0)
@@ -713,7 +705,7 @@ void cUnlockPopupHelper::Update()
 				{
 					::GetSceneManager()->PlayObjectAnimByHash(Hash(m_eventGroup), Hash("UNLOCK_ANIM_START"), Hash("UNLOCK_ANIM_END"), PLAYBACK_LINEAR, true);
 				}
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 				const WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[cWorldTourChapterSelect::m_uiSelectedChapter];
 				m_noLinkAnimating = 1;
 				for (unsigned int link = 0; link < 4; ++link)
@@ -761,7 +753,7 @@ void cUnlockPopupHelper::Update()
 			}
 			return;
 		}
-		const ::std::vector<FeUnlock* > events = ::cProgressUnlockHelpers::GetUnlockedWTEvents();
+		const std::vector<FeUnlock*> events = ::cProgressUnlockHelpers::GetUnlockedWTEvents();
 		bool finished = false;
 		if (m_eventNotAnimated != 0)
 		{
@@ -814,7 +806,7 @@ void cUnlockPopupHelper::Update()
 		const unsigned int node = Hash(m_cupNode);
 		if (::GetSceneManager()->IsObjectAnimFinished(node))
 		{
-			const ::std::vector<FeUnlock* > cups = ::cProgressUnlockHelpers::GetUnlockedGPChapters();
+			const std::vector<FeUnlock*> cups = ::cProgressUnlockHelpers::GetUnlockedGPChapters();
 			if (static_cast<unsigned int>(m_cupsDone) == cups.size())
 			{
 				m_screenAnims = 0;
@@ -826,12 +818,12 @@ void cUnlockPopupHelper::Update()
 		}
 		return;
 	}
-	const ::std::vector<FeUnlock* > cups = ::cProgressUnlockHelpers::GetUnlockedGPChapters();
+	const std::vector<FeUnlock*> cups = ::cProgressUnlockHelpers::GetUnlockedGPChapters();
 	const unsigned int cup = FeGameDatabaseHelpers::GetGPIndex(cups[static_cast<unsigned int>(m_cupsDone)]->m_value);
 	sprintf_s(m_cupNode, kStringSize, "GRAND_PRIX_SELECT_NEW\\NODE_%d", cup + 1);
 	::GetSceneManager()->PlayObjectAnimByHash(Hash(m_cupNode), Hash("UNLOCK_START"), Hash("UNLOCK_END"), PLAYBACK_LINEAR, true);
 	char link[50];
-	sprintf_s(link, 0x32, "GRAND_PRIX_SELECT_NEW\\LINK_GROUP_%d", cup);
+	sprintf_s(link, sizeof(link), "GRAND_PRIX_SELECT_NEW\\LINK_GROUP_%d", cup);
 	::GetSceneManager()->PlayObjectAnimByHash(Hash(link), Hash("UNLOCK_START"), Hash("UNLOCK_END"), PLAYBACK_LINEAR, true);
 	Announcer::PlayAnnouncerShout(HASH_NewGP_Unlocked, 0, 0, 2000);
 	m_cupsDone += 1;

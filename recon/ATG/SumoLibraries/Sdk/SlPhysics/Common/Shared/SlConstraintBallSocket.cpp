@@ -5,17 +5,14 @@
 // targets the pivots' separation along the axis (corrected at the collision globals' rate). When a
 // body is reset (SlBody::ResetConstraints) the ball socket puts it back against the other: the
 // relative rotation restored and the pivots meeting.
-//
-// Calling conventions: whole-program optimisation passes InternalSolveSetup's array in EAX and the
-// array add's in EAX; written as ordinary members (differs by design).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/SlPhysicsSolverConstraint.h"
 #include "SlCollisionGlobalsClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 
 using namespace SlSimdMath;
 
@@ -35,12 +32,14 @@ void SlConstraintBallSocket::SetPivots(const SlSimdMath::SlVector4& pivotA, cons
 	SlVec(g_SlVector4_Zero).Store(m_worldArmB);
 }
 
-void SlConstraintBallSocket::SetupSolve(SlCoreArray<SlPhysicsSolverConstraint >& constraints, const SlBodyTimeStep& step)
+void SlConstraintBallSocket::SetupSolve(SlCoreArray<SlPhysicsSolverConstraint>& constraints, const SlBodyTimeStep& step)
 {
-	InternalSolveSetup(constraints, step, *reinterpret_cast<const SlSimdMath::SlVector4*>(reinterpret_cast<const float*>(&SlSimdMath::cXAxis)), *reinterpret_cast<const SlSimdMath::SlVector4*>(reinterpret_cast<const float*>(&SlSimdMath::cYAxis)), *reinterpret_cast<const SlSimdMath::SlVector4*>(reinterpret_cast<const float*>(&SlSimdMath::cZAxis)));
+	InternalSolveSetup(constraints, step, *reinterpret_cast<const SlSimdMath::SlVector4*>(&SlSimdMath::cXAxis),
+		*reinterpret_cast<const SlSimdMath::SlVector4*>(&SlSimdMath::cYAxis),
+		*reinterpret_cast<const SlSimdMath::SlVector4*>(&SlSimdMath::cZAxis));
 }
 
-void SlConstraintBallSocket::InternalSolveSetup(SlCoreArray<SlPhysicsSolverConstraint >& constraints, const SlBodyTimeStep& step,
+void SlConstraintBallSocket::InternalSolveSetup(SlCoreArray<SlPhysicsSolverConstraint>& constraints, const SlBodyTimeStep& step,
 	const SlSimdMath::SlVector4& axisX, const SlSimdMath::SlVector4& axisY,
 	const SlSimdMath::SlVector4& axisZ)
 {
@@ -117,7 +116,7 @@ void SlConstraintBallSocket::OnResetConstraint(unsigned int bodyIsB)
 	SlConstraintBase::OnResetConstraint(bodyIsB);
 }
 
-// the bodies let go (SetBodies(0, 0), as the original has it inline)
+// the bodies let go
 SlConstraintBase::~SlConstraintBase()
 {
 	if (m_pBodyA != 0)

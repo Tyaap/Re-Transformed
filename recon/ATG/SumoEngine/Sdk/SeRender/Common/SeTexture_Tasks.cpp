@@ -1,29 +1,28 @@
 #include "SeTextureManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SeCore/Common/SePtr.h"
-#include "SeRender/Common/SeTexture.h"
+#include "SeTexture.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeTextureData.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeTextureData.h"
+#include <string.h>
 
-SePtr<SeDefinitionTextureNode> g_SeTextureManager_DefaultColourGrade;   // 0x00BC4068
-unsigned int g_SeDefaultColourGrade_Size = 0x180u;     // 0x00BB7720
-unsigned int g_SeDefaultColourGrade_Size2 = 0x900u;    // 0x00BB7724
+SePtr<SeDefinitionTextureNode> g_SeTextureManager_DefaultColourGrade;  // 0x00BC4068
+unsigned int g_SeDefaultColourGrade_Size = 0x180u;  // 0x00BB7720
+unsigned int g_SeDefaultColourGrade_Size2 = 0x900u;  // 0x00BB7724
 
 // Render thread: a system node holds the default colour grade, its material is registered from the
 // file bytes built into the game, and the node takes the texture that registration made.

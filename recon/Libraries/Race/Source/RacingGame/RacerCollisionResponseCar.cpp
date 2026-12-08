@@ -1,6 +1,5 @@
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
 #include "Libraries/Race/Source/RacerCollisionResponseBase.h"
@@ -8,29 +7,28 @@
 #include "RacerCollisionResponseSlideWall.h"
 #include "RacerCollisionResponseVehicleVehicle.h"
 #include "Libraries/Race/Source/RacerParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlBarrelRoll.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
+#include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SlBodyTimeStep;
 
-// The parts are made in place: the slide-wall part (for cars: kind 1) and the vehicle-vehicle part; the destructor drops the
-// slide wall's contacts (its own destructor; the vehicle-vehicle part's is empty). An update of a car in a world (flag 0x10)
-// that is awake: the parts' updates, then the car's air timers from its air state (airborne while its first value is not
-// above 0 and its second is): the time in the air and on the ground, a flag set for the frame the car lands; a pending reset
-// clears the air time. The time since the last wall hit runs on until the car is in the air again (then "never", FLT_MAX / 10),
-// and the next value always runs; then the water's effect.
+// The parts are made in place: the slide-wall part (for cars: kind 1) and the vehicle-vehicle part. The destructor is empty:
+// the parts clean up after themselves. An update of an active car: the parts' updates, then the car's air timers from its
+// air state (airborne while its ground timer is not above 0 and its air time is above 0): the time in the air and on the
+// ground, a flag set for the frame the car lands; a pending reset clears the air time. The time since the last wall hit
+// runs on until the car is in the air again (then "never", FLT_MAX / 10), and the next value always runs; then the water's effect.
 
 namespace
 {
@@ -43,15 +41,14 @@ RacerCollisionResponseCar::RacerCollisionResponseCar(Racer* racer)
 {
 }
 
-// The car's collision response: the base, the slide-wall part, the vehicle-vehicle part (its Reset is the shared empty
-// body) and the car's own state: a word, the nearest distance (very large when none), and the words after it cleared.
-
+// The car's collision response: the base, the slide-wall part, the vehicle-vehicle part and the car's own state: the time
+// since the last wall hit set to never, and the air, landing, running and time values cleared.
 void RacerCollisionResponseCar::Reset()
 {
 	RacerCollisionResponseBase::Reset();
 	m_vehicleVehicle.Reset();
 	m_slideWall.ResetAll();
-	m_timeSinceWallHit = 3.4028235e+37f;
+	m_timeSinceWallHit = kNever;
 	m_justLanded = 0;
 	m_runningTime = 0.0f;
 	m_resetAirTime = 0;
@@ -102,7 +99,6 @@ void RacerCollisionResponseCar::OnPostSolve(SlCollisionResult*, SlBody* body, co
 // (from 5%); while easing, both points lose their part along the axis across the car's velocity
 // and the contact's normal and take new local points. The contact then has no friction or
 // bounce, is dropped at the next refresh and is drawn orange; a wall hit resets the car's ground timer.
-
 void RacerCollisionResponseCar::Process(SlCollisionResult* result, SlBody* body, const SlBodyTimeStep& step)
 {
 	using namespace SlSimdMath;
@@ -243,7 +239,6 @@ void RacerCollisionResponseCar::Process(SlCollisionResult* result, SlBody* body,
 // share of its weight (all of it from 0.3 deep) along the water's normal and damps its speed along the surface's: moving
 // in at up to 15 counts in full; moving out is resisted up to four times as hard, the deeper the more. The fastest corner
 // going in makes the splash, if the car had been in the air for over a second. Two seconds in water get it respotted.
-
 void RacerCollisionResponseCar::UpdateInWater(CarPhysics* car, float dt)
 {
 	using namespace SlSimdMath;
@@ -335,7 +330,7 @@ void RacerCollisionResponseCar::UpdateInWater(CarPhysics* car, float dt)
 	m_timeInWater = wet != 0 ? m_timeInWater + dt : 0.0f;
 	if (m_timeInWater > 2.0f)
 	{
-		racer->RequestRespot(RespotReason_Hazard, ::eDriveMode_Any, 0xFFFFFFFF);
+		racer->RequestRespot(RespotReason_Hazard, eDriveMode_Any, 0xFFFFFFFF);
 	}
 }
 

@@ -1,21 +1,22 @@
 #pragma once
 #include "HUDObject.h"
 
-namespace HUD {
+namespace HUD
+{
 class HUDObject_GMBadnickHealth : public HUD::HUDObject
 {
 public:
-    virtual void Reset() override; // 0x007185F0
-    virtual void Update(float) override; // 0x00719210
-    virtual void StartTransition(unsigned int) {} // 0x0068CB30
+	virtual void Reset() override; // 0x007185F0
+	virtual void Update(float) override; // 0x00719210
+	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-    HUDObject_GMBadnickHealth(unsigned int);  // 0x00718DC0
-    void SetIcon(unsigned int);  // 0x00718E10
-    void SetRgb(unsigned int);  // 0x00718E40
+	HUDObject_GMBadnickHealth(unsigned int);  // 0x00718DC0
+	void SetIcon(unsigned int);  // 0x00718E10
+	void SetRgb(unsigned int);  // 0x00718E40
 
-    float m_barSize; // +0x2C
-    float m_lastBarSize; // +0x30
-    float m_flashTime; // +0x34
-    float m_time; // +0x38
+	float m_barSize; // +0x2C
+	float m_lastBarSize; // +0x30
+	float m_flashTime; // +0x34
+	float m_time; // +0x38
 };
 }

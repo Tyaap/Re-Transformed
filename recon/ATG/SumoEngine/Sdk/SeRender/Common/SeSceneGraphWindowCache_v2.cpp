@@ -9,14 +9,11 @@
 // Names: the original's symbols (see SeSceneGraphCache.h); DebugDump, DebugDumpNode, RenderScenes,
 // GetPrevSibling, ms_bDumpSceneGraph and the lock are descriptive.
 #include "SeCore/Common/SeNodeBase.h"
-#include <new>
-#include <stdlib.h>
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlCore/Common/SlDebug.h"
 
 using SeSceneGraphCache_v2::CacheLine;
@@ -24,23 +21,24 @@ using SeSceneGraphCache_v2::CacheManipulation;
 
 using SeSceneGraphCache_v25::Cache;
 
-unsigned int Cache::ms_uiInitialNodeReservation = 0x400u;                        // 0x00B06EF0
-SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnUpdateNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 0x1000);  // 0x00B06EF4
-SlTPodArray<SeNodeBase*> Cache::ms_tActiveTransformNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 0x1000);  // 0x00B06F10
-SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnRenderNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 0x1000);  // 0x00B06F2C
-CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation1;        // 0x00BC4140
-CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation2;        // 0x00BC4188
-bool Cache::ms_bDumpSceneGraph;                                         // 0x00BC4134
-unsigned int Cache::ms_uiRenderCacheVersion;                            // 0x00BC4138
-CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation3;        // 0x00BC41D0
-CacheManipulation<CacheLine> Cache::ms_tCacheManipulation;              // 0x00BC4218
-SlTPodArray<unsigned int> Cache::ms_tCacheStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 0x400);  // 0x00B06F48
-SlTPodArray<unsigned int> Cache::ms_tActivateStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 0x400);  // 0x00B06F64
+unsigned int Cache::ms_uiInitialNodeReservation = 1024u;  // 0x00B06EF0
+SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnUpdateNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06EF4
+SlTPodArray<SeNodeBase*> Cache::ms_tActiveTransformNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06F10
+SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnRenderNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06F2C
+CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation1;  // 0x00BC4140
+CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation2;  // 0x00BC4188
+bool Cache::ms_bDumpSceneGraph;  // 0x00BC4134
+unsigned int Cache::ms_uiRenderCacheVersion;  // 0x00BC4138
+CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation3;  // 0x00BC41D0
+CacheManipulation<CacheLine> Cache::ms_tCacheManipulation;  // 0x00BC4218
+SlTPodArray<unsigned int> Cache::ms_tCacheStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 1024);  // 0x00B06F48
+SlTPodArray<unsigned int> Cache::ms_tActivateStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 1024);  // 0x00B06F64
 
 namespace
 {
 	// none of these node flags may be set for a node to be cached
-	const unsigned int kFlags_Excluded = SeNodeBaseFlag_Destroying | SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
+	const unsigned int kFlags_Excluded = SeNodeBaseFlag_Destroying | SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo |
+		SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
 }
 
 // Containers
@@ -239,26 +237,30 @@ void Cache::ReAllocateMemory()
 	dirty.m_tRender.Reallocate(initial <= dirty.m_tRender.m_uCapacity ? dirty.m_tRender.m_uCapacity : initial);
 	dirty.m_tGraph.Reallocate(initial <= dirty.m_tGraph.m_uCapacity ? dirty.m_tGraph.m_uCapacity : initial);
 	SeSceneGraphCache_v2::ms_tCacheLines.Reallocate(initial <= SeSceneGraphCache_v2::ms_tCacheLines.m_uCapacity ? SeSceneGraphCache_v2::ms_tCacheLines.m_uCapacity : initial);
-	Cache::ms_tNodeManipulation1.m_tRuns.Reallocate(Cache::ms_tNodeManipulation1.m_tRuns.m_uCapacity < 0x400 ? 0x400 : Cache::ms_tNodeManipulation1.m_tRuns.m_uCapacity);
-	Cache::ms_tNodeManipulation1.m_tInserted.Reallocate(Cache::ms_tNodeManipulation1.m_tInserted.m_uCapacity < initial ? initial : Cache::ms_tNodeManipulation1.m_tInserted.m_uCapacity);
-	Cache::ms_tNodeManipulation2.m_tRuns.Reallocate(Cache::ms_tNodeManipulation2.m_tRuns.m_uCapacity < 0x400 ? 0x400 : Cache::ms_tNodeManipulation2.m_tRuns.m_uCapacity);
-	Cache::ms_tNodeManipulation2.m_tInserted.Reallocate(Cache::ms_tNodeManipulation2.m_tInserted.m_uCapacity < initial ? initial : Cache::ms_tNodeManipulation2.m_tInserted.m_uCapacity);
-	Cache::ms_tNodeManipulation3.m_tRuns.Reallocate(Cache::ms_tNodeManipulation3.m_tRuns.m_uCapacity < 0x400 ? 0x400 : Cache::ms_tNodeManipulation3.m_tRuns.m_uCapacity);
-	Cache::ms_tNodeManipulation3.m_tInserted.Reallocate(Cache::ms_tNodeManipulation3.m_tInserted.m_uCapacity < initial ? initial : Cache::ms_tNodeManipulation3.m_tInserted.m_uCapacity);
-	Cache::ms_tCacheManipulation.m_tRuns.Reallocate(Cache::ms_tCacheManipulation.m_tRuns.m_uCapacity < 0x400 ? 0x400 : Cache::ms_tCacheManipulation.m_tRuns.m_uCapacity);
-	Cache::ms_tCacheManipulation.m_tInserted.Reallocate(Cache::ms_tCacheManipulation.m_tInserted.m_uCapacity < initial * 2 ? initial * 2 : Cache::ms_tCacheManipulation.m_tInserted.m_uCapacity);
+	Cache::ms_tNodeManipulation1.m_tRuns.Reallocate(Cache::ms_tNodeManipulation1.m_tRuns.m_uCapacity < 1024 ? 1024 : Cache::ms_tNodeManipulation1.m_tRuns.m_uCapacity);
+	Cache::ms_tNodeManipulation1.m_tInserted.Reallocate(Cache::ms_tNodeManipulation1.m_tInserted.m_uCapacity < initial ? initial
+		: Cache::ms_tNodeManipulation1.m_tInserted.m_uCapacity);
+	Cache::ms_tNodeManipulation2.m_tRuns.Reallocate(Cache::ms_tNodeManipulation2.m_tRuns.m_uCapacity < 1024 ? 1024 : Cache::ms_tNodeManipulation2.m_tRuns.m_uCapacity);
+	Cache::ms_tNodeManipulation2.m_tInserted.Reallocate(Cache::ms_tNodeManipulation2.m_tInserted.m_uCapacity < initial ? initial
+		: Cache::ms_tNodeManipulation2.m_tInserted.m_uCapacity);
+	Cache::ms_tNodeManipulation3.m_tRuns.Reallocate(Cache::ms_tNodeManipulation3.m_tRuns.m_uCapacity < 1024 ? 1024 : Cache::ms_tNodeManipulation3.m_tRuns.m_uCapacity);
+	Cache::ms_tNodeManipulation3.m_tInserted.Reallocate(Cache::ms_tNodeManipulation3.m_tInserted.m_uCapacity < initial ? initial
+		: Cache::ms_tNodeManipulation3.m_tInserted.m_uCapacity);
+	Cache::ms_tCacheManipulation.m_tRuns.Reallocate(Cache::ms_tCacheManipulation.m_tRuns.m_uCapacity < 1024 ? 1024 : Cache::ms_tCacheManipulation.m_tRuns.m_uCapacity);
+	Cache::ms_tCacheManipulation.m_tInserted.Reallocate(Cache::ms_tCacheManipulation.m_tInserted.m_uCapacity < initial * 2 ? initial * 2
+		: Cache::ms_tCacheManipulation.m_tInserted.m_uCapacity);
 }
 
 // the previous sibling (none for the first child, or when the node has no parent)
-SePtr<SeGraphNode > SeGraphNode::GetPrevSibling() const
+SePtr<SeGraphNode> SeGraphNode::GetPrevSibling() const
 {
 	SeGraphNode* const parent = m_pParent;
 	if ((m_nodeFlags & SeNodeBaseFlag_ParentUnresolved) == 0 &&
 		(parent == 0 || parent->m_pFirstChild != this))
 	{
-		return SePtr<SeGraphNode >(m_pPrevSibling);
+		return SePtr<SeGraphNode>(m_pPrevSibling);
 	}
-	return SePtr<SeGraphNode >();
+	return SePtr<SeGraphNode>();
 }
 
 // empties the cache down to the root line, with room for the initial reservation, and marks
@@ -354,7 +356,6 @@ void Cache::DebugDumpNode(SeGraphNode* node)
 	{
 		DebugDumpNode(node->m_pFirstChild);
 	}
-	// the previous sibling a temporary of the full expression, the bool kept (0x00551AF9)
 	const bool listSiblings = node->GetPrevSibling().Get() == 0 && node->m_pNextSibling != 0;
 	if (listSiblings)
 	{
@@ -427,7 +428,8 @@ void Cache::DoCleanGraph()
 				{
 					scene = static_cast<SeGraphNode*>(it->second);
 					const unsigned int classId = SeInstanceSceneNode::m_SE_RTTI.m_classId;
-					if (scene->DerivesFrom(classId) != 0 && ((~scene->m_nodeFlags & kFlags_Excluded) | (scene->m_nodeFlags & SeNodeBaseFlag_InGraph)) == (SeNodeBaseFlag_InGraph | kFlags_Excluded))
+					if (scene->DerivesFrom(classId) != 0 && ((~scene->m_nodeFlags & kFlags_Excluded) |
+						(scene->m_nodeFlags & SeNodeBaseFlag_InGraph)) == (SeNodeBaseFlag_InGraph | kFlags_Excluded))
 					{
 						break;
 					}
@@ -541,7 +543,8 @@ void Cache::DoCleanGraph()
 		{
 			SeGraphNode* const scene = static_cast<SeGraphNode*>(it->second);
 			const unsigned int classId = SeInstanceSceneNode::m_SE_RTTI.m_classId;
-			if (scene->DerivesFrom(classId) != 0 && ((~scene->m_nodeFlags & kFlags_Excluded) | (scene->m_nodeFlags & SeNodeBaseFlag_InGraph)) == (SeNodeBaseFlag_InGraph | kFlags_Excluded))
+			if (scene->DerivesFrom(classId) != 0 && ((~scene->m_nodeFlags & kFlags_Excluded) |
+				(scene->m_nodeFlags & SeNodeBaseFlag_InGraph)) == (SeNodeBaseFlag_InGraph | kFlags_Excluded))
 			{
 				const unsigned int index = Cache::ms_tCacheManipulation.InsertLater();
 				scene->m_cacheIndex = 0;
@@ -555,69 +558,67 @@ void Cache::DoCleanGraph()
 		}
 		--manager->m_instanceWalks;
 		manager->m_instanceLock.Unlock();
+		CacheManipulation<CacheLine>& edits = Cache::ms_tCacheManipulation;
+		if (edits.m_tInserted.m_uSize != 0 || edits.m_uRemoved != 0)
 		{
-			CacheManipulation<CacheLine>& edits = Cache::ms_tCacheManipulation;
-			if (edits.m_tInserted.m_uSize != 0 || edits.m_uRemoved != 0)
+			SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
+			SlTPodArray<CacheLine>& target = *edits.m_pTarget;
+			target.Reserve(target.m_uSize + edits.m_tInserted.m_uSize);
+			dirty.m_tGraph.Reserve(edits.GetActiveCount());
+			dirty.m_tWorldTransform.Reserve(edits.GetActiveCount());
+			typedef CacheManipulation<CacheLine>::Run Run;
+			const Run* run = edits.m_tRuns.m_pData;
+			CacheLine* write = target.m_pData;
+			CacheLine* read = target.m_pData + edits.m_tInserted.m_uSize;
+			unsigned int moving = target.m_uSize;
+			if (run->m_uOperation == CacheManipulation<CacheLine>::kKeep)
 			{
-				SeSceneGraphCache_v2::DirtyFlags& dirty = SeSceneGraphCache_v2::ms_tDirtyFlags;
-				SlTPodArray<CacheLine>& target = *edits.m_pTarget;
-				target.Reserve(target.m_uSize + edits.m_tInserted.m_uSize);
-				dirty.m_tGraph.Reserve(edits.GetActiveCount());
-				dirty.m_tWorldTransform.Reserve(edits.GetActiveCount());
-				typedef CacheManipulation<CacheLine>::Run Run;
-				const Run* run = edits.m_tRuns.m_pData;
-				CacheLine* write = target.m_pData;
-				CacheLine* read = target.m_pData + edits.m_tInserted.m_uSize;
-				unsigned int moving = target.m_uSize;
-				if (run->m_uOperation == CacheManipulation<CacheLine>::kKeep)
+				moving -= run->m_uCount;
+				write += run->m_uCount;
+				read += run->m_uCount;
+				++run;
+			}
+			memmove(read, write, moving * sizeof(CacheLine));
+			const CacheLine* inserted = edits.m_tInserted.m_pData;
+			for (const Run* const end = edits.m_tRuns.m_pData + edits.m_tRuns.m_uSize; run != end; ++run)
+			{
+				switch (run->m_uOperation)
 				{
-					moving -= run->m_uCount;
-					write += run->m_uCount;
-					read += run->m_uCount;
-					++run;
-				}
-				memmove(read, write, moving * sizeof(CacheLine));
-				const CacheLine* inserted = edits.m_tInserted.m_pData;
-				for (const Run* const end = edits.m_tRuns.m_pData + edits.m_tRuns.m_uSize; run != end; ++run)
-				{
-					switch (run->m_uOperation)
+				case CacheManipulation<CacheLine>::kKeep:
+					memmove(write, read, run->m_uCount * sizeof(CacheLine));
+					if (static_cast<unsigned int>(write - target.m_pData) == write->m_pNode->m_cacheIndex)
 					{
-					case CacheManipulation<CacheLine>::kKeep:
-						memmove(write, read, run->m_uCount * sizeof(CacheLine));
-						if (static_cast<unsigned int>(write - target.m_pData) == write->m_pNode->m_cacheIndex)
-						{
-							write += run->m_uCount;
-						}
-						else
-						{
-							for (CacheLine* const last = write + run->m_uCount; write != last; ++write)
-							{
-								write->m_pNode->m_cacheIndex = write - target.m_pData;
-							}
-						}
-						read += run->m_uCount;
-						break;
-					case CacheManipulation<CacheLine>::kInsert:
-						memcpy(write, inserted, run->m_uCount * sizeof(CacheLine));
-						dirty.m_tGraph.InsertSetBits(write - target.m_pData, run->m_uCount);
-						dirty.m_tWorldTransform.InsertSetBits(write - target.m_pData, run->m_uCount);
+						write += run->m_uCount;
+					}
+					else
+					{
 						for (CacheLine* const last = write + run->m_uCount; write != last; ++write)
 						{
 							write->m_pNode->m_cacheIndex = write - target.m_pData;
 						}
-						inserted += run->m_uCount;
-						break;
-					case CacheManipulation<CacheLine>::kRemove:
-						dirty.m_tGraph.RemoveBits(write - target.m_pData, run->m_uCount);
-						dirty.m_tWorldTransform.RemoveBits(write - target.m_pData, run->m_uCount);
-						read += run->m_uCount;
-						break;
 					}
+					read += run->m_uCount;
+					break;
+				case CacheManipulation<CacheLine>::kInsert:
+					memcpy(write, inserted, run->m_uCount * sizeof(CacheLine));
+					dirty.m_tGraph.InsertSetBits(write - target.m_pData, run->m_uCount);
+					dirty.m_tWorldTransform.InsertSetBits(write - target.m_pData, run->m_uCount);
+					for (CacheLine* const last = write + run->m_uCount; write != last; ++write)
+					{
+						write->m_pNode->m_cacheIndex = write - target.m_pData;
+					}
+					inserted += run->m_uCount;
+					break;
+				case CacheManipulation<CacheLine>::kRemove:
+					dirty.m_tGraph.RemoveBits(write - target.m_pData, run->m_uCount);
+					dirty.m_tWorldTransform.RemoveBits(write - target.m_pData, run->m_uCount);
+					read += run->m_uCount;
+					break;
 				}
-				const unsigned int size = edits.m_tInserted.m_uSize + edits.m_uKept;
-				target.Reserve(size);
-				target.m_uSize = size;
 			}
+			const unsigned int size = edits.m_tInserted.m_uSize + edits.m_uKept;
+			target.Reserve(size);
+			target.m_uSize = size;
 		}
 		Cache::ms_tCacheManipulation.Reset();
 		Cache::ms_tNodeManipulation1.Apply();
@@ -1344,7 +1345,6 @@ void Cache::UpdateNodes()
 		}
 		SlDebugPrintfNoLevel("</updatingNodes>\r\n");
 	}
-	// the end taken once (0x0055898B)
 	SlTPodArray<SeNodeBase*>& nodes = Cache::ms_tActiveOnUpdateNodeCache;
 	SeNodeBase** const end = nodes.end();
 	for (SeNodeBase** node = nodes.begin(); node != end; ++node)

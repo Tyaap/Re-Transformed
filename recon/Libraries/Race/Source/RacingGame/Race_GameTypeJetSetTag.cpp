@@ -1,6 +1,6 @@
 #include "ArenaObject.inl"
 #include "Libraries/Race/Source/RaceEventHashes.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeCaptureChao.h"
+#include "Race_GameTypeCaptureChao.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeJetSetTag.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
@@ -18,7 +18,6 @@
 #include "HudMsgParam.h"
 #include "RacePosition.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <math.h>
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -30,33 +29,34 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Race/Source/GameInfo.h"
 #include "SlInput/Common/SlGamepad.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/MiniMapManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include <stdio.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "GameStringHashes.h"
+#include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <stdio.h>
 
 // The Jet Set Radio "tag" arena mode: racers pick up a spray can and carry it to a graffiti spot; racer 0 is the
-// police car that chases the carrier. Two arrays of arena objects (0x1A0 bytes apart, each with its own count),
+// police car that chases the carrier. Two arrays of arena objects (each with its own count),
 // the racer carrying the can and its can, the tags needed to win, and the police timers with the can last knocked
 // loose.
 
@@ -79,21 +79,32 @@ namespace
 	const float kLightsScale = 0.25f;
 
 	const unsigned int kMaxSpawns = 8;
+
+	// the object has a node.
+	inline bool HasNode(const ArenaObject& object)
+	{
+		const SePtr<SeNodeBase> node = object.GetNode();
+		return node.Get() != 0;
+	}
+
+	// a uniform scale of x, y and z
+	inline SlSimdMath::SlVec UniformScale(const float& size)
+	{
+		return SlSimdMath::SlVec(size, size, size, 1.0f);
+	}
 }
+
 // The nav markers. A tagger's marker shows the nearest other racer (height counted ten times)
 // with an exclamation mark when one is within 25 m (squared 625); otherwise it points at the carried can's tag
 // position with the graffiti icon while someone carries it, else it is off. A policeman's marker follows racer 0
 // with the racer's big icon while someone carries the can. Each marker is drawn only in the racer's own viewports
 // (its render mask).
 
-float g_JetSetTag_WarningDistanceSquared = 625.0f;                            // 0x00B88F60  (625)
+float g_JetSetTag_WarningDistanceSquared = 625.0f;  // 0x00B88F60  (625)
 
 static const char* SetupSpreadsheet = "GameData\\JetSetTag_Tuning.dat"; // 0x00B88F40  "GameData\\JetSetTag_Tuning.dat"
 
-// The base game type's nodes (this mode's arena base adds nothing here); when enabling, the can
-// spawns ("Can_spawn1".."Can_spawn8") and tag spawns ("Tag_spawn1".."Tag_spawn8") are the first
-// tagged node of each name found, then the scene objects are made; either way the mode resets.
-
+// the arena base's result: its finished flag
 unsigned int Race_GameTypeArenaBase::Succeeded(int)
 {
 	return static_cast<unsigned int>(m_finished);
@@ -142,13 +153,11 @@ void Race_GameTypeJetSetTag::DropSprayCan()
 	{
 		if (RaceHandler::m_ppCar != 0 && i >= 0 && i < RaceHandler::m_iNumCarsInRace && RaceHandler::m_ppCar[i] != 0)
 		{
+			RacerNavMarker* const marker =
+				static_cast<RacerNavMarker*>(RaceHandler::m_ppCar[i]->m_services.GetService(ServiceHash_RACERNAVMARKER));
+			if (marker != 0)
 			{
-				RacerNavMarker* const marker =
-					static_cast<RacerNavMarker*>(RaceHandler::m_ppCar[i]->m_services.GetService(ServiceHash_RACERNAVMARKER));
-				if (marker != 0)
-				{
-					marker->Disable(0xFFFFFFFF);
-				}
+				marker->Disable(0xFFFFFFFF);
 			}
 		}
 	}
@@ -171,7 +180,7 @@ void Race_GameTypeJetSetTag::UpdateGameOverCheck()
 				const RacerStats* const stats = racer->m_pRacerStats;
 				if (stats != 0 && static_cast<int>(stats->m_numChaos) >= m_tagsToWin)
 				{
-					SendNetMessage_RaceModeEvent(i, ::eRaceModeEvent_GameWon, 0, 0);
+					SendNetMessage_RaceModeEvent(i, eRaceModeEvent_GameWon, 0, 0);
 				}
 			}
 		}
@@ -199,15 +208,15 @@ void Race_GameTypeJetSetTag::HUDUpdate(float dt, unsigned int)
 		const int level = 2 < difficulty ? 0 : difficulty;
 		const HUD::MsgParam clock[3] = { HUD::MsgParam(m_timeLeft), HUD::MsgParam(static_cast<float>(m_targetTimes[level][0])), HUD::MsgParam(HUD::TimerFormat_Fill) };
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, clock, 3);
-		unsigned int style = 0x55;
+		unsigned int style = 85;
 		if (m_timeLeft > 30.0f)
 		{
-			style = 0x54;
+			style = 84;
 		}
 		else if (!(m_timeLeft > 5.0f) &&
 			static_cast<float>(fmod(static_cast<double>(m_timeLeft), static_cast<double>(0.4f))) <= 0.2f)
 		{
-			style = 0x54;
+			style = 84;
 		}
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(static_cast<HUD::MsgID>(style), racer->m_view, clock, 0);
 		const int numTags = m_numTags;
@@ -362,13 +371,11 @@ void Race_GameTypeJetSetTag::UpdateBeatNavMarkers(Racer* racer, RacerNavMarker* 
 		marker->m_icons[0] = Hash("warning_indicator_exclamation_marker.tga");
 		marker->SetTargetPosn(target, 0);
 	}
+	SeGraphNode* const node = marker->m_pArrow.Get();
+	if (node != 0)
 	{
-		SeGraphNode* const node = marker->m_pArrow.Get();
-		if (node != 0)
-		{
-			const unsigned int mask = (racer)->m_renderMask;
-			node->ModifyRenderMask(mask, ~mask & 0x3F, 1);
-		}
+		const unsigned int mask = (racer)->m_renderMask;
+		node->ModifyRenderMask(mask, ~mask & 0x3F, 1);
 	}
 }
 
@@ -381,26 +388,14 @@ void Race_GameTypeJetSetTag::UpdatePoliceNavMarkers(Racer* racer, RacerNavMarker
 	}
 	Racer* const first = (RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace <= 0) ? 0 : RaceHandler::m_ppCar[0];
 	marker->Enable(1, 0xFFFFFFFF, 1);
+	SeGraphNode* const node = marker->m_pArrow.Get();
+	if (node != 0)
 	{
-		SeGraphNode* const node = marker->m_pArrow.Get();
-		if (node != 0)
-		{
-			const unsigned int mask = (racer)->m_renderMask;
-			node->ModifyRenderMask(mask, ~mask & 0x3F, 1);
-		}
+		const unsigned int mask = (racer)->m_renderMask;
+		node->ModifyRenderMask(mask, ~mask & 0x3F, 1);
 	}
 	marker->SetTargetPosn(first->GetPhysPosition(), 0);
 	marker->m_icons[0] = static_cast<unsigned int>(racer->GetBigIconHash());
-}
-
-namespace
-{
-	// the object has a node.
-	inline bool HasNode(const ArenaObject& object)
-	{
-		const SePtr<SeNodeBase > node = object.GetNode();
-		return node.Get() != 0;
-	}
 }
 
 // the racer in the first slot beats, the others are the police
@@ -478,7 +473,7 @@ void Race_GameTypeJetSetTag::ProcessVehicleTovehicleCollision(Racer* racerA, Rac
 		if (lives != 0)
 		{
 			police->SendNetMessage_RacerEvent(0x100, -1);
-			police->m_statusController.SetStatus(::status_SpinOut, 2.0f);
+			police->m_statusController.SetStatus(status_SpinOut, 2.0f);
 			{
 				const GenHashTable_AnimationHashes hash = static_cast<GenHashTable_AnimationHashes>(HASH_React_AggressiveRevenge);
 				other->RequestRacerReaction(hash, 0.0f, 1);
@@ -497,7 +492,7 @@ void Race_GameTypeJetSetTag::RaceEventInterface(int racerIndex, int event, int, 
 	}
 	const Racer* const racer = RaceHandler::m_ppCar[racerIndex];
 	if (racer == 0 || racer->m_control == EControlType_Remote || racer->m_control == EControlType_RemoteAI ||
-		event != ::kRaceEvent_WeaponHit)
+		event != kRaceEvent_WeaponHit)
 	{
 		return;
 	}
@@ -525,13 +520,11 @@ void Race_GameTypeJetSetTag::RaceEventInterface(int racerIndex, int event, int, 
 		{
 			other = RaceHandler::m_ppCar[i];
 		}
+		RacerNavMarker* const marker =
+			static_cast<RacerNavMarker*>(other->m_services.GetService(ServiceHash_RACERNAVMARKER));
+		if (marker != 0)
 		{
-			RacerNavMarker* const marker =
-				static_cast<RacerNavMarker*>(other->m_services.GetService(ServiceHash_RACERNAVMARKER));
-			if (marker != 0)
-			{
-				marker->Disable(0xFFFFFFFF);
-			}
+			marker->Disable(0xFFFFFFFF);
 		}
 	}
 }
@@ -545,7 +538,7 @@ void Race_GameTypeJetSetTag::StartSetupLoad()
 		Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
 	}
 	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>("ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"),
-		::eResourceType_SumoTool, false);
+		eResourceType_SumoTool, false);
 }
 
 void Race_GameTypeJetSetTag::SetupLoadInit()
@@ -579,16 +572,15 @@ void Race_GameTypeJetSetTag::SetupLoadInit()
 }
 
 // The spawn nodes of the last round go; nobody carries a can.
-
 void Race_GameTypeJetSetTag::Init()
 {
-	for (unsigned int i = 0; i < 8; ++i)
+	for (unsigned int i = 0; i < kMaxSpawns; ++i)
 	{
 		SeNodeRelease::Release(m_canSpawns[i]);
 	}
 	m_numCans = 0;
 	m_numTags = 0;
-	for (unsigned int i = 0; i < 8; ++i)
+	for (unsigned int i = 0; i < kMaxSpawns; ++i)
 	{
 		SeNodeRelease::Release(m_tagSpawns[i]);
 	}
@@ -600,12 +592,12 @@ void Race_GameTypeJetSetTag::OnNetMessage_RaceModeEvent(int racerIndex, int even
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_Mode1:
-	case ::eRaceModeEvent_Mode2:
-	case ::eRaceModeEvent_Mode3:
-	case ::eRaceModeEvent_Mode4:
-	case ::eRaceModeEvent_Mode5:
-	case ::eRaceModeEvent_Mode6:
+	case eRaceModeEvent_Mode1:
+	case eRaceModeEvent_Mode2:
+	case eRaceModeEvent_Mode3:
+	case eRaceModeEvent_Mode4:
+	case eRaceModeEvent_Mode5:
+	case eRaceModeEvent_Mode6:
 		return;
 	default:
 		Race_GameTypeBase::OnNetMessage_RaceModeEvent(racerIndex, event, value, extra);
@@ -630,9 +622,9 @@ Race_GameTypeJetSetTag::~Race_GameTypeJetSetTag()
 {
 	Init();
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("VERSUS_OVERLAY_SCREENS")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("VERSUS_OVERLAY_SCREENS")))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("VERSUS_OVERLAY_SCREENS"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("VERSUS_OVERLAY_SCREENS"));
 	}
 }
 
@@ -660,7 +652,7 @@ void Race_GameTypeJetSetTag::Reset()
 			{
 				SlSimdMath::SlMatrix4A matrix;
 				{
-					const SePtr<SeNodeBase > node = can.GetNode();
+					const SePtr<SeNodeBase> node = can.GetNode();
 					const SlSimdMath::SlMatrix4& world = static_cast<SeInstanceTransformNode*>(node.Get())->m_world;
 					SlSimdMath::SlVec(world.row[0]).Store(&matrix.r0.X());
 					SlSimdMath::SlVec(world.row[1]).Store(&matrix.r1.X());
@@ -668,13 +660,13 @@ void Race_GameTypeJetSetTag::Reset()
 				}
 				SlSimdMath::SlVec((static_cast<SeInstanceTransformNode*>(m_canSpawns[i].Get())->m_world.row[3])).Store(&matrix.r3.X());
 				{
-					const SePtr<SeNodeBase > node = can.GetNode();
+					const SePtr<SeNodeBase> node = can.GetNode();
 					SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 					SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
 					target->SignalDirty();
 				}
 				{
-					const SePtr<SeNodeBase > node = can.GetNode();
+					const SePtr<SeNodeBase> node = can.GetNode();
 					{
 						SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 						SlSimdMath::CopyMatrix(target->m_local, matrix.AsMatrix4());
@@ -698,7 +690,7 @@ void Race_GameTypeJetSetTag::Reset()
 			{
 				SlSimdMath::SlMatrix4A matrix;
 				{
-					const SePtr<SeNodeBase > node = graffiti.GetNode();
+					const SePtr<SeNodeBase> node = graffiti.GetNode();
 					const SlSimdMath::SlMatrix4& world = static_cast<SeInstanceTransformNode*>(node.Get())->m_world;
 					SlSimdMath::SlVec(world.row[0]).Store(&matrix.r0.X());
 					SlSimdMath::SlVec(world.row[1]).Store(&matrix.r1.X());
@@ -706,13 +698,13 @@ void Race_GameTypeJetSetTag::Reset()
 				}
 				SlSimdMath::SlVec(position).Store(&matrix.r3.X());
 				{
-					const SePtr<SeNodeBase > node = graffiti.GetNode();
+					const SePtr<SeNodeBase> node = graffiti.GetNode();
 					SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 					SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
 					target->SignalDirty();
 				}
 				{
-					const SePtr<SeNodeBase > node = graffiti.GetNode();
+					const SePtr<SeNodeBase> node = graffiti.GetNode();
 					{
 						SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 						SlSimdMath::CopyMatrix(target->m_local, matrix.AsMatrix4());
@@ -733,7 +725,7 @@ void Race_GameTypeJetSetTag::Reset()
 			{
 				SlSimdMath::SlMatrix4A matrix;
 				{
-					const SePtr<SeNodeBase > node = marker.GetNode();
+					const SePtr<SeNodeBase> node = marker.GetNode();
 					const SlSimdMath::SlMatrix4& world = static_cast<SeInstanceTransformNode*>(node.Get())->m_world;
 					SlSimdMath::SlVec(world.row[0]).Store(&matrix.r0.X());
 					SlSimdMath::SlVec(world.row[1]).Store(&matrix.r1.X());
@@ -741,13 +733,13 @@ void Race_GameTypeJetSetTag::Reset()
 				}
 				SlSimdMath::SlVec(position).Store(&matrix.r3.X());
 				{
-					const SePtr<SeNodeBase > node = marker.GetNode();
+					const SePtr<SeNodeBase> node = marker.GetNode();
 					SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 					SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
 					target->SignalDirty();
 				}
 				{
-					const SePtr<SeNodeBase > node = marker.GetNode();
+					const SePtr<SeNodeBase> node = marker.GetNode();
 					{
 						SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 						SlSimdMath::CopyMatrix(target->m_local, matrix.AsMatrix4());
@@ -816,7 +808,7 @@ void Race_GameTypeJetSetTag::Reset()
 	m_introState = kIntroState_Start;
 }
 
-// UpdateMiniMapIcons: after the base's icons, the first player's view (while nobody carries the
+// after the base's icons, the first player's view (while nobody carries the
 // spray can) shows every can still out at its spawn point; otherwise every tag
 // point with a graffiti object shows the graffiti icon, dimmed (0.8) once tagged.
 unsigned int Race_GameTypeJetSetTag::UpdateMiniMapIcons(HUD::Minimap_Item* items, unsigned int maximum, unsigned int view)
@@ -867,7 +859,7 @@ unsigned int Race_GameTypeJetSetTag::UpdateMiniMapIcons(HUD::Minimap_Item* items
 		}
 		const SeInstanceTransformNode* point;
 		{
-			const SePtr<SeNodeBase > node = graffiti.GetNode();
+			const SePtr<SeNodeBase> node = graffiti.GetNode();
 			point = static_cast<SeInstanceTransformNode*>(node.Get());
 		}
 		if (count >= maximum)
@@ -899,13 +891,13 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 		}
 		SlSimdMath::SlMatrix4 matrix;
 		{
-			const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+			const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 			SlSimdMath::CopyMatrix(matrix, static_cast<SeInstanceTransformNode*>(node.Get())->m_world);
 		}
 		const float angle = static_cast<float>(deltaTime * kCanSpinRate);
 		SlMatrix4_PreRotateY(&matrix, angle);
 		{
-			const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+			const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 			{
 				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 				SlSimdMath::CopyMatrix(target->m_local, matrix);
@@ -919,7 +911,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 		}
 	}
 	m_carryDistance += deltaTime;
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		HUDUpdate(deltaTime, 0);
 	}
@@ -941,7 +933,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 			}
 			SlSimdMath::SlVector4 point;
 			{
-				const SePtr<SeNodeBase > node = graffiti.GetNode();
+				const SePtr<SeNodeBase> node = graffiti.GetNode();
 				point = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 			}
 			const SlSimdMath::SlVec offset = SlSimdMath::SlVec(point) - position;
@@ -950,7 +942,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 			if (SlSimdMath::Dot3(weighted, weighted).X() < best)
 			{
 				{
-					const SePtr<SeNodeBase > node = graffiti.GetNode();
+					const SePtr<SeNodeBase> node = graffiti.GetNode();
 					m_tagPosition = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 				}
 				best = distanceSq;
@@ -961,7 +953,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 				{
 					SlSimdMath::SlMatrix4A matrix;
 					{
-						const SePtr<SeNodeBase > node = m_cans[can].GetNode();
+						const SePtr<SeNodeBase> node = m_cans[can].GetNode();
 						const SlSimdMath::SlVector4* const local = static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row;
 						SlSimdMath::SlVec(local[0]).Store(&matrix.r0.X());
 						SlSimdMath::SlVec(local[1]).Store(&matrix.r1.X());
@@ -969,13 +961,13 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 					}
 					SlSimdMath::SlVec((static_cast<SeInstanceTransformNode*>(m_canSpawns[can].Get())->m_world.row[3])).Store(&matrix.r3.X());
 					{
-						const SePtr<SeNodeBase > node = m_cans[can].GetNode();
+						const SePtr<SeNodeBase> node = m_cans[can].GetNode();
 						SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 						SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
 						target->SignalDirty();
 					}
 					{
-						const SePtr<SeNodeBase > node = m_cans[can].GetNode();
+						const SePtr<SeNodeBase> node = m_cans[can].GetNode();
 						{
 							SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 							SlSimdMath::CopyMatrix(target->m_local, matrix.AsMatrix4());
@@ -1012,7 +1004,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 					}
 					if (j == m_numTags - 1)
 					{
-						SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+						SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 					}
 				}
 				m_carryDistance = 0.0f;
@@ -1051,14 +1043,14 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 			}
 			SlSimdMath::SlVector4 point;
 			{
-				const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+				const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 				point = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 			}
 			const float distanceSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(point) - position).X();
 			if (distanceSq < best)
 			{
 				{
-					const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+					const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 					m_tagPosition = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 				}
 				best = distanceSq;
@@ -1091,7 +1083,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 	if (first != 0 && first->m_view != Racer::kNoView && m_isActive != 0 && first->m_pRacerStats->m_lives < 1)
 	{
 		m_isActive = 0;
-		SendNetMessage_RaceModeEvent(1, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(1, eRaceModeEvent_GameWon, 0, 0);
 		EmSumoToolManager* const tools = EmSumoToolManager::ms_pSE_RTTI_SINGLETON;
 		const unsigned int player = Hash("HUD_1PLAYER_P1");
 		const unsigned int text = Hash("FAILED");
@@ -1121,7 +1113,7 @@ void Race_GameTypeJetSetTag::ModeUpdate(float deltaTime)
 		if (left < 0.0f)
 		{
 			m_timeLeft = -1.0f;
-			SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+			SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 			if (static_cast<int>(first->m_pRacerStats->m_lives) >= m_targetTimes[g_GameConfig.m_difficulty][2])
 			{
 				first->HandleScoringMessage(HASH_Score_EndingJetsettagUntouchable, 0, 1);
@@ -1155,12 +1147,12 @@ void Race_GameTypeJetSetTag::OnPostIntegrate(float)
 	(SlSimdMath::SlVec(heading) * kAhead + SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, kAbove, 0.0f)) + SlSimdMath::SlVec(position)).Store(carried);
 	SlSimdMath::SlMatrix4 matrix;
 	{
-		const SePtr<SeNodeBase > node(m_cans[m_carriedCan].GetNode());
+		const SePtr<SeNodeBase> node(m_cans[m_carriedCan].GetNode());
 		matrix = static_cast<SeInstanceTransformNode*>(node.Get())->m_local;
 	}
 	matrix.row[3] = carried;
 	{
-		const SePtr<SeNodeBase > node(m_cans[m_carriedCan].GetNode());
+		const SePtr<SeNodeBase> node(m_cans[m_carriedCan].GetNode());
 		SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_local, matrix);
 		static_cast<SeInstanceTransformNode*>(node.Get())->m_bLocalChanged = 1;
 		static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
@@ -1170,19 +1162,9 @@ void Race_GameTypeJetSetTag::OnPostIntegrate(float)
 		}
 	}
 	{
-		const SePtr<SeNodeBase > node(m_cans[m_carriedCan].GetNode());
+		const SePtr<SeNodeBase> node(m_cans[m_carriedCan].GetNode());
 		SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_world, matrix);
 		static_cast<SeGraphNode*>(node.Get())->SignalDirty();
-	}
-}
-
-namespace
-{
-	// a uniform scale of x, y and z (the size taken by reference; written out, CreateEntities folds it)
-	// kept: an inline of the original (see above)
-	inline SlSimdMath::SlVec UniformScale(const float& size)
-	{
-		return SlSimdMath::SlVec(size, size, size, 1.0f);
 	}
 }
 
@@ -1198,7 +1180,7 @@ void Race_GameTypeJetSetTag::CreateEntities()
 		{
 			for (int i = 0; i < m_numCans; ++i)
 			{
-				const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
+				const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
 				if (entity.Get() != 0)
 				{
 					if (HasNode(m_cans[i]))
@@ -1213,7 +1195,7 @@ void Race_GameTypeJetSetTag::CreateEntities()
 					{
 						SlMat placement;
 						{
-							const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+							const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 							const SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node.Get());
 							placement = SlMat(SlVec(transform->m_world.row[0]), SlVec(transform->m_world.row[1]), SlVec(transform->m_world.row[2]),
 								position);
@@ -1223,22 +1205,17 @@ void Race_GameTypeJetSetTag::CreateEntities()
 						const SlMat matrix = Multiply(SlMat(SlVec(scale.X(), 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale.Y(), 0.0f, 0.0f), SlVec(0.0f, 0.0f, scale.Z(), 0.0f),
 							SlVec(0.0f, 0.0f, 0.0f, scale.W())), placement);
 						{
-							const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+							const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 							SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 							matrix.Store(target->m_world);
 							target->SignalDirty();
 						}
 						{
-							const SePtr<SeNodeBase > node = m_cans[i].GetNode();
+							const SePtr<SeNodeBase> node = m_cans[i].GetNode();
 							{
 								SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 								matrix.Store(target->m_local);
-								target->m_bLocalChanged = 1;
-								target->SignalDirty();
-								if (SeNodeBase::ms_SystemIsInEditMode != 0)
-								{
-									SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-								}
+								target->LocalMatrixChanged();
 							}
 						}
 					}
@@ -1258,7 +1235,7 @@ void Race_GameTypeJetSetTag::CreateEntities()
 					.Get();
 				if (pyramid != 0)
 				{
-					const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(pyramid->Instance(0, root, 1).Get()));
+					const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(pyramid->Instance(0, root, 1).Get()));
 					if (entity.Get() != 0)
 					{
 						if (HasNode(m_tagGraffiti[i]))
@@ -1273,7 +1250,7 @@ void Race_GameTypeJetSetTag::CreateEntities()
 						{
 							SlMat placement;
 							{
-								const SePtr<SeNodeBase > node = m_tagGraffiti[i].GetNode();
+								const SePtr<SeNodeBase> node = m_tagGraffiti[i].GetNode();
 								const SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node.Get());
 								placement = SlMat(SlVec(transform->m_world.row[0]), SlVec(transform->m_world.row[1]), SlVec(transform->m_world.row[2]),
 									position);
@@ -1283,22 +1260,17 @@ void Race_GameTypeJetSetTag::CreateEntities()
 							const SlMat matrix = Multiply(SlMat(SlVec(scale.X(), 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale.Y(), 0.0f, 0.0f), SlVec(0.0f, 0.0f, scale.Z(), 0.0f),
 								SlVec(0.0f, 0.0f, 0.0f, scale.W())), placement);
 							{
-								const SePtr<SeNodeBase > node = m_tagGraffiti[i].GetNode();
+								const SePtr<SeNodeBase> node = m_tagGraffiti[i].GetNode();
 								SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 								matrix.Store(target->m_world);
 								target->SignalDirty();
 							}
 							{
-								const SePtr<SeNodeBase > node = m_tagGraffiti[i].GetNode();
+								const SePtr<SeNodeBase> node = m_tagGraffiti[i].GetNode();
 								{
 									SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 									matrix.Store(target->m_local);
-									target->m_bLocalChanged = 1;
-									target->SignalDirty();
-									if (SeNodeBase::ms_SystemIsInEditMode != 0)
-									{
-										SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-									}
+									target->LocalMatrixChanged();
 								}
 							}
 						}
@@ -1316,7 +1288,7 @@ void Race_GameTypeJetSetTag::CreateEntities()
 		{
 			for (int i = 0; i < m_numTags; ++i)
 			{
-				const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
+				const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
 				if (entity.Get() != 0)
 				{
 					if (HasNode(m_tagMarkers[i]))
@@ -1331,7 +1303,7 @@ void Race_GameTypeJetSetTag::CreateEntities()
 					{
 						SlMat placement;
 						{
-							const SePtr<SeNodeBase > node = m_tagGraffiti[i].GetNode();
+							const SePtr<SeNodeBase> node = m_tagGraffiti[i].GetNode();
 							const SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node.Get());
 							placement = SlMat(SlVec(transform->m_world.row[0]), SlVec(transform->m_world.row[1]), SlVec(transform->m_world.row[2]),
 								position);
@@ -1341,22 +1313,17 @@ void Race_GameTypeJetSetTag::CreateEntities()
 						const SlMat matrix = Multiply(SlMat(SlVec(scale.X(), 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale.Y(), 0.0f, 0.0f), SlVec(0.0f, 0.0f, scale.Z(), 0.0f),
 							SlVec(0.0f, 0.0f, 0.0f, scale.W())), placement);
 						{
-							const SePtr<SeNodeBase > node = m_tagMarkers[i].GetNode();
+							const SePtr<SeNodeBase> node = m_tagMarkers[i].GetNode();
 							SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 							matrix.Store(target->m_world);
 							target->SignalDirty();
 						}
 						{
-							const SePtr<SeNodeBase > node = m_tagMarkers[i].GetNode();
+							const SePtr<SeNodeBase> node = m_tagMarkers[i].GetNode();
 							{
 								SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 								matrix.Store(target->m_local);
-								target->m_bLocalChanged = 1;
-								target->SignalDirty();
-								if (SeNodeBase::ms_SystemIsInEditMode != 0)
-								{
-									SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-								}
+								target->LocalMatrixChanged();
 							}
 						}
 					}
@@ -1375,8 +1342,8 @@ void Race_GameTypeJetSetTag::CreateEntities()
 				(RaceHandler::m_ppCar != 0 && i >= 0 && i < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[i] : 0;
 			if (racer != 0 && i != 0)
 			{
-				const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(
-					definition->Instance(0, racer->m_models[::eVehicleType_Car].m_pEntity.Get(), 1).Get()));
+				const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(
+					definition->Instance(0, racer->m_models[eVehicleType_Car].m_pEntity.Get(), 1).Get()));
 				if (entity.Get() != 0)
 				{
 					ArenaObject& lights = m_objectsB[m_numObjectsB];
@@ -1393,16 +1360,11 @@ void Race_GameTypeJetSetTag::CreateEntities()
 						UniformScale(kLightsScale).Store(&scale.X());
 						const SlMat matrix(SlVec(scale.X(), 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale.Y(), 0.0f, 0.0f),
 							SlVec(0.0f, 0.0f, scale.Z(), 0.0f), SlVec(offset));
-						const SePtr<SeNodeBase > node = lights.GetNode();
+						const SePtr<SeNodeBase> node = lights.GetNode();
 						{
 							SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 							matrix.Store(target->m_local);
-							target->m_bLocalChanged = 1;
-							target->SignalDirty();
-							if (SeNodeBase::ms_SystemIsInEditMode != 0)
-							{
-								SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-							}
+							target->LocalMatrixChanged();
 						}
 					}
 					++m_numObjectsB;
@@ -1412,6 +1374,8 @@ void Race_GameTypeJetSetTag::CreateEntities()
 	}
 }
 
+// when enabling, the can and tag spawns are the first tagged node of each name found, then the
+// scene objects are made; either way the mode resets.
 int Race_GameTypeJetSetTag::EnableGameNodes(unsigned int enable)
 {
 	if (Race_GameTypeBase::EnableGameNodes(enable) == 0)
@@ -1420,28 +1384,28 @@ int Race_GameTypeJetSetTag::EnableGameNodes(unsigned int enable)
 	}
 	if (enable != 0)
 	{
-		Se_TPointerArray<SeManagedNode > found;
+		Se_TPointerArray<SeManagedNode> found;
 		m_numCans = 0;
 		m_numTags = 0;
 		const SeManagerBase* const tagged = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 		if (tagged != 0)
 		{
-			char tag[0x104];
+			char tag[260];
 			for (unsigned int i = 1; i <= kMaxSpawns; ++i)
 			{
-				sprintf_s(tag, 0x100, "Can_spawn%i", i);
+				sprintf_s(tag, 256, "Can_spawn%i", i);
 				if (tagged->FindInstancesByTag(tag, found) != 0)
 				{
-					const SePtr<SeNodeBase > spawn(found[0]);
+					const SePtr<SeNodeBase> spawn(found[0]);
 					m_canSpawns[m_numCans++] = spawn;
 				}
 			}
 			for (unsigned int i = 1; i <= kMaxSpawns; ++i)
 			{
-				sprintf_s(tag, 0x100, "Tag_spawn%i", i);
+				sprintf_s(tag, 256, "Tag_spawn%i", i);
 				if (tagged->FindInstancesByTag(tag, found) != 0)
 				{
-					const SePtr<SeNodeBase > spawn(found[0]);
+					const SePtr<SeNodeBase> spawn(found[0]);
 					m_tagSpawns[m_numTags++] = spawn;
 				}
 			}

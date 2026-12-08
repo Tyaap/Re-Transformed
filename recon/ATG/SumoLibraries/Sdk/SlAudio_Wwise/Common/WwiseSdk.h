@@ -1,11 +1,8 @@
 #pragma once
-// Hand-written. The Wwise SDK v2012.2 build 4419 headers (toolchains/sdk/wwise_v2012.2_4419/include,
-// docs/ExternalSDKs.md): the game links Audiokinetic's Win32_vc100 Release libraries, so the types
-// and functions it uses from Wwise come from the SDK's own headers. The generated headers of Wwise
-// types (docs/WwiseSdkTypes.txt) include this file instead of declaring them.
-// AK_OPTIMIZED: the Release libraries are the optimised (no communication / monitoring) build.
-// WIN32: the platform define Wwise's AkPlatforms.h selects the Windows headers by (a project define
-// in Audiokinetic's builds; this build does not set it globally).
+// The Wwise SDK v2012.2 build 4419 headers: the game links Audiokinetic's Win32_vc100 Release libraries, so the types
+// and functions it uses from Wwise come from the SDK's own headers. AK_OPTIMIZED: the Release libraries are the
+// optimised (no communication / monitoring) build. WIN32: the platform define Wwise's AkPlatforms.h selects the
+// Windows headers by (a project define in Audiokinetic's builds; this build does not set it globally).
 #ifndef AK_OPTIMIZED
 #define AK_OPTIMIZED
 #endif

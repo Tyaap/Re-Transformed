@@ -1,5 +1,3 @@
-// Binary search of the key frame table (m_count entries, sorted by their name hash) for `hash`;
-// returns the entry or 0.
 #include "KeyFrameManager.h"
 
 // the table belongs to the load set's file: only forgotten
@@ -12,6 +10,8 @@ KeyFrameManager::~KeyFrameManager()
 	}
 }
 
+// Binary search of the key frame table (m_count entries, sorted by their name hash) for `hash`;
+// returns the entry or 0.
 CKeyFrameEntry* KeyFrameManager::GetKeyFrameEntry(unsigned int hash) const
 {
 	if (m_count > 0)

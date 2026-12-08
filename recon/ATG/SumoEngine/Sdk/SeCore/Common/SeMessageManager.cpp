@@ -1,25 +1,23 @@
 
 #include "SeMessageManager.h"
 #include "SeNodeBase.inl"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "SeMessageManagerTypes.h"
-#include <string.h>
-#include "SeCore/Common/SeNodeBase.h"
-#include "SeCore/Common/SePtr.h"
+#include "SeNodeBase.h"
+#include "SePtr.h"
 #include "SeApp.h"
 #include "SeClockManager.h"
 #include "SeManagerBase.h"
 #include "SlMemory/Common/SlMemoryManager_FasterList.h"
-#include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeRTTI.h"
+#include "SeRttiTemplates.h"
+#include "SeTArray.h"
+#include <new>
+#include <string.h>
 
 class SeMenu;
 
-// The class's editor category.
-
-SeMessageManager* SeMessageManager::ms_pSE_RTTI_SINGLETON;                      // 0x00E9A360 (read raw)
+SeMessageManager* SeMessageManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A360 (read raw)
 
 // A message (0x7C bytes): its time (seconds and fraction), its sender and target nodes, a callback
 // object, a value, three words and its name and parameter strings; the attribute "buttons" of
@@ -27,7 +25,6 @@ SeMessageManager* SeMessageManager::ms_pSE_RTTI_SINGLETON;                      
 // types (the timed queue, the heap and its block tracker, the listener map, the handlers) are in
 // SeMessageManagerTypes.h.
 // Sending a message hands it to the message manager, when there is one, through a virtual of the manager.
-
 void SeMessageBase::Send()
 {
 	SeMessageManager* const manager = SeMessageManager::ms_pSE_RTTI_SINGLETON;
@@ -93,9 +90,7 @@ int SeTimedQueue::FindSlot(float time) const
 	return high;
 }
 
-// SlHeap_BasicSingle<SlMemoryManager_FasterList, SlMutex>::SlHeap_BasicSingle(name, flag, flag):
-// the heap's name, the memory manager's ("Main"; no blocks, a 32 byte granule), an empty chunk
-// list whose sentinel is tagged "TAG{" ... "}GAT", the mutex and no block tracker
+// the memory manager over the heap's name and debug fill flag, no debug heap yet, and the track flag
 SlHeapBasicSingle::SlHeapBasicSingle(const char* name, bool debugFill, bool track)
 	: SlMemoryManager_FasterList(name, debugFill), m_pDebugHeap(0), m_bTrack(track)
 {
@@ -166,7 +161,7 @@ void SeTimedQueue::InsertAt(int index, SeTimedQueueEntry* entry)
 	const unsigned int count = m_entries.GetSize() + 1;
 	if (m_entries.m_capacity < count)
 	{
-		SeTimedQueueEntry** const grown = new (0x20) SeTimedQueueEntry*[count];
+		SeTimedQueueEntry** const grown = new (32) SeTimedQueueEntry*[count];
 		for (unsigned int i = 0; i < m_entries.GetSize(); ++i)
 		{
 			grown[i] = m_entries[i];
@@ -205,7 +200,6 @@ void SeMessageBase::Reset()
 // TRIGGER triggers it, kinds 11..16 switch on flag bits of it (1, 1|4, 1|2, 1|2|4, 4, 2)
 void SeMessageBaseInHandler::OnMessage(SeMessageBase* message)
 {
-	// The empty function called here is left out; its name is unknown.
 	SeNodeBase* const owner = message->m_pSender.Get();
 	const unsigned int index = static_cast<unsigned int>(message->m_id);
 	if (owner == 0 || index >= m_messages.m_count)
@@ -242,8 +236,9 @@ void SeMessageBaseInHandler::OnMessage(SeMessageBase* message)
 	owner->ModifyNodeBaseFlags(bits, 0);
 }
 
-// A message whose sender is a node and whose
-// index names one of this handler's messages: kind 10 stops the sender's trigger (its OnStopTrigger), kinds 11..16 set flag bits of it (1, 1|4, 1|2, 1|2|4, 4, 2) as the node's state setters do.
+// A message whose sender is a node and whose index names one of this handler's messages: kind 10 stops the sender's
+// trigger (its OnStopTrigger), kinds 11..16 set flag bits of it (1, 1|4, 1|2, 1|2|4, 4, 2) as the node's state
+// setters do.
 void SeMessageBaseOutHandler::OnMessage(SeMessageBase* message)
 {
 	SeNodeBase* const sender = message->m_pSender.Get();
@@ -421,8 +416,7 @@ SeMessageHandlerBase::SeMessageHandlerBase(SeManagerBase* manager)
 	m_name = "Invalid";
 }
 
-// each message's string freed, the array freed (unless flag 0x4000 says it is not the
-// handler's), then the name
+// nothing of its own: the members are destroyed after it
 SeMessageHandlerBase::~SeMessageHandlerBase()
 {
 }
@@ -431,10 +425,9 @@ SeMessageHandlerBase::~SeMessageHandlerBase()
 // manager under the heap's mutex, then forgotten by the debug heap if there is one
 void SlHeapBasicSingle::Free(void* memory)
 {
-	const SlMutex& lock = m_mutex;
-	lock.Lock();
+	m_mutex.Lock();
 	SlMemoryManager_FasterList::Free(memory);
-	lock.Unlock();
+	m_mutex.Unlock();
 	SlDebugHeap<SlMutex>* const debugHeap = m_pDebugHeap;
 	if (debugHeap != 0)
 	{
@@ -471,7 +464,6 @@ void SeMessageManager::OnUpdate()
 		return;
 	}
 	const SlMutexLock lock(m_queueMutex);
-	// The empty function called here is left out; its name is unknown.
 	SeMessageBase* message = static_cast<SeMessageBase*>(m_queue.Last());
 	for (;;)
 	{
@@ -564,10 +556,9 @@ void SeMessageManager::SetMetaFileSerialise(unsigned int serialise)  // 0x0050E3
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void SeMessageManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // a message appended; a full array grows by the step into a new 16-aligned block, and the step

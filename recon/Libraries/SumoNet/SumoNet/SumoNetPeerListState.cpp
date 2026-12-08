@@ -1,15 +1,9 @@
-// The state is a list of up to 13 peers: an address (a 16-byte record whose first byte is a
-// "valid" flag and whose last 8 bytes travel in the packets) and a 16-bit peer id, 0x18 bytes
-// each. The host changes the list (AddPeer, RemovePeer) and its host manager sends the
-// change to the others, who apply it in ReadProperty. Helpers: AddPeerToList, RemovePeerFromList, FindPeerIndex;
-// the addresses are read by NetAddr::Read. The state notifies its owner through two cdecl
-// callbacks after it has changed (peer added: address, id, context; peer removed: id, context).
-// On the other peers a callback is called even when the peer was already in the list / not in it.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_uPeerCount, m_peers, m_pfnPeerAdded, m_pPeerAddedContext,
-// m_pfnPeerRemoved, m_pPeerRemovedContext, m_pHostManager, NetPeerListEntry,
-// the k* constants and every
-// local and parameter name.
+// The state is a list of up to 13 peers: an address (a 16-byte record whose first byte is a "valid" flag and whose last
+// 8 bytes travel in the packets) and a 16-bit peer id, 0x18 bytes each. The host changes the list (AddPeer, RemovePeer)
+// and its host manager sends the change to the others, who apply it in ReadProperty. Helpers: AddPeerToList,
+// RemovePeerFromList, FindPeerIndex; the addresses are read by NetAddr::Read. The state notifies its owner through two
+// cdecl callbacks after it has changed (peer added: address, id, context; peer removed: id, context). On the other
+// peers a callback is called even when the peer was already in the list / not in it.
 #include "SlMemory/Common/SlMemory.h"
 #include "HostManager.h"
 #include "SumoNetAddr.h"
@@ -27,7 +21,6 @@ namespace SumoNet
 	{
 	}
 
-	// nothing to release (the arrays of entries are destroyed with __vec_delete).
 	NetPeerListEntry::~NetPeerListEntry()
 	{
 	}
@@ -35,7 +28,6 @@ namespace SumoNet
 	namespace
 	{
 		const int kCountBits = 4;
-		const int kPeerIdBits = 16;
 		const int kPropertyBits = 1;
 	}
 
@@ -100,8 +92,9 @@ namespace SumoNet
 		for (; remaining != 0; --remaining)
 		{
 			NetAddr address;
+			NetId peerId;
 			address.Read(&packet);
-			const NetId peerId(static_cast<unsigned short>(packet.Read(kPeerIdBits)));
+			peerId.Read(&packet);
 
 			AddPeerToList(address, peerId);
 
@@ -117,22 +110,23 @@ namespace SumoNet
 
 	void NetPeerListState::ReadProperty(NetInPacket& packet)
 	{
-		switch (packet.Read(kPropertyBits))
+		const int property = packet.Read(kPropertyBits);
+		NetAddr address;
+		NetId peerId;
+
+		switch (property)
 		{
 		case kProperty_AddPeer:
-		{
-			NetAddr address;
 			address.Read(&packet);
-			const NetId peerId(static_cast<unsigned short>(packet.Read(kPeerIdBits)));
+			peerId.Read(&packet);
 
 			AddPeerToList(address, peerId);
 
 			m_pfnPeerAdded(address, peerId, m_pPeerAddedContext);
 			break;
-		}
 		case kProperty_RemovePeer:
 		{
-			const NetId peerId(static_cast<unsigned short>(packet.Read(kPeerIdBits)));
+			peerId.Read(&packet);
 
 			RemovePeerFromList(peerId);
 

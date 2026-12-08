@@ -1,24 +1,22 @@
 #include "SeAudio_WwiseManager.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
-#include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-
+#include "SeAudio_Wwise_Environment_Node.h"
+#include "SeAudio_Event_ParamControl.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"  // AK_EndOfEvent
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/SlAudio_WwiseCallBackObject.h"
+#include "SlAudio_Wwise/Common/WwiseSdk.h"  // AK_EndOfEvent
+#include "SlAudio_Wwise/Common/SlAudio_WwiseCallBackObject.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/Se_TDataArray.h"
 #include "SoundParamCallBack.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
 
 void SeAudio_Wwise_ParamControl_InstanceNode::SetAudioOutputControllerMask(unsigned int mask)
@@ -103,13 +101,11 @@ void SeAudio_Wwise_ParamControl_InstanceNode::SetActiveListeners(unsigned int li
 
 // A new parameter control: not registered with Wwise, no environment or data, its own callback
 // object pointing back at it, no playing IDs, the first listener (mask 1).
-
 SeAudio_Wwise_ParamControl_InstanceNode::SeAudio_Wwise_ParamControl_InstanceNode()
 	: m_gameObject(0), m_registered(0),
 	m_data(0), m_unknown194(0), m_unknown198(0)
 {
-	SoundParamCallBack* const callBack = new SoundParamCallBack();
-	m_pCallBack = callBack;
+	m_pCallBack = new SoundParamCallBack();
 	static_cast<SoundParamCallBack*>(m_pCallBack.Get())->m_pNode = this;
 	m_unknown170 = 0;
 	m_unknown174 = 0;
@@ -183,7 +179,8 @@ void SeAudio_Wwise_ParamControl_InstanceNode::CleanUp()
 
 int SeAudio_Wwise_ParamControl_InstanceNode::OnScheduledForDeletion()
 {
-	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && m_pDefinition != 0 && static_cast<const ::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pDefinition.Get())->m_environmental != 0
+	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && m_pDefinition != 0 &&
+		static_cast<const SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pDefinition.Get())->m_environmental != 0
 		&& SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
 		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->RemoveEnvironmentSubscriber(this);
@@ -192,7 +189,7 @@ int SeAudio_Wwise_ParamControl_InstanceNode::OnScheduledForDeletion()
 	unsigned int* const playing = m_pPlayingIDs;
 	if (playing != 0)
 	{
-		// the array delete of the PC build (Free with 1)
+		// the playing IDs are an array, freed through the global allocator
 		if (g_pGlobalAllocator == 0)
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
@@ -209,7 +206,7 @@ void SeAudio_Wwise_ParamControl_InstanceNode::OnUpdate()
 	{
 		return;
 	}
-	::SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pDefinition.Get());
+	SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pDefinition.Get());
 	if (m_registered == 0)
 	{
 		const char* name = GetName();
@@ -267,8 +264,7 @@ int SeAudio_Wwise_ParamControl_InstanceNode::OnPostLoadResolve()
 {
 	if (m_pEnvironment == 0)
 	{
-		SeAudio_Wwise_Environment_Object* const environment = new SeAudio_Wwise_Environment_Object();
-		m_pEnvironment = environment;
+		m_pEnvironment = new SeAudio_Wwise_Environment_Object();
 	}
 	m_numPlayingIDs = 0;
 	return SeInstanceTransformNode::OnPostLoadResolve();
@@ -299,7 +295,7 @@ Wwise_ControlEvent* SeAudio_Wwise_ParamControl_InstanceNode::GetEvent(int index)
 	{
 		return 0;
 	}
-	::SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pDefinition.Get());
+	SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pDefinition.Get());
 	Wwise_ControlEvent* event = definition->m_events.GetItemPtr(0);
 	for (unsigned int i = 0; i < definition->m_events.GetSize(); ++i)
 	{
@@ -348,7 +344,7 @@ int SeAudio_Wwise_ParamControl_InstanceNode::FadeEvent(int index, int fadeTime)
 	return 0;
 }
 
-// The emitter's destructor cleans up its sounds and game object; the transform node's destructor
+// The instance's destructor cleans up its sounds and game object; the transform node's destructor
 // runs after it.
 SeAudio_Wwise_ParamControl_InstanceNode::~SeAudio_Wwise_ParamControl_InstanceNode()
 {
@@ -392,7 +388,6 @@ void SeAudio_Wwise_ParamControl_InstanceNode::OnMessage(SeMessageBase* message)
 }
 
 // An instance made from the definition, and subscribed to the environments when it asks.
-
 SePtr<SeInstanceNode> SeAudio_Wwise_ParamControl_DefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
 	SePtr<SeAudio_Wwise_ParamControl_InstanceNode> instance;

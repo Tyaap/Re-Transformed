@@ -1,22 +1,20 @@
 #include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
 #include "OrbitalCamera.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "Racer.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
-
-// 0x00C540F8: an angle CameraApprovalViewerSubject::Update accumulates and applies in the same way.
 
 OrbitalCamera::OrbitalCamera(Racer* racer) : ::SlCameraBase("Orbital_Camera"), m_subject(racer)
 {
 	m_pRacer = racer;
 	m_subject.m_pOwner = racer;
-	SetSubject(static_cast<SlCameraSubject*>(&m_subject), true);
+	SetSubject(&m_subject, true);
 	m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f, 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
 }
 
@@ -24,18 +22,6 @@ OrbitalCamera::OrbitalCamera(Racer* racer) : ::SlCameraBase("Orbital_Camera"), m
 OrbitalCamera::~OrbitalCamera()
 {
 }
-
-// Constructor:
-// SlCameraBase("Orbital_Camera"), then the OrbitalCamera vtable is stored;
-// m_subject is constructed with CameraApprovalViewerSubject(racer);
-// m_pRacer = racer;
-// the racer is also the subject's owner (m_subject.m_pOwner);
-// SetSubject(&m_subject, true);
-// m_subject.SetParameters(true, false, true, 0.1f, -20.0f, -1.0f, 4.0f, -1.4707963f, 1.4707963f,
-// 1.0f, -2.0f, 2.0f, 1.0f, 1.0f);
-// The deleting destructor stores the vtable, destroys m_subject
-// (~CameraApprovalViewerSubject), then the SlCameraBase part, and frees the object when asked to:
-// an empty body in the source.
 
 void OrbitalCamera::OnUpdate(float dt)
 {
@@ -64,9 +50,10 @@ void OrbitalCamera::OnUpdate(float dt)
 	yAxis.Store(transform.row[1]);
 	zAxis.Store(transform.row[2]);
 	position.Store(transform.row[3]);
+	// the roll angle the subject's Update accumulates
 	SlMatrix_RotateLocalZ(transform.AsMatrix4(), CameraApprovalViewerSubject::m_fRoll);
 
 	SlVec(transform.row[1]).Store(m_info.m_up);
 	m_info.m_position = target;
-	(SlSimdMath::SlVec(target) - (SlSimdMath::SlVec(offsetXY) + SlSimdMath::SlVec(offsetZ))).Store(m_info.m_lookAt);
+	(SlVec(target) - (SlVec(offsetXY) + SlVec(offsetZ))).Store(m_info.m_lookAt);
 }

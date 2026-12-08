@@ -1,39 +1,34 @@
 #pragma once
-// Hand-written. The physics library's growable arrays: { data, count, capacity }, storage from
-// SlPhysicsAllocator (16-byte aligned).
-// The 4-byte element add, shared by the collision world's free unique
-// ids (+0x68), the result pair manager's (+0x30) and the sweep and prune's (+0x38): adding grows
-// an empty array to 32 elements and a full one to twice its size, keeping the contents.
-// SlCoreArray<T> is the original's name (Wii U symbols: SlCoreArray<SAPBox>::operator[] 02EA6DC8,
-// SlConstraintBallSocket::SetupSolve takes SlCoreArray<SlPhysicsSolverConstraint>&); the members' names are descriptive.
+// The physics library's growable arrays: { data, count, capacity }, storage from SlPhysicsAllocator (16-byte aligned).
+// The 4-byte element add, shared by the collision world's free unique ids, the result pair manager's and the sweep and
+// prune's: adding grows an empty array to 32 elements and a full one to twice its size, keeping the contents.
 #include <new>
 #include <string.h>
 
-// The physics allocator (docs/Overrides.csv: hand): its hooks ms_pAllocateFunc / ms_pFreeFunc.
-// Construct<T> (named by the original's symbols) makes a T in 16-byte aligned memory from it.
+// The physics allocator: its hooks ms_pAllocateFunc / ms_pFreeFunc.
+// Construct<T> makes a T in 16-byte aligned memory from it.
 class SlPhysicsAllocator
 {
 public:
 	static void* (*ms_pAllocateFunc)(unsigned int size, unsigned int alignment);  // 0x00BC1344
-	static void (*ms_pFreeFunc)(void* memory);                                   // 0x00BC1348
+	static void (*ms_pFreeFunc)(void* memory);  // 0x00BC1348
 
 	template <typename T>
 	static T* Construct()
 	{
-		void* const memory = ms_pAllocateFunc(sizeof(T), 0x10);
+		void* const memory = ms_pAllocateFunc(sizeof(T), 16);
 		return new (memory) T();
 	}
 
 	template <typename T, typename A>
 	static T* Construct(A& arg)
 	{
-		void* const memory = ms_pAllocateFunc(sizeof(T), 0x10);
+		void* const memory = ms_pAllocateFunc(sizeof(T), 16);
 		return new (memory) T(arg);
 	}
 
-	// a T made by Construct destroyed (through its destructor, virtual where T's is) and its
-	// memory given back; nothing for none
-	// objects made in one block: each destroyed, then the block freed (0x0043A910 for SlCollisionResult)
+	// a T made by Construct destroyed (through its destructor, virtual where T's is) and its memory given back;
+	// an array of objects made in one block: each destroyed, then the block given back
 	template <typename T>
 	static void DestructArray(T* objects, unsigned int count)
 	{
@@ -98,14 +93,14 @@ struct SlCoreArray
 		{
 			return;
 		}
-		T* const storage = static_cast<T*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(T), 0x10));
+		T* const storage = static_cast<T*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(T), 16));
 		for (unsigned int i = m_capacity; i < capacity; ++i)
 		{
 			new (&storage[i]) T;
 		}
 		if (m_pData != 0)
 		{
-			memcpy(storage, m_pData, m_capacity * sizeof(T));
+			memcpy(storage, m_pData, m_capacity* sizeof(T));
 			if (m_pData != 0)
 			{
 				SlPhysicsAllocator::ms_pFreeFunc(m_pData);
@@ -115,8 +110,7 @@ struct SlCoreArray
 		m_capacity = capacity;
 	}
 
-	// a value added at the end: an empty array grows to 32 elements, a full one to twice its size
-	// (pointer arrays also have Append, the by-value form the PC keeps out of line: SlCoreArray<T *>);
+	// a value added at the end: an empty array grows to 32 elements, a full one to twice its size;
 	// defined in SlCollisionWorld.cpp, for the free-id arrays
 	void PushBack(const T& value);
 
@@ -125,7 +119,7 @@ struct SlCoreArray
 	{
 		if (m_capacity == 0)
 		{
-			Reserve(0x20);
+			Reserve(32);
 		}
 		else if (m_count >= m_capacity)
 		{
@@ -139,8 +133,8 @@ struct SlCoreArray
 	const T& operator[](unsigned int index) const { return m_pData[index]; }
 };
 
-// The array of pointers: the same storage (a
-// by-value T cannot be a member of the general array, whose elements are 16-aligned). Names descriptive.
+// The array of pointers: the same storage (a by-value T cannot be a member of the general array, whose elements are
+// 16-aligned).
 template <typename T>
 struct SlCoreArray<T*>
 {
@@ -179,14 +173,14 @@ struct SlCoreArray<T*>
 		{
 			return;
 		}
-		T** const storage = static_cast<T**>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(T*), 0x10));
+		T** const storage = static_cast<T**>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(T*), 16));
 		for (unsigned int i = m_capacity; i < capacity; ++i)
 		{
 			new (&storage[i]) T*;
 		}
 		if (m_pData != 0)
 		{
-			memcpy(storage, m_pData, m_capacity * sizeof(T*));
+			memcpy(storage, m_pData, m_capacity* sizeof(T*));
 			if (m_pData != 0)
 			{
 				SlPhysicsAllocator::ms_pFreeFunc(m_pData);
@@ -197,12 +191,11 @@ struct SlCoreArray<T*>
 	}
 
 	// a value added at the end: an empty array grows to 32 elements, a full one to twice its size
-	// (pointer arrays use Append below, the by-value form the PC keeps out of line)
 	void PushBack(T* const& value)
 	{
 		if (m_capacity == 0)
 		{
-			Reserve(0x20);
+			Reserve(32);
 		}
 		else if (m_count >= m_capacity)
 		{
@@ -229,13 +222,12 @@ struct SlCoreArray<T*>
 		return 0;
 	}
 
-	// a pointer added at the end, growing as PushBack does (the SlXMLAttribute array's copy takes the
-	// array).
+	// a pointer added at the end, growing as PushBack does.
 	void Append(T* value)
 	{
 		if (m_capacity == 0)
 		{
-			Reserve(0x20);
+			Reserve(32);
 		}
 		else if (m_count >= m_capacity)
 		{
@@ -249,7 +241,7 @@ struct SlCoreArray<T*>
 	{
 		if (m_capacity == 0)
 		{
-			Reserve(0x20);
+			Reserve(32);
 		}
 		else if (m_count >= m_capacity)
 		{

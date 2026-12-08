@@ -7,9 +7,9 @@ class SlCollisionResultInfo;
 class ArenaCollisionListener : public SlCollisionListener
 {
 public:
-    virtual void OnAddResult(const SlCollisionResultInfo&) override; // 0x0088E880
+	virtual void OnAddResult(const SlCollisionResultInfo&) override; // 0x0088E880
 
-    ArenaCollisionListener() {}
+	ArenaCollisionListener() {}
 
-    ArenaObject * m_pObject; // +0x8
+	ArenaObject* m_pObject; // +0x8
 };

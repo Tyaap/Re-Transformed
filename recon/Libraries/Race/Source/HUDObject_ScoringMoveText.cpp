@@ -25,11 +25,11 @@
 #include "Libraries/Race/Source/RacingGame/HUDQueuedTextCallback.h"
 #include "HUDQueuedTextItem.h"
 #include "HUDObjectNames.h"
-#include <math.h>
 #include "ToolSceneManager.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/Race/Source/HUDInstance.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "HUDInstance.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -68,8 +68,7 @@ namespace HUD
 		HUDObject::Reset();
 		m_queue.Reset();
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_GROUP].m_hashes[m_viewColumn];
-		SceneManager* const keyScenes = ToolSceneManager();
-		keyScenes->SetToKeyframe(object, kKeyframe_SnazzyHidden, true);
+		ToolSceneManager()->SetToKeyframe(object, kKeyframe_SnazzyHidden, true);
 	}
 
 	void HUDObject_SuperSnazzyText::Update(float deltaTime)
@@ -98,7 +97,8 @@ namespace HUD
 			const unsigned int textC = g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_3].m_hashes[m_viewColumn];
 			ToolSceneManager()->ChangeTextObjectString(textC, &item.m_text);
 			ToolSceneManager()->ShowObject(g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_GROUP].m_hashes[m_viewColumn], true);
-			ToolSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_GROUP].m_hashes[m_viewColumn], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_GROUP].m_hashes[m_viewColumn],
+				HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 			item.m_state = HUD::HUDQueuedTextItem::kState_In;
 		}
 		else if (state == HUD::HUDQueuedTextItem::kState_In)
@@ -116,7 +116,8 @@ namespace HUD
 			item.m_time = time - deltaTime;
 			if (time - deltaTime <= 0.0f)
 			{
-				ToolSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_GROUP].m_hashes[m_viewColumn], HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_STAR_MAIN_TEXT_GROUP].m_hashes[m_viewColumn],
+					HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
 				item.m_state = HUD::HUDQueuedTextItem::kState_Out;
 			}
 		}
@@ -147,8 +148,7 @@ namespace HUD
 		HUDObject::Reset();
 		m_queue.Reset();
 		const unsigned int bar = g_HUDObjectNames[HUD::HUD_OBJ_SCORING_MOVE].m_hashes[m_viewColumn];
-		SceneManager* const keyScenes2 = ToolSceneManager();
-		keyScenes2->SetToKeyframe(bar, HUDHash_ANIM_OFF_END, true);
+		ToolSceneManager()->SetToKeyframe(bar, HUDHash_ANIM_OFF_END, true);
 	}
 
 	void HUDObject_ScoringMoveText::Update(float deltaTime)
@@ -160,9 +160,9 @@ namespace HUD
 		HUDObject::Update(deltaTime);
 		const unsigned int viewports = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
 		const bool many = 2 < viewports;
-		const int left = many ? -0xC8 : 0x14;
-		const int textLeft = many ? -0x190 : -0x7D;
-		const int right = many ? -0x26C : -0x18C;
+		const int left = many ? -200 : 20;
+		const int textLeft = many ? -400 : -125;
+		const int right = many ? -620 : -396;
 		HUDQueuedTextItem& item = m_queue.m_items[m_queue.m_readIndex];
 		const int state = item.m_state;
 		if (state == HUD::HUDQueuedTextItem::kState_New)

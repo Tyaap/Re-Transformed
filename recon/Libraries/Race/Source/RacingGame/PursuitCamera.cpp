@@ -1,21 +1,17 @@
-// The camera that follows a racer after the end of a pursuit: it sits 40 units behind the racer on the line
-// from the point of the racing line below the racer (smoothed, 10% per update) to the racer, 8 units ahead
-// along the racer's heading, and looks at a point 3 units ahead of it. CheckCamerPos pulls the camera in
-// front of anything the ray from the target to it hits.
-// Identifiers that are not from the matched symbols are descriptive guesses: the member names (the
-// first-update flag, the collision world, the smoothed offset, the subject object, the racing line tracker,
-// the racer), kRayCast*, kSubject_*, kCamera*, the g_SlVector4_Zero, g_RacingLineSearchDistance (read as
-// 10.0) and the local names. The "subject object" holds a velocity-like vector and the position.
+// The camera that follows a racer after the end of a pursuit: it sits 40 units behind the racer on the line from the
+// point of the racing line below the racer (smoothed, 10% per update) to the racer, 8 units ahead along the racer's
+// heading, and looks at a point 3 units ahead of it. CheckCamerPos pulls the camera in front of anything the ray from
+// the target to it hits. The "subject object" holds a velocity-like vector and the position.
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "PursuitEndCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <string.h>
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
 
 class Racer;
 
@@ -62,10 +58,9 @@ void PursuitEndCamera::GetTargetPos(SlSimdMath::SlVector4& result)
 			m_offset = relative;
 		}
 
-		SlSimdMath::SlVector4& offset = m_offset;
-		offset.X() = static_cast<float>(offset.X() + (relative.X() - offset.X()) * kOffsetSmoothing);
-		offset.Y() = static_cast<float>((relative.Y() - offset.Y()) * kOffsetSmoothing + offset.Y());
-		offset.Z() = static_cast<float>((relative.Z() - offset.Z()) * kOffsetSmoothing + offset.Z());
+		m_offset.X() = static_cast<float>(m_offset.X() + (relative.X() - m_offset.X()) * kOffsetSmoothing);
+		m_offset.Y() = static_cast<float>((relative.Y() - m_offset.Y()) * kOffsetSmoothing + m_offset.Y());
+		m_offset.Z() = static_cast<float>((relative.Z() - m_offset.Z()) * kOffsetSmoothing + m_offset.Z());
 
 		target = SlVec(m_offset) + subjectPosition;
 	}

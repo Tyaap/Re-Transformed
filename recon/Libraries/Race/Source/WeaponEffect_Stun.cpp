@@ -1,22 +1,10 @@
-// The functions of WeaponEffect_Stun whose bodies are listed under other files.
-// Identifiers that are not from the matched symbols are descriptive guesses: m_effectWasEnabled, the k* constants,
-// BaseByte, SetupFloat, the parameter names, and the meanings given to the WeaponEffect_Base fields.
 #include "SlMemory/Common/SlMemory.h"
 #include "WeaponEffect_Stun.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
-	// Hash handed to the WeaponEffect_Base constructor; which string it is the hash of is not known.
-	// WeaponEffect_SpinOut passes the same value.
-
-	// Value InitialiseService stores in WeaponEffect_Base::m_statusMask (this effect's status bit, as in
-	// the sibling WeaponEffect_* classes).
-
-	// Byte of WeaponEffect_Base that is padding in its generated header; set/cleared by
-	// WeaponEffect_Base::CheckForEnable (a field of another class, read raw per the guide).
-
-	// Subtracted (as a double) from that float for the last argument of StartParticleSystem.
+	// Subtracted from the total duration for the last argument of StartParticleSystem.
 	const double kParticleOffset = 0.75;
 }
 
@@ -41,7 +29,7 @@ void WeaponEffect_Stun::Reset()
 void WeaponEffect_Stun::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_Stun;
+	m_statusMask = status_Stun;
 }
 
 // The class overrides UpdateService; the override only forwards to the base.
@@ -50,8 +38,7 @@ void WeaponEffect_Stun::UpdateService(float dt)
 	WeaponEffect_Base::UpdateService(dt);
 }
 
-// GetVehicleSetup is called three times: once for the null test and once per float argument
-// (the one for the last argument first).
+// GetVehicleSetup is called once for the null test and once per float argument.
 void WeaponEffect_Stun::EffectEnabled()
 {
 	WeaponEffect_Base::EffectEnabled();
@@ -74,7 +61,7 @@ void WeaponEffect_Stun::UpdateEffect(float dt)
 	}
 }
 
-// The function, which WeaponEffect_Base does not have: the acceleration, 0 while the effect is enabled.
+// The acceleration filter, which WeaponEffect_Base does not have: 0 while the effect is enabled.
 float WeaponEffect_Stun::FilterAccn(float value)
 {
 	if (m_effectEnabled != 0)

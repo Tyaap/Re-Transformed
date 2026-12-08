@@ -1,7 +1,6 @@
-// Parameter lists and every local name are descriptive
-// guesses.
 
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
+
 extern "C"
 {
 	void* criUtfRtv_allocByCriHeap(_criheap_struct* heap, int size, const char* name, int align, int type)

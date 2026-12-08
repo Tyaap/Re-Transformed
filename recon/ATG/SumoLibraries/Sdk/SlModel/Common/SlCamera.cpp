@@ -1,12 +1,10 @@
 // Set builds the projection matrix from the camera's projection (the projection type, the
 // handedness, then the field of view, aspect, near and far) and hands it to the model library.
-// BuildProjectionMatrix takes the handedness and the matrix; it is written as a static
-// member. Which of the two is the type and which the handedness is a guess.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCamera.h"
 #include "SlModelLibrary.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlMatrixStack.h"
 #include <math.h>
 

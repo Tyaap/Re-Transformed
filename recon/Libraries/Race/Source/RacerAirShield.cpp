@@ -1,15 +1,10 @@
-// Virtual functions of this class that are empty (ServiceBase has no virtual functions of its own).
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_maxCharge, m_charge, m_rechargeDelay, m_pServiceObject, kInitialCharge,
-// GameDatabase::m_pRacerParams (a stand-in declaration for the
-// matched symbol GameDatabase::m_pRacerParams) and the parameter names. The field meanings come only
-// from UpdateService: the first counts down, and once it is below zero the second grows at a rate taken from
-// the racer params until it reaches the third.
+// Virtual functions of this class that are empty. The fields are used only by UpdateService: the first counts down, and
+// once it is below zero the second grows at a rate taken from the racer params until it reaches the third.
 #include "SlMemory/Common/SlMemory.h"
 #include "GameDatabase.h"
 #include "RacerAirShield.h"
 #include "RacerParams.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class Message;
 

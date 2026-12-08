@@ -1,33 +1,26 @@
-// Identifiers that are not from the matched symbols are descriptive guesses: the two g_*_RTTI names, g_SlParticleAlloc,
-// g_SeNodeDirtyBits, NodeVirtualReturningInt, Affector, AtOffset, RttiField, kNoName, every k* constant and all locals and
-// parameter names; also SeNodeBase::SetNameInternal, SeNodeBase::RegisterWithOwner and the SeInstanceParticleAffectorNode
-// constructor (requested in the manual file).
 #include "SeCore/Common/SeRTTI.h"
-#include "SeParticle/Common/SeParticleAffector_Basic.h"
-#include "SeParticle/Common/SeParticleAffector_Basic_Attributes.h"
+#include "SeParticleAffector_Basic.h"
+#include "SeParticleAffector_Basic_Attributes.h"
 #include "SlParticle/Common/SlParticleAffectorClasses.h"
 #include "SlParticle/Common/SlParticleSystem.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeParticleAffectorNode.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include <new>
-
-// 0x00BC6620: the function pointer the SlParticle objects are allocated through (size, alignment).
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlParticle/Common/SlParticleAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "SeParticle/Common/SeParticleAffector_Collision.h"
-#include "SeParticle/Common/SeParticleAffector_Collision_Attributes.h"
-#include "SeParticle/Common/SeParticleAffector.h"
-
-#include "SeParticle/Common/SeParticleAffector_Turbulance.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeParticleAffector_Collision.h"
+#include "SeParticleAffector_Collision_Attributes.h"
+#include "SeParticleAffector.h"
+#include "SeParticleAffector_Turbulance.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeParticleManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
+#include <new>
 
 namespace
 {
-	const unsigned int kAffector_Alignment = 0x10;
+	const unsigned int kAffector_Alignment = 16;
 }
 
 // SeDefinitionParticleAffectorBasicNode
@@ -80,10 +73,10 @@ int SeDefinitionParticleAffectorBasicNode::OnCreate()
 
 // Creates the instance node for this definition, under the given name or else under the
 // definition's own name, and fills it in from the definition.
-SePtr<SeInstanceNode > SeDefinitionParticleAffectorBasicNode::Instance(const char* name, SeInstanceNode* parent,
+SePtr<SeInstanceNode> SeDefinitionParticleAffectorBasicNode::Instance(const char* name, SeInstanceNode* parent,
 	unsigned int flags)
 {
-	SePtr<SeInstanceParticleAffectorBasicNode > instance;
+	SePtr<SeInstanceParticleAffectorBasicNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceParticleAffectorBasicNode>(this, name);
@@ -96,7 +89,7 @@ SePtr<SeInstanceNode > SeDefinitionParticleAffectorBasicNode::Instance(const cha
 	InstanceData(instance);                                 // SeDefinitionTransformNode, direct call
 	// The local is released after the result has taken its own reference
 	// (presumably a conversion from the SePtr of the derived node class).
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // SeInstanceParticleAffectorBasicNode
@@ -152,7 +145,7 @@ int SeInstanceParticleAffectorBasicNode::OnCreatedObjectFromFile()
 	return 1;
 }
 
-// 0x005198A0 folded into SeDefinitionParticleAffectorCollisionNode::OnDelete on PC (identical code)
+// 0x005198A0
 void SeDefinitionParticleAffectorBasicNode::OnDelete()
 {
 	SlDefinitionParticleAffector* const affector = m_pAffector;

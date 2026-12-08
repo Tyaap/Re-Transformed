@@ -1,9 +1,7 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeFile.h"
 #include "SeWorkspace/Common/SeProject.h"
-#include "SeResource/Common/SeResource.h"
-
+#include "SeResource.h"
 #include "SeWorkspace/Common/SeWorkspace.h"
 #include "SlFile/Common/SlFile.h"
 #include "SlFile/Common/SlFileHandle.h"
@@ -11,27 +9,23 @@
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
-#include <math.h>
-#include <new>
-#include <windows.h>
+#include "SlRender/Common/SlRendererStatics.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-
 #include "SeCore/Common/SeMessageManager.h"
 #include "SlDecompress/Common/SlDecompBufferSet.h"
 #include "SeBinaryFileJob.h"
-#include "ATG/SumoLibraries/Sdk/SlDecompress/Common/SlDecompBatchClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlDecompress/Common/SlDecompressTypes.h"
+#include "SlDecompress/Common/SlDecompBatchClasses.h"
+#include "SlDecompress/Common/SlDecompressTypes.h"
 #include "SlDecompress/Common/SlDecompressAllocator.h"
 #include "SlDecompress/Common/SlDecompBufferSet.inl"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlCore/Common/SlDebug.h"
-
-// The name is descriptive.
-// The job's data from a single mux file, when there is one.
+#include <math.h>
+#include <new>
+#include <windows.h>
 
 SE_RTTI* SeDefinitionNode::GetSE_RTTI() const  // 0x005621F0
 {
@@ -91,7 +85,7 @@ int __stdcall SeResourceManager::LoadCpuFile(SePtr<SeBinaryFile>& file, SlString
 		const unsigned int size = handle->GetSize();
 		if (size != 0)
 		{
-			void* const data = g_SlRenderAllocator.Alloc(size, 0x10);
+			void* const data = g_SlRenderAllocator.Alloc(size, 16);
 			SlDebugPrintf(SlDebugLevel_Info, "Loading Cpu Binary File To: %x Size: %d kb , %d b", data, size >> 10, size);
 			handle->Read(data, size, 0, SlFileHandle::kFlag_Wait, 0);
 			if (handle->GetLastStatus() != 0)
@@ -131,7 +125,7 @@ int __stdcall SeResourceManager::LoadGpuFile(SePtr<SeBinaryFile>& file, SlString
 		const unsigned int size = handle->GetSize();
 		if (size != 0)
 		{
-			void* const data = g_SlRenderer_gpuAllocLow(size, 0x10);
+			void* const data = g_SlRenderer_gpuAllocLow(size, 16);
 			SlDebugPrintf(SlDebugLevel_Info, "Loading Gpu Binary File To: %x Size: %d kb , %d b", data, size >> 10, size);
 			handle->Read(data, size, 0, SlFileHandle::kFlag_Wait, 0);
 			if (handle->GetLastStatus() != 0)
@@ -167,8 +161,8 @@ int SeResourceManager::LoadMuxFile(SePtr<SeBinaryFile>& file, SlStringT<char> na
 	{
 		return 0;
 	}
-	SlJobProgress* const progress = new (g_SlDecompressAllocator.m_pAllocHigh(0x24, 4)) SlJobProgress;
-	SlDecompBatch_MuxFile* const batch = new (g_SlDecompressAllocator.m_pAllocHigh(0x9C, 4)) SlDecompBatch_MuxFile;
+	SlJobProgress* const progress = new (g_SlDecompressAllocator.m_pAllocHigh(sizeof(SlJobProgress), 4)) SlJobProgress;
+	SlDecompBatch_MuxFile* const batch = new (g_SlDecompressAllocator.m_pAllocHigh(sizeof(SlDecompBatch_MuxFile), 4)) SlDecompBatch_MuxFile;
 	file->m_pJob->m_pBuffers = SlDecompBufferSet::Create(false);
 	batch->SetProgress(progress);
 	batch->SetInstallCallback(false);
@@ -180,7 +174,8 @@ int SeResourceManager::LoadMuxFile(SePtr<SeBinaryFile>& file, SlStringT<char> na
 	do
 	{
 		const unsigned __int64 completed = progress->GetCompleted();
-		double fraction = static_cast<double>(static_cast<__int64>(completed & 0x7FFFFFFFFFFFFFFFull)) + -static_cast<double>(static_cast<__int64>(completed & 0x8000000000000000ull));
+		double fraction = static_cast<double>(static_cast<__int64>(completed & 0x7FFFFFFFFFFFFFFFull)) +
+			-static_cast<double>(static_cast<__int64>(completed & 0x8000000000000000ull));
 		if (fraction != 0.0)
 		{
 			const unsigned __int64 queued = progress->GetQueued();
@@ -221,19 +216,19 @@ int SeResourceManager::LoadMuxFile(SePtr<SeBinaryFile>& file, SlStringT<char> na
 // The handler of binary files: a definition already known by the name is the answer; otherwise
 // the file's blocks are read (a mux file, or separate CPU and GPU files) and handed to the render
 // thread to register. A file from an older version of the tools is reported and dropped.
-void SeResourceManager::ResourceHandler(SePtr<SeResourceHandle > job)
+void SeResourceManager::ResourceHandler(SePtr<SeResourceHandle> job)
 {
 	const unsigned int hash = FnvHashString(job->m_fileName.AsChar());
-	const SePtr<SeDefinitionNode > existing(FindDefinition(hash).Get());
+	const SePtr<SeDefinitionNode> existing(FindDefinition(hash).Get());
 	if (existing.Get() != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource_BinaryLoader.cpp", 0xEA);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource_BinaryLoader.cpp", 234);
 		SlDebugPrintf(SlDebugLevel_Warning, " Already have File:%s Loaded! <Request ignored>", job->m_fileName.AsChar());
 		job->m_root = SePtr<SeNodeBase>(SePtr<SeDefinitionNode>(existing));
 		return;
 	}
-	job->m_root = SePtr<SeNodeBase >();
-	SePtr<SeBinaryFile > file(SeCreateNode<SeBinaryFile>());
+	job->m_root = SePtr<SeNodeBase>();
+	SePtr<SeBinaryFile> file(SeCreateNode<SeBinaryFile>());
 	file->SetUidName(job->m_fileName.AsChar(), 1);
 	int loaded = 1;
 	if (LoadMuxFile(file, job->m_fileName) == 0)
@@ -263,7 +258,7 @@ void SeResourceManager::ResourceHandler(SePtr<SeResourceHandle > job)
 			if (file->m_pJob->m_result == 1)
 			{
 				SlDebugPrintfNoLevel("****************************************************************************************************************************************************************\n");
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource_BinaryLoader.cpp", 0x135);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource_BinaryLoader.cpp", 309);
 				SlDebugPrintf(SlDebugLevel_Error, "SeResourceManager::ResourceHandler File:%s has one or more chunks with a version number not as :%d as expected. Please reconvert this file with the latest tools.", job->m_fileName.AsChar(), Sl_File_Version);
 				SlDebugPrintfNoLevel("****************************************************************************************************************************************************************\n");
 				SeMessageBase* const message = static_cast<SeMessageBase*>(SeMessageManager::ms_pSE_RTTI_SINGLETON->AllocMessage(0, 0));

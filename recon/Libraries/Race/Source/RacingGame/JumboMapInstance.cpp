@@ -1,25 +1,21 @@
-#include "Libraries/Race/Source/RacingGame/JumboMapInstance.h"
-
+#include "JumboMapInstance.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SlInput/Common/SlGamepad.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <windows.h>
 #include "Libraries/Race/Source/JumboMapHUD.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include <new>
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "Race_GameTypeBase.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
 #include "SeSceneGraph/Common/SeScene.h"
@@ -30,14 +26,12 @@
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlRenderStateManager.h"
@@ -48,45 +42,46 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "RacePosition.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "Libraries/Race/Source/RaceNodeManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <windows.h>
+#include <new>
+#include <math.h>
 
-SePtr<JumboMapHUD> JumboMapHUD_Get();                                  // 0x00668490
+SePtr<JumboMapHUD> JumboMapHUD_Get();  // 0x00668490
 
 class SeMenu;
 class SlSceneManager;
 
-// the map's origin and its transform (the focus the scene task takes), both the identity until set
-// (the original's JumboMapInstanceNode::m_Origin / m_MapXForm). The rows are stored
-// with _mm_store_ps (SlMatrix4's float rows give no __m128 to assign without a cast).
-SlSimdMath::SlMatrix4 JumboMapInstanceNode::m_Origin(g_SlMatrix4_Identity);      // 0x00BC6FC0
-SlSimdMath::SlMatrix4 JumboMapInstanceNode::m_MapXForm(g_SlMatrix4_Identity);    // 0x00BC7000
-SePtr<JumboMapHUD> JumboMapInstanceNode::g_pTheHUD;                               // 0x00BC6FB4
-SlSceneRef<JumboMapSceneTask> JumboMapInstanceNode::g_pTheRenderTask;                       // 0x00BC6FBC
-SePtr<SeWindowNode> g_JumboMap_Window;                          // 0x00BC7040
+// the map's origin and its transform (the focus the scene task takes), both the identity until set.
+SlSimdMath::SlMatrix4 JumboMapInstanceNode::m_Origin(g_SlMatrix4_Identity);  // 0x00BC6FC0
+SlSimdMath::SlMatrix4 JumboMapInstanceNode::m_MapXForm(g_SlMatrix4_Identity);  // 0x00BC7000
+SePtr<JumboMapHUD> JumboMapInstanceNode::g_pTheHUD;  // 0x00BC6FB4
+SlSceneRef<JumboMapSceneTask> JumboMapInstanceNode::g_pTheRenderTask;  // 0x00BC6FBC
+SePtr<SeWindowNode> g_JumboMap_Window;  // 0x00BC7040
 
-int g_JumboMap_bShuttingDown;                                                // 0x00BC6F60
+int g_JumboMap_bShuttingDown;  // 0x00BC6F60
 
-int g_JumboMap_RenderTaskAdded;                                              // 0x00BC6F64
+int g_JumboMap_RenderTaskAdded;  // 0x00BC6F64
 
-int g_JumboMap_Redraw = 1;                                                // 0x00B62F2C
+int g_JumboMap_Redraw = 1;  // 0x00B62F2C
 
 // Starting the jumbo map: CheckToStart picks the racer (with a game type that allows it):
 // in map mode 1 or without a fixed map player (less than 0) the human whose pad is active, else for one local human that human,
 // and outside map mode 1 the first racer as an overview. Start shows the HUD (made once; its racer, its zoom = 150) and the map
 // on the second screen and queues the render task once.
 
-int g_MapMode;                                                               // 0x00BC6F6C
-int JumboMapInstanceNode::m_bNoDRCPlayerMode;                                                     // 0x00BC6F70
+int g_MapMode;  // 0x00BC6F6C
+int JumboMapInstanceNode::m_bNoDRCPlayerMode;  // 0x00BC6F70
 
 // the unit quad's corners (x, 0, z, 1), copied before the focus transform
 static const __m128 g_JumboMapSceneTaskMini_corners[4] = {
 	{ -1.0f, 0.0f, -1.0f, 1.0f },{ -1.0f, 0.0f, 1.0f, 1.0f },{ 1.0f, 0.0f, -1.0f, 1.0f },{ 1.0f, 0.0f, 1.0f, 1.0f } };
-float g_JumboMapSceneTaskMini_viewportY = 170.0f;                              // 0x00B63074  (170)
+float g_JumboMapSceneTaskMini_viewportY = 170.0f;  // 0x00B63074  (170)
 
 // The jumbo map each frame: a game type in jumbo map mode 2 asks for map mode 1 (before the scene
 // task exists); with the second screen up the map starts once it has textures, then follows its
@@ -200,7 +195,7 @@ void JumboMapDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMen
 	m_SE_RTTI.m_pszCategory = "JumboMap";
 }
 
-// nothing of its own: the graph node's (empty) handler, as a tail jump
+// Only the graph node's handler runs.
 void JumboMapInstanceNode::OnAddedToGraph()
 {
 	SeGraphNode::OnAddedToGraph();
@@ -208,7 +203,6 @@ void JumboMapInstanceNode::OnAddedToGraph()
 
 // The map's origin follows its target: the position by four times the frame time, the rotation by twice
 // the frame time along the shorter arc (a straight blend when the two are nearly the same).
-
 void JumboMapInstanceNode::UpdateOrigin(const SlSimdMath::SlMatrix4& target)
 {
 	using namespace SlSimdMath;
@@ -217,12 +211,12 @@ void JumboMapInstanceNode::UpdateOrigin(const SlSimdMath::SlMatrix4& target)
 	const float positionRate = frameTime * 4.0f;
 	const float rotationRate = frameTime + frameTime;
 
-	SlSimdMath::SlVector4 origin;
+	SlVector4 origin;
 	{
 		const float m00 = m_Origin.row[0].X(), m01 = m_Origin.row[0].Y(), m02 = m_Origin.row[0].Z();
 		const float m10 = m_Origin.row[1].X(), m11 = m_Origin.row[1].Y(), m12 = m_Origin.row[1].Z();
 		const float m20 = m_Origin.row[2].X(), m21 = m_Origin.row[2].Y(), m22 = m_Origin.row[2].Z();
-		const float trace = m22 + m00 + m11;
+		const float trace = m11 + m00 + m22;
 		if (0.0f < trace)
 		{
 			const float root = sqrtf(trace + 1.0f);
@@ -262,12 +256,12 @@ void JumboMapInstanceNode::UpdateOrigin(const SlSimdMath::SlMatrix4& target)
 	}
 	SlVector4 current;
 	current = SlVec(origin.X(), origin.Y(), origin.Z(), origin.W());
-	SlSimdMath::SlVector4 goal;
+	SlVector4 goal;
 	{
 		const float m00 = target.row[0].X(), m01 = target.row[0].Y(), m02 = target.row[0].Z();
 		const float m10 = target.row[1].X(), m11 = target.row[1].Y(), m12 = target.row[1].Z();
 		const float m20 = target.row[2].X(), m21 = target.row[2].Y(), m22 = target.row[2].Z();
-		const float trace = m22 + m00 + m11;
+		const float trace = m11 + m00 + m22;
 		if (0.0f < trace)
 		{
 			const float root = sqrtf(trace + 1.0f);
@@ -371,7 +365,7 @@ void JumboMapInstanceNode::OnRender()
 	}
 }
 
-// flags 0x2000 and 0x100 cleared; outside the editor the world knows its jumbo map; then
+// the no-update and no-render callback flags cleared; outside the editor the world knows its jumbo map; then
 // the base class's OnCreate, which returns 1
 int JumboMapInstanceNode::OnCreate()
 {
@@ -393,23 +387,23 @@ void JumboMapInstanceNode::RenderTask_Remove(SlRenderContext& context, void*)
 	{
 		return;
 	}
-	// the converted reference is a temporary: released before the window is (0x006682E0)
+	// the converted reference is a temporary: released before the window is
 	g_JumboMap_Window->RemoveUserRenderTask(context, SlSceneRef<SlSceneTask>(g_pTheRenderTask));
 	g_JumboMap_Window = static_cast<SeWindowNode*>(0);
 	g_JumboMap_RenderTaskAdded = 0;
 }
 
 // The second screen's scene and window, as the jumbo map uses them.
-SePtr<SeWindowNode > SecondaryScreenManager::GetWindow()
+SePtr<SeWindowNode> SecondaryScreenManager::GetWindow()
 {
 	return m_window;
 }
 
 // the node leaves the graph it is in and goes under the scene
-void SecondaryScreenManager::AddToScene(SePtr<SeInstanceNode > node)
+void SecondaryScreenManager::AddToScene(SePtr<SeInstanceNode> node)
 {
 	node->RemoveFromGraph(1);
-	const SePtr<SeGraphNode > child(node.Get());
+	const SePtr<SeGraphNode> child(node.Get());
 	m_pScene->AddChildTail(child);
 }
 
@@ -434,9 +428,7 @@ SlResPtr<SlTexture> JumboMapSceneTask::GetMapTexture() const
 	return m_mapTexture;
 }
 
-// The node's members: four strings (0x20 apart), eight node references (8 apart), four map textures,
-// the scene task reference, the followed racer and "started". Making a node resets the map mode and
-// the overview flag.
+// Making a node clears the followed racer and the started flag, and resets the map mode and the no-DRC player mode.
 JumboMapInstanceNode::JumboMapInstanceNode()
 {
 	m_pRacer = 0;
@@ -518,10 +510,7 @@ JumboMapSceneTask::JumboMapSceneTask()
 	m_name = "JumboMap::SceneTask";
 }
 
-// Class ids of the render / scene tasks: allocated on first use from the global counter
-// into a function-local static (a guard bit and the id). Is compares an id with
-// the class's own and then with its base's (inlined).
-
+// Class ids of the scene tasks. Is compares an id with the class's own and then with its base's.
 int JumboMapSceneTask::Id() const
 {
 	return JumboMapSceneTask::ClassId();
@@ -533,7 +522,7 @@ int JumboMapSceneTask::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // the material's two texture slots emptied, then the map textures and the material dropped
@@ -569,20 +558,19 @@ int JumboMapSceneTaskMini::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
-// the scene task's factory (a counted reference out) and its render-thread deletion
-
+// the scene task's factory: a counted reference out.
 SlSceneRef<JumboMapSceneTask> JumboMapSceneTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x1A0, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(JumboMapSceneTask), 16);
 	return SlSceneRef<JumboMapSceneTask>(new (memory) JumboMapSceneTask());
 }
 
-SePtr<SeInstanceNode > JumboMapDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> JumboMapDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<JumboMapInstanceNode>(this, name);
@@ -592,14 +580,13 @@ SePtr<SeInstanceNode > JumboMapDefinitionNode::Instance(const char* name, SeInst
 		const char* ownName = GetName();
 		instance = SeCreateNode<JumboMapInstanceNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void JumboMapInstanceNode::OnTrigger()
 {
-	SeNodeBase* const node = static_cast<SeNodeBase*>(this);
-	node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, SeNodeBaseFlag_Paused);
+	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, SeNodeBaseFlag_Paused);
 	const SlResPtr<SlTexture> texture = GetMapTexture();
 	if (texture.Get() != 0)
 	{
@@ -623,8 +610,8 @@ void JumboMapInstanceNode::RenderTask_Add(SlRenderContext& context, void*)
 	{
 		g_pTheHUD->m_width = width;
 		g_pTheHUD->m_height = width;
-		height = 280.0f;
-		width = 280.0f;
+		height = kMapRectSize;
+		width = kMapRectSize;
 	}
 	g_pTheRenderTask->m_aspect = height / width;
 	g_JumboMap_Window->AddUserRenderTask(context, SlSceneRef<SlSceneTask>(g_pTheRenderTask));
@@ -640,7 +627,7 @@ void JumboMapInstanceNode::RenderTask_Delete(SlRenderContext& context, void*)
 	}
 }
 
-// OnCreatedObjectFromFile: the four map textures named in the file are looked up among the texture
+// the four map textures named in the file are looked up among the texture
 // definitions; each one found replaces that map's node and texture, and if any did the instance is
 // created again.
 int JumboMapInstanceNode::OnCreatedObjectFromFile()
@@ -684,11 +671,12 @@ int JumboMapInstanceNode::OnCreatedObjectFromFile()
 
 void JumboMapInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("MapTexture1", SeDataType(2582, 0, 0x7FFFFFFF), &m_mapTexture1, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
-	attributes->AddChild("MapTexture2", SeDataType(2582, 0, 0x7FFFFFFF), &m_mapTexture2, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
-	attributes->AddChild("MapTexture3", SeDataType(2582, 0, 0x7FFFFFFF), &m_mapTexture3, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
-	attributes->AddChild("MapTexture4", SeDataType(2582, 0, 0x7FFFFFFF), &m_mapTexture4, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
+	attributes->AddChild("MapTexture1", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_mapTexture1, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
+	attributes->AddChild("MapTexture2", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_mapTexture2, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
+	attributes->AddChild("MapTexture3", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_mapTexture3, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
+	attributes->AddChild("MapTexture4", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_mapTexture4, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
 }
+
 int JumboMapInstanceNode::OnReset()
 {
 	const int result = SeInstanceTransformNode::OnReset();
@@ -707,7 +695,6 @@ int JumboMapInstanceNode::OnReset()
 
 // A quad over the whole target, half a texel off, with the given corner texture coordinates (four pairs:
 // top left, bottom left, top right, bottom right) or the whole texture.
-
 void JumboMapSceneTask::DrawFullScreenQuad(SlRenderContext& context, const SlResPtr<SlTexture>& target, const uv* uvs)
 {
 	SlTempPrimitiveCreationParams params;
@@ -775,7 +762,7 @@ void JumboMapSceneTask::DrawFullScreenQuad(SlRenderContext& context, const SlRes
 
 SlSceneRef<JumboMapSceneTaskMini> JumboMapSceneTaskMini_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x1A0, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(JumboMapSceneTaskMini), 16);
 	return SlSceneRef<JumboMapSceneTaskMini>(new (memory) JumboMapSceneTaskMini);
 }
 
@@ -787,13 +774,13 @@ int JumboMapInstanceNode::OnScheduledForDeletion()
 	g_JumboMap_bShuttingDown = 1;
 	if (m_started != 0)
 	{
-		SePtr<JumboMapInstanceNode >(this)->RemoveFromGraph(1);
+		SePtr<JumboMapInstanceNode>(this)->RemoveFromGraph(1);
 		m_started = 0;
 	}
 	if (g_pTheHUD != 0)
 	{
 		g_pTheHUD->TimeToDie();
-		SePtr<JumboMapHUD >(g_pTheHUD)->RemoveFromGraph(1);
+		SePtr<JumboMapHUD>(g_pTheHUD)->RemoveFromGraph(1);
 		g_pTheHUD = static_cast<JumboMapHUD*>(0);
 	}
 	if (!g_pTheRenderTask.IsNull())
@@ -866,18 +853,17 @@ void JumboMapSceneTask::Process(SlRenderContext& context, SlSceneManager*)
 
 	const SlResPtr<SlSampler> sampler = m_material->GetSampler(context, 0);
 	SlSamplerState state;
-	state.SetAddressU(0);
-	state.SetAddressV(0);
-	state.SetMinFilter(0);
-	state.SetMagFilter(0);
+	state.SetAddressU(SlTextureAddress_Wrap);
+	state.SetAddressV(SlTextureAddress_Wrap);
+	state.SetMinFilter(SlTextureFilter_None);
+	state.SetMagFilter(SlTextureFilter_None);
 	sampler->SetSamplerState(context, state);
 
 	SlConstantBuffer* const buffer = m_material->m_pConstantBuffers[0];
 	float* data;
 	if (buffer != 0)
 	{
-		buffer->m_locked = 1;
-		data = buffer->m_platform.Lock(context);
+		data = buffer->Lock(context);
 	}
 	else
 	{
@@ -885,10 +871,7 @@ void JumboMapSceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	data[0] = m_fade;
 	data[4] = m_teleportFade;
-	if (m_material->m_pConstantBuffers[0] != 0)
-	{
-		m_material->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	m_material->UnlockConstants(0);
 
 	const SlSimdMath::SlVector4 corners[4] = { SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[0]), SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[1]),
 												  SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[2]), SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[3]) };
@@ -926,14 +909,14 @@ void JumboMapSceneTaskMini::Process(SlRenderContext& context, SlSceneManager*)
 	m_renderTarget.m_colour[0].m_texture = m_target;
 
 	const unsigned int y = static_cast<unsigned int>(g_JumboMapSceneTaskMini_viewportY);
-	m_viewport.m_x = 0x1E;
-	m_viewport.m_width = 0x118;
-	m_viewport.m_height = 0x118;
+	m_viewport.m_x = 30;
+	m_viewport.m_width = 280;
+	m_viewport.m_height = 280;
 	m_viewport.m_y = static_cast<unsigned short>(y);
-	m_viewport.m_scissorX = 0x1E;
+	m_viewport.m_scissorX = 30;
 	m_viewport.m_scissorY = static_cast<unsigned short>(y);
-	m_viewport.m_scissorWidth = 0x118;
-	m_viewport.m_scissorHeight = 0x118;
+	m_viewport.m_scissorWidth = 280;
+	m_viewport.m_scissorHeight = 280;
 
 	SlDisplay::BeginScene(context, 0);
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
@@ -945,18 +928,17 @@ void JumboMapSceneTaskMini::Process(SlRenderContext& context, SlSceneManager*)
 
 	const SlResPtr<SlSampler> sampler = m_material->GetSampler(context, 0);
 	SlSamplerState state;
-	state.SetAddressU(0);
-	state.SetAddressV(0);
-	state.SetMinFilter(0);
-	state.SetMagFilter(0);
+	state.SetAddressU(SlTextureAddress_Wrap);
+	state.SetAddressV(SlTextureAddress_Wrap);
+	state.SetMinFilter(SlTextureFilter_None);
+	state.SetMagFilter(SlTextureFilter_None);
 	sampler->SetSamplerState(context, state);
 
 	SlConstantBuffer* const buffer = m_material->m_pConstantBuffers[0];
 	float* data;
 	if (buffer != 0)
 	{
-		buffer->m_locked = 1;
-		data = buffer->m_platform.Lock(context);
+		data = buffer->Lock(context);
 	}
 	else
 	{
@@ -964,10 +946,7 @@ void JumboMapSceneTaskMini::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	data[0] = m_fade;
 	data[4] = m_teleportFade;
-	if (m_material->m_pConstantBuffers[0] != 0)
-	{
-		m_material->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	m_material->UnlockConstants(0);
 
 	const SlSimdMath::SlVector4 corners[4] = { SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[0]), SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[1]),
 												  SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[2]), SlSimdMath::SlVec(g_JumboMapSceneTaskMini_corners[3]) };
@@ -1064,15 +1043,15 @@ void JumboMapInstanceNode::Start(int racerIndex)
 		return;
 	}
 	racer->m_onJumboMap = 1;
-	SePtr<JumboMapHUD >& hud = g_pTheHUD;
+	SePtr<JumboMapHUD>& hud = g_pTheHUD;
 	if (hud.Get() == 0)
 	{
 		hud = SeCreateNode<JumboMapHUD>();
 		hud->m_pRacer = m_pRacer;
-		hud->m_viewSize = 150.0f;
-		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddToScene(SePtr<SeInstanceNode >(static_cast<SeInstanceNode*>(hud.Get())));
+		hud->m_viewSize = kViewSize;
+		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddToScene(SePtr<SeInstanceNode>(hud.Get()));
 	}
-	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddToScene(SePtr<SeInstanceNode >(static_cast<SeInstanceNode*>(this)));
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddToScene(SePtr<SeInstanceNode>(this));
 	m_started = 1;
 	if (g_JumboMap_Window == 0)
 	{
@@ -1212,7 +1191,7 @@ void JumboMapInstanceNode::OnUpdate()
 	SlMatrix4 frame;
 	if (turnWithRacer != 0)
 	{
-		const SeInstanceTransformNode* const entity = m_pRacer->GetEntity(::eVehicleType_Current);
+		const SeInstanceTransformNode* const entity = m_pRacer->GetEntity(eVehicleType_Current);
 		frame.row[0] = entity->m_world.row[0];
 		frame.row[1] = entity->m_world.row[1];
 		frame.row[2] = entity->m_world.row[2];

@@ -1,9 +1,9 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/GroupObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "GroupObject.h"
+#include "ObjectEntry.h"
+#include "SceneEntry.h"
 #include "ObjectManager.h"
 #include "KeyFrameManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SiffTransform.h"
 
@@ -386,7 +386,7 @@ void CGroupObject::ResetObject(bool reset)
 	RemoveFromActiveList();
 }
 
-// UpdateRenderProperties: the group's colour is the frame's; the transform is the frame's rotation
+// the group's colour is the frame's; the transform is the frame's rotation
 // and scale, through the scene, placed so that the record's origin lands on the frame's position.
 // Its z is the frame's; under a parent the transform also goes through the parent's, the parent's
 // z is added and the colour multiplied by the parent's (unless that is white). Every child then

@@ -4,10 +4,10 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMatch.h"
 #include "NetMatchPeer.h"
-#include <string.h>
 #include "NetManager.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/SumoNet/SumoNet/NetId.h"
+#include "NetId.h"
+#include <string.h>
 
 namespace SumoNet
 {

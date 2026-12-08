@@ -1,14 +1,14 @@
-// A fixed-capacity array of NetCollidableObjects (capacity, the objects, count) describing the objects other machines may collide with:
-// looked up by their short uid, by the phantom's id or (NetCollisionManager.cpp) by their phantom's collision listener.
-// The names of the members past the original's ones (uid, listener, handled) are descriptive.
-#include "Libraries/Race/Source/NetCollidable.h"
+// A fixed-capacity array of NetCollidableObjects (capacity, the objects, count) describing the objects other machines
+// may collide with: looked up by their short uid, by the phantom's id or (NetCollisionManager.cpp) by their phantom's
+// collision listener.
+#include "NetCollidable.h"
 #include "NetCollidableList.h"
 #include "NetCollidableObject.h"
 #include "SlMemory/Common/SlMemory.h"
 
 class SlCollisionListener;
 
-NetCollidable::NetCollidableUID g_NetCollidable_DefaultId;                            // 0x00C4BB5C
+NetCollidable::NetCollidableUID g_NetCollidable_DefaultId;  // 0x00C4BB5C
 
 // Every object of a list (up to its capacity) goes back to unused: kind 4, the invalid UID, no
 // listener, handled.

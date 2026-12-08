@@ -11,10 +11,9 @@ namespace HUD
 	class WarningIndicatorParams;
 }
 
-// Hand-written: one parameter of a HUD message (HUD::HUDManager::HandleMessage takes an array of them and
-// a count): a word read as an integer or a float by the message. Its default constructor clears the word;
-// arrays of parameters are built with the vector constructor iterator (ResourceList::ResourceList uses it
-// too). Guessed: the names.
+// One parameter of a HUD message (HUD::HUDManager::HandleMessage takes an array of them and
+// a count): a word read as an integer or a float by the message. Its default constructor clears the word.
+// Guessed: the names.
 namespace HUD
 {
 	class MsgParam
@@ -67,9 +66,9 @@ namespace HUD
 
 		union
 		{
-			int m_int;      // +0x0
-			float m_float;  // +0x0
-			const char* m_string;  // +0x0 (HUD overlay text message)
+			int m_int; // +0x0
+			float m_float; // +0x0
+			const char* m_string; // +0x0 (HUD overlay text message)
 			int* m_pResult;                                     // an answer the receiver writes back
 			float* m_pFloatResult;
 			const void* m_pData;                                // a block only the receiving object reads

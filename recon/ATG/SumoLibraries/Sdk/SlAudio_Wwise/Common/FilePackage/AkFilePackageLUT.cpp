@@ -35,7 +35,7 @@ CAkFilePackageLUT::~CAkFilePackageLUT()
 AKRESULT CAkFilePackageLUT::Setup(AkUInt8* header, AkUInt32 headerSize)
 {
 	const Header* const fields = reinterpret_cast<const Header*>(header);
-	// the header size, then the version (0x005861F1, 0x00586203)
+	// the header size, then the version
 	if (headerSize < sizeof(Header) + fields->languageMapSize + fields->soundBanksSize + fields->stmFilesSize + fields->externalsSize)
 	{
 		return AK_Fail;

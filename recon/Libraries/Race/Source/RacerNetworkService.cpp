@@ -1,5 +1,5 @@
 #include "BoostService.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerNetworkService.h"
 #include "StateBase.h"
 #include "NetworkMethodBase.h"
@@ -13,19 +13,18 @@
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
 #include "RaceNetworkManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "NetworkLogFileEvent.h"
+#include "ServiceHash.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-// The service that replicates a racer over the network. It owns the network method, the racer, the time
-// of the latest state (milliseconds) and of the last packet sent, and ten quantised control values
-// (0x10 bytes each: minimum, maximum, bit count, compressed value) plus the gear.
-// Members are read raw; the names of the control slots follow the Racer::HandleInput* function each one
-// feeds. The packet: the racer's drive mode (2 bits), the network method's own part, the ten quantised
-// controls (each with its own bit count), the gear (3 bits) and the boost level (3 bits, of the boost
+// The service that replicates a racer over the network. It owns the network method, the racer, the time of the latest
+// state (milliseconds) and of the last packet sent, and ten quantised control values (0x10 bytes each: minimum,
+// maximum, bit count, compressed value) plus the gear. The names of the control slots follow the Racer::HandleInput*
+// function each one feeds. The packet: the racer's drive mode (2 bits), the network method's own part, the ten
+// quantised controls (each with its own bit count), the gear (3 bits) and the boost level (3 bits, of the boost
 // service). Reading stores the drive mode the remote racer is in and clears the time without a packet.
 
 namespace SumoNet { class NetMatchPeer; }
@@ -33,7 +32,7 @@ namespace SumoNet { class NetMatchPeer; }
 namespace
 {
 	const float kRemoteTimeout = 0.5f;
-	const int kWrongModeDelay = 0x1E;
+	const int kWrongModeDelay = 30;
 }
 
 unsigned int RacerNetworkService::GetUIntTime()
@@ -58,7 +57,7 @@ void RacerNetworkService::InitialiseService()
 	m_physicsFrame = 0;
 	m_lastPacketTime = 0;
 	m_wrongModeFrames = 0;
-	m_remoteDriveMode = ::eDriveMode_Any;
+	m_remoteDriveMode = eDriveMode_Any;
 }
 
 void RacerNetworkService::SetServiceObject(void* racer)
@@ -67,7 +66,8 @@ void RacerNetworkService::SetServiceObject(void* racer)
 	InitNetworkMethod();
 }
 
-// InitNetworkMethod creates the network method the net play asks for (RaceNetPlay::kMethod_);
+// InitNetworkMethod creates the network method the net play asks for (RaceNetPlay::kMethod_LinearLeastSquares,
+// kMethod_Linear or kMethod_LinearNew);
 // without a net play there is none.
 void RacerNetworkService::InitNetworkMethod()
 {
@@ -79,13 +79,13 @@ void RacerNetworkService::InitNetworkMethod()
 	switch (play->GetNetworkMethod())
 	{
 	case RaceNetPlay::kMethod_LinearLeastSquares:
-		m_pMethod = static_cast<NetworkMethodBase*>(new NetworkMethodLinearLeastSquares(m_pRacer, this));
+		m_pMethod = new NetworkMethodLinearLeastSquares(m_pRacer, this);
 		break;
 	case RaceNetPlay::kMethod_Linear:
-		m_pMethod = static_cast<NetworkMethodBase*>(new NetworkMethodLinear(m_pRacer, this));
+		m_pMethod = new NetworkMethodLinear(m_pRacer, this);
 		break;
 	case RaceNetPlay::kMethod_LinearNew:
-		m_pMethod = static_cast<NetworkMethodBase*>(new NetworkMethodLinearNew(m_pRacer, this));
+		m_pMethod = new NetworkMethodLinearNew(m_pRacer, this);
 		break;
 	default:
 		break;
@@ -94,7 +94,7 @@ void RacerNetworkService::InitNetworkMethod()
 
 void RacerNetworkService::WritePacket(SumoNet::NetOutPacket& packet)
 {
-	const int startBits = packet.GetBitSize();      // only used by a check that is not in this build
+	const int startBits = packet.GetBitSize();  // unused in release builds
 	(void)startBits;
 	packet.Write(static_cast<unsigned int>(m_pRacer->GetDriveMode(0)), 2);
 	m_pMethod->WritePacket(packet);
@@ -161,12 +161,13 @@ bool RacerNetworkService::PacketReady()
 {
 	return m_lastPacketTime < m_time;
 }
+
 RacerNetworkService::RacerNetworkService()
 {
 	m_pMethod = 0;
 	m_pRacer = 0;
 	m_wrongModeFrames = 0;
-	m_remoteDriveMode = ::eDriveMode_Any;
+	m_remoteDriveMode = eDriveMode_Any;
 	m_inputs[0].m_minimum = 0;
 	m_inputs[0].m_code = 0;
 	m_inputs[0].m_maximum = 1;
@@ -209,12 +210,11 @@ RacerNetworkService::RacerNetworkService()
 	m_inputs[9].m_maximum = 1;
 }
 
-// UpdateServicePostIntegrate: while the net play's turn runs the network time advances by one
-// tick plus the physics frames that passed since the last call; a remote racer (control 8 / 9)
-// that has not sent a packet for half a second during the race is handed to the AI (unless it is
-// respotting, finished or stalled) and given back when packets arrive again; the network method
-// updates the racer locally or from the remote data. A remote racer that keeps a drive mode other
-// than the one its packets report for 0x1E ticks is forced to transform.
+// while the net play's turn runs the network time advances by one tick plus the physics frames that passed since the
+// last call; a remote racer (control 8 / 9) that has not sent a packet for half a second during the race is handed to
+// the AI (unless it is respotting, finished or stalled) and given back when packets arrive again; the network method
+// updates the racer locally or from the remote data. A remote racer that keeps a drive mode other than the one its
+// packets report for 0x1E ticks is forced to transform.
 void RacerNetworkService::UpdateServicePostIntegrate(float dt)
 {
 	SumoNet::NetPlay* const play = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pNetPlay;
@@ -242,7 +242,7 @@ void RacerNetworkService::UpdateServicePostIntegrate(float dt)
 			{
 				const StateBase* const state = racer->m_stateMachine.m_pCurrent;
 				const StateID stateId = state != 0 ? state->m_id : StateID_None;
-				if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing && stateId != StateID_BehaviourGrid && stateId != StateID_BehaviourRollingStartPlane)
+				if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing && stateId != StateID_BehaviourGrid && stateId != StateID_BehaviourRollingStartPlane)
 				{
 					const float noPacket = m_noPacketTime + dt;
 					m_noPacketTime = noPacket;
@@ -273,7 +273,7 @@ void RacerNetworkService::UpdateServicePostIntegrate(float dt)
 	{
 		const int driveMode = racer->GetDriveMode(0);
 		const int remoteMode = m_remoteDriveMode;
-		if (remoteMode == ::eDriveMode_Any)
+		if (remoteMode == eDriveMode_Any)
 		{
 			return;
 		}
@@ -294,13 +294,13 @@ void RacerNetworkService::UpdateServicePostIntegrate(float dt)
 			RaceNetDebugPrintf("Incorrect vehicle. Forcing transform.\n");
 			switch (m_remoteDriveMode)
 			{
-			case ::eDriveMode_Car:
+			case eDriveMode_Car:
 				m_pRacer->GetRacerTransformService()->RequestTransform(RacerTransformService::kTransform_Car);
 				return;
-			case ::eDriveMode_Plane:
+			case eDriveMode_Plane:
 				m_pRacer->GetRacerTransformService()->RequestTransform(RacerTransformService::kTransform_Plane);
 				return;
-			case ::eDriveMode_Boat:
+			case eDriveMode_Boat:
 				m_pRacer->GetRacerTransformService()->RequestTransform(RacerTransformService::kTransform_Boat);
 				return;
 			default:

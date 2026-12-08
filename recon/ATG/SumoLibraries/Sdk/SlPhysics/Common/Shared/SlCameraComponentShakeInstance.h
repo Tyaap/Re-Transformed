@@ -1,5 +1,5 @@
 #pragma once
-#include "SlPhysics/Common/Shared/SlCameraComponentAccel.h"
+#include "SlCameraComponentAccel.h"
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
 
 class SlCameraComponentCommon;
@@ -11,16 +11,16 @@ namespace SlSimdMath { class SlVector4; }
 class SlCameraComponentShakeInstance
 {
 public:
-    void UpdateSpeedShake(const SlCameraComponentCommon&, SlSimdMath::SlMatrix4&, const SlCameraComponentShakeDef&);  // 0x004C9CA0
-    void UpdateGenericShake(const SlCameraComponentCommon&, SlSimdMath::SlMatrix4&, const SlCameraComponentGenShakeDef&, float);  // 0x004CA360
-    void UpdateCollisionBump(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlCameraComponentShakeDef&);  // 0x004CA910 [scored]
-    void UpdateCollisionLean(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlCameraComponentShakeDef&);  // 0x004CAB70
+	void UpdateSpeedShake(const SlCameraComponentCommon&, SlSimdMath::SlMatrix4&, const SlCameraComponentShakeDef&);  // 0x004C9CA0
+	void UpdateGenericShake(const SlCameraComponentCommon&, SlSimdMath::SlMatrix4&, const SlCameraComponentGenShakeDef&, float);  // 0x004CA360
+	void UpdateCollisionBump(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlCameraComponentShakeDef&);  // 0x004CA910
+	void UpdateCollisionLean(const SlCameraComponentCommon&, SlSimdMath::SlVector4&, const SlCameraComponentShakeDef&);  // 0x004CAB70
 
-    SlCameraShakePerlinNoiseInstance m_speedNoise; // +0x0
-    SlCameraShakePerlinNoiseInstance m_genericNoise; // +0x14
-    SlCameraSpring m_bumpSprings[3]; // +0x28
-    float m_bumpTimer; // +0x70
-    float m_lean; // +0x74
-    float m_leanSide; // +0x78
-    float m_leanTimer; // +0x7C
+	SlCameraShakePerlinNoiseInstance m_speedNoise; // +0x0
+	SlCameraShakePerlinNoiseInstance m_genericNoise; // +0x14
+	SlCameraSpring m_bumpSprings[3]; // +0x28
+	float m_bumpTimer; // +0x70
+	float m_lean; // +0x74
+	float m_leanSide; // +0x78
+	float m_leanTimer; // +0x7C
 };

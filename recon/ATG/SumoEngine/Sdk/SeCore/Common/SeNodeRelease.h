@@ -1,7 +1,6 @@
 #pragma once
-// Hand-written. A node reference cleared, then the node released (SeNodeBase::Release); the PC
-// build has an out-of-line copy for ShaderDefinitionBaseNode.
-#include "SeCore/Common/SeNodeBase.inl"
+// A node reference cleared, then the node released (SeNodeBase::Release).
+#include "SeNodeBase.inl"
 
 class SeNodeBase;
 

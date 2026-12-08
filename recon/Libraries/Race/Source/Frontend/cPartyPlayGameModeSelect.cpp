@@ -1,7 +1,7 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -17,22 +17,21 @@
 #include "cPartyPlayTrackSelect.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
-#include <stdio.h>
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
-#include "Libraries/Race/Source/Frontend/cPartyPlayDiffSelect.h"
+#include "cPartyPlayDiffSelect.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
 
-bool cPartyPlayGameModeSelect::m_bModeIsMinigame;                           // 0x00BE0190
-unsigned int cPartyPlayGameModeSelect::m_uiModeSelectedHash;                // 0x00BE018C
+bool cPartyPlayGameModeSelect::m_bModeIsMinigame;  // 0x00BE0190
+unsigned int cPartyPlayGameModeSelect::m_uiModeSelectedHash;  // 0x00BE018C
 
-unsigned int cPartyPlayGameModeSelect::m_uiSelectedPos;                     // 0x00BE0188
+unsigned int cPartyPlayGameModeSelect::m_uiSelectedPos;  // 0x00BE0188
 unsigned int g_PartyPlayModeHelpTexts[5] =
 {
 	Hash("HIGHLIGHT_PARTY_RACE"),
@@ -40,13 +39,13 @@ unsigned int g_PartyPlayModeHelpTexts[5] =
 	Hash("HIGHLIGHT_PARTY_BATTLERACE"),
 	Hash("HIGHLIGHT_PARTY_CAPTURE"),
 	Hash("HIGHLIGHT_PARTY_BOOST")
-};      // 0x00BE01D4
+};  // 0x00BE01D4
 extern const char* g_PartyPlayModeNames[5] = {
 	"SingleRace", "BattleArena", "BattleRace", "CaptureTheChao",
 	"BoostRace"
-};                           // 0x00B7C6C8  "SingleRace", "BattleArena", ...
+};  // 0x00B7C6C8  "SingleRace", "BattleArena", ...
 extern const unsigned int g_PartyPlayModeShouts[5] = { HASH_Mode_Race, HASH_Announcer_BattleArena, HASH_Announcer_BattleRace, HASH_Mode_Chao, HASH_Announcer_BoostRace }; // 0x00A17768  announcer shout per cell
-int g_PartyPlayGameModeSelect_customEventCounter;                                       // 0x00C51A08  cleared by the constructor  Guessed: the name.
+int g_PartyPlayGameModeSelect_customEventCounter;  // 0x00C51A08  cleared by the constructor  Guessed: the name.
 
 namespace
 {
@@ -84,8 +83,8 @@ cPartyPlayGameModeSelect::cPartyPlayGameModeSelect()
 // the answer to "quit the party?": yes leaves the screen, no closes the pop-up
 void cPartyPlayGameModeSelect::QuitPopupCallback(void* data, int answer)
 {
-	::cPartyPlayGameModeSelect* const scene = static_cast<::cPartyPlayGameModeSelect*>(data);
-	if (scene != 0 && scene->m_updateStep == ::cFrontEndScene::kStep_PopUp)
+	cPartyPlayGameModeSelect* const scene = static_cast<cPartyPlayGameModeSelect*>(data);
+	if (scene != 0 && scene->m_updateStep == cFrontEndScene::kStep_PopUp)
 	{
 		if (answer == 0)
 		{
@@ -111,18 +110,18 @@ void cPartyPlayGameModeSelect::Finish()
 		const unsigned int pos = cPartyPlayGameModeSelect::m_uiSelectedPos;
 		if (pos == 0 || pos == 2 || pos == 4)
 		{
-			::cPartyPlayTrackSelect* const scene = new ::cPartyPlayTrackSelect();
+			cPartyPlayTrackSelect* const scene = new cPartyPlayTrackSelect();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayTrackSelect", scene, 3);
 		}
 		else
 		{
-			::cPartyPlayNoneGPTrackSelect* const scene = new ::cPartyPlayNoneGPTrackSelect();
+			cPartyPlayNoneGPTrackSelect* const scene = new cPartyPlayNoneGPTrackSelect();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayNoneGPTrackSelect", scene, 3);
 		}
 	}
 	else
 	{
-		::cPartyPlayChooseNetType* const scene = new ::cPartyPlayChooseNetType();
+		cPartyPlayChooseNetType* const scene = new cPartyPlayChooseNetType();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayChooseNetType", scene, 3);
 	}
 }
@@ -130,7 +129,7 @@ void cPartyPlayGameModeSelect::Finish()
 // locked modes get the lock picture, new ones the exclamation mark
 void cPartyPlayGameModeSelect::OverrideInfo()
 {
-	const ::std::vector<EventInfo* > modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
+	const std::vector<EventInfo*> modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
 	for (unsigned int i = 0; i < modes.size(); ++i)
 	{
 		if (modes[i]->m_nameHash == Hash("SingleRace"))
@@ -139,17 +138,14 @@ void cPartyPlayGameModeSelect::OverrideInfo()
 			{
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_1"), true);
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_SHADOW_1"), true);
-				SceneManager* const sceneManager = ToolSceneManager();
-				const unsigned int textureHash = Hash("Mode_Locked.tga");
-				sceneManager->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_1"), textureHash);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_1"), Hash("Mode_Locked.tga"));
 				m_unlocked[0] = 0;
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON1"), true);
 			}
 			else if (modes[i]->m_new)
 			{
-				SceneManager* const sceneManager2 = ToolSceneManager();
-				const unsigned int textureHash2 = Hash("Notification_ExclamationMark.tga");
-				sceneManager2->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON1"), textureHash2);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON1"),
+					Hash("Notification_ExclamationMark.tga"));
 				ToolSceneManager()->ShowObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON1"), true);
 			}
 			else
@@ -163,17 +159,14 @@ void cPartyPlayGameModeSelect::OverrideInfo()
 			{
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_2"), true);
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_SHADOW_2"), true);
-				SceneManager* const sceneManager3 = ToolSceneManager();
-				const unsigned int textureHash3 = Hash("Mode_Locked.tga");
-				sceneManager3->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_2"), textureHash3);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_2"), Hash("Mode_Locked.tga"));
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON2"), true);
 				m_unlocked[1] = 0;
 			}
 			else if (modes[i]->m_new)
 			{
-				SceneManager* const sceneManager4 = ToolSceneManager();
-				const unsigned int textureHash4 = Hash("Notification_ExclamationMark.tga");
-				sceneManager4->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON2"), textureHash4);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON2"),
+					Hash("Notification_ExclamationMark.tga"));
 				ToolSceneManager()->ShowObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON2"), true);
 			}
 			else
@@ -187,17 +180,14 @@ void cPartyPlayGameModeSelect::OverrideInfo()
 			{
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_3"), true);
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_SHADOW_3"), true);
-				SceneManager* const sceneManager5 = ToolSceneManager();
-				const unsigned int textureHash5 = Hash("Mode_Locked.tga");
-				sceneManager5->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_3"), textureHash5);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_3"), Hash("Mode_Locked.tga"));
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON3"), true);
 				m_unlocked[2] = 0;
 			}
 			else if (modes[i]->m_new)
 			{
-				SceneManager* const sceneManager6 = ToolSceneManager();
-				const unsigned int textureHash6 = Hash("Notification_ExclamationMark.tga");
-				sceneManager6->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON3"), textureHash6);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON3"),
+					Hash("Notification_ExclamationMark.tga"));
 				ToolSceneManager()->ShowObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON3"), true);
 			}
 			else
@@ -211,17 +201,14 @@ void cPartyPlayGameModeSelect::OverrideInfo()
 			{
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_4"), true);
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_SHADOW_4"), true);
-				SceneManager* const sceneManager7 = ToolSceneManager();
-				const unsigned int textureHash7 = Hash("Mode_Locked.tga");
-				sceneManager7->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_4"), textureHash7);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_4"), Hash("Mode_Locked.tga"));
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON4"), true);
 				m_unlocked[3] = 0;
 			}
 			else if (modes[i]->m_new)
 			{
-				SceneManager* const sceneManager8 = ToolSceneManager();
-				const unsigned int textureHash8 = Hash("Notification_ExclamationMark.tga");
-				sceneManager8->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON4"), textureHash8);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON4"),
+					Hash("Notification_ExclamationMark.tga"));
 				ToolSceneManager()->ShowObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON4"), true);
 			}
 			else
@@ -235,17 +222,14 @@ void cPartyPlayGameModeSelect::OverrideInfo()
 			{
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_5"), true);
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\ICON_SHADOW_5"), true);
-				SceneManager* const sceneManager9 = ToolSceneManager();
-				const unsigned int textureHash9 = Hash("Mode_Locked.tga");
-				sceneManager9->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_5"), textureHash9);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\PIC_5"), Hash("Mode_Locked.tga"));
 				ToolSceneManager()->HideObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON5"), true);
 				m_unlocked[4] = 0;
 			}
 			else if (modes[i]->m_new)
 			{
-				SceneManager* const sceneManager10 = ToolSceneManager();
-				const unsigned int textureHash10 = Hash("Notification_ExclamationMark.tga");
-				sceneManager10->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON5"), textureHash10);
+				ToolSceneManager()->SetNewTexture(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON5"),
+					Hash("Notification_ExclamationMark.tga"));
 				ToolSceneManager()->ShowObject(Hash("PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON5"), true);
 			}
 			else
@@ -259,7 +243,7 @@ void cPartyPlayGameModeSelect::OverrideInfo()
 // the highlighted mode is no longer new
 void cPartyPlayGameModeSelect::MarkAsOld()
 {
-	const ::std::vector<EventInfo* > modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
+	const std::vector<EventInfo*> modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
 	for (unsigned int i = 0; i < modes.size(); ++i)
 	{
 		if (modes[i]->m_nameHash == Hash("SingleRace") && cPartyPlayGameModeSelect::m_uiSelectedPos == 0 && modes[i]->m_unlocked && modes[i]->m_new)
@@ -310,10 +294,10 @@ void cPartyPlayGameModeSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			pos = pos == 0 ? 4 : (pos == 5 ? 9 : pos - 1);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			pos = pos == 4 ? 0 : (pos == 9 ? 5 : pos + 1);
 			break;
 		}
@@ -321,7 +305,7 @@ void cPartyPlayGameModeSelect::Navigate(unsigned int direction)
 	}
 	cPartyPlayGameModeSelect::m_uiSelectedPos = pos;
 	char name[50];
-	sprintf_s(name, 0x32, "POS_%d", pos + 1);
+	sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 	if (direction == 0)
 	{
@@ -331,23 +315,23 @@ void cPartyPlayGameModeSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_RIGHT_START"), Hash("SLECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
 	}
 	for (unsigned int option = 0; option < 8; ++option)
 	{
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\OPTION_%d", option + 1);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\OPTION_%d", option + 1);
 		if (option == cPartyPlayGameModeSelect::m_uiSelectedPos)
 		{
 			if (direction == 0)
@@ -358,16 +342,16 @@ void cPartyPlayGameModeSelect::Navigate(unsigned int direction)
 			{
 				switch (direction)
 				{
-				case ::cFrontEndManager::Button_Up:
+				case cFrontEndManager::Button_Up:
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 					break;
-				case ::cFrontEndManager::Button_Down:
+				case cFrontEndManager::Button_Down:
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 					break;
-				case ::cFrontEndManager::Button_Left:
+				case cFrontEndManager::Button_Left:
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_RIGHT_START"), Hash("SLECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 					break;
-				case ::cFrontEndManager::Button_Right:
+				case cFrontEndManager::Button_Right:
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 					break;
 				}
@@ -438,7 +422,9 @@ void cPartyPlayGameModeSelect::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), g_PartyPlayModeHelpTexts[cPartyPlayGameModeSelect::m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}", Hash("BACK"), "{Y}",
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"),
+			g_PartyPlayModeHelpTexts[cPartyPlayGameModeSelect::m_uiSelectedPos], true, 3, false, "{A}", Hash("SELECT"), "{B}",
+			Hash("BACK"), "{Y}",
 			Hash("LICENCE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		PlaySound(kSound_LargePaneOn, OutputRouting_Main);
@@ -472,11 +458,11 @@ void cPartyPlayGameModeSelect::Update()
 		PopUpManager* const popups = PopUpManager::ms_pSE_RTTI_SINGLETON;
 		if (popups->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), PartyPlay_LostConnectionPopupCallback, this, -1, 0, 0, -1, 0) != 0)
 		{
-			m_updateStep = ::cFrontEndScene::kStep_PopUp;
+			m_updateStep = cFrontEndScene::kStep_PopUp;
 			return;
 		}
 	}
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
 		if (m_unlocked[cPartyPlayGameModeSelect::m_uiSelectedPos] != 0)
 		{
@@ -487,7 +473,7 @@ void cPartyPlayGameModeSelect::Update()
 		}
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		// back: leave the party (the host is asked first)
 		if (!Network_IsJoinedGame())
@@ -505,25 +491,25 @@ void cPartyPlayGameModeSelect::Update()
 		}
 		const unsigned int text = Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT");
 		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(text, QuitPopupCallback, this, -1, 0, 0, -1, 0);
-		m_updateStep = ::cFrontEndScene::kStep_PopUp;
+		m_updateStep = cFrontEndScene::kStep_PopUp;
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
-		Navigate(::cFrontEndManager::Button_Right);
+		Navigate(cFrontEndManager::Button_Right);
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
-		Navigate(::cFrontEndManager::Button_Left);
+		Navigate(cFrontEndManager::Button_Left);
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
 		PlaySound(kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new (kMemAlloc) ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new (kMemAlloc) cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 	}
 }
 
@@ -540,7 +526,7 @@ void cPartyPlayGameModeSelect::TouchMenu_AreaPressed(unsigned int cell)
 	{
 		if (cell / 5 == pos / 5)
 		{
-			const unsigned int direction = pos < cell ? ::cFrontEndManager::Button_Right : ::cFrontEndManager::Button_Left;
+			const unsigned int direction = pos < cell ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left;
 			if (cell > pos)
 			{
 				pos = cell - 1;
@@ -555,7 +541,7 @@ void cPartyPlayGameModeSelect::TouchMenu_AreaPressed(unsigned int cell)
 		if (pos % 5 == cell % 5)
 		{
 			// the other row: highlight down (4) or up (2)
-			const unsigned int direction = pos < cell ? ::cFrontEndManager::Button_Down : ::cFrontEndManager::Button_Up;
+			const unsigned int direction = pos < cell ? cFrontEndManager::Button_Down : cFrontEndManager::Button_Up;
 			if (cell > pos)
 			{
 				pos = cell - 5;
@@ -567,7 +553,7 @@ void cPartyPlayGameModeSelect::TouchMenu_AreaPressed(unsigned int cell)
 			Navigate(direction);
 			return;
 		}
-		const unsigned int direction = pos % 5 < cell % 5 ? ::cFrontEndManager::Button_Right : ::cFrontEndManager::Button_Left;
+		const unsigned int direction = pos % 5 < cell % 5 ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left;
 		if (cell % 5 > pos % 5)
 		{
 			pos = cell - 1;
@@ -579,5 +565,5 @@ void cPartyPlayGameModeSelect::TouchMenu_AreaPressed(unsigned int cell)
 		Navigate(direction);
 		return;
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 }

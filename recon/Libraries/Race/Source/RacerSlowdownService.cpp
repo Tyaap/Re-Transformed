@@ -5,26 +5,24 @@
 #include "GameDatabase.h"
 #include "GameInfo.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerSlowdownSetup.h"
 #include "RacerSlowdownService.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "ServiceList.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlSlowDown.h"
-#include <new>
-
-// SlowdownSeverity is only forward declared in Types.h; it is passed as one 32-bit value.
+#include "SlPhysics/Common/Shared/SlSlowDown.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "ServiceHash.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 class Message;
 
-RacerSlowdownSetup RacerSlowdownService::defaultSetup;        // 0x00C4BEF0  RacerSlowdownService::defaultSetup
+RacerSlowdownSetup RacerSlowdownService::defaultSetup;  // 0x00C4BEF0  RacerSlowdownService::defaultSetup
 extern const char* const g_RacerSlowdownSetup_severityNames[3] = { "Light", "Medium", "Heavy" }; // 0x00A23BC4  "Light", "Medium", "Heavy"
 
 RacerSlowdownProfile::Params::Params()
@@ -54,9 +52,9 @@ void RacerSlowdownService::Reset()
 	m_surfaceKind = SlowdownSeverity::kSeverity_None;
 	if (m_pRacer != 0)
 	{
-		static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pSlowDown->Reset();
-		static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_slowDown.Reset();
-		static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pSlowDown->Reset();
+		static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pSlowDown->Reset();
+		static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_slowDown.Reset();
+		static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pSlowDown->Reset();
 	}
 }
 
@@ -70,7 +68,7 @@ float RacerSlowdownService::GetPositionModifier(const RacerSlowdownSetup::Slowdo
 	{
 		const int mode = racer->m_driveMode;
 		const int racers = RaceHandler::m_iNumActiveRacers;
-		if (mode < 3 && racers > 1)
+		if (mode < eDriveMode_Any && racers > 1)
 		{
 			const float first = modifier->m_vehicles[mode].m_first;
 			const float last = modifier->m_vehicles[mode].m_last;
@@ -212,14 +210,14 @@ void RacerSlowdownService::UpdateService(float dt)
 	bool known = true;
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
-		slowDown = static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody)->m_pSlowDown;
+	case eDriveMode_Car:
+		slowDown = static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody)->m_pSlowDown;
 		break;
-	case ::eDriveMode_Plane:
-		slowDown = &static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody)->m_slowDown;
+	case eDriveMode_Plane:
+		slowDown = &static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_slowDown;
 		break;
-	case ::eDriveMode_Boat:
-		slowDown = static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody)->m_pSlowDown;
+	case eDriveMode_Boat:
+		slowDown = static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody)->m_pSlowDown;
 		break;
 	default:
 		known = false;
@@ -249,9 +247,9 @@ void RacerSlowdownService::UpdateService(float dt)
 			if (m_surfaceKind == SlowdownSeverity::kSeverity_None)
 			{
 				const Racer* const owner = m_pRacer;
-				static_cast<CarPhysics*>(owner->m_models[::eVehicleType_Car].m_pBody)->m_pSlowDown->m_surfaceActive = 0;
-				static_cast<SlAeroplane*>(owner->m_models[::eVehicleType_Plane].m_pBody)->m_slowDown.m_surfaceActive = 0;
-				static_cast<BoatPhysics*>(owner->m_models[::eVehicleType_Boat].m_pBody)->m_pSlowDown->m_surfaceActive = 0;
+				static_cast<CarPhysics*>(owner->m_models[eVehicleType_Car].m_pBody)->m_pSlowDown->m_surfaceActive = 0;
+				static_cast<SlAeroplane*>(owner->m_models[eVehicleType_Plane].m_pBody)->m_slowDown.m_surfaceActive = 0;
+				static_cast<BoatPhysics*>(owner->m_models[eVehicleType_Boat].m_pBody)->m_pSlowDown->m_surfaceActive = 0;
 			}
 			else
 			{
@@ -302,12 +300,12 @@ void RacerSlowdownService::ActivateSlowdown(SlowdownSeverity severity, SlowdownO
 	{
 		return;
 	}
-	if (severity.m_value > 2)
+	if (severity.m_value > SlowdownSeverity::kSeverity_Heavy)
 	{
 		return;
 	}
 	const int mode = racer->m_driveMode;
-	if (mode >= 3)
+	if (mode >= eDriveMode_Any)
 	{
 		return;
 	}
@@ -321,14 +319,14 @@ void RacerSlowdownService::ActivateSlowdown(SlowdownSeverity severity, SlowdownO
 		(statMul * minSpeed * classMul);
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
-		static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody)->m_pSlowDown->StartSlowdown(decel, duration, speed);
+	case eDriveMode_Car:
+		static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody)->m_pSlowDown->StartSlowdown(decel, duration, speed);
 		break;
-	case ::eDriveMode_Plane:
-		static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody)->m_slowDown.StartSlowdown(decel, duration, speed);
+	case eDriveMode_Plane:
+		static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_slowDown.StartSlowdown(decel, duration, speed);
 		break;
-	case ::eDriveMode_Boat:
-		static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody)->m_pSlowDown->StartSlowdown(decel, duration, speed);
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody)->m_pSlowDown->StartSlowdown(decel, duration, speed);
 		break;
 	}
 	m_pRacer->ForceEndDrift();

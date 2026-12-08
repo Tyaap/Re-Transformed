@@ -1,12 +1,10 @@
-// Parameter lists and every local name are descriptive
-// guesses.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriUtfRtv.h"
 #include <string.h>
 
 extern "C"
 {
-	const char* g_criUtfRtv_VersionString;                          // 0x00CDCA08
+	const char* g_criUtfRtv_VersionString;  // 0x00CDCA08
 }
 
 extern "C"

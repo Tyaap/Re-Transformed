@@ -1,14 +1,5 @@
-// note      (the rest of the earlier list, now written:)
-// PlaceholderText and Tutorial constructors and destructors, PlaceholderText::Update (calls the unnamed helpers), and
-// HUDObject_Tutorial::Update is in another file.
-// A CSizedStringGen formats its buffer (with its capacity) with "%s". HUDQueuedText is a ring of eight 0x2C byte entries
-// {capacity, buffer, time, state, timer, ... callback and its argument}, a count and the write index; Reset empties every
-// entry's buffer and clears its time and callback. The tutorial HUD object has two text pieces of 0x18 bytes (row, sized
-// string, capacity, buffer).
-// kEntry* and kPiece* are descriptive.
 #include "CSizedStringGen.inl"
 #include "CSizedStringGen.h"
-
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -19,20 +10,19 @@
 #include "Libraries/Race/Source/RacingGame/HUDQueuedTextCallback.h"
 #include "HUDQueuedTextItem.h"
 #include "HUDObjectNames.h"
-#include <stdio.h>
-#include <string.h>
 #include "ToolSceneManager.h"
 #include "HUDObject.h"
-#include <math.h>
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/CStringGenerator.h"
-
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "HUDTutorialString.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/Race/Source/HUDInstance.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "HUDInstance.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include <new>
 
 namespace
 {
@@ -68,8 +58,7 @@ void HUD::HUDObject_PlaceholderText::Reset()
 	HUDObject::Reset();
 	m_queue.Reset();
 	const unsigned int infoText = g_HUDObjectNames[HUD::HUD_OBJ_INFO_TEXT].m_hashes[m_viewColumn];
-	SceneManager* const keyScenes = ToolSceneManager();
-	keyScenes->SetToKeyframe(infoText, HUDHash_ANIM_OFF_END, true);
+	ToolSceneManager()->SetToKeyframe(infoText, HUDHash_ANIM_OFF_END, true);
 }
 
 void HUD::HUDObject_Tutorial::Reset()
@@ -86,8 +75,7 @@ void HUD::HUDObject_Tutorial::Reset()
 	}
 
 	const unsigned int missionPopUpBox = g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn];
-	SceneManager* const keyScenes = ToolSceneManager();
-	keyScenes->SetToKeyframe(missionPopUpBox, kKeyframe_Hidden, true);
+	ToolSceneManager()->SetToKeyframe(missionPopUpBox, kKeyframe_Hidden, true);
 }
 
 void HUD::HUDObject_Tutorial::SetString(unsigned int index, const char* text)
@@ -110,12 +98,10 @@ void HUD::HUDObject_Tutorial::ShowString(unsigned int index)
 		return;
 	}
 
-	const unsigned int missionPopUpBox = g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn];
-	ToolSceneManager()->ShowObject(missionPopUpBox, true);
-	const unsigned int text1 = g_HUDObjectNames[HUD::HUD_OBJ_TEXT_1].m_hashes[m_viewColumn];
-	ToolSceneManager()->ShowObject(text1, true);
-	const unsigned int missionPopUpBox2 = g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn];
-	ToolSceneManager()->PlayObjectAnimByHash(missionPopUpBox2, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn], true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_HUDObjectNames[HUD::HUD_OBJ_TEXT_1].m_hashes[m_viewColumn], true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn],
+		HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 }
 
 void HUD::HUDObject_Tutorial::HideString(unsigned int index)
@@ -125,13 +111,14 @@ void HUD::HUDObject_Tutorial::HideString(unsigned int index)
 		return;
 	}
 
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn], HUDHash_ANIM_ON_END, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(g_HUDObjectNames[HUD::HUD_OBJ_MISSON_POP_UP_ICON].m_hashes[m_viewColumn], true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_MISSION_POP_UP_BOX].m_hashes[m_viewColumn], HUDHash_ANIM_ON_END, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_HUDObjectNames[HUD::HUD_OBJ_MISSON_POP_UP_ICON].m_hashes[m_viewColumn], true);
 }
+
 // The queue's items: a 0x80 byte text and its show time, state, animation value and target and
 // the optional callback with its argument.
 HUD::HUDQueuedTextItem::HUDQueuedTextItem()
-	: m_text(0x80)
+	: m_text(128)
 {
 	m_time = 0.0f;
 	m_value = 0.0f;
@@ -194,20 +181,20 @@ void HUD::HUDObject_PlaceholderText::Update(float dt)
 		return;
 	}
 	HUD::HUDObject::Update(dt);
-	int left = 0x14;
-	int right = -0x7D;
-	int far = -0x18C;
+	int left = 20;
+	int right = -125;
+	int far = -396;
 	const unsigned int players = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
 	if (players == 2)
 	{
-		right = -0x87;
-		far = -0x22C;
+		right = -135;
+		far = -556;
 	}
 	else if (players > 2)
 	{
 		left = -200;
 		right = -400;
-		far = -0x2F8;
+		far = -760;
 	}
 	HUD::HUDQueuedTextItem& item = m_queue.m_items[m_queue.m_readIndex];
 	int& state = item.m_state;
@@ -226,7 +213,7 @@ void HUD::HUDObject_PlaceholderText::Update(float dt)
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(g_HUDObjectNames[HUD::HUD_OBJ_POP_UP_INFO_TEXT].m_hashes[m_viewColumn], &item.m_text);
 		float start = static_cast<float>(far - left) != 0.0f ? static_cast<float>(right - left) / static_cast<float>(far - left) : 0.0f;
 		start = fabsf(start);
-		const int width = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetStringPixelWidth(g_HUDObjectNames[HUD::HUD_OBJ_POP_UP_INFO_TEXT].m_hashes[m_viewColumn]);
+		const int width = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetStringPixelWidth(g_HUDObjectNames[HUD::HUD_OBJ_POP_UP_INFO_TEXT].m_hashes[m_viewColumn]);
 		float fraction = static_cast<float>(static_cast<unsigned int>(width));
 		fraction = fraction != 0.0f ? fraction / fabsf(static_cast<float>(far - right)) : 0.0f;
 		if (fraction < 0.0f)
@@ -296,14 +283,14 @@ HUD::HUDObject_PlaceholderText::HUDObject_PlaceholderText(unsigned int viewport)
 HUD::HUDObject_Tutorial::HUDObject_Tutorial(unsigned int viewport)
 	: HUDObject("HUDObject_Tutorial", viewport, HUD::HUD_OBJ_MISSION_POP_UP_BOX, HUDHash_None, HUDHash_None, HUDHash_None, HUDHash_None)
 {
-	m_strings[0].m_row = 0xDC;
-	m_strings[1].m_row = 0xDD;
+	m_strings[0].m_row = 220;
+	m_strings[1].m_row = 221;
 }
 
 // a text row of the tutorial: 128 bytes of text
 HUD::HUDTutorialString::HUDTutorialString()
-	: m_row(0x229),
-	m_text(0x80)
+	: m_row(553),
+	m_text(128)
 {
 }
 

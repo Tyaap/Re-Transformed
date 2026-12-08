@@ -1,9 +1,7 @@
-// after it, named from the original's symbols.
-// Selects the furniture set (the second argument is not used on PC). The classes are in TrackSideObjects.h.
 #include "TrackSideObjects.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 
-void TrackSideObjectManager::UseFurnitureSet(::eFurnitureSet set, SeInstanceNode* parent)
+void TrackSideObjectManager::UseFurnitureSet(eFurnitureSet set, SeInstanceNode* parent)
 {
 	if (static_cast<int>(set) != m_currentSet)
 	{
@@ -27,7 +25,7 @@ GtiClubFurnitureInstance::~GtiClubFurnitureInstance()
 	Reset();
 }
 
-// every set's instances reset and the definitions' nodes released inline (the first seven: one per set)
+// each set's instances reset and its definitions' nodes released
 TrackSideObjectManager::~TrackSideObjectManager()
 {
 	for (int i = 0; i < 7; ++i)

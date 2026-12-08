@@ -1,10 +1,8 @@
 #pragma once
-// Hand-written: a sampler state change (SlSamplerState) as SlMaterial2::SetSamplerState
-// applies it: two words of state bits and two masks; only the bits under a mask
-// replace the sampler's (+0x14 / +0x18 of the sampler). Callers set the bits they want and their
-// masks and leave the rest of the bit words as they are (the particle system clears the low six
-// bits of word 0 under mask 0x3F).
-// Guessed: the names. Not verified against the running game.
+// A sampler state change (SlSamplerState) as SlMaterial2::SetSamplerState applies it: two words of state bits and two
+// masks; only the bits under a mask replace the sampler's (of the sampler). Callers set the bits they want and their
+// masks and leave the rest of the bit words as they are (the particle system clears the low six bits of word 0 under
+// mask 0x3F). Guessed: the names.
 
 // Guessed: the names (the values from the index tables below).
 // MINFILTER / MAGFILTER / MIPFILTER
@@ -47,8 +45,8 @@ class SlSamplerWords
 public:
 	union
 	{
-		unsigned int m_values[2];       // +0x00
-		SlSamplerStateBits m_bits;      // +0x00
+		unsigned int m_values[2]; // +0x00
+		SlSamplerStateBits m_bits; // +0x00
 	};
 };
 
@@ -63,15 +61,23 @@ public:
 	// one constant).
 	void SetAddressU(unsigned int mode) { m_bits.m_addressU = mode; m_masks[0] |= 0x7; }
 	void SetAddressV(unsigned int mode) { m_bits.m_addressV = mode; m_masks[0] |= 0x38; }
-	void SetAddressW(unsigned int mode) { m_bits.m_addressW = mode; m_masks[0] |= 0x1C0; }  // name guessed (the colour grading sampler sets W the same way)
+	void SetAddressW(unsigned int mode)
+	{
+		m_bits.m_addressW = mode;
+		m_masks[0] |= 0x1C0;
+	}  // name guessed (the colour grading sampler sets W the same way)
 	void SetMinFilter(unsigned int filter) { m_bits.m_minFilter = filter; m_masks[0] |= 0x600; }
 	void SetMagFilter(unsigned int filter) { m_bits.m_magFilter = filter; m_masks[0] |= 0x1800; }
 	void SetMipFilter(unsigned int filter) { m_bits.m_mipFilter = filter; m_masks[0] |= 0x6000; }
-	void SetMaxAnisotropy(unsigned int level) { m_bits.m_maxAnisotropy = level; m_masks[0] |= 0x38000; }  // name guessed
+	void SetMaxAnisotropy(unsigned int level)
+	{
+		m_bits.m_maxAnisotropy = level;
+		m_masks[0] |= 0x38000;
+	}  // name guessed
 	void SetSrgb(unsigned int srgb) { m_bits.m_srgb = srgb; m_masks[0] |= 0x40000; }
 	void SetDepthCompare(unsigned int value) { m_bits.m_depthCompare = value; m_masks[0] |= 0x80000; }  // name guessed
 	// the second word is the mip LOD bias, all of it under the second mask (SlRenderer's default sampler); name guessed
 	void SetMipLodBias(unsigned int bias) { m_values[1] = bias; m_masks[1] = 0xFFFFFFFF; }
 
-	unsigned int m_masks[2];            // +0x08
+	unsigned int m_masks[2]; // +0x08
 };

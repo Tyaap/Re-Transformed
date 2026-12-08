@@ -1211,7 +1211,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_Flippy.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_IceCannon.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_UFO.h" />
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnimTransform.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAutoAimSetup.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera.h" />
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Base.h" />
@@ -1411,25 +1410,13 @@
   <ItemGroup>
     <None Include="..\recon\Libraries\Race\Source\CSizedStringGen.inl" />
     <None Include="..\recon\Libraries\Race\Source\Frontend\GrandPrixPodiumCharacter.inl" />
-    <None Include="..\recon\Libraries\Race\Source\GameState_ShowRewardEarned_PlayerGrowXP.inl" />
-    <None Include="..\recon\Libraries\Race\Source\GameState_ShowRewardEarned_stXPGrow.inl" />
     <None Include="..\recon\Libraries\Race\Source\MiniMapManager.inl" />
     <None Include="..\recon\Libraries\Race\Source\RacingGame\ArenaObject.inl" />
     <None Include="..\recon\Libraries\Race\Source\RacingGame\CameraBase.inl" />
     <None Include="..\recon\Libraries\Race\Source\RacingGame\DynamicGameLoader.inl" />
     <None Include="..\recon\Libraries\Race\Source\RacingGame\GameEffectsManager.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\JumboMapSceneTask_uv.inl" />
     <None Include="..\recon\Libraries\Race\Source\RacingGame\Racer_DelayedTeleportSettings.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall_Input.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall_Output.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerHoverSetup_ControlSchemeSetup.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerLives_HeartBeat.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\SinMovementController_SinMovementData.inl" />
     <None Include="..\recon\Libraries\Race\Source\RacingGame\stFrontEndExposedGlobals.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera_CameraOffset.inl" />
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnetSetup_VehicleParams.inl" />
-    <None Include="..\recon\Libraries\Race\Source\SecondaryScreenManager_sTouchRegister.inl" />
-    <None Include="..\recon\Libraries\Race\Source\SecondaryScreenManager_TouchCallback.inl" />
     <None Include="..\recon\Libraries\Race\Source\WeaponSetupAllStarParams.inl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

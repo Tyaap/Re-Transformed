@@ -6,7 +6,7 @@
 // guesses; what the five ids mean is not known.
 #include "SlMemory/Common/SlMemory.h"
 #include "GameMusicCB.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {

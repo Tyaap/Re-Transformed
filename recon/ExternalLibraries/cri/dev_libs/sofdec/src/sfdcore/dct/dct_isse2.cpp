@@ -1,44 +1,42 @@
 // CRI DCT: the SSE2 inverse transform (Intel AP-945) and the thumbnail pel.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <emmintrin.h>
 
 extern "C"
 {
 	// the SSE2 transform's constants (Intel AP-945): the row tables, roundings and tangents
-	__declspec(align(16)) short g_mpvidct_OneCorrection[8] = { 1, 1, 1, 1, 1, 1, 1, 1 };      // 0x00BBEC80
-	__declspec(align(16)) int g_mpvidct_RowRounding[4] = { 2048, 2048, 2048, 2048 };          // 0x00BBEC90
-	__declspec(align(16)) short g_mpvidct_ColumnRounding[8] = { 16, 16, 16, 16, 16, 16, 16, 16 };     // 0x00BBECA0
-	__declspec(align(16)) short g_mpvidct_ColumnCorrection[8] = { 15, 15, 15, 15, 15, 15, 15, 15 };   // 0x00BBECB0
-	__declspec(align(16)) short g_mpvidct_Tan1_16[8] = { 13036, 13036, 13036, 13036, 13036, 13036, 13036, 13036 };            // 0x00BBECC0
-	__declspec(align(16)) short g_mpvidct_Tan2_16[8] = { 27146, 27146, 27146, 27146, 27146, 27146, 27146, 27146 };            // 0x00BBECD0
-	__declspec(align(16)) short g_mpvidct_Tan3_16[8] = { -21746, -21746, -21746, -21746, -21746, -21746, -21746, -21746 };            // 0x00BBECE0
-	__declspec(align(16)) short g_mpvidct_Cos4_16[8] = { -19195, -19195, -19195, -19195, -19195, -19195, -19195, -19195 };            // 0x00BBECF0
+	__declspec(align(16)) short g_mpvidct_OneCorrection[8] = { 1, 1, 1, 1, 1, 1, 1, 1 };  // 0x00BBEC80
+	__declspec(align(16)) int g_mpvidct_RowRounding[4] = { 2048, 2048, 2048, 2048 };  // 0x00BBEC90
+	__declspec(align(16)) short g_mpvidct_ColumnRounding[8] = { 16, 16, 16, 16, 16, 16, 16, 16 };  // 0x00BBECA0
+	__declspec(align(16)) short g_mpvidct_ColumnCorrection[8] = { 15, 15, 15, 15, 15, 15, 15, 15 };  // 0x00BBECB0
+	__declspec(align(16)) short g_mpvidct_Tan1_16[8] = { 13036, 13036, 13036, 13036, 13036, 13036, 13036, 13036 };  // 0x00BBECC0
+	__declspec(align(16)) short g_mpvidct_Tan2_16[8] = { 27146, 27146, 27146, 27146, 27146, 27146, 27146, 27146 };  // 0x00BBECD0
+	__declspec(align(16)) short g_mpvidct_Tan3_16[8] = { -21746, -21746, -21746, -21746, -21746, -21746, -21746, -21746 };  // 0x00BBECE0
+	__declspec(align(16)) short g_mpvidct_Cos4_16[8] = { -19195, -19195, -19195, -19195, -19195, -19195, -19195, -19195 };  // 0x00BBECF0
 	__declspec(align(16)) short g_mpvidct_TableRows04[32] = {
 		16384, 21407, 16384, 8867, 16384, -8867, 16384, -21407,
 		16384, 8867, -16384, -21407, -16384, 21407, 16384, -8867,
 		22725, 19266, 19266, -4520, 12873, -22725, 4520, -12873,
 		12873, 4520, -22725, -12873, 4520, 19266, 19266, -22725
-	};       // 0x00BBED00
+	};  // 0x00BBED00
 	__declspec(align(16)) short g_mpvidct_TableRows17[32] = {
 		22725, 29692, 22725, 12299, 22725, -12299, 22725, -29692,
 		22725, 12299, -22725, -29692, -22725, 29692, 22725, -12299,
 		31521, 26722, 26722, -6270, 17855, -31521, 6270, -17855,
 		17855, 6270, -31521, -17855, 6270, 26722, 26722, -31521
-	};       // 0x00BBED40
+	};  // 0x00BBED40
 	__declspec(align(16)) short g_mpvidct_TableRows26[32] = {
 		21407, 27969, 21407, 11585, 21407, -11585, 21407, -27969,
 		21407, 11585, -21407, -27969, -21407, 27969, 21407, -11585,
 		29692, 25172, 25172, -5906, 16819, -29692, 5906, -16819,
 		16819, 5906, -29692, -16819, 5906, 25172, 25172, -29692
-	};       // 0x00BBED80
+	};  // 0x00BBED80
 	__declspec(align(16)) short g_mpvidct_TableRows35[32] = {
 		19266, 25172, 19266, 10426, 19266, -10426, 19266, -25172,
 		19266, 10426, -19266, -25172, -19266, 25172, 19266, -10426,
 		26722, 22654, 22654, -5315, 15137, -26722, 5315, -15137,
 		15137, 5315, -26722, -15137, 5315, 22654, 22654, -26722
-	};       // 0x00BBEDC0
+	};  // 0x00BBEDC0
 
 	// nothing to set up in this version
 	void DCT_Isse2Init()

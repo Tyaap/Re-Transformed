@@ -1,32 +1,28 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Attributes.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_SoundBank_Node.h"
+#include "SeAudio_Wwise_Environment_Node.h"
+#include "SeAudio_Wwise_Attributes.h"
+#include "SeAudio_Wwise_Listener_Node.h"
+#include "SeAudio_Wwise_SoundBank_Node.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeAudio_WwiseManager.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
+#include "SeAudio_Wwise_Event_Node.h"
 #include "SeAudio_Wwise_ParamControlCallBack.h"
-#include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
+#include "SeAudio_Event_ParamControl.h"
 
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled. Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files). Members are reached by offset (AttrAt).
-// The editor attributes of the event definition (its event name, picker, flags and trigger / game
-// event choices from the tables of 4 trigger types and 2 game events), the environment instance
-// (its volume shape and transition length) and the event volume instance (its shape: sphere radius,
-// box half bounds or line end points, and its matrices). Each also files its class under "Audio"
-// (in the class information).
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values). Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than
+// name, type and data, AddEnumValue / AddPickerType. The editor attributes of the event definition (its event name,
+// picker, flags and trigger / game event choices from the tables of 4 trigger types and 2 game events), the environment
+// instance (its volume shape and transition length) and the event volume instance (its shape: sphere radius, box half
+// bounds or line end points, and its matrices). Each also files its class under "Audio" (in the class information).
 
 class SeMenu;
 
-extern const char* g_SeAudio_GameEventNames[2] = { "kAudioEvent_None", "kSomeGameSpecificEvent" };                 // 0x00AF0008
+extern const char* g_SeAudio_GameEventNames[2] = { "kAudioEvent_None", "kSomeGameSpecificEvent" };  // 0x00AF0008
 extern const char* g_SeAudio_TriggerTypeNames[4] = { "kTriggerType_None", "kTriggerType_PlayOnStartUp", "kTriggerType_GameEventTrigger", "kTriggerType_CollisionTrigger" }; // 0x00AF0010
 
 // a loaded event definition starts with its flags and previous combo choice cleared
@@ -50,12 +46,11 @@ void SeAudio_WwiseManager::OnRegisterAttributes(SeAttribute*, SeMenu*)  // 0x004
 }
 
 // Once loaded, an event (or parameter control) instance makes the callback object Wwise reports
-// to (8 bytes: its vtable, the node), hashes its name for the Wwise object (FNV-1, "NoName" for
+// to, hashes its name for the Wwise object (FNV-1, "NoName" for
 // none) and makes its environment object (0x48 bytes) bound to the node.
 int SeAudio_Wwise_Event_InstanceNode::OnCreatedObjectFromFile()
 {
-	SeAudio_Wwise_EventCallBack* const callBack = new SeAudio_Wwise_EventCallBack();
-	m_pCallBack = callBack;
+	m_pCallBack = new SeAudio_Wwise_EventCallBack();
 	static_cast<SeAudio_Wwise_EventCallBack*>(m_pCallBack.Get())->m_pNode = this;
 	const char* name = GetName();
 	unsigned int hash = kFnvOffsetBasis;
@@ -64,14 +59,10 @@ int SeAudio_Wwise_Event_InstanceNode::OnCreatedObjectFromFile()
 		hash = hash * kFnvPrime ^ static_cast<int>(*name);
 	}
 	m_gameObject = hash;
-	SeAudio_Wwise_Environment_Object* const environment = new SeAudio_Wwise_Environment_Object();
-	m_pEnvironment = environment;
+	m_pEnvironment = new SeAudio_Wwise_Environment_Object();
 	m_pEnvironment->SetObject(this);
 	return 1;
 }
-
-// A new event node: not registered with Wwise, no environment, its own event callback pointing
-// back at it, no view culling, no attenuation override and none sent yet (-1).
 
 void SeAudio_Wwise_Listener_DefinitionNode::OnRegisterAttributes(SeAttribute*, SeMenu*)  // 0x004F6510
 {
@@ -90,8 +81,7 @@ void SeAudio_Wwise_ParamControl_DefinitionNode::OnRegisterAttributes(SeAttribute
 
 int SeAudio_Wwise_ParamControl_InstanceNode::OnCreatedObjectFromFile()
 {
-	SeAudio_Wwise_ParamControlCallBack* const callBack = new SeAudio_Wwise_ParamControlCallBack();
-	m_pCallBack = callBack;
+	m_pCallBack = new SeAudio_Wwise_ParamControlCallBack();
 	static_cast<SeAudio_Wwise_ParamControlCallBack*>(m_pCallBack.Get())->m_pNode = this;
 	const char* name = GetName();
 	unsigned int hash = kFnvOffsetBasis;
@@ -100,8 +90,7 @@ int SeAudio_Wwise_ParamControl_InstanceNode::OnCreatedObjectFromFile()
 		hash = hash * kFnvPrime ^ static_cast<int>(*name);
 	}
 	m_gameObject = hash;
-	SeAudio_Wwise_Environment_Object* const environment = new SeAudio_Wwise_Environment_Object();
-	m_pEnvironment = environment;
+	m_pEnvironment = new SeAudio_Wwise_Environment_Object();
 	m_pEnvironment->SetObject(this);
 	return 1;
 }
@@ -142,16 +131,16 @@ void SeAudio_Wwise_SoundBank_InstanceNode::OnRegisterAttributes(SeAttribute* att
 void SeAudio_Wwise_Event_InstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Audio";
-	attributes->AddChild("Audio_Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("ApplyViewCulling", SeDataType(773, 0, 0x7FFFFFFF), &m_viewCulling, 1, -1, -1, 0);
-	attributes->AddChild("ViewCullingThresh", SeDataType(7, 0, 0x7FFFFFFF), &m_viewCullingThresh, 1, -1, -1, 0);
-	attributes->AddChild("AttenuationScaleOverride", SeDataType(7, 0, 0x7FFFFFFF), &m_attenuationOverride, 1, -1, -1, 0);
+	attributes->AddChild("Audio_Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("ApplyViewCulling", SeDataType(0x305, 0, 0x7FFFFFFF), &m_viewCulling, 1, -1, -1, 0);
+	attributes->AddChild("ViewCullingThresh", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_viewCullingThresh, 1, -1, -1, 0);
+	attributes->AddChild("AttenuationScaleOverride", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_attenuationOverride, 1, -1, -1, 0);
 }
 
 void SeAudio_Wwise_Environment_DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Audio";
-	attributes->AddChild("Environment Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Environment Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("EnvName", SeDataType(11, 0, 0x7FFFFFFF), &m_envName, 1, -1, -1, 0);
 	attributes->AddChild("VolumeRTCP", SeDataType(0x10005, 0, 0x7FFFFFFF), &m_volumeRtpc, 1, -1, -1, 0);
 }
@@ -162,8 +151,7 @@ int SeAudio_Wwise_SoundBank_InstanceNode::OnCreatedObjectFromFile()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
-	SoundBankCallback* const callback = new SoundBankCallback();
-	m_pCallback = callback;
+	m_pCallback = new SoundBankCallback();
 	m_pCallback->m_pBank = this;
 	return 1;
 }
@@ -171,31 +159,31 @@ int SeAudio_Wwise_SoundBank_InstanceNode::OnCreatedObjectFromFile()
 void SeAudio_Wwise_Event_DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Audio";
-	attributes->AddChild("Audio_Source", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Audio_Source", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("EventName", SeDataType(11, 0, 0x7FFFFFFF), &m_eventName, 1, -1, -1, 0);
-	SeAttribute* const child3 = attributes->AddChild("Event_Picker", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_comboIndex, 1, -1, -1, 0);
-	child3->AddEnumValue("None", 0);
-	attributes->AddChild("Audio_Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("Static", SeDataType(773, 0, 0x7FFFFFFF), &m_static, 1, -1, -1, 0);
-	attributes->AddChild("AreaSound", SeDataType(773, 0, 0x7FFFFFFF), &m_areaSound, 1, -1, -1, 0);
-	attributes->AddChild("AttenuationScale", SeDataType(7, 0, 0x7FFFFFFF), &m_attenuationScale, 1, -1, -1, 0);
-	attributes->AddChild("Environmental", SeDataType(773, 0, 0x7FFFFFFF), &m_environmental, 1, -1, -1, 0);
-	attributes->AddChild("SimultaneousPlay", SeDataType(773, 0, 0x7FFFFFFF), &m_simultaneousPlay, 1, -1, -1, 0);
-	attributes->AddChild("Triggers", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child11 = attributes->AddChild("TriggerType", SeDataType(1286, 0, 0x7FFFFFFF), &m_triggerType, 1, -1, -1, 0);
-	if (child11 != 0)
+	SeAttribute* const eventPicker = attributes->AddChild("Event_Picker", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_comboIndex, 1, -1, -1, 0);
+	eventPicker->AddEnumValue("None", 0);
+	attributes->AddChild("Audio_Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Static", SeDataType(0x305, 0, 0x7FFFFFFF), &m_static, 1, -1, -1, 0);
+	attributes->AddChild("AreaSound", SeDataType(0x305, 0, 0x7FFFFFFF), &m_areaSound, 1, -1, -1, 0);
+	attributes->AddChild("AttenuationScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_attenuationScale, 1, -1, -1, 0);
+	attributes->AddChild("Environmental", SeDataType(0x305, 0, 0x7FFFFFFF), &m_environmental, 1, -1, -1, 0);
+	attributes->AddChild("SimultaneousPlay", SeDataType(0x305, 0, 0x7FFFFFFF), &m_simultaneousPlay, 1, -1, -1, 0);
+	attributes->AddChild("Triggers", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const triggerType = attributes->AddChild("TriggerType", SeDataType(0x506, 0, 0x7FFFFFFF), &m_triggerType, 1, -1, -1, 0);
+	if (triggerType != 0)
 	{
 		for (int i = 0; i < 4; ++i)
 		{
-			child11->AddEnumValue(g_SeAudio_TriggerTypeNames[i], i);
+			triggerType->AddEnumValue(g_SeAudio_TriggerTypeNames[i], i);
 		}
 	}
-	SeAttribute* const child12 = attributes->AddChild("GameEvent", SeDataType(1286, 0, 0x7FFFFFFF), &m_gameEvent, 1, -1, -1, 0);
-	if (child12 != 0)
+	SeAttribute* const gameEvent = attributes->AddChild("GameEvent", SeDataType(0x506, 0, 0x7FFFFFFF), &m_gameEvent, 1, -1, -1, 0);
+	if (gameEvent != 0)
 	{
 		for (int i = 0; i < 2; ++i)
 		{
-			child12->AddEnumValue(g_SeAudio_GameEventNames[i], i);
+			gameEvent->AddEnumValue(g_SeAudio_GameEventNames[i], i);
 		}
 	}
 	attributes->AddChild("PrevComboIndex", SeDataType(0x30005, 0, 0x7FFFFFFF), &m_prevComboIndex, 1, -1, -1, 0);
@@ -205,41 +193,41 @@ void SeAudio_Wwise_Event_DefinitionNode::OnRegisterAttributes(SeAttribute* attri
 void SeAudio_Wwise_Environment_InstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Audio";
-	attributes->AddChild("Volume Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child2 = attributes->AddChild("GameEvent", SeDataType(1286, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
-	if (child2 != 0)
+	attributes->AddChild("Volume Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const gameEvent = attributes->AddChild("GameEvent", SeDataType(0x506, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
+	if (gameEvent != 0)
 	{
-		child2->AddEnumValue("Sphere", 0);
-		child2->AddEnumValue("Box", 1);
+		gameEvent->AddEnumValue("Sphere", 0);
+		gameEvent->AddEnumValue("Box", 1);
 	}
-	attributes->AddChild("Radius", SeDataType(7, 0, 0x7FFFFFFF), &m_radius, 1, -1, -1, 0);
-	attributes->AddChild("Width", SeDataType(7, 0, 0x7FFFFFFF), &m_width, 1, -1, -1, 0);
-	attributes->AddChild("Height", SeDataType(7, 0, 0x7FFFFFFF), &m_height, 1, -1, -1, 0);
-	attributes->AddChild("Length", SeDataType(7, 0, 0x7FFFFFFF), &m_length, 1, -1, -1, 0);
-	attributes->AddChild("Environment Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("TransitionLength", SeDataType(7, 0, 0x7FFFFFFF), &m_fade, 1, -1, -1, 0);
+	attributes->AddChild("Radius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_radius, 1, -1, -1, 0);
+	attributes->AddChild("Width", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_width, 1, -1, -1, 0);
+	attributes->AddChild("Height", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_height, 1, -1, -1, 0);
+	attributes->AddChild("Length", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_length, 1, -1, -1, 0);
+	attributes->AddChild("Environment Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("TransitionLength", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fade, 1, -1, -1, 0);
 }
 
 void SeAudio_Wwise_Event_Volume_InstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Audio";
-	attributes->AddChild("Shape Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child2 = attributes->AddChild("VolumeShape", SeDataType(1286, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
-	if (child2 != 0)
+	attributes->AddChild("Shape Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const volumeShape = attributes->AddChild("VolumeShape", SeDataType(0x506, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
+	if (volumeShape != 0)
 	{
-		child2->AddEnumValue("Sphere", 0);
-		child2->AddEnumValue("Box", 1);
-		child2->AddEnumValue("Line", 2);
+		volumeShape->AddEnumValue("Sphere", 0);
+		volumeShape->AddEnumValue("Box", 1);
+		volumeShape->AddEnumValue("Line", 2);
 	}
-	attributes->AddChild("MinimumDistanceFromListener", SeDataType(7, 0, 0x7FFFFFFF), &m_minimumDistanceFromListener, 1, -1, -1, 0);
-	attributes->AddChild("Sphere", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("Radius", SeDataType(7, 0, 0x7FFFFFFF), &m_radius, 1, -1, -1, 0);
+	attributes->AddChild("MinimumDistanceFromListener", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_minimumDistanceFromListener, 1, -1, -1, 0);
+	attributes->AddChild("Sphere", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Radius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_radius, 1, -1, -1, 0);
 	attributes->AddChild("Pad0", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_pad0, 1, -1, -1, 0);
-	attributes->AddChild("Box", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("HalfBounds", SeDataType(16, 0, 0x7FFFFFFF), &m_halfBounds, 1, -1, -1, 0);
-	attributes->AddChild("Line (Points are offset from center)", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("EndPoint_1", SeDataType(16, 0, 0x7FFFFFFF), &m_endPoint1, 1, -1, -1, 0);
-	attributes->AddChild("EndPoint_2", SeDataType(16, 0, 0x7FFFFFFF), &m_endPoint2, 1, -1, -1, 0);
+	attributes->AddChild("Box", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("HalfBounds", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_halfBounds, 1, -1, -1, 0);
+	attributes->AddChild("Line (Points are offset from center)", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("EndPoint_1", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_endPoint1, 1, -1, -1, 0);
+	attributes->AddChild("EndPoint_2", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_endPoint2, 1, -1, -1, 0);
 	attributes->AddChild("WorldToLocal", SeDataType(0x2000D, 0, 0x7FFFFFFF), &m_inverseWorld, 1, -1, -1, 0);
 	attributes->AddChild("EmitterMat", SeDataType(0x2000D, 0, 0x7FFFFFFF), &m_position, 1, -1, -1, 0);
 	attributes->AddChild("Pad2[0]", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_pad2_0, 1, -1, -1, 0);

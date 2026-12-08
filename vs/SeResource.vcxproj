@@ -44,7 +44,6 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeResource\Common\SeBinaryFileJob.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeResource\Common\SeFile.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeResource\Common\SeResource.h" />
-    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeResource\Common\SeResource_BinaryLoader.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

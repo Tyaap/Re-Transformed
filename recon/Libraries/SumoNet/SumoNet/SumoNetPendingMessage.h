@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. An entry of a SumoNet message manager's pending queue (SumoNetMessageManager.cpp):
+// An entry of a SumoNet message manager's pending queue (SumoNetMessageManager.cpp):
 // a received (or looped-back) reliable message and how long it still waits before delivery.
 namespace SumoNet
 {
@@ -10,7 +10,7 @@ namespace SumoNet
 
 	struct NetPendingMessage
 	{
-		int m_delay;                        // +0x0
-		SumoNet::NetMessage* m_pMessage;  // +0x4
+		int m_delay; // +0x0
+		SumoNet::NetMessage* m_pMessage; // +0x4
 	};
 }

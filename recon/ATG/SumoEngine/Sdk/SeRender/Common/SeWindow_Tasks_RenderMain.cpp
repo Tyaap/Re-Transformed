@@ -16,11 +16,10 @@
 #include "SlCore/Common/SlColourf.h"
 #include "SlSceneManager/Common/SlSceneDOFTask.h"
 #include "SlSceneManager/Common/SlSceneForwardRenderTask.h"
-
 #include "SlModel/Common/SlPvsData.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlModel/Common/SlPvsTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlModel/Common/SlPvsTypes.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
@@ -32,7 +31,7 @@
 #include "SeWindowCallbackData.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/PcDx9/SeAppPlatform.h"
-#include "SeRender/Common/SeLight.h"
+#include "SeLight.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlIndexStream.h"
@@ -41,15 +40,14 @@
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRuntimePrim/Common/SlRuntimePrim.h"
 #include "SeRender/PcDx9/SeWindow_Platform.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlDisplay_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SeWindow.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 
 // The visibility volume the window's camera is in, handed to the render context (its viewport):
 // the volume holding the position when there is one. Out of every volume, the last one is kept
 // while the position stays near it: the volume's box (its inverse transform taken back to a frame,
 // that frame squared up and inverted again) grown to twice its size plus 10 on each axis.
-
 void SeWindowNode::UpdatePvsVolume(SlRenderContext& context, const SlSimdMath::SlVector4& position)
 {
 	using namespace SlSimdMath;
@@ -106,7 +104,8 @@ void SeWindowNode::UpdatePvsVolume(SlRenderContext& context, const SlSimdMath::S
 			toFrame.row[1].w = 0.0f;
 			(SlVec(frameT2) * frameInv).Store(toFrame.row[2]);
 			toFrame.row[2].w = 0.0f;
-			Xor((SplatX(framePosition) * SlVec(frameT0) + SplatY(framePosition) * SlVec(frameT1) + SplatZ(framePosition) * SlVec(frameT2)) * frameInv, SignMask()).Store(toFrame.row[3]);
+			Xor((SplatX(framePosition) * SlVec(frameT0) + SplatY(framePosition) * SlVec(frameT1) + SplatZ(framePosition) * SlVec(frameT2)) *
+				frameInv, SignMask()).Store(toFrame.row[3]);
 			toFrame.row[3].w = 1.0f;
 			const SlVec two(_mm_set_ss(2.0f));
 			const SlVec ten(_mm_set_ss(10.0f));
@@ -231,7 +230,7 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	{
 		ReleaseDeferredTaskTargets(context);
 		const SeWindowRenderTextureDesc descs[7] = {
-			{ width, height, 0xD },{ width, height, 0xD },{ width, height, 1 },{ width, height, 1 },
+			{ width, height, 13 },{ width, height, 13 },{ width, height, 1 },{ width, height, 1 },
 			{ width, height, 1 },{ width, height, 1 },{ width, height, 1 } };
 		const SlResPtr<SlTexture> defaultDepth = GetDepthTexture(context);
 		if (defaultDepth->m_width == width && defaultDepth->m_height == height)
@@ -267,9 +266,9 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	m_targets[2] = GetTargetTexture(context);
 
 	m_gBufferTask->m_clear.m_flags = (m_bClearColourRGBA || m_bForceRenderWireFrame ? 0xF : 0) | (m_flags & 6) * 8;
-	const SlColourfRGBA& background = m_backgroundColour;
-	const SlColourfRGBA clearColour(static_cast<float>(background[0] / (background[0] + 0.5)), static_cast<float>(background[1] / (background[1] + 0.5)),
-		background[2] / (background[2] + 0.5f), background[3]);
+	const SlColourfRGBA clearColour(static_cast<float>(m_backgroundColour[0] / (m_backgroundColour[0] + 0.5)),
+		static_cast<float>(m_backgroundColour[1] / (m_backgroundColour[1] + 0.5)),
+		m_backgroundColour[2] / (m_backgroundColour[2] + 0.5f), m_backgroundColour[3]);
 	m_gBufferTask->m_clear.m_colour = clearColour;
 
 	SlViewport& gBufferViewport = m_gBufferTask->m_viewport;
@@ -308,15 +307,15 @@ void SeWindowNode::UpdateDeferredRenderTasks(SlRenderContext& context)
 	unlitModelsViewport.m_scissorY = 0;
 	unlitModelsViewport.m_scissorWidth = static_cast<unsigned short>(width);
 	unlitModelsViewport.m_scissorHeight = static_cast<unsigned short>(height);
-	SlViewport& copy26CViewport = m_copyToColourTask->m_viewport;
-	copy26CViewport.m_x = 0;
-	copy26CViewport.m_y = 0;
-	copy26CViewport.m_width = static_cast<unsigned short>(width);
-	copy26CViewport.m_height = static_cast<unsigned short>(height);
-	copy26CViewport.m_scissorX = 0;
-	copy26CViewport.m_scissorY = 0;
-	copy26CViewport.m_scissorWidth = static_cast<unsigned short>(width);
-	copy26CViewport.m_scissorHeight = static_cast<unsigned short>(height);
+	SlViewport& copyToColourViewport = m_copyToColourTask->m_viewport;
+	copyToColourViewport.m_x = 0;
+	copyToColourViewport.m_y = 0;
+	copyToColourViewport.m_width = static_cast<unsigned short>(width);
+	copyToColourViewport.m_height = static_cast<unsigned short>(height);
+	copyToColourViewport.m_scissorX = 0;
+	copyToColourViewport.m_scissorY = 0;
+	copyToColourViewport.m_scissorWidth = static_cast<unsigned short>(width);
+	copyToColourViewport.m_scissorHeight = static_cast<unsigned short>(height);
 	SlViewport& screenLastViewport = m_screenLastTask->m_viewport;
 	screenLastViewport.m_x = 0;
 	screenLastViewport.m_y = 0;
@@ -410,9 +409,9 @@ void SeWindowNode::UpdateForwardRenderTasks(SlRenderContext& context)
 	const unsigned int colourH = static_cast<unsigned int>(m_rect.m_height * sizeScaleY);
 	if (m_lastTask->m_viewport.m_width != colourW || m_lastTask->m_viewport.m_height != colourH)
 	{
-		const SlResPtr<SlTexture> colour = m_platform.CreateRenderTexture(context, colourW, colourH, 0xD, 1);
+		const SlResPtr<SlTexture> colour = m_platform.CreateRenderTexture(context, colourW, colourH, 13, 1);
 		m_targets[3] = colour;
-		const SlResPtr<SlTexture> colourCopy = m_platform.CreateRenderTexture(context, colourW, colourH, 0xD, 0);
+		const SlResPtr<SlTexture> colourCopy = m_platform.CreateRenderTexture(context, colourW, colourH, 13, 0);
 		m_targets[4] = colourCopy;
 		m_lastTask->SetTargets(context, colour, depth);
 		m_toneMappingTask->SetTargets(context, colour, depth, SlResPtr<SlTexture>(), previousColour, SlResPtr<SlTexture>());
@@ -485,9 +484,6 @@ void SeWindowNode::UpdateRenderTasks(SlRenderContext& context, void*)
 	if (m_gBufferTask.Get() != 0)
 	{
 		m_gBufferTask->m_enabled = m_bRenderTaskDeferred;
-	}
-	if (m_gBufferTask.Get() != 0)
-	{
 		m_gBufferTask->m_renderState.m_bits.m_fillMode = m_bForceRenderWireFrame ? SlFillMode_Wireframe : SlFillMode_Solid;
 		m_gBufferTask->m_renderState.m_masks[1] |= 0xC0000000;
 		m_gBufferTask->m_renderState.m_bits2.m_fillMode = 3;
@@ -570,12 +566,13 @@ void SeWindowManager::RenderTaskRenderDisplayLists(SlRenderContext& context, voi
 		clear.m_colour = SlColourf<0, 1, 2, 3>(0.0f, 0.0f, 0.0f, 1.0f);
 		const unsigned int width = ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get()->m_width;
 		const unsigned int height = ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get()->m_height;
-		const SlViewport viewport(0, 0, static_cast<unsigned short>(width), static_cast<unsigned short>(height), 0.0f, 1.0f, 0, 0, static_cast<unsigned short>(width), static_cast<unsigned short>(height));
+		const SlViewport viewport(0, 0, static_cast<unsigned short>(width), static_cast<unsigned short>(height), 0.0f, 1.0f, 0, 0,
+			static_cast<unsigned short>(width), static_cast<unsigned short>(height));
 		SlRenderer::PushViewport(context, viewport);
 		SlRenderer_Platform::ClearRenderTarget(context, clear);
 		SlRenderer::PopViewport(context);
 	}
-	for (::std::list<SePtr<SeWindowNode> >::const_iterator it = ms_pActiveRenderTaskWindows->begin(); it != ms_pActiveRenderTaskWindows->end(); ++it)
+	for (std::list<SePtr<SeWindowNode> >::const_iterator it = ms_pActiveRenderTaskWindows->begin(); it != ms_pActiveRenderTaskWindows->end(); ++it)
 	{
 		SeWindowNode* const window = it->Get();
 		const unsigned int flags = window->m_nodeFlags;

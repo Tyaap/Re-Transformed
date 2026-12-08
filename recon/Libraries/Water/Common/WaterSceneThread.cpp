@@ -1,34 +1,34 @@
 // the library is built for UNICODE: its events are made with CreateEventW (SlEventSlow::Create)
 #define UNICODE
 #define _UNICODE
-#include "Libraries/Water/Common/WaterSceneThread.h"
+#include "WaterSceneThread.h"
 #include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlSceneManager/Common/SlSceneCamera.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "Water13Renderable.h"
-#include "Libraries/Water/Common/WaterSceneTaskHD.h"
+#include "WaterSceneTaskHD.h"
 #include "WaterTrailTypes.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSemaphoreSlow.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "SlCore/Common/SlSemaphoreSlow.h"
 #include "WaterNodes.h"
 #include "WaterSimulationBatch.h"
+#include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include <d3d9.h>
 
-#include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
-SlThread_Platform g_WaterSceneTask_Thread;                                // 0x00BC1BCC
+SlThread_Platform g_WaterSceneTask_Thread;  // 0x00BC1BCC
 
-int g_WaterSceneTask_NextCommand;                                           // 0x00E9A940
-unsigned int g_WaterSceneTask_CommandCapacity;                              // 0x00E9A944
-WaterSceneCommand* g_WaterSceneTask_Commands;                             // 0x00E9A948
+int g_WaterSceneTask_NextCommand;  // 0x00E9A940
+unsigned int g_WaterSceneTask_CommandCapacity;  // 0x00E9A944
+WaterSceneCommand* g_WaterSceneTask_Commands;  // 0x00E9A948
 
-SlSemaphoreSlow g_WaterSceneTask_Submitted;                               // 0x00EC053C
-SlSemaphoreSlow g_WaterSceneTask_FreeSlots;                               // 0x00EC0548
-SlEventSlow g_WaterSceneTask_RenderDone;                                  // 0x00EC0554
-SlEventSlow g_WaterSceneTask_TrailDone;                                   // 0x00EC055C
+SlSemaphoreSlow g_WaterSceneTask_Submitted;  // 0x00EC053C
+SlSemaphoreSlow g_WaterSceneTask_FreeSlots;  // 0x00EC0548
+SlEventSlow g_WaterSceneTask_RenderDone;  // 0x00EC0554
+SlEventSlow g_WaterSceneTask_TrailDone;  // 0x00EC055C
 
 unsigned int WaterSceneTask_ThreadMain(void*);
 
@@ -72,7 +72,6 @@ void WaterSceneTask_EndCommand()
 	}
 }
 
-// the context in ESI
 void WaterSceneTask_AddBeginRender(SlRenderContext& context)
 {
 	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
@@ -81,7 +80,6 @@ void WaterSceneTask_AddBeginRender(SlRenderContext& context)
 	WaterSceneTask_EndCommand();
 }
 
-// the node in EDI
 void WaterSceneTask_AddDrawRender(SlRenderContext& context, const WaterRenderNode* node)
 {
 	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
@@ -101,9 +99,10 @@ void WaterSceneTask_AddBegin(SlRenderContext& context, WaterSceneTask* task)
 {
 	WaterSceneCommand* const command = WaterSceneTask_BeginCommand();
 	command->m_kind = kWaterCommand_BeginTrail;
-	const SlCamera* const camera = task->GetSceneCamera()->m_pCamera.Get();
-	const float nearPlane = camera->m_far;
-	command->m_streams.m_depthRatio = nearPlane / (camera->m_near - nearPlane);
+	const SlSceneCamera* const sceneCamera = task->GetSceneCamera().Get();
+	const SlCamera* const camera = sceneCamera->m_pCamera.Get();
+	const float farPlane = camera->m_far;
+	command->m_streams.m_depthRatio = farPlane / (camera->m_near - farPlane);
 	WaterScene_LockSimulationStreams(context, &command->m_streams.m_pVertices, &command->m_streams.m_pIndices);
 	WaterSceneTask_EndCommand();
 }
@@ -199,7 +198,8 @@ unsigned int WaterSceneTask_ThreadMain(void*)
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_frustum.m[1])).Store(frustum.r1);
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_frustum.m[2])).Store(frustum.r2);
 			SlSimdMath::SlVec(_mm_loadu_ps(command->m_trail.m_frustum.m[3])).Store(frustum.r3);
-			WaterScene_DrawSimulation(command->m_trail.m_pBatch, &simulationIndexCursor, simulationVertices, worldView.AsMatrix4(), frustum.AsMatrix4(), depthRatio, &simulationVertexCursor, simulationIndices);
+			WaterScene_DrawSimulation(command->m_trail.m_pBatch, &simulationIndexCursor, simulationVertices, worldView.AsMatrix4(),
+				frustum.AsMatrix4(), depthRatio, &simulationVertexCursor, simulationIndices);
 			break;
 		}
 		case kWaterCommand_EndTrail:

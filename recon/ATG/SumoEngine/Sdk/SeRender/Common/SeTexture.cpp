@@ -1,4 +1,4 @@
-#include "SeRender/Common/SeTexture.h"
+#include "SeTexture.h"
 #include "SeInstanceTextureNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -10,15 +10,15 @@
 #include "SeTextureManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 
-SeTextureManager* SeTextureManager::ms_pSE_RTTI_SINGLETON;                                             // 0x00E9A388
+SeTextureManager* SeTextureManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A388
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
+// the members set to their defaults.
 SeTextureManager::SeTextureManager()
 {
 }
@@ -41,9 +41,6 @@ SePtr<SeDefinitionTextureNode> SeTextureManager::CreateRuntimeTexture(SlTextureC
 	SlRenderer::AddRenderTask(node.Get(), &SeDefinitionTextureNode::OnCopyDataRuntimeTextureTask, data, size);
 	return node;
 }
-
-// The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
 
 SeInstanceTextureNode::SeInstanceTextureNode()
 {
@@ -118,7 +115,6 @@ int SeTextureManager::OnCreateObjects()
 }
 
 // The texture goes on the render thread: the task keeps a reference until it runs.
-
 void SlTexture_ReleaseRef(SlRenderContext&, void* data)
 {
 	SlTexture* const texture = static_cast<SlTexture*>(data);
@@ -136,12 +132,12 @@ void SeTextureManager::OnDeleteObjects()
 
 SeDefinitionTextureNode::SeDefinitionTextureNode()
 {
-	m_unknown88 = 0xBADF00D;
-	m_unknown8C = 0xBADF00D;
+	m_pad88 = 0xBADF00D;
+	m_pad8C = 0xBADF00D;
 }
 
 // The definition's texture, counted.
-SlResPtr<SlTexture > SeDefinitionTextureNode::GetTexture() const
+SlResPtr<SlTexture> SeDefinitionTextureNode::GetTexture() const
 {
 	return m_texture;
 }
@@ -185,7 +181,7 @@ int SeDefinitionTextureNode::OnScheduledForDeletion()
 		InterlockedIncrement(&texture->m_refCount);
 		SlRenderer::QueueFunctionTask(&SlTexture_ReleaseRef, texture, 0);
 	}
-	m_texture = SlResPtr<SlTexture >();
+	m_texture = SlResPtr<SlTexture>();
 	return SeDefinitionNode::OnScheduledForDeletion();
 }
 

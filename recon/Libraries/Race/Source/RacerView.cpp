@@ -1,16 +1,13 @@
-#include "Libraries/Race/Source/ViewportManager.h"
-
+#include "ViewportManager.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "HUDManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlCore/Common/SlStringT.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include <math.h>
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
-
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "MotionFXRumble.h"
 #include "ServiceList.h"
@@ -18,29 +15,30 @@
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "Audio_Announcer.h"
+#include "GameManager.h"
+#include "GameConfig.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SceneHelper.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace HUD { class MsgParam; }
 
-// A racer's view of the pre-race sequence: two scene helpers shown and hidden
-// together, and the sequence step: running in steps 1 .. 7, complete at 8 or 9.
+// A racer's view of the race-end sequence: two scene helpers shown and hidden
+// together, and the sequence step: running from Finished to PlacingOut, complete at Complete or Done.
 
 namespace
 {
 	// Guessed: the names but Complete and Done. The finish sequence step, in m_step: helper A shows FINISHED and
-	// helper B PLACING, each in, hold and out; NotCreated stands until Create has the display lists.
+	// helper B PLACING, each in, hold and out; NotCreated stands until Init has created the display lists.
 	enum
 	{
 		kStep_Finished = 0,
@@ -78,13 +76,13 @@ namespace
 	};
 }
 
-float RaceEnd_GetTimeLeft();                                                // 0x008C0670
+float RaceEnd_GetTimeLeft();  // 0x008C0670
 
 extern const char* g_RacerView_PlacingNames[10] = {
 	"RESULTS_1ST", "RESULTS_2ND", "RESULTS_3RD", "RESULTS_4TH",
 	"RESULTS_5TH", "RESULTS_6TH", "RESULTS_7TH", "RESULTS_8TH",
 	"RESULTS_9TH", "RESULTS_10TH"
-};                            // 0x00BB24C0 ("RESULTS_1ST".."RESULTS_10TH")
+};  // 0x00BB24C0 ("RESULTS_1ST".."RESULTS_10TH")
 
 CRacerView::~CRacerView()
 {
@@ -100,8 +98,8 @@ float RaceEnd_GetTimeLeft()
 	return left;
 }
 
-// Each of the five views is a global; its strings have room for the texts it shows.
-CRacerView::CRacerView() : m_pointsText(0x40), m_finishedText(2)
+// The strings are sized for the texts they show.
+CRacerView::CRacerView() : m_pointsText(64), m_finishedText(2)
 {
 	m_finishedText.m_pBuffer[0] = 0;
 }
@@ -114,11 +112,7 @@ void CRacerView::SetRacerIndex(int index)
 bool CRacerView::SequenceStarted()
 {
 	const int step = m_step;
-	if (step > 0 && step < kStep_Complete)
-	{
-		return true;
-	}
-	return false;
+	return step > 0 && step < kStep_Complete;
 }
 
 bool CRacerView::SequenceComplete()
@@ -235,7 +229,7 @@ void CRacerView::Release()
 
 bool CRacerView::Init(int player, int players)
 {
-	static unsigned int pSplitTable[5] = { 0u, 1u, 2u, 4u, 4u };          // 0x00BB24AC
+	static unsigned int pSplitTable[5] = { 0u, 1u, 2u, 4u, 4u };  // 0x00BB24AC
 	m_sequenceTime = -1.0f;
 	m_markerShown = 0;
 	m_nameTagShown = 0;
@@ -266,7 +260,7 @@ bool CRacerView::Init(int player, int players)
 // place) and the "finished" panel plays; then three seconds, the swipe hides; for the modes with
 // a results panel, the announcer shouts the best human's podium place and the panel shows the
 // place (or DNF / ELIMINATED), the character picture and the GP points, with the race-complete
-// jingle and front-end music in the grand prix and its mode 3; five seconds, the panel goes; the
+// jingle and front-end music in the grand prix and single race modes; five seconds, the panel goes; the
 // sequence ends complete (8: the timer and the network wait) or done (9); 10 quits the game.
 void CRacerView::Update()
 {
@@ -291,10 +285,10 @@ void CRacerView::Update()
 		if (finished && m_initialised != 0)
 		{
 			m_initialised = 0;
-			RaceHandler::m_pGameType->ShowEliminatedSwipe(m_racerIndex, static_cast<::eFinishReason>(reason));
+			RaceHandler::m_pGameType->ShowEliminatedSwipe(m_racerIndex, static_cast<eFinishReason>(reason));
 			if (RaceHandler::m_pGameSecondaryType != 0)
 			{
-				RaceHandler::m_pGameSecondaryType->ShowEliminatedSwipe(m_racerIndex, static_cast<::eFinishReason>(reason));
+				RaceHandler::m_pGameSecondaryType->ShowEliminatedSwipe(m_racerIndex, static_cast<eFinishReason>(reason));
 			}
 			if (car != 0)
 			{
@@ -313,7 +307,7 @@ void CRacerView::Update()
 				}
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TEXT_RESET, car->m_view, 0, 0);
 				GenHashTable_AnimationHashes reaction;
-				if (reason != ::eFinishReason_Finished)
+				if (reason != eFinishReason_Finished)
 				{
 					reaction = HASH_Reaction_Sad;
 				}
@@ -409,23 +403,23 @@ void CRacerView::Update()
 		{
 			const unsigned int shout = shouts[place].m_shouts[RandGame.genrand_u32(shouts[place].m_count)];
 			static_cast<GameAudioManager*>(RaceHandler::m_pWorld->m_pAudioManager)->m_announcerQueue.ClearAllEntries();
-			Announcer::PlayAnnouncerShout(shout, 1, 0xFA, 2000);
+			Announcer::PlayAnnouncerShout(shout, 1, 250, 2000);
 		}
 		int reason = RaceHandler::GetFinishReason(m_racerIndex);
 		if (GetEventType() == eEventType_Battle)
 		{
-			reason = ::eFinishReason_Finished;
+			reason = eFinishReason_Finished;
 		}
 		int showPoints = 1;
 		switch (reason)
 		{
-		case ::eFinishReason_Eliminated:
+		case eFinishReason_Eliminated:
 			m_helperB.ChangeObjectString("FINISHING_POS_TEXT", Hash("ELIMINATED"));
 			showPoints = 0;
 			break;
-		case ::eFinishReason_TimeOver:
-		case ::eFinishReason_Failed:
-		case ::eFinishReason_Beaten:
+		case eFinishReason_TimeOver:
+		case eFinishReason_Failed:
+		case eFinishReason_Beaten:
 			m_helperB.ChangeObjectString("FINISHING_POS_TEXT", Hash("DNF"), Hash("POST_RACE_STRINGS"));
 			showPoints = 0;
 			break;
@@ -449,12 +443,12 @@ void CRacerView::Update()
 			picture[4] = '_';
 			for (int i = 0; i < length; ++i)
 			{
-				picture[5 + i] = static_cast<char>(name[i] >= 'a' && name[i] <= 'z' ? name[i] - 0x20 : name[i]);
+				picture[5 + i] = static_cast<char>(name[i] >= 'a' && name[i] <= 'z' ? name[i] - ('a' - 'A') : name[i]);
 			}
 			picture[5 + length] = 0;
 			m_helperB.SetNewTexture("CHARACTER_PIC", info->m_imageUnlockHash, Hash(picture));
 		}
-		const int points = reason == ::eFinishReason_Finished ? GetPlacingScreenPointsForRacer(m_racerIndex) : 0;
+		const int points = reason == eFinishReason_Finished ? GetPlacingScreenPointsForRacer(m_racerIndex) : 0;
 		if (GetGameMode() == eGameMode_GrandPrix && showPoints != 0)
 		{
 			sprintf_s(m_pointsText.m_pBuffer, m_pointsText.m_uSize, "%d", points);
@@ -468,13 +462,13 @@ void CRacerView::Update()
 		}
 		m_helperB.PlayObjectAnim("MAIN_GROUP", "OFF", "ON", PLAYBACK_LINEAR, true);
 		m_helperB.WaitObjectAnim("MAIN_GROUP");
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_TrackCharacterTitleOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_TrackCharacterTitleOn, OutputRouting_Main);
 		if (GetGameMode() == eGameMode_GrandPrix || GetGameMode() == eGameMode_SingleRace)
 		{
 			static_cast<GameAudioManager*>(RaceHandler::m_pWorld->m_pAudioManager)->SetMixingState(AudioState_PostRace);
 			RaceHandler::m_pWorld->m_pAudioManager->StopMusic();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayJingle(SlAudio_Wwise::GetIDFromString("Play_jing_Race_Complete"), OutputRouting_Main);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Results, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Results, OutputRouting_Main);
 		}
 		m_step = kStep_PlacingIn;
 		break;

@@ -1,10 +1,10 @@
-#include "Libraries/MemoryCard/PcDx9/SystemSaveGame_Platform.h"
+#include "SystemSaveGame_Platform.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/MemoryCard/Common/SaveGameErrorHashes.h"
 #include "steam_api.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardBuffer.h"
 
-// slot 22: the running command kept as the previous one and cleared (the argument is not used)
+// the running command kept as the previous one and cleared (the argument is not used)
 void SaveGameFileSystem::SaveGame_StateWaitForDeviceSelect(int)
 {
 	m_previousCommand = m_command;
@@ -44,8 +44,8 @@ bool SaveGameFileSystem::SaveGame_OpenDevice()
 	return 0;
 }
 
-// the Steam cloud must have room for the whole save file (the buffer's size rounded up to 0x800):
-// no cloud storage, too little of the quota free, or room
+// the Steam cloud must have room for the whole save file (the buffer's allocated size):
+// no cloud storage, or too little of the quota free
 int SaveGameFileSystem::CheckFreeSpace()
 {
 	int result = HASH_ERROR_OK;
@@ -77,7 +77,8 @@ SlStringT<char> SaveGameFileSystem::GetSaveDetail(SaveDetail detail)
 	return text;
 }
 
-// Without the save file in the Steam cloud the command fails: an error message (HASH_ERROR_NO_VT3_SAVE) for 180 and state 9. Returns whether the file exists (PC: AL; Wii U 0x022674D8 returns it in r3).
+// Without the save file in the Steam cloud the command fails: an error message (HASH_ERROR_NO_VT3_SAVE) for 180 and the
+// error state. Returns whether the file exists.
 bool SaveGameFileSystem::Command_CheckSaveFileExists()
 {
 	bool exists;
@@ -91,7 +92,7 @@ bool SaveGameFileSystem::Command_CheckSaveFileExists()
 		m_errorShown = 1;
 		m_unknownB = 0;
 		m_message = HASH_ERROR_NO_VT3_SAVE;
-		m_messageTime = 0xB4;
+		m_messageTime = 180;
 		m_saveChecksum = -1;
 		m_previousCommand = m_command;
 		m_command = kState_Error;
@@ -107,7 +108,7 @@ void SaveGameFileSystem::DeleteSaveFile()
 	SetDeviceDisconnected();
 	m_errorShown = 1;
 	m_unknownB = 0;
-	m_messageTime = 0xB4;
+	m_messageTime = 180;
 	m_saveChecksum = -1;
 	m_previousCommand = m_command;
 	m_command = kState_Error;
@@ -169,10 +170,10 @@ void SaveGameFileSystem::SaveGame_LoadData()
 	m_unknownB = 1;
 }
 
-// SaveGame_SaveData, the save step: the first call keeps the buffer's checksum and writes the whole buffer (its allocated
-// size) to the Steam cloud, opening the device when that worked; a missing cloud (HASH_ERROR_WRITEFILE_UNKNOWN) or a failed write
-// (HASH_ERROR_WRITEFILE_BYTES_WRITTEN) is reported with the device closed. Later calls (while the user is signed in) close the device and
-// end the command.
+// SaveGame_SaveData, the save step: the first call keeps the buffer's checksum and writes the whole buffer (its
+// allocated size) to the Steam cloud, opening the device when that worked; a missing cloud
+// (HASH_ERROR_WRITEFILE_UNKNOWN) or a failed write (HASH_ERROR_WRITEFILE_BYTES_WRITTEN) is reported with the device
+// closed. Later calls (while the user is signed in) close the device and end the command.
 bool SaveGameFileSystem::SaveGame_SaveData()
 {
 	if (m_deviceOpen == 0)

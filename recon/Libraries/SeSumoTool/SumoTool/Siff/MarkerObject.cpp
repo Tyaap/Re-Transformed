@@ -1,12 +1,11 @@
 // A marker of a SumoTool scene: its data (the table entry's, kept in m_pDefinition) names the key
 // frames (found in the load set's key frame library) and the object it marks (found in the object
 // manager); both are stored back in the data and kept in the object.
-#include "Libraries/SeSumoTool/SumoTool/Siff/GouraudObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/GroupObject.h"
+#include "GouraudObject.h"
+#include "GroupObject.h"
 #include "CMarkerObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
-
+#include "ObjectEntry.h"
+#include "SceneEntry.h"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectAirDust.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectAllStar.h"
@@ -19,7 +18,7 @@
 #include "SeUtils/Common/SeDynamicCubeMapRenderer.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherAllStarEffects.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncher_Rocket.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -31,14 +30,14 @@ CMarkerObject::CMarkerObject(const Siff::Object::TableEntry* entry)
 	m_pDefinition = data;
 	data->m_pKeyFrames = entry->m_pLoadSet->m_keyFrames.GetKeyFrameEntry(data->m_keyFrameHash);
 	m_pKeyFrames = m_pDefinition->m_pKeyFrames;
-	Siff::Object::MarkerObject* const same = m_pDefinition;
-	same->m_pTarget = g_object_manager.GetSmObject(same->m_targetId);
+	Siff::Object::MarkerObject* const definition = m_pDefinition;
+	definition->m_pTarget = g_object_manager.GetSmObject(definition->m_targetId);
 	m_pLinkedParent = m_pDefinition->m_pTarget;
 }
 
 int CMarkerObject::GetObjectSize()
 {
-	return 316;
+	return sizeof(CMarkerObject);
 }
 
 bool CMarkerObject::Render()

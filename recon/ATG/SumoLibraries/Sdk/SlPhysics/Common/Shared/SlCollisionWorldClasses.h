@@ -1,23 +1,18 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). SlPhysics' collision world and its sweep and prune broad
-// phase: the mutex they lock with, the sweep and prune's endpoint arrays and boxes, the interface
-// told about new and lost pairs, the result pair manager and the world itself.
-// Known: the class and method names (from the original: SAPEndPoint, SAPBox, SAPEndPointArray,
-// eSlSAPAxis, SlCollisionSAPPairAddInterface, SlCollisionWorldSAPAddPairs,
-// SlCollisionResultPairManager, SlCollisionWorld's OnLock / OnUnlock), the sizes (sweep and prune
-// 0x118, result pair manager 0x3C, world 0x94) and the members the constructors and the code use.
-// Assumed: the member names.
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+// SlPhysics' collision world and its sweep and prune broad phase: the mutex they lock with, the sweep and prune's
+// endpoint arrays and boxes, the interface told about new and lost pairs, the result pair manager and the world itself.
+// Guessed: the member names.
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlRender/Common/SlInterlocked.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "SlPhysics/Common/Shared/eSlSAPAxis.h"
+#include "SlCore/Common/SlMutex.h"
+#include "eSlSAPAxis.h"
 
 namespace SlSimdMath { class SlVector4; }
 
 // the three axes of the sweep and prune (eSlSAPAxis itself is declared with the other types)
-const ::eSlSAPAxis kSAPAxis_X = static_cast<::eSlSAPAxis>(0);
-const ::eSlSAPAxis kSAPAxis_Y = static_cast<::eSlSAPAxis>(1);
-const ::eSlSAPAxis kSAPAxis_Z = static_cast<::eSlSAPAxis>(2);
+const eSlSAPAxis kSAPAxis_X = static_cast<eSlSAPAxis>(0);
+const eSlSAPAxis kSAPAxis_Y = static_cast<eSlSAPAxis>(1);
+const eSlSAPAxis kSAPAxis_Z = static_cast<eSlSAPAxis>(2);
 
 // an end of a box on an axis: the box's handle (bit 31 set for its maximum) and the value
 struct SAPEndPoint
@@ -36,7 +31,7 @@ struct SAPBox
 {
 	unsigned int m_min[3];
 	unsigned int m_max[3];
-	SlSAPObject* m_pObject;               // +0x18
+	SlSAPObject* m_pObject; // +0x18
 };
 
 class SlCollisionSweepAndPrune;
@@ -48,10 +43,10 @@ class SlCollisionSAPPairAddInterface
 public:
 	SlCollisionSAPPairAddInterface() {}
 	virtual ~SlCollisionSAPPairAddInterface() {}  // deleting destructor
-	virtual void AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);      // 0x00433880
-	virtual void RemovePair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);   // 0x004338B0
+	virtual void AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);  // 0x00433880
+	virtual void RemovePair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);  // 0x004338B0
 
-	SlCollisionPairManager* m_pPairManager;   // +0x04
+	SlCollisionPairManager* m_pPairManager; // +0x04
 };
 
 // the endpoints of one axis, kept sorted by value; moving an endpoint past another may start or end
@@ -67,9 +62,9 @@ public:
 		m_capacity = 0;
 	}
 	~SAPEndPointArray();                                            // folded with DeleteAll (0x004338D0)
-	void DeleteAll();                                               // 0x004338D0
-	void GrowTo(unsigned int capacity);                             // 0x00433900
-	// the first endpoint not below the value (a binary search; no out-of-line copy on the PC build)
+	void DeleteAll();  // 0x004338D0
+	void GrowTo(unsigned int capacity);  // 0x00433900
+	// the first endpoint not below the value (a binary search)
 	unsigned int FindIndex(float value)
 	{
 		int low = -1;
@@ -88,17 +83,17 @@ public:
 		}
 		return static_cast<unsigned int>(high);
 	}
-	void SortUp(unsigned int position, SlCollisionSweepAndPrune& sap, ::eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs);     // 0x004339B0
-	void SortDown(unsigned int position, SlCollisionSweepAndPrune& sap, ::eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs);   // 0x00433B50
-	void InsertTwoSpaces(unsigned int minimum, unsigned int maximum, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap);           // 0x00433CC0
-	void InsertManySpaces(int count, const unsigned int* positions, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap);            // 0x00433FA0
-	void RemoveTwoPoints(unsigned int minimum, unsigned int maximum, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap);           // 0x00434060
-	void RemoveManyPoints(int count, const unsigned int* positions, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap);            // 0x00434310
-	void AddOverlapsBelow(::eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);      // 0x004343B0
-	void AddOverlapsAbove(::eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);     // 0x00434490
-	void RemoveOverlapsBelow(::eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);   // 0x00434570
-	void RemoveOverlapsAbove(::eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434650
-	void ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap);   // 0x00434930
+	void SortUp(unsigned int position, SlCollisionSweepAndPrune& sap, eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs);  // 0x004339B0
+	void SortDown(unsigned int position, SlCollisionSweepAndPrune& sap, eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs);  // 0x00433B50
+	void InsertTwoSpaces(unsigned int minimum, unsigned int maximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap);  // 0x00433CC0
+	void InsertManySpaces(int count, const unsigned int* positions, eSlSAPAxis index, SlCollisionSweepAndPrune& sap);  // 0x00433FA0
+	void RemoveTwoPoints(unsigned int minimum, unsigned int maximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap);  // 0x00434060
+	void RemoveManyPoints(int count, const unsigned int* positions, eSlSAPAxis index, SlCollisionSweepAndPrune& sap);  // 0x00434310
+	void AddOverlapsBelow(eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x004343B0
+	void AddOverlapsAbove(eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434490
+	void RemoveOverlapsBelow(eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434570
+	void RemoveOverlapsAbove(eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs);  // 0x00434650
+	void ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap);  // 0x00434930
 
 	SAPEndPoint* m_pData;
 	unsigned int m_count;
@@ -112,30 +107,30 @@ public:
 class SlCollisionSweepAndPrune : public SlCoreLockable
 {
 public:
-	explicit SlCollisionSweepAndPrune(SlCollisionSAPPairAddInterface* pairAdd);   // 0x00434AE0 (the object passed on the stack)
-	~SlCollisionSweepAndPrune();                                    // 0x00434CC0
+	explicit SlCollisionSweepAndPrune(SlCollisionSAPPairAddInterface* pairAdd);  // 0x00434AE0 (the object passed on the stack)
+	~SlCollisionSweepAndPrune();  // 0x00434CC0
 
-	unsigned short AddObject(const SlAABB_CE* aabb, SlSAPObject* object);     // 0x00434D70
-	unsigned short SwapObject(const SlAABB_CE* aabb, SlSAPObject* object);    // 0x00434FC0
-	void InsertObject(const SlAABB_CE* aabb, unsigned short handle);            // 0x00435360
-	void AddDeferredObjects();                                      // 0x00435630
-	void UpdateObject(const SlAABB_CE* aabb, unsigned short handle);            // 0x00435A50
-	void RemoveObject(unsigned short handle);                       // 0x00435C50
-	void RemoveDeferredObjects();                                   // 0x00435D70
+	unsigned short AddObject(const SlAABB_CE* aabb, SlSAPObject* object);  // 0x00434D70
+	unsigned short SwapObject(const SlAABB_CE* aabb, SlSAPObject* object);  // 0x00434FC0
+	void InsertObject(const SlAABB_CE* aabb, unsigned short handle);  // 0x00435360
+	void AddDeferredObjects();  // 0x00435630
+	void UpdateObject(const SlAABB_CE* aabb, unsigned short handle);  // 0x00435A50
+	void RemoveObject(unsigned short handle);  // 0x00435C50
+	void RemoveDeferredObjects();  // 0x00435D70
 
-	SlCollisionPairManager m_pairs;       // +0x08
-	SlCoreArray<SAPBox > m_boxes;   // +0x2C
-	SlCoreArray<unsigned int> m_freeHandles;     // +0x38
-	SAPEndPointArray m_axes[3];           // +0x44
-	SlCollisionSAPPairAddInterface m_defaultPairAdd;  // +0x68
-	SlCollisionSAPPairAddInterface* m_pPairAdd;       // +0x70
-	unsigned short m_deferredRemovals[10];  // +0x74
-	int m_numDeferredRemovals;              // +0x88
-	unsigned short m_deferredHandles[6];    // +0x8C
-	float m_deferredMin[5][3];              // +0x98
-	float m_deferredMax[5][3];              // +0xD4
-	unsigned int m_numDeferredAdds;         // +0x110
-	int m_batching;                         // +0x114
+	SlCollisionPairManager m_pairs; // +0x08
+	SlCoreArray<SAPBox> m_boxes; // +0x2C
+	SlCoreArray<unsigned int> m_freeHandles; // +0x38
+	SAPEndPointArray m_axes[3]; // +0x44
+	SlCollisionSAPPairAddInterface m_defaultPairAdd; // +0x68
+	SlCollisionSAPPairAddInterface* m_pPairAdd; // +0x70
+	unsigned short m_deferredRemovals[10]; // +0x74
+	int m_numDeferredRemovals; // +0x88
+	unsigned short m_deferredHandles[6]; // +0x8C
+	float m_deferredMin[5][3]; // +0x98
+	float m_deferredMax[5][3]; // +0xD4
+	unsigned int m_numDeferredAdds; // +0x110
+	int m_batching; // +0x114
 };
 
 // the pair manager of the world's pairs whose shapes collide: each pair's result (the points between
@@ -145,15 +140,15 @@ class SlCollisionResultPairManager : public SlCollisionPairManager
 public:
 	SlCollisionResultPairManager() {}
 	virtual ~SlCollisionResultPairManager();  // deleting destructor
-	virtual void Empty();                                           // 0x0043A500
-	virtual void GrowTo(unsigned int capacity);                     // 0x0043A490
+	virtual void Empty();  // 0x0043A500
+	virtual void GrowTo(unsigned int capacity);  // 0x0043A490
 
-	void RemoveResult(SlCollisionObject* object);                 // 0x0043A2D0
-	SlCollisionResult* AddResult(const SlCollisionResultInfo& info);   // 0x0043A330
-	void UpdateResults();                                           // 0x0043A420
+	void RemoveResult(SlCollisionObject* object);  // 0x0043A2D0
+	SlCollisionResult* AddResult(const SlCollisionResultInfo& info);  // 0x0043A330
+	void UpdateResults();  // 0x0043A420
 
-	SlCoreArray<SlCollisionResult > m_results;  // +0x24
-	SlCoreArray<unsigned int> m_freeResultIds;   // +0x30
+	SlCoreArray<SlCollisionResult> m_results; // +0x24
+	SlCoreArray<unsigned int> m_freeResultIds; // +0x30
 };
 
 // the world's pair callback: pairs of collidable objects (not both frozen) go to its pair manager; a
@@ -161,8 +156,8 @@ public:
 class SlCollisionWorldSAPAddPairs : public SlCollisionSAPPairAddInterface
 {
 public:
-	virtual void AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);      // 0x00431D40
-	virtual void RemovePair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);   // 0x00431DF0
+	virtual void AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);  // 0x00431D40
+	virtual void RemovePair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB);  // 0x00431DF0
 };
 
 // the result interface the world's update hands the algorithms: overlaps and penetrations become
@@ -172,10 +167,10 @@ class SlCollisionResultWorldInterface : public SlCollisionResultInterface
 public:
 	explicit SlCollisionResultWorldInterface(SlCollisionResultPairManager& manager) : m_unknown8(0), m_pManager(&manager) {}
 	virtual void AddOverlap(const SlCollisionResultInfo& info);  // 0x00431CB0
-	virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB);   // 0x00431CC0
+	virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& pointA, const SlSimdMath::SlVector4& pointB);  // 0x00431CC0
 
-	unsigned int m_unknown8;                // +0x08 cleared by the constructor
-	SlCollisionResultPairManager* m_pManager;     // +0x0C
+	unsigned int m_unknown8; // +0x08 cleared by the constructor
+	SlCollisionResultPairManager* m_pManager; // +0x0C
 };
 
 // what is told after every world update
@@ -199,29 +194,29 @@ struct SlCollisionDeferredAddRemoval
 class SlCollisionWorld : public SlCoreLockableListener
 {
 public:
-	SlCollisionWorld();                                             // 0x00431E70
-	virtual ~SlCollisionWorld();                                    // 0x00431FE0 (deleting 0x00431FA0)
-	virtual void OnLock();                                          // 0x00432600
-	virtual void OnUnlock();                                        // 0x00432600 (the same body)
+	SlCollisionWorld();  // 0x00431E70
+	virtual ~SlCollisionWorld();  // 0x00431FE0 (deleting 0x00431FA0)
+	virtual void OnLock();  // 0x00432600
+	virtual void OnUnlock();  // 0x00432600 (the same body)
 
-	void Reset();                                                   // 0x004321B0
-	void Update(unsigned int detect);                               // 0x00432360
-	void Add(SlCollisionObjectBase* object);                      // 0x00432670
-	void Remove(SlCollisionObjectBase* object);                   // 0x00432730
-	int AddDeferredAddRemoval(SlSAPObject* object, unsigned int add);  // Defined in the class body.
-	void UpdateDeferredAddRemoval();                                // 0x00432610 (the world arrives in EDI)
+	void Reset();  // 0x004321B0
+	void Update(unsigned int detect);  // 0x00432360
+	void Add(SlCollisionObjectBase* object);  // 0x00432670
+	void Remove(SlCollisionObjectBase* object);  // 0x00432730
+	int AddDeferredAddRemoval(SlSAPObject* object, unsigned int add);
+	void UpdateDeferredAddRemoval();  // 0x00432610
 
-	SlCollisionSweepAndPrune* m_pSAP;     // +0x04
-	SlCoreArray<SlCollisionObjectBase* > m_spareObjects;   // +0x08 never filled on PC
-	SlCoreArray<SlCollisionObjectBase* > m_objects;        // +0x14
-	SlCoreArray<SlCollisionObjectBase* > m_dynamicObjects; // +0x20
-	SlCoreArray<SlCollisionDeferredAddRemoval > m_deferred; // +0x2C
-	SlMutex m_deferredMutex;              // +0x38
+	SlCollisionSweepAndPrune* m_pSAP; // +0x04
+	SlCoreArray<SlCollisionObjectBase*> m_spareObjects; // +0x08 never filled
+	SlCoreArray<SlCollisionObjectBase*> m_objects; // +0x14
+	SlCoreArray<SlCollisionObjectBase*> m_dynamicObjects; // +0x20
+	SlCoreArray<SlCollisionDeferredAddRemoval> m_deferred; // +0x2C
+	SlMutex m_deferredMutex; // +0x38
 	SlCollisionAlgorithmTable* m_pAlgorithmTable; // +0x54 by the two shapes' kinds (8 x 8)
-	SlCollisionResultPairManager* m_pResultPairManager;          // +0x58
-	SlCollisionWorldSAPAddPairs m_sapAddPairs;                    // +0x5C
-	unsigned short m_nextUniqueID;          // +0x64
-	SlCoreArray<unsigned int> m_freeUniqueIDs;   // +0x68
-	SlCollisionWorldUpdateListener* m_pUpdateListener;            // +0x74
-	SlMutex m_mutex;                      // +0x78
+	SlCollisionResultPairManager* m_pResultPairManager; // +0x58
+	SlCollisionWorldSAPAddPairs m_sapAddPairs; // +0x5C
+	unsigned short m_nextUniqueID; // +0x64
+	SlCoreArray<unsigned int> m_freeUniqueIDs; // +0x68
+	SlCollisionWorldUpdateListener* m_pUpdateListener; // +0x74
+	SlMutex m_mutex; // +0x78
 };

@@ -1,32 +1,30 @@
 // A file resource type (SeRegisteredFileResourceType) handles the resources of the extensions it is registered
 // for; the base does nothing with them. The resource manager is one as well (its second base): once every
 // manager is up it registers itself as the handler of ".empty" files.
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeFile.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeWorkspace/Common/SeProject.h"
-
-#include "SeResource/Common/SeResource.h"
-
+#include "SeResource.h"
 #include "SeWorkspace/Common/SeWorkspace.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlMaths/Common/SlMatrixStack.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
 
-SeResourceManager* SeResourceManager::ms_pSE_RTTI_SINGLETON;         // 0x00E9A3AC
+SeResourceManager* SeResourceManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3AC
 
 namespace
 {
 	const unsigned int kLoadFlag_Blocking = 1;
 
 	// the handlers by the hash of their file extension
-	typedef ::std::map<unsigned int, SeRegisteredFileResourceType*> FileHandlerMap;
+	typedef std::map<unsigned int, SeRegisteredFileResourceType*> FileHandlerMap;
 }
 
 SeRegisteredFileResourceType::~SeRegisteredFileResourceType()
@@ -80,7 +78,7 @@ void SeResourceHandle::ProcessJob()
 	JobComplete();
 }
 
-void SeRegisteredFileResourceType::ResourceHandler(SePtr<SeResourceHandle >)
+void SeRegisteredFileResourceType::ResourceHandler(SePtr<SeResourceHandle>)
 {
 }
 
@@ -106,22 +104,21 @@ int SeResourceHandle::OnScheduledForDeletion()
 // the members and the definition node's part
 SeResourceHandle::~SeResourceHandle()
 {
-	// The empty function called here is left out; its name is unknown.
 }
 
 // The loading thread. Files handed to LoadResourceFile without the blocking flag wait in a queue
 // for it, each processed in turn until the manager closes or the application quits.
-void SeResourceManager::AddJob(SePtr<SeResourceHandle > job)
+void SeResourceManager::AddJob(SePtr<SeResourceHandle> job)
 {
 	const SlMutexLock lock(m_jobLock);
 	m_jobs.PushBack(job);
 	m_jobsReady.Signal();
 }
 
-SePtr<SeResourceHandle > SeResourceManager::PopJob()
+SePtr<SeResourceHandle> SeResourceManager::PopJob()
 {
 	const SlMutexLock lock(m_jobLock);
-	SePtr<SeResourceHandle > job;
+	SePtr<SeResourceHandle> job;
 	if (InterlockedExchangeAdd(&m_jobs.m_count, 0) != 0)
 	{
 		job = static_cast<SeResourceHandle*>(m_jobs.m_items[0]);
@@ -133,13 +130,13 @@ SePtr<SeResourceHandle > SeResourceManager::PopJob()
 unsigned int SeResourceManager::Thread(void* data)
 {
 	SeResourceManager* const manager = static_cast<SeResourceManager*>(data);
-	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(0x400, 0x10, 0, 0)), 0x10);
+	SlSimdMath::SlMatrixStack::InitMatrixStack(static_cast<SlSimdMath::SlMatrix4*>(SlGlobalMalloc(1024, 16, 0, 0)), 16);
 	while (manager->m_quit == 0 && SeApp::ms_pSingleton->m_state != SeApp::SeAppState_Quit)
 	{
 		manager->m_jobsReady.Wait();
 		if (SeApp::ms_pSingleton->m_state != SeApp::SeAppState_Quit)
 		{
-			const SePtr<SeResourceHandle > job(manager->PopJob().Get());
+			const SePtr<SeResourceHandle> job(manager->PopJob().Get());
 			if (job.Get() != 0)
 			{
 				SlDebugPrintf(SlDebugLevel_Info, "Processing File: %s ...", job->m_fileName.AsChar());
@@ -204,7 +201,7 @@ int SeResourceManager::CanHandle(const char* name)
 // The handle of a file. A definition already known by the file's name (here, in the workspace or
 // project managers) needs no loading; otherwise the handler of its extension does the work, at
 // once with the blocking flag, or on the loading thread.
-SePtr<SeResourceHandle > SeResourceManager::LoadResourceFile(const char* name, unsigned int priority, unsigned int flags, SeResourceHandle* handle, SePtr<SeDefinitionNode > parent)
+SePtr<SeResourceHandle> SeResourceManager::LoadResourceFile(const char* name, unsigned int priority, unsigned int flags, SeResourceHandle* handle, SePtr<SeDefinitionNode> parent)
 {
 	SlStringT<char> path(name);
 	if (CanHandle(name) == 0)
@@ -215,12 +212,12 @@ SePtr<SeResourceHandle > SeResourceManager::LoadResourceFile(const char* name, u
 	SlStringT<char> fileName(path.GetFilename());
 	if (fileName == "")
 	{
-		return SePtr<SeResourceHandle >();
+		return SePtr<SeResourceHandle>();
 	}
-	SePtr<SeDefinitionNode > existing(FindDefinition(path.GetHash()).Get());
+	SePtr<SeDefinitionNode> existing(FindDefinition(path.GetHash()).Get());
 	if (existing.Get() != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource.cpp", 0xD9);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource.cpp", 217);
 		SlDebugPrintf(SlDebugLevel_Warning, " Already have File:%s Loaded! <Request ignored>", path.AsChar());
 	}
 	const unsigned int hash = FnvHashString(path.AsChar());
@@ -253,13 +250,13 @@ SePtr<SeResourceHandle > SeResourceManager::LoadResourceFile(const char* name, u
 		const FileHandlerMap::iterator found = m_pFileHandlers->find(key);
 		if (found == m_pFileHandlers->end())
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource.cpp", 0x100);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeResource.cpp", 256);
 			SlDebugPrintf(SlDebugLevel_Fatal, "LoadResourceFile: There is no resource handler capable of loading the file type: %s on file:%s < Load request cancelled >", extension.AsChar(), name);
-			return SePtr<SeResourceHandle >();
+			return SePtr<SeResourceHandle>();
 		}
 		type = found->second;
 	}
-	SePtr<SeResourceHandle > job(handle);
+	SePtr<SeResourceHandle> job(handle);
 	if (job.Get() == 0)
 	{
 		job = new SeResourceHandle;
@@ -303,8 +300,7 @@ void SeResourceManager::OnPostManagersInitialised()
 	RegisterResourceTypeHandler(".empty", this);
 }
 
-// the thread starts with an empty queue (the platform's thread defaults are adjusted here: an
-// empty function on the PC)
+// the thread starts with an empty queue
 int SeResourceManager::OnOpen()
 {
 	m_pFileHandlers = new FileHandlerMap;
@@ -317,7 +313,7 @@ int SeResourceManager::OnOpen()
 	return 1;
 }
 
-// the thread told to quit and waited for, then the handlers' map (its destructor inlined)
+// the thread told to quit and waited for, then the handlers' map is deleted
 void SeResourceManager::OnClose()
 {
 	m_quit = 1;

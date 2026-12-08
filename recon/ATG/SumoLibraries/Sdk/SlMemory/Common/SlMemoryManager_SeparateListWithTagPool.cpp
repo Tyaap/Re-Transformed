@@ -1,6 +1,6 @@
 // The second heap's manager (SeMemoryManager::ValidateHeaps checks it under the heap's lock): the
 // list walk takes the manager on the stack.
-#include "SlMemory/Common/SlMemory.h"
+#include "SlMemory.h"
 #include "SlMemoryManager_SeparateListWithTagPool.h"
 #include <windows.h>
 

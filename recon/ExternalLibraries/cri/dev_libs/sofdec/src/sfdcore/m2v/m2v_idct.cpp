@@ -1,6 +1,4 @@
 // CRI M2V: the inverse transform of a macroblock's coded blocks.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 
@@ -27,7 +25,7 @@ extern "C"
 		}
 	}
 
-	// the block pointers for the macroblock decoder in use (+0x1B28)
+	// the block pointers for the macroblock decoder in use
 	void M2VIDCT_SetWork(MpvM2v* m2v)
 	{
 		const MpvM2vFn decoder = m2v->m_outputMacroblock;

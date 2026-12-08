@@ -1,21 +1,12 @@
-// Note on the destructor: it stores the vtable and calls the non-deleting SeManagerBase
-// destructor (requested name: SeManagerBase::~SeManagerBase). The
-// generated SeManagerBase header cannot declare that destructor yet, so the compiled check
-// output calls the root class destructor instead. The source here is the same either way.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: the kRtti_* offsets and the RttiField helper.
 #include "RaceNodeManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagedNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
-
-// The class's SE_RTTI object (RaceNodeManager::m_SE_RTTI, sizeof 0x25C):
-// every global this file touches lies inside it.
 
 RaceNodeManager::RaceNodeManager()
 {
@@ -68,7 +59,7 @@ RaceNodeManager::~RaceNodeManager()
 {
 }
 
-SeManagerBase* RaceNodeManager::ms_pSE_RTTI_SINGLETON;                                       // 0x00E9A43C (RaceNodeManager; also the JumboMap nodes' manager)
+SeManagerBase* RaceNodeManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A43C (RaceNodeManager; also the JumboMap nodes' manager)
 
 // Every instance not flagged 0x4000 gets its post update, under the instance lock.
 void RaceNodeManager::OnPostUpdate()
@@ -98,20 +89,17 @@ void RaceNodeManager::Close()
 {
 }
 
-// 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void RaceNodeManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
-// 0x0066F540 folded on PC with CameoObjectManager::OnReset
 int RaceNodeManager::OnReset()
 {
-	return this->::SeManagerBase::OnReset();
+	return SeManagerBase::OnReset();
 }
 
-// 0x0066F550 folded on PC with CameoObjectManager::OnDump
 int RaceNodeManager::OnDump()
 {
-	return this->::SeManagerBase::OnDump();
+	return SeManagerBase::OnDump();
 }

@@ -2,13 +2,8 @@
 
 // The WeaponFx constants (Libraries/Race, WeaponFxDatabase): hashes of the effect entity
 // names, asset types and trigger contexts. They are namespace-scope statics in a header, so every
-// source file that includes it (473 files) gets its own copy and its own dynamic
-// initializer, one per constant. Names from the original's symbols.
-// The short names (seven characters or fewer: FxRootId, FxInvalidId, AssetType_Model, AssetType_Locator,
-// Context_Common, Context_Main, FxAnimInvalidId) are folded by the compiler into static data, emitted after the
-// including file's own data (f882: VC10 test); the longer ones keep a dynamic initializer. Order and
-// FxAnimInvalidId from the Wii U symbols (FxRootId__8WeaponFx .. FxAnimInvalidId__8WeaponFx).
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+// source file that includes it gets its own copy.
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 
 namespace WeaponFx

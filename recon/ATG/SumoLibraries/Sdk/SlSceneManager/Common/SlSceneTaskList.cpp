@@ -1,7 +1,6 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneTaskList.h"
 #include "SlRender/Common/SlInterlocked.h"
-
 #include "SlSceneAllocator.h"
 
 // the task leaves the list, which lets its reference go
@@ -76,7 +75,7 @@ int SlSceneTaskList::InsertBefore(const SlSceneRef<SlSceneTask>& task, const SlS
 	return 0;
 }
 
-// the task goes in after (before) the one holding the other task; 0 when that one is not listed
+// the task goes in after the one holding the other task; 0 when that one is not listed
 int SlSceneTaskList::InsertAfter(const SlSceneRef<SlSceneTask>& task, const SlSceneRef<SlSceneTask>& after)
 {
 	const SlSceneTaskPtrs::iterator end = m_tasks.end();

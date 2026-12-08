@@ -1,25 +1,18 @@
-// Also defined here:
-// WeaponObjectAllStarEffects::~WeaponObjectAllStarEffects()  -- implicit member-wise destructor
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_allStarEffects, g_SlVector4_Zero, the k* constants, the helper
-// functions in the anonymous namespace and all locals.
 #include "Libraries/Race/Source/RacingGame/GenericWeaponEffect.h"
 #include "Inventory.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "ServiceList.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
 #include "WeaponLauncher_AllStarBlast.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponObjectAllStarEffects.h"
 #include "WeaponObject_AllStarBlast.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
-
-// 0x00AA26E0: sixteen zero bytes in .rdata, used as a zero vector in 25 places
 
 void WeaponObject_AllStarBlast::EndExplosionEffects()
 {

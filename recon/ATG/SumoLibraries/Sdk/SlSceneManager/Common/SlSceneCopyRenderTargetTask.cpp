@@ -4,9 +4,8 @@
 #include "SlRender/Common/SlTexture.h"
 #include "SlResPtr.h"
 #include "SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"  // FindResourceByHash
-#include <new>
 #include "SlSceneTask.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -16,7 +15,7 @@
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlMaterial2.h"
+#include <new>
 
 namespace
 {
@@ -77,7 +76,6 @@ void SlSceneCopyRenderTargetTask::Process(SlRenderContext& context, SlSceneManag
 		unsigned short* indices = 0;
 		SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 		platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
-		// (every value is written on its own, the half-texel offsets in double)
 		vertices[0] = -1.0f - 0.5f / static_cast<float>(m_viewport.m_width);
 		vertices[1] = 0.5f / static_cast<float>(m_viewport.m_height) + 1.0f;
 		vertices[2] = 0.0f;
@@ -136,19 +134,19 @@ void SlSceneCopyRenderTargetTask::Init(SlRenderContext& context, const TexturePt
 	m_viewport.m_scissorY = 0;
 	m_viewport.m_scissorWidth = static_cast<unsigned short>(width);
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
-	const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("copyrendertarget.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
-	MaterialPtr& material = m_material;
+	const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("copyrendertarget.material",
+		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	{
 		const MaterialPtr made = SlMaterial2_Allocate();
-		material = made;
+		m_material = made;
 	}
-	material.Get()->Instance(context, found);
-	material.Get()->SetTexture(context, 0, &source);
+	m_material.Get()->Instance(context, found);
+	m_material.Get()->SetTexture(context, 0, &source);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(1);
-	sampler.SetMagFilter(1);
-	sampler.SetMipFilter(1);
-	material.Get()->SetSamplerState(context, 0, sampler);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
+	m_material.Get()->SetSamplerState(context, 0, sampler);
 }
 
 void SlSceneCopyRenderTargetTask::SetTargets(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
@@ -167,7 +165,8 @@ void SlSceneCopyRenderTargetTask::SetTargets(SlRenderContext& context, const Tex
 	MaterialPtr& material = m_material;
 	if (material.Get() == 0)
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("copyrendertarget.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<26>::Calc("copyrendertarget.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		{
 			const MaterialPtr made = SlMaterial2_Allocate();
 			material = made;
@@ -175,9 +174,9 @@ void SlSceneCopyRenderTargetTask::SetTargets(SlRenderContext& context, const Tex
 		material.Get()->Instance(context, found);
 		material.Get()->SetTexture(context, 0, &source);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		material.Get()->SetSamplerState(context, 0, sampler);
 	}
 	material.Get()->SetTexture(context, 0, &source);

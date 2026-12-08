@@ -1,18 +1,17 @@
-// Guessed: every member and helper name not in the
 #include "SlMemory/Common/SlMemory.h"
 #include "iSEngAuSim.h"
 #include <math.h>
 #include <stdlib.h>
 #include <float.h>
 
-// prints in debug builds.
+// Debug output: prints in debug builds.
 void iSEngAuSim_DebugPrintf(const char* format, ...)
 {
 }
 
 float iSEngAuSim_Clamp(float value, float low, float high);
 
-extern const ::iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
+extern const iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
 {
 	{ { 0.0f, 0.1f, 0.0f, 12.0f },{ 0.1f, 0.2f, -0.5f, 6.5f },{ 0.2f, 0.3f, -0.4f, 4.25f },{ 0.3f, 0.45f, -0.3f, 3.5f },
 	 { 0.45f, 0.7f, -0.2f, 2.0f },{ 0.7f, 1.0f, -0.1f, 1.1f },{ 0.0f, 0.0f, 0.0f, 1.0f },{ 0.0f, 0.0f, 0.0f, 1.0f } },
@@ -26,11 +25,11 @@ extern const ::iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
 	0.002f, 0.001f,                         // the turbo charger lerps per ms
 	0.057f, 0.01f, 0.001f,                  // m_blatDecayPerMs, m_blatLerpDown, m_blatLerpUp
 	75.0f                                   // m_blatMaxPercent
-};                                                                          // 0x00A3AC68
+};  // 0x00A3AC68
 extern const char* g_iSEngAuSim_EventNames[5] = { "iSEngAuSim_Event_PlayBlat", "iSEngAuSim_Event_GearDown", "iSEngAuSim_Event_GearUp", "iSEngAuSim_Event_BOVStart", "iSEngAuSim_Event_BOVStop" }; // 0x00BB3C94  "iSEngAuSim_Event_PlayBlat", ...
-float g_iSEngAuSim_BOVMinLoad = 50000.0f;                             // 0x00BB3CA8  (50000)
-float g_iSEngAuSim_LoadDropStep = -20.0f;                             // 0x00BB3CAC  (-20)
-float g_iSEngAuSim_LoadRiseStep = 20.0f;             // 0x00BB3CB0  (20)
+float g_iSEngAuSim_BOVMinLoad = 50000.0f;  // 0x00BB3CA8  (50000)
+float g_iSEngAuSim_LoadDropStep = -20.0f;  // 0x00BB3CAC  (-20)
+float g_iSEngAuSim_LoadRiseStep = 20.0f;  // 0x00BB3CB0  (20)
 
 namespace
 {
@@ -168,8 +167,8 @@ void iSEngAuSim::computeRpmRanges()
 	float value = 0.0f;
 	m_fCurveMin = FLT_MAX;
 	m_fCurveMax = -FLT_MAX;
-	const ::iSEngAuSimConfig::Gear* const end = m_pConfig->m_gears + m_pConfig->m_numGears;
-	for (const ::iSEngAuSimConfig::Gear* segment = m_pConfig->m_gears; segment < end; ++segment)
+	const iSEngAuSimConfig::Gear* const end = m_pConfig->m_gears + m_pConfig->m_numGears;
+	for (const iSEngAuSimConfig::Gear* segment = m_pConfig->m_gears; segment < end; ++segment)
 	{
 		value += segment->m_offset;
 		m_fCurveMin = m_fCurveMin < value ? m_fCurveMin : value;
@@ -179,6 +178,7 @@ void iSEngAuSim::computeRpmRanges()
 		m_fCurveMax = m_fCurveMax > value ? m_fCurveMax : value;
 	}
 }
+
 void iSEngAuSim::TriggerEvent(int event, float value1, float value2, float value3, float value4)
 {
 	iSEngAuSim_DebugPrintf("TriggerEvent: %s 1.%f 2.%f 3.%f 4.%f\n", g_iSEngAuSim_EventNames[event],
@@ -202,7 +202,7 @@ float iSEngAuSim::getRpm()
 	return m_fRpm;
 }
 
-iSEngAuSim::iSEngAuSim(const ::iSEngAuSimConfig* config)
+iSEngAuSim::iSEngAuSim(const iSEngAuSimConfig* config)
 {
 	m_fEnginePos = 0.0f;
 	m_fLastRpm = 0.0f;
@@ -261,7 +261,7 @@ void iSEngAuSim::UpdateBlat(unsigned int dtMs)
 		rpm = m_fRpm;
 	}
 	const float direction = m_fRevDirection;
-	const ::iSEngAuSimConfig& config = *m_pConfig;
+	const iSEngAuSimConfig& config = *m_pConfig;
 	const float change = direction - m_fLastRevDirection;
 	const float dt = static_cast<float>(dtMs);
 	float decay = dt * config.m_blatDecayPerMs;
@@ -510,7 +510,7 @@ void iSEngAuSim::UpdateLoad(unsigned int dtMs)
 {
 	const float previous = m_fLoad;
 	const float rpm = (m_iGearUpState != kShift_None || m_iGearDownState != kShift_None) ? m_fShiftRpm : m_fRpm;
-	const ::iSEngAuSimConfig& config = *m_pConfig;
+	const iSEngAuSimConfig& config = *m_pConfig;
 	float drive = (m_fRevDirection - 0.75f) * 4.0f;
 	if (drive < 0.0f)
 	{
@@ -587,8 +587,8 @@ float iSEngAuSim::EvaluateCurve(float position) const
 	{
 		t = position;
 	}
-	const ::iSEngAuSimConfig::Gear* segment = m_pConfig->m_gears;
-	const ::iSEngAuSimConfig::Gear* const current = segment + GetCurveSegment(t);
+	const iSEngAuSimConfig::Gear* segment = m_pConfig->m_gears;
+	const iSEngAuSimConfig::Gear* const current = segment + GetCurveSegment(t);
 	float value = (t - current->m_speedMin) * current->m_slope + current->m_offset;
 	for (; segment < current; ++segment)
 	{

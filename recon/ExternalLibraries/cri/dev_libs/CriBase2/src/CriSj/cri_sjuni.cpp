@@ -1,19 +1,12 @@
-// beside it in the image (decomp/_unsorted/sub_00900000.cpp).
-//
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. Several helpers take arguments in registers in the
-// original (whole-program optimisation); here they are ordinary parameters.
-//
-// A universal joint (0x28 bytes): its interface, its name, its lock (+0x8), chunks may be split
-// and merged (+0xC), the four lanes' chains (+0x10), the chain pool (+0x20) and its free list
-// (+0x24). A chain (0x10 bytes): the next, the chunk (+0x8: data, size).
+// A universal joint (0x28 bytes): its interface, its name, its lock, chunks may be split and merged, the four lanes'
+// chains, the chain pool and its free list. A chain (0x10 bytes): the next, the chunk (data, size).
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriSjObjects.h"
 #include <string.h>
 
 extern "C"
 {
-	extern CriSjInterface g_criSjUni_Interface;                                   // 0x00BBD16C
+	extern CriSjInterface g_criSjUni_Interface;  // 0x00BBD16C
 
 	void criSjUni_ReleaseChunkChain(CriSjChain* chain, CriSjUni* sj);
 	void criSjUni_enterCs(CriSjObject* sj);
@@ -35,14 +28,10 @@ extern "C"
 	CriSjChain* criSjUni_AllocateChunkChain(CriSjUni* sj)
 	{
 		CriSjChain* chain = sj->m_freeChains;
-		if (chain == 0)
-		{
-			chain = 0;
-		}
-		else
+		if (chain != 0)
 		{
 			sj->m_freeChains = chain->m_next;
-			memset(chain, 0, 0x10);
+			memset(chain, 0, sizeof(CriSjChain));
 		}
 		return chain;
 	}
@@ -261,5 +250,5 @@ extern "C"
 		&criSjUni_UngetChunk,
 		&criSjUni_PutChunk,
 		&criSjUni_GetTotalSize
-	};    // 0x00BBD16C
+	};  // 0x00BBD16C
 }  // extern "C"

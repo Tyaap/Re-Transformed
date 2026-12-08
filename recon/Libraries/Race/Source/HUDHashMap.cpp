@@ -1,23 +1,22 @@
-// The table of HUD scene object names (553 records of 0x18 bytes: the object's name and its hash in each of up to
-// five HUD scenes). Initialise fills in the names (a few differ by event: the two events HASH_RingRace / HASH_Versus
-// and the battle variant HASH_BattleRace, whose names are not known) and then hashes "<scene>\<object>" (or
-// "<scene>_P<player>\<object>" for a player's copy of the scene) for every scene passed in.
-// The object names are the original's strings; records not mentioned keep their previous names. Not verified
-// against the running game.
+// The table of HUD scene object names (553 records of 0x18 bytes: the object's name and its hash in each of up to five
+// HUD scenes). Initialise fills in the names (a few differ by event: the two events HASH_RingRace / HASH_Versus and the
+// battle variant HASH_BattleRace) and then hashes "<scene>\<object>" (or
+// "<scene>_P<player>\<object>" for a player's copy of the scene) for every scene passed in. The object names are the
+// original's strings; records not mentioned keep their previous names.
 #include "GameEventTypeHashes.h"
 #include "HUDHashMap.h"
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlStringT.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-HUDObjectName g_HUDObjectNames[0x33D8 / 0x18];                              // 0x00BD1790
+HUDObjectName g_HUDObjectNames[553];  // 0x00BD1790
 
 namespace
 {
-	const unsigned int kNumObjects = 0x33D8 / 0x18;
+	const unsigned int kNumObjects = sizeof(g_HUDObjectNames) / sizeof(g_HUDObjectNames[0]);
 }
 
 // scenes: the HUD scene names; players: per scene the player number its objects are suffixed

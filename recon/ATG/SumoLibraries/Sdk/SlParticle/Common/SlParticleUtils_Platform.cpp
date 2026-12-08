@@ -1,11 +1,11 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticleStyle.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleStyleTypes.h"
+#include "SlParticleStyleTypes.h"
 #include "SlUtils/Common/SlRamp.h"
 #include "SlParticleUtils.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleAffector.h"
+#include "SlParticleAffector.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {

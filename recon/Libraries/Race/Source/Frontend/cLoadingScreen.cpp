@@ -1,14 +1,12 @@
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
-
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
@@ -16,12 +14,8 @@
 #include "cMainMenuScene.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "GPEventInfo.h"
-
 #include "cPartyPlayChooseNetType.h"
 #include "cTimeAttackSelect.h"
-#include <stdio.h>
-#include <string.h>
-#include <vector>
 #include "Libraries/Race/Source/ResourceManager.h"
 #include "Libraries/Race/Source/SoftResetManager.h"
 #include "SeCore/Common/SeApp.h"
@@ -33,10 +27,8 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
-
 #include "WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Libraries/Race/Source/ResourceList.h"
 #include "cWorldTourChapterSelect.h"
 #include "cWorldTourSelectEvent.h"
@@ -47,13 +39,18 @@
 #include "Libraries/Race/Source/eDifficultyClass.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <vector>
 
-// ---- loading and unloading the screens' resources ------------------------------------------------------
-// ---- the world tour / time attack card ----------------------------------------------------------------
+// Loading and unloading the screens' resources
+// The world tour / time attack card
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_updateStep: the loading music and mix state, waiting for the transition, the card's resources loading started, waiting for them (then the card on), waiting for the card, waiting for the limbo to empty (then the fade and the race).
+	// Guessed: the names. The scene's steps in m_updateStep: the loading music and mix state, waiting for the transition,
+	// the card's resources loading started, waiting for them (then the card on), waiting for the card, waiting for the limbo
+	// to empty (then the fade and the race).
 	enum
 	{
 		kStep_Begin = 0,
@@ -65,9 +62,7 @@ namespace
 	};
 }
 
-ResourceList g_LoadingScreen_Resources;               // 0x00C576F0  only constructed and destroyed
-
-// ---- the time attack card online ------------------------------------------------------------------------
+ResourceList g_LoadingScreen_Resources;  // 0x00C576F0  only constructed and destroyed
 
 cLoadingScreen::cLoadingScreen()
 {
@@ -86,21 +81,21 @@ void cLoadingScreen::ClearSlots()
 	for (unsigned int row = 1; row <= 5; ++row)
 	{
 		const unsigned int first = (row - 1) * 4;     // the row's four texts
-		sprintf_s(gamertag, 0x40, "WORLD_TOUR_LOADING\\GAMERTAG_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[first]->m_pBuffer, 0x32, "");
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(gamertag), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[first]);
-		sprintf_s(time, 0x40, "WORLD_TOUR_LOADING\\TIME_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 1)]->m_pBuffer, 0x32, "--:--:--");
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(time), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 1)]);
-		sprintf_s(split, 0x40, "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 2)]->m_pBuffer, 0x32, "--:--");
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(split), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 2)]);
-		sprintf_s(rank, 0x40, "WORLD_TOUR_LOADING\\RANK_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 3)]->m_pBuffer, 0x32, "-----");
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(rank), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 3)]);
-		sprintf_s(picture, 0x40, "WORLD_TOUR_LOADING\\CHAR_PIC_ON_%d", row);
+		sprintf_s(gamertag, sizeof(gamertag), "WORLD_TOUR_LOADING\\GAMERTAG_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[first]->m_pBuffer, 50, "");
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(gamertag), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[first]);
+		sprintf_s(time, sizeof(time), "WORLD_TOUR_LOADING\\TIME_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 1)]->m_pBuffer, 50, "--:--:--");
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(time), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 1)]);
+		sprintf_s(split, sizeof(split), "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 2)]->m_pBuffer, 50, "--:--");
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(split), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 2)]);
+		sprintf_s(rank, sizeof(rank), "WORLD_TOUR_LOADING\\RANK_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 3)]->m_pBuffer, 50, "-----");
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(rank), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(first + 3)]);
+		sprintf_s(picture, sizeof(picture), "WORLD_TOUR_LOADING\\CHAR_PIC_ON_%d", row);
 		ToolSceneManager()->SetNewTexture(Hash(picture), Hash("HalfUnlocked_Normal.tga"));
-		sprintf_s(arrow, 0x32, "WORLD_TOUR_LOADING\\ARROW_ON_%d_STATE", row);
+		sprintf_s(arrow, 50, "WORLD_TOUR_LOADING\\ARROW_ON_%d_STATE", row);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(arrow), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 	}
 }
@@ -121,7 +116,7 @@ void cLoadingScreen::Finish()
 	PopUpManager::ms_pSE_RTTI_SINGLETON->m_openCounter = 1;
 	GameManager::ms_pSE_RTTI_SINGLETON->OnTrigger();
 	RaceNetworkManager::ms_pSE_RTTI_SINGLETON->OnTrigger();
-	::cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	frontEnd->SetInFrontEnd(false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pendingTrigger = 0;
 	frontEnd->OnStopTrigger();
@@ -134,7 +129,7 @@ void cLoadingScreen::KillAllFrontend()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->RestoreCamera();
 	ToolSceneManager()->KillScene(Hash("TRANSITION"));
 	ToolSceneManager()->KillScene(Hash("GRADS"));
-	::cFrontEndManager::UnloadFESoundBank();
+	cFrontEndManager::UnloadFESoundBank();
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\NewFE\\MainFE"));
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Stickers\\Stickers"));
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Licence\\Licence"));
@@ -165,7 +160,7 @@ void cLoadingScreen::ClearData()
 		{
 			card = "Loading_Afterburner";
 		}
-		sprintf_s(path, 100, "ui\\frontend\\Loading_WorldTour\\%s", card);
+		sprintf_s(path, sizeof(path), "ui\\frontend\\Loading_WorldTour\\%s", card);
 		g_pResourceManager->UnloadResource(SlStringT<char>(path));
 	}
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Loading_WorldTour\\Loading_WorldTour"));
@@ -179,12 +174,9 @@ void cLoadingScreen::DefaultLoadingScreen()
 	ToolSceneManager()->ShowScene(Hash("SMALLLOADING"));
 	ToolSceneManager()->ShowScene(Hash("LOADING_ANIM_SCENE"));
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("SMALLLOADING\\LOADING"), Hash("START"), Hash("END"), PLAYBACK_LINEAR, true);
-	SceneManager* const playScenes = ToolSceneManager();
-	const unsigned int end = Hash("LOOP_END");
-	const unsigned int start = Hash("LOOP_START");
-	const unsigned int from = Hash("LOOP_START");
-	playScenes->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), from, start, end, PLAYBACK_LINEAR, -1, true);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), Hash("LOOP_START"),
+		Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
 	NextState();
 }
 
@@ -198,16 +190,16 @@ void cLoadingScreen::FruitMachineLoadingScreen()
 	const char* const card = g_GameConfig.m_pTrack->m_pLoadingScreen;
 	if (strcmp(card, "(unknown)") != 0)
 	{
-		sprintf_s(path, 100, "ui\\frontend\\Loading_WorldTour\\%s", card);
+		sprintf_s(path, sizeof(path), "ui\\frontend\\Loading_WorldTour\\%s", card);
 	}
 	else
 	{
-		sprintf_s(path, 100, "ui\\frontend\\Loading_WorldTour\\%s", "Loading_Afterburner");
+		sprintf_s(path, sizeof(path), "ui\\frontend\\Loading_WorldTour\\%s", "Loading_Afterburner");
 	}
 	if (m_updateStep == kStep_Load)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_FruitMachine, OutputRouting_Main);
-		g_pResourceManager->LoadResource(SlStringT<char>(path), ::eResourceType_SumoTool, true);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_FruitMachine, OutputRouting_Main);
+		g_pResourceManager->LoadResource(SlStringT<char>(path), eResourceType_SumoTool, true);
 		m_updateStep = kStep_Loading;
 	}
 	if (m_updateStep == kStep_Loading)
@@ -234,7 +226,7 @@ void cLoadingScreen::FruitMachineLoadingScreen()
 	if (m_updateStep == kStep_WaitLimbo && (SeApp::ms_pSingleton->m_limbo.m_waiting[0].GetSize() == 0 && SeApp::ms_pSingleton->m_limbo.m_waiting[1].GetSize() == 0 &&
 		SeApp::ms_pSingleton->m_limbo.m_waiting[2].GetSize() == 0 && SeApp::ms_pSingleton->m_limbo.m_busy.GetSize() == 0))
 	{
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 		NextState();
 	}
 }
@@ -250,13 +242,13 @@ void cLoadingScreen::OverrideTAInfoOffline()
 	bool mirrored;
 	if (cTimeAttackSelect::m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		track = tracks[cTimeAttackSelect::m_uiSelectedTATrack >> 1];
 		mirrored = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_dlcTrackMirrored;
 	}
 	else
 	{
-		const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+		const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 		const GPEventInfo& slot = gps[cTimeAttackSelect::m_uiSelectedTA]->m_events[cTimeAttackSelect::m_uiSelectedTATrack];
 		track = GameDatabase::GetTrack(static_cast<unsigned int>(slot.m_track));
 		mirrored = slot.m_mirrored;
@@ -282,15 +274,15 @@ void cLoadingScreen::OverrideTAInfoOffline()
 	unsigned int offset = 1;
 	for (unsigned int row = 0; row < 5; ++row)
 	{
-		// (the front end's texts are walked with a stride of 0xC or 8, not one row's)
-		sprintf_s(object, 0x32, "%sRANK_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[offset]->m_pBuffer, 0x32, "%d", row + 1);
+		// the player's row takes three texts, a staff ghost's row two
+		sprintf_s(object, sizeof(object), "%sRANK_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[offset]->m_pBuffer, 50, "%d", row + 1);
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[offset]);
-		sprintf_s(object, 0x32, "%sSPLIT_TIME_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+		sprintf_s(object, sizeof(object), "%sSPLIT_TIME_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
 		if (static_cast<int>(row) == playerRow)
 		{
-			sprintf_s(object, 0x32, "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+			sprintf_s(object, sizeof(object), "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
 			if (character == 0)
 			{
 				ToolSceneManager()->SetNewTexture(Hash(object), Hash("HalfUnlocked_Normal.tga"));
@@ -299,24 +291,24 @@ void cLoadingScreen::OverrideTAInfoOffline()
 			{
 				ToolSceneManager()->SetNewTexture(Hash(object), picture);
 			}
-			sprintf_s(object, 0x32, "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+			sprintf_s(object, sizeof(object), "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTimeStringFromFloat(best, bestTime, 1);
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]->m_pBuffer, 0x32, "%s", bestTime);
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]->m_pBuffer, 50, "%s", bestTime);
 			if (best == kNoBestTime)
 			{
-				sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]->m_pBuffer, 0x32, "--:--:--");
+				sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]->m_pBuffer, 50, "--:--:--");
 			}
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]);
-			sprintf_s(object, 0x32, "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
-			strcpy_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 2)]->m_pBuffer, 0x32, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
+			sprintf_s(object, sizeof(object), "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+			strcpy_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 2)]->m_pBuffer, 50, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 2)]);
 			offset += 3;
-			sprintf_s(object, 0x32, "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", row + 1);
+			sprintf_s(object, sizeof(object), "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", row + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("USER"), Hash("USER"), PLAYBACK_LINEAR, true);
 		}
 		else
 		{
-			sprintf_s(object, 0x32, "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+			sprintf_s(object, sizeof(object), "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
 			// the staff ghosts from the expert one down
 			const RacerInfo* racer = GameDatabase::GetRacer(static_cast<unsigned int>(track->m_staffChars[3 - ghost]));
 			if (mirrored)
@@ -331,13 +323,13 @@ void cLoadingScreen::OverrideTAInfoOffline()
 			{
 				ToolSceneManager()->SetNewTexture(Hash(object), racer->m_charSelectIconHash);
 			}
-			sprintf_s(object, 0x32, "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+			sprintf_s(object, sizeof(object), "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
 			const float time = mirrored ? track->m_staffGhostTimesMirrored[3 - ghost] : track->m_staffGhostTimes[3 - ghost];
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTimeStringFromFloat(time, staffTime, 1);
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]->m_pBuffer, 0x32, "%s", staffTime);
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]->m_pBuffer, 50, "%s", staffTime);
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(offset + 1)]);
 			offset += 2;
-			sprintf_s(object, 0x32, "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
+			sprintf_s(object, sizeof(object), "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", row + 1);
 			const char* level;
 			switch (ghost)
 			{
@@ -355,9 +347,8 @@ void cLoadingScreen::OverrideTAInfoOffline()
 				break;
 			}
 			const unsigned int name = Hash(level);
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->ChangeTextObjectString(Hash(object), name, Hash("BUTTON_BAR"));
-			sprintf_s(object, 0x32, "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", row + 1);
+			ToolSceneManager()->ChangeTextObjectString(Hash(object), name, Hash("BUTTON_BAR"));
+			sprintf_s(object, sizeof(object), "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", row + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 			++ghost;
 		}
@@ -376,7 +367,7 @@ void cLoadingScreen::OverrideTAInfoMixed()
 	bool mirrored = false;
 	if (cTimeAttackSelect::m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		unsigned int index = static_cast<unsigned int>(tracks.size()) - 1;
 		if (cTimeAttackSelect::m_uiSelectedTATrack < index)
 		{
@@ -390,7 +381,7 @@ void cLoadingScreen::OverrideTAInfoMixed()
 	}
 	else
 	{
-		const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+		const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 		const GPInfo* const gp = gps[cTimeAttackSelect::m_uiSelectedTA];
 		track = GameDatabase::GetTrack(static_cast<unsigned int>(gp->m_events[cTimeAttackSelect::m_uiSelectedTATrack].m_track));
 		mirrored = gp->m_events[cTimeAttackSelect::m_uiSelectedTATrack].m_mirrored;
@@ -443,26 +434,26 @@ void cLoadingScreen::OverrideTAInfoMixed()
 	{
 		const unsigned int entry = static_cast<unsigned int>(first + row - 1);
 		char object[64];
-		sprintf_s(object, 0x40, "WORLD_TOUR_LOADING\\GAMERTAG_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[text]->m_pBuffer, 0x32, "%s", cTimeAttackSelect::m_SelectedLeaderboardCache.m_names[entry]);
+		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\GAMERTAG_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[text]->m_pBuffer, 50, "%s", cTimeAttackSelect::m_SelectedLeaderboardCache.m_names[entry]);
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[text]);
-		sprintf_s(object, 0x40, "WORLD_TOUR_LOADING\\TIME_ON_%d", row);
+		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\TIME_ON_%d", row);
 		const float time = static_cast<float>(cTimeAttackSelect::m_SelectedLeaderboardCache.m_scores[entry]) / 1000.0f;
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 1)]->m_pBuffer, 0x32, "%s", CreateStringFromTimeMS(time, false, true));
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 1)]->m_pBuffer, 50, "%s", CreateStringFromTimeMS(time, false, true));
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 1)]);
-		sprintf_s(object, 0x40, "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 2)]->m_pBuffer, 0x32, "%s", CreateStringFromTimeOffsetMS(time - bestShown));
+		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 2)]->m_pBuffer, 50, "%s", CreateStringFromTimeOffsetMS(time - bestShown));
 		if (best == kNoBestTime)
 		{
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 2)]->m_pBuffer, 0x32, "");
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 2)]->m_pBuffer, 50, "");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 2)]);
-		sprintf_s(object, 0x40, "WORLD_TOUR_LOADING\\RANK_ON_%d", row);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 3)]->m_pBuffer, 0x32, "%d", cTimeAttackSelect::m_SelectedLeaderboardCache.m_ranks[entry]);
+		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\RANK_ON_%d", row);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 3)]->m_pBuffer, 50, "%d", cTimeAttackSelect::m_SelectedLeaderboardCache.m_ranks[entry]);
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[(text + 3)]);
 		const unsigned int racer = cTimeAttackSelect::m_SelectedLeaderboardCache.m_characters[entry];
 		text += 4;
-		sprintf_s(object, 0x40, "WORLD_TOUR_LOADING\\CHAR_PIC_ON_%d", row);
+		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\CHAR_PIC_ON_%d", row);
 		SceneManager* const scenes = ToolSceneManager();
 		unsigned int texture;
 		if (racer == 0)
@@ -474,7 +465,7 @@ void cLoadingScreen::OverrideTAInfoMixed()
 			texture = GameDatabase::GetRacerFromNetworkID(static_cast<int>(racer) - 1)->m_charSelectIconHash;
 		}
 		scenes->SetNewTexture(Hash(object), texture);
-		sprintf_s(object, 0x32, "WORLD_TOUR_LOADING\\ARROW_ON_%d_STATE", row);
+		sprintf_s(object, 50, "WORLD_TOUR_LOADING\\ARROW_ON_%d_STATE", row);
 		const unsigned int arrow = Hash(static_cast<int>(entry) == playerRow ? "USER" : "ERMOTE");
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(object), arrow, arrow, PLAYBACK_LINEAR, true);
 	}
@@ -482,7 +473,7 @@ void cLoadingScreen::OverrideTAInfoMixed()
 	{
 		// row 4: the next staff ghost
 		char object[50];
-		sprintf_s(object, 0x32, "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", 4);
+		sprintf_s(object, sizeof(object), "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", 4);
 		const RacerInfo* ghost = GameDatabase::GetRacer(static_cast<unsigned int>(track->m_staffChars[staffLevel]));
 		if (mirrored)
 		{
@@ -496,64 +487,65 @@ void cLoadingScreen::OverrideTAInfoMixed()
 		{
 			ToolSceneManager()->SetNewTexture(Hash(object), ghost->m_charSelectIconHash);
 		}
-		sprintf_s(object, 0x32, "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", 4);
+		sprintf_s(object, sizeof(object), "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", 4);
 		const float ghostTime = mirrored ? track->m_staffGhostTimesMirrored[staffLevel] : track->m_staffGhostTimes[staffLevel];
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[12]->m_pBuffer, 0x32, "%s", CreateStringFromTimeMS(ghostTime, false, true));
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[12]->m_pBuffer, 50, "%s", CreateStringFromTimeMS(ghostTime, false, true));
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[12]);
-		sprintf_s(object, 0x32, "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", 4);
+		sprintf_s(object, sizeof(object), "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", 4);
 		char split[64];
-		sprintf_s(split, 0x40, "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", 4);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[13]->m_pBuffer, 0x32, "%s", CreateStringFromTimeOffsetMS(track->m_staffGhostTimes[staffLevel] - bestShown));
+		sprintf_s(split, sizeof(split), "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", 4);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[13]->m_pBuffer, 50, "%s",
+			CreateStringFromTimeOffsetMS(track->m_staffGhostTimes[staffLevel] - bestShown));
 		if (best == kNoBestTime)
 		{
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[13]->m_pBuffer, 0x32, "");
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[13]->m_pBuffer, 50, "");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(split), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[13]);
 		char rankObject[64];
-		sprintf_s(rankObject, 0x40, "WORLD_TOUR_LOADING\\RANK_ON_%d", 4);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[14]->m_pBuffer, 0x32, "-----");
+		sprintf_s(rankObject, sizeof(rankObject), "WORLD_TOUR_LOADING\\RANK_ON_%d", 4);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[14]->m_pBuffer, 50, "-----");
 		ToolSceneManager()->ChangeTextObjectString(Hash(rankObject), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[14]);
 		SceneManager* const scenes = ToolSceneManager();
 		const unsigned int table = Hash("BUTTON_BAR");
 		const unsigned int name = Hash(staffLevelHash[staffLevel]);
 		scenes->ChangeTextObjectString(Hash(object), name, table);
-		sprintf_s(object, 0x32, "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", 4);
+		sprintf_s(object, sizeof(object), "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", 4);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 	}
 	if (static_cast<unsigned int>(playerRow) > 3 || static_cast<unsigned int>(playerRow) == rows)
 	{
 		// row 5: the player's own best
 		char object[50];
-		sprintf_s(object, 0x32, "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", 5);
+		sprintf_s(object, sizeof(object), "%sCHAR_PIC_ON_%d", "WORLD_TOUR_LOADING\\", 5);
 		SceneManager* const sceneManager = ToolSceneManager();
 		const unsigned int texture = character == 0 ? Hash("HalfUnlocked_Normal.tga") : picture;
 		sceneManager->SetNewTexture(Hash(object), texture);
-		sprintf_s(object, 0x32, "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", 5);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[16]->m_pBuffer, 0x32, "%s", CreateStringFromTimeMS(best, false, true));
+		sprintf_s(object, sizeof(object), "%sTIME_ON_%d", "WORLD_TOUR_LOADING\\", 5);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[16]->m_pBuffer, 50, "%s", CreateStringFromTimeMS(best, false, true));
 		if (best == kNoBestTime)
 		{
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[16]->m_pBuffer, 0x32, "--:--:--");
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[16]->m_pBuffer, 50, "--:--:--");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[16]);
-		sprintf_s(object, 0x32, "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", 5);
-		strcpy_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[17]->m_pBuffer, 0x32, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
+		sprintf_s(object, sizeof(object), "%sGAMERTAG_ON_%d", "WORLD_TOUR_LOADING\\", 5);
+		strcpy_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[17]->m_pBuffer, 50, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[17]);
 		char split[64];
-		sprintf_s(split, 0x40, "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", 5);
-		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[18]->m_pBuffer, 0x32, "%s", CreateStringFromTimeOffsetMS(best - bestShown));
+		sprintf_s(split, sizeof(split), "WORLD_TOUR_LOADING\\SPLIT_TIME_ON_%d", 5);
+		sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[18]->m_pBuffer, 50, "%s", CreateStringFromTimeOffsetMS(best - bestShown));
 		if (best == kNoBestTime)
 		{
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[18]->m_pBuffer, 0x32, "");
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[18]->m_pBuffer, 50, "");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(split), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[18]);
 		if (rank != 0xFFFFFFFF && rank != 0)
 		{
 			char rankObject[64];
-			sprintf_s(rankObject, 0x40, "WORLD_TOUR_LOADING\\RANK_ON_%d", 5);
-			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[19]->m_pBuffer, 0x32, "%d", rank);
+			sprintf_s(rankObject, sizeof(rankObject), "WORLD_TOUR_LOADING\\RANK_ON_%d", 5);
+			sprintf_s(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[19]->m_pBuffer, 50, "%d", rank);
 			ToolSceneManager()->ChangeTextObjectString(Hash(rankObject), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[19]);
 		}
-		sprintf_s(object, 0x32, "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", 5);
+		sprintf_s(object, sizeof(object), "%sARROW_ON_%d_STATE", "WORLD_TOUR_LOADING\\", 5);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("USER"), Hash("USER"), PLAYBACK_LINEAR, true);
 	}
 }
@@ -563,7 +555,7 @@ cLoadingScreen::~cLoadingScreen()
 }
 
 // the loading card: the world tour event's details (mode, goal, target with its fields, medal) or
-// the time attack ghosts, the background, the animations and five help tips (cycling 10..0x2D)
+// the time attack ghosts, the background, the animations and five help tips (cycling from kFirstTip to kLastTip)
 void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 {
 	static const char* positions[10] = {
@@ -583,19 +575,19 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 		ToolSceneManager()->HideObject(Hash("WORLD_TOUR_LOADING\\TIME_ATTACK_OFFLINE"), true);
 	}
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("WORLD_TOUR_LOADING\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
-	SceneManager* const playScenes = ToolSceneManager();
+	SceneManager* playScenes = ToolSceneManager();
 	{
 		const unsigned int end = Hash("TIP_SWITCH_END");
 		const unsigned int loopStart = Hash("TIP_SWITCH_START");
 		const unsigned int start = Hash("TIP_SWITCH_START");
 		playScenes->PlayObjectAnimByHash(Hash("WORLD_TOUR_LOADING\\HELP_TIPS_GROUP"), start, loopStart, end, PLAYBACK_LINEAR, -1, true);
 	}
-	SceneManager* const playScenes2 = ToolSceneManager();
+	playScenes = ToolSceneManager();
 	{
 		const unsigned int end = Hash("LOOP_END");
 		const unsigned int loopStart = Hash("LOOP_START");
 		const unsigned int start = Hash("LOOP_START");
-		playScenes2->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), start, loopStart, end, PLAYBACK_LINEAR, -1, true);
+		playScenes->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), start, loopStart, end, PLAYBACK_LINEAR, -1, true);
 	}
 	const TrackInfo* const track = g_GameConfig.m_pTrack;
 	ToolSceneManager()->SetNewTexture(Hash("WORLD_TOUR_LOADING\\BACKGROUND"), track->m_fruitBackground, track->m_loadingScreenScene);
@@ -613,7 +605,7 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 		{
 			const int value = ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalValue(difficulty);
 			char number[64];
-			sprintf_s(number, 0x40, "%d", value);
+			sprintf_s(number, sizeof(number), "%d", value);
 			SlStringT<char> text(ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), event->m_targetHash));
 			if (!(text == 0))
 			{
@@ -625,56 +617,41 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 				text.Replace("{n}", number);
 				if (value > 0 && value < 11)
 				{
-					sprintf_s(number, 0x40, "%s", GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash(positions[value - 1])));
+					sprintf_s(number, sizeof(number), "%s", GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash(positions[value - 1])));
 					text.Replace("{p}", number);
 					text.SetToUpper();
 				}
-				sprintf_s(target, 0x32, "%s", text.AsChar());
+				sprintf_s(target, 50, "%s", text.AsChar());
 			}
 			else
 			{
-				sprintf_s(target, 0x32, "%d", value);
+				sprintf_s(target, 50, "%d", value);
 			}
 		}
 		else
 		{
-			sprintf_s(target, 0x32, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(difficulty));
+			sprintf_s(target, 50, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(difficulty));
 		}
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash("WORLD_TOUR_LOADING\\EVENT_TARGET"), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[0]);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash("WORLD_TOUR_LOADING\\EVENT_TARGET"),
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTargetTexts[0]);
 		ToolSceneManager()->ChangeTextObjectString(Hash("WORLD_TOUR_LOADING\\EVENT_GOAL"), event->m_objectiveHash, Hash("GOAL_TEXT"));
 		CSizedStringGen* const goal = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pGoalText;
-		sprintf_s(goal->m_pBuffer, 0xC0, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalText(difficulty));
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash("WORLD_TOUR_LOADING\\GOAL_TEXT"), goal);
+		sprintf_s(goal->m_pBuffer, 192, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalText(difficulty));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash("WORLD_TOUR_LOADING\\GOAL_TEXT"), goal);
 		switch (difficulty)
 		{
-		case ::kClass_C:
-		{
-			SceneManager* const sceneManager = ToolSceneManager();
-			const unsigned int texture = Hash("Medal_WorldTour_Bronze.tga");
-			sceneManager->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), texture);
+		case kClass_C:
+			ToolSceneManager()->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), Hash("Medal_WorldTour_Bronze.tga"));
 			break;
-		}
-		case ::kClass_B:
-		{
-			SceneManager* const sceneManager = ToolSceneManager();
-			const unsigned int texture = Hash("Medal_WorldTour_Silver.tga");
-			sceneManager->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), texture);
+		case kClass_B:
+			ToolSceneManager()->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), Hash("Medal_WorldTour_Silver.tga"));
 			break;
-		}
-		case ::kClass_A:
-		{
-			SceneManager* const sceneManager = ToolSceneManager();
-			const unsigned int texture = Hash("Medal_WorldTour_Gold.tga");
-			sceneManager->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), texture);
+		case kClass_A:
+			ToolSceneManager()->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), Hash("Medal_WorldTour_Gold.tga"));
 			break;
-		}
-		case ::kClass_AllStar:
-		{
-			SceneManager* const sceneManager = ToolSceneManager();
-			const unsigned int texture = Hash("Medal_WorldTour_AllStar.tga");
-			sceneManager->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), texture);
+		case kClass_AllStar:
+			ToolSceneManager()->SetNewTexture(Hash("WORLD_TOUR_LOADING\\MEDAL_ICON"), Hash("Medal_WorldTour_AllStar.tga"));
 			break;
-		}
 		}
 	}
 	else if (!PartyManager::IsNetworkAvailableForMaster(false))
@@ -690,19 +667,19 @@ void cLoadingScreen::FillOutWorldTourTimeAttackLoadingScreen()
 	{
 		char object[50];
 		char name[10];
-		sprintf_s(object, 0x32, "WORLD_TOUR_LOADING\\HELP_TIP_TEXT_%d", tip + 1);
-		sprintf_s(name, 10, "TIP_%d", static_cast<int>(g_ASNProfile->m_nextTip) + 1);
+		sprintf_s(object, sizeof(object), "WORLD_TOUR_LOADING\\HELP_TIP_TEXT_%d", tip + 1);
+		sprintf_s(name, sizeof(name), "TIP_%d", static_cast<int>(g_ASNProfile->m_nextTip) + 1);
 		unsigned char* const text = reinterpret_cast<unsigned char*>(ToolSceneManager()->GetTextString(Hash("BUTTON_BAR"), Hash(name)));
 		if (text != 0)
 		{
 			CSizedStringGen* const generator = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[tip];
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->ReplaceTipText(reinterpret_cast<unsigned char*>(generator->m_pBuffer), text);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[tip]);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(object), cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTexts1FC0[tip]);
 		}
 		g_ASNProfile->m_nextTip += 1;
-		if (g_ASNProfile->m_nextTip > ::cASNProfile::kLastTip)
+		if (g_ASNProfile->m_nextTip > cASNProfile::kLastTip)
 		{
-			g_ASNProfile->m_nextTip = ::cASNProfile::kFirstTip;
+			g_ASNProfile->m_nextTip = cASNProfile::kFirstTip;
 		}
 	}
 }
@@ -717,11 +694,11 @@ void cLoadingScreen::WorldTourTimeAttackLoadingScreen()
 	{
 		card = "Loading_Afterburner";
 	}
-	sprintf_s(path, 100, "ui\\frontend\\Loading_WorldTour\\%s", card);
+	sprintf_s(path, sizeof(path), "ui\\frontend\\Loading_WorldTour\\%s", card);
 	if (m_updateStep == kStep_Load)
 	{
 		g_pResourceManager->LoadResource(SlStringT<char>("ui\\frontend\\Loading_WorldTour\\Loading_WorldTour"), ::eResourceType_SumoTool, true);
-		g_pResourceManager->LoadResource(SlStringT<char>(path), ::eResourceType_SumoTool, true);
+		g_pResourceManager->LoadResource(SlStringT<char>(path), eResourceType_SumoTool, true);
 		m_updateStep = kStep_Loading;
 	}
 	if (m_updateStep == kStep_Loading)
@@ -748,7 +725,7 @@ void cLoadingScreen::WorldTourTimeAttackLoadingScreen()
 	else if (m_updateStep == kStep_WaitLimbo && (SeApp::ms_pSingleton->m_limbo.m_waiting[0].GetSize() == 0 && SeApp::ms_pSingleton->m_limbo.m_waiting[1].GetSize() == 0 &&
 		SeApp::ms_pSingleton->m_limbo.m_waiting[2].GetSize() == 0 && SeApp::ms_pSingleton->m_limbo.m_busy.GetSize() == 0))
 	{
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 		NextState();
 	}
 }
@@ -760,8 +737,8 @@ void cLoadingScreen::Update()
 	const int mode = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode;
 	if (m_frontEndKilled == 0 && (mode == eFrontEndMode_Online || (mode == eFrontEndMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal)))
 	{
-		const int flow = cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true);
-		if (flow != ::cFrontEndManager::kNetFlow_Continue && flow != ::cFrontEndManager::kNetFlow_InGame)
+		const int flow = cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true);
+		if (flow != cFrontEndManager::kNetFlow_Continue && flow != cFrontEndManager::kNetFlow_InGame)
 		{
 			NextState();
 			return;
@@ -769,12 +746,12 @@ void cLoadingScreen::Update()
 	}
 	if (m_updateStep == kStep_Begin)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
 		if (static_cast<char>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_inTransition) != 0)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
 		}
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, eFaderOptions_OverEverything);
 		const unsigned int state = AudioGameSyncs::GetGameState(AudioState_LOADING);
 		SlAudio_Wwise::SetState(AudioGameSyncs::GetGameState(AudioState_MixStates), state);
 		m_updateStep = kStep_Transition;

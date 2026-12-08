@@ -4,18 +4,17 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeConga.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "GenHashTable_HUDHashes.h"
 #include "HUDObject_GMChao.h"
-#include "HUDObject_GMShinobi.h"
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "TextHashes.h"
+#include "HUDInstance.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
-#include "Libraries/Race/Source/HUDInstance.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace HUD
 {
@@ -85,13 +84,22 @@ namespace HUD
 		}
 	}
 
+	// 0x007161B0 folded into HUD::HUDObject_GMShinobi::SetTexture on PC (identical code)
+	void HUDObject_GMChao::SetTexture(ObjectID object, Racer* racer)
+	{
+		if (racer != 0 && racer->m_pRacerInfo != 0)
+		{
+			const unsigned int hash = g_HUDObjectNames[object].m_hashes[m_viewColumn];
+			ToolSceneManager()->SetNewTexture(hash, static_cast<unsigned int>(racer->GetBigIconHash()));
+		}
+	}
+
 	void HUDObject_GMChao::SetIDs(int racerIndex, int rivalIndex, int, int mode)
 	{
 		if (m_on == 0)
 		{
 			return;
 		}
-		HUDObject_GMShinobi* const textures = reinterpret_cast<HUDObject_GMShinobi*>(this);
 		unsigned int value = 0;
 		if (racerIndex != -1 && RaceHandler::m_ppCar != 0 && racerIndex >= 0 && racerIndex < RaceHandler::m_iNumCarsInRace)
 		{
@@ -141,20 +149,16 @@ namespace HUD
 					if (position != 8 && position != 10)
 					{
 						const unsigned int positionObject = g_HUDObjectNames[HUD::HUD_OBJ_CTC_POS].m_hashes[m_viewColumn];
-						SceneManager* const keyScenes = ToolSceneManager();
-						keyScenes->SetToKeyframe(positionObject, kKeyframe_Position, true);
+						ToolSceneManager()->SetToKeyframe(positionObject, kKeyframe_Position, true);
 						const unsigned int suffixObject = g_HUDObjectNames[HUD::HUD_OBJ_CTC_POS_SUFFIX].m_hashes[m_viewColumn];
-						SceneManager* const keyScenes2 = ToolSceneManager();
-						keyScenes2->SetToKeyframe(suffixObject, kKeyframe_Position, true);
+						ToolSceneManager()->SetToKeyframe(suffixObject, kKeyframe_Position, true);
 					}
 					else
 					{
 						const unsigned int positionObject = g_HUDObjectNames[HUD::HUD_OBJ_CTC_POS].m_hashes[m_viewColumn];
-						SceneManager* const keyScenes = ToolSceneManager();
-						keyScenes->SetToKeyframe(positionObject, kAnim_MULTIPLE, true);
+						ToolSceneManager()->SetToKeyframe(positionObject, kAnim_MULTIPLE, true);
 						const unsigned int suffixObject = g_HUDObjectNames[HUD::HUD_OBJ_CTC_POS_SUFFIX].m_hashes[m_viewColumn];
-						SceneManager* const keyScenes2 = ToolSceneManager();
-						keyScenes2->SetToKeyframe(suffixObject, kAnim_MULTIPLE, true);
+						ToolSceneManager()->SetToKeyframe(suffixObject, kAnim_MULTIPLE, true);
 					}
 				}
 				if (racerIndex != m_leftRacer || m_refresh != 0)
@@ -165,7 +169,7 @@ namespace HUD
 					{
 						portrait = RaceHandler::m_ppCar[racerIndex];
 					}
-					textures->SetTexture(HUD::HUD_OBJ_CTC_DROPLET_CHAR_HEAD, portrait);
+					SetTexture(HUD::HUD_OBJ_CTC_DROPLET_CHAR_HEAD, portrait);
 				}
 			}
 		}
@@ -211,11 +215,11 @@ namespace HUD
 						m_rightRacer = rivalIndex;
 						if (RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace <= rivalIndex)
 						{
-							textures->SetTexture(HUD::HUD_OBJ_CTC_DROPLET_CHAR_HEAD_2, 0);
+							SetTexture(HUD::HUD_OBJ_CTC_DROPLET_CHAR_HEAD_2, 0);
 						}
 						else
 						{
-							textures->SetTexture(HUD::HUD_OBJ_CTC_DROPLET_CHAR_HEAD_2, RaceHandler::m_ppCar[rivalIndex]);
+							SetTexture(HUD::HUD_OBJ_CTC_DROPLET_CHAR_HEAD_2, RaceHandler::m_ppCar[rivalIndex]);
 						}
 					}
 				}

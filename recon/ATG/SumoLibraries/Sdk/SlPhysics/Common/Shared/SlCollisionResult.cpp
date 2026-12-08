@@ -3,19 +3,15 @@
 // two objects finds or adds their pair and gives it a result (its points emptied, room for four);
 // the objects' listeners are told. Updating refreshes every result's points and ends the pairs
 // whose results have none left; removing an object ends every pair it is in.
-//
-// The result array helpers' names are descriptive (the
-// out-of-line copies of SlCoreArray<SlCollisionResult>'s members).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlCollisionWorldClasses.h"
 #include "SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-
+#include "SlMaths/Common/SlSimd.h"
 #include "SlCollisionGlobalsClass.h"
-#include "SlPhysics/Common/Shared/SlPhysicsManager.h"
+#include "SlPhysicsManager.h"
+#include <math.h>
 
 // the shared (-1, -1, -1, -1) vector the reversed normal is multiplied by
 extern const SlSimdMath::SlVector4 g_SlVector4_NegativeOne(-1.0f, -1.0f, -1.0f, -1.0f);
@@ -108,9 +104,7 @@ void SlCollisionResult::RefreshPoints()
 			else
 			{
 				point.UpdatePoint(0, 0);
-				const float depth = SlFabsf(point.m_depth);
-				const float limit = g_CollisionGlobals.m_mergeDistance;
-				if (limit < depth)
+				if (SlFabsf(point.m_depth) > g_CollisionGlobals.m_mergeDistance)
 				{
 					drop = true;
 				}
@@ -118,7 +112,9 @@ void SlCollisionResult::RefreshPoints()
 				{
 					using namespace SlSimdMath;
 					const SlVec offset = SlVec(point.m_worldA) - (SlVec(point.m_worldB) - SlVec::Splat(point.m_depth) * SlVec(point.m_normal));
-					drop = limit * limit < LengthSq3(offset).X();
+					const float distanceSq = LengthSq3(offset).X();
+					const float limitSq = g_CollisionGlobals.m_mergeDistance * g_CollisionGlobals.m_mergeDistance;
+					drop = distanceSq > limitSq;
 				}
 			}
 		}
@@ -127,14 +123,14 @@ void SlCollisionResult::RefreshPoints()
 			++index;
 			continue;
 		}
-		const SlCollisionPoint dropped(point);
-		point = m_points[m_points.m_count - 1];
+		const SlCollisionPoint dropped(m_points[index]);
+		m_points[index] = m_points[m_points.m_count - 1];
 		m_points[m_points.m_count - 1] = dropped;
 		--m_points.m_count;
 	}
 }
 
-void SlCollisionResultArray_Free(SlCoreArray<SlCollisionResult >* results)
+void SlCollisionResultArray_Free(SlCoreArray<SlCollisionResult>* results)
 {
 	SlPhysicsAllocator::DestructArray(results->m_pData, results->m_capacity);
 	results->m_count = 0;
@@ -142,7 +138,7 @@ void SlCollisionResultArray_Free(SlCoreArray<SlCollisionResult >* results)
 	results->m_pData = 0;
 }
 
-void SlCollisionResultArray_Reserve(SlCoreArray<SlCollisionResult >* results, unsigned int capacity)
+void SlCollisionResultArray_Reserve(SlCoreArray<SlCollisionResult>* results, unsigned int capacity)
 {
 	results->Reserve(capacity);
 }

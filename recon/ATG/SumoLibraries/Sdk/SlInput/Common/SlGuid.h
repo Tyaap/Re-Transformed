@@ -1,8 +1,6 @@
 #pragma once
-// Hand-written: a GUID that starts cleared. SlInputDevice keeps the instance GUID it was made for
-// (+0x56C); its constructor calls a 16-byte clearing constructor for it, so
-// the member is a GUID with a constructor rather than a plain GUID.
-// Guessed: the name. Not verified against the running game.
+// A GUID that starts cleared. SlInputDevice keeps the instance GUID it was made for; its constructor calls a 16-byte
+// clearing constructor for it, so the member is a GUID with a constructor rather than a plain GUID. Guessed: the name.
 #include <guiddef.h>
 #include <string.h>
 

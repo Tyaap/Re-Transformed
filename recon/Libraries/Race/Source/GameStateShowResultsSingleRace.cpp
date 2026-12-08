@@ -1,35 +1,32 @@
 #include "CSizedStringGen.inl"
-
 #include "CSizedStringGen.h"
 #include "Libraries/Race/Source/Frontend/MenuInterfaceForwarders.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "ResourceManager.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "World.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "Libraries/Race/Source/Frontend/cHeaderHelper.h"
-
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "HUDManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/GameStateShowResultsGrandPrix.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SceneHelper.h"
+#include "GameStateShowResultsGrandPrix.h"
+#include "VehicleAudioTweaks.h"
 
-CSceneHelper g_ResultsSingleRace_stringsScene;                 // 0x00C4FB70  "POST_RACE_STRINGS"
-static CSceneHelper g_ResultsSingleRace;                        // 0x00C4FBD0  "WORLD_TOUR_RESULTS"
-extern const unsigned char g_ResultsColour_Player[5][4];                // 0x00A317A8, one per local player
+CSceneHelper g_ResultsSingleRace_stringsScene;  // 0x00C4FB70  "POST_RACE_STRINGS"
+static CSceneHelper g_ResultsSingleRace;  // 0x00C4FBD0  "WORLD_TOUR_RESULTS"
 
 namespace
 {
 	const unsigned int kNumTextLists = 2;
 	const unsigned int kNumTexts = 10;
-	const unsigned int kTextSize = 0x40;
+	const unsigned int kTextSize = 64;
 
 	enum
 	{
@@ -82,7 +79,7 @@ void GameState_ShowResultsSingleRace::TouchMenu_AreaReleased(unsigned int)
 	if (m_step == kStep_Shown)
 	{
 		m_tapRequest = 1;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	}
 }
 
@@ -144,7 +141,7 @@ void GameState_ShowResultsSingleRace::OnUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_step = kStep_Showing;
 		break;
 	}
@@ -152,9 +149,7 @@ void GameState_ShowResultsSingleRace::OnUpdate()
 		if (g_ResultsSingleRace.ObjectAnimFinished())
 		{
 			m_step = kStep_Shown;
-			m_timer.m_fLimit = kShowTime;
-			m_timer.m_fDuration = kShowTime;
-			m_timer.m_fElapsed = 0.0f;
+			m_timer.Start(kShowTime);
 		}
 		break;
 	case kStep_Shown:
@@ -165,7 +160,7 @@ void GameState_ShowResultsSingleRace::OnUpdate()
 			g_ResultsSingleRace.PlayObjectAnim("MAIN_GROUP", "ANIM_ON_END", "ANIM_ON_START", PLAYBACK_LINEAR, true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			m_step = kStep_Hiding;
 		}
 		break;
@@ -196,7 +191,7 @@ void GameState_ShowResultsSingleRace::OnExit()
 	{
 		for (unsigned int i = 0; i < kNumTexts; ++i, ++text)
 		{
-			delete* text;
+			delete *text;
 		}
 	}
 	g_pResourceManager->UnloadResource(SlStringT<char>(kStickersResource));
@@ -207,8 +202,8 @@ void GameState_ShowResultsSingleRace::OnExit()
 // the results and sticker scenes
 void GameState_ShowResultsSingleRace::OnLoadResources()
 {
-	g_pResourceManager->LoadResource(SlStringT<char>(kResultsResource), ::eResourceType_SumoTool, false);
-	g_pResourceManager->LoadResource(SlStringT<char>(kStickersResource), ::eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kResultsResource), eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kStickersResource), eResourceType_SumoTool, false);
 }
 
 GameState_ShowResultsSingleRace::~GameState_ShowResultsSingleRace()

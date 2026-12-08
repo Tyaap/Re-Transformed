@@ -1,6 +1,7 @@
 #pragma once
-// Hand-written: a reaction definition (0x18 bytes each) and one queued on a racer's reaction service.
+// A reaction definition (0x18 bytes each) and one queued on a racer's reaction service.
 #include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+
 class Racer;
 
 struct ReactionDefinition
@@ -15,8 +16,8 @@ struct ReactionDefinition
 
 struct RacerPendingReaction
 {
-	RacerPendingReaction();     // empty, out of line (the service's __vec_new takes it; folded at 0x004014E0)
-	~RacerPendingReaction();    // empty, out of line (folded with the other empty functions at 0x0075B850)
+	RacerPendingReaction();     // empty, out of line
+	~RacerPendingReaction();    // empty, out of line
 
 	const ReactionDefinition* m_pDefinition;
 	Racer* m_pOther;

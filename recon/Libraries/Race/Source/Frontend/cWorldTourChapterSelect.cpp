@@ -1,9 +1,9 @@
-#include "Libraries/Race/Source/Frontend/cWorldTourChapterSelect.h"
+#include "cWorldTourChapterSelect.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -22,22 +22,21 @@
 #include "cTouchMenuHelper.h"
 #include "cUnlockPopupHelper.h"
 #include "cWorldTourSelectEvent.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
+#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GameDatabase.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Libraries/Race/Source/SceneHelper.h"
+#include "cFrontEndScene.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
-#include "AnnouncerShoutHashes.h"
-
-#include "Libraries/Race/Source/GameDatabase.h"
 #include <stdlib.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The chapter selection of the world tour (scene CHAPTER_SELECT_NEW with the STAR_PANEL showing the stars earned, over
 // the 3D islands). The camera moves between the chapters' islands; each chapter shows its title, backer, stars and the
@@ -48,13 +47,13 @@
 // the idle time (the announcer prompts after 30 seconds), going back, and the rest, cleared by the constructor, unused.
 // The sixth (bonus) chapter is available when its chapter info (the sixth pointer of the chapter table) says it is unlocked.
 
-unsigned int g_cWorldTourChapterSelect_UnlockChapter;                        // 0x00C55F20  the chapter PlayUnlockAnimations played
-bool g_cWorldTourChapterSelect_UnlockFlag;                                   // 0x00C55F24  PlayUnlockAnimations' second argument
-SlStringT<char> g_cWorldTourChapterSelect_GlassStates[6];                // 0x00C55F68  the trophy's idle animation
-::c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyStreams[6]; // 0x00C56028
-::c3dManager::ObjectAnimation g_cWorldTourChapterSelect_UpgradeAnimation; // 0x00C56040
-::c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyToAnimation; // 0x00C56044
-::c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyIdleAnimation; // 0x00C56048
+unsigned int g_cWorldTourChapterSelect_UnlockChapter;  // 0x00C55F20  the chapter PlayUnlockAnimations played
+bool g_cWorldTourChapterSelect_UnlockFlag;  // 0x00C55F24  PlayUnlockAnimations' second argument
+SlStringT<char> g_cWorldTourChapterSelect_GlassStates[6];  // 0x00C55F68  the trophy's idle animation
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyStreams[6]; // 0x00C56028
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_UpgradeAnimation; // 0x00C56040
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyToAnimation; // 0x00C56044
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyIdleAnimation; // 0x00C56048
 namespace
 {
 	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them.
@@ -70,27 +69,28 @@ namespace
 	const char* gTrophyLocators[6] = {
 		"se_animator_suntrophy", "se_animator_blizzardtrophy", "se_animator_lavatrophy", "se_animator_geartrophy",
 		"se_animator_moontrophy", "se_animator_galaxytrophy"
-	};     // 0x00BB1414  "se_animator_suntrophy" ..
+	};  // 0x00BB1414  "se_animator_suntrophy" ..
 	const char* gTrophyIdles[6] = {
 		"glassidle", "stoneidle", "bronzeidle", "silveridle",
 		"goldidle", "allstaridle"
-	};     // 0x00BB142C  "glassidle", "stoneidle", .. "allstaridle"
+	};  // 0x00BB142C  "glassidle", "stoneidle", .. "allstaridle"
 	const char* gTrophyUpgrades[6] = {
 		"upgradesuntrophy", "upgradeblizzardtrophy", "upgradelavatrophy", "upgradegeartrophy",
 		"upgrademoontrophy", "upgradegalaxytrophy"
-	};   // 0x00BB1444  "upgradesuntrophy" ..
+	};  // 0x00BB1444  "upgradesuntrophy" ..
 	const char* gCoinTos[6] = { "dummy", "tostone", "tobronze", "tosilver", "togold", "toallstar" }; // 0x00BB145C  "dummy", "tostone", .. "toallstar"
 	const char* gCoinFroms[6] = { "glassto", "stoneto", "bronzeto", "silverto", "goldto", "allstarto" }; // 0x00BB1474  "glassto", "stoneto", .. "allstarto"
 	const char* gGalaxyTrophyModelNode = "se_entity_root_galaxytrophy"; // 0x00BB148C  "se_entity_root_galaxytrophy"
 	const char* gGalaxyUnlockNode = "se_animator_island06"; // 0x00BB1490  "se_animator_island06"
 	const char* gGalaxyUnlockAnimation = "galaxyunlock"; // 0x00BB1494  "galaxyunlock"
-	unsigned int gTrophys[6] = { 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F }; // 0x00BB1498 (also the chapters' island assets)
-	unsigned int gTrophyMaterials[6][2] = { { 0x4E, 0x4F },{ 0x52, 0x9C },{ 0x54, 0x55 },{ 0x58, 0x9C },{ 0x5A, 0x9C },{ 0x5C, 0x9C } }; // 0x00BB14B0  0x9C: none
-	unsigned int gTrophyCoinMaterials[6][3] = { { 2, 4, 6 },{ 10, 12, 14 },{ 18, 20, 22 },{ 26, 28, 30 },{ 34, 36, 38 },{ 42, 44, 46 } };                       // 0x00BB14E0 (three a chapter)
+	unsigned int gTrophys[6] = { 26, 27, 28, 29, 30, 31 }; // 0x00BB1498 (also the chapters' island assets)
+	unsigned int gTrophyMaterials[6][2] = { { 78, 79 },{ 82, 156 },{ 84, 85 },{ 88, 156 },{ 90, 156 },{ 92, 156 } }; // 0x00BB14B0  0x9C: none
+	unsigned int gTrophyCoinMaterials[6][3] = { { 2, 4, 6 },{ 10, 12, 14 },{ 18, 20, 22 },{ 26, 28, 30 },{ 34, 36, 38 },{ 42, 44, 46 } };  // 0x00BB14E0 (three a chapter)
 
 	const unsigned int kChapters = 6;
-	const unsigned int kCoinEffectAsset = 0x1B;
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered on, waiting for them; after the transition when a chapter has just been unlocked, the unlock's steps.
+	const unsigned int kCoinEffectAsset = 27;
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered
+	// on, waiting for them; after the transition when a chapter has just been unlocked, the unlock's steps.
 	enum
 	{
 		kStep_Begin = 0,
@@ -105,13 +105,14 @@ namespace
 
 	const unsigned int kTextureSlot = 4;
 
-	const char* gCameraEntityNode = 0;                // 0x00C55F18  (no writer found)
+	const char* gCameraEntityNode = 0;  // 0x00C55F18  (no writer found)
 }
-int g_TrophyCoinForcedTypes[6] = { -1, -1, -1, -1, -1, -1 };                       // 0x00BB1528 (-1 until set)
+
+int g_TrophyCoinForcedTypes[6] = { -1, -1, -1, -1, -1, -1 };  // 0x00BB1528 (-1 until set)
 
 // The chapter trophy's upgrade, polled by the unlock pop-ups (cUnlockPopupHelper) until it says it has finished. It
 // follows PlayUnlockAnimations.
-::c3dManager::ObjectAnimation g_cWorldTourChapterSelect_GalaxyAnimation; // 0x00C5604C
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_GalaxyAnimation; // 0x00C5604C
 
 void cWorldTourChapterSelect::TouchMenu_AreaPressed(unsigned int area)
 {
@@ -123,15 +124,15 @@ void cWorldTourChapterSelect::TouchMenu_AreaPressed(unsigned int area)
 	}
 	if (chapter == m_uiSelectedChapter)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 	}
 	else if (chapter > m_uiSelectedChapter)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Right);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Right);
 	}
 	else
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Left);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Left);
 	}
 }
 
@@ -156,7 +157,7 @@ void cWorldTourChapterSelect::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->ResetAreaStates();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 		m_postUpdateStep = kPostStep_Closing;
 	}
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished())
@@ -238,13 +239,13 @@ void cWorldTourChapterSelect::MoveNavPanel(bool forward, bool holding)
 	char to[50];
 	if (forward)
 	{
-		sprintf_s(from, 0x32, "POS_%d", m_uiSelectedChapter + 1);
-		sprintf_s(to, 0x32, "POS_%d", m_uiSelectedChapter + 2);
+		sprintf_s(from, sizeof(from), "POS_%d", m_uiSelectedChapter + 1);
+		sprintf_s(to, sizeof(to), "POS_%d", m_uiSelectedChapter + 2);
 	}
 	else
 	{
-		sprintf_s(from, 0x32, "POS_%d", m_uiSelectedChapter + 1);
-		sprintf_s(to, 0x32, "POS_%d", m_uiSelectedChapter);
+		sprintf_s(from, sizeof(from), "POS_%d", m_uiSelectedChapter + 1);
+		sprintf_s(to, sizeof(to), "POS_%d", m_uiSelectedChapter);
 	}
 	if (!holding)
 	{
@@ -252,10 +253,10 @@ void cWorldTourChapterSelect::MoveNavPanel(bool forward, bool holding)
 	}
 	else
 	{
-		sprintf_s(to, 0x32, "POS_%d", m_uiSelectedChapter + 1);
+		sprintf_s(to, sizeof(to), "POS_%d", m_uiSelectedChapter + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("CHAPTER_SELECT_NEW\\NAVIGATION_GROUP"), Hash(to), Hash(to), PLAYBACK_LINEAR, false);
 	}
-	sprintf_s(from, 0x32, "CHAPTER_SELECT_NEW\\NODE_%d", m_uiSelectedChapter + 1);
+	sprintf_s(from, sizeof(from), "CHAPTER_SELECT_NEW\\NODE_%d", m_uiSelectedChapter + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(from), Hash("HILITE_OFF_START"), Hash("HILITE_OFF_END"), PLAYBACK_LINEAR, false);
 }
 
@@ -263,18 +264,17 @@ void cWorldTourChapterSelect::MoveNavPanel(bool forward, bool holding)
 void cWorldTourChapterSelect::SortOutHighlighter()
 {
 	char node[50];
-	sprintf_s(node, 0x32, "CHAPTER_SELECT_NEW\\NODE_%d", m_uiSelectedChapter + 1);
+	sprintf_s(node, sizeof(node), "CHAPTER_SELECT_NEW\\NODE_%d", m_uiSelectedChapter + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(node), Hash("HILITE_OFF_END"), Hash("HILITE_OFF_START"), PLAYBACK_LINEAR, false);
 }
 
-// the island asset of the chapter that far from the selected one, or none outside the chapters (no PC
-// copy, in line)
+// the island asset of the chapter that far from the selected one, or none outside the chapters
 unsigned int cWorldTourChapterSelect::GetTrophyLocator(int offset)
 {
 	const int chapter = static_cast<int>(m_uiSelectedChapter) + offset;
 	if (chapter < 0 || chapter >= static_cast<int>(GameDatabase::m_uNumWTChapters))
 	{
-		return ::c3dManager::kNoAsset;
+		return c3dManager::kNoAsset;
 	}
 	return gTrophys[chapter];
 }
@@ -286,7 +286,7 @@ void cWorldTourChapterSelect::SetupTrophyCoins(int first, int second, bool force
 	if (first >= 0 && first < static_cast<int>(GameDatabase::m_uNumWTChapters))
 	{
 		const int type = forced ? g_TrophyCoinForcedTypes[first] : ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(first));
-		const unsigned int slot = ::c3dManager::GetMaterialSlot(gTrophyCoinMaterials[first][0]);
+		const unsigned int slot = c3dManager::GetMaterialSlot(gTrophyCoinMaterials[first][0]);
 		if (type == 3 || type == 0)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetMaterial(gTrophys[first], gTrophyCoinMaterials[first][0], slot);
@@ -317,7 +317,7 @@ void cWorldTourChapterSelect::SetupTrophyCoins(int first, int second, bool force
 	if (second >= 0 && second < static_cast<int>(GameDatabase::m_uNumWTChapters))
 	{
 		const int type = ::cProgressUnlockHelpers::GetTrophyCoinType(static_cast<unsigned int>(second));
-		const unsigned int slot = ::c3dManager::GetMaterialSlot(gTrophyCoinMaterials[second][0]);
+		const unsigned int slot = c3dManager::GetMaterialSlot(gTrophyCoinMaterials[second][0]);
 		if (type == 3 || type == 0)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetMaterial(gTrophys[second], gTrophyCoinMaterials[second][0] + 1, slot);
@@ -325,14 +325,18 @@ void cWorldTourChapterSelect::SetupTrophyCoins(int first, int second, bool force
 		else if (type == 1)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetMaterial(gTrophys[second], gTrophyCoinMaterials[second][1] + 1, slot);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1, kTextureSlot, static_cast<unsigned int>(type));
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1, kTextureSlot, static_cast<unsigned int>(type));
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1,
+				kTextureSlot, static_cast<unsigned int>(type));
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1,
+				kTextureSlot, static_cast<unsigned int>(type));
 		}
 		else if (type == 2)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetMaterial(gTrophys[second], gTrophyCoinMaterials[second][1] + 1, slot);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1, kTextureSlot, static_cast<unsigned int>(type));
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1, kTextureSlot, static_cast<unsigned int>(type));
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1,
+				kTextureSlot, static_cast<unsigned int>(type));
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetAssetTexture(gTrophys[second], gTrophyCoinMaterials[second][1] + 1,
+				kTextureSlot, static_cast<unsigned int>(type));
 		}
 		else if (type == 4)
 		{
@@ -429,9 +433,9 @@ cWorldTourChapterSelect::cWorldTourChapterSelect()
 	{
 		m_unknown30[word] = 0;
 	}
-	m_pStarsText = new CSizedStringGen(0x32);
+	m_pStarsText = new CSizedStringGen(50);
 	m_pStarCountText = new CSizedStringGen(10);
-	m_pPageText = new CSizedStringGen(0x32);
+	m_pPageText = new CSizedStringGen(50);
 	m_idleTime = 0.0f;
 	m_back = 0;
 }
@@ -453,11 +457,11 @@ void cWorldTourChapterSelect::Setup3dScene()
 	{
 		for (unsigned int i = 0; i < 2; ++i)
 		{
-			if (gTrophyMaterials[chapter][i] != 0x9C)
+			if (gTrophyMaterials[chapter][i] != 156)
 			{
-				::c3dManager* const islands = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager;
+				c3dManager* const islands = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager;
 				islands->SetAssetMaterial(gTrophys[chapter], gTrophyMaterials[chapter][i],
-					::c3dManager::GetMaterialSlot(gTrophyMaterials[chapter][i]));
+					c3dManager::GetMaterialSlot(gTrophyMaterials[chapter][i]));
 			}
 		}
 	}
@@ -475,7 +479,7 @@ void cWorldTourChapterSelect::SortOutNavPanel()
 	unsigned int lastUnlocked = 0;
 	for (unsigned int chapter = 0; chapter < kChapters; ++chapter)
 	{
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\NODE_%d", chapter + 1);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\NODE_%d", chapter + 1);
 		if (GameDatabase::m_pWTChapterInfo[chapter]->m_unlocked != 0)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("HILITE_ON_END"), Hash("HILITE_ON_END"), PLAYBACK_LINEAR, true);
@@ -484,7 +488,7 @@ void cWorldTourChapterSelect::SortOutNavPanel()
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("HILITE_ON_START"), Hash("HILITE_ON_START"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\NODE_STATE_%d", chapter + 1);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\NODE_STATE_%d", chapter + 1);
 		if (!(GameDatabase::m_pWTChapterInfo[chapter]->m_unlocked != 0))
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("LOCKED"), Hash("LOCKED"), PLAYBACK_LINEAR, true);
@@ -497,7 +501,7 @@ void cWorldTourChapterSelect::SortOutNavPanel()
 		const WTChapterInfo* const next = GameDatabase::m_pWTChapterInfo[chapter + 1];
 		if (chapter != kChapters - 1 && next != 0)
 		{
-			sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\LINK_STATE_%d", chapter + 1);
+			sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\LINK_STATE_%d", chapter + 1);
 			if (next->m_unlocked != 0)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("UNLOCKED"), Hash("UNLOCKED"), PLAYBACK_LINEAR, true);
@@ -510,21 +514,19 @@ void cWorldTourChapterSelect::SortOutNavPanel()
 	}
 	if (cWorldTourSelectEvent::m_bGoToChapterSelect)
 	{
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\LINK_STATE_%d", lastUnlocked);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\LINK_STATE_%d", lastUnlocked);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("LOCKED"), Hash("LOCKED"), PLAYBACK_LINEAR, true);
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\NODE_%d", lastUnlocked + 1);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\NODE_%d", lastUnlocked + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("HILITE_ON_START"), Hash("HILITE_ON_START"), PLAYBACK_LINEAR, true);
 	}
-	SceneManager* const playScenes = ToolSceneManager();
-	playScenes->PlayObjectAnimByHash(Hash("CHAPTER_SELECT_NEW\\HIGHLIGHTER_ANIMS"), Hash("ARROW_LOOP_START"), Hash("ARROW_LOOP_START"),
-		Hash("ARROW_LOOP_END"), PLAYBACK_LINEAR, -1, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("CHAPTER_SELECT_NEW\\HIGHLIGHTER_ANIMS"), Hash("ARROW_LOOP_START"),
+		Hash("ARROW_LOOP_START"), Hash("ARROW_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 	SortOutArrows();
 }
 
 // the camera moves to the next (forward) or previous chapter's island
-void cWorldTourChapterSelect::MoveCamera(unsigned int chapter, bool forward)
+void cWorldTourChapterSelect::MoveCamera(unsigned int, bool forward)
 {
-	(void)chapter;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ResetAssets();
 	unsigned int from;
 	unsigned int to;
@@ -545,7 +547,7 @@ void cWorldTourChapterSelect::MoveCamera(unsigned int chapter, bool forward)
 // the chapter trophy's idle for its coin, remembered as its glass state
 void cWorldTourChapterSelect_PlayTrophyIdle(unsigned int chapter)
 {
-	const char* const idle = gTrophyIdles[::cWorldTourChapterSelect::GetCoin(chapter)];
+	const char* const idle = gTrophyIdles[cWorldTourChapterSelect::GetCoin(chapter)];
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyStreams[chapter], gTrophyLocators[chapter], idle, true, true);
 	g_cWorldTourChapterSelect_GlassStates[chapter] = idle;
 }
@@ -581,7 +583,7 @@ void cWorldTourChapterSelect::PlayUnlockAnimations(unsigned int chapter, bool fl
 		stream = 0;
 	}
 	char animator[64];
-	sprintf_s(animator, 0x40, "se_animator_island%02d", chapter + 1);
+	sprintf_s(animator, sizeof(animator), "se_animator_island%02d", chapter + 1);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_UpgradeAnimation, animator, gTrophyUpgrades[chapter], true, false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyToAnimation, gTrophyLocators[chapter], change, true, false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_camerachapter01", "se_animator_camerachapter01", "se_camera_maincamerachapter01",
@@ -594,15 +596,18 @@ void cWorldTourChapterSelect::PlayUnlockAnimations(unsigned int chapter, bool fl
 // unlock and its camera, the sixth join opened, and the shot camera moves back to the chapter
 bool cWorldTourChapterSelect_UpdateTrophyUnlock()
 {
-	if ((g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream != 0 && g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream->m_playing == 0) && g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream == 0)
+	if ((g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream != 0 &&
+		g_cWorldTourChapterSelect_TrophyToAnimation.m_pStream->m_playing == 0) &&
+		g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream == 0)
 	{
-		const char* const change = gCoinTos[::cWorldTourChapterSelect::GetCoin(g_cWorldTourChapterSelect_UnlockChapter)];
+		const char* const change = gCoinTos[cWorldTourChapterSelect::GetCoin(g_cWorldTourChapterSelect_UnlockChapter)];
 		if (strcmp(change, gCoinTos[0]) == 0)
 		{
 			cWorldTourChapterSelect_PlayTrophyIdle(g_cWorldTourChapterSelect_UnlockChapter);
 			return true;
 		}
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyIdleAnimation, gTrophyLocators[g_cWorldTourChapterSelect_UnlockChapter],
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cWorldTourChapterSelect_TrophyIdleAnimation,
+			gTrophyLocators[g_cWorldTourChapterSelect_UnlockChapter],
 			change, true, false);
 	}
 	if (!g_cWorldTourChapterSelect_UnlockFlag)
@@ -614,7 +619,9 @@ bool cWorldTourChapterSelect_UpdateTrophyUnlock()
 		}
 		return false;
 	}
-	if ((g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream != 0 && g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream->m_playing == 0) && g_cWorldTourChapterSelect_GalaxyAnimation.m_pStream == 0)
+	if ((g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream != 0 &&
+		g_cWorldTourChapterSelect_TrophyIdleAnimation.m_pStream->m_playing == 0) &&
+		g_cWorldTourChapterSelect_GalaxyAnimation.m_pStream == 0)
 	{
 		SeGraphNode* const trophy = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->FindSceneNode(gGalaxyTrophyModelNode);
 		if (trophy != 0)
@@ -631,7 +638,7 @@ bool cWorldTourChapterSelect_UpdateTrophyUnlock()
 	{
 		cWorldTourChapterSelect_PlayTrophyIdle(g_cWorldTourChapterSelect_UnlockChapter);
 		char animation[16];
-		sprintf_s(animation, 0x10, gCameraAnimation, cWorldTourChapterSelect::m_uiSelectedChapter);
+		sprintf_s(animation, sizeof(animation), gCameraAnimation, cWorldTourChapterSelect::m_uiSelectedChapter);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimationLooped(gCameraEntityNode, gCameraAnimatorNode, gCameraNode,
 			animation);
 		return true;
@@ -656,29 +663,28 @@ void cWorldTourChapterSelect::OverrideChapterInfo()
 	const int possible = FeGameDatabaseHelpers::GetStarsPossibleInChapterIndex(m_uiSelectedChapter);
 	const int earned = FeGameDatabaseHelpers::GetStarsEarnedInChapterIndex(m_uiSelectedChapter);
 	CSizedStringGen* const stars = m_pStarsText;
-	sprintf_s(stars->m_pBuffer, 0x32, "%d/%d", earned, possible);
+	sprintf_s(stars->m_pBuffer, 50, "%d/%d", earned, possible);
 	ToolSceneManager()->ChangeTextObjectString(Hash("CHAPTER_SELECT_NEW\\STARS_EARNED_TEXT"), stars);
-	const ::std::vector<RacerInfo* > racers = FeGameDatabaseHelpers::GetWTChapterCharacterUnlocks(m_uiSelectedChapter, true);
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetWTChapterCharacterUnlocks(m_uiSelectedChapter, true);
 	const unsigned int count = static_cast<unsigned int>(racers.size());
 	char object[50];
 	if (count < 2)
 	{
 		for (unsigned int slot = count + 1; slot < 3; ++slot)
 		{
-			sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\CHARACTER_%d", slot);
+			sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\CHARACTER_%d", slot);
 			ToolSceneManager()->HideObject(Hash(object), true);
 		}
 	}
 	for (unsigned int slot = 0; slot < count; ++slot)
 	{
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\CHARACTER_%d", slot + 1);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\CHARACTER_%d", slot + 1);
 		ToolSceneManager()->ShowObject(Hash(object), true);
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\CHAR_%d", slot + 1);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\CHAR_%d", slot + 1);
 		const RacerInfo* const racer = racers[slot];
 		if (racer->m_unlocked == 0)
 		{
-			SceneManager* const sceneManager = ToolSceneManager();
-			sceneManager->SetNewTexture(Hash(object), Hash("HalfUnlocked_Normal.tga"));
+			ToolSceneManager()->SetNewTexture(Hash(object), Hash("HalfUnlocked_Normal.tga"));
 		}
 		else
 		{
@@ -694,7 +700,7 @@ void cWorldTourChapterSelect::OverrideChapterInfo()
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("CHAPTER_SELECT_NEW\\CHARACTER_NUMBER"), Hash("2_CHAR"), Hash("2_CHAR"), PLAYBACK_LINEAR, true);
 	}
 	CSizedStringGen* const page = m_pPageText;
-	sprintf_s(page->m_pBuffer, 0x32, "%d/%d", m_uiSelectedChapter + 1, (GameDatabase::m_pWTChapterInfo[5]->m_unlocked != 0 ? 5 : 4) + 1);
+	sprintf_s(page->m_pBuffer, 50, "%d/%d", m_uiSelectedChapter + 1, (GameDatabase::m_pWTChapterInfo[5]->m_unlocked != 0 ? 5 : 4) + 1);
 	ToolSceneManager()->ChangeTextObjectString(Hash("CHAPTER_SELECT_NEW\\PAG_IND_TEXT"), page);
 }
 
@@ -709,8 +715,8 @@ void cWorldTourChapterSelect::PreUpdate()
 	if (step == kStep_Begin)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->DisableIslandCamera(true);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_WorldTour, OutputRouting_Main);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_WorldTour, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		for (int chapter = 0; chapter < static_cast<int>(kChapters); ++chapter)
 		{
 			if (g_TrophyCoinForcedTypes[chapter] == -1)
@@ -728,7 +734,7 @@ void cWorldTourChapterSelect::PreUpdate()
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
 		}
 		Setup3dScene();
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+		cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
 		header->SetDetails(Hash("MENUSCENE"), Hash("TITLE_CHAPTER_SELECT"), Hash("SELECTACHAPTER"), 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 		ToolSceneManager()->CreateScene(Hash("CHAPTER_SELECT_NEW"), true, 0);
@@ -751,14 +757,15 @@ void cWorldTourChapterSelect::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("CHAPTER_SELECT_NEW\\GLASS_CYAN_%d"), 0, 1,
 			::cTouchMenuArea::AreaType_Touch, count, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		::cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"),
+			::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
 		mouse->m_pListener = this;
 		mouse->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int back = Hash("BACK");
 		const unsigned int select = Hash("SELECT");
@@ -787,8 +794,8 @@ void cWorldTourChapterSelect::PreUpdate()
 		cUnlockPopupHelper::m_FromScreenHash = Hash("cWorldTourChapterSelect");
 		if (::cProgressUnlockHelpers::GetNumberOfFrontendUnlocks() != 0)
 		{
-			::cUnlockPopupHelper* const popup = new (kMemAlloc) ::cUnlockPopupHelper();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cUnlockPopupHelper", popup, 0x37);
+			cUnlockPopupHelper* const popup = new (kMemAlloc) cUnlockPopupHelper();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cUnlockPopupHelper", popup, 55);
 		}
 		cUnlockPopupHelper::m_bJustTriggeredUnlockPopup = false;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillTransitionScene();
@@ -814,7 +821,7 @@ void cWorldTourChapterSelect::PreUpdate()
 		m_uiSelectedChapter += 1;
 		SortOutArrows();
 		SortOutHighlighter();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		m_preUpdateStep = kStep_UnlockArrive;
 		return;
 	}
@@ -825,9 +832,9 @@ void cWorldTourChapterSelect::PreUpdate()
 			return;
 		}
 		Announcer::PlayAnnouncerShout(HASH_NewTour_Unlocked, 0, 0, 2000);
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\NODE_%d", m_uiSelectedChapter + 1);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\NODE_%d", m_uiSelectedChapter + 1);
 		::GetSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("UNLOCK_START"), Hash("UNLOCK_END"), PLAYBACK_LINEAR, true);
-		sprintf_s(object, 0x32, "CHAPTER_SELECT_NEW\\LINK_GROUP_%d", m_uiSelectedChapter);
+		sprintf_s(object, sizeof(object), "CHAPTER_SELECT_NEW\\LINK_GROUP_%d", m_uiSelectedChapter);
 		::GetSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("UNLOCK_START"), Hash("UNLOCK_END"), PLAYBACK_LINEAR, true);
 		// the coin switch effect on the second chapter island comes on (flags bits 0..2)
 		SeGraphNode* const root = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetRootNode(kCoinEffectAsset);
@@ -872,31 +879,32 @@ void cWorldTourChapterSelect::Update()
 	OverrideChapterInfo();
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
 	bool moved = false;
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
 		if (!(GameDatabase::m_pWTChapterInfo[m_uiSelectedChapter]->m_unlocked != 0))
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Error, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Error, OutputRouting_Main);
 		}
 		else
 		{
 			m_idleTime = 0.0f;
 			Announcer::PlayAnnouncerShout(
 				GameDatabase::m_pWTChapterInfo[m_uiSelectedChapter]->m_audio, 0, 0, 2000);
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			NextState();
 		}
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_idleTime = 0.0f;
 		m_back = 1;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	else if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
-		if (m_uiSelectedChapter < static_cast<unsigned int>(GameDatabase::m_pWTChapterInfo[5]->m_unlocked != 0 ? 5 : 4) && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->IsCameraAnimating() == 0)
+		if (m_uiSelectedChapter < static_cast<unsigned int>(GameDatabase::m_pWTChapterInfo[5]->m_unlocked != 0 ? 5 : 4) &&
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->IsCameraAnimating() == 0)
 		{
 			SetupTrophyCoins(0, 1, false);
 			MoveCamera(m_uiSelectedChapter + 1, true);
@@ -906,7 +914,7 @@ void cWorldTourChapterSelect::Update()
 			moved = true;
 		}
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	else if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
 		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->IsCameraAnimating() == 0 && m_uiSelectedChapter != 0)
 		{
@@ -918,13 +926,13 @@ void cWorldTourChapterSelect::Update()
 			moved = true;
 		}
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	else if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
 		m_idleTime = 0.0f;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new (kMemAlloc) ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new (kMemAlloc) cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 	}
 	else
 	{
@@ -939,9 +947,9 @@ void cWorldTourChapterSelect::Update()
 	{
 		SortOutArrows();
 		SortOutHighlighter();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->UpdateNavigationAnimation();
 }
 
-unsigned int cWorldTourChapterSelect::m_uiSelectedChapter;                  // 0x00C55F1C
+unsigned int cWorldTourChapterSelect::m_uiSelectedChapter;  // 0x00C55F1C

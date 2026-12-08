@@ -1,6 +1,7 @@
 #pragma once
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-// Hand-written. The remote-control (debug tweak) listener: debug variables are exposed to it in
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+
+// The remote-control (debug tweak) listener: debug variables are exposed to it in
 // named groups. The PC build has no remote control: every member is a stub (SlRcListener.cpp) that is empty or returns 0:
 // AddGroup        returns 0
 // FindGroup       returns 0
@@ -18,7 +19,7 @@ class SlRcListener
 {
 public:
 	char m_pad0[8];
-	SlBody* m_pWatchedBody;   // +0x08  the body of the racer made last
+	SlBody* m_pWatchedBody; // +0x08  the body of the racer made last
 
 	void* AddGroup(const char*, void*, void (*)(void*), void*, unsigned int);
 	void* FindGroup(const char*, void*, bool);

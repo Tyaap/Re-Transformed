@@ -1,11 +1,11 @@
-// Guessed: the member names (from the XML names), the
+// Guessed: the member names (from the XML names).
 #include "SlMemory/Common/SlMemory.h"
 #include "BoostLevelSetup.h"
-#include "Libraries/Race/Source/BoostSetup.h"
+#include "BoostSetup.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
@@ -26,7 +26,6 @@ BoostLevelSetup::BoostLevelSetup()
 	m_duration = 0.0f;
 }
 
-// the destructor: only the ten boost type members' destructors (each leaves its base vtable)
 BoostSystemSetup::~BoostSystemSetup()
 {
 }
@@ -38,7 +37,7 @@ void BoostSystemSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	{
 		SlXML::AccessBool(parent, "DebugRender", &m_debugRender, flags);
 		SlXML::AccessBool(parent, "DebugRenderDriftAbuse", &m_debugRenderDriftAbuse, flags);
-		SlXML::AccessU32(parent, "OverrideLevel", &m_overrideLevel, flags, 0, 6);
+		SlXML::AccessU32(parent, "OverrideLevel", &m_overrideLevel, flags, 0, kNumLevels);
 	}
 	SlXML::AccessF32(parent, "HighestSpeedRatioForMaxThrottle", &m_assistCutOff, flags, 0.0f, 1.0f, 0.01f);
 	SlXML::AccessGap(parent, "SpeedEffect", flags);

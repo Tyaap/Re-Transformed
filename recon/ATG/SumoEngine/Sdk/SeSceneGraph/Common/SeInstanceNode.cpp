@@ -3,37 +3,32 @@
 #include "SeDefinitionNode.h"
 #include "SeGraphNode.h"
 #include "SeInstanceNode.h"
-#include "SeSceneGraph/Common/SeTransform.h"
+#include "SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 
 class SeMenu;
 
 namespace
 {
-	typedef Se_TPointerArray<SeInstanceNode > InstanceList;
+	typedef Se_TPointerArray<SeInstanceNode> InstanceList;
 }
-
-// The editor attributes of every instance node: the buttons that send it node messages (kind 4: 22 sync data
-// from the definition, 20 connect, 4 goto definition, 5 / 6 / 7 commit the base flags, the transform or the full
-// state), its local time (also as a slider), time scale, time frame (the low bits 0..2, the six names of the
-// table) and its scene graph flags.
 
 extern const char* g_SeInstanceNode_TimeFrameNames[6] = {
 	"LOCAL", "GLOBAL", "PARENT", "PARENT_PLUS_LOCAL",
 	"GLOBAL_PLUS_LOCAL", "GLOBAL_PLUS_PARENT_PLUS_LOCAL"
-};           // 0x00B0AED0
+};  // 0x00B0AED0
 
 // The instance's destructor has nothing of its own; the graph node's follows.
 SeInstanceNode::~SeInstanceNode()
@@ -73,7 +68,7 @@ void SeInstanceNode::OnMessage(SeMessageBase* message)
 		case SeMessageId_Connect:
 			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeInstanceNode.cpp", 0x166);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeInstanceNode.cpp", 358);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to reset an Sg Node while in Edit mode Ignored!!");
 				return;
 			}
@@ -196,7 +191,7 @@ SlSimdMath::SlMatrix4* SeInstanceNode::GetWorldMatrix() const
 		{
 			return &const_cast<SeInstanceTransformNode*>(static_cast<const SeInstanceTransformNode*>(node))->m_world;
 		}
-		const SePtr<SeGraphNode >& parent = node->GetParent();
+		const SePtr<SeGraphNode>& parent = node->GetParent();
 		node = (parent.Get() != 0 && parent->DerivesFrom(m_SE_RTTI) != 0) ? static_cast<const SeInstanceNode*>(parent.Get()) : 0;
 	}
 	return &g_SlMatrix4_Identity;
@@ -204,7 +199,7 @@ SlSimdMath::SlMatrix4* SeInstanceNode::GetWorldMatrix() const
 
 void SeInstanceNode::ResetUnResolvedDefinition()
 {
-	// the flags read once (0x005691F3)
+	// the flags read once
 	const unsigned int flags = m_nodeFlags;
 	if ((flags & SeNodeBaseFlag_DefinitionUnresolved) == 0)
 	{
@@ -301,8 +296,9 @@ int SeInstanceNode::OnCreatedObjectFromFile()
 		return 1;
 	}
 	m_sgFlags |= 0x10;
-	const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? reinterpret_cast<SeFileNodeName*>(m_pDefinition.Get())->m_hash : reinterpret_cast<SlStringT<char>*>(m_pDefinition.Get())->GetHash();
-	SePtr<SeDefinitionNode > definition(static_cast<SeDefinitionNode*>(SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 0).Get()));
+	const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? reinterpret_cast<SeFileNodeName*>(m_pDefinition.Get())->m_hash
+		: reinterpret_cast<SlStringT<char>*>(m_pDefinition.Get())->GetHash();
+	SePtr<SeDefinitionNode> definition(static_cast<SeDefinitionNode*>(SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 0).Get()));
 	if (definition.Get() == 0)
 	{
 		SlDebugPrintf(SlDebugLevel_Warning, " Could not find Definition Node for Instance 0x%08x %s: 0x%08x %s ( this node needs to be resolved )",
@@ -325,8 +321,10 @@ int SeInstanceNode::OnPostLoadResolve()
 	{
 		if (m_pDefinition != 0)
 		{
-			const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0 ? reinterpret_cast<SeFileNodeName*>(m_pDefinition.Get())->m_hash : reinterpret_cast<SlStringT<char>*>(m_pDefinition.Get())->GetHash();
-			SePtr<SeDefinitionNode > definition(static_cast<SeDefinitionNode*>(SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 0).Get()));
+			const unsigned int hash = (m_nodeFlags & SeNodeBaseFlag_FromFile) != 0
+				? reinterpret_cast<SeFileNodeName*>(m_pDefinition.Get())->m_hash
+				: reinterpret_cast<SlStringT<char>*>(m_pDefinition.Get())->GetHash();
+			SePtr<SeDefinitionNode> definition(static_cast<SeDefinitionNode*>(SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 0).Get()));
 			if (definition.Get() != 0)
 			{
 				SetDefinitionPtr(definition.Get());
@@ -345,6 +343,8 @@ int SeInstanceNode::OnPostLoadResolve()
 	return SeGraphNode::OnPostLoadResolve() & resolved;
 }
 
+// The editor attributes of every instance node: the buttons that send it node messages, its local time
+// (also as a slider), time scale, time frame (the low bits 0..2, the six names of the table) and its scene graph flags.
 void SeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	SeMessageBase message;
@@ -353,19 +353,19 @@ void SeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	message.m_kind = SeMessageKind_Node;
 	message.m_value = 0;
 	attributes->AddChild("Sync Data From Def", SeDataType(0x10400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message);
-	attributes->AddChild("Association", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Association", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	message.m_group = 1;
 	message.m_id = SeMessageId_Connect;
 	message.m_kind = SeMessageKind_Node;
 	message.m_value = 0;
 	attributes->AddChild("Connect", SeDataType(0x50400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message);
-	attributes->AddChild("Display Definition Node Properties", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Display Definition Node Properties", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	message.m_group = 1;
 	message.m_id = SeMessageId_GotoDefinition;
 	message.m_kind = SeMessageKind_Node;
 	message.m_value = 0;
 	attributes->AddChild("Goto Definition", SeDataType(0x50400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message);
-	attributes->AddChild("Commit Preview Modifications State", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Commit Preview Modifications State", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	message.m_group = 1;
 	message.m_id = SeMessageId_CommitBaseFlags;
 	message.m_kind = SeMessageKind_Node;
@@ -381,18 +381,18 @@ void SeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	message.m_kind = SeMessageKind_Node;
 	message.m_value = 0;
 	attributes->AddChild("Commit Full State", SeDataType(0x10400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message);
-	attributes->AddChild("Time", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child11 = attributes->AddChild("LocalTime", SeDataType(7, 0, 0x7FFFFFFF), &m_time, 1, -1, -1, 0);
-	child11->m_type.m_fMin = 0.0f;
-	child11->m_type.m_fMax = 10.0f;
-	SeAttribute* const child12 = attributes->AddChild("LocalTime_Slider", SeDataType(0x10807, 0, 0x7FFFFFFF), &m_time, 1, -1, -1, 0);
-	child12->m_type.m_fMin = 0.0f;
-	child12->m_type.m_fMax = 30.0f;
-	attributes->AddChild("LocalTimeScale", SeDataType(7, 0, 0x7FFFFFFF), &m_speed, 1, -1, -1, 0);
-	SeAttribute* const child14 = attributes->AddChild("TimeFrame", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_sgFlags, 3, 0, 7, 0);
+	attributes->AddChild("Time", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const localTime = attributes->AddChild("LocalTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_time, 1, -1, -1, 0);
+	localTime->m_type.m_fMin = 0.0f;
+	localTime->m_type.m_fMax = 10.0f;
+	SeAttribute* const localTimeSlider = attributes->AddChild("LocalTime_Slider", SeDataType(0x10807, 0, 0x7FFFFFFF), &m_time, 1, -1, -1, 0);
+	localTimeSlider->m_type.m_fMin = 0.0f;
+	localTimeSlider->m_type.m_fMax = 30.0f;
+	attributes->AddChild("LocalTimeScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_speed, 1, -1, -1, 0);
+	SeAttribute* const timeFrame = attributes->AddChild("TimeFrame", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_sgFlags, 3, 0, 7, 0);
 	for (unsigned int i = 0; i < 6; ++i)
 	{
-		child14->AddEnumValue(g_SeInstanceNode_TimeFrameNames[i], static_cast<int>(i));
+		timeFrame->AddEnumValue(g_SeInstanceNode_TimeFrameNames[i], static_cast<int>(i));
 	}
 	attributes->AddChild("m_uiSgFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_sgFlags, 1, -1, -1, 0);
 }

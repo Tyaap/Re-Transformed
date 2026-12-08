@@ -1,15 +1,15 @@
 // The PC voice engine (Steam voice).
 // NetVoice_BarCommunication (the platform's communication privilege).
-#include "Libraries/SumoNet/SumoNet/SumoNetVoiceSteam.h"
-#include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
+#include "SumoNetVoiceSteam.h"
+#include "SoundInputMgr.h"
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "SumoNetVoiceManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "steam_api.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
-#include "Libraries/SumoNet/SumoNet/SoundInput.h"
+#include "SumoNetSupport.h"
+#include "SoundInput.h"
 
 // When the master user is barred from communication the part hears nobody (flag 2).
 void NetVoice_BarCommunication(int part, SumoNet::NetVoicePeer* peer, int user)
@@ -49,7 +49,7 @@ namespace SumoNet
 	void NetVoiceSteam::Start()
 	{
 		SoundInputMgr::Instance()->Initialize();
-		m_pBuffer = MemAllocAligned(0x5622, 0x10);
+		m_pBuffer = MemAllocAligned(22050, 16);
 		if (SteamUser() != 0)
 		{
 			SteamUser()->StartVoiceRecording();
@@ -66,7 +66,7 @@ namespace SumoNet
 // the sound input whose Steam id and index match the id, or none
 SoundInput* __fastcall SumoNet_FindPeerEntry(int, const SumoNet::NetOnlineId* id, SumoNet::NetVoiceSteam* voice)
 {
-	for (int i = 0; i < 0x10; ++i)
+	for (int i = 0; i < 16; ++i)
 	{
 		if (voice->m_streams[i].m_idLow == id->m_low && voice->m_streams[i].m_idHigh == id->m_high && voice->m_streams[i].m_idIndex == id->m_index)
 		{
@@ -107,7 +107,7 @@ namespace SumoNet
 				m_talking[pad] = size;
 				if (size != 0 && available == k_EVoiceResultOK)
 				{
-					const EVoiceResult result = SteamUser()->GetVoice(true, buffer, 0x800, &size, false, 0, 0, 0, 0);
+					const EVoiceResult result = SteamUser()->GetVoice(true, buffer, 2048, &size, false, 0, 0, 0, 0);
 					if (result == k_EVoiceResultOK && size != 0)
 					{
 						RaceNetDebugPrintf("VOIP %d from source %016llx\n", size, SteamUser()->GetSteamID().ConvertToUint64());
@@ -131,7 +131,7 @@ namespace SumoNet
 			{
 				const unsigned int chunkSize = *reinterpret_cast<const unsigned short*>(chunk);
 				chunk += 2;
-				const EVoiceResult result = SteamUser()->DecompressVoice(chunk, chunkSize, m_pBuffer, 0x5622, &written, 0x2B11);
+				const EVoiceResult result = SteamUser()->DecompressVoice(chunk, chunkSize, m_pBuffer, 22050, &written, 11025);
 				remaining = static_cast<unsigned short>(remaining + (0xFFFE - chunkSize));
 				chunk += chunkSize;
 				if (result == k_EVoiceResultOK && written != 0)

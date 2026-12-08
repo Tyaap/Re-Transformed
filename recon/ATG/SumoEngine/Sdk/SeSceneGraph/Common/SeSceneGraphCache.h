@@ -1,12 +1,8 @@
 #pragma once
-// Hand-written. The scene graph cache: the graph flattened into "cache lines" (one per graph node, in depth-first order, each
+// The scene graph cache: the graph flattened into "cache lines" (one per graph node, in depth-first order, each
 // knowing the size of its subtree) and the lists of nodes to update, to transform and to render, rebuilt incrementally from
-// per-line dirty bits when the graph or a node's state changes. Names from the original's symbols: SeSceneGraphCache_v2
-// (SeCore, SeGlobalNodeStateDirtyFlags_v2.cpp): the allocators AllocHigh / AllocLow / Free, DirtyFlags, CacheLine,
-// CacheManipulation<T>, ms_tDirtyFlags, ms_tCacheLines; SeSceneGraphCache_v25::Cache (SeRender, SeSceneGraphWindowCache_v2.cpp):
-// the node lists, the manipulations and the passes (Reset, Initialise, UpdateNodes, UpdateWorldTransforms, ReAllocateMemory,
-// Traverse, DoCleanGraph, DoCleanUpdate, DoCleanRender); SlTPodArray<T> and SlTBitArray<unsigned int> (SlCore containers).
-// Member names are descriptive: the original build has no field names. Not verified against the running game.
+// per-line dirty bits when the graph or a node's state changes. SlTPodArray<T> and SlTBitArray<unsigned int>
+// are the growable arrays it uses, defined below.
 #include "SeCore/Common/SePtr.h"
 #include "SlCore/Common/SlCore.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -21,8 +17,8 @@ class SeInstanceSceneNode;
 namespace SeSceneGraphCache_v2
 {
 	void* AllocHigh(unsigned int size, unsigned int alignment);  // 0x0050C7B0
-	void* AllocLow(unsigned int size, unsigned int alignment);   // 0x0050C790
-	void Free(void* memory);                                     // 0x0050C7D0
+	void* AllocLow(unsigned int size, unsigned int alignment);  // 0x0050C790
+	void Free(void* memory);  // 0x0050C7D0
 }
 
 // A growable array of plain data. Its storage comes from its allocator hooks when they are set,
@@ -36,16 +32,16 @@ public:
 
 	enum
 	{
-		kAlignment = sizeof(T) < 0x10 ? sizeof(T) : 0x10
+		kAlignment = sizeof(T) < 16 ? sizeof(T) : 16
 	};
 
-	AllocFn m_pfnAlloc;        // +0x00
-	AllocFn m_pfnAllocLow;     // +0x04 (temporary storage while the array is moved)
-	FreeFn m_pfnFree;          // +0x08
-	T* m_pData;                // +0x0C
-	unsigned int m_uSize;      // +0x10
-	unsigned int m_uCapacity;  // +0x14
-	unsigned int m_uGrowBy;    // +0x18
+	AllocFn m_pfnAlloc; // +0x00
+	AllocFn m_pfnAllocLow; // +0x04 (temporary storage while the array is moved)
+	FreeFn m_pfnFree; // +0x08
+	T* m_pData; // +0x0C
+	unsigned int m_uSize; // +0x10
+	unsigned int m_uCapacity; // +0x14
+	unsigned int m_uGrowBy; // +0x18
 
 	SlTPodArray(AllocFn alloc, AllocFn allocLow, FreeFn free, unsigned int growBy)
 		: m_pfnAlloc(alloc), m_pfnAllocLow(allocLow), m_pfnFree(free), m_pData(0), m_uSize(0), m_uCapacity(0),
@@ -71,7 +67,7 @@ public:
 		{
 			return static_cast<T*>(m_pfnAlloc(count * sizeof(T), kAlignment));
 		}
-		return reinterpret_cast<T*>(new (0x10) char[count * sizeof(T)]);
+		return reinterpret_cast<T*>(new (16) char[count * sizeof(T)]);
 	}
 
 	void FreeStorage(T* data) const
@@ -109,7 +105,7 @@ public:
 			T* const data = AllocateStorage(m_uCapacity);
 			if (m_uSize != 0)
 			{
-				memcpy(data, m_pData, m_uSize * sizeof(T));
+				memcpy(data, m_pData, m_uSize* sizeof(T));
 			}
 			FreeStorage(m_pData);
 			m_pData = data;
@@ -154,10 +150,10 @@ public:
 	{
 		if (m_pfnAlloc == 0)
 		{
-			T* const data = reinterpret_cast<T*>(new (0x10) char[capacity * sizeof(T)]);
+			T* const data = reinterpret_cast<T*>(new (16) char[capacity * sizeof(T)]);
 			if (m_uSize != 0)
 			{
-				memcpy(data, m_pData, m_uSize * sizeof(T));
+				memcpy(data, m_pData, m_uSize* sizeof(T));
 			}
 			delete[] reinterpret_cast<char*>(m_pData);
 			m_pData = data;
@@ -167,13 +163,13 @@ public:
 			T* const temporary = static_cast<T*>(m_pfnAllocLow(capacity * sizeof(T), kAlignment));
 			if (m_uSize != 0)
 			{
-				memcpy(temporary, m_pData, m_uSize * sizeof(T));
+				memcpy(temporary, m_pData, m_uSize* sizeof(T));
 			}
 			m_pfnFree(m_pData);
 			m_pData = static_cast<T*>(m_pfnAlloc(capacity * sizeof(T), kAlignment));
 			if (m_uSize != 0)
 			{
-				memcpy(m_pData, temporary, m_uSize * sizeof(T));
+				memcpy(m_pData, temporary, m_uSize* sizeof(T));
 			}
 			m_pfnFree(temporary);
 		}
@@ -195,13 +191,13 @@ public:
 	typedef void* (*AllocFn)(unsigned int size, unsigned int alignment);
 	typedef void (*FreeFn)(void* memory);
 
-	AllocFn m_pfnAlloc;        // +0x00
-	AllocFn m_pfnAllocLow;     // +0x04
-	FreeFn m_pfnFree;          // +0x08
-	T* m_pData;                // +0x0C
-	unsigned int m_uSize;      // +0x10 bits
-	unsigned int m_uCapacity;  // +0x14 bits
-	unsigned int m_uGrowBy;    // +0x18 bits
+	AllocFn m_pfnAlloc; // +0x00
+	AllocFn m_pfnAllocLow; // +0x04
+	FreeFn m_pfnFree; // +0x08
+	T* m_pData; // +0x0C
+	unsigned int m_uSize; // +0x10 bits
+	unsigned int m_uCapacity; // +0x14 bits
+	unsigned int m_uGrowBy; // +0x18 bits
 
 	SlTBitArray(AllocFn alloc, AllocFn allocLow, FreeFn free, unsigned int growBy)
 		: m_pfnAlloc(alloc), m_pfnAllocLow(allocLow), m_pfnFree(free), m_pData(0), m_uSize(0), m_uCapacity(0),
@@ -437,7 +433,7 @@ public:
 		m_uSize -= count;
 	}
 
-	void InsertBits(unsigned int first, unsigned int count);     // 0x0054F650
+	void InsertBits(unsigned int first, unsigned int count);  // 0x0054F650
 	void InsertSetBits(unsigned int first, unsigned int count);  // 0x0054FB60
 };
 
@@ -447,32 +443,32 @@ namespace SeSceneGraphCache_v2
 	// pass walks into a subtree they hold the positions the subtree started at instead.
 	struct CacheLine
 	{
-		SeGraphNode* m_pNode;             // +0x00
-		unsigned int m_uLineCount;          // +0x04 lines in the subtree, this one included
-		unsigned int m_uUpdateNodeCount;    // +0x08 entries in the update list
-		unsigned int m_uRenderNodeCount;    // +0x0C entries in the render list
+		SeGraphNode* m_pNode; // +0x00
+		unsigned int m_uLineCount; // +0x04 lines in the subtree, this one included
+		unsigned int m_uUpdateNodeCount; // +0x08 entries in the update list
+		unsigned int m_uRenderNodeCount; // +0x0C entries in the render list
 		unsigned int m_uTransformNodeCount; // +0x10 entries in the world transform list
-		unsigned int m_uAddedVersion;       // +0x14 the graph version that added the line
+		unsigned int m_uAddedVersion; // +0x14 the graph version that added the line
 	};
 
 	// What changed since the cache was last cleaned, a bit per cache line (SeNodeBase's state
 	// changes set them: the node's line, or line 0 for the scene list).
 	struct DirtyFlags
 	{
-		unsigned int m_uFlags;                       // +0x00 bit 0 graph, 1 update lists, 2 render list
-		SlTBitArray<unsigned int> m_tUpdate;         // +0x04
+		unsigned int m_uFlags; // +0x00 bit 0 graph, 1 update lists, 2 render list
+		SlTBitArray<unsigned int> m_tUpdate; // +0x04
 		SlTBitArray<unsigned int> m_tWorldTransform; // +0x20
-		SlTBitArray<unsigned int> m_tRender;         // +0x3C
-		SlTBitArray<unsigned int> m_tGraph;          // +0x58
+		SlTBitArray<unsigned int> m_tRender; // +0x3C
+		SlTBitArray<unsigned int> m_tGraph; // +0x58
 
-		DirtyFlags();   // 0x0050F350
+		DirtyFlags();  // 0x0050F350
 		~DirtyFlags();  // 0x0050F200
 
 		void Initialise();  // 0x0050F470: one more line, dirty in every array
 	};
 
 	extern SlTPodArray<CacheLine> ms_tCacheLines;  // 0x00AF0068 (initialised before the dirty flags)
-	extern DirtyFlags ms_tDirtyFlags;              // 0x00BC3E58
+	extern DirtyFlags ms_tDirtyFlags;  // 0x00BC3E58
 
 	// The edits to one cached array, recorded in order as runs of kept, inserted and removed
 	// elements, then applied in one pass.
@@ -493,14 +489,14 @@ namespace SeSceneGraphCache_v2
 			unsigned int m_uOperation;
 		};
 
-		SlTPodArray<Run> m_tRuns;        // +0x00
-		SlTPodArray<T> m_tInserted;      // +0x1C
-		SlTPodArray<T>* m_pTarget;       // +0x38
-		unsigned int m_uKept;            // +0x3C
-		unsigned int m_uRemoved;         // +0x40
+		SlTPodArray<Run> m_tRuns; // +0x00
+		SlTPodArray<T> m_tInserted; // +0x1C
+		SlTPodArray<T>* m_pTarget; // +0x38
+		unsigned int m_uKept; // +0x3C
+		unsigned int m_uRemoved; // +0x40
 
 		CacheManipulation()  // 0x0054F590
-			: m_tRuns(&AllocHigh, &AllocLow, &Free, 0x400), m_tInserted(&AllocHigh, &AllocLow, &Free, 0x1000),
+			: m_tRuns(&AllocHigh, &AllocLow, &Free, 1024), m_tInserted(&AllocHigh, &AllocLow, &Free, 4096),
 			m_pTarget(0)
 		{
 		}
@@ -577,11 +573,10 @@ namespace SeSceneGraphCache_v2
 	};
 }
 
-// The cache passes (recon/ATG/SumoEngine/Sdk/SeRender/Common/SeSceneGraphWindowCache_v2.cpp).
 namespace SeSceneGraphCache_v25
 {
 	// a window's scenes
-	typedef ::std::list<SePtr<SeInstanceSceneNode> > SceneList;
+	typedef std::list<SePtr<SeInstanceSceneNode> > SceneList;
 
 	class Cache
 	{
@@ -600,26 +595,25 @@ namespace SeSceneGraphCache_v25
 		static void UpdateNodes();
 		static void UpdateWorldTransforms();
 
-		static unsigned int ms_uiInitialNodeReservation;                                            // 0x00B06EF0
+		static unsigned int ms_uiInitialNodeReservation;  // 0x00B06EF0
 		static SlTPodArray<SeNodeBase*> ms_tActiveOnUpdateNodeCache;
 		static SlTPodArray<SeNodeBase*> ms_tActiveTransformNodeCache;
 		static SlTPodArray<SeNodeBase*> ms_tActiveOnRenderNodeCache;
 		static SlTPodArray<unsigned int> ms_tCacheStack;
 		static SlTPodArray<unsigned int> ms_tActivateStack;
-		static bool ms_bDumpSceneGraph;                                                             // 0x00BC4134
-		static unsigned int ms_uiRenderCacheVersion;                                                // 0x00BC4138
-		static SeSceneGraphCache_v2::CacheManipulation<SeNodeBase*> ms_tNodeManipulation1;      // 0x00BC4140
-		static SeSceneGraphCache_v2::CacheManipulation<SeNodeBase*> ms_tNodeManipulation2;      // 0x00BC4188
-		static SeSceneGraphCache_v2::CacheManipulation<SeNodeBase*> ms_tNodeManipulation3;      // 0x00BC41D0
+		static bool ms_bDumpSceneGraph;  // 0x00BC4134
+		static unsigned int ms_uiRenderCacheVersion;  // 0x00BC4138
+		static SeSceneGraphCache_v2::CacheManipulation<SeNodeBase*> ms_tNodeManipulation1;  // 0x00BC4140
+		static SeSceneGraphCache_v2::CacheManipulation<SeNodeBase*> ms_tNodeManipulation2;  // 0x00BC4188
+		static SeSceneGraphCache_v2::CacheManipulation<SeNodeBase*> ms_tNodeManipulation3;  // 0x00BC41D0
 		static SeSceneGraphCache_v2::CacheManipulation<SeSceneGraphCache_v2::CacheLine> ms_tCacheManipulation;  // 0x00BC4218
 	};
 
-	// A window's render cache (SeWindowNode's; the original's SeSceneGraphCache_v2::RenderCache). Its Reset and
-	// ReAllocateMemory are empty on both platforms.
+	// A window's render cache (SeWindowNode's). Its Reset and ReAllocateMemory are empty.
 	class RenderCache : public Cache
 	{
 	public:
-		void Reset();             // 0x0075B850 (folded empty body; called by SeWindowNode::OnDelete)
-		void ReAllocateMemory();  // 0x0075B850 (folded empty body; called by SeWindowManager::OnLevelUnloaded)
+		void Reset();  // 0x0075B850 (empty body; called by SeWindowNode::OnDelete)
+		void ReAllocateMemory();  // 0x0075B850 (empty body; called by SeWindowManager::OnLevelUnloaded)
 	};
 }

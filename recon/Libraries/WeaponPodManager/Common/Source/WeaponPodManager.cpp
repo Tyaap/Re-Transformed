@@ -1,15 +1,14 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponPodManager.h"
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "WeaponPodNode.h"
 #include "Libraries/Race/Source/RacerAllStarPower.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/Inventory.h"
@@ -22,7 +21,7 @@
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
@@ -97,7 +96,6 @@ void WeaponPodManager::ClearParticleClones()
 }
 
 // Once all managers exist, the manager makes the shared weapon pod definition node.
-
 void WeaponPodManager::OnPostManagersInitialised()
 {
 	m_pDefinitionNode = SeCreateNode<WeaponPodDefinitionNode>();
@@ -131,7 +129,7 @@ WeaponPodManager::~WeaponPodManager()
 	delete m_pParticleCloner;
 }
 
-WeaponPodManager* WeaponPodManager::ms_pSE_RTTI_SINGLETON;       // 0x00E9A3DC
+WeaponPodManager* WeaponPodManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3DC
 
 void WeaponPodManager::OnUpdate()
 {
@@ -162,7 +160,7 @@ void WeaponPodManager::OnUpdate()
 // While one racer stays first its time goes up to 1 (in the swarm time); else it starts over
 void WeaponPodManager::UpdateFirstPlaceAttackCheck()
 {
-	if (RaceHandler::m_eRaceType != ::eRaceType_Race)
+	if (RaceHandler::m_eRaceType != eRaceType_Race)
 	{
 		return;
 	}
@@ -203,7 +201,7 @@ void WeaponPodManager::UpdateFirstPlaceAttackCheck()
 // reset gets nothing; the roll is against the time (half of it when a player is first).
 int WeaponPodManager::CheckAwardFirstPlaceAttack(Racer* racer)
 {
-	if (RaceHandler::m_eRaceType != ::eRaceType_Race || RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace || racer == 0)
+	if (RaceHandler::m_eRaceType != eRaceType_Race || RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace || racer == 0)
 	{
 		return 0;
 	}
@@ -217,7 +215,7 @@ int WeaponPodManager::CheckAwardFirstPlaceAttack(Racer* racer)
 		if (other != 0)
 		{
 			Inventory* const inventory = static_cast<Inventory*>(other->m_services.GetService(ServiceHash_INVENTORY));
-			if (inventory != 0 && inventory->IsHoldingWeapon(::kWPN_1ST_PLACE_ATTACK_PROJECTILE))
+			if (inventory != 0 && inventory->IsHoldingWeapon(kWPN_1ST_PLACE_ATTACK_PROJECTILE))
 			{
 				return 0;
 			}
@@ -230,7 +228,7 @@ int WeaponPodManager::CheckAwardFirstPlaceAttack(Racer* racer)
 	unsigned int table = 0;
 	unsigned int index = 0;
 	m_itemAllocation.GetTableIDandIndex(racer, table, index);
-	if (m_itemAllocation.HasCooldownExpired(m_itemAllocation.m_pTables[table], index, ::kWPN_1ST_PLACE_ATTACK_PROJECTILE) == 0)
+	if (m_itemAllocation.HasCooldownExpired(m_itemAllocation.m_pTables[table], index, kWPN_1ST_PLACE_ATTACK_PROJECTILE) == 0)
 	{
 		return 0;
 	}
@@ -258,7 +256,7 @@ int WeaponPodManager::CheckAwardFirstPlaceAttack(Racer* racer)
 // probability modifier
 int WeaponPodManager::CheckAwardAllStar(Racer* racer)
 {
-	if (RaceHandler::m_eRaceType != ::eRaceType_Race || racer == 0 || !(m_allStarCooldown < 0.0f))
+	if (RaceHandler::m_eRaceType != eRaceType_Race || racer == 0 || !(m_allStarCooldown < 0.0f))
 	{
 		return 0;
 	}
@@ -291,9 +289,9 @@ int WeaponPodManager::GetNextWeaponForPlayer(Racer* racer, unsigned int& count)
 {
 	if (racer == 0)
 	{
-		return ::kWPN_MAX_TYPES;
+		return kWPN_MAX_TYPES;
 	}
-	if (racer->m_pRacerStats == 0 || (racer->m_statusController.m_activeStatusMask & 0xA000000) == 0)
+	if (racer->m_pRacerStats == 0 || (racer->m_statusController.m_activeStatusMask & (status_Ghost | status_GameModeFlag)) == 0)
 	{
 		if (CheckAwardAllStar(racer))
 		{
@@ -302,7 +300,7 @@ int WeaponPodManager::GetNextWeaponForPlayer(Racer* racer, unsigned int& count)
 		}
 		if (CheckAwardFirstPlaceAttack(racer))
 		{
-			return ::kWPN_1ST_PLACE_ATTACK_PROJECTILE;
+			return kWPN_1ST_PLACE_ATTACK_PROJECTILE;
 		}
 		const int weapon = m_itemAllocation.GetWeaponForPlayer(racer, count);
 		if (weapon != -1)
@@ -330,17 +328,17 @@ void WeaponPodManager::OnClose()
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void WeaponPodManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x0066F540 folded on PC with CameoObjectManager::OnReset
 int WeaponPodManager::OnReset()
 {
-	return this->::SeManagerBase::OnReset();
+	return SeManagerBase::OnReset();
 }
 
 // 0x0066F550 folded on PC with CameoObjectManager::OnDump
 int WeaponPodManager::OnDump()
 {
-	return this->::SeManagerBase::OnDump();
+	return SeManagerBase::OnDump();
 }

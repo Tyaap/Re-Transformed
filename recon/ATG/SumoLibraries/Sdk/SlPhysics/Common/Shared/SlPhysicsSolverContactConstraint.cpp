@@ -7,23 +7,21 @@
 // the row set up along it with the friction warm start and a target that stops the sliding. Its
 // limits are set by SlPhysicsSolver::SolveAllConstraints from the normal impulse.
 // The original's name for the friction part is SetupForFrictionSolve.
-// The locals' names are descriptive.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/SlPhysicsSolverConstraint.h"
 #include "SlPhysicsSolverClasses.h"
 #include "SlCollisionGlobalsClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 using SlSimdMath::SlVec;
 
 namespace
 {
-	// 0x7DCCCCCC, the open upper limit of a row
 	// a sliding speed (squared) below this gives no friction direction
 	const float kMinSlidingSq = 1.1920929e-7f;
 }

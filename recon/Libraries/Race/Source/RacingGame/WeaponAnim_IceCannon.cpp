@@ -1,34 +1,45 @@
 #include "Libraries/Race/Source/GameEffectAnimation.h"
 #include "GameEffectParticleSystem.h"
-
 #include "WeaponAnim_IceCannon.h"
 #include "GameEffectsManager.inl"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "Libraries/Race/Source/World.h"
 #include "GameEffectsManager.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
+#include "GameEffectVapourTrail.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The non-homing ice cannon plays animation 0 of its effect.
-//
-// The member names are descriptive.
+float g_WeaponAnim_IceCannon_TrailStartValue = 0.25f;  // 0x00BAE27C the start value
+float g_WeaponAnim_IceCannon_TrailFadeTime = 5.0f;  // 0x00BAE280 the fade time
+float g_WeaponAnim_IceCannon_TrailParam30 = 0.75f;  // 0x00BAE284 the node's +0x30
+float g_WeaponAnim_IceCannon_TrailParam3C = 0.25f;  // 0x00BAE288 the node's +0x3C
+float g_WeaponAnim_IceCannon_TrailWidthScale = 1.0f;  // 0x00BAE28C the width scale
 
+unsigned int g_SeEntityRootSnowballairModelHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair.model");  // 0x00C557BC
+unsigned int g_Idle01AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|idle01.anim");  // 0x00C557C0
+unsigned int g_Hit01AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit01.anim");  // 0x00C557C4
+unsigned int g_Hit02AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit02.anim");  // 0x00C557C8
+unsigned int g_SeEntityRootSnowballModelHash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball.model");  // 0x00C557CC
+unsigned int g_Idle01AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|idle01.anim");  // 0x00C557D0
+unsigned int g_Hit01AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit01.anim");  // 0x00C557D4
+unsigned int g_Hit02AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit02.anim");  // 0x00C557D8
+
+// The non-homing ice cannon plays animation 0 of its effect.
 void WeaponAnim_IceCannon::StartNonHoming(GameEffectAnimation* animation)
 {
 	if (animation != 0)
@@ -37,9 +48,8 @@ void WeaponAnim_IceCannon::StartNonHoming(GameEffectAnimation* animation)
 	}
 }
 
-// EndNonHoming: the shot's animation (finishing when its animations run out, option 1) plays its end animation, lives 0.016 s
+// the shot's animation (finishing when its animations run out, option 1) plays its end animation, lives 0.016 s
 // more and fades over 0.16 s; the trail particles stop and the shot's node is told to fade (the value 2) and let go.
-
 void WeaponAnim_IceCannon::EndNonHoming(GameEffectAnimation* animation)
 {
 	if (animation == 0)
@@ -59,13 +69,12 @@ void WeaponAnim_IceCannon::EndNonHoming(GameEffectAnimation* animation)
 	{
 		m_vapourTrail->Stop();
 		m_vapourTrail->m_lingerTime = 2.0f;
-		m_vapourTrail = static_cast<SeInstanceNodeVapourTrail*>(0);
+		m_vapourTrail = 0;
 	}
 }
 
-// UpdateAnimTransform: the effect's node and, when it has one, the trail particles
+// the effect's node and, when it has one, the trail particles
 // take the weapon's matrix scaled by the weapon's size.
-
 void WeaponAnim_IceCannon::UpdateAnimTransform(GameEffectAnimation* animation, WeaponObject* weapon, const SlSimdMath::SlMatrix4& matrix)
 {
 	if (animation == 0 || weapon == 0)
@@ -90,13 +99,7 @@ void WeaponAnim_IceCannon::UpdateAnimTransform(GameEffectAnimation* animation, W
 	if (particles != 0)
 	{
 		SeInstanceParticleSystemNode* const system = particles->GetSystem()->Get();
-		SlSimdMath::CopyMatrix(system->m_local, scaled);
-		system->m_bLocalChanged = 1;
-		system->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(system->m_initialMatrix, system->m_local);
-		}
+		system->SetLocalMatrix(scaled);
 	}
 }
 
@@ -104,14 +107,8 @@ void WeaponAnim_IceCannon::UpdateAnimTransform(GameEffectAnimation* animation, W
 WeaponAnim_IceCannon::WeaponAnim_IceCannon()
 {
 	m_pParticles = 0;
-	m_vapourTrail = static_cast<SeInstanceNodeVapourTrail*>(0);
+	m_vapourTrail = 0;
 }
-
-float g_WeaponAnim_IceCannon_TrailStartValue = 0.25f;   // 0x00BAE27C the start value
-float g_WeaponAnim_IceCannon_TrailFadeTime = 5.0f;   // 0x00BAE280 the fade time
-float g_WeaponAnim_IceCannon_TrailParam30 = 0.75f;   // 0x00BAE284 the node's +0x30
-float g_WeaponAnim_IceCannon_TrailParam3C = 0.25f;   // 0x00BAE288 the node's +0x3C
-float g_WeaponAnim_IceCannon_TrailWidthScale = 1.0f;   // 0x00BAE28C the width scale
 
 // A vapour trail attached to the entity at no offset: width, colour, fade and material set, mode 2
 // and started. The out pointer is cleared first; no world or no definition leaves it so.
@@ -149,25 +146,16 @@ void WeaponAnim_IceCannon::SetupTrail(SeInstanceTransformNode* entity, const cha
 	}
 }
 
-unsigned int g_SeEntityRootSnowballairModelHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair.model");                     // 0x00C557BC
-unsigned int g_Idle01AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|idle01.anim");                                       // 0x00C557C0
-unsigned int g_Hit01AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit01.anim");                                        // 0x00C557C4
-unsigned int g_Hit02AnimHash = FnvHashString("assets/default/weapons/scenes/snowballair_entity.mb:se_entity_root_snowballair|se_animator_snowballair|se_anim_stream_snowballair|hit02.anim");                                        // 0x00C557C8
-unsigned int g_SeEntityRootSnowballModelHash = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball.model");                        // 0x00C557CC
-unsigned int g_Idle01AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|idle01.anim");                                     // 0x00C557D0
-unsigned int g_Hit01AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit01.anim");                                      // 0x00C557D4
-unsigned int g_Hit02AnimHash_2 = FnvHashString("assets/default/weapons/scenes/snowball_entity.mb:se_entity_root_snowball|se_animator_snowball|se_anim_stream_snowball|hit02.anim");                                      // 0x00C557D8
-
 namespace
 {
 	const unsigned int kKind_Airborne = 1;
 }
 
-// CreateAnimEffect: once the weapon manager runs, the snowball model (the airborne one for kind 1) is made with its
+// once the weapon manager runs, the snowball model (the airborne one for kind 1) is made with its
 // idle and two hit animations; it hangs from the weapons' effect node with the weapon's size and position, the trail
-// particles (game effect 0xAA681968) start under that node for the weapon's life and, the first time, a vapour trail
-// follows the model, as wide as the weapon's hit radius. The animation then joins the effects and starts, ending
-// after its animation (option 2).
+// particles (GameEffectHash_SnowBallTrail_01) start under that node for the weapon's life and, the first time, a vapour trail
+// follows the model, as wide as the weapon's hit radius. The animation then joins the effects and starts, kept
+// alive (kOption_KeepAlive).
 GameEffectAnimation* WeaponAnim_IceCannon::CreateAnimEffect(WeaponObject* weapon, unsigned int kind)
 {
 	GameEffectAnimation* animation = 0;
@@ -175,7 +163,7 @@ GameEffectAnimation* WeaponAnim_IceCannon::CreateAnimEffect(WeaponObject* weapon
 	{
 		return animation;
 	}
-	animation = new (0x10) GameEffectAnimation();
+	animation = new (16) GameEffectAnimation();
 	if (animation == 0)
 	{
 		return animation;
@@ -196,8 +184,8 @@ GameEffectAnimation* WeaponAnim_IceCannon::CreateAnimEffect(WeaponObject* weapon
 	}
 	if (animation->m_pRoot != 0)
 	{
-		const SePtr<SeInstanceNode > parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
-		parent->AddChildTail(SePtr<SeGraphNode >(animation->m_pRoot.Get()));
+		const SePtr<SeInstanceNode> parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
+		parent->AddChildTail(SePtr<SeGraphNode>(animation->m_pRoot.Get()));
 		SlSimdMath::SlMatrix4A transformRows;
 		SlSimdMath::SlMat::IdentityRows().Store(transformRows);
 		SlSimdMath::SlMatrix4& transform = transformRows.AsMatrix4();
@@ -221,12 +209,11 @@ GameEffectAnimation* WeaponAnim_IceCannon::CreateAnimEffect(WeaponObject* weapon
 			}
 			m_pParticles->Restart();
 			m_pParticles->Start(0.0f);
-			const float life = weapon->m_age;
-			m_pParticles->SetDuration(life);
+			m_pParticles->SetDuration(weapon->m_age);
 		}
 		if (m_vapourTrail.Get() == 0)
 		{
-			const SePtr<SeInstanceTransformNode > root(animation->m_pRoot);
+			const SePtr<SeInstanceTransformNode> root(animation->m_pRoot);
 			if (root.Get() != 0 && root->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI))
 			{
 				SetupTrail(root.Get(), "materials/genericfx/slipstream_constant.dae:slipstream_constant.material",

@@ -1,7 +1,5 @@
-// The loader keeps one handler per chunk type, keyed by the chunk's four character code, in a
-// global map. Registering a type that has a
-// handler already does nothing. Each handler class has one registration (the
-// key a constant in each).
+// The loader keeps one handler per chunk type, keyed by the chunk's four character code, in a global map. Registering
+// a type that has a handler already does nothing.
 #include "FontLoader.h"
 #include "KeyFrameLoader.h"
 #include "ObjectLoader.h"
@@ -12,15 +10,15 @@
 #include "TextLoader.h"
 #include "Libraries/Race/Source/SiffLoaderClass.h"
 #include "Libraries/Navigation/Game/Source/SiffRelocation.h"
+#include "SiffLoader.h"
 #include <map>
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 
-SiffLoader g_SiffLoader_ChunkHandlers;      // 0x00EC1F34
+SiffLoader g_SiffLoader_ChunkHandlers;  // 0x00EC1F34
 
 template class std::_Tree<std::_Tmap_traits<unsigned int, SiffChunkHandler*, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, SiffChunkHandler*> >, false> >;
 template class std::map<unsigned int, SiffChunkHandler*>;
 
-// SiffLoader::RegisterChunkHandler<T>(id)
+// SiffLoader_RegisterChunkHandler<T>(id)
 template <typename T>
 void SiffLoader_RegisterChunkHandler(unsigned int id)
 {
@@ -58,17 +56,17 @@ namespace
 		{
 			kMagic = 0x44332211
 		};
-		unsigned int m_id;              // +0x00 the four character code
-		unsigned int m_size;            // +0x04 to the next chunk
-		unsigned int m_dataSize;        // +0x08
-		unsigned int m_magic;           // +0x0C
+		unsigned int m_id; // +0x00 the four character code
+		unsigned int m_size; // +0x04 to the next chunk
+		unsigned int m_dataSize; // +0x08
+		unsigned int m_magic; // +0x0C
 		union
 		{
-			char m_data[1];             // +0x10
+			char m_data[1]; // +0x10
 			struct
 			{
-				unsigned int m_relocationCount;       // +0x10
-				char m_relocations[1];          // +0x14 Siff::Relocation::Entry array
+				unsigned int m_relocationCount; // +0x10
+				char m_relocations[1]; // +0x14 Siff::Relocation::Entry array
 			};
 		};
 	};
@@ -77,7 +75,8 @@ namespace
 void SiffLoader::LinkFile(char* data, unsigned int size, char* relocations, unsigned int relocationsSize, bool isAsync, void* file, const char* name)
 {
 	SiffChunk* relocation = reinterpret_cast<SiffChunk*>(relocations);
-	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) && chunk->m_magic == SiffChunk::kMagic; chunk = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size))
+	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) &&
+		chunk->m_magic == SiffChunk::kMagic; chunk = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size))
 	{
 		const iterator found = find(chunk->m_id);
 		if (found != end())
@@ -91,7 +90,8 @@ void SiffLoader::LinkFile(char* data, unsigned int size, char* relocations, unsi
 
 void SiffLoader::UnlinkFile(char* data, unsigned int size, void* file)
 {
-	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) && chunk->m_magic == SiffChunk::kMagic; chunk = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size))
+	for (SiffChunk* chunk = reinterpret_cast<SiffChunk*>(data); chunk != reinterpret_cast<SiffChunk*>(data + size) &&
+		chunk->m_magic == SiffChunk::kMagic; chunk = reinterpret_cast<SiffChunk*>(reinterpret_cast<char*>(chunk) + chunk->m_size))
 	{
 		const iterator found = find(chunk->m_id);
 		if (found != end())
@@ -102,7 +102,6 @@ void SiffLoader::UnlinkFile(char* data, unsigned int size, void* file)
 }
 
 // An empty load set. The key frame manager's count stays unset until a pack registers.
-// the flags and the files are zeroed before the texture manager member is constructed (0x004EF600)
 SiffLoadSet::SiffLoadSet() : m_flags(0)
 {
 	m_keyFrames.m_pEntries = 0;

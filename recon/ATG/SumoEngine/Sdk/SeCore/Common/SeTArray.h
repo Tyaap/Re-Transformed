@@ -1,14 +1,9 @@
 #pragma once
-// Hand-written. The engine's pointer array (Wii U Se_TPointerArray<T>: the build has no other array template; every
-// Se_TPointerArray<T> holds T*): count, capacity, flags (the grow step in the low half, 0x10000 the array owns its items
-// (they are deleted with it), 0x20000 the storage is not the array's (never freed)), a word not set by the constructor,
-// the storage, and a word the constructor clears.
-// Clearing deletes the items of an owning array, frees the storage and empties the array; DeleteAll does the same
-// whatever the flags. The destructor clears.
-// Known from: EntityVisibilityInfo (owning SeBaseClass objects, released by its own function), EntityVisibilityManager
-// (its Clear and the DeleteAll in its destructor), SeDefinitionNode's instance array, SeManagerBase's node type and
-// RTTI block arrays and the FindXByTag results (Wii U FindInstancesByTag(const char*, Se_TPointerArray<SeManagedNode>&)).
-// Guessed: the names of the word not set by the constructor and of the word it clears.
+// The engine's pointer array (every Se_TPointerArray<T> holds T*): count, capacity, flags (the grow step in the low
+// half, 0x10000 the array owns its items (they are deleted with it), 0x20000 the storage is not the array's (never
+// freed)), a word not set by the constructor, the storage, and a word the constructor clears. Clearing deletes the
+// items of an owning array, frees the storage and empties the array; DeleteAll does the same whatever the flags. The
+// destructor clears. Guessed: the names of the word not set by the constructor and of the word it clears.
 
 #include "SlMemory/Common/SlMemory.h"
 #include <string.h>
@@ -82,7 +77,7 @@ public:
 	{
 		if (m_capacity < capacity)
 		{
-			T** const items = new (0x20) T*[capacity];
+			T** const items = new (32) T*[capacity];
 			for (unsigned int i = 0; i < m_count; ++i)
 			{
 				items[i] = m_ppItems[i];
@@ -197,33 +192,29 @@ public:
 
 	void Add_grow();
 
-	// Wii U GetSize__..Se_TPointerArray..CFv_Ui and __vc__..Se_TPointerArray..Fi_RPZ1Z
 	unsigned int GetSize() const { return m_count; }
 	T*& operator[](int i) const { return m_ppItems[i]; }
 
-	// the item at the index, null past the count (the bounds-checked read the PC inlines: the count compared before
-	// each read, as in WaterSplashAudioManager::Update, RemoveSplash and WaveAudio::GetClosestListenerPosition)
+	// the item at the index, null past the count
 	T* Get(unsigned int i) const { return i < m_count ? m_ppItems[i] : 0; }
 
-	unsigned int m_count;               // +0x0
-	unsigned int m_capacity;            // +0x4
+	unsigned int m_count; // +0x0
+	unsigned int m_capacity; // +0x4
 	union
 	{
-		unsigned int m_flags;           // +0x8
+		unsigned int m_flags; // +0x8
 		unsigned short m_growStep;
 	};
-	unsigned int m_unknownC;            // +0xC
-	T** m_ppItems;                      // +0x10
-	unsigned int m_allocTag;           // +0x14
+	unsigned int m_unknownC; // +0xC
+	T** m_ppItems; // +0x10
+	unsigned int m_allocTag; // +0x14
 };
 
-// the storage grown by the grow step (aligned to 0x20), the step then half the new capacity plus one, at most
-// 0xFFFF (Wii U Se_TPointerArray<T>::Add_grow 0x02037E18 / 0x02037F30; the PC links every T's copy as one body,
-// 0x0056FB30)
+// the storage grown by the grow step (aligned to 0x20), the step then half the new capacity plus one, at most 0xFFFF
 template <class T>
 void Se_TPointerArray<T>::Add_grow()
 {
-	T** const items = new (0x20) T*[m_capacity + m_growStep];
+	T** const items = new (32) T*[m_capacity + m_growStep];
 	for (unsigned int i = 0; i < m_count; ++i)
 	{
 		items[i] = m_ppItems[i];

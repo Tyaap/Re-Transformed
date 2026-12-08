@@ -4,15 +4,14 @@
 // listeners; a penetration also leaves its contact point in the phantom's result. A phantom
 // without a shape is in the sweep and prune by its own bounds.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCollShapeClasses.h"
 #include "SlCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <malloc.h>
 #include <string.h>
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
 
 SlCollisionPhantom::SlCollisionPhantom()
 {
@@ -83,7 +82,7 @@ void SlCollisionPhantom::InternalCheckPairs(unsigned int update)
 		{
 			continue;
 		}
-		const SlCollisionAlgorithm* const algorithm = algorithms->m_table[otherShape->m_shapeType + shape->m_shapeType * ::kSlCollisionAlgorithm_Kinds];
+		const SlCollisionAlgorithm* const algorithm = algorithms->m_table[otherShape->m_shapeType + shape->m_shapeType * kSlCollisionAlgorithm_Kinds];
 		if (algorithm == 0)
 		{
 			continue;
@@ -128,7 +127,7 @@ void SlCollisionPhantom::UpdateSAPVisibility(unsigned int visible)
 			m_sapHandle = SlCollShape::kNoSAPHandle;
 		}
 	}
-	m_pairs.Consolidate(0x10);
+	m_pairs.Consolidate(16);
 }
 
 void SlCollisionPhantom::AddOverlap(const SlCollisionResultInfo& info)
@@ -223,7 +222,7 @@ void SlCollisionResultInterface::GenerateContactInfo(SlCollisionPointContact& co
 		contact.m_material[1] = triangle->m_material[1];
 		contact.m_material[2] = triangle->m_material[2];
 		contact.m_material[3] = triangle->m_material[3];
-		const SlSimdMath::SlVector4* const vertices = triangle->m_pVertices;
+		const SlSimdMath::SlVector4* const vertices = m_pTriangle->m_pVertices;
 		const SlVec first(&vertices[0].X());
 		const SlVec local = SlSimdMath::Normalise3(SlSimdMath::Cross3(SlVec(vertices[1]) - first, SlVec(vertices[2]) - first));
 		SlCollisionObject* object = result.m_pObjectA;
@@ -236,12 +235,12 @@ void SlCollisionResultInterface::GenerateContactInfo(SlCollisionPointContact& co
 		{
 			(SlVec(contact.m_normal) * SlSimdMath::SlVec(g_SlVector4_NegativeOne)).Store(&contact.m_normal.X());
 		}
-		if (triangle->m_pVertices != 0)
+		if (m_pTriangle->m_pVertices != 0)
 		{
 			const SlSimdMath::SlMat transform(object->m_worldTransform);
-			contact.m_triangle[0] = triangle->m_pVertices[0];
-			contact.m_triangle[1] = triangle->m_pVertices[1];
-			contact.m_triangle[2] = triangle->m_pVertices[2];
+			contact.m_triangle[0] = m_pTriangle->m_pVertices[0];
+			contact.m_triangle[1] = m_pTriangle->m_pVertices[1];
+			contact.m_triangle[2] = m_pTriangle->m_pVertices[2];
 			for (int i = 0; i < 3; ++i)
 			{
 				SlSimdMath::TransformPoint(SlVec(contact.m_triangle[i]), transform).Store(&contact.m_triangle[i].X());

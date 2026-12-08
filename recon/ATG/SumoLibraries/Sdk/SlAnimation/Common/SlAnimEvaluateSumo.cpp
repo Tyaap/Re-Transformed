@@ -1,18 +1,16 @@
-// An evaluator (0x0C bytes) owns a work buffer (its size, and the memory) for the
-// reference evaluation: the blend tree becomes a command list run over a ring of poses in the
-// buffer, and the result goes into the skeleton pose's matrices and user data. The platform
-// part evaluates nothing (0: not handled), so the reference code always runs.
+// An evaluator owns a work buffer (its size, and the memory) for the evaluation: the blend tree
+// becomes a command list run over a ring of poses in the buffer, and the result goes into the skeleton
+// pose's matrices and user data. The platform part may take the evaluation (a non-zero result); on PC
+// it does not, so this code always runs.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlAnimEvaluateSumo.h"
-
 #include "SlSkeleton/Common/SlSkeletonPose.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimCompletion.h"
+#include "SlAnimCompletion.h"
 #include "SlEngineInitParams.h"
 #include "SumoAnimSpu.h"
-#include <intrin.h>
-
-#include "SlAnimation/Common/SlAnimAllocator.h"
+#include "SlAnimAllocator.h"
 #include "SlFile/Common/SlHeapAllocator.h"
+#include <intrin.h>
 
 SlAnimEvaluateSumo::SlAnimEvaluateSumo()
 {
@@ -31,7 +29,7 @@ void SlAnimEvaluateSumo::Init(SlAnimManagerInitParams* params)
 	m_platform.Init(params);
 	const unsigned int size = params->m_evaluateBufferSize;
 	m_bufferSize = size;
-	m_pBuffer = SlAnimAllocator::ms_tCpuAllocator.m_pAllocLow(size, 0x40);
+	m_pBuffer = SlAnimAllocator::ms_tCpuAllocator.m_pAllocLow(size, 64);
 }
 
 void SlAnimEvaluateSumo::Shutdown()
@@ -59,7 +57,7 @@ void SlAnimEvaluateSumo::Evaluate2(SlSkeletonPose* pose, unsigned int branchCoun
 		return;
 	}
 	const SlSkeletonData* const skeleton = pose->m_pSkeleton != 0 ? pose->m_pSkeleton->m_pHeader : 0;
-	if (reinterpret_cast<SlAnimEvaluateSumoPlatform*>(this)->SlAnimEvaluateSumoPlatform::Evaluate2(pose, branchCount, branches, leafCount, leaves, completion) != 0)
+	if (m_platform.SlAnimEvaluateSumoPlatform::Evaluate2(pose, branchCount, branches, leafCount, leaves, completion) != 0)
 	{
 		return;
 	}
@@ -67,11 +65,11 @@ void SlAnimEvaluateSumo::Evaluate2(SlSkeletonPose* pose, unsigned int branchCoun
 	SumoAnimSpuInitialize(&context, 0, m_pBuffer, m_bufferSize, skeleton->m_jointCount, skeleton->m_channelCount);
 	if (branchCount != 0)
 	{
-		SumoAnimProcessBlendTree(&context, 0x4000, branches, branchCount, leaves, leafCount, skeleton);
+		SumoAnimProcessBlendTree(&context, 16384, branches, branchCount, leaves, leafCount, skeleton);
 	}
 	else
 	{
-		SumoAnimProcessBlendTree(&context, 0x8000, branches, branchCount, leaves, leafCount, skeleton);
+		SumoAnimProcessBlendTree(&context, 32768, branches, branchCount, leaves, leafCount, skeleton);
 	}
 	SumoAnimPoseInfo result;
 	SumoAnimPoseStackGetPose(&context, &result, 0);
@@ -84,8 +82,7 @@ void SlAnimEvaluateSumo::Evaluate2(SlSkeletonPose* pose, unsigned int branchCoun
 	}
 }
 
-// the platform half does nothing on PC: its constructor, destructor, Init and Shutdown are
-// empty
+// the platform half does nothing: its constructor, destructor, Init and Shutdown are empty
 SlAnimEvaluateSumoPlatform::SlAnimEvaluateSumoPlatform()
 {
 }
@@ -102,7 +99,7 @@ void SlAnimEvaluateSumoPlatform::Shutdown()
 {
 }
 
-// nothing done here on PC: the reference evaluation runs
+// nothing done here: the reference evaluation runs
 int SlAnimEvaluateSumoPlatform::Evaluate2(SlSkeletonPose*, unsigned int, SlAnimBlendBranch*, unsigned int,
 	SlAnimBlendLeaf*, SlAnimCompletion*)
 {

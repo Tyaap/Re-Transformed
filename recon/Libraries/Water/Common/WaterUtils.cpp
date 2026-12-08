@@ -32,7 +32,7 @@ int WaterUtils_IsTextureLoaded(const SePtr<SeDefinitionTextureNode>& node)
 	}
 	if (node->GetTexture().Get() == 0)
 	{
-		// the node's texture loaded as after a file load
+		// no texture yet: run the node's file load step
 		node->OnCreatedObjectFromFile();
 	}
 	return node->GetTexture().Get() != 0;

@@ -1,4 +1,4 @@
-#include "Libraries/Race/Source/NetUtilAppImpl.h"
+#include "NetUtilAppImpl.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SuMTRand.h"
 #include "PartyManager.h"
@@ -22,6 +22,7 @@ unsigned char PartyManager_GetMasterMemberIfReady()
 	}
 	return static_cast<unsigned char>(PartyManager::GetMasterMember());
 }
+
 // Libraries/Race/Source/NetUtilAppImpl.cpp -- the game's side of the SumoNet utility functions (the console
 // build's file Libraries\Race\Source\NetUtilAppImpl.cpp: Net_GetRandInt, Net_GetRandFloat, ...).
 

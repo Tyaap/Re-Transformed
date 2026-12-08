@@ -1,5 +1,5 @@
 #include "CameoBehaviourBase.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
+#include "CameoObject.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeApp.h"
@@ -11,49 +11,35 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
-#include <math.h>
-#include <string.h>
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SeAnimation/Common/SeAnimatorLocator.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "Libraries/Race/Source/WaveGen.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include <float.h>
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// Leaving a cameo behaviour drops its playing animation and its object, clears the current record
-// and forgets the two closest racers.
-// The constructor: the state and message receiver bases, no object or animation, the empty lists
-// and time lines, and the trigger ray added to the collision world. The destructor takes the ray
-// out again.
-// TurnToClosestRacer turns the object about Y towards the closest racer: the angle from the
-// object's starting forward to the racer, taken the short way round, is approached at half a
-// radian a second from m_yaw, and applied on top of the starting world matrix. The first entity
-// below the object and the object's animator go back to identity local matrices.
+#include <math.h>
+#include <string.h>
+#include <new>
+#include <float.h>
 
 class Message;
-
-// BuildTimeLines makes the time line records: every time line node, the hash of its tag and its
-// parent when that is an animation stream.
 
 void CameoBehaviourBase::OnMsg(Message*)
 {
@@ -65,8 +51,8 @@ int CameoBehaviourBase::IsRacerWithinActivateRadius(unsigned int first)
 	{
 		for (unsigned int i = 0; i < m_activateVolumes.GetSize(); ++i)
 		{
-			const TriggerPhantomInstanceNode* const volume = i < m_activateVolumes.GetSize() ? m_activateVolumes[i] : 0;
-			if (volume->m_racerHitMask != 0 && TriggerPhantomInstanceNode_GetFirstRacerIndexInMask(volume) != -1)
+			TriggerPhantomInstanceNode* const volume = i < m_activateVolumes.GetSize() ? m_activateVolumes[i] : 0;
+			if (volume->m_racerHitMask != 0 && volume->GetCollidedRacer() != -1)
 			{
 				return 1;
 			}
@@ -99,8 +85,8 @@ int CameoBehaviourBase::IsRacerWithinDeActivateRadius(unsigned int first)
 	{
 		for (unsigned int i = 0; i < m_deactivateVolumes.GetSize(); ++i)
 		{
-			const TriggerPhantomInstanceNode* const volume = i < m_deactivateVolumes.GetSize() ? m_deactivateVolumes[i] : 0;
-			if (volume->m_racerHitMask != 0 && TriggerPhantomInstanceNode_GetFirstRacerIndexInMask(volume) != -1)
+			TriggerPhantomInstanceNode* const volume = i < m_deactivateVolumes.GetSize() ? m_deactivateVolumes[i] : 0;
+			if (volume->m_racerHitMask != 0 && volume->GetCollidedRacer() != -1)
 			{
 				return 1;
 			}
@@ -172,6 +158,8 @@ void CameoBehaviourBase::UpdateClosestRacers()
 	}
 }
 
+// Leaving a cameo behaviour drops its playing animation and its object, clears the current record
+// and forgets the two closest racers.
 void CameoBehaviourBase::OnExit()
 {
 	m_animation = 0;
@@ -193,7 +181,7 @@ void CameoBehaviourBase::UpdateVisibility(float distanceSq)
 		return;
 	}
 	SeNodeBase* const node = m_object->m_animator;
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing ||
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing ||
 		SlSimdMath::LengthSq3(SlSimdMath::SlVec(m_pClosestRacer->GetPhysPosition()) - m_object->m_world.row[3]).X() < distanceSq)
 	{
 		node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender, 0);
@@ -250,6 +238,10 @@ SeInstanceNode* CameoBehaviourBase::PlayTimeLine(unsigned int hash, unsigned int
 	return line->m_node;
 }
 
+// TurnToClosestRacer turns the object about Y towards the closest racer: the angle from the
+// object's starting forward to the racer, taken the short way round, is approached at half a
+// radian a second from m_yaw, and applied on top of the starting world matrix. The first entity
+// below the object and the object's animator go back to identity local matrices.
 void CameoBehaviourBase::TurnToClosestRacer()
 {
 	if (m_pClosestRacer == 0)
@@ -334,6 +326,9 @@ void CameoBehaviourBase::TurnToClosestRacer()
 	}
 }
 
+// The constructor: the state and message receiver bases, no object or animation, the empty lists
+// and time lines, and the trigger ray added to the collision world. The destructor takes the ray
+// out again.
 CameoBehaviourBase::CameoBehaviourBase()
 {
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Add(&m_ray);
@@ -347,6 +342,8 @@ CameoBehaviourBase::~CameoBehaviourBase()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
 }
 
+// BuildTimeLines makes the time line records: every time line node, the hash of its tag and its
+// parent when that is an animation stream.
 void CameoBehaviourBase::BuildTimeLines()
 {
 	for (unsigned int i = 0; i != m_timeLineNodes.GetSize(); ++i)
@@ -368,10 +365,9 @@ void CameoBehaviourBase::BuildTimeLines()
 	}
 }
 
-// OnEnter: the object and its starting matrices, every list of the nodes below it (the trigger
+// the object and its starting matrices, every list of the nodes below it (the trigger
 // volumes sorted by tag into activate, deactivate and phantoms, each told its cameo), the position
 // node (tag "TrackerLocator") and the time lines.
-
 void CameoBehaviourBase::OnEnter()
 {
 	m_object = static_cast<CameoObjectInstanceNode*>(GetOwnerObject());

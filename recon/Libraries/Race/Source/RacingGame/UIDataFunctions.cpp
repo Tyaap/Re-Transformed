@@ -1,7 +1,6 @@
-#include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
+#include "UIDataFunctions.h"
 #include "ASNProfileSave.h"
 #include "Libraries/Race/Source/CharacterXPInfo.h"
-
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameInfo.h"
 #include "Libraries/Race/Source/GameManager.h"
@@ -11,22 +10,16 @@
 #include "Race_GameTypeBillyHatchet.h"
 #include "Libraries/Race/Source/Race_GameType_HotLap.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
-
 #include "Track.h"
-
 #include "Libraries/Race/Source/UserManager.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "RacePosition.h"
 #include "eFinishReason.h"
-#include <stdio.h>
-
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/StickerFunctions.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -42,8 +35,6 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "SlCore/Common/SlStringT.h"
-
-#include <string.h>
 #include "Libraries/Race/Source/Frontend/FeUnlock.h"
 #include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/TimeTrialPlayer.h"
@@ -54,19 +45,16 @@
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include <float.h>
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <float.h>
 
 // Small getters the result / award screens bind their texts and icons to.
-// These are free functions with no generated declarations, so their signatures are not from the original (return types chosen
-// to fit). The awards (gRewardProcess: m_shown {sticker, racer, value}, m_count) and the world tour tables are described by use.
-// The text buffers are the original static buffers.
-
-extern RewardProcessing gRewardProcess;                             // 0x00C56528  (the awards: m_shown, m_count)
 
 namespace
 {
-	const unsigned int kEventsPerChapter = 0x18;
+	const unsigned int kEventsPerChapter = 24;
 	const int kMaxAwardsToDisplay = 5;
 
 	// Guessed: the names.
@@ -76,7 +64,7 @@ namespace
 		kLap_OldBest = 4
 	};
 
-	const unsigned int kNumProfileStickers = 0x87;
+	const unsigned int kNumProfileStickers = 135;
 
 	const float kNoProfileTime = FLT_MAX;
 	const int kNumGhostGroups = 8;
@@ -85,11 +73,11 @@ namespace
 
 	const unsigned int kNumLevels = 5;
 	const unsigned int kNumStaffTimes = 4;
-	const int kNoProfileXP = 0x96;
+	const int kNoProfileXP = 150;
 
-	const unsigned int kScoreTextSize = 0x40;
+	const unsigned int kScoreTextSize = 64;
 
-	const unsigned int kOutcomeSize = 0x40;
+	const unsigned int kOutcomeSize = 64;
 	const unsigned int kNumPlaces = 10;
 
 	const int kBoardOnline = 1;
@@ -104,22 +92,19 @@ namespace
 		}
 		return GameDatabase::GetStickerFromOrderIndex(sticker + 1);
 	}
-}
 
-// every controller uses the fifth options layout on PC
-unsigned int GetControllerOptionsLayout(unsigned int)
-{
-	return 5;
-}
-
-namespace
-{
 	// an unsigned char index (the caller tests the bound first)
 	const RewardInteresting& Award(unsigned char index)
 	{
 		const int entry = index;
 		return entry < gRewardProcess.m_count ? gRewardProcess.m_shown[entry] : gRewardProcess.m_shown[0];
 	}
+}
+
+// every controller uses the fifth options layout
+unsigned int GetControllerOptionsLayout(unsigned int)
+{
+	return 5;
 }
 
 int GetPlacingScreenPointsForRacer(int racerIndex)
@@ -148,14 +133,14 @@ bool GetHasPlayerEarnedMod(int racerIndex)
 
 char* GetPlayerModEarnedTitleText(int player)
 {
-	static char szBuffer[64];                                               // 0x00C52440
+	static char szBuffer[64];  // 0x00C52440
 	sprintf(szBuffer, "#Mod Earned Title Player (%d)", player);
 	return szBuffer;
 }
 
 char* GetPlayerModEarnedDescriptionText(int player)
 {
-	static char szBuffer[64];                                               // 0x00C52480
+	static char szBuffer[64];  // 0x00C52480
 	sprintf(szBuffer, "#Mod Earned Description Player (%d)", player);
 	return szBuffer;
 }
@@ -286,7 +271,9 @@ bool GetHasEarnedLicenseUpgrade()
 	{
 		return false;
 	}
-	if (GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "Rank B") || GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "Rank A") || GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "Rank S") ||
+	if (GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "Rank B") ||
+		GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "Rank A") ||
+		GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "Rank S") ||
 		GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "SEGA All Star") || GameManager::ms_pSE_RTTI_SINGLETON->WasJustAwarded(user, "SEGA Super Star"))
 	{
 		return true;
@@ -359,7 +346,7 @@ int GetNumberOfStickersEarned()
 
 char* GetStickerEarnedIcon(unsigned char slot)
 {
-	static char szBuffer[0x40];                                             // 0x00C524C0
+	static char szBuffer[64];  // 0x00C524C0
 	unsigned int sticker = 0;
 	if (slot < 8)
 	{
@@ -442,6 +429,7 @@ unsigned int GetSelectedWTChapter()
 	}
 	return chapter;
 }
+
 unsigned int GetSelectedWTEvent()
 {
 	unsigned int selected = cWorldTourSelectEvent::m_uiSelectedEvent[cWorldTourChapterSelect::m_uiSelectedChapter];
@@ -501,7 +489,7 @@ unsigned int GetAwardsAwardDescription(unsigned char award)
 
 const char* GetAwardsAwardGamerScore(unsigned char award)
 {
-	static char szBuffer[32];                                               // 0x00C52500
+	static char szBuffer[32];  // 0x00C52500
 	szBuffer[0] = 0;
 	sprintf(szBuffer, "%d", Award(award).value);
 	return szBuffer;
@@ -509,7 +497,7 @@ const char* GetAwardsAwardGamerScore(unsigned char award)
 
 const char* GetAwardsAwardNumber(unsigned char award)
 {
-	static char szBuffer[32];                                               // 0x00C52520
+	static char szBuffer[32];  // 0x00C52520
 	szBuffer[0] = 0;
 	const RewardInteresting& entry = Award(award);
 	if (GameManager::ms_pSE_RTTI_SINGLETON->GetStickerSpreadsheetInfo(entry.sticker) != 0)
@@ -521,7 +509,7 @@ const char* GetAwardsAwardNumber(unsigned char award)
 
 const char* GetAwardsAwardSticker(int award)
 {
-	static char szBuffer[0x10];                                             // 0x00C52540
+	static char szBuffer[16];  // 0x00C52540
 	if (award < gRewardProcess.m_count)
 	{
 		sprintf(szBuffer, "PH_%d.tga", Award(award).sticker + 1);
@@ -541,19 +529,19 @@ bool GetRacerFinished(Racer* racer)
 {
 	switch (RaceHandler::GetFinishReason(racer->m_index))
 	{
-	case ::eFinishReason_Finished:
+	case eFinishReason_Finished:
 		return true;
-	case ::eFinishReason_None:
-	case ::eFinishReason_TimeOver:
-	case ::eFinishReason_Eliminated:
-	case ::eFinishReason_Failed:
-	case ::eFinishReason_Beaten:
+	case eFinishReason_None:
+	case eFinishReason_TimeOver:
+	case eFinishReason_Eliminated:
+	case eFinishReason_Failed:
+	case eFinishReason_Beaten:
 		return false;
 	}
 	return false;
 }
 
-// the grand prix next race screen's track name and picture of a round (both compile to a jump)
+// the grand prix next race screen's track name and picture of a round
 unsigned int GetNextRaceGPTrackInfoLine2(int round)
 {
 	return GrandPrixTournament::GetRoundTrackName(round);
@@ -590,6 +578,7 @@ void RaceFinishOrder::SetPlace(int racer, int place)
 {
 	m_pPlaces[racer] = place;
 }
+
 unsigned char GetTimeTrialBeatenStaffGhosts()
 {
 	const bool mirrored = g_GameConfig.m_mirrored != 0;
@@ -610,21 +599,8 @@ float GetOldBestCurrentTimeTrialTime()
 	return best;
 }
 
-// GetPlayerTimeTrialPosition: for the online board (1, with the network) the profile's leaderboard rank (-1 when unknown);
+// for the online board (1, with the network) the profile's leaderboard rank (-1 when unknown);
 // otherwise 4 minus the staff ghost level reached, or 0 once all staff ghosts are beaten.
-// Small getters of the results / level up screens. The stickers just earned (GameManager's count, then the order indices) give
-// the sticker records (title word, description). The character XP table gives each level's XP; a level is the last one whose XP
-// is not above the points (0..5). The staff ghosts are 3, or 4 with the extra set unlocked (the profile's); the profile's best
-// time beats the staff times (the track's, mirrored) below the first one above it. A racer's name is its party member name (a
-// local player while the party is up), its network name (a remote player) or its driver's name. The XP a player earned adds
-// the mode's XP (world tour / time attack), the two scoring totals and the online or grand prix / single race / party XP; the
-// total is the profile's XP for the character (the three special characters count from the top level plus what was earned) or,
-// without a profile, level 1 plus 150.
-// GetPartyPlayScoreValue writes a racer's results column value ("0" first): Billy Hatchet the racer's bananas (the game type's
-// value per racer; the WON / LOST text is behind a check that is always false (a "return 0" member called on the racer),
-// last alive the survival time (the game type's value per racer; for the battle race event the secondary game type's), chaos the
-// chao count, points the stats' points; otherwise the finish time for a finished racer (finish reason 1, the stats' finish time)
-// or "DNF".
 int GetPlayerTimeTrialPosition(unsigned int board)
 {
 	if (PartyManager::IsNetworkAvailableForMaster(false) && board == kBoard_Online)
@@ -701,6 +677,7 @@ unsigned int GetPartyPlayScoreHeading()
 	return Hash("TIME_HEADING");
 }
 
+// writes the racer's results column value into out: "0" first, then the event type's score for the racer, else its finish time, or "DNF"
 void GetPartyPlayScoreValue(int racerIndex, CSizedStringGen* out)
 {
 	strcpy_s(out->m_pBuffer, kScoreTextSize, "0");
@@ -716,11 +693,11 @@ void GetPartyPlayScoreValue(int racerIndex, CSizedStringGen* out)
 		{
 			if (static_cast<Race_GameTypeBillyHatchet*>(RaceHandler::m_pGameType)->HasBallWon() != 0)
 			{
-				strcpy_s(out->m_pBuffer, kScoreTextSize, static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(
+				strcpy_s(out->m_pBuffer, kScoreTextSize, EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(
 					Hash("RESULTS"), Hash("WON")));
 				return;
 			}
-			strcpy_s(out->m_pBuffer, kScoreTextSize, static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(
+			strcpy_s(out->m_pBuffer, kScoreTextSize, EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(
 				Hash("RESULTS"), Hash("LOST")));
 			return;
 		}
@@ -749,21 +726,21 @@ void GetPartyPlayScoreValue(int racerIndex, CSizedStringGen* out)
 	}
 	switch (RaceHandler::GetFinishReason(racer->m_index))
 	{
-	case ::eFinishReason_Finished:
+	case eFinishReason_Finished:
 		if (racer->m_pRacerStats != 0)
 		{
 			strcpy_s(out->m_pBuffer, kScoreTextSize, CreateStringFromTimeMS(racer->m_pRacerStats->m_finishTime, false, false));
 			return;
 		}
 		break;
-	case ::eFinishReason_None:
-	case ::eFinishReason_TimeOver:
-	case ::eFinishReason_Eliminated:
-	case ::eFinishReason_Failed:
-	case ::eFinishReason_Beaten:
+	case eFinishReason_None:
+	case eFinishReason_TimeOver:
+	case eFinishReason_Eliminated:
+	case eFinishReason_Failed:
+	case eFinishReason_Beaten:
 		break;
 	}
-	strcpy_s(out->m_pBuffer, kScoreTextSize, static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(
+	strcpy_s(out->m_pBuffer, kScoreTextSize, EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(
 		Hash("RESULTS"), Hash("DNF")));
 }
 
@@ -851,7 +828,7 @@ const char* GetAwardsPlayerNameString(unsigned char award)
 
 const char* GetProfileStickerForRacer(int racerIndex, unsigned int slot)
 {
-	static char szBuffer[0x40];                                             // 0x00C52550
+	static char szBuffer[64];  // 0x00C52550
 	if (RaceHandler::m_ppCar == 0 || racerIndex < 0 || racerIndex >= RaceHandler::m_iNumCarsInRace)
 	{
 		return "empty.tga";
@@ -930,9 +907,8 @@ const char* GetTopThreePlayerNameString(int position)
 	return "PLAYER NAME";
 }
 
-// GetBestProflieTimeTrialTime: the best time the profile holds for the current track (and the current staff ghost set, flag bit
-// 0): 8 groups (0x12078 bytes apart) of 6 records (0x3014 bytes apart: the track hash, the flags and the time); FLT_MAX when
-// there is none.
+// the best time the profile holds for the current track and mirrored setting (flag bit 0), over its 8 groups of 6 ghost
+// records; FLT_MAX when there is none.
 float GetBestProflieTimeTrialTime()
 {
 	float best = kNoProfileTime;
@@ -998,7 +974,7 @@ unsigned int GetStaffGhostsBeatenByProfile()
 
 const char* GetPlayerModEarnedIcon(int)
 {
-	// (placeholder behaviour of the original: a random mod icon)
+	// a random mod icon
 	unsigned int seed = RandGame.genrand_u32();
 	switch (seed & 7)
 	{
@@ -1069,8 +1045,8 @@ int GetPlayerCurrentXP(int index)
 	return GetXPForLevel(kNumLevels) + GetPlayerEarnedXP(index) + 1;
 }
 
-// GetWorldTourEventOutcomeString: the selected world tour event's result for a racer. The game type's criteria value is shown as
-// a time ("m:ss.hh", thousandths for event type 0x20000, "-:--.--" for none) when the event's goal is timed (its goal record);
+// the selected world tour event's result for a racer. The game type's criteria value is shown as
+// a time ("m:ss.hh", thousandths for the hot lap event type, "-:--.--" for none) when the event's goal is timed (its goal record);
 // otherwise an eliminated racer (finish reason 3) in a last alive event (or an elimination event the mode marks as succeeded,
 // with -1) reads "ELIMINATED", and anything else fills the goal text (the current event's goal text, or the second one when it
 // has one and the racer has not succeeded): {n} the value, {p} the finishing place's text (1..10), {d} / {t} the versus / tank
@@ -1081,7 +1057,7 @@ void GetWorldTourEventOutcomeString(char* out, int racer)
 	const unsigned int eventIndex = GetSelectedWTEvent();
 	const EventInfo* const current = RaceHandler::m_pCurrentEvent;
 	const WTBaseNodeInfo node = chapter->m_nodes[eventIndex];
-	char places[kNumPlaces][0x20] = {
+	char places[kNumPlaces][32] = {
 		"FINISH_1ST", "FINISH_2ND", "FINISH_3RD", "FINISH_4TH", "FINISH_5TH",
 		"FINISH_6TH", "FINISH_7TH", "FINISH_8TH", "FINISH_9TH", "FINISH_10TH",
 	};
@@ -1108,7 +1084,7 @@ void GetWorldTourEventOutcomeString(char* out, int racer)
 		}
 		return;
 	}
-	if (RaceHandler::GetFinishReason(racer) == ::eFinishReason_Eliminated &&
+	if (RaceHandler::GetFinishReason(racer) == eFinishReason_Eliminated &&
 		(GetEventType() == eEventType_Battle || (GetEventType() == eEventType_Pursuit && RaceHandler::m_pGameType->Succeeded(-1) != 0)))
 	{
 		sprintf_s(out, kOutcomeSize, "%s", ::GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash("ELIMINATED")));
@@ -1152,8 +1128,8 @@ void GetWorldTourEventOutcomeString(char* out, int racer)
 	strcpy_s(out, kOutcomeSize, result.AsChar());
 }
 
-// GetRacerPoints: the points of a racer (index below 10) so far: in a grand prix (mode 2) those of its finishing place, in a
-// tournament (mode 5) its score up to the last round when it takes part in the current one (the last round's finish state).
+// the points of a racer (index below 10) so far: in party play (mode 2) those of its finishing place, in a grand prix (mode
+// 5) its score in the last round when it finished that round.
 int GetRacerPoints(Racer* racer)
 {
 	if (racer == 0)
@@ -1202,13 +1178,11 @@ int GetRacerDelta(Racer* racer)
 	switch (GetGameMode())
 	{
 	case eGameMode_PartyPlay:
-	{
 		if (!RaceFinishOrder::GetInstance()->CanGetDelta())
 		{
 			return 0;
 		}
 		return RaceFinishOrder::GetInstance()->GetRacerDelta(index);
-	}
 	case eGameMode_GrandPrix:
 		if (GrandPrixTournament::m_CurrentRound == 1)
 		{
@@ -1227,8 +1201,8 @@ int GetRacerDelta(Racer* racer)
 	return previous < current ? -1 : 0;
 }
 
-// A racer's points: in a grand prix (mode 2) its points in the finishing order (index below 10), in
-// a tournament (mode 5) its scores of the rounds so far summed.
+// A racer's points: in party play (mode 2) its points in the finishing order, in a grand prix (mode 5) its scores of the
+// rounds so far summed.
 int GetRacerPointsTotal(Racer* racer)
 {
 	if (racer != 0)
@@ -1263,9 +1237,9 @@ unsigned int GetPlayerCurrentLevel(int character)
 			break;
 		}
 		++level;
-		if (5 < static_cast<int>(level))
+		if (static_cast<int>(kNumLevels) < static_cast<int>(level))
 		{
-			return 5;
+			return kNumLevels;
 		}
 	}
 	const int previous = static_cast<int>(level) - 1;
@@ -1321,7 +1295,7 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 		{
 			const unsigned int level = GetStaffGhostsBeatenByProfile();
 			player.m_time = g_GameConfig.m_mirrored == 0 ? info->m_staffGhostTimes[3 - level] : info->m_staffGhostTimesMirrored[3 - level];
-			SlStringT<char>::IntReserve(player.m_name, 0x20);
+			SlStringT<char>::IntReserve(player.m_name, 32);
 			player.m_racer = info->m_staffChars[3 - level];
 			player.m_valid = 1;
 			const char* key = 0;
@@ -1336,7 +1310,7 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 			if (key != 0)
 			{
 				const unsigned int text = Hash(key);
-				const char* const name = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(Hash("BUTTON_BAR"), text);
+				const char* const name = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(Hash("BUTTON_BAR"), text);
 				player.m_name = name != 0 ? name : "Unknown";
 			}
 		}
@@ -1361,7 +1335,7 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 		{
 			const unsigned int level = GetTimeTrialLeaderboardRow(row, board);
 			player.m_time = g_GameConfig.m_mirrored == 0 ? info->m_staffGhostTimes[3 - level] : info->m_staffGhostTimesMirrored[3 - level];
-			SlStringT<char>::IntReserve(player.m_name, 0x20);
+			SlStringT<char>::IntReserve(player.m_name, 32);
 			player.m_racer = info->m_staffChars[3 - level];
 			player.m_valid = 1;
 			const char* key = 0;
@@ -1376,7 +1350,7 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 			if (key != 0)
 			{
 				const unsigned int text = Hash(key);
-				const char* const name = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(Hash("BUTTON_BAR"), text);
+				const char* const name = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(Hash("BUTTON_BAR"), text);
 				player.m_name = name != 0 ? name : "Unknown";
 			}
 		}
@@ -1391,14 +1365,14 @@ TimeTrialPlayer GetTimeTrialPlayer(unsigned int row, unsigned int board)
 // The unlocked track's title, with its mirrored variant; 0 for a track not unlocked.
 unsigned int GetTrackEarnedText(int track)
 {
-	char name[0x80];
-	::std::vector<FeUnlock*> tracks = ::cProgressUnlockHelpers::GetUnlockedTracks();
+	char name[128];
+	std::vector<FeUnlock*> tracks = ::cProgressUnlockHelpers::GetUnlockedTracks();
 	if (static_cast<unsigned int>(track) < tracks.size() && track >= 0)
 	{
-		strcpy_s(name, 0x80, GameDatabase::GetTrackFromIndex(FeGameDatabaseHelpers::GetTrackIndex(tracks.at(track)->m_value))->m_pSumoToolRefString);
+		strcpy_s(name, sizeof(name), GameDatabase::GetTrackFromIndex(FeGameDatabaseHelpers::GetTrackIndex(tracks.at(track)->m_value))->m_pSumoToolRefString);
 		if (g_GameConfig.m_mirrored != 0)
 		{
-			strcat_s(name, 0x80, "_MIRRORED");
+			strcat_s(name, sizeof(name), "_MIRRORED");
 		}
 		return Hash(name);
 	}
@@ -1407,7 +1381,7 @@ unsigned int GetTrackEarnedText(int track)
 
 unsigned int GetTrackEarnedIcon(int track)
 {
-	::std::vector<FeUnlock*> tracks = ::cProgressUnlockHelpers::GetUnlockedTracks();
+	std::vector<FeUnlock*> tracks = ::cProgressUnlockHelpers::GetUnlockedTracks();
 	if (static_cast<unsigned int>(track) < tracks.size() && track >= 0)
 	{
 		return GameDatabase::GetTrackFromIndex(FeGameDatabaseHelpers::GetTrackIndex(tracks.at(track)->m_value))->m_trackLobbyImageHash;
@@ -1418,7 +1392,7 @@ unsigned int GetTrackEarnedIcon(int track)
 // The first unlocked game mode's name.
 const char* GetGameModeEarnedText()
 {
-	::std::vector<FeUnlock*> modes = ::cProgressUnlockHelpers::GetUnlockedGameModes();
+	std::vector<FeUnlock*> modes = ::cProgressUnlockHelpers::GetUnlockedGameModes();
 	if (modes.size() != 0)
 	{
 		return GameDatabase::GetEvent(modes[0]->m_value)->m_displayName;
@@ -1428,7 +1402,7 @@ const char* GetGameModeEarnedText()
 
 unsigned int GetGameModeEarnedIcon()
 {
-	::std::vector<FeUnlock*> modes = ::cProgressUnlockHelpers::GetUnlockedGameModes();
+	std::vector<FeUnlock*> modes = ::cProgressUnlockHelpers::GetUnlockedGameModes();
 	if (modes.size() != 0)
 	{
 		return GameDatabase::GetEvent(modes[0]->m_value)->m_sumoToolImageHash;

@@ -5,7 +5,7 @@
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneRef.h"
 
 class SlSceneManager;
 
@@ -52,7 +52,7 @@ int SlSceneSSAOFogTask::Id() const  // 0x0064C9D0
 
 int SlSceneSSAOFogTask::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(SlSceneSSAOFogTask::Id()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneSSAOFogTask::Id()) || id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // the tasks and the textures kept (the tasks arrive by value)

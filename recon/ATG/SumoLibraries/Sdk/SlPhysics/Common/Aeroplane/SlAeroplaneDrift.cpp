@@ -1,8 +1,8 @@
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlAeroplaneDrift.h"
 #include "SlAeroplaneSetup.h"
-#include <math.h>
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 void SlAeroplaneDrift::ForceEndDrift(unsigned int reason)
 {

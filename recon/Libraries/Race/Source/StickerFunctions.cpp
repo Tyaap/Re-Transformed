@@ -1,28 +1,27 @@
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-
-#include "Libraries/Race/Source/StickerFunctions.h"
+#include "Racer.h"
+#include "StickerFunctions.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "TrackManager.h"
 #include "World.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SuMTRand.h"
 #include "GrandPrixTournament.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "GameConfig.h"
 #include "Finisher.h"
-#include <string.h>
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "User.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
 
 // The results screen's "interesting stuff": for every sticker (the GameManager count of them) the human racer (control
 // neither 7 nor 9) who was just awarded it with the highest value, as {sticker, racer, value} entries (0xC bytes each).
@@ -344,7 +343,7 @@ void RewardProcessing::AwardRaceStickers(Racer* racer)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "Scud Racer", 1, 0);
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour && g_GameConfig.m_difficulty == 3 && racer->m_pUser != 0)
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_WorldTour && g_GameConfig.m_difficulty == kDifficulty_Hardest && racer->m_pUser != 0)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "Hardcore", 1, 0);
 	}

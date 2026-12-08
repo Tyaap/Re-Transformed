@@ -4,7 +4,6 @@
 #include "RaceHandler.h"
 #include "Race_GameTypeShinobi.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/World.h"
@@ -14,13 +13,10 @@
 #include "HudMsgParam.h"
 #include "RacePosition.h"
 #include "SmsMsgParam.h"
-#include <stdlib.h>
-#include <string.h>
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/TextHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlInput/Common/SlGamepad.h"
-
 #include "Libraries/Race/Source/ResourceList.h"
 #include "Libraries/Race/Source/ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
@@ -33,15 +29,14 @@
 #include "GameEffectParticleSystem.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeCaptureChao.h"
+#include "Race_GameTypeCaptureChao.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "RacerNavMarker.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <math.h>
 #include "Libraries/Race/Source/Inventory.h"
 #include "WarningIndicatorService.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
@@ -51,16 +46,14 @@
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Race/Source/Race_GameTypeBattle.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Libraries/Race/Source/RaceDirector.h"
 #include "RacerLives.h"
 #include "RacerMarkerService.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "Libraries/Race/Source/GameManager.h"
 #include "cFrontEndManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
@@ -71,15 +64,17 @@
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/HUDObject_GMVersusScore.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
 
 // The "capture" arena mode (a tag game: the racers that hold the bomb, bit set in the captured mask, chase the
 // others; touching a free racer captures it). Free racers score for surviving, captors for each capture, by how
 // many racers are still free; the point table is per difficulty. The round timer, the targeted
 // racer shown on the mini map, the racer credited at the end and five capture counters are kept on the mode.
-// The k* names and ScoreRow are descriptive.
 // SetupGameModeUI creates the mode's second screen UI once (it knows the game type and sets up the touch screen)
 // and resets it. EnableGameNodes creates the mode's entities when the nodes are switched on.
 // StartSetupLoad reloads the tuning file when it exists, loads the versus overlay scene (resource type 4) and the
@@ -101,18 +96,17 @@ struct ShinobiScoreRow
 // one event (difficulty) row of the Shinobi worksheet
 struct ShinobiEventRow
 {
-	int m_timeLimit;          // +0x00 Time_limit
-	int m_lastManTimer;       // +0x04 Last_man_timer
-	int m_shinobiSpeed;       // +0x08 Shinobi_speed
-	int m_scoreTimer;         // +0x0C Score_Timer
+	int m_timeLimit; // +0x00 Time_limit
+	int m_lastManTimer; // +0x04 Last_man_timer
+	int m_shinobiSpeed; // +0x08 Shinobi_speed
+	int m_scoreTimer; // +0x0C Score_Timer
 	ShinobiScoreRow m_scores; // +0x10
 };
 
-ShinobiEventRow g_Shinobi_EventTable[4];     // 0x00C4B1B8 (the scores at +0x10: 0x00C4B1C8)
+ShinobiEventRow g_Shinobi_EventTable[4];  // 0x00C4B1B8 (the scores at +0x10: 0x00C4B1C8)
 
 namespace
 {
-	// members
 	const int kMaxRacers = 5;
 
 	const int kRaceEvent_Start = static_cast<int>(HASH_StartRace);
@@ -125,23 +119,61 @@ namespace
 
 	static const SlSimdConst::Vec4 kAboveBomb = { { 0.0f, 3.0f, 0.0f, 0.0f } };
 	static const SlSimdConst::Vec4 kAboveTarget = { { 0.0f, 2.0f, 0.0f, 0.0f } };
+
+	// The final positions are sorted by score, highest first. The comparator takes two
+	// finishers (8 bytes, the racer index first).
+	int __cdecl CompareFinisherScores(const void* a, const void* b)
+	{
+		const Racer* const first = RaceHandler::GetCar(*static_cast<const int*>(a));
+		const Racer* const second = RaceHandler::GetCar(*static_cast<const int*>(b));
+		return second->m_pRacerStats->m_score - first->m_pRacerStats->m_score;
+	}
+
+	// a bonus object's node gets a uniform scale at a position, as world and local matrix (ModeUpdate passes 0.5, the
+	// timer scale).
+	// Guessed: the name.
+	inline void PlaceBonus(const ArenaObject& object, float scale, const SlSimdMath::SlVector4& position)
+	{
+		SlSimdMath::SlMatrix4A matrix;
+		SlSimdMath::SlVec(scale, 0.0f, 0.0f, 0.0f).Store(&matrix.r0.X());
+		SlSimdMath::SlVec(0.0f, scale, 0.0f, 0.0f).Store(&matrix.r1.X());
+		SlSimdMath::SlVec(0.0f, 0.0f, scale, 0.0f).Store(&matrix.r2.X());
+		SlSimdMath::SlVec(position).Store(&matrix.r3.X());
+		{
+			const SePtr<SeNodeBase> node = object.GetNode();
+			SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
+			SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
+			target->SignalDirty();
+		}
+		{
+			const SePtr<SeNodeBase> node = object.GetNode();
+			SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_local, matrix.AsMatrix4());
+			static_cast<SeInstanceTransformNode*>(node.Get())->m_bLocalChanged = 1;
+			static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
+			if (SeNodeBase::ms_SystemIsInEditMode != 0)
+			{
+				SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(node.Get())->m_local);
+			}
+		}
+	}
 }
 
-static const char* SetupSpreadsheet = "GameData\\Shinobi_Tuning.dat";   // 0x00B8A214  "GameData\\Shinobi_Tuning.dat"
-extern const char* g_Shinobi_SoundBank = "Shinobi.bnk";                     // 0x00B8A218  "Shinobi.bnk"
+static const char* SetupSpreadsheet = "GameData\\Shinobi_Tuning.dat";  // 0x00B8A214  "GameData\\Shinobi_Tuning.dat"
+extern const char* g_Shinobi_SoundBank = "Shinobi.bnk";  // 0x00B8A218  "Shinobi.bnk"
 unsigned int g_ShinobiUI_Objects[12] = {
-	HASH_JUMBOMAP_PLAYER_HEAD_0, HASH_JUMBOMAP_PLAYER_HEAD_1, HASH_JUMBOMAP_PLAYER_HEAD_2, HASH_JUMBOMAP_PLAYER_HEAD_3, HASH_JUMBOMAP_PLAYER_HEAD_4, HASH_JUMBOMAP_PLAYER_HEAD_5, HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7,
+	HASH_JUMBOMAP_PLAYER_HEAD_0, HASH_JUMBOMAP_PLAYER_HEAD_1, HASH_JUMBOMAP_PLAYER_HEAD_2, HASH_JUMBOMAP_PLAYER_HEAD_3,
+		HASH_JUMBOMAP_PLAYER_HEAD_4, HASH_JUMBOMAP_PLAYER_HEAD_5, HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7,
 	HASH_JUMBOMAP_PLAYER_HEAD_8, HASH_JUMBOMAP_PLAYER_HEAD_9, HASH_JUMBOMAP_PLAYER_HEAD_10, HASH_JUMBOMAP_PLAYER_HEAD_11
-};                                // 0x00B8A21C
-unsigned int g_ShinobiUI_CaughtIcon = 0xF9280FA7;                     // 0x00B8A24C
-unsigned int g_ShinobiUI_TargetIcon = 0x7D65CAFC;                     // 0x00B8A250
+};  // 0x00B8A21C
+unsigned int g_ShinobiUI_CaughtIcon = 0xF9280FA7;  // 0x00B8A24C
+unsigned int g_ShinobiUI_TargetIcon = 0x7D65CAFC;  // 0x00B8A250
 unsigned int g_ShinobiUI_PlayerObjects[22] = {
 	0x5E62E921u, 0xB0F06FF5u, 0x6B906C4Eu, 0x5C796068u, 0x3E0CBDBCu, 0xA277C67Au, 0x84704CADu, 0xA08462BEu,
 	0xAEC8FEA2u, 0x741907E5u, 0x64690D5Du, 0xCBB151u, 0x1E2A2F76u, 0xEBC3D564u, 0x9C00DD5Cu, 0xF9498A9u,
 	0x6597F692u, 0xBFC54A88u, 0x5470EBF8u, 0x9B2DF9B7u, 0xE6AA7011u, 0x4C486D6Au
-};                          // 0x00B8A258
+};  // 0x00B8A258
 
-static int oponentId = -1;                                       // 0x00B8A210
+static int oponentId = -1;  // 0x00B8A210
 
 unsigned int g_ShinobiUI_Icons[5] =
 {
@@ -150,9 +182,9 @@ unsigned int g_ShinobiUI_Icons[5] =
 	Hash("JUMBOMAP\\PLAYER_HEAD_2"),
 	Hash("JUMBOMAP\\PLAYER_HEAD_3"),
 	Hash("JUMBOMAP\\PLAYER_HEAD_4")
-};      // 0x00C4B324
+};  // 0x00C4B324
 
-unsigned int g_ShinobiUI_Background = Hash("JUMBOMAP\\PLAYER_HEAD_5");                                 // 0x00C4B2BC
+unsigned int g_ShinobiUI_Background = Hash("JUMBOMAP\\PLAYER_HEAD_5");  // 0x00C4B2BC
 
 void Race_GameTypeShinobi::UpdateCurrentPositions(RacePosition* positions)
 {
@@ -255,7 +287,7 @@ void Race_GameTypeShinobi::OnNetMessage_RaceModeEvent(int racerIndex, int event,
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 	{
 		const int lastCaptor = m_lastCaptor;
 		if (lastCaptor >= 0 && lastCaptor != 0)
@@ -292,18 +324,18 @@ void Race_GameTypeShinobi::OnNetMessage_RaceModeEvent(int racerIndex, int event,
 		const int numRacers = RaceHandler::m_iNumActiveRacers;
 		for (int i = 0; i < numRacers; ++i)
 		{
-			RaceHandler::AddFinisher(i, ::eFinishReason_Finished);
+			RaceHandler::AddFinisher(i, eFinishReason_Finished);
 		}
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(HASH_JUMBOMAP);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(HASH_JUMBOMAP);
 		break;
 	}
 
-	case ::eRaceModeEvent_Mode1:
-	case ::eRaceModeEvent_Mode2:
-	case ::eRaceModeEvent_Mode3:
-	case ::eRaceModeEvent_Mode4:
-	case ::eRaceModeEvent_Mode5:
-	case ::eRaceModeEvent_Mode6:
+	case eRaceModeEvent_Mode1:
+	case eRaceModeEvent_Mode2:
+	case eRaceModeEvent_Mode3:
+	case eRaceModeEvent_Mode4:
+	case eRaceModeEvent_Mode5:
+	case eRaceModeEvent_Mode6:
 		return;
 
 	default:
@@ -316,19 +348,7 @@ void Race_GameTypeShinobi::UpdateGameOverCheck()
 {
 	if (m_time < 0.0f)
 	{
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
-	}
-}
-
-// The final positions are sorted by score, highest first. The comparator takes two
-// finishers (8 bytes, the racer index first).
-namespace
-{
-	int __cdecl CompareFinisherScores(const void* a, const void* b)
-	{
-		const Racer* const first = RaceHandler::GetCar(*static_cast<const int*>(a));
-		const Racer* const second = RaceHandler::GetCar(*static_cast<const int*>(b));
-		return second->m_pRacerStats->m_score - first->m_pRacerStats->m_score;
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -386,7 +406,9 @@ void Race_GameTypeShinobi::HUDUpdate(float dt)
 		if (m_clockOn != 0)
 		{
 			const int level = g_GameConfig.m_aiDifficulty & ((g_GameConfig.m_aiDifficulty >= 3) - 1);
-			const HUD::MsgParam clock[4] = { HUD::MsgParam(m_time), HUD::MsgParam(static_cast<float>(g_Shinobi_EventTable[level].m_timeLimit)), HUD::MsgParam(0), HUD::MsgParam(HUD::TimerFormat_Floor | HUD::TimerFormat_HideOver30) };
+			const HUD::MsgParam clock[4] = { HUD::MsgParam(m_time),
+				HUD::MsgParam(static_cast<float>(g_Shinobi_EventTable[level].m_timeLimit)), HUD::MsgParam(0),
+				HUD::MsgParam(HUD::TimerFormat_Floor | HUD::TimerFormat_HideOver30) };
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, clock, 4);
 		}
 	}
@@ -400,7 +422,8 @@ void Race_GameTypeShinobi::HUDUpdate(float dt)
 	{
 		m_resultTimer = 0.0f;
 		const unsigned int scene = Hash("VERSUS_OVERLAY_SCREENS");
-		if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(scene) && !static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(scene, true, 0))
+		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(scene) &&
+			!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(scene, true, 0))
 		{
 			return;
 		}
@@ -411,12 +434,12 @@ void Race_GameTypeShinobi::HUDUpdate(float dt)
 		const unsigned int to = Hash("KEYFRAME_1");
 		const unsigned int from = Hash("KEYFRAME_0");
 		const unsigned int result = Hash("VERSUS_OVERLAY_SCREENS\\RESULT");
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(result, from, to, PLAYBACK_LINEAR, true) != 0)
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(result, from, to, PLAYBACK_LINEAR, true) != 0)
 		{
 			const unsigned int winner = Hash("VERSUS_OVERLAY_SCREENS\\IMAGE_WINNER");
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(winner, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(winner, true);
 			const unsigned int frame = Hash("VERSUS_OVERLAY_SCREENS\\FRAME_OUTER_3");
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(frame, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(frame, true);
 			m_resultTimer = 0.0f;
 			m_resultState = kResultState_Hold;
 			return;
@@ -427,7 +450,7 @@ void Race_GameTypeShinobi::HUDUpdate(float dt)
 	case kResultState_Hold:
 	{
 		const unsigned int result = Hash("VERSUS_OVERLAY_SCREENS\\RESULT");
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(result))
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(result))
 		{
 			const float held = dt + m_resultTimer;
 			m_resultTimer = held;
@@ -443,7 +466,7 @@ void Race_GameTypeShinobi::HUDUpdate(float dt)
 		const unsigned int to = Hash("KEYFRAME_0");
 		const unsigned int from = Hash("KEYFRAME_1");
 		const unsigned int result = Hash("VERSUS_OVERLAY_SCREENS\\RESULT");
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(result, from, to, PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(result, from, to, PLAYBACK_LINEAR, true);
 		break;
 	}
 	default:
@@ -638,47 +661,16 @@ float Race_GameTypeShinobi::GetMiniMapClipRadius()
 	return 2.0f;
 }
 
-namespace
-{
-	// a bonus object's node gets a uniform scale at a position, as world and local matrix (ModeUpdate passes 0.5, the
-	// timer scale).
-	// Guessed: the name.
-	inline void PlaceBonus(const ArenaObject& object, float scale, const SlSimdMath::SlVector4& position)
-	{
-		SlSimdMath::SlMatrix4A matrix;
-		SlSimdMath::SlVec(scale, 0.0f, 0.0f, 0.0f).Store(&matrix.r0.X());
-		SlSimdMath::SlVec(0.0f, scale, 0.0f, 0.0f).Store(&matrix.r1.X());
-		SlSimdMath::SlVec(0.0f, 0.0f, scale, 0.0f).Store(&matrix.r2.X());
-		SlSimdMath::SlVec(position).Store(&matrix.r3.X());
-		{
-			const SePtr<SeNodeBase > node = object.GetNode();
-			SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
-			SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
-			target->SignalDirty();
-		}
-		{
-			const SePtr<SeNodeBase > node = object.GetNode();
-			SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_local, matrix.AsMatrix4());
-			static_cast<SeInstanceTransformNode*>(node.Get())->m_bLocalChanged = 1;
-			static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(node.Get())->m_local);
-			}
-		}
-	}
-}
-
 void ShinobiUI::Reset()
 {
-	CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(0x9EA9E259);
+	CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(0x9EA9E259);
 	if (object != 0)
 	{
 		object->HideObject();
 	}
 	for (int i = 0; i < 12; ++i)
 	{
-		CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(g_ShinobiUI_Objects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Objects[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -686,7 +678,7 @@ void ShinobiUI::Reset()
 	}
 	for (int i = 0; i < 22; ++i)
 	{
-		CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(g_ShinobiUI_PlayerObjects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_PlayerObjects[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -694,25 +686,25 @@ void ShinobiUI::Reset()
 	}
 }
 
-// InitDRC: the second screen starts and shows the Shinobi scene (0x2C5A6264), the five icons
+// the second screen starts and shows the Shinobi scene (0x2C5A6264), the five icons
 // report their touches to the UI, and the panel and both object tables start from their first
 // frame (as in Reset)
 void ShinobiUI::InitDRC()
 {
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->StartSumoToolScene(HASH_JUMBOMAP, 1, 0);
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowScene(HASH_JUMBOMAP);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowScene(HASH_JUMBOMAP);
 	for (unsigned int i = 0; i < 5; ++i)
 	{
 		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(g_ShinobiUI_Icons[i], this);
 	}
-	CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(0x9EA9E259);
+	CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(0x9EA9E259);
 	if (object != 0)
 	{
 		object->HideObject();
 	}
 	for (int i = 0; i < 12; ++i)
 	{
-		CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(g_ShinobiUI_Objects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_Objects[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -720,7 +712,7 @@ void ShinobiUI::InitDRC()
 	}
 	for (int i = 0; i < 22; ++i)
 	{
-		CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(g_ShinobiUI_PlayerObjects[i]);
+		CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(g_ShinobiUI_PlayerObjects[i]);
 		if (object != 0)
 		{
 			object->HideObject();
@@ -737,12 +729,9 @@ ShinobiUI::~ShinobiUI()
 	}
 }
 
-// UpdateDRC: the mini maps of every HUD layout are hidden, the second screen's background refreshes and each racer
+// the mini maps of every HUD layout are hidden, the second screen's background refreshes and each racer
 // after the first gets its icon on the second screen (a column 65 pixels apart from 140 down, its own icon or the
 // caught icon when caught), and the current target gets the larger highlight.
-// The mode's scene entities: the shinobi disk entity is instanced under the scene root once per racer object (5),
-// the prim sphere once per bonus object (12) and the generic target arrow for the goal object. Each object that
-// already has a node is destroyed first, then created at the origin with the new instance.
 void ShinobiUI::UpdateDRC()
 {
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash("HUD_1PLAYER_P1\\MINI_MAP_GROUP"), true);
@@ -778,7 +767,8 @@ void ShinobiUI::UpdateDRC()
 			state->m_scaleX = 1.0f;
 			state->m_scaleY = 1.0f;
 			state->m_z = 0.1f;
-			static_cast<CTextureObject*>(icon)->SetNewTexture((m_pMode->m_capturedMask & (1u << i)) != 0 ? g_ShinobiUI_CaughtIcon : static_cast<unsigned int>(racer->GetBigIconHash()));
+			static_cast<CTextureObject*>(icon)->SetNewTexture((m_pMode->m_capturedMask & (1u << i)) != 0 ? g_ShinobiUI_CaughtIcon
+				: static_cast<unsigned int>(racer->GetBigIconHash()));
 		}
 		if (m_pMode->m_targetRacer == i)
 		{
@@ -820,7 +810,7 @@ void ShinobiUI::OnTouch(unsigned int id, float, float, int event)
 }
 
 // Construction and destruction. The effects and arena objects are member arrays; the mode's extra object starts
-// empty and the mode resets before the next member is set. Going, the mode resets, the versus overlay screens go,
+// empty and the mode resets before the next member is set. On destruction the mode resets, the versus overlay screens go,
 // every active racer is enabled again and the extra object is deleted.
 Race_GameTypeShinobi::Race_GameTypeShinobi()
 {
@@ -833,9 +823,9 @@ Race_GameTypeShinobi::~Race_GameTypeShinobi()
 {
 	static_cast<Race_GameTypeBase*>(this)->Reset();
 	const unsigned int overlay = Hash("VERSUS_OVERLAY_SCREENS");
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(overlay))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(overlay))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("VERSUS_OVERLAY_SCREENS"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("VERSUS_OVERLAY_SCREENS"));
 	}
 	const int active = RaceHandler::m_iNumActiveRacers;
 	for (int i = 0; i < active; ++i)
@@ -873,11 +863,11 @@ void Race_GameTypeShinobi::StartSetupLoad()
 		Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
 	}
 	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>("ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"),
-		::eResourceType_SumoTool, false);
+		eResourceType_SumoTool, false);
 	if (ResourceManager::FileExists(SlStringT<char>(g_Shinobi_SoundBank)))
 	{
 		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_Shinobi_SoundBank),
-			::eResourceType_SoundBank, false);
+			eResourceType_SoundBank, false);
 	}
 }
 
@@ -941,31 +931,8 @@ void Race_GameTypeShinobi::ActiveReset()
 	}
 }
 
-// MarkPlayer: a racer that is not out and not already the target becomes the target: the "targeted" message and the
+// a racer that is not out and not already the target becomes the target: the "targeted" message and the
 // 2D sound Play_Player_Targeted.
-// Each racer has two particle effects (GameEffectParticleSystem, 0xE0 bytes: the capture burst and the bomb glow);
-// an active reset stops both and hides their systems' nodes.
-// Capturing a racer: it stops being the target, the captor (if any) scores, it joins the captured mask, everyone is
-// told, the mode's state becomes 2 and its arena object (0x1A0 bytes per racer) shows. The racer and racer 0 react and
-// speak, its burst and glow restart half a metre above it with its glow timer at 2 s, and the converted sound plays; it is
-// stunned for 2 s. When one racer is left free it is the last one: it is told, and the round time drops to 60 s (two or
-// three racers), 45 s (four) or 30 s. With everyone captured the mode ends (race mode event 1).
-// Starting the game: racer 0 holds the bomb (the captured mask is 1), the round time of the difficulty starts the
-// timer (also kept on the mode), and per racer its nav marker is made and switched off and its burst and glow are
-// made on its vehicle entity and stopped. Racer 0's glow starts above it. Of the five racer arena objects only
-// racer 0's shows; the twelve bonus objects and the goal hide.
-// After the physics: the arena object of every racer holding the bomb hovers 3 m above it and spins (three radians a
-// second, SlMatrix4_PreRotateY); the goal marker is hidden, and when there is a target it hovers 2 m above the
-// target, spinning, and shows only to the bomb holders and the target (the render masks of the racers).
-// The mode's update. A requested reset runs ActiveReset; a player marked from outside is marked; free racers score
-// each survive interval (the difficulty row's word 3).
-// Per racer: the capture flag status (0x8000000) is renewed for bomb holders (who lose their weapon and point their
-// nav marker at the target, showing its face), a burst timer runs out.
-// During the race the HUD and the pad screen update. Once started, a bomb holder that bumped into another racer
-// (racer flag 0x400) within 5 m captures it (counted for racers 1..4), and drops a bonus object where it is; every
-// racer's warning indicator points at the bomb holders when it is free; at 30 s left every player is warned once;
-// the bonus objects grow over half a second and then vanish.
-// ShinobiUI's destructor: the second screen stops the Shinobi scene (0x2C5A6264) and drops the five touch objects.
 void Race_GameTypeShinobi::MarkPlayer(int racerIndex)
 {
 	if (RaceHandler::m_ppCar == 0 || racerIndex < 0 || racerIndex >= RaceHandler::m_iNumCarsInRace || RaceHandler::m_ppCar[racerIndex] == 0)
@@ -1022,7 +989,7 @@ void Race_GameTypeShinobi::StartGame()
 		}
 		GameEffectParticleSystem& burst = m_bursts[i];
 		burst.Destroy();
-		SeInstanceNode* const entity = racer->GetEntity(::eVehicleType_Current);
+		SeInstanceNode* const entity = racer->GetEntity(eVehicleType_Current);
 		burst.OnInstance(0, "ASM_JoeMusashi_explosion_PS", 0, 1);
 		burst.Reparent(entity);
 		burst.Stop();
@@ -1082,22 +1049,20 @@ void Race_GameTypeShinobi::CaptureRacer(int racerIndex, int captorIndex)
 	SetCentralString("PLAYER_CONVERTED");
 	m_modeState = 2;
 	{
-		const SePtr<SeNodeBase > node = m_racerObjects[racerIndex].GetNode();
+		const SePtr<SeNodeBase> node = m_racerObjects[racerIndex].GetNode();
 		SeNodeBase* const shown = node.Get();
 		shown->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	}
 	Racer* const racer = RaceHandler::GetCar(racerIndex);
 	if (racer != 0)
 	{
-		const GenHashTable_AnimationHashes caught = HASH_React_FailedStunt;
-		racer->RequestRacerReaction(caught, 0.0f, 1);
-		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(racer, 0x46, 0x226, 0x80, 2000);
+		racer->RequestRacerReaction(HASH_React_FailedStunt, 0.0f, 1);
+		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(racer, 70, 550, 128, 2000);
 		Racer* const first = RaceHandler::GetCar(0);
 		if (first != 0)
 		{
-			const GenHashTable_AnimationHashes firstReaction = HASH_React_Finish1st;
-			first->RequestRacerReaction(firstReaction, 0.0f, 1);
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(first, 0x47, 0x226, 0x80, 2000);
+			first->RequestRacerReaction(HASH_React_Finish1st, 0.0f, 1);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(first, 71, 550, 128, 2000);
 		}
 		const SlSimdMath::SlVector4 offset = SlSimdMath::SlVec(kBurstOffset.f);
 		GameEffectParticleSystem& burst = m_bursts[racerIndex];
@@ -1111,7 +1076,7 @@ void Race_GameTypeShinobi::CaptureRacer(int racerIndex, int captorIndex)
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);
 	}
 	racer->m_services.GetService(ServiceHash_RACERNAVMARKER);
-	racer->m_statusController.SetStatus(::status_SpinOut, 2.0f);
+	racer->m_statusController.SetStatus(status_SpinOut, 2.0f);
 	const int active = RaceHandler::m_iNumActiveRacers;
 	int free = 0;
 	int lastFree = -1;
@@ -1131,7 +1096,7 @@ void Race_GameTypeShinobi::CaptureRacer(int racerIndex, int captorIndex)
 	if (last >= 0)
 	{
 		Racer* const lastRacer = (RaceHandler::m_ppCar != 0 && last < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[last] : 0;
-		lastRacer->HandleScoringMessage(0x720E48B, 0, 1);
+		lastRacer->HandleScoringMessage(HASH_Score_ShinobiLastmanstanding, 0, 1);
 		float limit = 30.0f;
 		if (active == 2)
 		{
@@ -1157,7 +1122,7 @@ void Race_GameTypeShinobi::CaptureRacer(int racerIndex, int captorIndex)
 			return;
 		}
 	}
-	SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+	SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 }
 
 void Race_GameTypeShinobi::OnPostIntegrate(float dt)
@@ -1175,7 +1140,7 @@ void Race_GameTypeShinobi::OnPostIntegrate(float dt)
 				{
 					SlSimdMath::SlMatrix4A matrix;
 					{
-						const SePtr<SeNodeBase > node = object.GetNode();
+						const SePtr<SeNodeBase> node = object.GetNode();
 						const SeInstanceTransformNode* const source = static_cast<const SeInstanceTransformNode*>(node.Get());
 						SlSimdMath::SlVec(source->m_local.row[0]).Store(&matrix.r0.X());
 						SlSimdMath::SlVec(source->m_local.row[1]).Store(&matrix.r1.X());
@@ -1184,13 +1149,13 @@ void Race_GameTypeShinobi::OnPostIntegrate(float dt)
 					SlSimdMath::SlVec(position).Store(&matrix.r3.X());
 					SlMatrix4_PreRotateY(&matrix.AsMatrix4(), dt * 3.0f);
 					{
-						const SePtr<SeNodeBase > node = object.GetNode();
+						const SePtr<SeNodeBase> node = object.GetNode();
 						SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 						SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
 						target->SignalDirty();
 					}
 					{
-						const SePtr<SeNodeBase > node = object.GetNode();
+						const SePtr<SeNodeBase> node = object.GetNode();
 						SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_local, matrix.AsMatrix4());
 						static_cast<SeInstanceTransformNode*>(node.Get())->m_bLocalChanged = 1;
 						static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
@@ -1216,7 +1181,7 @@ void Race_GameTypeShinobi::OnPostIntegrate(float dt)
 		{
 			SlSimdMath::SlMatrix4A matrix;
 			{
-				const SePtr<SeNodeBase > node = goal.GetNode();
+				const SePtr<SeNodeBase> node = goal.GetNode();
 				const SeInstanceTransformNode* const source = static_cast<const SeInstanceTransformNode*>(node.Get());
 				SlSimdMath::SlVec(source->m_local.row[0]).Store(&matrix.r0.X());
 				SlSimdMath::SlVec(source->m_local.row[1]).Store(&matrix.r1.X());
@@ -1225,13 +1190,13 @@ void Race_GameTypeShinobi::OnPostIntegrate(float dt)
 			SlSimdMath::SlVec(position).Store(&matrix.r3.X());
 			SlMatrix4_PreRotateY(&matrix.AsMatrix4(), dt * 3.0f);
 			{
-				const SePtr<SeNodeBase > node = goal.GetNode();
+				const SePtr<SeNodeBase> node = goal.GetNode();
 				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 				SlSimdMath::CopyMatrix(target->m_world, matrix.AsMatrix4());
 				target->SignalDirty();
 			}
 			{
-				const SePtr<SeNodeBase > node = goal.GetNode();
+				const SePtr<SeNodeBase> node = goal.GetNode();
 				SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_local, matrix.AsMatrix4());
 				static_cast<SeInstanceTransformNode*>(node.Get())->m_bLocalChanged = 1;
 				static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
@@ -1259,7 +1224,7 @@ void Race_GameTypeShinobi::OnPostIntegrate(float dt)
 				}
 			}
 		}
-		const SePtr<SeNodeBase > node = goal.GetNode();
+		const SePtr<SeNodeBase> node = goal.GetNode();
 		static_cast<SeGraphNode*>(node.Get())->ModifyRenderMask(captors, others, 1);
 	}
 }
@@ -1291,7 +1256,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 	for (int i = 0; i < active; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		racer->m_statusController.ClearStatus(::status_GameModeFlag);
+		racer->m_statusController.ClearStatus(status_GameModeFlag);
 		float& burstTimer = m_burstTimers[i];
 		if (0.0f < burstTimer)
 		{
@@ -1311,7 +1276,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 		}
 		else
 		{
-			racer->m_statusController.SetStatus(::status_GameModeFlag, kStatusForever);
+			racer->m_statusController.SetStatus(status_GameModeFlag, kStatusForever);
 			Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
 			if (inventory != 0)
 			{
@@ -1336,7 +1301,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 			}
 		}
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		HUDUpdate(dt);
 		m_pUI->UpdateDRC();
@@ -1372,7 +1337,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 						}
 					}
 				}
-				for (int k = 0; k < 12; ++k)
+				for (int k = 0; k < kNumBonusObjects; ++k)
 				{
 					if (m_bonusTimers[k] < 0.0f)
 					{
@@ -1380,7 +1345,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 						const ArenaObject& object = m_bonusObjects[k];
 						object.GetNode()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 						{
-							const SePtr<SeNodeBase > node = object.GetNode();
+							const SePtr<SeNodeBase> node = object.GetNode();
 						}
 						PlaceBonus(object, 0.5f, spot);
 						m_bonusTimers[k] = 0.0f;
@@ -1430,7 +1395,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 		}
 		m_clockOn = 1;
 	}
-	for (int k = 0; k < 12; ++k)
+	for (int k = 0; k < kNumBonusObjects; ++k)
 	{
 		float& timer = m_bonusTimers[k];
 		if (!(timer < 0.0f))
@@ -1442,7 +1407,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 				const float scale = (timer + timer) * 7.0f;
 				SlSimdMath::SlVector4 position;
 				{
-					const SePtr<SeNodeBase > node = object.GetNode();
+					const SePtr<SeNodeBase> node = object.GetNode();
 					position = SlSimdMath::SlVec(&static_cast<const SeInstanceTransformNode*>(node.Get())->m_local.row[3].X());
 				}
 				PlaceBonus(object, scale, position);
@@ -1458,7 +1423,7 @@ void Race_GameTypeShinobi::ModeUpdate(float dt)
 
 void Race_GameTypeShinobi::ProcessVehicleTovehicleCollision(Racer* first, Racer* second)
 {
-	if (!(!(m_roundTimer < 0.0f)))
+	if (m_roundTimer < 0.0f)
 	{
 		return;
 	}
@@ -1547,9 +1512,9 @@ void Race_GameTypeShinobi::CreateEntities()
 		SeInstanceNode* const root = static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 		if (root != 0)
 		{
-			for (int i = 0; i < 5; ++i)
+			for (int i = 0; i < kMaxRacers; ++i)
 			{
-				const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
+				const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
 				if (entity.Get() != 0)
 				{
 					if (m_racerObjects[i].GetNode().Get() != 0)
@@ -1570,9 +1535,9 @@ void Race_GameTypeShinobi::CreateEntities()
 		SeInstanceNode* const root = static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 		if (root != 0)
 		{
-			for (int i = 0; i < 12; ++i)
+			for (int i = 0; i < kNumBonusObjects; ++i)
 			{
-				const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
+				const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
 				if (entity.Get() != 0)
 				{
 					if (m_bonusObjects[i].GetNode().Get() != 0)
@@ -1594,7 +1559,7 @@ void Race_GameTypeShinobi::CreateEntities()
 		SeInstanceNode* const root = static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 		if (root != 0)
 		{
-			const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
+			const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
 			if (entity.Get() != 0)
 			{
 				if (m_goalObject[0].GetNode().Get() != 0)

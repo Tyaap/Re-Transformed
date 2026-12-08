@@ -1,13 +1,16 @@
-#include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-
+#include "SlAudio_Wwise.h"
 #include "SlAudio_Wwise/PcDx9/SlAudio_WwiseInitParams_Platform.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include "SlAudio_WwiseSoundFrameLists.h"
 #include "SlAudio_Wwise_LowLevelIO.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSemaphoreSlow.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlCore/Common/SlSemaphoreSlow.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/SpeakerVolumes.h"
+#include "SpeakerVolumes.h"
+#include "SlThreadGate.h"
+#include "SlAudio_WwiseCallBackObject.h"
+#include "SlCore/Common/SlDebug.h"
+#include "SlAudio_Wwise/PcDx9/SlAudio_Wwise_Platform.h"
 #include <AK/MotionEngine/Common/AkMotionEngine.h>
 #include <AK/Plugin/AkAudioInputSourceFactory.h>
 #include <AK/Plugin/AkDelayFXFactory.h>
@@ -25,13 +28,9 @@
 #include <new>
 #include <string.h>
 #include <windows.h>
-#include "SlThreadGate.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/SlAudio_WwiseCallBackObject.h"
 #include <AK/SoundEngine/Common/AkMemoryMgr.h>
 #include <AK/SoundEngine/Common/AkStreamMgrModule.h>
 #include <AK/MusicEngine/Common/AkMusicEngine.h>
-#include "SlCore/Common/SlDebug.h"
-#include "SlAudio_Wwise/PcDx9/SlAudio_Wwise_Platform.h"
 
 // the Wwise-typed ones: not in SlAudio_Wwise.h, its users don't include the SDK
 void SlAkCallBackFn(AkCallbackType type, AkCallbackInfo* info);  // 0x0057E120
@@ -41,33 +40,31 @@ void SlAudio_Wwise_InitAkDeviceSettings(const SlAudio_WwiseInitParams* params, A
 class EnvironmentVal;
 
 // The file package I/O objects (SlAudio_Wwise/Common/SlAudio_Wwise_LowLevelIO.h): the
-// CAkFilePackageLowLevelIO template (SlAudio_Wwise_FilePackage.h) over the two hooks, instantiated here (Async = the
+// CAkFilePackageLowLevelIO template (SlAudio_Wwise_FilePackage.h) over the two hooks, instantiated here.
 // Every wrapper first checks SlAudio_Wwise::ms_DisableAudio: with the audio
 // disabled it does nothing and returns false / 0. Otherwise it forwards to the sound engine and
 // turns its AKRESULT into success (AK_Success). The callback objects go to the sound engine as
 // the cookie of the file's two C callbacks, SlAkCallBackFn (events, dynamic sequences) and
 // SlAkBankCallBackFn (banks).
-// The release sound engine has RegisterGameObj(id) only; the PC
-// wrapper still passes the name. SetGameObjControllerMask only reports whether the
-// audio is enabled (the platform's output mask call is empty here). The two SeekOnEvent wrappers
+// SetGameObjControllerMask only reports whether the audio is enabled. The two SeekOnEvent wrappers
 // return their success as an int.
 
-int SlAudio_Wwise::ms_DisableAudio;                                         // 0x00BC4A04  SlAudio_Wwise::ms_DisableAudio
-int SlAudio_Wwise::ms_bExitThread;                                          // 0x00BC4A00  SlAudio_Wwise::ms_bExitThread
-int g_SlAudio_Wwise_LeftHanded;                                              // 0x00BC4A08
+int SlAudio_Wwise::ms_DisableAudio;  // 0x00BC4A04  SlAudio_Wwise::ms_DisableAudio
+int SlAudio_Wwise::ms_bExitThread;  // 0x00BC4A00  SlAudio_Wwise::ms_bExitThread
+int g_SlAudio_Wwise_LeftHanded;  // 0x00BC4A08
 
 // The file package I/O objects: the streamed files' (SlAudio_Wwise::ms_IOHookAsync) and the
 // blocking one, whose location holds the banks' paths.
-SlAudio_Wwise_AkIOHookAysnc_PackageFile SlAudio_Wwise::ms_IOHookAsync;                 // 0x00BC4A10
-SlThread_Platform SlAudio_Wwise::ms_AudioUpdateThread;                    // 0x00B0AF4C
-SlAudio_Wwise_AkIOHookBlocking_PackageFile g_SlAudio_Wwise_ms_IOHookBlocking;           // 0x00BC4A78
+SlAudio_Wwise_AkIOHookAysnc_PackageFile SlAudio_Wwise::ms_IOHookAsync;  // 0x00BC4A10
+SlThread_Platform SlAudio_Wwise::ms_AudioUpdateThread;  // 0x00B0AF4C
+SlAudio_Wwise_AkIOHookBlocking_PackageFile g_SlAudio_Wwise_ms_IOHookBlocking;  // 0x00BC4A78
 
-SlThreadGate SlAudio_Wwise::ms_AudioUpdateThreadGate;               // 0x00B0AF64  SlAudio_Wwise::ms_AudioUpdateThreadGate
-SlSemaphoreSlow g_SlAudio_Wwise_RenderLock;                                // 0x00BC4AD8  the audio thread's render lock
+SlThreadGate SlAudio_Wwise::ms_AudioUpdateThreadGate;  // 0x00B0AF64  SlAudio_Wwise::ms_AudioUpdateThreadGate
+SlSemaphoreSlow g_SlAudio_Wwise_RenderLock;  // 0x00BC4AD8  the audio thread's render lock
 
-int g_SlAudio_Wwise_Started;                                          // 0x00BC4A0C
+int g_SlAudio_Wwise_Started;  // 0x00BC4A0C
 
-// The plug-ins the game's sound banks use, from the SDK's libraries (tools/vc10_sdk.WWISE_LIBS):
+// The plug-ins the game's sound banks use, from the SDK's libraries:
 // the RoomVerb, SoundSeed Impact, parametric EQ, delay, peak limiter, meter and Matrix reverb
 // effects, the Vorbis codec, the audio input, motion generator and silence sources and the
 // rumble motion device.
@@ -293,13 +290,10 @@ int SlAudio_Wwise::SeekOnEvent(unsigned int eventID, unsigned int gameObject, in
 	return AK::SoundEngine::SeekOnEvent(static_cast<AkUniqueID>(eventID), gameObject, static_cast<AkTimeMs>(position), snapToMarker) == AK_Success;
 }
 
-// More wrappers (names from the original build): preparing events and banks (the bank callback
-// with the callback object as its cookie), the listeners, the per-frame update, positions from
-// game matrices (rows: up, forward, position; z is negated unless the game
-// uses a left-handed frame), and the shutdown: the audio thread is told to stop
-// and waited for, the music and sound engines are terminated, then the stream manager with the
-// file package I/O, then the memory manager.
-
+// More wrappers: preparing events and banks (the bank callback with the callback object as its cookie), the
+// listeners, the per-frame update, positions from game matrices (rows: up, forward, position; z is negated unless the
+// game uses a left-handed frame), and the shutdown: the audio thread is told to stop and waited for, the music and
+// sound engines are terminated, then the stream manager with the file package I/O, then the memory manager.
 bool SlAudio_Wwise::PrepareEvents(unsigned int* events, unsigned int count, SlAudio_WwiseCallBackObject* callBack)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
@@ -510,7 +504,6 @@ bool SlAudio_Wwise::PlayDynamicSequence(unsigned int playingID)
 }
 
 // The motion (rumble) device of a player's controller.
-
 bool SlAudio_Wwise_AddPlayerMotionDevice(int controller)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
@@ -677,11 +670,7 @@ bool SlAudio_Wwise::SetGameObjPosition(unsigned int gameObject, const SlSimdMath
 
 bool SlAudio_Wwise::SetGameObjControllerMask(unsigned int, unsigned int)
 {
-	if (SlAudio_Wwise::ms_DisableAudio != 1)
-	{
-		return true;
-	}
-	return false;
+	return SlAudio_Wwise::ms_DisableAudio != 1;
 }
 
 bool SlAudio_Wwise::SetListenersPosition(const SlSimdMath::SlMatrix4& matrix, unsigned int listener)
@@ -696,7 +685,6 @@ bool SlAudio_Wwise::SetListenersPosition(const SlSimdMath::SlMatrix4& matrix, un
 }
 
 // SetBasePath / SetLanuageDirectory: the path goes to both hooks' file locations.
-
 void SlAudio_Wwise::SetBasePath(const SlStringT<char>& path)
 {
 	if (ms_DisableAudio != 1)
@@ -802,6 +790,8 @@ void SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
 	g_SlAudio_Wwise_Started = 1;
 }
 
+// A dynamic sequence's playlist gets a new item for a node: no delay, no custom data, no external
+// sources.
 bool SlAudio_Wwise::DynamicPlayListEnqueue(unsigned int playingID, unsigned int nodeID)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
@@ -841,7 +831,6 @@ void SlAudio_Wwise::Shutdown()
 	{
 		AK::MemoryMgr::Term();
 	}
-	// The empty function called here is left out; its name is unknown.
 }
 
 bool SlAudio_Wwise::UnloadAllFilePackages()
@@ -853,9 +842,7 @@ bool SlAudio_Wwise::UnloadAllFilePackages()
 	return ms_IOHookAsync.UnloadAllFilePackages() == AK_Success;
 }
 
-// File packages go to the streamed files' I/O object (a narrow name becomes a wide one). A
-// dynamic sequence's playlist gets a new item for a node: no delay, no custom data, no external
-// sources.
+// File packages go to the streamed files' I/O object (a narrow name becomes a wide one).
 
 bool SlAudio_Wwise::LoadFilePackage(const char* name, unsigned int& packageID, int pool)
 {

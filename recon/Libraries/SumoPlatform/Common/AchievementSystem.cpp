@@ -1,4 +1,3 @@
-// AchievementSystem.cpp: split from SumoPlatformSupport.cpp (the Wii U object AchievementSystem holds these functions).
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoUser.h"
 #include "SumoPlatform.h"

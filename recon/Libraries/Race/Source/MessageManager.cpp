@@ -1,30 +1,29 @@
-// The game's message queue. Messages come from two fixed pools (0x100 of 0x18 bytes, 0x80 of 0x60 bytes for the types with a payload)
-// and wait in a list sorted by the frame they are due (Send's delay counts frames). Each frame Update delivers the due ones: to the
-// target receiver, and to every receiver whose mask shares a bit with the message's broadcast mask; the message then goes back to its
-// pool. Receivers keep themselves in a global doubly linked list; Validate walks it (stamping each receiver) and reports whether it is
-// consistent.
-// Message layout: id, due frame, data, target, broadcast mask, next, then the type's payload words.
-// The names are the original's ones (the statics in the same order).
+// The game's message queue. Messages come from two fixed pools (0x100 of 0x18 bytes, 0x80 of 0x60 bytes for the types
+// with a payload) and wait in a list sorted by the frame they are due (Send's delay counts frames). Each frame Update
+// delivers the due ones: to the target receiver, and to every receiver whose mask shares a bit with the message's
+// broadcast mask; the message then goes back to its pool. Receivers keep themselves in a global doubly linked list;
+// Validate walks it (stamping each receiver) and reports whether it is consistent. Message layout: id, due frame,
+// data, target, broadcast mask, next, then the type's payload words.
 #include "Libraries/Race/Source/RacingGame/Message.h"
 #include "MessageAllocator.h"
 #include "MessageManager.h"
 #include "MessageReceiver.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-MessageReceiver* MessageReceiver::s_pMessageReceivers;   // 0x00BCF514
-unsigned int MessageManager::s_uiCurrentFrame;                                         // 0x00BCF518
-Message* MessageManager::s_pQueue;               // 0x00BCF51C
-void* MessageManager::s_pMessageHeap;                                     // 0x00BCF520
-void* MessageManager::s_pMessageDataHeap;                                     // 0x00BCF524
-int MessageManager::s_iLive;                                              // 0x00BCF528
-int MessageManager::s_iTotalSent;                                                // 0x00BCF52C
-int MessageManager::s_iCurSentThisFrame;                                 // 0x00BCF530
-int MessageManager::s_iMaxSentPerFrame;                               // 0x00BCF534
-MessageAllocator MessageManager::s_MessagePool;        // 0x00BCF578
-MessageAllocator MessageManager::s_MessageDataPool;        // 0x00BCF590
-int g_MessageReceiver_ValidateStamp = 1;             // 0x00B67EC4
+MessageReceiver* MessageReceiver::s_pMessageReceivers;  // 0x00BCF514
+unsigned int MessageManager::s_uiCurrentFrame;  // 0x00BCF518
+Message* MessageManager::s_pQueue;  // 0x00BCF51C
+void* MessageManager::s_pMessageHeap;  // 0x00BCF520
+void* MessageManager::s_pMessageDataHeap;  // 0x00BCF524
+int MessageManager::s_iLive;  // 0x00BCF528
+int MessageManager::s_iTotalSent;  // 0x00BCF52C
+int MessageManager::s_iCurSentThisFrame;  // 0x00BCF530
+int MessageManager::s_iMaxSentPerFrame;  // 0x00BCF534
+MessageAllocator MessageManager::s_MessagePool;  // 0x00BCF578
+MessageAllocator MessageManager::s_MessageDataPool;  // 0x00BCF590
+int g_MessageReceiver_ValidateStamp = 1;  // 0x00B67EC4
 
 // a message goes back to the pool it came from
 void MessageManager::FreeMsg(Message* message)
@@ -78,14 +77,14 @@ void MessageManager::Init()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	MessageManager::s_pMessageHeap = g_pGlobalAllocator->Alloc(0x1800, 0x10, 1, 0);
-	MessageManager::s_MessagePool.Init(0x18, 0x100, MessageManager::s_pMessageHeap);
+	MessageManager::s_pMessageHeap = g_pGlobalAllocator->Alloc(6144, 16, 1, 0);
+	MessageManager::s_MessagePool.Init(24, 256, MessageManager::s_pMessageHeap);
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	MessageManager::s_pMessageDataHeap = g_pGlobalAllocator->Alloc(0x3000, 0x10, 1, 0);
-	MessageManager::s_MessageDataPool.Init(0x60, 0x80, MessageManager::s_pMessageDataHeap);
+	MessageManager::s_pMessageDataHeap = g_pGlobalAllocator->Alloc(12288, 16, 1, 0);
+	MessageManager::s_MessageDataPool.Init(96, 128, MessageManager::s_pMessageDataHeap);
 	s_pQueue = 0;
 	s_uiCurrentFrame = 0;
 	MessageManager::s_iLive = 0;

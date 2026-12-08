@@ -1,13 +1,7 @@
 #pragma once
-// Hand-written. A gate a thread sleeps at until another opens it once (the PC SlAudio_Wwise audio
-// thread's, ms_AudioUpdateThreadGate): an auto-reset kernel
-// event and the count of threads waiting at it.
-// Known: the layout (the event starts as INVALID_HANDLE_VALUE, the constructor's plain store; the count
-// is cleared with InterlockedExchange; the atexit closes the event once made), Create (made on
-// demand, CreateEventA), Signal (SetEvent) and Wait (count up, wait forever, count down) from
-// SlAudio_Wwise.cpp's uses.
-// Assumed: the class and member names (the type of ms_AudioUpdateThreadGate is not in the original's
-// symbols). Not verified against the running game.
+// A gate a thread sleeps at until another opens it once (the PC SlAudio_Wwise audio thread's,
+// ms_AudioUpdateThreadGate): an auto-reset kernel event and the count of threads waiting at it. Guessed: the class and
+// member names (the type of ms_AudioUpdateThreadGate is not in the original's symbols).
 #include "SlParticle/Common/SlInterlockedS32.h"
 
 class SlThreadGate
@@ -45,6 +39,6 @@ public:
 		m_waiting.Decrement();
 	}
 
-	void* m_hEvent;                     // +0x0 the kernel event (-1 until Create)
-	SlInterlockedS32 m_waiting;       // +0x4 threads waiting
+	void* m_hEvent; // +0x0 the kernel event (-1 until Create)
+	SlInterlockedS32 m_waiting; // +0x4 threads waiting
 };

@@ -1,58 +1,54 @@
 // The car's physics body (an SlBody): its setup, its controls, the drive state, the barrel roll (its spin
 // velocity is added to a body field), three collision objects (the ray and the ray group in the body's world, and
 // one in the world of the object it is kept with, kept again).
-// Members are read raw.
 #include "SlPhysics/Common/Car/CarAerodynamics.h"
 #include "CarArcadeDrift.h"
 #include "SlPhysics/Common/Car/SlCarControls.h"
 #include "SlPhysics/Common/Car/CarControlsUpdateParams.h"
-#include "SlPhysics/Common/Shared/SlCarDamage.h"
+#include "SlCarDamage.h"
 #include "SlPhysics/Common/Car/CarDriveDifferential.h"
 #include "SlPhysics/Common/Car/CarDriveLine.h"
 #include "SlPhysics/Common/Car/CarGearbox.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Car/SlCarNitro.h"
 #include "CarPhysics.h"
 #include "CarPowerslide.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
 #include "SlPhysics/Common/Car/SlCarSuspension.h"
 #include "CarWeightTransfer.h"
-
 #include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
 #include "SlBarrelRoll.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlSlowDown.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlSlowDown.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlColour.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include <string.h>
-#include <new>
-#include "SlPhysics/Common/Shared/SlCarPhysics.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCarPhysics.h"
 #include "SlBulletCollision.h"
 #include "SlPhysics/Common/Car/CarDifferential.h"
 #include "SlPhysics/Common/Car/CarTyreModel.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysicsArray.h"
 #include "SlPhysics/Common/Car/CarEngine.h"
-#include "SlPhysics/Common/Shared/SlCarRollingRoad.h"
+#include "SlCarRollingRoad.h"
 #include "SlPhysics/Common/Car/CarTyreFriction.h"
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-#include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-
+#include "SlBoatPhysics.h"
 #include "SlBodyTimeStepClass.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlAeroplane.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
 void CarControls::SetHandbrake(float value)
 {
@@ -81,9 +77,7 @@ void CarControls::ClampBrake()
 // the barrel roll's spin joins the integration offset before the body moves
 void CarPhysics::UpdatePosition(float dt)
 {
-	SlSimdMath::SlVector4& integrate = m_correction.m_linear;
-	const SlSimdMath::SlVector4& roll = m_barrelRoll.m_positionOffset;
-	(SlSimdMath::SlVec(roll) + SlSimdMath::SlVec(integrate)).Store(integrate);
+	(SlSimdMath::SlVec(m_barrelRoll.m_positionOffset) + SlSimdMath::SlVec(m_correction.m_linear)).Store(m_correction.m_linear);
 	SlBody::UpdatePosition(dt);
 }
 
@@ -195,8 +189,7 @@ void CarPhysics::TriggerBarrelRoll(int type, float duration, float amount)
 }
 
 // the top speed: the gearbox's (its top gear's top rotations over its final ratio, effectively
-// unlimited without gears; CarGearbox::GetMaxSpeed inline) times the wheel radius, divided by the
-// centre differential's ratio when not zero
+// unlimited without gears) times the wheel radius, divided by the centre differential's ratio when not zero
 float CarPhysics::GetSpeedMaxMps() const
 {
 	CarDriveLine* const drive = m_pDriveLine;
@@ -234,8 +227,11 @@ void CarPhysics::UpdateWheelVelocityWithDrag(float dt)
 		const SlVec flat = drag - Dot3Splat(up, drag) * up;
 		const SlVec roll(wheel->m_rollAxis);
 		const float along = Sqrt(LengthSq3(Dot3Splat(flat, roll) * roll)).X();
-		float spin = wheel->m_velocity - m_inverseMass * along * dt * wheel->m_inverseRadius;
-		if (0.0f < spin * wheel->m_velocity)
+		const float velocity = wheel->m_velocity;
+		const float slowing = m_inverseMass * along * dt;
+		const float spinSlowing = slowing * wheel->m_inverseRadius;
+		const float spin = velocity - spinSlowing;
+		if (0.0f < spin * velocity)
 		{
 			wheel->m_velocity = spin;
 			wheel->m_velocity = wheel->ClampRotations(wheel->m_velocity);
@@ -282,9 +278,6 @@ int CarPhysics::UpdateAutoVelocityHold()
 	return 1;
 }
 
-namespace
-{}
-
 void CarPhysics::UpdateSelfRightCar()
 {
 	using namespace SlSimdMath;
@@ -313,10 +306,10 @@ void CarPhysics::UpdateSelfRightCar()
 	}
 	amount = (spin < 0.0f ? -1.0f : 1.0f) * amount;
 	SetAngularVelocity(SlVector4(SplatX(SlVec(_mm_load_ss(&amount))) * roll + spinning));
-	CarInAir* const listener = m_pInAir;
-	listener->m_allowAfterTouch = 0;
-	listener->m_allowOrientate[1] = 0;
-	listener->m_allowOrientate[0] = 0;
+	CarInAir* const inAir = m_pInAir;
+	inAir->m_allowAfterTouch = 0;
+	inAir->m_allowOrientate[1] = 0;
+	inAir->m_allowOrientate[0] = 0;
 }
 
 // reset, then the base copies the other body; the drive line matches the speed, the barrel roll
@@ -433,16 +426,12 @@ void CarPhysics_AddUserContactPoint(SlCollisionObject* object, SlCollisionPointC
 	}
 }
 
-// Resetting the car: the body, then the car's own state. The four wheels (CarWheel, their
-// Reset) and suspensions (CarSuspension, the surface from the setup, contacts and velocities cleared), the barrel roll,
-// the probe origin (the probe body's world position, or 0) and the wheels settled again (RayCalcWheelAndSuspension
-// with no time), the drive state (its up vector), the velocity changes and the last few fields. Then each part the
-// car keeps a pointer to (the classes from the original's CarPhysics::Reset, which resets them in the same order): the
-// controls (all inputs off, full), the aerodynamics, the drive line (its three parts' Reset), the powerslide, the arcade
-// drift, the in-air state (identity orientation), the weight transfer (the body's velocity and its own, refreshed again
-// after the damage), the nitro and the slow down (100).
-// Last the car's slip angles are worked out from the reset state.
-
+// Resetting the car: the body, then the car's own state: the wheels and suspensions (their contacts and velocities cleared),
+// the barrel roll, the bullet collision, the wheels settled again (RayCalcWheelAndSuspension with no time), the ground and
+// track up values and the axis and slip values. Then each part the car keeps a pointer to: the controls (all inputs off,
+// steering at full scale), the aerodynamics, the drive line (its engine, gearbox and differential reset), the powerslide,
+// the arcade drift, the in-air state (identity orientation), the weight transfer, the damage, the nitro and the slow down
+// (minimum speed 100).
 void CarPhysics::Reset()
 {
 	SlBody::Reset();
@@ -458,16 +447,16 @@ void CarPhysics::Reset()
 	for (unsigned int i = 0; i < 4; ++i)
 	{
 		m_pWheels[i]->Reset();
-		CarSuspension* const wheel = m_pSuspensions[i];
-		wheel->m_extension = wheel->m_pSetup->m_suspension.m_mFMaxLength;
-		wheel->m_extensionSpeed = 0.0f;
-		wheel->m_groundGap = 0.0f;
-		wheel->m_localForce = g_SlVector4_Zero;
-		wheel->m_fullCompressionContact = 0;
-		wheel->m_fullExtensionContact = 0;
-		wheel->m_inContact = 0;
-		wheel->m_localContact = g_SlVector4_Zero;
-		wheel->m_hasTouched = 0;
+		CarSuspension* const suspension = m_pSuspensions[i];
+		suspension->m_extension = suspension->m_pSetup->m_suspension.m_mFMaxLength;
+		suspension->m_extensionSpeed = 0.0f;
+		suspension->m_groundGap = 0.0f;
+		suspension->m_localForce = g_SlVector4_Zero;
+		suspension->m_fullCompressionContact = 0;
+		suspension->m_fullExtensionContact = 0;
+		suspension->m_inContact = 0;
+		suspension->m_localContact = g_SlVector4_Zero;
+		suspension->m_hasTouched = 0;
 	}
 	m_barrelRoll.Reset();
 	m_bulletCollision.Reset();
@@ -520,7 +509,6 @@ void CarPhysics::Reset()
 	controls->m_steerMode = 0;
 	controls->m_steerScale = 1.0f;
 
-	// CarAerodynamics::Reset inline
 	CarAerodynamics* const aerodynamics = m_pAerodynamics;
 	aerodynamics->m_useSimpleDownforce = 0;
 	aerodynamics->m_topSpeedMul = 1.0f;
@@ -559,33 +547,33 @@ void CarPhysics::Reset()
 
 	m_pArcadeDrift->Reset();
 
-	CarInAir* const roll = m_pInAir;
-	roll->m_airTime = 0.0f;
-	roll->m_afterTouch[0] = 0.0f;
-	roll->m_afterTouch[1] = 0.0f;
-	roll->m_orientateState = 0;
-	roll->m_groundTimer = 0.0f;
-	roll->m_justLeftGround = 0;
-	roll->m_wheelContactTimer = 0.0f;
-	roll->m_allowOrientate[0] = 1;
-	roll->m_allowOrientate[1] = 1;
-	roll->m_allowAfterTouch = 1;
-	StoreIdentity(roll->m_orientation);
+	CarInAir* const inAir = m_pInAir;
+	inAir->m_airTime = 0.0f;
+	inAir->m_afterTouch[0] = 0.0f;
+	inAir->m_afterTouch[1] = 0.0f;
+	inAir->m_orientateState = 0;
+	inAir->m_groundTimer = 0.0f;
+	inAir->m_justLeftGround = 0;
+	inAir->m_wheelContactTimer = 0.0f;
+	inAir->m_allowOrientate[0] = 1;
+	inAir->m_allowOrientate[1] = 1;
+	inAir->m_allowAfterTouch = 1;
+	StoreIdentity(inAir->m_orientation);
 
 	m_pWeightTransfer->Reset();
 	m_pDamage->Reset();
 	m_pNitro->m_boostTime = 0.0f;
 	m_pWeightTransfer->Reset();
 
-	SlowDown* const speedometer = m_pSlowDown;
-	speedometer->m_duration = 0.0f;
-	speedometer->m_surfaceActive = 0;
-	speedometer->m_decelRate = 0.0f;
-	speedometer->m_minSpeed = 100.0f;
+	SlowDown* const slowDown = m_pSlowDown;
+	slowDown->m_duration = 0.0f;
+	slowDown->m_surfaceActive = 0;
+	slowDown->m_decelRate = 0.0f;
+	slowDown->m_minSpeed = 100.0f;
 	PostApplyForces();
 }
 
-// no address of its own: a tyre without a setup, standing under a load of 1000
+// A tyre with no friction or curve yet, standing under a load of 1000.
 CarTyreModel::CarTyreModel()
 {
 	m_pFriction = 0;
@@ -603,7 +591,7 @@ CarTyreModel::CarTyreModel()
 	m_peakSideForce = 0.0f;
 }
 
-// no address of its own: everything released, the steering at its full scale
+// Everything released, the steering at its full scale.
 CarControls::CarControls()
 {
 	m_throttleAxis = 0.0f;
@@ -651,13 +639,10 @@ CarPhysicsParts::CarPhysicsParts(CarPhysics* car)
 {
 }
 
-namespace
-{}
-
 // The constructor: the body, its useful ray, its ray group of four (the wheels), the twenty ray
 // results and the barrel roll; the bullet collision probes for this body. The parts are built in
 // one block from the physics allocator and each part pointer set into it. The ray group and ray
-// are named and test their last hits first; the car never sleeps (sleep state 3), keeps its
+// are named and test their last hits first; the car never sleeps (kSleep_Held), keeps its
 // impulses and every wheel takes the default surface function.
 CarPhysics::CarPhysics()
 	: m_rayGroup(4),
@@ -665,7 +650,7 @@ CarPhysics::CarPhysics()
 	m_bulletCollision(*this)
 {
 	m_trackUp = g_SlVector4_YAxis;
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0x19E0, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(CarPhysicsParts), 16);
 	CarPhysicsParts* const parts = new (memory) CarPhysicsParts(this);
 	m_velocityChangeLength = 0.0f;
 	m_airTime = 0.0f;
@@ -704,7 +689,7 @@ CarPhysics::CarPhysics()
 	m_ray.ClearCachedTris();
 	m_ray.m_useCachedHits = 1;
 	m_pShapeGroup = 0;
-	m_controlType = ::ePlatformControlType_Default;
+	m_controlType = ePlatformControlType_Default;
 	SetSleepState(kSleep_Held);
 	m_stateFlags |= 0x20;
 	m_trackImpulse = 1;
@@ -712,7 +697,7 @@ CarPhysics::CarPhysics()
 }
 
 // its members destroy themselves, in reverse
-CarPhysicsParts::~CarPhysicsParts()                                          // 0x004AF680
+CarPhysicsParts::~CarPhysicsParts()  // 0x004AF680
 {
 }
 
@@ -734,10 +719,10 @@ SlColourRGBA k_WHEEL_DEBUG_COLOURS[4] = {
 	SlColourStatic<SlColourRGBA>::ORANGE,
 	SlColourStatic<SlColourRGBA>::GREEN,
 	SlColourStatic<SlColourRGBA>::YELLOW
-};                                                                    // 0x00EC1FB0
+};  // 0x00EC1FB0
 
-// OnCreate: every part takes its piece of the setup. Each suspension its wheel's setup (and the ray
-// group); each wheel (CarWheel::OnCreate, inline) its setup, its axle's tyre setup and tyre model
+// every part takes its piece of the setup. Each suspension its wheel's setup (and the ray
+// group); each wheel its setup, its axle's tyre setup and tyre model
 // (the front pair the first) and its side (left: wheels 0 and 2), is reset and its setup applied,
 // and takes its debug colour. The ray group's rays (four at most) write five results each into
 // the car's twenty. The tyre models, then the drive line: the engine, gearbox and the front, rear
@@ -789,7 +774,7 @@ void CarPhysics::OnCreate()
 	Reset();
 }
 
-// SetupCollisionBox: the car's shape is a group of one box, half the collision min / max apart,
+// the car's shape is a group of one box, half the collision min / max apart,
 // placed at their centre. The box and the group take the setup's collision type and flags, the
 // group its restitution and friction; the centre of mass is the shape offset. The ray group takes
 // its collision flags (out of the world while they change), then the group becomes the shape.
@@ -799,7 +784,7 @@ void CarPhysics::SetupCollisionBox(const SlSimdMath::SlVector4& minimum, const S
 	const SlVec centre = (SlVec(minimum) + SlVec(maximum)) * SlVec(0.5f, 0.5f, 0.5f, 0.5f);
 	SlVector4 halfExtents;
 	(SlVec(maximum) - centre).Store(halfExtents);
-	m_pShapeGroup = SlPhysicsAllocator::Construct<SlCollShapeGroup >();
+	m_pShapeGroup = SlPhysicsAllocator::Construct<SlCollShapeGroup>();
 	SlCollShapeBox* const box = SlCollShapeBox::CreateBox(halfExtents);
 	const CarGeneralSetup& general = m_pSetup->m_general;
 	box->m_collisionType = general.m_collisionType;
@@ -867,7 +852,7 @@ void CarPhysics::UpdateSetup(unsigned int updateRollingRoad)
 	m_bulletCollision.Reset();
 }
 
-// RayCastInternal: the car's ray from the start along the direction. On the rolling road the
+// the car's ray from the start along the direction. On the rolling road the
 // only ground is a level plane through the origin: the ray's cached triangles are dropped and,
 // when the line crosses the plane, its hit is filled in by hand (the point, the up normal, the
 // setup's ground material, the fraction; no object or triangle). Elsewhere the ray casts against
@@ -889,9 +874,7 @@ int CarPhysics::RayCastInternal(const SlSimdMath::SlVector4& start, const SlSimd
 	{
 		return 0;
 	}
-	// only the first and the last word of the material are set here. The two between are
-	// uninitialised; word 1 is the hit's surface type
-	// (SlCarSuspension). Given here as those values: an uninitialised read is a /RTC failure and garbage.
+	// word 0 is the ground material, words 1 and 2 the hit point's Y and Z as bits, word 3 is zero.
 	unsigned int material[4];
 	material[0] = m_pSetup->m_general.m_groundMaterial;
 	material[1] = reinterpret_cast<const unsigned int&>(point.Y());
@@ -913,7 +896,7 @@ int CarPhysics::RayCastInternal(const SlSimdMath::SlVector4& start, const SlSimd
 	return 1;
 }
 
-// ValidateResetPosition: when asked, the car is put on the ground: a ray from two units above it
+// when asked, the car is put on the ground: a ray from two units above it
 // ten units down (or, missing, up) finds the ground; the car turns to its normal (unless it is
 // already within 0.99 of it), stands at its rest height above the hit and keeps its scale. Then
 // it is reset, and a hit gives both ground materials and the ground's up.
@@ -973,7 +956,7 @@ void CarPhysics::ValidateResetPosition(unsigned int placeOnGround, unsigned int 
 	}
 }
 
-// UpdateVelocity: the body's velocity step; in low detail the drive line follows the speed. The
+// the body's velocity step; in low detail the drive line follows the speed. The
 // velocity change since the last step is kept (again after the drift, which may change it). Unless
 // the speed is being held, each wheel's graphics turn. While powersliding the slide turns the car,
 // damps its sideways speed and keeps its speed, and its severity follows the slip angle; then the
@@ -1011,10 +994,7 @@ void CarPhysics::UpdateVelocity(float dt)
 	m_speed = Sqrt(LengthSq3(SlVec(m_velocity.m_linear))).X();
 }
 
-namespace
-{}
-
-// UpdateRollStabiliser: a wheel is off the ground with no surface under it or while lifted. With
+// a wheel is off the ground with no surface under it or while lifted. With
 // the roll stabiliser on (and no stunt), a car with one side's wheels off loses the part of its
 // angular velocity change (in its own frame) about its forward axis that would roll it further
 // over that side; with the pitch stabiliser, a car with only its front or rear wheels off the same
@@ -1027,16 +1007,16 @@ void CarPhysics::UpdateRollStabiliser()
 	const int frontRightOff = m_pWheels[1]->m_surface == 0 || m_pWheels[1]->m_surfaceAssumed != 0;
 	const int rearLeftOff = m_pWheels[2]->m_surface == 0 || m_pWheels[2]->m_surfaceAssumed != 0;
 	const int rearRightOff = m_pWheels[3]->m_surface == 0 || m_pWheels[3]->m_surfaceAssumed != 0;
-	const bool leftOff = frontLeftOff != 0 && rearLeftOff != 0;
-	const bool rightOff = frontRightOff != 0 && rearRightOff != 0;
-	const bool frontOff = frontLeftOff != 0 && frontRightOff != 0;
-	const bool rearOff = rearLeftOff != 0 && rearRightOff != 0;
-	if (m_pSetup->m_general.m_mBRollStabiliser != 0 && m_performingStunt == 0 && leftOff != rightOff)
+	const int leftOff = frontLeftOff != 0 && rearLeftOff != 0;
+	const int rightOff = frontRightOff != 0 && rearRightOff != 0;
+	const int frontOff = frontLeftOff != 0 && frontRightOff != 0;
+	const int rearOff = rearLeftOff != 0 && rearRightOff != 0;
+	if (m_pSetup->m_general.m_mBRollStabiliser != 0 && m_performingStunt == 0 && ((leftOff != 0 && rightOff == 0) || (leftOff == 0 && rightOff != 0)))
 	{
 		const SlMat rotation(m_shapeTransform);
 		SlVector4 local;
 		InverseRotate(SlVec(m_angularVelocityChange), rotation).Store(local);
-		if ((leftOff && local.Z() > 0.0f) || (rightOff && local.Z() < 0.0f))
+		if ((leftOff != 0 && local.Z() > 0.0f) || (rightOff != 0 && local.Z() < 0.0f))
 		{
 			local.Z() = 0.0f;
 			SlVector4 change;
@@ -1045,12 +1025,12 @@ void CarPhysics::UpdateRollStabiliser()
 			m_rollStabilising = 1;
 		}
 	}
-	if (m_pSetup->m_general.m_mBWheelForceStabiliser != 0 && frontOff != rearOff)
+	if (m_pSetup->m_general.m_mBWheelForceStabiliser != 0 && ((frontOff != 0 && rearOff == 0) || (frontOff == 0 && rearOff != 0)))
 	{
 		const SlMat rotation(m_shapeTransform);
 		SlVector4 local;
 		InverseRotate(SlVec(m_angularVelocityChange), rotation).Store(local);
-		if ((frontOff && local.X() < 0.0f) || (rearOff && local.X() > 0.0f))
+		if ((frontOff != 0 && local.X() < 0.0f) || (rearOff != 0 && local.X() > 0.0f))
 		{
 			local.X() = 0.0f;
 			SlVector4 change;
@@ -1148,7 +1128,7 @@ void CarPhysics::ApplyControls(float dt)
 	using namespace SlSimdMath;
 	CarControlsUpdateParams params;
 	params.m_slipAngle = m_slipAngle;
-	params.m_speedMph = static_cast<float>(m_velocityChangeLength * static_cast<double>(2.2367573f));
+	params.m_speedMph = static_cast<float>(m_velocityChangeLength * static_cast<double>(kMetresPerSecondToMph));
 	m_pControls->UpdateControls(dt, params, m_controlType);
 	const CarControls* const controls = m_pControls;
 	float throttle = (controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist);
@@ -1161,7 +1141,8 @@ void CarPhysics::ApplyControls(float dt)
 			throttle = controls->m_brakeAxis;
 			brake = (controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist);
 		}
-		gearbox->m_reverseRequested = controls->m_brakeAxis > 0.0f && (controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist) < 0.5f ? 1 : 0;
+		gearbox->m_reverseRequested = controls->m_brakeAxis > 0.0f &&
+			(controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist) < 0.5f ? 1 : 0;
 	}
 	if (m_pPowerslide->m_slideAmount > 0.0f)
 	{
@@ -1250,7 +1231,7 @@ void CarPhysics::ApplyControls(float dt)
 	m_pDriveLine->m_clutchSlip = slip;
 }
 
-// ApplySurfaceForces: the car's weight. On a track gravity material (or with the car's flag) it
+// the car's weight. On a track gravity material (or with the car's flag) it
 // pulls along the track's down. Otherwise it pulls straight down, and while driving up a slope it
 // is turned about the slope's level axis: by the slope blended towards the setup's maximum angle
 // with the throttle (less above half the speed for the maximum), when that angle's cosine is above
@@ -1275,7 +1256,7 @@ void CarPhysics::ApplySurfaceForces()
 				const float maxAngle = static_cast<float>(m_pSetup->m_general.m_mFMaxGravityAngleDegs * static_cast<double>(kDegreesToRadians));
 				const CarControls* const controls = m_pControls;
 				const float throttle = controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist;
-				const float ratio = SlUnitRatio(static_cast<float>(m_velocityChangeLength * static_cast<double>(2.2367573f)),
+				const float ratio = SlUnitRatio(static_cast<float>(m_velocityChangeLength * static_cast<double>(kMetresPerSecondToMph)),
 					static_cast<float>(m_pSetup->m_general.m_mFMaxSpeedForMaxGravityMPH * 0.5),
 					m_pSetup->m_general.m_mFMaxSpeedForMaxGravityMPH);
 				const float remaining = 1.0f - ratio;
@@ -1310,13 +1291,11 @@ void CarPhysics::ApplySurfaceForces()
 	}
 }
 
-// CalculateOnEdgeOfTrack: in full detail, the ground under the car is the average of the touching
+// in full detail, the ground under the car is the average of the touching
 // wheels' contact points and normals, or (with none touching) the highest hit of the car's rays.
 // Each wheel's height above that ground is kept; with two or more wheels more than 0.1 below it
 // the car is over an edge: it is pushed along its up, away from the ground's normal, by twenty
 // times its mass scaled by its tilt from the ground between 10 and 25 degrees.
-// a macro: the value expression is evaluated once per use
-
 void CarPhysics::CalculateOnEdgeOfTrack()
 {
 	using namespace SlSimdMath;
@@ -1385,9 +1364,10 @@ void CarPhysics::CalculateOnEdgeOfTrack()
 	const float clamped = cosTilt < -1.0f ? -1.0f : (cosTilt > 1.0f ? 1.0f : cosTilt);
 	const float tilt = static_cast<float>(acos(clamped));
 	// the ratio of tilt between 10 and 25 degrees, kept within 0..1
-	const float scale = (SlUnitRatio(tilt, 0.17453292f, 0.43633232f) < 0.0f ? 0.0f : (SlUnitRatio(tilt, 0.17453292f, 0.43633232f) > 1.0f ? 1.0f : SlUnitRatio(tilt, 0.17453292f, 0.43633232f)));
+	const float scale = (SlUnitRatio(tilt, 0.17453292f, 0.43633232f) < 0.0f ? 0.0f
+		: (SlUnitRatio(tilt, 0.17453292f, 0.43633232f) > 1.0f ? 1.0f : SlUnitRatio(tilt, 0.17453292f, 0.43633232f)));
 	const float along = cosTilt < 0.0 ? 0.0f : cosTilt;
-	const float strength = static_cast<float>(m_mass * 20.0 * scale);   // one double expression (0x004B0D1B)
+	const float strength = static_cast<float>(m_mass * 20.0 * scale);
 	const SlVec push = Normalise3(up - SlVec::Splat(along) * normal);
 	if (IsDynamic())
 	{
@@ -1396,7 +1376,7 @@ void CarPhysics::CalculateOnEdgeOfTrack()
 	m_onEdgeOfTrack = 1;
 }
 
-// PostApplyForces: the slip angle (degrees) between the velocity change and the car's forward,
+// the slip angle (degrees) between the velocity change and the car's forward,
 // negative when sliding to the left; the last one is kept. The roll angle between the track's up
 // and the car's side, each first flattened against the direction of gravity, negative when the
 // car's forward leans the same way as the track's up.
@@ -1432,20 +1412,15 @@ void CarPhysics::PostApplyForces()
 	m_rollAngle = m_rollAngle * -rollSign;
 }
 
-namespace
-{}
-
-// RayCalcWheelAndSuspension: the wheels grip twice as hard while powersliding or drifting, their
-// slide grip the slide's severity (or the drift angle over ten degrees), none below 2 mph. In low
-// detail one ray is cast down from the car; in full detail a rolling road's rays hit its ground
-// plane (the wheel setup's ground materials), otherwise the ray group casts. Each suspension takes
-// its ray's first hit; touching wheels count as driving and add their ground's velocities. With
-// no wheel touching the air height is a quarter of 20 plus the suspensions' compressions, the
-// ground's up the contacting suspensions' normals (else the track's); otherwise (optionally a
-// wheel off the ground takes the last surface) the ground's up is the wheels' normals and the
-// ground velocities are averaged. With no ground material a ray is cast down from the car: a hit
-// on the ground materials gives the ground's up, the air height and a moving body's velocities at
-// the hit. The track's up eases towards the ground's; the velocity changes are against the ground.
+// the wheels grip twice as hard while powersliding or drifting, their slide grip the slide's severity (or the drift
+// angle over ten degrees), none below 2 mph. In low detail one ray is cast down from the car; in full detail a
+// rolling road's rays hit its ground plane (the wheel setup's ground materials), otherwise the ray group casts. Each
+// suspension takes its ray's first hit; touching wheels count as driving and add their ground's velocities. With no
+// wheel touching the air height is a quarter of 20 plus the suspensions' ground gaps, the ground's up the contacting
+// suspensions' normals (else the track's); otherwise (optionally a wheel off the ground takes the last surface) the
+// ground's up is the wheels' normals and the ground velocities are averaged. With no ground material a ray is cast
+// down from the car: a hit on the ground materials gives the ground's up, the air height and a moving body's
+// velocities at the hit. The track's up eases towards the ground's; the velocity changes are against the ground.
 void CarPhysics::RayCalcWheelAndSuspension(float dt)
 {
 	using namespace SlSimdMath;
@@ -1477,7 +1452,7 @@ void CarPhysics::RayCalcWheelAndSuspension(float dt)
 				: (fabsf(drift->m_driftAngle) / 0.17453292f > 1.0f ? 1.0f : fabsf(drift->m_driftAngle) / 0.17453292f);
 		}
 		const float speed = m_velocityChangeLength;
-		const float mph = static_cast<float>(speed * static_cast<double>(2.2367573f));
+		const float mph = static_cast<float>(speed * static_cast<double>(kMetresPerSecondToMph));
 		if (mph < 2.0f)
 		{
 			slideGrip = 0.0f;
@@ -1718,7 +1693,8 @@ void CarPhysics::UpdateLowLOD()
 		}
 		if (0.0f < throttle)
 		{
-			const float topSpeed = static_cast<float>(m_pSetup->m_aerodynamics.m_mFTerminalVelocityMph * static_cast<double>(0.44707575f) * m_pAerodynamics->m_topSpeedMul);
+			const float topSpeed = static_cast<float>(m_pSetup->m_aerodynamics.m_mFTerminalVelocityMph *
+				static_cast<double>(kMphToMetresPerSecond) * m_pAerodynamics->m_topSpeedMul);
 			if (topSpeed > speed)
 			{
 				const CarRollingRoad* const road = m_pRollingRoad;
@@ -1855,14 +1831,13 @@ void CarPhysics::UpdateLowLOD()
 }
 
 // The velocity on top of the ground's: the change is kept, the body's velocity becomes the ground's
-// plus the change, and a resting body that is not practically still wakes.
-
+// plus the change.
 void CarPhysics::SetLinearVelocityChange(const SlSimdMath::SlVector4& change)
 {
 	using namespace SlSimdMath;
 	const SlVec value = SlVec(change);
 	value.Store(m_velocityChange);
-	SetLinearVelocity(SlSimdMath::SlVector4(SlVec(m_groundVelocity) + value));
+	SetLinearVelocity(SlVector4(SlVec(m_groundVelocity) + value));
 	m_velocityChangeLength = Sqrt(LengthSq3(SlVec(m_velocityChange))).X();
 	m_speed = Sqrt(LengthSq3(SlVec(m_velocity.m_linear))).X();
 }
@@ -1872,7 +1847,7 @@ void CarPhysics::SetAngularVelocityChange(const SlSimdMath::SlVector4& change)
 	using namespace SlSimdMath;
 	const SlVec value = SlVec(change);
 	value.Store(m_angularVelocityChange);
-	SetAngularVelocity(SlSimdMath::SlVector4(SlVec(m_groundAngularVelocity) + value));
+	SetAngularVelocity(SlVector4(SlVec(m_groundAngularVelocity) + value));
 }
 
 void CarPhysics::PostPhysics(float dt)

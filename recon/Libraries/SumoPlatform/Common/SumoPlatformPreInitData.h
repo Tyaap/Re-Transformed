@@ -4,16 +4,16 @@
 // an all-zero entry. Guessed: the names.
 struct SumoPlatformTitleId
 {
-	const char* m_titleId;                  // +0x0
-	const char* m_masterTitleId;            // +0x4
-	int m_parentalLevel;                    // +0x8
+	const char* m_titleId; // +0x0
+	const char* m_masterTitleId; // +0x4
+	int m_parentalLevel; // +0x8
 };
 
 // What SumoPlatform::PreInit keeps a copy of (ten words). GameManager::OnCreate sets only the last two.
 class SumoPlatformPreInitData
 {
 public:
-	unsigned int m_reserved[8];              // +0x00
+	unsigned int m_reserved[8]; // +0x00
 	const SumoPlatformTitleId* m_titleIds; // +0x20
-	bool m_useSteam;                        // +0x24
+	bool m_useSteam; // +0x24
 };

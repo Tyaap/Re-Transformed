@@ -1,15 +1,6 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. Several functions take arguments in registers in the
-// original (whole-program optimisation); here they are ordinary parameters.
-//
-// The manager (0x20 bytes): two audio decoders (the main track, the center voice / sub audio),
-// their count (+0x8), the input joint (+0x10), the chunks one decoder may run ahead (+0x14), the
-// header callback (+0x18 / +0x1C).
-// An audio decoder (0x60 bytes): in use, 'AFS@', its track, the ADX decoder (+0xC), its channels
-// (+0x10), its samples per block (+0x14), the input joint (+0x18), an output joint per channel
-// (+0x1C ..), paused (+0x5C).
-// The player's fields used: +0x8 stopped, +0x10 the input ended, +0x8B8 the audio's rate,
-// +0xB68 float output, +0xB6C a sample's size, +0xB98 the samples to skip, +0xBAC skipped.
+// The CRI audio manager: two audio decoders (the main track and the sub audio) on one input joint, the
+// chunks one decoder may run ahead, and the header callback. Each audio decoder runs its ADX decoder over
+// its own output joints.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriMvPlayer.h"
 #include "CriMvPlyAmng.h"
@@ -20,7 +11,7 @@
 
 extern "C"
 {
-	int g_criMvPlyAmng_InAdecExecute;                                // 0x00CDA4A4
+	int g_criMvPlyAmng_InAdecExecute;  // 0x00CDA4A4
 
 	void criMvPlyAmng_DestroyAudioDecoder(CriMvPlyAmngObj* amng, _criheap_struct* heap, int track);
 	unsigned int criMvPlyAdec_GetDataSizeWave(CriMvPlyAdecObj* adec, CriMvPlayer* player, unsigned int channels);
@@ -168,7 +159,7 @@ extern "C"
 		{
 			return 0;
 		}
-		CriMvPlyAdecObj* const adec = static_cast<CriMvPlyAdecObj*>(criHeap_AllocFix(heap, 0x60, "CriMvPly: CriMvPlyAdecObj", 4));
+		CriMvPlyAdecObj* const adec = static_cast<CriMvPlyAdecObj*>(criHeap_AllocFix(heap, sizeof(CriMvPlyAdecObj), "CriMvPly: CriMvPlyAdecObj", 4));
 		amng->m_pAdec[slot] = adec;
 		if (adec == 0)
 		{
@@ -176,7 +167,7 @@ extern "C"
 			crimvply_occurUserError(player, "E07090702M : Can't allocate CriMvPlyAdec handle.", 4);
 			return 0;
 		}
-		memset(adec, 0, 0x60);
+		memset(adec, 0, sizeof(CriMvPlyAdecObj));
 		adec->m_track = static_cast<unsigned int>(number);
 		adec->m_inUse = 1;
 		adec->m_paused = 0;
@@ -356,9 +347,8 @@ extern "C"
 		return 2;
 	}
 
-	// the audio chunks of the manager's input: headers to the callback (+0x18), audio decoded (the
-	// chunks before the samples to skip dropped), the rest dropped; the paused decoders run once the
-	// input is empty
+	// the audio chunks of the manager's input: headers to the callback, audio decoded (the chunks before the samples to
+	// skip dropped), the rest dropped; the paused decoders run once the input is empty
 	void criMvPlyAmng_ExecuteAudioServer(CriMvPlyAmngObj* amng, CriMvPlayer* player)
 	{
 		CriSjObject* const sj = amng->m_pInputSj;
@@ -579,7 +569,7 @@ extern "C"
 	// the audio manager (0x20 bytes) with its input joint (64 chunks per track)
 	CriMvPlyAmngObj* criMvPlyAmng_Create(CriMvPlayer* player, _criheap_struct* heap, const CriMvStreamingParameters* params)
 	{
-		CriMvPlyAmngObj* const amng = static_cast<CriMvPlyAmngObj*>(criHeap_AllocFix(heap, 0x20, "CriMvPly: CriMvPlyAmngObj", 4));
+		CriMvPlyAmngObj* const amng = static_cast<CriMvPlyAmngObj*>(criHeap_AllocFix(heap, sizeof(CriMvPlyAmngObj), "CriMvPly: CriMvPlyAmngObj", 4));
 		if (amng == 0)
 		{
 			crimvply_occurUserError(player, "E07090701M : Can't allocate CriMvPlyAmng handle", 0x20);
@@ -636,7 +626,7 @@ extern "C"
 {
 	unsigned int mvPlyAdec_GetWaveInt16(CriMvPlyAdecObj* adec, CriMvPlayer* player, unsigned int channels, void** buffers, CriMvPlyWaveInfo* info, unsigned int samples);
 	unsigned int mvPlyAdec_GetWaveFloat(CriMvPlyAdecObj* adec, CriMvPlayer* player, unsigned int channels, void** buffers, CriMvPlyWaveInfo* info, unsigned int samples);
-	const CriVdecAlphaInterface* g_crimvply_Alpha;                  // 0x00FF02A4
+	const CriVdecAlphaInterface* g_crimvply_Alpha;  // 0x00FF02A4
 }
 
 extern "C"

@@ -1,13 +1,12 @@
 // The remote controlled weapon game mode's reticule (object row 0x13). ShowReticule shows its five scene pieces (per view:
 // five tables) and plays the overheat piece's animation (key frame HASH_OVERHEAT_START to itself).
-// The five tables and the key frame hash are descriptive (the names are not known).
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_GMDRCReticule.h"
 #include "HUDObjectNames.h"
 #include "CurrentKeyFrameState.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "TextHashes.h"
 
 namespace HUD
 {
@@ -41,9 +40,6 @@ namespace HUD
 		ToolSceneManager()->PlayObjectAnimByHash(reticuleOverheat2, HASH_OVERHEAT_START, HASH_OVERHEAT_START, PLAYBACK_LINEAR, true);
 	}
 
-// HideReticule hides the reticule object (HUD object row 0x13); SetPosition stores the position
-// and writes it into the state of the reticule's object with
-// override type 2.
 	void HUDObject_GMDRCReticule::HideReticule()
 	{
 		if (m_on != 0)
@@ -53,6 +49,7 @@ namespace HUD
 		}
 	}
 
+	// SetPosition stores the position and writes it into the reticule's object state, then sets its position override.
 	void HUDObject_GMDRCReticule::SetPosition(float x, float y)
 	{
 		if (m_on == 0)
@@ -61,18 +58,18 @@ namespace HUD
 		}
 		m_x = x;
 		m_y = y;
-		CurrentKeyFrameState* const state = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+		CurrentKeyFrameState* const state = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 			->GetObjectState(g_HUDObjectNames[m_eObjectID].m_hashes[m_viewColumn]);
 		if (state != 0)
 		{
 			state->m_x = m_x;
 			state->m_y = m_y;
 		}
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 			->SetOverrideType(g_HUDObjectNames[m_eObjectID].m_hashes[m_viewColumn], OverrideType_Position);
 	}
 
-// Reset: the HUD object resets and the reticule's state clears.
+	// the HUD object resets and the reticule's state clears.
 	void HUDObject_GMDRCReticule::Reset()
 	{
 		HUD::HUDObject::Reset();

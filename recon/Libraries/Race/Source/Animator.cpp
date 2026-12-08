@@ -2,18 +2,13 @@
 // active states (m_stack, top index m_stateIndex), a queue of up to eight requested states
 // (m_queue, sorted by the time they may still wait), the state waiting to be entered with a copy
 // of its parameters and a directly played animation stream (m_pStream).
-//
-// m_allowEmptyStack, m_pendingArg and the queue item's
-// field names are descriptive.
 #include "AnimStateInfo.h"
 #include "AnimationControllerStream.h"
 #include "AnimationState.h"
 #include "AnimationStateAllStar.h"
-
 #include "AnimationStateCollision.h"
 #include "AnimationStateDrive.h"
 #include "AnimationStateExplosion.h"
-
 #include "AnimationStateOvertake.h"
 #include "AnimationStatePreRace.h"
 #include "AnimationStateRaceEnd.h"
@@ -36,14 +31,14 @@
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "GenHashTableAnimationHashes.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
 #include <string.h>
 #include <vector>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
@@ -51,7 +46,6 @@ namespace
 }
 
 // The hash of the state on top of the stack, or ::HASH_AnimStateIdle with an empty stack.
-// (decomp/ lists this function in RacerTransformService.cpp as IsTransformComplete.)
 unsigned int Animator::GetTopQueuedStateHash()
 {
 	const int top = m_stateIndex;
@@ -68,9 +62,9 @@ void RacerAnimParams::Reset()
 	m_previousFlags = 0;
 	m_previous.m_steer = 0.0f;
 	m_previous.m_throttle = 0.0f;
-	m_previous.m_driveMode = ::eDriveMode_Car;
+	m_previous.m_driveMode = eDriveMode_Car;
 	m_previous.m_brake = 0.0f;
-	m_previous.m_vehicleType = ::eVehicleType_Car;
+	m_previous.m_vehicleType = eVehicleType_Car;
 	m_previous.m_driftTime = 0.0f;
 	m_previous.m_previousVehicle = 0;
 	m_previous.m_driftDirection = 0.0f;
@@ -83,9 +77,9 @@ void RacerAnimParams::Reset()
 	m_flags = 0;
 	m_current.m_steer = 0.0f;
 	m_current.m_throttle = 0.0f;
-	m_current.m_driveMode = ::eDriveMode_Car;
+	m_current.m_driveMode = eDriveMode_Car;
 	m_current.m_brake = 0.0f;
-	m_current.m_vehicleType = ::eVehicleType_Car;
+	m_current.m_vehicleType = eVehicleType_Car;
 	m_current.m_driftTime = 0.0f;
 	m_current.m_previousVehicle = 0;
 	m_current.m_driftDirection = 0.0f;
@@ -114,7 +108,7 @@ void Animator::ReSortAnimQueue()
 // A state already queued gets the new time and the current parameters (when set); otherwise the
 // queue moves down one (the eighth item falls off) and the state goes first. Either way the queue
 // is re-sorted.
-void Animator::AddToStateQueue(::AnimationState* state, float time)
+void Animator::AddToStateQueue(AnimationState* state, float time)
 {
 	int found = -1;
 	for (int i = 0; i < m_queueCount; ++i)
@@ -164,7 +158,7 @@ void Animator::StackTopExitState()
 	}
 	m_stack[m_stateIndex]->OnExit();
 	// the state is popped always when m_allowEmptyStack is set, otherwise only while a state stays
-	// below (the original build has the same two branches)
+	// below
 	if (m_allowEmptyStack != 0)
 	{
 		--m_stateIndex;
@@ -202,9 +196,9 @@ void Animator::StopAnimation(AnimationControllerStream* stream)
 RacerAnimParams::RacerAnimParams()
 {
 	m_previous.m_steer = 0.0f;
-	m_previous.m_driveMode = ::eDriveMode_Car;
+	m_previous.m_driveMode = eDriveMode_Car;
 	m_previous.m_throttle = 0.0f;
-	m_previous.m_vehicleType = ::eVehicleType_Car;
+	m_previous.m_vehicleType = eVehicleType_Car;
 	m_previous.m_brake = 0.0f;
 	m_previous.m_previousVehicle = 0;
 	m_previous.m_driftTime = 0.0f;
@@ -216,9 +210,9 @@ RacerAnimParams::RacerAnimParams()
 	m_previous.m_spinDirection = 0;
 	m_current.m_steer = 0.0f;
 	m_current.m_throttle = 0.0f;
-	m_current.m_driveMode = ::eDriveMode_Car;
+	m_current.m_driveMode = eDriveMode_Car;
 	m_current.m_brake = 0.0f;
-	m_current.m_vehicleType = ::eVehicleType_Car;
+	m_current.m_vehicleType = eVehicleType_Car;
 	m_current.m_driftTime = 0.0f;
 	m_current.m_previousVehicle = 0;
 	m_current.m_driftDirection = 0.0f;
@@ -299,7 +293,7 @@ void Animator::SetEnabled(unsigned int enabled)
 	}
 }
 
-void Animator::EnterState(::AnimationState* state, void* params)
+void Animator::EnterState(AnimationState* state, void* params)
 {
 	if (state == 0 || (m_stateIndex >= 0 && state == m_stack[m_stateIndex]))
 	{
@@ -322,11 +316,11 @@ void Animator::EnterState(::AnimationState* state, void* params)
 	m_requestPending = 1;
 }
 
-::AnimationState* Animator::GetAnimationState(GenHashTable_AnimationHashes hash)
+AnimationState* Animator::GetAnimationState(GenHashTable_AnimationHashes hash)
 {
 	for (unsigned int i = 0; i < m_states.size(); ++i)
 	{
-		const ::AnimationState* const state = m_states[i];
+		const AnimationState* const state = m_states[i];
 		if (state->m_hash == hash && state->m_numStreams > 0)
 		{
 			return m_states[i];
@@ -340,7 +334,7 @@ AnimationControllerStream* Animator::FindAnimation(const char* name)
 {
 	for (unsigned int i = 0; i < m_states.size(); ++i)
 	{
-		const ::AnimationState* const state = m_states[i];
+		const AnimationState* const state = m_states[i];
 		const int count = state->m_numStreams;
 		const std::vector<AnimationControllerStream*>& streams = state->m_streamList;
 		for (int j = 0; j < count; ++j)
@@ -354,7 +348,7 @@ AnimationControllerStream* Animator::FindAnimation(const char* name)
 	return 0;
 }
 
-// the stream played directly, over the top state (no PC copy: in line in PlayAnimation)
+// the stream played directly, over the top state
 void Animator::TriggerAnimation(AnimationControllerStream* stream, float blendTime, bool loop)
 {
 	if (m_stateIndex >= 0)
@@ -371,7 +365,7 @@ AnimationControllerStream* Animator::PlayAnimation(unsigned int streamHash, floa
 	const unsigned int numStates = m_states.size();
 	for (unsigned int i = 0; i < numStates; ++i)
 	{
-		const ::AnimationState* const state = m_states[i];
+		const AnimationState* const state = m_states[i];
 		const std::vector<AnimationControllerStream*>& streams = state->m_streamList;
 		for (int index = 0; index < state->m_numStreams; ++index)
 		{
@@ -396,7 +390,7 @@ void Animator::UpdateAnimQueue(float dt)
 		return;
 	}
 	const int top = m_stateIndex;
-	const bool busy = top >= 0 && (m_stack[top]->m_10 != 0 || m_stack[top]->m_interrupted);
+	const bool busy = top >= 0 && (m_stack[top]->m_queueExit != 0 || m_stack[top]->m_interrupted);
 	bool enter;
 	if (top < 1)
 	{
@@ -408,8 +402,8 @@ void Animator::UpdateAnimQueue(float dt)
 	}
 	if (enter && busy)
 	{
-		::AnimationState* const current = m_stack[top];
-		if (!current->m_interrupted && current->m_10 != 1)
+		AnimationState* const current = m_stack[top];
+		if (!current->m_interrupted && current->m_queueExit != 1)
 		{
 			current->m_exitRequested = true;
 			enter = false;
@@ -449,7 +443,7 @@ void Animator::UpdateAnimQueue(float dt)
 
 void Animator::RequestAnimState(GenHashTable_AnimationHashes hash, bool immediate, bool interrupt)
 {
-	::AnimationState* const state = GetAnimationState(hash);
+	AnimationState* const state = GetAnimationState(hash);
 	if (state == 0)
 	{
 		return;
@@ -529,7 +523,7 @@ void Animator::Update(float deltaTime)
 	}
 
 	// enter the pending state
-	::AnimationState* const pending = m_pPendingState;
+	AnimationState* const pending = m_pPendingState;
 	if (pending != 0)
 	{
 		pending->SetAnimLogicParams(&m_pendingParams);
@@ -583,8 +577,7 @@ Animator::Animator()
 // makes a state of the class its hash names, created on the node with the definition's priority
 // (the second one for a high priority animator), the animator definition's name as the file name
 // and the info's file prefix as the entity.
-
-void Animator::Create(SeInstanceTransformNode* node, ::sAnimStateInfo* info, void* params, ::eAnimatorPriorityLevel priority,
+void Animator::Create(SeInstanceTransformNode* node, sAnimStateInfo* info, void* params, eAnimatorPriorityLevel priority,
 	unsigned int allowEmptyStack)
 {
 	if (node == 0 || info == 0)
@@ -617,7 +610,7 @@ void Animator::Create(SeInstanceTransformNode* node, ::sAnimStateInfo* info, voi
 		{
 			continue;
 		}
-		::AnimationState* state;
+		AnimationState* state;
 		switch (static_cast<int>(def.m_hash))  // the hash is an enum: signed compares
 		{
 		case HASH_AnimStateDizzy: state = new AnimationStateStatusEffect(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateDizzy"); break;
@@ -638,7 +631,8 @@ void Animator::Create(SeInstanceTransformNode* node, ::sAnimStateInfo* info, voi
 		case HASH_AnimStateStartLine: state = new AnimationStateStartLine(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateStartLine"); break;
 		case HASH_AnimStateRaceEndLose: state = new AnimationStateRaceEndLose(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateRaceEndLose"); break;
 		case HASH_AnimStateSquash: state = new AnimationStateSquash(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateSquash"); break;
-		case HASH_AnimStateRaceEndApplause: state = new AnimationStateRaceEndApplause(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateRaceEndApplause"); break;
+		case HASH_AnimStateRaceEndApplause: state = new AnimationStateRaceEndApplause(static_cast<GenHashTable_AnimationHashes>(def.m_hash),
+			"HASH_AnimStateRaceEndApplause"); break;
 		case HASH_AnimStateCollision: state = new AnimationStateCollision(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateCollision"); break;
 		case HASH_AnimStateElectrocuted: state = new AnimationStateStatusEffect(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateElectrocuted"); break;
 		case HASH_AnimStateUnknown: state = new ::AnimationState(static_cast<GenHashTable_AnimationHashes>(def.m_hash), "HASH_AnimStateUnknown"); break;
@@ -654,7 +648,7 @@ void Animator::Create(SeInstanceTransformNode* node, ::sAnimStateInfo* info, voi
 		{
 			continue;
 		}
-		state->Create(this, node, def.m_pStreams, params, priority != 0 ? def.m_unknownB : def.m_unknownA, name.AsChar(), info->m_pFilePrefix);
+		state->Create(this, node, def.m_pStreams, params, priority != 0 ? def.m_altPriority : def.m_priority, name.AsChar(), info->m_pFilePrefix);
 		m_states.push_back(state);
 	}
 }
@@ -669,7 +663,7 @@ void Animator::Destroy()
 		}
 	}
 	// the storage goes with an empty vector swapped in
-	std::vector< ::AnimationState*> empty;
+	std::vector< AnimationState*> empty;
 	empty.swap(m_states);
 	SeNodeRelease::Release(m_animatorNode);
 }
@@ -679,9 +673,9 @@ Animator::~Animator()
 	Destroy();
 }
 
-// The states without a constructor of their own: the base constructed, then their vtable.
+// The states without a constructor of their own.
 inline AnimationStateAllStarAttack::AnimationStateAllStarAttack(GenHashTable_AnimationHashes hash, char* name)
-	: ::AnimationStateSelector(hash, name, kSelectMode_SelectAnimToPlay)
+	: AnimationStateSelector(hash, name, kSelectMode_SelectAnimToPlay)
 {
 }
 
@@ -691,6 +685,6 @@ inline AnimationStateReverse::AnimationStateReverse(GenHashTable_AnimationHashes
 }
 
 inline AnimationStateFidget::AnimationStateFidget(GenHashTable_AnimationHashes hash, char* name)
-	: ::AnimationStateSelector(hash, name, kSelectMode_Random)
+	: AnimationStateSelector(hash, name, kSelectMode_Random)
 {
 }

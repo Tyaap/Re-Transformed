@@ -1,19 +1,15 @@
-// A tiny ring buffer of up to four (position, value) samples and a straight line fitted through
-// them by least squares, separately for each of the four components. Add replaces the value of a
-// sample at (nearly) the same position by the average of the two, otherwise appends (the oldest
-// goes when the buffer is full) and marks the fit as out of date; FindBestFit computes
-// the line when it is asked for (lazily, from Get); Get extrapolates the line to a position, or
-// returns the oldest value when there is not enough data.
-// The line is evaluated around the middle sample; m_flags bit 0: the fit is up to date.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: the member names, kMaxSamples, RaceNetDebugPrintf (a
-// printf-like debug output whose name is not known) and all locals. The slot index arithmetic wraps with `& 3`.
+// A tiny ring buffer of up to four (position, value) samples and a straight line fitted through them by least squares,
+// separately for each of the four components. Add replaces the value of a sample at (nearly) the same position by the
+// average of the two, otherwise appends (the oldest goes when the buffer is full) and marks the fit as out of date;
+// FindBestFit computes the line when it is asked for (lazily, from Get); Get extrapolates the line to a position, or
+// returns the oldest value when there is not enough data. The line is evaluated around the middle sample; m_flags bit
+// 0: the fit is up to date. The slot index arithmetic wraps with `% 4`.
 #include "SlMemory/Common/SlMemory.h"
 #include "VecLinearLeastSquares.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <math.h>
 
 namespace
 {
@@ -119,11 +115,11 @@ void VecLinearLeastSquares::FindBestFit()
 
 		const SlVec samples = SlVec::Splat(static_cast<float>(static_cast<int>(samplesCount)));
 		const SlVector4 denominator = samples * sumXX - sumX * sumX;
-		const float length = Sqrt(Sum3(SlSimdMath::SlVec(denominator) * SlSimdMath::SlVec(denominator))).X();
+		const float length = Sqrt(Sum3(SlVec(denominator) * SlVec(denominator))).X();
 		if (length > 0.0f)
 		{
-			((sumXX * sumY - sumXY * sumX) / SlSimdMath::SlVec(denominator)).Store(m_offset);
-			((samples * sumXY - sumY * sumX) / SlSimdMath::SlVec(denominator)).Store(m_slope);
+			((sumXX * sumY - sumXY * sumX) / SlVec(denominator)).Store(m_offset);
+			((samples * sumXY - sumY * sumX) / SlVec(denominator)).Store(m_slope);
 		}
 		else
 		{

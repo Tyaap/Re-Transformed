@@ -2,15 +2,14 @@
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject.h"
 #include "WeaponTargetAquisition.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 // What a homing weapon locks on to (a WeaponObject holds one by value, its m_targetting): how long after launch it may search
 // (negative: always), the lock range, the blocking distance, the owner weapon, a target handed over from outside (taken at the next
@@ -25,12 +24,6 @@ namespace
 
 	const int kMaxGroup = 3;
 }
-
-// ChangeLaunchGroupTargetting shares a target change with the other live weapons of the same
-// launch (the owner's weapons of the launch group, at most three): a racer is added to (0) or
-// taken off (1) their ignore lists. SetIgnoreRacers adds every racer the launch flags (a bit per
-// racer) name to this ignore list, and a named racer that was the launch's chosen target is no
-// longer it.
 
 void WeaponTargetAquisition::Initialise(WeaponObject* weapon, unsigned int mode)
 {
@@ -79,7 +72,7 @@ void WeaponTargetAquisition::Initialise(WeaponObject* weapon, unsigned int mode)
 	m_pIgnored[11] = 0;
 }
 
-// GetIsInBlockingDistance: see WeaponObject_Rocket's, which has the same name.
+// see WeaponObject_Rocket's, which has the same name.
 // Member names are descriptive (the original's symbols name only the functions).
 int WeaponTargetAquisition::GetIsInBlockingDistance() const
 {
@@ -110,7 +103,7 @@ int WeaponTargetAquisition::IsBlockedForLockOn(Racer* racer, unsigned int& reaso
 			return 1;
 		}
 	}
-	return static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask & ::status_AllStar) == 1;
+	return static_cast<unsigned char>(racer->m_statusController.m_activeStatusMask & status_AllStar) == 1;
 }
 
 float WeaponTargetAquisition::CalcDistanceToTarget(Racer* racer)
@@ -182,6 +175,9 @@ int WeaponTargetAquisition::ShouldIgnoreRacer(Racer* racer)
 	return 0;
 }
 
+// ChangeLaunchGroupTargetting shares a target change with the other live weapons of the same
+// launch (the owner's weapons of the launch group, at most three): a racer is added to (0) or
+// taken off (1) their ignore lists.
 void WeaponTargetAquisition::ChangeLaunchGroupTargetting(Racer* racer, unsigned int remove)
 {
 	WeaponObject* const own = m_pWeapon;
@@ -219,6 +215,8 @@ void WeaponTargetAquisition::ChangeLaunchGroupTargetting(Racer* racer, unsigned 
 	}
 }
 
+// SetIgnoreRacers adds every racer the launch flags (a bit per racer) name to this ignore list, and a named racer that
+// was the launch's chosen target is no longer it.
 void WeaponTargetAquisition::SetIgnoreRacers(WeaponLaunchProperties* props)
 {
 	if (props == 0)
@@ -279,7 +277,7 @@ void WeaponTargetAquisition::EvadeCurrentTarget(unsigned int a, unsigned int b)
 	}
 }
 
-// GetHomingTargetCar: of the race's racers (the game config's count) other than the weapon's owner, not out of the race (flags
+// of the race's racers (the game config's count) other than the weapon's owner, not out of the race (flags
 // 0x6000000), not blocked for lock-on, allowed by the weapon and not ignored, the nearest whose distance ahead is positive and
 // within the lock range (above the minimum, below the maximum); none without a weapon or owner.
 Racer* WeaponTargetAquisition::GetHomingTargetCar()
@@ -297,7 +295,7 @@ Racer* WeaponTargetAquisition::GetHomingTargetCar()
 			continue;
 		}
 		Racer* const racer = RaceHandler::m_ppCar[i];
-		if (racer == 0 || racer == m_pWeapon->m_pOwnerRacer || (racer->m_statusController.m_activeStatusMask & 0x6000000) != 0)
+		if (racer == 0 || racer == m_pWeapon->m_pOwnerRacer || (racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0)
 		{
 			continue;
 		}

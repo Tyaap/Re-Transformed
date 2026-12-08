@@ -1,20 +1,19 @@
 #pragma once
+// The two scene entities that draw water: one for a renderable and one for a simulation, allocated
+// from the scene library. Guessed: the class names.
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/PcDx9/SlRenderStateManager_Platform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneManager/Common/SlSceneRtti.h"
-// Hand-written: the two scene entities that draw water: one for a renderable
-// and one for a simulation. Both are 0xE0 bytes, allocated from the scene
-// library. Known: the vtables, the constructors, every field access. Guessed: the class names.
-// Not verified against the running game.
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "Libraries/Water/Common/ShaderDefinitionBase.h"
+#include "ShaderDefinitionBase.h"
 #include "Water13Simulation.h"
 #include "Water13Renderable.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+
 namespace SlSimdMath { class SlVector4; }
 
 struct Water13GridCell;
@@ -26,7 +25,7 @@ class WaterTrail;
 class WaterRenderNode : public SlSceneEntity
 {
 public:
-	WaterRenderNode();                                                  // 0x00461F90
+	WaterRenderNode();  // 0x00461F90
 	// the class id (made on first use)
 	static int ClassId()
 	{
@@ -36,18 +35,18 @@ public:
 
 	virtual int Id() const; // 0x00461E70
 	virtual int Is(unsigned int id); // 0x00461EA0
-	virtual void Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int);    // 0x00462020
+	virtual void Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int);  // 0x00462020
 	virtual void GatherRenderables(SlRenderContext& context, unsigned int flags, unsigned int pass, SlSceneSortList* list);  // 0x00461FB0
 
-	::WaterTrail* m_pTrail;                 // +0xD0
+	WaterTrail* m_pTrail; // +0xD0
 	char m_unknownD4[0xC];
 };
 
 class WaterSimulationNode : public SlSceneEntity
 {
 public:
-	WaterSimulationNode();                                              // 0x00468EA0
-	virtual ~WaterSimulationNode();                                     // 0x00468F10
+	WaterSimulationNode();  // 0x00468EA0
+	virtual ~WaterSimulationNode();  // 0x00468F10
 	// the class id (made on first use)
 	static int ClassId()
 	{
@@ -57,10 +56,10 @@ public:
 
 	virtual int Id() const; // 0x00468E00
 	virtual int Is(unsigned int id); // 0x00468E30
-	virtual void Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int);    // 0x004690F0
+	virtual void Process(SlRenderContext& context, unsigned int, unsigned int pass, unsigned int);  // 0x004690F0
 	virtual void GatherRenderables(SlRenderContext& context, unsigned int flags, unsigned int pass, SlSceneSortList* list);  // 0x00468FF0
 
-	SlResPtr<Water13Renderable> GetRenderable() const;             // 0x00469150 (this in EAX, the result in ESI)
+	SlResPtr<Water13Renderable> GetRenderable() const;  // 0x00469150
 	// the entity's local sphere follows the renderable's bounds
 	void SetRenderable(const SlResPtr<Water13Renderable>& renderable)
 	{
@@ -78,30 +77,28 @@ public:
 		}
 	}
 
-	SlResPtr<Water13Renderable> m_renderable;      // +0xD0
+	SlResPtr<Water13Renderable> m_renderable; // +0xD0
 	char m_unknownD4[0xC];
 };
 
-// what a render command tells the render thread about a simulation entity: where it now is, and the
-// entity (a 0x60-byte command: the usual 0x10-byte header and this payload)
+// what a render command tells the render thread about a simulation entity: where it now is, and the entity itself.
 struct WaterEntityPlacement
 {
-	SlSimdMath::SlMatrix4 m_matrix;               // +0x00
-	WaterSimulationNode* m_pEntity;               // +0x40
+	SlSimdMath::SlMatrix4 m_matrix; // +0x00
+	WaterSimulationNode* m_pEntity; // +0x40
 	char m_unknown44[0xC];
 };
 
 struct WaterEntityCommand
 {
-	void* m_pCall;                                  // +0x00 none
-	void (*m_pFunction)(SlRenderContext&, void*);   // +0x04
-	WaterEntityPlacement* m_pPayload;             // +0x08
-	unsigned int m_size;                            // +0x0C
-	WaterEntityPlacement m_payload;               // +0x10
+	void* m_pCall; // +0x00 none
+	void (*m_pFunction)(SlRenderContext&, void*); // +0x04
+	WaterEntityPlacement* m_pPayload; // +0x08
+	unsigned int m_size; // +0x0C
+	WaterEntityPlacement m_payload; // +0x10
 };
 
-// the state a water body draws with when its debug flag is set: fill mode (the high two bits of
-// the second word, applied as D3DRS_FILLMODE) wireframe
+// pops the render state stack and applies the state it returns to
 inline void WaterRenderState_Pop(SlRenderContext& context)
 {
 	if (context.m_stateDepth != 0)
@@ -111,6 +108,7 @@ inline void WaterRenderState_Pop(SlRenderContext& context)
 	SlRenderStateManager_Platform::SetState(context, context.m_stateStack[context.m_stateDepth].m_block, 0);
 }
 
+// the state a water body draws with when its debug flag is set: wireframe fill mode
 inline void WaterRenderState_SetWireframe(SlRenderState& state)
 {
 	state.m_masks[0] = 0;

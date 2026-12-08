@@ -1,37 +1,32 @@
 // Stores the CPU heap pointer in a global. The parameter's real type is a pointer to a templated
-// heap (SlHeap_ListSmbCombined<...>); the signature is given as void * by an "override:" line
-// in w31.manual.csv.
+// heap (SlHeap_ListSmbCombined<...>).
 //
 // g_SeMemoryManager_cpuHeap is a descriptive guess.
 #include "SeMemoryManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMemory/Common/SlHeapListSmbCombined.h"
-#include <windows.h>
+#include "SlMemory/Common/SlHeapListSmbCombined.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "SeCore/Common/SeRTTI.h"
+#include "SeRTTI.h"
 #include "SeManagerBase.h"
 #include "SeCore/PcDx9/SeMemoryManager_Platform.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeRttiTemplates.h"
+#include <windows.h>
 
 class SeMenu;
 
-SlCpuHeap* g_SeMemoryManager_cpuHeap;                                            // 0x00BC3E3C
+SlDebugHeap<SlMutex>* SeMemoryManager::ms_ptDebugMemory;  // 0x00BC3E38
+SeManagerBase* SeMemoryManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A368
+int SeMemoryManager::ms_bCreated;  // 0x00BC3E40
+
+SlCpuHeap* g_SeMemoryManager_cpuHeap;  // 0x00BC3E3C
+LONG g_SeMemoryManager_ls_bCreated;  // 0x00BC3E4C (CreateMemoryManager's once-only flag)
+unsigned int g_SeMemoryManager_ls_bCreated_Guard;  // 0x00BC3E50 (its static local guard)
 
 void SeMemoryManager::SetCpuMemoryPtr(SlCpuHeap* heap)
 {
 	g_SeMemoryManager_cpuHeap = heap;
 }
 
-SlDebugHeap<SlMutex>* SeMemoryManager::ms_ptDebugMemory;                       // 0x00BC3E38
-
-// zero-initialised data of this file (formerly mirrored from the executable)
-SeManagerBase* SeMemoryManager::ms_pSE_RTTI_SINGLETON;                // 0x00E9A368
-
-int SeMemoryManager::ms_bCreated;           // 0x00BC3E40
-LONG g_SeMemoryManager_ls_bCreated;          // 0x00BC3E4C (CreateMemoryManager's once-only flag)
-unsigned int g_SeMemoryManager_ls_bCreated_Guard;  // 0x00BC3E50 (its static local guard)
-
-extern int g_SeMemoryManager_UseSystemAllocator;
 SE_RTTI* SeMemoryManager::GetSE_RTTI() const  // 0x0050C7F0
 {
 	return &SeMemoryManager::m_SE_RTTI;
@@ -63,8 +58,7 @@ void SeMemoryManager::SetMetaFileSerialise(unsigned int serialise)  // 0x0050C84
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// the memory report (heap use, printed by the debug builds); empty in the release build, so the
-// calls reach the shared empty function (0x0075B850)
+// the memory report (heap use, printed by the debug builds); empty in this build
 void SeMemoryManager::Report()
 {
 }

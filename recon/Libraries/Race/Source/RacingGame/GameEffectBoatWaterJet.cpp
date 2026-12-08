@@ -1,14 +1,14 @@
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "GameEffectBoatWaterJet.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SeInstanceParticleSystemNode;
 
@@ -30,17 +30,17 @@ GameEffectBoatWaterJet::GameEffectBoatWaterJet()
 
 int GameEffectBoatWaterJet::Update(float)
 {
-	static float depthMin = 0.0f;                                           // 0x00C572F8
-	static float depthMax = 2.0f;                                           // 0x00BB4158
-	static float SPEED_MIN = 0.0f;                                          // 0x00C572F4
-	static float SPEED_MAX = 10.0f;                                         // 0x00BB4154
+	static float depthMin = 0.0f;  // 0x00C572F8
+	static float depthMax = 2.0f;  // 0x00BB4158
+	static float SPEED_MIN = 0.0f;  // 0x00C572F4
+	static float SPEED_MAX = 10.0f;  // 0x00BB4154
 	Racer* const racer = m_pRacer;
-	if (m_isActive == 0 || racer == 0 || m_pParticleInstance.Get() == 0 || racer->m_driveMode != ::eDriveMode_Boat)
+	if (m_isActive == 0 || racer == 0 || m_pParticleInstance.Get() == 0 || racer->m_driveMode != eDriveMode_Boat)
 	{
 		return 0;
 	}
 	// the boat model's body is the boat's physics
-	BoatPhysics* const boat = static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody);
+	BoatPhysics* const boat = static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody);
 	if (boat == 0)
 	{
 		return 0;
@@ -98,14 +98,13 @@ int GameEffectBoatWaterJet::Update(float)
 	return 0;
 }
 
-// the drift spray's bodies.
+// switches the water jet's particle system off and drops it.
 void GameEffectBoatWaterJet::Destroy()
 {
-	SePtr<SeInstanceParticleSystemNode>& system = m_pParticleInstance;
-	if (system.Get() != 0)
+	if (m_pParticleInstance.Get() != 0)
 	{
-		SetSystemActive(system.Get(), false);
-		system = static_cast<SeInstanceParticleSystemNode*>(0);
+		SetSystemActive(m_pParticleInstance.Get(), false);
+		m_pParticleInstance = static_cast<SeInstanceParticleSystemNode*>(0);
 	}
 }
 

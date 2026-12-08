@@ -1,10 +1,10 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "MiniMapTrackGen_Base.h"
 #include "MiniMapRacingLineMesh.h"
 #include "MiniMap_functions.h"
-#include <float.h>
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
 
 // the smaller (larger) of each component of two vectors into the third (MiniMap::Min / Max)
 namespace MiniMap
@@ -19,8 +19,8 @@ namespace MiniMap
 		SlSimdMath::Max(SlSimdMath::SlVec(a), SlSimdMath::SlVec(b)).Store(result);
 	}
 
-// the constructor: no track yet (allocation count, player, vertices, meshes cleared) and an empty
-// bounding box (minimum at the largest float, maximum at the smallest)
+	// the constructor: no track yet (allocation count, player, vertices, meshes cleared) and an empty
+	// bounding box (minimum at the largest float, maximum at the smallest)
 	MiniMapTrackGen_Base::MiniMapTrackGen_Base()
 	{
 		static const SlSimdConst::Vec4 kEmptyMin = { { FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX } };

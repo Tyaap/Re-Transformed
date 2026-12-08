@@ -1,21 +1,20 @@
-// A skeleton pose (0x34 bytes): the skeleton, its joint and user float counts,
-// which of the two world buffers is current, the local matrices, the
-// override matrices (identity until set), the two world matrix buffers, the local user floats, the two world user float buffers, a flag byte
-// per joint (1 apply the override, 2 ignore the animation, 4 dirty) and a dirty count.
-// Joints are visited in the skeleton's hierarchy order (a table of joint and parent
-// pairs), so a parent's world matrix is ready before its children's. Matrices are row-major
-// with row vectors: a joint's world matrix is its local matrix times its parent's.
+// A skeleton pose: the skeleton, its joint and user float counts, which of the two world buffers is current, the
+// local matrices, the override matrices (identity until set), the two world matrix buffers, the local user floats,
+// the two world user float buffers, a flag byte per joint (1 apply the override, 2 ignore the animation, 4 dirty) and
+// a dirty count. Joints are visited in the skeleton's hierarchy order (a table of joint and parent pairs), so a
+// parent's world matrix is ready before its children's. Matrices are row-major with row vectors: a joint's world
+// matrix is its local matrix times its parent's.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeletonLib.h"
+#include "SlSkeletonLib.h"
 #include "SlSkeletonPose.h"
 #include "SlSkeletonRegistration.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeletonAllocator.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlSkeleton.h"
+#include "SlSkeletonAllocator.h"
 #include <string.h>
 
-SlAllocator::HeapAllocator g_SlSkeletonAllocator = { MemAllocAligned, MemAllocAligned, MemFree };   // 0x00B51FC8
+SlAllocator::HeapAllocator g_SlSkeletonAllocator = { MemAllocAligned, MemAllocAligned, MemFree };  // 0x00B51FC8
 
 // A skeleton's animated channel count (none without a header).
 unsigned int SlSkeleton::GetChannelCount() const
@@ -104,11 +103,11 @@ void SlSkeletonPose::Init(const SlSkeleton* skeleton)
 	m_floatCount = header->m_channelCount;
 	if (m_jointCount != 0)
 	{
-		m_pLocals = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount << 6, 0x40));
-		m_pOverrides = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount << 6, 0x40));
-		m_pWorlds[0] = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount << 6, 0x40));
-		m_pWorlds[1] = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount << 6, 0x40));
-		m_pJointFlags = static_cast<unsigned char*>(g_SlSkeletonAllocator.m_pAllocLow((m_jointCount + 0xF) & ~0xFu, 0x10));
+		m_pLocals = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount * sizeof(SlSimdMath::SlMatrix4), 64));
+		m_pOverrides = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount * sizeof(SlSimdMath::SlMatrix4), 64));
+		m_pWorlds[0] = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount * sizeof(SlSimdMath::SlMatrix4), 64));
+		m_pWorlds[1] = static_cast<SlSimdMath::SlMatrix4*>(g_SlSkeletonAllocator.m_pAllocLow(m_jointCount * sizeof(SlSimdMath::SlMatrix4), 64));
+		m_pJointFlags = static_cast<unsigned char*>(g_SlSkeletonAllocator.m_pAllocLow((m_jointCount + 0xF) & ~0xFu, 16));
 		for (unsigned int i = 0; i < m_jointCount; ++i)
 		{
 			SlSimdMath::SlMat::Identity().Store(m_pOverrides[i]);
@@ -118,9 +117,9 @@ void SlSkeletonPose::Init(const SlSkeleton* skeleton)
 	if (m_floatCount != 0)
 	{
 		const unsigned int bytes = ((m_floatCount + 3) & ~3u) * 4;
-		m_pLocalFloats = static_cast<float*>(g_SlSkeletonAllocator.m_pAllocLow(bytes, 0x10));
-		m_pWorldFloats[0] = static_cast<float*>(g_SlSkeletonAllocator.m_pAllocLow(bytes, 0x10));
-		m_pWorldFloats[1] = static_cast<float*>(g_SlSkeletonAllocator.m_pAllocLow(bytes, 0x10));
+		m_pLocalFloats = static_cast<float*>(g_SlSkeletonAllocator.m_pAllocLow(bytes, 16));
+		m_pWorldFloats[0] = static_cast<float*>(g_SlSkeletonAllocator.m_pAllocLow(bytes, 16));
+		m_pWorldFloats[1] = static_cast<float*>(g_SlSkeletonAllocator.m_pAllocLow(bytes, 16));
 	}
 	// both buffers start from the base pose (written out once per buffer)
 	header = m_pSkeleton->m_pHeader;

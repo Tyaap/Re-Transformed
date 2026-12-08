@@ -1,22 +1,21 @@
 
-#include "Libraries/Race/Source/ViewportManager.h"
+#include "ViewportManager.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/StateMachine.h"
+#include "StateMachine.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "World.h"
-
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
 #include "PauseHandler.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SecondaryScreenManager.h"
 #include "HUDManager.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "GameManager.h"
+#include "Racer.h"
 #include "RaceNetworkManager.h"
 #include "RaceNetPlay.h"
 #include "GrandPrixTournament.h"
-#include "Libraries/Race/Source/StickerFunctions.h"
+#include "StickerFunctions.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
@@ -26,23 +25,21 @@
 #include "Libraries/SumoNet/SumoNet/NetMatch.h"
 #include "Libraries/SumoNet/SumoNet/NetPlay.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "Finisher.h"
 #include "ResourceList.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
+#include "SceneHelper.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
-#include "Libraries/Race/Source/GamePause.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "GamePause.h"
+#include "VehicleAudioTweaks.h"
 
-// The state that ends a race: entering it loads its resources, clears a flag, sets the step to 0xE and
-// creates the POST_RACE_STRINGS scene in the state's scene helper; when that works the step goes back to 0
-// and a flag is set. Stopping the game music switches the mixing to state 0x14 and stops the music. A
-// viewport's racer view is hidden or shown through the viewport manager.
-// Members are read raw; their names are descriptive.
+// The state that ends a race: entering it loads its resources, clears a flag, sets the step to 0xE and creates the
+// POST_RACE_STRINGS scene in the state's scene helper; when that works the step goes back to 0 and a flag is set.
+// Stopping the game music switches the mixing to the post-race audio state and stops the music. A viewport's racer
+// view is hidden or shown through the viewport manager.
 
 CSceneHelper g_ManageRaceEnd_SceneHelper;  // 0x00C50520 (descriptive name)
 
@@ -62,14 +59,14 @@ namespace
 		kStep_Save = 8,
 		kStep_WaitForSave = 9,
 		kStep_FadeOut = 10,
-		kStep_WaitForFade = 0xB,
-		kStep_FadeBackIn = 0xC,
-		kStep_Leave = 0xD,
-		kStep_CreateScene = 0xE
+		kStep_WaitForFade = 11,
+		kStep_FadeBackIn = 12,
+		kStep_Leave = 13,
+		kStep_CreateScene = 14
 	};
 }
 
-RewardProcessing gRewardProcess;                                      // 0x00C56528
+RewardProcessing gRewardProcess;  // 0x00C56528
 
 void GameState_ManageRaceEnd::OnEnter()
 {
@@ -83,7 +80,7 @@ void GameState_ManageRaceEnd::OnEnter()
 	}
 }
 
-// WaitForFinishersOnUpdate: with the post-race timer running and humans racing it counts; with no result yet
+// with the post-race timer running and humans racing it counts; with no result yet
 // it starts. The race goes on updating. When the timer has run out (the time limit below the post-race time)
 // the host (or a local game) completes the race with no result yet, and a network game shows every viewport;
 // otherwise every viewport is shown once every human has finished.
@@ -102,7 +99,7 @@ void GameState_ManageRaceEnd::WaitForFinishersOnUpdate()
 	{
 		if ((!Network_IsNetworkGame() || Network_AmIHost()) && RaceHandler::m_eGameResult == 0)
 		{
-			RaceHandler::SendNetMessage_RaceComplete(::eGameResult_Complete, 1);
+			RaceHandler::SendNetMessage_RaceComplete(eGameResult_Complete, 1);
 		}
 		if (Network_IsNetworkGame())
 		{
@@ -122,12 +119,40 @@ void GameState_ManageRaceEnd::StopGameMusic()
 	RaceHandler::m_pWorld->m_pAudioManager->StopMusic();
 }
 
-// OnExit: the race stops, any pause ends at once, the pad slots are used again, the viewports and the
+// the race stops, any pause ends at once, the pad slots are used again, the viewports and the
 // results scene go, the "GRADS" scene is made (when it is not there yet) and its main group plays from
 // "OFF" to "ON", the HUD hides and the second screen clones the first.
-// The race's finishing order (a function-local static, built on first use and destroyed at exit): the
-// points of each racer, each racer's finishing place, a pointer to the places, and one to the previous
-// race's.
+void GameState_ManageRaceEnd::OnExit()
+{
+	RaceHandler::StopRace();
+	GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.EndPauseImmediately(0, 1);
+	g_UsePadSlots = 1;
+	g_ViewportManager.Release();
+	g_ManageRaceEnd_SceneHelper.Release();
+	const unsigned int grads = Hash("GRADS");
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(grads) == 0)
+	{
+		const unsigned int scene = Hash("GRADS");
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(scene, true, 0);
+	}
+	const unsigned int on = Hash("ON");
+	const unsigned int off = Hash("OFF");
+	const unsigned int group = Hash("GRADS\\MAINGROUP");
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(group, off, on, PLAYBACK_LINEAR, true);
+	RaceHandler::m_pWorld->m_pHUDManager->HideHud();
+	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
+}
+
+void GameState_ManageRaceEnd::Hide(unsigned int viewport)
+{
+	g_ViewportManager.Hide(viewport);
+}
+
+void GameState_ManageRaceEnd::Show(unsigned int viewport)
+{
+	g_ViewportManager.Show(viewport);
+}
+
 // OnUpdate (after waiting for the finishers and counting the time) runs the steps of the race end; without a
 // scene manager only step 0xE runs:
 // 0  set up the viewports (to 1 when that works, else 0xE);
@@ -146,41 +171,9 @@ void GameState_ManageRaceEnd::StopGameMusic()
 // screen, the winner's animation sequence in modes 4 and 0; other modes wait four frames and fade back
 // in, 12);
 // 13 / 14 leave for the next state of the game mode.
-// Not verified against the running game. The names of the unnamed helpers are descriptive.
-void GameState_ManageRaceEnd::OnExit()
-{
-	RaceHandler::StopRace();
-	GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.EndPauseImmediately(0, 1);
-	g_UsePadSlots = 1;
-	g_ViewportManager.Release();
-	g_ManageRaceEnd_SceneHelper.Release();
-	const unsigned int grads = Hash("GRADS");
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(grads) == 0)
-	{
-		const unsigned int scene = Hash("GRADS");
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(scene, true, 0);
-	}
-	const unsigned int on = Hash("ON");
-	const unsigned int off = Hash("OFF");
-	const unsigned int group = Hash("GRADS\\MAINGROUP");
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(group, off, on, PLAYBACK_LINEAR, true);
-	RaceHandler::m_pWorld->m_pHUDManager->HideHud();
-	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetClone(1);
-}
-
-void GameState_ManageRaceEnd::Hide(unsigned int viewport)
-{
-	g_ViewportManager.Hide(viewport);
-}
-
-void GameState_ManageRaceEnd::Show(unsigned int viewport)
-{
-	g_ViewportManager.Show(viewport);
-}
-
 void GameState_ManageRaceEnd::OnUpdate()
 {
-	static int nValue = 0;                                                 // 0x00C504D4
+	static int framesAfterFade = 0;  // 0x00C504D4
 	WaitForFinishersOnUpdate();
 	m_timer = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime + m_timer;
 	if (GetSceneManager() == 0 && m_step != kStep_CreateScene)
@@ -293,7 +286,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 			}
 			play->ApplySyncResults();
 		}
-		if (RaceHandler::m_eRaceType == ::eRaceType_Race)
+		if (RaceHandler::m_eRaceType == eRaceType_Race)
 		{
 			RaceHandler::SortFinalPositions();
 		}
@@ -340,15 +333,15 @@ void GameState_ManageRaceEnd::OnUpdate()
 				continue;
 			}
 			unsigned int earned = racer->m_experience;
-			::cASNProfile* const profile = g_ASNProfile;
-			if (::stFrontEndExposedGlobals::GetInstance()->m_maxCoinsEarnedPerRace < earned)
+			cASNProfile* const profile = g_ASNProfile;
+			if (stFrontEndExposedGlobals::GetInstance()->m_maxCoinsEarnedPerRace < earned)
 			{
-				earned = ::stFrontEndExposedGlobals::GetInstance()->m_maxCoinsEarnedPerRace;
+				earned = stFrontEndExposedGlobals::GetInstance()->m_maxCoinsEarnedPerRace;
 			}
 			unsigned int total = profile->m_experience + earned;
-			if (::stFrontEndExposedGlobals::GetInstance()->m_maxCoins <= total)
+			if (stFrontEndExposedGlobals::GetInstance()->m_maxCoins <= total)
 			{
-				total = ::stFrontEndExposedGlobals::GetInstance()->m_maxCoins;
+				total = stFrontEndExposedGlobals::GetInstance()->m_maxCoins;
 			}
 			g_ASNProfile->m_experience = total;
 		}
@@ -374,7 +367,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 	case kStep_FadeOut:
 		if (RaceHandler::GetNumHumanRacers() > 1 || GetGameMode() == eGameMode_WorldTour)
 		{
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.2f, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.2f, eFaderOptions_OverEverything);
 			m_step = kStep_WaitForFade;
 			return;
 		}
@@ -383,7 +376,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 	case kStep_WaitForFade:
 		if (EmSumoToolNode::IsFadeActive() == 0)
 		{
-			if (nValue == 0)
+			if (framesAfterFade == 0)
 			{
 				if (RaceHandler::GetNumHumanRacers() > 1)
 				{
@@ -395,10 +388,10 @@ void GameState_ManageRaceEnd::OnUpdate()
 					m_step = kStep_Leave;
 				}
 			}
-			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && ++nValue > 3)
+			if (GetGameMode() != eGameMode_TimeAttack && GetGameMode() != eGameMode_WorldTour && ++framesAfterFade > 3)
 			{
-				nValue = 0;
-				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, ::eFaderOptions_OverEverything);
+				framesAfterFade = 0;
+				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.2f, eFaderOptions_OverEverything);
 				m_step = kStep_FadeBackIn;
 				return;
 			}
@@ -423,18 +416,18 @@ void GameState_ManageRaceEnd::OnUpdate()
 			return;
 		case eGameMode_Online:
 			StopGameMusic();
-			next = 0x1B;
+			next = 27;
 			break;
 		case eGameMode_PartyPlay:
 			StopGameMusic();
-			next = 0x12;
+			next = 18;
 			break;
 		case eGameMode_SingleRace:
 			StateBase::Goto(StateID_ShowResultsSingleRace);
 			return;
 		case eGameMode_TimeAttack:
 			StopGameMusic();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Results, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Results, OutputRouting_Main);
 			StateBase::Goto(StateID_PostResults);
 			return;
 		case eGameMode_GrandPrix:
@@ -451,7 +444,7 @@ void GameState_ManageRaceEnd::OnUpdate()
 			return;
 		}
 		StateBase::Goto(static_cast<StateID>(next));
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Results, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Results, OutputRouting_Main);
 		return;
 	}
 	default:

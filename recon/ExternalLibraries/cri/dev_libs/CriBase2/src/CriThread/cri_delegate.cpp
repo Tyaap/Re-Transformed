@@ -1,13 +1,5 @@
-// helpers beside them in the image (decomp/_unsorted/sub_00920000.cpp).
-//
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. Several helpers take the delegate in a register in the
-// original (whole-program optimisation); here it is an ordinary parameter.
-//
-// A delegate (0x4C bytes): made, busy (+0x4), its thread (+0x8), its event (+0xC), its lock
-// (+0x10, work +0x14), the function and its argument (+0x30 / +0x34), the call's number (+0x38),
-// the thread has started (+0x3C), stop (+0x40), the thread's priority (+0x44) and affinity
-// (+0x48).
+// A delegate (0x4C bytes): made, busy, its thread, its event, its lock (work), the function and its argument, the
+// call's number, the thread has started, stop, the thread's priority and affinity.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <process.h>
 #include <string.h>
@@ -16,32 +8,30 @@
 // the version banner, kept as data (no code reads it). Name Guessed
 extern "C" const char g_criThread_BuildString[] = "\nCRI Thread/PCx86 Ver.0.90.01 Build:Mar 12 2009 21:35:30\n\0Append: MSC1400\n"; // 0x00A5EDB0
 
-// the function a delegate's thread runs, and the delegate (0x4C bytes in work of at least 0x50)
-
 struct CriDelegateObj
 {
-	int m_made;                         // +0x00 set once the thread runs
-	int m_busy;                         // +0x04 a call is waiting or running
-	HANDLE m_thread;                    // +0x08
-	HANDLE m_event;                     // +0x0C wakes the thread
-	CRITICAL_SECTION* m_pLock;          // +0x10
-	unsigned char m_lockWork[0x1C];     // +0x14 the lock's work
-	CriDelegateFn m_function;           // +0x30 the call
-	void* m_argument;                   // +0x34
-	int m_call;                         // +0x38 the call's number
-	int m_started;                      // +0x3C the thread has started
-	int m_stop;                         // +0x40 the thread is told to stop
-	int m_priority;                     // +0x44 the thread's priority
-	unsigned int m_affinity;            // +0x48 the thread's processors
+	int m_made;  // +0x00 set once the thread runs
+	int m_busy;  // +0x04 a call is waiting or running
+	HANDLE m_thread;  // +0x08
+	HANDLE m_event;  // +0x0C wakes the thread
+	CRITICAL_SECTION* m_pLock;  // +0x10
+	unsigned char m_lockWork[0x1C];  // +0x14 the lock's work
+	CriDelegateFn m_function;  // +0x30 the call
+	void* m_argument;  // +0x34
+	int m_call;  // +0x38 the call's number
+	int m_started;  // +0x3C the thread has started
+	int m_stop;  // +0x40 the thread is told to stop
+	int m_priority;  // +0x44 the thread's priority
+	unsigned int m_affinity;  // +0x48 the thread's processors
 };
 static_assert(sizeof(CriDelegateObj) == 0x4C, "layout of CriDelegateObj");
 
 extern "C"
 {
-	int g_cridlg_InitCount;                                         // 0x00E98EA0
-	const char* g_cridlg_VersionString;                             // 0x00E98E98
-	CRITICAL_SECTION* cridlg_crs;                                   // 0x00E98E9C
-	unsigned char g_cridlg_CrsWork[0x1C];                           // 0x00E98E7C
+	int g_cridlg_InitCount;  // 0x00E98EA0
+	const char* g_cridlg_VersionString;  // 0x00E98E98
+	CRITICAL_SECTION* cridlg_crs;  // 0x00E98E9C
+	unsigned char g_cridlg_CrsWork[0x1C];  // 0x00E98E7C
 
 	static int cridlg_Complete(CriDelegateObj* dlg);
 	static void cridlg_Error(const char* message);
@@ -64,7 +54,7 @@ extern "C"
 		g_cridlg_VersionString = "\nCRI DLG/PCx86 Ver.1.13 Build:Mar 19 2009 16:00:57\n\0Append: MSC1400\n";
 		if (g_cridlg_InitCount == 1)
 		{
-			cridlg_crs = CRICRS_Create(g_cridlg_CrsWork, 0x1C);
+			cridlg_crs = CRICRS_Create(g_cridlg_CrsWork, sizeof(g_cridlg_CrsWork));
 		}
 	}
 

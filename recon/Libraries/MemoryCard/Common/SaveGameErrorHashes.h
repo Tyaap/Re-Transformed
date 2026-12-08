@@ -1,10 +1,6 @@
 #pragma once
-// Hand-written. The save-game error / message hashes: each HASH_<name> is the game Hash (SumoHash) of
-// <name>. They are enumerators: the original's
-// assert text "SetErrorState( (unsigned int)HASH_ERROR_NO_VT3_SAVE , false )" casts one to the unsigned int
-// parameter of SaveGameFileSystemCommon::SetErrorState. The enum's own name (a GenHashTable_* table) is not
-// known, so it stays unnamed; the other message hashes of SeMemoryCardManager stay numbers.
-// Known: the names, the values, enumerators. Assumed: one enum holds them all.
+// The save-game error / message hashes: each HASH_<name> is the game Hash (SumoHash) of <name>. They are enumerators
+// passed as the unsigned int parameter of SaveGameFileSystemCommon::SetErrorState. Guessed: one enum holds them all.
 enum
 {
 	HASH_ERROR_CONTENT_CREATE_FAILED = 0x1CCA8CE5,

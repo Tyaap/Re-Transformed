@@ -2,43 +2,43 @@
 #include "ShieldManager.h"
 #include "ShieldRenderInfo.h"
 #include "SeRender/Common/SeWindowCallbackData.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include <string.h>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlRenderer.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "WeaponLaunchProperties.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
 namespace
 {
 	struct ShieldWindowUpdate
 	{
-		SePtr<SeInstanceEntityNode> m_entity;              // +0x00
-		SlSimdMath::SlMatrix4 m_windowMatrices[4];  // +0x10 (16-aligned rows)
-		SeWindowNode* m_pWindows[4];                          // +0x110
+		SePtr<SeInstanceEntityNode> m_entity; // +0x00
+		SlSimdMath::SlMatrix4 m_windowMatrices[4]; // +0x10 (16-aligned rows)
+		SeWindowNode* m_pWindows[4]; // +0x110
 	};
 }
 
-// the launch position a new launch starts with (the original's name ms_DefaultPosition): the zero vector
-SlSimdMath::SlVec WeaponLaunchProperties::ms_DefaultPosition(g_SlVector4_Zero);   // 0x00BCF9B0
+// the launch position a new launch starts with: the zero vector
+SlSimdMath::SlVec WeaponLaunchProperties::ms_DefaultPosition(g_SlVector4_Zero);  // 0x00BCF9B0
 
 // The one shield manager.
-ShieldManager g_ShieldManager;    // 0x00BCF98C
+ShieldManager g_ShieldManager;  // 0x00BCF98C
 
 SlSimdMath::SlMatrix4A ShieldRenderInfo::GetRenderMatrix(unsigned int window)
 {
 	using namespace SlSimdMath;
 	SlMatrix4A result;
 	CopyMatrix(result.AsMatrix4(), g_SlMatrix4_Identity);
-	const SlMatrix4& m = m_savedMatrix;
 	const SlMatrix4& v = m_windowMatrices[window];
-	SlMatN(Transform(SlVec(v.row[0]), m), Transform(SlVec(v.row[1]), m), Transform(SlVec(v.row[2]), m), Transform(SlVec(v.row[3]), m)).Store(result.Floats());
+	SlMatN(Transform(SlVec(v.row[0]), m_savedMatrix), Transform(SlVec(v.row[1]), m_savedMatrix), Transform(SlVec(v.row[2]), m_savedMatrix),
+		Transform(SlVec(v.row[3]), m_savedMatrix)).Store(result.Floats());
 	return result;
 }
 
@@ -52,7 +52,7 @@ void ShieldManager::UnregisterWindowCallbacks(SlRenderContext& context, void*)
 	}
 }
 
-// ShieldManager::UpdateWindowsTask: the render-thread half of the shield's submit (which queues 0x120 bytes): the entry of the
+// the render-thread half of the shield's submit (which queues 0x120 bytes): the entry of the
 // data's entity takes the four window matrices (one block) and the four windows.
 void ShieldManager::UpdateWindowsTask(SlRenderContext&, void* data)
 {
@@ -78,8 +78,7 @@ void ShieldManager::UpdateWindowsTask(SlRenderContext&, void* data)
 void ShieldRenderInfo::PreRenderCallback(SlRenderContext*, SeWindowNode* window)
 {
 	using namespace SlSimdMath;
-	const SlSceneEntity* const info = m_entity->m_pSceneEntity.Get();
-	CopyMatrix(m_savedMatrix, info->m_matrix);
+	CopyMatrix(m_savedMatrix, m_entity->m_pSceneEntity.Get()->m_matrix);
 	for (int i = 0; i < 4; ++i)
 	{
 		if (m_pWindows[i] == window)
@@ -120,7 +119,7 @@ void ShieldManager::OnSeCallback(SeCallback callback, void* data)
 	}
 }
 
-// ShieldManager::QueueReset: the window callbacks taken off on the render thread
+// the window callbacks taken off on the render thread
 // (UnregisterWindowCallbacks queued with no data).
 void ShieldManager::QueueReset()
 {
@@ -133,7 +132,7 @@ void ShieldManager::AddEntryTask(SlRenderContext& context, void* data)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	void* const memory = g_pGlobalAllocator->Alloc(sizeof(ShieldRenderInfo), 0x10, 0, 0);
+	void* const memory = g_pGlobalAllocator->Alloc(sizeof(ShieldRenderInfo), 16, 0, 0);
 	if (memory == 0)
 	{
 		return;
@@ -222,7 +221,7 @@ void ShieldManager::SubmitWindows(SeInstanceEntityNode* entity, const SlSimdMath
 // Room for sixteen entries from the start; the array goes with the manager.
 ShieldManager::ShieldManager() : m_unknown4(0), m_windowCallbacks(0)
 {
-	m_entries.Reserve(0x10);
+	m_entries.Reserve(16);
 }
 
 ShieldManager::~ShieldManager()

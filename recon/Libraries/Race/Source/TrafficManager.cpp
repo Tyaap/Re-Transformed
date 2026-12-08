@@ -1,21 +1,20 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "Libraries/Race/Source/TrafficManager.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "TrafficManager.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/RacingGame/TrackHashes.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "World.h"
 #include "SeUtils/Common/SeSpline.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/Traffic.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -26,17 +25,17 @@
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "TrackManager.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "GameDatabase.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SuMTRand.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
 
-// the definition node's constructor: SeDefinitionNode's, then this class's vtable
+// the definition node's constructor: SeDefinitionNode's
 TrafficManagerDefinitionNode::TrafficManagerDefinitionNode()
 {
 }
@@ -100,12 +99,12 @@ void TrafficManagerInstanceNode::OnRegisterAttributes(SeAttribute* attributes, S
 {
 	attributes->AddChild("Spline", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_spline, 1, -1, -1, 0);
 	attributes->AddChild("SplineHash", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_splineHash, 1, -1, -1, 0);
-	attributes->AddChild("Speed", SeDataType(7, 0, 0x7FFFFFFF), &m_speed, 1, -1, -1, 0);
-	attributes->AddChild("RoadWidth", SeDataType(7, 0, 0x7FFFFFFF), &m_roadWidth, 1, -1, -1, 0);
-	attributes->AddChild("MaxTraffic", SeDataType(5, 0, 0x7FFFFFFF), &m_maxTraffic, 1, -1, -1, 0);
+	attributes->AddChild("Speed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_speed, 1, -1, -1, 0);
+	attributes->AddChild("RoadWidth", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_roadWidth, 1, -1, -1, 0);
+	attributes->AddChild("MaxTraffic", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_maxTraffic, 1, -1, -1, 0);
 }
 
-// OnCreate: the world knows its traffic manager and the node stops waiting (flag 0x2000).
+// the world knows its traffic manager and the node stops waiting (SeNodeBaseFlag_NoUpdateCallback).
 int TrafficManagerInstanceNode::OnCreate()
 {
 	if (RaceHandler::m_pWorld != 0)
@@ -118,7 +117,6 @@ int TrafficManagerInstanceNode::OnCreate()
 
 // Everything the node made goes: each traffic car's (empty) clean up, the cars, the phantom list and the
 // spline; then the instance node's own.
-
 void TrafficManagerInstanceNode::OnDelete()
 {
 	for (unsigned int i = 0; i < m_maxTraffic; ++i)
@@ -167,19 +165,17 @@ void TrafficManagerInstanceNode::Init()
 	{
 		size = sizes + 3;
 	}
-	TriggerPhantomDefinitionNode** const phantoms = new TriggerPhantomDefinitionNode * [kindCount];
-	m_pPhantoms = phantoms;
+	m_pPhantoms = new TriggerPhantomDefinitionNode * [kindCount];
 	for (int i = 0; i < kindCount; ++i)
 	{
 		m_pPhantoms[i] = SeCreateNode<TriggerPhantomDefinitionNode>();
 		m_pPhantoms[i]->m_widthRadius = size[i].X();
 		m_pPhantoms[i]->m_height = size[i].Y();
 		m_pPhantoms[i]->m_depth = size[i].Z();
-		m_pPhantoms[i]->m_shape = ::eTriggerPhantomShape_Box;
+		m_pPhantoms[i]->m_shape = eTriggerPhantomShape_Box;
 	}
 
-	Traffic* const cars = new (0x10) Traffic[m_maxTraffic];
-	m_pTrafficCars = cars;
+	m_pTrafficCars = new (16) Traffic[m_maxTraffic];
 	for (unsigned int i = 0; i < m_maxTraffic; ++i)
 	{
 		const unsigned int kind = i % kindCount;
@@ -256,7 +252,7 @@ TrafficManagerInstanceNode::~TrafficManagerInstanceNode()
 
 void TrafficManagerInstanceNode::OnUpdate()
 {
-	if (RaceHandler::m_eRaceType == ::eRaceType_Challenge || RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Challenge || RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		return;
@@ -297,7 +293,7 @@ void TrafficManagerInstanceNode::OnPostIntegrate(float dt)
 			++viewerCount;
 		}
 	}
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing && RaceHandler::m_pWorld->m_pCameraManager->GetViewportWindow(5).Get() != 0)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing && RaceHandler::m_pWorld->m_pCameraManager->GetViewportWindow(5).Get() != 0)
 	{
 		viewerCount = 1;
 		viewers[0] = RaceHandler::m_pWorld->m_pCameraManager->GetViewportWindow(5)->m_pCamera->m_world.row[3];
@@ -322,7 +318,7 @@ void TrafficManagerInstanceNode::OnPostIntegrate(float dt)
 		}
 		traffic.UpdateSpline(dt, nearViewer);
 	}
-	if (RaceHandler::m_eRaceSituation > ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation > eRaceSituation_Racing)
 	{
 		for (unsigned int i = 0; i < m_maxTraffic; ++i)
 		{
@@ -335,7 +331,6 @@ void TrafficManagerInstanceNode::OnPostIntegrate(float dt)
 // Resolving after load: without a spline yet but with its id, the spline is found
 // by that id among every node (the application's lookup) and kept; then the instance
 // node resolves.
-
 int TrafficManagerInstanceNode::OnPostLoadResolve()
 {
 	int resolved = 0;
@@ -352,7 +347,7 @@ int TrafficManagerInstanceNode::OnPostLoadResolve()
 
 // Resetting the traffic: the timer restarts and the graph node resets; with traffic cars
 // each one is made active again and its visibility restored, and the manager is switched on
-// (node flag 1).
+// (SeNodeBaseFlag_Enabled).
 int TrafficManagerInstanceNode::OnReset()
 {
 	m_time = 0.0f;
@@ -370,9 +365,9 @@ int TrafficManagerInstanceNode::OnReset()
 	return result;
 }
 
-SePtr<SeInstanceNode > TrafficManagerDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> TrafficManagerDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<TrafficManagerInstanceNode>(this, name);
@@ -383,5 +378,5 @@ SePtr<SeInstanceNode > TrafficManagerDefinitionNode::Instance(const char* name, 
 		instance = SeCreateNode<TrafficManagerInstanceNode>(this, ownName, m_uid);
 	}
 	TrafficManagerDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }

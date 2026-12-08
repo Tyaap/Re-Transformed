@@ -2,17 +2,15 @@
 // friction 0.45, colliding with everything as collision type 1. Taking a world transform marks
 // the inverse stale and refits the bounds (centre: the translation; extent: the shape's half sizes
 // through the absolute rotation). A shape joins the sweep and prune once, with its bounds.
-// SetAllShapesCollisionType's own body is the same code as an unrelated setter.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <math.h>
 #include <string.h>
 
 // The shape base
-
 SlCollShape::SlCollShape()
 {
 	using namespace SlSimdMath;
@@ -75,22 +73,22 @@ void SlCollShape::SetAllShapesCollisionFlags(unsigned int flags)
 	m_collisionFlags = flags;
 }
 
-template SlCollShapeBox* SlPhysicsAllocator::Construct<SlCollShapeBox >();
+template SlCollShapeBox* SlPhysicsAllocator::Construct<SlCollShapeBox>();
 
-template SlCollShapeGroup* SlPhysicsAllocator::Construct<SlCollShapeGroup >();
+template SlCollShapeGroup* SlPhysicsAllocator::Construct<SlCollShapeGroup>();
 
 // room for at least the given number of children (the list moved to a bigger block)
-void SlCollShapeGroup::ReserveChildren(SlCoreArray<SlCollShapeGroupChild >& children, unsigned int count)
+void SlCollShapeGroup::ReserveChildren(SlCoreArray<SlCollShapeGroupChild>& children, unsigned int count)
 {
 	children.Reserve(count);
 }
 
 // a new child at the end (the list starts at 32 and doubles); its index comes back
-unsigned int SlCollShapeGroup::AddChildSlot(SlCoreArray<SlCollShapeGroupChild >& children)
+unsigned int SlCollShapeGroup::AddChildSlot(SlCoreArray<SlCollShapeGroupChild>& children)
 {
 	if (children.m_capacity == 0)
 	{
-		children.Reserve(0x20);
+		children.Reserve(32);
 	}
 	else if (children.m_count >= children.m_capacity)
 	{
@@ -100,8 +98,7 @@ unsigned int SlCollShapeGroup::AddChildSlot(SlCoreArray<SlCollShapeGroupChild >&
 	return children.m_count - 1;
 }
 
-// A physics array of words with room for at least the count (the PC passes the array in ESI)
-
+// A physics array of words with room for at least the count
 void SlPhysicsArray_Reserve(void* array, unsigned int capacity)
 {
 	static_cast<SlCoreArray<unsigned int>*>(array)->Reserve(capacity);

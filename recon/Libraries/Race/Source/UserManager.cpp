@@ -1,11 +1,8 @@
 // The four local users (0xAD0 bytes each; the first word is the pad device, -1 for a free slot)
 // and how many are in use. A user is found by its device or takes the first free slot; the master
 // pad's user owns the progression awards in the modes 0, 4 and 5.
-//
-// kUser_Device, kUser_Stats and the member names are
-// descriptive.
 #include "Tools/ExcelConverter/GameFiles/Column.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/StatManager/Common/Source/StatManager.h"
 #include "Libraries/StatManager/Common/Source/StatSimple.h"
 #include "User.h"
@@ -16,8 +13,8 @@
 #include "Libraries/StatData/Common/Source/StatSimple_Params.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "GameModeInformation.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -78,8 +75,8 @@ void UserManager::Update()
 	return user;
 }
 
-// each user's stats from a worksheet: the value object's current value, with the low 24 bits cleared when the column has a ResetThresh, and
-// without the award flags
+// each user's stats from a worksheet: the value object's current value, with the low 24 bits cleared when the column
+// has a ResetThresh, and without the award flags
 void UserManager::ResetStats(unsigned int count, Worksheet* sheet)
 {
 	for (unsigned int u = 0; u < kNumUsers; ++u)
@@ -145,8 +142,7 @@ void UserManager::UpdateProgression()
 
 // InitStats gives every user one simple stat (starting at 0) per column of the stats workbook's
 // "Sheet1" (the column's name names the stat) and returns the
-// column count (0 without the sheet). PauseStats pauses (1) or resumes (0) every user's stats
-// through a copy of the user's stat manager.
+// column count (0 without the sheet).
 unsigned int UserManager::InitStats(Worksheet** sheet)
 {
 	Worksheet* const stats = GameDatabase::m_StickersExcelData.GetWorksheet("Sheet1");
@@ -173,6 +169,7 @@ unsigned int UserManager::InitStats(Worksheet** sheet)
 	return count;
 }
 
+// PauseStats pauses (1) or resumes (0) every user's stats through a copy of the user's stat manager.
 void UserManager::PauseStats(unsigned int pause)
 {
 	for (unsigned int u = 0; u < kNumUsers; ++u)

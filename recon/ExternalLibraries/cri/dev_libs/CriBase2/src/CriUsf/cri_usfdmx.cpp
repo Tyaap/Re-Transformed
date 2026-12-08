@@ -1,11 +1,5 @@
-// Parameter lists and every local name are descriptive
-// guesses.
-//
-// The demultiplexer (0x24 bytes): the heap, ready (+0x4), its status (+0x5: 1 running, 2 the
-// input ended, 3 done), the input has ended (+0x6), pass everything through (+0x7), the outputs
-// (+0x8 of them, plus one for the rest; +0x10, 12 bytes each: the joint, the chunk ID wanted
-// (0 any), the channel wanted (-1 any)), the input joint (+0xC), the joint of chunks handed out
-// (+0x14), the default output (+0x18), the input's next chunk (+0x1C).
+// The CRI USF demultiplexer: the input's chunks are handed to the outputs that want them, and the chunks the outputs
+// have used are given back.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriUsfHeader.h"
 #include <string.h>
@@ -13,25 +7,25 @@
 // an output: its joint, the chunk ID it wants (0 any), the channel it wants (-1 any)
 struct CriUsfDmxOutput
 {
-	CriSjObject* m_sj;                  // +0x0 a universal joint
-	unsigned int m_id;                  // +0x4
-	int m_channel;                      // +0x8
+	CriSjObject* m_sj;  // +0x0 a universal joint
+	unsigned int m_id;  // +0x4
+	int m_channel;  // +0x8
 };
 
-// the demultiplexer (0x24 bytes)
+// the demultiplexer
 struct CriUsfDmx
 {
-	_criheap_struct* m_heap;                       // +0x00
-	char m_ready;                       // +0x04
-	char m_status;                      // +0x05 1 running, 2 the input ended, 3 done
-	char m_inputEnded;                  // +0x06
-	char m_throughout;                  // +0x07 pass everything through
-	int m_numOutputs;                   // +0x08 (the table has one more: the rest)
-	CriSjObject* m_input;               // +0x0C
-	CriUsfDmxOutput* m_outputs;         // +0x10
-	CriSjUni* m_given;                  // +0x14 the chunks handed out
-	CriSjUni* m_default;                // +0x18 the default output
-	CriSjChunk m_next;                  // +0x1C the input's next chunk
+	_criheap_struct* m_heap;  // +0x00
+	char m_ready;  // +0x04
+	char m_status;  // +0x05 1 running, 2 the input ended, 3 done
+	char m_inputEnded;  // +0x06
+	char m_throughout;  // +0x07 pass everything through
+	int m_numOutputs;  // +0x08 (the table has one more: the rest)
+	CriSjObject* m_input;  // +0x0C
+	CriUsfDmxOutput* m_outputs;  // +0x10
+	CriSjUni* m_given;  // +0x14 the chunks handed out
+	CriSjUni* m_default;  // +0x18 the default output
+	CriSjChunk m_next;  // +0x1C the input's next chunk
 };
 static_assert(sizeof(CriUsfDmx) == 0x24, "layout of CriUsfDmx");
 
@@ -125,7 +119,7 @@ extern "C"
 		criSj_PutChunk(output, 1, &chunk);
 	}
 
-	// a demultiplexer (0x24 bytes) for the outputs asked for (and the default one)
+	// a demultiplexer for the outputs asked for (and the default one)
 	CriUsfDmx* criUsfDmx_Create(_criheap_struct* heap, int outputs)
 	{
 		CriUsfDmx* const dmx = static_cast<CriUsfDmx*>(criHeap_AllocFix(heap, sizeof(CriUsfDmx), "CriUsfDmx", 0));

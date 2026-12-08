@@ -1,32 +1,18 @@
-// The decomp lists this function as NetMessage_RespotRacer::GetParameters, but that automatic match is
-// wrong: it is a Racer member with one argument that forwards a drive mode to the racer's
-// RacerAllStarPower service. Its name here (SetAllStarDriveMode) is a guess, made from its neighbour
-// Racer::GetAllStarDriveMode, which reads the same service. It almost certainly belongs to
-// Libraries/Race/Source/RacingGame/Racer.cpp; it is defined here only because the decomp
-// lists it under this file. The real GetParameters is the exact inverse of SetParameters.
-// The RacerCompressedPosition member really occupies 0x88 bytes (vtable, three words, then two
-// NetCompressedVector members), while its generated header still says 0x10. The member is declared with the header's size and the rest is padding. The destructor
-// destroys it through the non-deleting RacerCompressedPosition destructor.
-// No constructor for this class is defined here; RaceNetMessageFactory creates it for message type 0x16.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: SetAllStarDriveMode, m_racerId, m_position, m_compressedForward,
-// m_compressedUp, m_compressedSpeed, m_respotType, m_driveMode, every parameter name, the k*
-// constants and all locals. "forward"/"up" come from how Racer::OnNetMessage_Respot builds the
-// respot matrix from the two vectors. m_keepSpeed (a bool) and m_lineEncoded (sent as value + 1)
-// have no known meaning.
+// The respot message for one racer: its id, position, forward and up directions, speed, keep-speed flag, respot
+// type, line and drive mode. Write and Read send the fields in that order.
 #include "NetMessage_RespotRacer.h"
 #include "RacerAllStarPower.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "ServiceList.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/NetVecCompress.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "NetVecCompress.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
 
@@ -42,11 +28,9 @@ namespace
 	// range the speed is packed into
 	const float kSpeed_Min = 0.0f;
 	const float kSpeed_Max = 256.0f;
-
-	// Racer keeps its ServiceList as a member (read raw: the Racer header has no member there yet).
 }
 
-// A new message: nothing to respot yet, driving mode 3.
+// A new message: nothing to respot yet, driving mode eDriveMode_Any.
 NetMessage_RespotRacer::NetMessage_RespotRacer()
 	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_RespotRacer), m_position(0)
 {
@@ -57,7 +41,7 @@ NetMessage_RespotRacer::NetMessage_RespotRacer()
 	m_keepSpeed = false;
 	m_respotType = 0;
 	m_lineEncoded = 0;
-	m_driveMode = ::eDriveMode_Any;
+	m_driveMode = eDriveMode_Any;
 }
 
 void NetMessage_RespotRacer::Write(SumoNet::NetOutPacket& packet) const
@@ -70,7 +54,7 @@ void NetMessage_RespotRacer::Write(SumoNet::NetOutPacket& packet) const
 	packet.WriteBool(m_keepSpeed);
 	packet.Write(static_cast<int>(m_respotType), 0, kRespotType_Max);
 	packet.Write(static_cast<unsigned int>(m_lineEncoded), kLineBits);
-	packet.Write(static_cast<int>(m_driveMode), 0, ::eDriveMode_Any);
+	packet.Write(static_cast<int>(m_driveMode), 0, eDriveMode_Any);
 }
 
 void NetMessage_RespotRacer::Read(SumoNet::NetInPacket& packet)
@@ -83,7 +67,7 @@ void NetMessage_RespotRacer::Read(SumoNet::NetInPacket& packet)
 	m_keepSpeed = packet.ReadBool();
 	m_respotType = packet.Read(0, kRespotType_Max);
 	m_lineEncoded = packet.Read(kLineBits);
-	m_driveMode = packet.Read(0, ::eDriveMode_Any);
+	m_driveMode = packet.Read(0, eDriveMode_Any);
 }
 
 void NetMessage_RespotRacer::SetParameters(const SlVector4& position, const SlVector4& forward, const SlVector4& up,

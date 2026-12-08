@@ -10,12 +10,12 @@
 #include "SlCameraComponentEulerInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlCameraComponentCommonClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternion.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlQuaternion.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 void SlCameraComponentEulerInstance::GetQuaternionfromEulers(SlSimdMath::SlQuaternion& result, float a, float b, float c)
 {
@@ -32,7 +32,7 @@ void SlCameraComponentEulerInstance::GetQuaternionfromEulers(SlSimdMath::SlQuate
 	const float x = cB * (sC * sA) + sB * (cA * cC);
 	const float y = sB * (sC * cA) + cB * (sA * cC);
 	const float z = cB * (sC * cA) - sB * (sA * cC);
-	SlSimdMath::Normalise4(SlSimdMath::SlVec(_mm_setr_ps(x, y, z, w))).Store(&result.X());
+	SlSimdMath::Normalise4(SlSimdMath::SlVec(x, y, z, w)).Store(&result.X());
 }
 
 void SlCameraComponentEulerInstance::GetEulersFromQuaternion(const SlSimdMath::SlQuaternion& quaternion, float& heading, float& attitude, float& bank)
@@ -63,7 +63,6 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 	const SlCameraComponentEulerDef& def, const SlSimdMath::SlVector4& upVector)
 {
 	using namespace SlSimdMath;
-	SlVector4& target = m_target;
 	if (reset != 0)
 	{
 		m_lean = 0.0f;
@@ -77,7 +76,7 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 	axisX.Store(frame.r0);
 	// the velocity without its part along the subject's up axis, and the speed (mph) along its forward axis
 	flat = velocity - SplatX(Dot3(velocity, axisY)) * axisY;
-	const float speed = static_cast<float>(Dot3(axisZ, SlSimdMath::SlVec(flat)).X() * static_cast<double>(kMetresPerSecondToMph));
+	const float speed = static_cast<float>(Dot3(axisZ, SlVec(flat)).X() * static_cast<double>(kMetresPerSecondToMph));
 	axisY.Store(frame.r1);
 	axisZ.Store(frame.r2);
 	m_speed = speed;
@@ -99,14 +98,14 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 	}
 	if (blend > 0.0f)
 	{
-		const SlVector4 own = SlSimdMath::QuaternionFromRows(frame.AsMatrix4());
+		const SlVector4 own = QuaternionFromRows(frame.AsMatrix4());
 		const SlVec forward = Normalise3(SlVec(flat));
 		forward.Store(frame.r2);
 		const SlVec side = Normalise3(Cross3(SlVec(frame.r1), forward));
 		side.Store(frame.r0);
 		Normalise3(Cross3(forward, side)).Store(frame.r1);
-		const SlVec follow = SlSimdMath::QuaternionFromRows(frame.AsMatrix4());
-		float cosine = Dot4(follow, SlSimdMath::SlVec(own)).X();
+		const SlVec follow = QuaternionFromRows(frame.AsMatrix4());
+		float cosine = Dot4(follow, SlVec(own)).X();
 		SlVec from = SlVec(own);
 		if (cosine < 0.0f)
 		{
@@ -128,14 +127,14 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 			toFollow = sinf(angle * blend) * inverse;
 		}
 		const SlVec part = SlVec::Splat(toOwn) * from;
-		part.Store(target);
-		(SlVec::Splat(toFollow) * follow + part).Store(target);
+		part.Store(m_target);
+		(SlVec::Splat(toFollow) * follow + part).Store(m_target);
 	}
 	else
 	{
-		SlSimdMath::QuaternionFromRows(frame.AsMatrix4()).Store(target);
+		QuaternionFromRows(frame.AsMatrix4()).Store(m_target);
 	}
-	GetEulersFromQuaternion(SlSimdMath::SlQuaternion::At(target), m_rawHeading, m_rawAttitude, m_rawBank);
+	GetEulersFromQuaternion(SlQuaternion::At(m_target), m_rawHeading, m_rawAttitude, m_rawBank);
 
 	// roll towards the up vector, plus the lean
 	const SlVec up = SlVec(upVector);
@@ -168,7 +167,7 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 		m_lean;
 	m_lean = lean;
 	const float half = static_cast<float>((lean + roll) * 0.5);
-	QuaternionProduct(QuaternionAxisAngle(SlVec(frame.r2), half), SlVec(target)).Store(target);
+	QuaternionProduct(QuaternionAxisAngle(SlVec(frame.r2), half), SlVec(m_target)).Store(m_target);
 
 	if (reset == 0)
 	{
@@ -177,14 +176,14 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 		float lagOther = dt * 60.0f * def.m_fPitchFrameLerpAmount + subject->m_lagBlend;
 		lagOther = lagOther < 0.0f ? 0.0f : (lagOther > 1.0f ? 1.0f : lagOther);
 		SlVec c0, c1, c2;
-		QuaternionRows(SlSimdMath::SlQuaternion::At(target), c0, c1, c2);
+		QuaternionRows(SlQuaternion::At(m_target), c0, c1, c2);
 		SlVec current0, current1, current2;
 		current0 = Normalise3(c0);
 		const SlVec currentSecond = Normalise3(c1);
 		current2 = Cross3(current0, currentSecond);
 		current1 = Cross3(current2, current0);
 		SlVec p0, p1, p2;
-		QuaternionRows(SlSimdMath::SlQuaternion::At(m_previousRotation), p0, p1, p2);
+		QuaternionRows(SlQuaternion::At(m_previousRotation), p0, p1, p2);
 		SlMatrix4A previous;
 		SlVec previous0, previous1, previous2;
 		previous0 = Normalise3(p0);
@@ -203,24 +202,24 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 		(SplatY(SlVec(t0)) * current1 + SplatX(SlVec(t0)) * current0 + SplatZ(SlVec(t0)) * current2).Store(frame.r0);
 		(SplatY(SlVec(t1)) * current1 + SplatX(SlVec(t1)) * current0 + SplatZ(SlVec(t1)) * current2).Store(frame.r1);
 		(SplatY(SlVec(t2)) * current1 + SplatX(SlVec(t2)) * current0 + SplatZ(SlVec(t2)) * current2).Store(frame.r2);
-		const SlVector4 delta = SlSimdMath::QuaternionFromRows(frame.AsMatrix4());
+		const SlVector4 delta = QuaternionFromRows(frame.AsMatrix4());
 		float heading, attitude, bank;
-		GetEulersFromQuaternion(SlSimdMath::SlQuaternion::At(delta), heading, attitude, bank);
-		GetQuaternionfromEulers(SlSimdMath::SlQuaternion::At(target), heading * lagHeading, bank * lagOther, attitude * lagOther);
+		GetEulersFromQuaternion(SlQuaternion::At(delta), heading, attitude, bank);
+		GetQuaternionfromEulers(SlQuaternion::At(m_target), heading * lagHeading, bank * lagOther, attitude * lagOther);
 		SlVec l0, l1, l2;
-		QuaternionRows(SlSimdMath::SlQuaternion::At(target), l0, l1, l2);
+		QuaternionRows(SlQuaternion::At(m_target), l0, l1, l2);
 		(SplatY(SlVec(previous.r0)) * l1 + SplatX(SlVec(previous.r0)) * l0 + SplatZ(SlVec(previous.r0)) * l2).Store(frame.r0);
 		(SplatY(SlVec(previous.r1)) * l1 + SplatX(SlVec(previous.r1)) * l0 + SplatZ(SlVec(previous.r1)) * l2).Store(frame.r1);
 		(SplatY(SlVec(previous.r2)) * l1 + SplatX(SlVec(previous.r2)) * l0 + SplatZ(SlVec(previous.r2)) * l2).Store(frame.r2);
-		SlSimdMath::QuaternionFromRows(frame.AsMatrix4()).Store(target);
-		Normalise4(SlVec(target)).Store(target);
+		QuaternionFromRows(frame.AsMatrix4()).Store(m_target);
+		Normalise4(SlVec(m_target)).Store(m_target);
 	}
-	GetEulersFromQuaternion(SlSimdMath::SlQuaternion::At(target), m_heading, m_attitude, m_bank);
-	m_previousRotation = target;
+	GetEulersFromQuaternion(SlQuaternion::At(m_target), m_heading, m_attitude, m_bank);
+	m_previousRotation = m_target;
 }
 
-float g_FreeLookDebugX;                                                      // 0x00EC1FC0
-float g_FreeLookDebugY;                                              // 0x00EC1FC4
+float g_FreeLookDebugX;  // 0x00EC1FC0
+float g_FreeLookDebugY;  // 0x00EC1FC4
 
 void SlCameraComponentEulerInstance::UpdateFreeLook(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& eye,
 	const SlSimdMath::SlVector4& pivot, SlSimdMath::SlVector4& target,

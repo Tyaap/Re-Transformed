@@ -1,16 +1,13 @@
-// The aeroplane physics setup saved to the XML: the control speeds and powers, the main flight model (maneuverability, speeds, lift), general settings and the drift setup. SlAeroplaneSetup::SerialiseSetup runs the four in order when a parent attribute exists.
+// The aeroplane physics setup saved to the XML: the control speeds and powers, the main flight model (maneuverability,
+// speeds, lift), general settings and the drift setup. SlAeroplaneSetup::SerialiseSetup runs the four in order when a parent
+// attribute exists.
 //
-// Differs by design: these setup serialisers take the
-// parent attribute in EAX and the flags in ESI (or the object in a stack slot) -- a link time
-// calling convention that cannot be written in source -- so they are written as ordinary member
-// functions of (parent, flags). The XML names, ranges and steps are from the code.
+// The XML names, ranges and steps are from the code.
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SlAeroplaneSetup.h"
 #include "SlPhysics/Common/Shared/SlArcadeDriftBase.h"
-
 #include "SlPhysics/Common/SlXML.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <new>
 
 class SlXMLAttribute;
@@ -28,8 +25,8 @@ void SlAeroplaneSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags
 	m_drift.SerialiseSetup(parent, flags);
 }
 
-// the defaults (the object in EAX in this build): a tonne, the centre of mass a little up and
-// forwards, the body and wing collision boxes, and no linked parts (-1)
+// the defaults: a tonne, the centre of mass a little up and forwards, the body and wing collision boxes, and no linked
+// parts (-1)
 SlAeroplaneGeneralSetup::SlAeroplaneGeneralSetup()
 {
 	SlSimdMath::SlVec(0.0f, 0.5f, -0.4f, 0.0f).Store(m_centerOfMass);
@@ -51,7 +48,7 @@ SlAeroplaneGeneralSetup::SlAeroplaneGeneralSetup()
 	m_collisionFilter94 = 0;
 }
 
-// the defaults (the object in EAX in this build)
+// the defaults
 SlAeroplaneControlSetup::SlAeroplaneControlSetup()
 {
 	m_rudderSpeed = 2.0f;
@@ -214,7 +211,7 @@ SlAeroplaneSetup::SlAeroplaneSetup()
 	m_pGetWaterPropertiesBatch = 0;
 }
 
-// the defaults (the object in ESI in this build)
+// the defaults
 SlAeroplaneMainSetup::SlAeroplaneMainSetup()
 {
 	m_rollRate = 6.0f;

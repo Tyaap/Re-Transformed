@@ -1,12 +1,11 @@
-#include "SlCore/Common/SlString.h"
+#include "SlString.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "SlCore/Common/SlStringT.h"
+#include "SlStringT.h"
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <new>
-
 #include <vector>
 
 // The buffer.
@@ -438,8 +437,8 @@ int SlStringT<T>::FindInStringNoCase(const T* string, const T* text, int positio
 	const unsigned int length = IntGetLength(text);
 	if (length != 0 && length <= stringLength)
 	{
-		stringLength = stringLength - length + 1;
-		for (unsigned int i = position + 1; i < stringLength; ++i)
+		const unsigned int end = stringLength - length + 1;
+		for (unsigned int i = position + 1; i < end; ++i)
 		{
 			const T* const c = string + i;
 			if (static_cast<char>(tolower(static_cast<unsigned char>(*c))) == static_cast<char>(tolower(static_cast<unsigned char>(*text))))
@@ -603,7 +602,7 @@ void SlStringtoSlString16(const char* text, SlStringT<wchar_t>& out)
 	}
 }
 
-// an empty string passes the wide empty literal (0x00603AE0 reads 0x00B11E70, not g_pEmptyString)
+// an empty string passes the wide empty literal
 void SlString16toSlString(const SlStringT<wchar_t>& text, SlStringT<char>& out)
 {
 	SlString16toSlString(text.m_uLength != 0 ? text.m_pData : g_pEmptyString16, out);
@@ -614,8 +613,7 @@ void SlStringtoSlString16(const SlStringT<char>& text, SlStringT<wchar_t>& out)
 	SlStringtoSlString16(text.AsChar(), out);
 }
 
-template <typename T>
-// IntSprintf: the format is walked a character at a time. A conversion takes the flags (# and 0
+// the format is walked a character at a time. A conversion takes the flags (# and 0
 // are kept, - + and space skipped, * reads the width from the arguments, never below 0), a width
 // (when * gave none), a precision after '.' (* or digits; -1 when absent) and one of the length
 // letters F L N h l (ignored). Numbers (d i o u x X) and floats (e f g G, precision 6 by default)
@@ -625,6 +623,7 @@ template <typename T>
 // their argument. The count returned is the length of everything written, except that a string
 // counts as at least two characters and a wide character as two. Sprintf measures with a dry
 // run, reserves, then writes.
+template <typename T>
 int SlStringT<T>::IntSprintf(SlStringT& string, const T* format, char* args, bool write)
 {
 	if (write && string.m_uLength != 0)
@@ -712,8 +711,8 @@ int SlStringT<T>::IntSprintf(SlStringT& string, const T* format, char* args, boo
 			}
 			const char* const zeroFlag = zero ? "0" : "";
 			const char* const hashFlag = hash ? "#" : "";
-			char conversion[0x20];
-			char printed[0x80];
+			char conversion[32];
+			char printed[128];
 			switch (*format)
 			{
 			case 'C':
@@ -737,13 +736,13 @@ int SlStringT<T>::IntSprintf(SlStringT& string, const T* format, char* args, boo
 					precision = 6;
 				}
 				const double value = va_arg(args, double);
-				sprintf_s(conversion, 0x20, "%%%s%s*.*%c", hashFlag, zeroFlag, static_cast<int>(*format));
-				sprintf_s(printed, 0x80, conversion, width, precision, value);
+				sprintf_s(conversion, sizeof(conversion), "%%%s%s*.*%c", hashFlag, zeroFlag, static_cast<int>(*format));
+				sprintf_s(printed, sizeof(printed), conversion, width, precision, value);
 				const unsigned int length = SlStrLen(printed);
 				if (write)
 				{
-					T text[0x80];
-					SlStrConvert(0x80, text, printed);
+					T text[128];
+					SlStrConvert(128, text, printed);
 					IntConcat(string, text, IntGetLength(text));
 				}
 				count += static_cast<int>(length);
@@ -775,19 +774,19 @@ int SlStringT<T>::IntSprintf(SlStringT& string, const T* format, char* args, boo
 				const unsigned int value = va_arg(args, unsigned int);
 				if (precision < 0)
 				{
-					sprintf_s(conversion, 0x20, "%%%s%s*%c", hashFlag, zeroFlag, static_cast<int>(*format));
-					sprintf_s(printed, 0x80, conversion, width, value);
+					sprintf_s(conversion, sizeof(conversion), "%%%s%s*%c", hashFlag, zeroFlag, static_cast<int>(*format));
+					sprintf_s(printed, sizeof(printed), conversion, width, value);
 				}
 				else
 				{
-					sprintf_s(conversion, 0x20, "%%%s%s*.*%c", hashFlag, zeroFlag, static_cast<int>(*format));
-					sprintf_s(printed, 0x80, conversion, width, precision, value);
+					sprintf_s(conversion, sizeof(conversion), "%%%s%s*.*%c", hashFlag, zeroFlag, static_cast<int>(*format));
+					sprintf_s(printed, sizeof(printed), conversion, width, precision, value);
 				}
 				const unsigned int length = SlStrLen(printed);
 				if (write)
 				{
-					T text[0x80];
-					SlStrConvert(0x80, text, printed);
+					T text[128];
+					SlStrConvert(128, text, printed);
 					IntConcat(string, text, IntGetLength(text));
 				}
 				count += static_cast<int>(length);
@@ -920,9 +919,8 @@ unsigned int SlStringT<char>::Tokenize(std::vector<SlStringT<char>, std::allocat
 	return tokens.size();
 }
 
-// the null strings (after SlFallBackHeader's
-// signature); which one holds which character type is assumed.
+// the null string of each character type
 template <typename T>
 SlStringT<T> SlStringT<T>::m_NullString;
-template SlStringT<char> SlStringT<char>::m_NullString;            // 0x00BC58CC
-template SlStringT<wchar_t> SlStringT<wchar_t>::m_NullString;      // 0x00BC58EC
+template SlStringT<char> SlStringT<char>::m_NullString;  // 0x00BC58CC
+template SlStringT<wchar_t> SlStringT<wchar_t>::m_NullString;  // 0x00BC58EC

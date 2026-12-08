@@ -4,19 +4,19 @@
 // Guessed: every name here, and that the cells hold lighting.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeGIManager.h"
-#include "SeGI/Common/SeGINodes.h"
+#include "SeGINodes.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlRender/Common/SlInterlocked.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
 
-SeGIManager* SeGIManager::ms_pSE_RTTI_SINGLETON;                                                        // 0x00E9A3C8
+SeGIManager* SeGIManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C8
 
 struct SeGiArrayHeap
 {
@@ -30,7 +30,7 @@ inline void* operator new[](size_t size, SeGiArrayHeap)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	return g_pGlobalAllocator->Alloc(size, 0x10, 1, 0);
+	return g_pGlobalAllocator->Alloc(size, 16, 1, 0);
 }
 
 namespace
@@ -40,7 +40,7 @@ namespace
 
 void SeGIManager::AddVolume(SeGiInstanceVolume* volume)
 {
-	Se_TRefCountPtrArray<SeNodeBase >& volumes = m_volumes;
+	Se_TRefCountPtrArray<SeNodeBase>& volumes = m_volumes;
 	SeNodeBase* const node = static_cast<SeNodeBase*>(volume);
 	unsigned int index = 0;
 	if (InterlockedExchangeAdd(&volumes.m_count, 0) != 0)
@@ -96,7 +96,7 @@ SeGIManager::SeGIManager()
 
 SeGIManager::~SeGIManager()
 {
-	Se_TRefCountPtrArray<SeNodeBase >& volumes = m_volumes;
+	Se_TRefCountPtrArray<SeNodeBase>& volumes = m_volumes;
 	const unsigned int count = InterlockedExchangeAdd(&volumes.m_count, 0);
 	InterlockedExchange(&volumes.m_count, 0);
 	for (unsigned int i = 0; i < count; ++i)
@@ -177,18 +177,30 @@ int SeGIManager::GetInterpolatedLighting(const SlSimdMath::SlVector4& position, 
 			const __m128 alongZ = _mm_shuffle_ps(fraction, fraction, 0xAA);
 			SeGiLightingCell x[4];
 			SeGiLightingCell y[2];
-			((SlSimdMath::SlVec(found.m_corners[1]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[0]->m_rows[0])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[0]->m_rows[0])).Store(x[0].m_rows[0]);
-			((SlSimdMath::SlVec(found.m_corners[1]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[0]->m_rows[1])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[0]->m_rows[1])).Store(x[0].m_rows[1]);
-			((SlSimdMath::SlVec(found.m_corners[1]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[0]->m_rows[2])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[0]->m_rows[2])).Store(x[0].m_rows[2]);
-			((SlSimdMath::SlVec(found.m_corners[3]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[2]->m_rows[0])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[2]->m_rows[0])).Store(x[1].m_rows[0]);
-			((SlSimdMath::SlVec(found.m_corners[3]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[2]->m_rows[1])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[2]->m_rows[1])).Store(x[1].m_rows[1]);
-			((SlSimdMath::SlVec(found.m_corners[3]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[2]->m_rows[2])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[2]->m_rows[2])).Store(x[1].m_rows[2]);
-			((SlSimdMath::SlVec(found.m_corners[5]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[4]->m_rows[0])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[4]->m_rows[0])).Store(x[2].m_rows[0]);
-			((SlSimdMath::SlVec(found.m_corners[5]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[4]->m_rows[1])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[4]->m_rows[1])).Store(x[2].m_rows[1]);
-			((SlSimdMath::SlVec(found.m_corners[5]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[4]->m_rows[2])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[4]->m_rows[2])).Store(x[2].m_rows[2]);
-			((SlSimdMath::SlVec(found.m_corners[7]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[6]->m_rows[0])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[6]->m_rows[0])).Store(x[3].m_rows[0]);
-			((SlSimdMath::SlVec(found.m_corners[7]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[6]->m_rows[1])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[6]->m_rows[1])).Store(x[3].m_rows[1]);
-			((SlSimdMath::SlVec(found.m_corners[7]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[6]->m_rows[2])) * SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[6]->m_rows[2])).Store(x[3].m_rows[2]);
+			((SlSimdMath::SlVec(found.m_corners[1]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[0]->m_rows[0])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[0]->m_rows[0])).Store(x[0].m_rows[0]);
+			((SlSimdMath::SlVec(found.m_corners[1]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[0]->m_rows[1])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[0]->m_rows[1])).Store(x[0].m_rows[1]);
+			((SlSimdMath::SlVec(found.m_corners[1]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[0]->m_rows[2])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[0]->m_rows[2])).Store(x[0].m_rows[2]);
+			((SlSimdMath::SlVec(found.m_corners[3]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[2]->m_rows[0])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[2]->m_rows[0])).Store(x[1].m_rows[0]);
+			((SlSimdMath::SlVec(found.m_corners[3]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[2]->m_rows[1])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[2]->m_rows[1])).Store(x[1].m_rows[1]);
+			((SlSimdMath::SlVec(found.m_corners[3]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[2]->m_rows[2])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[2]->m_rows[2])).Store(x[1].m_rows[2]);
+			((SlSimdMath::SlVec(found.m_corners[5]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[4]->m_rows[0])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[4]->m_rows[0])).Store(x[2].m_rows[0]);
+			((SlSimdMath::SlVec(found.m_corners[5]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[4]->m_rows[1])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[4]->m_rows[1])).Store(x[2].m_rows[1]);
+			((SlSimdMath::SlVec(found.m_corners[5]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[4]->m_rows[2])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[4]->m_rows[2])).Store(x[2].m_rows[2]);
+			((SlSimdMath::SlVec(found.m_corners[7]->m_rows[0]) - SlSimdMath::SlVec(found.m_corners[6]->m_rows[0])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[6]->m_rows[0])).Store(x[3].m_rows[0]);
+			((SlSimdMath::SlVec(found.m_corners[7]->m_rows[1]) - SlSimdMath::SlVec(found.m_corners[6]->m_rows[1])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[6]->m_rows[1])).Store(x[3].m_rows[1]);
+			((SlSimdMath::SlVec(found.m_corners[7]->m_rows[2]) - SlSimdMath::SlVec(found.m_corners[6]->m_rows[2])) *
+				SlSimdMath::SlVec(alongX) + SlSimdMath::SlVec(found.m_corners[6]->m_rows[2])).Store(x[3].m_rows[2]);
 			((SlSimdMath::SlVec(x[1].m_rows[0]) - SlSimdMath::SlVec(x[0].m_rows[0])) * SlSimdMath::SlVec(alongY) + SlSimdMath::SlVec(x[0].m_rows[0])).Store(y[0].m_rows[0]);
 			((SlSimdMath::SlVec(x[1].m_rows[1]) - SlSimdMath::SlVec(x[0].m_rows[1])) * SlSimdMath::SlVec(alongY) + SlSimdMath::SlVec(x[0].m_rows[1])).Store(y[0].m_rows[1]);
 			((SlSimdMath::SlVec(x[1].m_rows[2]) - SlSimdMath::SlVec(x[0].m_rows[2])) * SlSimdMath::SlVec(alongY) + SlSimdMath::SlVec(x[0].m_rows[2])).Store(y[0].m_rows[2]);
@@ -206,7 +218,7 @@ int SeGIManager::GetInterpolatedLighting(const SlSimdMath::SlVector4& position, 
 
 void SeGIManager::RemoveVolume(SeGiInstanceVolume* volume)
 {
-	Se_TRefCountPtrArray<SeNodeBase >& volumes = m_volumes;
+	Se_TRefCountPtrArray<SeNodeBase>& volumes = m_volumes;
 	unsigned int index = 0;
 	if (InterlockedExchangeAdd(&volumes.m_count, 0) != 0)
 	{
@@ -225,23 +237,19 @@ void SeGIManager::RemoveVolume(SeGiInstanceVolume* volume)
 	}
 }
 
-// 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 18; the class's own override)
 void SeGIManager::OnRender()
 {
 }
 
-// 0x0052CCC0 folded into SeNodeBase::IsANode on PC (vtable slot 59; the class's own override)
 int SeGIManager::OnOpen()
 {
 	return 1;
 }
 
-// 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 62; the class's own override)
 void SeGIManager::OnDeleteObjects()
 {
 }
 
-// 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 63; the class's own override)
 void SeGIManager::OnClose()
 {
 }

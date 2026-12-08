@@ -12,17 +12,18 @@
 #include "cTouchMenuHelper.h"
 #include "cWorldTourChapterSelect.h"
 #include "cWorldTourSelectEvent.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include <new>
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
 
-bool cOptionsCredits::m_bPlaying;                                           // 0x00C562D8
+bool cOptionsCredits::m_bPlaying;  // 0x00C562D8
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the screen faded out, waiting for the fade (then the credits scene started), the credits rolling.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the screen faded out, waiting for the fade (then the credits
+	// scene started), the credits rolling.
 	enum
 	{
 		kPreStep_Fade = 0,
@@ -48,19 +49,20 @@ void cOptionsCredits::PreUpdate()
 	{
 		m_bPlaying = true;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, 0, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
 		m_preUpdateStep = kPreStep_Fading;
 	}
 	else if (step == kPreStep_Fading && EmSumoToolNode::IsFadeActive() == 0)
 	{
 		ToolSceneManager()->HideScene(Hash("GRADS"));
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->StopAllAudioAndDontRestart();
 		MoviePlayer2::Initialise(true);
 		MoviePlayer2::PlayMovie("credits", false);
@@ -84,28 +86,28 @@ void cOptionsCredits::ClearData()
 	MoviePlayer2::StopMovie();
 	MoviePlayer2::Shutdown();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->RestartAllAudioFromStopDontRestart();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
 	m_bPlaying = false;
 }
 
 void cOptionsCredits::Finish()
 {
 	m_bPlaying = false;
-	::cFrontEndScene* scene;
+	cFrontEndScene* scene;
 	const char* name;
 	if (cWorldTourSelectEvent::m_bReturnToWorldTourSelectEvent)
 	{
-		scene = static_cast<::cFrontEndScene*>(new ::cWorldTourSelectEvent());
+		scene = new cWorldTourSelectEvent();
 		name = "cWorldTourSelectEvent";
 	}
 	else if (cWorldTourSelectEvent::m_bGoToChapterSelect)
 	{
-		scene = static_cast<::cFrontEndScene*>(new ::cWorldTourChapterSelect());
+		scene = new cWorldTourChapterSelect();
 		name = "cWorldTourChapterSelect";
 	}
 	else
 	{
-		scene = static_cast<::cFrontEndScene*>(new ::cOptions());
+		scene = new cOptions();
 		name = "cOptions";
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene(name, scene, kSceneTransition);
@@ -120,7 +122,7 @@ void cOptionsCredits::TouchMenu_AreaReleased(unsigned int)
 	ToolSceneManager()->ShowScene(Hash("GRADS"));
 	MoviePlayer2::StopMovie();
 	MoviePlayer2::Shutdown();
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 	NextState();
 }
 
@@ -147,7 +149,7 @@ void cOptionsCredits::Update()
 	{
 		return;
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 	NextState();
 }
 

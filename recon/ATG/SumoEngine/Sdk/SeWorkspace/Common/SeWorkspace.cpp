@@ -1,29 +1,27 @@
 #include "SeWorkspaceManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <new>
-#include <string.h>
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeWorkspace.h"
 #include "SeCore/Common/SeTRefCountedPointerArray.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlRender/Common/SlInterlocked.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "SeWorkspace/Common/SeWorkspace_Attributes.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeWorkspace_Attributes.h"
+#include <new>
+#include <string.h>
 
 // The workspace registers no attributes of its own: it only resets a four-word block of state
 // to 0, 1, 0, 0; nothing else reads it.
 
-SeManagerBase* SeWorkspaceManager::ms_pSE_RTTI_SINGLETON;         // 0x00E9A424
+SeManagerBase* SeWorkspaceManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A424
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-
+// the members set to their defaults.
 SeWorkspaceManager::SeWorkspaceManager()
 {
 }
@@ -65,7 +63,7 @@ int SeWorkspace::Register(SeNodeBase* node, unsigned int)
 {
 	if (node->DerivesFrom("SeProject"))
 	{
-		Se_TRefCountPtrArray<SeNodeBase >& nodes = m_nodes;
+		Se_TRefCountPtrArray<SeNodeBase>& nodes = m_nodes;
 		if (InterlockedExchangeAdd(&nodes.m_count, 0) == InterlockedExchangeAdd(&nodes.m_capacity, 0))
 		{
 			long capacity;
@@ -78,7 +76,7 @@ int SeWorkspace::Register(SeNodeBase* node, unsigned int)
 				const long current = InterlockedExchangeAdd(&nodes.m_capacity, 0);
 				capacity = InterlockedExchangeAdd(&nodes.m_capacity, 0) / 2 + current;
 			}
-			SeNodeBase** const items = new (0x10u) SeNodeBase * [capacity];
+			SeNodeBase** const items = new (16u) SeNodeBase * [capacity];
 			memcpy(items, nodes.m_items, InterlockedExchangeAdd(&nodes.m_count, 0) * 4);
 			if (nodes.m_items != 0)
 			{
@@ -104,42 +102,40 @@ int SeWorkspace::Register(SeNodeBase* node, unsigned int)
 // held elsewhere the array goes entirely; otherwise the workspace cannot go yet (false).
 int SeWorkspace::OnScheduledForDeletion()
 {
-	// The empty function called here is left out; its name is unknown.
 	long outstanding = 0;
 	const int result = SeDefinitionNode::OnScheduledForDeletion();
-	Se_TRefCountPtrArray<SeNodeBase >& nodes = m_nodes;
-	for (long i = InterlockedExchangeAdd(&nodes.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_nodes.m_count, 0) - 1; i >= 0; --i)
 	{
-		SeNodeBase* const node = nodes.m_items[i];
+		SeNodeBase* const node = m_nodes.m_items[i];
 		if (node != 0)
 		{
 			node->ModifyNodeBaseFlags(SeNodeBaseFlag_OwnerDeleting, 0);
 			node->OnScheduledForDeletion();
 		}
 	}
-	for (long i = InterlockedExchangeAdd(&nodes.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_nodes.m_count, 0) - 1; i >= 0; --i)
 	{
-		if (nodes.m_items[i] == 0)
+		if (m_nodes.m_items[i] == 0)
 		{
 			continue;
 		}
-		if (nodes.m_items[i]->m_refCount.Get() == 1)
+		if (m_nodes.m_items[i]->m_refCount.Get() == 1)
 		{
-			// the slot tested again, released, then cleared (0x00578D39..0x00578DB7; as Destroy)
-			if (nodes.m_items[i] != 0)
+			// the slot is tested again, then released and cleared
+			if (m_nodes.m_items[i] != 0)
 			{
-				nodes.m_items[i]->Release();
-				nodes.m_items[i] = 0;
+				m_nodes.m_items[i]->Release();
+				m_nodes.m_items[i] = 0;
 			}
 		}
 		else
 		{
-			outstanding += nodes.m_items[i]->m_refCount.Get();
+			outstanding += m_nodes.m_items[i]->m_refCount.Get();
 		}
 	}
 	if (outstanding == 0)
 	{
-		nodes.Destroy();
+		m_nodes.Destroy();
 	}
 	return (outstanding == 0) & result;
 }
@@ -188,7 +184,7 @@ SeWorkspace::~SeWorkspace()
 int SeWorkspace::UnRegister(SeNodeBase* node, unsigned int)
 {
 	{
-		const SePtr<SeNodeBase > removed(m_nodes.Remove(node, 0));
+		const SePtr<SeNodeBase> removed(m_nodes.Remove(node, 0));
 	}
 	return node->m_refCount.Get();
 }

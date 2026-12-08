@@ -3,40 +3,31 @@
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/SlXML.h"
-#include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "VehicleModel.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "GameManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "User.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
 #include <string.h>
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 
 // Saves/loads the "Stunts" near miss tuning: the number of near misses that can chain, the time
 // thresholds (single and chained) and the alignment threshold.
-//
-// The g_NearMiss* names are descriptive (the globals have
-// no symbols).
 
-unsigned int NearMissPlane::ms_fMultiStuntLimit = 3u;        // 0x00B8D154
-float NearMissPlane::ms_fTimeThreshold = 0.35f;                 // 0x00B8D214
-float NearMissPlane::ms_fMultiTimeThreshold = 0.45f;                     // 0x00B8D280
-float NearMissPlane::ms_fAlignThreshold = -0.5f;                // 0x00B8D284
-
-// The near miss check is the object's own collision ray (an SlCollisionRay; hits in a list of 0x80 bytes each with the normal,
-// and a count): the racer, a near miss seen, a two frame cool-down, the award pending, a chained check pending, the near misses
-// chained so far and the next. Check casts from the plane body's position along its forward axis for the body's forward offset
-// plus its speed times the time threshold (the chained one when asked) against the racer's collision materials (layer 2, ignoring
-// the body); a surface facing the plane (dot below the alignment threshold) counts.
+unsigned int NearMissPlane::ms_fMultiStuntLimit = 3u;  // 0x00B8D154
+float NearMissPlane::ms_fTimeThreshold = 0.35f;  // 0x00B8D214
+float NearMissPlane::ms_fMultiTimeThreshold = 0.45f;  // 0x00B8D280
+float NearMissPlane::ms_fAlignThreshold = -0.5f;  // 0x00B8D284
 
 void NearMissPlane::Reset()
 {
@@ -58,10 +49,8 @@ void NearMissPlane::Serialise(SlXMLAttribute* parent, unsigned int flags)
 	SlXML::AccessF32(group, "Align_Threshold", &NearMissPlane::ms_fAlignThreshold, flags, -1.0f, 1.0f, 0.05f);
 }
 
-// The constructor: the collision ray part is built in place (the class has no declared base),
-// named "PlaneMissRay", given the default filter and layer unless it is
-// already in a world with an id, and added to the physics world; the near miss
-// state starts clear.
+// Names the collision ray, sets its collision type and flags, adds it to the physics world, and clears
+// the near miss state.
 NearMissPlane::NearMissPlane(Racer* racer)
 {
 	m_ray.SetName("PlaneMissRay");
@@ -82,6 +71,9 @@ NearMissPlane::~NearMissPlane()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
 }
 
+// Casts the collision ray from the plane body's position along its forward axis, for the body's forward
+// offset plus its speed times the time threshold (the chained one when asked), against the racer's collision
+// materials, ignoring the body. A surface facing the plane (dot below the alignment threshold) is a near miss.
 void NearMissPlane::Check(unsigned int chained)
 {
 	if (m_chainCount == ms_fMultiStuntLimit)
@@ -89,7 +81,7 @@ void NearMissPlane::Check(unsigned int chained)
 		return;
 	}
 	Racer* const racer = m_pRacer;
-	SlAeroplane* const body = static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody);
+	SlAeroplane* const body = static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody);
 	const float front = SlSimdMath::SlVec(body->m_setup.m_general.m_collisionBodyMax).Y();
 	const float threshold = chained != 0 ? ms_fMultiTimeThreshold : ms_fTimeThreshold;
 	const float length = body->m_speed * threshold + front;
@@ -112,15 +104,15 @@ void NearMissPlane::Check(unsigned int chained)
 	}
 }
 
-// Update: a crash (the vehicle model's object with its flag set) cancels it all; otherwise once the near miss has passed (the body
-// is not touching) it is counted, checked again for a chain and awarded when nothing follows: the "Mega Jet" sticker, a boost of
-// kind 5 with the count, the near miss scoring message for 1, 2 or more, and the near miss tutorial (0x1C) is marked done. A human
-// racer that has not passed that tutorial is shown it (6 s) the first time (outside collision rockets races).
+// A hit on the vehicle cancels it all. Otherwise, once the near miss has passed (the body is not touching),
+// it is counted, checked again for a chain, and awarded when nothing follows: the "Mega Jet" sticker, a stunt
+// boost with the count, and the near miss scoring message for one, two or more. The near miss tutorial is
+// then marked done. A human racer that has not passed that tutorial is shown it (6 s) the first time (not in arena races).
 void NearMissPlane::Update(float)
 {
 	if (m_nearMissSeen != 0)
 	{
-		const VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(m_pRacer->GetVehicleModelType()));
+		const VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(m_pRacer->GetVehicleModelType()));
 		if (model != 0 && model->m_pListener != 0 && model->m_pListener->m_vehicleHit != RacerCollisionListener::kHit_None)
 		{
 			Reset();
@@ -129,7 +121,7 @@ void NearMissPlane::Update(float)
 		{
 			const int control = m_pRacer->m_control;
 			if (control != EControlType_AI && control != EControlType_RemoteAI &&
-				control != EControlType_Remote && RaceHandler::m_eRaceType != ::eRaceType_Arena && m_pRacer->m_pUser != 0 &&
+				control != EControlType_Remote && RaceHandler::m_eRaceType != eRaceType_Arena && m_pRacer->m_pUser != 0 &&
 				m_pRacer->m_pUser->HasPassedTutorial(TUTORIAL_NEAR_MISS_BOOST) == 0)
 			{
 				::User* const shown = m_pRacer->m_pUser;
@@ -138,7 +130,7 @@ void NearMissPlane::Update(float)
 					shown->ActivateTutorial(TUTORIAL_NEAR_MISS_BOOST, 6.0f, 0);
 				}
 			}
-			const int touching = static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_performingStunt;
+			const int touching = static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_performingStunt;
 			if (static_cast<int>(m_chainPending) != 0)
 			{
 				m_chainPending = 0;

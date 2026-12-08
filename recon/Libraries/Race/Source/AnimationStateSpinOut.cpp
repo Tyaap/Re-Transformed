@@ -3,7 +3,7 @@
 #include "RacerAnimParams.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {

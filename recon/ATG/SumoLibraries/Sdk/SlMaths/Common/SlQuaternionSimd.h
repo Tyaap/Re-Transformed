@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written. The SSE quaternion helpers as the code inlines them (Racer::GetStuntMatrix,
+// The SSE quaternion helpers (used by Racer::GetStuntMatrix,
 // RacerCollisionResponsePlaneHover::UpdateTargetHeight): an axis-angle quaternion (the axis times the sine splatted, the cosine
 // in w), the Hamilton product and the rotation rows built from the quaternion's floats (each row SlVec(a, b, c, 0)).
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlSimd.h"
 #include <math.h>
 
 namespace SlSimdMath { class SlVector4; }

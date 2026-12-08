@@ -1,7 +1,7 @@
 // GetNumActiveWeapons counts how many weapons of a type exist: the number held in the inventory slots of all active
 // racers plus the number the weapon manager has in flight.
-// ::ServiceHash_INVENTORY is the id passed to the racer's service list (the same one the all-star blast file uses). The
-// cooldown helpers (RefreshCooldownTime, GetMaxCount) are specialised to weapon type 3.
+// ::ServiceHash_INVENTORY is the id passed to the racer's service list. The
+// cooldown helpers (RefreshCooldownTime, GetMaxCount) use kCooldownWeapon (weapon type 3).
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/GameInfo.h"
@@ -12,7 +12,6 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/World.h"
@@ -79,14 +78,14 @@ extern const ItemAllocWeaponName g_ItemAllocation_weaponNames[50] = {
 	{ "AllStarMedal", 0x54D8412F, -1, 1 },
 	{ "Pursuit", 0xA4335CA9u, 39, 2 },
 	{ "Time", 0x6012F6BA, 37, 1 }
-};    // 0x00A610D0
+};  // 0x00A610D0
 extern const char* g_ItemAllocation_columnNames[15] = {
 	"Homing", "Boost", "Boost_x2", "Blast",
 	"Cannon", "Mine", "Mine_x2", "Shield",
 	"Warp", "Flippy", "RCVehicle", "RCVehicle_x2",
 	"FirstPlace", "SuperGlove", "Firework"
-};                    // 0x00BBFAF4 ("Homing", "Boost", ...)
-extern const char* g_ItemAllocation_recordSuffixes[3] = { "_Land", "_Water", "_Air" };   // 0x00BBFC54
+};  // 0x00BBFAF4 ("Homing", "Boost", ...)
+extern const char* g_ItemAllocation_recordSuffixes[3] = { "_Land", "_Water", "_Air" };  // 0x00BBFC54
 
 // the world tour event's name hash, else the current game's mode
 unsigned int ItemAllocation::GetGameModeHash()
@@ -110,13 +109,13 @@ unsigned int ItemAllocation::GetGameModeHash()
 namespace
 {
 	const unsigned int kCooldownWeapon = 3;
-	const unsigned int kNumModes = 0x80;
+	const unsigned int kNumModes = 128;
 	const int kNoItem = kWPN_MAX_TYPES;
 	// Guessed: the names.
 	enum
 	{
-		kWeapon_LateA = 0x17,
-		kWeapon_LateB = 0x26
+		kWeapon_LateA = 23,
+		kWeapon_LateB = 38
 	};
 }
 
@@ -322,7 +321,7 @@ unsigned int ItemAllocation_GetPositionBand(Racer* racer)
 }
 
 // The weapon at the roll in the record's position band: its chances run up (the first one the roll is
-// not over wins, unused ones are 0); 0x28 (none) without a table.
+// not over wins, unused ones are 0); kNoItem without a table.
 int ItemAllocation::GetItem(float roll, unsigned int tableIndex, unsigned int band, unsigned int& count)
 {
 	const ItemAllocTable* const tables = m_pTables[FindAllocTableByModeHash(GetGameModeHash())];
@@ -438,11 +437,11 @@ int ItemAllocation::GetWeaponForPlayer(Racer* racer, unsigned int& count)
 	}
 	switch (racer->m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		return GetRandomItem(0, band, lastWeapon, *racer, count);
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		return GetRandomItem(2, band, lastWeapon, *racer, count);
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		return GetRandomItem(1, band, lastWeapon, *racer, count);
 	}
 	return -1;
@@ -465,11 +464,7 @@ void ItemAllocation::SortRow(ItemAllocElement* row)
 	}
 }
 
-// One record of a table from the sheet: eight columns of the bands (each weapon's weight, then sorted
-// and made into running chances from 0 to 1) and the columns of each weapon's maximum in play, its
-// cooldown and its initial cooldown.
-// what a cell name stands for: its weapon type (-1 for none) and value (0 for none); no PC copy, in line at each
-// site
+// what a cell name stands for: its weapon type (-1 for none) and value (0 for none)
 int ItemAllocation::GetWeaponType(char* name, unsigned int& value)
 {
 	value = 0;
@@ -484,6 +479,9 @@ int ItemAllocation::GetWeaponType(char* name, unsigned int& value)
 	return -1;
 }
 
+// One record of a table from the sheet: eight columns of the bands (each weapon's weight, then sorted
+// and made into running chances from 0 to 1) and the columns of each weapon's maximum in play, its
+// cooldown and its initial cooldown.
 void ItemAllocation::Initialise(ItemAllocTable& table, Worksheet* sheet, int record)
 {
 	char name[256];
@@ -624,7 +622,7 @@ void ItemAllocation::Update()
 {
 	if (m_loaded != 0)
 	{
-		if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+		if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			m_time += SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		}

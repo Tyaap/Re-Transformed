@@ -1,33 +1,22 @@
-// The driving animation of a vehicle driver. Six streams are looked up by hash at OnEnter:
-// [0] base loop     [1] speed loop (played looped, weighted by how slow the vehicle is)
-// [2] steer left    [3] steer right      [4] lean left    [5] lean right
-// UpdateAnimLoop blends their weights every frame from the owner's steering, speed and brake
-// values (the owner at AnimationState: its lean target, brake, steer and speed, and bit 0
-// "disabled" of its flag word). m_phase is 0 while driving, 1 while fading out
-// (m_exitTimer counts the 0.2 s down, UpdateExitState finishes the state) and 2 when stopped.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: the members named in w31.overrides.csv, the kOwner_* offsets, kStreamHash*
-// (the names behind the hashes are not known), the stream roles above (read from how the
-// weights are driven), kFadeTime, g_GameConfig.m_pEvent (read for its first word, a hash of the
-// game mode, only), HASH_ApprovalsViewer (0x1D31179F = SumoHash("ApprovalsViewer")) and
-// g_NoLeanWeights (never written in the code seen). The return of OnEnter is a loop counter that
-// ends at 1; it is written as `return 1`.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; a local stand-in of that size
-// (one 32-bit hash) is given here, as in AnimationStateSquash.cpp.
+// The driving animation of a vehicle driver. Six streams are looked up by hash at OnEnter: [0] base loop     [1] speed
+// loop (played looped, weighted by how slow the vehicle is) [2] steer left    [3] steer right      [4] lean left    [5]
+// lean right UpdateAnimLoop blends their weights every frame from the owner's steering, speed and brake values (the
+// owner at AnimationState: its lean target, brake, steer and speed, and bit 0 "disabled" of its flag word). m_phase is
+// 0 while driving, 1 while fading out (m_exitTimer counts the 0.2 s down, UpdateExitState finishes the state) and 2
+// when stopped. The return of OnEnter is 1 when the state has streams, else 0.
 #include "AnimationControllerStream.h"
 #include "AnimationStateDrive.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "GameConfig.h"
 #include "RacerAnimParams.h"
 #include "GenHashTableAnimationHashes.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "AnimSequenceManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
 {
-	const GenHashTable_AnimationHashes hash = static_cast<GenHashTable_AnimationHashes>(value);
-	return hash;
+	return static_cast<GenHashTable_AnimationHashes>(value);
 }
 
 namespace
@@ -37,7 +26,7 @@ namespace
 		kStream_LeanLeft = 4, kStream_LeanRight = 5, kStreamCount = 6
 	};
 
-	float kFadeTime = 0.2f;                         // 0x00BABD14 (writable data in the original)
+	float kFadeTime = 0.2f;  // 0x00BABD14 (writable)
 }
 
 AnimationStateDrive::AnimationStateDrive(GenHashTable_AnimationHashes stateHash, char* name)
@@ -80,7 +69,7 @@ int AnimationStateDrive::OnEnter()
 
 	if (m_numStreams > 0)
 	{
-		// the vehicle is standing still (or there is no owner): the speed loop starts at full weight
+		// the vehicle is standing still: the speed loop starts at full weight
 		bool standing;
 		if (m_pParams == 0 || m_pParams->m_current.m_speed != 0.0f)
 		{

@@ -7,9 +7,9 @@
 #include "HUDObject_HomingBoltReticule.h"
 #include "HUDObject_LockOnReticule.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/TextHashes.h"
-#include "Libraries/Race/Source/HUDObject.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "TextHashes.h"
+#include "HUDObject.h"
+#include "VehicleAudioTweaks.h"
 
 namespace HUD
 {

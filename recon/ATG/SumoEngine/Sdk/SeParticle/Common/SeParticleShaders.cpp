@@ -3,8 +3,8 @@
 #include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleShaders.h"
 
 // separticle_gpubillboard.material
-unsigned int g_SeParticleMaterial_Size = 0x4B80;    // 0x00AF0130
-unsigned int g_SeParticleMaterial_Size2 = 0x11700;   // 0x00AF0134
+unsigned int g_SeParticleMaterial_Size = 0x4B80;  // 0x00AF0130
+unsigned int g_SeParticleMaterial_Size2 = 0x11700;  // 0x00AF0134
 unsigned char g_SeParticleMaterial_Data[0x4B80] =
 {
 	0xF4, 0x5C, 0x90, 0x0E, 0x22, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0xC8, 0x07, 0x00, 0x00,

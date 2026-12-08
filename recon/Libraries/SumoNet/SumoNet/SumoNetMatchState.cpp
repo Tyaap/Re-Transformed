@@ -1,8 +1,3 @@
-// Identifiers that are not from the matched symbols
-// (m_startRound, m_endRound, m_lenientTimeouts, the k* constants, locals, parameter names) are
-// descriptive guesses: the first two are the round counters NetMatch::StartRound and EndRound move;
-// what the third means is not known. The original has NetInPacket::Read(int), NetInPacket::ReadBool()
-// and NetOutPacket::WriteBool(bool); they are written as calls here.
 #include "SlMemory/Common/SlMemory.h"
 #include "HostManager.h"
 #include "NetMatchState.h"

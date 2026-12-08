@@ -8,20 +8,18 @@
 // and textures. A texture's half-texel inset UVs are worked out from its package's size.
 // CustomTextureManager owns a texture manager and asks the SumoTool manager's for textures it does
 // not have.
-// RegisterTexturePack and UnregisterTexturePack are among the functions written as ordinary members.
 // The DDS file's pixel format picks the texture format: DXT1 4, DXT3 5, DXT5 6, DXT2 / DXT4 and others 1
-// (32-bit RGBA when 0x20 bits per pixel); the DXT formats are compressed. The names of the unnamed
-// functions and of PackageSet are descriptive.
+// (32-bit RGBA when 0x20 bits per pixel); the DXT formats are compressed.
 
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
+#include "ST_EmSumoToolManager.h"
 #include "ST_EmTextureManager.h"
 #include "ST_EmRuntimeTextureManager.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SlRender/Common/SlTexture.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <string.h>
 #include "SlSceneManager/PcDx9/SlTextureFormat.h"
+#include <string.h>
 
 // a texture pack's records
 namespace Siff
@@ -51,8 +49,8 @@ namespace
 		unsigned int m_magic;
 		unsigned int m_size;            // 124
 		unsigned int m_flags;
-		unsigned int m_height;          // +0x0C
-		unsigned int m_width;           // +0x10
+		unsigned int m_height; // +0x0C
+		unsigned int m_width; // +0x10
 		unsigned int m_pitchOrLinearSize;
 		unsigned int m_depth;
 		unsigned int m_mipMapCount;
@@ -61,7 +59,7 @@ namespace
 		{
 			unsigned int m_size;        // 32
 			unsigned int m_flags;
-			unsigned int m_fourCC;      // +0x54 in the file
+			unsigned int m_fourCC; // +0x54 in the file
 			unsigned int m_rgbBitCount; // +0x58
 			unsigned int m_rBitMask;
 			unsigned int m_gBitMask;
@@ -94,8 +92,8 @@ namespace
 // a set of packages keyed by their DDS file: chained buckets (indices, -1 for none)
 struct PackageSet
 {
-	void Init(unsigned int capacity);                                       // 0x004A0A10
-	~PackageSet();                                                          // 0x004A09A0
+	void Init(unsigned int capacity);  // 0x004A0A10
+	~PackageSet();  // 0x004A09A0
 
 	bool Contains(const unsigned char* dds) const
 	{
@@ -131,12 +129,12 @@ struct PackageSet
 		++m_count;
 	}
 
-	int* m_pBuckets;                        // +0x00
-	int* m_pNext;                           // +0x04
-	unsigned int m_mask;                    // +0x08
-	unsigned int m_capacity;                // +0x0C
-	unsigned int m_count;                   // +0x10
-	ST_EmTexture** m_pItems;       // +0x14
+	int* m_pBuckets; // +0x00
+	int* m_pNext; // +0x04
+	unsigned int m_mask; // +0x08
+	unsigned int m_capacity; // +0x0C
+	unsigned int m_count; // +0x10
+	ST_EmTexture** m_pItems; // +0x14
 };
 
 PackageSet::~PackageSet()
@@ -347,7 +345,7 @@ void MakePackageTexture(ST_EmTexture* package, const Siff::EMTexture::Texture& r
 	case kFourCC_DXT4:
 		break;
 	default:
-		if (header.m_pixelFormat.m_rgbBitCount == 0x20)
+		if (header.m_pixelFormat.m_rgbBitCount == 32)
 		{
 			params.m_format = SlTextureFormat_A8R8G8B8;
 			params.m_compressed = 0;
@@ -429,7 +427,7 @@ ST_EmTextureManager::~ST_EmTextureManager()
 	m_textures.m_capacity = 0;
 	for (std::vector<ST_EmTexture*>::iterator it = m_packages.begin(); it != m_packages.end(); ++it)
 	{
-		delete* it;
+		delete *it;
 		*it = 0;
 	}
 	m_packages.clear();
@@ -502,14 +500,13 @@ ST_EmTextureEntry* ST_EmTextureManager::GetTexture(unsigned int hash) const
 	return m_textures.Find(hash);
 }
 
-// the runtime textures' (the same body: folded with the one above)
+// the runtime textures' lookup, the same as the texture manager's
 ST_EmTextureEntry* ST_EmRuntimeTextureManager::GetTexture(unsigned int hash) const
 {
 	return m_textures.Find(hash);
 }
 
 // the custom texture manager
-
 CustomTextureManager::CustomTextureManager()
 {
 	m_pTextureManager = new ST_EmTextureManager;

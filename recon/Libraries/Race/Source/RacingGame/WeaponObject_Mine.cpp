@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/GameEffect.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
@@ -10,42 +10,38 @@
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "WeaponHelpers.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject.h"
 #include "WeaponObject_Mine.h"
 #include "Libraries/Race/Source/WeaponSetup_Mine.h"
 #include "WeaponTargetAquisition.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
-#include <math.h>
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "GenericWeaponEffect.h"
-#include "Libraries/Race/Source/RacingGame/WeaponSinMovement.h"
+#include "WeaponSinMovement.h"
 #include "SeCore/Common/SePtr.h"
-#include <xmmintrin.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
+#include <xmmintrin.h>
 
-unsigned int g_Mine_Model = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish.model");                                                   // 0x00BDF424
+unsigned int g_Mine_Model = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish.model");  // 0x00BDF424
 unsigned int g_WeaponOnAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_on.anim");  // 0x00BDF428
 
 namespace
@@ -64,11 +60,10 @@ namespace
 	};
 }
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-unsigned int g_WeaponIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle.anim");                                      // 0x00BDF42C
-unsigned int g_IntoIdle01AnimHash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|into_idle01.anim");                                        // 0x00BDF430
-unsigned int g_WeaponIdle02AnimHash_2 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle02.anim");                                    // 0x00BDF434
-unsigned int g_WeaponOffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_off.anim");                                       // 0x00BDF438
+unsigned int g_WeaponIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle.anim");  // 0x00BDF42C
+unsigned int g_IntoIdle01AnimHash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|into_idle01.anim");  // 0x00BDF430
+unsigned int g_WeaponIdle02AnimHash_2 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle02.anim");  // 0x00BDF434
+unsigned int g_WeaponOffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_off.anim");  // 0x00BDF438
 
 // Guessed: the k* names.
 
@@ -98,7 +93,7 @@ void WeaponObject_Mine::InitialiseTargeting(WeaponLaunchProperties* launch)
 	{
 		return;
 	}
-	m_pWeapon->m_targetting.Initialise(m_pWeapon, RaceHandler::m_eRaceType != ::eRaceType_Arena);
+	m_pWeapon->m_targetting.Initialise(m_pWeapon, RaceHandler::m_eRaceType != eRaceType_Arena);
 	m_pWeapon->m_targetting.SetIgnoreRacers(launch);
 	m_pWeapon->m_targetting.m_blockingDistance = 0.0f;
 	m_pWeapon->m_targetting.m_maxLockDistance = m_pSetup->m_homingMaxRange;
@@ -119,7 +114,7 @@ void WeaponObject_Mine::UpdateForwardTargeting(float dt)
 	{
 		return;
 	}
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType != eRaceType_Arena)
 	{
 		m_pWeapon->m_tracker.UpdatePosition(m_position, 0);
 	}
@@ -133,9 +128,8 @@ void WeaponObject_Mine::UpdateForwardTargeting(float dt)
 	using namespace SlSimdMath;
 	const SlVec toTarget = SlVec(target->GetPhysPosition()) - m_position;
 	dt = m_pSetup->m_homingDirBlendRate * dt;
-	SlVector4& direction = m_direction;
-	(Normalise3(toTarget) * SlVec::Splat(dt) + direction).Store(direction);
-	Normalise3(SlVec(direction)).Store(direction);
+	(Normalise3(toTarget) * SlVec::Splat(dt) + m_direction).Store(m_direction);
+	Normalise3(SlVec(m_direction)).Store(m_direction);
 }
 
 void WeaponObject_Mine::UpdateCollision(float dt)
@@ -164,10 +158,10 @@ void WeaponObject_Mine::UpdateCollision(float dt)
 
 void WeaponObject_Mine::Detonate_Mine(Racer* racer)
 {
-	m_pWeapon->PlaySound(::kStop_Extra_2, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kPlay_PerformAction, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kStop_Extra_2, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_PerformAction, AudioNodesType_Weapon, 0, 1);
 	m_pWeapon->Explode(racer);
 }
 
@@ -190,10 +184,10 @@ void WeaponObject_Mine::TriggerReloadEffect()
 	GameEffect* const effect = static_cast<GameEffect*>(
 		RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(GameEffectHash_PufferPop_01));
 	Racer* const owner = m_pWeapon->m_pOwnerRacer;
-	SeInstanceTransformNode* node = owner->GetVehicleBodyLocator(::eVehicleType_Current);
+	SeInstanceTransformNode* node = owner->GetVehicleBodyLocator(eVehicleType_Current);
 	if (node == 0)
 	{
-		node = owner->GetAttachNode(::eVehicleType_Current);
+		node = owner->GetAttachNode(eVehicleType_Current);
 	}
 	if (effect != 0 && node != 0)
 	{
@@ -217,7 +211,7 @@ int WeaponObject_Mine::RepositionOnLand(SlSimdMath::SlVector4* position)
 	const SlVector4 normal = m_normal;
 	SlVector4 start = *position;
 	const SlVector4 down = SlVec::Zero() - SlVec(normal);
-	if (m_fallSpeed > 0.0f && RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (m_fallSpeed > 0.0f && RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		range = 1.0f;
 		below = -1.0f;
@@ -232,12 +226,11 @@ int WeaponObject_Mine::RepositionOnLand(SlSimdMath::SlVector4* position)
 	if (found != 0)
 	{
 		m_fallSpeed = 0.0f;
-		SlVector4& d = m_direction;
-		const SlVec side = Cross3(SlVec(hitNormal), SlVec(d));
-		Cross3(side, SlSimdMath::SlVec(hitNormal)).Store(d);
-		Normalise3(SlVec(d)).Store(d);
-		result = SlSimdMath::SlVec(hit);
-		resultNormal = SlSimdMath::SlVec(hitNormal);
+		const SlVec side = Cross3(SlVec(hitNormal), SlVec(m_direction));
+		Cross3(side, SlVec(hitNormal)).Store(m_direction);
+		Normalise3(SlVec(m_direction)).Store(m_direction);
+		result = SlVec(hit);
+		resultNormal = SlVec(hitNormal);
 	}
 	else
 	{
@@ -246,8 +239,8 @@ int WeaponObject_Mine::RepositionOnLand(SlSimdMath::SlVector4* position)
 		const float step = m_fallSpeed * clock;
 		start = SlVec::Splat(step) * SlVec(down) + SlVec(start);
 		start.W() = 1.0f;
-		result = SlSimdMath::SlVec(start);
-		resultNormal = SlSimdMath::SlVec(normal);
+		result = SlVec(start);
+		resultNormal = SlVec(normal);
 	}
 	resultNormal.Store(m_normal);
 	result.Store(*position);
@@ -294,7 +287,7 @@ void WeaponObject_Mine::CalculateScaleTransform(SlSimdMath::SlMatrix4& out, cons
 SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfacePoint()
 {
 	SlSimdMath::SlVector4 normal(m_normal);
-	if (m_pWeapon->m_pOwnerRacer == 0 || m_pWeapon->m_pOwnerRacer->m_driveMode != ::eDriveMode_Car)
+	if (m_pWeapon->m_pOwnerRacer == 0 || m_pWeapon->m_pOwnerRacer->m_driveMode != eDriveMode_Car)
 	{
 		normal = SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 1.0f);
 	}
@@ -318,7 +311,7 @@ SlSimdMath::SlVector4 WeaponObject_Mine::LimitToTrackWidth(const SlSimdMath::SlV
 {
 	const Racer* const owner = m_pWeapon->m_pOwnerRacer;
 	SlSimdMath::SlVec normal;
-	if (owner != 0 && owner->m_driveMode == ::eDriveMode_Car)
+	if (owner != 0 && owner->m_driveMode == eDriveMode_Car)
 	{
 		normal = SlSimdMath::SlVec(m_normal);
 	}
@@ -338,8 +331,6 @@ SlSimdMath::SlVector4 WeaponObject_Mine::LimitToTrackWidth(const SlSimdMath::SlV
 	}
 	return position;
 }
-
-// ~WeaponObject_Mine is the empty header inline (inlinedtor; 0x006C1F00 is the scalar deleting destructor)
 
 void WeaponObject_Mine::OnCollisionWithOwner()
 {
@@ -402,7 +393,7 @@ SlSimdMath::SlVector4 WeaponObject_Mine::CalcSurfaceNormal(NavRacingLineLocation
 	location->GetTrackSide(&up);
 	SlVector4 start = position;
 	const SlVector4 radius = SlVec::Splat(m_pWeapon->m_hitRadius);
-	start = SlSimdMath::SlVec(start) - SlSimdMath::SlVec(radius) * SlSimdMath::SlVec(up);
+	start = SlVec(start) - SlVec(radius) * SlVec(up);
 	const SlVector4 ray = SlVec::Splat(m_pWeapon->m_hitRadius * 2.0f) * SlVec(up);
 	if (m_pWeapon->m_ray.RayCast(start, ray, CollisionTypes_World, 0, 1, 0.0f, 4) == 0)
 	{
@@ -423,7 +414,6 @@ SlSimdMath::SlVector4 WeaponObject_Mine::CalculateSinMovementOffset(float time, 
 {
 	const SlSimdMath::SlVector4 normal = CalcSurfacePoint();
 	const SlSimdMath::SlVector4 side = m_side;
-	// built in the caller's return buffer (the inner call's result lands there directly)
 	SlSimdMath::SlVector4 offset = m_pWeapon->m_sinMovement.CalculateSinMovementOffset(time, normal, side);
 	offset = SlSimdMath::SlVec::Splat(distance) * normal + offset;
 	m_groundOffset = offset;
@@ -434,31 +424,30 @@ SlSimdMath::SlVector4 WeaponObject_Mine::CalculateSinMovementOffset(float time, 
 void WeaponObject_Mine::SetupLaunchDirection(const SlSimdMath::SlVector4& direction)
 {
 	using namespace SlSimdMath;
-	SlVector4& launch = m_launchDirection;
-	launch = direction;
+	m_launchDirection = direction;
 	if (m_dropped != 0)
 	{
-		// bit 2 of the weapon flags read as a one-bit field
+		// bit 2 of the launch deflector flags
 		const bool dropped = (m_pWeapon->m_launchDeflector & 4) != 0;
-		SlVec(g_SlVector4_Zero).Store(launch);
+		SlVec(g_SlVector4_Zero).Store(m_launchDirection);
 		if (!dropped)
 		{
 			Racer* const owner = m_pWeapon->m_pOwnerRacer;
 			if (owner->IsDrifting() != 0)
 			{
 				const float angle = m_pSetup->m_objectSetup.m_driftLaunchAngle;
-				launch = WeaponHelpers::GetIdealFireDirection(*m_pWeapon->m_pOwnerRacer->GetPhysicsBody(), angle);
-				Normalise4(SlVec(launch)).Store(launch);
+				m_launchDirection = WeaponHelpers::GetIdealFireDirection(*m_pWeapon->m_pOwnerRacer->GetPhysicsBody(), angle);
+				Normalise4(SlVec(m_launchDirection)).Store(m_launchDirection);
 			}
 			else
 			{
-				launch = m_pWeapon->m_pOwnerRacer->GetPhysicsBody()->m_shapeTransform.row[2];
+				m_launchDirection = m_pWeapon->m_pOwnerRacer->GetPhysicsBody()->m_shapeTransform.row[2];
 			}
 		}
-		(SlVec::Zero() - launch).Store(launch);
-		m_backDirection = launch;
+		(SlVec::Zero() - m_launchDirection).Store(m_launchDirection);
+		m_backDirection = m_launchDirection;
 	}
-	m_direction = launch;
+	m_direction = m_launchDirection;
 }
 
 void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlVector4* direction)
@@ -470,10 +459,8 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 		return;
 	}
 	m_transform = props->m_vectorA;
-	{
-		const SlBody* const body = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
-		TransformPoint(SlVec(m_transform), body->m_shapeTransform).Store(m_pWeapon->m_position);
-	}
+	const SlBody* const body = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
+	TransformPoint(SlVec(m_transform), body->m_shapeTransform).Store(m_pWeapon->m_position);
 	const unsigned int fromOwner = (m_pWeapon->m_launchDeflector & 4) == 0;
 	SlVec(kMineUpW).Store(m_normal);
 	if (fromOwner)
@@ -483,7 +470,7 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 	m_targetPoint = m_normal;
 	if (fromOwner)
 	{
-		m_targetPoint = m_pWeapon->m_pOwnerRacer->GetEntity(::eVehicleType_Current)->m_world.row[1];
+		m_targetPoint = m_pWeapon->m_pOwnerRacer->GetEntity(eVehicleType_Current)->m_world.row[1];
 	}
 	SlVector4& start = m_pWeapon->m_position;
 	const SlVector4 up = SlVec(kMineUp);
@@ -611,13 +598,12 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 	{
 		m_speed = 0.0f;
 	}
-	SlVector4& launch = m_launchDirection;
 	if (m_dropped == 0 && m_rearFired != 0)
 	{
-		(-SlVec(launch)).Store(launch);
+		(-SlVec(m_launchDirection)).Store(m_launchDirection);
 	}
-	m_direction = launch;
-	m_side = launch;
+	m_direction = m_launchDirection;
+	m_side = m_launchDirection;
 	m_waterPosition = m_start;
 	m_firstStep = 0;
 	m_pWeapon->m_collision.m_collides = 1;
@@ -644,7 +630,7 @@ void WeaponObject_Mine::Init_Mine(WeaponLaunchProperties* props, SlSimdMath::SlV
 		m_pWeapon->PickRandomSafeRacingLineForDriveMode(racer->m_driveMode, 0);
 	}
 	m_pWeapon->m_tracker.UpdatePosition(m_pWeapon->m_position, 0);
-	m_pWeapon->m_tracker.m_navObjectInfo.Setup(::eNavObjectType_CameoAttacker, 2.0f, 0.0f, 200.0f, 0x141, 50.0f);
+	m_pWeapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 2.0f, 0.0f, 200.0f, 0x141, 50.0f);
 	const SlVec placed = SlVec(m_pWeapon->m_position);
 	placed.Store(m_position);
 	placed.Store(m_delta);
@@ -678,13 +664,12 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 	m_stallTime = 0.0f;
 	m_pFacing = 0;
 	m_reevaluateTimer = 0;
-	SlVector4& velocity = m_velocity;
-	const SlVec v = SlVec(velocity);
+	const SlVec v = SlVec(m_velocity);
 	const SlVec squared = Dot3(v, v);
 	const SlVec n = SplatX(InvLength(Dot3(v, v)));
 	float speed = (SlVec(squared) * n).X();
 	const bool ownOrientation = (flags & 4) == 0;
-	(v * n).Store(velocity);
+	(v * n).Store(m_velocity);
 	if (speed > 0.0f)
 	{
 		speed = speed - m_deceleration * dt;
@@ -701,29 +686,28 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 				scale = m_topSpeed;
 			}
 		}
-		(SplatX(SlVec(_mm_load_ss(&scale))) * velocity).Store(velocity);
-		velocity.W() = 1.0f;
-		(SplatX(SlVec(_mm_load_ss(&dt))) * velocity + m_position).Store(m_position);
+		(SplatX(SlVec(_mm_load_ss(&scale))) * m_velocity).Store(m_velocity);
+		m_velocity.W() = 1.0f;
+		(SplatX(SlVec(_mm_load_ss(&dt))) * m_velocity + m_position).Store(m_position);
 		m_position.W() = 1.0f;
 		m_waterPosition = m_position;
 	}
 	const SlVector4 pushed = PushApartGroupMates(dt, m_waterPosition);
 	m_waterPosition = pushed;
-	SlVector4& position = m_position;
-	position = pushed;
+	m_position = pushed;
 	if (mode == kMove_Track)
 	{
-		if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+		if (RaceHandler::m_eRaceType != eRaceType_Arena)
 		{
-			m_pWeapon->m_tracker.UpdatePosition(position, 0);
+			m_pWeapon->m_tracker.UpdatePosition(m_position, 0);
 			NavRacingLineLocation location(m_pWeapon->m_tracker.m_location);
-			const SlVector4 limited = LimitToTrackWidth(position);
+			const SlVector4 limited = LimitToTrackWidth(m_position);
 			const SlVector4 surface = CalcSurfaceNormal(&location, limited);
-			position = surface;
+			m_position = surface;
 		}
 		else
 		{
-			RepositionOnSurface(&position);
+			RepositionOnSurface(&m_position);
 		}
 	}
 	else if (mode == kMove_Water)
@@ -732,7 +716,7 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 		const SlVector4 probe = SlVec(m_pWeapon->m_position) - SlVec(g_SlVector4_YAxis);
 		if (Racer::GetWaterProperties3(probe, water) != 0)
 		{
-			SetY(SlVec(position), SlVec(water.m_surface)).Store(position);
+			SetY(SlVec(m_position), SlVec(water.m_surface)).Store(m_position);
 		}
 	}
 	const SlVector4 normal = CalcSurfacePoint();
@@ -751,20 +735,19 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 		const float height = r * m_hoverHigh + m_hoverLow * (1.0f - r);
 		SlVector4 offset = SlVec::Splat(height) * SlVec(normal);
 		offset.W() = 1.0f;
-		(SlSimdMath::SlVec(offset) + position).Store(position);
+		(SlVec(offset) + m_position).Store(m_position);
 		m_position.W() = 1.0f;
 		m_groundOffset = offset;
 	}
 	if (m_pFacing != 0)
 	{
 		const SlBody* const body = m_pFacing->GetPhysicsBody();
-		SlVector4 delta = SlVec(body->m_shapeTransform.row[3]) - position;
+		SlVector4 delta = SlVec(body->m_shapeTransform.row[3]) - m_position;
 		delta.W() = 1.0f;
-		SlVector4& side = m_backDirection;
-		(SlVec::Splat(0.1f) * (Normalise3(SlVec(delta)) - side) + side).Store(side);
-		SlMatrix4_FromDirection(&m_pWeapon->m_model, side, normal, g_SlVector4_Origin);
+		(SlVec::Splat(0.1f) * (Normalise3(SlVec(delta)) - m_backDirection) + m_backDirection).Store(m_backDirection);
+		SlMatrix4_FromDirection(&m_pWeapon->m_model, m_backDirection, normal, g_SlVector4_Origin);
 	}
-	m_pWeapon->m_position = position;
+	m_pWeapon->m_position = m_position;
 	if (ownOrientation)
 	{
 		const SlBody* const ownerBody = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
@@ -782,14 +765,12 @@ void WeaponObject_Mine::UpdateTrackTarget(float dt, int mode)
 	m_pWeapon->m_model.row[3] = m_pWeapon->m_position;
 }
 
-// RessolveTrackCollisionInternal: a mine hitting the track. Not yet armed (age below the
-// arm time): 1. Only wall contacts (4), or floor contacts (8) of a first launch, count
-// (0 otherwise). Heading into the surface, a bouncing mine reflects its direction
-// about the normal -- unless it has bounced its limit (-1 for none; then it
-// dies) -- puts its weapon's body and matrix at its position in the body's orientation, loses
-// speed (times the damping, at least 0.5 in the first 0.4 s), counts the bounce,
-// plays the bounce sound (0xC), keeps its offset and steps one 60 Hz frame
-// along the new direction. A mine that does not bounce returns 0.
+// a mine hitting the track. Not yet armed (age below the arm delay): 1. Only wall contacts (4), or floor contacts (8)
+// of a first launch, count (0 otherwise). Heading into the surface, a bouncing mine reflects its direction about the
+// normal -- unless it has bounced its limit (-1 for none; then it dies) -- puts its weapon's body and matrix at its
+// position in the body's orientation, loses speed (times the damping, at least 0.5 in the first 0.4 s), counts the
+// bounce, plays the bounce sound, keeps its offset and steps one 60 Hz frame along the new direction. A mine
+// that does not bounce returns 0.
 int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector4& normal, unsigned int flags)
 {
 	WeaponObject* weapon = m_pWeapon;
@@ -802,8 +783,7 @@ int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector
 		return 0;
 	}
 	const SlSimdMath::SlVec n = SlSimdMath::SlVec(normal);
-	SlSimdMath::SlVector4& dir = m_direction;
-	if (SlSimdMath::Dot3(n, SlSimdMath::SlVec(dir)).X() > 0.0f)
+	if (SlSimdMath::Dot3(n, SlSimdMath::SlVec(m_direction)).X() > 0.0f)
 	{
 		return 1;
 	}
@@ -818,10 +798,10 @@ int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector
 	}
 	{
 		using namespace SlSimdMath;
-		const SlVec d = SlVec(dir);
-		(d - Dot3Splat(d, n) * n * SlVec(kTwoVector)).Store(dir);
+		const SlVec d = SlVec(m_direction);
+		(d - Dot3Splat(d, n) * n * SlVec(kTwoVector)).Store(m_direction);
 	}
-	dir.W() = 1.0f;
+	m_direction.W() = 1.0f;
 	const SlBody* const body = m_pWeapon->m_pPhysicsBody;
 	SlSimdMath::SlMatrix4R m;
 	SlSimdMath::SlVec(body->m_shapeTransform.row[0]).Store(m.row[0]);
@@ -844,14 +824,12 @@ int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector
 	}
 	++m_bounceCount;
 	m_speed = damping * m_speed;
-	weapon->PlaySound(::kPlay_Extra_3, AudioNodesType_Weapon, 0, 1);
-	SlSimdMath::SlVector4& p = m_position;
-	SlSimdMath::SlVector4& delta = m_delta;
-	SlSimdMath::SlVec(p).Store(delta);
-	(SlSimdMath::SlVec(delta) - m_groundOffset).Store(delta);
+	weapon->PlaySound(kPlay_Extra_3, AudioNodesType_Weapon, 0, 1);
+	m_delta = m_position;
+	(SlSimdMath::SlVec(m_delta) - m_groundOffset).Store(m_delta);
 	const float step = static_cast<float>(m_speed * static_cast<double>(1.0f / 60.0f));
-	(SlSimdMath::SlVec::Splat(step) * m_direction + p).Store(p);
-	p.W() = 1.0f;
+	(SlSimdMath::SlVec::Splat(step) * m_direction + m_position).Store(m_position);
+	m_position.W() = 1.0f;
 	return 1;
 }
 
@@ -872,11 +850,9 @@ void WeaponObject_Mine::CheckForLaunchPastWall()
 	}
 }
 
-// Update_Water: a free mine is kept on the surface and moved as on land (its body following the
+// a free mine is kept on the surface and moved as on land (its body following the
 // owner's orientation unless flagged 4); a tracking one floats -- held at the water height
 // (then tracking), or falling under gravity with its body and matrix upright.
-// A small helper the matched symbols do not name is written as the file-local SetWeaponMatrix
-// (the weapon's matrix set).
 int WeaponObject_Mine::Update_Water(float dt, float distance)
 {
 	using namespace SlSimdMath;
@@ -936,14 +912,13 @@ int WeaponObject_Mine::Update_Land(float dt, float distance)
 	const bool dropped = (m_pWeapon->m_launchDeflector & 4) != 0;
 	if (m_dropped == 0)
 	{
-		SlVector4& position = m_position;
-		RepositionOnSurface(&position);
+		RepositionOnSurface(&m_position);
 		const SlVector4 offset = CalculateSinMovementOffset(m_age, distance);
-		(SlVec(position) + SlVec(offset)).Store(position);
-		position.W() = 1.0f;
-		m_pWeapon->m_position = position;
+		(SlVec(m_position) + SlVec(offset)).Store(m_position);
+		m_position.W() = 1.0f;
+		m_pWeapon->m_position = m_position;
 		SlVector4& row = m_pWeapon->m_model.row[3];
-		SetW(SlVec(position), SlVec(row)).Store(row);
+		SetW(SlVec(m_position), SlVec(row)).Store(row);
 		if (!dropped)
 		{
 			const SlBody* const ownerBody = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
@@ -961,7 +936,7 @@ int WeaponObject_Mine::Update_Land(float dt, float distance)
 			SlVec(cXAxis).Store(m.row[0]);
 			SlVec(cYAxis).Store(m.row[1]);
 			SlVec(cZAxis).Store(m.row[2]);
-			SetW(SlVec(position), w).Store(m.row[3]);
+			SetW(SlVec(m_position), w).Store(m.row[3]);
 			m_pWeapon->m_pPhysicsBody->ResetWorldTransform(m.AsMatrix4());
 		}
 	}
@@ -979,12 +954,11 @@ int WeaponObject_Mine::Update_Air(float dt, float distance)
 	if (m_dropped == 0)
 	{
 		const SlVector4 offset = CalculateSinMovementOffset(m_age, distance);
-		SlVector4& position = m_position;
-		(SlSimdMath::SlVec(offset) + position).Store(position);
-		position.W() = 1.0f;
-		m_pWeapon->m_position = position;
+		(SlVec(offset) + m_position).Store(m_position);
+		m_position.W() = 1.0f;
+		m_pWeapon->m_position = m_position;
 		SlVector4& row = m_pWeapon->m_model.row[3];
-		SetW(SlVec(position), SlVec(row)).Store(row);
+		SetW(SlVec(m_position), SlVec(row)).Store(row);
 		if (!dropped)
 		{
 			const SlBody* const ownerBody = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
@@ -1010,7 +984,7 @@ GameEffectAnimation* WeaponObject_Mine::CreateAnimEffect(WeaponObject* weapon)
 	{
 		return 0;
 	}
-	animation = new (0x10) GameEffectAnimation();
+	animation = new (16) GameEffectAnimation();
 	if (animation == 0)
 	{
 		return 0;
@@ -1025,7 +999,7 @@ GameEffectAnimation* WeaponObject_Mine::CreateAnimEffect(WeaponObject* weapon)
 		animation->AddAnimation(g_WeaponOffAnimHash_2, 0);
 		{
 			// the model added as a child of the weapon effects parent
-			const SePtr<SeGraphNode > child(animation->m_pRoot.Get());
+			const SePtr<SeGraphNode> child(animation->m_pRoot.Get());
 			RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode->AddChildTail(child);
 		}
 		RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(animation);
@@ -1071,7 +1045,7 @@ void WeaponObject_Mine::EndEffect(GameEffectAnimation* animation, int instant)
 	}
 	if (m_dropped == 0)
 	{
-		const SePtr<SeNodeBase > stream(animation->GetAnimInstanceForStreamID(2).Get());
+		const SePtr<SeNodeBase> stream(animation->GetAnimInstanceForStreamID(2).Get());
 		SeInstanceNode* const node = static_cast<SeInstanceNode*>(stream.Get());
 		if (node != 0)
 		{
@@ -1094,7 +1068,7 @@ void WeaponObject_Mine::AddProjectileEffects()
 	GameEffectParticleSystem* const drop = static_cast<GameEffectParticleSystem*>(
 		effects->GetFreeFromPool(GameEffectHash_PufferLaunch_01));
 	Racer* const owner = m_pWeapon->m_pOwnerRacer;
-	SeInstanceTransformNode* const body = owner == 0 ? 0 : owner->GetEntity(::eVehicleType_Current);
+	SeInstanceTransformNode* const body = owner == 0 ? 0 : owner->GetEntity(eVehicleType_Current);
 	if (drop != 0 && body != 0)
 	{
 		drop->Reparent(body);
@@ -1143,9 +1117,9 @@ int WeaponObject_Mine::RessolveTrackCollision(const SlCollisionPoint* point, con
 	return RessolveTrackCollisionInternal(point->m_normal, flags);
 }
 
-// Update_Mine: the clocks (hover age and age) and the growing scale (from its first value to its second over its third,
+// the clocks (hover age and age) and the growing scale (from its first value to its second over its third,
 // into the weapon's scale); the sine distance fades in over the setup's value for a free mine. Once launched (the life
-// past the homing end less the arm time): a free mine targets forward, speeds up (by its rate per second, up to a
+// past the homing end less the arm delay): a free mine targets forward, speeds up (by its rate per second, up to a
 // limit), steps along its direction (keeping its previous position and side), checks for a launch past a wall on its
 // first step and dies after its travel limit; a tracking mine still being released is pushed out ahead of its owner (at
 // least 1 m/s, times 1.25) while the owner moves forward. Then the surface update of the launch's medium (water 2, land
@@ -1192,16 +1166,16 @@ void WeaponObject_Mine::Update_Mine(float dt)
 				const float angle = m_pSetup->m_objectSetup.m_driftLaunchAngle;
 				const SlVector4 ideal =
 					WeaponHelpers::GetIdealFireDirection(*m_pWeapon->m_pOwnerRacer->GetPhysicsBody(), angle);
-				dir = Normalise3(SlSimdMath::SlVec(ideal));
+				dir = Normalise3(SlVec(ideal));
 				if (m_rearFired != 0)
 				{
-					dir = -SlSimdMath::SlVec(dir);
+					dir = -SlVec(dir);
 				}
 			}
 			float back = m_pWeapon->m_dropBack;
 			if (m_dropped != 0)
 			{
-				dir = -SlSimdMath::SlVec(dir);
+				dir = -SlVec(dir);
 			}
 			if (m_rearFired != 0)
 			{
@@ -1226,20 +1200,20 @@ void WeaponObject_Mine::Update_Mine(float dt)
 			r1.Store(m.row[1]);
 			r2.Store(m.row[2]);
 			SlVector4 p = (r3 + r2 * SplatZ(SlVec(o))) + (r1 * SplatY(SlVec(o)) + SplatX(SlVec(o)) * r0);
-			SetW(SlSimdMath::SlVec(p), r3).Store(m.row[3]);
+			SetW(SlVec(p), r3).Store(m.row[3]);
 			m_side = dir;
 			if (m_dropped != 0)
 			{
 				const int medium = m_pWeapon->m_surfaceType;
 				if (medium == 0)
 				{
-					if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+					if (RaceHandler::m_eRaceType != eRaceType_Arena)
 					{
 						m_pWeapon->m_tracker.UpdatePosition(p, 0);
 						NavRacingLineLocation location(m_pWeapon->m_tracker.m_location);
 						o = LimitToTrackWidth(p);
 						dir = CalcSurfaceNormal(&location, o);
-						p = SlSimdMath::SlVec(dir);
+						p = SlVec(dir);
 					}
 					else
 					{
@@ -1249,7 +1223,7 @@ void WeaponObject_Mine::Update_Mine(float dt)
 				else if (medium == 2)
 				{
 					WaterSurfaceProperties water(1);
-					o = SlSimdMath::SlVec(p) - SlVec(g_SlVector4_YAxis);
+					o = SlVec(p) - SlVec(g_SlVector4_YAxis);
 					if (Racer::GetWaterProperties3(o, water) != 0)
 					{
 						p = SetY(SlVec(p), SlVec(water.m_surface));
@@ -1262,7 +1236,7 @@ void WeaponObject_Mine::Update_Mine(float dt)
 					const float r = ratio < 0.0f ? 0.0f : (ratio > 1.0f ? 1.0f : ratio);
 					const float height = r * m_hoverHigh + m_hoverLow * (1.0f - r);
 					dir = SlVec::Splat(height);
-					p = SlSimdMath::SlVec(dir) * SlSimdMath::SlVec(o) + SlSimdMath::SlVec(p);
+					p = SlVec(dir) * SlVec(o) + SlVec(p);
 					p.W() = 1.0f;
 					m_groundOffset = o;
 					SetW(SlVec(p), SlVec(m.row[3])).Store(m.row[3]);
@@ -1275,7 +1249,7 @@ void WeaponObject_Mine::Update_Mine(float dt)
 					RepositionOnSurface(&p);
 				}
 				o = CalculateSinMovementOffset(m_age, distance);
-				p = SlSimdMath::SlVec(o) + SlSimdMath::SlVec(p);
+				p = SlVec(o) + SlVec(p);
 				p.W() = 1.0f;
 				SlVector4& row = m_pWeapon->m_model.row[3];
 				SetW(SlVec(p), SlVec(row)).Store(row);
@@ -1299,8 +1273,6 @@ void WeaponObject_Mine::Update_Mine(float dt)
 	}
 	else
 	{
-		SlVector4& position = m_position;
-		const SlVector4& offset = m_groundOffset;
 		if (m_dropped == 0)
 		{
 			if (m_ownerTouched == 0)
@@ -1319,13 +1291,13 @@ void WeaponObject_Mine::Update_Mine(float dt)
 				m_speed = speed;
 				speed = speed < m_maxSpeed ? speed : m_maxSpeed;
 				m_speed = speed;
-				(SlVec(position) - offset).Store(position);
-				SlVector4 d = SlVec(position) - m_delta;
+				(SlVec(m_position) - m_groundOffset).Store(m_position);
+				SlVector4 d = SlVec(m_position) - m_delta;
 				d.W() = 0.0f;
 				const SlVec n = SplatX(InvLength(Dot3(SlVec(d), SlVec(d))));
-				if ((Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(d)) * n).X() > 0.0f && m_firstStep != 0)
+				if ((Dot3(SlVec(d), SlVec(d)) * n).X() > 0.0f && m_firstStep != 0)
 				{
-					(n * SlSimdMath::SlVec(d)).Store(m_side);
+					(n * SlVec(d)).Store(m_side);
 				}
 				else
 				{
@@ -1333,10 +1305,10 @@ void WeaponObject_Mine::Update_Mine(float dt)
 					m_firstStep = 1;
 					CheckForLaunchPastWall();
 				}
-				m_delta = position;
+				m_delta = m_position;
 				const float step = m_speed * dt;
-				(SlVec::Splat(step) * m_direction + position).Store(position);
-				position.W() = 1.0f;
+				(SlVec::Splat(step) * m_direction + m_position).Store(m_position);
+				m_position.W() = 1.0f;
 				const float travelled = m_speed * dt + m_travelled;
 				m_travelled = travelled;
 				if (m_travelLimit < travelled)
@@ -1357,7 +1329,7 @@ void WeaponObject_Mine::Update_Mine(float dt)
 			{
 				const SlVector4 velocity = SlVec(weapon->m_pOwnerRacer->GetPhysicsBody()->m_velocity.m_linear);
 				const SlVector4 n = SplatX(InvLength(Dot3(SlVec(velocity), SlVec(velocity))));
-				const float measured = (Dot3(SlSimdMath::SlVec(velocity), SlSimdMath::SlVec(velocity)) * SlSimdMath::SlVec(n)).X();
+				const float measured = (Dot3(SlVec(velocity), SlVec(velocity)) * SlVec(n)).X();
 				const SlBody* const body = m_pWeapon->m_pOwnerRacer->GetPhysicsBody();
 				const float forward = Dot3(SlVec(n) * SlVec(velocity), SlVec(body->m_shapeTransform.row[2])).X();
 				if (forward < 0.0f || measured < 1.0f)
@@ -1368,7 +1340,7 @@ void WeaponObject_Mine::Update_Mine(float dt)
 					(SlVec::Splat(s) * m_launchDirection + at).Store(at);
 					m_pWeapon->m_position.W() = 1.0f;
 					const SlVec placed = SlVec(m_pWeapon->m_position);
-					placed.Store(position);
+					placed.Store(m_position);
 					placed.Store(m_waterPosition);
 					const SlBody* const own = m_pWeapon->m_pPhysicsBody;
 					SlMatrix4R m;
@@ -1384,8 +1356,8 @@ void WeaponObject_Mine::Update_Mine(float dt)
 		}
 		else
 		{
-			(SlVec(position) - offset).Store(position);
-			position.W() = 1.0f;
+			(SlVec(m_position) - m_groundOffset).Store(m_position);
+			m_position.W() = 1.0f;
 		}
 		const int medium = m_pWeapon->m_surfaceType;
 		int done = 0;

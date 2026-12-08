@@ -1,19 +1,13 @@
-// beside it in the image (decomp/_unsorted/sub_00900000.cpp).
-//
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists.
-//
-// A ring buffer joint (0x3C bytes): its interface, its name, its lock (+0x8), +0xC, the data on
-// lane 1 (+0x10) and the room on lane 0 (+0x14), the read positions of lanes 0 and 1 (+0x18 /
-// +0x1C), the buffer (+0x20), its size (+0x24) and the extra bytes past its end that mirror its
-// start (+0x28), the bytes moved per lane (+0x2C ..).
+// A ring buffer joint: its interface, its name, its lock, the data on lane 1 and the room on lane 0,
+// the read positions of lanes 0 and 1, the buffer, its size and the extra bytes past its end that mirror
+// its start, and the bytes moved per lane.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriSjObjects.h"
 #include <string.h>
 
 extern "C"
 {
-	extern CriSjInterface g_criSjRbf_Interface;                                   // 0x00BBE9F4
+	extern CriSjInterface g_criSjRbf_Interface;  // 0x00BBE9F4
 }
 
 extern "C"
@@ -250,5 +244,5 @@ extern "C"
 		&criSjRbf_UngetChunk,
 		&criSjRbf_PutChunk,
 		&criSjRbf_GetTotalSize
-	};    // 0x00BBE9F4
+	};  // 0x00BBE9F4
 }  // extern "C"

@@ -1,17 +1,16 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextObject.h"
+#include "TextObject.h"
 #include "CStringGenerator.h"
-
 #include "SiffObjectTransform.h"
 #include "ObjectManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextManager.h"
+#include "SiffLoader.h"
+#include "TextManager.h"
 #include "SiffFont.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
-#include <string.h>
 #include "FontManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/GroupObject.h"
+#include "GroupObject.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmRenderer.h"
+#include <string.h>
 
 class SiffRendererEm;
 
@@ -168,8 +167,8 @@ int Siff::Font::FontData::GetStringWidth(const unsigned short* text, unsigned in
 // The pixel width of the text as it is shown (its generator's when it has one, in wide characters)
 int CTextObject::GetStringPixelWidth()
 {
-	char text[0x1000];
-	unsigned short wide[0x1000];
+	char text[4096];
+	unsigned short wide[4096];
 	const char* source;
 	if (m_pGenerator != 0)
 	{
@@ -187,8 +186,8 @@ int CTextObject::GetStringPixelWidth()
 
 int CTextObject::GetStringPixelWidth(unsigned int maxLength)
 {
-	char text[0x1000];
-	unsigned short wide[0x1000];
+	char text[4096];
+	unsigned short wide[4096];
 	const char* source;
 	if (m_pGenerator != 0)
 	{
@@ -210,7 +209,7 @@ void CTextObject::CopyStringGenerator(CStringGenerator* source)
 	CSizedStringGen* copy = 0;
 	if (source != 0)
 	{
-		unsigned char text[0x1000];
+		unsigned char text[4096];
 		source->GenerateString(text);
 		const unsigned int size = static_cast<unsigned int>(strlen(reinterpret_cast<const char*>(text))) + 1;
 		copy = new CSizedStringGen(size);

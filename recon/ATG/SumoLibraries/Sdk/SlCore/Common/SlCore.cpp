@@ -1,15 +1,14 @@
-#include "SlCore/Common/SlCore.h"
+#include "SlCore.h"
+#include "SlMemory/Common/SlMemory.h"
+#include "SlDebug.h"
+#include "FnvHashLiteral.h"
 #include <stdlib.h>
 #include <windows.h>
-#include "SlMemory/Common/SlMemory.h"
-
-#include "SlCore/Common/SlDebug.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
 
 int g_LowestBitNibbleTable[16] = {
 	32, 28, 29, 28, 30, 28, 29, 28,
 	31, 28, 29, 28, 30, 28, 29, 28
-};      // 0x009EE850
+};  // 0x009EE850
 
 // SlCore's globals: the table (the fallback allocator, then the debug output settings)
 // is exported (GrabSlCoreGlobals) so that modules share the main module's; a module asks for it by
@@ -22,12 +21,12 @@ int g_LowestBitNibbleTable[16] = {
 
 void _FallbackFree(void* memory, int);
 void* _FallbackMallocAlign(unsigned int size, unsigned int alignment, int flags, int);
-GameAllocatorFunctions g_SlCoreGlobals = { _FallbackMallocAlign, _FallbackFree, _FallbackMallocAlign, _FallbackFree, 0, 0xFBFF, 0, 0, 0, 0, 0, 0, true };   // 0x00B11E38
-extern const char* g_pEmptyString = "";                                     // 0x00B11E6C
-extern const wchar_t* g_pEmptyString16 = L"";                               // 0x00B11E70 (name guessed; folded with the narrow one)
+GameAllocatorFunctions g_SlCoreGlobals = { _FallbackMallocAlign, _FallbackFree, _FallbackMallocAlign, _FallbackFree, 0, 0xFBFF, 0, 0, 0, 0, 0, 0, true };  // 0x00B11E38
+extern const char* g_pEmptyString = "";  // 0x00B11E6C
+extern const wchar_t* g_pEmptyString16 = L"";  // 0x00B11E70 (name guessed; folded with the narrow one)
 int g_HighestBitNibbleTable[16] = { -1, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3 }; // 0x009EE810
-unsigned int g_uSlFallBackSignature;                                         // 0x00BC58C4
-unsigned int g_uSlFallBackSignatureInit;                                     // 0x00BC58C8
+unsigned int g_uSlFallBackSignature;  // 0x00BC58C4
+unsigned int g_uSlFallBackSignatureInit;  // 0x00BC58C8
 
 extern "C" __declspec(dllexport) void SlCore_InitGlobals(GameAllocatorFunctions* globals)
 {
@@ -77,11 +76,9 @@ int SlHighestBit_Slow(unsigned int value)
 	return g_HighestBitNibbleTable[value] + shifted;
 }
 
-// Index of the lowest set bit of the argument (counted from the top with the table below: the
-// original shifts the word left until the top nibble is non-zero and subtracts the shifted amount
-// from a 16 entry table of "bits below the top nibble's lowest bit").
-// g_LowestBitNibbleTable (16 ints) is a
-// descriptive guess; no header declares the function, the return type is int.
+// Index of the lowest set bit of the argument (32 for zero). The word is shifted left by 16, 8 and 4
+// bits where that keeps a set bit, so that its top nibble holds the lowest set nibble; the table then
+// gives the bit's position in that nibble, and the total shift is taken off it.
 int SlLowestBit_Slow(unsigned int value)
 {
 	int shifted = 0;
@@ -131,7 +128,6 @@ void _FallbackFree(void* memory, int)
 		free(reinterpret_cast<char*>(header + 1) - header->m_dataOffset);
 		return;
 	}
-	// The empty function called here (a failed check) is left out; its name is unknown.
 	free(memory);
 }
 
@@ -161,7 +157,7 @@ void* _FallbackMallocAlign(unsigned int size, unsigned int alignment, int flags,
 	{
 		alignment = 0;
 	}
-	const unsigned int total = size + 0xC + alignment;
+	const unsigned int total = size + sizeof(SlFallBackHeader) + alignment;
 	if (total < size || total == 0)
 	{
 		return 0;

@@ -3,7 +3,7 @@
 // Names (m_header, m_records, ProgressRecord) are guesses.
 #include "SlMemory/Common/SlMemory.h"
 #include "Progress.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "WeaponFx.h"
 
 void Progress::Reset()
 {

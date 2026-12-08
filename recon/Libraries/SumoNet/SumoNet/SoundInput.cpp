@@ -1,15 +1,15 @@
-// The voice chat input (the sound input sample of the Wwise SDK, used for VOIP). Captured voice is written into a ring buffer (0x2B110
-// bytes: eight seconds of 16 bit mono at 11025 Hz; the write position and its laps, by SumoNetVoice_RingWrite) and the Wwise audio input
-// plug-in reads it back (Execute; the read position and its laps). InputOn starts the "Play_VOIP_Input_Source" event (its playing id)
-// and registers the input with the manager's four slots, InputOff fades the event out and unregisters it.
-// The three InputOn arguments are not used here.
-#include "Libraries/SumoNet/SumoNet/SoundInput.h"
+// The voice chat input (the sound input sample of the Wwise SDK, used for VOIP). Captured voice is written into a
+// ring buffer (0x2B110 bytes: eight seconds of 16 bit mono at 11025 Hz; the write position and its laps, by
+// SumoNetVoice_RingWrite) and the Wwise audio input plug-in reads it back (Execute; the read position and its laps).
+// InputOn starts the "Play_VOIP_Input_Source" event (its playing id) and registers the input with the manager's four
+// slots, InputOff stops the event and unregisters it.
+#include "SoundInput.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
+#include "SoundInputMgr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"  // AkAudioFormat, AkAudioBuffer
+#include "SlAudio_Wwise/Common/WwiseSdk.h"  // AkAudioFormat, AkAudioBuffer
 #include <string.h>
 
 namespace
@@ -93,7 +93,7 @@ void SoundInput::GetFormatCallback(AkAudioFormat& format)
 	format.SetAll(11025, AK_SPEAKER_SETUP_MONO, 16, 2, AK_INT, AK_NONINTERLEAVED);
 }
 
-// voice data appended to a sound input's ring buffer (in ESI; the size in EAX), wrapping at its end
+// voice data appended to a sound input's ring buffer, wrapping at its end
 void SumoNetVoice_RingWrite(SoundInput* stream, const void* data, unsigned int size)
 {
 	const unsigned int position = stream->m_writePos;

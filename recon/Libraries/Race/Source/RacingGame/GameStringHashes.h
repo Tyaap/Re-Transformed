@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written. SumoHash values of game strings that have no table of their own (trigger phantom
-// messages, race and front end events, audio liquid kinds, weapon names, ...): each HASH_<name> =
-// SumoHash("<name>"), the names recovered by hashing the strings of the decrypted game data and the pack
-// TOCs. Known: names, values. Assumed: enumerators of one unnamed enum, like the other HASH_ tables.
+// SumoHash values of game strings that have no table of their own (trigger phantom messages, race and front end events,
+// audio liquid kinds, weapon names, ...): each HASH_<name> = SumoHash("<name>"), the names recovered by hashing the
+// strings of the decrypted game data and the pack TOCs. Guessed: enumerators of one unnamed enum, like the other HASH_
+// tables.
 enum
 {
 	HASH_AirBoost = 0x0B46508D,
@@ -125,7 +125,7 @@ enum
 	HASH_WeaponPod_WaterIceCannon = 0xBFB9A731,
 	HASH_WeaponPod_WaterMine = 0xD8CA2E76,
 	HASH_WeaponPod_WavePush = 0x90634FFE,
-	// the scoring messages whose strings are not known (hashrev / smstry found none). Guessed: the names, after
+	// the scoring messages whose strings are not known. Guessed: the names, after
 	// the move ScoringMoveService awards for each, or what the sender means by it
 	HASH_Score_BattleHit = 0xAFAA6948,
 	HASH_Score_BattleLastmanstanding = 0x85FE10EC,

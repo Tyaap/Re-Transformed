@@ -1,7 +1,4 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand;SumoNet::NetMatchSearch): the generated layout plus the
-// search filters' type and the bit at +0x15B9 (field rows cannot hold bitfields).
-// Not verified against the running game.
 #include "Libraries/SumoNet/SumoNet/NetLocals.h"
 #include "Libraries/SumoNet/SumoNet/NetSocket.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetCharacter.h"
@@ -10,7 +7,8 @@
 
 namespace SumoNet { class NetMatchSearch; }
 
-namespace SumoNet {
+namespace SumoNet
+{
 	class NetMatchesBlocked;
 
 	// what a match search looks for: flag bits (Network_StartGameSearch sets bits 0, 8, 10 and a
@@ -19,8 +17,8 @@ namespace SumoNet {
 	{
 		union
 		{
-			unsigned int m_bits;        // +0x0
-			unsigned char m_value;      // +0x0 bits 0-7
+			unsigned int m_bits; // +0x0
+			unsigned char m_value; // +0x0 bits 0-7
 			struct
 			{
 				unsigned int : 8;
@@ -40,10 +38,10 @@ namespace SumoNet {
 	{
 	public:
 		NetMatchSearchSlot() {}
-		~NetMatchSearchSlot();                                                  // 0x0075B850 (folded)
+		~NetMatchSearchSlot();  // 0x0075B850
 
-		SumoNet::NetCharacter m_character;                                    // +0x0
-		unsigned char m_rest[0x17];                                             // +0x1
+		SumoNet::NetCharacter m_character; // +0x0
+		unsigned char m_rest[23]; // +0x1
 	};
 
 	class NetMatchSearch
@@ -59,35 +57,33 @@ namespace SumoNet {
 			State_Done = 4
 		};
 
-		NetMatchSearch();                                                       // 0x004866E0
-		~NetMatchSearch();                                                      // 0x00486830
-		void Reset();                                                           // 0x00486910
-		bool IsSearching() const;                                               // 0x00486E20
-		int GetFoundNum() const;                                                // 0x0048A6C0
-		const SumoNet::NetMatchFound* GetMatchFound(int) const;               // 0x0048A6D0
-		// copies the search's parameters and empties the found list (filters in EAX, this on the stack)
+		NetMatchSearch();  // 0x004866E0
+		~NetMatchSearch();  // 0x00486830
+		void Reset();  // 0x00486910
+		bool IsSearching() const;  // 0x00486E20
+		int GetFoundNum() const;  // 0x0048A6C0
+		const SumoNet::NetMatchFound* GetMatchFound(int) const;  // 0x0048A6D0
+		// copies the search's parameters and empties the found list
 		void InitCommon(const SumoNet::NetMatchFilters& filters, const SumoNet::NetMatchOptionsState& optionsState,
-			const SumoNet::NetLocals& locals, const SumoNet::NetMatchesBlocked* pBlocked, bool primary);   // 0x0048A6F0
-		// the search with no filters and default options (this in EAX, locals in EDX)
-		void InitDefaults(const SumoNet::NetLocals& locals);                  // 0x0048A740
-		void AddMatchFound(const SumoNet::NetMatchFound& found);              // 0x0048A830
-		// the packet arrives in ESI and the match in EDI
-		static void ReadQosPacket(SumoNet::NetInPacket& packet, SumoNet::NetMatchFound& found);   // 0x0048A7A0
-		// the found list takes the order of the pointers (this on the stack)
-		void ReorderMatchesFound(SumoNet::NetMatchFound** order);             // 0x0048A950
-		void WeightedSort(void (*sort)(SumoNet::NetMatchFound**, unsigned int));   // 0x0048AA70
+			const SumoNet::NetLocals& locals, const SumoNet::NetMatchesBlocked* pBlocked, bool primary);  // 0x0048A6F0
+		// the search with no filters and default options
+		void InitDefaults(const SumoNet::NetLocals& locals);  // 0x0048A740
+		void AddMatchFound(const SumoNet::NetMatchFound& found);  // 0x0048A830
+		static void ReadQosPacket(SumoNet::NetInPacket& packet, SumoNet::NetMatchFound& found);  // 0x0048A7A0
+		// the found list takes the order of the pointers
+		void ReorderMatchesFound(SumoNet::NetMatchFound** order);  // 0x0048A950
+		void WeightedSort(void (*sort)(SumoNet::NetMatchFound**, unsigned int));  // 0x0048AA70
 		// the lobbies of the options' match mode are asked for (a search under way or without
 		// somebody to play is an error)
 		void Search(const SumoNet::NetMatchFilters& filters, const SumoNet::NetMatchOptionsState& options,
-			const SumoNet::NetLocals& locals, const SumoNet::NetMatchesBlocked* pBlocked, bool primary);   // 0x00486960
+			const SumoNet::NetLocals& locals, const SumoNet::NetMatchesBlocked* pBlocked, bool primary);  // 0x00486960
 		// the one lobby of a match id is asked for
-		void Search(const SumoNet::NetMatchId& id, const SumoNet::NetLocals& locals);   // 0x00486A70
-		// (this in EAX)
-		void Update();                                                          // 0x00486B70
-		// (these two take this on the stack) the lobbies not read yet become matches found
-		void ReadLobbies();                                                     // 0x00486C20
+		void Search(const SumoNet::NetMatchId& id, const SumoNet::NetLocals& locals);  // 0x00486A70
+		void Update();  // 0x00486B70
+		// the lobbies not read yet become matches found
+		void ReadLobbies();  // 0x00486C20
 		// the matches found get their quality of service again from the lobbies' new data
-		void UpdateFoundQos();                                                  // 0x00486D60
+		void UpdateFoundQos();  // 0x00486D60
 
 		SumoNet::NetMatchFilters m_filters; // +0x0
 		SumoNet::NetMatchOptionsState m_optionsState; // +0x4
@@ -104,7 +100,6 @@ namespace SumoNet {
 		unsigned int m_lobbiesRead; // +0x1610
 		int m_state; // +0x1614
 		unsigned char m_flags; // +0x1618
-		char m_pad1619[0x3];
 		unsigned int m_searchStartMs; // +0x161C
 		SumoNet::NetSocket m_socket0; // +0x1620
 		int m_searchState; // +0x1654

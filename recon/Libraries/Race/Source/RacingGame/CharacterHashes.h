@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written. Racer (character) name hashes: RacerInfo::m_hash of the named racer.
+// Racer (character) name hashes: RacerInfo::m_hash of the named racer.
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
-// Known: names, values. Assumed: enumerators (like the GenHashTable_* tables), the enum unnamed.
+// Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
 enum
 {
 	HASH_avatar = 0x0168AFAB,

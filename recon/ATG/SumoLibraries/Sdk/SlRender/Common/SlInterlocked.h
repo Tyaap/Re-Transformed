@@ -1,7 +1,7 @@
 #pragma once
 
 struct _SECURITY_ATTRIBUTES;
-// Hand-written. The kernel32 interlocked counters without <windows.h>, whose macros (GetClassName,
+// The kernel32 interlocked counters without <windows.h>, whose macros (GetClassName,
 // CreateService, ...) clash with engine member names in widely included headers. The declarations
 // are the Windows SDK's own (WinBase.h), so they agree with <windows.h> when both are seen.
 #ifndef _WINBASE_

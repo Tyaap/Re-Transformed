@@ -1,10 +1,6 @@
-// Parameter lists and every local name are descriptive
-// guesses.
-//
-// The decoder core (0x6C bytes): the channels, the encryption key (+0x2: the key, its multiplier,
-// its increment), the prediction coefficients (+0x8 / +0xA, 4.12 fixed point), the delay values
-// per channel (+0xC, two shorts each) and the float history per channel (+0x2C, two floats each).
-// ADX is big-endian: the header's fields are swapped on reading.
+// The decoder core (0x6C bytes): the channels, the encryption key (the key, its multiplier, its increment), the
+// prediction coefficients (4.12 fixed point), the delay values per channel (two shorts each) and the float history per
+// channel (two floats each). ADX is big-endian: the header's fields are swapped on reading.
 #include "CriAdx.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <math.h>
@@ -15,28 +11,28 @@ extern "C"
 	extern const float g_criAdxDec_NibbleValues[0x10] = {
 		0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f,
 		-8.0f, -7.0f, -6.0f, -5.0f, -4.0f, -3.0f, -2.0f, -1.0f
-	};                     // 0x00A5EE90
+	};  // 0x00A5EE90
 	extern const int g_criAdxDec_NibbleInts[0x10] = {
 		0, 1, 2, 3, 4, 5, 6, 7,
 		-8, -7, -6, -5, -4, -3, -2, -1
-	};                                     // 0x00A5EE50  the same as integers
-	const char* g_criAdxDec_VersionString;                          // 0x00E9869C
+	};  // 0x00A5EE50  the same as integers
+	const char* g_criAdxDec_VersionString;  // 0x00E9869C
 }
 
 // one sample of a block from its nibble: the scaled nibble with the two samples before it
 #define ADX_SAMPLE(n, nibble) \
-    out[n] = scale * g_criAdxDec_NibbleValues[nibble] + c2 * out[(n) - 2] + c1 * out[(n) - 1]
+	out[n] = scale * g_criAdxDec_NibbleValues[nibble] + c2 * out[(n) - 2] + c1 * out[(n) - 1]
 
 // eight samples from a 32-bit word of nibbles (the bytes in order, the high nibble first)
 #define ADX_WORD(n, word) \
-    ADX_SAMPLE(n, (word) >> 4 & 0xF); \
-    ADX_SAMPLE((n) + 1, (word) & 0xF); \
-    ADX_SAMPLE((n) + 2, (word) >> 0xC & 0xF); \
-    ADX_SAMPLE((n) + 3, (word) >> 8 & 0xF); \
-    ADX_SAMPLE((n) + 4, (word) >> 0x14 & 0xF); \
-    ADX_SAMPLE((n) + 5, (word) >> 0x10 & 0xF); \
-    ADX_SAMPLE((n) + 6, (word) >> 0x1C); \
-    ADX_SAMPLE((n) + 7, (word) >> 0x18 & 0xF)
+	ADX_SAMPLE(n, (word) >> 4 & 0xF); \
+	ADX_SAMPLE((n) + 1, (word) & 0xF); \
+	ADX_SAMPLE((n) + 2, (word) >> 0xC & 0xF); \
+	ADX_SAMPLE((n) + 3, (word) >> 8 & 0xF); \
+	ADX_SAMPLE((n) + 4, (word) >> 0x14 & 0xF); \
+	ADX_SAMPLE((n) + 5, (word) >> 0x10 & 0xF); \
+	ADX_SAMPLE((n) + 6, (word) >> 0x1C); \
+	ADX_SAMPLE((n) + 7, (word) >> 0x18 & 0xF)
 
 extern "C"
 {
@@ -188,7 +184,7 @@ extern "C"
 
 	void criAdxDecCore_Reset(void* core)
 	{
-		memset(core, 0, 0x6C);
+		memset(core, 0, sizeof(CriAdxDecCore));
 	}
 
 	void criAdxDecCore_SetNumChan(CriAdxDecCore* core, char channels)

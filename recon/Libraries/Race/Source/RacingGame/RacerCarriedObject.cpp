@@ -2,17 +2,17 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 // An object a racer carries above its driver (a can, a chao...): the instance (a node under the
 // driver model) for the racer while shown. It floats 2.5 m above, bobbing by 0.1 m (the
@@ -20,7 +20,7 @@
 // phase at 8 radians a second). The node's local matrix is that uniform scale at that height (copied
 // to the initial matrix in edit mode). Disabling removes the node from the graph and lets it go.
 
-float g_RacerCarriedObject_Height = 2.5f;                                   // 0x00BA9A14  (2.5)
+float g_RacerCarriedObject_Height = 2.5f;  // 0x00BA9A14  (2.5)
 
 namespace
 {
@@ -65,12 +65,7 @@ void RacerCarriedObject::UpdateService(float dt)
 		}
 	}
 	SlMatN(SlVec::Splat(scale) * xAxis, SlVec::Splat(scale) * yAxis, SlVec::Splat(scale) * zAxis, position).Store(node->m_local);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 }
 
 void RacerCarriedObject::Disable()
@@ -112,7 +107,7 @@ RacerCarriedObject::~RacerCarriedObject()
 	RemoveObject();
 }
 
-// CreateObject: any old node goes; the definition with the given hash is looked up in the entity
+// any old node goes; the definition with the given hash is looked up in the entity
 // manager and instanced (no name, flags 1) under the racer's driver model, or, without one, the
 // vehicle model's body node (an assert message without that either).
 void RacerCarriedObject::CreateObject(int definitionHash)
@@ -122,7 +117,7 @@ void RacerCarriedObject::CreateObject(int definitionHash)
 	SeInstanceNode* parent = m_pRacer->m_pDriver->GetDriverModel();
 	if (parent == 0)
 	{
-		VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(m_pRacer->GetVehicleModelType()));
+		VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(m_pRacer->GetVehicleModelType()));
 		if (model != 0 && model->m_pBodyNode.Get() != 0)
 		{
 			parent = static_cast<SeInstanceNode*>(model->m_pBodyNode.Get());
@@ -134,8 +129,8 @@ void RacerCarriedObject::CreateObject(int definitionHash)
 	}
 	if (definition != 0 && parent != 0)
 	{
-		const SePtr<SeGraphNode > instance(definition->Instance(0, parent, 1).Get());
-		m_pNode = SePtr<SeInstanceTransformNode >(instance);
+		const SePtr<SeGraphNode> instance(definition->Instance(0, parent, 1).Get());
+		m_pNode = SePtr<SeInstanceTransformNode>(instance);
 	}
 }
 
@@ -143,7 +138,6 @@ void RacerCarriedObject::InitialiseService()
 {
 }
 
-// 0x005028B0 folded on PC with RacerNavMarker::SetServiceObject
 void RacerCarriedObject::SetServiceObject(void* object)
 {
 	m_pRacer = static_cast<Racer*>(object);

@@ -1,19 +1,18 @@
 #include "BallOnChain.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "BallOnChainCollisionListener.h"
 #include "RacerCollisionListener.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <stdio.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/World.h"
@@ -23,15 +22,15 @@
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
+#include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <math.h>
 
 // The ball and chain one racer can drag behind its vehicle: a sphere body (m_pBall), up to four
 // chain link bodies (m_pLinks, their count in m_numLinks) and the ball and socket joints that join
@@ -39,10 +38,9 @@
 // m_anchorVelocity holds the velocity of the anchor point on the vehicle body, m_anchorPosition
 // its world position.
 //
-// Guesses: the k* names, the
-// locals, the names of the new members (link nodes and transforms, pivots).
+// Guesses: the k* names, the locals, the names of the new members (link nodes and transforms, pivots).
 
-static SlSimdMath::SlVector4 s_vBallInertia = SlSimdMath::SlVec(0.1f, 1.0f, 0.1f, 0.0f);          // 0x00C54EB0
+static SlSimdMath::SlVector4 s_vBallInertia = SlSimdMath::SlVec(0.1f, 1.0f, 0.1f, 0.0f);  // 0x00C54EB0
 static SlSimdMath::SlVector4 s_vChainLinkInertia = SlSimdMath::SlVec(0.01f, 20.0f, 0.01f, 0.0f);  // 0x00C54EC0
 
 namespace
@@ -60,7 +58,7 @@ namespace
 	const float kDefaultBallRadius = 0.35f;
 	const float kLinkRadius = 0.02f;
 	const unsigned int kChainUserFlags = kBodyUser_Chain;
-	const unsigned int kBallCollisionFlags = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Unknown20 | CollisionTypes_Unknown40;
+	const unsigned int kBallCollisionFlags = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Boat | CollisionTypes_Plane;
 
 	const float kGravity = -9.81f;
 	const float kUpDamping = 0.95f;
@@ -71,7 +69,7 @@ namespace
 // into the world: the five constraints, the four chain link bodies and the ball's body
 void BallOnChain::AddToWorld()
 {
-	for (unsigned int i = 0; i < 5; ++i)
+	for (unsigned int i = 0; i < kMaxConstraints; ++i)
 	{
 		SlConstraintBase* const constraint = m_pConstraints[i];
 		if (constraint != 0)
@@ -79,7 +77,7 @@ void BallOnChain::AddToWorld()
 			SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->AddConstraint(constraint);
 		}
 	}
-	for (unsigned int i = 0; i < 4; ++i)
+	for (unsigned int i = 0; i < kMaxLinks; ++i)
 	{
 		SlBody* const link = m_pLinks[i];
 		if (link != 0)
@@ -96,7 +94,7 @@ void BallOnChain::AddToWorld()
 
 void BallOnChain::RemoveFromWorld()
 {
-	for (unsigned int i = 0; i < 5; ++i)
+	for (unsigned int i = 0; i < kMaxConstraints; ++i)
 	{
 		SlConstraintBase* const constraint = m_pConstraints[i];
 		if (constraint != 0)
@@ -104,7 +102,7 @@ void BallOnChain::RemoveFromWorld()
 			SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveConstraint(constraint);
 		}
 	}
-	for (unsigned int i = 0; i < 4; ++i)
+	for (unsigned int i = 0; i < kMaxLinks; ++i)
 	{
 		SlBody* const link = m_pLinks[i];
 		if (link != 0)
@@ -152,45 +150,40 @@ BallOnChain::~BallOnChain()
 // constraint softness: the first joint has none, the last one takes the ball/link mass ratio.
 void BallOnChain::UpdateSystemSetup()
 {
-	SlBody* const ball = m_pBall;
-	const float ratio = static_cast<SlCollShapeSphere*>(ball->m_pShape)->m_radius / kBallBaseRadius;
-	ball->SetMass(ratio * kBallMass);
-	(SlSimdMath::SlVec::Splat(ratio) * SlSimdMath::SlVec(s_vBallInertia)).Store(ball->m_localInertia);
-	ball->m_hasLocalInertia = 1;
-	ball->SetMass(ball->m_mass);
-	ball->m_angularDamping = kAngularDampingBall;
-	ball->m_linearDamping = 0.0f;
-	ball->m_useGravity = 0;
+	const float ratio = static_cast<SlCollShapeSphere*>(m_pBall->m_pShape)->m_radius / kBallBaseRadius;
+	m_pBall->SetMass(ratio * kBallMass);
+	(SlSimdMath::SlVec::Splat(ratio) * SlSimdMath::SlVec(s_vBallInertia)).Store(m_pBall->m_localInertia);
+	m_pBall->m_hasLocalInertia = 1;
+	m_pBall->SetMass(m_pBall->m_mass);
+	m_pBall->m_angularDamping = kAngularDampingBall;
+	m_pBall->m_linearDamping = 0.0f;
+	m_pBall->m_useGravity = 0;
 	for (unsigned int i = 0; i < m_numLinks; ++i)
 	{
-		SlBody* const link = m_pLinks[i];
-		if (link != 0)
+		if (m_pLinks[i] != 0)
 		{
-			link->SetMass(kChainLinkMass);
-			link->m_localInertia = s_vChainLinkInertia;
-			link->m_hasLocalInertia = 1;
-			link->SetMass(link->m_mass);
-			link->m_angularDamping = kAngularDampingChain;
-			link->m_linearDamping = 0.0f;
-			link->m_useGravity = 0;
+			m_pLinks[i]->SetMass(kChainLinkMass);
+			m_pLinks[i]->m_localInertia = s_vChainLinkInertia;
+			m_pLinks[i]->m_hasLocalInertia = 1;
+			m_pLinks[i]->SetMass(m_pLinks[i]->m_mass);
+			m_pLinks[i]->m_angularDamping = kAngularDampingChain;
+			m_pLinks[i]->m_linearDamping = 0.0f;
+			m_pLinks[i]->m_useGravity = 0;
 		}
 	}
-	const unsigned int numLinks = m_numLinks;
-	for (unsigned int i = 0; i < numLinks + 1; ++i)
+	const unsigned int numConstraints = m_numLinks + 1;
+	for (unsigned int i = 0; i < numConstraints; ++i)
 	{
 		if (i == 0)
 		{
-			SlConstraintBallSocket* const constraint = m_pConstraints[0];
-			constraint->m_reaction.m_angularFactorA = 0.0f;
-			constraint->m_reaction.m_linearFactorA = 0.0f;
+			m_pConstraints[i]->m_reaction.m_angularFactorA = 0.0f;
+			m_pConstraints[i]->m_reaction.m_linearFactorA = 0.0f;
 		}
-		else if (i == numLinks)
+		else if (i == numConstraints - 1)
 		{
-			SlConstraintBallSocket* const constraint = m_pConstraints[i];
-			const float massRatio = constraint->m_pBodyA->m_inverseMass * constraint->m_pBodyB->m_mass;
-			const float scale = massRatio * 0.25f;
-			m_pConstraints[i]->m_reaction.m_linearFactorB = scale > 1.0f ? scale : 1.0f;
-			m_pConstraints[i]->m_reaction.m_angularFactorB = scale > 1.0f ? scale : 1.0f;
+			const float massRatio = m_pConstraints[i]->m_pBodyA->m_inverseMass * m_pConstraints[i]->m_pBodyB->m_mass;
+			m_pConstraints[i]->m_reaction.m_linearFactorB = massRatio * 0.25f > 1.0f ? massRatio * 0.25f : 1.0f;
+			m_pConstraints[i]->m_reaction.m_angularFactorB = massRatio * 0.25f > 1.0f ? massRatio * 0.25f : 1.0f;
 		}
 	}
 }
@@ -201,23 +194,21 @@ void BallOnChain::Reset()
 {
 	m_blend = 0.0f;
 	m_blendTarget = 0.0f;
-	// the model's body pointer is read through a reference (re-read after the stores)
 	SlBody* const& vehicle = m_pVehicleModel->m_pBody;
 	if (vehicle == 0)
 	{
 		return;
 	}
 	using namespace SlSimdMath;
-	SlSimdMath::SlVector4& anchorVelocity = m_anchorVelocity;
 	SlVec(g_SlVector4_Zero).Store(m_anchorPosition);
-	SlVec(g_SlVector4_Zero).Store(anchorVelocity);
+	SlVec(g_SlVector4_Zero).Store(m_anchorVelocity);
 	const SlConstraintBallSocket* const first = m_pConstraints[0];
 	if (first != 0)
 	{
 		// velocity of the pivot: angular velocity x pivot + linear velocity
 		const SlVec spin = Cross3(SlVec(vehicle->m_velocity.m_angular), SlVec(first->m_worldArmA));
-		spin.Store(anchorVelocity);
-		(spin + SlVec(vehicle->m_velocity.m_linear)).Store(anchorVelocity);
+		spin.Store(m_anchorVelocity);
+		(spin + SlVec(vehicle->m_velocity.m_linear)).Store(m_anchorVelocity);
 		// world position of the pivot
 		TransformPoint(SlVec(m_pConstraints[0]->m_worldArmA), m_pVehicleModel->m_pBody->m_shapeTransform).Store(m_anchorPosition);
 	}
@@ -227,13 +218,13 @@ void BallOnChain::Reset()
 		SlBody* const link = m_pLinks[i];
 		if (link != 0)
 		{
-			link->SetLinearVelocity(anchorVelocity);
+			link->SetLinearVelocity(m_anchorVelocity);
 		}
 	}
 	SlBody* const ball = m_pBall;
 	if (ball != 0)
 	{
-		ball->SetLinearVelocity(anchorVelocity);
+		ball->SetLinearVelocity(m_anchorVelocity);
 	}
 }
 
@@ -297,10 +288,10 @@ void BallOnChain::Update(float dt)
 	}
 	if (m_blend == 0.0f || m_blend == 1.0f)
 	{
-		const WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(m_pRacer, ::kWPN_BLAST);
-		const bool armed = weapon != 0 && weapon->m_pBlast->m_state == 0;
-		if (((m_pRacer->m_statusController.m_activeStatusMask & ::status_Shield) == 0 && !armed) ||
-			m_pRacer->m_driveMode != ::eDriveMode_Car)
+		const WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(m_pRacer, kWPN_BLAST);
+		const bool armed = weapon != 0 && weapon->m_pBlast->m_state == WeaponObject_Blast::StateType_Boost;
+		if (((m_pRacer->m_statusController.m_activeStatusMask & status_Shield) == 0 && !armed) ||
+			m_pRacer->m_driveMode != eDriveMode_Car)
 		{
 			m_blendTarget = 0.0f;
 		}
@@ -329,14 +320,14 @@ void BallOnChain::Update(float dt)
 	switch (racer->m_driveMode)
 	{
 	default:
-		up = SlVec(static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody)->m_appliedGravity) * SlVec(-1.0f, -1.0f, -1.0f, -1.0f);
+		up = SlVec(static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody)->m_appliedGravity) * SlVec(-1.0f, -1.0f, -1.0f, -1.0f);
 		break;
-	case ::eDriveMode_Plane:
-		up = SlVec(static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody)->m_trackFrame.row[1]);
+	case eDriveMode_Plane:
+		up = SlVec(static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_trackFrame.row[1]);
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 	{
-		const BoatPhysics* const boat = static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const boat = static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody);
 		up = SlVec(boat->m_waterSurface.m_found != 0 ? boat->m_waterSurface.m_usedNormal : g_SlVector4_YAxis);
 		break;
 	}
@@ -361,10 +352,8 @@ void BallOnChain::Update(float dt)
 		const SlVector4 force(SlVec::Splat(link->m_mass * gravity) * up);
 		link->AddWorldForce(force);
 	}
-	{
-		const SlVector4 force(SlVec::Splat(m_pBall->m_mass * gravity) * up);
-		m_pBall->AddWorldForce(force);
-	}
+	const SlVector4 force(SlVec::Splat(m_pBall->m_mass * gravity) * up);
+	m_pBall->AddWorldForce(force);
 
 	// the change of the anchor's velocity, damped, taken by the links and the ball
 	const float along = Dot3(SlVec(change), up).X();
@@ -407,7 +396,7 @@ void BallOnChain::Update(float dt)
 		InverseRotate(SlVec(b.row[2]), a).Store(relative.row[2]);
 		SlVec position = InverseTransformPoint(b.row[3], a);
 		// the end joints: at their pivots
-		const SlSimdMath::SlVector4* pivot = 0;
+		const SlVector4* pivot = 0;
 		if (i == 0)
 		{
 			pivot = &m_firstLinkPivot;
@@ -438,11 +427,11 @@ void BallOnChain::Update(float dt)
 				SlVector4 stored;
 				SlVector4 simulated;
 				{
-					SlSimdMath::SlVector4& rotation = stored;
+					SlVector4& rotation = stored;
 					const float m00 = previous.row[0].X(), m01 = previous.row[0].Y(), m02 = previous.row[0].Z();
 					const float m10 = previous.row[1].X(), m11 = previous.row[1].Y(), m12 = previous.row[1].Z();
 					const float m20 = previous.row[2].X(), m21 = previous.row[2].Y(), m22 = previous.row[2].Z();
-					const float trace = m22 + m00 + m11;
+					const float trace = m11 + m00 + m22;
 					if (0.0f < trace)
 					{
 						const float root = sqrtf(trace + 1.0f);
@@ -481,11 +470,11 @@ void BallOnChain::Update(float dt)
 					}
 				}
 				{
-					SlSimdMath::SlVector4& rotation = simulated;
+					SlVector4& rotation = simulated;
 					const float m00 = relative.row[0].X(), m01 = relative.row[0].Y(), m02 = relative.row[0].Z();
 					const float m10 = relative.row[1].X(), m11 = relative.row[1].Y(), m12 = relative.row[1].Z();
 					const float m20 = relative.row[2].X(), m21 = relative.row[2].Y(), m22 = relative.row[2].Z();
-					const float trace = m22 + m00 + m11;
+					const float trace = m11 + m00 + m22;
 					if (0.0f < trace)
 					{
 						const float root = sqrtf(trace + 1.0f);
@@ -607,7 +596,7 @@ void BallOnChain::CreatePhysicsConstraints(SeInstanceTransformNode* root, unsign
 				parentPosition = SlVec(parent->m_world.row[3]);
 				VehicleModel_ResetTransformsToDefinition(found);
 			}
-			SlSimdMath::SlMatrix4& linkTransform = m_linkTransforms[count];
+			SlMatrix4& linkTransform = m_linkTransforms[count];
 			linkTransform.row[0] = node->m_local.row[0];
 			linkTransform.row[1] = node->m_local.row[1];
 			linkTransform.row[2] = node->m_local.row[2];
@@ -627,10 +616,10 @@ void BallOnChain::CreatePhysicsConstraints(SeInstanceTransformNode* root, unsign
 		}
 	}
 
-	SlVec(SlSimdMath::cXAxis).Store(transform.r0);
-	SlVec(SlSimdMath::cYAxis).Store(transform.r1);
-	SlVec(SlSimdMath::cZAxis).Store(transform.r2);
-	SlVec(SlSimdMath::cWAxis).Store(transform.r3);
+	SlVec(cXAxis).Store(transform.r0);
+	SlVec(cYAxis).Store(transform.r1);
+	SlVec(cZAxis).Store(transform.r2);
+	SlVec(cWAxis).Store(transform.r3);
 	m_numLinks = count - 1;
 	for (unsigned int i = 0; i < m_numLinks; ++i)
 	{
@@ -708,11 +697,11 @@ BallOnChain::BallOnChain(VehicleModel* model, Racer* racer, SeInstanceTransformN
 	SlVec(g_SlVector4_Zero).Store(m_anchorVelocity);
 	for (unsigned int i = 0; i < kMaxLinkNodes; ++i)
 	{
-		SlSimdMath::SlMatrix4& linkTransform = m_linkTransforms[i];
-		SlVec(SlSimdMath::cXAxis).Store(linkTransform.row[0]);
-		SlVec(SlSimdMath::cYAxis).Store(linkTransform.row[1]);
-		SlVec(SlSimdMath::cZAxis).Store(linkTransform.row[2]);
-		SlVec(SlSimdMath::cWAxis).Store(linkTransform.row[3]);
+		SlMatrix4& linkTransform = m_linkTransforms[i];
+		SlVec(cXAxis).Store(linkTransform.row[0]);
+		SlVec(cYAxis).Store(linkTransform.row[1]);
+		SlVec(cZAxis).Store(linkTransform.row[2]);
+		SlVec(cWAxis).Store(linkTransform.row[3]);
 		m_pConstraints[i] = 0;
 		m_pLinkNodes[i] = 0;
 	}

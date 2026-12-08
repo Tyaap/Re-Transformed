@@ -1,11 +1,10 @@
-// A particle task thread runs tasks (a function and its data) from its task buffer until told to
-// stop (the classes are described in recon/ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticle_TaskListThread.h). The constructor,
-// destructor, ReleaseSync and the buffer's Shutdown are SlParticle_Platform.cpp's (both builds).
+// A particle task thread runs tasks (a function and its data) from its task buffer until told to stop. The
+// constructor, destructor, ReleaseSync and the buffer's Shutdown are in SlParticle_Platform.cpp.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlParticle_TaskListThread.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
-#include <new>
 #include "SlCore/Common/SlDebug.h"
+#include <new>
 
 // room for a number of tasks, all empty, and the reader's event
 void SlParticle_TaskBuffer::Init(unsigned int capacity)

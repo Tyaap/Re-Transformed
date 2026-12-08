@@ -1,14 +1,13 @@
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-
-#include "Libraries/Race/Source/ViewportManager.h"
+#include "ViewportManager.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "World.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-// Init: the number of views comes from the camera manager;
+// the number of views comes from the camera manager;
 // with more than one, the views are laid out for one fewer when some racer is a GamePad player
-// (Racer::IsDRCPlayer, a shared "return 0" body). Every racer with a local view then has
+// (Racer::IsDRCPlayer). Every racer with a local view then has
 // its view set up; Init fails as soon as one view does.
 bool CViewPortManager::Init()
 {
@@ -48,13 +47,9 @@ bool CViewPortManager::Init()
 	}
 	return true;
 }
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_numViews, the locals, and the requested names
-// CRacerView::Release and
-// CRacerView::Update.
-// Layout: an int m_numViews, the five CRacerView (0x10C bytes each), indexed by the racer's
-// local view index. The object is a global.
 
+// Layout: an int m_numViews, the five CRacerView (0x10C bytes each), indexed by the racer's local view index. The
+// object is a global.
 void CViewPortManager::Release()
 {
 	CRacerView* view = m_views + m_numViews;

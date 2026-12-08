@@ -1,15 +1,15 @@
 #pragma once
-// Hand-written. SlBulletCollision (the original's SlBulletCollision.cpp): a body's continuous collision
+// SlBulletCollision (the original's SlBulletCollision.cpp): a body's continuous collision
 // probe, a ray from its last position to its current one (StoreCurrPosition / Reset /
 // UserCollisionDetect / UpdateInWorld / UpdateSAPVisibility; 0x280 bytes). The car, boat and plane
 // bodies construct it. Its only virtual function is the destructor; the body comes first, then the position and
 // the ray.
-// Guessed: the member names. Not verified against the running game.
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+// Guessed: the member names.
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 
 namespace SlSimdMath { class SlVector4; }
 
@@ -20,7 +20,6 @@ public:
 	{
 		m_pBody = &body;
 	}
-	// inline on the PC (the bodies' destructors; the deleting destructor 0x004CEA20)
 	virtual ~SlBulletCollision()
 	{
 		m_pBody = 0;
@@ -40,14 +39,14 @@ public:
 		m_lastPosition = *position;
 	}
 
-	void UserCollisionDetect(unsigned int collisionMask);           // 0x004CEAB0
-	// the ray's; no PC copy
+	void UserCollisionDetect(unsigned int collisionMask);  // 0x004CEAB0
+	// forwards the SAP visibility to the ray
 	void UpdateSAPVisibility(unsigned int visible)
 	{
 		m_ray.UpdateSAPVisibility(visible);
 	}
 
-	SlBody* m_pBody;                      // +0x10
+	SlBody* m_pBody; // +0x10
 	SlSimdMath::SlVector4 m_lastPosition; // +0x20 where the body was at the last step
-	SlCollisionRay m_ray;                 // +0x30 from the last position to the current one
+	SlCollisionRay m_ray; // +0x30 from the last position to the current one
 };

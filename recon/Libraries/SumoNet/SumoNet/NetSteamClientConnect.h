@@ -1,10 +1,11 @@
 #pragma once
 #include "NetMessage.h"
 
-namespace SumoNet {
+namespace SumoNet
+{
 class NetSteamClientConnect : public SumoNet::NetMessage
 {
 public:
-    NetSteamClientConnect() : SumoNet::NetMessage(0) {}
+	NetSteamClientConnect() : SumoNet::NetMessage(0) {}
 };
 }

@@ -1,57 +1,52 @@
 #include "SeCore/Common/SeRTTI.h"
-#include "Libraries/Race/Source/GameEffectScreenPortal.h"
-
+#include "GameEffectScreenPortal.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
-
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <math.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "SlRender/Common/SlTexture.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SeCore/Common/SeNodeBase_ExtraData.h"
-
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeRender/Common/SeWindow.h"
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
-
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "Libraries/Race/Source/GameEffectScreenSplash.h"
-#include "Libraries/Race/Source/GameEffectScreenFade.h"
+#include "GameEffectScreenSplash.h"
+#include "GameEffectScreenFade.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "World.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
 
 class SeMenu;
 class SlSceneManager;
@@ -74,11 +69,10 @@ namespace
 }
 
 // One texture of the definition (the object unused): the same body as the splash definition's.
-
-void ScreenPortalDefNode::FindTextureByHash(unsigned int nameHash, unsigned int nodeHash, SePtr<SeDefinitionTextureNode >& node, SlResPtr<SlTexture >& texture)
+void ScreenPortalDefNode::FindTextureByHash(unsigned int nameHash, unsigned int nodeHash, SePtr<SeDefinitionTextureNode>& node, SlResPtr<SlTexture>& texture)
 {
 	const unsigned int typeHash = SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4;
-	SePtr<SeDefinitionTextureNode > found = SeTextureManager::ms_pSE_RTTI_SINGLETON->FindDefinition(nameHash);
+	SePtr<SeDefinitionTextureNode> found = SeTextureManager::ms_pSE_RTTI_SINGLETON->FindDefinition(nameHash);
 	if (found.Get() == 0 && nodeHash != 0)
 	{
 		found = static_cast<SeDefinitionTextureNode*>(SeTextureManager::ms_pSE_RTTI_SINGLETON->FindDefinition(nodeHash).Get());
@@ -90,7 +84,7 @@ void ScreenPortalDefNode::FindTextureByHash(unsigned int nameHash, unsigned int 
 	}
 	else if (nameHash != 0)
 	{
-		const SlResPtr<SlTexture > resource = SlResourceDatabase::FindResourceByHash<SlTexture>(nameHash, typeHash, 1);
+		const SlResPtr<SlTexture> resource = SlResourceDatabase::FindResourceByHash<SlTexture>(nameHash, typeHash, 1);
 		if (resource.Get() != 0)
 		{
 			node = static_cast<SeDefinitionTextureNode*>(0);
@@ -154,8 +148,7 @@ void ScreenPortalSgNode::SetMaterial(SlRenderContext& context, const void* textu
 	const ScreenPortalDefNode* const definition = (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? static_cast<const ScreenPortalDefNode*>(m_pDefinition.Get()) : 0;
 	splash->m_portalMaterial->SetTexture(context, 0, &definition->m_normalTexture);
 	splash->m_portalMaterial->SetTexture(context, 1, texture);
-	SlConstantBuffer* constants = splash->m_portalMaterial->m_pConstantBuffers[0];
-	float* const c = constants != 0 ? constants->Lock(context) : 0;
+	float* const c = splash->m_portalMaterial->LockConstants(context, 0);
 	c[0] = definition->m_fRefractionScale * m_renderParams.m_alpha;
 	c[1] = definition->m_fUVStretch;
 	c[2] = m_renderParams.m_sine;
@@ -172,11 +165,7 @@ void ScreenPortalSgNode::SetMaterial(SlRenderContext& context, const void* textu
 	c[13] = definition->m_fVerticalFadeAlphaMax;
 	c[14] = definition->m_fVerticalFadeDistMin;
 	c[15] = definition->m_fVerticalFadeDistMax;
-	constants = splash->m_portalMaterial->m_pConstantBuffers[0];
-	if (constants != 0)
-	{
-		constants->m_locked = 0;
-	}
+	splash->m_portalMaterial->UnlockConstants(0);
 	splash->m_portalMaterial->Set(context, 0, 0);
 }
 
@@ -358,9 +347,9 @@ SeManagerBase* ScreenPortalDefNode::GetManager() const
 	return 0;
 }
 
-SePtr<SeInstanceNode > ScreenPortalDefNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> ScreenPortalDefNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<ScreenPortalSgNode>(this, name);
@@ -371,8 +360,8 @@ SePtr<SeInstanceNode > ScreenPortalDefNode::Instance(const char* name, SeInstanc
 		instance = SeCreateNode<ScreenPortalSgNode>(this, ownName,
 			m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void ScreenPortalDefNode::ScheduleForDeleteTask(SlRenderContext& context, void*)
@@ -381,11 +370,11 @@ void ScreenPortalDefNode::ScheduleForDeleteTask(SlRenderContext& context, void*)
 	// reference cleared first, the node destroyed when its count reaches zero) and the texture let go
 	for (unsigned int slot = 0; static_cast<int>(slot) < static_cast<int>(kPortalTextureSlots); ++slot)
 	{
-		const SlResPtr<SlTexture > none;
+		const SlResPtr<SlTexture> none;
 		ScreenSplashManager::ms_pSE_RTTI_SINGLETON->m_portalMaterial->SetTexture(context, slot, &none);
 	}
 	m_normalTextureNode = 0;
-	m_normalTexture = SlResPtr<SlTexture >();
+	m_normalTexture = SlResPtr<SlTexture>();
 }
 
 void ScreenPortalSgNode::OnUpdate()
@@ -407,10 +396,9 @@ void ScreenPortalSgNode::OnUpdate()
 	if ((m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && m_pDefinition != 0 &&
 		m_params.m_alpha > kMinAlpha)
 	{
-		float& angle = m_params.m_angle;
-		angle = dt * kTwoPi * definition->m_fRotationSpeed + angle;
-		m_params.m_sine = sinf(angle);
-		m_params.m_cosine = cosf(angle);
+		m_params.m_angle = dt * kTwoPi * definition->m_fRotationSpeed + m_params.m_angle;
+		m_params.m_sine = sinf(m_params.m_angle);
+		m_params.m_cosine = cosf(m_params.m_angle);
 		SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::UpdateEnableTask, &m_params, sizeof(m_params));
 		return;
 	}
@@ -444,7 +432,26 @@ int ScreenPortalRenderTask::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
+}
+
+// 0x00655BE0 folded on PC with ScreenSplashRenderTask::Init
+void ScreenPortalRenderTask::Init(SlRenderContext& context, ScreenPortalSgNode* owner, const SePtr<SeWindowNode>& window)
+{
+	typedef SlSceneRef<SlSceneTask> SceneTaskRef;
+	m_pOwner = owner;
+	m_pQuad = CreateScreenQuad(context);
+	m_pNode = window;
+	m_pSecondPass = SlSecondPassTask_Create();
+	m_pSecondPass->m_name = m_name.AsChar();
+	m_pSecondPass->SetTask(context, SceneTaskRef(this));
+	m_pSecondPass->m_enabled = 0;
+	if ((m_pNode->m_flags & 0x2000) != 0)
+	{
+		m_toneMappingTask = m_pNode->GetToneMappingTask();
+		m_pNode->AddDeferredRenderTaskBefore(context, SceneTaskRef(this), SceneTaskRef(m_toneMappingTask));
+		m_pNode->AddDeferredRenderTaskAfter(context, SceneTaskRef(m_pSecondPass), SceneTaskRef(m_toneMappingTask));
+	}
 }
 
 void ScreenPortalRenderTask::Destroy(SlRenderContext& context)
@@ -452,23 +459,23 @@ void ScreenPortalRenderTask::Destroy(SlRenderContext& context)
 	if ((m_pNode->m_flags & 0x2000) != 0)
 	{
 		{
-			const SlSceneRef<SlSceneTask > self(this);
+			const SlSceneRef<SlSceneTask> self(this);
 			m_pNode->RemoveDeferredRenderTask(context, self);
 		}
-		const SlSceneRef<SlSceneTask > secondPass(m_pSecondPass);
+		const SlSceneRef<SlSceneTask> secondPass(m_pSecondPass);
 		m_pNode->RemoveDeferredRenderTask(context, secondPass);
 	}
-	m_pQuad = SlResPtr<SlPrimitive >();
+	m_pQuad = SlResPtr<SlPrimitive>();
 	m_pOwner = 0;
 	m_pNode = static_cast<SeWindowNode*>(0);
-	m_toneMappingTask = SlSceneRef<SlSceneTonalBloomColourGradingTask >();
-	m_pSecondPass = SlSceneRef<SlSecondPassTask >();
+	m_toneMappingTask = SlSceneRef<SlSceneTonalBloomColourGradingTask>();
+	m_pSecondPass = SlSceneRef<SlSecondPassTask>();
 }
 
-SlSceneRef<ScreenPortalRenderTask > ScreenPortalRenderTask_Create()
+SlSceneRef<ScreenPortalRenderTask> ScreenPortalRenderTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(kPortalTaskSize, 0x10);
-	return SlSceneRef<ScreenPortalRenderTask >(new (memory) ScreenPortalRenderTask());
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(kPortalTaskSize, 16);
+	return SlSceneRef<ScreenPortalRenderTask>(new (memory) ScreenPortalRenderTask());
 }
 
 // The normal map texture node's name hash is noted (zero without a node) and its texture taken.
@@ -499,7 +506,6 @@ int ScreenPortalDefNode::OnScheduledForDeletion()
 
 // The normal map texture, when there is none yet: from the texture node hash, or (with the default
 // asked for) the default portal texture's node or resource.
-
 void ScreenPortalDefNode::InitialiseTextures(unsigned int useDefault)
 {
 	const unsigned int typeHash = SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4;
@@ -509,8 +515,8 @@ void ScreenPortalDefNode::InitialiseTextures(unsigned int useDefault)
 		FindTextureByHash(m_uNormalTextureNodeHash, useDefault != 0 ? defaultHash : 0, m_normalTextureNode, m_normalTexture);
 		if (m_normalTexture.Get() == 0 && useDefault != 0)
 		{
-			const SlResPtr<SlTexture > found = SlResourceDatabase::FindResourceByHash<SlTexture>(defaultHash, typeHash, 1);
-			m_normalTexture = SlResPtr<SlTexture >(found.Get());
+			const SlResPtr<SlTexture> found = SlResourceDatabase::FindResourceByHash<SlTexture>(defaultHash, typeHash, 1);
+			m_normalTexture = SlResPtr<SlTexture>(found.Get());
 		}
 	}
 }
@@ -520,23 +526,22 @@ void ScreenPortalSgNode::OnDeleteTask(SlRenderContext& context, void*)
 	if (m_renderTask.Get() != 0)
 	{
 		m_renderTask->Destroy(context);
-		m_renderTask = SlSceneRef<ScreenPortalRenderTask >();
+		m_renderTask = SlSceneRef<ScreenPortalRenderTask>();
 	}
 }
 
-// render-thread task: the portal render task is made, disabled, and initialised by the splash render
-// task's Init with the node and its definition.
-
+// render-thread task: the portal render task is made, disabled, and initialised
+// with the node and its definition.
 void ScreenPortalSgNode::CreateTasks(SlRenderContext& context, void*)
 {
 	m_renderTask = ScreenPortalRenderTask_Create();
 	m_renderTask->m_enabled = 0;
-	reinterpret_cast<ScreenSplashRenderTask*>(m_renderTask.Get())->Init(context, reinterpret_cast<ScreenSplashSgNode*>(this), m_window);
+	m_renderTask->Init(context, this, m_window);
 }
 
 void ScreenPortalRenderTask::Process(SlRenderContext&, SlSceneManager*)
 {
-	SlResPtr<SlTexture >& windowTexture = m_pNode->m_targets[6];
+	SlResPtr<SlTexture>& windowTexture = m_pNode->m_targets[6];
 	m_renderTarget.m_colour[0].m_texture = m_toneMappingTask->m_output;
 	m_renderTarget.m_colour[0].m_flags |= 3;
 	SlViewport& viewport = m_toneMappingTask->m_viewport;
@@ -548,9 +553,9 @@ void ScreenPortalRenderTask::Process(SlRenderContext&, SlSceneManager*)
 void ScreenPortalRenderTask::Process2(SlRenderContext& context, SlSceneManager*)
 {
 	Render(context, &m_toneMappingTask->m_output);
-	SlResPtr<SlTexture >& target = m_renderTarget.m_colour[0].m_texture;
+	SlResPtr<SlTexture>& target = m_renderTarget.m_colour[0].m_texture;
 	m_toneMappingTask->m_output = target;
-	target = SlResPtr<SlTexture >();
+	target = SlResPtr<SlTexture>();
 	const SlViewport* const saved = &m_viewport;
 	m_toneMappingTask->m_viewport = *saved;
 }
@@ -559,34 +564,34 @@ void ScreenPortalDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszIcon = "Icons/water1.bmp";
 	m_SE_RTTI.m_pszOpenIcon = "Icons/water1.bmp";
-	attributes->AddChild("---Refraction---", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("NormalMapTexture", SeDataType(2582, 0, 0x7FFFFFFF), &m_normalTextureNode, 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");
-	SeAttribute* const child3 = attributes->AddChild("refractionScale", SeDataType(7, 0, 0x7FFFFFFF), &m_fRefractionScale, 1, -1, -1, 0);
-	child3->m_type.m_fStep = 0.00025f;
-	child3->m_type.m_fScale = 1.0f;
-	child3->m_type.m_fMin = -10000.0f;
-	child3->m_type.m_fMax = 10000.0f;
-	SeAttribute* const child4 = attributes->AddChild("UVStretch", SeDataType(7, 0, 0x7FFFFFFF), &m_fUVStretch, 1, -1, -1, 0);
-	child4->m_type.m_fStep = 0.00025f;
-	child4->m_type.m_fScale = 1.0f;
-	child4->m_type.m_fMin = -10000.0f;
-	child4->m_type.m_fMax = 10000.0f;
-	SeAttribute* const child5 = attributes->AddChild("RotationSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_fRotationSpeed, 1, -1, -1, 0);
-	child5->m_type.m_fStep = 0.00025f;
-	child5->m_type.m_fScale = 1.0f;
-	child5->m_type.m_fMin = -10000.0f;
-	child5->m_type.m_fMax = 10000.0f;
-	attributes->AddChild("-", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("m_fCentreFadeAlphaMin", SeDataType(7, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMin, 1, -1, -1, 0);
-	attributes->AddChild("m_fCentreFadeAlphaMax", SeDataType(7, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMax, 1, -1, -1, 0);
-	attributes->AddChild("m_fCentreFadeDistMin", SeDataType(7, 0, 0x7FFFFFFF), &m_fCentreFadeDistMin, 1, -1, -1, 0);
-	attributes->AddChild("m_fCentreFadeDistMax", SeDataType(7, 0, 0x7FFFFFFF), &m_fCentreFadeDistMax, 1, -1, -1, 0);
-	attributes->AddChild("m_fVerticalFadeAlphaMin", SeDataType(7, 0, 0x7FFFFFFF), &m_fVerticalFadeAlphaMin, 1, -1, -1, 0);
-	attributes->AddChild("m_fVerticalFadeAlphaMax", SeDataType(7, 0, 0x7FFFFFFF), &m_fVerticalFadeAlphaMax, 1, -1, -1, 0);
-	attributes->AddChild("m_fVerticalFadeDistMin", SeDataType(7, 0, 0x7FFFFFFF), &m_fVerticalFadeDistMin, 1, -1, -1, 0);
-	attributes->AddChild("m_fVerticalFadeDistMax", SeDataType(7, 0, 0x7FFFFFFF), &m_fVerticalFadeDistMax, 1, -1, -1, 0);
-	attributes->AddChild("---ScreenTint---", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("TintColour", SeDataType(17, 0, 0x7FFFFFFF), &m_tintColour, 1, -1, -1, 0);
+	attributes->AddChild("---Refraction---", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("NormalMapTexture", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_normalTextureNode, 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");
+	SeAttribute* const refractionScaleAttr = attributes->AddChild("refractionScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale, 1, -1, -1, 0);
+	refractionScaleAttr->m_type.m_fStep = 0.00025f;
+	refractionScaleAttr->m_type.m_fScale = 1.0f;
+	refractionScaleAttr->m_type.m_fMin = -10000.0f;
+	refractionScaleAttr->m_type.m_fMax = 10000.0f;
+	SeAttribute* const uvStretch = attributes->AddChild("UVStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch, 1, -1, -1, 0);
+	uvStretch->m_type.m_fStep = 0.00025f;
+	uvStretch->m_type.m_fScale = 1.0f;
+	uvStretch->m_type.m_fMin = -10000.0f;
+	uvStretch->m_type.m_fMax = 10000.0f;
+	SeAttribute* const rotationSpeed = attributes->AddChild("RotationSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRotationSpeed, 1, -1, -1, 0);
+	rotationSpeed->m_type.m_fStep = 0.00025f;
+	rotationSpeed->m_type.m_fScale = 1.0f;
+	rotationSpeed->m_type.m_fMin = -10000.0f;
+	rotationSpeed->m_type.m_fMax = 10000.0f;
+	attributes->AddChild("-", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("m_fCentreFadeAlphaMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMin, 1, -1, -1, 0);
+	attributes->AddChild("m_fCentreFadeAlphaMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMax, 1, -1, -1, 0);
+	attributes->AddChild("m_fCentreFadeDistMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeDistMin, 1, -1, -1, 0);
+	attributes->AddChild("m_fCentreFadeDistMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeDistMax, 1, -1, -1, 0);
+	attributes->AddChild("m_fVerticalFadeAlphaMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeAlphaMin, 1, -1, -1, 0);
+	attributes->AddChild("m_fVerticalFadeAlphaMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeAlphaMax, 1, -1, -1, 0);
+	attributes->AddChild("m_fVerticalFadeDistMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeDistMin, 1, -1, -1, 0);
+	attributes->AddChild("m_fVerticalFadeDistMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeDistMax, 1, -1, -1, 0);
+	attributes->AddChild("---ScreenTint---", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("TintColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_tintColour, 1, -1, -1, 0);
 	attributes->AddChild("m_uNormalTextureNodeHash_0_", SeDataType(0x60005, 0, 0x7FFFFFFF), &m_uNormalTextureNodeHash, 1, -1, -1, 0);
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
 	{
@@ -600,11 +605,11 @@ void ScreenPortalDefNode::OnGameStopTask(SlRenderContext& context, void*)
 	// reference cleared first, the node destroyed when its count reaches zero) and the texture let go
 	for (unsigned int slot = 0; static_cast<int>(slot) < static_cast<int>(kPortalTextureSlots); ++slot)
 	{
-		const SlResPtr<SlTexture > none;
+		const SlResPtr<SlTexture> none;
 		ScreenSplashManager::ms_pSE_RTTI_SINGLETON->m_portalMaterial->SetTexture(context, slot, &none);
 	}
 	m_normalTextureNode = 0;
-	m_normalTexture = SlResPtr<SlTexture >();
+	m_normalTexture = SlResPtr<SlTexture>();
 	StoreOrRestoreHashes(0);
 	if (m_normalTexture.Get() == 0)
 	{

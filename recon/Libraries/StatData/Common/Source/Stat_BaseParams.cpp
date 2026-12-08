@@ -3,16 +3,15 @@
 // characters, not terminated) and its length, and flags. The header written before a stat's value holds the type, the
 // hash, the flags, the name length and the name. The timer's (and the drift total's) three value words follow a 12-byte
 // size word.
-// The names WriteHeader, MakeStatName and the members' owners are descriptive.
 #include "SlMemory/Common/SlMemory.h"
 #include "StatSimple_Params.h"
-#include "Libraries/StatData/Common/Source/StatTimerParams.h"
+#include "StatTimerParams.h"
 #include "Stat_BaseParams.h"
 #include <string.h>
 
 namespace
 {
-	const unsigned int kMaxNameLength = 0x40;
+	const unsigned int kMaxNameLength = 64;
 }
 
 // the stat name (m_nameLength characters of m_name) as a string

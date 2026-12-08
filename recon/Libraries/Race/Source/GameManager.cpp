@@ -1,25 +1,24 @@
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/CSizedStringGen.h"
+#include "GameManager.h"
+#include "CSizedStringGen.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
-
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/GrandPrixTournament.h"
-#include "Libraries/Race/Source/MessageManager.h"
-#include "Libraries/Race/Source/PartyManager.h"
-#include "Libraries/Race/Source/PauseHandler.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
-#include "Libraries/Race/Source/RaceAppFrontEnd.h"
+#include "GameConfig.h"
+#include "GameDatabase.h"
+#include "GrandPrixTournament.h"
+#include "MessageManager.h"
+#include "PartyManager.h"
+#include "PauseHandler.h"
+#include "ErrorHandlingManager.h"
+#include "RaceAppFrontEnd.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/ResourceList.h"
-#include "Libraries/Race/Source/ResourceManager.h"
+#include "Racer.h"
+#include "ResourceList.h"
+#include "ResourceManager.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "Libraries/Race/Source/SaveLoadBridge.h"
+#include "SaveLoadBridge.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeAttribute.h"
@@ -27,9 +26,9 @@
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "Libraries/Race/Source/SecondaryScreenManager.h"
+#include "SecondaryScreenManager.h"
 #include "SlInput/Common/SlInput.h"
-#include "Libraries/Race/Source/SoftResetManager.h"
+#include "SoftResetManager.h"
 #include "Libraries/StatManager/Common/Source/StatManager.h"
 #include "Libraries/StatManager/Common/Source/StatSimple.h"
 #include "Libraries/SumoPlatform/Common/SumoAchievementData.h"
@@ -38,106 +37,96 @@
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/SumoPlatform/Common/SumoUserManager.h"
 #include "Libraries/SumoPlatform/Common/SumoUser_Platform.h"
-
-#include "Libraries/Race/Source/User.h"
-#include "Libraries/Race/Source/UserManager.h"
+#include "User.h"
+#include "UserManager.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
-#include "Libraries/Race/Source/World.h"
+#include "World.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
-#include "Libraries/Race/Source/SuMTRand.h"
+#include "SuMTRand.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include "Libraries/Race/Source/ToolSceneManager.h"
-#include <new>
-#include <stdio.h>
-#include <string.h>
-#include <windows.h>
-#include <math.h>
-#include <emmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "ToolSceneManager.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/RacingGame/SumoDLCCallback.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/SumoUserEvent.h"
+#include "SumoUserEvent.h"
 #include "Libraries/SumoPlatform/Common/AchievementSystem.h"
-#include "Libraries/Race/Source/CSizedStringGen.inl"
+#include "CSizedStringGen.inl"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
-
 #include "Libraries/Movie/Source/MoviePlayer2.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include "Libraries/Navigation/Common/Source/NavUtils.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "Libraries/SumoPlatform/Common/SumoUserInfoCache.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
 #include "SlInput/Common/SlKeyboard.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlGI/Common/SlGIDeferredShadingTask.h"
 #include "SePostFx/Common/SeToneMappingRefNode_Attributes.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "Libraries/Race/Source/RacingGame/SumoPlatformInitData.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
+#include "RaceNetworkManager.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeWorkspace/Common/SeWorkspaceManager.h"
 #include "SeRender/Common/SeAreaManager.h"
 #include "SlFile/Common/SlFile.h"
 #include "SlFile/Common/SlFileSystemPackFile.h"
-#include "ATG/SumoLibraries/Sdk/SlFile/Common/SlFileBanks.h"
+#include "SlFile/Common/SlFileBanks.h"
 #include "Libraries/Race/Source/Frontend/cNetwork.h"
-#include "Libraries/Race/Source/AnimSequenceManager.h"
+#include "AnimSequenceManager.h"
 #include "SeParticle/Common/SeParticleManager.h"
 #include "Libraries/Water/Common/WaterManager.h"
 #include "SeRender/Common/SeWindow.h"
-#include "Libraries/Race/Source/GameDataLoader.h"
+#include "GameDataLoader.h"
 #include "Libraries/SumoNet/SumoNet/NetManager.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetVoiceManager.h"
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlCore/Common/SlString.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "SlRender/Common/SlThreadScratch.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 #include "SeCore/Common/SeBuildStamp.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+#include <math.h>
+#include <emmintrin.h>
 
 class SeMenu;
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at, when set, GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-
 const char* g_GameManager_configFile = "config\\config.txt";  // 0x00B63C18
-unsigned int GameManager::m_sThreshHit = 0x80000000;                 // 0x00B63C1C  GameManager::m_sThreshHit
-unsigned int GameManager::m_sNoRepeat = 0x40000000;                  // 0x00B63C20  GameManager::m_sNoRepeat
-unsigned int GameManager::m_sNewAward = 0x20000000;                  // 0x00B63C24  GameManager::m_sNewAward
-unsigned int GameManager::m_sAnyAward = 0x10000000;                  // 0x00B63C28  GameManager::m_sAnyAward
+unsigned int GameManager::m_sThreshHit = 0x80000000;  // 0x00B63C1C  GameManager::m_sThreshHit
+unsigned int GameManager::m_sNoRepeat = 0x40000000;  // 0x00B63C20  GameManager::m_sNoRepeat
+unsigned int GameManager::m_sNewAward = 0x20000000;  // 0x00B63C24  GameManager::m_sNewAward
+unsigned int GameManager::m_sAnyAward = 0x10000000;  // 0x00B63C28  GameManager::m_sAnyAward
 extern const char* g_GameManager_soundPackages[7] = {
 	"StreamsMulti.pck", "SoundBanks.pck", "StreamsEng.pck", "StreamsFra.pck",
 	"StreamsIta.pck", "StreamsGer.pck", "StreamsSpa.pck"
-};          // 0x00B63C2C
+};  // 0x00B63C2C
 SumoPlatformTitleId g_GameManager_titleIds[7] =
 {
 	{ "BLES01646", "BLES01646", 7 },
@@ -147,28 +136,25 @@ SumoPlatformTitleId g_GameManager_titleIds[7] =
 	{ "NPUB31090", "BLUS30839", 10 },
 	{ "NPHB00519", "BLAS50540", 10 },
 	{ 0, 0, 0 }
-};    // 0x00B63C48
-// the game's title ids (the console releases'; handed on unused on PC)
-int g_bDLCCorrupt;                                                           // 0x00BC7390
-int g_bDLCCorruptWarningDisplayed;                                           // 0x00BC7394
-int GameManager::m_bPastTitleScreen;                                             // 0x00BC73C0
-int g_tDLCState;                                                             // 0x00BC73CC
-int g_bResetDLC;                                                             // 0x00BC73D0
-int g_bDLCProcessComplete;                                       // 0x00BC73D4
-ResourceList g_ResourceList_Static;                // 0x00BC7428
+};  // 0x00B63C48
+int g_bDLCCorrupt;  // 0x00BC7390
+int g_bDLCCorruptWarningDisplayed;  // 0x00BC7394
+int GameManager::m_bPastTitleScreen;  // 0x00BC73C0
+int g_tDLCState;  // 0x00BC73CC
+int g_bResetDLC;  // 0x00BC73D0
+int g_bDLCProcessComplete;  // 0x00BC73D4
+ResourceList g_ResourceList_Static;  // 0x00BC7428
 // the dynamic initializer of the game's configuration (no destructor is registered)
-GameConfig g_GameConfig;                                           // 0x00BC7430
-static ResourceList m_GlobalAudioData;                  // 0x00BC742C
-SlStringT<char> g_StatdataTxtName("statdata.txt");                                 // 0x00BC7548  only constructed and destroyed
+GameConfig g_GameConfig;  // 0x00BC7430
+static ResourceList m_GlobalAudioData;  // 0x00BC742C
+SlStringT<char> g_StatdataTxtName("statdata.txt");  // 0x00BC7548  only constructed and destroyed
 
 namespace
 {
-	// GameManager members past the bases (it has three, so nothing is generated for them)
-
 	const unsigned int kStatValueMask = 0xFFFFFF;
 	const unsigned int kStatFlagsMask = 0xFF000000;
 
-	const unsigned int kTagLineSize = 0x96;
+	const unsigned int kTagLineSize = 150;
 
 	const float kQuitFadeTime = 0.2f;
 
@@ -189,7 +175,7 @@ namespace
 		kAppId_DLC3 = 0x422B6
 	};
 
-	const unsigned int kTagLineBufferSize = 0x96;
+	const unsigned int kTagLineBufferSize = 150;
 
 	enum
 	{
@@ -220,8 +206,8 @@ namespace
 	const float kVoiceIconOffDelay = 0.5f;
 	const float kSoundWait = 0.01f;
 
-	// kept: the DLC callback, its address passed to AddDLCCallbackFunc
-	void OnDLCCallback(SumoDLCCallbackData* data)                    // 0x006755D0
+	// the DLC callback, its address passed to AddDLCCallbackFunc
+	void OnDLCCallback(SumoDLCCallbackData* data)  // 0x006755D0
 	{
 		if (data->m_status == 0)
 		{
@@ -229,45 +215,44 @@ namespace
 		}
 		if (data->m_status == 1)
 		{
-			g_tDLCState = 1;
+			g_tDLCState = kDLCState_Pending;
 			g_bDLCProcessComplete = 1;
 		}
 	}
 }
 
-char g_GameManager_StickerName[0x40];                                // 0x00BC75D0
+char g_GameManager_StickerName[64];  // 0x00BC75D0
 
-// debug toggles, also exposed by RaceHandler (the original's names)
-int g_PresenceDebugDrawEnabled;                                             // 0x00BC7384
-int g_SignInDebugDrawEnabled;                                               // 0x00BC7388
+// debug toggles
+int g_PresenceDebugDrawEnabled;  // 0x00BC7384
+int g_SignInDebugDrawEnabled;  // 0x00BC7388
 
-void SeThreadResumeRenderTask(SlRenderContext&, void*);                                            // 0x00675080
+void SeThreadResumeRenderTask(SlRenderContext&, void*);  // 0x00675080
 
-int g_GameManager_debugResetNetwork;                 // 0x00BC739C
-int g_GameManager_debugShowSignIn;                   // 0x00BC7378
-int g_GameManager_debugShowOnlineSignIn;             // 0x00BC737C
-int g_GameManager_debugIssueAchievements;            // 0x00BC7380
-int g_GameManager_gameDatabaseLoaded;                // 0x00BC738C
+int g_GameManager_debugResetNetwork;  // 0x00BC739C
+int g_GameManager_debugShowSignIn;  // 0x00BC7378
+int g_GameManager_debugShowOnlineSignIn;  // 0x00BC737C
+int g_GameManager_debugIssueAchievements;  // 0x00BC7380
+int g_GameManager_gameDatabaseLoaded;  // 0x00BC738C
 // the Wwise file packages: StreamsMulti, SoundBanks, then the streams of English, French, Italian,
 // German and Spanish; their ids beside them
-unsigned int g_GameManager_soundPackageIds[7];       // 0x00BC73A0
+unsigned int g_GameManager_soundPackageIds[7];  // 0x00BC73A0
 // OnUpdate's pack_file: the gameassets, frontend and gamedata pack file systems
-SlFileSystemPackFile* g_GameManager_OnUpdate_packFile[3];   // 0x00BC7610
-void ResourceManager_FlushGlobalResources();                // 0x0072BB80
+SlFileSystemPackFile* g_GameManager_OnUpdate_packFile[3];  // 0x00BC7610
+void ResourceManager_FlushGlobalResources();  // 0x0072BB80
 
-int GameManager::m_bSoftResetToTitle;                                             // 0x00BC73C8
+int GameManager::m_bSoftResetToTitle;  // 0x00BC73C8
 
-GameManager* GameManager::ms_pSE_RTTI_SINGLETON;                           // 0x00E9A408
-int GameManager::m_bPassingTitleScreen;                                     // 0x00BC73C4
+GameManager* GameManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A408
+int GameManager::m_bPassingTitleScreen;  // 0x00BC73C4
 
-// the game data load is running (a folded getter, 0x004F3BE0)
+// the game data load is running
 bool GameManager::IsGameDataLoading() const
 {
 	return m_state == kState_GameDataLoading;
 }
 
-// StateTimer has no file of its own; its one out-of-line member sits next to the HUD overlay
-// code. True once the elapsed time reaches the limit.
+// True once the elapsed time reaches the limit.
 bool StateTimer::HasExpired() const
 {
 	return m_fElapsed >= m_fLimit;                                      // true once the limit is reached
@@ -276,11 +261,11 @@ bool StateTimer::HasExpired() const
 // 0x0066F540 folded on PC with CameoObjectManager::OnReset
 int GameManager::OnReset()
 {
-	return this->::SeManagerBase::OnReset();
+	return SeManagerBase::OnReset();
 }
 
 // the pop-up close callback of OnSumoUserEvent: soft resets to the title screen
-void OnSignInPopUpClosed(void*, int)                                   // 0x00674B10
+void OnSignInPopUpClosed(void*, int)  // 0x00674B10
 {
 	SoftResetManager::ms_pSE_RTTI_SINGLETON->Reset(SoftResetType_SignIn);
 	if (static_cast<unsigned char>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_listenerOnCamera) != 0)
@@ -302,7 +287,7 @@ void GameManager_OnPlatformEvent(int event, void*, void*)
 	}
 	if (event == 6)
 	{
-		if ((RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing || RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown) &&
+		if ((RaceHandler::m_eRaceSituation == eRaceSituation_Racing || RaceHandler::m_eRaceSituation == eRaceSituation_Countdown) &&
 			!GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.IsPaused())
 		{
 			for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -326,7 +311,7 @@ void GameManager_OnPlatformEvent(int event, void*, void*)
 			{
 				if (GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.IsPaused())
 				{
-					cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Pause, OutputRouting_Main);
+					cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Pause, OutputRouting_Main);
 				}
 				else
 				{
@@ -335,7 +320,7 @@ void GameManager_OnPlatformEvent(int event, void*, void*)
 			}
 			else
 			{
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
 			}
 		}
 	}
@@ -396,7 +381,7 @@ int GameManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 4);
 	SeApp::ms_pSingleton->AddCallback(this, 5);
 	SaveLoadBridge::Initialise();
-	SlInput::SetEventHandler(static_cast<SlInputEventHandler*>(this));
+	SlInput::SetEventHandler(this);
 	return SeManagerBase::OnOpen();
 }
 
@@ -585,14 +570,8 @@ void GameManager::SetStickerNotToBeNewAnyMoreByIndex(::User* user, unsigned int 
 	}
 }
 
-// AwardAchievement: the master user's achievement (by id) issued through the platform's achievement
-// system; the PC body takes the sticker name (for the error message) and the id -- two arguments where the
-// matched symbol has one. ModifySticker: a user's sticker stat (by the FNV-1a hash of its name) gains an
-// amount (or the bits, when asked); reaching its threshold awards it: the first award (m_sAnyAward) of the
-// master pad user is remembered (the last eight, and the profile's three slots, sent to the party when
-// online), the racer of that user is told (scoring message HASH_Score_SpecialStickerAwarded with the name), a non-repeatable
-// sticker is closed (m_sNoRepeat), the award flagged new and the achievement issued for the master
-// device's user. The FNV-1a string hash (with a seed) is HashName (SlCore FnvHashLiteral.h).
+// Issues the master user's achievement with the given id. The name is only used in the error message, when no
+// achievement has that id.
 void GameManager::AwardAchievement(const char* name, int id)
 {
 	if (m_configuredDemo != 0)
@@ -665,7 +644,7 @@ char* GameManager::GetTutorialString(unsigned char index, unsigned char)
 	if (index < m_numTutorials && m_pTutorialSheet != 0)
 	{
 		const int text = m_pTutorialSheet->GetColumnByIndex(index)->GetInt("TutTextHash", 0);
-		return static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+		return EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 			->GetTextString(Hash("HUD_1PLAYER_P1"), text);
 	}
 	return 0;
@@ -757,7 +736,7 @@ bool GameManager::IsResidentDataLoaded()
 
 void GameManager::ReturnToFrontEnd()
 {
-	SoftResetManager::ms_pSE_RTTI_SINGLETON->RemoveListener(static_cast<SoftResetInterface*>(this));
+	SoftResetManager::ms_pSE_RTTI_SINGLETON->RemoveListener(this);
 	RaceApp_FrontEndManager::ms_pSE_RTTI_SINGLETON->OnTrigger();
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_returnToFrontEnd = 1;
 }
@@ -797,7 +776,7 @@ void GameManager::ChangeTagString(const char* text)
 	CSizedStringGen* const tagLine = m_pTagLine;
 	sprintf_s(tagLine->m_pBuffer, kTagLineSize, "%s", text);
 	const unsigned int object = Hash("TAGLINE\\TAGLINE");
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(object, m_pTagLine);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(object, m_pTagLine);
 }
 
 int GameManager::IsGameTournament()
@@ -823,7 +802,7 @@ void GameManager::InitNextTournamentRound()
 // a sign-in change of the master user resets the DLC state and, when it matters (profile loaded,
 // online menus or a network game), opens the "signed in user changed" pop-up; a lost connection
 // during an online session opens the "network connection lost" one
-void OnSumoUserEvent(SumoUserEvent* event)                              // 0x00675940
+void OnSumoUserEvent(SumoUserEvent* event)  // 0x00675940
 {
 	if (event == 0)
 	{
@@ -832,7 +811,6 @@ void OnSumoUserEvent(SumoUserEvent* event)                              // 0x006
 	switch (event->m_kind)
 	{
 	case kUserEvent_ConnectionChanged:
-	{
 		if (event->m_user == 0)
 		{
 			return;
@@ -850,7 +828,6 @@ void OnSumoUserEvent(SumoUserEvent* event)                              // 0x006
 			PopUpManager::ms_pSE_RTTI_SINGLETON->SetReturnFocus(1);
 		}
 		break;
-	}
 	case kUserEvent_SignInChanged:
 	{
 		if (event->m_user == 0)
@@ -1014,7 +991,7 @@ void GameManager::ModifySticker(::User* user, const char* name, int amount, unsi
 					if (recent < 8)
 					{
 						m_justAwarded[recent] = static_cast<char>(index);
-						::cASNProfile* const profile = g_ASNProfile;
+						cASNProfile* const profile = g_ASNProfile;
 						if (profile != 0)
 						{
 							for (unsigned int slot = 0; slot < 3; ++slot)
@@ -1024,7 +1001,7 @@ void GameManager::ModifySticker(::User* user, const char* name, int amount, unsi
 									profile->m_stickers[slot] = index;
 									if (Network_IsJoinedGame())
 									{
-										const ::cASNProfile* const p = g_ASNProfile;
+										const cASNProfile* const p = g_ASNProfile;
 										Network_SetLocalStickers(PartyManager::GetMasterMember(), p->m_stickers[0],
 											p->m_stickers[1], p->m_stickers[2]);
 									}
@@ -1042,7 +1019,7 @@ void GameManager::ModifySticker(::User* user, const char* name, int amount, unsi
 				Racer* const racer = RaceHandler::GetCar(i);
 				if (racer != 0 && racer->m_pUser != 0 && racer->m_pUser == user)
 				{
-					strcpy_s(g_GameManager_StickerName, 0x40, name);
+					strcpy_s(g_GameManager_StickerName, sizeof(g_GameManager_StickerName), name);
 					SMS::MsgParam param;
 					param.m_string = g_GameManager_StickerName;
 					racer->HandleScoringMessage(HASH_Score_SpecialStickerAwarded, &param, 1);
@@ -1064,11 +1041,10 @@ void GameManager::ModifySticker(::User* user, const char* name, int amount, unsi
 	static_cast<StatSimple*>(stat)->m_params.m_value = high | count;
 }
 
-// OnMessage logs the trigger message (its id, the trigger's name and tag, the car's name) and calls two
-// empty hooks (the shared empty body, file-local here).
+// OnMessage logs the trigger message (its id, the trigger's name and tag, the car's name).
 void GameManager::OnMessage(SeMessageBase* message)
 {
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 0xE8F);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 3727);
 	const SeNodeBase* const trigger = message->m_pTarget.Get();
 	const char* tag = trigger->m_pTag;
 	if (tag == 0)
@@ -1078,8 +1054,6 @@ void GameManager::OnMessage(SeMessageBase* message)
 	const char* name = trigger->GetName();
 	const char* const car = message->m_name.AsChar();
 	SlDebugPrintf(SlDebugLevel_Info, "Race Manager got Message Id:%d from Trigger:%s Caused by Car:%s With Tag:%s", message->m_value, car, name, tag);
-	// Then an empty function is called twice, the second time with the message:
-	// empty calls are left out of the source (USER 2026-11-15)
 }
 
 void GameManager::QuitGame()
@@ -1117,7 +1091,7 @@ void GameManager::QuitGame()
 		SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_singleStep = 1;
 		if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
 		{
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kQuitFadeTime, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kQuitFadeTime, eFaderOptions_OverEverything);
 		}
 	}
 }
@@ -1134,11 +1108,11 @@ void SumoPlatform_RenderDebugInformation()
 		const SlKeyboard* const keyboard = static_cast<const SlKeyboard*>(keyboards[0]);
 		if (keyboard != 0)
 		{
-			if (keyboard->GetKeyPressed(0, ::kSlKey_8) != 0)
+			if (keyboard->GetKeyPressed(0, kSlKey_8) != 0)
 			{
 				g_SignInDebugDrawEnabled = g_SignInDebugDrawEnabled == 0;
 			}
-			if (keyboard->GetKeyPressed(0, ::kSlKey_9) != 0)
+			if (keyboard->GetKeyPressed(0, kSlKey_9) != 0)
 			{
 				g_PresenceDebugDrawEnabled = g_PresenceDebugDrawEnabled == 0;
 			}
@@ -1182,7 +1156,7 @@ void SumoPlatform_RenderDebugInformation()
 				break;
 			}
 			const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(500.0f, y, 0.0f, 1.0f);
-			SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text.AsChar(), colour, 0x10, -1.0f, -1.0f);
+			SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text.AsChar(), colour, 16, -1.0f, -1.0f);
 			y += 20.0f;
 		}
 	}
@@ -1206,14 +1180,14 @@ void SumoPlatform_RenderDebugInformation()
 				line += " presence: ";
 				line += user->m_presence.m_info.m_id;
 				const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(500.0f, y, 0.0f, 1.0f);
-				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, line.AsChar(), colour, 0x10, -1.0f, -1.0f);
+				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, line.AsChar(), colour, 16, -1.0f, -1.0f);
 			}
 			else
 			{
 				user->GetOnlineName(text);
 				text += " presence: NOT ONLINE - NO PRESENCE SET.";
 				const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(500.0f, y, 0.0f, 1.0f);
-				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text.AsChar(), colour, 0x10, -1.0f, -1.0f);
+				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text.AsChar(), colour, 16, -1.0f, -1.0f);
 			}
 			y += 20.0f;
 		}
@@ -1283,8 +1257,7 @@ GameManager::~GameManager()
 	delete m_pTagLine;
 }
 
-// SoftReset (of SoftResetInterface, with this at the base): flags the reset, quits the
-// game and, when the game state was 0x17, moves it to 0x11; true in that case.
+// flags the reset and quits the game; when the state was kState_SoftReset it becomes kState_Racing. Returns true in that case.
 int GameManager::SoftReset()
 {
 	m_bSoftResetToTitle = 1;
@@ -1297,7 +1270,6 @@ int GameManager::SoftReset()
 	return racing;
 }
 
-// the destructor body: it only resets the vtable pointer (inlined in its deleting destructor 0x00675900)
 SlInputEventHandler::~SlInputEventHandler()
 {
 }
@@ -1328,11 +1300,10 @@ SeOnGameResult GameManager::OnGameStop(unsigned int stopType)
 // ConfigParse reads "config\config.txt" (when present) for the demo switches: E3DEMO=1,
 // GAMESCOM_DEMO=1 and CONFIGUREDDEMO=1.
 // NOTAGLINE=1 is looked for but ignored: the tag line flag is always set.
-
 void GameManager::ConfigParse()
 {
-	char path[0x32];
-	sprintf_s(path, 0x32, "config\\config.txt");
+	char path[50];
+	sprintf_s(path, sizeof(path), "config\\config.txt");
 	ResourceData* const resource = g_pResourceManager->GetResource(SlStringT<char>(path));
 	const int exists = ResourceManager::FileExists(SlStringT<char>(path));
 	const char* const text = exists != 0 ? static_cast<const char*>(resource->m_data) : 0;
@@ -1369,7 +1340,7 @@ void GameManager::TournamentSetRound(unsigned int round)
 	if (!ToolSceneManager()->IsSceneCreated(Hash("FRUIT_MACHINE")))
 	{
 		g_pResourceManager->LoadResource(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine"),
-			::eResourceType_SumoTool, true);
+			eResourceType_SumoTool, true);
 	}
 	const TrackInfo* const track = GameDatabase::GetTrack(g_GameConfig.m_pEvent->m_tracks[round]);
 	const char* loadingScreen = track->m_pLoadingScreen;
@@ -1379,13 +1350,13 @@ void GameManager::TournamentSetRound(unsigned int round)
 	}
 	char resource[100];
 	sprintf_s(resource, sizeof(resource), "ui\\frontend\\Loading_WorldTour\\%s", loadingScreen);
-	g_pResourceManager->LoadResource(SlStringT<char>(resource), ::eResourceType_SumoTool, true);
+	g_pResourceManager->LoadResource(SlStringT<char>(resource), eResourceType_SumoTool, true);
 	m_quitting = 0;
 	m_round = round;
 	GrandPrixTournament::SetRound(round);
 	m_state = kState_ResidentLoaded;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_singleStep = 1;
-	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kQuitFadeTime, ::eFaderOptions_OverEverything);
+	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kQuitFadeTime, eFaderOptions_OverEverything);
 }
 
 void GameManager::TournamentProgressRound()
@@ -1440,7 +1411,7 @@ void GameManager::OnEvent(const SlInputDevice& device, SlInputEvent::SlEventType
 	{
 		return;
 	}
-	const int racing = RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing || RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown;
+	const int racing = RaceHandler::m_eRaceSituation == eRaceSituation_Racing || RaceHandler::m_eRaceSituation == eRaceSituation_Countdown;
 	if (SumoPlatform::GetInstance()->m_userManager.GetMasterUser() == 0)
 	{
 		return;
@@ -1476,8 +1447,7 @@ void GameManager::OnEvent(const SlInputDevice& device, SlInputEvent::SlEventType
 
 // A level is valid when it has a name, an entity if one is asked for, and either nav data on disc or
 // a locator tagged TestLoc1 in the scene. Whatever is wrong is printed.
-
-int GameManager::ValidateGame(SePtr<SeInstanceEntityNode > entity, SlStringT<char>* level, unsigned int entityRequired)
+int GameManager::ValidateGame(SePtr<SeInstanceEntityNode> entity, SlStringT<char>* level, unsigned int entityRequired)
 {
 	SlStringT<char> errors("");
 	int valid = 1;
@@ -1503,7 +1473,7 @@ int GameManager::ValidateGame(SePtr<SeInstanceEntityNode > entity, SlStringT<cha
 		path += NavUtils::GetPlatformNavExtension();
 		if (!ResourceManager::FileExists(path))
 		{
-			Se_TPointerArray<SeManagedNode > found;
+			Se_TPointerArray<SeManagedNode> found;
 			if (SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag("TestLoc1", found) == 0)
 			{
 				valid = 0;
@@ -1544,11 +1514,11 @@ SumoPresenceData PresenceCallBackFunc(SumoUser* user)
 			break;
 		case eFrontEndMode_Online:
 			text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_ONLINE"));
-			if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+			if (RaceHandler::m_eRaceType == eRaceType_Arena)
 			{
 				text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_ONLINE_ARENA"));
 			}
-			if (RaceHandler::m_eRaceType == ::eRaceType_Race)
+			if (RaceHandler::m_eRaceType == eRaceType_Race)
 			{
 				text = ToolSceneManager()->GetTextString(Hash("POP_UP_SAVINIG_ICON"), Hash("PRESENCE_ONLINE_RACE"));
 			}
@@ -1656,7 +1626,7 @@ void GameManager::OnPostManagersInitialised()
 		init.m_achievementsEnabled = 1;
 		init.m_userInfoEnabled = 1;
 	}
-	g_ASNProfile = new ::cASNProfile();
+	g_ASNProfile = new cASNProfile();
 	init.m_freeSpaceRequiredKB = SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->GetFreeSpaceRequiredKB();
 	platform->Init(init);
 	platform->m_userManager.AddUserCallbackFunc(OnSumoUserEvent);
@@ -1704,7 +1674,6 @@ void GameManager::OnPostManagersInitialised()
 // "EmArea_Uid_Track_0", else the first area, else an entity tagged so in the track editor. The
 // first enabled pad of four drives "amy" in "FreeDriveNoAI". Without a pad, a valid level or the
 // game mode the start stops (flag 1); without a level the race starts as it is.
-
 SeOnGameResult GameManager::OnGameStart(unsigned int type)
 {
 	static const char* k_AREA_UID = "genericlevel.SE_AREA_Terrain.Model[12. 4.2.3340.25. 3.2011.0.000145]";  // 0x00B63D04
@@ -1743,7 +1712,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			track = "SSH_Hard";
 		}
 
-		SePtr<SeInstanceEntityNode > level(static_cast<SeInstanceEntityNode*>(
+		SePtr<SeInstanceEntityNode> level(static_cast<SeInstanceEntityNode*>(
 			SeAreaManager::ms_pSE_RTTI_SINGLETON->FindInstance(k_AREA_UID).Get()));
 		if (level == 0)
 		{
@@ -1752,7 +1721,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			if (level == 0)
 			{
 				{
-					Se_TPointerArray<SeManagedNode > found;
+					Se_TPointerArray<SeManagedNode> found;
 					if (SeAreaManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag(k_AREA_TAG, found) != 0 ||
 						SeAreaManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag(k_AREA_TAG_ARENA, found) != 0)
 					{
@@ -1775,7 +1744,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 						}
 						else
 						{
-							SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 0x6E9);
+							SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1769);
 							SlDebugPrintf(SlDebugLevel_Error, "There are no areas in the area manager, whoops");
 						}
 						--SeAreaManager::ms_pSE_RTTI_SINGLETON->m_instanceWalks;
@@ -1786,7 +1755,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			SeManagerBase* const editor = SeApp::ms_pSingleton->FindManager("TrackEditorManager");
 			if (editor != 0)
 			{
-				Se_TPointerArray<SeManagedNode > found;
+				Se_TPointerArray<SeManagedNode> found;
 				if ((editor->FindInstancesByTag(k_AREA_TAG, found) != 0 ||
 					editor->FindInstancesByTag(k_AREA_TAG_ARENA, found) != 0) &&
 					found[0]->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
@@ -1809,7 +1778,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 		}
 		if (count == 0 || static_cast<unsigned int>(pad) >= count || (*g_pInputDevices)[pad] == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 0x708);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1800);
 			SlDebugPrintf(SlDebugLevel_Error, "No gamepad found. Attach a gamepad and restart.");
 			SeOnGameResult stopped;
 			stopped.m_flags = 1;
@@ -1817,7 +1786,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 		}
 		if (!ValidateGame(level, &track, 1))
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 0x710);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1808);
 			SlDebugPrintf(SlDebugLevel_Error, "Game was stopped. Game is not valid!");
 			SeOnGameResult stopped;
 			stopped.m_flags = 1;
@@ -1829,7 +1798,7 @@ SeOnGameResult GameManager::OnGameStart(unsigned int type)
 			g_GameConfig.Reset();
 			if (g_GameConfig.SetEventInfo(mode) == 0)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 0x71C);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameManager.cpp", 1820);
 				SlDebugPrintf(SlDebugLevel_Error, "Game was stopped. GameMode data %s not loaded!", mode.AsChar());
 				SeOnGameResult stopped;
 				stopped.m_flags = 1;
@@ -2005,7 +1974,7 @@ void GameManager::OnUpdate()
 			g_pResourceManager->UnloadMemoryResidentPackFile("gamedata");
 			if (ResourceManager::FileExists(SlStringT<char>(g_GameManager_configFile)))
 			{
-				g_pResourceManager->LoadResource(SlStringT<char>(g_GameManager_configFile), ::eResourceType_Text, false);
+				g_pResourceManager->LoadResource(SlStringT<char>(g_GameManager_configFile), eResourceType_Text, false);
 			}
 			m_state = kState_ConfigLoading;
 		}
@@ -2052,7 +2021,6 @@ void GameManager::OnUpdate()
 		}
 		break;
 	case kState_SoundPackages:
-	{
 		switch (SumoPlatform::GetInstance()->m_language)
 		{
 		case SumoPlatformLanguage_French:
@@ -2078,7 +2046,6 @@ void GameManager::OnUpdate()
 		m_soundWaitTimer = 0.0f;
 		m_state = kState_SoundWait;
 		break;
-	}
 	case kState_SoundWait:
 		m_soundWaitTimer = m_soundWaitTimer + SeClockManager::ms_pSE_RTTI_SINGLETON->m_time;
 		if (m_soundWaitDuration <= m_soundWaitTimer)
@@ -2115,7 +2082,7 @@ void GameManager::OnUpdate()
 				{
 					ToolSceneManager()->CreateScene(Hash("TAGLINE"), true, 0);
 				}
-				sprintf_s(m_pTagLine->m_pBuffer, 0x96, "SONIC & ALL*STARS RACING TRANSFORMED ALPHA BUILD (%d - %s %s)",
+				sprintf_s(m_pTagLine->m_pBuffer, kTagLineBufferSize, "SONIC & ALL*STARS RACING TRANSFORMED ALPHA BUILD (%d - %s %s)",
 					SE_BUILD_NUMBER, SE_BUILD_DATE("Jan 15 2014"), SE_BUILD_TIME("10:38:10"));
 				ToolSceneManager()->ChangeTextObjectString(Hash("TAGLINE\\TAGLINE"), m_pTagLine);
 			}
@@ -2153,11 +2120,11 @@ void GameManager::OnUpdate()
 		char loading[100];
 		if (strcmp(screen, "(unknown)") != 0)
 		{
-			sprintf_s(loading, 100, "ui\\frontend\\Loading_WorldTour\\%s", screen);
+			sprintf_s(loading, sizeof(loading), "ui\\frontend\\Loading_WorldTour\\%s", screen);
 		}
 		else
 		{
-			sprintf_s(loading, 100, "ui\\frontend\\Loading_WorldTour\\%s", "Loading_Afterburner");
+			sprintf_s(loading, sizeof(loading), "ui\\frontend\\Loading_WorldTour\\%s", "Loading_Afterburner");
 		}
 		const bool loaded = !g_pResourceManager->IsLoading(SlStringT<char>("ui\\frontend\\fruitmachine\\fruitmachine")) &&
 			!g_pResourceManager->IsLoading(SlStringT<char>(loading));
@@ -2178,7 +2145,7 @@ void GameManager::OnUpdate()
 		if (!EmSumoToolNode::IsFadeActive())
 		{
 			g_AnimSequence.OnExit();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
 			if (ToolSceneManager()->IsSceneCreated(Hash("FRUIT_MACHINE")))
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasFinishedFruitMachine();

@@ -3,40 +3,43 @@
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlInput/Common/SlMouse.h"
-
 #include "SlInput/Common/SlMouse_Platform.h"
 #include "SlInput/Common/SlTouchPad.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlInput/Common/SlMousePosition.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlCore/Common/SlDebug.h"
+#include "SlInput/Common/SlGamepadXbox_Platform.h"
+#include "SlInput_Platform.h"
 #include <dinput.h>
 #include <new>
 #include <string.h>
 #include <vector>
 #include <windows.h>
-#include "SlCore/Common/SlDebug.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlGamepadXbox_Platform.h"
 
-float g_SlInput_screenWidth = 1000.0f;                                // 0x00B15450
-float g_SlInput_screenHeight = 1000.0f;                               // 0x00B15454
-extern IDirectInput8A* g_SlInput_Platform_directInput;                      // 0x00BC5E90
-extern HWND g_SlInput_Platform_window;                                      // 0x00B14838
-int g_SlMouse_Platform_exclusive;                                            // 0x00BC5EF4
-int g_SlMouse_Platform_foreground = 1;                                // 0x00B14B88
-// The state read this frame becomes the gamepad's: a button mask, the cursor's place in the window
-// (when it shows; kept within the window when that flag is set, and the focus channel's position
-// follows it), then the three movement axes and the two main buttons.
-int g_SlMouse_Platform_clipCursor = 1;   // 0x00B14B8C the cursor is held within the window
+float g_SlInput_screenWidth = 1000.0f;  // 0x00B15450
+float g_SlInput_screenHeight = 1000.0f;  // 0x00B15454
+int g_SlMouse_Platform_exclusive;  // 0x00BC5EF4
+int g_SlMouse_Platform_foreground = 1;  // 0x00B14B88
+int g_SlMouse_Platform_clipCursor = 1;  // 0x00B14B8C the cursor is held within the window
 unsigned int g_SlMouse_Platform_ButtonPairs[16] = { 1, 0x10, 2, 0x20, 4, 0x40, 8, 0x80, 0x10, 0x100, 0x20, 0x200, 0x40, 0x400, 0x80, 0x800 }; // 0x00B14B90
-unsigned int g_SlMouse_Platform_AnalogPairs[14] = { 0, 0, 1, 1, 2, 0x19, 3, 0x1A, 4, 0x1B, 6, 0xA, 7, 0xB }; // 0x00B14BD0
-unsigned int g_SlMouse_Platform_AnalogMappings[28] = { 0, SlInputAnalogMapping::kShape_Round, 0x3C23D70A, 1, 1, SlInputAnalogMapping::kShape_RoundNegate, 0x3C23D70A, 0, 0x19, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF, 0x1A, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF, 0x1B, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF, 0xA, SlInputAnalogMapping::kShape_Direct, 0, 0, 0xB, SlInputAnalogMapping::kShape_Direct, 0, 0 }; // 0x00B14C08
-int g_SlMouse_Platform_clipToWindow;                                         // 0x00BC5EF8
-SlStringT<char> g_SlMouse_Platform_lostEvent(" Mouse device lost focus, attempting acquire. ");                              // 0x00BC5EFC
-SlStringT<char> g_SlMouse_Platform_acquiredEvent(" Mouse device had lost focus, focus re-acquired. ");                          // 0x00BC5F1C
+unsigned int g_SlMouse_Platform_AnalogPairs[14] = { 0, 0, 1, 1, 2, 25, 3, 26, 4, 27, 6, 10, 7, 11 }; // 0x00B14BD0
+unsigned int g_SlMouse_Platform_AnalogMappings[28] =
+{
+	0, SlInputAnalogMapping::kShape_Round, 0x3C23D70A, 1,
+	1, SlInputAnalogMapping::kShape_RoundNegate, 0x3C23D70A, 0,
+	0x19, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF,
+	0x1A, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF,
+	0x1B, SlInputAnalogMapping::kShape_Direct, 0, 0xFFFFFFFF,
+	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
+}; // 0x00B14C08
+int g_SlMouse_Platform_clipToWindow;  // 0x00BC5EF8
+SlStringT<char> g_SlMouse_Platform_lostEvent(" Mouse device lost focus, attempting acquire. ");  // 0x00BC5EFC
+SlStringT<char> g_SlMouse_Platform_acquiredEvent(" Mouse device had lost focus, focus re-acquired. ");  // 0x00BC5F1C
 
 // the DirectInput mouse
-
 SlMouse_Platform::SlMouse_Platform()
 {
 	m_pDevice = 0;
@@ -89,6 +92,9 @@ void SlMouse_Platform::Open()
 	SlGamepad::Open();
 }
 
+// The state read this frame becomes the gamepad's: a button mask, the cursor's place in the window
+// (when it shows; kept within the window when that flag is set, and the focus channel's position
+// follows it), then the three movement axes and the two main buttons.
 void SlMouse_Platform::ProcessState()
 {
 	unsigned int buttons = 0;
@@ -164,17 +170,17 @@ int SlMouse_Platform::Init(const void* instanceIn)
 	HRESULT result = g_SlInput_Platform_directInput->CreateDevice(instance->guidInstance, &m_pDevice, 0);
 	if (result < 0 || m_pDevice == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 0x111);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 273);
 		SlDebugPrintf(SlDebugLevel_Error, "Failed to create device interface for %s, DInput ErrorCode:%x\n", m_name, result);
 	}
 	else if ((result = m_pDevice->SetCooperativeLevel(g_SlInput_Platform_window, cooperation)) < 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 0x118);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 280);
 		SlDebugPrintf(SlDebugLevel_Error, "Failed to set cooperative level for %s, DInput ErrorCode:%x\n", m_name, result);
 	}
 	else if ((result = m_pDevice->SetDataFormat(&c_dfDIMouse2)) < 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 0x11F);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlMouse_Platform.cpp", 287);
 		SlDebugPrintf(SlDebugLevel_Error, "Failed to set data format for %s, DInput ErrorCode:%x\n", m_name, result);
 	}
 	else
@@ -299,7 +305,6 @@ void SlMouse_Platform::SetPosition(float x, float y)
 }
 
 // the mouse base
-
 void SlMouse::Close()
 {
 	ResetStates();

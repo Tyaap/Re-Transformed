@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. A weapon sound event: GameAudioManager::GetEventId plays event `weaponType * 20 + event` of the
+// A weapon sound event: GameAudioManager::GetEventId plays event `weaponType * 20 + event` of the
 // weapon definition (the All-Star weapons from their own block), whose events are the WeaponAudioInfo record
 // columns read in this order (WeaponAudioInfo::Populate, g_AllStarWeaponAudioEvents). Names and values from those
 // column names. Guessed: the type name (after kRumbleType).

@@ -1,6 +1,6 @@
-#include "Libraries/Race/Source/Race_GameTypePanzaSpawner.h"
+#include "Race_GameTypePanzaSpawner.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Race_GameTypePanza.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypePanzaEnemy.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeTrackBase.h"
@@ -12,11 +12,11 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
-#include <stdio.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
 
 // Back to done with nothing spawned (the timer and count cleared), then Activate starts it waiting.
 void Panza_WaveSpawner::Reset()
@@ -136,24 +136,21 @@ bool Panza_WaveSpawner::SpawnObject(unsigned int index)
 
 void Panza_WaveSpawner::Update(float dt)
 {
-	PanzaWaveState& state = m_state;
-	switch (state)
+	switch (m_state)
 	{
 	case PanzaWaveState_Waiting:
-	{
 		m_timer = m_timer + dt;
 		if (m_startDelay <= m_timer)
 		{
-			state = PanzaWaveState_Spawning;
+			m_state = PanzaWaveState_Spawning;
 			m_timer = m_interval;
 		}
 		break;
-	}
 	case PanzaWaveState_Spawning:
 	{
 		if (static_cast<unsigned int>(m_count) <= m_spawned)
 		{
-			state = PanzaWaveState_Done;
+			m_state = PanzaWaveState_Done;
 			return;
 		}
 		m_timer = m_timer + dt;
@@ -219,7 +216,7 @@ void Race_GameTypePanza::CreateSpawnersFromFolder(SePtr<SeGraphNode> folder)
 }
 
 // A panza spawner starts empty: an identity transform, no mode or definition, its timers
-// and counts cleared, kind 2.
+// and counts cleared, and the state Done.
 Panza_WaveSpawner::Panza_WaveSpawner()
 {
 	m_timer = 0.0f;

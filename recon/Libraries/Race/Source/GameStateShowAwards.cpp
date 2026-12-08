@@ -3,31 +3,30 @@
 // sticker and the winner's three profile stickers. It stays for ten seconds (or until skipped,
 // except online) and then quits the game; the host of a network game ends the game first.
 //
-// m_texts holds five CSizedStringGen per award (name,
-// two unused, gamer score, number). The k* names and the locals are descriptive guesses.
+// m_texts holds five CSizedStringGen per award (name, two unused, gamer score, number). The k* names and the locals
+// are descriptive guesses.
 #include "CSizedStringGen.inl"
-
 #include "CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "GameState_ShowAwards.h"
 #include "ResourceManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include <stdio.h>
-#include <string.h>
 #include "ToolSceneManager.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SceneHelper.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 
-CSceneHelper g_ShowAwards_stringsScene;                        // 0x00C4F5D0  "POST_RACE_STRINGS"
-static CSceneHelper g_Awards;                               // 0x00C4F630  "AWARDS"
+CSceneHelper g_ShowAwards_stringsScene;  // 0x00C4F5D0  "POST_RACE_STRINGS"
+static CSceneHelper g_Awards;  // 0x00C4F630  "AWARDS"
 
 namespace
 {
@@ -36,7 +35,7 @@ namespace
 	const unsigned int kText_Name = 0;
 	const unsigned int kText_GamerScore = 3;
 	const unsigned int kText_Number = 4;
-	const unsigned int kTextSize = 0x40;
+	const unsigned int kTextSize = 64;
 	const int kMaxAwards = 5;
 	const int kMinColumns = 3;
 	const unsigned int kNumPlayerStickers = 3;
@@ -66,9 +65,7 @@ void GameState_ShowAwards::OnEnter()
 		m_texts[i] = new CSizedStringGen(kTextSize);
 	}
 	OnLoadResources();
-	m_timer.m_fLimit = kShowTime;
-	m_timer.m_fDuration = kShowTime;
-	m_timer.m_fElapsed = 0.0f;
+	m_timer.Start(kShowTime);
 	m_step = kStep_Failed;
 	if (g_ShowAwards_stringsScene.CreateScene("POST_RACE_STRINGS", true, 0))
 	{
@@ -80,8 +77,8 @@ void GameState_ShowAwards::OnEnter()
 
 void GameState_ShowAwards::OnLoadResources()
 {
-	g_pResourceManager->LoadResource(SlStringT<char>(kAwardsResource), ::eResourceType_SumoTool, false);
-	g_pResourceManager->LoadResource(SlStringT<char>(kStickersResource), ::eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kAwardsResource), eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kStickersResource), eResourceType_SumoTool, false);
 }
 
 void GameState_ShowAwards::OnUpdate()
@@ -207,7 +204,6 @@ void GameState_ShowAwards::OnUpdate()
 		break;
 	case kStep_Done:
 	case kStep_Failed:
-	{
 		switch (GetGameMode())
 		{
 		case eGameMode_Online:
@@ -225,7 +221,6 @@ void GameState_ShowAwards::OnUpdate()
 		}
 		GameManager::ms_pSE_RTTI_SINGLETON->QuitGame();
 		break;
-	}
 	}
 }
 

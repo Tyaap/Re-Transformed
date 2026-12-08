@@ -36,12 +36,14 @@ void* MessageAllocator::Allocate()
 	m_freeList = *static_cast<void**>(element);
 	return element;
 }
+
 void MessageAllocator::Free(void* element)
 {
 	*static_cast<void**>(element) = m_freeList;
 	++m_numFree;
 	m_freeList = element;
 }
+
 bool MessageAllocator::InRange(const void* element) const
 {
 	return element >= m_begin && element < m_end;

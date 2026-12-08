@@ -1,4 +1,3 @@
-// its creation and thread beside it in the image (decomp/_unsorted/sub_004D0000.cpp).
 // The CRI Movie sample file reader for the PC: Win32 file calls made on a thread of its own.
 //
 // Names other than the class's are descriptive guesses.

@@ -1,17 +1,14 @@
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
 //
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files).
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SeRender/Common/SeDecal_Attributes.h"
-#include "SeRender/Common/SeDecal.h"
-
-#include "SeRender/Common/SeMaterial.h"
+#include "SeDecal_Attributes.h"
+#include "SeDecal.h"
+#include "SeMaterial.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
@@ -22,21 +19,21 @@ SeDecalManager* SeDecalManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B0 (the decal
 
 void SeDecalData::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("Normal_Cull", SeDataType(2055, 0, 0x7FFFFFFF), &m_normalCull, 1, -1, -1, 0);
-	child1->m_type.m_fMin = -1.0f;
-	child1->m_type.m_fMax = 1.0f;
-	SeAttribute* const child2 = attributes->AddChild("Normal_Alpha_Fade", SeDataType(2055, 0, 0x7FFFFFFF), &m_normalAlphaFade, 1, -1, -1, 0);
-	child2->m_type.m_fMin = -1.0f;
-	child2->m_type.m_fMax = 1.0f;
+	SeAttribute* const normalCull = attributes->AddChild("Normal_Cull", SeDataType(0x807, 0, 0x7FFFFFFF), &m_normalCull, 1, -1, -1, 0);
+	normalCull->m_type.m_fMin = -1.0f;
+	normalCull->m_type.m_fMax = 1.0f;
+	SeAttribute* const normalAlphaFade = attributes->AddChild("Normal_Alpha_Fade", SeDataType(0x807, 0, 0x7FFFFFFF), &m_normalAlphaFade, 1, -1, -1, 0);
+	normalAlphaFade->m_type.m_fMin = -1.0f;
+	normalAlphaFade->m_type.m_fMax = 1.0f;
 }
 
 void SeInstanceDecalNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu* menu)
 {
 	SeDecalData::OnRegisterAttributes(attributes, menu);
-	attributes->AddChild("Sort_Value", SeDataType(5, 0, 0x7FFFFFFF), &m_sortValue, 1, -1, -1, 0);
-	attributes->AddChild("UV_Index", SeDataType(5, 0, 0x7FFFFFFF), &m_uvIndex, 1, -1, -1, 0);
-	attributes->AddChild("Bind_To_Parent", SeDataType(773, 0, 0x7FFFFFFF), &m_bindToParent, 1, -1, -1, 0);
-	attributes->AddChild("Has_Collision", SeDataType(773, 0, 0x7FFFFFFF), &m_hasCollision, 1, -1, -1, 0);
+	attributes->AddChild("Sort_Value", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_sortValue, 1, -1, -1, 0);
+	attributes->AddChild("UV_Index", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_uvIndex, 1, -1, -1, 0);
+	attributes->AddChild("Bind_To_Parent", SeDataType(0x305, 0, 0x7FFFFFFF), &m_bindToParent, 1, -1, -1, 0);
+	attributes->AddChild("Has_Collision", SeDataType(0x305, 0, 0x7FFFFFFF), &m_hasCollision, 1, -1, -1, 0);
 	attributes->AddChild("Num_Triangles", SeDataType(0x40005, 0, 0x7FFFFFFF), &m_numTriangles, 1, -1, -1, 0);
 }
 
@@ -60,7 +57,6 @@ void SeDecalManager::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 // The editor attributes: the material (picked from the type named by the material node class's run-time information),
 // its name, the UV set word (16-bit count, 16-bit type, and the layout as an enum of grid sizes),
 // the surface type and flags; then the decal data's own.
-
 void SeDefinitionDecalNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu* menu)
 {
 	SeAttribute* const material = attributes->AddChild("Material", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_materialNode, 1, -1, -1, 0);
@@ -75,7 +71,7 @@ void SeDefinitionDecalNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu
 	uvSets->AddEnumValue("4 (1x4)", 0x10004);
 	uvSets->AddEnumValue("4 (2x2)", 4);
 	uvSets->AddEnumValue("9 (3x3)", 9);
-	uvSets->AddEnumValue("16 (4x4)", 0x10);
+	uvSets->AddEnumValue("16 (4x4)", 16);
 	attributes->AddChild("Surface_Type", SeDataType(0xB, 0, 0x7FFFFFFF), &m_surfaceType, 1, -1, -1, 0);
 	attributes->AddChild("Surface_Flags", SeDataType(0xB, 0, 0x7FFFFFFF), &m_surfaceFlags, 1, -1, -1, 0);
 	SeDecalData::OnRegisterAttributes(attributes, menu);

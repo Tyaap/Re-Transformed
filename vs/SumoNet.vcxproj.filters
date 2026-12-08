@@ -213,9 +213,6 @@
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetAddrId.h">
       <Filter>SumoNet</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBannedId.h">
-      <Filter>SumoNet</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\SumoNet\SumoNet\SumoNetBoardIds.h">
       <Filter>SumoNet</Filter>
     </ClInclude>

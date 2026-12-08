@@ -6,28 +6,23 @@
 // Ground beyond full extension still counts once touched when its material is in the setup's
 // suspension flags. With the hard collision on, the wheel and the bottom of its travel add their own
 // contact points against the hit object (UserCollisionDetectFullCompression).
-//
-// Calling conventions: whole-program optimisation passes the suspension (and some arguments) in
-// registers; written as ordinary members (differs by design). Reset is inlined into CarPhysics::Reset, the constructor into the parts' constructor, InternalPostCalcExtension
-// into PostCalcExtension.
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Car/SlCarSuspension.h"
+#include "SlCarSuspension.h"
 #include "CarSuspensionSetup.h"
-#include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCarWheel.h"
+#include "SlCarSetupSaveLoad.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/Shared/SlCarPhysics.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlCarPhysics.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
 
 using namespace SlSimdMath;
 
-float g_SlCarSuspension_rayStartOffset = -0.5f;   // 0x00BC1CF0  -0.5: the ray starts this far along the down axis (above the hard point)
+float g_SlCarSuspension_rayStartOffset = -0.5f;  // 0x00BC1CF0  -0.5: the ray starts this far along the down axis (above the hard point)
 
 namespace
 {
@@ -169,7 +164,9 @@ void CarSuspension::PostCalcExtension(unsigned int lowDetail, const SlCollisionR
 			// the ray's hit: the contact lifted by the surface's height
 			const float height = m_pWheel->m_surfaceHeight;
 			contact = SlVec::Splat(height) * SlVec(result->m_normal) + point;
-			float ratio = (result->m_distance * m_rayLength - m_pWheel->m_surfaceHeight) / m_rayLength;
+			float distance = result->m_distance * m_rayLength;
+			distance -= m_pWheel->m_surfaceHeight;
+			float ratio = distance / m_rayLength;
 			if (ratio < 0.0f)
 			{
 				ratio = 0.0f;

@@ -1,35 +1,31 @@
 #include "SePrimManager.h"
 #include "SlRuntimePrim/Common/SlRuntimePrim.h"
-
-#include "SeRender/Common/SeMaterial.h"
-#include "SeRender/Common/SeWindow.h"
+#include "SeMaterial.h"
+#include "SeWindow.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 
 class SlPrimPacket_PosCol;
 class SlPrimPacket_PosColTex;
 
-unsigned int g_SePrimManager_MaxIndices = 0xF4240u;                             // 0x00BC18D8
-unsigned int g_SePrimManager_MaxVertices = 0xF4240u;                            // 0x00BC18DC
-unsigned int g_SePrimManager_BufferCount0 = 1u;                           // 0x00BC18E0
-unsigned int g_SePrimManager_BufferCount1 = 0x80u;                           // 0x00BC18E4
+unsigned int g_SePrimManager_MaxIndices = 0xF4240u;  // 0x00BC18D8
+unsigned int g_SePrimManager_MaxVertices = 0xF4240u;  // 0x00BC18DC
+unsigned int g_SePrimManager_BufferCount0 = 1u;  // 0x00BC18E0
+unsigned int g_SePrimManager_BufferCount1 = 128u;  // 0x00BC18E4
 
 SePrimManager* SePrimManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3A0
 
-// The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-
+// The members take their defaults; the body does nothing.
 SePrimManager::SePrimManager()
 {
 }
 
 // creating the manager's objects: the runtime primitives take the engine's limits (the same vertex
 // and index limit for both packet kinds) and their buffers are set up on the render thread.
-// Guessed: the names of the four settings (only this function reads them; images: 1000000, 1000000,
-// 1, 0x80).
+// Guessed: the names of the four settings (only this function reads them).
 int SePrimManager::OnCreateObjects()
 {
 	SlRuntimePrim::ms_Prefs.m_maxPosColIndices = g_SePrimManager_MaxIndices;

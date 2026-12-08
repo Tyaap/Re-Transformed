@@ -1,18 +1,10 @@
-// Identifiers that are not from the matched symbols are descriptive guesses: all locals, the members m_selectMode,
-// m_lastRandomIndex, m_currentStream, m_variantProbability, m_animTableCount and m_pAnimTable, the SelectMode
-// enumerators, the k* constants and the helper functions in the anonymous namespace. What two of the owner object's values
-// mean is not known (see below).
-// GenHashTable_AnimationHashes is only forward declared in Types.h; the pointer given to SetAnimTable is used as an array of 32-bit hashes (animation name hashes), so this file gives it a local stand-in definition of that size (same as AnimationStateSuperSonic.cpp). Remove it once the real definition exists.
 #include "AnimationControllerStream.h"
-
 #include "AnimationStateSelector.h"
 #include "RacerAnimParams.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-
-// 0x00B6957C, state of the "draw" random number generator (xorshift 13/17/5)
 #include "SuMTRand.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {

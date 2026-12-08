@@ -38,10 +38,9 @@
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "cWorldTourSelectEvent.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include <string.h>
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
@@ -53,10 +52,13 @@
 #include "Libraries/Race/Source/GamePause.h"
 #include "Libraries/Race/Source/LeaderboardFEHelpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame, the leaderboards set on the first boot, the reset, the islands (or the island camera off on the first boot), the licence splash, the "TITLE_SCREEN" scene created, waiting for it.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame, the leaderboards set on the first boot, the
+	// reset, the islands (or the island camera off on the first boot), the licence splash, the "TITLE_SCREEN" scene created,
+	// waiting for it.
 	enum
 	{
 		kPreStep_Begin = 0,
@@ -68,7 +70,9 @@ namespace
 		kPreStep_Opening = 6
 	};
 
-	// Guessed: the names. The scene's steps in m_updateStep (+0x10): waiting for start, the attract movie started, playing, the save warning, the quit pop-up, leaving (the quit pop-up's yes), after the movie; the save warning pop-up is the pop-up step.
+	// Guessed: the names. The scene's steps in m_updateStep: waiting for start, the attract movie started, playing, the
+	// save warning, the quit pop-up, leaving (the quit pop-up's yes), after the movie; the save warning pop-up is the
+	// pop-up step.
 	enum
 	{
 		kStep_Input = 0,
@@ -80,7 +84,8 @@ namespace
 		kStep_MovieEnd = 9
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep (+0x14): leaving, the invite's sign in, the network flow, joined, the scene killed, the memory card, waiting for it, the grads, quitting, waiting for the sign in.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: leaving, the invite's sign in, the network flow,
+	// joined, the scene killed, the memory card, waiting for it, the grads, quitting, waiting for the sign in.
 	enum
 	{
 		kPostStep_Leave = 0,
@@ -101,12 +106,12 @@ namespace
 // movie after a minute, then the sign in and save warning flow; an accepted invite goes through the
 // network flow to the lobby.
 
-bool cTitleScreen::m_bFirstTime = true;                                        // 0x00B7D4A0  the licence splash is up
+bool cTitleScreen::m_bFirstTime = true;  // 0x00B7D4A0  the licence splash is up
 
 // "quit the game?": yes asks PostUpdate to leave (step 5 of Update), no goes back
-void TitleScreen_QuitCallBack(void* data, int answer)                       // 0x00753170
+void TitleScreen_QuitCallBack(void* data, int answer)  // 0x00753170
 {
-	::cFrontEndScene* const scene = static_cast<::cFrontEndScene*>(data);
+	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
 	if (scene == 0)
 	{
 		return;
@@ -126,7 +131,7 @@ void TitleScreen_QuitCallBack(void* data, int answer)                       // 0
 void cTitleScreen::InviteStart()
 {
 	Network_Init();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(::cNetwork::kNetworkState_Start);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(cNetwork::kNetworkState_Start);
 	m_netTime = 0.0f;
 	m_postUpdateStep = kPostStep_NetworkFlow;
 }
@@ -134,8 +139,8 @@ void cTitleScreen::InviteStart()
 // after the save warning: on to the menus
 void TitleScreen_PopupCallBack(void* data, int)
 {
-	::cFrontEndScene* const scene = static_cast<::cFrontEndScene*>(data);
-	if (scene == 0 || scene->m_updateStep != ::cFrontEndScene::kStep_PopUp)
+	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
+	if (scene == 0 || scene->m_updateStep != cFrontEndScene::kStep_PopUp)
 	{
 		return;
 	}
@@ -247,7 +252,7 @@ void cTitleScreen::PostUpdate()
 	if (m_postUpdateStep == kPostStep_NetworkFlow)
 	{
 		m_netTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime + m_netTime;
-		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, false) != ::cFrontEndManager::kNetFlow_Continue)
+		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, false) != cFrontEndManager::kNetFlow_Continue)
 		{
 			NextState();
 			return;
@@ -267,20 +272,20 @@ void cTitleScreen::PostUpdate()
 		if (!(m_netTime > 1.0f) || Network_GetPadMask(false) != 0)
 		{
 			const unsigned int state = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->m_networkState;
-			if (state == ::cNetwork::kNetworkState_Error)
+			if (state == cNetwork::kNetworkState_Error)
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->Reset(false);
 				NextState();
 				return;
 			}
-			if (state == ::cNetwork::kNetworkState_NotFound)
+			if (state == cNetwork::kNetworkState_NotFound)
 			{
 				PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_MATCH_NOT_FOUND"), 0, 0, -1, 0, 0, -1, 1);
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->Reset(false);
 				NextState();
 				return;
 			}
-			if (state == ::cNetwork::kNetworkState_MatchFull)
+			if (state == cNetwork::kNetworkState_MatchFull)
 			{
 				PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_MATCH_FULL"), 0, 0, -1, 0, 0, -1, 1);
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->Reset(false);
@@ -370,9 +375,7 @@ void cTitleScreen::PostUpdate()
 		{
 			GetSceneManager()->CreateScene(Hash("GRADS"), true, 0);
 		}
-		{
-			GetSceneManager()->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
-		}
+		GetSceneManager()->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 		if (Network_IsMatchInvite())
 		{
 			m_postUpdateStep = kPostStep_InviteSignIn;
@@ -405,7 +408,7 @@ void cTitleScreen::Finish()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = m_partyPlay != 0 ? 6 : 5;
 	if (cFrontEndManager::m_bIsDemo == 0)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyMenu", new ::cPartyMenu(), 0x32);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyMenu", new ::cPartyMenu(), 50);
 		cPartyMenu::m_Disabled = false;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLobby", new ::cLobby(), 3);
@@ -443,7 +446,7 @@ void cTitleScreen::PreUpdate()
 	{
 		if (m_bFirstTime)
 		{
-			::cFriendsMenu::SetLeaderboard(LeaderboardMode_GrandPrix, 0);
+			cFriendsMenu::SetLeaderboard(LeaderboardMode_GrandPrix, 0);
 		}
 		m_preUpdateStep = kPreStep_Reset;
 	}
@@ -452,7 +455,6 @@ void cTitleScreen::PreUpdate()
 		m_unknown30 = 0;
 		m_preUpdateStep = kPreStep_Islands;
 	}
-	// the islands manager is read again for each call
 	if (m_preUpdateStep == kPreStep_Islands)
 	{
 		if (!m_bFirstTime)
@@ -493,7 +495,7 @@ void cTitleScreen::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LICENCESPLASH\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, false);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Create;
 	}
 	if (m_preUpdateStep == kPreStep_Create)
@@ -521,7 +523,7 @@ void cTitleScreen::PreUpdate()
 			{
 				return;
 			}
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 			ToolSceneManager()->KillScene(Hash("LICENCESPLASH"));
 			{
 				const SlStringT<char> splash("ui\\frontend\\LicenceSplash\\LicenceSplash");
@@ -532,7 +534,7 @@ void cTitleScreen::PreUpdate()
 			ToolSceneManager()->CreateScene(Hash("TITLE_SCREEN"), true, 0);
 		}
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("TITLE_SCREEN\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LogoMain, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LogoMain, OutputRouting_Main);
 		Announcer::PlayAnnouncerShout(HASH_Title, 0, 0, 2000);
 		m_preUpdateStep = kPreStep_Opening;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetInFrontEnd(true);
@@ -546,19 +548,19 @@ void cTitleScreen::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillTransitionScene();
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("TITLE_SCREEN\\LOOP_GROUP"), Hash("LOOP_INIT"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-		::cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const buttonBar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		buttonBar->SetText(Hash("MENUSCENE"), 0, false, 1, false, "{B}", Hash("EXITGAME"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		// the front end's helpers are read again for each call
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		::cTouchAreaList* const touchAreas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, 0, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cTouchAreaList* const touchAreas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
 		touchAreas->AddArea(Hash("TITLE_SCREEN\\BOX"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LogoSpindown, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LogoSpindown, OutputRouting_Main);
 		if (!PartyManager::IsNetworkAvailableForAll(false))
 		{
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kSTEAM_NOT_RUNNING"), 0, this, -1, 0, 0, -1, 1);
@@ -567,10 +569,9 @@ void cTitleScreen::PreUpdate()
 	}
 }
 
-// The given pad's menu device takes over the keyboard: when it is a tilt pad (type 2) the other
-// pads just drop theirs; otherwise the other pads that are not tilt pads drop theirs and it takes
-// the first keyboard (none without one). Either way it is marked.
-
+// The given pad's menu device takes over the keyboard: when it is the keyboard the other pads just
+// drop theirs; otherwise the other pads that are not keyboards drop theirs and it takes the first
+// keyboard (none without one). Either way it is marked.
 void cTitleScreen::SelectInputDevice(unsigned int pad)
 {
 	SlGamepadMenu_Platform* const device = static_cast<SlGamepadMenu_Platform*>(g_InputDevicesByPad[pad]);
@@ -632,7 +633,7 @@ cTitleScreen::cTitleScreen()
 // movie after a minute idle; the chosen pad becomes the master player
 void cTitleScreen::Update()
 {
-	static bool triggered_movie = false;                                  // 0x00BE238C
+	static bool triggered_movie = false;  // 0x00BE238C
 	const int current = m_updateStep;
 	MoviePlayer2::Update();
 	if (current == kStep_AttractStart)
@@ -647,7 +648,7 @@ void cTitleScreen::Update()
 		m_time = 0.0f;
 		triggered_movie = false;
 		ToolSceneManager()->HideObject(Hash("TITLE_SCREEN\\LOOP_GROUP"), true);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None, OutputRouting_Main);
 		SlAudio_Wwise::StopAll(0xFFFFFFFF);
 		m_updateStep = kStep_Attract;
 		return;
@@ -661,7 +662,7 @@ void cTitleScreen::Update()
 		if (fadePending && m_time > 0.5f && MoviePlayer2::IsMovieRunning() != 0)
 		{
 			EmSumoToolNode::SetCurrentFadeState(0xFF000000, 0);
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.5f, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.5f, eFaderOptions_OverEverything);
 			triggered_movie = true;
 		}
 		if (m_time > 2.0f)
@@ -677,10 +678,10 @@ void cTitleScreen::Update()
 			for (unsigned int device = 0; device <SlInput::GetNumInputDevices(); ++device)
 			{
 				const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(device);
-				if ((buttons & ::cFrontEndManager::Button_Start) != 0 || (buttons & ::cFrontEndManager::Button_Accept) != 0)
+				if ((buttons & cFrontEndManager::Button_Start) != 0 || (buttons & cFrontEndManager::Button_Accept) != 0)
 				{
 					pressed = true;
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 					break;
 				}
 			}
@@ -689,7 +690,7 @@ void cTitleScreen::Update()
 				return;
 			}
 			// back to the title screen
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ResetAudio();
 			ToolSceneManager()->HideObject(Hash("TITLE_SCREEN\\START_GROUP"), true);
 			ToolSceneManager()->HideObject(Hash("TITLE_SCREEN\\TEXT_LOOP_GROUP"), true);
@@ -698,7 +699,7 @@ void cTitleScreen::Update()
 			if (pressed)
 			{
 				EmSumoToolNode::SetCurrentFadeState(0xFF000000, 0);
-				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+				EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 			}
 			MoviePlayer2::StopMovie();
 			MoviePlayer2::Shutdown();
@@ -734,7 +735,7 @@ void cTitleScreen::Update()
 			{
 				PartyManager::Shutdown();
 			}
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			MoviePlayer2::StopMovie();
 			MoviePlayer2::Shutdown();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_saveWarned = 1;
@@ -755,7 +756,7 @@ void cTitleScreen::Update()
 		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kINFOSAVEWARNING"), TitleScreen_PopupCallBack, this, -1, 0, 0, -1, 1);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_saveWarned = 1;
 		GameManager::m_bPassingTitleScreen = 1;
-		m_updateStep = ::cFrontEndScene::kStep_PopUp;
+		m_updateStep = cFrontEndScene::kStep_PopUp;
 		return;
 	}
 
@@ -771,7 +772,7 @@ void cTitleScreen::Update()
 		for (unsigned int device = 0; device <SlInput::GetNumInputDevices(); ++device)
 		{
 			const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(device);
-			if ((buttons & ::cFrontEndManager::Button_Start) != 0 || (buttons & ::cFrontEndManager::Button_Accept) != 0)
+			if ((buttons & cFrontEndManager::Button_Start) != 0 || (buttons & cFrontEndManager::Button_Accept) != 0)
 			{
 				SlGamepadMenu_Platform* const pad = static_cast<SlGamepadMenu_Platform*>(g_InputDevicesByPad[device]);
 				chosen = static_cast<int>(device);
@@ -780,7 +781,7 @@ void cTitleScreen::Update()
 					break;
 				}
 			}
-			if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+			if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 			{
 				// back on the PC's menu or virtual pad offers to quit
 				SlInputDevice* const input = SlInput::GetInputDevice(device);
@@ -818,18 +819,18 @@ void cTitleScreen::Update()
 		{
 			return;
 		}
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, eFaderOptions_OverEverything);
 		m_updateStep = kStep_AttractStart;
 		return;
 	}
 	SelectInputDevice(static_cast<unsigned int>(chosen));
-	::cFrontEndManager::SetMasterPlayer(static_cast<unsigned int>(chosen));
+	cFrontEndManager::SetMasterPlayer(static_cast<unsigned int>(chosen));
 	if (PartyManager::IsInitialised() != 0)
 	{
 		PartyManager::Shutdown();
 	}
 	PartyManager::Initialise(static_cast<unsigned int>(chosen), invitePads);
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	MoviePlayer2::StopMovie();
 	MoviePlayer2::Shutdown();
 	m_updateStep = kStep_SaveWarning;
@@ -847,10 +848,10 @@ void cTitleScreen::TouchMenu_AreaReleased(unsigned int area)
 	{
 		PartyManager::Shutdown();
 	}
-	::cFrontEndManager::SetMasterPlayer(0);
+	cFrontEndManager::SetMasterPlayer(0);
 	SelectInputDevice(0);
 	PartyManager::Initialise(0, 0);
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	MoviePlayer2::StopMovie();
 	MoviePlayer2::Shutdown();
 	m_updateStep = kStep_SaveWarning;

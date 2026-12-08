@@ -1,50 +1,43 @@
-#include "Libraries/Race/Source/Race_GameType_HotLap.h"
+#include "Race_GameType_HotLap.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "RaceEventHashes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "GameDatabase.h"
-
-#include "Libraries/Race/Source/Racer.h"
-
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "ResourceList.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "ServiceList.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/RacingGame/SpectreService.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
 #include "TrackManager.h"
 #include "User.h"
 #include "UserManager.h"
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "VehicleModel.h"
 #include "WTEventInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "World.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "GameEventTypeHashes.h"
-#include "Libraries/Race/Source/HUDObject_MiniMap.h"
+#include "HUDObject_MiniMap.h"
 #include "Libraries/Race/Source/Frontend/HotLapGhostData.h"
 #include "ZeitgeistFile.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "TextHashes.h"
 #include "Libraries/Race/Source/RacingGame/TrackHashes.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/RacingGame/CharacterHashes.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include <math.h>
 #include "GameInfo.h"
-#include <stdio.h>
-#include <stdlib.h>
 #include "GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Finisher.h"
@@ -52,39 +45,41 @@
 #include "ResourceManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-
-#include <new>
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "SlInput/Common/SlInputDevice.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "HUDManager.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Inventory.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "ServiceHash.h"
 #include "Libraries/Race/Source/Frontend/cTimeAttackSelect.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include <float.h>
+#include "RaceNetworkManager.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <new>
+#include <float.h>
 
 class RacePosition;
 class SlXMLAttribute;
 
-extern const char* g_HotLap_GhostNames[4] = { "ghost_class_c.dat", "ghost_class_b.dat", "ghost_class_a.dat", "ghost_class_as.dat" };                                  // 0x00B8AA08  "ghost_class_c.dat", B, C, D
-extern const char* g_HotLap_GhostNamesWT[4] = { "ghost_wt_class_c.dat", "ghost_wt_class_b.dat", "ghost_wt_class_a.dat", "ghost_wt_class_as.dat" };                                // 0x00B8AA18  "ghost_wt_class_c.dat", B, C, D
-float Race_GameTypeHotLap::m_Frequency = 5.0f;                          // 0x00B8AA2C
-extern const char* g_HotLapSoundBank = "HotLap.bnk";                                       // 0x00B8AA30  "HotLap.bnk"
-unsigned int Race_GameTypeHotLap::m_UpdateAlways;                                 // 0x00C4B498
+extern const char* g_HotLap_GhostNames[4] = { "ghost_class_c.dat", "ghost_class_b.dat", "ghost_class_a.dat", "ghost_class_as.dat" };  // 0x00B8AA08  "ghost_class_c.dat", B, C, D
+extern const char* g_HotLap_GhostNamesWT[4] = { "ghost_wt_class_c.dat", "ghost_wt_class_b.dat", "ghost_wt_class_a.dat", "ghost_wt_class_as.dat" };  // 0x00B8AA18  "ghost_wt_class_c.dat", B, C, D
+float Race_GameTypeHotLap::m_Frequency = 5.0f;  // 0x00B8AA2C
+extern const char* g_HotLapSoundBank = "HotLap.bnk";  // 0x00B8AA30  "HotLap.bnk"
+unsigned int Race_GameTypeHotLap::m_UpdateAlways;  // 0x00C4B498
 
-static const char* SetupSpreadsheet = "GameData\\HotLapWT_Tuning.dat";    // 0x00B8AA28  "GameData\\HotLapWT_Tuning.dat"
+static const char* SetupSpreadsheet = "GameData\\HotLapWT_Tuning.dat";  // 0x00B8AA28  "GameData\\HotLapWT_Tuning.dat"
 
 namespace
 {
@@ -105,7 +100,7 @@ namespace
 		eLapTime_StartBest
 	};
 	const unsigned int kNumFriends = 10;
-	const unsigned int kNumTracks = 0x32;
+	const unsigned int kNumTracks = 50;
 
 	// The qsort callback (passed by SortFinalPositions):
 	// finishers by best lap (none counts as 10000 seconds), then by racer index
@@ -136,32 +131,7 @@ namespace
 	}
 }
 
-// Init resets the mode, the best and split times (FLT_MAX for the best times,
-// zero for the split times) and picks the staff ghost level (the world tour event's difficulty, or the
-// profile's saved level for the track and mirror). The
-// ghost files ("ghost_class_c.dat" and the B .. D ghosts; the world tour has its own set) are
-// looked for under "levels\<track>\" or, when the first is missing there, "finallevels\<track>\"
-// (a flag set); every one found is queued as a game mode resource (type 1). The world tour
-// starts with three lives (else -1).
-
-// RaceEventInterface. The start event (0x8EC0DABB) gives the racer its weapon 0x16 and starts
-// the timing and the spectre's navigation object. A finished lap (0x01CCDCF9, once the
-// racer has started) also gives the weapon; outside the world tour the recording ends (an empty
-// one makes the lap 599.999) and tutorial 30 is shown. A photo finish under a tenth of a second
-// comes off the lap, which is written out for "saveghosts", counted, and the
-// race ends on the last allowed lap. The HUD shows the lap against the target (0x6D
-// with the staff time, or 0x6A with the best); the lap may earn "Vyse The Legend" (under the
-// sticker criteria in hundredths) and, when recorded and a new best (or the value there is set), becomes
-// the player's ghost and personal best (with its announcer shout, saved when it beats the profile).
-// In the world tour the lap must beat the staff time: then the racer finishes first (the others
-// fifth, all completed), else "Play_LapBad" (a shout within a second) and, on the last lap, it
-// finishes fourth. Elsewhere beating the staff ghost moves the level on past every staff time it
-// beats (stored in the profile; "SUMO Wrestled", a shout at the last), beating the leaderboard
-// ghost and the friend times (ten of 0x84 bytes: time, name) shows each, and with
-// every staff ghost beaten the track is marked and "Yokozuna" given when
-// every listed track (50) is. The lap then becomes the previous one, and the ghosts start over.
-
-HotLapFriendTime g_online_friend_times[10];                           // 0x00C53138  friends faster than the player
+HotLapFriendTime g_online_friend_times[kNumFriends];  // 0x00C53138  friends faster than the player
 
 void Race_GameTypeHotLap::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -215,12 +185,12 @@ void Race_GameTypeHotLap::SortFinalPositions(Finisher* finishers, int count)
 void Race_GameTypeHotLap::ShowBeatenMessage(const char* name, int player)
 {
 	char text[256];
-	const char* format = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(HASH_HUD_1PLAYER_P1, 0x0198C4FF);
+	const char* format = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(HASH_HUD_1PLAYER_P1, 0x0198C4FF);
 	if (format == 0)
 	{
 		format = "";
 	}
-	sprintf_s(text, 0x100, format, name);
+	sprintf_s(text, sizeof(text), format, name);
 	Race_GameTypeBase::ShowMessageText(text, 1.0f, player, 0, 0, 0);
 }
 
@@ -309,7 +279,7 @@ SlSimdMath::SlMatrix4 Race_GameTypeHotLap::GetSpectreStaffMatrix(Racer* racer)
 const char* Race_GameTypeHotLap::GetSpectreStaffName(Racer* racer)
 {
 	const unsigned int names[4] = { HASH_STAFF_GHOST_EASY, HASH_STAFF_GHOST_MEDIUM, HASH_STAFF_GHOST_HARD, HASH_STAFF_GHOST_EXPERT };
-	if (m_staffLevel >= 0x4)
+	if (m_staffLevel >= kNumStaff)
 	{
 		return 0;
 	}
@@ -322,7 +292,7 @@ const char* Race_GameTypeHotLap::GetSpectreStaffName(Racer* racer)
 			return info->m_pDisplayName;
 		}
 	}
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	return scenes->GetTextString(HASH_BUTTON_BAR, names[m_staffLevel]);
 }
 
@@ -357,7 +327,7 @@ SlSimdMath::SlMatrix4 Race_GameTypeHotLap::GetSpectreMatrix(Racer* racer)
 
 const char* Race_GameTypeHotLap::GetSpectreName(Racer* racer)
 {
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	return scenes->GetTextString(HASH_HUD_1PLAYER_P1, 0xEE154727);
 }
 
@@ -422,7 +392,7 @@ void Race_GameTypeHotLap::DoModeTutorial()
 	}
 }
 
-// as the base, then every racer's three vehicle models stop casting (flag 0x10 of their node)
+// as the base, then every racer's three vehicle bodies stop colliding with the racer collision type
 int Race_GameTypeHotLap::EnableGameNodes(unsigned int enable)
 {
 	if (!Race_GameTypeBase::EnableGameNodes(enable))
@@ -442,16 +412,19 @@ int Race_GameTypeHotLap::EnableGameNodes(unsigned int enable)
 			continue;
 		}
 		// the car, boat and plane bodies stop colliding with collision type 0x10
-		car->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = car->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
-		car->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = car->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
-		car->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = car->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
+		car->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags =
+			car->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
+		car->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags =
+			car->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
+		car->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags =
+			car->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
 	}
 	return 1;
 }
 
 void Race_GameTypeHotLap::OnNetMessage_RaceModeEvent(int racer, int event, int value, int extra)
 {
-	if (event == ::eRaceModeEvent_GameWon)
+	if (event == eRaceModeEvent_GameWon)
 	{
 		Completed(racer);
 	}
@@ -579,28 +552,26 @@ unsigned int Race_GameTypeHotLap::UpdateMiniMapIcons(HUD::Minimap_Item* items, u
 	return count;
 }
 
-// PickRacingLineForSpectre: the spectre's racing line tracker is moved to a safe line of
-// its vehicle mode (car 0x10, plane 8, boat 0x20, any 0x38; each excluding the other kinds) near
-// a point when its current line does not suit it or is disabled (flag 0x80): first as
-// asked (a car within 2.5 m), then without the exclusions, then allowing disabled lines (a car
-// within 4 m) -- keeping the old line when that is nearer its middle than the new one -- and at
-// last any line but the hidden ones (0x200).
-
+// the spectre's racing line tracker is moved to a safe line of its vehicle mode (car 0x10, plane 8, boat 0x20, any
+// 0x38; each excluding the other kinds) near a point when its current line does not suit it or is disabled (flag
+// 0x80): first as asked (a car within 2.5 m), then without the exclusions, then allowing disabled lines (a car within
+// 4 m) -- keeping the old line when that is nearer its middle than the new one -- and at last any line but the hidden
+// ones (0x200).
 void Race_GameTypeHotLap::PickRacingLineForSpectre(unsigned int mode, const SlSimdMath::SlVector4& near)
 {
 	unsigned int wanted;
 	unsigned int excluded = 0x280;
 	switch (mode)
 	{
-	case ::eVehicleType_Car:
+	case eVehicleType_Car:
 		wanted = 0x10;
 		excluded = 0x2A8;
 		break;
-	case ::eVehicleType_Plane:
+	case eVehicleType_Plane:
 		wanted = 8;
 		excluded = 0x2B0;
 		break;
-	case ::eVehicleType_Boat:
+	case eVehicleType_Boat:
 		wanted = 0x20;
 		excluded = 0x298;
 		break;
@@ -614,8 +585,8 @@ void Race_GameTypeHotLap::PickRacingLineForSpectre(unsigned int mode, const SlSi
 	{
 		return;
 	}
-	FindRacingLineParams query;               // its constructor inlined
-	if (mode == ::eVehicleType_Car)
+	FindRacingLineParams query;
+	if (mode == eVehicleType_Car)
 	{
 		query.m_heightBelow = 2.5f;
 	}
@@ -635,7 +606,7 @@ void Race_GameTypeHotLap::PickRacingLineForSpectre(unsigned int mode, const SlSi
 		return;
 	}
 	const NavRacingLineLocation saved = tracker->m_location;
-	if (mode == ::eVehicleType_Car)
+	if (mode == eVehicleType_Car)
 	{
 		query.m_heightBelow = 4.0f;
 	}
@@ -697,9 +668,14 @@ int Race_GameTypeHotLap::GetWTCriteria(int racer)
 void Race_GameTypeHotLap::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_HotLapSoundBank), ::eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_HotLapSoundBank), eResourceType_SoundBank, false);
 }
 
+// Init resets the mode, the best and split times (FLT_MAX for the best times, zero for the split times) and picks the
+// staff ghost level (the world tour event's difficulty, or the profile's saved level for the track and mirror). The
+// ghost files ("ghost_class_c.dat" and the B .. D ghosts; the world tour has its own set) are looked for under
+// "levels\<track>\" or, when the first is missing there, "finallevels\<track>\" (a flag set); every one found is
+// queued as a game mode resource (type 1). The world tour starts with three lives (else -1).
 void Race_GameTypeHotLap::Init()
 {
 	Reset();
@@ -729,11 +705,12 @@ void Race_GameTypeHotLap::Init()
 	}
 
 	m_finalLevels = 0;
-	char path[0x100];
+	char path[256];
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, "levels\\%s\\%s", g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
+		sprintf_s(path, sizeof(path), "levels\\%s\\%s", g_GameConfig.m_pTrack->m_pTrackDirectory,
+			(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
 	}
 	if (!ResourceManager::FileExists(SlStringT<char>(path)))
 	{
@@ -741,43 +718,44 @@ void Race_GameTypeHotLap::Init()
 		path[0] = '\0';
 		if (g_GameConfig.m_pTrack != 0)
 		{
-			sprintf_s(path, 0x100, "finallevels\\%s\\%s", g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
+			sprintf_s(path, sizeof(path), "finallevels\\%s\\%s", g_GameConfig.m_pTrack->m_pTrackDirectory,
+				(RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0]));
 		}
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
-		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), ::eResourceType_Binary, false);
+		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), eResourceType_Binary, false);
 	}
 	// the three other ghosts, one block each
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[1] : g_HotLap_GhostNames[1]));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
-		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), ::eResourceType_Binary, false);
+		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), eResourceType_Binary, false);
 	}
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[2] : g_HotLap_GhostNames[2]));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
-		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), ::eResourceType_Binary, false);
+		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), eResourceType_Binary, false);
 	}
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[3] : g_HotLap_GhostNames[3]));
 	}
 	if (ResourceManager::FileExists(SlStringT<char>(path)))
 	{
-		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), ::eResourceType_Binary, false);
+		Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(path), eResourceType_Binary, false);
 	}
 	m_lives = -1;
 	if (RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT)
@@ -788,12 +766,12 @@ void Race_GameTypeHotLap::Init()
 
 void Race_GameTypeHotLap::ConjureGhosts()
 {
-	char path[0x100];
+	char path[256];
 	const char* const nameA = RaceHandler::m_pCurrentGame->m_mode == HASH_HotLapWT ? g_HotLap_GhostNamesWT[0] : g_HotLap_GhostNames[0];
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, nameA);
 	}
 	void* const ghostA = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
@@ -801,7 +779,7 @@ void Race_GameTypeHotLap::ConjureGhosts()
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, nameB);
 	}
 	void* const ghostB = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
@@ -809,7 +787,7 @@ void Race_GameTypeHotLap::ConjureGhosts()
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, nameC);
 	}
 	void* const ghostC = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
@@ -817,7 +795,7 @@ void Race_GameTypeHotLap::ConjureGhosts()
 	path[0] = '\0';
 	if (g_GameConfig.m_pTrack != 0)
 	{
-		sprintf_s(path, 0x100, m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
+		sprintf_s(path, sizeof(path), m_finalLevels == 0 ? "levels\\%s\\%s" : "finallevels\\%s\\%s",
 			g_GameConfig.m_pTrack->m_pTrackDirectory, nameD);
 	}
 	void* const ghostD = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(path));
@@ -875,7 +853,7 @@ int MakeCharacterFilename(SlStringT<char> folder, RacerInfo* racer, SlStringT<ch
 	return ResourceManager::FileExists(package);
 }
 
-// GetRacerFilenameFromHash: the character file of the racer with that hash, found as the game
+// the character file of the racer with that hash, found as the game
 // data loader does (GameDataLoader::LoadCharacterFromOneFile) for the first racer
 // slot: "Racers\" (or "LocalRacers\" for a local player), then for local data "localcharacters\"
 // and "Racers\", and last "characters\".
@@ -910,7 +888,7 @@ void Race_GameTypeHotLap::LoadSpectreResource(unsigned int racerHash)
 	}
 	SlStringT<char> file;
 	GetRacerFilenameFromHash(racerHash, file);
-	m_resources.AddResource(file, ::eResourceType_SumoEngine, false);
+	m_resources.AddResource(file, eResourceType_SumoEngine, false);
 	m_resourcesLoaded = 0;
 }
 
@@ -933,6 +911,22 @@ void Race_GameTypeHotLap::Reset()
 	ResetSplitTimes(-1);
 }
 
+// RaceEventInterface. The start event (0x8EC0DABB) gives the racer its weapon 0x16 and starts
+// the timing and the spectre's navigation object. A finished lap (0x01CCDCF9, once the
+// racer has started) also gives the weapon; outside the world tour the recording ends (an empty
+// one makes the lap 599.999) and tutorial 30 is shown. A photo finish under a tenth of a second
+// comes off the lap, which is written out for "saveghosts", counted, and the
+// race ends on the last allowed lap. The HUD shows the lap against the target (0x6D
+// with the staff time, or 0x6A with the best); the lap may earn "Vyse The Legend" (under the
+// sticker criteria in hundredths) and, when recorded and a new best (or the value there is set), becomes
+// the player's ghost and personal best (with its announcer shout, saved when it beats the profile).
+// In the world tour the lap must beat the staff time: then the racer finishes first (the others
+// fifth, all completed), else "Play_LapBad" (a shout within a second) and, on the last lap, it
+// finishes fourth. Elsewhere beating the staff ghost moves the level on past every staff time it
+// beats (stored in the profile; "SUMO Wrestled", a shout at the last), beating the leaderboard
+// ghost and the friend times (ten of 0x84 bytes: time, name) shows each, and with
+// every staff ghost beaten the track is marked and "Yokozuna" given when
+// every listed track (50) is. The lap then becomes the previous one, and the ghosts start over.
 void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, void*)
 {
 	Racer* const racer = RaceHandler::GetCar(racerIndex);
@@ -948,7 +942,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 	}
 	switch (event)
 	{
-	case ::kRaceEvent_LapDone:
+	case kRaceEvent_LapDone:
 	{
 		if (m_started[racerIndex] == 0)
 		{
@@ -956,7 +950,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 		}
 		if (inventory != 0)
 		{
-			inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 1);
+			inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 1);
 		}
 		int recorded = 1;
 		if (RaceHandler::m_pCurrentGame->m_mode != HASH_HotLapWT)
@@ -1051,7 +1045,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 				if (lastLap)
 				{
 					SlDebugPrintfNoLevel("Adding Racer %u finisher. RaceEventInterface().\n", racerIndex);
-					RaceHandler::AddFinisher(racerIndex, ::eFinishReason_Failed);
+					RaceHandler::AddFinisher(racerIndex, eFinishReason_Failed);
 					Completed(racerIndex);
 				}
 			}
@@ -1060,14 +1054,14 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 				Announcer::PlayAnnouncerShout(HASH_Beat_Target, 1, 0, 2000);
 				m_allSucceeded = 1;
 				SlDebugPrintfNoLevel("Adding Racer %u finisher. RaceEventInterface().\n", racerIndex);
-				RaceHandler::AddFinisher(racerIndex, ::eFinishReason_Finished);
+				RaceHandler::AddFinisher(racerIndex, eFinishReason_Finished);
 				Completed(racerIndex);
 				for (int other = 0; other < RaceHandler::m_iNumActiveRacers; ++other)
 				{
 					if (other != racerIndex)
 					{
 						SlDebugPrintfNoLevel("Adding Racer %u finisher. RaceEventInterface().\n", racerIndex);
-						RaceHandler::AddFinisher(other, ::eFinishReason_Beaten);
+						RaceHandler::AddFinisher(other, eFinishReason_Beaten);
 						Completed(other);
 					}
 				}
@@ -1206,10 +1200,10 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 	case static_cast<int>(HASH_StartRace):
 		if (inventory != 0)
 		{
-			inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 1);
+			inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 1);
 		}
 		m_timing = 1;
-		m_spectreTracker.m_navObjectInfo.Setup(::eNavObjectType_Racer, 1.5f, -20.0f, 300.0f, 0x4441, 100.0f);
+		m_spectreTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -20.0f, 300.0f, 0x4441, 100.0f);
 		break;
 	}
 }
@@ -1217,7 +1211,7 @@ void Race_GameTypeHotLap::RaceEventInterface(int racerIndex, int event, int, voi
 // 0x007984F0 folded on PC with Race_GameTypeCheckpointChallenge::UpdateCurrentPositions
 void Race_GameTypeHotLap::UpdateCurrentPositions(RacePosition* positions)
 {
-	this->::Race_GameTypeBase::UpdateCurrentPositions(positions);
+	Race_GameTypeBase::UpdateCurrentPositions(positions);
 }
 
 void Race_GameTypeHotLap::StartActual(int racerIndex)
@@ -1393,7 +1387,8 @@ void Race_GameTypeHotLap::LoadedInit()
 	else
 	{
 		m_doppelgangerCharacter =
-			g_GameConfig.m_mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffCharsMirrored[0] : RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffChars[0];
+			g_GameConfig.m_mirrored != 0 ? RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffCharsMirrored[0]
+				: RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_staffChars[0];
 		LoadSpectreResource(m_doppelgangerCharacter);
 	}
 	m_stickerCriteria = GameManager::ms_pSE_RTTI_SINGLETON->GetStickerCriteria("Vyse The Legend");
@@ -1446,7 +1441,7 @@ void Race_GameTypeHotLap::ModeUpdate(float deltaTime)
 		ChangeDoppelgangerCharacter();
 		m_resourcesLoaded = 1;
 	}
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing && RaceHandler::m_eRaceSituation != ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing && RaceHandler::m_eRaceSituation != eRaceSituation_Countdown)
 	{
 		return;
 	}
@@ -1483,15 +1478,15 @@ void Race_GameTypeHotLap::ModeUpdate(float deltaTime)
 		}
 		if (m_started[i] != 0)
 		{
-			lap[0] = deltaTime + lap[0];
+			lap[eLapTime_Current] = deltaTime + lap[eLapTime_Current];
 		}
-		if (lap[0] > kMaxLapTime)
+		if (lap[eLapTime_Current] > kMaxLapTime)
 		{
-			lap[0] = kMaxLapTime;
+			lap[eLapTime_Current] = kMaxLapTime;
 		}
-		const float lapTime = lap[0];
-		const float bestLap = lap[2];  // the third of the five floats is the best lap
-		if (racer->m_view != Racer::kNoView && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+		const float lapTime = lap[eLapTime_Current];
+		const float bestLap = lap[eLapTime_Best];
+		if (racer->m_view != Racer::kNoView && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			SpectreService* const spectre = static_cast<SpectreService*>(racer->m_services.GetService(ServiceHash_SPECTRESERVICE));
 			if (m_raceMessageSent == 0)
@@ -1528,7 +1523,7 @@ void Race_GameTypeHotLap::ModeUpdate(float deltaTime)
 		const int control = racer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 		{
-			UpdateSplitTimes(racer, lap[0]);
+			UpdateSplitTimes(racer, lap[eLapTime_Current]);
 		}
 	}
 	if (sent)
@@ -1557,6 +1552,6 @@ void Race_GameTypeHotLap::ModeUpdate(float deltaTime)
 	}
 	if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(0)].m_pressed & SlGamepadButton_Y) != 0)
 	{
-		user->FindMyRacer()->m_pRacerStats->m_finished = 1;   // the retry request (+0xC8)
+		user->FindMyRacer()->m_pRacerStats->m_finished = 1;   // the retry request
 	}
 }

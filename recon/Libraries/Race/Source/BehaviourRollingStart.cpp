@@ -4,12 +4,12 @@
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
 
@@ -82,7 +82,7 @@ void BehaviourRollingStart::UpdateControls()
 		return;
 	}
 
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Countdown)
 	{
 		// skips BehaviourAICarTrack::UpdateControls
 		BehaviourAICarBase::UpdateControls();
@@ -101,7 +101,7 @@ void BehaviourRollingStart::UpdateControls()
 
 void BehaviourRollingStart::UpdateSpeed()
 {
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Countdown)
 	{
 		FixMaxSpeedMps(m_rollSpeed, m_firstSpeedFix);
 		m_throttle = 0.0f;

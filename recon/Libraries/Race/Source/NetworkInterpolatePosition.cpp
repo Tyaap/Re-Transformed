@@ -3,10 +3,9 @@
 //
 // The classes are in InterpolatePosition.h.
 #include "InterpolatePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "NetworkLogFileEvent.h"
 
 void InterpolatePosition::Reset()
 {
@@ -44,9 +43,8 @@ namespace SumoNet
 	template class NetInterpolate<int, float>;
 }
 
-// The position smoother uses the two newest samples per axis,
-// and keeps the error between where it said the racer was and where the next sample put it,
-// working it off a tenth at a time.
+// The position smoother uses the two newest samples per axis, and keeps the error between where it said the racer was
+// and where the next sample put it, working it off a tenth at a time.
 SlSimdMath::SlVector4* InterpolatePosition::ConvergeError(SlSimdMath::SlVector4* step, int time)
 {
 	// (the time is not used)

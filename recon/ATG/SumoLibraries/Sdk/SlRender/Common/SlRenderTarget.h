@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. The render target set, the viewport and the clear a scene task carries (SlSceneTask,
+// The render target set, the viewport and the clear a scene task carries (SlSceneTask,
 // types SlRenderTarget::ColourTargetInfo and SlViewport):
 // - four colour targets of 0x10 bytes, each a counted texture first (the destructor releases
 // each one's texture);
@@ -8,8 +8,6 @@
 // - the viewport: position and size (shorts), the depth range (floats) and the scissor rectangle
 // (shorts), 0x18 bytes;
 // - the clear: what to clear (0x3F everything), then the values (a colour and 1.0).
-// The names of the types and of ColourTargetInfo are the console build's; the member names are
-// descriptive (m_unknown<offset>: only the constructor touches them).
 #include "SlTexture.h"
 #include "SlCore/Common/SlColourf.h"
 #include "SlSceneManager/Common/SlResPtr.h"
@@ -25,8 +23,8 @@ public:
 
 		SlResPtr<SlTexture> m_texture;
 		unsigned int m_flags;
-		unsigned int m_mipLevel;    // +0x8 the surface level taken (0x00448490)
-		unsigned int m_face;        // +0xC the cube face taken (0x00448490)
+		unsigned int m_mipLevel; // +0x8 the surface level taken (0x00448490)
+		unsigned int m_face; // +0xC the cube face taken (0x00448490)
 	};
 
 	SlRenderTarget() : m_depthFlags(0), m_depthValue(1.0f), m_stencilValue(0), m_rectX(0), m_rectY(0), m_rectWidth(0), m_rectHeight(0)
@@ -34,12 +32,11 @@ public:
 	}
 
 	ColourTargetInfo m_colour[4];
-	SlResPtr<SlTexture> m_depth;   // +0x40
-	unsigned int m_depthFlags;          // +0x44 (bit 2: the two values below are not compared)
-	float m_depthValue;                 // +0x48
-	unsigned char m_stencilValue;       // +0x4C
-	char m_pad4D[0x3];
-	int m_rectX;        // +0x50: the region drawn into (the shadow map tasks set a band per split)
+	SlResPtr<SlTexture> m_depth; // +0x40
+	unsigned int m_depthFlags; // +0x44 (bit 2: the two values below are not compared)
+	float m_depthValue; // +0x48
+	unsigned char m_stencilValue; // +0x4C
+	int m_rectX; // +0x50: the region drawn into (the shadow map tasks set a band per split)
 	int m_rectY;
 	int m_rectWidth;
 	int m_rectHeight;
@@ -75,7 +72,7 @@ public:
 enum
 {
 	kClear_ColourMask = 0xF,         // one bit per colour target
-	kClear_Depth = 0x10,
+	kClear_Depth = 16,
 	kClear_Stencil = 0x20
 };
 
@@ -87,9 +84,9 @@ public:
 	}
 
 	unsigned int m_flags;
-	SlColourf<2, 1, 0, 3> m_colour;   // +0x4 (blue, green, red, alpha)
-	float m_depth;                      // +0x14 the depth cleared to
-	unsigned int m_stencil;             // +0x18 the stencil value cleared to
+	SlColourf<2, 1, 0, 3> m_colour; // +0x4 (blue, green, red, alpha)
+	float m_depth; // +0x14 the depth cleared to
+	unsigned int m_stencil; // +0x18 the stencil value cleared to
 };
 
 void SlViewport_SetFromTexture(const SlResPtr<SlTexture>* texture, SlViewport* viewport);  // 0x008F4110

@@ -1,18 +1,15 @@
-// Ends a drift that is in progress (the state is neither 0 = none nor 4 = ending): remember why,
-// clear the drift time, go to the ending state.
-// The class of each copy is the original's; m_driftTime and
-// the BoatDriftState names are guesses.
+// Guessed: the names of m_driftTime and the BoatDriftState values.
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
 #include "SlPhysics/Common/Boat/SlBoatWaterTest.h"
 #include "BoatDrift.h"
 #include "SlPhysics/Common/Boat/SlBoatSetup.h"
-#include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlBoatPhysics.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlAeroplane.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 #include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "SlMaths/Common/SlMathsConstants.h"
 
 // in a drift on the water: entering, sliding or ending it
 bool BoatDrift::IsDrifting() const
@@ -43,6 +40,7 @@ BoatDrift::BoatDrift(BoatPhysics* boat)
 	m_flow = g_SlVector4_Zero;
 }
 
+// ends a drift that is in progress, keeping the reason
 void BoatDrift::ForceEndDrift(unsigned int reason)
 {
 	if (m_state != BoatDriftState_None && m_state != BoatDriftState_Ending)
@@ -53,7 +51,7 @@ void BoatDrift::ForceEndDrift(unsigned int reason)
 	}
 }
 
-// back to no drift: the drift times, the state and the members after it (their meaning unknown)
+// back to no drift: the state, the drift times and the other drift members
 void BoatDrift::InternalReset()
 {
 	m_state = BoatDriftState_None;
@@ -157,7 +155,7 @@ void BoatDrift::CalcForces(float dt)
 	BoatPhysics* boat = m_pBoat;
 	const BoatDriftState entryState = m_state;
 	int released = m_driftReleased;
-	m_speedMph = boat->m_speed * 2.2367573f;
+	m_speedMph = boat->m_speed * kMetresPerSecondToMph;
 	m_driftInput = boat->m_pControls->m_drift;
 	m_throttleInput = boat->m_pControls->m_throttle;
 	m_steerInput = boat->m_pControls->m_steer;
@@ -284,7 +282,6 @@ void BoatDrift::CalculateMaintainSlideAngle()
 // The drift steers the velocity: the boat's velocity relative to the water splits into its part
 // along the water's normal and its part on the water. The yaw rate springs towards the slide angle,
 // and the part on the water turns about the normal, aimed along the plane velocity.
-
 void BoatDrift::UpdateVelocity(float dt)
 {
 	using namespace SlSimdMath;
@@ -356,7 +353,8 @@ void BoatDrift::UpdateVelocity(float dt)
 		directionSq = 1.0f;
 	}
 	const float shortfall = m_slideAngle - fabs(angle);
-	const float correction = acos(directionSq) / dt + shortfall + fabs(radians);
+	const float turnRate = acos(directionSq) / dt;
+	const float correction = turnRate + shortfall + fabs(radians);
 	m_lastCorrection = correction;
 
 	float strength = setup->m_mFSpringStrengthDefault;
@@ -372,7 +370,8 @@ void BoatDrift::UpdateVelocity(float dt)
 		dampening = setup->m_mFSpringDampeningExit;
 	}
 	const float driftSign = m_driftDirection < 0.0f ? -1.0f : 1.0f;
-	m_yawRate -= (-driftSign * m_slideAngle - angle) * strength;
+	const float error = -(-driftSign * m_slideAngle - angle);
+	m_yawRate = error * strength + m_yawRate;
 	m_yawRate -= dampening * m_yawRate;
 	float yawRate = m_yawRate;
 	if (yawRate < -12.566371f)
@@ -387,8 +386,9 @@ void BoatDrift::UpdateVelocity(float dt)
 
 	const SlVec up(m_up);
 	const SlVec angular(boat->m_velocity.m_angular);
-	const float spin = yawRate + (m_driftDirection < 0.0f ? -1.0f : 1.0f) * correction;
-	boat->SetAngularVelocity(SlSimdMath::SlVector4(spin * up + (angular - Dot3Splat(angular, up) * up)));
+	const float signedCorrection = (m_driftDirection < 0.0f ? -1.0f : 1.0f) * correction;
+	const float spin = yawRate + signedCorrection;
+	boat->SetAngularVelocity(SlVector4(spin * up + (angular - Dot3Splat(angular, up) * up)));
 
 	const SlVec aimed = direction * speed;
 	const float half = radians * dt * 0.5f;
@@ -404,6 +404,6 @@ void BoatDrift::UpdateVelocity(float dt)
 	SlVector4 row2;
 	QuaternionToRows(rotation, row0, row1, row2);
 	boat = m_pBoat;
-	boat->SetLinearVelocity(SlSimdMath::SlVector4((SplatY(aimed) * SlSimdMath::SlVec(row1) + SplatX(aimed) * SlSimdMath::SlVec(row0) + SplatZ(aimed) * SlSimdMath::SlVec(row2)
-		+ alongUp * SlVec(m_up) + SlVec(m_flow))));
+	boat->SetLinearVelocity(SlVector4(SplatY(aimed) * SlVec(row1) + SplatX(aimed) * SlVec(row0) + SplatZ(aimed) * SlVec(row2)
+		+ alongUp * SlVec(m_up) + SlVec(m_flow)));
 }

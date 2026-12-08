@@ -6,20 +6,20 @@
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
 #include "Libraries/Race/Source/RacingGame/GameCameraChase.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "VehicleScalingService.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "ScaleParams.h"
 #include "VehicleScalingSetup_functions.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Water/Common/Water13Simulation.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlCore/Common/SlStringT.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "VehicleAudioTweaks.h"
 
 class Message;
 class SlXMLAttribute;
@@ -31,8 +31,8 @@ VehicleScalingSetup::ScaleParams g_VehicleScalingParams[3] = {
 	{ 0, 2.0f, 40.0f, 100.0f },
 	{ 0, 2.0f, 40.0f, 100.0f },
 	{ 0, 2.0f, 40.0f, 100.0f }
-};          // 0x00B8EDAC
-unsigned int g_VehicleScalingDebugText = 0u;              // 0x00B8EDDC
+};  // 0x00B8EDAC
+unsigned int g_VehicleScalingDebugText = 0u;  // 0x00B8EDDC
 
 namespace
 {
@@ -74,21 +74,18 @@ VehicleScalingService::~VehicleScalingService()
 {
 }
 
-// ApplyScale: the diagonal scale matrix is put through the SSE SlMatrix4 product into the matrix; scaling the first three
-// rows is the same arithmetic without the multiplications by zero.
-// Identifiers that are not from the matched symbols are descriptive guesses: ApplyScale and SlMinFloat
-// (w31.manual.csv), the member names (w31.overrides.csv), the g_VehicleScaling* globals, the k* constants and the locals.
+// the scale matrix (the three factors on its diagonal) multiplies the matrix, and the product is stored back into it.
 void VehicleScalingService::ApplyScale(SlMatrix4& matrix)
 {
 	Racer* racer = m_pRacer;
-	if (racer == 0 || m_bEnabled == 0 || RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+	if (racer == 0 || m_bEnabled == 0 || RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		return;
 	}
 	if (RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse != kDistanceScaleViews)
 	{
-		SlSimdMath::MultiplyN(SlSimdMath::SlMatN(SlSimdMath::SlVec(_mm_setr_ps(m_scaleX, 0.0f, 0.0f, 0.0f)), SlSimdMath::SlVec(_mm_setr_ps(0.0f, m_scaleY, 0.0f, 0.0f)),
-			SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, m_scaleZ, 0.0f)), SlSimdMath::SlVec(SlSimdMath::cWAxis)), matrix)
+		SlSimdMath::MultiplyN(SlSimdMath::SlMatN(SlSimdMath::SlVec(m_scaleX, 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, m_scaleY, 0.0f, 0.0f),
+			SlSimdMath::SlVec(0.0f, 0.0f, m_scaleZ, 0.0f), SlSimdMath::SlVec(SlSimdMath::cWAxis)), matrix)
 			.Store(matrix);     // a scale matrix times the matrix
 		return;
 	}
@@ -126,7 +123,7 @@ void VehicleScalingService::ApplyScale(SlMatrix4& matrix)
 	}
 	const GameCamera* const cameras = m_pViewportRacer->m_pGameCamera;
 	const float minDistSq = params.m_minDist * params.m_minDist;
-	const ::SlCameraBase* const camera = cameras->m_pCameras[cameras->m_type];
+	const SlCameraBase* const camera = cameras->m_pCameras[cameras->m_type];
 	float maxDistSq = params.m_maxDist * params.m_maxDist;
 	const SlVector4& position = racer->GetPhysPosition();
 	const SlVector4& cameraPosition = camera->m_info.m_position;
@@ -136,8 +133,8 @@ void VehicleScalingService::ApplyScale(SlMatrix4& matrix)
 	if (!(clamped < minDistSq))
 	{
 		const float scale = (clamped - minDistSq) / (maxDistSq - minDistSq) * (params.m_maxScale - 1.0f) + 1.0f;
-		SlSimdMath::MultiplyN(SlSimdMath::SlMatN(SlSimdMath::SlVec(_mm_setr_ps(scale * m_scaleX, 0.0f, 0.0f, 0.0f)), SlSimdMath::SlVec(_mm_setr_ps(0.0f, m_scaleY * scale, 0.0f, 0.0f)),
-			SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, scale * m_scaleZ, 0.0f)), SlSimdMath::SlVec(SlSimdMath::cWAxis)), matrix)
+		SlSimdMath::MultiplyN(SlSimdMath::SlMatN(SlSimdMath::SlVec(scale * m_scaleX, 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, m_scaleY * scale, 0.0f, 0.0f),
+			SlSimdMath::SlVec(0.0f, 0.0f, scale * m_scaleZ, 0.0f), SlSimdMath::SlVec(SlSimdMath::cWAxis)), matrix)
 			.Store(matrix);     // a scale matrix times the matrix
 	}
 }

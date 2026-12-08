@@ -1,4 +1,3 @@
-// Reset() (in the constructor and CarPhysics::ResetCar).
 // The car's air: a drag force against the velocity, from the drag curve at the (scaled) top speed
 // times the speed ratio raised to the extra acceleration rate, plus a steep over-speed drag above
 // the top speed; and a downforce at the front and the rear (each a curve of the forward speed,
@@ -6,19 +5,17 @@
 // simple force along the car's up (instead of the drag) in the simple mode.
 #include "SlMemory/Common/SlMemory.h"
 #include "CarAerodynamics.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <malloc.h>
 #include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "SlMaths/Common/SlMathsConstants.h"
 
 namespace
 {
-	const double kMpsToMph = 2.2367573f;
 	const double kGravity = -9.81f;
 	const unsigned int kCurveSamples = 20;
 }
@@ -35,7 +32,7 @@ CarAerodynamics::~CarAerodynamics()
 	m_pSetup = 0;
 }
 
-// no simple downforce, the multipliers 1, no drag
+// Reset() (in the constructor and CarPhysics::ResetCar): no simple downforce, the multipliers 1, no drag
 void CarAerodynamics::Reset()
 {
 	m_useSimpleDownforce = 0;
@@ -86,7 +83,7 @@ void CarAerodynamics::GenerateDownforceCurve(SlCoreDataCurve& curve, const CarAe
 	}
 	curve.Initialise(count, samples);
 	// the x range 0..top speed (mph), SetXLimits inline
-	const float maximum = static_cast<float>(topSpeed * kMpsToMph);
+	const float maximum = static_cast<float>(topSpeed * static_cast<double>(kMetresPerSecondToMph));
 	curve.m_fXMax = maximum;
 	curve.m_fXMin = 0.0f;
 	const float xStep = (maximum - 0.0f) / static_cast<float>(curve.m_count - 1);
@@ -95,11 +92,7 @@ void CarAerodynamics::GenerateDownforceCurve(SlCoreDataCurve& curve, const CarAe
 	curve.m_fYScale = 1.0f;
 }
 
-// the drag at a speed (mph): the curve at the top speed (the setup's, scaled, at least 1) times the
-// speed ratio raised to the extra acceleration rate (mirrored when the rate is negative); above
-// both top speeds the ratio is 1 and the over-speed drag is added
-// whether the aerodynamics apply the axle's downforce as a force (otherwise the weight transfer adds it to the wheel
-// loads); in line in CarWeightTransfer across objects (/GL)
+// whether the aerodynamics apply the front axle's downforce as a force (otherwise the weight transfer adds it to the wheel loads)
 unsigned int CarAerodynamics::GetApplyingFrontDownforce() const
 {
 	return m_pSetup->m_frontDownforce.m_mBApplyForce;
@@ -110,6 +103,9 @@ unsigned int CarAerodynamics::GetApplyingRearDownforce() const
 	return m_pSetup->m_rearDownforce.m_mBApplyForce;
 }
 
+// the drag at a speed (mph): the curve at the top speed (the setup's, scaled, at least 1) times the
+// speed ratio raised to the extra acceleration rate (mirrored when the rate is negative); above
+// both top speeds the ratio is 1 and the over-speed drag is added
 float CarAerodynamics::CalculateDrag(float speed) const
 {
 	float drag = 0.0f;
@@ -129,7 +125,8 @@ float CarAerodynamics::CalculateDrag(float speed) const
 	float overSpeed = 0.0f;
 	if (1.0f < ratio && m_topSpeed > topSpeed)
 	{
-		overSpeed = static_cast<float>(pow(static_cast<double>(SlUnitRatio(speedMps, topSpeed, m_topSpeed)), static_cast<double>(setup->m_mFOverSpeedDragPower))) * setup->m_mFOverSpeedDrag * m_pBody->m_mass;
+		overSpeed = static_cast<float>(pow(static_cast<double>(SlUnitRatio(speedMps, topSpeed, m_topSpeed)),
+			static_cast<double>(setup->m_mFOverSpeedDragPower))) * setup->m_mFOverSpeedDrag * m_pBody->m_mass;
 		ratio = 1.0f;
 	}
 	float shaped = static_cast<float>(pow(ratio, fabsf(setup->m_mFExtraAccelerationRate)));
@@ -173,10 +170,10 @@ void CarAerodynamics::CalcForces()
 		const SlVec lengthSq = Dot3(velocity, velocity);
 		const SlVec inverse = SplatX(InvLength(lengthSq));
 		const float speed = (lengthSq * inverse).X();
-		const float drag = CalculateDrag(static_cast<float>(speed * kMpsToMph)) * m_dragScale * m_dragMul;
+		const float drag = CalculateDrag(static_cast<float>(speed * static_cast<double>(kMetresPerSecondToMph))) * m_dragScale * m_dragMul;
 		(SlVec::Splat(-drag) * (inverse * velocity)).Store(m_dragForce);
 	}
-	const float forward = static_cast<float>(InverseRotate(SlVec(body->m_velocity.m_linear), body->m_shapeTransform).Z() * kMpsToMph);
+	const float forward = static_cast<float>(InverseRotate(SlVec(body->m_velocity.m_linear), body->m_shapeTransform).Z() * static_cast<double>(kMetresPerSecondToMph));
 	m_frontDownforce = m_frontDownforceCurve.GetValue(forward) * body->m_mass;
 	m_rearDownforce = m_rearDownforceCurve.GetValue(forward) * body->m_mass;
 }

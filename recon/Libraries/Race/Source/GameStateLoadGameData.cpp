@@ -1,14 +1,7 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: ValidateLevel (the function has no symbol), m_fruitMachineState,
-// m_levelValidated, SlDebugPrintfNoLevel, SlDebugPrintf, RaceHandler::Disable3DRendering, the g_*
-// stand-in declarations for globals and the k* constants.
-//
-// The source lines 0x30, 0x54 and 0x7E passed to the trace output are the original file's line
-// numbers of the three trace statements.
 #include "CameoObjectManager.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "GameDataLoader.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "GameState_LoadGameData.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -21,9 +14,9 @@
 #include "SeCore/Common/SeApp.h"
 #include "SeRender/Common/SeEntity.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -43,7 +36,7 @@ void GameState_LoadGameData::OnEnter()
 	RaceHandler::SetFullScreen(false);
 	RaceHandler::Disable3DRendering();
 
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 0x30);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 48);
 	SlDebugPrintf(SlDebugLevel_Info, "-> GameState_LoadGameData OnEnter. Starting to load game resources!");
 
 	GameDataLoader::Reset();
@@ -51,7 +44,7 @@ void GameState_LoadGameData::OnEnter()
 	GameManager::ms_pSE_RTTI_SINGLETON->StickersReset();
 
 	RaceHandler::m_pWorld->m_pAudioManager->SetMixingState(AudioState_LOADING);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Loading, OutputRouting_Main);
 
 	m_levelValidated = 0;
 }
@@ -64,9 +57,8 @@ void GameState_LoadGameData::OnExit()
 	SeNodeBase::ResolveNodes();
 }
 
-// ValidateLevel (once, m_levelValidated): unless the tools are running (SeApp flag), the game manager checks
-// the race's track (the name of the game config's track info); an invalid level is traced. (The original
-// first calls a member of the world's track manager, whose body always returns 0; that call is left out.)
+// unless the tools are running (SeApp flag), the game manager checks the race's track (the name of the game config's
+// track info); an invalid level is traced.
 void GameState_LoadGameData::ValidateLevel()
 {
 	if (m_levelValidated != 0 || RaceHandler::m_pWorld->m_pTrackManager->IsLoading() != 0 ||
@@ -79,7 +71,7 @@ void GameState_LoadGameData::ValidateLevel()
 	m_levelValidated = 1;
 	if (valid == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 0x7E);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 126);
 		SlDebugPrintf(SlDebugLevel_Info, "-> GameState_LoadGameData Level Invalid!");
 	}
 }
@@ -89,7 +81,7 @@ void GameState_LoadGameData::OnUpdate()
 	if (GameDataLoader::IsLoadingFinished() &&
 		(m_fruitMachineState == 0 || cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasFinishedFruitMachine()))
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 0x54);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameStateLoadGameData.cpp", 84);
 		SlDebugPrintf(SlDebugLevel_Info, "-> GameState_LoadGameData loading finished.");
 		ValidateLevel();
 		Goto(StateID_SetupGameData);

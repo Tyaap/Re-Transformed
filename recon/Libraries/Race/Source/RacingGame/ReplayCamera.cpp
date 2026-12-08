@@ -9,17 +9,16 @@
 #include "Libraries/Race/Source/RaceNetReplay.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "ReplayCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-float g_ReplayCamera_Roll;                                                   // 0x00C57340
-float g_ReplayCamera_Back = -7.5f;                                    // 0x00BB4348  (-7.5)
-float g_ReplayCamera_Up = 0.6f;                                       // 0x00BB434C  (0.6)
+float g_ReplayCamera_Roll;  // 0x00C57340
+float g_ReplayCamera_Back = -7.5f;  // 0x00BB4348  (-7.5)
+float g_ReplayCamera_Up = 0.6f;  // 0x00BB434C  (0.6)
 
 ReplayCamera::ReplayCamera(Racer* racer)
 	: ::SlCameraBase("Replay_Camera"),
@@ -37,7 +36,6 @@ ReplayCamera::~ReplayCamera()
 
 namespace
 {
-	// the subject moves through its vtable (slot 1)
 	// kept: the call through the vtable, as the original makes it (on the member itself VC10 binds it directly)
 	inline void UpdateSubject(SlCameraSubject* subject, float dt)
 	{
@@ -50,13 +48,12 @@ void ReplayCamera::OnUpdateOld(float dt)
 	using namespace SlSimdMath;
 	UpdateSubject(&m_replaySubject, dt);
 	const SlMatrix4& body = m_pRacer->GetPhysicsBody()->m_worldTransform;
-	const SlMatrix4& subject = m_replaySubject.m_transform;
 	const SlMat rows(body);
 	const SlVec at = rows.r[3];
 	const SlVec offset(g_ReplayCamera_Across, -g_ReplayCamera_Up, g_ReplayCamera_Back, 0.0f);
-	const SlVec d = at - SetW(TransformNormal(offset, subject) + SlVec(subject.row[3]), SlVec(cOne));
+	const SlVec d = at - SetW(TransformNormal(offset, m_replaySubject.m_transform) + SlVec(m_replaySubject.m_transform.row[3]), SlVec(cOne));
 	const SlVec position = TransformNormal(d, rows) + at;
-	const SlVec look = TransformNormal(SlVec(subject.row[2]), rows);
+	const SlVec look = TransformNormal(SlVec(m_replaySubject.m_transform.row[2]), rows);
 	SlMatrix4 frame;
 	rows.Store(frame);
 	SlMatrix_RotateLocalZ(frame, g_ReplayCamera_Roll);
@@ -75,17 +72,16 @@ void ReplayCamera::OnUpdate(float dt)
 	}
 	UpdateSubject(&m_replaySubject, dt);
 	// behind the subject, along its own axes
-	const SlMatrix4& subject = m_replaySubject.m_transform;
 	const SlVec back(_mm_setr_ps(0.0f, 0.0f, g_ReplayCamera_Back, 0.0f));
-	const SlVec subjectUp(subject.row[1]);
-	const SlVec subjectSide(subject.row[0]);
-	const SlVec subjectForward(subject.row[2]);
+	const SlVec subjectUp(m_replaySubject.m_transform.row[1]);
+	const SlVec subjectSide(m_replaySubject.m_transform.row[0]);
+	const SlVec subjectForward(m_replaySubject.m_transform.row[2]);
 	SlMatrix4A frame;
 	subjectUp.Store(frame.r1);
 	subjectSide.Store(frame.r0);
 	const SlVector4 ones = SlVec(cOne);
 	subjectForward.Store(frame.r2);
-	SetW(SplatY(back) * subjectUp + SplatX(back) * subjectSide + SplatZ(back) * subjectForward + SlVec(subject.row[3]), SlVec(ones)).Store(frame.r3);
+	SetW(SplatY(back) * subjectUp + SplatX(back) * subjectSide + SplatZ(back) * subjectForward + SlVec(m_replaySubject.m_transform.row[3]), SlVec(ones)).Store(frame.r3);
 	SlMatrix_RotateLocalZ(frame.AsMatrix4(), g_ReplayCamera_Roll);
 	SlVec(frame.r1).Store(m_info.m_up);
 	const SlVec behind(frame.r3);

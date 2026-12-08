@@ -1,10 +1,9 @@
-// SlMemoryManagerBase.cpp: split from SlMemoryManager_FasterList.cpp (the Wii U object SlMemoryManagerBase holds these functions).
-#include "SlMemory/Common/SlMemory.h"
+#include "SlMemory.h"
 #include "SlMemoryManager_FasterList.h"
-#include <string.h>
 #include "SlMemoryManagerBase.h"
+#include <string.h>
 
-// the number of bits up to the highest set one (floor(log2(value)) + 1; 0 for 0)
+// floor(log2(value)), with 0 for 0 and for 1
 unsigned int SlMemoryManagerBase::FloorLog2(unsigned int value) const
 {
 	value |= value >> 1;

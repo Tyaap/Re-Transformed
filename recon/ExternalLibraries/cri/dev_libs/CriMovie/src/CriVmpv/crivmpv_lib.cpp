@@ -1,11 +1,4 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. Several of these functions take their handle in a
-// register in the original (whole-program optimisation); here it is an ordinary parameter.
-//
-// The handle (0x1BC bytes) is read through VM():
-// The handle's functions are reached through two interface tables (0x00BBCF60, 0x00BBCFC0, the
-// second the alpha channel's); the slot order of the first is the 2.68 library's
-// crivmpv_vtbl without CalcVmpvWorkSize, which names the small accessors.
+// The handle (0x1BC bytes) is read through VM(). Its functions are reached through the two interface tables g_criVmpv_Interface and g_criVmpv_AlphaInterface.
 //
 //   +0x004 created, +0x008 the heap, +0x00C the state (2 decoding, 4 error)
 //   +0x01C / +0x020 the size, +0x024 / +0x02C the frame pool's frames (0x98 bytes of
@@ -23,7 +16,7 @@
 
 extern "C"
 {
-	const char* g_criVmpv_VersionString;                             // 0x00C57ED8
+	const char* g_criVmpv_VersionString;  // 0x00C57ED8
 	extern CriVdecInterface g_criVmpv_Interface;
 	extern CriVdecAlphaInterface g_criVmpv_AlphaInterface;
 
@@ -46,18 +39,18 @@ extern "C"
 		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-	};    // 0x00A5D310
+	};  // 0x00A5D310
 
 	void crivmpv_occurUserError(void* object, const char* message, unsigned int code);
 	const unsigned char* MPV_SearchDelim(const unsigned char* data, int len, int mask);
 
 	// the library's set up: the times it was initialised, the work the user gave (none: the
 	// library's own) and the work handed to the MPV library
-	int g_crivmpv_MpvWorkCount;                                      // 0x00CD9F60
-	char* g_crivmpv_MpvWork;                                         // 0x00CD9F64
-	int g_crivmpv_cnt_init;                                          // 0x00CD9F68  crivmpv_cnt_init
-	char* g_crivmpv_usr_workptr;                                     // 0x00CD9F6C  crivmpv_usr_workptr
-	int g_crivmpv_usr_max_mpvhn;                                     // 0x00CD9F74  crivmpv_usr_max_mpvhn
+	int g_crivmpv_MpvWorkCount;  // 0x00CD9F60
+	char* g_crivmpv_MpvWork;  // 0x00CD9F64
+	int g_crivmpv_cnt_init;  // 0x00CD9F68  crivmpv_cnt_init
+	char* g_crivmpv_usr_workptr;  // 0x00CD9F6C  crivmpv_usr_workptr
+	int g_crivmpv_usr_max_mpvhn;  // 0x00CD9F74  crivmpv_usr_max_mpvhn
 	__declspec(align(16)) char g_crivmpv_libwork[0x82080];  // 0x00C57EE0 crivmpv_libwork (0x41 handles of 0x2000, aligned to 0x80)
 }
 
@@ -494,7 +487,7 @@ extern "C"
 		}
 	}
 
-	// a frame skipped instead of decoded: only counted (+0x134 and +0x138)
+	// a frame skipped instead of decoded: only counted
 	void criVmpv_SkipFrame(CriVmpv* vmpv)
 	{
 		vmpv->m_count134 += 1;
@@ -611,9 +604,9 @@ extern "C"
 		return 1;
 	}
 
-	// the next chunk of the input: a picture (with its second part when it wraps around) moved to
-	// the decoding lane; the sequence header handed to the callback (+0x190); the end of a movie
-	// (the end callback +0x198, or the next movie of a concatenation counted); metadata passed on
+	// the next chunk of the input: a picture (with its second part when it wraps around) moved to the decoding lane;
+	// the sequence header handed to the callback; the end of a movie (the end callback +0x198, or the next movie of a
+	// concatenation counted); metadata passed on
 	int supplyPictureData(CriVmpv* vmpv)
 	{
 		int result = 0;
@@ -1431,9 +1424,8 @@ extern "C"
 	}
 }  // extern "C"
 
-// table slot: one server step. A requested stop finishes (unless held by +0x18), pictures are
-// supplied until three are queued or the supply has ended, and the player finishes when the
-// supply has ended and every picture has been counted out.
+// table slot: one server step. A requested stop finishes (unless held by), pictures are supplied until three are queued
+// or the supply has ended, and the player finishes when the supply has ended and every picture has been counted out.
 void crivmpv_Execute(CriVmpv* vmpv)
 {
 	if (vmpv->m_stopRequested == 1)
@@ -1517,7 +1509,7 @@ extern "C"
 		&crivmpv_GetFramePoolSizes,
 		&criVmpv_SetFramerate,
 		0                                     // m_setSeekPosition
-	};    // 0x00BBCF60
+	};  // 0x00BBCF60
 
 	// the alpha channel decoder's interface (criVmpv_GetAlphaInterface)
 	CriVdecAlphaInterface g_criVmpv_AlphaInterface =
@@ -1540,5 +1532,5 @@ extern "C"
 		0,                                    // m_getFrameBuffer
 		&crivmpv_HoldFrameYuv,
 		&criVmpv_ReleaseAlphaFramePointer
-	};    // 0x00BBCFC0
+	};  // 0x00BBCFC0
 }

@@ -6,31 +6,28 @@
 #include "SeCore/Common/SePtr.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class Racer;
 class SeMenu;
 
-CameoObjectManager* CameoObjectManager::ms_pSE_RTTI_SINGLETON;    // 0x00E9A3EC
+CameoObjectManager* CameoObjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3EC
 
-// 0x0050CA90: forwards to SeNodeBase::OnDelete (0x00500A60)
 void CameoObjectManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
-// 0x0066F540: forwards to SeManagerBase::OnReset (0x0050AA90)
 int CameoObjectManager::OnReset()
 {
-	return this->::SeManagerBase::OnReset();
+	return SeManagerBase::OnReset();
 }
 
-// 0x0066F550: forwards to SeManagerBase::OnDump (0x0050AEA0)
 int CameoObjectManager::OnDump()
 {
-	return this->::SeManagerBase::OnDump();
+	return SeManagerBase::OnDump();
 }
 
 // The cameo object manager is named "CameoObjectManager" and starts with no objects.
@@ -114,7 +111,6 @@ void CameoObjectManager::OnRacerFinalLap(Racer* racer)
 	}
 }
 
-// 0x0044A790 folded on PC with RaceNodeManager::OnPostUpdate
 void CameoObjectManager::OnPostUpdate()
 {
 	m_instanceLock.Lock();
@@ -133,11 +129,10 @@ void CameoObjectManager::OnPostUpdate()
 	m_instanceLock.Unlock();
 }
 
-// 0x0067F970 folded on PC with DriftZoneMarkerManager::OnOpen
 int CameoObjectManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 2);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
+	SeApp::ms_pSingleton->AddCallback(this, 2);
 	return 1;
 }
 

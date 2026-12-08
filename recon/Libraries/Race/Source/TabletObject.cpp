@@ -1,24 +1,20 @@
-// The tablet buttons have no matched symbols; the original file name is not known.
 // The PC touch / tilt HUD buttons. Each one follows the tablet layout of the HUD setup (GameDatabase::m_HUDSetup): its
 // position for the racer's control mode (the racer's user record: 0..2) and its scale, applied through the HUD object's
 // override 2 and override 8. Pressing shows the pressed texture and a touch feedback animation in the TOUCH_FEEDBACK
 // scene; releasing restores the button's own texture. The steering button also moves the map out of the way (HUD message
 // HUD_MSG_MINIMAP_SET_MARKER_POSITION with the layout's map offset) and has a stick and a base that follow the touch point.
-// All names in this file except the HUD and scene manager ones are descriptive; the g_HUDTablet* tables are per viewport
-// scene object hashes.
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "GameDatabase.h"
 #include "HUDSetup.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "User.h"
 #include "World.h"
 #include "HUDInstance.h"
 #include "HUDManager.h"
-
 #include "TabletObject.h"
 #include "TabletSetup.h"
 #include "HUDObjectNames.h"
@@ -56,8 +52,8 @@ namespace HUD
 		}
 	}
 
-// The tablet buttons' constructors: a TabletObject named after the button with its three HUD
-// objects (area, button, frame; no extra object) and the usual show / hide animations.
+	// The tablet buttons' constructors: a TabletObject named after the button with its three HUD
+	// objects (area, button, frame; no extra object) and the usual show / hide animations.
 	TabletObject::TabletObject(const char* name, unsigned int index, ObjectID object, int object2C, int button, int object30,
 		GenHashTable_HUDHashes showA, GenHashTable_HUDHashes showB,
 		GenHashTable_HUDHashes hideA, GenHashTable_HUDHashes hideB)
@@ -149,10 +145,8 @@ namespace HUD
 		{
 			ToolSceneManager()->CreateScene(Hash("TOUCH_FEEDBACK"), true, 0);
 		}
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int end = Hash("TOUCH_FEEDBACK_ANIM_END");
-		const unsigned int start = Hash("TOUCH_FEEDBACK_ANIM_START");
-		scenes->PlayObjectAnimByHash(Hash("TOUCH_FEEDBACK\\TABLET_FEEDBACK"), start, end, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("TOUCH_FEEDBACK\\TABLET_FEEDBACK"),
+			Hash("TOUCH_FEEDBACK_ANIM_START"), Hash("TOUCH_FEEDBACK_ANIM_END"), PLAYBACK_LINEAR, true);
 		CObjectEntry* const feedback = ToolSceneManager()->GetSumoObject(Hash("TOUCH_FEEDBACK\\TABLET_FEEDBACK"));
 		if (feedback != 0)
 		{
@@ -367,49 +361,49 @@ namespace HUD
 	}
 
 	HUDObject_TabletAcceleration::HUDObject_TabletAcceleration(unsigned int index)
-		: TabletObject("TabletAcceleration", index, HUD::HUD_OBJ_TABLET_ACCELERATION, 0x20F, 0x210, -1,
+		: TabletObject("TabletAcceleration", index, HUD::HUD_OBJ_TABLET_ACCELERATION, 527, 528, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{
 	}
 
 	HUDObject_TabletPause::HUDObject_TabletPause(unsigned int index)
-		: TabletObject("TabletPause", index, HUD::HUD_OBJ_TABLET_PAUSE, 0x212, 0x213, -1,
+		: TabletObject("TabletPause", index, HUD::HUD_OBJ_TABLET_PAUSE, 530, 531, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{
 	}
 
 	HUDObject_TabletRearView::HUDObject_TabletRearView(unsigned int index)
-		: TabletObject("TabletRearView", index, HUD::HUD_OBJ_TABLET_REAR_VIEW, 0x215, 0x216, -1,
+		: TabletObject("TabletRearView", index, HUD::HUD_OBJ_TABLET_REAR_VIEW, 533, 534, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{
 	}
 
 	HUDObject_TabletStunt::HUDObject_TabletStunt(unsigned int index)
-		: TabletObject("TabletStunt", index, HUD::HUD_OBJ_TABLET_STUNT, 0x21E, 0x21F, -1,
+		: TabletObject("TabletStunt", index, HUD::HUD_OBJ_TABLET_STUNT, 542, 543, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{
 	}
 
 	HUDObject_TabletWeapon::HUDObject_TabletWeapon(unsigned int index)
-		: TabletObject("TabletWeapon", index, HUD::HUD_OBJ_TABLET_WEAPON, 0x221, 0x222, -1,
+		: TabletObject("TabletWeapon", index, HUD::HUD_OBJ_TABLET_WEAPON, 545, 546, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{
 	}
 
 	HUDObject_TabletWeaponBack::HUDObject_TabletWeaponBack(unsigned int index)
-		: TabletObject("TabletWeaponBack", index, HUD::HUD_OBJ_TABLET_WEAPON_BACKWARD, 0x224, 0x225, -1,
+		: TabletObject("TabletWeaponBack", index, HUD::HUD_OBJ_TABLET_WEAPON_BACKWARD, 548, 549, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{
 	}
 
 	HUDObject_TabletWeaponForward::HUDObject_TabletWeaponForward(unsigned int index)
-		: TabletObject("TabletWeaponForward", index, HUD::HUD_OBJ_TABLET_WEAPON_FORWARD, 0x227, 0x228, -1,
+		: TabletObject("TabletWeaponForward", index, HUD::HUD_OBJ_TABLET_WEAPON_FORWARD, 551, 552, -1,
 			HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
 			HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END)
 	{

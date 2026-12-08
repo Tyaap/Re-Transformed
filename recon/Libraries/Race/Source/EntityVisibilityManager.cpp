@@ -1,9 +1,7 @@
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
-
 #include "EntityVisibilityManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlRender/Common/SlRenderer.h"
-#include <intrin.h>
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -13,31 +11,31 @@
 #include "EntityVisibilityCallback.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "SeRender/Common/SeWindowCallbackData.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlModel/Common/SlModel.h"
 #include "SlSceneManager/Common/SlSceneModel.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeCore/Common/SeTArray.h"
 #include "EntityVisibilityTypes.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <string.h>
-
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SlSkeleton/Common/SlSkeletonPose.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
 #include "SeRender/Common/SeWindow.h"
-#include <new>
 #include "SlFile/Common/SlHeapAllocator.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <intrin.h>
+#include <string.h>
+#include <new>
 
-float g_EntityVisibility_FadeInTime = 1.5f;                                 // 0x00B68364  (1.5)
-float g_EntityVisibility_FadeOutTime = 2.0f;                                // 0x00B68424  (2)
-float g_EntityVisibility_NearDistance = -200.0f;                      // 0x00B68490  (-200)
-float g_EntityVisibility_FarDistance = 500.0f;                        // 0x00B68494  (500)
+float g_EntityVisibility_FadeInTime = 1.5f;  // 0x00B68364  (1.5)
+float g_EntityVisibility_FadeOutTime = 2.0f;  // 0x00B68424  (2)
+float g_EntityVisibility_NearDistance = -200.0f;  // 0x00B68490  (-200)
+float g_EntityVisibility_FarDistance = 500.0f;  // 0x00B68494  (500)
 // An info (0x138 bytes) watches one entity node placed on the track by its own racing line tracker. It keeps a colour
 // and, for up to five racers seen in viewports, a slot (0x2C bytes): two colours (one per buffer), the fade timer, the
 // fade state and the racer. Flags: 1 fade by distance, 2 colour by game type, 4 racers in its drive mode never see it,
@@ -47,8 +45,7 @@ float g_EntityVisibility_FarDistance = 500.0f;                        // 0x00B68
 // The manager (count and infos) writes the main thread buffer, toggled each update, and queues a render task that hands
 // it to the render side; the render callback pushes the viewport racer's colour to the models (the buffer last pushed
 // is kept).
-// Tunable names are descriptive.
-EntityVisibilityManager EntityVisibilityManager::ms_Singleton;                          // 0x00B684B4
+EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
 
 namespace
 {
@@ -72,13 +69,13 @@ namespace
 	};
 }
 
-// on the render thread: a record for an entity already listed replaces that entity's record
 // the render task: the render side takes the buffer the main thread just wrote (the data word)
 void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* data)
 {
 	m_renderBuffer = reinterpret_cast<unsigned int>(data);
 }
 
+// on the render thread: a record for an entity already listed replaces that entity's record
 void EntityVisibilityManager::AddEntityTask(SlRenderContext&, void* data)
 {
 	EntityVisibilityInfo* record = static_cast<EntityVisibilityInfo*>(data);
@@ -104,7 +101,7 @@ void EntityVisibilityManager::AddEntityTask(SlRenderContext&, void* data)
 	m_infos.Add(record);
 }
 
-// the slot colour's out-of-line default constructor (leaves the channels as they are)
+// the default constructor leaves the channels as they are
 EntityVisibilityColour::EntityVisibilityColour()
 {
 }
@@ -191,7 +188,7 @@ EntityVisibilityInfo::EntityVisibilityInfo()
 	m_node = static_cast<SeGraphNode*>(0);
 	m_initPending = 1;
 	m_flags = kInfoFlag_Fade;
-	m_driveMode = ::eDriveMode_Any;
+	m_driveMode = eDriveMode_Any;
 	m_pTracker = 0;
 	m_pCallback = 0;
 }
@@ -233,22 +230,22 @@ void EntityVisibilityInfo::OnInit()
 	{
 		location = SlSimdMath::SlVector4(static_cast<SeInstanceTransformNode*>(trackLocation.Get())->m_world.row[3]);
 	}
-	if ((m_flags & kInfoFlag_TeamHidden) == 0 && m_driveMode != ::eDriveMode_Any)
+	if ((m_flags & kInfoFlag_TeamHidden) == 0 && m_driveMode != eDriveMode_Any)
 	{
-		const ::eDriveMode mode = m_driveMode;
+		const eDriveMode mode = m_driveMode;
 		FindRacingLineParams params;
 		params.m_position = location;
 		unsigned int lines;
-		if (mode == ::eDriveMode_Plane)
+		if (mode == eDriveMode_Plane)
 		{
 			lines = 8;
 		}
 		else
 		{
-			lines = 0x20;
-			if (mode != ::eDriveMode_Boat)
+			lines = 32;
+			if (mode != eDriveMode_Boat)
 			{
-				lines = 0x10;
+				lines = 16;
 			}
 		}
 		params.m_lineMaskPicked = lines;
@@ -257,7 +254,7 @@ void EntityVisibilityInfo::OnInit()
 	}
 	m_pTracker->UpdatePosition(location, 0);
 	m_initPending = 0;
-	m_animator = SePtr<SeNodeBase >(m_node->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+	m_animator = SePtr<SeNodeBase>(m_node->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	const SlSkeletonPose* const pose = m_animator.Get() != 0 ? static_cast<SeInstanceAnimatorNode*>(m_animator.Get())->m_pAnim : 0;
 	if (pose != 0)
 	{
@@ -299,25 +296,23 @@ void EntityVisibilityManager::Attach_Task(SlRenderContext& context, void*)
 	}
 }
 
-// AddEntity: the manager attaches itself to the windows first (once, on the render thread); a new
-// visibility record (0x138 bytes, 16-aligned) holds the entity, its kind, its flags, its own racing-line
-// tracker (0x1D0 bytes) and its group, and joins the list on the render thread.
-
+// the manager attaches itself to the windows first (once, on the render thread); a new visibility record holds the entity,
+// its drive mode, its flags, its own racing-line tracker and its callback, and joins the list on the render thread.
 void EntityVisibilityManager::AddEntity(SeNodeBase* entity, int driveMode, unsigned int flags, EntityVisibilityCallback* callback)
 {
 	if (m_attached == 0)
 	{
 		SlRenderer::AddRenderTask(this, &EntityVisibilityManager::Attach_Task, 0, 0);
 	}
-	EntityVisibilityInfo* const record = new (0x10) EntityVisibilityInfo();
+	EntityVisibilityInfo* const record = new (16) EntityVisibilityInfo();
 	if (record == 0)
 	{
 		return;
 	}
 	record->m_node = static_cast<SeGraphNode*>(entity);
 	record->m_flags = flags;
-	record->m_driveMode = static_cast<::eDriveMode>(driveMode);
-	record->m_pTracker = new (0x10) NavRacingLineTracker();
+	record->m_driveMode = static_cast<eDriveMode>(driveMode);
+	record->m_pTracker = new (16) NavRacingLineTracker();
 	record->m_pCallback = callback;
 	SlRenderer::AddRenderTask(this, &EntityVisibilityManager::AddEntityTask, record, 0);
 }
@@ -354,7 +349,7 @@ void EntityVisibilityInfo::UpdateMainThreadColour(unsigned int buffer)
 		{
 			continue;
 		}
-		gameType->GetEntityColour(m_slots[i].m_colours[buffer], SePtr<SeInstanceEntityNode >(static_cast<SeInstanceEntityNode*>(m_node.Get())), i);
+		gameType->GetEntityColour(m_slots[i].m_colours[buffer], SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(m_node.Get())), i);
 	}
 }
 

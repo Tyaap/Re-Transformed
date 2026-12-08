@@ -1,17 +1,15 @@
 #pragma once
-// Hand-written. Inline members of the runtime primitive classes, used by the render thread's frame task
-// (SeWindow_Tasks_RenderMain.cpp): the PC copies (BeginRead 0x0055E3E0, SlPrimitivePool::Render 0x0055EB50,
-// SetReadBuffer 0x0055EC80) sit in that file's block.
+// Inline members of the runtime primitive classes, used by the render thread's frame task
+// (SeWindow_Tasks_RenderMain.cpp)
 #include "SlRender/Common/SlRenderBuffer.h"
-
 #include "SlRuntimePrim.h"
-#include "SlRuntimePrim/Common/SlRuntimePrim_RenderTasks.h"
+#include "SlRuntimePrim_RenderTasks.h"
 #include "SlRender/Common/SlPrimitive.h"
-#include <new>
-
-void SlRenderList_Append(SlRenderContext& context, ISlRenderBufferCB* buffer);   // 0x00443BD0
 #include "SlRender/Common/SlThreadScratch.h"
 #include "SlCore/Common/SlDebug.h"
+#include <new>
+
+void SlRenderList_Append(SlRenderContext& context, ISlRenderBufferCB* buffer);  // 0x00443BD0
 
 // Reading a buffer on the render thread starts once: any lock goes first (the buffer's chain, then
 // the buffer), then the buffer joins the frame's list and it and its chain hear of the read.

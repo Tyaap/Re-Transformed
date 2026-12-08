@@ -1,15 +1,13 @@
-// SlCollShapeBox.cpp: split from SlCollShape.cpp (the Wii U object SlCollShapeBox holds these functions).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <math.h>
 #include <string.h>
 
 // Boxes: half extents of 1 by default; the local bounds keep their negation and the extents again.
 // Made from two corners, the centre comes back through the third argument.
-
 SlCollShapeBox::SlCollShapeBox()
 {
 	m_shapeType = kShape_Box;
@@ -30,7 +28,7 @@ SlCollShapeBox* SlCollShapeBox::CreateBox(const SlSimdMath::SlVector4& minimum, 
 
 SlCollShapeBox* SlCollShapeBox::CreateBox(const SlSimdMath::SlVector4& halfExtents)
 {
-	SlCollShapeBox* const box = SlPhysicsAllocator::Construct<SlCollShapeBox >();
+	SlCollShapeBox* const box = SlPhysicsAllocator::Construct<SlCollShapeBox>();
 	box->SetHalfExtents(halfExtents);
 	return box;
 }
@@ -59,7 +57,9 @@ void SlCollShapeBox::GetLocalVertex(unsigned int index, SlSimdMath::SlVector4& v
 	const unsigned int bitX = index & 1;
 	const unsigned int bitY = index >> 1 & 1;
 	const unsigned int bitZ = index >> 2 & 1;
-	vertex = SlSimdMath::SlVec(static_cast<float>(1 - bitX) * m_halfExtents.X() - static_cast<float>(bitX) * m_halfExtents.X(), static_cast<float>(1 - bitY) * m_halfExtents.Y() - static_cast<float>(bitY) * m_halfExtents.Y(), static_cast<float>(1 - bitZ) * m_halfExtents.Z() - static_cast<float>(bitZ) * m_halfExtents.Z(), 0.0f);
+	vertex = SlSimdMath::SlVec(static_cast<float>(1 - bitX) * m_halfExtents.X() - static_cast<float>(bitX) * m_halfExtents.X(),
+		static_cast<float>(1 - bitY) * m_halfExtents.Y() - static_cast<float>(bitY) * m_halfExtents.Y(),
+		static_cast<float>(1 - bitZ) * m_halfExtents.Z() - static_cast<float>(bitZ) * m_halfExtents.Z(), 0.0f);
 }
 
 void SlCollShapeBox::GetLocalInertia(float mass, SlSimdMath::SlVector4& inertia) const
@@ -67,9 +67,9 @@ void SlCollShapeBox::GetLocalInertia(float mass, SlSimdMath::SlVector4& inertia)
 	using namespace SlSimdMath;
 	const float twelfth = mass / 12.0f;
 	const SlVec size = SlVec::Splat(2.0f) * SlVec(m_halfExtents);
-	SlSimdMath::SlVector4 side;
+	SlVector4 side;
 	side = size * size;
-	inertia = SlSimdMath::SlVec(twelfth * (side.Y() + side.Z()), twelfth * (side.X() + side.Z()), twelfth * (side.Y() + side.X()), 0.0f);
+	inertia = SlVec(twelfth * (side.Y() + side.Z()), twelfth * (side.X() + side.Z()), twelfth * (side.Y() + side.X()), 0.0f);
 }
 
 // the corner furthest along the direction

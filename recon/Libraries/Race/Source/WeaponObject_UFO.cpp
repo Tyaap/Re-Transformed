@@ -4,15 +4,15 @@
 #include "WeaponObject_UFO.h"
 #include "WeaponSetup_UFOAnim.h"
 #include "Libraries/Race/Source/RacingGame/WeaponTargetAquisition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponSetup_UFO.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/WeaponHelpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -78,10 +78,10 @@ void WeaponObject_UFO::PackUpAndLeave()
 
 	m_anim.PlayAnimDisappear(m_pWeapon->m_pAnimation);
 
-	m_pWeapon->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kStop_Extra_2, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kPlay_Extra_3, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kStop_Extra_2, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_Extra_3, AudioNodesType_Weapon, 0, 1);
 }
 
 WeaponSetup_UFOSurface* WeaponObject_UFO::GetSurfaceSetup()
@@ -116,8 +116,8 @@ void WeaponObject_UFO::PlayUfoBeamOn()
 
 	if (m_beamPlaying == 0)
 	{
-		m_pWeapon->PlaySound(::kPlay_Extra_1, AudioNodesType_Weapon, 0, 1);
-		m_pWeapon->PlaySound(::kPlay_Extra_2, AudioNodesType_Weapon, 0, 1);
+		m_pWeapon->PlaySound(kPlay_Extra_1, AudioNodesType_Weapon, 0, 1);
+		m_pWeapon->PlaySound(kPlay_Extra_2, AudioNodesType_Weapon, 0, 1);
 		m_beamPlaying = 1;
 	}
 	m_anim.PlayAnimBeamOn(m_pWeapon->m_pAnimation);
@@ -135,7 +135,7 @@ void WeaponObject_UFO::Destroy()
 	{
 		m_anim.DestroyAnimEffect(animation);
 		m_pWeapon->m_pAnimation = 0;
-		m_pWeapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+		m_pWeapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
 	}
 }
 
@@ -194,15 +194,15 @@ void WeaponObject_UFO::InitAlternate()
 	const WeaponSetup_UFOSurface* setup;
 	if (m_surface == WeaponSurfaceTypes_Land)
 	{
-		setup = &m_Setup[1].m_land;
+		setup = &m_Setup[kAlternateSetup].m_land;
 	}
 	else if (m_surface == WeaponSurfaceTypes_Water)
 	{
-		setup = &m_Setup[1].m_water;
+		setup = &m_Setup[kAlternateSetup].m_water;
 	}
 	else
 	{
-		setup = &m_Setup[1].m_air;
+		setup = &m_Setup[kAlternateSetup].m_air;
 	}
 	m_beamDelay = setup->m_beamDelay;
 	m_beamTime = kAlternateBeamTime;
@@ -292,7 +292,7 @@ void WeaponObject_UFO::PlayUfoBeamOff()
 	}
 }
 
-// AllowLockOn: not a racer already abducted, and one on a racing line the weapon's next waypoint
+// not a racer already abducted, and one on a racing line the weapon's next waypoint
 // link joins.
 int WeaponObject_UFO::AllowLockOn(Racer* racer)
 {
@@ -325,7 +325,7 @@ void WeaponObject_UFO::UpdateState_GoToEntrance(float)
 	m_state = UFOState_Triggered;
 	if (weapon != 0)
 	{
-		if (!(!(weapon->m_age < kMinBeamLife)))
+		if (weapon->m_age < kMinBeamLife)
 		{
 			weapon->m_age = kBeamLife;
 		}
@@ -418,10 +418,10 @@ int WeaponObject_UFO::CollideWithRacer(Racer* racer)
 	{
 		m_beamTime = setup->m_beamTime;
 	}
-	const SlSimdMath::SlVector4& weapon = m_pWeapon->m_position;
+	const SlSimdMath::SlVector4& weaponPosition = m_pWeapon->m_position;
 	const SlSimdMath::SlVec position(m_pVictim->GetPhysPosition());
 	const float radius = setup->m_radius * setup->m_radius;
-	const float squared = SlSimdMath::LengthSq3(position - SlSimdMath::SlVec(weapon)).X();
+	const float squared = SlSimdMath::LengthSq3(position - SlSimdMath::SlVec(weaponPosition)).X();
 	if (radius <= squared)
 	{
 		return m_setupIndex != 1 ? 0 : 2;
@@ -437,7 +437,7 @@ int WeaponObject_UFO::CollideWithRacer(Racer* racer)
 	return 0;
 }
 
-// Init_UFO: from the launch, the UFO resets, takes the all-star setup when asked, works out its
+// from the launch, the UFO resets, takes the all-star setup when asked, works out its
 // surface from its owner's drive mode (2 air, 1 sea, else land), ignores the racers the launch
 // says, targets the launch's racer, lives the setup's time, collides, starts on the
 // racing line from the weapon's position, moves, sets its object up and sounds its arrival.
@@ -455,12 +455,12 @@ void WeaponObject_UFO::Init_UFO(WeaponLaunchProperties* launch, unsigned int)
 	if (m_pWeapon != 0 && m_pWeapon->m_pOwnerRacer != 0)
 	{
 		m_surface = WeaponSurfaceTypes_Land;
-		const ::eDriveMode mode = m_pWeapon->m_pOwnerRacer->m_driveMode;
-		if (mode == ::eDriveMode_Boat)
+		const eDriveMode mode = m_pWeapon->m_pOwnerRacer->m_driveMode;
+		if (mode == eDriveMode_Boat)
 		{
 			m_surface = WeaponSurfaceTypes_Water;
 		}
-		else if (mode == ::eDriveMode_Plane)
+		else if (mode == eDriveMode_Plane)
 		{
 			m_surface = WeaponSurfaceTypes_Air;
 		}
@@ -487,8 +487,8 @@ void WeaponObject_UFO::Init_UFO(WeaponLaunchProperties* launch, unsigned int)
 	}
 	InitMovement();
 	InitUFOObject();
-	m_pWeapon->PlaySound(::kPlay_Appear, AudioNodesType_Racer, 0, 1);
-	m_pWeapon->PlaySound(::kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_Appear, AudioNodesType_Racer, 0, 1);
+	m_pWeapon->PlaySound(kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
 }
 
 void WeaponObject_UFO::MoveOrLeave()
@@ -549,8 +549,7 @@ void WeaponObject_UFO::UpdateState_TriggerBeam(float dt)
 	PlayUfoBeamOn();
 	m_pWeapon->m_collision.m_active = 1;
 	SlSimdMath::SlVector4 offset;
-	SlSimdMath::SlVector4& o = offset;
-	o = g_SlVector4_Zero;
+	offset = g_SlVector4_Zero;
 	m_pWeapon->CheckCollision(0, offset, 0);
 	const float beam = m_beamTime - dt;
 	m_beamTime = beam;

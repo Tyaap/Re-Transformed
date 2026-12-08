@@ -1,20 +1,19 @@
-#include "Libraries/Race/Source/Audio_Occlusion.h"
-
+#include "Audio_Occlusion.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "World.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/EControlTypes.h"
+#include "Racer.h"
+#include "EControlTypes.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
-float g_AudioOcclusion_ObstructionScale = 0.4f;                             // 0x00B978BC
+float g_AudioOcclusion_ObstructionScale = 0.4f;  // 0x00B978BC
 
 void AudioOcclusionManager::Reset()
 {
@@ -51,7 +50,6 @@ void AudioOcclusionManager::RemoveSound(SeInstanceTransformNode* node, void*, in
 // distance is to the first listener. Close sounds are not occluded, sounds in the listener's view
 // a little, others more; the current value moves towards the obstruction by a fixed step and goes
 // to the audio manager.
-
 void OcclusionSound::Update()
 {
 	using namespace SlSimdMath;
@@ -63,7 +61,9 @@ void OcclusionSound::Update()
 		close = static_cast<WeaponObject*>(m_owner)->IsPlayerCentric();
 		break;
 	case kKind_Racer:
-		if (!(static_cast<Racer*>(m_owner)->m_control == EControlType_AI || static_cast<Racer*>(m_owner)->m_control == EControlType_RemoteAI || static_cast<Racer*>(m_owner)->m_control == EControlType_Remote))
+		if (!(static_cast<Racer*>(m_owner)->m_control == EControlType_AI ||
+			static_cast<Racer*>(m_owner)->m_control == EControlType_RemoteAI ||
+			static_cast<Racer*>(m_owner)->m_control == EControlType_Remote))
 		{
 			close = 1;
 		}
@@ -74,7 +74,9 @@ void OcclusionSound::Update()
 		}
 		break;
 	case kKind_RacerOther:
-		if (!(static_cast<Racer*>(m_owner)->m_control == EControlType_AI || static_cast<Racer*>(m_owner)->m_control == EControlType_RemoteAI || static_cast<Racer*>(m_owner)->m_control == EControlType_Remote))
+		if (!(static_cast<Racer*>(m_owner)->m_control == EControlType_AI ||
+			static_cast<Racer*>(m_owner)->m_control == EControlType_RemoteAI ||
+			static_cast<Racer*>(m_owner)->m_control == EControlType_Remote))
 		{
 			close = 1;
 		}
@@ -100,7 +102,9 @@ void OcclusionSound::Update()
 	case kKind_Weapon:
 	{
 		const WeaponObject* const weapon = static_cast<const WeaponObject*>(m_owner);
-		if (weapon != 0 && weapon->m_type == ::kWPN_BOOST && (weapon->m_pOwnerRacer->m_control == EControlType_AI || weapon->m_pOwnerRacer->m_control == EControlType_RemoteAI || weapon->m_pOwnerRacer->m_control == EControlType_Remote))
+		if (weapon != 0 && weapon->m_type == kWPN_BOOST &&
+			(weapon->m_pOwnerRacer->m_control == EControlType_AI || weapon->m_pOwnerRacer->m_control == EControlType_RemoteAI ||
+			weapon->m_pOwnerRacer->m_control == EControlType_Remote))
 		{
 			m_wanted = 3.0f;
 			goto adjust;
@@ -134,7 +138,7 @@ adjust:
 	{
 		return;
 	}
-	const double kStep = 0.01f;  // widened float literal (fadd / fsub qword)
+	const double kStep = 0.01f;
 	if (m_current < m_obstruction)
 	{
 		m_current = static_cast<float>(m_current + kStep);
@@ -158,9 +162,8 @@ AudioOcclusionManager::~AudioOcclusionManager()
 	m_sounds.DestroyAll();
 }
 
-// AddSound: a sound joins the occlusion list: the node, the sound and its flags, no occlusion yet
+// a sound joins the occlusion list: the node, the sound and its flags, no occlusion yet
 // (wanted FLT_MAX).
-
 void AudioOcclusionManager::AddSound(SeInstanceTransformNode* node, void* sound, int flags)
 {
 	m_sounds.Add(OcclusionSound(sound, node, flags));

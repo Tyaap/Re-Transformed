@@ -1,10 +1,8 @@
 #pragma once
 #include <string.h>
-// Hand-written (moved out of recon/Libraries/Race/Source/AIProfile.cpp so the AI behaviours can use them):
-// the AI profile base (a 0x20-byte name, the column's name hash, the next link of its list) and
-// the vehicle handling profile (AIProfileManager's vehicle handling list; one steering / drift
-// setup per vehicle kind). Names: see AIProfile.cpp (AIProfile_Base is a matched symbol, the rest
-// are descriptive; members named after the spreadsheet cells they are read from).
+
+// The AI profile types the AI behaviours read: the profile base, then the setups of the vehicle handling, the
+// weapons, the catch-up zones and the opponents. The members are named after the profile columns they are read from.
 
 // how a projectile picks its target (WeaponBehaviourBase::GetBestTarget), 0x2C bytes; the names
 // are the AI profile cells it is read from (AIProfileManager::GetProjectileAimingSetup)
@@ -18,17 +16,17 @@ public:
 	{
 	}
 
-	float m_minDistFire;                // +0x00 the target distance range
+	float m_minDistFire; // +0x00 the target distance range
 	float m_maxDistFire;
-	float m_minMissDist;                // +0x08 the aim offset range
+	float m_minMissDist; // +0x08 the aim offset range
 	float m_maxMissDist;
-	float m_hitProbabilityMinDist;      // +0x10 chance to aim straight, by the target distance
+	float m_hitProbabilityMinDist; // +0x10 chance to aim straight, by the target distance
 	float m_hitProbabilityMaxDist;
-	float m_hitConeAngle;               // +0x18 degrees
-	float m_distanceMultiplier;         // +0x1C target score weights
+	float m_hitConeAngle; // +0x18 degrees
+	float m_distanceMultiplier; // +0x1C target score weights
 	float m_coneMultiplier;
-	float m_followUpComputer;           // +0x24 chance to fire again at a computer racer
-	float m_followUpHuman;              // +0x28 ... at a human racer
+	float m_followUpComputer; // +0x24 chance to fire again at a computer racer
+	float m_followUpHuman; // +0x28 ... at a human racer
 };
 
 class AIProfile_Base
@@ -36,9 +34,9 @@ class AIProfile_Base
 public:
 	AIProfile_Base() : m_hash(0), m_pNext(0) { m_name[0] = 0; }
 
-	char m_name[0x20];
-	unsigned int m_hash;            // +0x20 the column's name hash
-	AIProfile_Base* m_pNext;        // +0x24
+	char m_name[32];
+	unsigned int m_hash; // +0x20 the column's name hash
+	AIProfile_Base* m_pNext; // +0x24
 };
 
 // steering and drift tuning of one vehicle kind
@@ -70,9 +68,9 @@ class AIProfile_VehicleHandling : public AIProfile_Base
 public:
 	AIProfile_VehicleHandling();
 
-	AIVehicleHandlingSetup m_car;       // +0x28
-	AIVehicleHandlingSetup m_boat;      // +0x54
-	AIVehicleHandlingSetup m_plane;     // +0x80
+	AIVehicleHandlingSetup m_car; // +0x28
+	AIVehicleHandlingSetup m_boat; // +0x54
+	AIVehicleHandlingSetup m_plane; // +0x80
 };
 
 class AIProfile_Abilities : public AIProfile_Base
@@ -104,7 +102,7 @@ public:
 
 	ProjectileAimingSetup m_forwards;
 	ProjectileAimingSetup m_backwards;
-	float m_minTimeBeforeUse;           // +0x58
+	float m_minTimeBeforeUse; // +0x58
 	float m_maxTimeBeforeUse;
 	float m_aggroMultiplier;
 	float m_defensiveSkill;
@@ -120,8 +118,8 @@ public:
 	float m_maxTimeBeforeUse;
 	float m_aggroMultiplier;
 	float m_defensiveSkill;
-	ProjectileAimingSetup m_forwards;   // +0x10
-	ProjectileAimingSetup m_backwards;  // +0x3C
+	ProjectileAimingSetup m_forwards; // +0x10
+	ProjectileAimingSetup m_backwards; // +0x3C
 };
 
 class AIMineWeaponSetup
@@ -133,13 +131,13 @@ public:
 	float m_maxTimeBeforeUse;
 	float m_maxDropDistanceFromRacingLine;
 	float m_minDropDistanceFromRacingLine;
-	float m_aggroMultiplier;            // +0x10
+	float m_aggroMultiplier; // +0x10
 	float m_defensiveSkill;
 	int m_onlyUseWhenBehindTargetDistance;
 	float m_boostProbabilityDrop;
-	float m_weaponPodProbabilityDrop;   // +0x20
+	float m_weaponPodProbabilityDrop; // +0x20
 	float m_transformGateProbabilityDrop;
-	ProjectileAimingSetup m_forwards;   // +0x28
+	ProjectileAimingSetup m_forwards; // +0x28
 };
 
 class AIProfile_Weapons : public AIProfile_Base
@@ -149,41 +147,41 @@ public:
 
 	float m_unknown28;
 	float m_unknown2C;
-	float m_humanLaunchCoolDownTime;    // +0x30
+	float m_humanLaunchCoolDownTime; // +0x30
 	float m_aiLaunchCoolDownTime;
 	float m_humanHitCoolDownTime;
 	float m_aiHitCoolDownTime;
-	int m_canTargetHumans;              // +0x40
+	int m_canTargetHumans; // +0x40
 	int m_canTargetAI;
-	AIProjectileWeaponSetup m_nonHomingMissile;     // +0x48
-	AIProjectileWeaponSetup m_firework;             // +0xB0
-	AIHomingWeaponSetup m_homingMissile;            // +0x118
-	AIHomingWeaponSetup m_ufo;                      // +0x180
-	AIMineWeaponSetup m_mine;                       // +0x1E8
-	float m_shieldMinTimeBeforeUse;                 // +0x23C
+	AIProjectileWeaponSetup m_nonHomingMissile; // +0x48
+	AIProjectileWeaponSetup m_firework; // +0xB0
+	AIHomingWeaponSetup m_homingMissile; // +0x118
+	AIHomingWeaponSetup m_ufo; // +0x180
+	AIMineWeaponSetup m_mine; // +0x1E8
+	float m_shieldMinTimeBeforeUse; // +0x23C
 	float m_shieldMaxTimeBeforeUse;
 	float m_shieldUseProbabilityWhenTargeted;
 	int m_shieldMinCarsForUse;
 	int m_shieldMaxCarsForUse;
-	float m_shieldUseProbabilityMinCars;            // +0x250
+	float m_shieldUseProbabilityMinCars; // +0x250
 	float m_shieldUseProbabilityMaxCars;
 	float m_shieldUseOtherCarsMaxDist;
 	float m_shieldDefensiveSkill;
-	float m_boostMinTimeBeforeUse;                  // +0x260
+	float m_boostMinTimeBeforeUse; // +0x260
 	float m_boostMaxTimeBeforeUse;
 	int m_boostOnlyUseWhenBehindTargetDistance;
 	float m_boostDefensiveSkill;
-	AIHomingWeaponSetup m_flippyMissile;            // +0x270
-	float m_blastMinTimeBeforeUse;                  // +0x2D8
+	AIHomingWeaponSetup m_flippyMissile; // +0x270
+	float m_blastMinTimeBeforeUse; // +0x2D8
 	float m_blastMaxTimeBeforeUse;
 	int m_blastMinCarsForUse;
 	int m_blastMaxCarsForUse;
-	float m_blastUseProbabilityMinCars;             // +0x2E8
+	float m_blastUseProbabilityMinCars; // +0x2E8
 	float m_blastUseProbabilityMaxCars;
 	float m_blastUseCarDistance;
 	float m_blastDefensiveSkill;
-	float m_blastLongFuse;                          // +0x2F8 above 1: the AI holds a blast for a long fuse
-	float m_beesAttackFirstPlaceProbability;        // +0x2FC
+	float m_blastLongFuse; // +0x2F8 above 1: the AI holds a blast for a long fuse
+	float m_beesAttackFirstPlaceProbability; // +0x2FC
 	float m_beesMinTimeBeforeUse;
 	float m_beesMaxTimeBeforeUse;
 	float m_beesDefensiveSkill;
@@ -204,7 +202,7 @@ public:
 	int m_maxVehiclesInZone;
 	int m_unknown38;
 	float m_skillBonus;
-	float m_maxSkill;                   // +0x40
+	float m_maxSkill; // +0x40
 	AIProfile_CatchupZone* m_pNextZone;
 };
 
@@ -229,8 +227,8 @@ public:
 	float m_distance;                   // "Segment<n>"
 	float m_time;
 	float m_percentage;
-	AIProfile_CatchupZoneContainer* m_pZones[3];        // +0x34 car, aircraft, boat (by the racer's drive mode)
-	AIProfile_CatchupSegment* m_pNextSegment;           // +0x40
+	AIProfile_CatchupZoneContainer* m_pZones[3]; // +0x34 car, aircraft, boat (by the racer's drive mode)
+	AIProfile_CatchupSegment* m_pNextSegment; // +0x40
 	float m_shortestRouteProbability;
 	AIProfile_Weapons* m_pWeapons;
 };
@@ -248,26 +246,26 @@ public:
 	AIProfile_Opponent();
 
 	int m_unknown28;
-	float m_tolerance;                  // +0x2C
+	float m_tolerance; // +0x2C
 	float m_defaultSegmentTime;
-	float m_defaultSegmentPercentage;   // +0x34 (SetCurrentGame shares out what the segments leave)
+	float m_defaultSegmentPercentage; // +0x34 (SetCurrentGame shares out what the segments leave)
 	float m_segmentBlendTime;
-	AIProfile_Weapons* m_pWeapons;      // +0x3C
+	AIProfile_Weapons* m_pWeapons; // +0x3C
 	AIProfile_Weapons* m_pWeaponsAllStar;
 	AIProfile_CatchupSegment* m_pFirstSegment;
 	int m_unknown48;
-	AIProfile_CatchupZoneContainer* m_pZones[3];        // +0x4C car, aircraft, boat (by the racer's drive mode)
-	AIProfile_Abilities* m_pAbilities;  // +0x58
+	AIProfile_CatchupZoneContainer* m_pZones[3]; // +0x4C car, aircraft, boat (by the racer's drive mode)
+	AIProfile_Abilities* m_pAbilities; // +0x58
 	int m_targetPlayer;
-	AISkillRange m_skills[3];           // +0x60 car, aircraft, boat (by the racer's drive mode)
+	AISkillRange m_skills[3]; // +0x60 car, aircraft, boat (by the racer's drive mode)
 	int m_unknown84;
-	int m_segmentType;                  // +0x88
+	int m_segmentType; // +0x88
 	int m_racePercentageTracker;
 	float m_pickShortestRouteProbability;
-	float m_pickShortestRouteTime;      // +0x94
-	float m_shortestRouteTimer;         // +0x98 RaceDirector: counts down to the next shortest route roll
+	float m_pickShortestRouteTime; // +0x94
+	float m_shortestRouteTimer; // +0x98 RaceDirector: counts down to the next shortest route roll
 	float m_startBoostFailChance;
-	int m_startBoostLevel;              // +0xA0
+	int m_startBoostLevel; // +0xA0
 	float m_aroundHumanAheadDistance;
 	float m_aroundHumanBehindDistance;
 	float m_aroundHumanSkill;

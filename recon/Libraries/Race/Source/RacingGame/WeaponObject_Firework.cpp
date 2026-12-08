@@ -1,21 +1,20 @@
 #include "GameEffectParticleSystem.h"
-
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "WeaponObject.h"
 #include "WeaponObject_Firework.h"
 #include "GameEffectsManager.inl"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/World.h"
 #include "GameEffectsManager.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
+#include "GameEffectVapourTrail.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "WeaponHelpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
@@ -33,7 +32,7 @@ void WeaponObject_Firework::UpdateEffect(GameEffectAnimation*, WeaponObject*)
 	m_pParticles->SetParticleSystemWorldTransform(matrix, 0);
 }
 
-// EndEffect: the trail particles stop and are let go, the rocket node is let go
+// the trail particles stop and are let go, the rocket node is let go
 // and the vapour trail stops, lingers for two seconds and is let go.
 void WeaponObject_Firework::EndEffect(GameEffectAnimation*, int)
 {
@@ -51,14 +50,12 @@ void WeaponObject_Firework::EndEffect(GameEffectAnimation*, int)
 	}
 }
 
-SePtr<SeNodeBase > WeaponObject::GetSceneNode(int index) const
+SePtr<SeNodeBase> WeaponObject::GetSceneNode(int index) const
 {
 	return m_sceneNodes[index];
 }
 
-// The firework's destructor: its vapour trail and rocket nodes are let go before the mine's.
-// The firework starts with no particles, rocket node or vapour trail (the two nodes reset after
-// construction as well).
+// The firework starts with no particles, rocket node or vapour trail.
 WeaponObject_Firework::WeaponObject_Firework()
 {
 	m_pParticles = 0;
@@ -70,11 +67,11 @@ WeaponObject_Firework::~WeaponObject_Firework()
 {
 }
 
-float g_WeaponObject_Firework_TrailStartValue = 0.25f;   // 0x00B94C28 the start value
-float g_WeaponObject_Firework_TrailFadeTime = 5.0f;   // 0x00B94C2C the fade time
-float g_WeaponObject_Firework_TrailParam30 = 0.75f;   // 0x00B94C30 the node's +0x30
-float g_WeaponObject_Firework_TrailParam3C = 0.25f;   // 0x00B94C34 the node's +0x3C
-float g_WeaponObject_Firework_TrailWidthScale = 1.0f;   // 0x00B94C38 the width scale
+float g_WeaponObject_Firework_TrailStartValue = 0.25f;  // 0x00B94C28 the start value
+float g_WeaponObject_Firework_TrailFadeTime = 5.0f;  // 0x00B94C2C the fade time
+float g_WeaponObject_Firework_TrailParam30 = 0.75f;  // 0x00B94C30 the node's +0x30
+float g_WeaponObject_Firework_TrailParam3C = 0.25f;  // 0x00B94C34 the node's +0x3C
+float g_WeaponObject_Firework_TrailWidthScale = 1.0f;  // 0x00B94C38 the width scale
 
 // A vapour trail attached to the entity at no offset: width, colour, fade and material set, mode 2
 // and started. The out pointer is cleared first; no world or no definition leaves it so.
@@ -111,7 +108,7 @@ void WeaponObject_Firework::SetupTrail(SeInstanceEntityNode* entity, const char*
 	}
 }
 
-// AddEffects: the rocket is the weapon's first scene node, placed (unrotated) at the weapon and its world transforms
+// the rocket is the weapon's first scene node, placed (unrotated) at the weapon and its world transforms
 // updated, or the node's firework locator when it has one; the sparks are made under the weapons' effects node and
 // put at the rocket, and the trail is set up behind the rocket.
 void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
@@ -135,7 +132,7 @@ void WeaponObject_Firework::AddEffects(const WeaponLaunchProperties&)
 			node->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(m_pRocketNode.Get()->m_initialMatrix, m_pRocketNode.Get()->m_local);
+				CopyMatrix(m_pRocketNode.Get()->m_initialMatrix, m_pRocketNode.Get()->m_local);
 			}
 			m_pRocketNode->TraverseUpdateWorldTransforms(false);
 		}

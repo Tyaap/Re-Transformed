@@ -1,11 +1,9 @@
 #include "RaceNetReplay.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
+#include "GameDatabase.h"
 #include "GameConfig.h"
-
-#include <math.h>
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerNetworkService.h"
 #include "ServiceList.h"
 #include "SlFile/Common/SlFile.h"
@@ -13,28 +11,28 @@
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "RaceNetworkManager.h"
 #include "RaceNetMessageFactory.h"
 #include "Libraries/SumoNet/SumoNet/NetMessage.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
 #include "RacerNetReplayService.h"
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetSizedOutPacket.h"
-#include <string.h>
-
 #include "SlFile/Common/SlFileAsyncJob.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlFile/Common/SlFileDevice.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <xmmintrin.h>
+#include <string.h>
 
-float RaceNetReplay::ms_ReplayTimeScale = 1.0f;                                     // 0x00B727F4
+float RaceNetReplay::ms_ReplayTimeScale = 1.0f;  // 0x00B727F4
 
 namespace
 {
@@ -43,10 +41,10 @@ namespace
 
 // Construction, reset, creating and loading a replay.
 
-int RaceNetReplay::ms_ReplayCamCurrentRacer;                                         // 0x00BD0DC8
-int RaceNetReplay::ms_ReplayCamTargetRacer;                                              // 0x00BD0DCC
+int RaceNetReplay::ms_ReplayCamCurrentRacer;  // 0x00BD0DC8
+int RaceNetReplay::ms_ReplayCamTargetRacer;  // 0x00BD0DCC
 
-float RaceNetReplay::ms_ReplayFov = 45.0f;                                    // 0x00B728B4
+float RaceNetReplay::ms_ReplayFov = 45.0f;  // 0x00B728B4
 
 // everything recorded or loaded forgotten (the path and the load buffer stay)
 void RaceNetReplay::Reset()
@@ -77,9 +75,8 @@ void RaceNetReplay::Reset()
 }
 
 // Playing back: each stored frame (0x504 bytes: its time, then 0x80 bytes per racer; the frame count, the next frame)
-// up to the replay's time is read into every racer's network service (0x10CFD81B) as an incoming packet; the racer count
+// up to the replay's time is read into every racer's network service as an incoming packet; the racer count
 // is the replay's own.
-
 void RaceNetReplay::ReadRacersData()
 {
 	for (; m_frame < m_numFrames; ++m_frame)
@@ -95,7 +92,6 @@ void RaceNetReplay::ReadRacersData()
 			Racer* const racer = RaceHandler::m_ppCar != 0 && index < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[index] : 0;
 			RacerNetworkService* const service = static_cast<RacerNetworkService*>(racer->m_services.GetService(ServiceHash_RACENETREPLAY));
 			SumoNet::NetInPacket packet(record.m_racerData[i], kRacerDataSize, true);
-			// (its empty destructor is called at the end of the scope: left out)
 			service->ReadPacket(packet, 0, false);
 			packet.Discard();
 		}
@@ -125,7 +121,6 @@ void RaceNetReplay::ReadStoredMessages()
 			break;
 		}
 		SumoNet::NetInPacket packet(stored.m_data, stored.m_size, true);
-		// (its empty destructor is called at the end of the scope: left out)
 		SumoNet::NetMessage* const message = factory->CreateMessage(stored.m_type);
 		if (message != 0)
 		{
@@ -200,7 +195,6 @@ void RaceNetReplay::Rewind()
 		RacerNetReplayService* const service = static_cast<RacerNetReplayService*>(racer->m_services.GetService(ServiceHash_RACENETREPLAY));
 		service->Rewind();
 		SumoNet::NetInPacket packet(frame.m_racerData[i], kRacerDataSize, true);
-		// (its empty destructor is called at the end of the scope: left out)
 		service->ReadPacket(packet, 0, true);
 	}
 }
@@ -221,8 +215,8 @@ bool RaceNetReplay::ValidRacersData()
 
 void RaceNetReplay::SaveReplay()
 {
-	static unsigned char uVersion = 5;                                    // 0x00B72950
-	static unsigned int uFooter = 0xDEADBEEF;                             // 0x00B7294C
+	static unsigned char uVersion = 5;  // 0x00B72950
+	static unsigned int uFooter = 0xDEADBEEF;  // 0x00B7294C
 	SlFileDevice device = SlFileDevice_Disk;
 	SlFileHandle* const file = SlFile::OpenBinary(m_path, SlFileHandle::kFlag_Write | SlFileHandle::kFlag_Create, device, 2, &m_fileEvents);
 	if (file == 0)
@@ -365,11 +359,7 @@ void RaceNetReplay::Render()
 	}
 }
 
-// The net replay's destructor: the clock and the physics
-// run at normal speed again (the clock manager, and the physics world's two values = 1),
-// the replay buffer is freed, its file name goes and its file event handler
-// returns to the base vtable.
-
+// The net replay's destructor: the clock and the physics run at normal speed again, and the replay buffer is freed.
 RaceNetReplay::~RaceNetReplay()
 {
 	SeClockManager::ms_pSE_RTTI_SINGLETON->m_timeScale = 1.0f;
@@ -413,12 +403,12 @@ void RaceNetReplay::StoreRacersData()
 
 void RaceNetReplay::RecordNetMessage(const SumoNet::NetMessage* message)
 {
-	if (m_mode == RaceNetReplayMode_Recording && m_numMessages < 0x800)
+	if (m_mode == RaceNetReplayMode_Recording && m_numMessages < 2048)
 	{
 		RaceNetReplayMessage& stored = m_messages[m_numMessages];
 		SumoNet::NetSizedOutPacket<256> packet;
 		message->Write(packet);
-		if (packet.GetByteSize() < 0x40)
+		if (packet.GetByteSize() < 64)
 		{
 			stored.m_time = m_replayTimeMs;
 			stored.m_type = message->m_type;
@@ -430,7 +420,7 @@ void RaceNetReplay::RecordNetMessage(const SumoNet::NetMessage* message)
 }
 
 // PATH read whole into a new load buffer (when it exists and nothing is loaded yet); the file
-// state becomes 1 (reading) and the file events see it through.
+// state becomes Loading and the file events see it through.
 void RaceNetReplay::LoadReplay(SlStringT<char> path)
 {
 	Reset();
@@ -504,7 +494,7 @@ void RaceNetReplay::Update(unsigned int ms)
 	if (m_mode == RaceNetReplayMode_Recording)
 	{
 		m_storeTimer = m_storeTimer + ms;
-		if (0x64 <= m_storeTimer)
+		if (100 <= m_storeTimer)
 		{
 			if (ValidRacersData() != 0)
 			{

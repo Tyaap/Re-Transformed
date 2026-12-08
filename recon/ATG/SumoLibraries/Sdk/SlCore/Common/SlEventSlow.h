@@ -1,11 +1,8 @@
 #pragma once
-// Hand-written: a one-waiter event kept in user space (SeApp's resume event, which the suspended
-// application waits on). The state word says whether the event is clear (0), set (1) or has a waiter
-// (2); only a signal that finds a waiter sets the kernel event, which is made on first use.
-// Laid out and used like SlSemaphoreSlow (SlSemaphoreSlow.h) without the maximum.
-// Known from: SeApp's constructor (construction and Create), its destructor and SeApp::SetAppState
-// (Wait / Signal). The name is descriptive (no counterpart in the original). Not verified against the
-// running game.
+// A one-waiter event kept in user space (SeApp's resume event, which the suspended application waits on). The state
+// word says whether the event is clear (0), set (1) or has a waiter (2); only a signal that finds a waiter sets the
+// kernel event, which is made on first use. Laid out and used like SlSemaphoreSlow (SlSemaphoreSlow.h) without the
+// maximum.
 #include "SlRender/Common/SlInterlocked.h"
 
 struct _SECURITY_ATTRIBUTES;
@@ -77,6 +74,6 @@ public:
 		}
 	}
 
-	long m_state;                           // +0x00 0 clear, 1 set, 2 waited on
-	void* m_hEvent;                         // +0x04 the kernel event (-1 until Create)
+	long m_state; // +0x00 0 clear, 1 set, 2 waited on
+	void* m_hEvent; // +0x04 the kernel event (-1 until Create)
 };

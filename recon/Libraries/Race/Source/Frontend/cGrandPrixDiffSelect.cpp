@@ -2,7 +2,7 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "GPEventInfo.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -20,17 +20,17 @@
 #include "cMouseMenuHelper.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <stdio.h>
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/eDifficultyClass.h"
-#include <float.h>
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <float.h>
 
 unsigned int DiffMenuHelpHashes[4] =
 {
@@ -38,11 +38,12 @@ unsigned int DiffMenuHelpHashes[4] =
 	Hash("HIGHLIGHT_GP_BCLASS"),
 	Hash("HIGHLIGHT_GP_ACLASS"),
 	Hash("HIGHLIGHT_GP_ASCLASS")
-};    // 0x00C56B0C
+};  // 0x00C56B0C
 // the locators the events' assets attach to (by event)
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered on, waiting for them.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered
+	// on, waiting for them.
 	enum
 	{
 		kPreStep_Begin = 0,
@@ -63,7 +64,7 @@ namespace
 		"se_locator_difficulty_01_position_02",
 		"se_locator_difficulty_01_position_03",
 		"se_locator_difficulty_01_position_04"
-	};    // 0x00BB3390
+	};  // 0x00BB3390
 
 	const unsigned int kShortTextSize = 10;
 	const unsigned int kBestTimeTextSize = 30;
@@ -100,7 +101,7 @@ void cGrandPrixDiffSelect::Setup3dScene()
 	{
 		const unsigned int asset = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetByLocation(
 			static_cast<unsigned int>(m_pGrandPrix->m_events[i].m_track));
-		if (asset != ::c3dManager::kNoAsset)
+		if (asset != c3dManager::kNoAsset)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAsset(gLocators[i], asset);
 		}
@@ -121,20 +122,20 @@ void cGrandPrixDiffSelect::TouchMenu_AreaReleased(unsigned int area)
 	g_ASNProfile->m_difficulty = m_selected;
 	switch (m_selected)
 	{
-	case ::kClass_C:
+	case kClass_C:
 		Announcer::PlayAnnouncerShout(HASH_Diffculty_C, 0, 0, 2000);
 		break;
-	case ::kClass_B:
+	case kClass_B:
 		Announcer::PlayAnnouncerShout(HASH_Difficulty_B, 0, 0, 2000);
 		break;
-	case ::kClass_A:
+	case kClass_A:
 		Announcer::PlayAnnouncerShout(HASH_Difficulty_A, 0, 0, 2000);
 		break;
-	case ::kClass_AllStar:
+	case kClass_AllStar:
 		Announcer::PlayAnnouncerShout(HASH_Difficulty_Sclass, 0, 0, 2000);
 		break;
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	NextState();
 }
 
@@ -208,38 +209,26 @@ void cGrandPrixDiffSelect::DisplayInfo()
 	ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\GAME_MODE_ICON"), Hash("GameMode_Race.tga"), Hash("MENUSCENE"));
 	switch (m_selected)
 	{
-	case ::kClass_C:
+	case kClass_C:
+		ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_Bronze.tga"), Hash("MENUSCENE"));
+		break;
+	case kClass_B:
 	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int scene = Hash("MENUSCENE");
-		scenes->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_Bronze.tga"), scene);
+		ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_Silver.tga"), Hash("MENUSCENE"));
 		break;
 	}
-	case ::kClass_B:
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int scene = Hash("MENUSCENE");
-		scenes->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_Silver.tga"), scene);
+	case kClass_A:
+		ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_Gold.tga"), Hash("MENUSCENE"));
 		break;
-	}
-	case ::kClass_A:
+	case kClass_AllStar:
 	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int scene = Hash("MENUSCENE");
-		scenes->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_Gold.tga"), scene);
-		break;
-	}
-	case ::kClass_AllStar:
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int scene = Hash("MENUSCENE");
-		scenes->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_AllStar.tga"), scene);
+		ToolSceneManager()->SetNewTexture(Hash("DIFFICULTY_SELECT\\MEDAL_ICON"), Hash("GP_Coin_AllStar.tga"), Hash("MENUSCENE"));
 		break;
 	}
 	}
-	const ::std::vector<GPInfo* > grandPrix = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> grandPrix = FeGameDatabaseHelpers::GetAllGPs();
 	const GPInfo* const info = grandPrix[cGrandPrixSelect::m_uiSelectedGP];
-	const ::std::vector<GPEventInfo* > events = FeGameDatabaseHelpers::GetAllGPEvents(info->m_nameHash);
+	const std::vector<GPEventInfo*> events = FeGameDatabaseHelpers::GetAllGPEvents(info->m_nameHash);
 	ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\GAME_MODE_TITLE"), info->m_nameHash, Hash("MENUSCENE"));
 	const float bestTime = FeGameDatabaseHelpers::GetGpBestTimeByIndex(cGrandPrixSelect::m_uiSelectedGP);
 	if (bestTime < kNoTime)
@@ -279,7 +268,7 @@ void cGrandPrixDiffSelect::SetDifficulty(unsigned int move, bool arrived)
 	{
 		unsigned int last;
 		unsigned int first;
-		if (move == ::cFrontEndManager::Button_Right)
+		if (move == cFrontEndManager::Button_Right)
 		{
 			sprintf_s(from, sizeof(from), "%d_TO_%d_START", m_selected, m_selected + 1);
 			first = m_selected;
@@ -291,7 +280,7 @@ void cGrandPrixDiffSelect::SetDifficulty(unsigned int move, bool arrived)
 			last = m_selected;
 			first = last + 2;
 		}
-		sprintf_s(to, 50, "%d_TO_%d_END", first, last + 1);
+		sprintf_s(to, sizeof(to), "%d_TO_%d_END", first, last + 1);
 		if (arrived)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("DIFFICULTY_SELECT\\DIFF_SELECT_PANEL"), Hash(to), Hash(to), PLAYBACK_LINEAR, true);
@@ -327,7 +316,7 @@ void cGrandPrixDiffSelect::PreUpdate()
 		ToolSceneManager()->HideObject(Hash("DIFFICULTY_SELECT\\WORLD_TOUR_PANEL"), true);
 		ToolSceneManager()->HideObject(Hash("DIFFICULTY_SELECT\\PARTY_PLAY_PANEL"), true);
 		{
-			const ::std::vector<GPInfo* > grandPrix = FeGameDatabaseHelpers::GetAllGPs();
+			const std::vector<GPInfo*> grandPrix = FeGameDatabaseHelpers::GetAllGPs();
 			m_pGrandPrix = grandPrix[cGrandPrixSelect::m_uiSelectedGP];
 			ToolSceneManager()->ChangeTextObjectString(Hash("DIFFICULTY_SELECT\\GRAND_PRIX_TITLE_"),
 				m_pGrandPrix->m_nameHash);
@@ -344,11 +333,16 @@ void cGrandPrixDiffSelect::PreUpdate()
 				m_maxSelection = 2;
 			}
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\C_BUTTON_SELECT"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\B_BUTTON_SELECT"), 1, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\A_BUTTON_SELECT"), 2, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\ALL_STAR_BUTTON_SELECT"), 3, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\C_BUTTON_SELECT"), 0,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\B_BUTTON_SELECT"), 1,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\A_BUTTON_SELECT"), 2,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\ALL_STAR_BUTTON_SELECT"), 3,
+				::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"),
+				::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -396,7 +390,7 @@ void cGrandPrixDiffSelect::Update()
 		return;
 	}
 	const unsigned int pad = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if ((pad & ::cFrontEndManager::Button_Accept) != 0)
+	if ((pad & cFrontEndManager::Button_Accept) != 0)
 	{
 		if (g_ASNProfile->m_allStarClass == 0 && m_selected == kClass_AllStar)
 		{
@@ -405,57 +399,57 @@ void cGrandPrixDiffSelect::Update()
 		g_ASNProfile->m_difficulty = m_selected;
 		switch (m_selected)
 		{
-		case ::kClass_C:
+		case kClass_C:
 			Announcer::PlayAnnouncerShout(HASH_Diffculty_C, 0, 0, 2000);
 			break;
-		case ::kClass_B:
+		case kClass_B:
 			Announcer::PlayAnnouncerShout(HASH_Difficulty_B, 0, 0, 2000);
 			break;
-		case ::kClass_A:
+		case kClass_A:
 			Announcer::PlayAnnouncerShout(HASH_Difficulty_A, 0, 0, 2000);
 			break;
-		case ::kClass_AllStar:
+		case kClass_AllStar:
 			Announcer::PlayAnnouncerShout(HASH_Difficulty_Sclass, 0, 0, 2000);
 			break;
 		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		NextState();
 		return;
 	}
-	if ((pad & ::cFrontEndManager::Button_Cancel) != 0)
+	if ((pad & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_goBack = true;
 		PlaySound(kSound_Back, OutputRouting_Main);
 		NextState();
 		return;
 	}
-	if ((pad & ::cFrontEndManager::Button_Right) != 0)
+	if ((pad & cFrontEndManager::Button_Right) != 0)
 	{
 		if (m_selected < m_maxSelection)
 		{
 			++m_selected;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(DiffMenuHelpHashes[m_selected], Hash("MENUSCENE"));
-			SetDifficulty(::cFrontEndManager::Button_Right, false);
+			SetDifficulty(cFrontEndManager::Button_Right, false);
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
 		return;
 	}
-	if ((pad & ::cFrontEndManager::Button_Left) != 0)
+	if ((pad & cFrontEndManager::Button_Left) != 0)
 	{
 		if (m_selected != 0)
 		{
 			--m_selected;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(DiffMenuHelpHashes[m_selected], Hash("MENUSCENE"));
-			SetDifficulty(::cFrontEndManager::Button_Left, false);
+			SetDifficulty(cFrontEndManager::Button_Left, false);
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
 		return;
 	}
-	if ((pad & ::cFrontEndManager::Button_Y) != 0)
+	if ((pad & cFrontEndManager::Button_Y) != 0)
 	{
 		PlaySound(kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", new (kMemAlloc) ::cLicence(), 0x37);
+		cLicence::SetLicenceType(false, 0);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", new (kMemAlloc) ::cLicence(), 55);
 	}
 }
 
@@ -474,6 +468,6 @@ void cGrandPrixDiffSelect::TouchMenu_AreaPressed(unsigned int area)
 	}
 	m_selected = area;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(DiffMenuHelpHashes[m_selected], Hash("MENUSCENE"));
-	SetDifficulty(previous < area ? ::cFrontEndManager::Button_Right : ::cFrontEndManager::Button_Left, false);
+	SetDifficulty(previous < area ? cFrontEndManager::Button_Right : cFrontEndManager::Button_Left, false);
 	PlaySound(kSound_Navigate, OutputRouting_Main);
 }

@@ -1,5 +1,4 @@
 #include "SeWindowLetterboxWindowTask.h"
-
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlPrimitive.h"
@@ -10,10 +9,9 @@
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "SeRender/Common/SeWindow.h"
+#include "SlRender/Common/SlStreamLock.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SeWindow.h"
 #include "SlRender/Common/SlPrimitiveType.h"
 
 // The bars' primitive (a render task): with the quad declaration and material, twelve indices
@@ -31,7 +29,6 @@ namespace
 
 // a window's bar: its 16:9 top and height (of a 1000-high screen) and the ones fitted to the
 // display; the primitive is made on the render thread
-
 SeWindowLetterboxWindowTask::SeWindowLetterboxWindowTask(float top, float fittedTop, float height, float fittedHeight)
 {
 	m_top = top;
@@ -51,7 +48,7 @@ void SeWindowLetterboxWindowTask::Render(SlRenderContext& context)
 		return;
 	}
 	const SlTexture* const mainWindow = SeWindowManager::ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get();
-	const unsigned int height = mainWindow != 0 ? mainWindow->m_height : 0x2D0;
+	const unsigned int height = mainWindow != 0 ? mainWindow->m_height : 720;
 	const float scale = static_cast<float>(height) / g_MouseRangeY;
 	const SlViewport& current = *SlRenderer::GetCurrentViewport(context);
 	SlViewport bar = current;

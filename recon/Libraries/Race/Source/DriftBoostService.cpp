@@ -1,39 +1,33 @@
 // GetRequiredDriftTime scales the drift time needed for the next boost level by a factor from
 // the fruit machine awards table when the racer has a particular award (the id in the
 // award record the racer points to, -1 for none) in the vehicle mode that award belongs to.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: ::ServiceHash_BOOSTSERVICE, kRacer_*, kAward_* (the award ids are the values the code
-// compares with; their names are not known), kAwardEntry_* (the awards table entries of the factors)
-// and the locals. The stickers
-// string "Sonic Drift" is the one passed.
 #include "AllStarSetup.h"
 #include "BoostService.h"
 #include "DriftBoostService.h"
-
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "GameManager.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "ServiceList.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
 #include "GenHashTable_FruitMachineAwards.h"
-#include "Libraries/Race/Source/BoostSetup.h"
-#include "Libraries/Race/Source/BoostTypeSetup.h"
+#include "BoostSetup.h"
+#include "BoostTypeSetup.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionListener.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "RacerParams.h"
 #include "User.h"
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "VehicleModel.h"
 #include "World.h"
 #include "AudioGameSyncs.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -102,42 +96,42 @@ float DriftBoostService::GetRequiredDriftTime(float time)
 
 			if (award == FM_AIRDRIFTER)
 			{
-				if (mode == ::eDriveMode_Plane)
+				if (mode == eDriveMode_Plane)
 				{
 					return GameDatabase::m_pFruitMachineAwardsInfo[kAwardEntry_AIRDRIFTER].m_value * time;
 				}
 			}
 			else if (award == FM_BOATDRIFTER)
 			{
-				if (mode == ::eDriveMode_Boat)
+				if (mode == eDriveMode_Boat)
 				{
 					return GameDatabase::m_pFruitMachineAwardsInfo[kAwardEntry_BOATDRIFTER].m_value * time;
 				}
 			}
 			else if (award == FM_LANDDRIFTER)
 			{
-				if (mode == ::eDriveMode_Car)
+				if (mode == eDriveMode_Car)
 				{
 					return GameDatabase::m_pFruitMachineAwardsInfo[kAwardEntry_LANDDRIFTER].m_value * time;
 				}
 			}
 			else if (award == FM_SUPERAIRDRIFTER)
 			{
-				if (mode == ::eDriveMode_Plane)
+				if (mode == eDriveMode_Plane)
 				{
 					return GameDatabase::m_pFruitMachineAwardsInfo[kAwardEntry_SUPERAIRDRIFTER].m_value * time;
 				}
 			}
 			else if (award == FM_SUPERBOATDRIFTER)
 			{
-				if (mode == ::eDriveMode_Boat)
+				if (mode == eDriveMode_Boat)
 				{
 					return GameDatabase::m_pFruitMachineAwardsInfo[kAwardEntry_SUPERBOATDRIFTER].m_value * time;
 				}
 			}
 			else if (award == FM_SUPERLANDDRIFTER)
 			{
-				if (mode == ::eDriveMode_Car)
+				if (mode == eDriveMode_Car)
 				{
 					return GameDatabase::m_pFruitMachineAwardsInfo[kAwardEntry_SUPERLANDDRIFTER].m_value * time;
 				}
@@ -166,14 +160,14 @@ void DriftBoostService::UpdateService(float dt)
 	const BoostSystemSetup* const setup = g_pBoostSystemSetup;
 	const RacerParams* const params = GameDatabase::m_pRacerParams;
 	int holding = m_pRacer->IsHoldingDrift();
-	if ((m_pRacer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0 &&
+	if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&
 		AllStar::AllStarSetup::m_defaultSetup.m_useBoost == 0)
 	{
 		holding = 0;
 	}
 	else if (holding != 0)
 	{
-		const VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(m_pRacer->GetVehicleModelType()));
+		const VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(m_pRacer->GetVehicleModelType()));
 		if (model != 0)
 		{
 			const RacerCollisionListener* const listener = model->m_pListener;
@@ -211,7 +205,7 @@ void DriftBoostService::UpdateService(float dt)
 	const int control = m_pRacer->m_control;
 	if (control != EControlType_AI && control != EControlType_RemoteAI)
 	{
-		if (driftTime > 0.0f && RaceHandler::m_eRaceType != ::eRaceType_Arena)
+		if (driftTime > 0.0f && RaceHandler::m_eRaceType != eRaceType_Arena)
 		{
 			::User* const user = m_pRacer->m_pUser;
 			if (user != 0)
@@ -255,7 +249,7 @@ void DriftBoostService::UpdateService(float dt)
 				SMS::MsgParam direction(racer->GetDriftDirection());
 				m_pRacer->HandleScoringMessage(HASH_Score_StartDrift, &direction, 1);
 			}
-			else if (RaceHandler::m_eRaceType == ::eRaceType_Race &&
+			else if (RaceHandler::m_eRaceType == eRaceType_Race &&
 				GameManager::ms_pSE_RTTI_SINGLETON->GetStickerCriteria("Battle Outrunner") <= m_driftStartPosition - position)
 			{
 				GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pRacer->m_pUser, "Battle Outrunner", 1, 0);
@@ -294,12 +288,12 @@ void DriftBoostService::UpdateService(float dt)
 				{
 					RaceHandler::m_pWorld->m_pAudioManager->SetSwitchOnRacer(AudioGameSyncs::GetGameSync(AudioSwitch_Boost_Level),
 						AudioGameSyncs::GetGameSync(AudioSwitch_level_1) + m_driftState, human, 0, 1);
-					RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Extra_1, ::kWPN_BOOST, m_pRacer, 0, 1);
-					m_pRacer->PostRumbleEvent(::kPlay_Rumble_Short_Med, 0);
+					RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Extra_1, kWPN_BOOST, m_pRacer, 0, 1);
+					m_pRacer->PostRumbleEvent(kPlay_Rumble_Short_Med, 0);
 				}
 				Racer* const player = m_pRacer;
 				if (player->IsPlayerRacer() != 0 && player->m_pUser != 0 && m_tornadoAwarded == 0 && m_driftState == 2 &&
-					player->m_driveMode == ::eDriveMode_Plane && !RaceHandler::GetIsFinished(player->m_index))
+					player->m_driveMode == eDriveMode_Plane && !RaceHandler::GetIsFinished(player->m_index))
 				{
 					GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pRacer->m_pUser, "Tornado", 1, 0);
 					m_tornadoAwarded = 1;

@@ -1,20 +1,18 @@
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponObjectCollision.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include <new>
-#include <string.h>
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 // A solid body's point is where the weapon was hit; then each of the two objects is resolved against it.
-
 void WeaponObjectCollision::OnAddPoint(SlCollisionPoint* point)
 {
 	if (m_pWeapon == 0)
@@ -37,7 +35,6 @@ void WeaponObjectCollision::OnAddPoint(SlCollisionPoint* point)
 
 // The phantom is moved to the given matrix, or to the weapon's place when there is none, and looks for
 // what it touches if the listener is on. A sphere that collides is first sized to the weapon.
-
 void WeaponObjectCollision::DoPhantomCheck(unsigned int, const SlSimdMath::SlVector4&, const SlSimdMath::SlMatrix4* matrix)
 {
 	using namespace SlSimdMath;
@@ -104,7 +101,6 @@ WeaponObjectCollision::~WeaponObjectCollision()
 }
 
 // A sphere of its own for the phantom, which listens through this object and goes into the world switched off.
-
 WeaponObjectCollision::WeaponObjectCollision()
 {
 	m_pWeapon = 0;
@@ -112,7 +108,7 @@ WeaponObjectCollision::WeaponObjectCollision()
 	m_collisionFlags = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Weapon | CollisionTypes_Trigger;
 	m_collides = 1;
 	m_active = 1;
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeSphere), 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeSphere), 16);
 	m_pShape = new (memory) SlCollShapeSphere();
 	m_phantom.SetShape(m_pShape);
 	m_phantom.m_debugColour = SlColourStatic<SlColourRGBA>::LIMEGREEN.m_packed;

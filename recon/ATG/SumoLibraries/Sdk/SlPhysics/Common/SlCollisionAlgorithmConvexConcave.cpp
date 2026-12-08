@@ -2,7 +2,7 @@
 // shape's bounds to a callback, which tests each as a triangle shape (in the concave's frame, with
 // its flags) with the table's algorithm for the convex shape and a triangle.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollisionPhantomClasses.h"
 
 SlCollConcaveTriangleCallBack::~SlCollConcaveTriangleCallBack()
 {
@@ -24,7 +24,7 @@ void SlCollConcaveTriangleCallBack::SetupForProcess()
 	if ((convex->m_collisionFlags & m_triangle.m_collisionType) != 0 &&
 		(convex->m_collisionType & m_triangle.m_collisionFlags) != 0)
 	{
-		m_pAlgorithm = m_data.m_pTable->m_table[convex->m_shapeType + m_triangle.m_shapeType * ::kSlCollisionAlgorithm_Kinds];
+		m_pAlgorithm = m_data.m_pTable->m_table[convex->m_shapeType + m_triangle.m_shapeType * kSlCollisionAlgorithm_Kinds];
 	}
 	else
 	{

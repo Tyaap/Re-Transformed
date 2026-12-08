@@ -1,20 +1,14 @@
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "Libraries/Race/Source/TrackRenderNode.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "TrackRenderNode.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
 
@@ -128,14 +122,14 @@ TrackRenderInstanceNode::TrackRenderInstanceNode()
 {
 }
 
-// the entity part's destructor, inlined: the scene object is let go (a counted reference)
+// the entity part's destructor: the scene object is let go (a counted reference)
 TrackRenderInstanceNode::~TrackRenderInstanceNode()
 {
 }
 
-SePtr<SeInstanceNode > TrackRenderDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> TrackRenderDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<TrackRenderInstanceNode>(this, name);
@@ -145,7 +139,7 @@ SePtr<SeInstanceNode > TrackRenderDefinitionNode::Instance(const char* name, SeI
 		const char* ownName = GetName();
 		instance = SeCreateNode<TrackRenderInstanceNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	static_cast<SeDefinitionTransformNode*>(this)->InstanceData(static_cast<SeInstanceTransformNode*>(instance.Get()));
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	InstanceData(static_cast<SeInstanceTransformNode*>(instance.Get()));
+	return SePtr<SeInstanceNode>(instance.Get());
 }

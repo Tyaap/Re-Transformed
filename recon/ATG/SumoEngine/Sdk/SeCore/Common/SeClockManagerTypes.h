@@ -6,15 +6,14 @@
 // queries it)
 // SeClockTime         the game time as whole seconds and a fraction (held by SeClockManager);
 // Normalise moves whole seconds out of the fraction
-// The names are descriptive (no counterpart in the original build).
 
 struct SePerformanceTimer
 {
-	unsigned long long m_counter;              // +0x00 the counter at the last tick
-	unsigned long long m_frequency;              // +0x08
-	double m_reciprocal;                    // +0x10 seconds per count
-	float m_requeryIn;                      // +0x18 seconds until the frequency is queried again
-	float m_step;                           // +0x1C the last tick's seconds
+	unsigned long long m_counter; // +0x00 the counter at the last tick
+	unsigned long long m_frequency; // +0x08
+	double m_reciprocal; // +0x10 seconds per count
+	float m_requeryIn; // +0x18 seconds until the frequency is queried again
+	float m_step; // +0x1C the last tick's seconds
 
 	SePerformanceTimer() : m_counter(0), m_frequency(0), m_reciprocal(0.0), m_requeryIn(-1.0f), m_step(0.0f)
 	{
@@ -25,8 +24,8 @@ struct SePerformanceTimer
 
 struct SeClockTime
 {
-	unsigned int m_seconds;                 // +0x00
-	float m_fraction;                       // +0x04
+	unsigned int m_seconds; // +0x00
+	float m_fraction; // +0x04
 
 	SeClockTime() : m_seconds(0), m_fraction(0.0f)
 	{
@@ -36,5 +35,5 @@ struct SeClockTime
 		Normalise();
 	}
 
-	void Normalise();                       // 0x0050BB60
+	void Normalise();  // 0x0050BB60
 };

@@ -1,22 +1,22 @@
 #include "Libraries/Race/Source/DynamicObject.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeUtils/Common/SeSpline.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeApp.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "CameoObject.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -24,7 +24,7 @@ namespace
 	enum
 	{
 		kCircle_Axis = 2,
-		kCircle_Segments = 0x20
+		kCircle_Segments = 32
 	};
 }
 
@@ -39,9 +39,9 @@ int DynamicObjectInstanceNode::InitFormationControl()
 	return 1;
 }
 
-// DebugRenderFormationControl: with the tools running, three circles in the object's plane
-// (its world matrix; axis 2) show the trigger range (green), the lap trigger
-// range (yellow) and the third range (red), 32 segments each
+// with the tools running, three circles in the object's plane
+// (its world matrix; axis 2) show the trigger range (green), the release
+// range (yellow) and the debug range (red), 32 segments each
 // (SeDebugRenderManager::Circle3D).
 void DynamicObjectInstanceNode::DebugRenderFormationControl()
 {

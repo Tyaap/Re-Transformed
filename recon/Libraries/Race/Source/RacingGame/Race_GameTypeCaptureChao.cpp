@@ -1,8 +1,8 @@
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/RaceEventHashes.h"
 #include "ArenaObject.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/NetMessage_RaceModeComplex.h"
@@ -10,7 +10,6 @@
 #include "Race_GameTypeBase.h"
 #include "Race_GameTypeCaptureChao.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -29,33 +28,26 @@
 #include "HudMsgParam.h"
 #include "RacePosition.h"
 #include "RacerMarkerService.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <malloc.h>
-#include <map>
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "GameStringHashes.h"
-
 #include "GameEffectParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "SlowdownSeverity.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "GameAudioManager.h"
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/Race/Source/GameManager.h"
@@ -66,19 +58,17 @@
 #include "SeSceneGraph/Common/SeScene.h"
 #include "Track.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "RacerNavMarker.h"
 #include "Libraries/Race/Source/Inventory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/Race_GameTypeBattle.h"
-
 #include "Libraries/Race/Source/RaceDirector.h"
 #include "RacerLives.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "Libraries/Race/Source/ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
 #include "cFrontEndManager.h"
@@ -92,9 +82,15 @@
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "eRaceModeEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <malloc.h>
+#include <map>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <new>
 
 namespace
 {
@@ -133,7 +129,7 @@ namespace
 
 	const float kChaoSpinRate = 3.0f;
 	const float kCarrierCantFireTime = 3.4028235e+37f;
-	// marker icon hashes (their strings are not in the executable)
+	// marker icon hashes
 	const unsigned int kIcon_Deposit = 0xA08BEA37;
 	const unsigned int kIcon_Chao = 0x3BBED5F5;
 
@@ -142,7 +138,6 @@ namespace
 	const unsigned int kAllSways = 0xFFFFFFFF;
 
 	const unsigned int kTextId_ChaoSpawnIn = 10;
-	const float kMpsToMph = 2.2367573f;
 	const float kLowTime = 30.0f;
 	const float kMinCollectDistanceSquared = 22500.0f;  // 150 m
 
@@ -155,9 +150,9 @@ namespace
 		float m_tieBreakB;
 	};
 
-	// The qsort callback (passed by UpdateCurrentPositions): most chaos
-	// first; then (with chaos) the larger first tie break, (without) the larger second; then the lower racer index
-	int __cdecl CompareChaoPositions(const void* left, const void* right)     // 0x0076DCE0
+	// The qsort callback (passed by UpdateCurrentPositions): most chaos first; then (with chaos) the larger first tie
+	// break, (without) the larger second; then the lower racer index
+	int __cdecl CompareChaoPositions(const void* left, const void* right)  // 0x0076DCE0
 	{
 		const ChaoPosition* const a = static_cast<const ChaoPosition*>(left);
 		const ChaoPosition* const b = static_cast<const ChaoPosition*>(right);
@@ -181,61 +176,76 @@ namespace
 		}
 		return a->m_racer >= b->m_racer ? 1 : -1;
 	}
+
+	// the squared distance of two points
+	inline float DistanceSquared(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b)
+	{
+		return SlSimdMath::LengthSq3(SlSimdMath::SlVec(a) - SlSimdMath::SlVec(b)).X();
+	}
+
+	// the qsort callback: the finisher order by current race position
+	int __cdecl CompareFinishers(const void* a, const void* b)
+	{
+		const int first = RaceHandler::GetCurrentPosition(*static_cast<const int*>(a));
+		const int second = RaceHandler::GetCurrentPosition(*static_cast<const int*>(b));
+		if (first > second)
+		{
+			return 1;
+		}
+		return first >= second ? 0 : -1;
+	}
 }
 
 class Finisher;
 
-// The saved tuning values of this file's setup classes (the XML names are the original strings).
-//
-// The generated classes have no member names for these
-// values, so they are reached by offset (At); the XML names are the original strings.
+// The saved tuning values of this file's setup classes.
 
-static const char* CaptureChaoSounds = "CaptureTheChao.bnk";                 // 0x00B88AEC  "CaptureTheChao.bnk"
-float g_Race_GameTypeCaptureChao_00B88BAC = 3.0f;                       // 0x00B88BAC  (3.0: a node radius)
-float g_k_TEXT_DISPLAY_TIME = 2.0f;                                   // 0x00B88C28
-unsigned int Race_GameTypeCaptureChao::m_Duration = 0xF0;              // 0x00B88C2C
-unsigned int Race_GameTypeCaptureChao::m_ScoreLimit = 5;                 // 0x00B88C30
-float Race_GameTypeCaptureChao::m_ChaoMarkerScale = 1.2f;                     // 0x00B88C34
-float Race_GameTypeCaptureChao::m_SpawnDelay = 5.0f;                     // 0x00B88C38
-float g_Race_GameTypeCaptureChao_00B88C3C = 15.0f;                    // 0x00B88C3C
-float Race_GameTypeCaptureChao::m_ScoreLimitOverDelay = 3.0f;                     // 0x00B88C40
-float Race_GameTypeCaptureChao::m_fBalloonHeight = 0.9f;                     // 0x00B88C44
-float Race_GameTypeCaptureChao::m_fBalloonHeightOffset = 0.3f;                     // 0x00B88C48
-float Race_GameTypeCaptureChao::m_fBalloonMarkerOffset = 1.5f;                     // 0x00B88C4C
-float Race_GameTypeCaptureChao::m_fBalloonScale = 0.4f;                     // 0x00B88C50
-float Race_GameTypeCaptureChao::m_fCarrierSpeedMul = 0.8f;                     // 0x00B88C54
-float Race_GameTypeCaptureChao::m_fMinSpeedForSteal = 25.0f;                    // 0x00B88C58
-float Race_GameTypeCaptureChao::m_fMaxDropDistance = 30.0f;                    // 0x00B88C5C
-float Race_GameTypeCaptureChao::m_fMinDropDistance = 10.0f;                    // 0x00B88C60
-float Race_GameTypeCaptureChao::m_fDropSpeed = 20.0f;                    // 0x00B88C64
-float Race_GameTypeCaptureChao::m_fMinDropTime = 0.5f;                     // 0x00B88C68
-float Race_GameTypeCaptureChao::m_fDropGravity = 30.0f;                    // 0x00B88C6C
-float Race_GameTypeCaptureChao::m_fMinBalloonDistanceChange = 0.05f;                    // 0x00B88C70
-float Race_GameTypeCaptureChao::m_fMaxBalloonDistanceChange = 0.15f;                    // 0x00B88C74
-float Race_GameTypeCaptureChao::m_fMinBalloonSpeed = 0.05f;                    // 0x00B88C78
-float Race_GameTypeCaptureChao::m_fMaxBalloonSpeed = 0.1f;                     // 0x00B88C7C
-float Race_GameTypeCaptureChao::m_fBalloonAccel = 0.03f;                    // 0x00B88C80
-float Race_GameTypeCaptureChao::m_fBalloonAngleMul = 1.5f;                     // 0x00B88C84
-float Race_GameTypeCaptureChao::m_fBalloonVehicleAccel = 5.0f;                     // 0x00B88C88
-float Race_GameTypeCaptureChao::m_fBalloonVehicleAccelSpeedMul = 2.5f;                     // 0x00B88C8C
-float Race_GameTypeCaptureChao::m_fBalloonVehicleAccelMaxSpeed = 10.0f;                    // 0x00B88C90
-float Race_GameTypeCaptureChao::m_fBalloonVehicleAccelMaxDistance = 0.3f;                     // 0x00B88C94
-float Race_GameTypeCaptureChao::m_fSpinoutNoCollectTime = 1.75f;                    // 0x00B88C98
-float Race_GameTypeCaptureChao::m_fUFOScale = 4.5f;                     // 0x00B88C9C
-float Race_GameTypeCaptureChao::m_fUFOHeight = 4.5f;                     // 0x00B88CA0
-float Race_GameTypeCaptureChao::m_fUFOMarkerOffset = 2.75f;    // 0x00B88CA4
+static const char* CaptureChaoSounds = "CaptureTheChao.bnk";  // 0x00B88AEC  "CaptureTheChao.bnk"
+float g_Race_GameTypeCaptureChao_00B88BAC = 3.0f;  // 0x00B88BAC  (3.0: a node radius)
+float g_k_TEXT_DISPLAY_TIME = 2.0f;  // 0x00B88C28
+unsigned int Race_GameTypeCaptureChao::m_Duration = 240;  // 0x00B88C2C
+unsigned int Race_GameTypeCaptureChao::m_ScoreLimit = 5;  // 0x00B88C30
+float Race_GameTypeCaptureChao::m_ChaoMarkerScale = 1.2f;  // 0x00B88C34
+float Race_GameTypeCaptureChao::m_SpawnDelay = 5.0f;  // 0x00B88C38
+float g_Race_GameTypeCaptureChao_00B88C3C = 15.0f;  // 0x00B88C3C
+float Race_GameTypeCaptureChao::m_ScoreLimitOverDelay = 3.0f;  // 0x00B88C40
+float Race_GameTypeCaptureChao::m_fBalloonHeight = 0.9f;  // 0x00B88C44
+float Race_GameTypeCaptureChao::m_fBalloonHeightOffset = 0.3f;  // 0x00B88C48
+float Race_GameTypeCaptureChao::m_fBalloonMarkerOffset = 1.5f;  // 0x00B88C4C
+float Race_GameTypeCaptureChao::m_fBalloonScale = 0.4f;  // 0x00B88C50
+float Race_GameTypeCaptureChao::m_fCarrierSpeedMul = 0.8f;  // 0x00B88C54
+float Race_GameTypeCaptureChao::m_fMinSpeedForSteal = 25.0f;  // 0x00B88C58
+float Race_GameTypeCaptureChao::m_fMaxDropDistance = 30.0f;  // 0x00B88C5C
+float Race_GameTypeCaptureChao::m_fMinDropDistance = 10.0f;  // 0x00B88C60
+float Race_GameTypeCaptureChao::m_fDropSpeed = 20.0f;  // 0x00B88C64
+float Race_GameTypeCaptureChao::m_fMinDropTime = 0.5f;  // 0x00B88C68
+float Race_GameTypeCaptureChao::m_fDropGravity = 30.0f;  // 0x00B88C6C
+float Race_GameTypeCaptureChao::m_fMinBalloonDistanceChange = 0.05f;  // 0x00B88C70
+float Race_GameTypeCaptureChao::m_fMaxBalloonDistanceChange = 0.15f;  // 0x00B88C74
+float Race_GameTypeCaptureChao::m_fMinBalloonSpeed = 0.05f;  // 0x00B88C78
+float Race_GameTypeCaptureChao::m_fMaxBalloonSpeed = 0.1f;  // 0x00B88C7C
+float Race_GameTypeCaptureChao::m_fBalloonAccel = 0.03f;  // 0x00B88C80
+float Race_GameTypeCaptureChao::m_fBalloonAngleMul = 1.5f;  // 0x00B88C84
+float Race_GameTypeCaptureChao::m_fBalloonVehicleAccel = 5.0f;  // 0x00B88C88
+float Race_GameTypeCaptureChao::m_fBalloonVehicleAccelSpeedMul = 2.5f;  // 0x00B88C8C
+float Race_GameTypeCaptureChao::m_fBalloonVehicleAccelMaxSpeed = 10.0f;  // 0x00B88C90
+float Race_GameTypeCaptureChao::m_fBalloonVehicleAccelMaxDistance = 0.3f;  // 0x00B88C94
+float Race_GameTypeCaptureChao::m_fSpinoutNoCollectTime = 1.75f;  // 0x00B88C98
+float Race_GameTypeCaptureChao::m_fUFOScale = 4.5f;  // 0x00B88C9C
+float Race_GameTypeCaptureChao::m_fUFOHeight = 4.5f;  // 0x00B88CA0
+float Race_GameTypeCaptureChao::m_fUFOMarkerOffset = 2.75f;  // 0x00B88CA4
 
-unsigned int Race_GameTypeCaptureChao::m_bCarrierCantFire;                            // 0x00C4A320
+unsigned int Race_GameTypeCaptureChao::m_bCarrierCantFire;  // 0x00C4A320
 
 // The capture-the-chao announcement hash lists: static std::map<unsigned int, unsigned int> objects (character
 // name hash -> announcement hash) filled by the Populate functions below (static initialisers).
 
 typedef std::map<unsigned int, unsigned int> HashToHashMap;
 
-HashToHashMap g_ChaoScoredHashes;            // 0x00C4A368
-HashToHashMap g_ChaoScoredHashes2;           // 0x00C4A378
-HashToHashMap g_ChaoDroppedHashes;           // 0x00C4A388
-HashToHashMap g_ChaoHasHashes;               // 0x00C4A398
+HashToHashMap g_ChaoScoredHashes;  // 0x00C4A368
+HashToHashMap g_ChaoScoredHashes2;  // 0x00C4A378
+HashToHashMap g_ChaoDroppedHashes;  // 0x00C4A388
+HashToHashMap g_ChaoHasHashes;  // 0x00C4A398
 
 void Race_GameTypeCaptureChao::UpdateCurrentPositions(RacePosition* positions)
 {
@@ -267,16 +277,6 @@ void Race_GameTypeCaptureChao::UpdateCurrentPositions(RacePosition* positions)
 	}
 }
 
-namespace
-{
-	// the squared distance of two points (name guessed): an inline function of two references returning float (CollectMessage)
-	// kept: an inline of the original (see above)
-	inline float DistanceSquared(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b)
-	{
-		return SlSimdMath::LengthSq3(SlSimdMath::SlVec(a) - SlSimdMath::SlVec(b)).X();
-	}
-}
-
 HUD::HUDQueuedTextCallback::~HUDQueuedTextCallback()
 {
 }
@@ -293,11 +293,11 @@ void Race_GameTypeCaptureChao::TransferMessage(int from, int to)
 	{
 		return;
 	}
-	const float speed = thief->GetVehicleSpeedMps() * kMpsToMph;
+	const float speed = thief->GetVehicleSpeedMps() * kMetresPerSecondToMph;
 	if (speed > m_fMinSpeedForSteal)
 	{
 		if (m_noCollectTime[to] == 0.0f &&
-			(carrier->m_statusController.m_activeStatusMask & ::status_Shield) == 0)
+			(carrier->m_statusController.m_activeStatusMask & status_Shield) == 0)
 		{
 			NetMessage_RaceModeComplex* const message =
 				Race_GameTypeBase::SendNetMessage_CreateComplex();
@@ -316,7 +316,7 @@ void Race_GameTypeCaptureChao::UpdateGameOverCheck()
 {
 	if (m_chaoState == CaptureChaoState_GameOverDelay && m_chaoTimer <= 0.0f)
 	{
-		Race_GameTypeBase::SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions[0].m_racer, ::eRaceModeEvent_GameWon, 0, 0);
+		Race_GameTypeBase::SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions[0].m_racer, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -336,7 +336,7 @@ void Race_GameTypeCaptureChao::Completed(int)
 	{
 		const int racer = RaceHandler::m_pRacePositions[i].m_racer;
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. Completed().\n", racer);
-		RaceHandler::AddFinisher(racer, ::eFinishReason_Finished);
+		RaceHandler::AddFinisher(racer, eFinishReason_Finished);
 	}
 }
 
@@ -369,7 +369,8 @@ void Race_GameTypeCaptureChao::UpdateHud(float)
 		if (timeLeft < kLowTime)
 		{
 			// (seconds left, the mode's duration, 0, display style 2)
-			const HUD::MsgParam timer[4] = { HUD::MsgParam(timeLeft + 0.99f), HUD::MsgParam(static_cast<float>(m_Duration)), HUD::MsgParam(0), HUD::MsgParam(HUD::TimerFormat_Floor) };
+			const HUD::MsgParam timer[4] = { HUD::MsgParam(timeLeft + 0.99f), HUD::MsgParam(static_cast<float>(m_Duration)),
+				HUD::MsgParam(0), HUD::MsgParam(HUD::TimerFormat_Floor) };
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view,
 				timer, 4);
 		}
@@ -456,7 +457,7 @@ void Race_GameTypeCaptureChao::OnShow(float& time, CSizedStringGen& text, unsign
 		return;
 	}
 	const char* format =
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 		->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_SPAWN_IN"));
 	const float timer = m_chaoTimer;
 	const float seconds = !(3.0f < timer) ? timer : 3.0f;
@@ -600,7 +601,8 @@ void Race_GameTypeCaptureChao::SpawnMessage()
 		unsigned int i = 0;
 		while (i < count)
 		{
-			const float distance = DistanceSquared(static_cast<SeInstanceTransformNode*>(m_depositPoints[m_deposit].Get())->m_world.row[3], static_cast<SeInstanceTransformNode*>(m_spawnPoints[candidates[i]].Get())->m_world.row[3]);
+			const float distance = DistanceSquared(static_cast<SeInstanceTransformNode*>(m_depositPoints[m_deposit].Get())->m_world.row[3],
+				static_cast<SeInstanceTransformNode*>(m_spawnPoints[candidates[i]].Get())->m_world.row[3]);
 			if (distance < limitSquared)
 			{
 				for (unsigned int j = i; j < count - 1; ++j)
@@ -682,7 +684,7 @@ void Race_GameTypeCaptureChao::FindGoodDropPosition(SlSimdMath::SlVector4& out, 
 	}
 	SlVector4 position = SlVec(racer->GetPhysPosition());
 	out = position;
-	if (racer->m_driveMode != ::eDriveMode_Car)
+	if (racer->m_driveMode != eDriveMode_Car)
 	{
 		return;
 	}
@@ -695,8 +697,8 @@ void Race_GameTypeCaptureChao::FindGoodDropPosition(SlSimdMath::SlVector4& out, 
 	const float blend = SlUnitRatio(speed, kDropSpeedLow, kDropSpeedHigh);
 	const float distance = (1.0f - blend) * m_fMinDropDistance + m_fMaxDropDistance * blend;
 	(SlVec::Splat(distance) * SlVec(flat) + SlVec(position)).Store(out);
-	static const SlVector4 k_RAY_DIR = SlVec(kDropRayDown);     // 0x00C4A420
-	static const SlVector4 k_RAY_OFFSET = SlVec(kDropRayLift);     // 0x00C4A410
+	static const SlVector4 k_RAY_DIR = SlVec(kDropRayDown);  // 0x00C4A420
+	static const SlVector4 k_RAY_OFFSET = SlVec(kDropRayLift);  // 0x00C4A410
 	const unsigned int materials = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(racer);
 	if (InternalRayCast(racer, &out, out, k_RAY_DIR, materials, k_RAY_OFFSET) == 0)
 	{
@@ -743,7 +745,7 @@ void Race_GameTypeCaptureChao::FindGoodDropPosition(SlSimdMath::SlVector4& out, 
 void Race_GameTypeCaptureChao::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(CaptureChaoSounds),
-		::eResourceType_SoundBank, false);
+		eResourceType_SoundBank, false);
 }
 
 void Race_GameTypeCaptureChao::DoModeTutorial()
@@ -840,7 +842,7 @@ void Race_GameTypeCaptureChao::ModeUpdate(float dt)
 	{
 		m_timeSinceSpawn = m_timeSinceSpawn + dt;
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		UpdateHud(dt);
 	}
@@ -849,19 +851,18 @@ void Race_GameTypeCaptureChao::ModeUpdate(float dt)
 void Race_GameTypeCaptureChao::UpdateChaoDestination(float dt)
 {
 	using namespace SlSimdMath;
-	ArenaObject& marker = m_ufoArena;
-	if (marker.GetNode().Get() == 0)
+	if (m_ufoArena.GetNode().Get() == 0)
 	{
 		return;
 	}
 	if (m_deposit == -1)
 	{
-		const SePtr<SeNodeBase > node = marker.GetNode();
+		const SePtr<SeNodeBase> node = m_ufoArena.GetNode();
 		node.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 		return;
 	}
 	{
-		const SePtr<SeNodeBase > node = marker.GetNode();
+		const SePtr<SeNodeBase> node = m_ufoArena.GetNode();
 		node.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	}
 	SlMatrix4R matrix;
@@ -874,25 +875,25 @@ void Race_GameTypeCaptureChao::UpdateChaoDestination(float dt)
 		m_markerAngle = angle - kTwoPi;
 	}
 	SlMatrix4_PreRotateY(&matrix.AsMatrix4(), m_markerAngle);
-	marker.OverridePhantomMatrix(&matrix.AsMatrix4());
+	m_ufoArena.OverridePhantomMatrix(&matrix.AsMatrix4());
 	(SlVec::Splat(m_fUFOHeight) * SlVec(matrix.row[1]) + SlVec(matrix.row[3])).Store(matrix.row[3]);
 	const __m128 scale = _mm_load_ss(&Race_GameTypeCaptureChao::m_fUFOScale);
 	(SplatX(SlVec(_mm_move_ss(_mm_setzero_ps(), scale))) * SlVec(matrix.row[0])).Store(matrix.row[0]);
 	(SplatX(SlVec(_mm_move_ss(_mm_setzero_ps(), scale))) * SlVec(matrix.row[1])).Store(matrix.row[1]);
 	(SplatX(SlVec(_mm_move_ss(_mm_setzero_ps(), scale))) * SlVec(matrix.row[2])).Store(matrix.row[2]);
 	{
-		const SePtr<SeNodeBase > node = marker.GetNode();
+		const SePtr<SeNodeBase> node = m_ufoArena.GetNode();
 		SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node.Get());
-		SlSimdMath::CopyMatrix(transform->m_local, matrix.AsMatrix4());
+		CopyMatrix(transform->m_local, matrix.AsMatrix4());
 		transform->m_bLocalChanged = 1;
 		transform->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(transform->m_initialMatrix, transform->m_local);
+			CopyMatrix(transform->m_initialMatrix, transform->m_local);
 		}
 	}
 	{
-		const SePtr<SeNodeBase > node = marker.GetNode();
+		const SePtr<SeNodeBase> node = m_ufoArena.GetNode();
 		CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_world, matrix.AsMatrix4());
 		static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
 	}
@@ -934,10 +935,9 @@ void Race_GameTypeCaptureChao::SetChaoOnFloor(const SlSimdMath::SlVector4& point
 	using namespace SlSimdMath;
 	m_chaoTimer = 0.0f;
 	m_floorTime = 0.0f;
-	ArenaObject& chao = m_groundArena;
 	m_carrier = -1;
 	m_chaoState = dropped ? CaptureChaoState_Dropping : CaptureChaoState_OnFloor;
-	if (chao.GetNode().Get() != 0)
+	if (m_groundArena.GetNode().Get() != 0)
 	{
 		const SlVector4 from = SlVec(point) + SlVec(kFloorRayOffset);
 		SlVector4 up = SlVec(g_SlVector4_YAxis);
@@ -948,7 +948,7 @@ void Race_GameTypeCaptureChao::SetChaoOnFloor(const SlSimdMath::SlVector4& point
 		}
 		SlVec heading;
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 			heading = SlVec(static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[2]);
 		}
 		// the rows: across (up x heading), up, along (across x up), the point
@@ -962,7 +962,7 @@ void Race_GameTypeCaptureChao::SetChaoOnFloor(const SlSimdMath::SlVector4& point
 		along.Store(matrix.row[2]);
 		SlVec(point).Store(matrix.row[3]);
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 			SeInstanceTransformNode* const instance = static_cast<SeInstanceTransformNode*>(node.Get());
 			CopyMatrix(instance->m_local, matrix.AsMatrix4());
 			instance->m_bLocalChanged = 1;
@@ -973,30 +973,27 @@ void Race_GameTypeCaptureChao::SetChaoOnFloor(const SlSimdMath::SlVector4& point
 			}
 		}
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 			SeInstanceTransformNode* const instance = static_cast<SeInstanceTransformNode*>(node.Get());
 			CopyMatrix(instance->m_world, matrix.AsMatrix4());
 			instance->SignalDirty();
 		}
-		GameEffectParticleSystem& land = m_dropEffect;
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
-			land.SetParticleSystemWorldTransform(static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3], 0);
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
+			m_dropEffect.SetParticleSystemWorldTransform(static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3], 0);
 		}
-		land.Start(0.0f);
-		land.Restart();
+		m_dropEffect.Start(0.0f);
+		m_dropEffect.Restart();
 	}
 	RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_Spawn"), 0, 0);
-	GameEffectParticleSystem& glow = m_glowZoneEffect;
-	glow.Start(0.0f);
-	glow.SetParticleSystemWorldTransform(point, 0);
-	GameEffectParticleSystem& ring = m_spawnEffect;
-	ring.Start(0.0f);
-	ring.Restart();
-	ring.SetParticleSystemWorldTransform(point, 0);
-	if (chao.GetNode().Get() != 0)
+	m_glowZoneEffect.Start(0.0f);
+	m_glowZoneEffect.SetParticleSystemWorldTransform(point, 0);
+	m_spawnEffect.Start(0.0f);
+	m_spawnEffect.Restart();
+	m_spawnEffect.SetParticleSystemWorldTransform(point, 0);
+	if (m_groundArena.GetNode().Get() != 0)
 	{
-		chao.SetCollisionEnabled(1);
+		m_groundArena.SetCollisionEnabled(1);
 	}
 }
 
@@ -1013,8 +1010,7 @@ void Race_GameTypeCaptureChao::OnNetMessage_Respot(Racer* racer)
 	}
 }
 
-// the entities, the ray (out of the collision world), the effects, the chao's node, the arena objects and the
-// spawn and deposit points go; the HUD callback base gets its own vtable back
+// the entities go, and the ray comes out of the collision world
 Race_GameTypeCaptureChao::~Race_GameTypeCaptureChao()
 {
 	DestroyEntities();
@@ -1032,7 +1028,7 @@ unsigned int Race_GameTypeCaptureChao::UpdateMiniMapIcons(HUD::Minimap_Item* ite
 	{
 		HUD::Minimap_Item& item = items[count];
 		item.m_shown = 1;
-		const SePtr<SeNodeBase > node = m_groundArena.GetNode();
+		const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 		item.m_position = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 		++count;
 	}
@@ -1040,7 +1036,7 @@ unsigned int Race_GameTypeCaptureChao::UpdateMiniMapIcons(HUD::Minimap_Item* ite
 	{
 		HUD::Minimap_Item& item = items[count];
 		item.m_shown = 1;
-		const SePtr<SeNodeBase > node = m_ufoArena.GetNode();
+		const SePtr<SeNodeBase> node = m_ufoArena.GetNode();
 		item.m_position = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 		++count;
 	}
@@ -1063,7 +1059,7 @@ void Race_GameTypeCaptureChao::CreateEntities()
 	{
 		if (groundDefinition != 0)
 		{
-			const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(groundDefinition->Instance(0, root, 1).Get()));
+			const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(groundDefinition->Instance(0, root, 1).Get()));
 			if (entity.Get() != 0)
 			{
 				SlSimdMath::SlVector4 position;
@@ -1073,7 +1069,7 @@ void Race_GameTypeCaptureChao::CreateEntities()
 		}
 		if (chaoDefinition != 0)
 		{
-			const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(chaoDefinition->Instance(0, root, 1).Get()));
+			const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(chaoDefinition->Instance(0, root, 1).Get()));
 			if (entity.Get() != 0)
 			{
 				SlSimdMath::SlVector4 position;
@@ -1083,19 +1079,17 @@ void Race_GameTypeCaptureChao::CreateEntities()
 		}
 		if (stringDefinition != 0)
 		{
-			m_chaoNode = SePtr<SeNodeBase >(stringDefinition->Instance(0, root, 1).Get());
+			m_chaoNode = SePtr<SeNodeBase>(stringDefinition->Instance(0, root, 1).Get());
 			if (m_chaoNode.Get() != 0)
 			{
 				static_cast<SeInstanceTransformNode*>(m_chaoNode.Get())->m_bInheritTransforms = 0;
+				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
+				SlSimdMath::CopyMatrix(target->m_local, g_SlMatrix4_Identity);
+				target->m_bLocalChanged = 1;
+				target->SignalDirty();
+				if (SeNodeBase::ms_SystemIsInEditMode != 0)
 				{
-					SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
-					SlSimdMath::CopyMatrix(target->m_local, g_SlMatrix4_Identity);
-					target->m_bLocalChanged = 1;
-					target->SignalDirty();
-					if (SeNodeBase::ms_SystemIsInEditMode != 0)
-					{
-						SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-					}
+					SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
 				}
 				SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
 				SlSimdMath::CopyMatrix(node->m_world, g_SlMatrix4_Identity);
@@ -1104,7 +1098,7 @@ void Race_GameTypeCaptureChao::CreateEntities()
 		}
 		if (ufoDefinition != 0)
 		{
-			const SePtr<SeInstanceEntityNode > entity(static_cast<SeInstanceEntityNode*>(ufoDefinition->Instance(0, root, 1).Get()));
+			const SePtr<SeInstanceEntityNode> entity(static_cast<SeInstanceEntityNode*>(ufoDefinition->Instance(0, root, 1).Get()));
 			if (entity.Get() != 0)
 			{
 				SlSimdMath::SlVector4 position;
@@ -1116,7 +1110,7 @@ void Race_GameTypeCaptureChao::CreateEntities()
 	m_groundArena.CreateCollision(g_Race_GameTypeCaptureChao_00B88BAC);
 	m_ufoArena.CreateCollision(g_Race_GameTypeCaptureChao_00B88BAC);
 
-	SeInstanceNode* const parent = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeInstanceNode* const parent = RaceHandler::m_pTrack->m_pRoot.Get();
 	GameEffectParticleSystem* effect = &m_targetZoneEffect;
 	effect->OnInstance(0, "SeDefinitionParticleSystem_CHAO_TARGETZONE", 0, 1);
 	effect->Reparent(parent);
@@ -1156,35 +1150,35 @@ int Race_GameTypeCaptureChao::EnableGameNodes(unsigned int enable)
 	{
 		return 1;
 	}
-	Se_TPointerArray<SeManagedNode > found;
+	Se_TPointerArray<SeManagedNode> found;
 	m_numSpawnPoints = 0;
 	m_numDepositPoints = 0;
 	SeLocatorManager* const locators = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 	if (locators != 0)
 	{
-		char tag[0x104];
+		char tag[260];
 		for (unsigned int i = 1; i <= kNumPoints; ++i)
 		{
-			sprintf_s(tag, 0x100, "Chao_spawn%i", i);
+			sprintf_s(tag, 256, "Chao_spawn%i", i);
 			if (locators->FindInstancesByTag(tag, found) != 0)
 			{
-				const SePtr<SeNodeBase > node(found[0]);
+				const SePtr<SeNodeBase> node(found[0]);
 				m_spawnPoints[m_numSpawnPoints++] = node;
 			}
 		}
 		for (unsigned int i = 1; i <= kNumPoints; ++i)
 		{
-			sprintf_s(tag, 0x100, "Chao_goal%i", i);
+			sprintf_s(tag, 256, "Chao_goal%i", i);
 			if (locators->FindInstancesByTag(tag, found) != 0)
 			{
-				const SePtr<SeNodeBase > node(found[0]);
+				const SePtr<SeNodeBase> node(found[0]);
 				m_depositPoints[m_numDepositPoints++] = node;
 				continue;
 			}
-			sprintf_s(tag, 0x100, "Chao_goal_spawn%i", i);
+			sprintf_s(tag, 256, "Chao_goal_spawn%i", i);
 			if (locators->FindInstancesByTag(tag, found) != 0)
 			{
-				const SePtr<SeNodeBase > node(found[0]);
+				const SePtr<SeNodeBase> node(found[0]);
 				m_depositPoints[m_numDepositPoints++] = node;
 			}
 		}
@@ -1239,17 +1233,16 @@ void Race_GameTypeCaptureChao::Reset()
 // along the track's up (or the world's) plus the sway and the offset. The chao node takes the
 // turned matrix, the string runs from the engine to the balloon and the balloon arena takes the
 // turned matrix at BalloonScale, lowered by BalloonHeightOffset along its up.
-
 void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
 {
 	using namespace SlSimdMath;
 	SlMat body(racer->GetPhysicsBody()->m_worldTransform);
-	const SePtr<SeInstanceTransformNode > engine(
+	const SePtr<SeInstanceTransformNode> engine(
 		static_cast<SeInstanceTransformNode*>(racer->GetEntity(::eVehicleType_Current)->FindNodeByName("engine_01").Get()));
 	if (engine.Get() != 0)
 	{
 		const SlVec enginePosition(engine->m_world.row[3]);
-		const SlVec local = InverseTransformPoint(enginePosition, racer->GetEntity(::eVehicleType_Current)->m_world);
+		const SlVec local = InverseTransformPoint(enginePosition, racer->GetEntity(eVehicleType_Current)->m_world);
 		body.r[3] = SetW(TransformPoint(local, body), SlVec(cOne));
 	}
 
@@ -1395,7 +1388,7 @@ void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
 	// the balloon's place: BalloonHeight up from the carrier, pushed by the sway and the offset
 	const SlVec height = SlVec::Splat(m_fBalloonHeight);
 	SlVec up;
-	if (racer->m_driveMode != ::eDriveMode_Car)
+	if (racer->m_driveMode != eDriveMode_Car)
 	{
 		up = SlVec(*racer->GetTrackUp());
 	}
@@ -1428,23 +1421,18 @@ void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
 	if (m_groundArena.GetNode().Get() != 0)
 	{
 		{
-			const SePtr<SeNodeBase > node3 = m_groundArena.GetNode();
+			const SePtr<SeNodeBase> groundNode = m_groundArena.GetNode();
 			{
-				SeInstanceTransformNode* const target3 = static_cast<SeInstanceTransformNode*>(node3.Get());
-				turned.Store(target3->m_local);
-				target3->m_bLocalChanged = 1;
-				target3->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(target3->m_initialMatrix, target3->m_local);
-				}
+				SeInstanceTransformNode* const groundTarget = static_cast<SeInstanceTransformNode*>(groundNode.Get());
+				turned.Store(groundTarget->m_local);
+				groundTarget->LocalMatrixChanged();
 			}
 		}
 		{
-			const SePtr<SeNodeBase > node3 = m_groundArena.GetNode();
-			SeInstanceTransformNode* const target3 = static_cast<SeInstanceTransformNode*>(node3.Get());
-			turned.Store(target3->m_world);
-			target3->SignalDirty();
+			const SePtr<SeNodeBase> groundNode = m_groundArena.GetNode();
+			SeInstanceTransformNode* const groundTarget = static_cast<SeInstanceTransformNode*>(groundNode.Get());
+			turned.Store(groundTarget->m_world);
+			groundTarget->SignalDirty();
 		}
 	}
 
@@ -1456,12 +1444,7 @@ void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
 		{
 			SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
 			string.Store(target->m_local);
-			target->m_bLocalChanged = 1;
-			target->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-			}
+			target->LocalMatrixChanged();
 		}
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_chaoNode.Get());
 		string.Store(node->m_world);
@@ -1475,23 +1458,18 @@ void Race_GameTypeCaptureChao::UpdateBalloon(Racer* racer, float dt)
 	if (m_chaoArena.GetNode().Get() != 0)
 	{
 		{
-			const SePtr<SeNodeBase > node5 = m_chaoArena.GetNode();
+			const SePtr<SeNodeBase> node = m_chaoArena.GetNode();
 			{
-				SeInstanceTransformNode* const target5 = static_cast<SeInstanceTransformNode*>(node5.Get());
-				scaled.Store(target5->m_local);
-				target5->m_bLocalChanged = 1;
-				target5->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(target5->m_initialMatrix, target5->m_local);
-				}
+				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
+				scaled.Store(target->m_local);
+				target->LocalMatrixChanged();
 			}
 		}
 		{
-			const SePtr<SeNodeBase > node5 = m_chaoArena.GetNode();
-			SeInstanceTransformNode* const target5 = static_cast<SeInstanceTransformNode*>(node5.Get());
-			scaled.Store(target5->m_world);
-			target5->SignalDirty();
+			const SePtr<SeNodeBase> node = m_chaoArena.GetNode();
+			SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
+			scaled.Store(target->m_world);
+			target->SignalDirty();
 		}
 	}
 }
@@ -1506,35 +1484,32 @@ void Race_GameTypeCaptureChao::UpdateChaoFlight(float dt)
 	m_flightTime = left;
 	if (left > 0.0f)
 	{
-		SlVector4& velocity = m_flightVelocity;
-		(SlVec::Splat(dt) * m_flightGravity + velocity).Store(velocity);
-		SlVector4& position = m_flightStart;
-		(SlVec::Splat(dt) * velocity + position).Store(position);
-		ArenaObject& chao = m_groundArena;
-		if (chao.GetNode().Get() != 0)
+		(SlVec::Splat(dt) * m_flightGravity + m_flightVelocity).Store(m_flightVelocity);
+		(SlVec::Splat(dt) * m_flightVelocity + m_flightStart).Store(m_flightStart);
+		if (m_groundArena.GetNode().Get() != 0)
 		{
 			SlMatrix4R rows;
 			{
-				const SePtr<SeNodeBase > node = chao.GetNode();
+				const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 				const SlMatrix4& world = static_cast<SeInstanceTransformNode*>(node.Get())->m_world;
 				SlVec(world.row[0]).Store(rows.row[0]);
 				SlVec(world.row[1]).Store(rows.row[1]);
 				SlVec(world.row[2]).Store(rows.row[2]);
 			}
-			SlVec(position).Store(rows.row[3]);
+			SlVec(m_flightStart).Store(rows.row[3]);
 			{
-				const SePtr<SeNodeBase > node = chao.GetNode();
+				const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 				SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node.Get());
-				SlSimdMath::CopyMatrix(transform->m_local, rows.AsMatrix4());
+				CopyMatrix(transform->m_local, rows.AsMatrix4());
 				transform->m_bLocalChanged = 1;
 				transform->SignalDirty();
 				if (SeNodeBase::ms_SystemIsInEditMode != 0)
 				{
-					SlSimdMath::CopyMatrix(transform->m_initialMatrix, transform->m_local);
+					CopyMatrix(transform->m_initialMatrix, transform->m_local);
 				}
 			}
 			{
-				const SePtr<SeNodeBase > node = chao.GetNode();
+				const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 				CopyMatrix(static_cast<SeInstanceTransformNode*>(node.Get())->m_world, rows.AsMatrix4());
 				static_cast<SeInstanceTransformNode*>(node.Get())->SignalDirty();
 			}
@@ -1557,7 +1532,7 @@ void Race_GameTypeCaptureChao::RaceEventInterface(int racerIndex, int event, int
 	{
 		return;
 	}
-	if (event == ::kRaceEvent_WeaponHit)
+	if (event == kRaceEvent_WeaponHit)
 	{
 		const SlSimdMath::SlVector4& position = racer->GetPhysPosition();
 		const SlSimdMath::SlVector4& from = static_cast<const WeaponObject*>(data)->m_direction;
@@ -1623,30 +1598,29 @@ void Race_GameTypeCaptureChao::Spawn(int point)
 void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 {
 	using namespace SlSimdMath;
-	ArenaObject& chao = m_groundArena;
-	if (chao.GetNode().Get() != 0)
+	if (m_groundArena.GetNode().Get() != 0)
 	{
 		SlMatrix4 spun;
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 			CopyMatrix(spun, static_cast<SeInstanceTransformNode*>(node.Get())->m_world);
 		}
 		SlMatrix4_PreRotateY(&spun, dt * kChaoSpinRate);
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 			{
 				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
-				SlSimdMath::CopyMatrix(target->m_local, spun);
+				CopyMatrix(target->m_local, spun);
 				target->m_bLocalChanged = 1;
 				target->SignalDirty();
 				if (SeNodeBase::ms_SystemIsInEditMode != 0)
 				{
-					SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
+					CopyMatrix(target->m_initialMatrix, target->m_local);
 				}
 			}
 		}
 		{
-			const SePtr<SeNodeBase > node = chao.GetNode();
+			const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 			SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
 			CopyMatrix(target->m_world, spun);
 			target->SignalDirty();
@@ -1654,7 +1628,7 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 		const CaptureChaoState state = m_chaoState;
 		if (state == CaptureChaoState_Carried)
 		{
-			if (chao.GetNode().Get() != 0)
+			if (m_groundArena.GetNode().Get() != 0)
 			{
 				Racer* const carrier = RaceHandler::GetCar(m_carrier);
 				if (carrier != 0)
@@ -1662,7 +1636,7 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 					UpdateBalloon(carrier, dt);
 				}
 			}
-			chao.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+			m_groundArena.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			if (m_chaoArena.GetNode().Get() != 0)
 			{
 				m_chaoArena.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1680,7 +1654,7 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 				{
 					UpdateChaoFlight(dt);
 				}
-				chao.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
+				m_groundArena.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 				if (m_chaoArena.GetNode().Get() != 0)
 				{
 					m_chaoArena.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
@@ -1688,7 +1662,7 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 			}
 			else
 			{
-				chao.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+				m_groundArena.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 				if (m_chaoArena.GetNode().Get() != 0)
 				{
 					m_chaoArena.GetNode().Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
@@ -1766,13 +1740,13 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 						using namespace SlSimdMath;
 						SlVec position;
 						{
-							const SePtr<SeNodeBase > node3 = m_groundArena.GetNode();
-							position = SlVec(static_cast<SeInstanceTransformNode*>(node3.Get())->m_world.row[3]);
+							const SePtr<SeNodeBase> groundNode = m_groundArena.GetNode();
+							position = SlVec(static_cast<SeInstanceTransformNode*>(groundNode.Get())->m_world.row[3]);
 						}
-						const SlVec lift2 = SlVec::Splat(Race_GameTypeCaptureChao::m_fBalloonMarkerOffset);
+						const SlVec lift = SlVec::Splat(Race_GameTypeCaptureChao::m_fBalloonMarkerOffset);
 						{
-							const SePtr<SeNodeBase > node3 = m_groundArena.GetNode();
-							(lift2 * SlVec(static_cast<SeInstanceTransformNode*>(node3.Get())->m_world.row[1]) + position).Store(target);
+							const SePtr<SeNodeBase> groundNode = m_groundArena.GetNode();
+							(lift * SlVec(static_cast<SeInstanceTransformNode*>(groundNode.Get())->m_world.row[1]) + position).Store(target);
 						}
 						marker->SetTargetPosn(target, 0);
 						marker->m_icons[0] = kIcon_Chao;
@@ -1790,15 +1764,15 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 							marker->Enable(0, 0, 1);
 							SlVector4 target;
 							using namespace SlSimdMath;
-							SlVec position2;
+							SlVec position;
 							{
-								const SePtr<SeNodeBase > node5 = m_groundArena.GetNode();
-								position2 = SlVec(static_cast<SeInstanceTransformNode*>(node5.Get())->m_world.row[3]);
+								const SePtr<SeNodeBase> node = m_groundArena.GetNode();
+								position = SlVec(static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3]);
 							}
-							const SlVec lift3 = SlVec::Splat(Race_GameTypeCaptureChao::m_fBalloonMarkerOffset);
+							const SlVec lift = SlVec::Splat(Race_GameTypeCaptureChao::m_fBalloonMarkerOffset);
 							{
-								const SePtr<SeNodeBase > node5 = m_groundArena.GetNode();
-								(lift3 * SlVec(static_cast<SeInstanceTransformNode*>(node5.Get())->m_world.row[1]) + position2).Store(target);
+								const SePtr<SeNodeBase> node = m_groundArena.GetNode();
+								(lift * SlVec(static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[1]) + position).Store(target);
 							}
 							marker->SetTargetPosn(target, 0);
 							marker->m_icons[0] = kIcon_Chao;
@@ -1814,11 +1788,11 @@ void Race_GameTypeCaptureChao::OnPostIntegrate(float dt)
 		}
 		if (m_bCarrierCantFire == 0 || m_carrier != i)
 		{
-			racer->m_statusController.ClearStatus(::status_GameModeFlag);
+			racer->m_statusController.ClearStatus(status_GameModeFlag);
 		}
 		else
 		{
-			racer->m_statusController.SetStatus(::status_GameModeFlag,
+			racer->m_statusController.SetStatus(status_GameModeFlag,
 				kCarrierCantFireTime);
 			Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
 			if (inventory != 0)
@@ -2059,24 +2033,22 @@ void Race_GameTypeCaptureChao::Collect(int racerIndex, int deposit, unsigned int
 		m_tieBreakB[racerIndex] = 0.0f;
 	}
 	m_glowZoneEffect.Stop();
-	ArenaObject& chao = m_groundArena;
-	if (chao.GetNode().Get() != 0)
+	if (m_groundArena.GetNode().Get() != 0)
 	{
-		chao.SetCollisionEnabled(0);
+		m_groundArena.SetCollisionEnabled(0);
 	}
 	if (racer != 0)
 	{
-		if (chao.GetNode().Get() != 0)
+		if (m_groundArena.GetNode().Get() != 0)
 		{
 			SlSimdMath::SlVector4 where;
 			{
-				const SePtr<SeNodeBase > node = chao.GetNode();
+				const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 				where = static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 			}
-			GameEffectParticleSystem& effect = m_pickupEffect;
-			effect.Start(0.0f);
-			effect.Restart();
-			effect.SetParticleSystemWorldTransform(where, 0);
+			m_pickupEffect.Start(0.0f);
+			m_pickupEffect.Restart();
+			m_pickupEffect.SetParticleSystemWorldTransform(where, 0);
 		}
 		SMS::MsgParam wasStolen(0);
 		if (stolen != 0)
@@ -2102,9 +2074,8 @@ void Race_GameTypeCaptureChao::Collect(int racerIndex, int deposit, unsigned int
 		m_dropRacer = deposit;
 		UpdateChaoDestination(0.0f);
 		const SlSimdMath::SlMatrix4 world = static_cast<SeInstanceTransformNode*>(m_depositPoints[deposit].Get())->m_world;
-		GameEffectParticleSystem& effect = m_targetZoneEffect;
-		effect.Start(0.0f);
-		effect.SetParticleSystemWorldTransform(world.row[3], 0);
+		m_targetZoneEffect.Start(0.0f);
+		m_targetZoneEffect.SetParticleSystemWorldTransform(world.row[3], 0);
 	}
 	if (racer != 0)
 	{
@@ -2141,7 +2112,7 @@ void Race_GameTypeCaptureChao::Transfer(int from, int to)
 		ExplodeRacer(loser);
 		SlowdownSeverity severity;
 		severity.m_value = SlowdownSeverity::kSeverity_Heavy;
-		WeaponObject::ApplyFullWeaponEffect(loser, ::status_SpinOut, severity);
+		WeaponObject::ApplyFullWeaponEffect(loser, status_SpinOut, severity);
 		m_noCollectTime[from] = m_fSpinoutNoCollectTime;
 	}
 	if (winner != 0)
@@ -2179,8 +2150,7 @@ void Race_GameTypeCaptureChao::Drop(float time, const SlSimdMath::SlVector4& poi
 	Announcer::PlayAnnouncerShout(shout, 0, 250, 2000);
 	RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_Drop"), 0, 0);
 
-	const ArenaObject& chao = m_groundArena;
-	if (chao.GetNode().Get() == 0 || time == 0.0f)
+	if (m_groundArena.GetNode().Get() == 0 || time == 0.0f)
 	{
 		SetChaoOnFloor(point, false);
 		return;
@@ -2191,12 +2161,12 @@ void Race_GameTypeCaptureChao::Drop(float time, const SlSimdMath::SlVector4& poi
 	m_carrier = -1;
 	m_flightTarget = point;
 	// the node is asked for twice (the test and the read)
-	const SlSimdMath::SlVector4& start = chao.GetNode().Get() != 0 ?
-		static_cast<SeInstanceTransformNode*>(chao.GetNode().Get())->m_world.row[3] : m_flightTarget;
+	const SlVector4& start = m_groundArena.GetNode().Get() != 0 ?
+		static_cast<SeInstanceTransformNode*>(m_groundArena.GetNode().Get())->m_world.row[3] : m_flightTarget;
 	m_flightStart = start;
 	const SlVec offset = SlVec(point) - m_flightStart;
 	SlVec up = SlVec(g_SlVector4_YAxis);
-	if (racer != 0 && racer->m_driveMode != ::eDriveMode_Car)
+	if (racer != 0 && racer->m_driveMode != eDriveMode_Car)
 	{
 		up = SlVec(*racer->GetTrackUp());
 	}
@@ -2219,18 +2189,16 @@ void Race_GameTypeCaptureChao::Deposit(int racerIndex, int)
 	{
 		m_tieBreakA[carrier] = 0.0f;
 		m_tieBreakB[m_carrier] = -1.0f;
-		const ArenaObject& chao = m_groundArena;
-		if (chao.GetNode().Get() != 0)
+		if (m_groundArena.GetNode().Get() != 0)
 		{
 			SlSimdMath::SlVector4 where;
 			{
-				const SePtr<SeNodeBase > node = chao.GetNode();
+				const SePtr<SeNodeBase> node = m_groundArena.GetNode();
 				where = SlSimdMath::SlVec(static_cast<SeInstanceTransformNode*>(node.Get())->m_world.row[3]);
 			}
-			GameEffectParticleSystem& effect = m_scoreEffect;
-			effect.Start(0.0f);
-			effect.Restart();
-			effect.SetParticleSystemWorldTransform(where, 0);
+			m_scoreEffect.Start(0.0f);
+			m_scoreEffect.Restart();
+			m_scoreEffect.SetParticleSystemWorldTransform(where, 0);
 		}
 		RacerStats* const stats = racer->m_pRacerStats;
 		if (stats != 0)
@@ -2240,14 +2208,14 @@ void Race_GameTypeCaptureChao::Deposit(int racerIndex, int)
 		if (racer->IsLocallyControlled() && racerIndex == m_carrier)
 		{
 			GenHashTable_AnimationHashes reaction;
-			reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish1st);
+			reaction = HASH_React_Finish1st;
 			RaceHandler::GetCar(racerIndex)->RequestRacerReaction(reaction, 0.0f, 1);
 			for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 			{
 				if (i != racerIndex)
 				{
 					GenHashTable_AnimationHashes reaction2;
-					reaction2 = static_cast<GenHashTable_AnimationHashes>(HASH_React_FinishLast);
+					reaction2 = HASH_React_FinishLast;
 					RaceHandler::GetCar(i)->RequestRacerReaction(reaction2, 0.0f, 1);
 				}
 			}
@@ -2322,7 +2290,7 @@ void Race_GameTypeCaptureChao::OnNetMessage_RaceModeEvent(int racer, int event, 
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		Completed(racer);
 		break;
 	case kEvent_Spawn:
@@ -2344,22 +2312,6 @@ void Race_GameTypeCaptureChao::OnNetMessage_RaceModeEvent(int racer, int event, 
 		break;
 	}
 	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, value, extra);
-}
-
-namespace
-{
-	// kept: the qsort callback (the same as Race_GameTypeBattle's): the finisher order by current race
-	// position
-	int __cdecl CompareFinishers(const void* a, const void* b)
-	{
-		const int first = RaceHandler::GetCurrentPosition(*static_cast<const int*>(a));
-		const int second = RaceHandler::GetCurrentPosition(*static_cast<const int*>(b));
-		if (first > second)
-		{
-			return 1;
-		}
-		return first >= second ? 0 : -1;
-	}
 }
 
 // 0x007A3EC0 folded into Race_GameTypeBattle::SortFinalPositions on PC (identical code)

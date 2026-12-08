@@ -1,8 +1,4 @@
-// Identifiers that are not from the matched symbols are descriptive guesses: the g_* stand-in declarations for globals,
-// the k* constants and the locals.
-// m_timer is a StateTimer; its duration and limit are only ever set to 15.0f here.
-// OnUpdate calls an empty function many classes share, with the GameAudioManager (World's member) and the frame time:
-// GameAudioManager::UpdatePlayStartLineBlips, empty in this build.
+// OnUpdate passes the frame time to the audio manager's UpdatePlayStartLineBlips.
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "GameInfo.h"
 #include "GameState_ShowGrid.h"
@@ -11,12 +7,12 @@
 #include "SlInput/Common/SlInputDevice.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
 #include "RaceHandlerScenicCamera.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/GamePause.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "NetworkFEHelpers.h"
+#include "GamePause.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -26,7 +22,7 @@ namespace
 
 void GameState_ShowGrid::OnEnter()
 {
-	RaceHandler::m_eRaceSituation = ::eRaceSituation_Grid;
+	RaceHandler::m_eRaceSituation = eRaceSituation_Grid;
 
 	if (RaceHandler::m_pCurrentGame->m_showGrid == 0)
 	{
@@ -37,9 +33,7 @@ void GameState_ShowGrid::OnEnter()
 		RaceHandler::SetFullScreen(!RaceHandler::StartScenicCameras("GridCameras", ::eCameraGroupType_Single, 0));
 	}
 
-	m_timer.m_fLimit = kMaxShowTime;
-	m_timer.m_fDuration = kMaxShowTime;
-	m_timer.m_fElapsed = 0.0f;
+	m_timer.Start(kMaxShowTime);
 }
 
 void GameState_ShowGrid::OnExit()

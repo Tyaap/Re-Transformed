@@ -1,11 +1,10 @@
-#include "Libraries/Race/Source/Frontend/cGrandPrixSelect.h"
+#include "cGrandPrixSelect.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "GPEventInfo.h"
-
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -14,7 +13,6 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/SumoPlatform/Common/SumoUserManager.h"
-
 #include "Libraries/Race/Source/RacingGame/c3dManager.h"
 #include "cButtonBar.h"
 #include "cCareerMenu.h"
@@ -29,35 +27,36 @@
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "cUnlockPopupHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "AnnouncerShoutHashes.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Libraries/Race/Source/SceneHelper.h"
+#include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "cFrontEndScene.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <vector>
-#include "AnnouncerShoutHashes.h"
 #include <stdlib.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
 #include <float.h>
-#include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-unsigned int g_cGrandPrixSelect_DefaultGP;                                   // 0x00C51D48  Hash("GP1") once
-unsigned int g_cGrandPrixSelect_DefaultGPEvent;                              // 0x00C51D4C  Hash("gp1ev1") once
-unsigned int g_cGrandPrixSelect_UnlockCup;                                   // 0x00C51D50  the cup PlayUnlockAnimations played
-::c3dManager::ObjectAnimation g_cGrandPrixSelect_UpgradeAnimation; // 0x00C51D94
-unsigned int g_OnLaunchHash = SlStringIdHash<9>::Calc("OnLaunch", kFnvOffsetBasis);                                              // 0x00C51D28
-SlStringT<char> g_cGrandPrixSelect_GlassStates[10];                       // 0x00C51D98  the trophy's glass animation
-::c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyStreams[10]; // 0x00C51ED8
-::c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyToAnimation; // 0x00C51F00
-::c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyIdleAnimation; // 0x00C51F04
+unsigned int g_cGrandPrixSelect_DefaultGP;  // 0x00C51D48  Hash("GP1") once
+unsigned int g_cGrandPrixSelect_DefaultGPEvent;  // 0x00C51D4C  Hash("gp1ev1") once
+unsigned int g_cGrandPrixSelect_UnlockCup;  // 0x00C51D50  the cup PlayUnlockAnimations played
+c3dManager::ObjectAnimation g_cGrandPrixSelect_UpgradeAnimation; // 0x00C51D94
+unsigned int g_OnLaunchHash = SlStringIdHash<9>::Calc("OnLaunch", kFnvOffsetBasis);  // 0x00C51D28
+SlStringT<char> g_cGrandPrixSelect_GlassStates[10];  // 0x00C51D98  the trophy's glass animation
+c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyStreams[10]; // 0x00C51ED8
+c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyToAnimation; // 0x00C51F00
+c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyIdleAnimation; // 0x00C51F04
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered on, waiting for them.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered
+	// on, waiting for them.
 	enum
 	{
 		kPreStep_Begin = 0,
@@ -75,13 +74,13 @@ namespace
 	const char* gTrophyIdles[4][3] = { { "bronzeidle01", "bronzeidle02", "bronzeidle03" },{ "silveridle01", "silveridle02", "silveridle03" },{ "goldidle01", "goldidle02", "goldidle03" },{ "allstaridle01", "allstaridle02", "allstaridle03" } }; // 0x00BA2B34  "bronzeidle01" .. "allstaridle03"
 	const char* gCoinTos[4][3] = { { "tobronze01", "tobronze02", "tobronze03" },{ "tosilver01", "tosilver02", "tosilver03" },{ "togold01", "togold02", "togold03" },{ "toallstar01", "toallstar02", "toallstar03" } }; // 0x00BA2B64  "tobronze01" .. "toallstar03"
 	const char* gCoinFroms[4][3] = { { "bronzeto01", "bronzeto02", "bronzeto03" },{ "silverto01", "silverto02", "silverto03" },{ "goldto01", "goldto02", "goldto03" },{ "allstarto01", "allstarto02", "allstarto03" } }; // 0x00BA2B94  "bronzeto01" .. "allstarto03"
-	unsigned int gTrophys[10] = { 0x20, 0x21, 0x22, 0x23, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24 }; // 0x00BA2BC4  0x20..0x24, twice
-	unsigned int gCoinTextures[13] = { 5, 8, 7, 6, 0xB, 0xA, 9, 0xE, 0xD, 0xC, 0x11, 0x10, 0xF }; // 0x00BA2BEC  per trophy coin type
+	unsigned int gTrophys[10] = { 32, 33, 34, 35, 36, 32, 33, 34, 35, 36 }; // 0x00BA2BC4  0x20..0x24, twice
+	unsigned int gCoinTextures[13] = { 5, 8, 7, 6, 11, 10, 9, 14, 13, 12, 17, 16, 15 }; // 0x00BA2BEC  per trophy coin type
 	unsigned int gDefaultTrophyMaterials[10][2] = { { 0x66, 0x67 },{ 0x72, 0x73 },{ 0x7E, 0x7F },{ 0x8A, 0x8B },{ 0x96, 0x97 },{ 0x66, 0x67 },{ 0x72, 0x73 },{ 0x7E, 0x7F },{ 0x8A, 0x8B },{ 0x96, 0x97 } }; // 0x00BA2C20
-	unsigned int gTrophyCoinMaterials[10][3] = { { 0x30, 0x32, 0x34 },{ 0x36, 0x38, 0x3A },{ 0x3C, 0x3E, 0x40 },{ 0x42, 0x44, 0x46 },{ 0x48, 0x4A, 0x4C },{ 0x30, 0x32, 0x34 },{ 0x36, 0x38, 0x3A },{ 0x3C, 0x3E, 0x40 },{ 0x42, 0x44, 0x46 },{ 0x48, 0x4A, 0x4C } }; // 0x00BA2C70
+	unsigned int gTrophyCoinMaterials[10][3] = { { 48, 50, 52 },{ 54, 56, 58 },{ 60, 62, 64 },{ 66, 68, 70 },{ 72, 74, 76 },{ 48, 50, 52 },{ 54, 56, 58 },{ 60, 62, 64 },{ 66, 68, 70 },{ 72, 74, 76 } }; // 0x00BA2C70
 
-	const unsigned int kBestTimeTextSize = 0x40;
-	const unsigned int kPageTextSize = 0x32;
+	const unsigned int kBestTimeTextSize = 64;
+	const unsigned int kPageTextSize = 50;
 
 	const unsigned int kCups = 10;
 	const unsigned int kFirstMirrorCup = 5;
@@ -132,15 +131,15 @@ void cGrandPrixSelect::TouchMenu_AreaPressed(unsigned int area)
 	}
 	if (cup == m_uiSelectedGP)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 	}
 	else if (cup > m_uiSelectedGP)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Right);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Right);
 	}
 	else
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Left);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Left);
 	}
 }
 
@@ -165,6 +164,7 @@ void cGrandPrixSelect::Finish()
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cCareerMenu", new ::cCareerMenu(), 3);
 }
+
 void cGrandPrixSelect::SortOutArrows()
 {
 	const unsigned int lastCup = FeGameDatabaseHelpers::IsGPUnlockedByIndex(5) ? 9 : 4;
@@ -192,39 +192,31 @@ void cGrandPrixSelect::MoveNavPanel(bool forward, bool holding)
 	char to[50];
 	if (holding)
 	{
-		sprintf_s(from, 0x32, "POS_%d", m_uiSelectedGP + 1);
-		sprintf_s(to, 0x32, "POS_%d", m_uiSelectedGP + 1);
+		sprintf_s(from, sizeof(from), "POS_%d", m_uiSelectedGP + 1);
+		sprintf_s(to, sizeof(to), "POS_%d", m_uiSelectedGP + 1);
 	}
 	else if (forward)
 	{
-		sprintf_s(from, 0x32, "POS_%d", m_uiSelectedGP + 1);
-		sprintf_s(to, 0x32, "POS_%d", m_uiSelectedGP + 2);
+		sprintf_s(from, sizeof(from), "POS_%d", m_uiSelectedGP + 1);
+		sprintf_s(to, sizeof(to), "POS_%d", m_uiSelectedGP + 2);
 	}
 	else
 	{
-		sprintf_s(from, 0x32, "POS_%d", m_uiSelectedGP + 1);
-		sprintf_s(to, 0x32, "POS_%d", m_uiSelectedGP);
+		sprintf_s(from, sizeof(from), "POS_%d", m_uiSelectedGP + 1);
+		sprintf_s(to, sizeof(to), "POS_%d", m_uiSelectedGP);
 	}
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int endHash = Hash(to);
-		const unsigned int startHash = Hash(from);
-		scenes->PlayObjectAnimByHash(Hash("GRAND_PRIX_SELECT_NEW\\NAVIGATION_GROUP"), startHash, endHash, PLAYBACK_LINEAR, false);
-	}
-	sprintf_s(from, 0x32, "GRAND_PRIX_SELECT_NEW\\NODE_%d", m_uiSelectedGP + 1);
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int endHash = Hash("HILITE_OFF_END");
-		const unsigned int startHash = Hash("HILITE_OFF_START");
-		scenes->PlayObjectAnimByHash(Hash(from), startHash, endHash, PLAYBACK_LINEAR, false);
-	}
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("GRAND_PRIX_SELECT_NEW\\NAVIGATION_GROUP"), Hash(from), Hash(to),
+		PLAYBACK_LINEAR, false);
+	sprintf_s(from, sizeof(from), "GRAND_PRIX_SELECT_NEW\\NODE_%d", m_uiSelectedGP + 1);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash(from), Hash("HILITE_OFF_START"), Hash("HILITE_OFF_END"),
+		PLAYBACK_LINEAR, false);
 }
 
 // highlights the selected cup's node (its "off" animation backwards)
 void cGrandPrixSelect::SortOutHighlighter()
 {
 	char node[50];
-	sprintf_s(node, 0x32, "GRAND_PRIX_SELECT_NEW\\NODE_%d", m_uiSelectedGP + 1);
+	sprintf_s(node, sizeof(node), "GRAND_PRIX_SELECT_NEW\\NODE_%d", m_uiSelectedGP + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(node), Hash("HILITE_OFF_END"), Hash("HILITE_OFF_START"), PLAYBACK_LINEAR, false);
 }
 
@@ -262,12 +254,12 @@ void cGrandPrixSelect::SetupTrophyMaterials(unsigned int cup)
 	switch (::cProgressUnlockHelpers::GetGPTrophyCoinType(cup))
 	{
 	case 0:
-		first = 0x60;
+		first = 96;
 		break;
 	case 1:
 	case 2:
 	case 3:
-		first = 0x62;
+		first = 98;
 		break;
 	case 4:
 	case 5:
@@ -277,39 +269,39 @@ void cGrandPrixSelect::SetupTrophyMaterials(unsigned int cup)
 	case 7:
 	case 8:
 	case 9:
-		first = 0x66;
+		first = 102;
 		break;
 	case 10:
 	case 11:
 	case 12:
-		first = 0x68;
+		first = 104;
 		break;
 	}
 	unsigned int second;
 	if (cup < kFirstMirrorCup)
 	{
-		first += cup * 0xC;
+		first += cup * 12;
 		second = first + 1;
 	}
 	else
 	{
 		cup -= kFirstMirrorCup;
-		if (first != 0x60)
+		if (first != 96)
 		{
 			// the mirrored trophies keep the plain second material
-			first += cup * 0xC;
-			second = cup * 0xC + 0x5F;
+			first += cup * 12;
+			second = cup * 12 + 95;
 		}
 		else
 		{
-			first = (cup * 3 + 0x18) * 4;
+			first = (cup * 3 + 24) * 4;
 			second = first + 1;
 		}
 	}
-	::c3dManager* islands = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager;
-	islands->SetAssetMaterial(gTrophys[cup], first, ::c3dManager::GetMaterialSlot(gDefaultTrophyMaterials[cup][0]));
+	c3dManager* islands = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager;
+	islands->SetAssetMaterial(gTrophys[cup], first, c3dManager::GetMaterialSlot(gDefaultTrophyMaterials[cup][0]));
 	islands = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager;
-	islands->SetAssetMaterial(gTrophys[cup], second, ::c3dManager::GetMaterialSlot(gDefaultTrophyMaterials[cup][1]));
+	islands->SetAssetMaterial(gTrophys[cup], second, c3dManager::GetMaterialSlot(gDefaultTrophyMaterials[cup][1]));
 }
 
 // a trophy coin's material and texture (kind 1 sets the texture of slot 4 twice, kind 2 slot 0)
@@ -340,7 +332,7 @@ void cGrandPrixSelect::PlayUnlockAnimations(unsigned int cup)
 {
 	char animator[64];
 	char animation[64];
-	GetUpgradeAnimationNodes(cup, animator, animation, 0x40);
+	GetUpgradeAnimationNodes(cup, animator, animation, 64);
 	g_cGrandPrixSelect_UpgradeAnimation.m_pStream = 0;
 	g_cGrandPrixSelect_TrophyToAnimation.m_pStream = 0;
 	g_cGrandPrixSelect_TrophyIdleAnimation.m_pStream = 0;
@@ -380,7 +372,8 @@ void cGrandPrixSelect::PlayUnlockAnimations(unsigned int cup)
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnNode(g_cGrandPrixSelect_UpgradeAnimation, animator, animation, true, false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayObjectAnimationOnDerivedNode(g_cGrandPrixSelect_TrophyToAnimation, animator, change, true, false);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_gpmaincam", "se_animator_cameratrophygp", "se_camera_maincameratrophygp", animation, true);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayCameraAnimation("se_entity_gpmaincam", "se_animator_cameratrophygp",
+		"se_camera_maincameratrophygp", animation, true);
 	g_cGrandPrixSelect_UnlockCup = cup;
 }
 
@@ -394,11 +387,11 @@ bool cGrandPrixSelect_UpdateTrophyIdle()
 		char animator[64];
 		if (cGrandPrixSelect::m_uiSelectedGP < 5)
 		{
-			sprintf_s(animator, 0x40, "se_animator_island%02d", g_cGrandPrixSelect_UnlockCup + 1);
+			sprintf_s(animator, sizeof(animator), "se_animator_island%02d", g_cGrandPrixSelect_UnlockCup + 1);
 		}
 		else
 		{
-			sprintf_s(animator, 0x40, "se_animator_island%02d_reverse", g_cGrandPrixSelect_UnlockCup - 4);
+			sprintf_s(animator, sizeof(animator), "se_animator_island%02d_reverse", g_cGrandPrixSelect_UnlockCup - 4);
 		}
 		int difficulty = 3;
 		unsigned int position;
@@ -433,7 +426,7 @@ void cGrandPrixSelect::SetupTrophyCoins(int first, int second)
 	if (a <= kCups - 1)
 	{
 		const int type = ::cProgressUnlockHelpers::GetGPTrophyCoinType(a);
-		const unsigned int slot = ::c3dManager::GetMaterialSlot(gTrophyCoinMaterials[a][0]);
+		const unsigned int slot = c3dManager::GetMaterialSlot(gTrophyCoinMaterials[a][0]);
 		int kind = 0;
 		if (type != 0)
 		{
@@ -445,7 +438,7 @@ void cGrandPrixSelect::SetupTrophyCoins(int first, int second)
 	if (b <= kCups - 1)
 	{
 		const int type = ::cProgressUnlockHelpers::GetGPTrophyCoinType(b);
-		const unsigned int slot = ::c3dManager::GetMaterialSlot(gTrophyCoinMaterials[b][0]);
+		const unsigned int slot = c3dManager::GetMaterialSlot(gTrophyCoinMaterials[b][0]);
 		int kind = 0;
 		if (type != 0)
 		{
@@ -463,8 +456,8 @@ void cGrandPrixSelect::Setup3dScene()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ResetAssets();
 	SetupTrophyMaterials(m_uiSelectedGP);
 	SetupTrophyCoins(0, 1);
-	const unsigned int next = m_uiSelectedGP + 1 <= kCups - 1 ? gTrophys[m_uiSelectedGP + 1] : ::c3dManager::kNoAsset;
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAssetsForNavigation(m_uiSelectedGP <= kCups - 1 ? gTrophys[m_uiSelectedGP] : ::c3dManager::kNoAsset, next);
+	const unsigned int next = m_uiSelectedGP + 1 <= kCups - 1 ? gTrophys[m_uiSelectedGP + 1] : c3dManager::kNoAsset;
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAssetsForNavigation(m_uiSelectedGP <= kCups - 1 ? gTrophys[m_uiSelectedGP] : c3dManager::kNoAsset, next);
 }
 
 // the camera moves to the next (forward) or previous cup's island
@@ -477,21 +470,22 @@ void cGrandPrixSelect::MoveCamera(unsigned int cup, bool forward)
 	if (!forward)
 	{
 		SetupTrophyCoins(-1, 0);
-		to = m_uiSelectedGP <= kCups - 1 ? gTrophys[m_uiSelectedGP] : ::c3dManager::kNoAsset;
-		from = m_uiSelectedGP - 1 <= kCups - 1 ? gTrophys[m_uiSelectedGP - 1] : ::c3dManager::kNoAsset;
+		to = m_uiSelectedGP <= kCups - 1 ? gTrophys[m_uiSelectedGP] : c3dManager::kNoAsset;
+		from = m_uiSelectedGP - 1 <= kCups - 1 ? gTrophys[m_uiSelectedGP - 1] : c3dManager::kNoAsset;
 	}
 	else
 	{
 		SetupTrophyCoins(0, 1);
-		to = m_uiSelectedGP + 1 <= kCups - 1 ? gTrophys[m_uiSelectedGP + 1] : ::c3dManager::kNoAsset;
-		from = m_uiSelectedGP <= kCups - 1 ? gTrophys[m_uiSelectedGP] : ::c3dManager::kNoAsset;
+		to = m_uiSelectedGP + 1 <= kCups - 1 ? gTrophys[m_uiSelectedGP + 1] : c3dManager::kNoAsset;
+		from = m_uiSelectedGP <= kCups - 1 ? gTrophys[m_uiSelectedGP] : c3dManager::kNoAsset;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAssetsForNavigation(from, to);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayNavigationAnimation(forward);
 }
+
 bool cGrandPrixSelect::IsGPSelectable()
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	if (gps[m_uiSelectedGP]->m_unlocked != 0)
 	{
 		return true;
@@ -503,9 +497,9 @@ bool cGrandPrixSelect::IsGPSelectable()
 // page number
 void cGrandPrixSelect::OverrideInfo()
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	const GPInfo* const info = gps[m_uiSelectedGP];
-	const ::std::vector<GPEventInfo* > events = FeGameDatabaseHelpers::GetAllGPEvents(info->m_nameHash);
+	const std::vector<GPEventInfo*> events = FeGameDatabaseHelpers::GetAllGPEvents(info->m_nameHash);
 	if (IsGPSelectable())
 	{
 		ToolSceneManager()->ChangeTextObjectString(Hash("GRAND_PRIX_SELECT_NEW\\GP_TITLE"), info->m_nameHash);
@@ -517,11 +511,10 @@ void cGrandPrixSelect::OverrideInfo()
 	char object[50];
 	for (unsigned int i = 0; i < events.size(); ++i)
 	{
-		const GPEventInfo* const event = events[i];
-		sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\TRACK_TITLE_%d", i + 1);
-		ToolSceneManager()->ChangeTextObjectString(Hash(object), event->m_trackNameHash, Hash("BUTTON_BAR"));
-		sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\PIC_%d", i + 1);
-		unsigned int hash = event->m_track;
+		sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\TRACK_TITLE_%d", i + 1);
+		ToolSceneManager()->ChangeTextObjectString(Hash(object), events[i]->m_trackNameHash, Hash("BUTTON_BAR"));
+		sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\PIC_%d", i + 1);
+		unsigned int hash = events[i]->m_track;
 		if (hash == Hash("seasidehill"))
 		{
 			hash = Hash("seasidehill2");
@@ -533,39 +526,35 @@ void cGrandPrixSelect::OverrideInfo()
 		}
 	}
 	const float best = FeGameDatabaseHelpers::GetGpBestTimeByIndex(m_uiSelectedGP);
-	CSizedStringGen* const bestText = m_pBestTimeText;
 	if (best < kNoTime)
 	{
 		char time[20];
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTimeStringFromFloat(best, time, 0);
-		const char* const label = ToolSceneManager()->GetTextString(Hash("MENUSCENE"), Hash("BEST_TIME"));
-		sprintf_s(bestText->m_pBuffer, kBestTimeTextSize, "%s: %s", label, time);
+		sprintf_s(m_pBestTimeText->m_pBuffer, kBestTimeTextSize, "%s: %s", ToolSceneManager()->GetTextString(Hash("MENUSCENE"), Hash("BEST_TIME")), time);
 	}
 	else
 	{
-		const char* const label = ToolSceneManager()->GetTextString(Hash("MENUSCENE"), Hash("BEST_TIME"));
-		sprintf_s(bestText->m_pBuffer, kBestTimeTextSize, "%s: --:--:--", label);
+		sprintf_s(m_pBestTimeText->m_pBuffer, kBestTimeTextSize, "%s: --:--:--", ToolSceneManager()->GetTextString(Hash("MENUSCENE"), Hash("BEST_TIME")));
 	}
-	ToolSceneManager()->ChangeTextObjectString(Hash("GRAND_PRIX_SELECT_NEW\\BEST_TIME_TEXT"), bestText);
+	ToolSceneManager()->ChangeTextObjectString(Hash("GRAND_PRIX_SELECT_NEW\\BEST_TIME_TEXT"), m_pBestTimeText);
 	unsigned int count = 5;
 	if (FeGameDatabaseHelpers::IsGPUnlockedByIndex(5))
 	{
 		count = 10;
 	}
-	CSizedStringGen* const pageText = m_pPageText;
-	sprintf_s(pageText->m_pBuffer, kPageTextSize, "%d/%d", m_uiSelectedGP + 1, count);
-	ToolSceneManager()->ChangeTextObjectString(Hash("GRAND_PRIX_SELECT_NEW\\PAG_IND_TEXT"), pageText);
+	sprintf_s(m_pPageText->m_pBuffer, kPageTextSize, "%d/%d", m_uiSelectedGP + 1, count);
+	ToolSceneManager()->ChangeTextObjectString(Hash("GRAND_PRIX_SELECT_NEW\\PAG_IND_TEXT"), m_pPageText);
 }
 
 // every cup's node (highlighted when unlocked), state (locked, unlocked or the medal won) and link
 // to the next cup, the highlighter's loop and the arrows
 void cGrandPrixSelect::SortOutNavPanel()
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	char object[50];
 	for (unsigned int cup = 0; cup < kCups; ++cup)
 	{
-		sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\NODE_%d", cup + 1);
+		sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\NODE_%d", cup + 1);
 		const GPInfo* const info = gps[cup];
 		if (info->m_unlocked == 0)
 		{
@@ -575,7 +564,7 @@ void cGrandPrixSelect::SortOutNavPanel()
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("HILITE_ON_END"), Hash("HILITE_ON_END"), PLAYBACK_LINEAR, true);
 		}
-		sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\NODE_STATE_%d", cup + 1);
+		sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\NODE_STATE_%d", cup + 1);
 		const char* state = 0;
 		if (info->m_unlocked == 0 || ::cProgressUnlockHelpers::IsEventInUnlockList(info->m_nameHash))
 		{
@@ -616,13 +605,13 @@ void cGrandPrixSelect::SortOutNavPanel()
 		}
 		if (cup != kCups - 1 && gps[cup + 1] != 0)
 		{
-			sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\LINK_STATE_%d", cup + 1);
+			sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\LINK_STATE_%d", cup + 1);
 			const char* const link = gps[cup + 1]->m_unlocked == 0 ? "LOCKED" : "UNLOCKED";
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash(link), Hash(link), PLAYBACK_LINEAR, true);
 		}
 	}
-	SceneManager* const playScenes = ToolSceneManager();
-	playScenes->PlayObjectAnimByHash(Hash("GRAND_PRIX_SELECT_NEW\\HIGHLIGHTER_ANIMS"), Hash("ARROW_LOOP_START"), Hash("ARROW_LOOP_START"), Hash("ARROW_LOOP_END"), PLAYBACK_LINEAR, -1, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("GRAND_PRIX_SELECT_NEW\\HIGHLIGHTER_ANIMS"),
+		Hash("ARROW_LOOP_START"), Hash("ARROW_LOOP_START"), Hash("ARROW_LOOP_END"), PLAYBACK_LINEAR, -1, true);
 	SortOutArrows();
 }
 
@@ -635,7 +624,7 @@ void cGrandPrixSelect::Navigate(unsigned int move)
 		OverrideInfo();
 		return;
 	}
-	if (move == ::cFrontEndManager::Button_Right)
+	if (move == cFrontEndManager::Button_Right)
 	{
 		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->IsCameraAnimating() != 0)
 		{
@@ -652,7 +641,7 @@ void cGrandPrixSelect::Navigate(unsigned int move)
 	}
 	else
 	{
-		if (move != ::cFrontEndManager::Button_Left || cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->IsCameraAnimating() != 0 || m_uiSelectedGP == 0)
+		if (move != cFrontEndManager::Button_Left || cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->IsCameraAnimating() != 0 || m_uiSelectedGP == 0)
 		{
 			return;
 		}
@@ -660,7 +649,7 @@ void cGrandPrixSelect::Navigate(unsigned int move)
 		MoveNavPanel(false, false);
 		m_uiSelectedGP -= 1;
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	OverrideInfo();
 	SortOutArrows();
 	SortOutHighlighter();
@@ -687,7 +676,7 @@ void cGrandPrixSelect::PreUpdate()
 	}
 	else if (step == kPreStep_Open)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		if (static_cast<char>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_inTransition) != 0)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
@@ -701,9 +690,9 @@ void cGrandPrixSelect::PreUpdate()
 			char object[50];
 			for (int cup = 5; cup < 10; ++cup)
 			{
-				sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\NODE_%d", cup + 1);
+				sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\NODE_%d", cup + 1);
 				ToolSceneManager()->HideObject(Hash(object), true);
-				sprintf_s(object, 0x32, "GRAND_PRIX_SELECT_NEW\\LINK_GROUP_%d", cup);
+				sprintf_s(object, sizeof(object), "GRAND_PRIX_SELECT_NEW\\LINK_GROUP_%d", cup);
 				ToolSceneManager()->HideObject(Hash(object), true);
 			}
 		}
@@ -716,7 +705,8 @@ void cGrandPrixSelect::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("GRAND_PRIX_SELECT_NEW\\GLASS_CYAN_%d"), 0, 1,
 			::cTouchMenuArea::AreaType_Touch, kCups, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"),
+			::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -739,8 +729,8 @@ void cGrandPrixSelect::PreUpdate()
 		}
 		Announcer::PlayAnnouncerShout(HASH_Cup_Select, 0, 0, 2000);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillTransitionScene();
-		::cMiniLeaderboard* const leaderboard = new (kMemAlloc) ::cMiniLeaderboard();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMiniLeaderboard", leaderboard, 0x4B);
+		cMiniLeaderboard* const leaderboard = new (kMemAlloc) cMiniLeaderboard();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMiniLeaderboard", leaderboard, 75);
 		::cMiniLeaderboard::SetCallingScreen("cGrandPrixSelect");
 		if (!FeGameDatabaseHelpers::IsGPUnlockedByIndex(m_uiSelectedGP))
 		{
@@ -748,14 +738,14 @@ void cGrandPrixSelect::PreUpdate()
 		}
 		else
 		{
-			::cMiniLeaderboard::SetLeaderboard(LeaderboardMode_GrandPrix, m_uiSelectedGP, true);
+			cMiniLeaderboard::SetLeaderboard(LeaderboardMode_GrandPrix, m_uiSelectedGP, true);
 			MiniLeaderboard_Show();
 		}
 		cUnlockPopupHelper::m_FromScreenHash = Hash("cGrandPrixSelect");
 		if (::cProgressUnlockHelpers::GetNumberOfFrontendUnlocks() != 0)
 		{
-			::cUnlockPopupHelper* const popup = new (kMemAlloc) ::cUnlockPopupHelper();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cUnlockPopupHelper", popup, 0x37);
+			cUnlockPopupHelper* const popup = new (kMemAlloc) cUnlockPopupHelper();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cUnlockPopupHelper", popup, 55);
 		}
 		cUnlockPopupHelper::m_bJustTriggeredUnlockPopup = false;
 		NextState();
@@ -777,45 +767,45 @@ void cGrandPrixSelect::Update()
 	}
 	OverrideInfo();
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
 		if (!IsGPSelectable())
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Error, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Error, OutputRouting_Main);
 		}
 		else
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_introSound = Announcer::PlayAnnouncerShout(
 				GameDatabase::m_pGPInfo[m_uiSelectedGP]->m_audio, 0, 0, 2000);
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			m_idleTime = 0.0f;
 			NextState();
 		}
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_idleTime = 0.0f;
 		m_back = 1;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	else if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
 		m_idleTime = 0.0f;
-		Navigate(::cFrontEndManager::Button_Right);
+		Navigate(cFrontEndManager::Button_Right);
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	else if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
 		m_idleTime = 0.0f;
-		Navigate(::cFrontEndManager::Button_Left);
+		Navigate(cFrontEndManager::Button_Left);
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	else if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
 		m_idleTime = 0.0f;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new (kMemAlloc) ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new (kMemAlloc) cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 	}
 	else
 	{
@@ -827,7 +817,7 @@ void cGrandPrixSelect::Update()
 		}
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->UpdateNavigationAnimation();
-	::cMiniLeaderboard::SetLeaderboard(LeaderboardMode_GrandPrix, m_uiSelectedGP, true);
+	cMiniLeaderboard::SetLeaderboard(LeaderboardMode_GrandPrix, m_uiSelectedGP, true);
 }
 
 // leaving: the bar, header and scene go off ("back" animations when going back), the touch
@@ -836,7 +826,7 @@ void cGrandPrixSelect::PostUpdate()
 {
 	if (m_postUpdateStep == kPostStep_Close)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_back);
 		if (m_back == 0)
@@ -850,7 +840,7 @@ void cGrandPrixSelect::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Stop(true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
-		::cMiniLeaderboard::TriggerOff();
+		cMiniLeaderboard::TriggerOff();
 		OverrideInfo();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
 		m_postUpdateStep = kPostStep_Closing;
@@ -865,4 +855,4 @@ void cGrandPrixSelect::PostUpdate()
 	}
 }
 
-unsigned int cGrandPrixSelect::m_uiSelectedGP;                              // 0x00C51D44
+unsigned int cGrandPrixSelect::m_uiSelectedGP;  // 0x00C51D44

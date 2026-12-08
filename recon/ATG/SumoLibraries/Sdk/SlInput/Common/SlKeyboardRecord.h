@@ -1,14 +1,11 @@
 #pragma once
-// Hand-written: what a keyboard keeps for one input channel (SlInputDevice +0x57C points at
-// m_numChannels of them, 0x104C bytes each): whether any key is down, was pressed or released;
-// per key the down flag now and before and the presses and releases; the codes of the keys
-// pressed and down this update. Known from SlKeyboard (Update, ResetState)
-// and SlKeyboard_Platform::ProcessKeys.
-// Guessed: the names, the two vectors only ever cleared. Not verified against the running game.
+// What a keyboard keeps for one input channel: whether any key is down, was pressed or released; per key the down flag now
+// and before and the presses and releases; the codes of the keys pressed and down this update. Guessed: the names, the two
+// vectors only ever cleared.
 #include <vector>
 
 // the key numbers (USB HID keyboard usages; SlKeyboard::GetKeyFriendlyName names them, and calls 0x88 / 0x89 / 0x8A
-// Num-lock / Caps-lock / Scroll-lock as well). Known: the keys. Guessed: the names.
+// Num-lock / Caps-lock / Scroll-lock as well). Guessed: the names.
 enum SlKeyboardKey
 {
 	kSlKey_A = 0x04,
@@ -123,15 +120,15 @@ enum SlKeyboardKey
 
 struct SlKeyboardRecord
 {
-	unsigned int m_anyDown;                         // +0x0
-	unsigned int m_anyPressed;                      // +0x4
-	unsigned int m_anyReleased;                     // +0x8
-	unsigned int m_down[0x100];                     // +0xC
-	unsigned int m_last[0x100];                     // +0x40C
-	unsigned int m_pressed[0x100];                  // +0x80C
-	unsigned int m_released[0x100];                 // +0xC0C
-	std::vector<unsigned char> m_pressedKeys;       // +0x100C
-	std::vector<unsigned char> m_heldKeys;          // +0x101C
-	std::vector<unsigned char> m_downKeys;          // +0x102C
-	std::vector<unsigned char> m_releasedKeys;       // +0x103C
+	unsigned int m_anyDown; // +0x0
+	unsigned int m_anyPressed; // +0x4
+	unsigned int m_anyReleased; // +0x8
+	unsigned int m_down[256]; // +0xC
+	unsigned int m_last[256]; // +0x40C
+	unsigned int m_pressed[256]; // +0x80C
+	unsigned int m_released[256]; // +0xC0C
+	std::vector<unsigned char> m_pressedKeys; // +0x100C
+	std::vector<unsigned char> m_heldKeys; // +0x101C
+	std::vector<unsigned char> m_downKeys; // +0x102C
+	std::vector<unsigned char> m_releasedKeys; // +0x103C
 };

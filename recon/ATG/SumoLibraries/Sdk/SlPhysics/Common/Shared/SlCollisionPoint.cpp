@@ -3,11 +3,10 @@
 // colour; any point takes the contact's triangle, normal, depth, local points and material,
 // then is brought up to date (its world points, normal and materials worked out again).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
 
 void SlCollisionPoint::AddNewPoint(SlCollisionObject* objectA, SlCollisionObject* objectB, const SlCollisionPointContact& contact, unsigned int isNew)
 {
@@ -64,8 +63,12 @@ void SlCollisionPoint::UpdatePoint(unsigned int updateNormal, unsigned int updat
 	(SlVec(m_worldB) - b->m_shapeTransform.row[3]).Store(m_relativeB);
 	if (updateMaterials != 0)
 	{
-		m_restitution = (b->m_pShape == 0 ? 1.0f : b->m_pShape->m_restitution) * (a->m_pShape == 0 ? 1.0f : a->m_pShape->m_restitution);
-		m_friction = (b->m_pShape == 0 ? 1.0f : b->m_pShape->m_friction) * (a->m_pShape == 0 ? 1.0f : a->m_pShape->m_friction);
+		const float restitutionA = m_pObjectA->m_pShape != 0 ? m_pObjectA->m_pShape->m_restitution : 1.0f;
+		const float restitutionB = m_pObjectB->m_pShape != 0 ? m_pObjectB->m_pShape->m_restitution : 1.0f;
+		const float frictionA = m_pObjectA->m_pShape != 0 ? m_pObjectA->m_pShape->m_friction : 1.0f;
+		const float frictionB = m_pObjectB->m_pShape != 0 ? m_pObjectB->m_pShape->m_friction : 1.0f;
+		m_restitution = restitutionA * restitutionB;
+		m_friction = frictionA * frictionB;
 	}
 }
 

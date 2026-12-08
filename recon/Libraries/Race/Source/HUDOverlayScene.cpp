@@ -1,6 +1,3 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_text, RaceHandler::m_pWorld, EmSumoToolManager::ms_pSE_RTTI_SINGLETON,
-// HUD_MSG_OVERLAY_QUEUE_STRING, the MsgParam offsets, the parameter names and all locals.
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -11,7 +8,7 @@
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace HUD
 {
@@ -56,12 +53,12 @@ namespace HUD
 		m_text.Hide();
 	}
 
-	// destroys m_text and frees the object
+	// m_text is destroyed with the object
 	HUDOverlayScene::~HUDOverlayScene()
 	{
 	}
 
-// the scene overlay and its text overlay
+	// the scene overlay and its text overlay
 	HUDOverlayScene::HUDOverlayScene()
 	{
 	}

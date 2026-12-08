@@ -1,9 +1,9 @@
 // Line3's static helpers of the line from a start to an end point: the point at a parameter clamped to
-// the line (0 at the start, 1 at the end; GetPointOnLine), and the parameter of the
+// the line (0 at the start, 1 at the end; GetPointOnLineLimited), and the parameter of the
 // point of the (unbounded) line nearest to a position.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Line3.h"
 
 SlSimdMath::SlVector4 Line3::GetPointOnLineLimited(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& end, float t)

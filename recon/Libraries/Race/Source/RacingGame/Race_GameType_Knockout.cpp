@@ -1,14 +1,12 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
-
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "GameCamera.h"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "GameEffectParticleSystem.h"
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Knockout.h"
+#include "Race_GameType_Knockout.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "RacerNavMarker.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/ResourceList.h"
@@ -19,13 +17,11 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "Libraries/Race/Source/ServiceList.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/World.h"
 #include "cFrontEndManager.h"
@@ -36,41 +32,40 @@
 #include "Libraries/Race/Source/MiniMapManager.h"
 #include "RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
-#include <math.h>
-#include <stdio.h>
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Race_GameTypeBase.h"
-#include <stdlib.h>
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "GameEffectsManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "Track.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/HUDObject_GMVersusScore.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "GameStringHashes.h"
+#include "eRaceModeEvent.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 
-// The saved tuning values of this file's setup classes (the XML names are the original strings).
+// The saved tuning values of this file's setup classes.
 // Knockout: every round has a time limit; when it runs out the back marker (the racer in last place among those
 // still in) is eliminated. The race time the round started at, the round, the ids + 1 of the eliminated racers
 // (12 slots), and whether the event was passed are kept on the mode. The per-round tuning is read from the
 // spreadsheet into four arrays of nine. In bomb tag mode the race ends when the leader has done three laps.
-// The XML names are the original strings.
 // The positions: each racer's sort record says whether it is out (its id + 1 in the eliminated slots) and in which
 // slot, its track distance and its index; sorted by the knockout comparator, the racers get scores 100, 99, ... in
 // that order.
@@ -82,33 +77,33 @@
 // The chaser's states: 0 waits for a target, 1 stops the effects, 2 starts them, 3 waits for its time, 4 executes.
 // The state to run is the chaser's own, whatever the caller passes.
 
-static float BackMarkerSpeedAffect = 1.1f;           // 0x00B8A7A0  BackMarkerSpeedAffect
-static float LeaderSpeedAffect = 0.9f;               // 0x00B8A7A4  LeaderSpeedAffect
-static float AI_SpeedMul = 0.9f;                      // 0x00B8A7B4  AI_SpeedMul
+static float BackMarkerSpeedAffect = 1.1f;  // 0x00B8A7A0  BackMarkerSpeedAffect
+static float LeaderSpeedAffect = 0.9f;  // 0x00B8A7A4  LeaderSpeedAffect
+static float AI_SpeedMul = 0.9f;  // 0x00B8A7B4  AI_SpeedMul
 float g_Race_GameTypeKnockout_roundTimeLimit[9] = {
 	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
 	10.0f
-};          // 0x00B8A73C
+};  // 0x00B8A73C
 float g_Race_GameTypeKnockout_lastPlaceSwapTime[9] = {
 	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
 	10.0f
-};       // 0x00B8A76C
-int Race_GameTypeKnockout::m_BackMarkerTarget = -1;                  // 0x00B8A79C
-float g_Race_GameTypeKnockout_warmupTime = 10.0f;                     // 0x00B8A7A8
-float g_BackMarker_Height = 1.5f;                                     // 0x00B8A7D4
-float g_BackMarker_Distance = -1.6f;                                  // 0x00B8A7D8
-float g_BackMarker_WeaveY = 0.5f;                                     // 0x00B8A7DC
-float g_BackMarker_WeaveX = 2.0f;                                     // 0x00B8A7E0
-float g_BackMarker_PhaseRateY = 3.0f;                                 // 0x00B8A7E4
-float g_BackMarker_PhaseRateX = 5.0f;                                 // 0x00B8A7E8
-float g_BackMarkerChaser_executeSpeed = 80.0f;                        // 0x00B8A7EC (80; descriptive name)
-float g_BackMarkerChaser_ResetHeight = 10.0f;                         // 0x00B8A7F0  (10)
-float g_BackMarkerChaser_ResetDistance = -50.0f;                              // 0x00B8A7F4  (-50)
-static float Victim_SpeedMul = 1.1f;              // 0x00B8A7B0
-float g_Race_GameTypeKnockout_roundStartDelay[9];         // 0x00C4B384
-int g_Race_GameTypeKnockout_roundAIProfile[9];            // 0x00C4B3B4
-static int SuccessPosition;                                 // 0x00C4B3E4
-int g_BOMB_TAG_MODE;                                                         // 0x00C4B380
+};  // 0x00B8A76C
+int Race_GameTypeKnockout::m_BackMarkerTarget = -1;  // 0x00B8A79C
+float g_Race_GameTypeKnockout_warmupTime = 10.0f;  // 0x00B8A7A8
+float g_BackMarker_Height = 1.5f;  // 0x00B8A7D4
+float g_BackMarker_Distance = -1.6f;  // 0x00B8A7D8
+float g_BackMarker_WeaveY = 0.5f;  // 0x00B8A7DC
+float g_BackMarker_WeaveX = 2.0f;  // 0x00B8A7E0
+float g_BackMarker_PhaseRateY = 3.0f;  // 0x00B8A7E4
+float g_BackMarker_PhaseRateX = 5.0f;  // 0x00B8A7E8
+float g_BackMarkerChaser_executeSpeed = 80.0f;  // 0x00B8A7EC (80; descriptive name)
+float g_BackMarkerChaser_ResetHeight = 10.0f;  // 0x00B8A7F0  (10)
+float g_BackMarkerChaser_ResetDistance = -50.0f;  // 0x00B8A7F4  (-50)
+static float Victim_SpeedMul = 1.1f;  // 0x00B8A7B0
+float g_Race_GameTypeKnockout_roundStartDelay[9];  // 0x00C4B384
+int g_Race_GameTypeKnockout_roundAIProfile[9];  // 0x00C4B3B4
+static int SuccessPosition;  // 0x00C4B3E4
+int g_BOMB_TAG_MODE;  // 0x00C4B380
 
 namespace
 {
@@ -124,7 +119,6 @@ namespace
 	const float kChaseDelay = 3.0f;
 	const float kChaseHeading = -1.5707964f;
 
-	const int kCamera_Eliminated = 4;
 	const float kEliminatedMessageTime = 2.0f;
 
 	const unsigned int kMaxCandidates = 32;
@@ -136,7 +130,8 @@ namespace
 	const double kPulseAmplitude = 0.5;
 	const double kPulseBase = 1.5;
 
-	// the back marker chaser's state (m_state, BackMarkerChaser::UpdateState): idle until it has a target, then placed and its effects started, waiting, executing; a new target or the end of an execution stops the effects (guessed names)
+	// the back marker chaser's state (m_state, BackMarkerChaser::UpdateState): idle until it has a target, then placed and
+	// its effects started, waiting, executing; a new target or the end of an execution stops the effects (guessed names)
 	enum ChaserState
 	{
 		kChaserState_Idle = 0,
@@ -153,24 +148,30 @@ namespace
 		float distance;
 		int racer;
 	};
+
+	// v through a matrix: (w * r3 + y * r1) + (z * r2 + x * r0)
+	// kept: the sum order, not SlSimdMath::Transform's ((z + x) + (y + w))
+	inline SlSimdMath::SlVec TransformRows(const SlSimdMath::SlVec& v, const SlSimdMath::SlMatN& m)
+	{
+		using namespace SlSimdMath;
+		return (SplatW(v) * m.r3 + SplatY(v) * m.r1) + (SplatZ(v) * m.r2 + SplatX(v) * m.r0);
+	}
 }
 
-static float WarmupTime = 10.0f;                 // 0x00B8A7AC (the warm-up time copied by ResetState; descriptive name)
+static float WarmupTime = 10.0f;  // 0x00B8A7AC (the warm-up time copied by ResetState; descriptive name)
 
-// Loading the tuning file and the chaser's update after integration (BackMarkerChaser::Update is inlined: the chase
-// offset, then the state's update).
+// The tuning sheet the setup is loaded from.
 static const char* SetupSpreadsheet = "GameData\\Knockout_Tuning.dat"; // 0x00B8A738  "GameData\\Knockout_Tuning.dat"
 
-// Bomb tag: when the bomb carrier touches another racer (and the 2 s guard has run out) the host passes the bomb:
-// the round timer is reset for the other racer and the carrier gets scoring message HASH_Score_KnockoutLatepass with the time that
-// was left.
-// The mini map: the racers out (and the back marker) are drawn as such, and the back marker gets an extra pulsing
-// face icon (the face, shown, the position and the scale; items are 0x40 bytes); the pulse phase runs at 4 / s of the
-// clock.
+// Bomb tag: when the bomb carrier touches another racer (and the 2 s guard has run out) the host passes the bomb: the
+// round timer is reset for the other racer and the carrier gets scoring message HASH_Score_KnockoutLatepass with the
+// time that was left. The mini map: the racers out (and the back marker) are drawn as such, and the back marker gets
+// an extra pulsing face icon (the face, shown, the position and the scale; items are 0x40 bytes); the pulse phase
+// runs at 4 / s of the clock.
 
-int __cdecl KnockoutPositionCompare(const void* a, const void* b);     // 0x00795880
+int __cdecl KnockoutPositionCompare(const void* a, const void* b);  // 0x00795880
 
-// whether the racer has been knocked out (the list holds racer indices plus one; in line everywhere on PC)
+// whether the racer has been knocked out
 bool Race_GameTypeKnockout::IsEliminated(unsigned int racer)
 {
 	for (unsigned int i = 0; i < kNumEliminatedSlots; ++i)
@@ -279,17 +280,6 @@ void Race_GameTypeKnockout::PopulateSetup(ExcelData* data, const char* sheet, un
 
 // The chaser's effects follow it: the icon node faces the point ten metres ahead
 // of its racer (axes scaled 0.5 / 0.5 / 0.3), the particle system just sits there.
-
-namespace
-{
-	// v through a matrix: (w * r3 + y * r1) + (z * r2 + x * r0)
-	// kept: the sum order, not SlSimdMath::Transform's ((z + x) + (y + w))
-	inline SlSimdMath::SlVec TransformRows(const SlSimdMath::SlVec& v, const SlSimdMath::SlMatN& m)
-	{
-		using namespace SlSimdMath;
-		return (SplatW(v) * m.r3 + SplatY(v) * m.r1) + (SplatZ(v) * m.r2 + SplatX(v) * m.r0);
-	}
-}
 
 // racers still in first, furthest along first; eliminated racers after them, the latest
 // eliminated (the higher slot) first, then by distance
@@ -433,7 +423,7 @@ void Race_GameTypeKnockout::UpdateLaps()
 	}
 	if (m_gameOverSent == 0)
 	{
-		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions->m_racer, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions->m_racer, eRaceModeEvent_GameWon, 0, 0);
 		m_gameOverSent = 1;
 	}
 }
@@ -533,13 +523,13 @@ void Race_GameTypeKnockout::UpdateGameOverCheck()
 		// every human is out
 		if (CountActiveHumans() == 0 && m_gameOverSent == 0)
 		{
-			SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions->m_racer, ::eRaceModeEvent_GameWon, 0, 0);
+			SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions->m_racer, eRaceModeEvent_GameWon, 0, 0);
 			m_gameOverSent = 1;
 		}
 	}
 	else if (m_gameOverSent == 0)
 	{
-		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions->m_racer, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions->m_racer, eRaceModeEvent_GameWon, 0, 0);
 		m_gameOverSent = 1;
 	}
 }
@@ -598,16 +588,15 @@ void BackMarkerChaser::UpdateRacerChaseOffset(float dt)
 void BackMarkerChaser::MoveToTarget(SlSimdMath::SlVector4& target, float dt, float speed)
 {
 	using namespace SlSimdMath;
-	SlVector4& position = m_vectorB;
 	float step = dt * speed;
-	const SlVec d = SlVec(target) - position;
+	const SlVec d = SlVec(target) - m_vectorB;
 	const float distance = Sqrt(Dot3(d, d)).X();
 	const SlVec direction = SplatX(InvLength(Dot3(d, d))) * d;
 	if (step > distance)
 	{
 		step = distance;
 	}
-	(SlVec::Splat(step) * direction + position).Store(position);
+	(SlVec::Splat(step) * direction + m_vectorB).Store(m_vectorB);
 }
 
 void Race_GameTypeKnockout::SortCurrentPositions(RacePosition* positions)
@@ -740,7 +729,7 @@ void Race_GameTypeKnockout::ResetTimer(unsigned int target)
 	}
 }
 
-// the chaser closes in on the racer; when the time is up it chases again
+// the chaser closes in on the racer; when the time is up it stops
 void BackMarkerChaser::UpdateExecuting(float dt)
 {
 	Racer* const racer = RaceHandler::GetCar(m_racer);
@@ -748,7 +737,7 @@ void BackMarkerChaser::UpdateExecuting(float dt)
 	MoveToTarget(position, dt, g_BackMarkerChaser_executeSpeed);
 	const float left = m_executeTime - dt;
 	m_executeTime = left;
-	if (!(!(left <= 0.0f)))
+	if (left <= 0.0f)
 	{
 		m_state = kChaserState_Stop;
 	}
@@ -866,7 +855,7 @@ void Race_GameTypeKnockout::UpdateRace(float)
 		const int target = m_BackMarkerTarget;
 		if (!Network_IsNetworkGame() || Network_AmIHost())
 		{
-			SendNetMessage_RaceModeEvent(target, ::eRaceModeEvent_Eliminated, 0, 0);
+			SendNetMessage_RaceModeEvent(target, eRaceModeEvent_Eliminated, 0, 0);
 		}
 	}
 	const int target = m_BackMarkerTarget;
@@ -894,16 +883,15 @@ void BackMarkerChaser::StopEffects(float)
 	m_state = kChaserState_Idle;
 }
 
-// the race is over: the marker goes, the result is set and the game over counts as sent
 // every racer's three models go back to their own colour
 void Race_GameTypeKnockout::ResetGhostEffects()
 {
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		SePtr<SeGraphNode> first(racer->m_models[::eVehicleType_Car].m_pEntity.Get());
-		SePtr<SeGraphNode> second(racer->m_models[::eVehicleType_Boat].m_pEntity.Get());
-		SePtr<SeGraphNode> third(racer->m_models[::eVehicleType_Plane].m_pEntity.Get());
+		SePtr<SeGraphNode> first(racer->m_models[eVehicleType_Car].m_pEntity.Get());
+		SePtr<SeGraphNode> second(racer->m_models[eVehicleType_Boat].m_pEntity.Get());
+		SePtr<SeGraphNode> third(racer->m_models[eVehicleType_Plane].m_pEntity.Get());
 		const SlColourfRGBA white(1.0f, 1.0f, 1.0f, 1.0f);
 		SeInstanceEntityNode::SetColourMul(first, white, 1, 1);
 		const SlColourfRGBA white2(1.0f, 1.0f, 1.0f, 1.0f);
@@ -913,6 +901,7 @@ void Race_GameTypeKnockout::ResetGhostEffects()
 	}
 }
 
+// the race is over: the marker goes, the result is set and the game over counts as sent
 void Race_GameTypeKnockout::Completed(int)
 {
 	if (m_chaser.m_pEffect != 0 && *m_chaser.m_pEffect->GetSystem() != 0)
@@ -935,9 +924,9 @@ void Race_GameTypeKnockout::RemoveBackMarker(unsigned int id)
 	{
 		return;
 	}
-	racer->m_statusController.SetStatus(::status_Eliminated, kStatusForever);
-	racer->m_pGameCamera->SwitchTo(kCamera_Eliminated);
-	SePtr<SeGraphNode> entity(racer->GetEntity(::eVehicleType_Current));
+	racer->m_statusController.SetStatus(status_Eliminated, kStatusForever);
+	racer->m_pGameCamera->SwitchTo(GameCamera::kCamera_TrackSide);
+	SePtr<SeGraphNode> entity(racer->GetEntity(eVehicleType_Current));
 	const SlColourfRGBA fade(1.0f, 1.0f, 1.0f, 0.5f);
 	SeInstanceEntityNode::SetColourMul(entity, fade, 1, 1);
 	if (g_BOMB_TAG_MODE != 0)
@@ -975,7 +964,7 @@ void Race_GameTypeKnockout::EliminateBackMarker(unsigned int id)
 	HideRoundTimer();
 	const GenHashTable_AnimationHashes reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_FinishLast);
 	RaceHandler::GetCar(static_cast<int>(id))->RequestRacerReaction(reaction, 0.0f, 1);
-	PlayerEliminated(id, ::eFinishReason_Eliminated);
+	PlayerEliminated(id, eFinishReason_Eliminated);
 }
 
 // after the warm-up the round timer shows and the rounds begin
@@ -998,10 +987,10 @@ void Race_GameTypeKnockout::ModeUpdate(float dt)
 		HideRoundTimer();
 		return;
 	}
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		HideRoundTimer();
-		if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+		if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 		{
 			return;
 		}
@@ -1058,7 +1047,7 @@ void Race_GameTypeKnockout::DeloadResources()
 
 void Race_GameTypeKnockout::ShowMarkerIcon(unsigned int racerIndex)
 {
-	static float rot = 0.0f;                                               // 0x00C4B494
+	static float rot = 0.0f;  // 0x00C4B494
 	const int index = static_cast<int>(racerIndex);
 	SeInstanceTransformNode* node = static_cast<SeInstanceTransformNode*>(m_pWarmupNode.Get());
 	if (index == -1 || node == 0)
@@ -1087,15 +1076,10 @@ void Race_GameTypeKnockout::ShowMarkerIcon(unsigned int racerIndex)
 	SlSimdMath::Multiply(SlSimdMath::SlMat(SlSimdMath::SlVec(scale[0], 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, scale[1], 0.0f, 0.0f),
 		SlSimdMath::SlVec(0.0f, 0.0f, scale[2], 0.0f), SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, scale[3])),
 		m).Store(out);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 }
 
-// The chaser (inlined in the only constructor): nothing to chase with yet, then the state's reset.
+// The chaser: nothing to chase with yet, then the state's reset.
 BackMarkerChaser::BackMarkerChaser()
 {
 	m_chaseState = 0;
@@ -1127,16 +1111,15 @@ void BackMarkerChaser::Init()
 void BackMarkerChaser::MoveEffects()
 {
 	using namespace SlSimdMath;
-	const SlVector4& position = m_vectorB;
 	if (m_pIcon != 0)
 	{
 		SlMatrix4R frame;
 		StoreIdentity(frame.AsMatrix4());
 		Racer* const racer = RaceHandler::GetCar(m_racer);
-		const SlVector4 ahead = SlVec(_mm_setr_ps(0.0f, 0.0f, 10.0f, 0.0f));
+		const SlVector4 ahead = SlVec(0.0f, 0.0f, 10.0f, 0.0f);
 		const SlMatrix4& body = racer->GetPhysicsBody()->m_worldTransform;
 		const SlVec at = SlVec(ahead);
-		const SlVec d = ((SplatX(at) * body.row[0] + SplatY(at) * body.row[1]) + (SplatZ(at) * body.row[2] + body.row[3])) - position;
+		const SlVec d = ((SplatX(at) * body.row[0] + SplatY(at) * body.row[1]) + (SplatZ(at) * body.row[2] + body.row[3])) - m_vectorB;
 		const SlVec squared = d * d;
 		SlVec x;
 		SlVec z;
@@ -1148,7 +1131,7 @@ void BackMarkerChaser::MoveEffects()
 			const SlVector4 acrossInverse = InvLength(Dot3(across, across));
 			const SlVec upInverse = InvLength(Dot3(up, up));
 			const SlVec dInverse = InvLength(Sum3(squared));
-			x = SplatX(SlSimdMath::SlVec(acrossInverse)) * across;
+			x = SplatX(SlVec(acrossInverse)) * across;
 			(SplatX(upInverse) * up).Store(frame.row[1]);
 			z = SplatX(dInverse) * d;
 		}
@@ -1157,17 +1140,17 @@ void BackMarkerChaser::MoveEffects()
 			z = SlVec(frame.row[2]);
 			x = SlVec(frame.row[0]);
 		}
-		SlVec(position).Store(frame.row[3]);
+		SlVec(m_vectorB).Store(frame.row[3]);
 		frame.row[3].w = 1.0f;
 		const SlMatN rows(x, SlVec(frame.row[1]), z, SlVec(frame.row[3]));
 		SeInstanceTransformNode* const icon = m_pIcon.Get();
-		SlMatN(TransformRows(SlVec(_mm_setr_ps(0.5f, 0.0f, 0.0f, 0.0f)), rows), TransformRows(SlVec(_mm_setr_ps(0.0f, 0.5f, 0.0f, 0.0f)), rows),
-			TransformRows(SlVec(_mm_setr_ps(0.0f, 0.0f, 0.3f, 0.0f)), rows), rows.r3).Store(icon->m_local);
+		SlMatN(TransformRows(SlVec(0.5f, 0.0f, 0.0f, 0.0f), rows), TransformRows(SlVec(0.0f, 0.5f, 0.0f, 0.0f), rows),
+			TransformRows(SlVec(0.0f, 0.0f, 0.3f, 0.0f), rows), rows.r3).Store(icon->m_local);
 		icon->m_bLocalChanged = 1;
 		icon->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(m_pIcon->m_initialMatrix, m_pIcon->m_local);
+			CopyMatrix(m_pIcon->m_initialMatrix, m_pIcon->m_local);
 		}
 	}
 	GameEffectParticleSystem* const effect = m_pEffect;
@@ -1177,18 +1160,10 @@ void BackMarkerChaser::MoveEffects()
 		SlVec(cXAxis).Store(matrix.row[0]);
 		SlVec(cYAxis).Store(matrix.row[1]);
 		SlVec(cZAxis).Store(matrix.row[2]);
-		SlVec(position).Store(matrix.row[3]);
+		SlVec(m_vectorB).Store(matrix.row[3]);
 		matrix.row[3].w = 1.0f;
-		{
-			SeInstanceTransformNode* const target = m_pEffect->GetSystem()->Get();
-			SlSimdMath::CopyMatrix(target->m_local, matrix.AsMatrix4());
-			target->m_bLocalChanged = 1;
-			target->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-			}
-		}
+		SeInstanceTransformNode* const target = m_pEffect->GetSystem()->Get();
+		target->SetLocalMatrix(matrix.AsMatrix4());
 	}
 }
 
@@ -1202,8 +1177,7 @@ void BackMarkerChaser::UpdateWaiting(float dt)
 	MoveEffects();
 }
 
-// The knock out mode's destructor: its two nodes are let go.
-
+// The knock out mode's destructor: its warm-up node is let go.
 Race_GameTypeKnockout::~Race_GameTypeKnockout()
 {
 	m_pWarmupNode = static_cast<SeNodeBase*>(0);
@@ -1254,11 +1228,11 @@ void Race_GameTypeKnockout::OnNetMessage_RaceModeEvent(int racer, int event, int
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		Completed(racer);
-		Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, ::eRaceModeEvent_GameWon, value, extra);
+		Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, eRaceModeEvent_GameWon, value, extra);
 		break;
-	case ::eRaceModeEvent_Eliminated:
+	case eRaceModeEvent_Eliminated:
 		EliminateBackMarker(static_cast<unsigned int>(racer));
 		break;
 	case kModeEvent_ResetTimer:
@@ -1276,7 +1250,7 @@ void BackMarkerChaser::StartEffects()
 		SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition("assets/default/weapons/scenes/firework_entity.mb:se_entity_root_firework.model").Get();
 		if (definition != 0)
 		{
-			m_pIcon = SePtr<SeInstanceTransformNode >(static_cast<SeInstanceTransformNode*>(definition->Instance(0, static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get()), 1).Get()));
+			m_pIcon = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 1).Get()));
 		}
 	}
 	if (m_pIcon.Get() != 0)
@@ -1329,16 +1303,14 @@ void BackMarkerChaser::UpdateState(int, float dt)
 	}
 }
 
-// 0x00768710 folded on PC with Race_GameTypeVersus::EnableGameNodes
 int Race_GameTypeKnockout::EnableGameNodes(unsigned int enable)
 {
 	return Race_GameTypeBase::EnableGameNodes(enable) != 0;
 }
 
-// 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeKnockout::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 void Race_GameTypeKnockout::SetupLoadInit()
@@ -1382,9 +1354,8 @@ void Race_GameTypeKnockout::Reset()
 
 void Race_GameTypeKnockout::OnPostIntegrate(float dt)
 {
-	BackMarkerChaser& chaser = m_chaser;
-	chaser.UpdateRacerChaseOffset(dt);
-	chaser.UpdateState(m_chaser.m_state, dt);
+	m_chaser.UpdateRacerChaseOffset(dt);
+	m_chaser.UpdateState(m_chaser.m_state, dt);
 	if (m_modeState == KnockoutModeState_Rounds)
 	{
 		ShowMarkerIcon(static_cast<unsigned int>(m_BackMarkerTarget));

@@ -3,39 +3,37 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-
 #include "SpectreService.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include <math.h>
-#include <string.h>
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/ZeitgeistFile.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include <new>
+#include "SlMaths/Common/SlMatrix4.h"
 #include "zlib.h"
 #include "Libraries/Race/Source/MessageReceiver.h"
-#include <malloc.h>
-#include <stdio.h>
 #include "SeCore/Common/SeApp.h"
 #include "SlFile/Common/SlFile.h"
 #include "SlFile/Common/SlFileHandle.h"
 #include "Track.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlUtils/Common/SlSplineInterpolation.h"
 #include "Libraries/Race/Source/Race_GameType_HotLap.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/NetVecCompress.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlStringT.h"
+#include "SlCore/Common/SlStringT.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
+#include <new>
+#include <malloc.h>
+#include <stdio.h>
 
 // Packing a recording for saving / sending: each sample (position, rotation, 0x20 bytes apart; the sample count plus two) becomes
 // 12 bytes (the compressed direction, the compressed rotation and the distance as 16 bits up to 5000), each event (eight bytes: time
@@ -52,12 +50,11 @@ Spectre::~Spectre()
 {
 }
 
-// The time attack ghosts of one racer. The service holds six "spectres" (0x4C10 bytes each: the player's own best, four staff /
-// friend ghosts and a leaderboard ghost); each has its ghost model (a Doppelganger), the racer it belongs to, its playback clock
-// and "playing" flag. The recorder of the current run has its clock and "recording" flag, and the racer is kept there.
-// A Zeitgeist (recording) keeps the track distance at its first and latest sample; a lap is valid when both are within 30 m of
-// each other. Members are read raw.
-
+// The time attack ghosts of one racer. The service holds six "spectres" (0x4C10 bytes each: the player's own best, four
+// staff / friend ghosts and a leaderboard ghost); each has its ghost model (a Doppelganger), the racer it belongs to,
+// its playback clock and "playing" flag. The recorder of the current run has its clock and "recording" flag, and the
+// racer is kept there. A Zeitgeist (recording) keeps the track distance at its first and latest sample; a lap is valid
+// when both are within 30 m of each other.
 void SpectreService::SetServiceObject(void* object)
 {
 	m_pRacer = static_cast<Racer*>(object);
@@ -80,9 +77,9 @@ float SpectreService::GetLeaderboardTime(unsigned int ghost)
 	return m_leaderboardSpectres[ghost].m_recording.m_length;
 }
 
-// RecordDirect: the sample for the time (the frame: time times the rate, plus 0.95, truncated; up to 600) keeps the matrix's
-// position and orientation as a quaternion (0x20 bytes a frame). A change of drive mode is noted with its time (up to eight: time,
-// mode; the count and the last mode kept). The last frame and time are kept.
+// the sample for the time (the frame: time times the rate, plus 0.95, truncated; up to 600) keeps the matrix's
+// position and orientation as a quaternion (0x20 bytes a frame). A change of drive mode is noted with its time (up to
+// eight: time, mode; the count and the last mode kept). The last frame and time are kept.
 void Zeitgeist::RecordDirect(const SlSimdMath::SlMatrix4& matrix, int driveMode, float time)
 {
 	const int frame = static_cast<int>(m_rate * time + 0.95f);
@@ -96,7 +93,7 @@ void Zeitgeist::RecordDirect(const SlSimdMath::SlMatrix4& matrix, int driveMode,
 		const float m00 = matrix.row[0].X(), m01 = matrix.row[0].Y(), m02 = matrix.row[0].Z();
 		const float m10 = matrix.row[1].X(), m11 = matrix.row[1].Y(), m12 = matrix.row[1].Z();
 		const float m20 = matrix.row[2].X(), m21 = matrix.row[2].Y(), m22 = matrix.row[2].Z();
-		const float trace = m22 + m00 + m11;
+		const float trace = m11 + m00 + m22;
 		if (trace > 0.0f)
 		{
 			const float root = sqrtf(trace + 1.0f);
@@ -146,12 +143,12 @@ void Zeitgeist::RecordDirect(const SlSimdMath::SlMatrix4& matrix, int driveMode,
 	m_length = time;
 }
 
-// FinishRecord: a recording that ended inside the buffer (1 .. 597 frames) gets two more frames continuing the last step (positions
+// a recording that ended inside the buffer (1 .. 597 frames) gets two more frames continuing the last step (positions
 // 0x20 bytes apart) and two copies of the last orientation; the record's flag clears.
 void Zeitgeist::FinishRecord()
 {
 	const int frame = m_lastFrame;
-	if (frame == 0 || frame >= 0x256)
+	if (frame == 0 || frame >= 598)
 	{
 		return;
 	}
@@ -200,13 +197,13 @@ bool Zeitgeist::Decompress(void* data)
 		Zeitgeist_SwapEndian(&numSamples);
 		Zeitgeist_SwapEndian(&packedTime);
 	}
-	if (!(numEvents <= 8 && numEvents != 0 && numSamples - 4 <= 0x254 && static_cast<int>(rawSize) >= 0 &&
+	if (!(numEvents <= 8 && numEvents != 0 && numSamples - 4 <= 596 && static_cast<int>(rawSize) >= 0 &&
 		static_cast<int>(rawSize) <= static_cast<int>((numEvents + numSamples * 4) * 8)))
 	{
 		return false;
 	}
 	m_rate = Race_GameTypeHotLap::m_Frequency;
-	m_length = SumoNet::NetFloatDecompress(0x1D, packedTime, 0.0f, 600.0f);
+	m_length = SumoNet::NetFloatDecompress(29, packedTime, 0.0f, 600.0f);
 	ZeitgeistPackedSample* const records = static_cast<ZeitgeistPackedSample*>(operator new[](rawSize));
 	if (records == 0)
 	{
@@ -227,13 +224,13 @@ bool Zeitgeist::Decompress(void* data)
 				Zeitgeist_SwapEndian(reinterpret_cast<unsigned int*>(&direction));
 				Zeitgeist_SwapEndian(reinterpret_cast<unsigned int*>(&rotation));
 			}
-			const float distance = SumoNet::NetFloatDecompress(0x10, length, 0.0f, 5000.0f);
+			const float distance = SumoNet::NetFloatDecompress(16, length, 0.0f, 5000.0f);
 			SlSimdMath::SlVector4 position;
-			Net3DVectorDecompress(0x20, direction, position);
+			Net3DVectorDecompress(32, direction, position);
 			(SlSimdMath::SlVec::Splat(distance) * SlSimdMath::SlVec(position)).Store(position);
 			position.W() = 1.0f;
 			SlSimdMath::SlQuaternion q;
-			NetQuaternionDecompress(0x1D, rotation, q);
+			NetQuaternionDecompress(29, rotation, q);
 			m_samples[i].m_rotation = q;
 			m_samples[i].m_position = position;
 		}
@@ -247,7 +244,7 @@ bool Zeitgeist::Decompress(void* data)
 				packed = events[i] & 0x1FFFFFFF;
 				kind = events[i] >> 29;
 			}
-			m_modeChanges[i].m_time = SumoNet::NetFloatDecompress(0x1D, packed, 0.0f, 600.0f);
+			m_modeChanges[i].m_time = SumoNet::NetFloatDecompress(29, packed, 0.0f, 600.0f);
 			m_modeChanges[i].m_driveMode = static_cast<int>(kind);
 		}
 		loaded = true;
@@ -332,8 +329,7 @@ void SpectreService::StopRecording()
 	m_recorder.FinishRecord();
 }
 
-// CopyFrom: the frame count, the 600 recorded frames (a position and an orientation, 0x20 bytes each) and the 24 words of the
-// record's summary.
+// copies the whole recording: the samples, the mode changes and the summary fields.
 void Zeitgeist::CopyFrom(const Zeitgeist& other)
 {
 	m_pRacer = other.m_pRacer;
@@ -390,7 +386,7 @@ void Zeitgeist::Reset()
 	for (unsigned int i = 0; i < 8; ++i)
 	{
 		m_modeChanges[i].m_time = 99999.9f;
-		m_modeChanges[i].m_driveMode = ::eDriveMode_Car;
+		m_modeChanges[i].m_driveMode = eDriveMode_Car;
 	}
 	m_numModeChanges = 0;
 	m_firstDistance = 0.0f;
@@ -402,7 +398,7 @@ void Zeitgeist::Reset()
 void Zeitgeist::Record(Racer* racer, float time)
 {
 	const int driveMode = racer->m_driveMode;
-	RecordDirect(racer->GetEntity(::eVehicleType_Current)->m_world, driveMode, time);
+	RecordDirect(racer->GetEntity(eVehicleType_Current)->m_world, driveMode, time);
 
 	// remember where on the track the recording starts and where it is now
 	if (time == 0.0f)
@@ -436,8 +432,8 @@ bool Zeitgeist::LoadPersonalBest(unsigned int track, bool mirror)
 {
 	if (g_ASNProfile != 0)
 	{
-		unsigned char* const buffer = static_cast<unsigned char*>(_alloca(0x3000));
-		if (g_ASNProfile->ReadGhostData(track, buffer, 0x3000, mirror))
+		unsigned char* const buffer = static_cast<unsigned char*>(_alloca(12288));
+		if (g_ASNProfile->ReadGhostData(track, buffer, 12288, mirror))
 		{
 			return Decompress(buffer);
 		}
@@ -448,7 +444,7 @@ bool Zeitgeist::LoadPersonalBest(unsigned int track, bool mirror)
 void Zeitgeist::Playback(float time, SlSimdMath::SlMatrix4* transform, int* split)
 {
 	using namespace SlSimdMath;
-	SlSimdMath::SlMatrix4& m = *transform;
+	SlMatrix4& m = *transform;
 	m.row[0] = SlVec(cXAxis);
 	m.row[1] = SlVec(cYAxis);
 	m.row[2] = SlVec(cZAxis);
@@ -545,16 +541,16 @@ bool Zeitgeist::Compress(void* out, unsigned int outSize, unsigned int* written)
 				SlSimdMath::SlVector4 direction;
 				(scale * position).Store(direction);
 				const float length = (SlSimdMath::LengthSq3(position) * scale).X();
-				record->m_length = static_cast<unsigned short>(SumoNet::NetFloatCompress(0x10, length, 0.0f, 5000.0f));
-				Net3DVectorCompress(0x20, direction, record->m_direction);
-				NetQuaternionCompress(0x1D, m_samples[i].m_rotation, record->m_rotation);
+				record->m_length = static_cast<unsigned short>(SumoNet::NetFloatCompress(16, length, 0.0f, 5000.0f));
+				Net3DVectorCompress(32, direction, record->m_direction);
+				NetQuaternionCompress(29, m_samples[i].m_rotation, record->m_rotation);
 				++record;
 			}
 			for (int i = 0; i < numEvents; ++i)
 			{
 				const ZeitgeistModeChange& event = m_modeChanges[i];
 				events[i] = events[i] ^ ((static_cast<unsigned int>(event.m_driveMode) ^ events[i]) & 7);
-				const unsigned int time = SumoNet::NetFloatCompress(0x1D, event.m_time, 0.0f, 600.0f);
+				const unsigned int time = SumoNet::NetFloatCompress(29, event.m_time, 0.0f, 600.0f);
 				events[i] = (events[i] & 7) | (time * 8);
 			}
 			unsigned int zippedSize = rawSize;
@@ -573,8 +569,8 @@ bool Zeitgeist::Compress(void* out, unsigned int outSize, unsigned int* written)
 					name = racer->m_characterName.m_pData;
 				}
 				header->m_characterHash = Hash(name);
-				header->m_packedRate = SumoNet::NetFloatCompress(0x1D, m_rate, 0.0f, 600.0f);
-				header->m_packedLength = SumoNet::NetFloatCompress(0x1D, m_length, 0.0f, 600.0f);
+				header->m_packedRate = SumoNet::NetFloatCompress(29, m_rate, 0.0f, 600.0f);
+				header->m_packedLength = SumoNet::NetFloatCompress(29, m_length, 0.0f, 600.0f);
 				header->m_bigEndian = 0;
 				*written = zippedSize + kHeaderSize;
 				compressed = true;
@@ -669,8 +665,7 @@ void Spectre::Update(float time)
 	}
 }
 
-// The smaller pieces: the zip helpers (zlib's compress / uncompress, linked from Quazal's zlib), the big endian fix-up of a saved word, and the per-spectre forwarding of the service.
-
+// the zip helper: zlib's compress into the buffer
 int Zeitgeist::ZipBuffer(void* dest, unsigned int* destLength, const void* source, unsigned int sourceLength)
 {
 	return compress(static_cast<Bytef*>(dest), reinterpret_cast<uLongf*>(destLength), static_cast<const Bytef*>(source), sourceLength);
@@ -685,8 +680,8 @@ void Zeitgeist::SaveBuffer(unsigned int track, float time, unsigned int characte
 		return;
 	}
 	unsigned int size = 0;
-	unsigned char* const buffer = static_cast<unsigned char*>(_alloca(0x3000));
-	if (Compress(buffer, 0x3000, &size))
+	unsigned char* const buffer = static_cast<unsigned char*>(_alloca(12288));
+	if (Compress(buffer, 12288, &size))
 	{
 		g_ASNProfile->WriteGhostData(track, time, character, buffer, size, mirrored);
 	}
@@ -695,8 +690,8 @@ void Zeitgeist::SaveBuffer(unsigned int track, float time, unsigned int characte
 unsigned int Zeitgeist::ReadCompressedBuffer(void* out)
 {
 	unsigned int written = 0;
-	unsigned char* const buffer = static_cast<unsigned char*>(_alloca(0x3000));
-	if (!Compress(buffer, 0x3000, &written))
+	unsigned char* const buffer = static_cast<unsigned char*>(_alloca(12288));
+	if (!Compress(buffer, 12288, &written))
 	{
 		return 0;
 	}
@@ -710,7 +705,7 @@ void SpectreService::WriteDataToDisk(unsigned int, float time)
 	{
 		return;
 	}
-	const unsigned int kBufferSize = 0x3000;
+	const unsigned int kBufferSize = 12288;
 	unsigned int written = 0;
 	unsigned char* const buffer = static_cast<unsigned char*>(_alloca(kBufferSize));
 	memset(buffer, 0, kBufferSize);
@@ -779,13 +774,13 @@ void SpectreService::SavePersonalBest(unsigned int trackHash, float time, unsign
 	m_ownSpectre.m_recording.SaveBuffer(trackHash, time, characterHash, mirrored);
 }
 
-// GetRecordingData: the recording compressed into the buffer; its size
+// the recording compressed into the buffer; its size
 unsigned int SpectreService::GetRecordingData(void* buffer)
 {
 	return m_ownSpectre.m_recording.ReadCompressedBuffer(buffer);
 }
 
-// a ghost back to the start, empty and hidden, recording the racer (a member, no PC copy)
+// a ghost back to the start, empty and hidden, recording the racer
 void Spectre::Reset(Racer* racer)
 {
 	m_playback = 0.0f;
@@ -795,7 +790,7 @@ void Spectre::Reset(Racer* racer)
 	m_model.Hide();
 }
 
-// a ghost with a recording plays from its start (a member, no PC copy)
+// a ghost with a recording plays from its start
 void Spectre::Start()
 {
 	if (m_recording.m_lastFrame != 0)
@@ -806,16 +801,15 @@ void Spectre::Start()
 	}
 }
 
-// a member, no PC copy
+// the playback stops where it is.
 void Spectre::Stop()
 {
 	m_playing = 0;
 }
 
-// 0x0089AFC0: forwards to SpectreService::Reset (0x0089AE20)
 void SpectreService::InitialiseService()
 {
-	this->::SpectreService::Reset();
+	SpectreService::Reset();
 }
 
 void SpectreService::Render()

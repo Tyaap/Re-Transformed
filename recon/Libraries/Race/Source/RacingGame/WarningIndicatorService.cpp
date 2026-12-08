@@ -1,7 +1,5 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "WarningIndicatorService.h"
-
-#include <string.h>
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/User.h"
@@ -9,15 +7,12 @@
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/HUDSetup.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include <math.h>
 #include "CameraManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "Libraries/Race/Source/World.h"
 #include "RacerMarkerService.h"
-#include <algorithm>
 #include "GameAudioManager.h"
 #include "SeRender/Common/SeCamera.h"
 #include "Libraries/Race/Source/WeaponManager.h"
@@ -27,24 +22,21 @@
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "ScreenMarkerBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <math.h>
+#include <algorithm>
 
-// The saved tuning values of this file's setup classes (the XML names are the original strings).
-// The XML names are the original strings.
-// The service keeps eight warning markers (0x5C bytes: the owner, a fade, the life (two fields), shown, a scale, the weapon and
-// the racer) for the racer it belongs to. Reset clears them (all shown) and the shinobi / blocking state (all but one of its
-// words). GetFreeMarker reuses the marker of the same weapon (or, without one, of the same racer), else takes the first dead
-// one; a fresh marker fades in from full.
-// UpdateBlockingTutorial (a local human outside race type 4 with no tutorial running, user 0xFF) teaches blocking first
-// (tutorial 0x1F) and then, holding a blockable weapon in the first slot, tutorial 0xD (6 s each).
-// InitialiseService takes the warning setup from the HUD setup once and resets. The two shinobi warnings (their positions, 16
-// bytes each) are set by SetShinobiWarning; SetBlockingWarning sets the first one's mode to 2 or 0 with a position.
-// The constructor keeps no racer yet, resets and looks up the incoming warning sound.
-// WarningIndicatorSetup's constructor sets its defaults.
+// The service keeps eight warning markers for the racer it belongs to. Reset clears them and the shinobi and blocking state.
+// GetFreeMarker reuses the marker of the same weapon (or, without one, of the same racer), else takes the first dead one.
+// UpdateBlockingTutorial teaches the air evasion tutorial first and then, while a blockable weapon is in the first slot,
+// the blocking tutorial (human players only, not in arena races).
+// InitialiseService takes the warning setup from the HUD setup once and resets. SetShinobiWarning and SetBlockingWarning
+// set the shinobi warning positions and modes; the constructor looks up the incoming warning sound.
 // One marker's place on the screen and its look: the angle from the view's centre, the signed distance, the stepped scale
 // between the setup's limits, its fade and flash.
 // The incoming warnings of the owner's view: the screen centre is the owner half a metre above the track (projected by the
@@ -75,11 +67,11 @@ extern const int g_WarningIndicator_IconIndex[40] = {
 	15, 12, 12, -1, -1, 14, 3, 2,
 	5, 5, 10, -1, -1, -1, 6, 6,
 	8, 1, -1, -1, 4, 9, 11, 13
-};                          // 0x00A34F88 (by weapon type, -1: none)
+};  // 0x00A34F88 (by weapon type, -1: none)
 extern const unsigned int g_WarningIndicator_IconHashes[16] = {
 	0xB3FD4EB0u, 0x616B578Cu, 0x82D094B2u, 0xFD069F09u, 0x88932C7u, 0xACFE538Eu, 0x63C30914u, 0x3B0051C1u,
 	0xD7868C81u, 0x1E1FA3ACu, 0xAA1AE7C2u, 0x4AC14A4u, 0x5FCAD096u, 0x1BBCD451u, 0xE4DB7EE5u, 0x30261ECAu    // "Droplets_Weapon_Lock_Exclamation.tga"
-};                // 0x00A35028
+};  // 0x00A35028
 
 void WarningIndicatorService::Reset()
 {
@@ -219,7 +211,7 @@ void WarningIndicatorService::UpdateBlockingTutorial()
 	const int control = m_pOwner->m_control;
 	::User* const user = m_pOwner->m_pUser;
 	if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote ||
-		user == 0 || RaceHandler::m_eRaceType == ::eRaceType_Arena ||
+		user == 0 || RaceHandler::m_eRaceType == eRaceType_Arena ||
 		static_cast<unsigned char>(user->m_tutorialShown) != 0xFF)
 	{
 		return;
@@ -233,18 +225,18 @@ void WarningIndicatorService::UpdateBlockingTutorial()
 	{
 		return;
 	}
-	const Inventory* const inventory = static_cast<const  Inventory*>(m_pOwner->m_services.GetService(ServiceHash_INVENTORY));
+	const Inventory* const inventory = static_cast<const Inventory*>(m_pOwner->m_services.GetService(ServiceHash_INVENTORY));
 	if (inventory == 0)
 	{
 		return;
 	}
 	switch (inventory->GetWeaponInSlot(0))
 	{
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_MINE:
-	case ::kWPN_FIREWORK:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON:
+	case kWPN_MINE:
+	case kWPN_FIREWORK:
 	case KWPN_RC_HOMING_MISSILE:
 		m_pOwner->m_pUser->ActivateTutorial(TUTORIAL_BLOCKING, kTutorialTime, 1);
 		break;
@@ -258,7 +250,6 @@ void WarningIndicatorService::UpdateScreenPos(float dt, HUD::WarningIndicatorPar
 	const int inFront = RacerMarkers::RacerMarkerService::CalculateScreenPositions(dt, params, camera, position, m_pOwner);
 	params.m_onScreen = fabsf(params.m_x) < 1.0f && fabsf(params.m_y) < 1.0f;
 	float aspect = 1.0f;
-	// held as a smart pointer: a guess from the AddRef / Release pair around the test.
 	const SePtr<SeInstanceNode> viewport = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(m_pOwner);
 	if (viewport.Get() != 0)
 	{
@@ -310,19 +301,18 @@ void WarningIndicatorService::UpdateService(float dt)
 {
 	using namespace SlSimdMath;
 	m_incomingLockOn = 0;
-	Racer* const owner = m_pOwner;
-	if (owner == 0 || m_hasSetup == 0 || owner->m_view == Racer::kNoView)
+	if (m_pOwner == 0 || m_hasSetup == 0 || m_pOwner->m_view == Racer::kNoView)
 	{
 		return;
 	}
-	const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(owner).Get());
+	const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(m_pOwner).Get());
 	if (viewport.Get() == 0)
 	{
 		return;
 	}
 	const SePtr<SeInstanceCameraNode> camera = viewport->m_pCamera;
-	const SlVec centre = SlVec(*owner->GetTrackUp()) * SplatX(SlSimdMath::SlVec(SimdFloat(0.5f)))
-		+ SlVec(static_cast<SeInstanceTransformNode*>(owner->GetNode().Get())->m_local.row[3]);
+	const SlVec centre = SlVec(*m_pOwner->GetTrackUp()) * SplatX(SlVec(SimdFloat(0.5f)))
+		+ SlVec(static_cast<SeInstanceTransformNode*>(m_pOwner->GetNode().Get())->m_local.row[3]);
 	const SlMatrix4& viewProjection = camera->m_View_Projection;
 	SlVector4 clip;
 	(SplatY(centre) * SlVec(viewProjection.row[1]) + SplatX(centre) * SlVec(viewProjection.row[0])
@@ -336,7 +326,7 @@ void WarningIndicatorService::UpdateService(float dt)
 	const float screenY = y / clip.W();
 	const float centreY = screenY * 0.5f + 0.5f;
 
-	RaceHandler::m_pWorld->m_pWeaponManager->GetClosestWeaponsTargetedAtPlayer(owner, m_incoming, 8, m_numIncoming);
+	RaceHandler::m_pWorld->m_pWeaponManager->GetClosestWeaponsTargetedAtPlayer(m_pOwner, m_incoming, 8, m_numIncoming);
 	for (int i = 0; i < 8; ++i)
 	{
 		m_markers[i].m_targetFade = 0.0f;
@@ -366,7 +356,7 @@ void WarningIndicatorService::UpdateService(float dt)
 		const SlVec height = SlVec::Splat(m_pSetup->m_mFHeightOffset);
 		const SlVec weaponPosition(m_incoming[i]->m_position);
 		SlVector4 position;
-		(height * SlVec(*owner->GetTrackUp()) + weaponPosition).Store(position);
+		(height * SlVec(*m_pOwner->GetTrackUp()) + weaponPosition).Store(position);
 		UpdateScreenPos(dt, *marker, viewport->m_pCamera.Get(), position, m_pOwner, centreX, centreY);
 		const float flash = m_incoming[i]->GetIsInBlockingDistance() != 0 ? m_pSetup->m_mFFlashSpeed : 0.0f;
 		marker->m_flashPeriod = flash;
@@ -418,7 +408,7 @@ void WarningIndicatorService::UpdateService(float dt)
 		}
 	}
 
-	HUD::ScreenMarkerBase* sorted[8];
+	HUD::ScreenMarkerBase* sorted[kNumMarkers];
 	for (int i = 0; i < 8; ++i)
 	{
 		sorted[i] = &m_markers[i];

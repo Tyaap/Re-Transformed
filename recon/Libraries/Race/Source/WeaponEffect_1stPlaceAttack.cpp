@@ -1,15 +1,12 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: SetEffectSetup, the k* constants, BaseByte, and the meanings given to the
-// WeaponEffect_Base fields.
 #include "SlMemory/Common/SlMemory.h"
 #include "WeaponEffectSetup.h"
 #include "WeaponEffect_1stPlaceAttack.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 void WeaponEffect_1stPlaceAttack::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_1stPlaceAttack;
+	m_statusMask = status_1stPlaceAttack;
 }
 
 void WeaponEffect_1stPlaceAttack::UpdateService(float dt)

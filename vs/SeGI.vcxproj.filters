@@ -15,9 +15,6 @@
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeGI\Common\SeGiDefinitionVolume.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <None Include="..\recon\ATG\SumoEngine\Sdk\SeGI\Common\SeGiInstanceVolume_InterpolationIndexResult.inl">
-      <Filter>Common</Filter>
-    </None>
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeGI\Common\SeGIManager.cpp">
       <Filter>Common</Filter>
     </ClCompile>

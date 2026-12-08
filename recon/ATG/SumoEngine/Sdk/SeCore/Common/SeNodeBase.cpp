@@ -1,30 +1,30 @@
-#include "SeCore/Common/SeNodeBase.h"
-#include "SeCore/Common/SeRTTI.h"
+#include "SeNodeBase.h"
+#include "SeRTTI.h"
 #include "SeApp.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include "SeResource/Common/SeFile.h"
-#include "SeCore/Common/SeMessageManager.h"
+#include "SeMessageManager.h"
 #include "SeWorkspace/Common/SeProject.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeWorkspace/Common/SeWorkspace.h"
 #include "SeMessageManagerTypes.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <string.h>
-#include "SeCore/Common/SeNodeBase_ExtraData.h"
+#include "SeNodeBase_ExtraData.h"
 #include "SeAttribute.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include <windows.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SeTArray.h"
 #include "SeLimbo.h"
 #include "SlCore/PcDx9/SlClock.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSystemTimeFields.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlCore/Common/SlSystemTimeFields.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeNodeRelease.h"
+#include "SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
+#include <string.h>
+#include <windows.h>
 
 // The project and workspace that new nodes belong to are per thread.
 // Deleting a node (unless it is a static node, flag 0x80) removes its extra data, unregisters it unless
@@ -32,13 +32,14 @@
 // OnDelete and SeNodeBase's, then deletes it unless it is static.
 // The owners are in the thread's SlThreadLocalStorage.
 
-int SeNodeBase::ms_SystemIsInEditMode = 0;                           // 0x00BC3D04
-SlMutex g_SeNodeBase_ResolveLock;                           // 0x00BC3D08
-unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");      // 0x00BC3D24
+int SeNodeBase::ms_SystemIsInEditMode = 0;  // 0x00BC3D04
+SlMutex g_SeNodeBase_ResolveLock;  // 0x00BC3D08
+unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");  // 0x00BC3D24
 
 namespace
 {
-	const unsigned int kNodeDefaultFlags = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_NoRenderCallback | SeNodeBaseFlag_NoUpdateCallback;
+	const unsigned int kNodeDefaultFlags = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate |
+		SeNodeBaseFlag_NoRenderCallback | SeNodeBaseFlag_NoUpdateCallback;
 	const unsigned int kStampLength = 8;
 
 	// what the flags mean is not known
@@ -50,15 +51,12 @@ namespace
 // letter); its id is the given hash continued (FNV-1) over the suffix. The constructor clears the node:
 // flags 0x2107 (current and edit), no id (-1), a zero reference count (set atomically), no name.
 
-char g_SeNodeBase_NameStamp[8] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };   // 0x00AF0034
+char g_SeNodeBase_NameStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
 
 const unsigned int kSeTArray_BorrowedStorage = 0x20000;                    // in m_flags: the storage is not owned
 
 // the nodes still to resolve (not owned; grows one at a time)
-Se_TPointerArray<SeNodeBase > g_SeNodeBase_Unresolved;                         // 0x00AF003C
-
-// The out-of-line bodies of SePtr<T>::operator= (SePtr.h): a new node gets a reference first,
-// then the old one is released (SeNodeBase.inl's Release, inlined). Both return this.
+Se_TPointerArray<SeNodeBase> g_SeNodeBase_Unresolved;  // 0x00AF003C
 
 // the file (project, workspace) the nodes made on this thread belong to
 void SeNodeBase::SetOwnerFile(SeFile* file)
@@ -134,25 +132,24 @@ SeNodeBase::~SeNodeBase()
 }
 
 // The limbo's waiting arrays get room for 0x8000 nodes each up front.
-
 void SeLimbo::PreAllocate()
 {
 	for (int i = 0; i < 3; ++i)
 	{
-		m_waiting[i].Reserve(0x8000);
+		m_waiting[i].Reserve(32768);
 	}
 }
 
-// SetUidName (named by its message): the node's name becomes a copy of the given one without its leading
-// blanks and control characters and its uid the name's FNV-1 hash. With reregister set the node is
-// unregistered first and registered again after. Without a name (or with nothing left of it) the name is
-// freed and the uid cleared. A file resource (flag 0x80) keeps its name and says so.
+// the node's name becomes a copy of the given one without its leading blanks and control characters and its uid the
+// name's FNV-1 hash. With reregister set the node is unregistered first and registered again after. Without a name
+// (or with nothing left of it) the name is freed and the uid cleared. A file resource (flag 0x80) keeps its name and
+// says so.
 void SeNodeBase::SetUidName(const char* name, unsigned int reregister)
 {
 	const unsigned int flags = m_nodeFlags;
 	if ((flags & SeNodeBaseFlag_FromFile) != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 0x1CE);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 462);
 		SlDebugPrintf(SlDebugLevel_Error, "SeNodeBase::SetUidName called on a file resource ( File resource names cannot be changed )! Current Name:%s Attempted to Change to :%s",
 			GetName(), name != 0 ? name : "NULL Name");
 		return;
@@ -234,7 +231,7 @@ void SeNodeBase::SetNameWithTimestampInternal(const char* name, unsigned int has
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	char* const buffer = static_cast<char*>(g_pGlobalAllocator->Alloc(static_cast<unsigned int>(length + 0xB), 4, 1, 0));
+	char* const buffer = static_cast<char*>(g_pGlobalAllocator->Alloc(static_cast<unsigned int>(length + 11), 4, 1, 0));
 	m_pName = buffer;
 	memcpy(m_pName, name, length);
 	char* const suffix = m_pName + length;
@@ -260,14 +257,14 @@ void SeNodeBase::SetNameWithTimestampInternal(const char* name, unsigned int has
 	m_uid = hash;
 }
 
-// SetTag: the node's tag becomes a copy of the given one without its leading blanks and
+// the node's tag becomes a copy of the given one without its leading blanks and
 // control characters (none when nothing is left); a file resource (flag 0x80) keeps its tag and
 // says so.
 void SeNodeBase::SetTag(const char* tag)
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_FromFile) != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 0x29C);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 668);
 		SlDebugPrintf(SlDebugLevel_Error, "SeNodeBase::SetTag called on a file resource ( File resource names cannot be changed )! Current Name:%s Attempted to Change to :%s",
 			GetTag(), tag != 0 ? tag : "NULL Name");
 		return;
@@ -343,7 +340,7 @@ void SeNodeBase::OnDelete()
 	char* const name = m_pName;
 	if (name != 0)
 	{
-		// the array delete of the PC build (the allocator's Free with 1)
+		// the array delete (the allocator's Free with 1)
 		if (g_pGlobalAllocator == 0)
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
@@ -354,8 +351,8 @@ void SeNodeBase::OnDelete()
 	m_uid = 0xFFFFFFFF;
 }
 
-// SetNameInternal: a node's name becomes a copy of the given one (the old copy freed) and its hash the
-// name's FNV-1a; without a name the node takes its class's name (of its SE_RTTI) with a time stamp.
+// a node's name becomes a copy of the given one (the old copy freed) and its hash the
+// name's FNV-1; without a name the node takes its class's name (of its SE_RTTI) with a time stamp.
 void SeNodeBase::SetNameInternal(const char* name)
 {
 	if (name == 0)
@@ -394,11 +391,10 @@ void SeNodeBase::SetNameInternal(const char* name)
 	m_uid = hash;
 }
 
-// AppendTimeStamp: the string gets "[hours.minutes.seconds.day.month.year.counter]" (UTC, the
+// the string gets "[hours.minutes.seconds.day.month.year.counter]" (UTC, the
 // performance counter's low word). SlClock::GetSystemTime returns the fraction of the second, then
 // seconds, minutes, hours, month, year, day of the week and day; the seconds are printed as the
 // integer seconds plus the fraction.
-
 void SeNodeBase::AppendTimeStamp(SlStringT<char>& name)
 {
 	SlStringT<char> stamp;
@@ -517,7 +513,7 @@ void SeNodeBase_RemoveUnresolved(SeNodeBase* node)
 	g_SeNodeBase_ResolveLock.Unlock();
 }
 
-// ResolveNodes: under the node lock, the unresolved nodes (a Se_TPointerArray: count, capacity, growth
+// under the node lock, the unresolved nodes (a Se_TPointerArray: count, capacity, growth
 // step 1, the nodes) are offered their resolve from the last; one that resolves (1) leaves the array (the
 // last element takes its place) and loses its unresolved flag (0x10000000); the pass repeats while any
 // resolved.
@@ -602,7 +598,7 @@ void SeLimbo::AddNode(SeNodeBase* node)
 		return;
 	}
 	node->ModifyNodeBaseFlags(SeNodeBaseFlag_ReadyForDeletion, 0);
-	Se_TPointerArray<SeNodeBase >& waiting = m_waiting[m_current];
+	Se_TPointerArray<SeNodeBase>& waiting = m_waiting[m_current];
 	waiting.Add(node);
 }
 
@@ -616,7 +612,7 @@ void SeNodeBase::OnDestroy()
 	}
 }
 
-// OnRefCount0: the last reference to a node went. One already in the limbo (0x1000) stays there; one
+// the last reference to a node went. One already in the limbo (0x1000) stays there; one
 // referenced again meanwhile is taken back (0x1000 cleared); otherwise the node leaves the unresolved
 // array, is unregistered and handed to the limbo.
 void SeNodeBase::OnRefCount0()
@@ -653,7 +649,7 @@ int SeNodeBase::OnPostLoadResolve()
 	return 1;
 }
 
-// OnMessage: a message with a handler goes to it. Otherwise a flag message (with its flag set) adds (type 2)
+// a message with a handler goes to it. Otherwise a flag message (with its flag set) adds (type 2)
 // or clears (type 3) the flags; an event message (type 4) triggers (event 9), stops the trigger (10) or
 // resets (0x13) the node, except in edit mode (bit 2 of the app's flags), or initialises it (0x16).
 void SeNodeBase::OnMessage(SeMessageBase* message)
@@ -682,7 +678,7 @@ void SeNodeBase::OnMessage(SeMessageBase* message)
 		case SeMessageId_Trigger:
 			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 0x2E3);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 739);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to trigger Sg Node %s while in Edit mode Ignored!!", GetName());
 				return;
 			}
@@ -691,7 +687,7 @@ void SeNodeBase::OnMessage(SeMessageBase* message)
 		case SeMessageId_StopTrigger:
 			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 0x2EF);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 751);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to stop trigger Sg Node %s while in Edit mode Ignored!!", GetName());
 				return;
 			}
@@ -700,7 +696,7 @@ void SeNodeBase::OnMessage(SeMessageBase* message)
 		case SeMessageId_Reset:
 			if ((SeApp::ms_pSingleton->m_appFlags & 4) != 0)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 0x2FA);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeNodeBase.cpp", 762);
 				SlDebugPrintf(SlDebugLevel_Error, "Attempt to reset Sg Node %s while in Edit mode Ignored!!", GetName());
 				return;
 			}
@@ -783,7 +779,6 @@ void SeLimbo::Empty(int which)
 			AddNode(m_busy[i]);
 			m_busy.Remove(m_busy[i]);
 		}
-		// (otherwise) The empty function called here is left out; its name is unknown.
 	}
 	m_waiting[which].m_count = 0;
 }

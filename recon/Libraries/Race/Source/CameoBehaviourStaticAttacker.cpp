@@ -1,8 +1,7 @@
-#include "Libraries/Race/Source/CameoBehaviourStaticAttacker.h"
+#include "CameoBehaviourStaticAttacker.h"
 #include "Libraries/Race/Source/RacingGame/CameoObject.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SuMTRand.h"
-#include <stdio.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -10,11 +9,12 @@
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourAnimatedHazard.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
 
-unsigned int g_CameoStatic_IdleTimeline = Hash("Idle");                                     // 0x00C50C6C (a hash made at start-up)
-unsigned int g_CameoStatic_IntroTimeline = Hash("Spawn");                                    // 0x00C50C70 (a hash made at start-up)
-unsigned int g_HitHash = Hash("Hit");                                                   // 0x00C50C74
+unsigned int g_CameoStatic_IdleTimeline = Hash("Idle");  // 0x00C50C6C (a hash made at start-up)
+unsigned int g_CameoStatic_IntroTimeline = Hash("Spawn");  // 0x00C50C70 (a hash made at start-up)
+unsigned int g_HitHash = Hash("Hit");  // 0x00C50C74
 
 // an animated hazard that has not attacked yet
 CameoBehaviourAttackerStatic::CameoBehaviourAttackerStatic()
@@ -22,10 +22,9 @@ CameoBehaviourAttackerStatic::CameoBehaviourAttackerStatic()
 	m_attackCount = 0;
 }
 
-// 0x0082C6C0: forwards to CameoBehaviourBase::OnExit (0x0087C310)
 void CameoBehaviourAttackerStatic::OnExit()
 {
-	this->::CameoBehaviourBase::OnExit();
+	CameoBehaviourBase::OnExit();
 }
 
 // nothing of its own to undo: the bases and members clean up.
@@ -39,7 +38,7 @@ void CameoBehaviourAttackerStatic::OnEnter()
 	for (unsigned int attack = 0; attack < 8; ++attack)
 	{
 		char name[32];
-		sprintf_s(name, 0x20, "Attack_%d", attack);
+		sprintf_s(name, sizeof(name), "Attack_%d", attack);
 		const unsigned int hash = Hash(name);
 		const int rows = static_cast<int>(m_timeLines.size());
 		for (int row = 0; row != rows; ++row)
@@ -54,11 +53,11 @@ void CameoBehaviourAttackerStatic::OnEnter()
 }
 
 // The update of a static attacker (with its cameo object's animator set): the closest
-// racers are found and, outside the states 0 and 6, a racer touching it is hit. States:
-// 0 starts (every trigger gets flags 6) with the intro time line and waits for it (11, then the
-// idle time line and 1); 1 attacks a racer within the activate radius with a random attack (10);
-// 6 waits, with no time line playing, for the object's spawn time plus the extra time, then goes
-// to 12 (object flag 4) or 0; 12 goes back to 0 once the object's flag 4 clears.
+// racers are found and, outside the Start and Exploded states, a racer touching it is hit. Start gives every trigger
+// render and update flags, plays the intro time line and goes to Intro; Intro waits for that time line to end, then plays
+// the idle time line and goes to Idle. Idle, with a racer in the activate radius, plays a random attack and goes to
+// Attacking. Exploded waits, with no time line playing, for the object's spawn time plus the extra time, then goes to
+// Waiting (object flag 4) or Start. Waiting goes back to Start once the object's flag 4 clears.
 void CameoBehaviourAttackerStatic::OnUpdate()
 {
 	StateBase::OnUpdate();

@@ -1,19 +1,16 @@
 // A helper of the HD water scene task: adds a value to a singly linked list (8-byte nodes: next,
 // value; new nodes go at the head) unless the list already holds it.
-// The name is descriptive.
-#include "Libraries/Water/Common/WaterSceneTaskHD.h"
+#include "WaterSceneTaskHD.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Water13Renderable.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager/Common/SlSceneManager.inl"
 #include "WaterNodes.h"
 #include "WaterSceneTaskGuard.h"
-#include "Libraries/Water/Common/WaterSceneThread.h"
-#include <new>
+#include "WaterSceneThread.h"
 #include "SlSceneManager/Common/SlSceneTask.h"
-
 #include "SlModel/Common/SlCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlLight.h"
+#include "SlRender/Common/SlLight.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneManager/Common/SlSceneCamera.h"
@@ -21,18 +18,18 @@
 #include "SlSceneManager/Common/SlSceneForwardRenderAllTask.h"
 #include "SlSceneManager/Common/SlSceneLight.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
-
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneSortList.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlDisplay.h"
-#include <windows.h>
 #include "WaterManager.h"
 #include "SlSceneManager/Common/SlSceneTaskList.h"
+#include <new>
+#include <windows.h>
 
 void WaterSceneTaskHD_AddUnique(WaterValueListNode** list, void* value)
 {
@@ -47,7 +44,7 @@ void WaterSceneTaskHD_AddUnique(WaterValueListNode** list, void* value)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	WaterValueListNode* const node = static_cast<WaterValueListNode*>(g_pGlobalAllocator->Alloc(8, 4, 0, 0));
+	WaterValueListNode* const node = static_cast<WaterValueListNode*>(g_pGlobalAllocator->Alloc(sizeof(WaterValueListNode), 4, 0, 0));
 	node->m_pNext = *list;
 	node->m_pEntity = static_cast<SlSceneEntity*>(value);
 	*list = node;
@@ -88,17 +85,21 @@ WaterSceneTask::~WaterSceneTask()
 {
 }
 
-WaterValueListNode* g_WaterSceneTask_DrawList;                       // 0x00E9A920
-WaterValueListNode* g_WaterSceneTask_LitList;                               // 0x00E9A91C
-unsigned int g_WaterSceneTask_QueuedFrame;                           // 0x00E9A930
-unsigned int g_WaterSceneTask_AppliedFrame;                          // 0x00E9A934
+WaterValueListNode* g_WaterSceneTask_DrawList;  // 0x00E9A920
+WaterValueListNode* g_WaterSceneTask_LitList;  // 0x00E9A91C
+unsigned int g_WaterSceneTask_QueuedFrame;  // 0x00E9A930
+unsigned int g_WaterSceneTask_AppliedFrame;  // 0x00E9A934
 // the water's cached light vector (copied from the first scene light the water's light mask
 // matches), zero until then
-__m128 g_Water13_LightVector = SlSimdMath::SlVec::Splat(0.0f).m;   // 0x00EC0070
+__m128 g_Water13_LightVector = SlSimdMath::SlVec::Splat(0.0f).m;  // 0x00EC0070
 // the settings of the running thread (WaterSceneTask_SetSettings)
-WaterSceneTaskCreationParams g_WaterSceneTask_Settings;            // 0x00EC0044 (initializer 0x0095B990)
-SlSceneRef<WaterSceneTask::GuardSceneObject> g_WaterSceneTask_Guard;      // 0x00EC006C
-SlMutex g_WaterSceneTask_WindowLock;                                  // 0x00EC0080
+WaterSceneTaskCreationParams g_WaterSceneTask_Settings;  // 0x00EC0044 (initializer 0x0095B990)
+SlSceneRef<WaterSceneTask::GuardSceneObject> g_WaterSceneTask_Guard;  // 0x00EC006C
+SlMutex g_WaterSceneTask_WindowLock;  // 0x00EC0080
+bool g_Water_bLatePass = true;  // 0x00BC0984
+WaterSceneTaskWindow* g_WaterSceneTask_WaitingWindows;  // 0x00E9A924
+WaterSceneTaskWindow* g_WaterSceneTask_ActiveWindows;  // 0x00E9A928
+unsigned int g_WaterSceneTask_ActiveCount;  // 0x00E9A92C
 
 // The guard entity
 int WaterSceneTask::GuardSceneObject::Id() const
@@ -145,12 +146,12 @@ void WaterSceneTask::GuardSceneObject::GatherRenderables(SlRenderContext&, unsig
 		m_frameGathered = SlDisplay::ms_uDisplayFrameID;
 		SlSceneSortEntry* entry = list->Add();
 		entry->m_depthKey = static_cast<float>((pass != 0 ? -0.0 : 0.0) + 1000000.0);
-		entry->m_key[1] = 0x3F;
+		entry->m_key[1] = 63;
 		entry->m_pEntity = this;
 		entry->m_data = 0;
 		entry = list->Add();
 		entry->m_depthKey = static_cast<float>((pass != 0 ? -0.0 : 0.0) + 1000000.0);
-		entry->m_key[1] = 0x45;
+		entry->m_key[1] = 69;
 		entry->m_pEntity = this;
 		entry->m_data = 1;
 	}
@@ -175,7 +176,7 @@ void WaterSceneTask::GuardSceneObject::Process(SlRenderContext&, unsigned int, u
 
 SlSceneRef<WaterSceneTask::GuardSceneObject> WaterSceneTask_CreateGuard()
 {
-	return SlSceneRef<WaterSceneTask::GuardSceneObject>(new (g_SlSceneAllocator.m_pAllocLow(0xE0, 0x10)) WaterSceneTask::GuardSceneObject());
+	return SlSceneRef<WaterSceneTask::GuardSceneObject>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(WaterSceneTask::GuardSceneObject), 16)) WaterSceneTask::GuardSceneObject());
 }
 
 void WaterSceneTask_SetGuard(const SlSceneRef<WaterSceneTask::GuardSceneObject>& guard)
@@ -183,16 +184,16 @@ void WaterSceneTask_SetGuard(const SlSceneRef<WaterSceneTask::GuardSceneObject>&
 	g_WaterSceneTask_Guard = guard;
 }
 
-// the water scene task's creation parameters: 16 x 16 tiles, the format and 8 buffers
+// the water scene task's default creation parameters: the command counts, the draw mask and the light pass mask
 WaterSceneTaskCreationParams::WaterSceneTaskCreationParams()
 {
-	m_trailCommands = 0x10;
-	m_renderCommands = 0x10;
+	m_trailCommands = 16;
+	m_renderCommands = 16;
 	m_drawMask = 0x10000FFF;
 	m_lightPassMask = 8;
 }
 
-// the settings (in EAX) kept, the frame task queued on the renderer
+// the settings kept, the frame task queued on the renderer
 void WaterSceneTask_SetSettings(const WaterSceneTaskCreationParams* settings)
 {
 	g_WaterSceneTask_Settings = *settings;
@@ -293,17 +294,12 @@ void WaterSceneTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	WaterSceneTask_AddEndTrail();
 }
 
-bool g_Water_bLatePass = true;                                              // 0x00BC0984
 void WaterSceneTaskHD_AddTask(SlRenderContext&, void* data);
 void WaterSceneTaskHD_MoveTask(SlRenderContext&, void* data);
 
-WaterSceneTaskWindow* g_WaterSceneTask_WaitingWindows;                    // 0x00E9A924
-WaterSceneTaskWindow* g_WaterSceneTask_ActiveWindows;                     // 0x00E9A928
-unsigned int g_WaterSceneTask_ActiveCount;                                         // 0x00E9A92C
-
 SlSceneRef<WaterSceneTask> WaterSceneTask_Create()
 {
-	return SlSceneRef<WaterSceneTask>(new (g_SlSceneAllocator.m_pAllocLow(0x118, 0x10)) WaterSceneTask());
+	return SlSceneRef<WaterSceneTask>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(WaterSceneTask), 16)) WaterSceneTask());
 }
 
 // The windows the water draws in. A window gets its own task, listed as waiting; the flush moves it
@@ -442,17 +438,18 @@ void WaterManager_Flush(SlRenderContext&, void*)
 		WaterSceneTaskWindow* previous = 0;
 		for (WaterSceneTaskWindow* entry = g_WaterSceneTask_WaitingWindows; entry != 0; )
 		{
-			WaterSceneTaskWindow* const next = entry->m_pNext;
+			WaterSceneTaskWindow* const current = entry;
 			if (entry->m_removed != 0)
 			{
-				entry->m_task = SlSceneRef<WaterSceneTask>();
+				entry = entry->m_pNext;
+				current->m_task = SlSceneRef<WaterSceneTask>();
 				if (previous != 0)
 				{
-					previous->m_pNext = next;
+					previous->m_pNext = entry;
 				}
 				else
 				{
-					g_WaterSceneTask_WaitingWindows = next;
+					g_WaterSceneTask_WaitingWindows = entry;
 				}
 			}
 			else
@@ -471,32 +468,29 @@ void WaterManager_Flush(SlRenderContext&, void*)
 				else
 				{
 					previous = entry;
-					entry = next;
+					entry = entry->m_pNext;
 					continue;
 				}
+				entry->m_task->m_enabled = 1;
+				g_WaterSceneTask_Guard->m_passFlags = g_Water_bLatePass ? 4 : 1;
+				entry = entry->m_pNext;
+				if (previous != 0)
 				{
-					entry->m_task->m_enabled = 1;
-					g_WaterSceneTask_Guard->m_passFlags = g_Water_bLatePass ? 4 : 1;
-					if (previous != 0)
-					{
-						previous->m_pNext = next;
-					}
-					else
-					{
-						g_WaterSceneTask_WaitingWindows = next;
-					}
-					entry->m_pNext = g_WaterSceneTask_ActiveWindows;
-					g_WaterSceneTask_ActiveWindows = entry;
+					previous->m_pNext = entry;
 				}
+				else
+				{
+					g_WaterSceneTask_WaitingWindows = entry;
+				}
+				current->m_pNext = g_WaterSceneTask_ActiveWindows;
+				g_WaterSceneTask_ActiveWindows = current;
 			}
-			entry = next;
 		}
 	}
 	g_WaterSceneTask_WindowLock.Unlock();
 }
 
 // Simulation entities reach the scene manager through render commands
-
 void WaterSceneTaskHD_QueueAdd(const SlSimdMath::SlMatrix4& matrix, WaterSimulationNode* entity)
 {
 	SlRenderer::ms_tTaskMutex.Lock();

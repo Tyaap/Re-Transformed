@@ -2,32 +2,29 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeBaseClass.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
+#include "ViewportOverlayNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Libraries/Race/Source/TargetingAir.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "ViewportOverlayNodeRenderTaskData.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include <string.h>
-#include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleManagerLists.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SeParticle/Common/SeParticleManagerLists.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SeParticle/Common/SeParticleReference.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "CameraManager.h"
-
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
@@ -35,36 +32,36 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeRender/Common/SeCamera.h"
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
 #include "SeSceneGraph/Common/SeGraphNodeRenderMask.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include <math.h>
 #include "WeaponObject_MachineGun.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/WeaponType.h"
+#include "WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <math.h>
 
 class SeMenu;
 
 namespace
 {
-	const unsigned int kNumRenderables = 0x80;
+	const unsigned int kNumRenderables = 128;
 	const int kNumViewports = 6;
 
 	const unsigned int kNumPostedViewports = 4;
 
 	const unsigned int kNumViews = 6;
-	float kLockTolerance = 0.025f;                  // 0x00B615A4 (writable data in the original)
+	float kLockTolerance = 0.025f;  // 0x00B615A4 (writable)
 
 	struct TargetingMessage
 	{
@@ -88,18 +85,12 @@ namespace
 
 SeManagerViewportOverlay* SeManagerViewportOverlay::ms_pSE_RTTI_SINGLETON;  // 0x00E9A434
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-
 void SeManagerViewportOverlay::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Gfx";
 }
 
-// the definition node's constructor: SeDefinitionNode's, then this class's vtable
+// the definition node's constructor: SeDefinitionNode's
 SeDefinitionViewportOverlayNode::SeDefinitionViewportOverlayNode()
 {
 }
@@ -285,7 +276,7 @@ SeInstanceViewportOverlayNode::SeInstanceViewportOverlayNode()
 	{
 		m_machineGunTracking[i] = 50.0f;
 	}
-	for (unsigned int i = 0; i < 128; ++i)
+	for (unsigned int i = 0; i < kNumRenderables; ++i)
 	{
 		m_pRenderables[i] = 0;
 	}
@@ -310,7 +301,7 @@ void SeInstanceViewportOverlayNode::OnRemoveFromSceneManagerTask(SlRenderContext
 	{
 		return;
 	}
-	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity >(m_sceneTask.Get()));
+	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
 	m_graphFlags &= ~2u;
 }
 
@@ -325,8 +316,7 @@ void SeInstanceViewportOverlayNode::OnUpdateWriteBufferIndexTask(SlRenderContext
 }
 
 // A viewport's window, as a counted copy.
-
-SePtr<SeWindowNode > CameraManager::GetViewportWindow(unsigned int viewport) const
+SePtr<SeWindowNode> CameraManager::GetViewportWindow(unsigned int viewport) const
 {
 	return m_viewportWindows[viewport];
 }
@@ -341,12 +331,11 @@ int SeManagerViewportOverlay::OnOpen()
 }
 
 // The manager's post-update hands over to the world's overlay node (which sends the HUD messages).
-
 void SeManagerViewportOverlay::OnPostUpdate()
 {
 	if (RaceHandler::m_pWorld != 0)
 	{
-		const SePtr<SeInstanceViewportOverlayNode > node(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
+		const SePtr<SeInstanceViewportOverlayNode> node(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
 		if (node.Get() != 0)
 		{
 			node->OnPostUpdate();
@@ -354,9 +343,9 @@ void SeManagerViewportOverlay::OnPostUpdate()
 	}
 }
 
-SePtr<SeInstanceNode > SeDefinitionViewportOverlayNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionViewportOverlayNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceViewportOverlayNode>(this, name);
@@ -366,13 +355,13 @@ SePtr<SeInstanceNode > SeDefinitionViewportOverlayNode::Instance(const char* nam
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeInstanceViewportOverlayNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 int SeInstanceViewportOverlayNode::OnCreateObjects()
 {
-	m_sceneTask = SlSceneRef<SeSceneManagerTask >(SeSceneManagerTask::Create().Get());
+	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask.Get()->m_pNode = this;
 	m_sceneTask.Get()->SetLayerMask(0);
 	m_sceneTask.Get()->SetWindowMask(0x10000FFF);
@@ -395,11 +384,11 @@ void SeInstanceViewportOverlayNode::SendMachineGunReticle(unsigned int view)
 		}
 		const int control = racer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote &&
-			racer->m_driveMode == ::eDriveMode_Plane && racer->GetTransformState() == 1)
+			racer->m_driveMode == eDriveMode_Plane && racer->GetTransformState() == 1)
 		{
 			Inventory* const inventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
 			WeaponLauncherBase* const launcher = inventory != 0 ? inventory->GetCurrentWeaponLauncher() : 0;
-			const bool machineGun = launcher != 0 && launcher->GetWeaponType(0) == ::kWPN_AIR_MACHINEGUN;
+			const bool machineGun = launcher != 0 && launcher->GetWeaponType(0) == kWPN_AIR_MACHINEGUN;
 			if (machineGun)
 			{
 				const SeWindowNode* const window = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get();
@@ -600,15 +589,14 @@ void SeManagerViewportOverlay::OnDeleteObjects()
 }
 
 // Each frame the renderables fill their view's render data; the views with a window then tell the
-// HUD what to show: the air reticle (messages 0x1F shown, 0x22 hidden), the target group (0x25,
-// 0x26), the targeting box (0x23, 0x24) and the machine gun's reticle (0x20, 0x21).
+// HUD what to show: the air reticle, the target group, the targeting box and the machine gun's reticle.
 void SeInstanceViewportOverlayNode::OnPostUpdate()
 {
 	if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0)
 	{
 		return;
 	}
-	for (unsigned int i = 0; i < 128; ++i)
+	for (unsigned int i = 0; i < kNumRenderables; ++i)
 	{
 		ViewportOverlayNodeRenderable* const renderable = m_pRenderables[i];
 		if (renderable != 0 && renderable->m_viewport != -1)

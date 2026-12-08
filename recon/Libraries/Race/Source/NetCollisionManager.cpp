@@ -6,31 +6,27 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "RaceNetMessageFactory.h"
 #include "RaceNetworkManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponManager.h"
 #include "WeaponObjectCollision.h"
-
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
 #include "NetCollidableList.h"
 #include "NetCollidableObject.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include <string.h>
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/NetCollidable.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "NetworkLogFileEvent.h"
+#include "NetCollidable.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
 
 // A weapon pod starts or stops pulling a racer in: the pod's network object (found by its
-// phantom in the pod list) goes out in message 0x1B (with the racer) or 0x1C, made by the race
-// network manager's message factory and sent by its message manager; the end message is sent
-// without the manager object (the PC code reads the pod list through the network manager
-// singleton).
+// phantom in the pod list) goes out in a begin message (with the racer) or an end message, made by
+// the race network manager's message factory and sent by its message manager.
 
-// Resetting empties the three lists and the per player uid indices (the first back to 1); a
-// phantom object is looked up by id in the weapon pod list or the trigger list.
+// Resetting empties the three lists and the per player uid indices (the first back to 1).
 void NetCollisionManager::Reset()
 {
 	m_pPodList->Reset();
@@ -76,6 +72,7 @@ NetCollidable::NetCollidableObject* NetCollisionManager::FindCollidableObjectFro
 	}
 }
 
+// A phantom object is looked up by id in the weapon pod list or the trigger list.
 NetCollidable::NetCollidableObject* NetCollisionManager::FindCollidablePhantomObjectFromID(int kind, unsigned int id) const
 {
 	if (kind == NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_POD)
@@ -110,11 +107,12 @@ void NetCollisionManager::SendNetMessage_PhantomCollision(NetCollidable::ENetCol
 		return;
 	}
 	message->SetObjects(objectA, objectB);
-	RaceNetDebugPrintf("Sending phantom collision message for object 0x%x type %s and object 0x%x type %s\n", phantomA, s_NetCollidablePhantomNames[kindA], phantomB, s_NetCollidablePhantomNames[kindB]);
+	RaceNetDebugPrintf("Sending phantom collision message for object 0x%x type %s and object 0x%x type %s\n", phantomA,
+		s_NetCollidablePhantomNames[kindA], phantomB, s_NetCollidablePhantomNames[kindB]);
 	sender->SendMessage(message, 0);
 }
 
-::NetMessage_RacerCollision* NetCollisionManager::CreatePhantomRacerCollisionMessage(int type, NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, Racer* racer)
+NetMessage_RacerCollision* NetCollisionManager::CreatePhantomRacerCollisionMessage(int type, NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, Racer* racer)
 {
 	RaceNetMessageFactory* const factory = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageFactory;
 	NetCollidable::NetCollidableObject* object;
@@ -136,10 +134,10 @@ void NetCollisionManager::SendNetMessage_PhantomCollision(NetCollidable::ENetCol
 		object = 0;
 		break;
 	}
-	::NetMessage_RacerCollision* message = 0;
+	NetMessage_RacerCollision* message = 0;
 	if (factory != 0 && object != 0 && racer != 0)
 	{
-		message = static_cast<::NetMessage_RacerCollision*>(factory->CreateMessage(type));
+		message = static_cast<NetMessage_RacerCollision*>(factory->CreateMessage(type));
 		if (message != 0)
 		{
 			message->SetParameters(racer->m_index, object);
@@ -151,7 +149,7 @@ void NetCollisionManager::SendNetMessage_PhantomCollision(NetCollidable::ENetCol
 void NetCollisionManager::SendNetMessage_PhantomRacerCollision(NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, Racer* racer, const char* name)
 {
 	SumoNet::NetMessageManager* const sender = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pMessageManager;
-	::NetMessage_RacerCollision* const message = CreatePhantomRacerCollisionMessage(RaceNetMessageFactory::kMessage_PhantomRacerCollision, kind, phantom, racer);
+	NetMessage_RacerCollision* const message = CreatePhantomRacerCollisionMessage(RaceNetMessageFactory::kMessage_PhantomRacerCollision, kind, phantom, racer);
 	if (message == 0)
 	{
 		return;
@@ -198,7 +196,7 @@ void NetCollisionManager::SendBeginWeaponPodAttract(SlCollisionListener* phantom
 	{
 		return;
 	}
-	::NetMessage_RacerCollision* const message = static_cast<::NetMessage_RacerCollision*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_BeginWeaponPodAttract));
+	NetMessage_RacerCollision* const message = static_cast<NetMessage_RacerCollision*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_BeginWeaponPodAttract));
 	if (message == 0)
 	{
 		return;
@@ -222,7 +220,7 @@ void NetCollisionManager::SendEndWeaponPodAttract(SlCollisionListener* phantom)
 	{
 		return;
 	}
-	::NetMessage_GenericCollidable* const message = static_cast<::NetMessage_GenericCollidable*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_EndWeaponPodAttract));
+	NetMessage_GenericCollidable* const message = static_cast<NetMessage_GenericCollidable*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_EndWeaponPodAttract));
 	if (message == 0)
 	{
 		return;
@@ -282,13 +280,12 @@ NetCollidable::ENetCollidableType NetCollisionManager::GetWeaponNetCollidableTyp
 }
 
 // The three lists (0x200 pods, 0x40 weapons, 0x200 others), all empty, and uids from 1.
-
 NetCollisionManager::NetCollisionManager()
 	: m_continualWeapon(2)
 {
-	m_pPodList = new NetCollidable::NetCollidableList(0x200);
-	m_pWeaponList = new NetCollidable::NetCollidableList(0x40);
-	m_pTriggerList = new NetCollidable::NetCollidableList(0x200);
+	m_pPodList = new NetCollidable::NetCollidableList(512);
+	m_pWeaponList = new NetCollidable::NetCollidableList(64);
+	m_pTriggerList = new NetCollidable::NetCollidableList(512);
 	Reset();
 }
 
@@ -298,7 +295,6 @@ void NetCollisionManager::AddCollidablePhantom(NetCollidable::ENetCollidableType
 	{
 		return;
 	}
-	// the word arithmetic of the original (0x006B0B5A shl ax / or ax)
 	NetCollidable::NetCollidableUID uid;
 	uid.m_value = static_cast<unsigned short>((m_nextUIDIndex[owner]++ << 4) | (owner & 0xF));
 	if (m_nextUIDIndex[owner] >= 0x1000)
@@ -420,7 +416,7 @@ void NetCollisionManager::OnNetMessage_HandleCollision(NetMessage_HandleCollisio
 
 // A racer hit a phantom on the sender's machine: a pod is picked up, a weapon collides, a trigger
 // sends its messages.
-void NetCollisionManager::OnNetMessage_PhantomRacerCollision(::NetMessage_RacerCollision* message)
+void NetCollisionManager::OnNetMessage_PhantomRacerCollision(NetMessage_RacerCollision* message)
 {
 	int racerIndex;
 	NetCollidable::NetCollidableObject* object = 0;
@@ -460,7 +456,7 @@ void NetCollisionManager::OnNetMessage_PhantomRacerCollision(::NetMessage_RacerC
 	}
 }
 
-void NetCollisionManager::OnNetMessage_BeginWeaponPodAttract(::NetMessage_RacerCollision* message)
+void NetCollisionManager::OnNetMessage_BeginWeaponPodAttract(NetMessage_RacerCollision* message)
 {
 	int racerIndex;
 	NetCollidable::NetCollidableObject* object = 0;
@@ -476,7 +472,7 @@ void NetCollisionManager::OnNetMessage_BeginWeaponPodAttract(::NetMessage_RacerC
 }
 
 // The sender's pod stopped attracting.
-void NetCollisionManager::OnNetMessage_EndWeaponPodAttract(::NetMessage_GenericCollidable* message)
+void NetCollisionManager::OnNetMessage_EndWeaponPodAttract(NetMessage_GenericCollidable* message)
 {
 	NetCollidable::NetCollidableObject* const object = message->GetObject();
 	if (object != 0)

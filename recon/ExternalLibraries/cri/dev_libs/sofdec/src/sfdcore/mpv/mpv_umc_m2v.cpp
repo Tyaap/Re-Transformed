@@ -1,22 +1,17 @@
 // CRI MPV: the MPV decoder's macroblock motion compensation into the output frame (umc).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 
-// The macroblock walk of the decoder (the decoder's state is reached by offset): the address
-// (+0x15D8) and column (+0x15E0) advance by 1 - delta, the column wrapping into the rows above
-// (+0x15DC) by the picture width in macroblocks (+0x1464). A predicted macroblock copies its
-// prediction from the forward (+0x14F0, motion +0x1590) or backward (+0x1500, motion +0x15B4)
-// reference, then adds the coded blocks (the pattern +0x15EC).
+// The macroblock walk of the decoder: the address and column advance by 1 - delta, the column wrapping into the rows
+// above by the picture width in macroblocks. A predicted macroblock copies its prediction from the forward (motion) or
+// backward (motion) reference, then adds the coded blocks (the pattern).
 //
-// The names are descriptive; the PC passes the decoder in
-// EAX or ECX (whole-program optimisation).
+// The names are descriptive.
 
 extern "C"
 {
-	extern MpvMcBlockFn* g_mpvmc_Table;                                    // 0x00FDF908
-	extern MpvIdctFn* g_mpvmc_IdctTable;                                   // 0x00FDF90C
+	extern MpvMcBlockFn* g_mpvmc_Table;  // 0x00FDF908
+	extern MpvIdctFn* g_mpvmc_IdctTable;  // 0x00FDF90C
 }
 
 // nothing to finish in this version
@@ -29,7 +24,6 @@ void MPVUMC_EndOfFrame(MpvDecoder* dec)
 {
 }
 
-// (the functions keep their void * parameters: they have C++ link names)
 void MpvDecoder_StepMacroblock(MpvDecoder* dec, int delta)
 {
 	dec->m_address += 1 - delta;

@@ -1,6 +1,4 @@
 // CRI MPV: the motion compensation outputs.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 
@@ -25,8 +23,7 @@ extern "C"
 		dec->m_outputs.m_count = count;
 	}
 
-	// the motion compensation table of a decoder (the decoder in EAX on the PC): six rows on the
-	// buffer at +0xC80, each of 8
+	// the motion compensation table of a decoder: six rows, each on the prediction buffer and of size 8
 	void mpvcmc_InitMcOiTa(MpvDecoder* dec)
 	{
 		dec->m_mcCount2 = dec->m_cond.m_cond5 != 0 ? 4 : -1;
@@ -44,7 +41,7 @@ extern "C"
 		dec->m_mcTable[5].m_size = 8;
 	}
 
-	// a decoder's block buffers (the decoder in EAX)
+	// initialises the motion compensation table of a decoder
 	void MPVCMC_InitObj(MpvDecoder* dec)
 	{
 		mpvcmc_InitMcOiTa(dec);

@@ -1,8 +1,7 @@
 #pragma once
-// Hand-written: the water shaders' texture helpers (recon/Libraries/Water/Common/WaterUtils.cpp). Each
-// water shader definition names four textures by hash (+0x80 cube map, +0x84 depth fog, +0x88
-// normal map, +0x8C flow map; edited as attributes) and keeps the texture nodes they resolve to
-// (SePtr<SeDefinitionTextureNode>, four in a row). The names are descriptive.
+// The water shaders' texture helpers. Each water shader definition names four textures by hash (cube map, depth fog,
+// normal map, flow map; edited as attributes) and keeps the texture nodes they resolve to
+// (SePtr<SeDefinitionTextureNode>, four in a row).
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeMaterial.h"
 #include "SeRender/Common/SeWindow.h"
@@ -29,15 +28,14 @@ struct WaterShaderTextureName
 };
 
 // the texture definition named by a hash, found through the texture manager (none for hash 0)
-int WaterUtils_ResolveTextureNode(SePtr<SeDefinitionTextureNode>& node, const unsigned int& hash);   // 0x004544D0
+int WaterUtils_ResolveTextureNode(SePtr<SeDefinitionTextureNode>& node, const unsigned int& hash);  // 0x004544D0
 // whether a resolved node's texture exists, asking the node to load it first when it does not
-int WaterUtils_IsTextureLoaded(const SePtr<SeDefinitionTextureNode>& node);     // 0x00452B20
+int WaterUtils_IsTextureLoaded(const SePtr<SeDefinitionTextureNode>& node);  // 0x00452B20
 // puts a node's texture (none for no node) into a material's sampler when it changed
 void WaterUtils_SetMaterialTexture(const SePtr<SeDefinitionTextureNode>& node, SlRenderContext& context,
-	SlResPtr<SlMaterial2>& material, unsigned int sampler);   // 0x00461760
+	SlResPtr<SlMaterial2>& material, unsigned int sampler);  // 0x00461760
 
-// a material's shader constant block (the material's +0x58: +0x1C is set while the block is
-// written, the floats are reached through +0x24 -> +0x20); none when the material has no block
+// a material's shader constant block, locked while it is written; none when the material has no block
 inline float* WaterUtils_BeginBlock(SlConstantBuffer* block)
 {
 	if (block == 0)
@@ -52,7 +50,7 @@ inline void WaterUtils_EndBlock(SlConstantBuffer* block)
 {
 	if (block != 0)
 	{
-		block->m_locked = 0;
+		block->Unlock();
 	}
 }
 
@@ -66,8 +64,7 @@ inline void WaterUtils_EndConstants(SlMaterial2* material)
 	WaterUtils_EndBlock(material->m_pConstantBuffers[1]);
 }
 
-// a texture's texel size and size into six constants: 1/width, 0, 0, 1/height, width, height
-// (SlTexture +0xC width, +0x10 height)
+// a texture's texel size and its size, as six constants: 1/width, 0, 0, 1/height, width, height
 inline void WaterUtils_WriteTextureSize(float* constants, const SlTexture* texture)
 {
 	const float width = static_cast<float>(texture->m_width);
@@ -80,7 +77,7 @@ inline void WaterUtils_WriteTextureSize(float* constants, const SlTexture* textu
 	constants[5] = height;
 }
 
-// the pixel constant block (the material's +0x54), as the vertex one above
+// the pixel constant block (the material's), as the vertex one above
 inline float* WaterUtils_BeginPixelConstants(SlMaterial2* material)
 {
 	return WaterUtils_BeginBlock(material->m_pConstantBuffers[0]);
@@ -91,9 +88,7 @@ inline void WaterUtils_EndPixelConstants(SlMaterial2* material)
 	WaterUtils_EndBlock(material->m_pConstantBuffers[0]);
 }
 
-// the colour passes read the view being rendered (context +0x9D0): its camera (+0xB0; near
-// +0x228, far +0x22C), refraction texture (+0x1B4) and depth texture (+0x1C0)
-// a view texture into a material sampler; its size is kept for the half-texel offsets
+// puts a view texture into a material sampler; its size is kept for the half-texel offsets
 inline void WaterUtils_SetViewTexture(SlRenderContext& context, SlMaterial2* material, unsigned int sampler,
 	const SlResPtr<SlTexture>& texture, float& width, float& height)
 {

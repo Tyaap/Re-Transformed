@@ -6,22 +6,21 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeWorkspace/Common/SeProject.h"
 #include "SeResource/Common/SeResource.h"
-
 #include "SlFile/Common/SlFile.h"
 #include "SlFile/Common/SlFileHandle.h"
 #include "SlFile/Common/SlFileHandleMemory.h"
 #include "SlFile/Common/SlFileSystemPackFile.h"
-#include "Libraries/Race/Source/ResourceHandlerSumoTool.h"
+#include "ResourceHandlerSumoTool.h"
 #include "ResourceDataBaseEntry.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlFile/Common/SlFileBanks.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 #include <new>
 #include <string.h>
 #include <windows.h>
 #include <stdio.h>
-#include "ATG/SumoLibraries/Sdk/SlFile/Common/SlFileBanks.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 
 //   0x006FEC00 are elsewhere in the queue)
 //
@@ -32,7 +31,7 @@
 // SumoTool package, 5 a Wwise sound bank (bnk) loaded, 6 one prepared; the type of a name without
 // one comes from its extension (default 1).
 
-SlStringT<char> ResourceManager::m_szDataDirectory;                         // 0x00BD0CF8 (set to "Data\\" by Init)
+SlStringT<char> ResourceManager::m_szDataDirectory;  // 0x00BD0CF8 (set to "Data\\" by Init)
 // the handlers by resource type (0 none, 1 binary, 2 text, 3 Sumo engine, 4 Sumo tool, 5 sound
 // bank, 6 prepared sound bank); the text unload is the binary one
 ResourceManager::UnloadFunc ResourceManager::s_unloadFuncs[7] =
@@ -44,7 +43,7 @@ ResourceManager::UnloadFunc ResourceManager::s_unloadFuncs[7] =
 	&ResourceManager::UnloadSumoToolResource,
 	&ResourceManager::UnloadSoundBank,
 	&ResourceManager::UnPrepareSoundBank
-};    // 0x00B7246C
+};  // 0x00B7246C
 ResourceManager::LoadFunc ResourceManager::s_loadFuncs[7] =
 {
 	0,
@@ -54,14 +53,14 @@ ResourceManager::LoadFunc ResourceManager::s_loadFuncs[7] =
 	&ResourceManager::LoadSumoToolResource,
 	&ResourceManager::LoadSoundBank,
 	&ResourceManager::PrepareSoundBank
-};    // 0x00B72488
+};  // 0x00B72488
 
 namespace
 {
 	struct ExtensionType
 	{
 		const char* m_extension;
-		::eResourceType m_type;
+		eResourceType m_type;
 	};
 
 	const ExtensionType kExtensionTypes[6] =
@@ -162,7 +161,7 @@ int ResourceManager::LoadBinaryResource(ResourceDataBaseEntry* entry, bool)
 	SlFileHandle* const file = SlFile::OpenBinary(entry->m_path, SlFileHandle::kFlag_Read, device, kResourceJobPriority, entry->m_loader);
 	if (file == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\ResourceManager.cpp", 0x1DC);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\ResourceManager.cpp", 476);
 		SlDebugPrintf(SlDebugLevel_Error, "Trying to load file '%s' that no longer exists, will prolly need fixing due to the way HasLoaded() behaves for files that don't exist.",
 			entry->m_path.AsChar());
 		entry->m_failed = 1;
@@ -177,7 +176,7 @@ int ResourceManager::LoadBinaryResource(ResourceDataBaseEntry* entry, bool)
 	}
 	else
 	{
-		entry->m_resource.m_data = new (0x40) unsigned char[file->GetSize()];
+		entry->m_resource.m_data = new (64) unsigned char[file->GetSize()];
 		file->Read(entry->m_resource.m_data, file->GetSize(), 0, 0, 0);
 	}
 	file->Close(0, 0);
@@ -189,7 +188,6 @@ int ResourceManager::LoadBinaryResource(ResourceDataBaseEntry* entry, bool)
 // loads both (type 1); once both are in, RegisterMemoryResidentPackFile makes a memory file of the
 // data and a pack file system over it (the SlFile device bank 1), UnloadMemoryResidentPackFile
 // takes it down again and forgets the pack.
-
 MemoryResidentPackFile::MemoryResidentPackFile()
 {
 }
@@ -215,7 +213,7 @@ MemoryResidentPackFile* ResourceManager::GetMemoryResidentPackFile(const char* p
 int ResourceManager::LoadSumoEngineResource(ResourceDataBaseEntry* entry, bool)
 {
 	entry->m_scene = SeResourceManager::ms_pSE_RTTI_SINGLETON->LoadResourceFile(entry->m_path.AsChar(), kResourceJobPriority, 0, 0,
-		SePtr<SeDefinitionNode >());
+		SePtr<SeDefinitionNode>());
 	return true;
 }
 
@@ -230,7 +228,7 @@ void ResourceManager::UnloadSumoEngineResource(ResourceDataBaseEntry* entry)
 }
 
 // the scene's root node, as a reference of its own
-SePtr<SeNodeBase > SeResourceHandle::GetRoot() const
+SePtr<SeNodeBase> SeResourceHandle::GetRoot() const
 {
 	return m_root;
 }
@@ -238,7 +236,7 @@ SePtr<SeNodeBase > SeResourceHandle::GetRoot() const
 void ResourceManager::UnloadResource(const SlStringT<char>& name)
 {
 	m_lock.Lock();
-	const unsigned int hash = const_cast<SlStringT<char> &>(name).GetHash();
+	const unsigned int hash = const_cast<SlStringT<char>&>(name).GetHash();
 	const ResourceEntryMap::iterator found = m_entries.find(hash);
 	if (found != m_entries.end())
 	{
@@ -246,7 +244,7 @@ void ResourceManager::UnloadResource(const SlStringT<char>& name)
 		if (--entry->m_users == 0)
 		{
 			SlDebugPrintf(SlDebugLevel_Info, "-> ResourceManager::UnloadResource() Ref Count is 0 - %s (%08x)", entry->m_path.AsChar(), entry->m_hash);
-			if (entry->m_type != 0)
+			if (entry->m_type != eResourceType_None)
 			{
 				(this->*s_unloadFuncs[entry->m_type])(entry);
 			}
@@ -260,8 +258,8 @@ void ResourceManager::UnloadResource(const SlStringT<char>& name)
 
 int ResourceManager::IsLoading(const SlStringT<char>& name)
 {
-	const unsigned int hash = const_cast<SlStringT<char> &>(name).GetHash();
-	const ::std::pair<ResourceEntryMap::iterator, ResourceEntryMap::iterator> range = m_entries.equal_range(hash);
+	const unsigned int hash = const_cast<SlStringT<char>&>(name).GetHash();
+	const std::pair<ResourceEntryMap::iterator, ResourceEntryMap::iterator> range = m_entries.equal_range(hash);
 	if (range.first == m_entries.end())
 	{
 		return 0;
@@ -322,7 +320,7 @@ ResourceData* ResourceManager::GetResource(const SlStringT<char>& name)
 	{
 		return 0;
 	}
-	if (entry->m_type == 3 && entry->m_resource.m_data == 0 && entry->m_scene.Get() != 0 && entry->m_scene->m_loaded != 0)
+	if (entry->m_type == eResourceType_SumoEngine && entry->m_resource.m_data == 0 && entry->m_scene.Get() != 0 && entry->m_scene->m_loaded != 0)
 	{
 		SeNodeBase* const root = entry->m_scene->GetRoot().Get();
 		if (root != 0 && (root->DerivesFrom(SeProject::m_SE_RTTI) != 0 || root->DerivesFrom(SeFile::m_SE_RTTI) != 0))
@@ -431,11 +429,10 @@ ResourceManager::~ResourceManager()
 
 // Loading and unloading. A resource already known gains a user; a new one gets an entry for its
 // full path under its hash and, when it has a type, is handed to the type's loader.
-
-unsigned int ResourceManager::InternalLoadResource(const SlStringT<char>& name, ::eResourceType type, bool async)
+unsigned int ResourceManager::InternalLoadResource(const SlStringT<char>& name, eResourceType type, bool async)
 {
 	m_lock.Lock();
-	const unsigned int hash = const_cast<SlStringT<char> &>(name).GetHash();
+	const unsigned int hash = const_cast<SlStringT<char>&>(name).GetHash();
 	const ResourceEntryMap::iterator found = m_entries.find(hash);
 	if (found == m_entries.end())
 	{
@@ -446,7 +443,7 @@ unsigned int ResourceManager::InternalLoadResource(const SlStringT<char>& name, 
 		entry->m_path = path;
 		entry->m_users = 1;
 		entry->m_hash = hash;
-		if (entry->m_type != 0)
+		if (entry->m_type != eResourceType_None)
 		{
 			m_entries.insert(ResourceEntryMap::value_type(hash, entry));
 			(this->*s_loadFuncs[entry->m_type])(entry, async);
@@ -461,18 +458,17 @@ unsigned int ResourceManager::InternalLoadResource(const SlStringT<char>& name, 
 }
 
 // Construction and teardown.
-
 ResourceManager::ResourceManager()
 {
 }
 
-unsigned int ResourceManager::LoadResource(const SlStringT<char>& name, ::eResourceType type, bool async)
+unsigned int ResourceManager::LoadResource(const SlStringT<char>& name, eResourceType type, bool async)
 {
-	::eResourceType kind = type;
-	if (kind == ::eResourceType_None)
+	eResourceType kind = type;
+	if (kind == eResourceType_None)
 	{
 		SlStringT<char> extension(name.GetFileExt());
-		kind = ::eResourceType_Binary;
+		kind = eResourceType_Binary;
 		if (extension.GetLength() > 0)
 		{
 			for (unsigned int i = 0; i < 6; ++i)
@@ -490,8 +486,8 @@ unsigned int ResourceManager::LoadResource(const SlStringT<char>& name, ::eResou
 
 int ResourceManager::LoadMemoryResidentPackFile(const char* pack, const SlStringT<char>& mount, const SlStringT<char>& root)
 {
-	char toc[0x100];
-	char data[0x100];
+	char toc[256];
+	char data[256];
 	sprintf(toc, "%s.toc", pack);
 	sprintf(data, "%s.m00", pack);
 	const bool present = FileExists(SlStringT<char>(toc)) && FileExists(SlStringT<char>(data));
@@ -508,15 +504,14 @@ int ResourceManager::LoadMemoryResidentPackFile(const char* pack, const SlString
 	record->m_device = 0;
 	record->m_fileRef = 0;
 	m_packs.push_back(record);
-	g_pResourceManager->InternalLoadResource(SlStringT<char>(toc), ::eResourceType_Binary, false);
-	g_pResourceManager->InternalLoadResource(SlStringT<char>(data), ::eResourceType_Binary, false);
+	g_pResourceManager->InternalLoadResource(SlStringT<char>(toc), eResourceType_Binary, false);
+	g_pResourceManager->InternalLoadResource(SlStringT<char>(data), eResourceType_Binary, false);
 	return 1;
 }
 
 // A SumoTool package (type 4): the loader event and the load set are made here, and a load that
 // cannot start deletes the set and marks the entry as failed. The set's memory is the SumoTool
 // allocator's.
-
 void* SiffLoadSet::operator new(unsigned int size)
 {
 	return SumoToolGlobalMalloc(size, 1, 0, 0);

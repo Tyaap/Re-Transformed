@@ -3,24 +3,21 @@
 // query asks the setup's batch callback for the water at each point; unless the water's flags keep
 // its flow, the flow across is faded out by 20 mph (only across the boat's forward axis with the
 // "Flow Forwards Only" debug toggle); each water point gets its viscosity level from its flags.
-//
-// Calling conventions: whole-program optimisation passes the test (and the radii) in registers;
-// written as ordinary members (differs by design).
 #include "SlMemory/Common/SlMemory.h"
 #include "BoatDrag.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "SlPhysics/Common/Boat/SlBoatWaterTest.h"
+#include "SlBoatWaterTest.h"
 #include "BoatSetup.h"
-#include "SlPhysics/Common/Boat/SlBoatSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlBoatSetup.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 using namespace SlSimdMath;
 
-// BoatPhysicsDebugToggles, "Flow Forwards Only" (never set in the PC build)
-unsigned int g_BoatFlowForwardsOnly;                             // 0x00EC2024
+// BoatPhysicsDebugToggles, "Flow Forwards Only"
+unsigned int g_BoatFlowForwardsOnly;  // 0x00EC2024
 
 namespace
 {

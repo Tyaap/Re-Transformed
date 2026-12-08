@@ -1,16 +1,15 @@
 // The reader (0x100 bytes): its state (1 finding, 2 reading, 3 done, 4 failed), the user's 16 byte id
 // from the locals, the table and column, the rankings, the user's row (a 0x90 byte record whose word
 // is 1 once read), the leaderboard and its two call results (the row and find).
-// The constructor, RequestEntries and Read are written as ordinary members.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/NetBoardsReadLocals.h"
+#include "NetBoardsReadLocals.h"
 #include "NetLocals.h"
 #include "SumoNetBoardIds.h"
 #include "SumoNetBoardsSteam.h"
 #include <new>
 
 // the leaderboard's id by table and column
-extern "C" const unsigned int* const g_NetBoardsReadUser_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };   // 0x00A61D50
+extern "C" const unsigned int* const g_NetBoardsReadUser_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A61D50
 
 SumoNet::NetBoardsReadLocals::NetBoardsReadLocals()
 {
@@ -37,7 +36,7 @@ void SumoNet::NetBoardsReadLocals::Read(const SumoNet::NetLocals& locals, NetBoa
 		m_table = table;
 		m_column = column;
 		m_pRankings = rankings;
-		memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, 0x10);
+		memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, sizeof(m_localUser.m_bytes));
 		m_state = StateType_Finding;
 		m_leaderboard = 0;
 		const SteamAPICall_t call = SumoNetBoardsSteam::FindLeaderboard(g_NetBoardsReadUser_BoardIds[table][column]);

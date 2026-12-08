@@ -1,10 +1,9 @@
 // The animation library's resource handlers: an animation needs
-// nothing done when it loads or unloads (both handlers are the same as the other
-// "return 0" functions).
+// nothing done when it loads or unloads.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlAnimRegistration.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 
 void SlAnimRegistration::Init()
 {

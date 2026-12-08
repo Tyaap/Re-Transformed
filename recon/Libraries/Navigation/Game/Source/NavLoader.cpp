@@ -1,15 +1,14 @@
-#include "Libraries/Navigation/Game/Source/KSiffLoader.h"
+#include "KSiffLoader.h"
 #include "NavLoader.h"
-
 #include "Navigation.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <map>
 #include "SlFile/Common/SlHeapAllocator.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Navigation/Game/Source/SiffLoader_NavigationData.h"
+#include "SiffLoader_NavigationData.h"
+#include <map>
 
-NavLoader g_NavLoader;                                                    // 0x00EC203C
-int g_Navigation_ExposedValues;                                              // 0x00E9A314 (the debug values ExposeValues names "Navigation")
+NavLoader g_NavLoader;  // 0x00EC203C
+int g_Navigation_ExposedValues;  // 0x00E9A314 (the debug values ExposeValues names "Navigation")
 
 void NavLoader::SetupNavData(void* data, unsigned int size)
 {

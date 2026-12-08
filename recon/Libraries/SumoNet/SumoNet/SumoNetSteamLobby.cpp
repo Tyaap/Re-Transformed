@@ -6,10 +6,10 @@
 #include "NetMatch.h"
 #include "NetMatchOptionsState.h"
 #include "NetSteamLobby.h"
-#include <stdio.h>
-#include <steam_api.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "Game/PcDx9/RaceApp_Platform.h"
+#include <stdio.h>
+#include <steam_api.h>
 
 class CSteamID;
 struct LobbyChatUpdate_t;

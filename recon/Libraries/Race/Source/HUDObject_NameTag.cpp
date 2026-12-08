@@ -3,18 +3,15 @@
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "Racer.h"
+#include "GameConfig.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "World.h"
 #include "HUDObject_NameTag.h"
-
 #include "NavTagParams.h"
 #include "HUDObjectNames.h"
-#include <stdio.h>
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "HUDObject_GMBattle.h"
 #include "SlCore/Common/SlColour.h"
 #include "SeCore/Common/SePtr.h"
@@ -24,33 +21,35 @@
 #include "PartyManager.h"
 #include "CSizedStringGen.inl"
 #include "SlMemory/Common/SlMemory.h"
-#include <math.h>
 #include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
 
-float g_NameTag_FrameOffsetY = 47.0f;                                 // 0x00BA2690  (47)
-float g_NameTag_IconCharWidth = 37.0f;                                // 0x00BA2694  (37)
-float g_NameTag_FrameOffsetX = 37.0f;                                 // 0x00BA2698  (37)
-float g_NameTag_ScreenScaleX = 0.00078125f;                           // 0x00BA269C  (1 / 1280)
-float g_NameTag_ScreenScaleY = 0.0013888889f;                         // 0x00BA26A0  (1 / 720)
-float g_NameTag_IconSpinTime = 1.5f;                                  // 0x00BA26A4  (1.5)
-unsigned int g_NameTag_IconSpins = 4;                                 // 0x00BA26A8  (4)
-float g_NameTag_ColourDefault = 0.05f;                                // 0x00BA26AC  (0.05)
-int g_NameTag_LifeBlinkCount = 15;                                    // 0x00BA26B0
-float g_NameTag_FadeTime = 0.2f;                                      // 0x00BA26B4  (0.2)
-float g_NameTag_SizeLarge = 80.0f;                                    // 0x00BA26B8  (80)
-float g_NameTag_SizeSmall = 65.0f;                                    // 0x00BA26BC  (65)
-float g_NameTag_IconSize = 30.0f;            // 0x00BA26C0  (30)
-float g_NameTag_WeaponIconScale = 1.0f;                               // 0x00BA272C  (1)
-float g_NameTag_WeaponIconY = 2.0f;                                   // 0x00BA2730  (2)
-float g_NameTag_WeaponIconPadding = 15.0f;                            // 0x00BA2734  (15)
-float g_NavTag_OffsetA = 31.0f;                                       // 0x00BA2738  (31)
-float g_NavTag_OffsetB = 23.0f;                                       // 0x00BA273C  (23)
-float g_NavTag_OffsetC = 23.0f;                                              // 0x00BA2740  (23)
+float g_NameTag_FrameOffsetY = 47.0f;  // 0x00BA2690  (47)
+float g_NameTag_IconCharWidth = 37.0f;  // 0x00BA2694  (37)
+float g_NameTag_FrameOffsetX = 37.0f;  // 0x00BA2698  (37)
+float g_NameTag_ScreenScaleX = 0.00078125f;  // 0x00BA269C  (1 / 1280)
+float g_NameTag_ScreenScaleY = 0.0013888889f;  // 0x00BA26A0  (1 / 720)
+float g_NameTag_IconSpinTime = 1.5f;  // 0x00BA26A4  (1.5)
+unsigned int g_NameTag_IconSpins = 4;  // 0x00BA26A8  (4)
+float g_NameTag_ColourDefault = 0.05f;  // 0x00BA26AC  (0.05)
+int g_NameTag_LifeBlinkCount = 15;  // 0x00BA26B0
+float g_NameTag_FadeTime = 0.2f;  // 0x00BA26B4  (0.2)
+float g_NameTag_SizeLarge = 80.0f;  // 0x00BA26B8  (80)
+float g_NameTag_SizeSmall = 65.0f;  // 0x00BA26BC  (65)
+float g_NameTag_IconSize = 30.0f;  // 0x00BA26C0  (30)
+float g_NameTag_WeaponIconScale = 1.0f;  // 0x00BA272C  (1)
+float g_NameTag_WeaponIconY = 2.0f;  // 0x00BA2730  (2)
+float g_NameTag_WeaponIconPadding = 15.0f;  // 0x00BA2734  (15)
+float g_NavTag_OffsetA = 31.0f;  // 0x00BA2738  (31)
+float g_NavTag_OffsetB = 23.0f;  // 0x00BA273C  (23)
+float g_NavTag_OffsetC = 23.0f;  // 0x00BA2740  (23)
 
 namespace HUD
 {
@@ -67,8 +66,7 @@ namespace HUD
 	{
 		const char kWidestName[] = "WWWWWWWWWWWWWWWW";
 
-		// kept: the scene object of a HUD object row in the tag's viewport column (a call: the hash is read before the
-		// scene manager fetch at every site).
+		// the hash of a HUD object row in the tag's viewport column.
 		unsigned int ObjectHash(const HUDObject* tag, int row)
 		{
 			return g_HUDObjectNames[row].m_hashes[tag->m_viewColumn];
@@ -360,19 +358,19 @@ namespace HUD
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID), OverrideType_Alpha);
 	}
 
-// a cleared parameter record
+	// a cleared parameter record
 	NameTagParams::NameTagParams()
 	{
 		memset(this, 0, sizeof(NameTagParams));
 	}
 
-// Refresh flags the tag for an update; SetRacerInfo gives it a racer info: the
-// racer is dropped and the tag named after the given name or the info's.
+	// Refresh flags the tag for an update.
 	void HUDObject_NameTag::Refresh()
 	{
 		m_refresh = 1;
 	}
 
+	// SetRacerInfo gives the tag a racer info: the racer is dropped and the tag named after the given name or the info's.
 	void HUDObject_NameTag::SetRacerInfo(int info, const char* name)
 	{
 		m_pRacerInfo = reinterpret_cast<RacerInfo*>(info);
@@ -389,11 +387,6 @@ namespace HUD
 		SetName(m_pRacerInfo->m_pDisplayName);
 	}
 
-// The colour setters and the lives display. A racer with lives (the maximum, the lives left) shows either up to three hearts
-// (blinking for twice the exposed blink count when newly shown) or the life bar (keyframed to the share left; a flag asks for
-// the bar), tinted by the battle health colour; without lives they are hidden. The name text is tinted white for an all star,
-// a fixed colour while targeted / locked, the plain health colour when the racer had lives, else the viewport's colour for a
-// local player.
 	void HUDObject_NameTag::OverrideColour(HUD::ObjectID object, const SlColour<0, 1, 2, 3>& colour) const
 	{
 		CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(ObjectHash(this, object));
@@ -419,6 +412,11 @@ namespace HUD
 		}
 	}
 
+	// The lives display. A racer with lives (the maximum, the lives left) shows either up to three hearts
+	// (blinking for twice the exposed blink count when newly shown) or the life bar (keyframed to the share left; a flag asks for
+	// the bar), tinted by the battle health colour; without lives they are hidden. The name text is tinted white for an all star,
+	// a fixed colour while targeted / locked, the plain health colour when the racer had lives, else the viewport's colour for a
+	// local player.
 	void HUDObject_NameTag::UpdateLives(const HUD::NameTagParams& params)
 	{
 		const int hearts[3] = { m_hashes.m_hearts, static_cast<int>(m_hashes.m_hearts1), static_cast<int>(m_hashes.m_hearts2) };
@@ -435,8 +433,7 @@ namespace HUD
 					const SlColour<0, 1, 2, 3> tint = HUD::HUDObject_GMBattle::GetHealthColourFromRatio(ratio, 1);
 					m_plainColour = HUD::HUDObject_GMBattle::GetHealthColourFromRatio(ratio, 0);
 					const unsigned int bar = ObjectHash(this, m_hashes.m_bar);
-					SceneManager* const keyScenes = ToolSceneManager();
-					keyScenes->SetObjectKeyframeByHash(bar, HUDHash_KEYFRAME_1, 0x3AC155D2, ratio, true);
+					ToolSceneManager()->SetObjectKeyframeByHash(bar, HUDHash_KEYFRAME_1, 0x3AC155D2, ratio, true);
 					OverrideColour(static_cast<HUD::ObjectID>(m_hashes.m_bar), tint);
 					for (unsigned int i = 0; i < 3; ++i)
 					{
@@ -534,7 +531,7 @@ extern const unsigned int g_WeaponIconHashes[17] = {
 	0xB3FD4EB0u, 0x616B578Cu, 0x82D094B2u, 0xFD069F09u, 0x88932C7u, 0xACFE538Eu, 0x63C30914u, 0x3B0051C1u,
 	0xD7868C81u, 0x1E1FA3ACu, 0xAA1AE7C2u, 0x4AC14A4u, 0x5FCAD096u, 0x1BBCD451u, 0xE4DB7EE5u, 0x30261ECAu,    // "Droplets_Weapon_Lock_Exclamation.tga"
 	0xABE448u
-};                             // 0x00A30460
+};  // 0x00A30460
 
 namespace HUD
 {
@@ -668,7 +665,9 @@ namespace HUD
 		const float offsetB = -g_NavTag_OffsetB * scale;
 		const float offsetA = -g_NavTag_OffsetA * scale;
 		HUDObject_NameTag::OffsetXYByRotation(params.m_rotation, offsetA, offsetC, offsetB, &rect, &state->m_x, &state->m_y);
-		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID), static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
+		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
+			static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha |
+			OverrideType_Depth));
 		CurrentKeyFrameState* const iconState = ToolSceneManager()->GetObjectState(ObjectHash(this, m_icon));
 		if (iconState != 0)
 		{
@@ -726,13 +725,14 @@ namespace HUD
 		OverrideRotation(static_cast<HUD::ObjectID>(m_hashes.m_frameRow), rotation);
 		OverrideRotation(static_cast<HUD::ObjectID>(m_hashes.m_frameRow2), rotation);
 		OffsetXYByRotation(rotation, scale * frameY, frameW * scale, scale * frameX, &rect, &state->m_x, &state->m_y);
-		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID), static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
+		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
+			static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
 	}
 
 	HUDObject_NameTag::HUDObject_NameTag(const char* name, unsigned int index, HUD::ObjectID object, const HUD::NameTagSumoToolHashes& hashes)
 		: HUDObject(name, index, object, HUDHash_None, HUDHash_None,
 			HUDHash_None, HUDHash_None),
-		m_hashes(hashes), m_nameText(0x32)
+		m_hashes(hashes), m_nameText(50)
 	{
 		ResetState();
 	}
@@ -811,14 +811,14 @@ namespace HUD
 		const CObjectEntry* const entry = ToolSceneManager()->GetSumoObject(hash);
 		if (entry != 0)
 		{
-			// the scene's vertical scale (its third transform's y scale, as ControlScheme's SceneShift)
+			// the scene's vertical scale (its third transform's y scale)
 			inverseScale = entry->m_pScene->m_transforms[2].m_matrix[4];
 			if (inverseScale != 0.0f)
 			{
 				inverseScale = 1.0f / inverseScale;
 			}
 		}
-		const SePtr<SeWindowNode > viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
+		const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
 		const SeWindowNode* const window = viewport.Get();
 		if (window != 0)
 		{
@@ -839,9 +839,8 @@ namespace HUD
 		}
 	}
 
-// Update: the fade timer runs down to zero; each of the three blinking parts (the object types, blinks left, their timers)
-// with blinks left counts its timer down and, when it runs out, takes a blink (again) and is shown on even and hidden on odd
-// counts (the viewport's object of its type).
+	// Update runs the fade down to zero. Each of the three blinking parts with blinks left counts its timer down and, when
+	// it runs out, takes a blink and is shown on an even and hidden on an odd blink count (the viewport's object of its type).
 	void HUDObject_NameTag::Update(float dt)
 	{
 		const unsigned int types[3] = { static_cast<unsigned int>(m_hashes.m_hearts), m_hashes.m_hearts1, m_hashes.m_hearts2 };
@@ -869,7 +868,7 @@ namespace HUD
 				const unsigned int object = g_HUDObjectNames[types[i]].m_hashes[static_cast<unsigned int>(m_viewColumn)];
 				if ((m_lifeBlink[i] & 1) == 0)
 				{
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(object, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(object, true);
 				}
 				else
 				{

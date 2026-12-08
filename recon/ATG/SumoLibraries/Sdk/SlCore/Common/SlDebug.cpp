@@ -1,27 +1,25 @@
-#include "SlCore/Common/SlDebug.h"
-
+#include "SlDebug.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
+#include "SlMutex.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
 #include <intrin.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlDebug.h"
 
 typedef void (*SlDebugOutputFn)(const char* text, const char* prefix, int channel, int flags, unsigned int level);
 
 void SlDebug_DefaultOutput(const char* text, const char* prefix, int channel, int direct, unsigned int level);
-SlDebugOutputFn g_SlDebugOutput = SlDebug_DefaultOutput;                                     // 0x00B11E74
-SlMutex g_SlDebugLock;                                      // 0x00BC5910
-SlThread::TweakCallback SlThread::ms_pTweakCallback[4];                         // 0x00BC592C
-static int g_nOldNumberOfTweaks = -1;                                    // 0x00B11E78 (-1 before the first thread)
+SlDebugOutputFn g_SlDebugOutput = SlDebug_DefaultOutput;  // 0x00B11E74
+SlMutex g_SlDebugLock;  // 0x00BC5910
+SlThread::TweakCallback SlThread::ms_pTweakCallback[4];  // 0x00BC592C
+static int g_nOldNumberOfTweaks = -1;  // 0x00B11E78 (-1 before the first thread)
 
 SlDebugListenerList* SlDebug_GetListeners();
 
-SlDebugListenerList g_SlDebugListeners;                                   // 0x00BC5950 (constructed at start-up)
+SlDebugListenerList g_SlDebugListeners;  // 0x00BC5950 (constructed at start-up)
 
 void SlDebug_DefaultOutput(const char* text, const char* prefix, int channel, int direct, unsigned int level)
 {
@@ -145,7 +143,7 @@ char* SlDebug_Format(char* buffer, unsigned int bufferSize, unsigned int prefixL
 
 int SlDebug_VPrintfNoLevel(int channel, const char* format, va_list args)
 {
-	char buffer[0x2000];
+	char buffer[8192];
 	int length;
 	char* const text = SlDebug_Format(buffer, sizeof(buffer), 0, 0, format, args, &length);
 	g_SlDebugOutput(text, 0, channel, 1, SlDebugLevel_NoLevel);
@@ -179,7 +177,7 @@ int SlDebugPrintfNoLevel(const char* format, ...)
 	return 0;
 }
 
-// the length written, 0 when nothing is (0x006058A2, 0x006059E1)
+// the length written, 0 when nothing is
 int SlDebug_VPrintf(unsigned int level, int channel, const char* format, va_list args)
 {
 	if (g_pGlobalAllocator == 0)
@@ -261,7 +259,7 @@ void SlThread::TweakParams(SlThreadCreationParams& params)
 	}
 	char shortName[64];
 	int length = 0;
-	for (char c = *name; c != 0 && c != '#' && length < 0x3F; c = *++name)
+	for (char c = *name; c != 0 && c != '#' && length < 63; c = *++name)
 	{
 		shortName[length++] = c;
 	}
@@ -312,7 +310,7 @@ void SlDebugListenerList::Notify(unsigned int level, const char* prefix, const c
 	}
 }
 
-// the list cleared under its lock; the lock and then the vector (+0) are destroyed as members
+// the list cleared under its lock; the lock and then the vector are destroyed as members
 SlDebugListenerList::~SlDebugListenerList()
 {
 	const SlMutexLock lock(m_lock);

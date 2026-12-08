@@ -1,7 +1,7 @@
 #pragma once
-// Hand-written. A vehicle's Wwise RTPC (VehicleAudioBase::AddParamMap / SetParam). The vehicle audio record holds one RTPC name per parameter and vehicle, read from
-// the "<Car|Plane|Boat>_<suffix>" columns in this order (GameDatabase vehicle audio loader).
-// Known: the values and the column each comes from. Assumed: the names (the column suffixes).
+// A vehicle's Wwise RTPC (VehicleAudioBase::AddParamMap / SetParam). The vehicle audio record holds one RTPC name per
+// parameter and vehicle, read from the "<Car|Plane|Boat>_<suffix>" columns in this order (GameDatabase vehicle audio
+// loader). Guessed: the names (the column suffixes).
 enum VehicleAudioParams
 {
 	VehicleAudioParams_Rpm = 0,

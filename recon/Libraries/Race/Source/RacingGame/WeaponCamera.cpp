@@ -2,49 +2,44 @@
 #include "WeaponObject_Mine.h"
 #include "WeaponObject_RCHomingMissile.h"
 #include "WeaponObject_Rocket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "WeaponCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "GameAudioManager.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <math.h>
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Water/Common/WaterSceneTaskHD.h"
 #include "Libraries/Race/Source/JumboMapHUD.h"
-
 #include "SeRender/Common/SePrimManager.h"
 #include "SeRender/Common/SeMaterial.h"
 #include "SlRender/Common/SlRenderState.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "RaceHandler.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SeRender/Common/SeTexture.h"
 #include "SeRender/Common/SeWindowNodeCreationParams.h"
 #include "SlCore/Common/SlColourf.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/WeaponEffect_IceCannon.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Track.h"
@@ -52,20 +47,21 @@
 #include "Libraries/Race/Source/StateMachine.h"
 #include "Libraries/Race/Source/BehaviourRespot.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SeMenu;
 
-SePtr<SeWindowNode> WeaponCamera::ms_pDRCWindow;              // 0x00BC79B4
+SePtr<SeWindowNode> WeaponCamera::ms_pDRCWindow;  // 0x00BC79B4
 
-WeaponCamera* g_WeaponCamera_Instance;                              // 0x00BC7968  set by OnCreate
-char g_WeaponCamera_Initialised;                                             // 0x00BC796C
+WeaponCamera* g_WeaponCamera_Instance;  // 0x00BC7968  set by OnCreate
+char g_WeaponCamera_Initialised;  // 0x00BC796C
 
 namespace
 {
@@ -89,8 +85,6 @@ WeaponCamera::CameraOffset g_WeaponCamera_Offsets[3] = { { 2.75f, 1.25f, 1.25f, 
 static const SlSimdMath::SlMatrix4& BlendMatrices(const SlSimdMath::SlMatrix4& a, const SlSimdMath::SlMatrix4& b, SlSimdMath::SlMatrix4& out, float t)  // 0x00685460
 {
 	using namespace SlSimdMath;
-	// a and b arrive in ECX / EDX (whole program optimisation; __fastcall is the nearest); the
-	// blend is returned in EAX
 	const SlVec bt = SlVec::Splat(t);
 	const SlVec as = SlVec::Splat(1.0f - t);
 	(SlVec(b.row[1]) * bt + SlVec(a.row[1]) * as).Store(out.row[1]);
@@ -138,29 +132,29 @@ int WeaponCamera::GetRealWeaponType(const WeaponObject* weapon)
 {
 	switch (weapon->m_type)
 	{
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 		return kCameraKind_FirstPlace;
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_NON_HOMING_ROCKET_ALT:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_WATER_ICE_CANNON_ALT:
-	case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_NON_HOMING_ROCKET_ALT:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT:
+	case kWPN_AIR_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON_ALT:
 		return kCameraKind_Rocket;
-	case ::kWPN_FLIPPY:
+	case kWPN_FLIPPY:
 		return kCameraKind_Flippy;
-	case ::kWPN_BOOST:
+	case kWPN_BOOST:
 		return kCameraKind_Boost;
-	case ::kWPN_SHIELD:
-	case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD:
+	case kWPN_SUPER_GLOVE:
 		return kCameraKind_Shield;
-	case ::kWPN_MINE:
+	case kWPN_MINE:
 		return kCameraKind_Mine;
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 		return kCameraKind_Firework;
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		return kCameraKind_Blast;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		return kCameraKind_Warp;
 	case KWPN_RC_HOMING_MISSILE:
 		return kCameraKind_RCMissile;
@@ -327,11 +321,10 @@ void WeaponCamera::EnsureWindowIsDisabled()
 // A launched weapon is followed on the second screen when that screen is the player's own (not acting as the primary,
 // no clone player), the weapon is a real projectile type of a gamepad racer and nothing is followed yet: any weapon
 // sound still playing stops and the new weapon's starts on its owner's output.
-
 void WeaponCamera::WeaponLaunched(WeaponObject* weapon)
 {
 	if (SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary != 0 || g_GameConfig.m_secondaryScreenUser >= 0 ||
-		weapon->m_type >= 0x28)
+		weapon->m_type >= kWPN_MAX_TYPES)
 	{
 		return;
 	}
@@ -378,7 +371,7 @@ void WeaponCamera::WeaponLaunched(WeaponObject* weapon)
 	SlDebugPrintfNoLevel("**AUDIO** Starting DRC Weapon (%s)\n", audio->m_events[kWeaponEvent_StartOnSecondScreen]);
 }
 
-SePtr<SeDefinitionMaterialNode > WeaponCamera::GetMaterial() const
+SePtr<SeDefinitionMaterialNode> WeaponCamera::GetMaterial() const
 {
 	return m_material;
 }
@@ -387,7 +380,7 @@ SePtr<SeDefinitionMaterialNode > WeaponCamera::GetMaterial() const
 // the bits of the mask are the callback's).
 bool WeaponCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const PosData* vertices)
 {
-	const SePtr<SeDefinitionMaterialNode > material(m_pCamera->GetMaterial().Get());
+	const SePtr<SeDefinitionMaterialNode> material(m_pCamera->GetMaterial().Get());
 	if (material.Get() == 0)
 	{
 		return true;
@@ -425,7 +418,7 @@ bool WeaponCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const Pos
 	return true;
 }
 
-// the weapon manager's hook: only when the camera exists
+// the weapon manager's destroy hook: only when the camera exists
 void WeaponCamera::NotifyWeaponDestroyed(WeaponObject* weapon)
 {
 	if (g_WeaponCamera_Instance != 0)
@@ -434,7 +427,7 @@ void WeaponCamera::NotifyWeaponDestroyed(WeaponObject* weapon)
 	}
 }
 
-// The weapon manager's hook: only when the camera exists.
+// The weapon manager's launch hook: only when the camera exists.
 void WeaponCamera::NotifyWeaponLaunched(WeaponObject* weapon)
 {
 	if (g_WeaponCamera_Instance != 0)
@@ -458,11 +451,6 @@ WeaponCamera::WeaponCamera()
 	m_callbacksInstalled = 0;
 	m_followingRacer = false;
 }
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
 
 SE_RTTI* WeaponCamera::GetSE_RTTI() const
 {
@@ -499,7 +487,7 @@ SeManagerBase* WeaponCamera::GetManager() const
 	return 0;
 }
 
-void WeaponCamera::SetJumboMapHUD(SePtr<JumboMapHUD > hud)
+void WeaponCamera::SetJumboMapHUD(SePtr<JumboMapHUD> hud)
 {
 	m_pJumboMapHUD = hud;
 }
@@ -552,16 +540,16 @@ void WeaponCamera::TrackObject(const SlSimdMath::SlMatrix4& matrix, const Camera
 	SlMatrix4A camera;
 	SlMatrix4_FromDirection(&camera.AsMatrix4(), look, matrix.row[1], position);
 	SeInstanceCameraNode* const node = m_camera.Get();
-	SlSimdMath::CopyMatrix(node->m_local, camera.AsMatrix4());
+	CopyMatrix(node->m_local, camera.AsMatrix4());
 	node->m_bLocalChanged = 1;
 	node->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_camera.Get()->m_initialMatrix, m_camera.Get()->m_local);
+		CopyMatrix(m_camera.Get()->m_initialMatrix, m_camera.Get()->m_local);
 	}
 }
 
-// OnCreate (node flag 0x2000 cleared): the first weapon camera joins the scene root and makes the
+// the first weapon camera joins the scene root and makes the
 // shared grey "WeaponWindow" window (0x8 render mask, a 320x180 render texture, mirrored with the
 // tracks) for the window manager and the water task, with its own camera (fov 70, aspect 1, near
 // 0.5, far 50000, flag 0x20000), the material on the texture and its render callback; no weapon
@@ -588,7 +576,7 @@ int WeaponCamera::OnCreate()
 	window.m_addRootScene = 1;
 	window.m_useToneMapping = 1;
 	window.m_hasShadowQuality = 1;
-	window.m_shadowSize = 0x40;
+	window.m_shadowSize = 64;
 	window.m_shadowQuality = 0;
 	window.m_shadowsEnabled = 0;
 	window.m_noMotionBlur = 1;
@@ -714,7 +702,7 @@ void WeaponCamera::OnUpdate()
 	const Racer* const player = RaceHandler::GetRacerOfControlType(EControlType_Pad1);
 	if (player != 0)
 	{
-		const SePtr<SeWindowNode > viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(player).Get());
+		const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(player).Get());
 		if (viewport.Get() != 0 && ms_pDRCWindow.Get() != 0)
 		{
 			ms_pDRCWindow->m_renderMask = viewport->m_renderMask;
@@ -757,7 +745,6 @@ void WeaponCamera::OnUpdate()
 			TrackObject(m_lastWeaponMatrix, offset);
 			m_offset = offset;
 			return;
-			break;
 		}
 		}
 	}
@@ -768,7 +755,7 @@ void WeaponCamera::OnUpdate()
 		{
 			RaceHandler::m_pTrack->UpdateTrackPortals(ms_pDRCWindow->m_renderMask, m_pRacer->m_lineTracker.GetTrackDist(), 5);
 		}
-		const SlSimdMath::SlMatrix4& world = m_pRacer->GetEntity(::eVehicleType_Current)->m_world;
+		const SlSimdMath::SlMatrix4& world = m_pRacer->GetEntity(eVehicleType_Current)->m_world;
 		SlSimdMath::SlMatrix4 target;
 		target.row[0] = world.row[0];
 		target.row[1] = world.row[1];

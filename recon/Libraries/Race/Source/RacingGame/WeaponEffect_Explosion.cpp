@@ -4,30 +4,27 @@
 #include "WeaponEffect_Base.h"
 #include "WeaponEffect_Explosion.h"
 #include "Libraries/Race/Source/WeaponSetup_Explosion.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponType.h"
 #include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "GameEffectsManager.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
 #include "WeaponHelpers.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-// An explosion hit: the weapon type picks which block of the weapon effect setup this effect uses (SetEffectSetup), the setup's
-// reaction (of WeaponSetup_Explosion) decides in UpdateEffect whether the hit is blocked, detonated or both with collision kind
-// 0x10.
-// The members (m_bHitBlocked, m_bDetonated, m_collisionKind, m_pOwner, m_weaponType, m_secondaryType, m_pExplosionSetup) are named
-// in w31.overrides.csv; kSetup_* are the block offsets of the setup table; g_WeaponEffect_Base_m_setup_Bytes is the static
-// WeaponEffect_Base::m_setup (its type is not known).
+// An explosion hit: the weapon type picks which block of the weapon effect setup this effect uses
+// (InitialiseSetupParams), the setup's reaction (of WeaponSetup_Explosion) decides in UpdateEffect whether
+// the hit is blocked, detonated, or reflected (detonated with collision kind kCollisionKind_Reflect).
 
 namespace
 {
-	// weapon types whose setup block differs from the default one (3 * 0x80)
+	// the index of the setup block each weapon type uses (kSetup_Default for the rest)
 
 	// Guessed: the names.
 	enum
@@ -46,7 +43,7 @@ namespace
 void WeaponEffect_Explosion::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_Explosion;
+	m_statusMask = status_Explosion;
 	m_bHitBlocked = 0;
 	m_bDetonated = 0;
 	m_pOwner = 0;
@@ -120,13 +117,13 @@ void WeaponEffect_Explosion::SetExplosionData(Racer* owner, WeaponType type, Wea
 
 unsigned int WeaponEffect_Explosion::GetSlowdownHalved(int effectHash)
 {
-	return effectHash == static_cast<int>(FM_BLOWFISHDEFENCE) && m_secondaryType == 0x18;
+	return effectHash == static_cast<int>(FM_BLOWFISHDEFENCE) && m_secondaryType == 24;
 }
+
 // DoBlastRepel pushes the hit racer away from the blast centre: its body's linear
 // velocity gains the direction away from the centre times a strength blended by distance from the
 // setup's near push at the centre to its far push at the blast radius; the
 // body wakes unless it is practically still.
-
 void WeaponEffect_Explosion::DoBlastRepel()
 {
 	using namespace SlSimdMath;
@@ -137,7 +134,7 @@ void WeaponEffect_Explosion::DoBlastRepel()
 	Racer* const racer = m_pRacer;
 	const SlVector4 away = SlVec(racer->GetPhysPosition()) - m_origin;
 	const SlVector4 squared = SlVec(away) * SlVec(away);
-	const float ratio = SlUnitRatio(Sqrt(Sum3(SlSimdMath::SlVec(squared))).X(), 0.0f, m_pExplosionSetup->m_blastRadius);
+	const float ratio = SlUnitRatio(Sqrt(Sum3(SlVec(squared))).X(), 0.0f, m_pExplosionSetup->m_blastRadius);
 	const float strength = (1.0f - ratio) * m_pExplosionSetup->m_strengthMax + m_pExplosionSetup->m_strengthMin * ratio;
 	const SlVector4 inverse = InvLength(Sum3(SlVec(squared)));
 	const SlVector4 push = SlVec(_mm_set_ss(strength));
@@ -148,15 +145,15 @@ void WeaponEffect_Explosion::DoBlastRepel()
 
 void WeaponEffect_Explosion::TriggerStatusEffects()
 {
-	if (static_cast<unsigned int>(m_weaponType - 0x2D) > 1)
+	if (static_cast<unsigned int>(m_weaponType - 45) > 1)
 	{
 		TriggerLocalHitEffect(GameEffectHash_LOCAL_HIT_01, GameEffectHash_LOCAL_HIT_01_FlySmall);
 		return;
 	}
-	SeInstanceTransformNode* node = m_pRacer->GetVehicleBodyLocator(::eVehicleType_Current);
+	SeInstanceTransformNode* node = m_pRacer->GetVehicleBodyLocator(eVehicleType_Current);
 	if (node == 0)
 	{
-		node = m_pRacer->GetAttachNode(::eVehicleType_Current);
+		node = m_pRacer->GetAttachNode(eVehicleType_Current);
 		if (node == 0)
 		{
 			return;
@@ -165,7 +162,7 @@ void WeaponEffect_Explosion::TriggerStatusEffects()
 	WeaponHelpers::CreateGenericEffect_ExplosionStatus(m_embeddedGenericEffect,
 		WeaponFx::FxDefinitionType_AllStar, *m_pOwner,
 		static_cast<WeaponType>(m_weaponType), g_SlVector4_Zero,
-		SePtr<SeInstanceNode >(node));
+		SePtr<SeInstanceNode>(node));
 }
 
 void WeaponEffect_Explosion::EffectEnabled()
@@ -174,8 +171,8 @@ void WeaponEffect_Explosion::EffectEnabled()
 	{
 		return;
 	}
-	::WeaponEffect_Base::EffectEnabled();
-	if (m_pRacer->m_driveMode == ::eDriveMode_Boat)
+	WeaponEffect_Base::EffectEnabled();
+	if (m_pRacer->m_driveMode == eDriveMode_Boat)
 	{
 		RaceHandler::m_pWorld->m_pEffectsManager->TriggerScreenSplash(m_pRacer, false, true);
 	}

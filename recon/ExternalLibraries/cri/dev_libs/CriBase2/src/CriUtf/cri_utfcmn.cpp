@@ -12,7 +12,7 @@ extern "C"
 	int g_criUtf_TypeSizes[0xC] = {
 		1, 1, 2, 2, 4, 4, 8, 8,
 		4, 8, 4, 8
-	};                              // 0x00BBD1B4
+	};  // 0x00BBD1B4
 }
 
 extern "C"

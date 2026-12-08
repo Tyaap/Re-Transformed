@@ -1,12 +1,9 @@
-// The destructor is a deleting destructor that belongs to another file, so it is not defined here.
-// Identifiers that are not from the matched symbols
-// (m_racerId, m_score, the k* constants) are descriptive guesses. The member meanings come from
-// Racer::SendNetMessage_Score, which stores a racer's id and the score change.
+// The member meanings come from Racer::SendNetMessage_Score, which stores a racer's id and the score change.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_Score.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 
 namespace

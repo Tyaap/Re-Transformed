@@ -1,15 +1,10 @@
 // CheckForLaunch is shared with WeaponLauncher_Rocket / WeaponLauncher_Mine and is not defined here.
-// Identifiers that are not from the matched symbols are descriptive guesses: m_allStarEffects,
-// WeaponLauncherAllStarEffects::OnCreate, WeaponSetupManager::GetBlastSetup, RaceHandler::m_pWorld (spelling only), the
-// k* constants, SetupFloat and all locals and parameter names.
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/WeaponHelpers.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherAllStarEffects.h"
 #include "WeaponLauncher_AllStarBlast.h"
-
 #include "Libraries/Race/Source/RacingGame/WeaponLauncher_Mine.h"
 #include "WeaponManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
@@ -18,10 +13,10 @@
 #include "WeaponSetup_Blast.h"
 #include "WeaponSetup_Mine.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // 0x006FA880
 WeaponLauncher_Blast::WeaponLauncher_Blast()

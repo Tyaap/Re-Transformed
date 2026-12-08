@@ -1,29 +1,29 @@
 
-#include "Libraries/Navigation/Game/Source/NavPath.h"
+#include "NavPath.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeGraphTraverse.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include <math.h>
-#include <stdio.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "NavPathManager.h"
 #include "SeSceneGraph/Common/SeLocator.h"
+#include <math.h>
+#include <stdio.h>
 
 class SeMenu;
 // the arena behaviours' path instance (no path until set)
-NavigablePathInstance NavigablePathInstance::s_NavPath;                   // 0x00BC1B8C
+NavigablePathInstance NavigablePathInstance::s_NavPath;  // 0x00BC1B8C
+float g_NavPath_NodeRadius = 8.0f;  // 0x00BC33D4 (descriptive name)
 
 SeManagerBase* NavPathDefinitionNode::GetManager() const
 {
@@ -157,7 +157,7 @@ void NavPathNodeInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 
 void NavPathInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("NumNodes", SeDataType(5, 0, 0x7FFFFFFF), &m_numNodes, 1, -1, -1, 0);
+	attributes->AddChild("NumNodes", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_numNodes, 1, -1, -1, 0);
 }
 
 NavPathDefinitionNode::~NavPathDefinitionNode()
@@ -167,8 +167,6 @@ NavPathDefinitionNode::~NavPathDefinitionNode()
 NavPathNodeDefinitionNode::~NavPathNodeDefinitionNode()
 {
 }
-
-float g_NavPath_NodeRadius = 8.0f;                                    // 0x00BC33D4 (descriptive name)
 
 // A navigable path's node radius: the global node radius for a real node of a path
 // that has its node list, else 1.
@@ -181,10 +179,8 @@ float NavigablePathInstance::GetNodeRadius(unsigned int node) const
 	return 1.0f;
 }
 
-// A path node handle is the node itself (0 and -1 are no node; GetNode of the console build).
-// A node's position is a zero vector made on first use, for no node; its links are eight 8-byte
-// slots, a link counting when its node derives from NavPathNodeInstanceNode. Resolving a path after
-// loading makes it the current path and sets its node flag 8.
+// A path node handle is the node itself (0 and -1 are no node). A node has up to eight links; a
+// link counts when its node derives from NavPathNodeInstanceNode.
 
 namespace
 {
@@ -205,7 +201,7 @@ namespace
 
 const SlSimdMath::SlVector4& NavigablePathInstance::GetNodePos(unsigned int node) const
 {
-	static const SlSimdMath::SlVector4 s_zero = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f);   // 0x00EEC9B0, guard 0x00EEC9C0
+	static const SlSimdMath::SlVector4 s_zero = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00EEC9B0, guard 0x00EEC9C0
 	const NavPathNodeInstanceNode* const pathNode = GetNode(node);
 	if (pathNode != 0)
 	{
@@ -245,13 +241,6 @@ int NavPathInstanceNode::OnPostLoadResolve()
 	return SeInstanceEntityNode::OnPostLoadResolve();
 }
 
-// The path costs: EstimateCost is the straight distance between two nodes' positions;
-// GetCost is the distance plus ten times the turn from the previous step (1 minus the cosine
-// between the two directions). Node handles of -1 (or of a path with no instance) count as none.
-// GetNumNodes walks the node tree depth first with a
-// visitor (CountNodeVisitor) that asks each node's GetSE_RTTIPtr and
-// counts nothing, so the count stays 0 as compiled. NavPathNodeInstanceNode::OnUpdate does
-// nothing (its test against the root node guards an empty body).
 // the visitor GetNumNodes hands to the tree walk
 int CountNodeVisitor(void* node, void* count)
 {
@@ -280,6 +269,7 @@ unsigned int TraverseDepthFirst(SeGraphNode* node, SeGraphVisitFn visit, void* d
 	return result;
 }
 
+// the straight distance between two nodes' positions (0 when either is no node)
 float NavigablePathInstance::EstimateCost(unsigned int fromHandle, unsigned int toHandle) const
 {
 	const NavPathNodeInstanceNode* const from = GetNode(fromHandle);
@@ -291,6 +281,7 @@ float NavigablePathInstance::EstimateCost(unsigned int fromHandle, unsigned int 
 	return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(from->m_world.row[3]) - SlSimdMath::SlVec(to->m_world.row[3]))).X();
 }
 
+// the distance plus ten times the turn from the previous step (1 minus the cosine between the two directions)
 float NavigablePathInstance::GetCost(unsigned int fromHandle, unsigned int toHandle, unsigned int previousHandle) const
 {
 	const NavPathNodeInstanceNode* const from = GetNode(fromHandle);
@@ -331,12 +322,11 @@ void NavPathNodeInstanceNode::OnUpdate()
 	{
 		return;
 	}
-	// (otherwise) The empty function called here is left out; its name is unknown.
 }
 
 void NavPathNodeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	char name[0x20];
+	char name[32];
 	for (int i = 0; i < 8; ++i)
 	{
 		if (i == 0)
@@ -369,23 +359,23 @@ void NavPathNodeInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMe
 // Instancing a navigation path or path node definition creates the instance node (named, or with
 // the definition's own name and timestamp) and fills it from the definition (the
 // transform definition's InstanceDataAndHeirarchy). A path instance's constructor only has its
-// entity base (inlined in its create helpers).
-SePtr<SeInstanceNode > NavPathDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+// entity base.
+SePtr<SeInstanceNode> NavPathDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance(name != 0
+	SePtr<SeInstanceNode> instance(name != 0
 		? static_cast<SeInstanceNode*>(SeCreateNode<NavPathInstanceNode>(this, name))
 		: static_cast<SeInstanceNode*>(SeCreateNode<NavPathInstanceNode>(this, GetName(), m_uid)));
 	SeDefinitionTransformNode::InstanceDataAndHeirarchy(instance.Get(), parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
-SePtr<SeInstanceNode > NavPathNodeDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> NavPathNodeDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance(name != 0
+	SePtr<SeInstanceNode> instance(name != 0
 		? static_cast<SeInstanceNode*>(SeCreateNode<NavPathNodeInstanceNode>(this, name))
 		: static_cast<SeInstanceNode*>(SeCreateNode<NavPathNodeInstanceNode>(this, GetName(), m_uid)));
 	SeDefinitionTransformNode::InstanceDataAndHeirarchy(instance.Get(), parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 INavigable::~INavigable()
@@ -421,7 +411,7 @@ NavPathNodeInstanceNode::~NavPathNodeInstanceNode()
 {
 }
 
-SePtr<NavPathNodeInstanceNode > NavPathNodeInstanceNode::GetLink(unsigned int index)
+SePtr<NavPathNodeInstanceNode> NavPathNodeInstanceNode::GetLink(unsigned int index)
 {
 	for (int i = 0; i < 8; ++i)
 	{
@@ -434,7 +424,7 @@ SePtr<NavPathNodeInstanceNode > NavPathNodeInstanceNode::GetLink(unsigned int in
 			--index;
 		}
 	}
-	return SePtr<NavPathNodeInstanceNode >();
+	return SePtr<NavPathNodeInstanceNode>();
 }
 
 int NavPathNodeInstanceNode::OnPostLoadResolve()
@@ -444,7 +434,7 @@ int NavPathNodeInstanceNode::OnPostLoadResolve()
 	{
 		if (m_links[i].Get() == 0 && m_linkHashes[i] != 0)
 		{
-			SePtr<SeNodeBase > found = SeApp::ms_pSingleton->FindNodeByUid(m_linkHashes[i], 1, 1);
+			SePtr<SeNodeBase> found = SeApp::ms_pSingleton->FindNodeByUid(m_linkHashes[i], 1, 1);
 			m_links[i] = static_cast<NavPathNodeInstanceNode*>(found.Get());
 			linked &= m_links[i].Get() != 0;
 		}
@@ -516,16 +506,14 @@ unsigned int NavigablePathInstance::GetNearestNode(SlSimdMath::SlVector4& positi
 	return GetNodeId(search.m_pBest);
 }
 
-// 0x0044C020: forwards to SeInstanceNode::OnDelete (0x00569270)
 void SeInstanceEntityNode::OnDelete()
 {
-	this->::SeInstanceNode::OnDelete();
+	SeInstanceNode::OnDelete();
 }
 
-// 0x0044C030: forwards to SeInstanceTransformNode::OnScheduledForDeletion (0x0056AA10)
 int NavPathNodeInstanceNode::OnScheduledForDeletion()
 {
-	return this->::SeInstanceTransformNode::OnScheduledForDeletion();
+	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
 
 void NavPathNodeInstanceNode::RemoveFromGraph(unsigned int recursive)
@@ -589,7 +577,7 @@ int NavPathNodeInstanceNode::OnReset()
 // 0x0044C020 folded on PC with SeInstanceEntityNode::OnDelete
 void NavPathNodeInstanceNode::OnDelete()
 {
-	this->::SeInstanceNode::OnDelete();
+	SeInstanceNode::OnDelete();
 }
 
 // 0x0065AC90 folded on PC with SurfaceWaveSwapInstanceNode::OnCreatedObjectFromFile

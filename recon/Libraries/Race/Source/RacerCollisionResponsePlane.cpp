@@ -4,21 +4,20 @@
 #include "Libraries/Race/Source/RacingGame/RacerCollisionResponsePlaneHover.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionResponseSlideWall.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/RacingGame/RacerParamsClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "GameDatabase.h"
-
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerCollisionResponsePlane.h"
 #include "RacerParams.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 RacerCollisionResponsePlane::RacerCollisionResponsePlane(Racer* racer)
 	: m_slideWall(0, racer), m_vehicleVehicle(0)

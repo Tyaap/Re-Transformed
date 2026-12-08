@@ -46,7 +46,7 @@ SumoUser* SumoUserManager::GetMasterUser()
 	return 0;
 }
 
-// the callback appended to the list under the lock (the vector's growth 0x0048C090)
+// the callback appended to the list under the lock
 void SumoUserManager::AddUserCallbackFunc(UserCallbackFunc callback)
 {
 	m_lock.Lock();
@@ -54,11 +54,11 @@ void SumoUserManager::AddUserCallbackFunc(UserCallbackFunc callback)
 	m_lock.Unlock();
 }
 
-// each listener told of a user event (in line at both PC sites)
+// each listener told of a user event
 void SumoUserManager::TriggerUserCallbacks(SumoUserEvent* event)
 {
 	m_lock.Lock();
-	for (::std::vector<UserCallbackFunc>::iterator it = m_callbacks.begin(); it != m_callbacks.end(); ++it)
+	for (std::vector<UserCallbackFunc>::iterator it = m_callbacks.begin(); it != m_callbacks.end(); ++it)
 	{
 		(*it)(event);
 	}
@@ -123,7 +123,7 @@ void SumoUserManager::Init()
 void SumoUserManager::RemoveUserCallbackFunc(UserCallbackFunc callback)
 {
 	m_lock.Lock();
-	for (::std::vector<UserCallbackFunc>::iterator it = m_callbacks.begin(); it != m_callbacks.end(); ++it)
+	for (std::vector<UserCallbackFunc>::iterator it = m_callbacks.begin(); it != m_callbacks.end(); ++it)
 	{
 		if (*it == callback)
 		{

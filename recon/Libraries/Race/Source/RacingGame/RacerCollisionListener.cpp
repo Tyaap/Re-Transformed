@@ -5,13 +5,11 @@
 #include "Libraries/Race/Source/RacerCollisionResponseBase.h"
 #include "RacerCollisionResponseBoat.h"
 #include "Libraries/Race/Source/RacerCollisionResponsePlane.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <string.h>
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "RacerCollisionResponseCar.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -20,7 +18,7 @@
 #include "SlPhysics/Common/Shared/SlBarrelRoll.h"
 #include "GameCamera.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "CameraApprovalViewerSubject.h"
 #include "RacerAnimation.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/World.h"
@@ -30,23 +28,25 @@
 #include "CollisionSeverity.h"
 #include "SlowdownSeverity.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "eVehicleTypes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <new>
+#include <math.h>
 
 // how far a plane contact's normal must lean along the plane's up to count as from below (cos 60 degrees); a
 // writable tunable read only here (name guessed)
-float g_RacerCollisionListener_k_PLANE_UNDERSIDE_DOT = 0.5f;   // 0x00B8F154
+float g_RacerCollisionListener_k_PLANE_UNDERSIDE_DOT = 0.5f;  // 0x00B8F154
 
 namespace
 {
-	float kContactGrace = 0.25f;                  // 0x00B8F2AC  (writable data in the original)
+	float kContactGrace = 0.25f;  // 0x00B8F2AC
 
 	const unsigned int kStats_Stuntless = FM_COLLISIONDEFENCE;       // the racer stats' item that softens the slow-down
 }
@@ -67,18 +67,18 @@ unsigned int RacerCollisionListener::GetVehicleInterestedCollisionMaterials(Race
 	{
 		return 0;
 	}
-	const unsigned int allStar = racer->m_statusController.m_activeStatusMask & 0x40;
+	const unsigned int allStar = racer->m_statusController.m_activeStatusMask & status_AllStar;
 	const int driveMode = allStar != 0 ? racer->GetAllStarDriveMode() : racer->m_driveMode;
 	unsigned int materials = 0;
 	switch (driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		materials = 5;
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		materials = 0x10009;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		materials = 0x80005;
 		break;
 	}
@@ -102,7 +102,7 @@ void RacerCollisionListener::Reset(unsigned int full)
 	m_hitMaterials = 0;
 	m_hitSurface = 0;
 	m_respotOnHardHit = 0;
-	m_unknown200 = 0;
+	m_ignoreRacerCollisions = 0;
 	m_sustainedContact = 0;
 	m_numNormals = 0;
 	if (full == 0)
@@ -158,7 +158,7 @@ RacerCollisionResponsePlane* RacerCollisionListener::GetPlaneResponse()
 	if (m_pResponse != 0)
 	{
 		// the vehicle type the response is for
-		if (m_pResponse->GetType() == 1)
+		if (m_pResponse->GetType() == eVehicleType_Plane)
 		{
 			return static_cast<RacerCollisionResponsePlane*>(m_pResponse);
 		}
@@ -171,7 +171,7 @@ RacerCollisionResponseBoat* RacerCollisionListener::GetBoatResponse()
 	if (m_pResponse != 0)
 	{
 		// the vehicle type the response is for
-		if (m_pResponse->GetType() == 2)
+		if (m_pResponse->GetType() == eVehicleType_Boat)
 		{
 			return static_cast<RacerCollisionResponseBoat*>(m_pResponse);
 		}
@@ -204,8 +204,8 @@ void RacerCollisionListener::OnAddPoint(SlCollisionPoint* point)
 	}
 }
 
-void RacerCollisionListener::UpdateVehicleToVehicleCollisionGameplay(SlCollisionPoint* point, ::eCollisionSeverity&,
-	::eCollisionDirn&)
+void RacerCollisionListener::UpdateVehicleToVehicleCollisionGameplay(SlCollisionPoint* point, eCollisionSeverity&,
+	eCollisionDirn&)
 {
 	Race_GameTypeBase* const gameType = RaceHandler::m_pGameType;
 	// reported once per pair (by the body that is "A"), and only by the host
@@ -237,17 +237,17 @@ RacerCollisionListener::RacerCollisionListener(SlBody& body, int kind, Racer* ra
 	m_vehicleKind = kind;
 	m_hitMaterials = 0;
 	m_pResponse = 0;
-	if (kind == 0)
+	if (kind == eVehicleType_Car)
 	{
-		m_pResponse = new (0x10) RacerCollisionResponseCar(racer);
+		m_pResponse = new (16) RacerCollisionResponseCar(racer);
 	}
-	else if (kind == 2)
+	else if (kind == eVehicleType_Boat)
 	{
-		m_pResponse = new (0x10) RacerCollisionResponseBoat(racer);
+		m_pResponse = new (16) RacerCollisionResponseBoat(racer);
 	}
-	else if (kind == 1)
+	else if (kind == eVehicleType_Plane)
 	{
-		m_pResponse = new (0x10) RacerCollisionResponsePlane(racer);
+		m_pResponse = new (16) RacerCollisionResponsePlane(racer);
 	}
 	Reset(1);
 }
@@ -261,7 +261,7 @@ RacerCollisionListener::~RacerCollisionListener()
 	m_pBody = 0;
 }
 
-// OnPreSolveSetup: each contact point of the result is vetted before the solver sees it.
+// each contact point of the result is vetted before the solver sees it.
 // - Under the 0x40 status a point of only the 0x600000 materials pushes nothing.
 // - A "ghost" body (user flag 0x40000) pushes nothing on the other side (with no other body, on
 //   its own side).
@@ -297,7 +297,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 	for (unsigned int i = 0; i < result->m_points.m_count; ++i)
 	{
 		SlCollisionPoint* const point = &result->m_points.m_pData[i];
-		if ((racer->m_statusController.m_activeStatusMask & 0x40) == 0 && (point->m_material[0] & 0x600000) != 0 &&
+		if ((racer->m_statusController.m_activeStatusMask & status_AllStar) == 0 && (point->m_material[0] & 0x600000) != 0 &&
 			(point->m_material[0] & 0xFF9FFFFF) == 0)
 		{
 			point->m_impulseScale[0] = 0.0f;
@@ -339,7 +339,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		{
 			materials &= 0xFFFFFFF3;
 			const unsigned int status = racer->m_statusController.m_activeStatusMask;
-			if ((status & 8) != 0)
+			if ((status & status_Shield) != 0)
 			{
 				if (RaceHandler::m_pWorld != 0)
 				{
@@ -355,10 +355,11 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 					RaceHandler::m_pWorld->m_pWeaponManager->ShieldHit(racer, 0, at, 0);
 				}
 			}
-			else if ((status & 0x40) == 0)
+			else if ((status & status_AllStar) == 0)
 			{
 				SlowdownSeverity kind;
-				kind.m_value = (materials & 0x1000) != 0 ? SlowdownSeverity::kSeverity_Heavy : ((materials & 0x800) != 0 ? SlowdownSeverity::kSeverity_Medium : SlowdownSeverity::kSeverity_Light);
+				kind.m_value = (materials & 0x1000) != 0 ? SlowdownSeverity::kSeverity_Heavy
+					: ((materials & 0x800) != 0 ? SlowdownSeverity::kSeverity_Medium : SlowdownSeverity::kSeverity_Light);
 				racer->StartRacerSlowDown(kind, softened, SlowdownOriginator_None);
 				RacerAnimation* const animation = static_cast<RacerAnimation*>(racer->m_services.GetService(ServiceHash_RACERANIMATION));
 				if (animation != 0)
@@ -384,8 +385,8 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 			Racer* const racerA = RaceHandler::GetCarWithPhysicsBody(bodyA);
 			Racer* const racerB = RaceHandler::GetCarWithPhysicsBody(bodyB);
 			if (racerB != 0 && racerA != 0 &&
-				((racerB->m_statusController.m_activeStatusMask & 0x2000000) != 0 || (racerA->m_statusController.m_activeStatusMask & 0x3000000) != 0 ||
-					(racerB->m_statusController.m_activeStatusMask & 0x1000000) != 0))
+				((racerB->m_statusController.m_activeStatusMask & status_Ghost) != 0 || (racerA->m_statusController.m_activeStatusMask & (status_Immune | status_Ghost)) != 0 ||
+					(racerB->m_statusController.m_activeStatusMask & status_Immune) != 0))
 			{
 				ignored = 1;
 				racerA->SetKeepMinimalImmunity();
@@ -395,7 +396,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 
 		switch (m_vehicleKind)
 		{
-		case ::eVehicleType_Boat:
+		case eVehicleType_Boat:
 			if (g_RacerCollisionListener_k_PLANE_UNDERSIDE_DOT < Dot3(SlVec(point->m_normal), SlVec(m_pBody->m_shapeTransform.row[1])).X())
 			{
 				reported = 0;
@@ -404,7 +405,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 				point->m_restitution = 0.0f;
 			}
 			// fall through
-		case ::eVehicleType_Car:
+		case eVehicleType_Car:
 			if (point->m_userTag != 0)
 			{
 				reported = 0;
@@ -415,7 +416,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 				forced = 1;
 			}
 			break;
-		case ::eVehicleType_Plane:
+		case eVehicleType_Plane:
 			forced = 1;
 			break;
 		}
@@ -427,7 +428,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		{
 			if (!racer->IsInTeleportState(0))
 			{
-				racer->RequestRespot(RespotReason_Hazard, ::eDriveMode_Any, 0xFFFFFFFF);
+				racer->RequestRespot(RespotReason_Hazard, eDriveMode_Any, 0xFFFFFFFF);
 			}
 			if ((materials & 0xC) == 0)
 			{
@@ -460,15 +461,15 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 			// the barrel roll of a vehicle body (a car, boat or plane), none for any other body
 			SlBarrelRoll* roll = 0;
 			const unsigned int flags = body->m_userFlags;
-			if ((flags & 0x10) != 0)
+			if ((flags & kBodyUser_Car) != 0)
 			{
 				roll = &static_cast<CarPhysics*>(body)->m_barrelRoll;
 			}
-			else if ((flags & 0x20) != 0)
+			else if ((flags & kBodyUser_Boat) != 0)
 			{
 				roll = &static_cast<BoatPhysics*>(body)->m_barrelRoll;
 			}
-			else if ((flags & 0x40) != 0)
+			else if ((flags & kBodyUser_Plane) != 0)
 			{
 				roll = &static_cast<SlAeroplane*>(body)->m_barrelRoll;
 			}
@@ -494,7 +495,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		if (vehicleA == vehicleB)
 		{
 			kind = kHit_Vehicle;
-			if (m_unknown200 != 0)
+			if (m_ignoreRacerCollisions != 0)
 			{
 				point->m_impulseScale[0] = 0.0f;
 				point->m_impulseScale[1] = 0.0f;
@@ -504,7 +505,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 			}
 		}
 		Racer* const self = RaceHandler::GetCarWithPhysicsBody(m_pBody);
-		if (self != 0 && (self->m_statusController.m_activeStatusMask & 0x40) != 0)
+		if (self != 0 && (self->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
 			reported = 0;
 		}
@@ -574,14 +575,14 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 				}
 				if (m_respotOnHardHit != 0 && severity >= 1)
 				{
-					racer->RequestRespot(RespotReason_Crashed, ::eDriveMode_Any, 0xFFFFFFFF);
+					racer->RequestRespot(RespotReason_Crashed, eDriveMode_Any, 0xFFFFFFFF);
 				}
 			}
 		}
 		if (kind == kHit_Vehicle && point->m_userTag != m_pBody)
 		{
-			::eCollisionSeverity hitSeverity;
-			::eCollisionDirn hitDirection;
+			eCollisionSeverity hitSeverity;
+			eCollisionDirn hitDirection;
 			UpdateVehicleToVehicleCollisionGameplay(point, hitSeverity, hitDirection);
 		}
 		if (reported != 0 &&
@@ -656,7 +657,7 @@ void RacerCollisionListener::OnPreSolveSetup(SlCollisionResult* result, const Sl
 		return;
 	}
 	if ((m_shuntSeverity == 1 || m_shuntSeverity == 2) && racer->GetIsPerformingStunt() != 0 &&
-		racer->m_driveMode != ::eDriveMode_Plane)
+		racer->m_driveMode != eDriveMode_Plane)
 	{
 		racer->InvalidateCurrentStunt(0);
 	}

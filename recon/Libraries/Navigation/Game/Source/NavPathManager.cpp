@@ -1,21 +1,16 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: NavPathManager_PlacementCreate, NavPathManager::m_SE_RTTI, the kRtti_* offsets
-// and what they are said to mean, RttiField, memory.
 #include "NavPathManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeManagedNode.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
+#include <new>
 
 class SeMenu;
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-SeManagerBase* NavPathManager::ms_pSE_RTTI_SINGLETON;                 // 0x00E9A428
+SeManagerBase* NavPathManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A428
 
-// 0x004119E0: constructs a NavPathManager in caller-supplied memory.
 SeManagerBase* NavPathManager::GetManager() const
 {
 	// the RTTI holds a pointer to the slot that holds the manager instance
@@ -89,25 +84,25 @@ void NavPathManager::OnPostUpdate()
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void NavPathManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x0066F540 folded on PC with CameoObjectManager::OnReset
 int NavPathManager::OnReset()
 {
-	return this->::SeManagerBase::OnReset();
+	return SeManagerBase::OnReset();
 }
 
 // 0x0066F550 folded on PC with CameoObjectManager::OnDump
 int NavPathManager::OnDump()
 {
-	return this->::SeManagerBase::OnDump();
+	return SeManagerBase::OnDump();
 }
 
 // 0x0067F970 folded on PC with DriftZoneMarkerManager::OnOpen
 int NavPathManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 2);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
+	SeApp::ms_pSingleton->AddCallback(this, 2);
 	return 1;
 }

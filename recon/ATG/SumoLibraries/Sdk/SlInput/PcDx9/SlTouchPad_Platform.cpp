@@ -1,7 +1,3 @@
-#include <windows.h>
-#include <string.h>
-#include <vector>
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlInput/Common/SlTouchPad.h"
@@ -9,8 +5,13 @@
 #include "SlInput/Common/SlTouchPad_Platform.h"
 #include "SlInput/Common/SlSingleTouchTracker.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SlInput_Platform.h"
+#include <windows.h>
+#include <string.h>
+#include <vector>
+#include <new>
 
 struct SlTouchInputBatch
 {
@@ -18,13 +19,10 @@ struct SlTouchInputBatch
 	TOUCHINPUT* m_inputs;
 };
 
-float g_SlTouchPad_screenWidth = 960.0f;                              // 0x00B14AA0
-float g_SlTouchPad_screenHeight = 544.0f;                             // 0x00B14AA4
-extern FARPROC g_SlInput_Platform_GetTouchInputInfo;                        // 0x00BC5EB8
-extern FARPROC g_SlInput_Platform_CloseTouchInputHandle;                    // 0x00BC5EBC
-extern HWND g_SlInput_Platform_window;                                      // 0x00B14838
-SlMutex g_SlTouchPad_Platform_queueLock;                    // 0x00BC5EC8
-std::vector<SlTouchInputBatch*> g_SlTouchPad_Platform_queue;        // 0x00BC5EE4
+float g_SlTouchPad_screenWidth = 960.0f;  // 0x00B14AA0
+float g_SlTouchPad_screenHeight = 544.0f;  // 0x00B14AA4
+SlMutex g_SlTouchPad_Platform_queueLock;  // 0x00BC5EC8
+std::vector<SlTouchInputBatch*> g_SlTouchPad_Platform_queue;  // 0x00BC5EE4
 
 namespace
 {
@@ -52,8 +50,7 @@ void SlTouchPad_Platform::FillInXFormConfig(float* rects) const
 	rects[7] = g_SlTouchPad_screenHeight;
 }
 
-// the Windows touch pad
-
+// the index of the first record with no touch, or -1 when all of them are in use
 int SlTouchPad_Platform::FindFreeTouch() const
 {
 	for (int i = 0; i < kMaxTouches; ++i)
@@ -69,7 +66,7 @@ int SlTouchPad_Platform::FindFreeTouch() const
 const SlTouch* SlTouchPad_Platform::GetTouch(unsigned int id, int previous) const
 {
 	const unsigned int slot = id & 0xF;
-	if (slot >= 0xF)
+	if (slot >= 15)
 	{
 		return 0;
 	}
@@ -127,7 +124,7 @@ void SlTouchPad_Platform::ClearTouch(short id, int cancel)
 {
 	const unsigned int slot = id & 0xF;
 	const short shortId = id;
-	if (slot >= 0xF || shortId == 0)
+	if (slot >= 15 || shortId == 0)
 	{
 		return;
 	}
@@ -337,12 +334,12 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 				}
 				continue;
 			}
-			const int free = FindFreeTouch();
-			if (free == -1)
+			const int freeSlot = FindFreeTouch();
+			if (freeSlot == -1)
 			{
 				continue;
 			}
-			SlTouchRecord* const record = &m_records[free];
+			SlTouchRecord* const record = &m_records[freeSlot];
 			m_windowsIds[m] = static_cast<int>(input.dwID);
 			if (m_isFirstUpdate != 0)
 			{
@@ -352,7 +349,7 @@ void SlTouchPad_Platform::UpdateTouchDatabase()
 			}
 			m_recordIds[m_mapped] = record->m_id;
 			++m_mapped;
-			if (free < 0)
+			if (freeSlot < 0)
 			{
 				continue;
 			}
@@ -421,7 +418,7 @@ void SlTouchPad_Platform::QueueTouchInput(unsigned int count, void* handleIn)
 	typedef BOOL(WINAPI* CloseFn)(HTOUCHINPUT);
 	const GetInfoFn getInfo = reinterpret_cast<GetInfoFn>(g_SlInput_Platform_GetTouchInputInfo);
 	const CloseFn close = reinterpret_cast<CloseFn>(g_SlInput_Platform_CloseTouchInputHandle);
-	if (g_SlTouchPad_Platform_queue.size() > 0x20 || getInfo == 0 || close == 0)
+	if (g_SlTouchPad_Platform_queue.size() > 32 || getInfo == 0 || close == 0)
 	{
 		return;
 	}

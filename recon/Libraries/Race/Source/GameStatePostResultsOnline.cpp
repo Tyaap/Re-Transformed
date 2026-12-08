@@ -9,40 +9,34 @@
 // and the leaderboard write starts (state 1, 3 when it could not start, 2 without a game); OnUpdate waits for
 // the write, then tells the network the local rank stats (when joined) and goes on to the next state (0x12
 // after a party mini game, else 0xC). OnExit clears the master user's matchmaking flags and saves the profile.
-// Helpers without symbols are declared with descriptive names next to their addresses.
-#include "Libraries/Race/Source/GameStatePostResultsOnline.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameStatePostResultsOnline.h"
+#include "GameManager.h"
 #include "GameState_PostResultsOnline.h"
 #include "PartyManager.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "User.h"
 #include "UserManager.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "PopupHelper_functions.h"
-#include <math.h>
-
 #include "Finisher.h"
 #include "NetBoardsUserData.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cPartyPlayGameModeSelect.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
+#include "LeaderboardFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "RaceNetworkManager.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 struct MatchmakingRank
 {
 	unsigned int m_rank;
 	unsigned int m_skill;
 };
-MatchmakingRank g_PostResultsOnline_Ranks[10];                       // 0x00C4EC68
-
-int Rank_RatingChange(unsigned long long rank, unsigned long long otherRank, float skill, float otherSkill, float won);  // 0x004821F0 (no symbol)
-
 namespace
 {
 	const unsigned int kNumRanks = 10;
@@ -52,6 +46,10 @@ namespace
 	const int kChangeLimit = 10000000;
 	const int kBoard_Rank = 2;
 }
+
+MatchmakingRank g_PostResultsOnline_Ranks[kNumRanks];  // 0x00C4EC68
+
+int Rank_RatingChange(unsigned long long rank, unsigned long long otherRank, float skill, float otherSkill, float won);  // 0x004821F0
 
 GameState_PostResultsOnline::GameState_PostResultsOnline()
 {
@@ -80,9 +78,9 @@ void GameState_PostResultsOnline::OnUpdate()
 		}
 		if (Network_IsJoinedGame() && -1 < m_game)
 		{
-			Network_SetLocalRankStats(static_cast<unsigned int>(PartyManager::GetMasterMember()), g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_Rating],
-				g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_Rank], g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_Games],
-				g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_Wins], g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_TopThree]);
+			Network_SetLocalRankStats(static_cast<unsigned int>(PartyManager::GetMasterMember()), g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_Rating],
+				g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_Rank], g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_Games],
+				g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_Wins], g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_TopThree]);
 		}
 		if (GetGameMode() != eGameMode_Online && cPartyPlayGameModeSelect::m_bModeIsMinigame)
 		{
@@ -273,11 +271,11 @@ void GameState_PostResultsOnline::OnEnter()
 		m_game = game;
 		if (game != -1)
 		{
-			g_ASNProfile->m_matchmakingStats[game][::cASNProfile::kOnlineStats_Rank] = static_cast<int>(rank);
+			g_ASNProfile->m_matchmakingStats[game][cASNProfile::kOnlineStats_Rank] = static_cast<int>(rank);
 			SumoNet::NetBoards::UserData data = { 0 };
-			data.m_values[2] = static_cast<unsigned int>(g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_Games]);
-			data.m_values[3] = static_cast<unsigned int>(g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_Wins]);
-			data.m_values[4] = static_cast<unsigned int>(g_ASNProfile->m_matchmakingStats[m_game][::cASNProfile::kOnlineStats_TopThree]);
+			data.m_values[2] = static_cast<unsigned int>(g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_Games]);
+			data.m_values[3] = static_cast<unsigned int>(g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_Wins]);
+			data.m_values[4] = static_cast<unsigned int>(g_ASNProfile->m_matchmakingStats[m_game][cASNProfile::kOnlineStats_TopThree]);
 			const int result = Leaderboards_StartWrite(kBoard_Rank, m_game, rank, &data);
 			m_state = result == -1 ? OnlineResultsWriteState_Failed : OnlineResultsWriteState_Writing;
 			PopupHelper::PlayOnLoadSaveIcon();

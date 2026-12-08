@@ -1,5 +1,3 @@
-// Some helpers take their result in ESI; they are written
-// with ordinary arguments.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <string.h>
 #include <windows.h>
@@ -44,9 +42,6 @@ extern "C"
 		return -1;
 	}
 
-	// The PC file layer's file object (the CriFsFileHn its CriFsIoInterface functions take, 0x20
-	// bytes): the Windows handle, the size taken at open and the sizes of the last read and write
-	// (the reads and writes are synchronous). The names are assumed.
 	// every directory on the path that is not there yet is made; -1 when one could not be
 	int criFsWin_MakeParentDirectories(const char* path)
 	{
@@ -69,7 +64,7 @@ extern "C"
 		return 0;
 	}
 
-	// opened; for anything but reading, a failure has the directories made and tries once more
+	// opens the file; for anything but reading, a failure has the directories made and tries once more
 	HANDLE criFsWin_CreateFile(const char* path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security, DWORD disposition,
 		DWORD flags, HANDLE templateFile)
 	{
@@ -82,12 +77,15 @@ extern "C"
 		return file;
 	}
 
+	// The PC file layer's file object (the CriFsFileHn its CriFsIoInterface functions take, 0x20
+	// bytes): the Windows handle, the size taken at open and the sizes of the last read and write
+	// (the reads and writes are synchronous). The names are assumed.
 	struct CriFsWinFile
 	{
-		HANDLE m_handle;            // +0x00
-		long long m_fileSize;       // +0x08
-		long long m_readSize;       // +0x10
-		long long m_writeSize;      // +0x18
+		HANDLE m_handle;  // +0x00
+		long long m_fileSize;  // +0x08
+		long long m_readSize;  // +0x10
+		long long m_writeSize;  // +0x18
 	};
 
 	int criFsWin_CloseFile(CriFsWinFile* file)
@@ -116,7 +114,7 @@ extern "C"
 			criErr_Notify(0, "E2008070911:Can not allocate file handle. (Increase max_files of CriFsConfiguration.)");
 			return -1;
 		}
-		memset(file, 0, 0x20);
+		memset(file, 0, sizeof(CriFsWinFile));
 		DWORD disposition = 0;
 		DWORD desiredAccess = 0;
 		switch (mode)
@@ -181,7 +179,7 @@ extern "C"
 		return 0;
 	}
 
-	// the file layer's IsReadComplete and IsWriteComplete (the linker folds the two): reads and
+	// the file layer's IsReadComplete and IsWriteComplete: reads and
 	// writes finish at once
 	int criFsWin_IsReadComplete(CriFsWinFile*, int* result)
 	{
@@ -228,7 +226,7 @@ extern "C"
 		return 0;
 	}
 
-	// the file pointer moved; the new position (the result in ESI) when asked for
+	// the file pointer moved; the new position when asked for
 	int criFsWin_Seek(void* file, long low, unsigned long high, unsigned long method, unsigned long* position)
 	{
 		LONG highPart = static_cast<LONG>(high);
@@ -246,7 +244,7 @@ extern "C"
 	}
 }
 
-// a file renamed (the original's warning text says delete)
+// renames a file
 int criFsWin_MoveFile(const char* oldPath, const char* newPath)
 {
 	if (oldPath == 0 || newPath == 0)

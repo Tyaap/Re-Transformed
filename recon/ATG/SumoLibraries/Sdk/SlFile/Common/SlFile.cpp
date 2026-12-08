@@ -1,24 +1,24 @@
-#include "SlFile/Common/SlFile.h"
-#include "SlFile/Common/SlFileAsyncJob.h"
-#include "ATG/SumoLibraries/Sdk/SlFile/Common/SlFileEventHandler.h"
-#include "SlFile/Common/SlFileHandle.h"
+#include "SlFile.h"
+#include "SlFileAsyncJob.h"
+#include "SlFileEventHandler.h"
+#include "SlFileHandle.h"
 #include "SlFileSystem.h"
 #include "SlFileJobList.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSemaphoreSlow.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlSemaphoreSlow.h"
 #include "SlCore/Common/SlStringT.h"
-#include <set>
-#include <string.h>
 #include "SlHeapAllocator.h"
-#include <new>
 #include "SlParticle/Common/SlInterlockedS32.h"
-#include <algorithm>
-#include <vector>
-#include <list>
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include "SlFile/PcDx9/SlFile_Platform.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
+#include <set>
+#include <string.h>
+#include <new>
+#include <algorithm>
+#include <vector>
+#include <list>
 
 // The file library: file systems are kept per device bank (five banks; up to 25 each as {file system,
 // enabled}), searched newest first; bank 1 holds the directory file systems. Everything runs under the class
@@ -43,22 +43,22 @@
 // and spare jobs, reports and deletes the handles still alive, frees the lists and the set, shuts the platform layer
 // down and removes every file system (deleting it).
 
-SlMutex g_SlFile_isReadyLock;            // 0x00BC59E4  SlFile::ms_IsReadyClassMutex
-SlMutex SlFile::ms_ClassMutex;            // 0x00BC59C8  the mutex guarding the job lists
-unsigned int g_SlFile_defaultChunkSize;                                      // 0x00BC5998  SlFile::ms_uiDefaultChunkSize
-unsigned int SlFile::ms_auiNumFileSystems[5];     // 0x00BC5984  SlFile::ms_auiNumFileSystems
-std::set<SlFileHandle*>* SlFile::ms_pLiveFileHandles;                       // 0x00BC59B4  SlFile::ms_pLiveFileHandles (a std::set of handles)
-SlFileEventHandler* g_SlFile_eventHandler;                                 // 0x00BC59B8  SlFile::ms_pEventHandler
-SlAllocator::HeapAllocator g_SlFile_allocator;   // 0x00BC59BC  the library's copy of the heap allocator (SlFile::Init)
+SlMutex g_SlFile_isReadyLock;  // 0x00BC59E4  SlFile::ms_IsReadyClassMutex
+SlMutex SlFile::ms_ClassMutex;  // 0x00BC59C8  the mutex guarding the job lists
+unsigned int g_SlFile_defaultChunkSize;  // 0x00BC5998  SlFile::ms_uiDefaultChunkSize
+unsigned int SlFile::ms_auiNumFileSystems[5];  // 0x00BC5984  SlFile::ms_auiNumFileSystems
+std::set<SlFileHandle*>* SlFile::ms_pLiveFileHandles;  // 0x00BC59B4  SlFile::ms_pLiveFileHandles (a std::set of handles)
+SlFileEventHandler* g_SlFile_eventHandler;  // 0x00BC59B8  SlFile::ms_pEventHandler
+SlAllocator::HeapAllocator g_SlFile_allocator;  // 0x00BC59BC  the library's copy of the heap allocator (SlFile::Init)
 
-SlSemaphoreSlow g_SlFile_wakeSemaphore;                                   // 0x00BC5DEC  the file thread waits on it for jobs
+SlSemaphoreSlow g_SlFile_wakeSemaphore;  // 0x00BC5DEC  the file thread waits on it for jobs
 
-SlFileJobList* SlFile::ms_pAsyncJobPool;                                          // 0x00BC59B0  the list of spare jobs
+SlFileJobList* SlFile::ms_pAsyncJobPool;  // 0x00BC59B0  the list of spare jobs
 
-SlFileJobList* g_SlFile_jobQueues;                                          // 0x00BC5980  one list per job priority (12-byte entries)
-SlSemaphoreSlow g_SlFile_doneSemaphore;                                   // 0x00BC5DF8  the file thread signals it when it ends
-SlInterlockedS32 SlFile::ms_JobsToProcess;       // 0x00BC5DE8
-unsigned long long g_SlFile_bytesRead;       // 0x00BC59A0  SlFile::GetBytesRead
+SlFileJobList* g_SlFile_jobQueues;  // 0x00BC5980  one list per job priority (12-byte entries)
+SlSemaphoreSlow g_SlFile_doneSemaphore;  // 0x00BC5DF8  the file thread signals it when it ends
+SlInterlockedS32 SlFile::ms_JobsToProcess;  // 0x00BC5DE8
+unsigned long long g_SlFile_bytesRead;  // 0x00BC59A0  SlFile::GetBytesRead
 
 typedef std::vector<SlStringT<char> > SlStringVectorT;
 
@@ -68,13 +68,13 @@ template class std::vector<SlStringT<char> >;   // _Tidy
 
 extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long);
 
-SlFile::FileSystem SlFile::ms_aaFileSystems[5][25];    // 0x00BC5A00
-int g_SlFile_running;                                                        // 0x00BC59A8
-int g_SlFile_quit;                                                           // 0x00BC59AC
-unsigned int Sl_File_Version = 0x22u;                                       // 0x00B12764  (the Wii U name)
-SlThread_Platform g_SlFile_thread;         // 0x00B12780  the file thread
+SlFile::FileSystem SlFile::ms_aaFileSystems[5][25];  // 0x00BC5A00
+int g_SlFile_running;  // 0x00BC59A8
+int g_SlFile_quit;  // 0x00BC59AC
+unsigned int Sl_File_Version = 34u;  // 0x00B12764
+SlThread_Platform g_SlFile_thread;  // 0x00B12780  the file thread
 
-unsigned int g_SlFile_jobsProcessed;                // 0x00BC599C
+unsigned int g_SlFile_jobsProcessed;  // 0x00BC599C
 
 int SlFile::GetDefaultChunkSize()
 {
@@ -326,7 +326,7 @@ SlFileHandle* SlFile::OpenBinary(const SlStringT<char>& name, unsigned int flags
 	return handle;
 }
 
-// the first job taken out of a list without the lock (the original takes the list in EDI)
+// the first job taken out of a list without the lock
 SlAsyncFileJob* SlFileJobList_PopFrontUnlocked(SlFileJobList* jobs)
 {
 	if (jobs->size() == 0)
@@ -374,7 +374,7 @@ SlAsyncFileJob* SlFile::GetJobPtr(SlFileHandle* handle, SlAsyncFileJob::SlAsyncF
 	void* memory = SlFileJobList_PopFront(ms_pAsyncJobPool);
 	if (memory == 0)
 	{
-		memory = g_SlFile_allocator.m_pAllocLow(0x28, 0x10);
+		memory = g_SlFile_allocator.m_pAllocLow(sizeof(SlAsyncFileJob), 16);
 	}
 	SlAsyncFileJob* const job = new (memory) SlAsyncFileJob(handle, op);
 	job->SetState(SlAsyncFileJob::State_Initialising);
@@ -451,7 +451,7 @@ unsigned int SlFile::FileThread(void*)
 	g_SlFile_wakeSemaphore.Wait();
 	while (g_SlFile_quit == 0)
 	{
-		// the next job, the highest priority first (written out: one unlock after the loop, PC 0x006088C3)
+		// the next job, the highest priority first
 		SlAsyncFileJob* job = 0;
 		{
 			const SlMutexLock lock(SlFile::ms_ClassMutex);
@@ -640,9 +640,9 @@ void SlFile::Init(SlAllocator::HeapAllocator& allocator)
 {
 	g_SlFile_allocator = allocator;
 	SlFile_Platform::Init();
-	void* const pool = g_SlFile_allocator.m_pAllocLow(sizeof(SlFileJobList), 0x10);
+	void* const pool = g_SlFile_allocator.m_pAllocLow(sizeof(SlFileJobList), 16);
 	ms_pAsyncJobPool = new (pool) SlFileJobList();
-	SlFileJobList* const queues = static_cast<SlFileJobList*>(g_SlFile_allocator.m_pAllocLow(5 * sizeof(SlFileJobList), 0x10));
+	SlFileJobList* const queues = static_cast<SlFileJobList*>(g_SlFile_allocator.m_pAllocLow(5 * sizeof(SlFileJobList), 16));
 	if (queues != 0)
 	{
 		for (unsigned int i = 0; i < 5; ++i)
@@ -651,7 +651,7 @@ void SlFile::Init(SlAllocator::HeapAllocator& allocator)
 		}
 	}
 	g_SlFile_jobQueues = queues;
-	void* const set = g_SlFile_allocator.m_pAllocLow(sizeof(std::set<SlFileHandle*>), 0x10);
+	void* const set = g_SlFile_allocator.m_pAllocLow(sizeof(std::set<SlFileHandle*>), 16);
 	ms_pLiveFileHandles = new (set) std::set<SlFileHandle*>();
 	g_SlFile_wakeSemaphore.Create(0x7FFFFFFF, 0);
 	g_SlFile_doneSemaphore.Create(1, 0);
@@ -694,7 +694,7 @@ void SlFile::Shutdown()
 	while (ms_pLiveFileHandles->size() != 0)
 	{
 		SlFileHandle* handle = *ms_pLiveFileHandles->begin();
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlFile.cpp", 0xA0);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlFile.cpp", 160);
 		SlDebugPrintf(SlDebugLevel_Error, "SlFile: Handle still undeleted: (SlFileHandle *)0x%p: \"%s\"\n", handle, handle->GetPathAndFilename().AsChar());
 		handle->WaitForJobs();
 		{
@@ -762,8 +762,8 @@ void SlFile::GetFileNamesInDirectory(SlStringVectorT* names, const SlStringT<cha
 	GetThingNamesInDirectory(&SlFileSystem::GetFileNamesInDirectory, names, directory);
 }
 
-// the directories in a directory added to a list (each file system's slot 7, through its vcall thunk)
-void PopulateAFileList(::std::vector<SlStringT<char> >* list, const SlStringT<char>& directory)
+// the directories in a directory added to a list
+void PopulateAFileList(std::vector<SlStringT<char> >* list, const SlStringT<char>& directory)
 {
 	SlFile::GetThingNamesInDirectory(&SlFileSystem::GetDirectoryNamesInDirectory, list, directory);
 }

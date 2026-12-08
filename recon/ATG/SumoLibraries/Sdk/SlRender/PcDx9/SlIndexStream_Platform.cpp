@@ -2,10 +2,10 @@
 #include "SlIndexStream_Platform.h"
 #include "SlRenderContext.h"
 #include "SlRenderDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlStreamLock.h"
+#include "SlCore/Common/SlDebug.h"
 #include <d3d9.h>
 #include <string.h>
-#include "SlCore/Common/SlDebug.h"
 
 void SlIndexStream_Platform::Create(SlRenderContext& context, void* creationParams)
 {
@@ -92,8 +92,7 @@ void SlIndexStream_Platform::Unlock(SlRenderContext&)
 	}
 }
 
-// a loaded stream: its buffer pointer holds the data, made into a managed-pool buffer (in line in
-// SlModelResource_Platform::Register across objects, /GL)
+// a loaded stream: its buffer pointer holds the data, made into a managed-pool buffer
 void SlIndexStream_Platform::Register(SlRenderContext& context)
 {
 	m_pInitialData = m_pIndexBuffer;

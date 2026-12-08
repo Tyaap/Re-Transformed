@@ -1,36 +1,30 @@
 #include "ResourceList.h"
 #include "ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlMemory/Common/SlMemory.h"
 #include <vector>
 #include <new>
-#include "SlMemory/Common/SlMemory.h"
 #include <algorithm>
 #include <string.h>
 
-// A list of resources to load together: the object holds a pointer to a vector (allocated on the first AddResource) of 0x28-byte entries:
-// the resource type, its name (an SlStringT) and a flag passed to the loader. The resources themselves live in the resource manager; a
-// resource record starts with a pointer to its data. The entry layout beyond the three fields is unknown; the entry and member names are
-// descriptive.
-// Adding, releasing and unloading. A name is added once (compared ignoring case), with the type to load it as (0: by its extension) and
-// the loader flag; the vector (0x10 bytes) is made on the first add. ReleaseFileHandles closes each resource's open file; unloading tells
-// the resource manager to drop each resource, last first, then frees the vector. The vector's own helpers (push_back, destroy, ...) are
-// library code.
+// A list of resources to load together. The entries are kept in a vector made on the first AddResource; each holds the
+// resource type, its name and a flag passed to the loader. The resources themselves live in the resource manager. A name
+// is added once (compared ignoring case). ReleaseFileHandles closes each resource's open file; unloading tells the
+// resource manager to drop each resource, last first, then frees the vector.
 
 namespace
 {
-	typedef ::std::vector<ResourceListEntry> EntryVector;
+	typedef std::vector<ResourceListEntry> EntryVector;
 
 	struct ResourceEntryNameLess
 	{
-		// kept: the std::sort predicate (the library helpers 0x0072A8D0 .. 0x0072B4F0 are instantiated with it)
+		// the std::sort predicate
 		bool operator()(const ResourceListEntry& a, const ResourceListEntry& b) const
 		{
 			return _stricmp(a.m_name.AsChar(), b.m_name.AsChar()) < 0;
 		}
 	};
 }
-
-// The entries sorted by name, ignoring case (std::sort; its helpers are the library's, instantiated here).
 
 ResourceList::ResourceList()
 {
@@ -131,10 +125,10 @@ ResourceData* ResourceList::GetResource(unsigned int index)
 
 void ResourceList::AddResource(const SlStringT<char>& name)
 {
-	AddResource(name, ::eResourceType_None, false);
+	AddResource(name, eResourceType_None, false);
 }
 
-void ResourceList::AddResource(const SlStringT<char>& name, ::eResourceType type, bool flag)
+void ResourceList::AddResource(const SlStringT<char>& name, eResourceType type, bool flag)
 {
 	ResourceListEntry entry;
 	entry.m_name = name;
@@ -146,7 +140,7 @@ void ResourceList::AddResource(const SlStringT<char>& name, ::eResourceType type
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		void* const memory = g_pGlobalAllocator->Alloc(0x10, 4, 0, 0);
+		void* const memory = g_pGlobalAllocator->Alloc(16, 4, 0, 0);
 		m_pEntries = new (memory) EntryVector();
 	}
 	for (unsigned int i = 0; i < static_cast<unsigned int>(m_pEntries->size()); ++i)
@@ -159,10 +153,11 @@ void ResourceList::AddResource(const SlStringT<char>& name, ::eResourceType type
 	m_pEntries->push_back(entry);
 }
 
+// The entries sorted by name, ignoring case.
 void ResourceList::Sort()
 {
 	EntryVector* const entries = m_pEntries;
-	::std::sort(entries->begin(), entries->end(), ResourceEntryNameLess());
+	std::sort(entries->begin(), entries->end(), ResourceEntryNameLess());
 }
 
 void ResourceList::ClearResourceList()
@@ -208,7 +203,7 @@ void ResourceList::UnloadResource(const char* name)
 	}
 }
 
-// the list's resources unloaded (the destructor is a jump to UnloadResources)
+// the list's resources are unloaded
 ResourceList::~ResourceList()
 {
 	UnloadResources();

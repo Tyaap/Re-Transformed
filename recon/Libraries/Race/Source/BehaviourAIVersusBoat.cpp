@@ -1,14 +1,9 @@
-// Identifiers that are not from the matched symbols
-// (the k* constants, the helper functions, RaceHandler::m_pGameType's spelling, local names)
-// are descriptive guesses. The meaning of the fields written here is not known; they are
-// named after their offsets.
 #include "Libraries/Race/Source/RacingGame/BehaviourAIBoatTrack.h"
 #include "BehaviourAIVersusBoat.h"
-
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Racer.h"
+#include "VehicleAudioTweaks.h"
 
 BehaviourAIVersusBoat::BehaviourAIVersusBoat()
 {
@@ -47,10 +42,9 @@ BehaviourAIVersusBoatStart::BehaviourAIVersusBoatStart()
 	Reset();
 }
 
-// 0x00830AE0: forwards to BehaviourAIBoatTrack::OnEnter (0x008357E0)
 void BehaviourAIVersusBoat::OnEnter()
 {
-	this->::BehaviourAIBoatTrack::OnEnter();
+	BehaviourAIBoatTrack::OnEnter();
 }
 
 void BehaviourAIVersusBoatStart::OnUpdate()
@@ -61,7 +55,7 @@ void BehaviourAIVersusBoatStart::OnUpdate()
 // 0x00830AE0 folded on PC with BehaviourAIVersusBoat::OnEnter
 void BehaviourAIVersusBoatStart::OnEnter()
 {
-	this->::BehaviourAIBoatTrack::OnEnter();
+	BehaviourAIBoatTrack::OnEnter();
 }
 
 void BehaviourAIVersusBoatStart::UpdateControls()
@@ -72,8 +66,6 @@ void BehaviourAIVersusBoatStart::UpdateControls()
 
 BehaviourAIVersusBoat::~BehaviourAIVersusBoat()
 {
-	// Inside a destructor this binds statically; nothing between BehaviourBase and this class
-	// overrides Reset, so the call goes directly to BehaviourBase::Reset.
 	Reset();
 }
 

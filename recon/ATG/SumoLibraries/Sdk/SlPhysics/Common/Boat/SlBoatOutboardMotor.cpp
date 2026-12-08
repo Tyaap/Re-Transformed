@@ -10,21 +10,18 @@
 // point (the force position lowered towards the boat's centre by those amounts). The brake pushes
 // back along the water (and reverses, steering, when slow with no throttle); the rudder drags
 // against the water across it.
-//
-// Calling conventions: whole-program optimisation passes the motor in a register and drops the unused
-// time steps; written as ordinary members (differs by design).
 #include "SlMemory/Common/SlMemory.h"
 #include "BoatControlsSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
-#include "SlPhysics/Common/Boat/SlBoatSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlBoatOutboardMotor.h"
+#include "SlBoatSetup.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "BoatDrag.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 class BoatPhysicsWaterTest;
 
@@ -125,24 +122,22 @@ void BoatOutboardMotor::CalcForces(float dt, const WaterSurfaceProperties& water
 
 void BoatOutboardMotor::ApplyForces(float)
 {
-	const BoatOutboardMotorSetup* setup = m_pSetup;
-	SlBody* body = m_pBody;
 	const SlVec offset(m_forceOffset);
-	const SlVec up(body->m_shapeTransform.row[1]);
+	const SlVec up(m_pBody->m_shapeTransform.row[1]);
 	const SlVec height = Dot3Splat(offset, up);
 
 	// the points the thrust's across and along parts act at: lowered towards the centre
 	float antiRoll = 1.0f;
 	if (m_fullAntiRoll == 0)
 	{
-		antiRoll = m_tilt <= setup->m_mFAntiRoll ? setup->m_mFAntiRoll : m_tilt;
-		antiRoll = m_minAntiRoll <= antiRoll ? antiRoll : m_minAntiRoll;
+		antiRoll = (m_pSetup->m_mFAntiRoll < m_tilt ? m_tilt : m_pSetup->m_mFAntiRoll) < m_minAntiRoll ? m_minAntiRoll
+			: (m_pSetup->m_mFAntiRoll < m_tilt ? m_tilt : m_pSetup->m_mFAntiRoll);
 	}
 	float antiPitch = 1.0f;
 	if (m_fullAntiPitch == 0)
 	{
-		antiPitch = m_tilt <= setup->m_mFAntiPitch ? setup->m_mFAntiPitch : m_tilt;
-		antiPitch = m_minAntiPitch <= antiPitch ? antiPitch : m_minAntiPitch;
+		antiPitch = (m_pSetup->m_mFAntiPitch < m_tilt ? m_tilt : m_pSetup->m_mFAntiPitch) < m_minAntiPitch ? m_minAntiPitch
+			: (m_pSetup->m_mFAntiPitch < m_tilt ? m_tilt : m_pSetup->m_mFAntiPitch);
 	}
 	SlVector4 rollPoint;
 	rollPoint = offset;
@@ -174,26 +169,26 @@ void BoatOutboardMotor::ApplyForces(float)
 		{
 			if (m_throttle < 0.1f)
 			{
-				if ((-(SlVec(_mm_set_ss(setup->m_mFReverseMaxSpeedMPH)) * SlVec(_mm_set_ss(kMphToMetresPerSecond)))).X() < speed.X())
+				if ((-(SlVec(_mm_set_ss(m_pSetup->m_mFReverseMaxSpeedMPH)) * SlVec(_mm_set_ss(kMphToMetresPerSecond)))).X() < speed.X())
 				{
-					(SlVec::Splat((0.0f - m_brake) * setup->m_mFBrakeForce) * SlVec(m_waterForward)).Store(m_brakeForce);
+					(SlVec::Splat((0.0f - m_brake) * m_pSetup->m_mFBrakeForce) * SlVec(m_waterForward)).Store(m_brakeForce);
 					if (m_applyForces != 0)
 					{
-						body->AddWorldForce(m_brakeForce);
+						m_pBody->AddWorldForce(m_brakeForce);
 					}
 				}
 				SlVector4 steer;
-				steer = SlVec::Splat(setup->m_mFReverseSteerForce * m_steer) * SlVec(m_waterRight);
+				steer = SlVec::Splat(m_pSetup->m_mFReverseSteerForce * m_steer) * SlVec(m_waterRight);
 				m_pBody->AddWorldForce(steer, rollPoint);
 				m_braking = 1;
 			}
 		}
 		else if (SlVec(_mm_set_ss(2.0f)).X() <= speed.X() || m_throttle < 0.1f)
 		{
-			(SlVec::Splat((0.0f - m_brake) * setup->m_mFBrakeForce) * SlVec(m_waterForward)).Store(m_brakeForce);
+			(SlVec::Splat((0.0f - m_brake) * m_pSetup->m_mFBrakeForce) * SlVec(m_waterForward)).Store(m_brakeForce);
 			if (m_applyForces != 0)
 			{
-				body->AddWorldForce(m_brakeForce);
+				m_pBody->AddWorldForce(m_brakeForce);
 			}
 		}
 	}
@@ -203,17 +198,16 @@ void BoatOutboardMotor::ApplyForces(float)
 	thrust.Store(m_thrustForce);
 	if (m_applyForces != 0)
 	{
-		body = m_pBody;
-		const SlVec right(body->m_shapeTransform.row[0]);
-		const SlVec bodyUp(body->m_shapeTransform.row[1]);
-		const SlVec forward(body->m_shapeTransform.row[2]);
+		const SlVec right(m_pBody->m_shapeTransform.row[0]);
+		const SlVec bodyUp(m_pBody->m_shapeTransform.row[1]);
+		const SlVec forward(m_pBody->m_shapeTransform.row[2]);
 		SlVector4 across;
 		across = Dot3Splat(thrust, right) * right;
 		SlVector4 lift;
 		lift = Dot3Splat(thrust, bodyUp) * bodyUp;
 		SlVector4 push;
 		push = Dot3Splat(thrust, forward) * forward * SlVec::Splat(m_thrustMul);
-		body->AddWorldForce(across, rollPoint);
+		m_pBody->AddWorldForce(across, rollPoint);
 		m_pBody->AddWorldForce(lift, m_forceOffset);
 		m_pBody->AddWorldForce(push, pitchPoint);
 	}
@@ -221,11 +215,10 @@ void BoatOutboardMotor::ApplyForces(float)
 	// the rudder's drag across it
 	if (m_noRudder == 0)
 	{
-		setup = m_pSetup;
-		const float maxSide = setup->m_mFRudderDragMaxSideSpeed;
+		const float maxSide = m_pSetup->m_mFRudderDragMaxSideSpeed;
 		float side = Dot3(SlVec(m_velocity), SlVec(m_rudderSide)).X();
 		side = side < -maxSide ? -maxSide : (maxSide < side ? maxSide : side);
-		const SlVec drag = SlVec::Splat(-GetDragForceV(side, m_density, setup->m_mFRudderDragConstant)) * SlVec(m_rudderSide);
+		const SlVec drag = SlVec::Splat(-GetDragForceV(side, m_density, m_pSetup->m_mFRudderDragConstant)) * SlVec(m_rudderSide);
 		drag.Store(m_rudderForce);
 		if (m_applyForces != 0)
 		{

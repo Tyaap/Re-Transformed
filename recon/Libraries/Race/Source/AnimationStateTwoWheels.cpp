@@ -1,24 +1,17 @@
-// The state looks up six streams by name hash at OnEnter. Which three it plays depends on the
-// owner's flags: one set when bits 4..8 equal 0x10 ("first set", streams 0-2) and the
-// other set (streams 3-5) otherwise. The three streams are played as intro, middle and outro;
-// the middle one is repeated while the repeat count (bits 18-19 of the owner's flags) is above 1.
-// m_phase: 0 = not started, 1 = intro, 2 = middle, 4 = outro. Phase 3 is never entered.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_repeatCount, m_firstSet, m_phase, m_introStream, m_middleStream,
-// m_outroStream and m_streams (named in w31.overrides.csv), IsPlaying, kStream*
-// hashes (the names behind the six hashes are not known), kOwner_*, AnimationStateTwoWheelsPhase and all locals.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; a local stand-in of that size (one 32-bit hash) is given here, as in AnimationStateSquash.cpp.
+// The state looks up six streams by name hash at OnEnter. Which three it plays depends on the owner's flags: one set
+// when bits 4..8 equal 0x10 ("first set", streams 0-2) and the other set (streams 3-5) otherwise. The three streams are
+// played as intro, middle and outro; the middle one is repeated while the repeat count (bits 18-19 of the owner's
+// flags) is above 1. m_phase: 0 = not started, 1 = intro, 2 = middle, 4 = outro. Phase 3 is never entered.
 #include "AnimationControllerStream.h"
 #include "AnimationStateTwoWheels.h"
 #include "RacerAnimParams.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
 {
-	const GenHashTable_AnimationHashes hash = static_cast<GenHashTable_AnimationHashes>(value);
-	return hash;
+	return static_cast<GenHashTable_AnimationHashes>(value);
 }
 
 namespace

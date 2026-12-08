@@ -1,15 +1,13 @@
-// The editor attributes of the ramp definitions: their class information (the "Gfx" category, the tree icons),
-// then a serialised array (type 0x20017, edited through the node) per ramp: the positions and the values (the
-// vector ramp's values are at another offset) with their count and element size word, and the allocator and
-// free functions the loader uses (g_SeSceneGraphCacheHeapAllocator's low allocation and free hooks). Members
-// are reached by offset.
+// The editor attributes of the ramp definitions: their class information (the "Gfx" category, the tree icons), then a
+// serialised array (type 0x20017, edited through the node) per ramp: the positions and the values (the vector ramp's
+// values are at another offset) with their count and element size word, and the allocator and free functions the loader
+// uses (g_SeSceneGraphCacheHeapAllocator's low allocation and free hooks).
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeDefinitionRampNode.h"
-#include "SeUtils/Common/SeRamp.h"
-
+#include "SeRamp.h"
 #include "SlFile/Common/SlHeapAllocator.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
+#include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 
 class SeMenu;
 

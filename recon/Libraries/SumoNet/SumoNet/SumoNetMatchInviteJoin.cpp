@@ -1,8 +1,6 @@
 // Joining the match an invite names: the state (2 joining, 3 joined, 4 failed), the error (1 not
 // found, 2 the join failed), and a search for the invited match (state 2 or 3 done, 4 failed; its
 // first result is the match).
-//
-// Members are reached by offset.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMatch.h"
 #include "NetMatchInviteJoin.h"

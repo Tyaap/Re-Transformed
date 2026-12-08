@@ -1,4 +1,3 @@
-// missed or left unnamed around it (sub_004E0000).
 // An A* search over a navigable graph (INavigable: nodes, their connections, the cost of taking
 // one and an estimate of the cost between two nodes). The search nodes live in one pool, indexed;
 // the open list keeps them in total-cost order and the closed list holds the explored ones, both
@@ -6,23 +5,22 @@
 // goal; none when the goal cannot be reached.
 // GetCostDefault is the cost callback the arena modes hand GeneratePath: the cost of taking a
 // node's connection, from the node it was reached from (the fifth argument is unused).
-#include "Libraries/Navigation/Game/Source/NavAStar.h"
-#include "Libraries/Navigation/Game/Source/NavPath.h"
-
+#include "NavAStar.h"
+#include "NavPath.h"
 #include "NavAStarNode.h"
 #include "SeCore/Common/Se_TDataArray.h"
 
-Se_TDataArray<NavAStarNode> AStar::t_nodePool;                           // 0x00BC1CF8
-NavAStarLinkedList AStar::t_Open(AStar::t_nodePool);                        // 0x00BC1D18
-NavAStarLinkedList AStar::t_Closed(AStar::t_nodePool);                      // 0x00BC1D20
-INavigable* AStar::t_pCurrNavObj;                                            // 0x00E9A358
+Se_TDataArray<NavAStarNode> AStar::t_nodePool;  // 0x00BC1CF8
+NavAStarLinkedList AStar::t_Open(AStar::t_nodePool);  // 0x00BC1D18
+NavAStarLinkedList AStar::t_Closed(AStar::t_nodePool);  // 0x00BC1D20
+INavigable* AStar::t_pCurrNavObj;  // 0x00E9A358
 
 namespace
 {
 	const unsigned int kNone = 0xFFFFFFFF;
 }
 
-// The node at the head of the list, the head being the next node.
+// Puts a node at the head of the list.
 inline void NavAStarLinkedList::AddHead(unsigned int index)
 {
 	NavAStarNode& node = (*m_pPool)[index];
@@ -99,7 +97,8 @@ void AStar::ExploreConnections(unsigned int current, int goal, unsigned int user
 		{
 			continue;
 		}
-		const float costSoFar = node.m_costSoFar + cost(*t_pCurrNavObj, node.m_navNode, connection, previous, user);
+		const float step = cost(*t_pCurrNavObj, node.m_navNode, connection, previous, user);
+		const float costSoFar = node.m_costSoFar + step;
 		unsigned int index = t_Open.Contains(next);
 		if (index != kNone)
 		{
@@ -141,7 +140,7 @@ float AStar::GetCostDefault(const INavigable& navigable, unsigned int node, unsi
 void AStar::GeneratePath(unsigned int start, unsigned int goal, INavigable& navigable, Se_TDataArray<unsigned int>& path,
 	unsigned int user, CostFn cost)
 {
-	t_nodePool.m_growStep = 0x200;
+	t_nodePool.m_growStep = 512;
 	t_pCurrNavObj = &navigable;
 	const unsigned int first = GetNodeFromPool(start, kNone);
 	t_nodePool[first].m_costSoFar = 0.0f;

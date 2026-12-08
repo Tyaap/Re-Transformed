@@ -1,4 +1,4 @@
-// A car's tyre marks: a vtable, an array of strips (one per wheel: the newest segment and
+// A car's tyre marks: an array of strips (one per wheel: the newest segment and
 // whether the strip is being drawn) and their count. Segments come from the shared pool
 // (g_TyreMarkPool): taken from its free list, returned to its returned list (which
 // CarTyreMarksPool::Decay hands back). A strip's segments link from the newest to the oldest
@@ -7,8 +7,8 @@
 #include "CarTyreMarks.h"
 #include "CarTyreMarksPool.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "SlPhysics/Common/Car/CarTyreMarkStrip.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "CarTyreMarkStrip.h"
 
 namespace
 {
@@ -22,7 +22,7 @@ CarTyreMarks::CarTyreMarks()
 	m_count = 0;
 }
 
-// the strips back to the pool and the strip array freed (inlined in the scalar deleting destructor)
+// the strips back to the pool and the strip array freed
 CarTyreMarks::~CarTyreMarks()
 {
 	Reset();
@@ -31,7 +31,7 @@ CarTyreMarks::~CarTyreMarks()
 	delete[] strips;
 }
 
-// the strip array, once (array new: count * 8 bytes, the count saturating on overflow)
+// allocates the strip array once; later calls do nothing
 void CarTyreMarks::Create(unsigned int count)
 {
 	if (m_pStrips != 0)
@@ -57,9 +57,8 @@ void CarTyreMarks::Reset()
 	}
 }
 
-// one strip's oldest segment decays at the pool's rate (between its full and empty rates by how much of
-// the pool is free) times dt; one that has gone leaves the strip and returns to the pool (in line in
-// PreUpdate on the PC)
+// one strip's oldest segment decays at the pool's rate (between its full and empty rates by how much of the pool is
+// free) times dt; one that has gone leaves the strip and returns to the pool
 void CarTyreMarks::DecayWheel(int wheel, float dt, float free)
 {
 	float rate = (1.0f - free) * g_TyreMarkPool.m_fadeRateFull + free * g_TyreMarkPool.m_fadeRateEmpty;

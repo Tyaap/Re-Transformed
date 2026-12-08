@@ -1,25 +1,23 @@
-// The boat AI sets its throttle and brake from m_fThrottle (written by UpdateSpeed and
-// subclasses) and its steering from m_fSteer (written by UpdateSteering), but only
-// while the racer is under AI control (7 AI, 9 remote AI). OnEnter, OnUpdate, OnMsg and the
-// other slots are in other files.
+// The boat AI sets its throttle and brake from m_throttle (written by UpdateSpeed and
+// subclasses) and its steering from m_steer (written by UpdateSteering), but only
+// while the racer is under AI control (7 AI, 9 remote AI).
 // UpdateSteeringTarget is called first, with no arguments.
 #include "BehaviourAIBoatBase.h"
-
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Boat/BoatSetup.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
-#include <float.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <float.h>
 
-float g_BoatAI_SlideAngleMin = 3.0f;                    // 0x00BA02D4 (3)
-float g_BoatAI_SlideAngleMax = 20.0f;                    // 0x00BA0394 (20)
-float g_BoatAI_HighSpeedLock = 0.65f;                                 // 0x00BA0400 (0.65)
-float g_BoatAI_SlideAngleClamp = 20.0f;                  // 0x00BA0404 (20)
+float g_BoatAI_SlideAngleMin = 3.0f;  // 0x00BA02D4 (3)
+float g_BoatAI_SlideAngleMax = 20.0f;  // 0x00BA0394 (20)
+float g_BoatAI_HighSpeedLock = 0.65f;  // 0x00BA0400 (0.65)
+float g_BoatAI_SlideAngleClamp = 20.0f;  // 0x00BA0404 (20)
 
 float BehaviourAIBoatBase::GetBrake()
 {
@@ -43,7 +41,7 @@ BehaviourAIBoatBase::~BehaviourAIBoatBase()
 void BehaviourAIBoatBase::OnEnter()
 {
 	BehaviourAIBase::OnEnter();
-	BoatControls* const controls = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls;
+	BoatControls* const controls = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls;
 	m_speedLimit = FLT_MAX;
 	m_throttle = 1.0f;
 	m_pBoatControls = controls;
@@ -56,7 +54,7 @@ void BehaviourAIBoatBase::OnEnter()
 	m_steerAngle = 0.0f;
 }
 
-// The control values the AI hands the racer (slots 12, 14 and 15).
+// The control values the AI hands the racer.
 float BehaviourAIBoatBase::GetSteering()
 {
 	return m_steer;
@@ -92,17 +90,17 @@ void BehaviourAIBoatBase::UpdateSpeed()
 void BehaviourAIBoatBase::UpdateSteering()
 {
 	using namespace SlSimdMath;
-	const BoatPhysics* body = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+	const BoatPhysics* body = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 	SlVec up = SlVec(body->m_worldTransform.row[1]);
 	SlVec right = SlVec(body->m_worldTransform.row[0]);
 	// the heading and the velocity, both flattened
 	SlVector4 forward = SlVec(body->m_worldTransform.row[2]);
 	forward.Y() = 0.0f;
-	forward = Normalise3(SlSimdMath::SlVec(forward));
+	forward = Normalise3(SlVec(forward));
 	SlVector4 velocity = m_pRacer->GetLinVelocity();
 	velocity.Y() = forward.Y();
-	velocity = Normalise3(SlSimdMath::SlVec(velocity));
-	const float cosine = Dot3(SlSimdMath::SlVec(forward), SlSimdMath::SlVec(velocity)).X();
+	velocity = Normalise3(SlVec(velocity));
+	const float cosine = Dot3(SlVec(forward), SlVec(velocity)).X();
 	float slide = static_cast<float>(acos(cosine < -1.0f ? -1.0f : (cosine > 1.0f ? 1.0f : cosine)) * static_cast<double>(kRadiansToDegrees));
 	const float speed = m_pRacer->GetVehicleSpeedMps();
 	if (slide > g_BoatAI_SlideAngleMin && speed > 20.0f)
@@ -129,7 +127,7 @@ void BehaviourAIBoatBase::UpdateSteering()
 	}
 	const SlVec toTarget = SlVec(m_targetPoint) - body->m_worldTransform.row[3];
 	const SlVec c = Cross3(up, toTarget);
-	body = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+	body = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 	const SlVec way = -Cross3(up, c);
 	float angle = -Dot3(Normalise3(way), right).X();
 	float lock = static_cast<float>(body->m_pSetup->m_outboardMotor.m_mFMaxSteerAngleDegs * kDegreesToRadians
@@ -160,8 +158,7 @@ void BehaviourAIBoatBase::UpdateSteering()
 	m_steer = steer * -1.0f;
 }
 
-// 0x0083A100: forwards to BehaviourBase::OnUpdate (0x0088D710)
 void BehaviourAIBoatBase::OnUpdate()
 {
-	this->::BehaviourBase::OnUpdate();
+	BehaviourBase::OnUpdate();
 }

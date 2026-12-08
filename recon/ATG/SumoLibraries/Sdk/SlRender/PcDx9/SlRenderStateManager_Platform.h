@@ -6,8 +6,8 @@ class SlRenderStateBlock;
 class SlRenderStateManager_Platform
 {
 public:
-    static void SetState(SlRenderContext&, SlRenderStateBlock&, unsigned int);  // 0x0044A080 [callgraph2]
-    static void SetHighFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A150
-    static void SetMidFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A3D0
-    static void SetLowFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A540
+	static void SetState(SlRenderContext&, SlRenderStateBlock&, unsigned int);  // 0x0044A080
+	static void SetHighFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A150
+	static void SetMidFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A3D0
+	static void SetLowFrequencyStateBlock(SlRenderContext&, SlRenderStateBlock&, SlRenderStateBlock&);  // 0x0044A540
 };

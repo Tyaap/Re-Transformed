@@ -1,8 +1,7 @@
 
 #include "CSizedStringGen.h"
 #include "Libraries/Race/Source/Frontend/MenuInterfaceForwarders.h"
-
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
@@ -17,19 +16,19 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
-
 #include "PopupHelper_functions.h"
-#include <float.h>
-#include <stdio.h>
 #include "GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "LeaderboardFEHelpers.h"
+#include "SceneHelper.h"
+#include "VehicleAudioTweaks.h"
+#include "GameStateShowResultsGrandPrix.h"
+#include <float.h>
+#include <stdio.h>
 
 // The time attack results screen, laid out like the single race one (GameStateShowResultsSingleRace.cpp): the
 // step, the saved input focus, twenty texts for the leaderboard rows, three more (track name, best time, new
@@ -48,13 +47,13 @@
 // button and the success / fail jingle; after the show a new best plays its panel (and a medal earned on the way
 // updates the track's staff ghost level and plays the medal pass), else a medal earned plays its pass; the screen
 // then stays for twenty seconds (or to a skip / tap) and goes off; the screen fades and the animation sequence
-// starts before the state leaves (to 0xE).
+// starts before the state leaves (to StateID_ShowRewardEarned).
 
-CSceneHelper g_ResultsTimeAttack_stringsScene;                            // 0x00C4FCD8  "POST_RACE_STRINGS"
+CSceneHelper g_ResultsTimeAttack_stringsScene;  // 0x00C4FCD8  "POST_RACE_STRINGS"
 
 namespace
 {
-	const unsigned int kTextSize = 0x40;
+	const unsigned int kTextSize = 64;
 
 	enum
 	{
@@ -76,16 +75,14 @@ namespace
 	};
 
 	const int kBoardFilter = 4;
-	const int kMirroredBoards = 0x14;
+	const int kMirroredBoards = 20;
 	const int kRows = 5;
 	const int kMedals = 4;
 	const float kShowTime = 20.0f;
 }
 
-static CSceneHelper g_TimeAttackLeaderBoards;                              // 0x00C4FD38  "TIME_ATTACK_MINI_LEADERBOARD"
+static CSceneHelper g_TimeAttackLeaderBoards;  // 0x00C4FD38  "TIME_ATTACK_MINI_LEADERBOARD"
 #define g_ResultsTimeAttack_scene g_TimeAttackLeaderBoards  // the same object
-
-extern const unsigned char g_ResultsColour_Player[5][4];                    // 0x00A317A8, one per local player
 
 void GameState_ShowResultsTimeAttack::OnEnter()
 {
@@ -95,7 +92,7 @@ void GameState_ShowResultsTimeAttack::OnEnter()
 	}
 	for (unsigned int i = 0; i < 3; ++i)
 	{
-		(&m_pTrackNameText)[i] = new CSizedStringGen(kTextSize);
+		m_timeTexts[i] = new CSizedStringGen(kTextSize);
 	}
 	CaptureFocus(m_focus);
 	OnLoadResources();
@@ -122,7 +119,7 @@ void GameState_ShowResultsTimeAttack::TouchMenu_AreaReleased(unsigned int)
 	if (m_step == kStep_MedalPass || m_step == kStep_Shown)
 	{
 		m_tapRequest = 1;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	}
 }
 
@@ -214,16 +211,16 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 		char name[64];
 		for (int i = 1; i < 6; ++i)
 		{
-			sprintf_s(name, 0x40, "ARROW_ON_%d_STATE", i);
+			sprintf_s(name, sizeof(name), "ARROW_ON_%d_STATE", i);
 			g_ResultsTimeAttack_scene.LockElement(name);
-			sprintf_s(name, 0x40, "ARROW_ON_%d", i);
+			sprintf_s(name, sizeof(name), "ARROW_ON_%d", i);
 			g_ResultsTimeAttack_scene.LockElement(name);
-			sprintf_s(name, 0x40, "BLUE_CIRCLE_ON_%d", i);
+			sprintf_s(name, sizeof(name), "BLUE_CIRCLE_ON_%d", i);
 			g_ResultsTimeAttack_scene.LockElement(name);
-			sprintf_s(name, 0x40, "WHITE_CIRCLE_ON_%d", i);
+			sprintf_s(name, sizeof(name), "WHITE_CIRCLE_ON_%d", i);
 			g_ResultsTimeAttack_scene.LockElement(name);
 		}
-		g_ResultsTimeAttack_scene.SetTrackName("HEADER", m_pTrackNameText, kTextSize);
+		g_ResultsTimeAttack_scene.SetTrackName("HEADER", m_timeTexts[0], kTextSize);
 		const float oldBest = GetOldBestCurrentTimeTrialTime();
 		const float best = GetBestCurrentTimeTrialTime();
 		g_ResultsTimeAttack_scene.HideObject("BEST_TIME_NEW", true);
@@ -232,13 +229,13 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 		if (oldBest > best || (oldBest <= 0.0f && best != static_cast<double>(kNoTime)) || (oldBest == static_cast<double>(kNoTime) && best != static_cast<double>(kNoTime)))
 		{
 			m_newBest = 1;
-			g_ResultsTimeAttack_scene.SetOldBestCurrentTimeTrialTime("BEST_TIME", m_pBestTimeText, kTextSize);
-			bestText = m_pNewBestTimeText;
+			g_ResultsTimeAttack_scene.SetOldBestCurrentTimeTrialTime("BEST_TIME", m_timeTexts[1], kTextSize);
+			bestText = m_timeTexts[2];
 			bestName = "BEST_TIME_NEW";
 		}
 		else
 		{
-			bestText = m_pBestTimeText;
+			bestText = m_timeTexts[1];
 			bestName = "BEST_TIME";
 		}
 		g_ResultsTimeAttack_scene.SetBestCurrentTimeTrialTime(bestName, bestText, kTextSize);
@@ -246,13 +243,13 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 		if (!PartyManager::IsNetworkAvailableForMaster(false))
 		{
 			char icon[64];
-			sprintf_s(icon, 0x40, "ICON_%d", GetPlayerTimeTrialPosition(0) + 1);
+			sprintf_s(icon, sizeof(icon), "ICON_%d", GetPlayerTimeTrialPosition(0) + 1);
 			g_ResultsTimeAttack_scene.SetObjectColour(icon, g_ResultsColour_Player[0]);
 			for (int i = 1; i < 6; ++i)
 			{
 				if (i != GetPlayerTimeTrialPosition(0) + 1)
 				{
-					sprintf_s(icon, 0x40, "ICON_%d", i);
+					sprintf_s(icon, sizeof(icon), "ICON_%d", i);
 					g_ResultsTimeAttack_scene.HideObject(icon, true);
 				}
 			}
@@ -263,7 +260,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 		g_ResultsTimeAttack_scene.SetTimeTrialMedalIcon("NEXT_MEDAL_ICON", GetPlayerTimeTrialPosition(0));
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayJingle(SlAudio_Wwise::GetIDFromString(m_newBest != 0 ? "Play_jing_Jingle_Success" : "Play_jing_Jingle_Fail"),
 			OutputRouting_Main);
 		m_step = kStep_Showing;
@@ -282,20 +279,18 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 			char name[64];
 			for (int i = 1; i < 6; ++i)
 			{
-				sprintf_s(name, 0x40, "ARROW_ON_%d_STATE", i);
+				sprintf_s(name, sizeof(name), "ARROW_ON_%d_STATE", i);
 				g_ResultsTimeAttack_scene.UnlockElement(name);
-				sprintf_s(name, 0x40, "ARROW_ON_%d", i);
+				sprintf_s(name, sizeof(name), "ARROW_ON_%d", i);
 				g_ResultsTimeAttack_scene.UnlockElement(name);
-				sprintf_s(name, 0x40, "BLUE_CIRCLE_ON_%d", i);
+				sprintf_s(name, sizeof(name), "BLUE_CIRCLE_ON_%d", i);
 				g_ResultsTimeAttack_scene.UnlockElement(name);
-				sprintf_s(name, 0x40, "WHITE_CIRCLE_ON_%d", i);
+				sprintf_s(name, sizeof(name), "WHITE_CIRCLE_ON_%d", i);
 				g_ResultsTimeAttack_scene.UnlockElement(name);
 			}
 			g_ResultsTimeAttack_scene.UnlockElement("TIME_ATTACK_ONLINE");
 			m_step = kStep_Shown;
-			m_timer.m_fLimit = kShowTime;
-			m_timer.m_fDuration = kShowTime;
-			m_timer.m_fElapsed = 0.0f;
+			m_timer.Start(kShowTime);
 			if (m_newBest != 0)
 			{
 				g_ResultsTimeAttack_scene.ShowObject("BEST_TIME_NEW", true);
@@ -352,7 +347,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 			g_ResultsTimeAttack_scene.PlayObjectAnim("MAIN_GROUP", "OFF_START", "OFF_END", PLAYBACK_LINEAR, false);
 			g_ResultsTimeAttack_scene.WaitObjectAnim("MAIN_GROUP");
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			m_step = kStep_Hiding;
 		}
 		break;
@@ -363,7 +358,7 @@ void GameState_ShowResultsTimeAttack::OnUpdate()
 		}
 		break;
 	case kStep_Fade:
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, eFaderOptions_OverEverything);
 		m_step = kStep_Fading;
 		break;
 	case kStep_Fading:
@@ -399,7 +394,7 @@ void GameState_ShowResultsTimeAttack::OnExit()
 	}
 	for (unsigned int i = 0; i < 3; ++i)
 	{
-		delete (&m_pTrackNameText)[i];
+		delete m_timeTexts[i];
 	}
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\ResultsStandard\\ResultsStandard"));
 	ReleaseFocus(m_focus);

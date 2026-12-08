@@ -2,14 +2,14 @@
 // SlBoatSetupSaveLoad.cpp). The curves' sample tables are stack arrays copied by Initialise.
 #include "SlMemory/Common/SlMemory.h"
 #include "BoatSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <xmmintrin.h>
 
 // Tuning constants.
-float g_SlBoatSetup_brakeDownForceCoeff = 9.0f;   // 0x00BBF89C 9.0
-float g_SlSharedFloat_7 = 7.0f;   // 0x00BC04AC (shared: boat buoyancy/general, car in-air setups)
+float g_SlBoatSetup_brakeDownForceCoeff = 9.0f;  // 0x00BBF89C 9.0
+float g_SlSharedFloat_7 = 7.0f;  // 0x00BC04AC (shared: boat buoyancy/general, car in-air setups)
 
 SlArcadeDriftStickRateSetup::SlArcadeDriftStickRateSetup()
 {

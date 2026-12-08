@@ -1,24 +1,16 @@
-// After a Grand Prix the state writes the finishing time of the best racer who is still racing to the
-// leaderboard, shows the saving icon while that runs, and then goes to state 0x10.
-// m_writeState: 0 = nothing written yet, 1 = write started, 2 = finished or nothing to write, 3 = the write
-// could not be started or failed.
-// Identifiers that are not from the matched symbols are descriptive guesses: m_writeState (named in
-// w31.overrides.csv), the g_* stand-in declarations, Leaderboards_UpdateWrite (forwards 1 to the leaderboard
-// object), PlayOffLoadSaveIcon (plays the "OFF" animation of the SAVING_ICON group; it sits between
-// PlayOnLoadSaveIcon and KillLoadSaveIconScene), ::StateID_ShowResultsGrandPrix, the k* constants and the
-// locals. The racer fields (an object's member, plus one, stored in the leaderboard record) and the racer's
-// state (7, 8 and 9 are skipped here) are read raw.
+// After a Grand Prix the state writes the finishing time of the best racer who is still racing to the leaderboard,
+// shows the saving icon while that runs, and then goes to state 0x10. m_writeState: 0 = nothing written yet, 1 = write
+// started, 2 = finished or nothing to write, 3 = the write could not be started or failed.
 #include "GameState_PostResultsGrandPrix.h"
 #include "GrandPrixTournament.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-
+#include "Racer.h"
 #include "PopupHelper_functions.h"
 #include "NetBoardsUserData.h"
 #include "GameConfig.h"
 #include "Libraries/Race/Source/Frontend/cGrandPrixSelect.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "LeaderboardFEHelpers.h"
+#include "VehicleAudioTweaks.h"
 
 // 0x00752420, Libraries/Race/Source/Frontend/cPopupHelper.cpp
 
@@ -59,7 +51,7 @@ void GameState_PostResultsGrandPrix::OnEnter()
 
 	if (RaceHandler::m_iNumActiveRacers != 0)
 	{
-		// the first racer not AI- or remotely controlled (7, 8, 9); if there is none, -1 and the last racer
+		// the first racer not AI- or remotely controlled; if there is none, -1 and the last racer
 		do
 		{
 			car = RaceHandler::GetCar(static_cast<int>(index));

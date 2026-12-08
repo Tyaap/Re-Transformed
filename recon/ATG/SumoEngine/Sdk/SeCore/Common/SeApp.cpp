@@ -4,7 +4,7 @@
 #include <string.h>
 #include <windows.h>
 #include "SeApp.h"
-#include "SeCore/Common/SeRTTI.h"
+#include "SeRTTI.h"
 #include "SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
@@ -13,33 +13,32 @@
 #include "SeNodeBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeManagerBaseTypes.h"
 #include "SeManagedNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererInitCommand.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlRender/Common/SlRendererInitCommand.h"
 #include "SeLimbo.h"
 #include <new>
-#include "SeCore/Common/SePtr.h"
+#include "SePtr.h"
 #include "SeMessageManager.h"
-
 #include "SeMemoryManager.h"
 #include "SeClockManager.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlInput/PcDx9/SlInput_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SeNodeRelease.h"
 #include "SlFile/Common/SlFile.h"
 #include <map>
 #include "SeAppNameLess.h"
-#include "ATG/SumoLibraries/Sdk/SlFile/Common/SlFileBanks.h"
+#include "SlFile/Common/SlFileBanks.h"
 #include "SlFile/Common/SlFileSystemDefault.h"
 #include "SlFile/Common/SlFileProjectConfigLoader.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
-#include "SeCore/Common/SeBuildStamp.h"
+#include "SeGlobalNodeStateDirtyFlags_v2.h"
+#include "SeBuildStamp.h"
 
 #pragma warning(disable : 4355)   // 'this' in a member initializer list (the constructors below)
 
@@ -54,15 +53,15 @@ namespace
 	const char* const kRule4 = "-----------------------------------------------------------------------------------------------------------------------------------------------\n";
 }
 
-unsigned int g_SeApp_GameStopTimeout = 10000;                               // 0x00AF0054 (game stop attempts)
-extern const char* g_SeApp_BuildDate = SE_BUILD_DATE("Jan 15 2014");        // 0x00AF00A0 ("Jan 15 2014")
-extern const char* g_SeApp_BuildTime = SE_BUILD_TIME("10:36:12");           // 0x00AF00A4 ("10:36:12")
-extern const char* g_SeApp_BuildType = "Release.Final";                     // 0x00AF00A8 ("Release.Final")
+unsigned int g_SeApp_GameStopTimeout = 10000;  // 0x00AF0054 (game stop attempts)
+extern const char* g_SeApp_BuildDate = SE_BUILD_DATE("Jan 15 2014");  // 0x00AF00A0 ("Jan 15 2014")
+extern const char* g_SeApp_BuildTime = SE_BUILD_TIME("10:36:12");  // 0x00AF00A4 ("10:36:12")
+extern const char* g_SeApp_BuildType = "Release.Final";  // 0x00AF00A8 ("Release.Final")
 
-int g_SeEngine_Release;                                                      // 0x00BC3EF4
-float g_SeEngine_ArchitectureVersion;                                        // 0x00BC3EF8
+int g_SeEngine_Release;  // 0x00BC3EF4
+float g_SeEngine_ArchitectureVersion;  // 0x00BC3EF8
 
-SeApp* SeApp::ms_pSingleton;                                      // 0x00BC3E28
+SeApp* SeApp::ms_pSingleton;  // 0x00BC3E28
 
 // the manager of that name (case ignored; an unnamed one is "NoName"), or none
 SeManagerBase* SeApp::FindManager(const char* name)
@@ -103,13 +102,13 @@ void* SeMessageManager::AllocMessage(unsigned int size, unsigned int extra)
 	}
 	if (size == 0)
 	{
-		size = 0x7C;
+		size = 124;
 	}
 	const unsigned int total = size + extra;
 	SlHeapBasicSingle* const heap = m_pHeap;
 	const SlMutex& lock = heap->m_mutex;
 	lock.Lock();
-	void* const memory = heap->AlignLow(total, 0x10);
+	void* const memory = heap->AlignLow(total, 16);
 	lock.Unlock();
 	SlDebugHeap<SlMutex>* const debugHeap = heap->m_pDebugHeap;
 	if (debugHeap != 0)
@@ -126,7 +125,7 @@ void* SeMessageManager::AllocMessage(unsigned int size, unsigned int extra)
 	return memory;
 }
 
-// GetFirstManager: the head of the manager list.
+// the head of the manager list.
 SeManagerBase* SeApp::GetFirstManager() const
 {
 	return m_pManagers;
@@ -193,11 +192,7 @@ bool SeAppNameLess::operator()(const char* a, const char* b) const
 }
 
 // Starting and stopping the game: every manager, then the application itself, is told (OnGameStart and
-// OnGameStop, returning their result flags); the results are combined. Execute runs ExecuteStart, ExecuteTick while
-// it asks for more, and ExecuteFinish unless the application state is 9. The state change keeps the previous state;
-// state 3 (suspend) waits on the resume event through a three-state gate word (0 open, 1 signalled, 2 waiting),
-// state 7 releases a waiting thread.
-
+// OnGameStop, returning their result flags); the results are combined.
 SeOnGameResult SeApp::GameStart(unsigned int type)
 {
 	SeOnGameResult result;
@@ -238,6 +233,7 @@ SeOnGameResult SeApp::GameStop(unsigned int type)
 	return result;
 }
 
+// ExecuteStart, then ExecuteTick while it asks for more, then ExecuteFinish unless the state is SeAppState_Quit
 int SeApp::Execute()
 {
 	if (ExecuteStart() == 0)
@@ -254,6 +250,8 @@ int SeApp::Execute()
 	return 1;
 }
 
+// the suspended state waits on the resume event through a three-state gate word (0 open, 1 signalled, 2 waiting);
+// the resumed state signals the thread waiting on it
 void SeApp::SetAppState(unsigned int state)
 {
 	if (state == SeAppState_Suspended)
@@ -285,7 +283,7 @@ void SeApp::SetAppState(unsigned int state)
 	}
 }
 
-// every manager may veto the end of the update loop (slot 64)
+// every manager may veto the end of the update loop (OnTerminate)
 unsigned int SeApp::OnTerminateUpdate()
 {
 	unsigned int done = 1;
@@ -315,7 +313,8 @@ void SeApp::UpdateManagers()
 	{
 		SeManagerBase* const manager = m_callbacks[1].m_ppManagers[i];
 		const unsigned int flags = manager->m_nodeFlags;
-		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
+		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
+			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
 			manager->OnUpdate();
 		}
@@ -329,7 +328,8 @@ void SeApp::PreUpdateManagers()
 	{
 		SeManagerBase* const manager = m_callbacks[0].m_ppManagers[i];
 		const unsigned int flags = manager->m_nodeFlags;
-		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
+		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
+			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
 			manager->OnPreUpdate();
 		}
@@ -343,7 +343,8 @@ void SeApp::PostUpdateManagers()
 	{
 		SeManagerBase* const manager = m_callbacks[2].m_ppManagers[i];
 		const unsigned int flags = manager->m_nodeFlags;
-		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
+		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
+			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
 			manager->OnPostUpdate();
 		}
@@ -380,7 +381,7 @@ int SeApp::ASCIISanitiseString(SlStringT<char>& string)
 	changed += string.Replace('\xAD', '-');
 	for (unsigned int i = 0; i < string.m_uLength; ++i)
 	{
-		// the read is bounds checked again (an inlined checked character accessor: 0 past the end)
+		// past the end the character reads as 0
 		const char c = i < string.m_uLength ? string.m_pData[i] : 0;
 		if (c < ' ' || c > '~')
 		{
@@ -413,8 +414,7 @@ void SeApp::OnSynchronisedUpdate()
 	}
 }
 
-// every manager on the list released and the storage freed, leaving the list empty (inlined into
-// the destructor and SeApp::CloseManagers)
+// every manager on the list released and the storage freed, leaving the list empty
 inline void SeManagerCallbackList::ReleaseAll()
 {
 	const unsigned int count = static_cast<unsigned int>(InterlockedExchangeAdd(&m_count, 0));
@@ -435,7 +435,7 @@ inline void SeManagerCallbackList::ReleaseAll()
 	InterlockedExchange(&m_capacity, 0);
 }
 
-// emptied twice over (the clear the constructor shares with the list's reset)
+// an empty list: no storage, count and capacity zero
 SeManagerCallbackList::SeManagerCallbackList()
 {
 	InterlockedExchange(&m_count, 0);
@@ -449,8 +449,7 @@ SeManagerCallbackList::SeManagerCallbackList()
 // unnamed), created (OnCreate, OnCreateObjects), registered with its owner, registered as a node
 // when asked and marked in the dirty node bits when its flags have bit 0x8000; none (reported)
 // when the manager has no such class
-
-::SeNodeBase* SeManagerBase::CreateNode(unsigned int classId, unsigned int registerNode, const char* name)
+SeNodeBase* SeManagerBase::CreateNode(unsigned int classId, unsigned int registerNode, const char* name)
 {
 	for (unsigned int i = 0; i < m_rttiBlocks.GetSize(); ++i)
 	{
@@ -481,7 +480,7 @@ SeManagerCallbackList::SeManagerCallbackList()
 		}
 		return node;
 	}
-	SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoEngine\\Sdk\\SeCore\\PcDx9\\PropertySheets\\..\\..\\..\\SeCore/Common/SeManagerBase.h", 0x147);
+	SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoEngine\\Sdk\\SeCore\\PcDx9\\PropertySheets\\..\\..\\..\\SeCore/Common/SeManagerBase.h", 327);
 	SlDebugPrintf(SlDebugLevel_Error, "CreateObject: Class hash Id :%d Could not be found, object was not created", classId);
 	return 0;
 }
@@ -533,7 +532,7 @@ void SeApp::InitialiseRTTIObjects(int type)
 	SlDebugPrintfNoLevel("-----------------------------------------------------------------------------------------------------------------------------------------------\n");
 }
 
-SePtr<SeNodeBase > SeApp::FindNodeByName(const char* name, unsigned int definitions, unsigned int instances)
+SePtr<SeNodeBase> SeApp::FindNodeByName(const char* name, unsigned int definitions, unsigned int instances)
 {
 	SeManagerBase* manager = m_pManagers;
 	unsigned int hash = kFnvOffsetBasis;
@@ -543,30 +542,30 @@ SePtr<SeNodeBase > SeApp::FindNodeByName(const char* name, unsigned int definiti
 	}
 	for (; manager != 0; manager = manager->m_pNextManager)
 	{
-		const SePtr<SeNodeBase > held(manager->FindNodeByName(hash, definitions, instances).Get());
+		const SePtr<SeNodeBase> held(manager->FindNodeByName(hash, definitions, instances).Get());
 		SeNodeBase* const node = held.Get();
 		if (node != 0)
 		{
 			const char* const nodeName = node->GetName();
 			if (strcmp(nodeName, name) == 0)
 			{
-				return SePtr<SeNodeBase >(node);
+				return SePtr<SeNodeBase>(node);
 			}
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0xD2);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 210);
 			SlDebugPrintf(SlDebugLevel_Warning, "Hash Collision '%s' '%s'", node->GetName(), name);
 		}
 	}
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
 // FindNodeByName in one manager: the manager of that name looked up, then its node of the name's
 // hash; no hash collision check here.
-SePtr<SeNodeBase > SeApp::FindNodeByName(const char* managerName, const char* name, unsigned int definitions, unsigned int instances)
+SePtr<SeNodeBase> SeApp::FindNodeByName(const char* managerName, const char* name, unsigned int definitions, unsigned int instances)
 {
 	SeManagerBase* const manager = FindManager(managerName);
 	if (manager == 0)
 	{
-		return SePtr<SeNodeBase >();
+		return SePtr<SeNodeBase>();
 	}
 	unsigned int hash = kFnvOffsetBasis;
 	for (const char* c = name; *c != 0; ++c)
@@ -627,7 +626,7 @@ void SeApp::AddCallback(SeManagerBase* manager, int kind)
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		SeManagerBase** const array = static_cast<SeManagerBase**>(g_pGlobalAllocator->Alloc(grown * 4, 0x10, 1, 0));
+		SeManagerBase** const array = static_cast<SeManagerBase**>(g_pGlobalAllocator->Alloc(grown * 4, 16, 1, 0));
 		memcpy(array, data, InterlockedExchangeAdd(count, 0) * 4);
 		if (data != 0)
 		{
@@ -650,27 +649,27 @@ void SeApp::AddCallback(SeManagerBase* manager, int kind)
 }
 
 // the node of that class id held, or none (reported with the manager's class name)
-SePtr<SeNodeBase > SeManagerBase::CreateObject(unsigned int classId, unsigned int registerNode, const char* name)
+SePtr<SeNodeBase> SeManagerBase::CreateObject(unsigned int classId, unsigned int registerNode, const char* name)
 {
 	SeNodeBase* const object = CreateNode(classId, registerNode, name);
 	if (object != 0)
 	{
-		return SePtr<SeNodeBase >(object);
+		return SePtr<SeNodeBase>(object);
 	}
-	SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoEngine\\Sdk\\SeCore\\PcDx9\\PropertySheets\\..\\..\\..\\SeCore/Common/SeManagerBase.h", 0xEA);
+	SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoEngine\\Sdk\\SeCore\\PcDx9\\PropertySheets\\..\\..\\..\\SeCore/Common/SeManagerBase.h", 234);
 	SlDebugPrintf(SlDebugLevel_Warning, "SeApp::CreateObject Unable to create an object of type <0x%x> ( class type hash id does not belong to this factory (%s)).", classId, GetClassName());
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
-// FindNodeByUid: the first manager that knows the uid -- as a definition (FindDefinition(unsigned int))
+// the first manager that knows the uid -- as a definition (FindDefinition(unsigned int))
 // when asked, then as an instance (FindInstance(unsigned int)) when asked.
-SePtr<SeNodeBase > SeApp::FindNodeByUid(unsigned int uid, unsigned int definitions, unsigned int instances)
+SePtr<SeNodeBase> SeApp::FindNodeByUid(unsigned int uid, unsigned int definitions, unsigned int instances)
 {
 	for (SeManagerBase* manager = m_pManagers; manager != 0; manager = manager->m_pNextManager)
 	{
 		if (definitions != 0)
 		{
-			const SePtr<SeNodeBase > node = manager->FindDefinition(uid);
+			const SePtr<SeNodeBase> node = manager->FindDefinition(uid);
 			if (node.Get() != 0)
 			{
 				return node;
@@ -678,17 +677,17 @@ SePtr<SeNodeBase > SeApp::FindNodeByUid(unsigned int uid, unsigned int definitio
 		}
 		if (instances != 0)
 		{
-			const SePtr<SeNodeBase > node = manager->FindInstance(uid);
+			const SePtr<SeNodeBase> node = manager->FindInstance(uid);
 			if (node.Get() != 0)
 			{
 				return node;
 			}
 		}
 	}
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
-SePtr<SeNodeBase > SeApp::CreateObject(const SlStringT<char>& type, unsigned int first, const char* second)
+SePtr<SeNodeBase> SeApp::CreateObject(const SlStringT<char>& type, unsigned int first, const char* second)
 {
 	for (SeManagerBase* manager = m_pManagers; manager != 0; manager = manager->m_pNextManager)
 	{
@@ -702,19 +701,19 @@ SePtr<SeNodeBase > SeApp::CreateObject(const SlStringT<char>& type, unsigned int
 			SeManagerBase** const factory = rtti->m_ppManager;
 			if (factory != 0 && *factory != 0)
 			{
-				const SePtr<SeNodeBase > created = (*factory)->CreateObject(rtti->m_classId, first, second);
+				const SePtr<SeNodeBase> created = (*factory)->CreateObject(rtti->m_classId, first, second);
 				return created;
 			}
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x1B9);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 441);
 			SlDebugPrintf(SlDebugLevel_Warning, "SeApp::CreateObject Unable to create an object of type <%s> ( found object type but no manager for this object was registered ).",
 				type.AsChar());
-			return SePtr<SeNodeBase >();
+			return SePtr<SeNodeBase>();
 		}
 	}
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x1C3);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 451);
 	SlDebugPrintf(SlDebugLevel_Warning, "SeApp::CreateObject Unable to create an object of type <%s> ( manager for this object could not be found ).",
 		type.AsChar());
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
 // the managers shut down last to first, in stages: the resource handlers dropped, two close
@@ -727,7 +726,7 @@ int SeApp::CloseManagers()
 	{
 		rtti->UnregisterSlResourceNodeHandler();
 	}
-	Se_TPointerArray<SeManagerBase > managers;
+	Se_TPointerArray<SeManagerBase> managers;
 	for (SeManagerBase* manager = m_pManagers; manager != 0; manager = manager->m_pNextManager)
 	{
 		managers.Add(manager);
@@ -829,7 +828,7 @@ int SeApp::OnManagerOpenFailure(SeManagerBase*)
 	return 0;
 }
 
-SePtr<SeNodeBase > SeApp::FindNodeByTag(const char* tag, unsigned int definitions, unsigned int instances) const
+SePtr<SeNodeBase> SeApp::FindNodeByTag(const char* tag, unsigned int definitions, unsigned int instances) const
 {
 	for (SeManagerBase* manager = m_pManagers; manager != 0; manager = manager->m_pNextManager)
 	{
@@ -849,7 +848,7 @@ SePtr<SeNodeBase > SeApp::FindNodeByTag(const char* tag, unsigned int definition
 				{
 					--manager->m_definitionWalks;
 					manager->m_definitionLock.Unlock();
-					return SePtr<SeNodeBase >(found);
+					return SePtr<SeNodeBase>(found);
 				}
 			}
 			--manager->m_definitionWalks;
@@ -871,18 +870,17 @@ SePtr<SeNodeBase > SeApp::FindNodeByTag(const char* tag, unsigned int definition
 				{
 					--manager->m_instanceWalks;
 					manager->m_instanceLock.Unlock();
-					return SePtr<SeNodeBase >(found);
+					return SePtr<SeNodeBase>(found);
 				}
 			}
 			--manager->m_instanceWalks;
 			manager->m_instanceLock.Unlock();
 		}
 	}
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
-// CollectAllNodes: the app's node list (m_nodeList) is refilled with every manager's (the chain, next) definitions
-// (the tree under the lock, its users) and instances (under the lock, its users).
+// the app's node list (m_nodeList) is refilled with the definitions and instances of every manager, each read under its lock.
 void SeApp::CollectAllNodes()
 {
 	m_nodeList.m_count = 0;
@@ -908,64 +906,60 @@ void SeApp::CollectAllNodes()
 }
 
 // every node of every manager (definitions, then instances) except those on the node list
-void SeApp::CollectManagedNodes(Se_TPointerArray<SeNodeBase >* nodes)
+void SeApp::CollectManagedNodes(Se_TPointerArray<SeNodeBase>* nodes)
 {
 	for (SeManagerBase* manager = m_pManagers; manager != 0; manager = manager->m_pNextManager)
 	{
+		manager->m_definitionLock.Lock();
+		++manager->m_definitionWalks;
+		for (SeManagedNodeMap::const_iterator node = manager->m_pDefinitions->begin(); node != manager->m_pDefinitions->end(); ++node)
 		{
-			manager->m_definitionLock.Lock();
-			++manager->m_definitionWalks;
-			for (SeManagedNodeMap::const_iterator node = manager->m_pDefinitions->begin(); node != manager->m_pDefinitions->end(); ++node)
+			SeManagedNode* const value = node->second;
+			const unsigned int count = m_nodeList.GetSize();
+			bool skip = false;
+			if (count == 0 || m_nodeList.m_ppItems != 0)
 			{
-				SeManagedNode* const value = node->second;
-				const unsigned int count = m_nodeList.GetSize();
-				bool skip = false;
-				if (count == 0 || m_nodeList.m_ppItems != 0)
+				for (unsigned int i = 0; i < count; ++i)
 				{
-					for (unsigned int i = 0; i < count; ++i)
+					if (m_nodeList[i] == value)
 					{
-						if (m_nodeList[i] == value)
-						{
-							skip = true;
-							break;
-						}
+						skip = true;
+						break;
 					}
 				}
-				if (!skip)
-				{
-					nodes->Add(value);
-				}
 			}
-			--manager->m_definitionWalks;
-			manager->m_definitionLock.Unlock();
-		}
-		{
-			manager->m_instanceLock.Lock();
-			++manager->m_instanceWalks;
-			for (SeManagedNodeMap::const_iterator node = manager->m_pInstances->begin(); node != manager->m_pInstances->end(); ++node)
+			if (!skip)
 			{
-				SeManagedNode* const value = node->second;
-				const unsigned int count = m_nodeList.GetSize();
-				bool skip = false;
-				if (count == 0 || m_nodeList.m_ppItems != 0)
+				nodes->Add(value);
+			}
+		}
+		--manager->m_definitionWalks;
+		manager->m_definitionLock.Unlock();
+		manager->m_instanceLock.Lock();
+		++manager->m_instanceWalks;
+		for (SeManagedNodeMap::const_iterator node = manager->m_pInstances->begin(); node != manager->m_pInstances->end(); ++node)
+		{
+			SeManagedNode* const value = node->second;
+			const unsigned int count = m_nodeList.GetSize();
+			bool skip = false;
+			if (count == 0 || m_nodeList.m_ppItems != 0)
+			{
+				for (unsigned int i = 0; i < count; ++i)
 				{
-					for (unsigned int i = 0; i < count; ++i)
+					if (m_nodeList[i] == value)
 					{
-						if (m_nodeList[i] == value)
-						{
-							skip = true;
-							break;
-						}
+						skip = true;
+						break;
 					}
 				}
-				if (!skip)
-				{
-					nodes->Add(value);
-				}
 			}
-			--manager->m_instanceWalks;
-			manager->m_instanceLock.Unlock();
+			if (!skip)
+			{
+				nodes->Add(value);
+			}
 		}
+		--manager->m_instanceWalks;
+		manager->m_instanceLock.Unlock();
 	}
 }
 
@@ -982,7 +976,7 @@ void SeApp::DumpNodeWatermark()
 	SlDebugPrintfNoLevel(kRuleStars);
 	SlDebugPrintfNoLevel("Dumping Watermark for nodes. Any nodes reported are resources that are leaking !\t\t\t\t\n");
 	SlDebugPrintfNoLevel(kRuleStars);
-	Se_TPointerArray<SeNodeBase > nodes;
+	Se_TPointerArray<SeNodeBase> nodes;
 	CollectManagedNodes(&nodes);
 	unsigned int definitions = 0;
 	unsigned int instances = 0;
@@ -999,10 +993,10 @@ void SeApp::DumpNodeWatermark()
 		{
 			if (nodes[i]->DerivesFrom("SeDefinitionNode") != 0)
 			{
-					SlDebugPrintfNoLevel("\t  node Address   :  0x%p\n", nodes[i]);
-					SlDebugPrintfNoLevel("\t  node name      :  \"%s\"\n", nodes[i]->GetName());
-					SlDebugPrintfNoLevel("\t  node class name:  \"%s\"\n", nodes[i]->GetSE_RTTI()->m_pName);
-					SlDebugPrintfNoLevel("\t  node ref count : %d\n", nodes[i]->m_refCount.Get());
+				SlDebugPrintfNoLevel("\t  node Address   :  0x%p\n", nodes[i]);
+				SlDebugPrintfNoLevel("\t  node name      :  \"%s\"\n", nodes[i]->GetName());
+				SlDebugPrintfNoLevel("\t  node class name:  \"%s\"\n", nodes[i]->GetSE_RTTI()->m_pName);
+				SlDebugPrintfNoLevel("\t  node ref count : %d\n", nodes[i]->m_refCount.Get());
 			}
 		}
 	}
@@ -1014,10 +1008,10 @@ void SeApp::DumpNodeWatermark()
 		{
 			if (nodes[i]->DerivesFrom("SeInstanceNode") != 0)
 			{
-					SlDebugPrintfNoLevel("\t  node Address   :  0x%p\n", nodes[i]);
-					SlDebugPrintfNoLevel("\t  node name      :  \"%s\"\n", nodes[i]->GetName());
-					SlDebugPrintfNoLevel("\t  node class name:  \"%s\"\n", nodes[i]->GetSE_RTTI()->m_pName);
-					SlDebugPrintfNoLevel("\t  node ref count : %d\n", nodes[i]->m_refCount.Get());
+				SlDebugPrintfNoLevel("\t  node Address   :  0x%p\n", nodes[i]);
+				SlDebugPrintfNoLevel("\t  node name      :  \"%s\"\n", nodes[i]->GetName());
+				SlDebugPrintfNoLevel("\t  node class name:  \"%s\"\n", nodes[i]->GetSE_RTTI()->m_pName);
+				SlDebugPrintfNoLevel("\t  node ref count : %d\n", nodes[i]->m_refCount.Get());
 			}
 		}
 	}
@@ -1066,7 +1060,7 @@ unsigned int SeApp::ExecuteTick()
 				{
 				case SeOnGameResult::Fail:
 				case SeOnGameResult::Fail | SeOnGameResult::Wait:
-					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x85F);
+					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 2143);
 					SlDebugPrintf(SlDebugLevel_Error, "Game Stop Failure");
 					// fall through
 				case SeOnGameResult::Ok:
@@ -1078,7 +1072,7 @@ unsigned int SeApp::ExecuteTick()
 				}
 				if (m_gameStopAttempts >= g_SeApp_GameStopTimeout)
 				{
-					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x86B);
+					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 2155);
 					SlDebugPrintf(SlDebugLevel_Error, "Game Stop Failure (timeout)");
 					more = 0;
 				}
@@ -1143,7 +1137,6 @@ void SeApp::ExecuteFinish()
 	SlDebugPrintfNoLevel(kRule2);
 	SetAppState(SeAppState_Closed);
 	m_args.Clear();
-	// The empty function called here is left out; its name is unknown.
 }
 
 SeApp::SeApp() : m_platform(this)
@@ -1294,7 +1287,7 @@ int SeApp::OpenManagers()
 	InitialiseRTTIObjects(-1);
 	if (m_settings.m_toolMode != 0)
 	{
-		typedef ::std::map<const char*, SE_RTTI*, SeAppNameLess> CategoryMap;
+		typedef std::map<const char*, SE_RTTI*, SeAppNameLess> CategoryMap;
 		CategoryMap categories;
 		for (SE_RTTI* rtti = SE_RTTI::GetFirstRTTI(); rtti != 0; rtti = rtti->GetNextRTTI())
 		{
@@ -1358,7 +1351,7 @@ int SeApp::OpenManagers()
 				{
 					if (second->m_rttiBlocks[j]->m_classId == id && (second != first || j != i))
 					{
-						SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x3A7);
+						SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 935);
 						const char* const type = second->m_rttiBlocks[j]->m_pName;
 						SlDebugPrintf(SlDebugLevel_Fatal, "SeApp::OpenManagers: Object Id Clash Object Type:%s\n Id In Use by Manager:%s And Manager:%s\nId Is \nName: \"%s\" Id:%x",
 							type, second->GetName(),
@@ -1376,14 +1369,14 @@ int SeApp::OpenManagers()
 			const SlStringT<char> secondName(second->GetName());
 			if (second != first && secondName == firstName)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x3BD);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 957);
 				SlDebugPrintf(SlDebugLevel_Fatal, "SeApp::OpenManagers Manager name %s Id Already InUse.", firstName.AsChar());
 			}
 			const unsigned int secondId = second->GetClassId();
 			const unsigned int firstId = first->GetClassId();
 			if (second != first && secondId == firstId)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 0x3C9);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeApp.cpp", 969);
 				SlDebugPrintf(SlDebugLevel_Fatal, "SeApp::OpenManagers: Manager Id Clash, Manager:%s And Manager:%s\n Both have Id Is:%x",
 					second->GetName(),
 					first->GetName(), firstId);

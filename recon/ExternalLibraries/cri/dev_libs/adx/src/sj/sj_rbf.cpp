@@ -1,30 +1,24 @@
-// Parameter lists and every local name are descriptive
-// guesses. The internal functions take the joint (and some arguments) in registers in the
-// original (whole-program optimisation); here they are ordinary parameters.
-//
-// A ring buffer joint (0x48 bytes, 0x300 in a static pool): its interface, in use, its UUID,
-// the data on lane 1 (+0xC) and the room on lane 0 (+0x10), the read positions of lanes 0 and 1
-// (+0x14 / +0x18), the buffer (+0x1C), its size (+0x20) and the extra bytes past its end that
-// mirror its start (+0x24), the bytes moved per lane (+0x28 ..), the error callback (+0x38 /
-// +0x3C), the callback before data is put on lane 1 (+0x40 / +0x44).
+// A ring buffer joint (0x48 bytes, 0x300 in a static pool): its interface, in use, its UUID, the data on lane 1 and the
+// room on lane 0, the read positions of lanes 0 and 1, the buffer, its size and the extra bytes past its end that
+// mirror its start, the bytes moved per lane (+0x28 ..), the error callback, the callback before data is put on lane 1.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriSj.h"
 #include <string.h>
 
 extern "C"
 {
-	int g_sjrbf_InitCount;                                          // 0x00CDC220
+	int g_sjrbf_InitCount;  // 0x00CDC220
 	void sjrbf_ErrCallback(void* object, int code);
 	void sjrbf_Error(const char* code, const char* detail);
 	void sjrbf_Init();
 	void sjrbf_Finish();
 
-	SjRbf g_sjrbf_Pool[0x300];                                       // 0x00FDF920
-	extern SJ_IF g_sjrbf_Interface;                                     // 0x00BBD130
+	SjRbf g_sjrbf_Pool[0x300];  // 0x00FDF920
+	extern SJ_IF g_sjrbf_Interface;  // 0x00BBD130
 	extern const unsigned char g_sjrbf_Uuid[0x10] =
 	{
 		0x81, 0x9E, 0x9A, 0x3B, 0xBB, 0x0D, 0xD2, 0x11, 0xA6, 0xBF, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00,
-	};    // 0x00A5D1C8
+	};  // 0x00A5D1C8
 
 	void sjrbf_Reset(SjRbf* sj);
 }
@@ -50,7 +44,7 @@ extern "C"
 	{
 		if (g_sjrbf_InitCount == 0)
 		{
-			memset(g_sjrbf_Pool, 0, 0xD800);
+			memset(g_sjrbf_Pool, 0, sizeof(g_sjrbf_Pool));
 		}
 		++g_sjrbf_InitCount;
 	}
@@ -59,7 +53,7 @@ extern "C"
 	{
 		if (--g_sjrbf_InitCount == 0)
 		{
-			memset(g_sjrbf_Pool, 0, 0xD800);
+			memset(g_sjrbf_Pool, 0, sizeof(g_sjrbf_Pool));
 		}
 	}
 
@@ -75,7 +69,7 @@ extern "C"
 			sjrbf_Error("E2004090202", " : Specified handle is invalid.");
 			return;
 		}
-		memset(sj, 0, 0x48);
+		memset(sj, 0, sizeof(SjRbf));
 		sj->m_inUse = 0;
 	}
 
@@ -361,7 +355,7 @@ extern "C"
 		}
 	}
 
-	// whether a chunk of the bytes asked for can be taken from the lane; the bytes there are
+	// whether a chunk of the bytes asked for can be taken from the lane; *available gets the bytes there are.
 	int sjrbf_IsGetChunk(SjRbf* sj, int lane, int bytes, int* available)
 	{
 		if (sj == 0)
@@ -552,5 +546,5 @@ extern "C"
 		&SJRBF_GetNumData,
 		&SJRBF_IsGetChunk,
 		&SJRBF_EntryErrFunc
-	};    // 0x00BBD130
+	};  // 0x00BBD130
 }  // extern "C"

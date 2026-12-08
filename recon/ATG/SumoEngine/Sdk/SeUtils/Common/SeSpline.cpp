@@ -1,32 +1,27 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SeUtils/Common/SeSpline.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <xmmintrin.h>
+#include "SeSpline.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SePostFx/Common/SeDOFNode.h"
-#include <new>
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include <math.h>
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlUtils/Common/SlSplineInterpolation.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "SeUtils/Common/SeSpline_Attributes.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeSpline_Attributes.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <xmmintrin.h>
+#include <new>
+#include <math.h>
 
 using SlSimdMath::SlVec;
-
-// The constructor of the instance spline: the transform node base, no frames, not looped with a
-// subdivision of 10 and the red debug colour.
 
 namespace
 {
@@ -35,12 +30,80 @@ namespace
 	const unsigned int kSpline_DefaultSubdivision = 10 << 1;
 
 	static const __m128 kSplineDown = { 0.0f, -1.0f, 0.0f, 0.0f };
-}
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class'
-// SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or write words of
-// the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is declared
-// extern below. The g_<Class>_RTTI names are descriptive.
+	// The same conversion as SlCameraBlender.cpp's OrientationOf and SlCameraComponentEulers.cpp's QuatFromFrame.
+	// The rotation in the upper three rows of a matrix as a quaternion (x, y, z, w).
+	inline SlSimdMath::SlVector4 FrameRotation(const SlSimdMath::SlMatrix4& m)
+	{
+		float x;
+		float y;
+		float z;
+		float w;
+		const float m00 = m.row[0].X();
+		const float m11 = m.row[1].Y();
+		const float m22 = m.row[2].Z();
+		const float trace = m00 + m11 + m22;
+		if (trace > 0.0f)
+		{
+			const float root = sqrt(trace + 1.0f);
+			const float scale = 0.5f / root;
+			x = (m.row[1].Z() - m.row[2].Y()) * scale;
+			y = (m.row[2].X() - m.row[0].Z()) * scale;
+			z = (m.row[0].Y() - m.row[1].X()) * scale;
+			w = root * 0.5f;
+		}
+		else if (m00 > m11 && m00 > m22)
+		{
+			const float root = sqrt(m00 + 1.0f - m11 - m22);
+			const float scale = 0.5f / root;
+			x = root * 0.5f;
+			y = (m.row[1].X() + m.row[0].Y()) * scale;
+			z = (m.row[2].X() + m.row[0].Z()) * scale;
+			w = (m.row[1].Z() - m.row[2].Y()) * scale;
+		}
+		else if (m11 > m22)
+		{
+			const float root = sqrt(m11 + 1.0f - m00 - m22);
+			const float scale = 0.5f / root;
+			x = (m.row[1].X() + m.row[0].Y()) * scale;
+			y = root * 0.5f;
+			z = (m.row[2].Y() + m.row[1].Z()) * scale;
+			w = (m.row[2].X() - m.row[0].Z()) * scale;
+		}
+		else
+		{
+			const float root = sqrt(m22 + 1.0f - m00 - m11);
+			const float scale = 0.5f / root;
+			x = (m.row[2].X() + m.row[0].Z()) * scale;
+			y = (m.row[2].Y() + m.row[1].Z()) * scale;
+			z = root * 0.5f;
+			w = (m.row[0].Y() - m.row[1].X()) * scale;
+		}
+		return SlSimdMath::SlVec(x, y, z, w);
+	}
+
+// Positions along the spline. Each segment runs between two point frames, a Hermite curve in world
+// space from their translations and z axes.
+
+	// An index wrapped round a looped spline, then held within the points.
+	inline int SplinePointIndex(int index, int count, unsigned int looped)
+	{
+		int wrapped = index;
+		if (looped != 0)
+		{
+			wrapped = index % count;
+			if (index < 0)
+			{
+				wrapped += count;
+			}
+		}
+		if (wrapped < 0)
+		{
+			return 0;
+		}
+		return wrapped > count - 1 ? count - 1 : wrapped;
+	}
+}
 
 SeManagerBase* SeDefinitionSplinePoint::GetManager() const
 {
@@ -137,93 +200,14 @@ void SeDefinitionSplineNode::SetMetaFileSerialise(unsigned int serialise)
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// 0x0056A9F0 (folded on PC with the other empty SeDefinitionTransformNode-derived destructors: the class has nothing
-// of its own to free)
+// 0x0056A9F0
 SeDefinitionSplineNode::~SeDefinitionSplineNode()
 {
 }
 
-// 0x0056AA00 (folded on PC with the other empty SeInstanceTransformNode-derived destructors: the class has nothing
-// of its own to free)
+// 0x0056AA00
 SeInstanceSplinePoint::~SeInstanceSplinePoint()
 {
-}
-
-namespace
-{
-	// The same conversion as SlCameraBlender.cpp's OrientationOf and SlCameraComponentEulers.cpp's QuatFromFrame.
-	// The rotation in the upper three rows of a matrix as a quaternion (x, y, z, w).
-	inline SlSimdMath::SlVector4 FrameRotation(const SlSimdMath::SlMatrix4& m)
-	{
-		float x;
-		float y;
-		float z;
-		float w;
-		const float m00 = m.row[0].X();
-		const float m11 = m.row[1].Y();
-		const float m22 = m.row[2].Z();
-		const float trace = m00 + m11 + m22;
-		if (trace > 0.0f)
-		{
-			const float root = sqrt(trace + 1.0f);
-			const float scale = 0.5f / root;
-			x = (m.row[1].Z() - m.row[2].Y()) * scale;
-			y = (m.row[2].X() - m.row[0].Z()) * scale;
-			z = (m.row[0].Y() - m.row[1].X()) * scale;
-			w = root * 0.5f;
-		}
-		else if (m00 > m11 && m00 > m22)
-		{
-			const float root = sqrt(m00 + 1.0f - m11 - m22);
-			const float scale = 0.5f / root;
-			x = root * 0.5f;
-			y = (m.row[1].X() + m.row[0].Y()) * scale;
-			z = (m.row[2].X() + m.row[0].Z()) * scale;
-			w = (m.row[1].Z() - m.row[2].Y()) * scale;
-		}
-		else if (m11 > m22)
-		{
-			const float root = sqrt(m11 + 1.0f - m00 - m22);
-			const float scale = 0.5f / root;
-			x = (m.row[1].X() + m.row[0].Y()) * scale;
-			y = root * 0.5f;
-			z = (m.row[2].Y() + m.row[1].Z()) * scale;
-			w = (m.row[2].X() - m.row[0].Z()) * scale;
-		}
-		else
-		{
-			const float root = sqrt(m22 + 1.0f - m00 - m11);
-			const float scale = 0.5f / root;
-			x = (m.row[2].X() + m.row[0].Z()) * scale;
-			y = (m.row[2].Y() + m.row[1].Z()) * scale;
-			z = root * 0.5f;
-			w = (m.row[0].Y() - m.row[1].X()) * scale;
-		}
-		return SlSimdMath::SlVec(x, y, z, w);
-	}
-
-// Positions along the spline. Each segment runs between two point frames, a Hermite curve in world
-// space from their translations and z axes.
-
-	// An index wrapped round a looped spline, then held within the points.
-	// The same wrap and clamp is used at 18 sites in 9 functions.
-	inline int SplinePointIndex(int index, int count, unsigned int looped)
-	{
-		int wrapped = index;
-		if (looped != 0)
-		{
-			wrapped = index % count;
-			if (index < 0)
-			{
-				wrapped += count;
-			}
-		}
-		if (wrapped < 0)
-		{
-			return 0;
-		}
-		return wrapped > count - 1 ? count - 1 : wrapped;
-	}
 }
 
 // the segment count: one per point when the spline is closed, else one fewer
@@ -275,9 +259,9 @@ float SeInstanceSplineNode::GetSplineLength() const
 	{
 		const int count = m_frames.m_count;
 		const unsigned int looped = m_splineFlags & kSpline_Looped;
-		const SlSimdMath::SlMatrix4& first = m_frames.m_pData[SplinePointIndex(i, count, looped)];
+		const SlMatrix4& first = m_frames.m_pData[SplinePointIndex(i, count, looped)];
 		const int next = i + 1;
-		const SlSimdMath::SlMatrix4& second = m_frames.m_pData[SplinePointIndex(next, count, looped)];
+		const SlMatrix4& second = m_frames.m_pData[SplinePointIndex(next, count, looped)];
 		const SlVector4 p0 = TransformPoint(SlVec(first.row[3]), m_world);
 		const SlVector4 p1 = TransformPoint(SlVec(second.row[3]), m_world);
 		const SlVector4 t0 = TransformNormal(SlVec(first.row[2]), m_world);
@@ -360,7 +344,7 @@ float SeInstanceSplineNode::GetArcLength(int index, const Se_TDataArray<float>& 
 
 // A spline point's instance gets the definition's spline point data (the SeSplinePoint base) after
 // the transform node's own instancing, and its local matrix is built from that frame (bitangent,
-// normal, tangent, position) with the dirty bit and transform flag 4 set.
+// normal, tangent, position) with the dirty flag signalled and m_bLocalChanged set.
 void SeDefinitionSplinePoint::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInstanceNode* parent, unsigned int flags)
 {
 	SeDefinitionTransformNode::InstanceDataAndHeirarchy(instance, parent, flags);
@@ -384,6 +368,8 @@ void SeDefinitionSplinePoint::InstanceDataAndHeirarchy(SeInstanceNode* instance,
 	point->m_local.row[3] = point->m_position;
 }
 
+// The constructor of the instance spline: the transform node base, no frames, not looped with a
+// subdivision of 10 and the blue debug colour.
 SeInstanceSplineNode::SeInstanceSplineNode()
 {
 	m_splineFlags = 0;
@@ -476,7 +462,7 @@ float SeInstanceSplineNode::GetSplineFrame(float t, SlSimdMath::SlMatrix4& frame
 	const SlVector4 from = FrameRotation(first);
 	const SlVector4 to = FrameRotation(second);
 
-	float cosine = Dot4(SlSimdMath::SlVec(to), SlSimdMath::SlVec(from)).X();
+	float cosine = Dot4(SlVec(to), SlVec(from)).X();
 	SlVec start = SlVec(from);
 	if (cosine < 0.0f)
 	{
@@ -518,9 +504,9 @@ float SeInstanceSplineNode::CacheArcLengths(Se_TDataArray<float>& lengths) const
 	{
 		const int count = m_frames.m_count;
 		const unsigned int looped = m_splineFlags & kSpline_Looped;
-		const SlSimdMath::SlMatrix4& first = m_frames.m_pData[SplinePointIndex(i, count, looped)];
+		const SlMatrix4& first = m_frames.m_pData[SplinePointIndex(i, count, looped)];
 		const int next = i + 1;
-		const SlSimdMath::SlMatrix4& second = m_frames.m_pData[SplinePointIndex(next, count, looped)];
+		const SlMatrix4& second = m_frames.m_pData[SplinePointIndex(next, count, looped)];
 		const SlVector4 p0 = TransformPoint(SlVec(first.row[3]), m_world);
 		const SlVector4 p1 = TransformPoint(SlVec(second.row[3]), m_world);
 		const SlVector4 t0 = TransformNormal(SlVec(first.row[2]), m_world);
@@ -547,14 +533,14 @@ void GetPointsT(SePtr<SeGraphNode> node, Se_TPointerArray<TPoint>& points)
 	}
 }
 
-template void GetPointsT<SeInstanceSplinePoint>(SePtr<SeGraphNode>, Se_TPointerArray<SeInstanceSplinePoint >&);
-template void GetPointsT<SeDefinitionSplinePoint>(SePtr<SeGraphNode>, Se_TPointerArray<SeDefinitionSplinePoint >&);
+template void GetPointsT<SeInstanceSplinePoint>(SePtr<SeGraphNode>, Se_TPointerArray<SeInstanceSplinePoint>&);
+template void GetPointsT<SeDefinitionSplinePoint>(SePtr<SeGraphNode>, Se_TPointerArray<SeDefinitionSplinePoint>&);
 
 // creates the instance node under the given name, or else under the definition's own name
 // ("NoName" when it has none) with its timestamp, and fills it in from the definition
-SePtr<SeInstanceNode > SeDefinitionSplinePoint::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionSplinePoint::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceSplinePoint>(this, name);
@@ -565,14 +551,14 @@ SePtr<SeInstanceNode > SeDefinitionSplinePoint::Instance(const char* name, SeIns
 		instance = SeCreateNode<SeInstanceSplinePoint>(this, ownName, m_uid);
 	}
 	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // creates the instance node under the given name, or else under the definition's own name
 // ("NoName" when it has none) with its timestamp, and fills it in from the definition
-SePtr<SeInstanceNode > SeDefinitionSplineNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionSplineNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceSplineNode>(this, name);
@@ -583,12 +569,12 @@ SePtr<SeInstanceNode > SeDefinitionSplineNode::Instance(const char* name, SeInst
 		instance = SeCreateNode<SeInstanceSplineNode>(this, ownName, m_uid);
 	}
 	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // the spline's frame array takes one frame per point (bitangent, normal, horizontal tangent, position)
 // ReCachePointFrames copies the frames of a spline's points into the spline's frame array (grown 16-byte aligned).
-void SeInstanceSplineNode::ReCachePointFrames(const Se_TPointerArray<SeInstanceSplinePoint >& points)
+void SeInstanceSplineNode::ReCachePointFrames(const Se_TPointerArray<SeInstanceSplinePoint>& points)
 {
 	const unsigned int count = points.GetSize();
 	if (count > m_frames.m_count && count > m_frames.m_capacity)
@@ -597,8 +583,8 @@ void SeInstanceSplineNode::ReCachePointFrames(const Se_TPointerArray<SeInstanceS
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		SlSimdMath::SlMatrix4* const frames = static_cast<SlSimdMath::SlMatrix4*>(g_pGlobalAllocator->Alloc(count << 6, 0x10, 1, 0));
-		// the old frames copy-constructed into the new block (placement new: skipped for a null slot)
+		SlSimdMath::SlMatrix4* const frames = static_cast<SlSimdMath::SlMatrix4*>(g_pGlobalAllocator->Alloc(count * sizeof(SlSimdMath::SlMatrix4), 16, 1, 0));
+		// the old frames are copied into the new block (a null slot is skipped)
 		const SlSimdMath::SlMatrix4* from = m_frames.m_pData;
 		SlSimdMath::SlMatrix4* to = frames;
 		for (unsigned int i = m_frames.m_count; i != 0; --i)
@@ -684,9 +670,9 @@ void UpdateFrenetT(Se_TPointerArray<TPoint>& points, unsigned int index)
 	SlVector4 row2;
 	QuaternionToRows(&rotation.X(), row0, row1, row2);
 	const SlVec normal(point->m_normal);
-	(SplatX(normal) * SlSimdMath::SlVec(row0) + SplatY(normal) * SlSimdMath::SlVec(row1) + SplatZ(normal) * SlSimdMath::SlVec(row2)).Store(point->m_normal);
+	(SplatX(normal) * SlVec(row0) + SplatY(normal) * SlVec(row1) + SplatZ(normal) * SlVec(row2)).Store(point->m_normal);
 	const SlVec bitangent(point->m_bitangent);
-	(SplatY(bitangent) * SlSimdMath::SlVec(row1) + SplatX(bitangent) * SlSimdMath::SlVec(row0) + SplatZ(bitangent) * SlSimdMath::SlVec(row2)).Store(point->m_bitangent);
+	(SplatY(bitangent) * SlVec(row1) + SplatX(bitangent) * SlVec(row0) + SplatZ(bitangent) * SlVec(row2)).Store(point->m_bitangent);
 	point->SignalDirty();
 	point->m_bLocalChanged = 1;
 	point->m_local.row[0] = point->m_bitangent;
@@ -695,7 +681,7 @@ void UpdateFrenetT(Se_TPointerArray<TPoint>& points, unsigned int index)
 	point->m_local.row[3] = point->m_position;
 }
 
-template void UpdateFrenetT<SeInstanceSplinePoint>(Se_TPointerArray<SeInstanceSplinePoint >&, unsigned int);
+template void UpdateFrenetT<SeInstanceSplinePoint>(Se_TPointerArray<SeInstanceSplinePoint>&, unsigned int);
 
 void SeInstanceSplineNode::OnMessage(SeMessageBase* message)
 {
@@ -705,7 +691,7 @@ void SeInstanceSplineNode::OnMessage(SeMessageBase* message)
 // a moved point changes its own frame and those of the points either side
 void SeInstanceSplineNode::NotifySplinePointDirty(SeInstanceSplinePoint* point)
 {
-	Se_TPointerArray<SeInstanceSplinePoint > points;
+	Se_TPointerArray<SeInstanceSplinePoint> points;
 	GetPointsT<SeInstanceSplinePoint>(m_pFirstChild, points);
 	const int index = points.IndexOf(point);
 	if (index != -1)
@@ -725,8 +711,7 @@ void SeInstanceSplineNode::NotifySplinePointDirty(SeInstanceSplinePoint* point)
 	}
 }
 
-// OnAddedToGraph: a point added under a spline tells the spline it changed.
-
+// a point added under a spline tells the spline it changed.
 void SeInstanceSplinePoint::OnAddedToGraph()
 {
 	const SePtr<SeGraphNode>& parent = GetParent();
@@ -747,9 +732,9 @@ void SeDefinitionSplineNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, 
 	SeInstanceSplineNode* const spline = instance != 0 && instance->DerivesFrom(SeInstanceSplineNode::m_SE_RTTI) != 0
 		? static_cast<SeInstanceSplineNode*>(instance) : 0;
 	spline->m_splineFlags ^= (spline->m_splineFlags ^ m_splineFlags) & kSpline_Looped;
-	Se_TPointerArray<SeInstanceSplinePoint > points;
+	Se_TPointerArray<SeInstanceSplinePoint> points;
 	GetPointsT<SeInstanceSplinePoint>(spline->m_pFirstChild, points);
-	Se_TPointerArray<SeDefinitionSplinePoint > definitions;
+	Se_TPointerArray<SeDefinitionSplinePoint> definitions;
 	GetPointsT<SeDefinitionSplinePoint>(m_pFirstChild, definitions);
 	spline->ReCachePointFrames(points);
 }
@@ -761,7 +746,7 @@ void SeInstanceSplineNode::OnChildRemoveFromGraph(const SePtr<SeNodeBase>& child
 		? static_cast<SeInstanceSplinePoint*>(child.Get()) : 0;
 	if (point != 0)
 	{
-		Se_TPointerArray<SeInstanceSplinePoint > points;
+		Se_TPointerArray<SeInstanceSplinePoint> points;
 		GetPointsT<SeInstanceSplinePoint>(m_pFirstChild, points);
 		const int index = points.IndexOf(point);
 		if (static_cast<unsigned int>(index) < points.GetSize())

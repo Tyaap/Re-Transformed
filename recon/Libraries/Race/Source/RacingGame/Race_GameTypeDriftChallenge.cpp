@@ -1,5 +1,5 @@
 #include "CameraManager.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/GameEffect.h"
@@ -18,37 +18,32 @@
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
-#include <math.h>
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include <stdlib.h>
 #include "GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/Race_GameTypeBoostChallenge.h"
-#include <new>
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "GameEffectsManager.h"
 #include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Race_GameTypeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "cFrontEndManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include <string.h>
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeFolder.h"
@@ -59,13 +54,12 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "Track.h"
 #include "Libraries/Race/Source/EntityVisibilityManager.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
+#include "Race_GameType_Versus.h"
 #include "RacerMarkerService.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
 #include "Libraries/Race/Source/StateMachine.h"
@@ -78,63 +72,64 @@
 #include "Libraries/Race/Source/DisplayListNode.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "SeRender/Common/SeDecal.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <stdlib.h>
+#include <new>
+#include <string.h>
 
-// The saved tuning values of this file's setup classes (the XML names are the original strings).
+// The saved tuning values of this file's setup classes.
 
-static unsigned int EnableCollision = 1;              // 0x00B89FA8
-static float BackMarkerSpeedAffect = 1.1f;                  // 0x00B89FAC  BackMarkerSpeedAffect
-static float LeaderSpeedAffect = 0.9f;                  // 0x00B89FB0  LeaderSpeedAffect
-float g_Race_GameTypeDriftChallenge_timeLimit = 180.0f;               // 0x00B89F90  time_limit
-static int ZoneTargetCount = 10;                   // 0x00B89F94  target_score + 1
-float g_Race_GameTypeDriftChallenge_zoneWidthLand = 10.0f;            // 0x00B89F98  zone_width_land
-float g_Race_GameTypeDriftChallenge_zoneWidthWater = 10.0f;           // 0x00B89F9C  zone_width_water
-float g_Race_GameTypeDriftChallenge_zoneTimeStepSize = 10.0f;         // 0x00B89FA0  ZonetimeStepSize
-float g_Race_GameTypeDriftChallenge_zoneTimePerStep = 1.0f;           // 0x00B89FA4  ZonetimePerStep
+static unsigned int EnableCollision = 1;  // 0x00B89FA8
+static float BackMarkerSpeedAffect = 1.1f;  // 0x00B89FAC  BackMarkerSpeedAffect
+static float LeaderSpeedAffect = 0.9f;  // 0x00B89FB0  LeaderSpeedAffect
+float g_Race_GameTypeDriftChallenge_timeLimit = 180.0f;  // 0x00B89F90  time_limit
+static int ZoneTargetCount = 10;  // 0x00B89F94  target_score + 1
+float g_Race_GameTypeDriftChallenge_zoneWidthLand = 10.0f;  // 0x00B89F98  zone_width_land
+float g_Race_GameTypeDriftChallenge_zoneWidthWater = 10.0f;  // 0x00B89F9C  zone_width_water
+float g_Race_GameTypeDriftChallenge_zoneTimeStepSize = 10.0f;  // 0x00B89FA0  ZonetimeStepSize
+float g_Race_GameTypeDriftChallenge_zoneTimePerStep = 1.0f;  // 0x00B89FA4  ZonetimePerStep
 
-// The drift challenge's racers and zones. Members: the game is over, the number of zones, the zones (0x90 bytes each: passed, the viewports it is coloured for, its node, its three graph nodes, a flag for whether it is on water), each racer's passed gates (0x100 words, 0x400 bytes per racer), each racer's particle effect (0xE0 bytes), a flag for whether the game nodes are on, a 0x60-byte record per racer (score, time left, the time left last frame, the current zone or -1, the zone gates, the time in the zone, eliminated and when, finished and when, the last lap, a flag for whether the counters are shown), the leader's lap (at most 3), a HUD flag and a flag for the challenge having succeeded.
-// Not verified against the running game. The functions are named from the matched symbol list (same names and order or callees). The k* names are descriptive.
-
-unsigned char g_Race_GameTypeDriftChallenge_driftScoreActive[56];            // 0x00C4B100  driftScoreActive, per viewport
+unsigned char g_Race_GameTypeDriftChallenge_driftScoreActive[56];  // 0x00C4B100  driftScoreActive, per viewport
 
 namespace
 {
-	const unsigned int kNumZones = 0x100;
-	const unsigned int kNumGates = 0x100;
+	const unsigned int kNumZones = 256;
+	const unsigned int kNumGates = 256;
 	const unsigned int kNumRacerSlots = 12;
 
 	const unsigned int kNumLeaderLaps = 4;
 
-	// the race mode events (8: the gate passed as failed and the zone failed). Guessed: the names.
+	// the race mode events: 4 a gate passed, 8 a gate failed. Guessed: the names.
 	enum eDriftEvent
 	{
 		kEvent_PassGate = 4,
 		kEvent_FailGate = 8
 	};
 
-	const float kTimerScale = 100.0f;                   // 0x00A33F70
-	const float kWarningTime = 11.0f;                   // 0x00A109AC
-	const float kFinalWarningTime = 6.0f;               // 0x00AB42E0
-	const float kCountersDelay = 10.0f;                 // 0x009CDF34
+	const float kTimerScale = 100.0f;  // 0x00A33F70
+	const float kWarningTime = 11.0f;  // 0x00A109AC
+	const float kFinalWarningTime = 6.0f;  // 0x00AB42E0
+	const float kCountersDelay = 10.0f;  // 0x009CDF34
 
 	const float kCheckpointBurstTime = 2.0f;
 	const float kParTimeShare = 0.9f;
 
 	const unsigned int kGhostCollisionTypes = CollisionTypes_Racer | CollisionTypes_Weapon;
 
-	const unsigned int kSeed = 0x4D2;
+	const unsigned int kSeed = 1234;
 
 	const int kEvent_Finish = static_cast<int>(HASH_TargetSmash);
 
@@ -152,7 +147,7 @@ namespace
 
 static const char* DriftChallenge_FolderName = "DriftChallenge_InstanceData"; // 0x00B89FB4 ("DriftChallenge_InstanceData")
 
-static const char* SetupSpreadsheet = "GameData\\DriftChallenge_Tuning.dat";                             // 0x00B89FC8  "GameData\\DriftChallenge_Tuning.dat"
+static const char* SetupSpreadsheet = "GameData\\DriftChallenge_Tuning.dat";  // 0x00B89FC8  "GameData\\DriftChallenge_Tuning.dat"
 
 void Race_GameTypeDriftChallenge::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -211,7 +206,7 @@ unsigned int Race_GameTypeDriftChallenge::Succeeded(int racer)
 	{
 		return 0;
 	}
-	return (car->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0;
+	return (car->m_statusController.m_activeStatusMask & status_Eliminated) == 0;
 }
 
 void Race_GameTypeDriftChallenge::UpdateCurrentPositions(RacePosition* positions)
@@ -221,7 +216,7 @@ void Race_GameTypeDriftChallenge::UpdateCurrentPositions(RacePosition* positions
 	{
 		return;
 	}
-	DriftSortRecord records[12];
+	DriftSortRecord records[kNumRacerSlots];
 	for (int i = 0; i < count; ++i)
 	{
 		const DriftChallengeRacer& entry = m_racers[i];
@@ -298,7 +293,7 @@ void Race_GameTypeDriftChallenge::ShowTimer(unsigned int racer)
 }
 
 // the counters appear once the racer is under way (or after ten seconds); the time left runs
-// down; with one viewport the last ten and the last five seconds are announced each second
+// down; with one viewport the last eleven and the last six seconds are announced each second
 void Race_GameTypeDriftChallenge::UpdateTimer(unsigned int racer)
 {
 	if (m_racers[racer].m_countersShown == 0)
@@ -331,11 +326,11 @@ void Race_GameTypeDriftChallenge::UpdateTimer(unsigned int racer)
 	const float before = m_racers[0].m_lastTimeLeft;
 	m_racers[0].m_lastTimeLeft = now;
 	unsigned char warning;              // 3 final, 2 first
-	if (!(!(now <= kFinalWarningTime)))
+	if (now <= kFinalWarningTime)
 	{
 		warning = 3;
 	}
-	else if (!(!(now <= kWarningTime)))
+	else if (now <= kWarningTime)
 	{
 		warning = 2;
 	}
@@ -442,7 +437,7 @@ void Race_GameTypeDriftChallenge::UpdateLaps()
 				RaceHandler::GetCar(static_cast<int>(i))->m_services.GetService(ServiceHash_INVENTORY));
 			if (inventory != 0)
 			{
-				inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 0);
+				inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 0);
 			}
 		}
 		lastLap = lap;
@@ -461,6 +456,7 @@ void Race_GameTypeDriftChallenge::UpdateLaps()
 		}
 	}
 }
+
 void Race_GameTypeDriftChallenge::SendFinishPlayerMessage(unsigned int racer)
 {
 	if (Network_IsNetworkGame() && !Network_AmIHost())
@@ -471,7 +467,7 @@ void Race_GameTypeDriftChallenge::SendFinishPlayerMessage(unsigned int racer)
 	{
 		m_racers[racer].m_finished = 1;
 		m_racers[racer].m_finishedTime = RaceHandler::m_RaceTime.m_fTime;
-		SendNetMessage_RaceModeEvent(static_cast<int>(racer), ::eRaceModeEvent_Finished, 0, 0);
+		SendNetMessage_RaceModeEvent(static_cast<int>(racer), eRaceModeEvent_Finished, 0, 0);
 	}
 }
 
@@ -632,7 +628,7 @@ void Race_GameTypeDriftChallenge::ResetScores()
 		m_racers[i].m_zoneGates = -1;
 		m_racers[i].m_zone = -1;
 		m_racers[i].m_gateTime2 = 0.0f;
-		SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, 0.0f, 0.0f)).Store(m_racers[i].m_vector);
+		SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f).Store(m_racers[i].m_vector);
 		m_racers[i].m_gateTime = 0.0f;
 		m_racers[i].m_eliminated = 0;
 		m_racers[i].m_zoneTime = 0.0f;
@@ -692,11 +688,11 @@ void Race_GameTypeDriftChallenge::UpdateHud()
 void Race_GameTypeDriftChallenge::SendEliminatePlayerMessage(unsigned int racer)
 {
 	const Racer* const car = RaceHandler::GetCar(static_cast<int>(racer));
-	if (car != 0 && (car->m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+	if (car != 0 && (car->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 	{
 		return;
 	}
-	PlayerEliminated(racer, ::eFinishReason_TimeOver);
+	PlayerEliminated(racer, eFinishReason_TimeOver);
 	if (m_racers[racer].m_eliminated == 0)
 	{
 		m_racers[racer].m_eliminated = 1;
@@ -705,9 +701,9 @@ void Race_GameTypeDriftChallenge::SendEliminatePlayerMessage(unsigned int racer)
 }
 
 // Failing a zone gate: the racer's zone progress is cleared (zone and gates -1, times 0) and
-// every zone record with that gate id (the record's word 0x5C before its passed flag) is
-// switched off (the drift score display goes too, message 0x5E, for a human racer whose view
-// showed it) and its graph nodes lose the render masks of the racers on the racer's view.
+// every zone with that gate id is switched off (the drift score display goes too, for a human
+// racer whose view showed it) and its graph nodes lose the render masks of the racers on the
+// racer's view.
 void Race_GameTypeDriftChallenge::FailZoneGate(unsigned int racer, int gate)
 {
 	m_racers[racer].m_gateTime = 0.0f;
@@ -800,8 +796,8 @@ void* Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, bo
 			m_racers[racer].m_timeLeft = bonus + m_racers[racer].m_timeLeft;
 			FinishDriftScore(racer);
 			Announcer::PlayAnnouncerShout(HASH_Race_Checkpoint, 1, 0, 2000);
-			SeInstanceNode* const parent = car->GetEntity(::eVehicleType_Current);
-			GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
+			SeInstanceNode* const parent = car->GetEntity(eVehicleType_Current);
+			GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
 			effect->OnInstance(parent, "SeDefinitionParticleSystem_CHECKPOINT_01", 0, 1);
 			RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(static_cast<GameEffect*>(effect));
 			effect->Start(0.0f);
@@ -821,9 +817,8 @@ void* Race_GameTypeDriftChallenge::PassZoneGate(unsigned int racer, int gate, bo
 	return reinterpret_cast<void*>(zone);
 }
 
-// SetGhostMode: the boost challenge's (the same as Race_GameTypeBoostChallenge::SetGhostMode).
-// A ghost racer's three bodies stop colliding with racers (collision types 0x10 and 0x80) and its vehicle is
-// drawn half transparent.
+// A ghost racer's three bodies stop colliding with racers and weapons (kGhostCollisionTypes) and its
+// vehicle is drawn half transparent.
 // 0x007A8800 folded into Race_GameTypeBoostChallenge::SetGhostMode on PC (identical code)
 void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 {
@@ -835,7 +830,7 @@ void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 		{
 			continue;
 		}
-		unsigned int flags = racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+		unsigned int flags = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 		if (ghost == 0)
 		{
 			flags |= kGhostCollisionTypes;
@@ -844,8 +839,8 @@ void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 		{
 			flags &= ~kGhostCollisionTypes;
 		}
-		racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		flags = racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+		racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		flags = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 		if (ghost == 0)
 		{
 			flags |= kGhostCollisionTypes;
@@ -854,8 +849,8 @@ void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 		{
 			flags &= ~kGhostCollisionTypes;
 		}
-		racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		flags = racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+		racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		flags = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 		if (ghost == 0)
 		{
 			flags |= kGhostCollisionTypes;
@@ -864,8 +859,8 @@ void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 		{
 			flags &= ~kGhostCollisionTypes;
 		}
-		racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		SeInstanceTransformNode* const entity = racer->GetEntity(::eVehicleType_Current);
+		racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		SeInstanceTransformNode* const entity = racer->GetEntity(eVehicleType_Current);
 		if (ghost == 0)
 		{
 			SePtr<SeGraphNode> node(entity);
@@ -889,7 +884,7 @@ void Race_GameTypeDriftChallenge::OnNetMessage_RaceModeEvent(int racer, int even
 		PassZoneGate(static_cast<unsigned int>(racer), value, false);
 		FailZoneGate(static_cast<unsigned int>(racer), value);
 		break;
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		if (value != 0)
 		{
 			m_succeeded = 1;
@@ -899,16 +894,14 @@ void Race_GameTypeDriftChallenge::OnNetMessage_RaceModeEvent(int racer, int even
 	case kEvent_PassGate:
 		PassZoneGate(static_cast<unsigned int>(racer), value, true);
 		break;
-	case ::eRaceModeEvent_Eliminated:
-	{
+	case eRaceModeEvent_Eliminated:
 		if (m_racers[static_cast<unsigned int>(racer)].m_eliminated == 0)
 		{
 			m_racers[static_cast<unsigned int>(racer)].m_eliminated = 1;
 			m_racers[static_cast<unsigned int>(racer)].m_eliminatedTime = RaceHandler::m_RaceTime.m_fTime;
 		}
 		break;
-	}
-	case ::eRaceModeEvent_Finished:
+	case eRaceModeEvent_Finished:
 		RacerFinished(static_cast<unsigned int>(racer));
 		break;
 	}
@@ -954,7 +947,7 @@ void Race_GameTypeDriftChallenge::UpdateGameOverCheck()
 	}
 	if (static_cast<unsigned char>(m_gameOverSent) == 0)
 	{
-		Race_GameTypeBase::SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, someoneIn, 0);
+		Race_GameTypeBase::SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, someoneIn, 0);
 	}
 }
 
@@ -1050,7 +1043,7 @@ void Race_GameTypeDriftChallenge::SetupLoadInit()
 	m_leaderLap = 0;
 	m_hudFlag = 1;
 	m_unknownD068 = -1;
-	m_random.Seed(1234);
+	m_random.Seed(kSeed);
 }
 
 void Race_GameTypeDriftChallenge::Init()
@@ -1068,7 +1061,7 @@ void Race_GameTypeDriftChallenge::Reset()
 }
 
 // every zone: the racers' render masks are taken off its three graph nodes and its node is
-// switched off (ShowZone inlined)
+// switched off
 void Race_GameTypeDriftChallenge::HideZones()
 {
 	for (unsigned int zone = 0; zone < kNumZones; ++zone)
@@ -1130,15 +1123,15 @@ void Race_GameTypeDriftChallenge::DoModeTutorial()
 	ShowModeInitialTutorial(TUTORIAL_DRIFT_CHALLENGE_101);
 }
 
-// The colour of a drift zone's entity (each of the 256 zones, 0x90 bytes apart): green when the racer's bit is
+// The colour of a drift zone's entity (of the 256 zones): green when the racer's bit is
 // set in the zone's mask, else red; 0 when no zone holds it.
 int Race_GameTypeDriftChallenge::GetEntityColour(SlColourf<0, 1, 2, 3>& colour, SePtr<SeInstanceEntityNode> entity, unsigned int racer)
 {
 	unsigned int zone = 0;
-	while (m_zones[zone].m_entity.Get() != SePtr<SeInstanceEntityNode >(entity).Get())
+	while (m_zones[zone].m_entity.Get() != SePtr<SeInstanceEntityNode>(entity).Get())
 	{
 		++zone;
-		if (zone >= 0x100)
+		if (zone >= kNumZones)
 		{
 			return 0;
 		}
@@ -1158,10 +1151,10 @@ int Race_GameTypeDriftChallenge::GetEntityColour(SlColourf<0, 1, 2, 3>& colour, 
 	return 1;
 }
 
-// RaceEventInterface: event 0xC17A3014 finishes the racer (SendFinishPlayerMessage); event
-// 0x5D82D012 (a gate phantom hit; the host decides in a network game) is sent on as mode event 4
+// the finish event (kEvent_Finish, SendFinishPlayerMessage); the HASH_CollectAnObject event (a gate
+// phantom hit; the host decides in a network game) is sent on as mode event kEvent_PassGate
 // with the phantom's gate id, or, for a phantom without one whose parent is itself a
-// trigger phantom, as mode event 8 with the parent's id.
+// trigger phantom, as mode event kEvent_FailGate with the parent's id.
 void Race_GameTypeDriftChallenge::RaceEventInterface(int racer, int event, int, void* data)
 {
 	if (RaceHandler::m_ppCar == 0 || racer < 0 || racer >= RaceHandler::m_iNumCarsInRace || RaceHandler::m_ppCar[racer] == 0)
@@ -1248,11 +1241,11 @@ float Race_GameTypeDriftChallenge::GetDistanceFromSpline(unsigned int racerIndex
 			}
 			const SlVector4 to = spline->GetSplinePos(at, &tangent);
 			const SlVec piece = SlVec(to) - SlVec(from);
-			const float t = Dot3(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(from), piece).X() / Dot3(piece, piece).X();
+			const float t = Dot3(SlVec(position) - SlVec(from), piece).X() / Dot3(piece, piece).X();
 			if (t >= -2.0f && t <= 2.0f)
 			{
 				const SlVec point = SlVec(from) * (1.0f - t) + SlVec(to) * t;
-				const float distance = LengthSq3(point - SlSimdMath::SlVec(position)).X();
+				const float distance = LengthSq3(point - SlVec(position)).X();
 				if (distance < best)
 				{
 					bestAlong = at;
@@ -1263,7 +1256,7 @@ float Race_GameTypeDriftChallenge::GetDistanceFromSpline(unsigned int racerIndex
 			from = to;
 		}
 		best = sqrtf(best);
-		SlSimdMath::SlVec(closest).Store(m_closestSplinePoint);
+		SlVec(closest).Store(m_closestSplinePoint);
 	}
 	along = bestAlong;
 	return best;
@@ -1354,10 +1347,9 @@ void Race_GameTypeDriftChallenge::UpdateCurrentZone(int racerIndex, float dt)
 	position.Store(m_racers[racerIndex].m_vector);
 }
 
-// The drift challenge: the track base, its 256 zone records (0x90 bytes each) and 12 particle effects (0xE0 bytes
-// each) made in place, then its state: no zones, the game nodes off, not over, not succeeded, the leader's lap 0,
-// the HUD flag and another flag set, one field -1, one field 0 and the network seed 1234.
-
+// The drift challenge: the track base, its zone records and particle effects made in place, then its state: no zones,
+// the game nodes off, not over, not succeeded, the leader's lap 0, the HUD flag and another flag set, one field -1,
+// one field 0 and the random seed kSeed.
 Race_GameTypeDriftChallenge::Race_GameTypeDriftChallenge()
 {
 	m_unknownD06C = 0.0f;
@@ -1371,12 +1363,11 @@ Race_GameTypeDriftChallenge::Race_GameTypeDriftChallenge()
 	m_leaderLap = 0;
 	m_hudFlag = 1;
 	m_unknownD068 = -1;
-	m_random.Seed(1234);
+	m_random.Seed(kSeed);
 }
 
 // The drift challenge's destructor releases its scene nodes and resets, then destroys its 12
 // particle effects and 256 zone records (last first); the track base's destructor runs after it.
-
 Race_GameTypeDriftChallenge::~Race_GameTypeDriftChallenge()
 {
 	ReleaseSceneNodes();
@@ -1389,7 +1380,6 @@ Race_GameTypeDriftChallenge::~Race_GameTypeDriftChallenge()
 // gate sits at the spline's end, looking along its last hundredth; the drift gate model at its
 // start, looking along its first. Without any of the definitions or the spline's frames, or when
 // either phantom could not be made, the zone's nodes are all dropped.
-
 bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spline, unsigned int index)
 {
 	using namespace SlSimdMath;
@@ -1404,7 +1394,7 @@ bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spli
 		SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition("assets/default/gamemodes/scenes/endgate_entity.mb:se_entity_root_endgate.model").Get();
 	if (gateDefinition != 0 && missedDefinition != 0 && driftGateModel != 0 && endGateModel != 0 && spline->m_frames.GetSize() != 0)
 	{
-		SeInstanceNode* const root = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+		SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 		zone.m_gate = SePtr<TriggerPhantomInstanceNode>(gateDefinition->Instance(0, root, 0));
 		if (zone.m_gate.Get() != 0)
 		{
@@ -1430,12 +1420,12 @@ bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spli
 			w.Store(matrix.row[3]);
 			DriftChallenge_LookAtMatrix(matrix, beforeEnd, end);
 			TriggerPhantomInstanceNode* const gate = zone.m_gate.Get();
-			SlSimdMath::CopyMatrix(gate->m_local, matrix);
+			CopyMatrix(gate->m_local, matrix);
 			gate->m_bLocalChanged = 1;
 			gate->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(zone.m_gate.Get()->m_initialMatrix, zone.m_gate.Get()->m_local);
+				CopyMatrix(zone.m_gate.Get()->m_initialMatrix, zone.m_gate.Get()->m_local);
 			}
 
 			x.Store(matrix.row[0]);
@@ -1444,12 +1434,12 @@ bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spli
 			w.Store(matrix.row[3]);
 			matrix.row[3].Z() = 10.0f;
 			TriggerPhantomInstanceNode* const missedGate = zone.m_missedGate.Get();
-			SlSimdMath::CopyMatrix(missedGate->m_local, matrix);
+			CopyMatrix(missedGate->m_local, matrix);
 			missedGate->m_bLocalChanged = 1;
 			missedGate->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(zone.m_missedGate.Get()->m_initialMatrix, zone.m_missedGate.Get()->m_local);
+				CopyMatrix(zone.m_missedGate.Get()->m_initialMatrix, zone.m_missedGate.Get()->m_local);
 			}
 
 			zone.m_gate->m_messageHashes[0] = HASH_CollectAnObject;
@@ -1458,12 +1448,12 @@ bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spli
 			zone.m_graphB = SePtr<SeGraphNode>(endGateModel->Instance(0, zone.m_gate.Get(), 1));
 			DriftChallenge_LookAtMatrix(matrix, start, afterStart);
 			zone.m_graphA = SePtr<SeGraphNode>(driftGateModel->Instance(0, root, 1));
-			SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_local, matrix);
+			CopyMatrix(static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_local, matrix);
 			static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_bLocalChanged = 1;
 			static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_local);
+				CopyMatrix(static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(zone.m_graphA.Get())->m_local);
 			}
 			if (zone.m_graphB.Get() != 0)
 			{
@@ -1493,7 +1483,6 @@ bool Race_GameTypeDriftChallenge::CreateSplinePhantom(SeInstanceSplineNode* spli
 // Of the folders under a spline the one tagged with the event's class (or the class-less
 // "Class_1") is rendered, the others not; the decal entity first in each folder follows along and
 // is handed to the visibility manager. The last shown decal entity is returned.
-
 SePtr<SeInstanceEntityNode> Race_GameTypeDriftChallenge::EnableRenerForDifficulty(SeInstanceSplineNode* spline, unsigned int)
 {
 	const int difficulty = Race_GameTypeBase::GetWtEventDiff();
@@ -1502,7 +1491,7 @@ SePtr<SeInstanceEntityNode> Race_GameTypeDriftChallenge::EnableRenerForDifficult
 	SeInstanceEntityNode* shown = 0;
 	if (spline != 0)
 	{
-		SePtr<SeGraphNode > child = spline->m_pFirstChild;
+		SePtr<SeGraphNode> child = spline->m_pFirstChild;
 		while (child.Get() != 0)
 		{
 			SeGraphNode* const folder = child.Get();
@@ -1530,7 +1519,7 @@ SePtr<SeInstanceEntityNode> Race_GameTypeDriftChallenge::EnableRenerForDifficult
 					EntityVisibilityManager::ms_Singleton.AddEntity(decals, 3, 2, 0);
 				}
 			}
-			SePtr<SeGraphNode > next = child->m_pNextSibling;
+			SePtr<SeGraphNode> next = child->m_pNextSibling;
 			child = next;
 		}
 	}
@@ -1579,7 +1568,7 @@ void Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
 {
 	m_numGates = 0;
 	// one folder pointer serves the track, the weapons and the hidden folder; another the targets and pickups
-	SePtr<SeInstanceNode> folder = SePtr<SeGraphNode >(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(trackName));
+	SePtr<SeInstanceNode> folder = SePtr<SeGraphNode>(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(trackName));
 	if (folder.Get() != 0)
 	{
 		folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1613,7 +1602,7 @@ void Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
 
 // Setting up the track: the first time the instance data is loaded (ghosts unless disabled)
 // and every racer gets its drift time particle system on its body (half a unit up, stopped);
-// the next time every racer gets weapon 0x16.
+// the next time every racer gets the boost weapon (kWPN_BOOST).
 void Race_GameTypeDriftChallenge::SetupTrack()
 {
 	if (static_cast<char>(m_nodesOn) == 0)
@@ -1630,7 +1619,7 @@ void Race_GameTypeDriftChallenge::SetupTrack()
 		{
 			GameEffectParticleSystem* const effect = &m_effects[i];
 			Racer* const car = RaceHandler::GetCar(i);
-			effect->OnInstance(car->GetEntity(::eVehicleType_Current),
+			effect->OnInstance(car->GetEntity(eVehicleType_Current),
 				"SeDefinitionParticleSystem_DriftTime_01", 0, 1);
 			effect->SetParticleSystemWorldTransform(offset, 0);
 			effect->Stop();
@@ -1645,7 +1634,7 @@ void Race_GameTypeDriftChallenge::SetupTrack()
 			Inventory* const inventory = static_cast<Inventory*>(RaceHandler::GetCar(i)->m_services.GetService(ServiceHash_INVENTORY));
 			if (inventory != 0)
 			{
-				inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 0);
+				inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 0);
 			}
 		}
 		m_weaponsGiven = 1;
@@ -1688,10 +1677,10 @@ void Race_GameTypeDriftChallenge::ResetZones()
 			}
 		}
 		const SePtr<SeInstanceSplineNode> spline(static_cast<SeInstanceSplineNode*>(SeApp::ms_pSingleton->FindNodeByUid(zone.m_gateId, 1, 1).Get()));
-		const SePtr<SeInstanceEntityNode > entity(EnableRenerForDifficulty(spline.Get(), 0).Get());
+		const SePtr<SeInstanceEntityNode> entity(EnableRenerForDifficulty(spline.Get(), 0).Get());
 		zone.m_entity = entity;
 	}
-	const SePtr<SeInstanceNode> data = SePtr<SeGraphNode >(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(DriftChallenge_FolderName));
+	const SePtr<SeInstanceNode> data = SePtr<SeGraphNode>(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(DriftChallenge_FolderName));
 	if (data.Get() != 0)
 	{
 		data.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1706,12 +1695,12 @@ void Race_GameTypeDriftChallenge::ResetRacers()
 	{
 		m_racers[i].m_timeNotDrifting = 0.0f;
 	}
-	memset(m_passedGates, 1, 0xC00);
+	memset(m_passedGates, 1, 3072);
 	SlSimdMath::SlVec(g_SlVector4_Zero).Store(m_closestSplinePoint);
 	const int viewports = RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse;
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
-		RaceHandler::GetCar(i)->m_statusController.ClearStatus(::status_Eliminated);
+		RaceHandler::GetCar(i)->m_statusController.ClearStatus(status_Eliminated);
 		HideDriftScore(i);
 		HideGateCounter(i);
 		HideTimer(i);
@@ -1726,7 +1715,6 @@ void Race_GameTypeDriftChallenge::ResetRacers()
 	HideZones();
 }
 
-// 0x0078FA10: forwards to ResetZones (0x0078F560)
 void Race_GameTypeDriftChallenge::OnPostResetEverything()
 {
 	ResetZones();
@@ -1739,7 +1727,7 @@ void Race_GameTypeDriftChallenge::GetFinishedReason(unsigned int racerIndex, uns
 	if (racer != 0)
 	{
 		// 1 finished, 3 eliminated
-		reason = ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) | 0x2000000) >> 0x19;
+		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | 0x2000000) >> 25;
 	}
 }
 
@@ -1753,7 +1741,7 @@ void Race_GameTypeDriftChallenge::ModeUpdate(float dt)
 		m_resetRacers = 0;
 	}
 	const unsigned int count = static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers);
-	if (static_cast<unsigned char>(m_gameOverSent) == 0 && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (static_cast<unsigned char>(m_gameOverSent) == 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		for (unsigned int i = 0; i < m_numGates; ++i)
 		{

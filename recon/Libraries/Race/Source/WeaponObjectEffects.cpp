@@ -5,10 +5,9 @@
 // placed at the weapon with its animations restarted.
 #include "Libraries/Race/Source/RacingGame/GenericWeaponEffect.h"
 #include "WeaponObjectEffects.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
-#include <new>
 #include "Libraries/Race/Source/RacingGame/WeaponHelpers.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponManager.h"
@@ -16,9 +15,10 @@
 #include "World.h"
 #include "WeaponSetup_AllStar.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
-// both effects go when there is a racer (the same body as WeaponObjectAllStarEffects::Destroy).
+// both effects go when there is a racer.
 void WeaponObjectEffects::Destroy()
 {
 	if (m_pRacer != 0)
@@ -29,10 +29,7 @@ void WeaponObjectEffects::Destroy()
 }
 
 // this object file's copy of the WeaponFx main effect context
-unsigned int g_WeaponObjectEffects_FxContext = 0x217BE71Au;                        // 0x00B918D4
-// WeaponFx::GetDefinitionGroupForRacer, typed: the racer's definition group of that
-// type, or null
-
+unsigned int g_WeaponObjectEffects_FxContext = 0x217BE71Au;  // 0x00B918D4
 WeaponObjectEffects::WeaponObjectEffects()
 {
 }
@@ -56,6 +53,7 @@ void WeaponObjectEffects::Create(const WeaponObject& weapon, const SlSimdMath::S
 		return;
 	}
 	WeaponHelpers::CreateGenericEffect_Launch(m_launchEffect, weapon, position);
+	// the racer's definition group of that type, or null
 	const WeaponFx::FxDefinitionGroup* const group = WeaponFx::GetDefinitionGroupForRacer(*m_pRacer, type);
 	if (group == 0)
 	{

@@ -8,7 +8,6 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeMemoryManager.h"
-
 #include "SeCore/Common/SeMessageManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
@@ -17,41 +16,33 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlInput/Common/SlTouchPad_Platform.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlCore/Common/SlDebug.h"
+#include "Libraries/SumoPlatform/Common/SumoPlatformSupport.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "SlCore/Common/SlDebug.h"
-#include "Libraries/SumoPlatform/Common/SumoPlatformSupport.h"
 
 // The platform layer embedded in SeApp (the PC's Windows side; SeApp::OpenPlatform, ClosePlatform and
 // ExitPlatform forward to it):
 // Guessed: the class name SeAppPlatform, the member names, the meaning of the main window member and of the
 // member set while it exists, and of the flag (COM was initialised).
-int g_SeAppPlatform_ComInitialised;                                          // 0x00BC3E04
+int g_SeAppPlatform_ComInitialised;  // 0x00BC3E04
 
-SeAppWindowTitle g_SeAppPlatform_WindowTitle;                             // 0x00BC3E10
+SeAppWindowTitle g_SeAppPlatform_WindowTitle;  // 0x00BC3E10
 
-// The main window: a popup of the application's size (not windowed), a captioned window centred
-// on the desktop (windowed) or a popup covering the desktop (windowed + desktop full screen, the
-// size is written back). Outside tool mode it is shown and kept by the platform; touch input is
-// registered when user32 has it and COM is initialised. 0 when the window could not be made.
 typedef BOOL(WINAPI* SeAppPlatform_RegisterTouchWindowFn)(HWND window, ULONG flags);
 
-int g_SeAppPlatform_ResizePending;                                           // 0x00BC3E1C (a resize seen while the window was being dragged)
-bool g_SeAppPlatform_InSizeMove;                                             // 0x00BC3E20 (between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE)
+int g_SeAppPlatform_ResizePending;  // 0x00BC3E1C (a resize seen while the window was being dragged)
+bool g_SeAppPlatform_InSizeMove;  // 0x00BC3E20 (between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE)
 
 // the debug heap's exhausted-report flag (SlDebugHeap.h; gFastRun is in SlMemoryManager_FasterList.cpp)
-int g_SlDebugHeap_ExhaustedReported;                                        // 0x00BC3E18
+int g_SlDebugHeap_ExhaustedReported;  // 0x00BC3E18
 
-// SeMemoryManager::CreateMemoryManager: once only (under its lock), the CPU memory is made and the engine memory manager's
-// alloc / free become the global allocator's and the allocation hooks.
-// SeApp_Run, the engine loop: a 12-byte guard object around a SeApp function until it returns 0; 1 when the guard fails.
-// Sl_SML::SetSlGlobalFree (the hook, its lock made on first use): at shutdown frees go to the shared empty function.
-int SeApp_Run();                                        // 0x00502F30
+int SeApp_Run();  // 0x00502F30
 
 int SeAppPlatform::Open()
 {
@@ -75,19 +66,19 @@ void* SeAppPlatform::GetWindow() const
 	return m_hWnd;
 }
 
-// the window the device renders to (out of line in the original: 0x0060C9F0, folded)
+// the window the device renders to
 void* SeAppPlatform::GetRenderWindow() const
 {
 	return m_hWndRender;
 }
 
-// whether messages are polled without waiting (out of line in the original: 0x007FB5C0, folded)
+// whether messages are polled without waiting
 int SeAppPlatform::GetPollWithoutWait() const
 {
 	return m_pollWithoutWait;
 }
 
-// the render thread titles the window (the import is tail-called)
+// the render thread titles the window
 void SeAppPlatform::SetWindowTitle_RT_Task(SlRenderContext&, void* data)
 {
 	const SeAppWindowTitle* const title = static_cast<const SeAppWindowTitle*>(data);
@@ -139,6 +130,10 @@ void SeApp_Shutdown()
 	}
 }
 
+// The main window: a popup of the application's size (not windowed), a captioned window centred
+// on the desktop (windowed) or a popup covering the desktop (windowed + desktop full screen, the
+// size is written back). Outside tool mode it is shown and kept by the platform; touch input is
+// registered when user32 has it. 0 when the window could not be made.
 int SeAppPlatform_CreateMainWindow(void* instance)
 {
 	int height = SeApp::ms_pSingleton->m_settings.m_height;
@@ -192,7 +187,7 @@ int SeAppPlatform_CreateMainWindow(void* instance)
 			reinterpret_cast<SeAppPlatform_RegisterTouchWindowFn>(GetProcAddress(user32, "RegisterTouchWindow"));
 		if (registerTouchWindow != 0)
 		{
-			registerTouchWindow(window, 3);
+			registerTouchWindow(window, TWF_FINETOUCH | TWF_WANTPALM);
 		}
 	}
 	const HRESULT result = CoInitialize(0);
@@ -317,11 +312,10 @@ static void IgnoreFree(void*)
 {
 }
 
-// WinMain: the application entry point that the CRT's WinMainCRTStartup calls with hInstance. Its prototype is the Windows
+// the application entry point that the CRT's WinMainCRTStartup calls with hInstance. Its prototype is the Windows
 // SDK's (winbase.h, stdcall); the body is the game's: no CRT abort message box or fault report, the engine start-up, then
 // either the application's own main loop (SeApp Main) when it asks for one (UserControledMain) or the engine loop, and
 // finally a shutdown hook. hInstance, the command line and nCmdShow are not used (the engine reads the command line itself).
-// The helpers (descriptive names):
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
 	_set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
@@ -469,7 +463,6 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 			&& SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
 		{
 			SeApp::ms_pSingleton->SetAppState(SeApp::SeAppState_Close);
-			// (in tool mode) The empty function called here is left out; its name is unknown.
 		}
 		break;
 	case WM_KILLFOCUS:
@@ -564,7 +557,7 @@ LRESULT CALLBACK SeAppPlatform_WindowProc(HWND window, UINT message, WPARAM wPar
 		if (g_SeAppPlatform_ResizePending != 0)
 		{
 			g_SeAppPlatform_ResizePending = 0;
-			// as WM_SIZE (the compiler shares the code)
+			// as WM_SIZE
 			RECT client;
 			GetClientRect(window, &client);
 			unsigned int size[2];

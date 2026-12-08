@@ -1,11 +1,5 @@
-// WeaponObjectAllStarEffects::~WeaponObjectAllStarEffects() has no address of its own. Its inline
-// definition lives in recon/Libraries/Race/Source/WeaponObject_AllStarBlast.cpp and is NOT repeated
-// here; this file needs it to be visible (ideally from a shared header).
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_allStarEffects, the k* constants, the helper functions in the anonymous
-// namespace and all locals.
 #include "Inventory.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "ServiceList.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
@@ -13,11 +7,9 @@
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponObjectAllStarEffects.h"
 #include "WeaponObject_AllStarRocket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-using SlSimdMath::SlVector4;
+#include "SlMaths/Common/SlVector4.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 void WeaponObject_AllStarRocket::UpdateEffects(const SlSimdMath::SlMatrix4& matrix)
 {

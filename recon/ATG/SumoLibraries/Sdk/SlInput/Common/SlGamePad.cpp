@@ -1,17 +1,17 @@
 #include "SlGamepad.h"
 #include "SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInputDevices.h"
 #include "SlInputMappings.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlPadChannelState.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlCore/Common/SlCore.h"
 #include <new>
 #include <string.h>
 #include <vector>
 #include <math.h>
-#include "SlCore/Common/SlCore.h"
 
-unsigned int SlGamepad::ms_bDisableRumble;                                                // 0x00BC5EC4  (1 unless the profile's flag is set)
+unsigned int SlGamepad::ms_bDisableRumble;  // 0x00BC5EC4  (1 unless the profile's flag is set)
 
 // the pad's type and whether it has one (none here)
 int SlGamepad::GetPadType(unsigned int& type)
@@ -67,7 +67,6 @@ void SlGamepad::UpdateState(unsigned int buttons, const float* analogs)
 		state.m_rawAnalogs[from] = value;
 		if (value > m_analogScale[to])
 		{
-			// The empty function called here (a failed check) is left out; its name is unknown.
 		}
 		analog[m_analogRemap[to]] = value;
 	}

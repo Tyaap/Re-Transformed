@@ -3,7 +3,6 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlInput/Common/SlGamepad.h"
 #include "GenHashTable_HUDHashes.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
@@ -12,11 +11,10 @@
 #include "SecondaryScreenManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/WeaponCamera.h"
 #include "Libraries/Race/Source/RacingGame/WiiURearViewCamera.h"
-
 #include "JumboMapTables.h"
 #include "SeCore/Common/SePtr.h"
 #include "Inventory.h"
@@ -25,22 +23,20 @@
 #include "GameConfig.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeClockManager.h"
-#include <math.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Finisher.h"
 #include "SeCore/Common/SeApp.h"
 #include "World.h"
 #include "WeaponManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_Mine.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_RCHomingMissile.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_Rocket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
@@ -51,15 +47,13 @@
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
 #include "GameDatabase.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SeRender/Common/SeTexture.h"
 #include "SeRender/Common/SeWindowNodeCreationParams.h"
 #include "SlCore/Common/SlColourf.h"
@@ -70,13 +64,14 @@
 #include "StateMachine.h"
 #include "BehaviourRespot.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "ServiceHash.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 class SeMenu;
 
@@ -121,21 +116,16 @@ JumboMapPlacingEntry g_JumboMapHUD_PlacingEntries[10] = {
 	{ 0x71BD23C6, HASH_JUMBOMAP_ICON_7, 0xA5473F82u, HASH_JUMBOMAP_WEAPON_7, 0x71E2305A, 0, -1, 0, 0, 0, 0 },
 	{ 0x5E536998, HASH_JUMBOMAP_ICON_8, 0x3EEBB8A6, HASH_JUMBOMAP_WEAPON_8, 0xA1C4C3B3u, 0, -1, 0, 0, 0, 0 },
 	{ 0x1E1120B4, HASH_JUMBOMAP_ICON_9, 0x3505CCD9, HASH_JUMBOMAP_WEAPON_9, 0x4EB54A5B, 0, -1, 0, 0, 0, 0 }
-};             // 0x00B67518
+};  // 0x00B67518
 
 unsigned int g_JumboMapHUD_IconObjects[22] = { 0x5E62E921, 0xB0F06FF5, 0x6B906C4E, 0x5C796068, 0x3E0CBDBC, 0xA277C67A, 0x84704CAD, 0xA08462BE,
 	0xAEC8FEA2, 0x741907E5, 0x64690D5D, 0x00CBB151, 0x1E2A2F76, 0xEBC3D564, 0x9C00DD5C, 0x0F9498A9,
-	0x6597F692, 0xBFC54A88, 0x5470EBF8, 0x9B2DF9B7, 0xE6AA7011, 0x4C486D6A };   // 0x00B674A0
+	0x6597F692, 0xBFC54A88, 0x5470EBF8, 0x9B2DF9B7, 0xE6AA7011, 0x4C486D6A };  // 0x00B674A0
 
-JumboMapWeaponMarker g_JumboMapHUD_WeaponMarkers[12];               // 0x00BC8FA0
+JumboMapWeaponMarker g_JumboMapHUD_WeaponMarkers[12];  // 0x00BC8FA0
 
 unsigned int g_JumboMapHUD_RacerObjects[12] = { HASH_JUMBOMAP_PLAYER_HEAD_0, HASH_JUMBOMAP_PLAYER_HEAD_1, HASH_JUMBOMAP_PLAYER_HEAD_2, HASH_JUMBOMAP_PLAYER_HEAD_3, HASH_JUMBOMAP_PLAYER_HEAD_4, HASH_JUMBOMAP_PLAYER_HEAD_5,
-	HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7, HASH_JUMBOMAP_PLAYER_HEAD_8, HASH_JUMBOMAP_PLAYER_HEAD_9, HASH_JUMBOMAP_PLAYER_HEAD_10, HASH_JUMBOMAP_PLAYER_HEAD_11 };    // 0x00B67470
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class' SE_RTTI block points
-// at, when set, GetManagerListVisible and Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns the block
-// itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
+	HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7, HASH_JUMBOMAP_PLAYER_HEAD_8, HASH_JUMBOMAP_PLAYER_HEAD_9, HASH_JUMBOMAP_PLAYER_HEAD_10, HASH_JUMBOMAP_PLAYER_HEAD_11 };  // 0x00B67470
 
 SE_RTTI* JumboMapHUD::GetSE_RTTI() const
 {
@@ -175,13 +165,12 @@ void JumboMapHUD::SetMetaFileSerialise(unsigned int serialise)
 // The placing display's ten entries: each object is hidden, then one entry per racer shown (the
 // game type's count, or every active racer) is shown for the racer in that place with its big
 // icon, and the rest are hidden; the display is then made.
-
 void JumboMapPlacingEntry::UpdateIcons()
 {
-	CObjectEntry* const bigIcon = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(m_bigIconObject);
-	CObjectEntry* const weaponIcon = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(m_weaponIconObject);
-	CObjectEntry* const highlight = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(m_highlightObject);
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(m_object, true);
+	CObjectEntry* const bigIcon = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(m_bigIconObject);
+	CObjectEntry* const weaponIcon = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(m_weaponIconObject);
+	CObjectEntry* const highlight = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(m_highlightObject);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(m_object, true);
 	if (highlight != 0)
 	{
 		highlight->HideObject();
@@ -245,7 +234,6 @@ void JumboMapHUD::InitPlacingDisplay()
 // The placing display follows the race's order one swap at a time. Each place notes how far its racer
 // is from it; two neighbours that want to pass each other play their animations, and when both have
 // finished the two places swap what they show.
-
 void JumboMapHUD::UpdatePlacingOrder()
 {
 	const unsigned int kUpperAnimGroup = 0xCC2445A5;
@@ -291,8 +279,8 @@ void JumboMapHUD::UpdatePlacingOrder()
 		JumboMapPlacingEntry& lower = g_JumboMapHUD_PlacingEntries[place + 1];
 		if (upper.m_swapping == 0)
 		{
-			CObjectEntry* const upperObject = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(upper.m_object);
-			CObjectEntry* const lowerObject = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(lower.m_object);
+			CObjectEntry* const upperObject = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(upper.m_object);
+			CObjectEntry* const lowerObject = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(lower.m_object);
 			if (upperObject != 0 && lowerObject != 0 && upper.m_placesToMove > 0 && lower.m_placesToMove < 0)
 			{
 				upper.m_swapping = 1;
@@ -309,8 +297,8 @@ void JumboMapHUD::UpdatePlacingOrder()
 		JumboMapPlacingEntry& lower = g_JumboMapHUD_PlacingEntries[place + 1];
 		if (upper.m_swapping != 0)
 		{
-			CObjectEntry* const upperObject = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(upper.m_object);
-			CObjectEntry* const lowerObject = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(lower.m_object);
+			CObjectEntry* const upperObject = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(upper.m_object);
+			CObjectEntry* const lowerObject = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(lower.m_object);
 			if (upperObject != 0 && lowerObject != 0 && upperObject->IsAnimFinished() && lowerObject->IsAnimFinished())
 			{
 				upper.m_swapping = 0;
@@ -367,55 +355,54 @@ void JumboMapHUD::UpdatePlayerHiLight()
 		frames[7] = HUDHash_POS_8;
 		frames[8] = HUDHash_POS_9;
 		frames[9] = HUDHash_POS_10;
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetToKeyframe(0x84FD92FB, frames[place], true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(0x84FD92FB, frames[place], true);
 	}
 }
 
 // The weapon icon texture of each weapon type on the map (0 for the types with none).
-
 int JumboMapHUD::GetWeaponTextureHash(int weapon)
 {
 	switch (weapon)
 	{
-	case ::kWPN_ROCKET:
-	case ::kWPN_ROCKET_ALT:
-	case ::kWPN_ARENA_ROCKET:
-	case ::kWPN_TORPEDO:
-	case ::kWPN_TORPEDO_ALT:
-	case ::kWPN_ARENA_TORPEDO:
+	case kWPN_ROCKET:
+	case kWPN_ROCKET_ALT:
+	case kWPN_ARENA_ROCKET:
+	case kWPN_TORPEDO:
+	case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO:
 	case KWPN_RC_HOMING_MISSILE:
 		return 0x088932C7;
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 		return 0x3B0051C1;
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_NON_HOMING_ROCKET_ALT:
-	case ::kWPN_ARENA_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_NON_HOMING_ROCKET_ALT:
+	case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON:
 		return static_cast<int>(0xB3FD4EB0);
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_ALLSTAR:
-	case ::kWPN_MINE_ALLSTAR:
-	case ::kWPN_BLAST_ALLSTAR:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_ALLSTAR:
+	case kWPN_MINE_ALLSTAR:
+	case kWPN_BLAST_ALLSTAR:
 		return static_cast<int>(0x94070E16);
-	case ::kWPN_FLIPPY:
-	case ::kWPN_FLIPPY_ALT:
+	case kWPN_FLIPPY:
+	case kWPN_FLIPPY_ALT:
 		return 0x5FCAD096;
-	case ::kWPN_BOOST:
+	case kWPN_BOOST:
 		return static_cast<int>(0xFD069F09);
-	case ::kWPN_SHIELD:
+	case kWPN_SHIELD:
 		return static_cast<int>(0x82D094B2);
-	case ::kWPN_MINE:
+	case kWPN_MINE:
 		return static_cast<int>(0xACFE538E);
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 		return static_cast<int>(0xAA1AE7C2);
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		return 0x63C30914;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		return static_cast<int>(0xD7868C81);
-	case ::kWPN_TIME:
+	case kWPN_TIME:
 		return 0x7DFC2858;
-	case ::kWPN_SUPER_GLOVE:
+	case kWPN_SUPER_GLOVE:
 		return 0x04AC14A4;
 	default:
 		return 0;
@@ -439,13 +426,12 @@ JumboMapHUD::~JumboMapHUD()
 {
 }
 
-// UpdateWeaponMarkers: outside the tools (the settings' tool mode), the active weapons (up to 22) that have an icon
+// outside the tools (the settings' tool mode), the active weapons (up to 22) that have an icon
 // and are not of the kinds left off the map (0x16, 0x17, 0x26 and 0x28 on) are collected with their
 // positions and icon textures. When the pad screen is not acting as the primary display each one's
 // position is taken through the inverse of the map camera and shown as its SumoTool object
 // (32 pixels square, centred, scale 0.5, mirrored across with the track); every object left over is
 // hidden.
-
 void JumboMapHUD::UpdateWeaponMarkers()
 {
 	using namespace SlSimdMath;
@@ -461,7 +447,7 @@ void JumboMapHUD::UpdateWeaponMarkers()
 	{
 		const int type = weapon->m_type;
 		const int texture = GetWeaponTextureHash(type);
-		if (texture != 0 && type < 0x28 && (type < 0x16 || (type > 0x17 && type != ::kWPN_SUPER_GLOVE)))
+		if (texture != 0 && type < 40 && (type < 22 || (type > 23 && type != kWPN_SUPER_GLOVE)))
 		{
 			m_weaponIcons[m_numWeaponIcons].m_position = weapon->m_position;
 			m_weaponIcons[m_numWeaponIcons].m_texture = texture;
@@ -470,14 +456,14 @@ void JumboMapHUD::UpdateWeaponMarkers()
 	}
 	if (SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary == 0)
 	{
-		const SlMat toMap = SlSimdMath::Inverse(SlMat(m_mapCamera));
+		const SlMat toMap = Inverse(SlMat(m_mapCamera));
 		const float aspect = m_height / m_width;
 		const float iconWidth = 32.0f / m_width;
 		const float iconHeight = 32.0f / m_height;
 		for (; i < m_numWeaponIcons; ++i)
 		{
 			const unsigned int objectHash = g_JumboMapHUD_IconObjects[i];
-			CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(objectHash);
+			CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(objectHash);
 			if (object != 0)
 			{
 				SlVector4 local;
@@ -496,7 +482,7 @@ void JumboMapHUD::UpdateWeaponMarkers()
 				state->m_y = y - iconHeight * 0.5f;
 				state->m_scaleX = 0.5f;
 				state->m_scaleY = 0.5f;
-				object->SetLayer(0x70);
+				object->SetLayer(112);
 				object->SetOverrideType(OverrideType_Position);
 				object->SetOverrideType(OverrideType_Scale);
 				static_cast<CTextureObject*>(object)->SetNewTexture(m_weaponIcons[i].m_texture);
@@ -509,14 +495,13 @@ void JumboMapHUD::UpdateWeaponMarkers()
 	}
 	for (; i < 22; ++i)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(g_JumboMapHUD_IconObjects[i], true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_JumboMapHUD_IconObjects[i], true);
 	}
 }
 
 // A racer hit by a status effect: its marker on the map keeps the state it had and for two seconds it
 // spins, green and slowly for 0x48000, blue and shaking at a fixed angle for 0x400. Then the state is
 // put back.
-
 void JumboMapHUD::UpdateMarkerEffect(int index, Racer* racer, CurrentKeyFrameState* state)
 {
 	JumboMapWeaponMarker& marker = g_JumboMapHUD_WeaponMarkers[index];
@@ -603,8 +588,8 @@ int JumboMapHUD::RearViewWindowIsOff()
 void JumboMapHUD::StartTeleport()
 {
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->ShowSumoToolScene(HASH_TELEPORT, 1);
-	SceneManager* const playScenes = ToolSceneManager();
-	playScenes->PlayObjectAnimByHash(kScene_PadScreen, HUDHash_ANIM_START, HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, -1, true);
+	ToolSceneManager()->PlayObjectAnimByHash(kScene_PadScreen, HUDHash_ANIM_START, HUDHash_KEYFRAME_0,
+		HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, -1, true);
 	m_teleport = kTeleport_Open;
 }
 
@@ -617,7 +602,7 @@ void JumboMapHUD::StopTeleport()
 void JumboMapHUD::OnUpdate()
 {
 	// the window panels finish opening (2 -> 0) or closing (3 -> 1)
-	const bool cameraFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(0x87F0FC20)) != 0;
+	const bool cameraFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(kScene_Windows)) != 0;
 	if (m_cameraWindow == kWindow_Opening)
 	{
 		if (cameraFinished)
@@ -629,7 +614,7 @@ void JumboMapHUD::OnUpdate()
 	{
 		m_cameraWindow = kWindow_Off;
 	}
-	const bool rearViewFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(0xF0092EA8)) != 0;
+	const bool rearViewFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(kScene_RearView)) != 0;
 	if (m_rearViewWindow == kWindow_Opening)
 	{
 		if (rearViewFinished)
@@ -680,10 +665,9 @@ void JumboMapHUD::OnTouch(unsigned int object, float, float, int touchEvent)
 	}
 }
 
-// Each racer shown on the jumbo map (the game type's count, slot 61, or every active racer) shows
+// Each racer shown on the jumbo map (the game type's count, or every active racer) shows
 // the weapon in its inventory's current slot (the inventory service of the racer): the placing
 // entry changes its icon when the weapon's texture changes.
-
 void JumboMapHUD::UpdatePlacingWeapons()
 {
 	int racers = RaceHandler::m_iNumActiveRacers;
@@ -722,7 +706,7 @@ void JumboMapHUD::UpdateRacerMarkers()
 	int i = 0;
 	if (SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary == 0 && m_pRacer != 0)
 	{
-		const SlMat toMap = SlSimdMath::Inverse(SlMat(m_mapCamera));
+		const SlMat toMap = Inverse(SlMat(m_mapCamera));
 		unsigned int visible = 0xFFFFFFFF;
 		if (RaceHandler::m_pGameType != 0)
 		{
@@ -739,7 +723,7 @@ void JumboMapHUD::UpdateRacerMarkers()
 				continue;
 			}
 			Racer* const racer = RaceHandler::m_ppCar != 0 && i >= 0 && i < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[i] : 0;
-			if (racer == 0 || racer->GetEntity(::eVehicleType_Current) == 0 || (visible & (1 << i)) == 0)
+			if (racer == 0 || racer->GetEntity(eVehicleType_Current) == 0 || (visible & (1 << i)) == 0)
 			{
 				ToolSceneManager()->HideObject(g_JumboMapHUD_RacerObjects[i], true);
 				continue;
@@ -841,12 +825,12 @@ void JumboMapHUD::UpdateHUD(bool showPlacings)
 {
 	if (static_cast<int>(SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary) != 0)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(HASH_JUMBOMAP);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(HASH_JUMBOMAP);
 		CameraWindowOff();
 		RearViewWindowOff();
 		return;
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowScene(HASH_JUMBOMAP);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowScene(HASH_JUMBOMAP);
 	if (RaceHandler::m_iNumActiveRacers == 0)
 	{
 		return;
@@ -866,9 +850,9 @@ void JumboMapHUD::UpdateHUD(bool showPlacings)
 	}
 	for (int i = 0; i < 22; ++i)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(g_JumboMapHUD_IconObjects[i], true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_JumboMapHUD_IconObjects[i], true);
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(kObject_PlayerHiLight, true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(kObject_PlayerHiLight, true);
 }
 
 // Scheduled for deletion: both cameras let go; the HUD may go once it is no longer shown.
@@ -882,8 +866,8 @@ int JumboMapHUD::OnScheduledForDeletion()
 // Creating the HUD: the twelve weapon marker slots are cleared, along with the placing display and
 // the selected marker (-1). With no second-screen clone player, no forced four-way split and a
 // single party player, the first racer whose pad is active gets the weapon camera and the rear
-// view camera, each created and started. The node's flag 0x2000 is then
-// cleared (notified, with the edit copy in edit mode) and the node base finishes (always 1).
+// view camera, each created and started. The node's no-update-callback flag is then cleared, and the
+// node base's OnCreate result is returned.
 int JumboMapHUD::OnCreate()
 {
 	for (unsigned int i = 0; i < 12; ++i)
@@ -928,8 +912,8 @@ void SceneManager::AddToolCallback(CSumoToolCallbackClass* callback)
 
 // The jumbo map is shown once. Its weapon camera (render callback named
 // "RENDERWINDOW") and rear view camera (callback named "REARVIEW") have their callbacks added to
-// the scene manager and are given the map; the touch objects are added and the two tool scenes
-// (0x2C5A6264 looping, 0x0497BFE1) start; the redraw flags are set.
+// the scene manager and are given the map; the touch objects are added, the jumbo map scene (looping)
+// and the teleport scene start, the windows and teleport are set closed, and the map is marked shown.
 void JumboMapHUD::OnAddedToGraph()
 {
 	if (m_shown != 0)
@@ -944,7 +928,7 @@ void JumboMapHUD::OnAddedToGraph()
 			callback->m_key = Hash("RENDERWINDOW");
 			ToolSceneManager()->AddToolCallback(callback);
 		}
-		m_weaponCamera->SetJumboMapHUD(SePtr<JumboMapHUD >(this));
+		m_weaponCamera->SetJumboMapHUD(SePtr<JumboMapHUD>(this));
 	}
 	if (m_rearViewCamera != 0)
 	{
@@ -954,7 +938,7 @@ void JumboMapHUD::OnAddedToGraph()
 			callback->m_key = Hash("REARVIEW");
 			ToolSceneManager()->AddToolCallback(callback);
 		}
-		m_rearViewCamera->SetJumboMapHUD(SePtr<JumboMapHUD >(this));
+		m_rearViewCamera->SetJumboMapHUD(SePtr<JumboMapHUD>(this));
 	}
 	AddTouchObjects();
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->StartSumoToolScene(HASH_JUMBOMAP, 1, 0);
@@ -965,8 +949,8 @@ void JumboMapHUD::OnAddedToGraph()
 	m_shown = 1;
 }
 
-// Hiding the jumbo map undoes OnAddedToGraph (the cameras out of the graph, the callbacks removed, the cameras given no map and disabled, the
-// scenes stopped and the placings' touch objects removed).
+// Hiding the jumbo map undoes OnAddedToGraph (the cameras out of the graph, the callbacks removed, the cameras given
+// no map and disabled, the scenes stopped and the placings' touch objects removed).
 void JumboMapHUD::TimeToDie()
 {
 	if (m_shown == 0)
@@ -982,7 +966,7 @@ void JumboMapHUD::TimeToDie()
 		{
 			ToolSceneManager()->RemoveToolCallback(callback);
 		}
-		m_weaponCamera->SetJumboMapHUD(SePtr<JumboMapHUD >());
+		m_weaponCamera->SetJumboMapHUD(SePtr<JumboMapHUD>());
 		m_weaponCamera->Disable();
 	}
 	if (m_rearViewCamera != 0)
@@ -993,7 +977,7 @@ void JumboMapHUD::TimeToDie()
 		{
 			ToolSceneManager()->RemoveToolCallback(callback);
 		}
-		m_rearViewCamera->SetJumboMapHUD(SePtr<JumboMapHUD >());
+		m_rearViewCamera->SetJumboMapHUD(SePtr<JumboMapHUD>());
 		m_rearViewCamera->Disable();
 	}
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->StopSumoToolScene(HASH_TELEPORT);
@@ -1004,10 +988,9 @@ void JumboMapHUD::TimeToDie()
 	}
 }
 
-// 0x006A5CD0: forwards to JumboMapHUD::TimeToDie (0x006A5BA0)
 void JumboMapHUD::OnRemovedFromGraph()
 {
-	this->::JumboMapHUD::TimeToDie();
+	JumboMapHUD::TimeToDie();
 }
 
 void JumboMapHUD::OnDelete()
@@ -1018,7 +1001,6 @@ void JumboMapHUD::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// 0x00685830 folded into WeaponCamera::OnCreatedObjectFromFile on PC (identical code)
 int JumboMapHUD::OnCreatedObjectFromFile()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);

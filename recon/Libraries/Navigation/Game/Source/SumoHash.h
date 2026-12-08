@@ -1,9 +1,9 @@
 #pragma once
-// Hand-written: the game's name hash (SumoTool Hash.cpp): Bob Jenkins' "lookup2" over a byte
+// The game's name hash (SumoTool Hash.cpp): Bob Jenkins' "lookup2" over a byte
 // string, with the golden ratio 0x9E3779B9 for a and b and 0x04C11DB7 as the initial value. The
 // hash has two copies (Hash.cpp's sumohash and Navigation.cpp's); both call the one mix.
 
-void mix(unsigned int& a, unsigned int& b, unsigned int& c);   // 0x004932B0
+void mix(unsigned int& a, unsigned int& b, unsigned int& c);  // 0x004932B0
 
 namespace SumoHash
 {

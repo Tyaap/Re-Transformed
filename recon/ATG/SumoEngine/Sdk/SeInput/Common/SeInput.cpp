@@ -5,12 +5,12 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 
 // the SE_RTTI singleton of SeInputManager (set by SE_RTTI when the manager is created; nothing reads it)
-SeManagerBase* SeInputManager::ms_pSE_RTTI_SINGLETON;                    // 0x00E9A3BC
+SeManagerBase* SeInputManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3BC
 int SlInput_GetMouseCount();  // 0x00515930
 
 void SeInputManager::OnClose()
@@ -23,9 +23,7 @@ void SeInputManager::OnDeleteObjects()
 {
 }
 
-// Starts SlInput and lists every device it found (all devices, keyboards, mice and gamepads) with
-// its name and whether it is connected.
-// before the engine's update: the input library's frame (a tail jump)
+// Runs the input library's frame before the engine's update.
 void SeInputManager::OnPreUpdate()
 {
 	SlInput::Update();
@@ -72,7 +70,7 @@ SeInputManager::~SeInputManager()
 {
 }
 
-// the number of mice (the vector at 0x00BC5E70)
+// the number of mice
 int SlInput_GetMouseCount()
 {
 	if (g_pMouseDevices == 0)
@@ -82,6 +80,8 @@ int SlInput_GetMouseCount()
 	return static_cast<int>(g_pMouseDevices->size());
 }
 
+// Starts SlInput and lists every device it found (all devices, keyboards, mice and gamepads) with
+// its name and whether it is connected.
 int SeInputManager::OnOpen()
 {
 	SeApp::ms_pSingleton->AddCallback(this, 0);

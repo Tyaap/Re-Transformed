@@ -1,23 +1,23 @@
-#include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
+#include "SeMemoryCardManager.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "Libraries/MemoryCard/Common/System_SaveGameCommon.h"
+#include "System_SaveGameCommon.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SaveGameErrorHashes.h"
-#include <vector>
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/SoftResetManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SeMemoryCardBuffer.h"
-#include <string.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "LoadSaveErrorHash.h"  // this file's uLoadSaveEnumToErrorHash
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <vector>
+#include <string.h>
 
 class SeMenu;
 
@@ -55,13 +55,13 @@ namespace
 		kSaveFlow_DataValidityCheckResult,
 		kSaveFlow_DataValidityError,
 		kSaveFlow_DataValidityErrorResult,
-		kSaveFlow_DataTimeCheck = 0x10,
+		kSaveFlow_DataTimeCheck = 16,
 		kSaveFlow_DataTimeCheckResult,
 		kSaveFlow_SaveData,
 		kSaveFlow_SaveDataResult,
 		kSaveFlow_SaveDataSuccess,
 		kSaveFlow_SaveDataError,
-		kSaveFlow_DataDelete = 0x1D,
+		kSaveFlow_DataDelete = 29,
 		kSaveFlow_DataDeleteResult,
 		kSaveFlow_DataFileTimeError,
 		kSaveFlow_DataFileTimeErrorResult,
@@ -84,13 +84,13 @@ namespace
 		kLoadFlow_DataDeviceErrorResult,
 		kLoadFlow_ContinueWithoutLoadingCallDialog,
 		kLoadFlow_ContinueWithoutLoadingResult,
-		kLoadFlow_DataValidityCheck = 0xE,
+		kLoadFlow_DataValidityCheck = 14,
 		kLoadFlow_DataValidityCheckResult,
 		kLoadFlow_LoadDataCheckError,
 		kLoadFlow_LoadDataCheckErrorResult,
 		kLoadFlow_LoadDataCreate,
 		kLoadFlow_LoadDataCreateResult,
-		kLoadFlow_LoadDataCreateError = 0x20,
+		kLoadFlow_LoadDataCreateError = 32,
 		kLoadFlow_LoadDataCreateErrorCallDialog,
 		kLoadFlow_LoadDataCreateErrorResult,
 		kLoadFlow_LoadData,
@@ -100,7 +100,7 @@ namespace
 		kLoadFlow_LoadDataSuccess,
 		kLoadFlow_DataDelete,
 		kLoadFlow_DataDeleteResult,
-		kLoadFlow_Complete = 0x2C,
+		kLoadFlow_Complete = 44,
 		kLoadFlow_Failed_ContinueWithoutSaving,
 		kLoadFlow_Failed_DeviceError,
 		kLoadFlow_Failed_DataError
@@ -223,8 +223,7 @@ SeMemoryCardManager::~SeMemoryCardManager()
 {
 }
 
-// the manager's platform event handler does nothing (the PC copy is the
-// empty function).
+// the platform event handler does nothing.
 void Platform_EventCallbackFunc(int, void*, void*)
 {
 }
@@ -238,7 +237,7 @@ int SeMemoryCardManager::OnOpen()
 }
 
 // SoftResetInterface: a soft reset abandons the operation under way (taking down the saving
-// message), frees the transfer buffer (SaveGameFileSystemCommon::FreeSaveBuffer, inlined) and
+// message), frees the transfer buffer (SaveGameFileSystemCommon::FreeSaveBuffer) and
 // answers whether there was one.
 int SeMemoryCardManager::SoftReset()
 {
@@ -263,7 +262,7 @@ int SeMemoryCardManager::SoftReset()
 	return 0;
 }
 
-// nothing to do while idle on the PC (the call goes to the shared empty function 0x0075B850)
+// nothing to do while idle on the PC
 void SeMemoryCardManager::UpdateIdle()
 {
 }
@@ -440,7 +439,7 @@ SeMemoryCardSaveDetail g_SeMemoryCardManager_saveDetails[6] = {
 	{ 5, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Dati di salvataggio", "Sonic & All-Stars Racing Transformed Dati di salvataggio" },
 	{ 4, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Speicherdaten", "Sonic & All-Stars Racing Transformed Speicherdaten" },
 	{ 6, "ast_save.bin", "Sonic & All-Stars Racing Transformed", "Datos guardados", "Sonic & All-Stars Racing Transformed Datos guardados" }
-};     // 0x00BC09F0
+};  // 0x00BC09F0
 
 const char* SeMemoryCardManager::GetSaveDetail()
 {
@@ -458,7 +457,6 @@ const char* SeMemoryCardManager::GetSaveDetail()
 
 // The save file: a 0x10-byte header, then the game's data. Each checksum is the plain sum of
 // 32-bit words: header[2] over the data, header[0] over everything after it.
-
 void PrepareSaveBuffer(SeMemoryCardBuffer* buffer)
 {
 	buffer->header[0] = 0;
@@ -1022,7 +1020,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 
 SeMemoryCardManager* SeMemoryCardManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A404
 
-// the save handed to the file system, which then starts, and kept.
+// hands the save to the file system, initialises it for the platform and keeps it.
 void SeMemoryCardManager::Initialise(SeMemoryCardSave* save)
 {
 	m_fileSystem.SetSave(save);
@@ -1037,9 +1035,9 @@ void AllocateSaveBuffer(SeMemoryCardBuffer* buffer)
 	{
 		operator delete[](buffer->memory);
 	}
-	buffer->fileSize = buffer->dataSize + 0x10;
+	buffer->fileSize = buffer->dataSize + 16;
 	buffer->allocSize = (buffer->fileSize + 0x7FF) & 0xFFFFF800;
-	buffer->memory = new (0x40) char[buffer->allocSize];
+	buffer->memory = new (64) char[buffer->allocSize];
 	memset(buffer->memory, 0, buffer->allocSize);
 	buffer->header = reinterpret_cast<unsigned int*>(buffer->memory);
 	buffer->fileData = buffer->header + SeMemoryCardBuffer::kHeaderWords;

@@ -5,10 +5,10 @@
 // keeps the names of the nodes it uses up to date and checks the texture node's class.
 // Guessed: the names of the helper blocks (see
 // SlParticleStyleTypes.h) and which manager (SeUtilsManager) is (the ramps are found through it).
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeApp.h"
-#include "SeParticle/Common/SeParticleEmitter.h"
-#include "SeParticle/Common/SeParticleStyle.h"
+#include "SeParticleEmitter.h"
+#include "SeParticleStyle.h"
 #include "SeUtils/Common/SeRamp.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SeParticleManager.h"
@@ -16,27 +16,27 @@
 #include "SlParticle/Common/SlParticleStyle.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlTexture.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <xmmintrin.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlParticle/Common/SlParticleAllocator.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeRender/Common/SeTextureManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "SeCore/Common/SePtr.h"
+#include <new>
+#include <xmmintrin.h>
 
-extern const SlSimdMath::SlVector4 g_SlVector4_Zero(0.0f, 0.0f, 0.0f, 0.0f);                     // 0x00AA26E0
-extern const SlSimdMath::SlVector4 g_SlVector4_One(1.0f, 1.0f, 1.0f, 1.0f);                      // 0x00AA26F0
-extern const SlSimdMath::SlVector4 g_SlVector4_OneXYZ(1.0f, 1.0f, 1.0f, 0.0f);                   // 0x00AA2700 Name Guessed
+extern const SlSimdMath::SlVector4 g_SlVector4_Zero(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00AA26E0
+extern const SlSimdMath::SlVector4 g_SlVector4_One(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00AA26F0
+extern const SlSimdMath::SlVector4 g_SlVector4_OneXYZ(1.0f, 1.0f, 1.0f, 0.0f);  // 0x00AA2700 Name Guessed
 
 namespace
 {
-	const unsigned int kStyleAlignment = 0x10;
+	const unsigned int kStyleAlignment = 16;
 
 	// SeParticleStyleRenderParams::m_userDataFlags: the material mode (4 bits from bit 26) decides
 	// which of the screen-colour and soft particle bits the tools leave set
@@ -59,7 +59,7 @@ SlParticleStyleBasics& SlParticleStyleBasics::operator=(const SlParticleStyleBas
 	m_asHsv = other.m_asHsv;
 	m_reservedLockBits = other.m_reservedLockBits;
 	m_lockFlags = other.m_lockFlags;
-	m_unknown4C = other.m_unknown4C;
+	m_pad4C = other.m_pad4C;
 	return *this;
 }
 
@@ -158,9 +158,9 @@ SeOnGameResult SeDefinitionParticleStyleNode::OnGameStart(unsigned int restart)
 }
 
 // 0x005295A0 folded into SeDefinitionParticleAffectorNode::Instance on PC (vtable slot 74; the class's own override)
-SePtr<SeInstanceNode > SeDefinitionParticleStyleNode::Instance(const char*, SeInstanceNode*, unsigned int)
+SePtr<SeInstanceNode> SeDefinitionParticleStyleNode::Instance(const char*, SeInstanceNode*, unsigned int)
 {
-	SePtr<SeInstanceNode > none;
+	SePtr<SeInstanceNode> none;
 	return none;
 }
 
@@ -276,7 +276,7 @@ void SeDefinitionParticleStyleNode::OnDelete()
 // they are built)
 SeDefinitionParticleStyleNode::SeDefinitionParticleStyleNode()
 	: m_cameraOffset(g_SlVector4_Zero),
-	m_maxParticlesPerContainer(0x100),
+	m_maxParticlesPerContainer(256),
 	m_affectorSets(0xFFFFFFFF),
 	m_uvRectAsTiles(0),
 	m_uvRectAsTilesDim(1)
@@ -309,7 +309,7 @@ void SeDefinitionParticleStyleNode::UpdateStyle()
 	}
 	else
 	{
-		m_pStyle->m_count = 0x100;
+		m_pStyle->m_count = 256;
 	}
 	m_pStyle->m_affectorMask = m_affectorSets;
 	if (m_uvRectAsTiles != 0)
@@ -324,12 +324,11 @@ void SeDefinitionParticleStyleNode::UpdateStyle()
 		m_pStyle->m_pDeathEmitter = static_cast<SeDefinitionParticleEmitterNode*>(m_spawnEventEmitter.m_node.Get())->m_pEmitter;
 	}
 
-	// The empty function called here is left out; its name is unknown.
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode != 0 && m_texture.m_node != 0)
 	{
 		if (m_texture.m_node->DerivesFrom(SeDefinitionTextureNode::m_SE_RTTI) == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleStyle.cpp", 0xF1);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleStyle.cpp", 241);
 			SlDebugPrintf(SlDebugLevel_Warning, "SeDefinitionParticleStyleNode: Set Texture Node was not a SeDefinitionTextureNode");
 			m_texture.Reset();
 		}
@@ -411,7 +410,7 @@ int SeDefinitionParticleStyleNode::ResolveTextureNames()
 	if (m_texture.m_hash != 0 && m_render.m_texture == 0)
 	{
 		SeManagerBase* const manager = SeTextureManager::ms_pSE_RTTI_SINGLETON;
-		const SePtr<SeDefinitionTextureNode > textureNode = manager->FindDefinition(m_texture.m_hash);
+		const SePtr<SeDefinitionTextureNode> textureNode = manager->FindDefinition(m_texture.m_hash);
 		if (textureNode != 0)
 		{
 			m_texture.m_node = textureNode.Get();

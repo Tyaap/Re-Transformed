@@ -1,86 +1,81 @@
 // The scoring system's tuning statics and the per-move table, read from / written to the XML setup.
-// The statics are the console build ScoringMoveSetup statics (the nested CrazyConga / Drift / Knockout /
-// WiiUPursuit / Coop ones are flattened to g_ScoringMoveSetup_* here); their names are the XML
-// names except debugDraw, whose static is renderDebugInfo. The move table is the console build
-// scoringMoves (178 ScoringMove records); record 0, the id 0 and the id 0x4A are
-// not serialised.
-// The SlStringT temporaries that name the "Debug" and
-// "DisplayDuration" child attributes are built and freed. Guessed: the
-// move record's member names, kNumScoringMoves (ScoringMove::Move is named from the table's own move names).
+// The statics' names are the XML names, except debugDraw, whose static is renderDebugInfo. The move table's record 0,
+// the id 0 and the id 0x4A are not serialised.
+// Guessed: the move record's member names, kNumScoringMoves (ScoringMove::Move is named from the table's own move names).
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMove.h"
 #include "ScoringMoveSetup.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
-#include "Libraries/Race/Source/VehicleAudioCarTweaks.h"
-#include "Libraries/Race/Source/VehicleAudioBoatTweaks.h"
-#include "Libraries/Race/Source/VehicleAudioPlaneTweaks.h"
+#include "VehicleAudioCarTweaks.h"
+#include "VehicleAudioBoatTweaks.h"
+#include "VehicleAudioPlaneTweaks.h"
 #include "ScoringSystemSetup.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "WeaponFx.h"
 #include <stdio.h>
 #include <new>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "Libraries/Race/Source/WeaponFx.h"
 
 class RacerInfo;
 
-float ScoringMoveSetup::globalScoreMultiplier = 1.0f;                  // 0x00B86AFC
-float ScoringMoveSetup::minDisplayTime = 1.0f;                         // 0x00B86BBC
-float ScoringMoveSetup::maxDisplayTime = 3.0f;                       // 0x00B86C10
-float ScoringMoveSetup::debugDrawPosX = 20.0f;                       // 0x00B86C14
-float ScoringMoveSetup::debugDrawPosY = 400.0f;                      // 0x00B86C18
-float ScoringMoveSetup::talliesDebugDrawPosX = 800.0f;               // 0x00B86C1C
-float ScoringMoveSetup::talliesDebugDrawPosY = 260.0f;               // 0x00B86C20
-float ScoringMoveSetup::jumpTimings[3] = { 1.5f, 2.0f, 2.5f };         // 0x00B86C24
-float ScoringMoveSetup::revengeMaxTime = 3.0f;                       // 0x00B86C30
-float ScoringMoveSetup::minTimeInAirForAirHit = 0.5f;                // 0x00B86C34
-float ScoringMoveSetup::maxTimeForReverseHit = 5.0f;                 // 0x00B86C38
-float ScoringMoveSetup::minCarScrapeDuration = 0.5f;                 // 0x00B86C3C
-float ScoringMoveSetup::crashResetDuration = 0.5f;                   // 0x00B86C40
-float ScoringMoveSetup::delayBetweenFirstPlaceHits = 3.0f;           // 0x00B86C44
-float ScoringMoveSetup::maxTimeBetweenOvertakes = 2.0f;              // 0x00B86C48
-float ScoringMoveSetup::maxTimeForPowerupHit = 5.0f;                 // 0x00B86C4C
-float ScoringMoveSetup::minDistanceForLongshot = 50.0f;              // 0x00B86C50
-float ScoringMoveSetup::minDistanceForReverseLongshot = 35.0f;       // 0x00B86C54
-float ScoringMoveSetup::firstPlace1Timer = 15.0f;                    // 0x00B86C58
-float ScoringMoveSetup::firstPlace2Timer = 30.0f;                    // 0x00B86C5C
-float ScoringMoveSetup::firstPlace3Timer = 60.0f;                    // 0x00B86C60
-unsigned int ScoringMoveSetup::minPlayersHitWithSwarm1 = 1;          // 0x00B86C64
-unsigned int ScoringMoveSetup::minPlayersHitWithSwarm2 = 2;          // 0x00B86C68
-unsigned int ScoringMoveSetup::minPlayersHitWithSwarm3 = 3;          // 0x00B86C6C
-float ScoringMoveSetup::minBoostChainTimer1 = 5.0f;                  // 0x00B86C70
-float ScoringMoveSetup::minBoostChainTimer2 = 8.0f;                  // 0x00B86C74
-float ScoringMoveSetup::maxTimeBetweenStuntCombos = 3.0f;            // 0x00B86C78
-unsigned int ScoringMoveSetup::minStuntsForCombo2 = 2;               // 0x00B86C7C
-unsigned int ScoringMoveSetup::minStuntsForCombo3 = 3;               // 0x00B86C80
-unsigned int ScoringMoveSetup::minPlayersHitWithBomb1 = 1;           // 0x00B86C84
-unsigned int ScoringMoveSetup::minPlayersHitWithBlast1 = 1;          // 0x00B86C88
-unsigned int ScoringMoveSetup::minPlayersHitWithBlast2 = 2;          // 0x00B86C8C
-unsigned int ScoringMoveSetup::minPlayersHitWithBlast3 = 3;          // 0x00B86C90
-unsigned int ScoringMoveSetup::minPlayersOvertakenWithBoost1 = 1;    // 0x00B86C94
-unsigned int ScoringMoveSetup::minPlayersOvertakenWithBoost2 = 2;    // 0x00B86C98
-unsigned int ScoringMoveSetup::minPlayersOvertakenWithBoost3 = 3;    // 0x00B86C9C
-unsigned int ScoringMoveSetup::minPlayersOvertakenWithDrift1 = 1;    // 0x00B86CA0  (name guessed)
-unsigned int ScoringMoveSetup::minPlayersOvertakenWithDrift2 = 2;    // 0x00B86CA4  (name guessed)
-unsigned int ScoringMoveSetup::minPlayersOvertakenWithDrift3 = 3;    // 0x00B86CA8  (name guessed)
-float ScoringMoveSetup::maxTimeForOvertakeRecovery = 1.0f;           // 0x00B86CAC
-float ScoringMoveSetup::maxTimeBetweenAbsorbAndPayback = 2.5f;       // 0x00B86CB0
-float ScoringMoveSetup::minDistanceAfterSwarmToEvade = 15.0f;        // 0x00B86CB8
-float ScoringMoveSetup::Drift::minTimeBonusForDrift1 = 1.0f;                // 0x00B86CBC
-float ScoringMoveSetup::Drift::minTimeBonusForDrift2 = 3.0f;                // 0x00B86CC0
-float ScoringMoveSetup::Drift::minTimeBonusForDrift3 = 5.0f;                // 0x00B86CC4
-unsigned int ScoringMoveSetup::CrazyConga::minDancersReturnedForGood = 2;        // 0x00B86CC8
-unsigned int ScoringMoveSetup::CrazyConga::minDancersReturnedForGreat = 6;       // 0x00B86CCC
-unsigned int ScoringMoveSetup::CrazyConga::minDancersReturnedForAwesome = 0xB;   // 0x00B86CD0
-float ScoringMoveSetup::Knockout::maxTimeForLatePass = 5.0f;                   // 0x00B86CD4
-float ScoringMoveSetup::WiiUPursuit::maxTimeToClassifyAsMultiKill = 0.5f;         // 0x00B86CD8
-unsigned int ScoringMoveSetup::WiiUPursuit::minLivesToGetUntouched = 0xA;         // 0x00B86CDC
-float ScoringMoveSetup::Coop::maxDistanceForStickTogether = 50.0f;            // 0x00B86CE0
-unsigned int ScoringMoveSetup::renderDebugInfo;                             // 0x00C40398
-unsigned int ScoringMoveSetup::printScoringMoveTallies;                     // 0x00C4039C
-float ScoringMoveSetup::revengeMinTime;                                     // 0x00C403A0
-float ScoringMoveSetup::minBoatScrapeDuration;                              // 0x00C403A4
-float ScoringMoveSetup::minPlaneScrapeDuration;                             // 0x00C403A8
+float ScoringMoveSetup::globalScoreMultiplier = 1.0f;  // 0x00B86AFC
+float ScoringMoveSetup::minDisplayTime = 1.0f;  // 0x00B86BBC
+float ScoringMoveSetup::maxDisplayTime = 3.0f;  // 0x00B86C10
+float ScoringMoveSetup::debugDrawPosX = 20.0f;  // 0x00B86C14
+float ScoringMoveSetup::debugDrawPosY = 400.0f;  // 0x00B86C18
+float ScoringMoveSetup::talliesDebugDrawPosX = 800.0f;  // 0x00B86C1C
+float ScoringMoveSetup::talliesDebugDrawPosY = 260.0f;  // 0x00B86C20
+float ScoringMoveSetup::jumpTimings[3] = { 1.5f, 2.0f, 2.5f };  // 0x00B86C24
+float ScoringMoveSetup::revengeMaxTime = 3.0f;  // 0x00B86C30
+float ScoringMoveSetup::minTimeInAirForAirHit = 0.5f;  // 0x00B86C34
+float ScoringMoveSetup::maxTimeForReverseHit = 5.0f;  // 0x00B86C38
+float ScoringMoveSetup::minCarScrapeDuration = 0.5f;  // 0x00B86C3C
+float ScoringMoveSetup::crashResetDuration = 0.5f;  // 0x00B86C40
+float ScoringMoveSetup::delayBetweenFirstPlaceHits = 3.0f;  // 0x00B86C44
+float ScoringMoveSetup::maxTimeBetweenOvertakes = 2.0f;  // 0x00B86C48
+float ScoringMoveSetup::maxTimeForPowerupHit = 5.0f;  // 0x00B86C4C
+float ScoringMoveSetup::minDistanceForLongshot = 50.0f;  // 0x00B86C50
+float ScoringMoveSetup::minDistanceForReverseLongshot = 35.0f;  // 0x00B86C54
+float ScoringMoveSetup::firstPlace1Timer = 15.0f;  // 0x00B86C58
+float ScoringMoveSetup::firstPlace2Timer = 30.0f;  // 0x00B86C5C
+float ScoringMoveSetup::firstPlace3Timer = 60.0f;  // 0x00B86C60
+unsigned int ScoringMoveSetup::minPlayersHitWithSwarm1 = 1;  // 0x00B86C64
+unsigned int ScoringMoveSetup::minPlayersHitWithSwarm2 = 2;  // 0x00B86C68
+unsigned int ScoringMoveSetup::minPlayersHitWithSwarm3 = 3;  // 0x00B86C6C
+float ScoringMoveSetup::minBoostChainTimer1 = 5.0f;  // 0x00B86C70
+float ScoringMoveSetup::minBoostChainTimer2 = 8.0f;  // 0x00B86C74
+float ScoringMoveSetup::maxTimeBetweenStuntCombos = 3.0f;  // 0x00B86C78
+unsigned int ScoringMoveSetup::minStuntsForCombo2 = 2;  // 0x00B86C7C
+unsigned int ScoringMoveSetup::minStuntsForCombo3 = 3;  // 0x00B86C80
+unsigned int ScoringMoveSetup::minPlayersHitWithBomb1 = 1;  // 0x00B86C84
+unsigned int ScoringMoveSetup::minPlayersHitWithBlast1 = 1;  // 0x00B86C88
+unsigned int ScoringMoveSetup::minPlayersHitWithBlast2 = 2;  // 0x00B86C8C
+unsigned int ScoringMoveSetup::minPlayersHitWithBlast3 = 3;  // 0x00B86C90
+unsigned int ScoringMoveSetup::minPlayersOvertakenWithBoost1 = 1;  // 0x00B86C94
+unsigned int ScoringMoveSetup::minPlayersOvertakenWithBoost2 = 2;  // 0x00B86C98
+unsigned int ScoringMoveSetup::minPlayersOvertakenWithBoost3 = 3;  // 0x00B86C9C
+unsigned int ScoringMoveSetup::minPlayersOvertakenWithDrift1 = 1;  // 0x00B86CA0  (name guessed)
+unsigned int ScoringMoveSetup::minPlayersOvertakenWithDrift2 = 2;  // 0x00B86CA4  (name guessed)
+unsigned int ScoringMoveSetup::minPlayersOvertakenWithDrift3 = 3;  // 0x00B86CA8  (name guessed)
+float ScoringMoveSetup::maxTimeForOvertakeRecovery = 1.0f;  // 0x00B86CAC
+float ScoringMoveSetup::maxTimeBetweenAbsorbAndPayback = 2.5f;  // 0x00B86CB0
+float ScoringMoveSetup::minDistanceAfterSwarmToEvade = 15.0f;  // 0x00B86CB8
+float ScoringMoveSetup::Drift::minTimeBonusForDrift1 = 1.0f;  // 0x00B86CBC
+float ScoringMoveSetup::Drift::minTimeBonusForDrift2 = 3.0f;  // 0x00B86CC0
+float ScoringMoveSetup::Drift::minTimeBonusForDrift3 = 5.0f;  // 0x00B86CC4
+unsigned int ScoringMoveSetup::CrazyConga::minDancersReturnedForGood = 2;  // 0x00B86CC8
+unsigned int ScoringMoveSetup::CrazyConga::minDancersReturnedForGreat = 6;  // 0x00B86CCC
+unsigned int ScoringMoveSetup::CrazyConga::minDancersReturnedForAwesome = 11;  // 0x00B86CD0
+float ScoringMoveSetup::Knockout::maxTimeForLatePass = 5.0f;  // 0x00B86CD4
+float ScoringMoveSetup::WiiUPursuit::maxTimeToClassifyAsMultiKill = 0.5f;  // 0x00B86CD8
+unsigned int ScoringMoveSetup::WiiUPursuit::minLivesToGetUntouched = 10;  // 0x00B86CDC
+float ScoringMoveSetup::Coop::maxDistanceForStickTogether = 50.0f;  // 0x00B86CE0
+unsigned int ScoringMoveSetup::renderDebugInfo;  // 0x00C40398
+unsigned int ScoringMoveSetup::printScoringMoveTallies;  // 0x00C4039C
+float ScoringMoveSetup::revengeMinTime;  // 0x00C403A0
+float ScoringMoveSetup::minBoatScrapeDuration;  // 0x00C403A4
+float ScoringMoveSetup::minPlaneScrapeDuration;  // 0x00C403A8
 
 namespace
 {
@@ -211,15 +206,13 @@ void ScoringMoveSetup::SerialiseStatics(SlXMLAttribute* parent, unsigned int fla
 	}
 }
 
-const int ScoringMoveSetup::MaxJumpLevels = 3;          // 0x00A19F2C  (3)
+const int ScoringMoveSetup::MaxJumpLevels = 3;  // 0x00A19F2C  (3)
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-unsigned int g_OnReloadHash = SlStringIdHash<9>::Calc("OnReload", kFnvOffsetBasis);                                              // 0x00C40334
+unsigned int g_OnReloadHash = SlStringIdHash<9>::Calc("OnReload", kFnvOffsetBasis);  // 0x00C40334
 
-// The move table's dynamic initializer: every record built in place with its move, score, name,
-// text, level, enabled flag, total, audience event, all-star value, shout and shout-by-level flag
-// (the records have no destructor to register).
-ScoringMove ScoringMoveSetup::scoringMoves[178] =
+// The move table: every record's move, score, name, text, level, enabled flag, total, audience event,
+// all-star value, shout and shout-by-level flag.
+ScoringMove ScoringMoveSetup::scoringMoves[kNumScoringMoves] =
 {
 	ScoringMove(0, 0, 0, 0, 0, 0, 1, 32, 0, 0, 0),
 	ScoringMove(1, 20, "MACHINE_GUN_HIT", "Machine Gun Hit", 1, 0, 0, 29, 0, HASH_Scoring_Level2, 0),
@@ -399,4 +392,4 @@ ScoringMove ScoringMoveSetup::scoringMoves[178] =
 	ScoringMove(175, 200, "ENDING_WIIUPURSUIT_TANKBUSTER", "Tank Buster", 3, 0, 2, 32, 0, 0, 0),
 	ScoringMove(176, 200, "ENDING_WIIUPURSUIT_UNTOUCHED", "Untouched", 3, 0, 2, 32, 0, 0, 0),
 	ScoringMove(177, 1, "SPECIAL_STICKER_AWARDED", "Sticker Awarded: ", 2, 1, 2, 32, 0, HASH_PostRace_StickersUnlocked, 0)
-};    // 0x00C403E8
+};  // 0x00C403E8

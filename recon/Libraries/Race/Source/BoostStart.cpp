@@ -1,30 +1,25 @@
 #include "BoostStart.h"
-#include "Libraries/Race/Source/BoostSetup.h"
-#include "Libraries/Race/Source/BoostTypeSetup.h"
+#include "BoostSetup.h"
+#include "BoostTypeSetup.h"
 #include "ControlScheme.h"
-
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "GameState_ShowCountdown.h"
 #include "RaceDirector.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "User.h"
-
 #include "GameEventTypeHashes.h"
 #include "SuMTRand.h"
-#include <math.h>
 #include "GenHashTable_FruitMachineAwards.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "GameInfo.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandlerObject.h"
 #include "SlInput/Common/SlGamepad.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/BoostService.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// 0x00BD036C: the BoostSystemSetup that GameDatabase allocates (0x294 bytes) and frees
-// 0x00B69578, the gameplay random number generator (xorshift 13/17/5)
+#include "GameModeInformation.h"
+#include "BoostService.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -42,7 +37,7 @@ namespace
 
 	const float kRevThreshold = 0.5f;
 	const float kAltControlWindowScale = 3.0f;
-	const float kAutoSlackMin = 0.05f;                      // the binary adds them as doubles (0x00AB43E8, 0x00AB4500)
+	const float kAutoSlackMin = 0.05f;
 	const float kAutoSlackMax = 0.25f;
 
 	const char* const kSpinDashSticker = "Spin Dash";
@@ -143,11 +138,11 @@ void BoostStart::OnExit()
 	}
 	int stickerCount = 1;
 	const int vehicle = racer->m_driveMode;
-	if (vehicle == ::eDriveMode_Plane)
+	if (vehicle == eDriveMode_Plane)
 	{
 		stickerCount = 2;
 	}
-	else if (vehicle == ::eDriveMode_Boat)
+	else if (vehicle == eDriveMode_Boat)
 	{
 		stickerCount = 4;
 	}
@@ -173,11 +168,11 @@ void BoostStart::Update()
 			// the accelerate input of the vehicle's control scheme (schemes: car, boat, plane)
 			int scheme = 0;
 			const int vehicle = racer->m_driveMode;
-			if (vehicle == ::eDriveMode_Plane)
+			if (vehicle == eDriveMode_Plane)
 			{
 				scheme = 2;
 			}
-			else if (vehicle == ::eDriveMode_Boat)
+			else if (vehicle == eDriveMode_Boat)
 			{
 				scheme = 1;
 			}
@@ -188,9 +183,10 @@ void BoostStart::Update()
 			}
 			ControlSchemeList* const schemes = ControlSchemeList::GetPadSchemeList(static_cast<SlGamepad*>(pad), m_pRacer->m_pUser);
 			float amount = schemes->m_schemes[scheme].GetInputAmount(
-				::eControlFunction_Accelerate, pad, ::eControlButtonType_Down, 0);
+				eControlFunction_Accelerate, pad, eControlButtonType_Down, 0);
 			if (m_pRacer->m_pUser != 0 && m_pRacer->m_pUser->m_controlOptions.GetActiveAltControl() != UserControlOptions::kAltControl_Pad && RaceHandler::GetCurrentStateID() == StateID_ShowCountdown &&
-				static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent) != 0 && static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent)->TakeRevRequest() != 0)
+				static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent) != 0 &&
+					static_cast<GameState_ShowCountdown*>(RaceHandler::m_pRaceHandler->m_stateMachine->m_pCurrent)->TakeRevRequest() != 0)
 			{
 				amount = 1.0f;
 			}

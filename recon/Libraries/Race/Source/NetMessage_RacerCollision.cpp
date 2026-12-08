@@ -1,26 +1,14 @@
-// The destructor belongs to another file, so it is not defined here.
-// Notes on Read:
-// - Two functions are called on the NetCollisionManager inside RaceNetworkManager, like FindCollidableObjectFromUID.
-// - The 16-bit UID local is only written on the non-phantom path, but it is read on both
-// paths when no object was found; on the phantom path the "already handled" test therefore
-// works on a stale value (nothing writes it; only the debug print
-// depends on it). Here the UID starts at 0: an uninitialised local traps /RTCu in the debug
-// build (b358).
-// - The 16-bit UID is passed to FindCollidableObjectFromUID zero-extended.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_racerId, m_pCollidable, the k*
-// constants, RaceNetworkManager::ms_pSE_RTTI_SINGLETON, RaceNetDebugPrintf,
-// NetCollisionManager::FindCollidablePhantomObjectFromID / GetNextUIDIndex and all locals.
-// The constructor's parameter is RaceNetMessageFactory::EMessageType (the matched symbols).
+// Guessed: m_racerId, m_pCollidable, the k* constants, RaceNetDebugPrintf and
+// NetCollisionManager::FindCollidablePhantomObjectFromID / GetNextUIDIndex.
 #include "NetMessage_RacerCollision.h"
 #include "NetCollisionManager.h"
 #include "NetCollidableObject.h"
 #include "RaceNetworkManager.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include "NetworkLogFileEvent.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 NetMessage_RacerCollision::NetMessage_RacerCollision(RaceNetMessageFactory::EMessageType messageType)
 	: SumoNet::NetMessage(static_cast<unsigned char>(messageType))

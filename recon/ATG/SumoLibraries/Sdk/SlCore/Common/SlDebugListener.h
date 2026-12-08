@@ -1,7 +1,5 @@
 #pragma once
-// A receiver of debug text (SlDebugListenerList::Notify calls it for every line). No listener class is
-// registered, so only the call the list uses is known; the first virtual is taken to be
-// the virtual destructor. Written by hand.
+// A receiver of debug text: SlDebugListenerList::Notify calls Output for every line.
 class SlDebugListener
 {
 public:

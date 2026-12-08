@@ -1,9 +1,8 @@
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerAudio.h"
-
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/VehicleAudio.h"
+#include "VehicleAudio.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Libraries/Race/Source/RacingGame/VehicleAudioBoat.h"
@@ -12,12 +11,12 @@
 #include "SeCore/Common/SePtr.h"
 #include "VehicleAudioInstanceMap.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "VehicleAudioInfo.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -38,7 +37,7 @@ void RacerAudio::SetServiceObject(void* object)
 void RacerAudio::KillSwitch(unsigned int killed)
 {
 	m_muted = killed;
-	::VehicleAudioBase** const vehicles = m_pVehicles;
+	VehicleAudioBase** const vehicles = m_pVehicles;
 	for (int i = 0; i < kNumVehicles; ++i)
 	{
 		if (vehicles[i] != 0)
@@ -46,7 +45,7 @@ void RacerAudio::KillSwitch(unsigned int killed)
 			vehicles[i]->Reset();
 		}
 	}
-	m_state = 3;
+	m_state = eDriveMode_Any;
 	m_podiumMode = 0;
 	for (int i = 0; i < kNumVehicles; ++i)
 	{
@@ -59,7 +58,7 @@ void RacerAudio::KillSwitch(unsigned int killed)
 
 void RacerAudio::SetVolume(float volume)
 {
-	::VehicleAudioBase** const vehicles = m_pVehicles;
+	VehicleAudioBase** const vehicles = m_pVehicles;
 	for (int i = 0; i < kNumVehicles; ++i)
 	{
 		if (vehicles[i] != 0)
@@ -75,7 +74,7 @@ void RacerAudio::DoRespot()
 	{
 		return;
 	}
-	::VehicleAudioBase** const vehicles = m_pVehicles;
+	VehicleAudioBase** const vehicles = m_pVehicles;
 	for (int i = 0; i < kNumVehicles; ++i)
 	{
 		if (vehicles[i] != 0)
@@ -84,24 +83,23 @@ void RacerAudio::DoRespot()
 		}
 	}
 	m_podiumMode = 0;
-	m_state = 3;
-	::VehicleAudioBase* const& current = vehicles[m_pRacer->m_driveMode];
+	m_state = eDriveMode_Any;
+	VehicleAudioBase* const& current = vehicles[m_pRacer->m_driveMode];
 	if (current != 0)
 	{
 		current->Enable();
 	}
 }
 
-// The driver mode goes back to mode 3.
-
+// The driver mode goes back to eDriveMode_Any.
 void RacerAudio::ResetDriverMode()
 {
-	m_state = 3;
+	m_state = eDriveMode_Any;
 }
 
 void RacerAudio::PlayAudioOnRacerEngine(const char* event)
 {
-	::VehicleAudioBase* const current = m_pVehicles[m_pRacer->m_driveMode];
+	VehicleAudioBase* const current = m_pVehicles[m_pRacer->m_driveMode];
 	if (current == 0 || current->GetNumInstances(VehicleAudioDefNodes_Engine) == 0)
 	{
 		return;
@@ -110,11 +108,11 @@ void RacerAudio::PlayAudioOnRacerEngine(const char* event)
 	SlAudio_Wwise::PostEvent(event, instance->m_gameObject, 0, 0);
 }
 
-// SetListenersMask: one of the racer's sound node groups is heard by the given listeners on each
+// one of the racer's sound node groups is heard by the given listeners on each
 // of its four vehicle sound objects.
 void RacerAudio::SetListenersMask(VehicleAudioDefNodes nodes, unsigned int mask)
 {
-	for (int i = 0; i < 4; ++i)
+	for (int i = 0; i < kNumVehicles; ++i)
 	{
 		if (m_pVehicles[i] != 0)
 		{
@@ -125,7 +123,7 @@ void RacerAudio::SetListenersMask(VehicleAudioDefNodes nodes, unsigned int mask)
 
 RacerAudio::RacerAudio()
 {
-	m_state = 3;
+	m_state = eDriveMode_Any;
 	m_disabled = 0;
 	m_created = 0;
 	m_muted = 0;
@@ -137,16 +135,15 @@ RacerAudio::RacerAudio()
 }
 
 // RacerAudio's destructor: its four vehicle sounds are deleted.
-
 RacerAudio::~RacerAudio()
 {
-	::VehicleAudioBase** vehicle = m_pVehicles;
-	int count = 4;
+	VehicleAudioBase** vehicle = m_pVehicles;
+	int count = kNumVehicles;
 	do
 	{
 		if (*vehicle != 0)
 		{
-			delete* vehicle;
+			delete *vehicle;
 			*vehicle = 0;
 		}
 		++vehicle;
@@ -154,9 +151,8 @@ RacerAudio::~RacerAudio()
 }
 
 // One vehicle audio per drive mode, each with instances of its first two definitions on the mode's
-// entity. A change of drive mode (3 = none) silences the old vehicle, starts the new one and, for
+// entity. A change of drive mode (eDriveMode_Any = none) silences the old vehicle, starts the new one and, for
 // a human, plays the transform; the current vehicle then updates.
-
 void RacerAudio::UpdateAudio(float dt)
 {
 	if (m_disabled != 0)
@@ -164,7 +160,7 @@ void RacerAudio::UpdateAudio(float dt)
 		return;
 	}
 	const int mode = m_pRacer->m_driveMode;
-	if (m_state != mode && mode != ::eDriveMode_Any)
+	if (m_state != mode && mode != eDriveMode_Any)
 	{
 		if (m_pVehicles[m_state] != 0)
 		{
@@ -202,9 +198,8 @@ SePtr<SeDefinitionNode> VehicleAudioBase::GetDefinition(VehicleAudioDefNodes nod
 	return m_definitions[node];
 }
 
-// the entity added to the map's parents when there is one (Wii U 0x0263D664; in line on PC, the reference dropped
-// before CreateInstanceNodes)
-void RacerAudio::AddEntityIfValid(VehicleAudio_InstanceMap* map, SePtr<SeInstanceTransformNode > entity)
+// the entity added to the map's parents when there is one
+void RacerAudio::AddEntityIfValid(VehicleAudio_InstanceMap* map, SePtr<SeInstanceTransformNode> entity)
 {
 	if (entity.Get() != 0 && map != 0)
 	{
@@ -214,11 +209,13 @@ void RacerAudio::AddEntityIfValid(VehicleAudio_InstanceMap* map, SePtr<SeInstanc
 
 void RacerAudio::CreateAudioNodes()
 {
-	m_pVehicles[0] = new VehicleAudioCar(m_pRacer, ::eVehicleType_Car);
-	m_pVehicles[1] = new VehicleAudioPlane(m_pRacer, ::eVehicleType_Plane);
-	m_pVehicles[2] = new VehicleAudioBoat(m_pRacer, ::eVehicleType_Boat);
-	SeInstanceTransformNode* const entities[3] = { m_pRacer->m_models[::eVehicleType_Car].m_pEntity.Get(), m_pRacer->m_models[::eVehicleType_Plane].m_pEntity.Get(), m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get() };
-	for (int mode = 0; mode < 3; ++mode)
+	m_pVehicles[0] = new VehicleAudioCar(m_pRacer, eVehicleType_Car);
+	m_pVehicles[1] = new VehicleAudioPlane(m_pRacer, eVehicleType_Plane);
+	m_pVehicles[2] = new VehicleAudioBoat(m_pRacer, eVehicleType_Boat);
+	SeInstanceTransformNode* const entities[kVehicles] =
+		{ m_pRacer->m_models[eVehicleType_Car].m_pEntity.Get(), m_pRacer->m_models[eVehicleType_Plane].m_pEntity.Get(),
+		m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get() };
+	for (int mode = 0; mode < kVehicles; ++mode)
 	{
 		for (int definition = 0; definition < 2; ++definition)
 		{
@@ -255,8 +252,8 @@ void RacerAudio::PopulateAudioNodes()
 			const char* const name = info->m_pEventNames[i * kVehicles + mode];
 			if (name != 0 && Hash(name) != m_noNameHash)
 			{
-				const SePtr< ::SeAudio_Wwise_ParamControl_DefinitionNode> node(
-					static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pVehicles[mode]->GetDefinition(VehicleAudioDefNodes_Engine).Get()));
+				const SePtr< SeAudio_Wwise_ParamControl_DefinitionNode> node(
+					static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pVehicles[mode]->GetDefinition(VehicleAudioDefNodes_Engine).Get()));
 				if (node.Get() != 0)
 				{
 					node.Get()->AddEvent(SlStringT<char>(name), i);
@@ -274,8 +271,8 @@ void RacerAudio::PopulateAudioNodes()
 			const char* const name = info->m_pEventNames[i * kVehicles + mode];
 			if (name != 0 && Hash(name) != m_noNameHash)
 			{
-				const SePtr< ::SeAudio_Wwise_ParamControl_DefinitionNode> node(
-					static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pVehicles[mode]->GetDefinition(VehicleAudioDefNodes_SurfaceContact).Get()));
+				const SePtr< SeAudio_Wwise_ParamControl_DefinitionNode> node(
+					static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_pVehicles[mode]->GetDefinition(VehicleAudioDefNodes_SurfaceContact).Get()));
 				if (node.Get() != 0)
 				{
 					node.Get()->AddEvent(SlStringT<char>(name), i);
@@ -295,7 +292,7 @@ void RacerAudio::InitialiseService()
 	{
 		CreateAudioNodes();
 		PopulateAudioNodes();
-		::VehicleAudioBase** const vehicles = m_pVehicles;
+		VehicleAudioBase** const vehicles = m_pVehicles;
 		for (int i = 0; i < kNumVehicles; ++i)
 		{
 			if (vehicles[i] != 0)

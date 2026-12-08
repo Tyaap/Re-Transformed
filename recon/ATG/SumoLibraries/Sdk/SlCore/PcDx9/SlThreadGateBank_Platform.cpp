@@ -1,9 +1,8 @@
 #include "SlThreadGateBank_Platform.h"
-
 #include "SlMemory/Common/SlMemory.h"
+#include "SlCore/Common/SlCore.h"
 #include <new>
 #include <windows.h>
-#include "SlCore/Common/SlCore.h"
 
 SlThreadGateSlow::SlThreadGateSlow()
 {

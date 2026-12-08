@@ -1,13 +1,13 @@
 #include "RacerNavMarker.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "CameraManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
 #include "SeCore/Common/SeManagerBase.h"
@@ -15,10 +15,10 @@
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The marker keeps five sets of target, icon, colour and so on (RacerMarkerService shows them), and
@@ -84,15 +84,10 @@ void RacerNavMarker::UpdateServicePostIntegrate(float time)
 	SlVec(matrix.row[1]).Store(out.row[1]);
 	SlVec(matrix.row[2]).Store(out.row[2]);
 	position.Store(out.row[3]);
-	n->m_bLocalChanged = 1;
-	n->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		CopyMatrix(n->m_initialMatrix, n->m_local);
-	}
+	n->LocalMatrixChanged();
 }
 
-// SetTargetRacerID: the arrow is shown only in the viewport of the racer it marks: its render mask
+// the arrow is shown only in the viewport of the racer it marks: its render mask
 // bits (m_renderMask of each racer viewport) are cleared in that viewport and set in the others.
 void RacerNavMarker::SetTargetRacerID(int racerIndex)
 {

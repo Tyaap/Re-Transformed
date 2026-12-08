@@ -5,7 +5,6 @@
 // between the two directions by the angle of the combined force. Both, signed like the slip ratio
 // and the slip angle, add up.
 #include "CarTyreFriction.h"
-
 #include <math.h>
 
 namespace

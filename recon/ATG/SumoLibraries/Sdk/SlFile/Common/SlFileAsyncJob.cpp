@@ -1,13 +1,8 @@
-#include "SlFile/Common/SlFileAsyncJob.h"
+#include "SlFileAsyncJob.h"
 #include "SlFileHandle.h"
 #include "SlFile.h"
 #include "SlFileJobList.h"
 #include "SlMemory/Common/SlMemory.h"
-
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: every m_* field name,
-// SlFileJobList / SlFileJobListNode (an MSVC 2010 std::list of job pointers in the original,
-// by its 12-byte size and node layout), SlFile::ms_JobsToProcess, SlFile::ms_ClassMutex and the locals.
 
 SlAsyncFileJob::SlAsyncFileJob(SlFileHandle* fileHandle, int op)
 {
@@ -43,73 +38,73 @@ unsigned int SlAsyncFileJob::GetJobChunkSize()
 	return m_sizeOfDataToProcess > chunk ? chunk : m_sizeOfDataToProcess;
 }
 
-// 0x004DDBA0 folded into RacerNetworkService::GetUIntTime on PC (identical code)
+// 0x004DDBA0
 int SlAsyncFileJob::GetState()
 {
 	return m_state;
 }
 
-// 0x005028B0 folded into RacerCarriedObject::SetServiceObject on PC (identical code)
+// 0x005028B0
 void SlAsyncFileJob::SetOp(int op)
 {
 	m_op = op;
 }
 
-// 0x00609E30 folded into SumoNet::NetMatch::GetErrorCode on PC (identical code)
+// 0x00609E30
 unsigned int SlAsyncFileJob::GetJobCancelled()
 {
 	return m_cancelled;
 }
 
-// 0x00609E50 folded into BoostService::SetServiceObject on PC (identical code)
+// 0x00609E50
 void SlAsyncFileJob::SetDataPtr(void* data)
 {
 	m_pData = data;
 }
 
-// 0x00609E60 folded into AllStar::RacerAllStarPower::SetServiceObject on PC (identical code)
+// 0x00609E60
 void SlAsyncFileJob::SetUserDataPtr(void* data)
 {
 	m_pUserData = data;
 }
 
-// 0x00609E70 folded into StatTimer::GetHash on PC (identical code)
+// 0x00609E70
 void* SlAsyncFileJob::GetUserDataPtr()
 {
 	return m_pUserData;
 }
 
-// 0x00609E80 folded into NetMessage_RacerFinished::SetReason on PC (identical code)
+// 0x00609E80
 void SlAsyncFileJob::SetSizeOfDataToProcess(unsigned int size)
 {
 	m_sizeOfDataToProcess = size;
 }
 
-// 0x00747D30 folded into cTouchAreaList::GetNumAreas on PC (identical code)
+// 0x00747D30
 unsigned int SlAsyncFileJob::GetFlags()
 {
 	return m_flags;
 }
 
-// 0x007B02A0 folded into NetMessage_RacerWeaponPodCollision::GetWeaponType on PC (identical code)
+// 0x007B02A0
 unsigned int SlAsyncFileJob::GetSizeOfDataToProcess()
 {
 	return m_sizeOfDataToProcess;
 }
 
-// 0x007FB300 folded into NetMessage_DestroyWeapon::GetRacer on PC (identical code)
+// 0x007FB300
 unsigned int SlAsyncFileJob::GetSizeOfData()
 {
 	return m_sizeOfData;
 }
 
-// 0x007FB5C0 folded into SumoNet::NetManager::GetMatchSearch on PC (identical code)
+// 0x007FB5C0
 void* SlAsyncFileJob::GetDataPtr()
 {
 	return m_pData;
 }
 
-// 0x008B8730 folded into RacerAirShield::SetServiceObject on PC (identical code)
+// 0x008B8730
 void SlAsyncFileJob::SetState(int state)
 {
 	m_state = state;

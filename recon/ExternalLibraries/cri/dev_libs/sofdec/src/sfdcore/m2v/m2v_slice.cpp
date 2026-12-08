@@ -1,6 +1,4 @@
 // CRI M2V: the slices (one, or shared out to the worker threads).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 #include <string.h>
@@ -41,7 +39,7 @@ extern "C"
 		return copy;
 	}
 
-	// the M2V slice decoding asked to stop (the multi-threaded decoder's table, 0x00BBEF48)
+	// the M2V slice decoding asked to stop
 	void m2vsl_RequestStop(MpvM2v* m2v)
 	{
 		if (m2v != 0)
@@ -97,8 +95,8 @@ extern "C"
 		out[5] = result[5];
 	}
 
-	// a gap between two workers' slices (the task interface's slot 3): the rows up to the given one
-	// taken as decoded, the decoder moved to the given macroblock and its macroblock start step run
+	// a gap between two workers' slices: the rows up to the given one are taken as decoded, and the decoder
+	// moves to the given macroblock and runs its macroblock start step.
 	void m2vsl_ConcealTaskGap(MpvM2v* m2v, int lastRow, int address)
 	{
 		m2v->m_lastRow = lastRow;

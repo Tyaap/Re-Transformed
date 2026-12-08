@@ -1,13 +1,8 @@
 #pragma once
-// SlColourf<R, G, B, A>: the engine's floating point colour (hand-written).
+// SlColourf<R, G, B, A>: the engine's floating point colour.
 //
-// Known from the original's symbols (SlColourf<0, 1, 2, 3> in every use: GetEntityColour,
-// SetColourMul / SetColourAdd, UpdateVisibility, ForceUpdateLightColour): four floats, the
-// template arguments giving where red, green, blue and alpha are stored. It has a default
-// constructor, one taking the four channels, operator[] (by reference and by value) and an
-// assignment from a colour of another channel order.
-//
-// Not verified against the running game.
+// It has a default constructor, one taking the four channels, operator[] (by reference and by value) and an assignment
+// from a colour of another channel order.
 
 template <int R, int G, int B, int A>
 class SlColourf

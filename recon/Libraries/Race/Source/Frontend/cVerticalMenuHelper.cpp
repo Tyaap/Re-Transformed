@@ -7,16 +7,16 @@
 #include "cTouchAreaList.h"
 #include "cMouseMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include <stdarg.h>
-#include <stdio.h>
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/PauseMenuOption.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdarg.h>
+#include <stdio.h>
+#include <new>
 
 // object name formats per menu size (big, small): POS_POINTER, LEFT_POINTER, RIGHT_POINTER,
 // SLIDER_BACK, then the three-way toggle's object, touch area and two texts (all DUMMY_%d in
@@ -62,11 +62,11 @@ void cVerticalMenuHelper::HideRow(unsigned int row)
 	char name[100];
 	const char* const path = m_sceneName;
 	++row;
-	sprintf_s(name, 100, "%s\\%d", path, row);
+	sprintf_s(name, sizeof(name), "%s\\%d", path, row);
 	ToolSceneManager()->HideObject(Hash(name), true);
-	sprintf_s(name, 100, "%s\\SLIDER_GROUP_%d", path, row);
+	sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, row);
 	ToolSceneManager()->HideObject(Hash(name), true);
-	sprintf_s(name, 100, "%s\\TOGGLE_GROUP_%d", path, row);
+	sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, row);
 	ToolSceneManager()->HideObject(Hash(name), true);
 }
 
@@ -75,42 +75,42 @@ void cVerticalMenuHelper::ShowRow(unsigned int row)
 	char name[100];
 	const char* const path = m_sceneName;
 	const unsigned int n = row + 1;
-	sprintf_s(name, 100, "%s\\%d", path, n);
+	sprintf_s(name, sizeof(name), "%s\\%d", path, n);
 	ToolSceneManager()->ShowObject(Hash(name), true);
 	const int kind = m_types[row];
-	if (kind == 1 || kind == 2)
+	if (kind == PauseMenuOptionType_Toggle || kind == PauseMenuOptionType_OnOff)
 	{
-		sprintf_s(name, 100, "%s\\SLIDER_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\TOGGLE_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, n);
 		ToolSceneManager()->ShowObject(Hash(name), true);
-		sprintf_s(name, 100, "%s\\TOGGLE_3_OPTION_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, n);
 		ToolSceneManager()->HideObject(Hash(name), true);
 		return;
 	}
-	if (kind == 4)
+	if (kind == PauseMenuOptionType_Slider)
 	{
-		sprintf_s(name, 100, "%s\\SLIDER_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
 		ToolSceneManager()->ShowObject(Hash(name), true);
 	}
 	else
 	{
-		if (kind == 3)
+		if (kind == PauseMenuOptionType_Three)
 		{
-			sprintf_s(name, 100, "%s\\SLIDER_GROUP_%d", path, n);
+			sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\TOGGLE_GROUP_%d", path, n);
+			sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, n);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "%s\\TOGGLE_3_OPTION_%d", path, n);
+			sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, n);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 			return;
 		}
-		sprintf_s(name, 100, "%s\\SLIDER_GROUP_%d", path, n);
+		sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", path, n);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
-	sprintf_s(name, 100, "%s\\TOGGLE_GROUP_%d", path, n);
+	sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", path, n);
 	ToolSceneManager()->HideObject(Hash(name), true);
-	sprintf_s(name, 100, "%s\\TOGGLE_3_OPTION_%d", path, n);
+	sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", path, n);
 	ToolSceneManager()->HideObject(Hash(name), true);
 }
 
@@ -122,7 +122,7 @@ unsigned int cVerticalMenuHelper::GetNextVisibleRow(unsigned int row)
 	{
 		++at;
 		char name[100];
-		sprintf_s(name, 100, "%s\\%d", m_sceneName, at + 1);
+		sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, at + 1);
 		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		found = scenes->IsObjectVisible(Hash(name));
 	} while (!found && at < static_cast<unsigned int>(m_count) - 1);
@@ -141,7 +141,7 @@ unsigned int cVerticalMenuHelper::GetPreviousVisibleRow(unsigned int row)
 	{
 		--at;
 		char name[100];
-		sprintf_s(name, 100, "%s\\%d", m_sceneName, at + 1);
+		sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, at + 1);
 		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		found = scenes->IsObjectVisible(Hash(name));
 	} while (!found && at < static_cast<unsigned int>(m_count) - 1);
@@ -174,13 +174,13 @@ void cVerticalMenuHelper::SetHighlighter(unsigned int row, bool instant, bool do
 	const unsigned int current = m_selected;
 	if (down)
 	{
-		sprintf_s(start, 100, "%d_TO_%d_ANIM_START", current + 1, current + 2);
-		sprintf_s(end, 100, "%d_TO_%d_ANIM_END", m_selected + 1, m_selected + 2);
+		sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_START", current + 1, current + 2);
+		sprintf_s(end, sizeof(end), "%d_TO_%d_ANIM_END", m_selected + 1, m_selected + 2);
 	}
 	else
 	{
-		sprintf_s(start, 100, "%d_TO_%d_ANIM_START", current + 1, current);
-		sprintf_s(end, 100, "%d_TO_%d_ANIM_END", m_selected + 1, m_selected);
+		sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_START", current + 1, current);
+		sprintf_s(end, sizeof(end), "%d_TO_%d_ANIM_END", m_selected + 1, m_selected);
 	}
 	if (checkActive)
 	{
@@ -197,17 +197,13 @@ void cVerticalMenuHelper::SetHighlighter(unsigned int row, bool instant, bool do
 			{
 				if (m_small != 0)
 				{
-					SceneManager* const playScenes = ToolSceneManager();
-					const unsigned int endHash = Hash(start);
-					const unsigned int startHash = Hash(start);
-					playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
+					ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUGROUP"), Hash(start),
+						Hash(start), PLAYBACK_LINEAR, true);
 				}
 				else
 				{
-					SceneManager* const playScenes = ToolSceneManager();
-					const unsigned int endHash = Hash(start);
-					const unsigned int startHash = Hash(start);
-					playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
+					ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUGROUP"), Hash(start),
+						Hash(start), PLAYBACK_LINEAR, true);
 				}
 			}
 		}
@@ -215,34 +211,26 @@ void cVerticalMenuHelper::SetHighlighter(unsigned int row, bool instant, bool do
 		{
 			if (m_small != 0)
 			{
-				SceneManager* const playScenes2 = ToolSceneManager();
-				const unsigned int endHash = Hash(end);
-				const unsigned int startHash = Hash(start);
-				playScenes2->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUGROUP"), Hash(start),
+					Hash(end), PLAYBACK_LINEAR, true);
 			}
 			else
 			{
-				SceneManager* const playScenes2 = ToolSceneManager();
-				const unsigned int endHash = Hash(end);
-				const unsigned int startHash = Hash(start);
-				playScenes2->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUGROUP"), Hash(start), Hash(end),
+					PLAYBACK_LINEAR, true);
 			}
 		}
 		else
 		{
 			if (m_small != 0)
 			{
-				SceneManager* const playScenes3 = ToolSceneManager();
-				const unsigned int endHash = Hash(end);
-				const unsigned int startHash = Hash(end);
-				playScenes3->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUGROUP"), Hash(end), Hash(end),
+					PLAYBACK_LINEAR, true);
 			}
 			else
 			{
-				SceneManager* const playScenes3 = ToolSceneManager();
-				const unsigned int endHash = Hash(end);
-				const unsigned int startHash = Hash(end);
-				playScenes3->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUGROUP"), Hash(end), Hash(end),
+					PLAYBACK_LINEAR, true);
 			}
 		}
 	}
@@ -254,53 +242,38 @@ void cVerticalMenuHelper::SetHighlighter(unsigned int row, bool instant, bool do
 		char name[50];
 		if (type == PauseMenuOptionType_Slider)
 		{
-			sprintf_s(name, 0x32, "%s\\SLIDER_GROUP_%d", m_sceneName, item + 1);
+			sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", m_sceneName, item + 1);
 			SceneManager* const sceneManager = ToolSceneManager();
 			const float frame = static_cast<float>(static_cast<unsigned int>(m_values[index])) / 100.0f;
 			const unsigned int end = Hash("SLIDER_END");
 			const unsigned int start = Hash("SLIDER_START");
 			sceneManager->SetObjectKeyframeByHash(Hash(name), start, end, frame, true);
 			sprintf_s(m_valueTexts[index]->m_pBuffer, 10, "%d", m_values[index]);
-			sprintf_s(name, 0x32, "%s\\SILDER_TEXT_%d", m_sceneName, item + 1);
-			SceneManager* const textScenes = ToolSceneManager();
-			textScenes->ChangeTextObjectString(Hash(name), m_valueTexts[index]);
+			sprintf_s(name, sizeof(name), "%s\\SILDER_TEXT_%d", m_sceneName, item + 1);
+			ToolSceneManager()->ChangeTextObjectString(Hash(name), m_valueTexts[index]);
 			char stateName[50];
-			sprintf_s(stateName, 0x32, "%s\\SLIDER_STATE_%d", m_sceneName, item + 1);
+			sprintf_s(stateName, sizeof(stateName), "%s\\SLIDER_STATE_%d", m_sceneName, item + 1);
 			if (index == row)
 			{
-				SceneManager* const playScenes = ToolSceneManager();
-				const unsigned int endHash = Hash("SELECT_ON");
-				const unsigned int startHash = Hash("SELECT_ON");
-				playScenes->PlayObjectAnimByHash(Hash(stateName), startHash, endHash, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash(stateName), Hash("SELECT_ON"), Hash("SELECT_ON"),
+					PLAYBACK_LINEAR, true);
 			}
 			else
 			{
-				SceneManager* const playScenes = ToolSceneManager();
-				const unsigned int endHash = Hash("SELECT_OFF");
-				const unsigned int startHash = Hash("SELECT_OFF");
-				playScenes->PlayObjectAnimByHash(Hash(stateName), startHash, endHash, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash(stateName), Hash("SELECT_OFF"), Hash("SELECT_OFF"),
+					PLAYBACK_LINEAR, true);
 			}
 		}
 		else if (type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff)
 		{
-			sprintf_s(name, 0x32, "%s\\TOGGLE_GROUP_%d", m_sceneName, item + 1);
+			sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", m_sceneName, item + 1);
 			const char* const side = m_values[index] == 0 ? "RIGHT_TOGGLE" : "LEFT_TOGGLE";
-			{
-				SceneManager* const playScenes4 = ToolSceneManager();
-				const unsigned int endHash = Hash(side);
-				const unsigned int startHash = Hash(side);
-				playScenes4->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
-			}
+			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(side), Hash(side), PLAYBACK_LINEAR, true);
 		}
 		else if (type == PauseMenuOptionType_Three)
 		{
-			sprintf_s(name, 0x32, "%s\\TOGGLE_3_OPTION_%d", m_sceneName, item + 1);
-			{
-				SceneManager* const playScenes5 = ToolSceneManager();
-				const unsigned int endHash = Hash("TOGGLE_END");
-				const unsigned int startHash = Hash("TOGGLE_END");
-				playScenes5->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
-			}
+			sprintf_s(name, sizeof(name), "%s\\TOGGLE_3_OPTION_%d", m_sceneName, item + 1);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("TOGGLE_END"), Hash("TOGGLE_END"), PLAYBACK_LINEAR, true);
 		}
 	}
 	if (!noAnim)
@@ -358,45 +331,33 @@ void cVerticalMenuHelper::MoveSlider(unsigned int row, unsigned int value)
 {
 	m_values[row] = static_cast<int>(value);
 	char name[50];
-	sprintf_s(name, 0x32, "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
 	SceneManager* const sceneManager = ToolSceneManager();
 	const float frame = static_cast<float>(static_cast<unsigned int>(m_values[row])) / 100.0f;
 	const unsigned int end = Hash("SLIDER_END");
 	const unsigned int start = Hash("SLIDER_START");
 	sceneManager->SetObjectKeyframeByHash(Hash(name), start, end, frame, true);
 	sprintf_s(m_valueTexts[row]->m_pBuffer, 10, "%d", m_values[row]);
-	sprintf_s(name, 0x32, "%s\\SILDER_TEXT_%d", m_sceneName, row + 1);
-	SceneManager* const textScenes = ToolSceneManager();
-	textScenes->ChangeTextObjectString(Hash(name), m_valueTexts[row]);
+	sprintf_s(name, sizeof(name), "%s\\SILDER_TEXT_%d", m_sceneName, row + 1);
+	ToolSceneManager()->ChangeTextObjectString(Hash(name), m_valueTexts[row]);
 	char stateName[50];
-	sprintf_s(stateName, 0x32, "%s\\SLIDER_STATE_%d", m_sceneName, row + 1);
-	{
-		SceneManager* const playScenes = ToolSceneManager();
-		const unsigned int endHash = Hash("SELECT_ON");
-		const unsigned int startHash = Hash("SELECT_ON");
-		playScenes->PlayObjectAnimByHash(Hash(stateName), startHash, endHash, PLAYBACK_LINEAR, true);
-	}
+	sprintf_s(stateName, sizeof(stateName), "%s\\SLIDER_STATE_%d", m_sceneName, row + 1);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash(stateName), Hash("SELECT_ON"), Hash("SELECT_ON"), PLAYBACK_LINEAR, true);
 }
 
 // flips a two-way toggle
 void cVerticalMenuHelper::MoveToggle(unsigned int row)
 {
 	char name[50];
-	sprintf_s(name, 0x32, "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
 	m_values[row] = m_values[row] == 0;
 	if (m_values[row] == 0)
 	{
-		SceneManager* const playScenes = ToolSceneManager();
-		const unsigned int endHash = Hash("RIGHT_TOGGLE");
-		const unsigned int startHash = Hash("RIGHT_TOGGLE");
-		playScenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("RIGHT_TOGGLE"), Hash("RIGHT_TOGGLE"), PLAYBACK_LINEAR, true);
 	}
 	else
 	{
-		SceneManager* const playScenes = ToolSceneManager();
-		const unsigned int endHash = Hash("LEFT_TOGGLE");
-		const unsigned int startHash = Hash("LEFT_TOGGLE");
-		playScenes->PlayObjectAnimByHash(Hash(name), startHash, endHash, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("LEFT_TOGGLE"), Hash("LEFT_TOGGLE"), PLAYBACK_LINEAR, true);
 	}
 }
 
@@ -467,11 +428,12 @@ void cVerticalMenuHelper::StepThreeOption(unsigned int row, bool forward, bool i
 void cVerticalMenuHelper::TriggerOff(bool off, bool backer, bool releaseInput)
 {
 	char position[100];
-	sprintf_s(position, 100, "POS_%d", m_position);
+	sprintf_s(position, sizeof(position), "POS_%d", m_position);
 	if (m_small != 0)
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUPOS_GROUP"), Hash(position), Hash(position), PLAYBACK_LINEAR, false);
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MAINGROUP"), Hash(off ? "OFF_START" : "BACK_START"), Hash(off ? "OFF_END" : "BACK_END"), PLAYBACK_LINEAR, false);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MAINGROUP"), Hash(off ? "OFF_START" : "BACK_START"),
+			Hash(off ? "OFF_END" : "BACK_END"), PLAYBACK_LINEAR, false);
 		if (m_backer != 0 && backer)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\PAUSE_MENU_BACKER"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
@@ -480,7 +442,8 @@ void cVerticalMenuHelper::TriggerOff(bool off, bool backer, bool releaseInput)
 	else
 	{
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUPOS_GROUP"), Hash(position), Hash(position), PLAYBACK_LINEAR, false);
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MAINGROUP"), Hash(off ? "OFF_START" : "BACK_START"), Hash(off ? "OFF_END" : "BACK_END"), PLAYBACK_LINEAR, false);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MAINGROUP"), Hash(off ? "OFF_START" : "BACK_START"),
+			Hash(off ? "OFF_END" : "BACK_END"), PLAYBACK_LINEAR, false);
 		if (m_backer != 0 && backer)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\PAUSE_MENU_BACKER"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
@@ -523,7 +486,7 @@ void cVerticalMenuHelper::TouchMenu_AreaPressed(unsigned int area)
 	const int row = area & 0xFF;
 	const unsigned int kind = area >> 8;
 	char name[100];
-	sprintf_s(name, 100, "%s\\%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, row + 1);
 	if (!ToolSceneManager()->IsObjectVisible(Hash(name)))
 	{
 		return;
@@ -568,7 +531,7 @@ void cVerticalMenuHelper::TouchMenu_AreaReleased(unsigned int area)
 {
 	const int row = area & 0xFF;
 	char name[100];
-	sprintf_s(name, 100, "%s\\%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, row + 1);
 	if (ToolSceneManager()->IsObjectVisible(Hash(name)) && (area >> 8) == kArea_Row && row == m_selected && m_types[row] == PauseMenuOptionType_Action &&
 		m_pTouchListener != 0 && static_cast<char>(m_pressed) != static_cast<char>(area >> 8))
 	{
@@ -582,7 +545,7 @@ void cVerticalMenuHelper::TouchMenu_ValueChanged(unsigned int area, unsigned int
 	const int row = area & 0xFF;
 	const unsigned int kind = area >> 8;
 	char name[100];
-	sprintf_s(name, 100, "%s\\%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, row + 1);
 	if (ToolSceneManager()->IsObjectVisible(Hash(name)) && kind == kArea_Slider && m_types[row] == PauseMenuOptionType_Slider &&
 		value != static_cast<unsigned int>(m_values[row]))
 	{
@@ -606,7 +569,7 @@ void cVerticalMenuHelper::MouseMenu_AreaRollOver(unsigned int area)
 	const int row = area & 0xFF;
 	const unsigned int kind = area >> 8;
 	char name[100];
-	sprintf_s(name, 100, "%s\\%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, row + 1);
 	SceneManager* const visibleScenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	if (visibleScenes->IsObjectVisible(Hash(name)) && kind == kArea_Row)
 	{
@@ -624,7 +587,7 @@ void cVerticalMenuHelper::MouseMenu_AreaClicked(unsigned int area)
 	const int row = area & 0xFF;
 	const unsigned int kind = area >> 8;
 	char name[100];
-	sprintf_s(name, 100, "%s\\%d", m_sceneName, row + 1);
+	sprintf_s(name, sizeof(name), "%s\\%d", m_sceneName, row + 1);
 	SceneManager* const visibleScenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	if (!visibleScenes->IsObjectVisible(Hash(name)) || m_selected != row)
 	{
@@ -683,7 +646,7 @@ cVerticalMenuHelper::cVerticalMenuHelper()
 	for (int i = 0; i < 10; ++i)
 	{
 		m_valueTexts[i] = new CSizedStringGen(10);
-		m_labelTexts[i] = new CSizedStringGen(0x32);
+		m_labelTexts[i] = new CSizedStringGen(50);
 		m_optionTexts[i][0] = 0;
 		m_optionTexts[i][1] = 0;
 		m_optionTexts[i][2] = 0;
@@ -715,7 +678,7 @@ void cVerticalMenuHelper::MouseMenu_ValueChanged(unsigned int area, unsigned int
 // menu: the cVerticalMenuHelper (a variadic member, so 'this' is the first argument); then the
 // highlighted row and per row four words: text is a string (1) or a text hash, the text, the row
 // type and its value
-void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int viewport, bool small, unsigned int backer, unsigned int position,
+void cVerticalMenuHelper::SetDetails(cVerticalMenuHelper* menu, unsigned int viewport, bool small, unsigned int backer, unsigned int position,
 	int textScene, int count, ...)
 {
 	bool killed = false;
@@ -731,11 +694,11 @@ void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int v
 	char* const name = menu->m_sceneName;
 	if (small)
 	{
-		sprintf_s(name, 0x28, "VERTICAL_MENU_SMALL");
+		sprintf_s(name, sizeof(menu->m_sceneName), "VERTICAL_MENU_SMALL");
 	}
 	else
 	{
-		sprintf_s(name, 0x28, "VERTICAL_MENU");
+		sprintf_s(name, sizeof(menu->m_sceneName), "VERTICAL_MENU");
 	}
 	if (!ToolSceneManager()->IsSceneCreated(Hash(name)))
 	{
@@ -744,8 +707,7 @@ void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int v
 	if (static_cast<char>(backer) != 0 && killed)
 	{
 		const unsigned int backerHash = (small ? Hash("VERTICAL_MENU_SMALL\\PAUSE_MENU_BACKER") : Hash("VERTICAL_MENU\\PAUSE_MENU_BACKER"));
-		SceneManager* const keyScenes = ToolSceneManager();
-		keyScenes->SetToKeyframe(backerHash, Hash("ON"), true);
+		ToolSceneManager()->SetToKeyframe(backerHash, Hash("ON"), true);
 	}
 
 	va_list args;
@@ -763,32 +725,32 @@ void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int v
 		menu->m_types[row] = type;
 		menu->m_values[row] = value;
 
-		sprintf_s(object, 100, "%s\\TEXT_%d", name, item);
+		sprintf_s(object, sizeof(object), "%s\\TEXT_%d", name, item);
 		if (isString == 1)
 		{
-			sprintf_s(menu->m_labelTexts[row]->m_pBuffer, 0x32, "%s", reinterpret_cast<const char*>(text));
+			sprintf_s(menu->m_labelTexts[row]->m_pBuffer, 50, "%s", reinterpret_cast<const char*>(text));
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), menu->m_labelTexts[row]);
 		}
 		else
 		{
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), text, static_cast<unsigned int>(textScene));
 		}
-		sprintf_s(object, 100, "%s\\%d", name, item);
+		sprintf_s(object, sizeof(object), "%s\\%d", name, item);
 		ToolSceneManager()->ShowObject(Hash(object), true);
 
 		if (type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff)
 		{
-			sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", name, item);
+			sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", name, item);
 			ToolSceneManager()->HideObject(Hash(object), true);
-			sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", name, item);
+			sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", name, item);
 			ToolSceneManager()->HideObject(Hash(object), true);
-			sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", name, item);
+			sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", name, item);
 			ToolSceneManager()->ShowObject(Hash(object), true);
 			if (type == PauseMenuOptionType_OnOff)
 			{
-				sprintf_s(object, 100, "%s\\LEFT_TEXT_%d", name, item);
+				sprintf_s(object, sizeof(object), "%s\\LEFT_TEXT_%d", name, item);
 				ToolSceneManager()->ChangeTextObjectString(Hash(object), Hash("A"), static_cast<unsigned int>(textScene));
-				sprintf_s(object, 100, "%s\\RIGHT_TEXT_%d", name, item);
+				sprintf_s(object, sizeof(object), "%s\\RIGHT_TEXT_%d", name, item);
 				ToolSceneManager()->ChangeTextObjectString(Hash(object), Hash("B"), static_cast<unsigned int>(textScene));
 			}
 		}
@@ -796,41 +758,41 @@ void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int v
 		{
 			if (type == PauseMenuOptionType_Slider)
 			{
-				sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", name, item);
+				sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", name, item);
 				ToolSceneManager()->ShowObject(Hash(object), true);
 			}
 			else
 			{
 				if (type == PauseMenuOptionType_Three)
 				{
-					sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", name, item);
+					sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", name, item);
 					ToolSceneManager()->HideObject(Hash(object), true);
-					sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", name, item);
+					sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", name, item);
 					ToolSceneManager()->HideObject(Hash(object), true);
-					sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", name, item);
+					sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", name, item);
 					ToolSceneManager()->ShowObject(Hash(object), true);
 					menu->SetThreeOptionValue(row, static_cast<unsigned int>(value), true);
 					continue;
 				}
-				sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", name, item);
+				sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", name, item);
 				ToolSceneManager()->HideObject(Hash(object), true);
 			}
-			sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", name, item);
+			sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", name, item);
 			ToolSceneManager()->HideObject(Hash(object), true);
-			sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", name, item);
+			sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", name, item);
 			ToolSceneManager()->HideObject(Hash(object), true);
 		}
 	}
 	va_end(args);
 	for (unsigned int row = static_cast<unsigned int>(count); row < 10; ++row)
 	{
-		sprintf_s(object, 100, "%s\\%d", name, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\%d", name, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
 	}
 
 	// input through the front end's helpers
 	menu->m_pTouchHelper = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
-	::cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
+	cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
 	menu->m_pAreas = areas;
 	menu->m_pMouseHelper = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
 	areas->Clear();
@@ -846,19 +808,19 @@ void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int v
 		const int type = menu->m_types[row];
 		if (type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff)
 		{
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_LeftPointer], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_LeftPointer], row + 1);
 			menu->m_pAreas->AddArea(Hash(object), row | kArea_Left << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_RightPointer], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_RightPointer], row + 1);
 			menu->m_pAreas->AddArea(Hash(object), row | kArea_Right << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 		else if (type == PauseMenuOptionType_Slider)
 		{
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_SliderBack], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_SliderBack], row + 1);
 			menu->m_pAreas->AddArea(Hash(object), row | kArea_Slider << 8, ::cTouchMenuArea::AreaType_Slider, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 		else if (type == PauseMenuOptionType_Three)
 		{
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_ThreeWayArea], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[menu->m_small != 0 ? 1 : 0][kName_ThreeWayArea], row + 1);
 			menu->m_pAreas->AddArea(Hash(object), row | kArea_ThreeWay << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 	}
@@ -868,74 +830,73 @@ void cVerticalMenuHelper::SetDetails(::cVerticalMenuHelper* menu, unsigned int v
 void cVerticalMenuHelper::SetOption(unsigned int row, unsigned int text, unsigned int type, unsigned int value)
 {
 	char object[100];
-	sprintf_s(object, 100, "%s\\TEXT_%d", m_sceneName, row + 1);
+	sprintf_s(object, sizeof(object), "%s\\TEXT_%d", m_sceneName, row + 1);
 	ToolSceneManager()->ChangeTextObjectString(Hash(object), text, m_textScene);
 	m_types[row] = static_cast<int>(type);
 	m_values[row] = static_cast<int>(value);
-	sprintf_s(object, 100, "%s\\%d", m_sceneName, row + 1);
+	sprintf_s(object, sizeof(object), "%s\\%d", m_sceneName, row + 1);
 	ToolSceneManager()->ShowObject(Hash(object), true);
-	sprintf_s(object, 100, g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_PosPointer], row + 1);
+	sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_PosPointer], row + 1);
 	m_pAreas->AddArea(Hash(object), row, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	if (type == PauseMenuOptionType_Toggle || type == PauseMenuOptionType_OnOff)
 	{
-		sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->ShowObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
 		if (type == PauseMenuOptionType_OnOff)
 		{
-			sprintf_s(object, 100, "%s\\LEFT_TEXT_%d", m_sceneName, row + 1);
+			sprintf_s(object, sizeof(object), "%s\\LEFT_TEXT_%d", m_sceneName, row + 1);
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), Hash("A"), m_textScene);
-			sprintf_s(object, 100, "%s\\RIGHT_TEXT_%d", m_sceneName, row + 1);
+			sprintf_s(object, sizeof(object), "%s\\RIGHT_TEXT_%d", m_sceneName, row + 1);
 			ToolSceneManager()->ChangeTextObjectString(Hash(object), Hash("B"), m_textScene);
 		}
 		if (m_pAreas != 0)
 		{
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_LeftPointer], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_LeftPointer], row + 1);
 			m_pAreas->AddArea(Hash(object), row | kArea_Left << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_RightPointer], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_RightPointer], row + 1);
 			m_pAreas->AddArea(Hash(object), row | kArea_Right << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 	}
 	else if (type == PauseMenuOptionType_Slider)
 	{
-		sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->ShowObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
 		if (m_pAreas != 0)
 		{
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_SliderBack], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_SliderBack], row + 1);
 			m_pAreas->AddArea(Hash(object), row | kArea_Slider << 8, ::cTouchMenuArea::AreaType_Slider, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 	}
 	else if (type == PauseMenuOptionType_Three)
 	{
-		sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
 		ToolSceneManager()->ShowObject(Hash(object), true);
 		SetThreeOptionValue(row, static_cast<unsigned int>(m_values[row]), true);
-		// (this test reads the touch helper word, not the area list)
 		if (m_pTouchHelper != 0)
 		{
-			sprintf_s(object, 100, g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_ThreeWayArea], row + 1);
+			sprintf_s(object, sizeof(object), g_VerticalMenuObjectNames[m_small != 0 ? 1 : 0][kName_ThreeWayArea], row + 1);
 			m_pAreas->AddArea(Hash(object), row | kArea_ThreeWay << 8, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		}
 	}
 	else
 	{
-		sprintf_s(object, 100, "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\SLIDER_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_GROUP_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
-		sprintf_s(object, 100, "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
+		sprintf_s(object, sizeof(object), "%s\\TOGGLE_3_OPTION_%d", m_sceneName, row + 1);
 		ToolSceneManager()->HideObject(Hash(object), true);
 	}
 	++m_count;
@@ -944,10 +905,10 @@ void cVerticalMenuHelper::SetOption(unsigned int row, unsigned int text, unsigne
 // the (up to four) option texts of a three-way toggle row; the current option is shown at once.
 // A variadic member: the arguments are (menu, row, count, texts...); the declaration names the
 // first two, the count is the first variadic word.
-void cVerticalMenuHelper::SetThreeOptionTexts(::cVerticalMenuHelper* menu, int rowArgument, ...)
+void cVerticalMenuHelper::SetThreeOptionTexts(cVerticalMenuHelper* menu, int rowArgument, ...)
 {
 	const unsigned int row = static_cast<unsigned int>(rowArgument);
-	if (row > 0xA || menu->m_types[row] != PauseMenuOptionType_Three)
+	if (row > 10 || menu->m_types[row] != PauseMenuOptionType_Three)
 	{
 		return;
 	}
@@ -977,50 +938,30 @@ void cVerticalMenuHelper::SetThreeOptionTexts(::cVerticalMenuHelper* menu, int r
 void cVerticalMenuHelper::TriggerOn(bool back, bool backer)
 {
 	char position[100];
-	sprintf_s(position, 100, "POS_%d", m_position);
+	sprintf_s(position, sizeof(position), "POS_%d", m_position);
 	m_shown = 1;
 	if (m_small != 0)
 	{
-		{
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int to = Hash(position);
-			const unsigned int from = Hash(position);
-			playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUPOS_GROUP"), from, to, PLAYBACK_LINEAR, false);
-		}
-		{
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int end = (back ? Hash("ON") : Hash("OFF_START"));
-			const unsigned int start = (back ? Hash("OFF") : Hash("OFF_END"));
-			playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MAINGROUP"), start, end, PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MENUPOS_GROUP"), Hash(position),
+			Hash(position), PLAYBACK_LINEAR, false);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\MAINGROUP"),
+			(back ? Hash("OFF") : Hash("OFF_END")), (back ? Hash("ON") : Hash("OFF_START")), PLAYBACK_LINEAR, true);
 		if (m_backer != 0 && backer)
 		{
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int endHash = Hash("ON");
-			const unsigned int startHash = Hash("OFF");
-			playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\PAUSE_MENU_BACKER"), startHash, endHash, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU_SMALL\\PAUSE_MENU_BACKER"), Hash("OFF"),
+				Hash("ON"), PLAYBACK_LINEAR, true);
 		}
 	}
 	else
 	{
-		{
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int to = Hash(position);
-			const unsigned int from = Hash(position);
-			playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUPOS_GROUP"), from, to, PLAYBACK_LINEAR, false);
-		}
-		{
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int end = (back ? Hash("ON") : Hash("OFF_START"));
-			const unsigned int start = (back ? Hash("OFF") : Hash("OFF_END"));
-			playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MAINGROUP"), start, end, PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MENUPOS_GROUP"), Hash(position),
+			Hash(position), PLAYBACK_LINEAR, false);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\MAINGROUP"),
+			(back ? Hash("OFF") : Hash("OFF_END")), (back ? Hash("ON") : Hash("OFF_START")), PLAYBACK_LINEAR, true);
 		if (m_backer != 0 && backer)
 		{
-			SceneManager* const playScenes = ToolSceneManager();
-			const unsigned int endHash = Hash("ON");
-			const unsigned int startHash = Hash("OFF");
-			playScenes->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\PAUSE_MENU_BACKER"), startHash, endHash, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("VERTICAL_MENU\\PAUSE_MENU_BACKER"), Hash("OFF"),
+				Hash("ON"), PLAYBACK_LINEAR, true);
 		}
 	}
 	SetHighlighter(m_selected, true, m_selected < 9, true, true, false);

@@ -1,18 +1,11 @@
-// SlCameraBase has virtual functions: the destructor, AddCollisionToWorld,
-// Serialise and OnUpdate(float) (pure virtual).
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: the view (SlCameraInfo: PursuitCamera and VersusCamera store the eye, target and up
-// vectors there), m_pCollision (the collision instance, made by AddCollisionToWorld), m_fov, m_nearClip,
-// m_farClip (guessed from the defaults 45, 0.1, 20000), m_name, m_pSubject, m_subjectChanged,
-// the parameter names.
+// SlCameraBase has virtual functions: the destructor, AddCollisionToWorld, Serialise and OnUpdate(float) (pure
+// virtual).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCameraBase.h"
-#include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
+#include "SlCameraSubject.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <string.h>
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
 
 class SlPhysicsManager;
 

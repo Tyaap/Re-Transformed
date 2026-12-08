@@ -1,30 +1,25 @@
 #include "SeCore/Common/SeApp.h"
 #include "SeAudio_WwiseManager.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
-
+#include "SeAudio_Wwise_Environment_Node.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"  // AK_EndOfEvent
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/SlAudio_WwiseCallBackObject.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlAudio_Wwise/Common/WwiseSdk.h"  // AK_EndOfEvent
+#include "SlAudio_Wwise/Common/SlAudio_WwiseCallBackObject.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
-
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
+#include "SeAudio_Wwise_Event_Node.h"
 #include "SeAudio_Wwise_ParamControlCallBack.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
-#include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeAudio_Wwise_Listener_Node.h"
+#include "SeAudio_Event_ParamControl.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeMessageManager.h"
-
 #include "SeRender/Common/SeCamera.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SlCore/Common/SlDebug.h"
 
 // A sound emitter in the scene: its Wwise game object id is the FNV-1 hash of the node's name ("NoName"
@@ -37,8 +32,7 @@
 // registered. SeAudio_WwiseManager's flag, when set, lets an event that may not play twice be posted
 // again while the game object is still playing. every constant name is a guess.
 
-// (shared with SeAudio_Wwise_Event_Volume_DefinitionNode) the definition registered with its
-// manager
+// the definition registered with its manager
 int SeAudio_Wwise_Event_DefinitionNode::OnCreate()
 {
 	m_playingId = 0;
@@ -46,8 +40,7 @@ int SeAudio_Wwise_Event_DefinitionNode::OnCreate()
 	return 1;
 }
 
-// fades out every sound still playing on the game object
-// any playing ID of the event's game object
+// whether any sound of the event's game object is playing
 bool SeAudio_Wwise_Event_InstanceNode::IsPlaying()
 {
 	unsigned int playing = 0;
@@ -55,6 +48,7 @@ bool SeAudio_Wwise_Event_InstanceNode::IsPlaying()
 	return playing != 0;
 }
 
+// fades out every sound still playing on the game object
 void SeAudio_Wwise_Event_InstanceNode::FadeEvent(int fadeTime)
 {
 	unsigned int count = 0;
@@ -82,7 +76,6 @@ void SeAudio_Wwise_Event_InstanceNode::SetActiveListeners(unsigned int listenerM
 }
 
 // Wwise reports on the emitter's events; the end of one (type 1) reaches only an empty function
-
 void SeAudio_Wwise_EventCallBack::OnCallBack(unsigned int gameObject, int type, unsigned int*, float*)
 {
 }
@@ -129,8 +122,7 @@ SeOnGameResult SeAudio_Wwise_Event_DefinitionNode::OnGameStop(unsigned int)
 SeAudio_Wwise_Event_InstanceNode::SeAudio_Wwise_Event_InstanceNode()
 	: m_registered(0), m_gameObject(0), m_unknown168(0)
 {
-	SeAudio_Wwise_EventCallBack* const callBack = new SeAudio_Wwise_EventCallBack();
-	m_pCallBack = callBack;
+	m_pCallBack = new SeAudio_Wwise_EventCallBack();
 	static_cast<SeAudio_Wwise_EventCallBack*>(m_pCallBack.Get())->m_pNode = this;
 	m_viewCullingThresh = 0.0f;
 	m_viewCulling = 0;
@@ -234,7 +226,8 @@ SeOnGameResult SeAudio_Wwise_Event_InstanceNode::OnGameStart(unsigned int type)
 			result.m_flags = SeOnGameResult::Wait;
 			return result;
 		}
-		if (static_cast<const SeAudio_Wwise_Event_DefinitionNode*>(m_pDefinition.Get())->m_triggerType == ::kTriggerType_PlayOnStartUp && (m_nodeFlags & SeNodeBaseFlag_UpdateActive) != 0)
+		if (static_cast<const SeAudio_Wwise_Event_DefinitionNode*>(m_pDefinition.Get())->m_triggerType == kTriggerType_PlayOnStartUp &&
+			(m_nodeFlags & SeNodeBaseFlag_UpdateActive) != 0)
 		{
 			OnTrigger();
 		}
@@ -350,8 +343,7 @@ int SeAudio_Wwise_Event_InstanceNode::OnPostLoadResolve()
 {
 	if (m_pEnvironment == 0)
 	{
-		SeAudio_Wwise_Environment_Object* const environment = new SeAudio_Wwise_Environment_Object();
-		m_pEnvironment = environment;
+		m_pEnvironment = new SeAudio_Wwise_Environment_Object();
 	}
 	return SeInstanceTransformNode::OnPostLoadResolve();
 }
@@ -367,7 +359,7 @@ void SeAudio_Wwise_Event_InstanceNode::OnActivateUpdate()
 	{
 		return;
 	}
-	if (!IsPlaying() && definition->m_triggerType == ::kTriggerType_PlayOnStartUp)
+	if (!IsPlaying() && definition->m_triggerType == kTriggerType_PlayOnStartUp)
 	{
 		OnTrigger();
 	}
@@ -384,7 +376,7 @@ void SeAudio_Wwise_Event_InstanceNode::OnDeactivateUpdate()
 	{
 		return;
 	}
-	if (IsPlaying() && definition->m_triggerType == ::kTriggerType_PlayOnStartUp)
+	if (IsPlaying() && definition->m_triggerType == kTriggerType_PlayOnStartUp)
 	{
 		OnStopTrigger();
 	}
@@ -397,7 +389,7 @@ SeAudio_Wwise_Event_DefinitionNode::SeAudio_Wwise_Event_DefinitionNode()
 	m_unknownD0 = 0;
 	m_comboIndex = 0;
 	m_prevComboIndex = 0;
-	m_triggerType = ::kTriggerType_None;
+	m_triggerType = kTriggerType_None;
 	m_simultaneousPlay = 0;
 	m_areaSound = 1;
 	m_gameEvent = 0;
@@ -427,7 +419,7 @@ void SeAudio_Wwise_Event_InstanceNode::OnMessage(SeMessageBase* message)
 	switch (message->m_kind)
 	{
 	case SeMessageKind_CollisionTrigger:
-		if (definition->m_triggerType == ::kTriggerType_CollisionTrigger)
+		if (definition->m_triggerType == kTriggerType_CollisionTrigger)
 		{
 			SlAudio_Wwise::SetGameObjControllerMask(m_gameObject, message->m_id);
 			PostEventFromDef(0);
@@ -513,7 +505,7 @@ void SeAudio_Wwise_Event_DefinitionNode::OnMessage(SeMessageBase* message)
 {
 	for (unsigned int i = 0; i < GetInstances()->GetSize(); ++i)
 	{
-		const SePtr<SeInstanceNode > instance(GetInstance(i).Get());
+		const SePtr<SeInstanceNode> instance(GetInstance(i).Get());
 		instance->OnMessage(message);
 	}
 	SeDefinitionNode::OnMessage(message);
@@ -525,7 +517,6 @@ SeAudio_Wwise_Event_DefinitionNode::~SeAudio_Wwise_Event_DefinitionNode()
 
 // Behind any plane of the first listener's camera the emitter is occluded: fully, or in proportion
 // to how far behind over the threshold when there is one.
-
 void SeAudio_Wwise_Event_InstanceNode::UpdateAudioViewCulling()
 {
 	const SeAudio_WwiseManager* const manager = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;

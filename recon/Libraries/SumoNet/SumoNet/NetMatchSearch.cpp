@@ -5,9 +5,9 @@
 #include "NetInPacket.h"
 #include "Libraries/Race/Source/SumoNetMatchSearch.h"
 #include "NetMatchesBlocked.h"
+#include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include <algorithm>
 #include <string.h>
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
 
 namespace
 {
@@ -18,7 +18,7 @@ namespace
 	{
 		bool operator()(const SumoNet::NetMatchFound* a, const SumoNet::NetMatchFound* b) const
 		{
-			return a->m_unknown60 > b->m_unknown60;
+			return a->m_weight > b->m_weight;
 		}
 	};
 }
@@ -57,7 +57,7 @@ namespace SumoNet
 		++m_foundCount;
 	}
 
-// a new search: its filters, options, local players, blocked list and flag; nothing found yet
+	// a new search: its filters, options, local players, blocked list and flag; nothing found yet
 	void NetMatchSearch::InitDefaults(const SumoNet::NetLocals& locals)
 	{
 		m_locals = locals;
@@ -65,25 +65,24 @@ namespace SumoNet
 		m_filters.m_flags = 0;
 		m_pBlocked = 0;
 		m_foundCount = 0;
-		SumoNet::NetMatchOptions& options = m_optionsState.m_options;
-		options.m_roundState = NetMatchOptionsState::RoundState_Idle;
-		options.m_levelOptions = 0;
-		options.m_countDown = 0;
-		options.m_matchMode = 0;
-		options.m_subMatchMode = 0;
-		options.m_difficulty = 0;
-		options.m_numRounds = 0;
-		options.m_roundNum = 0;
-		options.m_roundProgress = 0;
-		options.m_ranked = 0;
-		options.m_party = 1;
-		options.m_playerMax = 4;
-		options.m_privateMax = 0;
-		options.m_comMax = 0;
-		options.m_levelId = 0;
+		m_optionsState.m_options.m_roundState = NetMatchOptionsState::RoundState_Idle;
+		m_optionsState.m_options.m_levelOptions = 0;
+		m_optionsState.m_options.m_countDown = 0;
+		m_optionsState.m_options.m_matchMode = 0;
+		m_optionsState.m_options.m_subMatchMode = 0;
+		m_optionsState.m_options.m_difficulty = 0;
+		m_optionsState.m_options.m_numRounds = 0;
+		m_optionsState.m_options.m_roundNum = 0;
+		m_optionsState.m_options.m_roundProgress = 0;
+		m_optionsState.m_options.m_ranked = 0;
+		m_optionsState.m_options.m_party = 1;
+		m_optionsState.m_options.m_playerMax = 4;
+		m_optionsState.m_options.m_privateMax = 0;
+		m_optionsState.m_options.m_comMax = 0;
+		m_optionsState.m_options.m_levelId = 0;
 		m_optionsState.m_lobbyName[0] = '?';
 		m_optionsState.m_lobbyName[1] = '\0';
-		options.m_randomSeed = 0;
+		m_optionsState.m_options.m_randomSeed = 0;
 	}
 
 	void NetMatchSearch::InitCommon(const SumoNet::NetMatchFilters& filters, const SumoNet::NetMatchOptionsState& optionsState,
@@ -97,7 +96,7 @@ namespace SumoNet
 		m_foundCount = 0;
 	}
 
-// a found match's options and the QoS numbers its host sent
+	// a found match's options and the QoS numbers its host sent
 	void NetMatchSearch::ReadQosPacket(SumoNet::NetInPacket& packet, SumoNet::NetMatchFound& found)
 	{
 		found.m_optionsState.Read(packet);
@@ -108,7 +107,7 @@ namespace SumoNet
 
 	void NetMatchSearch::ReorderMatchesFound(SumoNet::NetMatchFound** order)
 	{
-		SumoNet::NetMatchFound copies[50];
+		SumoNet::NetMatchFound copies[kMaxFound];
 		const unsigned int count = m_foundCount;
 		for (unsigned int i = 0; i < count; ++i)
 		{
@@ -120,8 +119,8 @@ namespace SumoNet
 		}
 	}
 
-// The sort function weights the found matches through a list of pointers; the list is then sorted
-// by those weights and the matches take its order.
+	// The sort function weights the found matches through a list of pointers; the list is then sorted
+	// by those weights and the matches take its order.
 	void NetMatchSearch::WeightedSort(void (*sort)(SumoNet::NetMatchFound**, unsigned int))
 	{
 		if (sort == 0)
@@ -133,7 +132,7 @@ namespace SumoNet
 		{
 			return;
 		}
-		SumoNet::NetMatchFound* order[50];
+		SumoNet::NetMatchFound* order[kMaxFound];
 		memset(order, 0, sizeof(order));
 		for (unsigned int i = 0; i < count; ++i)
 		{

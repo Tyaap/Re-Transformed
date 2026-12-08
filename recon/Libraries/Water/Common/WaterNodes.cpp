@@ -1,4 +1,4 @@
-#include "Libraries/Water/Common/WaterNodes.h"
+#include "WaterNodes.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderStateManager.h"
@@ -6,16 +6,15 @@
 #include "SlRender/Common/SlVertexStream.h"
 #include "Water13Renderable.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneSortList.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Water13Quad.h"
-#include <d3d9.h>
-#include <emmintrin.h>
-#include <new>
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
-#include "Libraries/Water/Common/WaterTrail.h"
+#include "WaterTrail.h"
+#include <d3d9.h>
+#include <new>
 
 void WaterRenderable_DrawColour(SlRenderContext& context, Water13Renderable* renderable)
 {
@@ -64,11 +63,12 @@ void WaterRenderable_DrawDepth(SlRenderContext& context, Water13Renderable* rend
 // a point between two others, every member blended by t
 void WaterTrailPoint_Lerp(Water13GridCell* out, const Water13GridCell* from, const Water13GridCell* to, const SlSimdMath::SlVector4* t)
 {
-	SlSimdMath::SlVec(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(SlSimdMath::SlVec(*t).m, SlSimdMath::SlVec(*t).m, 0), _mm_sub_ps(SlSimdMath::SlVec(to->m_centre).m, SlSimdMath::SlVec(from->m_centre).m)), SlSimdMath::SlVec(from->m_centre).m)).Store(out->m_centre);
-	SlSimdMath::SlVec(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(SlSimdMath::SlVec(*t).m, SlSimdMath::SlVec(*t).m, 0), _mm_sub_ps(SlSimdMath::SlVec(to->m_normal).m, SlSimdMath::SlVec(from->m_normal).m)), SlSimdMath::SlVec(from->m_normal).m)).Store(out->m_normal);
-	SlSimdMath::SlVec(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(SlSimdMath::SlVec(*t).m, SlSimdMath::SlVec(*t).m, 0), _mm_sub_ps(SlSimdMath::SlVec(to->m_axis).m, SlSimdMath::SlVec(from->m_axis).m)), SlSimdMath::SlVec(from->m_axis).m)).Store(out->m_axis);
-	SlSimdMath::SlVec(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(SlSimdMath::SlVec(*t).m, SlSimdMath::SlVec(*t).m, 0), _mm_sub_ps(SlSimdMath::SlVec(to->m_position).m, SlSimdMath::SlVec(from->m_position).m)), SlSimdMath::SlVec(from->m_position).m)).Store(out->m_position);
-	SlSimdMath::SlVec(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(SlSimdMath::SlVec(*t).m, SlSimdMath::SlVec(*t).m, 0), _mm_sub_ps(SlSimdMath::SlVec(to->m_lighting).m, SlSimdMath::SlVec(from->m_lighting).m)), SlSimdMath::SlVec(from->m_lighting).m)).Store(out->m_lighting);
+	using namespace SlSimdMath;
+	(SplatX(SlVec(*t)) * (SlVec(to->m_centre) - SlVec(from->m_centre)) + SlVec(from->m_centre)).Store(out->m_centre);
+	(SplatX(SlVec(*t)) * (SlVec(to->m_normal) - SlVec(from->m_normal)) + SlVec(from->m_normal)).Store(out->m_normal);
+	(SplatX(SlVec(*t)) * (SlVec(to->m_axis) - SlVec(from->m_axis)) + SlVec(from->m_axis)).Store(out->m_axis);
+	(SplatX(SlVec(*t)) * (SlVec(to->m_position) - SlVec(from->m_position)) + SlVec(from->m_position)).Store(out->m_position);
+	(SplatX(SlVec(*t)) * (SlVec(to->m_lighting) - SlVec(from->m_lighting)) + SlVec(from->m_lighting)).Store(out->m_lighting);
 }
 
 int WaterRenderNode::Id() const
@@ -81,13 +81,11 @@ int WaterRenderNode::Is(unsigned int id)
 	return id == static_cast<unsigned int>(WaterRenderNode::ClassId()) || SlSceneEntity::Is(id) != 0;
 }
 
-// the result in EDI
 SlSceneRef<WaterRenderNode> WaterRenderNode_Create()
 {
-	return SlSceneRef<WaterRenderNode>(new (g_SlSceneAllocator.m_pAllocLow(0xE0, 0x10)) WaterRenderNode());
+	return SlSceneRef<WaterRenderNode>(new (g_SlSceneAllocator.m_pAllocLow(sizeof(WaterRenderNode), 16)) WaterRenderNode());
 }
 
-// (the object in ESI)
 WaterRenderNode::WaterRenderNode()
 {
 	m_pTrail = 0;
@@ -100,7 +98,7 @@ void WaterRenderNode::GatherRenderables(SlRenderContext&, unsigned int flags, un
 		SlSceneSortEntry* const entry = list->Add();
 		const float key = static_cast<float>(pass != 0 ? 1000000.0 - 10.0 : 1000000.0 + 10.0);
 		entry->m_depthKey = key;
-		entry->m_key[1] = 0x42;
+		entry->m_key[1] = 66;
 		entry->m_pEntity = this;
 		entry->m_data = 1;
 	}
@@ -122,7 +120,6 @@ int WaterSimulationNode::Is(unsigned int id)
 	return id == static_cast<unsigned int>(WaterSimulationNode::ClassId()) || SlSceneEntity::Is(id) != 0;
 }
 
-// (the object in ESI)
 WaterSimulationNode::WaterSimulationNode()
 {
 	m_passFlags = 4;
@@ -142,7 +139,7 @@ void WaterSimulationNode::GatherRenderables(SlRenderContext&, unsigned int flags
 		{
 			SlSceneSortEntry* const entry = list->Add();
 			entry->m_depthKey = static_cast<float>(pass != 0 ? 1000000.0 - depth : depth + 1000000.0);
-			entry->m_key[1] = 0x40;
+			entry->m_key[1] = 64;
 			entry->m_pEntity = this;
 			entry->m_data = 1;
 		}
@@ -150,7 +147,7 @@ void WaterSimulationNode::GatherRenderables(SlRenderContext&, unsigned int flags
 		{
 			SlSceneSortEntry* const entry = list->Add();
 			entry->m_depthKey = static_cast<float>(pass != 0 ? 1000000.0 - depth : depth + 1000000.0);
-			entry->m_key[1] = 0x44;
+			entry->m_key[1] = 68;
 			entry->m_pEntity = this;
 			entry->m_data = 0;
 		}

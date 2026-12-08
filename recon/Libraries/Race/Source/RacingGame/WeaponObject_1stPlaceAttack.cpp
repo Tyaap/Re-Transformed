@@ -1,9 +1,8 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "WeaponObject_1stPlaceAttack.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WeaponType.h"
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/GameEffect.h"
@@ -15,41 +14,38 @@
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponObject.h"
 #include "Libraries/Race/Source/World.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Libraries/Race/Source/WeaponSetup_1stPlaceAttack.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "NavRacingLineRef.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "RaceHandler.h"
 #include "WeaponHelpers.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "ScoringMoveService.h"
 #include "Libraries/Race/Source/ServiceList.h"
-#include <new>
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
 
 namespace
 {
@@ -57,7 +53,7 @@ namespace
 
 	const unsigned int kGridRows = 30;
 
-	const unsigned int kCellsPerRow = 0x10;
+	const unsigned int kCellsPerRow = 16;
 
 	const float kGroundAlong = 5.5f;
 	const float kWaterReach = 3.0f;
@@ -65,13 +61,28 @@ namespace
 	const float kAirReach = 5.5f;
 
 	const unsigned int kNumGrids = 4;
+
+	void GetTrackOrientedPose(const SlSimdMath::SlVector4& position, const NavRacingLineLocation& location, SlSimdMath::SlMatrix4& pose)
+	{
+		SlSimdMath::SlVector4 back;
+		location.GetTrackDir(&back);
+		(-SlSimdMath::SlVec(back)).Store(back);
+		SlSimdMath::SlVector4 up;
+		SlSimdMath::SlVector4 across;
+		location.GetTrackSide(&up);
+		location.GetTrackUp(&across);
+		SlSimdMath::SlMatrix4& m = pose;
+		SlSimdMath::ClearW(SlSimdMath::SlVec(up)).Store(m.row[0]);
+		SlSimdMath::ClearW(SlSimdMath::SlVec(across)).Store(m.row[1]);
+		SlSimdMath::ClearW(SlSimdMath::SlVec(back)).Store(m.row[2]);
+		SlSimdMath::SetW(SlSimdMath::SlVec(position), SlSimdMath::SlVec(SlSimdMath::cOne)).Store(m.row[3]);
+	}
 }
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-unsigned int g_SeEntityFirstplaceattackModelHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack.model");                         // 0x00C4D29C
-unsigned int g_SeAnimClipFirstplaceattackonAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackon.anim");                    // 0x00C4D2A0
-unsigned int g_SeAnimClipFirstplaceattackloopAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackloop.anim");                  // 0x00C4D2A4
-unsigned int g_SeAnimClipFirstplaceattackoffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackoff.anim");                   // 0x00C4D2A8
+unsigned int g_SeEntityFirstplaceattackModelHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack.model");  // 0x00C4D29C
+unsigned int g_SeAnimClipFirstplaceattackonAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackon.anim");  // 0x00C4D2A0
+unsigned int g_SeAnimClipFirstplaceattackloopAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackloop.anim");  // 0x00C4D2A4
+unsigned int g_SeAnimClipFirstplaceattackoffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/firstplaceattack_entity.mb:se_entity_firstplaceattack|se_animator_firstplaceattack|se_anim_stream_firstplaceattack|se_anim_clip_firstplaceattackoff.anim");  // 0x00C4D2A8
 
 DropPatternsArray g_WeaponObject_1stPlaceAttack_DropPatterns;  // 0x00C4D2B0
 
@@ -135,29 +146,9 @@ int WeaponObject_1stPlaceAttack::RacingLinesDisabled()
 }
 
 // The first-place attack only collides in its state 1.
-
 bool WeaponObject_1stPlaceAttack::AllowCollision()
 {
 	return m_state == FirstPlaceAttackState_Swarming;
-}
-
-namespace
-{
-	void GetTrackOrientedPose(const SlSimdMath::SlVector4& position, const NavRacingLineLocation& location, SlSimdMath::SlMatrix4& pose)
-	{
-		SlSimdMath::SlVector4 back;
-		location.GetTrackDir(&back);
-		(-SlSimdMath::SlVec(back)).Store(back);
-		SlSimdMath::SlVector4 up;
-		SlSimdMath::SlVector4 across;
-		location.GetTrackSide(&up);
-		location.GetTrackUp(&across);
-		SlSimdMath::SlMatrix4& m = pose;
-		SlSimdMath::ClearW(SlSimdMath::SlVec(up)).Store(m.row[0]);
-		SlSimdMath::ClearW(SlSimdMath::SlVec(across)).Store(m.row[1]);
-		SlSimdMath::ClearW(SlSimdMath::SlVec(back)).Store(m.row[2]);
-		SlSimdMath::SetW(SlSimdMath::SlVec(position), SlSimdMath::SlVec(SlSimdMath::cOne)).Store(m.row[3]);
-	}
 }
 
 int WeaponObject_1stPlaceAttack::GetTargetSplinePoint(SlSimdMath::SlVector4& point)
@@ -204,7 +195,7 @@ int WeaponObject_1stPlaceAttack::HitGround(const SlSimdMath::SlVector4& position
 	const SlVector4 from = position;
 	SlVector4 down;
 	m_location.GetTrackUp(&down);
-	down = Xor(SignMask(), SlSimdMath::SlVec(down));
+	down = Xor(SignMask(), SlVec(down));
 	WeaponObject* const weapon = m_pWeapon;
 	const SlVector4 along = SimdFloat(m_pWeapon->m_hitRadius * kGroundAlong);
 	const SlVector4 back = SimdFloat(-m_pWeapon->m_hitRadius * 2.0f);
@@ -213,7 +204,6 @@ int WeaponObject_1stPlaceAttack::HitGround(const SlSimdMath::SlVector4& position
 		return 0;
 	}
 	const SlVec d = SlVec(point) - position;
-	// SIMD scalars (movss), compared on the x87 stack
 	const SlVec dot = Dot3(SlVec(normal), d);
 	const SlVec distance = Sqrt(Dot3(d, d));
 	if (SlVec(_mm_load_ss(&m_pWeapon->m_hitRadius)).X() > distance.X())
@@ -350,12 +340,12 @@ void WeaponObject_1stPlaceAttack::UpdateFlyAway(float time)
 	}
 	if (m_flyAwaySounds == 0)
 	{
-		weapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
-		m_pWeapon->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
+		weapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+		m_pWeapon->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
 		m_flyAwaySounds = 1;
 	}
-	const float scale = m_pWeapon->m_age;
-	if (scale <= GetSetup()->m_surfaces[m_surfaceType].m_flyAwayBeforeEndAnimOffTime)
+	const float age = m_pWeapon->m_age;
+	if (age <= GetSetup()->m_surfaces[m_surfaceType].m_flyAwayBeforeEndAnimOffTime)
 	{
 		m_pAnimation->PlayAnimation(2, true);
 	}
@@ -377,14 +367,8 @@ void WeaponObject_1stPlaceAttack::UpdateFlyAway(float time)
 		SlSimdMath::SlVec::Splat(step) * SlSimdMath::SlVec(across) + SlSimdMath::SlVec(m_pWeapon->m_position);
 }
 
-// GetMineLimits: for a row (1 .. the row count, counted back from the last) the record's row entry (0x30 bytes) gives
-// the minimum and maximum distance and the velocity scale for the difficulty (difficulty 3, 2, 1, 0). InitLocationInfo
-// puts the weapon's tracker at the position, keeps its location and moves it the distance (the setup's value when going
-// backwards) down the racing line. The grid's Reset empties both row sets (16 cells each) and forgets the transform row
-// (= -1, its listener too); SetTransformRow takes a new row / listener pair (0 when already taken) and empties the second
-// set from that row. SetMaxCellsForRowAtDist sizes a row by the track width at that distance (cells of twice the
-// record's value, at most 15). GetRandomYOffset: a random height between the record's low and high height (the weapon
-// random state).
+// the minimum and maximum distance and the velocity scale for the difficulty (difficulty 3, 2, 1, 0) of a row
+// (1 .. the row count, counted back from the last)
 void WeaponObject_1stPlaceAttack::GetMineLimits(int type, unsigned int row, float* minimum, float* maximum, float* scale)
 {
 	if (row < 1 || row > m_rowCount)
@@ -426,11 +410,11 @@ void WeaponObject_1stPlaceAttack::Launch(Racer* owner, Racer* target, const SlSi
 	unsigned int mode = kSurface_Land;
 	if (owner != 0)
 	{
-		if (owner->m_driveMode == ::eDriveMode_Boat)
+		if (owner->m_driveMode == eDriveMode_Boat)
 		{
 			mode = kSurface_Water;
 		}
-		else if (owner->m_driveMode == ::eDriveMode_Plane)
+		else if (owner->m_driveMode == eDriveMode_Plane)
 		{
 			mode = kSurface_Air;
 		}
@@ -513,7 +497,7 @@ void WeaponObject_1stPlaceAttack::MarkInvalidCells(unsigned int row, unsigned in
 	{
 		return;
 	}
-	const DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(row) < 0x1D ? row : 0x1D];
+	const DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(row) < 29 ? row : 29];
 	const unsigned int count = second != 0 ? second->m_cells : 0;
 	if (count != 0)
 	{
@@ -531,8 +515,8 @@ void WeaponObject_1stPlaceAttack::MarkInvalidCells(unsigned int row, unsigned in
 		{
 			for (unsigned int later = row + 1; later < kGridRows; ++later)
 			{
-				DropPatternRow* const cells = &m_pPatternGrid->m_invalid[static_cast<int>(later) < 0x1D ? later : 0x1D];
-				if (cells != 0 && (&m_pPatternGrid->m_transform[static_cast<int>(later) < 0x1D ? later : 0x1D]) != 0)
+				DropPatternRow* const cells = &m_pPatternGrid->m_invalid[static_cast<int>(later) < 29 ? later : 29];
+				if (cells != 0 && (&m_pPatternGrid->m_transform[static_cast<int>(later) < 29 ? later : 29]) != 0)
 				{
 					for (unsigned int i = 0; i < cells->m_cells; ++i)
 					{
@@ -551,7 +535,7 @@ void WeaponObject_1stPlaceAttack::MarkInvalidCells(unsigned int row, unsigned in
 	}
 	for (unsigned int r = row; r < row + 3; ++r)
 	{
-		DropPatternRow* const cells = &m_pPatternGrid->m_invalid[static_cast<int>(r) < 0x1D ? r : 0x1D];
+		DropPatternRow* const cells = &m_pPatternGrid->m_invalid[static_cast<int>(r) < 29 ? r : 29];
 		if (cells != 0 && cell < cells->m_cells)
 		{
 			cells->m_bits |= 1u << cell;
@@ -566,8 +550,7 @@ void WeaponObject_1stPlaceAttack::InitLocationInfo(const SlSimdMath::SlVector4& 
 		return;
 	}
 	m_pWeapon->m_tracker.UpdatePosition(position, 0);
-	NavRacingLineLocation& location = m_location;
-	location = m_pWeapon->m_tracker.m_location;
+	m_location = m_pWeapon->m_tracker.m_location;
 	float offset = m_pWeapon->m_tracker.GetRacingLineOffset();
 	SlSimdMath::SlSimdFloat along = distance;
 	if (m_backwards == 1)
@@ -575,8 +558,8 @@ void WeaponObject_1stPlaceAttack::InitLocationInfo(const SlSimdMath::SlVector4& 
 		const WeaponSetup_1stPlaceAttack* const setup = WeaponHelpers::GetWeaponSetupManager()->Get1stPlaceAttackSetup(FirstPlaceAttackVarients_Rear);
 		along.m_value = _mm_load_ss(&setup->m_surfaces[m_surfaceType].m_rearFireFixedDist);
 	}
-	m_pWeapon->m_tracker.GetPointDownRacingLine(_mm_cvtss_f32(along.m_value), &location, &offset, 0, 0);
-	m_pWeapon->m_tracker.UpdatePosition(*reinterpret_cast<const  SlSimdMath::SlVector4*>(&location), 0);
+	m_pWeapon->m_tracker.GetPointDownRacingLine(_mm_cvtss_f32(along.m_value), &m_location, &offset, 0, 0);
+	m_pWeapon->m_tracker.UpdatePosition(m_location.m_position, 0);
 }
 
 // WeaponObject_1stPlaceAttack::DropPatternGrid::Reset
@@ -596,11 +579,11 @@ void DropPatternGrid::Reset()  // 0x007EE970
 	}
 }
 
-// WeaponObject_1stPlaceAttack::DropPatternsArray::ReturnPatternGrid: one of the four grids (0x1F4
-// bytes each) is handed back; the last user resets it.
+// WeaponObject_1stPlaceAttack::DropPatternsArray::ReturnPatternGrid: one of the four grids is handed back;
+// the last user resets it.
 void DropPatternsArray::ReturnPatternGrid(DropPatternGrid* grid)  // 0x007EE9C0
 {
-	for (unsigned int i = 0; i < 4; ++i)
+	for (unsigned int i = 0; i < kNumGrids; ++i)
 	{
 		if (&m_grids[i] == grid)
 		{
@@ -652,13 +635,13 @@ void WeaponObject_1stPlaceAttack::SetMaxCellsForRowAtDist(float distance, unsign
 		cells = 0.0f;
 	}
 	unsigned int count = static_cast<unsigned int>(cells);          // truncated
-	if (count >= 0xF)
+	if (count >= 15)
 	{
-		count = 0xF;
+		count = 15;
 	}
-	if (row >= 0x1D)
+	if (row >= 29)
 	{
-		row = 0x1D;
+		row = 29;
 	}
 	DropPatternGrid* const grid = m_pPatternGrid;
 	grid->m_invalid[row].m_cells = count;
@@ -705,7 +688,7 @@ SlSimdMath::SlVector4 WeaponObject_1stPlaceAttack::GetDistanceForwardBasedOnVelo
 		}
 	}
 	SlVector4 result;
-	SlSimdMath::AsSimdFloat(result) = distance;
+	AsSimdFloat(result) = distance;
 	return result;
 }
 
@@ -715,14 +698,14 @@ int WeaponObject_1stPlaceAttack::FindValidCellOnRow(unsigned int row, unsigned i
 	{
 		return 0;
 	}
-	const DropPatternRow* const cells = &m_pPatternGrid->m_invalid[static_cast<int>(row) < 0x1D ? row : 0x1D];
-	const DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(row) < 0x1D ? row : 0x1D];
+	const DropPatternRow* const cells = &m_pPatternGrid->m_invalid[static_cast<int>(row) < 29 ? row : 29];
+	const DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(row) < 29 ? row : 29];
 	if (cells == 0 || second == 0)
 	{
 		return 0;
 	}
 	taken = 0;
-	for (unsigned int i = 0; i < m_pPatternGrid->m_transform[static_cast<int>(row) < 0x1D ? row : 0x1D].m_cells; ++i)
+	for (unsigned int i = 0; i < m_pPatternGrid->m_transform[static_cast<int>(row) < 29 ? row : 29].m_cells; ++i)
 	{
 		if (i < second->m_cells && ((1u << i) & second->m_bits) != 0)
 		{
@@ -730,21 +713,21 @@ int WeaponObject_1stPlaceAttack::FindValidCellOnRow(unsigned int row, unsigned i
 		}
 	}
 	int used = 0;
-	for (unsigned int i = 0; i < m_pPatternGrid->m_invalid[static_cast<int>(row) < 0x1D ? row : 0x1D].m_cells; ++i)
+	for (unsigned int i = 0; i < m_pPatternGrid->m_invalid[static_cast<int>(row) < 29 ? row : 29].m_cells; ++i)
 	{
 		if (i < cells->m_cells && ((1u << i) & cells->m_bits) != 0)
 		{
 			++used;
 		}
 	}
-	int free = static_cast<int>(m_pPatternGrid->m_transform[static_cast<int>(row) < 0x1D ? row : 0x1D].m_cells) - used;
+	int free = static_cast<int>(m_pPatternGrid->m_transform[static_cast<int>(row) < 29 ? row : 29].m_cells) - used;
 	if (free <= 0)
 	{
 		return 0;
 	}
 	unsigned int value = RandNet.genrand_u32();
 	int pick = static_cast<int>(value % static_cast<unsigned int>(free));
-	for (unsigned int i = 0; i < m_pPatternGrid->m_invalid[static_cast<int>(row) < 0x1D ? row : 0x1D].m_cells; ++i)
+	for (unsigned int i = 0; i < m_pPatternGrid->m_invalid[static_cast<int>(row) < 29 ? row : 29].m_cells; ++i)
 	{
 		if ((cells->m_cells <= i || ((1u << i) & cells->m_bits) == 0) && --pick < 0)
 		{
@@ -778,16 +761,15 @@ SlSimdMath::SlVector4 WeaponObject_1stPlaceAttack::CalcWorldPosForCell(unsigned 
 	{
 		along = along * -1.0f;
 	}
-	NavRacingLineLocation& location = m_location;
 	float offset;
-	m_pWeapon->m_tracker.GetPointDownRacingLine(along, &location, &offset, 0, 0);
-	const float side = location.GetTrackWidth();
+	m_pWeapon->m_tracker.GetPointDownRacingLine(along, &m_location, &offset, 0, 0);
+	const float side = m_location.GetTrackWidth();
 	const float spread = static_cast<float>(cell) * (width + width);
 	const float edge = width + spread;
 	const float across = edge / side;
 	const float clamped = across < 0.0f ? 0.0f : (across > 1.0f ? 1.0f : across);
 	m_location.m_across = clamped;
-	const SlSimdMath::SlVector4 point = location.LocalToWorldSurface()->m_position;
+	const SlSimdMath::SlVector4 point = m_location.LocalToWorldSurface()->m_position;
 	if (m_properties.m_launcher == 1 && m_pOwner != 0)
 	{
 		ScoringMoveService* const scoring =
@@ -833,8 +815,6 @@ void WeaponObject_1stPlaceAttack::UpdateLandWaterPosition(SlSimdMath::SlVector4&
 	SetToPosAboveGround(position, ground, groundNormal);
 }
 
-// WeaponObject_1stPlaceAttack::DropPatternsArray::DropPatternsArray: four grids of 500 bytes, each
-// with its two row sets constructed empty ({0, 0}, 8 bytes, 30 of each) and then reset
 DropPatternsArray::DropPatternsArray()  // 0x007EF260
 {
 }
@@ -861,10 +841,10 @@ void WeaponObject_1stPlaceAttack::UpdateCollision()
 	const float& height = GetSetup()->m_surfaces[m_surfaceType].m_mineCollisionYScale;
 	SlMatrix4R box;
 	SlVec(cXAxis).Store(box.row[0]);
-	SlVec(_mm_setr_ps(0.0f, height, 0.0f, 0.0f)).Store(box.row[1]);
+	SlVec(0.0f, height, 0.0f, 0.0f).Store(box.row[1]);
 	SlVec(cZAxis).Store(box.row[2]);
 	SlVec(cWAxis).Store(box.row[3]);
-	// set only when there is a node (the original passes it unset otherwise)
+	// origin is set only when there is a node
 	SlVector4 origin;
 	const GameEffect* const animation = m_pAnimation;
 	if (animation != 0 && static_cast<const GameEffectAnimation*>(animation)->m_pRoot.Get() != 0)
@@ -926,8 +906,8 @@ void WeaponObject_1stPlaceAttack::Destroy(unsigned int quiet)
 }
 
 // The attack's effects, while the weapons run: under the weapon effects node, placed by the
-// weapon's model scale at its position: the trail (0xDFAB4281) lasting the weapon's age and its
-// particles triggered, then the spawn (0x5137F82C) and burst (0x1D15C29C) effects made
+// weapon's model scale at its position: the trail (GameEffectHash_SwarmTrail_01) lasting the weapon's age and its
+// particles triggered, then the spawn (GameEffectHash_SwarmON) and burst (GameEffectHash_SwarmHIT_01) effects made
 // inactive and lasting for ever; then the weapon's audio at its position and sounds 0 and 2.
 void WeaponObject_1stPlaceAttack::AddEffects()
 {
@@ -1003,15 +983,14 @@ void WeaponObject_1stPlaceAttack::AddEffects()
 		}
 	}
 	m_pWeapon->SetUpAudioInstance(m_pWeapon->m_position);
-	m_pWeapon->PlaySound(::kPlay_Appear, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_Appear, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
 }
 
-// InitialiseSwarmHazard: the first time, the bees model is made with its on, idle (looped) and off animations; without
+// the first time, the bees model is made with its on, idle (looped) and off animations; without
 // a model the animation goes again. Otherwise the model hangs from the parent with the matrix scaled by the size, joins
-// the effects, starts, plays "on" then the idle loop and ends after its animation (option 2).
-
-void WeaponObject_1stPlaceAttack::InitialiseSwarmHazard(SePtr<SeInstanceNode > parent, const SlSimdMath::SlMatrix4& matrix, float scale)
+// the effects, starts, plays "on" then the idle loop and is kept alive (kOption_KeepAlive).
+void WeaponObject_1stPlaceAttack::InitialiseSwarmHazard(SePtr<SeInstanceNode> parent, const SlSimdMath::SlMatrix4& matrix, float scale)
 {
 	if (parent.Get() == 0)
 	{
@@ -1028,7 +1007,7 @@ void WeaponObject_1stPlaceAttack::InitialiseSwarmHazard(SePtr<SeInstanceNode > p
 	{
 		return;
 	}
-	m_pAnimation = new (0x10) GameEffectAnimation();
+	m_pAnimation = new (16) GameEffectAnimation();
 	if (m_pAnimation == 0)
 	{
 		return;
@@ -1043,7 +1022,7 @@ void WeaponObject_1stPlaceAttack::InitialiseSwarmHazard(SePtr<SeInstanceNode > p
 	m_pAnimation->AddAnimation(AnimOnUid, 0);
 	m_pAnimation->AddAnimation(AnimLoopUid, 1);
 	m_pAnimation->AddAnimation(AnimOffUid, 0);
-	parent->AddChildTail(SePtr<SeGraphNode >(m_pAnimation->m_pRoot.Get()));
+	parent->AddChildTail(SePtr<SeGraphNode>(m_pAnimation->m_pRoot.Get()));
 	using namespace SlSimdMath;
 	SlVector4 scales;
 	SlVec(scale, scale, scale, 1.0f).Store(scales);
@@ -1052,12 +1031,7 @@ void WeaponObject_1stPlaceAttack::InitialiseSwarmHazard(SePtr<SeInstanceNode > p
 	const SlMat scaled = Multiply(scaling, SlMat(matrix));
 	SeInstanceTransformNode* const node = m_pAnimation->m_pRoot.Get();
 	scaled.Store(node->m_local);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(m_pAnimation);
 	m_pAnimation->Start(0.0f);
 	m_pAnimation->PlayAnimation(0, false);
@@ -1075,7 +1049,7 @@ int WeaponObject_1stPlaceAttack::FindValidCell(unsigned int row, unsigned int& f
 			unsigned int taken = 0;
 			if (FindValidCellOnRow(row, cell, taken) != 0)
 			{
-				const unsigned int cells = m_pPatternGrid->m_invalid[static_cast<int>(row) < 0x1D ? row : 0x1D].m_cells;
+				const unsigned int cells = m_pPatternGrid->m_invalid[static_cast<int>(row) < 29 ? row : 29].m_cells;
 				const unsigned int& maxMines = GetSetup()->m_surfaces[m_surfaceType].m_maxMinesPerRow;
 				const unsigned int limit = maxMines < cells ? maxMines : cells;
 				if (taken < limit)
@@ -1116,7 +1090,7 @@ void WeaponObject_1stPlaceAttack::ChangeToSurfaceType(unsigned int type, Trigger
 		{
 			m_mineRow = gateRow;
 			FindValidCell(gateRow, m_mineRow, m_mineCell);
-			DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(m_mineRow) < 0x1D ? m_mineRow : 0x1D];
+			DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(m_mineRow) < 29 ? m_mineRow : 29];
 			if (second != 0 && m_mineCell < second->m_cells)
 			{
 				second->m_bits |= 1u << m_mineCell;
@@ -1136,7 +1110,7 @@ void WeaponObject_1stPlaceAttack::ChangeToSurfaceType(unsigned int type, Trigger
 	UpdateLandWaterPosition(m_minePosition);
 }
 
-// UpdateMoveToTarget: the swarm flies at its speed toward the mine position. Fired backwards, for
+// the swarm flies at its speed toward the mine position. Fired backwards, for
 // the setup's follow time it starts again from the owner. Within 3 units it arrives: the trail
 // fades, the spawn effect bursts there and the swarm hazard is made at the track-oriented pose
 // (raised by the hover height); within 100 units it flies straight, further it follows the
@@ -1188,11 +1162,11 @@ void WeaponObject_1stPlaceAttack::UpdateMoveToTarget(float time)
 				SeInstanceTransformNode* const target = m_pSpawnEffect->GetSystem()->Get();
 				target->SignalDirty();
 				target->m_bLocalChanged = 1;
-				SlSimdMath::CopyMatrix(target->m_local, pose);
+				CopyMatrix(target->m_local, pose);
 			}
 			m_pSpawnEffect->SetDuration(-1.0f);
 		}
-		InitialiseSwarmHazard(SePtr<SeInstanceNode >(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode), pose, m_scale);
+		InitialiseSwarmHazard(SePtr<SeInstanceNode>(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode), pose, m_scale);
 		m_state = FirstPlaceAttackState_Swarming;
 	}
 	else if (distance < 100.0)
@@ -1220,7 +1194,7 @@ void WeaponObject_1stPlaceAttack::UpdateMoveToTarget(float time)
 			SeInstanceTransformNode* const target = m_pTrail->GetSystem()->Get();
 			target->SignalDirty();
 			target->m_bLocalChanged = 1;
-			SlSimdMath::CopyMatrix(target->m_local, transform);
+			CopyMatrix(target->m_local, transform);
 		}
 	}
 	m_pWeapon->m_position = m_startCopy;
@@ -1235,7 +1209,7 @@ SlSimdMath::SlVector4 WeaponObject_1stPlaceAttack::PositionMine()
 		unsigned int cell = 0;
 		if (FindValidCell(0, row, cell) != 0)
 		{
-			DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(row) < 0x1D ? row : 0x1D];
+			DropPatternRow* const second = &m_pPatternGrid->m_transform[static_cast<int>(row) < 29 ? row : 29];
 			if (second != 0 && cell < second->m_cells)
 			{
 				second->m_bits |= 1u << cell;
@@ -1307,7 +1281,7 @@ void WeaponObject_1stPlaceAttack::StartAirAttack(WeaponLaunchProperties* props)
 	SetW(point, SlVec::Splat(1.0f)).Store(m_minePosition);
 	UpdateLandWaterPosition(m_minePosition);
 	WeaponObject* const weapon = m_pWeapon;
-	weapon->m_tracker.m_navObjectInfo.Setup(::eNavObjectType_CameoAttacker, weapon->m_hitRadius, 0.0f, 200.0f, 0x141, 50.0f);
+	weapon->m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, weapon->m_hitRadius, 0.0f, 200.0f, 0x141, 50.0f);
 }
 
 void WeaponObject_1stPlaceAttack::StartGroundAttack(WeaponLaunchProperties* props, int)
@@ -1351,8 +1325,7 @@ void WeaponObject_1stPlaceAttack::Update(float time)
 	{
 		return;
 	}
-	const FirstPlaceAttackState state = m_state;
-	switch (state)
+	switch (m_state)
 	{
 	case FirstPlaceAttackState_Moving:
 	{
@@ -1370,7 +1343,6 @@ void WeaponObject_1stPlaceAttack::Update(float time)
 		break;
 	}
 	case FirstPlaceAttackState_Avoiding:
-	{
 		UpdateAvoidOwner(time);
 		if (m_avoidSpeed == 0.0f)
 		{
@@ -1388,7 +1360,6 @@ void WeaponObject_1stPlaceAttack::Update(float time)
 		}
 		UpdateCollision();
 		break;
-	}
 	default:
 	{
 		if (static_cast<int>(m_surfaceType) == kSurface_Water)
@@ -1451,30 +1422,22 @@ void WeaponObject_1stPlaceAttack::ProcessTransform(TriggerPhantomCollisionListen
 		switch (hash)
 		{
 		case HASH_TransformPlane:
-		{
 			UpdateSurfaceType(kSurface_Air, gate);
 			break;
-		}
 		case HASH_TransformBoat:
 		{
 			UpdateSurfaceType(kSurface_Water, gate);
 			break;
 		}
 		case HASH_TransformCar:
-		{
 			UpdateSurfaceType(kSurface_Land, gate);
 			break;
-		}
 		}
 	}
 }
 
-// Init: the launch properties are kept, the state reset, the variant (the properties' variant) and its row count (5 or 10) set, a pattern grid taken for the
-// owner's launch (the four 500-byte pattern grids keyed by racer and launch id, with a used count),
-// the weapon sized from the setup (scales 1) at the owner's position (variant 1) or the launch position,
-// the target followed along its racing line, the surface type (the launch surface 1 is water type 2, 2 is type 1), the location and grid
-// set from the forward distance, the scales set and the attack for the type started; the start
-// position is kept with the setup's values.
+// Takes the launch properties: resets the state, sets the row count (5 or 10) and takes the pattern grid for the
+// owner's launch, then sets the location, the surface type and the scales and starts the attack for that surface.
 void WeaponObject_1stPlaceAttack::Init(WeaponLaunchProperties* props)
 {
 	if (props == 0)

@@ -1,13 +1,13 @@
-// A collision mesh made of a resource's sections. The shape keeps a world box per section (no sweep and prune object at first, and the
-// section's collision mask) and a table from sweep and prune handle to section sorted by handle.
-// It has no inertia of its own (zero; the plane shares that body).
+// A collision mesh made of a resource's sections. The shape keeps a world box per section (no sweep and prune object
+// at first, and the section's collision mask) and a table from sweep and prune handle to section sorted by handle. It
+// has no inertia of its own (zero; the plane shares that body).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlCollisionWorldClasses.h"
 #include "SlPhysicsArray.h"
 #include "SlResourceMesh.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
 #include <string.h>
 #include <malloc.h>
@@ -17,7 +17,7 @@ SlCollShapeMesh::SlCollShapeMesh()
 	m_shapeType = kShape_Mesh;
 }
 
-// the tables go back to the physics allocator, then the optimised concave base's cache
+// the resource is let go
 SlCollShapeMesh::~SlCollShapeMesh()
 {
 	m_pResource = 0;
@@ -106,7 +106,9 @@ void SlCollShapeMesh::UpdateAABB(const SlSimdMath::SlMatrix4& transform)
 			}
 		}
 		SlAABB_CE& box = m_sectionBoxes[i].m_bounds;
-		box.Set(SplatX(centre) * transform.row[0] + SplatY(centre) * transform.row[1] + (SplatZ(centre) * transform.row[2] + transform.row[3]), SplatY(half) * absRow1 + SplatX(half) * absRow0 + SplatZ(half) * absRow2);
+		box.Set(SplatX(centre) * transform.row[0] + SplatY(centre) * transform.row[1] +
+			(SplatZ(centre) * transform.row[2] + transform.row[3]),
+			SplatY(half) * absRow1 + SplatX(half) * absRow0 + SplatZ(half) * absRow2);
 	}
 }
 
@@ -133,7 +135,7 @@ void SlCollShapeMesh::AddSAP(SlCollisionSweepAndPrune& sap, SlSAPObject* object)
 		{
 			m_sectionBoxes[i].m_sapHandle = sap.AddObject(&m_sectionBoxes[i].m_bounds, object);
 		}
-		// read through the box each time (the original re-reads it after the table grows)
+		// the handle is read through the box, as the table may have grown
 		const unsigned short& handle = m_sectionBoxes[i].m_sapHandle;
 		const unsigned int at = FindHandle(handle);
 		if (at < m_handles.m_count&& m_handles[at].m_sapHandle == handle)
@@ -143,7 +145,7 @@ void SlCollShapeMesh::AddSAP(SlCollisionSweepAndPrune& sap, SlSAPObject* object)
 		}
 		if (m_handles.m_capacity == 0)
 		{
-			m_handles.Reserve(0x10);
+			m_handles.Reserve(16);
 		}
 		else if (m_handles.m_capacity <= m_handles.m_count)
 		{
@@ -174,7 +176,7 @@ void SlCollShapeMesh::RemoveSAP(SlCollisionSweepAndPrune& sap)
 	}
 }
 
-// a physics array's block freed and the array emptied (an out-of-line copy of the inline Free)
+// a physics array's block freed and the array emptied
 void SlPhysicsArray_Free(void* array)
 {
 	static_cast<SlCoreArray<unsigned int>*>(array)->Free();
@@ -206,11 +208,6 @@ unsigned int SlCollShapeMesh::FindHandle(const unsigned short& sapHandle) const
 	return middle;
 }
 
-// Walking a section's box tree. A mask of 0xBADF00D matches all.
-// The query box is taken into the mesh's space (the inverse world matrix, made on demand) and the
-// tree walked with a stack; each leaf reached goes through the leaf kind's triangle reader or,
-// for single triangles, straight to the callback.
-
 namespace
 {
 	const unsigned int kBadFood = 0xBADF00D;
@@ -229,9 +226,8 @@ int SlAabbCE_Overlaps(const float* box, const float* node)
 	return fabsf(node[0] - box[0]) < fabsf(box[4] + node[3]) && fabsf(node[1] - box[1]) < fabsf(box[5] + node[4]) && fabsf(node[2] - box[2]) < fabsf(box[6] + node[5]);
 }
 
-// a node the query reaches (its mask matches and its box overlaps): its children and leaf (-1
-// for none) come back; false otherwise (all three -1). The PC passes the mask in EDI and the box
-// in EAX; here they are the arguments mask and box.
+// a node the query reaches (its mask matches and its box overlaps): its children and leaf (-1 for none) come back;
+// false otherwise (all three -1).
 int SlResourceMeshSection_TestNode(int index, const SlResourceMeshSection* section, int* left, int* right, int* leaf, unsigned int mask, const float* box)
 {
 	if (section->m_pNodes != 0)
@@ -268,7 +264,6 @@ int SlResourceMeshSection_TestNode(int index, const SlResourceMeshSection* secti
 }
 
 // the inverse of the shape's world transform, worked out again when the transform changed
-// (SlSimdMath::InverseAffine: the adjugate over the rcpps determinant, the translation brought back)
 const SlSimdMath::SlMatrix4& SlCollShape::GetInverseWorldTransform()
 {
 	if (m_inverseDirty != 0)
@@ -282,11 +277,15 @@ const SlSimdMath::SlMatrix4& SlCollShape::GetInverseWorldTransform()
 // the query box as two corners, with whom to tell about the triangles in it
 struct SlCollMeshQuery
 {
-	SlSimdMath::SlVec m_min;          // +0x00
-	SlSimdMath::SlVec m_max;          // +0x10
-	SlTriangleCallBack* m_pCallback;  // +0x20
+	SlSimdMath::SlVec m_min; // +0x00
+	SlSimdMath::SlVec m_max; // +0x10
+	SlTriangleCallBack* m_pCallback; // +0x20
 };
 
+// Walking a section's box tree. A mask of 0xBADF00D matches all.
+// The query box is taken into the mesh's space (the inverse world matrix, made on demand) and the
+// tree walked with a stack; each leaf reached goes through the leaf kind's triangle reader or,
+// for single triangles, straight to the callback.
 void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack& callback, const SlResourceMeshSection& section)
 {
 	using namespace SlSimdMath;
@@ -294,7 +293,7 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 	__declspec(align(16)) float box[8];
 	SlVec(query.m_centre).Store(box);
 	SlVec(query.m_extent).Store(box + 4);
-	const SlSimdMath::SlMatrix4& inverse = GetInverseWorldTransform();
+	const SlMatrix4& inverse = GetInverseWorldTransform();
 	const SlVec centre(box);
 	(SplatX(centre) * inverse.row[0] + SplatY(centre) * inverse.row[1] + (SplatZ(centre) * inverse.row[2] + inverse.row[3])).Store(box);
 	const SlVec absRow0 = Abs(SlVec(inverse.row[0]));
@@ -336,7 +335,7 @@ void SlCollShapeMesh::ProcessTriMesh(const SlAABB_CE& query, SlTriangleCallBack&
 			else if (section.m_kind == SlResourceMeshSection::kTriangles || section.m_kind == SlResourceMeshSection::kCompactTriangles)
 			{
 				const SlResourceMeshTriangle& data = *entry.m_pTriangle;
-				SlSimdMath::SlVector4 vertices[3];
+				SlVector4 vertices[3];
 				for (int v = 0; v < 3; ++v)
 				{
 					SlVec(data.m_vertices[v][0], data.m_vertices[v][1], data.m_vertices[v][2], 0.0f).Store(vertices[v]);
@@ -415,8 +414,7 @@ void SlCollShapeMesh::ProcessStrippedFloats(const SlCollMeshQuery& query, const 
 		first += 3;
 		++triangle;
 	}
-	// the triangle is set up once before the loop: m_pVertices and a zero
-	// m_material[3] are stored ahead of it, though the callback gets its address
+	// the triangle data is set up once, before the loop; each candidate fills in its vertices and material
 	SlVector4 vertices[3];
 	SlCollTriangleData triangleData;
 	triangleData.m_pVertices = &vertices[0];
@@ -433,7 +431,7 @@ void SlCollShapeMesh::ProcessStrippedFloats(const SlCollMeshQuery& query, const 
 		{
 			triangleData.m_material[k] = material.m_values[k];
 		}
-		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 0x24 : 0;
+		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 36 : 0;
 		query.m_pCallback->ProcessTriangle(triangleData);
 	}
 }
@@ -490,7 +488,7 @@ void SlCollShapeMesh::ProcessStrippedVectors(const SlCollMeshQuery& query, const
 		first += 9;
 		++triangle;
 	}
-	// set up once before the loop, as in ProcessStrippedFloats (00433745..0043374F)
+	// set up once before the loop, as in ProcessStrippedFloats
 	SlVector4 vertices[3];
 	SlCollTriangleData triangleData;
 	triangleData.m_pVertices = &vertices[0];
@@ -507,7 +505,7 @@ void SlCollShapeMesh::ProcessStrippedVectors(const SlCollMeshQuery& query, const
 		{
 			triangleData.m_material[k] = material.m_values[k];
 		}
-		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 0x24 : 0;
+		triangleData.m_leafData = leaf.m_leafData != 0 ? leaf.m_leafData + candidate.m_triangle * 36 : 0;
 		query.m_pCallback->ProcessTriangle(triangleData);
 	}
 }

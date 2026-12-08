@@ -1,14 +1,12 @@
 #pragma once
 
 // GameModeInformation.cpp: small queries about the current game (free functions)
-int GetGameMode();                    // 0x007641C0  (its values: eGameMode)
-int GetEventType();                   // 0x00764220  (its values: eEventType)
-int IsFinalRoundComplete();           // 0x007643B0
-unsigned int IsWorldTourPassed();     // 0x007643C0
+int GetGameMode();  // 0x007641C0  (its values: eGameMode)
+int GetEventType();  // 0x00764220  (its values: eEventType)
+int IsFinalRoundComplete();  // 0x007643B0
+unsigned int IsWorldTourPassed();  // 0x007643C0
 
-// Hand-written. The game mode GetGameMode maps the front end's mode to (cFrontEndManager +0xE4: 1 -> 3, 2 -> 0, 3 -> 5,
-// 4 -> 4, 5 -> 1, 6 -> 2, else 6). Evidence: RacerView shows the GP points in mode 5, cPartyPlayChooseNetType selects front
-// end mode 6 (-> 2), cCareerMenu's world tour / grand prix / time attack / single race entries. Guessed names.
+// The game mode GetGameMode maps the front end's mode to: 1 -> 3, 2 -> 0, 3 -> 5, 4 -> 4, 5 -> 1, 6 -> 2, else 6. Guessed names.
 enum eGameMode
 {
 	eGameMode_WorldTour = 0,
@@ -20,7 +18,7 @@ enum eGameMode
 	eGameMode_None = 6
 };
 
-// Hand-written. The event type bits GetEventType (GameModeInformation.cpp) maps the current event's name hash to, named
+// The event type bits GetEventType (GameModeInformation.cpp) maps the current event's name hash to, named
 // after the event names (several names share a bit: BattleArena/BattleRace, monkeyball/BillyHatcher, HotLapWT/TimeTrial/
 // HotLap). 0 = none of these. Guessed type and enumerator names.
 enum eEventType

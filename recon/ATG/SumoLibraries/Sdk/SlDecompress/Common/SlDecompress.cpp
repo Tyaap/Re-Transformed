@@ -3,21 +3,21 @@
 // mask on the gate bank). Cancelling a queued batch (with threads running and the flag at 1) marks it cancelled and tells it
 // so (Batch_Cancelling, with the lock); a batch nobody is working on leaves the queue at once and is told it was removed
 // (Batch_RemovedFromQueue); one in use wakes its thread instead.
-#include "ATG/SumoLibraries/Sdk/SlDecompress/Common/SlDecompBatchClasses.h"
+#include "SlDecompBatchClasses.h"
 #include "SlDecompress.h"
 #include "SlCore/PcDx9/SlThreadGateBank_Platform.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SlDecompressAllocator.h"
 #include <windows.h>
 
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "SlDecompressAllocator.h"
-SlThread_Platform SlDecompress::ms_Threads[2];                            // 0x00EBEE38 (descriptive name; only constructed)
-SlDecompBatch_Base* SlDecompress::ms_pFirstBatch;                 // 0x00E9A450
-SlDecompBatch_Base* SlDecompress::ms_pLastBatch;                  // 0x00E9A454
-unsigned int SlDecompress::ms_uiWakeyMask;                                  // 0x00E9A458
-SlThreadGateBank_Platform SlDecompress::ms_ThreadGates;                   // 0x00EBEE68
-SlMutex SlDecompress::ms_BatchMutex;                              // 0x00EBEE70
-int SlDecompress::ms_nInitialised;                                          // 0x00E9A460
+SlThread_Platform SlDecompress::ms_Threads[2];  // 0x00EBEE38
+SlDecompBatch_Base* SlDecompress::ms_pFirstBatch;  // 0x00E9A450
+SlDecompBatch_Base* SlDecompress::ms_pLastBatch;  // 0x00E9A454
+unsigned int SlDecompress::ms_uiWakeyMask;  // 0x00E9A458
+SlThreadGateBank_Platform SlDecompress::ms_ThreadGates;  // 0x00EBEE68
+SlMutex SlDecompress::ms_BatchMutex;  // 0x00EBEE70
+int SlDecompress::ms_nInitialised;  // 0x00E9A460
 
 void SlDecompress::AddBatch(SlDecompBatch_Base* batch)
 {

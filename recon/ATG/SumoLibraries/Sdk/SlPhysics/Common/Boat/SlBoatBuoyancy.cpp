@@ -5,27 +5,23 @@
 // the water (at most the box's height up). The corners in the water give the average flows, depth and
 // density, and the corners whose water has boat modifiers give their average. From the eight depths
 // come the part of the box under water (its volume) and of each face.
-//
-// Calling conventions: whole-program optimisation passes the buoyancy (or the positions) in a
-// register; written as ordinary members (differs by design).
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
+#include "SlBoatBuoyancy.h"
 #include "BoatBuoyancySetup.h"
-
-#include "SlPhysics/Common/Boat/SlBoatInAir.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlBoatInAir.h"
+#include "SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "BoatDrag.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 using namespace SlSimdMath;
 
-float g_SlSharedFloat_0_75 = 0.75f;                          // 0x00BC3408 (0.75)
+float g_SlSharedFloat_0_75 = 0.75f;  // 0x00BC3408 (0.75)
 
 namespace
 {
@@ -562,46 +558,50 @@ void BoatBuoyancy::ApplyLateralDragForces()
 	{
 		return;
 	}
-	const BoatBuoyancySetup* const setup = m_pSetup;
-	float antiRoll = setup->m_mFAntiRoll;
+	float antiRoll = m_pSetup->m_mFAntiRoll;
 	if (m_submergedRatio > 0.99f)
 	{
 		antiRoll = 1.0f;
 	}
 
 	// the corners (or where the water meets them) and the velocity in the boat's frame
-	BoatPhysics* const boat = m_pBoat;
 	SlVector4 local[kNumCorners];
 	for (unsigned int i = 0; i < kNumCorners; ++i)
 	{
 		const BoatBuoyancyTestCorners& corner = m_corners[i];
-		if (corner.m_water.m_found == 0)
+		if (corner.m_water.m_found != 0)
 		{
-			local[i] = SlVec(corner.m_localPosition);
+			local[i] = InverseTransformPoint(corner.m_water.m_surface, m_pBoat->m_shapeTransform);
 		}
 		else
 		{
-			const SlVec offset = SlVec(corner.m_water.m_surface) - SlVec(boat->m_shapeTransform.row[3]);
-			local[i].X() = Dot3(offset, SlVec(boat->m_shapeTransform.row[0])).X();
-			local[i].Y() = Dot3(offset, SlVec(boat->m_shapeTransform.row[1])).X();
-			local[i].Z() = Dot3(offset, SlVec(boat->m_shapeTransform.row[2])).X();
-			local[i].W() = corner.m_water.m_surface.W();
+			local[i] = SlVec(corner.m_localPosition);
 		}
 	}
-	const SlVec velocity = SlVec(boat->m_velocity.m_linear) - SlVec(m_flowAcross);
-	const float slide = Dot3(velocity, SlVec(boat->m_shapeTransform.row[0])).X();
+	const SlVec velocity = SlVec(m_pBoat->m_velocity.m_linear) - SlVec(m_flowAcross);
+	const float slide = InverseRotate(velocity, m_pBoat->m_shapeTransform).X();
 
 	// the front (+z) and the back corner furthest towards the slide
 	int chosen[2] = { -1, -1 };
 	float chosenX[2] = { 0.0f, 0.0f };
 	for (unsigned int i = 0; i < kNumCorners; ++i)
 	{
-		const unsigned int end = local[i].Z() > 0.0f ? 0 : 1;
 		const float x = local[i].X();
-		if (chosen[end] == -1 || (slide > 0.0f && chosenX[end] < x) || (slide < 0.0f && x < chosenX[end]))
+		if (local[i].Z() > 0.0f)
 		{
-			chosen[end] = static_cast<int>(i);
-			chosenX[end] = x;
+			if (chosen[0] == -1 || (slide > 0.0f && x > chosenX[0]) || (slide < 0.0f && x < chosenX[0]))
+			{
+				chosen[0] = static_cast<int>(i);
+				chosenX[0] = x;
+			}
+		}
+		else
+		{
+			if (chosen[1] == -1 || (slide > 0.0f && x > chosenX[1]) || (slide < 0.0f && x < chosenX[1]))
+			{
+				chosen[1] = static_cast<int>(i);
+				chosenX[1] = x;
+			}
 		}
 	}
 	if (chosen[0] == -1 || chosen[1] == -1)
@@ -609,7 +609,7 @@ void BoatBuoyancy::ApplyLateralDragForces()
 		return;
 	}
 
-	const float coefficient = setup->m_mCLateralDragCoeff.GetSplineValue(m_submergedRatio);
+	const float coefficient = m_pSetup->m_mCLateralDragCoeff.GetSplineValue(m_submergedRatio);
 	SlVector4 directions[2];
 	SlVector4 arms[2];
 	float speeds[2];
@@ -623,11 +623,11 @@ void BoatBuoyancy::ApplyLateralDragForces()
 			speeds[end] = 0.0f;
 			continue;
 		}
-		arms[end] = SlVec(corner.m_water.m_surface) - SlVec(boat->m_shapeTransform.row[3]);
+		arms[end] = SlVec(corner.m_water.m_surface) - SlVec(m_pBoat->m_shapeTransform.row[3]);
 		const SlVec normal(corner.m_water.m_surfaceNormal);
-		const SlVec along = Normalise3(Cross3(SlVec(boat->m_shapeTransform.row[0]), normal));
+		const SlVec along = Normalise3(Cross3(SlVec(m_pBoat->m_shapeTransform.row[0]), normal));
 		directions[end] = Normalise3(Cross3(normal, along));
-		const SlVec at = Cross3(SlVec(boat->m_velocity.m_angular), SlVec(arms[end])) + SlVec(boat->m_velocity.m_linear) - SlVec(m_flowAcross);
+		const SlVec at = Cross3(SlVec(m_pBoat->m_velocity.m_angular), SlVec(arms[end])) + SlVec(m_pBoat->m_velocity.m_linear) - SlVec(m_flowAcross);
 		speeds[end] = Dot3(at, SlSimdMath::SlVec(directions[end])).X();
 		if (speeds[end] * slide < 0.0f)
 		{
@@ -636,32 +636,42 @@ void BoatBuoyancy::ApplyLateralDragForces()
 	}
 
 	// the faster end limited to the side speed, the other scaled with it
-	const unsigned int faster = fabsf(speeds[0]) <= fabsf(speeds[1]);
+	const unsigned int faster = fabsf(speeds[1]) < fabsf(speeds[0]) ? 0 : 1;
 	const unsigned int slower = faster == 0;
 	const float unlimited[2] = { speeds[0], speeds[1] };
-	const float maxSide = setup->m_mFLateralDragMaxSideSpeed;
-	if (maxSide < speeds[faster])
+	if (speeds[faster] > m_pSetup->m_mFLateralDragMaxSideSpeed)
 	{
-		speeds[slower] = maxSide * fabsf(speeds[slower] / speeds[faster]);
-		speeds[faster] = maxSide;
+		const float ratio = speeds[slower] / speeds[faster];
+		speeds[faster] = m_pSetup->m_mFLateralDragMaxSideSpeed;
+		speeds[slower] = speeds[faster] * fabsf(ratio);
 	}
-	if (speeds[faster] < -maxSide)
+	const float minSide = -m_pSetup->m_mFLateralDragMaxSideSpeed;
+	if (speeds[faster] < minSide)
 	{
-		speeds[slower] = -maxSide * fabsf(speeds[slower] / speeds[faster]);
-		speeds[faster] = -maxSide;
+		const float ratio = speeds[slower] / speeds[faster];
+		speeds[faster] = minSide;
+		speeds[slower] = speeds[faster] * fabsf(ratio);
 	}
 
 	// what the limit took off, at the centre of mass
-	const float fasterSign = unlimited[faster] >= 0.0f ? 1.0f : -1.0f;
-	const float slowerSign = unlimited[slower] >= 0.0f ? 1.0f : -1.0f;
-	float excess = (fabsf(unlimited[slower]) - fabsf(speeds[slower])) * slowerSign
-		+ (fabsf(unlimited[faster]) - fabsf(speeds[faster])) * fasterSign + 0.0f;
-	const float maxCentre = setup->m_mFLateralDragMaxSideSpeedCOM + setup->m_mFLateralDragMaxSideSpeedCOM;
-	excess = excess < -maxCentre ? -maxCentre : (maxCentre < excess ? maxCentre : excess);
+	float excess = 0.0f;
+	const float fasterSign = unlimited[faster] < 0.0f ? -1.0f : 1.0f;
+	excess += (fabsf(unlimited[faster]) - fabsf(speeds[faster])) * fasterSign;
+	const float slowerSign = unlimited[slower] < 0.0f ? -1.0f : 1.0f;
+	excess += (fabsf(unlimited[slower]) - fabsf(speeds[slower])) * slowerSign;
+	const float maxCentre = m_pSetup->m_mFLateralDragMaxSideSpeedCOM + m_pSetup->m_mFLateralDragMaxSideSpeedCOM;
+	if (excess < -maxCentre)
+	{
+		excess = -maxCentre;
+	}
+	else if (excess > maxCentre)
+	{
+		excess = maxCentre;
+	}
 	(SlVec::Splat(-GetDragForceV(excess, m_density, coefficient)) * SlVec(directions[faster])).Store(m_lateralForce);
 	if (m_applyDrag != 0)
 	{
-		boat->AddWorldForce(m_lateralForce);
+		m_pBoat->AddWorldForce(m_lateralForce);
 	}
 
 	for (unsigned int end = 0; end < 2; ++end)
@@ -673,24 +683,25 @@ void BoatBuoyancy::ApplyLateralDragForces()
 		}
 		const float drag = -GetDragForceV(speeds[end], corner.m_water.m_density, coefficient);
 		(SlVec::Splat(drag) * SlVec(directions[end])).Store(m_lateralForces[end]);
-		if (boat->m_upsideDown != 0)
+		if (m_pBoat->m_upsideDown != 0)
 		{
 			continue;
 		}
 		const SlVec normal(corner.m_water.m_surfaceNormal);
 		const float height = Dot3(SlSimdMath::SlVec(arms[end]), normal).X();
-		if (height < 0.0f && setup->m_mBNeverApplyBelowCOM != 0)
+		if (height < 0.0f && m_pSetup->m_mBNeverApplyBelowCOM != 0)
 		{
 			antiRoll = 1.0f;
 		}
-		(SlVec(arms[end]) - SlVec::Splat(height * antiRoll) * normal).Store(m_lateralPositions[end]);
+		arms[end] = SlVec(arms[end]) - SlVec::Splat(height * antiRoll) * normal;
+		m_lateralPositions[end] = arms[end];
 		if (m_applyDrag != 0)
 		{
-			boat->AddWorldForce(m_lateralForces[end], m_lateralPositions[end]);
+			m_pBoat->AddWorldForce(m_lateralForces[end], m_lateralPositions[end]);
 		}
 		else
 		{
-			boat->AddWorldTorque(m_lateralForces[end], m_lateralPositions[end]);
+			m_pBoat->AddWorldTorque(m_lateralForces[end], m_lateralPositions[end]);
 		}
 	}
 }

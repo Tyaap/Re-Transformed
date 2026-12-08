@@ -1,28 +1,26 @@
-// SeMaterial_Tasks.cpp: split from SeMaterial.cpp (the Wii U object SeMaterial_Tasks holds these functions).
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterial.h"
-
+#include "SeMaterial.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlRender/Common/SlRenderCommand.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlRender/Common/SlRenderState.h"
-#include "SeRender/Common/SeTexture.h"
+#include "SeTexture.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterialShaders.h"
+#include "SeMaterialShaders.h"
 
 // Render thread: the four user default materials OnCreateObjects_RT_Task registered go again, in
 // the opposite order, and the two debug materials are dropped.
@@ -55,9 +53,9 @@ void SeMaterialManager::OnCreateObjects_RT_Task(SlRenderContext& context, void*)
 		g_SeUserDefaultMaterial3_Data2, g_SeUserDefaultMaterial3_Size2);
 
 	SlSamplerState sampler;
-	sampler.SetMagFilter(1);
-	sampler.SetMinFilter(1);
-	sampler.SetMipFilter(1);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
 	sampler.SetMaxAnisotropy(0);
 
 	SlRenderState state;

@@ -1,18 +1,18 @@
-#include "SlPhysics/Common/Shared/SlPhysicsBody.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysicsBody.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlRender/Common/SlInterlocked.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlPhysics/Common/SlPhysicsRigidBody.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysicsArray.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
 
 namespace
 {
@@ -112,9 +112,8 @@ void SlBody::UpdateVelocity(float dt)
 	{
 		return;
 	}
-	SlPhysTransformRate& rate = m_velocity;
-	PredictLinearVelocity(rate, dt, m_force);
-	PredictAngularVelocity(rate, dt, m_torque);
+	PredictLinearVelocity(m_velocity, dt, m_force);
+	PredictAngularVelocity(m_velocity, dt, m_torque);
 }
 
 void SlBody::UpdatePosition(float dt)
@@ -135,42 +134,40 @@ void SlBody::UpdatePosition(float dt)
 void SlBody::SetWorldTransformInternal(const SlSimdMath::SlMatrix4& transform, unsigned int atCentreOfMass)
 {
 	using namespace SlSimdMath;
-	SlMatrix4& m = m_bodyTransform;
-	CopyMatrix(m, transform);
-	// each row scaled to unit length, the length it had the scale (its squared length, summed again from the same
-	// products, times the inverse length)
+	CopyMatrix(m_bodyTransform, transform);
+	// each row scaled to unit length; the old length (its squared length times the inverse length) is the scale
 	{
-		const SlVec v(m.row[0]);
+		const SlVec v(m_bodyTransform.row[0]);
 		const SlVec inverse = SplatX(InvLength(Dot3(v, v)));
 		const float length = (Dot3(v, v) * inverse).X();
-		(v * inverse).Store(m.row[0]);
+		(v * inverse).Store(m_bodyTransform.row[0]);
 		m_scale.X() = length;
 	}
 	{
-		const SlVec v(m.row[1]);
+		const SlVec v(m_bodyTransform.row[1]);
 		const SlVec inverse = SplatX(InvLength(Dot3(v, v)));
 		const float length = (Dot3(v, v) * inverse).X();
-		(v * inverse).Store(m.row[1]);
+		(v * inverse).Store(m_bodyTransform.row[1]);
 		m_scale.Y() = length;
 	}
 	{
-		const SlVec v(m.row[2]);
+		const SlVec v(m_bodyTransform.row[2]);
 		const SlVec inverse = SplatX(InvLength(Dot3(v, v)));
 		const float length = (Dot3(v, v) * inverse).X();
-		(v * inverse).Store(m.row[2]);
+		(v * inverse).Store(m_bodyTransform.row[2]);
 		m_scale.Z() = length;
 	}
 	if (atCentreOfMass == 0)
 	{
 		const SlVec c(&m_shapeOffset.X());
-		(SplatY(c) * m.row[1] + SplatX(c) * m.row[0] + SplatZ(c) * m.row[2] + m.row[3]).Store(m.row[3]);
+		(SplatY(c) * m_bodyTransform.row[1] + SplatX(c) * m_bodyTransform.row[0] + SplatZ(c) * m_bodyTransform.row[2] + m_bodyTransform.row[3]).Store(m_bodyTransform.row[3]);
 	}
-	SetW(SlVec(m.row[3]), SlVec(cOne)).Store(m.row[3]);
+	SetW(SlVec(m_bodyTransform.row[3]), SlVec(cOne)).Store(m_bodyTransform.row[3]);
 	UpdateBaseClassTransform(1);
 }
 
-// SetWorldTransform: the transform set (and its velocity reset, the 1), the previous transform
-// made the current one and the constraints reset.
+// ResetWorldTransform: the transform is set as already at the centre of mass, the previous transform is
+// made the current one and the constraints are reset.
 void SlBody::ResetWorldTransform(const SlSimdMath::SlMatrix4& transform)
 {
 	SetWorldTransformInternal(transform, 1);
@@ -178,7 +175,7 @@ void SlBody::ResetWorldTransform(const SlSimdMath::SlMatrix4& transform)
 	ResetConstraints();
 }
 
-void SlBody_SetInertia(SlBody* body, const float* inertia);              // 0x0042DC80
+void SlBody_SetInertia(SlBody* body, const float* inertia);  // 0x0042DC80
 
 void SlBody::SetMass(float mass)
 {
@@ -205,10 +202,9 @@ void SlBody::SetMass(float mass)
 	SlBody_SetInertia(this, &inertia.X());
 }
 
-// Integrate: one step: the external forces are applied, the velocity and the
+// one step: the external forces are applied, the velocity and the
 // position move on by the step's time and the accumulated force, torque and
 // impulse clear.
-
 void SlBody::Integrate(const SlBodyTimeStep& step)
 {
 	ApplyAllExternalForces(step);
@@ -219,7 +215,7 @@ void SlBody::Integrate(const SlBodyTimeStep& step)
 	m_maxImpulse = g_SlVector4_Zero;
 }
 
-SlSimdMath::SlMatrix4 g_SlBody_DefaultInertia;                                   // 0x00E9A470
+SlSimdMath::SlMatrix4 g_SlBody_DefaultInertia;  // 0x00E9A470
 
 // a new world matrix that also becomes the previous one (no motion between them), the constraints
 // starting over
@@ -263,7 +259,6 @@ SlBody::SlBody()
 	Reset();
 }
 
-// the constraint array goes back to the physics allocator, then the collision object goes
 SlBody::~SlBody()
 {
 }
@@ -284,9 +279,8 @@ void SlBody::ApplyBodyTorqueImpulse(const SlSimdMath::SlVector4& impulse, const 
 	if (IsDynamic())
 	{
 		const SlSimdMath::SlVec torque = SlSimdMath::Cross3(SlSimdMath::SlVec(arm), SlSimdMath::SlVec(impulse));
-		SlSimdMath::SlVector4& angular = m_velocity.m_angular;
-		angular = SlSimdMath::TransformNormal(torque, m_inertia) + SlSimdMath::SlVec(angular);
-		angular = SlSimdMath::SetW(SlSimdMath::SlVec(angular), SlSimdMath::SlVec(g_SlVector4_Zero));
+		m_velocity.m_angular = SlSimdMath::TransformNormal(torque, m_inertia) + SlSimdMath::SlVec(m_velocity.m_angular);
+		m_velocity.m_angular = SlSimdMath::SetW(SlSimdMath::SlVec(m_velocity.m_angular), SlSimdMath::SlVec(g_SlVector4_Zero));
 	}
 }
 
@@ -296,8 +290,7 @@ void SlBody::ApplyBodyWorldImpulse(const SlSimdMath::SlVector4& impulse, const S
 {
 	if (IsDynamic())
 	{
-		SlSimdMath::SlVector4& linear = m_velocity.m_linear;
-		linear = SlSimdMath::SlVec::Splat(m_inverseMass) * SlSimdMath::SlVec(impulse) + SlSimdMath::SlVec(linear);
+		m_velocity.m_linear = SlSimdMath::SlVec::Splat(m_inverseMass) * SlSimdMath::SlVec(impulse) + SlSimdMath::SlVec(m_velocity.m_linear);
 		ApplyBodyTorqueImpulse(impulse, arm);
 		UpdateMaxImpulse(impulse);
 	}
@@ -544,8 +537,7 @@ void SlBody_SetInertia(SlBody* body, const float* inertia)
 	SlBody_UpdateWorldInertia(body);
 }
 
-// the velocity change the solver gathered made the body's velocity (in line in SlPhysicsSolver::WriteSolverResults
-// across objects, /GL)
+// the velocity change the solver gathered made the body's velocity
 void SlBody::SolverWriteVelocities()
 {
 	(SlSimdMath::SlVec(m_velocity.m_linear) + m_impulseVelocity.m_linear).Store(m_velocity.m_linear);
@@ -554,7 +546,7 @@ void SlBody::SolverWriteVelocities()
 	m_impulseVelocity.m_angular = g_SlVector4_Zero;
 }
 
-// GetRateFromTransforms: the linear rate is the move from previous to current, the angular rate the Euler angles of
+// the linear rate is the move from previous to current, the angular rate the Euler angles of
 // the turn between them (current's inverse times previous, both made orthonormal first), each times the time scale.
 void SlBody::GetRateFromTransforms(const SlSimdMath::SlMatrix4& current, const SlSimdMath::SlMatrix4& previous,
 	const SlSimdMath::SlVector4& timeScale, SlPhysTransformRate& rate)

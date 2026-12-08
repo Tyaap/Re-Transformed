@@ -1,35 +1,30 @@
-// Ten racer name tags (HUD object row 0x1B; the tags use rows 0x1C..0x25 and the hash tables at
-// 0x00B751A8, 0x48 bytes each; 16-byte aligned blocks of 0xEC bytes). Reset gives each active racer
+// Ten racer name tags (HUD object row 0x1B; the tags use rows 0x1C..0x25). Reset gives each active racer
 // its tag. SetParams hands each tag the first unused parameter record whose racer or
 // second key matches the tag's; tags that get none get a cleared record.
-//
-// g_HUDNameTagHashes and the record offsets' names are
-// descriptive.
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "HUDObject_NameTag.h"
 #include "HUDObject_NameTagGroup.h"
-
 #include "NameTagSumoToolHashes.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class RacerInfo;
 
-extern const HUD::NameTagSumoToolHashes g_HUDNameTagHashes[10];    // 0x00B751A8
+extern const HUD::NameTagSumoToolHashes g_HUDNameTagHashes[10];  // 0x00B751A8
 // sprite indices of the name-tag parts, one record per racer slot (each field steps by 1)
 const HUD::NameTagSumoToolHashes g_HUDNameTagHashes[10] =
 {
-	{ 0x44, 0x3A, 0x4E, 0x58, 0x62, 0x6C, 0x26, 0x30, 0x76, 0x80, 0x94, 0x9E, 0xA8, 0xB2, 0xBC, 0xD0, 0xC6, 0x8A },
-	{ 0x45, 0x3B, 0x4F, 0x59, 0x63, 0x6D, 0x27, 0x31, 0x77, 0x81, 0x95, 0x9F, 0xA9, 0xB3, 0xBD, 0xD1, 0xC7, 0x8B },
-	{ 0x46, 0x3C, 0x50, 0x5A, 0x64, 0x6E, 0x28, 0x32, 0x78, 0x82, 0x96, 0xA0, 0xAA, 0xB4, 0xBE, 0xD2, 0xC8, 0x8C },
-	{ 0x47, 0x3D, 0x51, 0x5B, 0x65, 0x6F, 0x29, 0x33, 0x79, 0x83, 0x97, 0xA1, 0xAB, 0xB5, 0xBF, 0xD3, 0xC9, 0x8D },
-	{ 0x48, 0x3E, 0x52, 0x5C, 0x66, 0x70, 0x2A, 0x34, 0x7A, 0x84, 0x98, 0xA2, 0xAC, 0xB6, 0xC0, 0xD4, 0xCA, 0x8E },
-	{ 0x49, 0x3F, 0x53, 0x5D, 0x67, 0x71, 0x2B, 0x35, 0x7B, 0x85, 0x99, 0xA3, 0xAD, 0xB7, 0xC1, 0xD5, 0xCB, 0x8F },
-	{ 0x4A, 0x40, 0x54, 0x5E, 0x68, 0x72, 0x2C, 0x36, 0x7C, 0x86, 0x9A, 0xA4, 0xAE, 0xB8, 0xC2, 0xD6, 0xCC, 0x90 },
-	{ 0x4B, 0x41, 0x55, 0x5F, 0x69, 0x73, 0x2D, 0x37, 0x7D, 0x87, 0x9B, 0xA5, 0xAF, 0xB9, 0xC3, 0xD7, 0xCD, 0x91 },
-	{ 0x4C, 0x42, 0x56, 0x60, 0x6A, 0x74, 0x2E, 0x38, 0x7E, 0x88, 0x9C, 0xA6, 0xB0, 0xBA, 0xC4, 0xD8, 0xCE, 0x92 },
-	{ 0x4D, 0x43, 0x57, 0x61, 0x6B, 0x75, 0x2F, 0x39, 0x7F, 0x89, 0x9D, 0xA7, 0xB1, 0xBB, 0xC5, 0xD9, 0xCF, 0x93 }
+	{ 68, 58, 78, 88, 98, 108, 38, 48, 118, 128, 148, 158, 168, 178, 188, 208, 198, 138 },
+	{ 69, 59, 79, 89, 99, 109, 39, 49, 119, 129, 149, 159, 169, 179, 189, 209, 199, 139 },
+	{ 70, 60, 80, 90, 100, 110, 40, 50, 120, 130, 150, 160, 170, 180, 190, 210, 200, 140 },
+	{ 71, 61, 81, 91, 101, 111, 41, 51, 121, 131, 151, 161, 171, 181, 191, 211, 201, 141 },
+	{ 72, 62, 82, 92, 102, 112, 42, 52, 122, 132, 152, 162, 172, 182, 192, 212, 202, 142 },
+	{ 73, 63, 83, 93, 103, 113, 43, 53, 123, 133, 153, 163, 173, 183, 193, 213, 203, 143 },
+	{ 74, 64, 84, 94, 104, 114, 44, 54, 124, 134, 154, 164, 174, 184, 194, 214, 204, 144 },
+	{ 75, 65, 85, 95, 105, 115, 45, 55, 125, 135, 155, 165, 175, 185, 195, 215, 205, 145 },
+	{ 76, 66, 86, 96, 106, 116, 46, 56, 126, 136, 156, 166, 176, 186, 196, 216, 206, 146 },
+	{ 77, 67, 87, 97, 107, 117, 47, 57, 127, 137, 157, 167, 177, 187, 197, 217, 207, 147 }
 };
 
 namespace HUD
@@ -54,16 +49,16 @@ namespace HUD
 		m_tags[7] = 0;
 		m_tags[8] = 0;
 		m_tags[9] = 0;
-		m_tags[0] = new (0x10) HUDObject_NameTag("NameTag0", index, HUD::HUD_OBJ_OPPONENT_MARKER0, g_HUDNameTagHashes[0]);
-		m_tags[1] = new (0x10) HUDObject_NameTag("NameTag1", index, HUD::HUD_OBJ_OPPONENT_MARKER1, g_HUDNameTagHashes[1]);
-		m_tags[2] = new (0x10) HUDObject_NameTag("NameTag2", index, HUD::HUD_OBJ_OPPONENT_MARKER2, g_HUDNameTagHashes[2]);
-		m_tags[3] = new (0x10) HUDObject_NameTag("NameTag3", index, HUD::HUD_OBJ_OPPONENT_MARKER3, g_HUDNameTagHashes[3]);
-		m_tags[4] = new (0x10) HUDObject_NameTag("NameTag4", index, HUD::HUD_OBJ_OPPONENT_MARKER4, g_HUDNameTagHashes[4]);
-		m_tags[5] = new (0x10) HUDObject_NameTag("NameTag5", index, HUD::HUD_OBJ_OPPONENT_MARKER5, g_HUDNameTagHashes[5]);
-		m_tags[6] = new (0x10) HUDObject_NameTag("NameTag6", index, HUD::HUD_OBJ_OPPONENT_MARKER6, g_HUDNameTagHashes[6]);
-		m_tags[7] = new (0x10) HUDObject_NameTag("NameTag7", index, HUD::HUD_OBJ_OPPONENT_MARKER7, g_HUDNameTagHashes[7]);
-		m_tags[8] = new (0x10) HUDObject_NameTag("NameTag8", index, HUD::HUD_OBJ_OPPONENT_MARKER8, g_HUDNameTagHashes[8]);
-		m_tags[9] = new (0x10) HUDObject_NameTag("NameTag9", index, HUD::HUD_OBJ_OPPONENT_MARKER9, g_HUDNameTagHashes[9]);
+		m_tags[0] = new (16) HUDObject_NameTag("NameTag0", index, HUD::HUD_OBJ_OPPONENT_MARKER0, g_HUDNameTagHashes[0]);
+		m_tags[1] = new (16) HUDObject_NameTag("NameTag1", index, HUD::HUD_OBJ_OPPONENT_MARKER1, g_HUDNameTagHashes[1]);
+		m_tags[2] = new (16) HUDObject_NameTag("NameTag2", index, HUD::HUD_OBJ_OPPONENT_MARKER2, g_HUDNameTagHashes[2]);
+		m_tags[3] = new (16) HUDObject_NameTag("NameTag3", index, HUD::HUD_OBJ_OPPONENT_MARKER3, g_HUDNameTagHashes[3]);
+		m_tags[4] = new (16) HUDObject_NameTag("NameTag4", index, HUD::HUD_OBJ_OPPONENT_MARKER4, g_HUDNameTagHashes[4]);
+		m_tags[5] = new (16) HUDObject_NameTag("NameTag5", index, HUD::HUD_OBJ_OPPONENT_MARKER5, g_HUDNameTagHashes[5]);
+		m_tags[6] = new (16) HUDObject_NameTag("NameTag6", index, HUD::HUD_OBJ_OPPONENT_MARKER6, g_HUDNameTagHashes[6]);
+		m_tags[7] = new (16) HUDObject_NameTag("NameTag7", index, HUD::HUD_OBJ_OPPONENT_MARKER7, g_HUDNameTagHashes[7]);
+		m_tags[8] = new (16) HUDObject_NameTag("NameTag8", index, HUD::HUD_OBJ_OPPONENT_MARKER8, g_HUDNameTagHashes[8]);
+		m_tags[9] = new (16) HUDObject_NameTag("NameTag9", index, HUD::HUD_OBJ_OPPONENT_MARKER9, g_HUDNameTagHashes[9]);
 	}
 
 	HUDObject_NameTagGroup::~HUDObject_NameTagGroup()
@@ -211,7 +206,7 @@ namespace HUD
 
 	void HUDObject_NameTagGroup::SetName(unsigned int index, const char* name)
 	{
-		if (static_cast<int>(index) >= 0 && index < 10)
+		if (static_cast<int>(index) >= 0 && index < kNumTags)
 		{
 			m_tags[index]->SetName(name);
 		}
@@ -219,7 +214,7 @@ namespace HUD
 
 	void HUDObject_NameTagGroup::ResetTags()
 	{
-		for (unsigned int i = 0; i < 10; ++i)
+		for (unsigned int i = 0; i < kNumTags; ++i)
 		{
 			m_tags[i]->Refresh();
 		}
@@ -227,7 +222,7 @@ namespace HUD
 
 	void HUDObject_NameTagGroup::SetTagValues(unsigned int index, int info, int name)
 	{
-		if (static_cast<int>(index) >= 0 && index < 10)
+		if (static_cast<int>(index) >= 0 && index < kNumTags)
 		{
 			m_tags[index]->SetRacerInfo(info, reinterpret_cast<const char*>(name));
 		}
@@ -235,7 +230,7 @@ namespace HUD
 
 	void HUDObject_NameTagGroup::UpdateRacer(Racer* racer)
 	{
-		for (unsigned int i = 0; i < 10; ++i)
+		for (unsigned int i = 0; i < kNumTags; ++i)
 		{
 			if (m_tags[i]->m_pRacer == racer)
 			{

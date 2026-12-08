@@ -1,22 +1,16 @@
-// Names: the data members are named after the XML attribute strings that serialise them
-// ("BoostLevel" -> m_boostLevel and so on), so those are original data names in member form.
-// Guesses: m_type, m_pName, m_accelPressMax (0x10 is never serialised, see Serialise),
-// GetBoostDuration / GetBoostLevel, the kGameMode_*
-// and k* constants, all parameter and local names, and the meaning of the SlXML::Access*
-// trailing arguments (flags; minimum, maximum, step).
+// Names: the data members are named after the XML attribute strings that serialise them ("BoostLevel" -> m_boostLevel
+// and so on), so those are original data names in member form. Guesses: m_type, m_pName, m_accelPressMax (0x10 is
+// never serialised, see Serialise), GetBoostDuration / GetBoostLevel, the kGameMode_* and k* constants, all parameter
+// and local names, and the meaning of the SlXML::Access* trailing arguments (flags; minimum, maximum, step).
 // BoostTypeDataDefault::m_useCameraEffects (the constructor's last argument) is named after
 // BoostSystemSetup::GetUseCameraEffects, which returns it.
-#include "Libraries/Race/Source/BoostTypeSetup.h"
-
+#include "BoostTypeSetup.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "GameEventTypeHashes.h"
+#include "GameDatabase.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
-
-// RaceHandler::m_pCurrentEvent. The layout of the event is not recovered; its
-// first word is the hashed game mode id, which is all this file reads.
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 
@@ -63,6 +57,7 @@ void BoostTypeDataPad::Serialise(SlXMLAttribute* parent, const char* name, unsig
 	SlXML::AccessU32(attribute, "BoostLevelRace", &m_boostLevelRace, flags, kBoostLevelMin, kBoostLevelMax);
 }
 
+// the race game modes take the race level, the others the general level (by the current event's name hash)
 unsigned int BoostTypeDataPad::GetLevel() const
 {
 	const unsigned int gameMode = RaceHandler::m_pCurrentEvent->m_nameHash;

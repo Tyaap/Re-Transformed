@@ -1,18 +1,8 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: the parameter names, the criHeap_Alloc / criHeap_Free parameter types
-// (only their names are known), kDefaultHeapType and all locals.
-//
 // Every allocation is made 4 bytes larger than asked for; the heap it came from is stored in
 // those last 4 bytes so that operator delete (which is given the object size) can find it.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriAllocator.h"
 #include <string.h>
-
-extern "C"
-{
-	// 0x008F625D (cri_heap.c): cdecl, five stack arguments
-	// 0x008F62A7 (cri_heap.c): cdecl, two stack arguments
-}
 
 namespace
 {

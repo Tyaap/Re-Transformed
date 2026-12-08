@@ -2,7 +2,6 @@
 #include "SlScenePassThroughTask.h"
 #include "SlResPtr.h"
 #include "SlRender/Common/SlTexture.h"
-#include <new>
 #include "SlSceneTask.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialBinding.h"
@@ -14,8 +13,9 @@
 #include "SlCore/Common/SlStringT.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
+#include <new>
 
 class SlSceneManager;
 
@@ -38,15 +38,14 @@ void SlScenePassThroughTask::Process(SlRenderContext& context, SlSceneManager*)
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
 	SlRenderer::PushViewport(context, m_viewport);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(1);
-	sampler.SetMagFilter(1);
-	sampler.SetMipFilter(1);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_material->SetTexture(context, 0, &m_source);
 	m_material->SetSamplerState(context, 0, sampler);
-	SlConstantBuffer* const buffer = m_material->m_pConstantBuffers[0];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_material->LockConstants(context, 0);
 	int width;
 	int height;
 	m_source->m_platform.GetSize(&width, &height);
@@ -54,10 +53,7 @@ void SlScenePassThroughTask::Process(SlRenderContext& context, SlSceneManager*)
 	constants[1] = 0.5f / static_cast<float>(height);
 	constants[2] = 0.0f;
 	constants[3] = 0.0f;
-	if (m_material->m_pConstantBuffers[0] != 0)
-	{
-		m_material->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	m_material->UnlockConstants(0);
 	m_material->Set(context, 0, 0);
 	SlRenderState state;
 	state.m_masks[0] = 0x3C000000;
@@ -136,7 +132,7 @@ int SlScenePassThroughTask::Id() const  // 0x00642A70
 
 int SlScenePassThroughTask::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(SlScenePassThroughTask::Id()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlScenePassThroughTask::Id()) || id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // The source and the target, the quad, the pass-through material and the viewport and scissor
@@ -149,7 +145,8 @@ void SlScenePassThroughTask::Init(SlRenderContext& context, const PassTexturePtr
 	m_quad = CreateScreenQuad(context);
 	m_material = SlMaterial2_Allocate();
 	{
-		const PassMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(FnvHashString("passthrough.material"), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const PassMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(FnvHashString("passthrough.material"),
+			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		m_material->Instance(context, found);
 	}
 	const unsigned int width = target->m_width;

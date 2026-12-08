@@ -1,19 +1,15 @@
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
 //
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files).
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "Libraries/Water/Common/WaterTrailDefinition.h"
+#include "WaterTrailDefinition.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "WaterShaderUtils.h"
@@ -22,11 +18,12 @@
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlSampler.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "WaterManager.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Water/Common/AfterburnerWaterShaderDefinition.h"
-#include "Libraries/Water/Common/WaterShaderData.h"
+#include "AfterburnerWaterShaderDefinition.h"
+#include "WaterShaderData.h"
+#include <xmmintrin.h>
 
 class SeMenu;
 
@@ -34,10 +31,10 @@ void WaterTrailDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeM
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiDiffTexHash", &m_diffuseTextureHash);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiNormTexHash", &m_normalTextureHash);
-	attributes->AddChild("UvScales", SeDataType(16, 0, 0x7FFFFFFF), &m_uvScales, 1, -1, -1, 0);
-	attributes->AddChild("UvVelocity", SeDataType(16, 0, 0x7FFFFFFF), &m_uvVelocity, 1, -1, -1, 0);
-	attributes->AddChild("Shadow", SeDataType(7, 0, 0x7FFFFFFF), &m_shadow, 1, -1, -1, 0);
-	attributes->AddChild("LightScale", SeDataType(7, 0, 0x7FFFFFFF), &m_lightScale, 1, -1, -1, 0);
+	attributes->AddChild("UvScales", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_uvScales, 1, -1, -1, 0);
+	attributes->AddChild("UvVelocity", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_uvVelocity, 1, -1, -1, 0);
+	attributes->AddChild("Shadow", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_shadow, 1, -1, -1, 0);
+	attributes->AddChild("LightScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_lightScale, 1, -1, -1, 0);
 	attributes->AddChild("LifeSpan", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_lifeSpan, 1, -1, -1, 0);
 	attributes->AddChild("Version", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_version, 1, -1, -1, 0);
 }
@@ -52,7 +49,7 @@ int WaterTrailDefinitionNode::OnScheduledForDeletion()
 }
 
 // the material every trail's own material instances
-SlResPtr<SlMaterial2> g_WaterTrailDefinition_Material;                 // 0x00EC0030
+SlResPtr<SlMaterial2> g_WaterTrailDefinition_Material;  // 0x00EC0030
 
 // registers the shader's data and finds the material: alpha blending, wrapping samplers
 void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
@@ -76,8 +73,8 @@ void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void
 		{
 			g_WaterTrailDefinition_Material->m_pStates->Set(state);
 		}
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(0);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Wrap);
 		g_WaterTrailDefinition_Material->SetSamplerState(context, 0, sampler);
 		sampler.SetSrgb(0);
 		g_WaterTrailDefinition_Material->SetSamplerState(context, 1, sampler);
@@ -90,7 +87,6 @@ void WaterTrailDefinitionNode::OnDestroyStaticData(SlRenderContext& context, voi
 	g_WaterTrailDefinition_Material = SlResPtr<SlMaterial2>();
 }
 
-// (the object in ESI)
 WaterTrailDefinitionNode::WaterTrailDefinitionNode()
 	: m_shadow(0.5f),
 	m_lightScale(0.5f),
@@ -119,7 +115,7 @@ int WaterTrailDefinitionNode::OnPostLoadResolve()
 	return WaterUtils_TextureReady(m_normalTexture, m_normalTextureHash) & diffuse;
 }
 
-// (definition in EAX, material in EDI) the definition's constants and textures
+//  the definition's constants and textures
 void WaterTrailDefinition_WriteConstants(const WaterTrailDefinitionNode* definition, SlResPtr<SlMaterial2>& material, SlRenderContext& context)
 {
 	if (material.Get() != 0)
@@ -144,7 +140,7 @@ void WaterTrailDefinition_WriteConstants(const WaterTrailDefinitionNode* definit
 	}
 }
 
-// (the reference in ECX) a new material for a trail, instanced from the shared one
+//  a new material for a trail, instanced from the shared one
 void __fastcall WaterTrailDefinition_InstanceMaterial(SlResPtr<SlMaterial2>& material, int, const WaterTrailDefinitionNode* definition, SlRenderContext& context)
 {
 	material = SlMaterial2_Allocate();

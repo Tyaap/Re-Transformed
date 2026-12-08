@@ -1,5 +1,5 @@
 #pragma once
-// SumoNet::NetCoalescePacket / NetOutCoalescePacket (hand-written): the packets for one machine gathered into one datagram. Each is a 6 bit type, a 2 bit
+// SumoNet::NetCoalescePacket / NetOutCoalescePacket: the packets for one machine gathered into one datagram. Each is a 6 bit type, a 2 bit
 // size class, its length in that class's bits (above the smaller classes' range), then its data;
 // voice data follows byte-aligned. The datagram is a 16 bit payload size, then the payload. Layout
 // from the code (1200 bytes); names from the original's symbols.
@@ -23,7 +23,7 @@ namespace SumoNet
 		static const unsigned char SIZE_BITS[NUM_SIZE_CLASSES]; // 0x00A61E38
 
 		// the longest packet (bits) a size class holds: each class counts on from the one below
-		static int GetMaxSize(int sizeClass);                   // 0x0047B3E0
+		static int GetMaxSize(int sizeClass);  // 0x0047B3E0
 	};
 
 	// a received packet (console build: SumoNetInCoalescePacket.cpp): a 16-bit length, the game data (the
@@ -33,11 +33,10 @@ namespace SumoNet
 	public:
 		NetInCoalescePacket(const unsigned char* data, int size);  // 0x00480180
 		bool RemovePacket(int& type, SumoNet::NetInPacket& packet);  // 0x004801F0
-		// in line only (console build names)
 		void Discard() { DiscardBits(GetBitsLeft()); }
 		bool GetVoicePacket(SumoNet::NetInPacket& packet) const { packet = m_voice; return packet.GetBitsLeft() != 0; }
 
-		SumoNet::NetInPacket m_voice;  // +0x10
+		SumoNet::NetInPacket m_voice; // +0x10
 	};
 
 	class NetOutCoalescePacket
@@ -56,11 +55,11 @@ namespace SumoNet
 			header.Write(0u, 16);
 		}
 
-		~NetOutCoalescePacket() {}                              // 0x0047B460 (in EAX)
+		~NetOutCoalescePacket() {}  // 0x0047B460
 
-		bool AddPacket(int type, const NetOutPacket& packet);   // 0x0047B480
-		static int GetPacketHeaderSize(int bits);               // 0x0047B590
-		bool AddVoicePacket(const NetOutPacket& packet);        // 0x0047B630
+		bool AddPacket(int type, const NetOutPacket& packet);  // 0x0047B480
+		static int GetPacketHeaderSize(int bits);  // 0x0047B590
+		bool AddVoicePacket(const NetOutPacket& packet);  // 0x0047B630
 
 		// nothing gathered: a zero size in the header and an empty payload
 		void Reset()
@@ -85,7 +84,7 @@ namespace SumoNet
 		}
 
 		unsigned char m_buffer[MAX_BYTES];
-		NetOutPacket m_header;                                  // +0x4B0: the payload size
-		NetOutPacket m_payload;                                 // +0x4C0
+		NetOutPacket m_header; // +0x4B0: the payload size
+		NetOutPacket m_payload; // +0x4C0
 	};
 }

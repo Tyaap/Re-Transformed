@@ -7,24 +7,20 @@
 // to the network type choice (by the lost connection pop-up), another when the screen is left backwards,
 // the name of the group whose animation ends the screen is kept, and the idle time (the announcer repeats
 // the prompt after 30 seconds).
-// Update inlines Navigate and a "highlight the track cell" step; they are written as calls here.
-// HideAllTrackStuff sits among cSingleRaceTrackSelect's functions (the two identical bodies).
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
-
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-
 #include "cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "cHeaderHelper.h"
 #include "cLicence.h"
 #include "cMouseMenuHelper.h"
 #include "cPartyPlayChooseNetType.h"
-#include "Libraries/Race/Source/Frontend/cPartyPlayDiffSelect.h"
+#include "cPartyPlayDiffSelect.h"
 #include "cPartyPlayGameModeSelect.h"
 #include "cPartyPlayTrackSelect.h"
 #include "cTimeAttackSelect.h"
@@ -32,7 +28,6 @@
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "GPEventInfo.h"
@@ -49,17 +44,17 @@
 #include "cLobby.h"
 #include "cMiniLeaderboard.h"
 #include "HotLapGhostData.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SumoNetOnlineId.h"
 #include "TimeAttackBoardCache.h"
-#include <stdio.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
+#include "cFrontEndScene.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
 
-unsigned int cPartyPlayTrackSelect::m_uiSelectedGP;                         // 0x00C529C8
-unsigned int cPartyPlayTrackSelect::m_uiSelectedGPTrack;                    // 0x00C529CC
+unsigned int cPartyPlayTrackSelect::m_uiSelectedGP;  // 0x00C529C8
+unsigned int cPartyPlayTrackSelect::m_uiSelectedGPTrack;  // 0x00C529CC
 
 namespace
 {
@@ -98,17 +93,17 @@ void cPartyPlayTrackSelect::Finish()
 {
 	if (m_backToNetType != 0)
 	{
-		::cPartyPlayChooseNetType* const scene = new ::cPartyPlayChooseNetType();
+		cPartyPlayChooseNetType* const scene = new cPartyPlayChooseNetType();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayChooseNetType", scene, 3);
 	}
 	else if (m_goBack != 0)
 	{
-		::cPartyPlayGameModeSelect* const scene = new ::cPartyPlayGameModeSelect();
+		cPartyPlayGameModeSelect* const scene = new cPartyPlayGameModeSelect();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayGameModeSelect", scene, 3);
 	}
 	else
 	{
-		::cPartyPlayDiffSelect* const scene = new ::cPartyPlayDiffSelect();
+		cPartyPlayDiffSelect* const scene = new cPartyPlayDiffSelect();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayDiffSelect", scene, 3);
 	}
 }
@@ -118,7 +113,7 @@ void cPartyPlayTrackSelect::SetTrackNewToFalse()
 {
 	if (m_uiSelectedGP == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		TrackInfo* const track = tracks[m_uiSelectedGPTrack >> 1];
 		if (track != 0)
 		{
@@ -136,7 +131,7 @@ void cPartyPlayTrackSelect::SetTrackNewToFalse()
 		}
 		return;
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const gp = gps[m_uiSelectedGP];
 	// (the grand prix lists the first seaside hill; the party play one is the second)
 	if (static_cast<unsigned int>(gp->m_events[m_uiSelectedGPTrack].m_track) == Hash("seasidehill"))
@@ -165,10 +160,10 @@ TrackInfo* cPartyPlayTrackSelect::GetSelectedTrack()
 {
 	if (m_uiSelectedGP == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		return tracks[m_uiSelectedGPTrack >> 1];
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const gp = gps[m_uiSelectedGP];
 	if (static_cast<unsigned int>(gp->m_events[m_uiSelectedGPTrack].m_track) == Hash("seasidehill"))
 	{
@@ -180,7 +175,7 @@ TrackInfo* cPartyPlayTrackSelect::GetSelectedTrack()
 // whether a grand prix's track (or its mirrored version) is unlocked
 int cPartyPlayTrackSelect::IsTrackSelectable(unsigned int gp, unsigned int track)
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[gp];
 	const unsigned int index = track;
 	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
@@ -198,7 +193,7 @@ int cPartyPlayTrackSelect::IsTrackSelectable(unsigned int gp, unsigned int track
 // whether any of a grand prix's tracks (or mirrored tracks) is unlocked
 int cPartyPlayTrackSelect::IsGPSelectable(unsigned int gp)
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	const GPInfo* const cup = gps[gp];
 	for (unsigned int track = 0; track < kTracksPerGP; ++track)
 	{
@@ -223,31 +218,26 @@ void cPartyPlayTrackSelect::OverrideTrackTextures(bool gpScene)
 	char name[50];
 	if (m_uiSelectedGP == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		const unsigned int cells = tracks.size() * 2;
 		for (unsigned int cell = 1; cell <= kTracksPerGP; ++cell)
 		{
 			if (cell - 1 >= cells)
 			{
-				sprintf_s(name, 0x32, gpScene ? "ALT_GP_SELECT\\TRACK_OPTION_%d" : "ALT_TRACK_SELECT\\TRACK_OPTION_%d", cell);
+				sprintf_s(name, sizeof(name), gpScene ? "ALT_GP_SELECT\\TRACK_OPTION_%d" : "ALT_TRACK_SELECT\\TRACK_OPTION_%d", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
 				continue;
 			}
 			TrackInfo* const track = tracks[(cell - 1) >> 1];
 			const bool mirrored = ((cell - 1) & 1) != 0;
-			sprintf_s(name, 0x32, titleFormat, cell);
-			{
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int bar = Hash("BUTTON_BAR");
-				const unsigned int title = Hash(track->m_pSumoToolRefString);
-				scenes->ChangeTextObjectString(Hash(name), title, bar);
-			}
-			sprintf_s(name, 0x32, iconFormat, cell);
+			sprintf_s(name, sizeof(name), titleFormat, cell);
+			ToolSceneManager()->ChangeTextObjectString(Hash(name), Hash(track->m_pSumoToolRefString), Hash("BUTTON_BAR"));
+			sprintf_s(name, sizeof(name), iconFormat, cell);
 			ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(mirrored ? track->m_dLCTrackImageMirrorHash : track->m_trackImageHash));
 			ToolSceneManager()->ShowObject(Hash(name), true);
-			sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
+			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 0x32, firstFormat, cell);
+			sprintf_s(name, sizeof(name), firstFormat, cell);
 			const bool isNew = mirrored ? track->m_mirrorUnlocked != 0 && track->m_mirrorNew != 0
 				: track->m_unlocked != 0 && track->m_new != 0;
 			if (isNew)
@@ -262,17 +252,14 @@ void cPartyPlayTrackSelect::OverrideTrackTextures(bool gpScene)
 		}
 		return;
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPEventInfo* slot = gps[m_uiSelectedGP]->m_events;
 	for (unsigned int cell = 1; cell <= kTracksPerGP; ++cell, ++slot)
 	{
-		sprintf_s(name, 0x32, titleFormat, cell);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int bar = Hash("BUTTON_BAR");
-			scenes->ChangeTextObjectString(Hash(name), static_cast<unsigned int>(slot->m_trackNameHash), bar);
-		}
-		sprintf_s(name, 0x32, iconFormat, cell);
+		sprintf_s(name, sizeof(name), titleFormat, cell);
+		ToolSceneManager()->ChangeTextObjectString(Hash(name), static_cast<unsigned int>(slot->m_trackNameHash),
+			Hash("BUTTON_BAR"));
+		sprintf_s(name, sizeof(name), iconFormat, cell);
 		ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(slot->m_trackImageHash));
 		if (IsTrackSelectable(m_uiSelectedGP, cell - 1) == 0)
 		{
@@ -283,17 +270,17 @@ void cPartyPlayTrackSelect::OverrideTrackTextures(bool gpScene)
 			else
 			{
 				ToolSceneManager()->HideObject(Hash(name), true);
-				sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
+				sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
 		}
 		else if (gpScene)
 		{
 			ToolSceneManager()->ShowObject(Hash(name), true);
-			sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
+			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
-		sprintf_s(name, 0x32, firstFormat, cell);
+		sprintf_s(name, sizeof(name), firstFormat, cell);
 		TrackInfo* const track = GameDatabase::GetTrack(static_cast<unsigned int>(slot->m_track));
 		if (track == 0)
 		{
@@ -340,7 +327,7 @@ void cPartyPlayTrackSelect::HideAllGpStuff()
 		}
 		else if (count <= 9)
 		{
-			sprintf_s(name, 0x32, "Notification_%d.tga", count);
+			sprintf_s(name, sizeof(name), "Notification_%d.tga", count);
 			ToolSceneManager()->SetNewTexture(Hash("ALT_GP_SELECT\\FIRST_ICON11"), Hash(name));
 		}
 		else
@@ -348,11 +335,11 @@ void cPartyPlayTrackSelect::HideAllGpStuff()
 			ToolSceneManager()->SetNewTexture(Hash("ALT_GP_SELECT\\FIRST_ICON11"), Hash("Notification_9Plus.tga"));
 		}
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	char icon[50];
 	for (unsigned int gp = 0; gp < kNumGPs; ++gp)
 	{
-		sprintf_s(icon, 0x32, "ALT_GP_SELECT\\FIRST_ICON%d", gp + 1);
+		sprintf_s(icon, sizeof(icon), "ALT_GP_SELECT\\FIRST_ICON%d", gp + 1);
 		const char* texture = 0;
 		if (FeGameDatabaseHelpers::IsGPUnlockedByIndex(gp) && FeGameDatabaseHelpers::IsGPNewByIndex(gp) != 0)
 		{
@@ -373,7 +360,7 @@ void cPartyPlayTrackSelect::HideAllGpStuff()
 		}
 		if (gp < 4)
 		{
-			sprintf_s(icon, 0x32, "ALT_GP_SELECT\\TRACK_PROGRESS_ICON_%d", gp + 1);
+			sprintf_s(icon, sizeof(icon), "ALT_GP_SELECT\\TRACK_PROGRESS_ICON_%d", gp + 1);
 			ToolSceneManager()->HideObject(Hash(icon), true);
 		}
 	}
@@ -389,7 +376,7 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			if (pos <= 4)
 			{
 				pos = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks().size() != 0 ? kDlcGP : pos + 5;
@@ -399,7 +386,7 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 				pos = pos == kDlcGP ? 7 : pos - 5;
 			}
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			if (pos <= 4)
 			{
 				pos += 5;
@@ -413,14 +400,14 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 				pos = pos != kDlcGP ? kDlcGP : 2;
 			}
 			break;
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			if (pos == kDlcGP)
 			{
 				return;
 			}
 			pos = pos == 0 ? 4 : (pos == 5 ? 9 : pos - 1);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			if (pos == kDlcGP)
 			{
 				return;
@@ -431,7 +418,7 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 		if (m_uiSelectedGP != kDlcGP)
 		{
 			// the highlighted grand prix is no longer new
-			const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+			const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 			GPInfo* const gp = gps[m_uiSelectedGP];
 			if (gp->m_new)
 			{
@@ -441,7 +428,7 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 	}
 	m_uiSelectedGP = pos;
 	char name[50];
-	sprintf_s(name, 0x32, "POS_%d", pos + 1);
+	sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 	// the highlight animation of a direction, played on an object
 	if (direction == 0)
@@ -452,16 +439,16 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, false);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, false);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, false);
 			break;
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, false);
 			break;
 		}
@@ -469,7 +456,7 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 	const unsigned int cells = (FeGameDatabaseHelpers::GetAllUnlockedDLCTracks().size() != 0 ? kNumGPs + 1 : kNumGPs);
 	for (unsigned int option = 0; option < cells; ++option)
 	{
-		sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION%d", option + 1);
+		sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION%d", option + 1);
 		if (direction == 0)
 		{
 			if (option == m_uiSelectedGP)
@@ -485,16 +472,16 @@ void cPartyPlayTrackSelect::Navigate(unsigned int direction)
 		{
 			switch (direction)
 			{
-			case ::cFrontEndManager::Button_Left:
+			case cFrontEndManager::Button_Left:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Right:
+			case cFrontEndManager::Button_Right:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Down:
+			case cFrontEndManager::Button_Down:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Up:
+			case cFrontEndManager::Button_Up:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 				break;
 			}
@@ -518,15 +505,15 @@ void cPartyPlayTrackSelect::OverrideTrophyTextures()
 	char texture[50];
 	for (unsigned int gp = 0; gp < 5; ++gp)
 	{
-		sprintf_s(object, 0x32, "ALT_GP_SELECT\\TROPHY%d", gp + 1);
-		sprintf_s(texture, 0x32, "Trophy_GP%d.tga", gp + 1);
+		sprintf_s(object, sizeof(object), "ALT_GP_SELECT\\TROPHY%d", gp + 1);
+		sprintf_s(texture, sizeof(texture), "Trophy_GP%d.tga", gp + 1);
 		ToolSceneManager()->SetNewTexture(Hash(object), Hash(texture));
 		if (IsGPSelectable(gp) == 0)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(object), Hash("Trophy_Locked.tga"));
 		}
-		sprintf_s(object, 0x32, "ALT_GP_SELECT\\TROPHY%d", gp + 6);
-		sprintf_s(texture, 0x32, "Trophy_GP%d_Mirror.tga", gp + 1);
+		sprintf_s(object, sizeof(object), "ALT_GP_SELECT\\TROPHY%d", gp + 6);
+		sprintf_s(texture, sizeof(texture), "Trophy_GP%d_Mirror.tga", gp + 1);
 		ToolSceneManager()->SetNewTexture(Hash(object), Hash(texture));
 		if (IsGPSelectable(gp + 5) == 0)
 		{
@@ -549,10 +536,7 @@ void cPartyPlayTrackSelect::PreUpdate()
 		OverrideTrophyTextures();
 		HideAllGpStuff();
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->ChangeTextObjectString(Hash("ALT_GP_SELECT\\TITLE_11"), Hash("WII_DLC_INFO"));
-		}
+		ToolSceneManager()->ChangeTextObjectString(Hash("ALT_GP_SELECT\\TITLE_11"), Hash("WII_DLC_INFO"));
 		Navigate(0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("MENUSCENE"), Hash("PARTYPLAY"), Hash("SUBHEADER_PARTYPLAYTRACKSELECT"), 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
@@ -567,15 +551,16 @@ void cPartyPlayTrackSelect::PreUpdate()
 			::cTouchMenuArea::AreaType_Touch, cells, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("ALT_TRACK_SELECT\\TRACK_BACK_%d"), 0x100, 1,
 			::cTouchMenuArea::AreaType_Touch, 4, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("ALT_GP_SELECT\\MIDD_BACK"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		::cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("ALT_GP_SELECT\\MIDD_BACK"),
+			::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
 		mouse->m_pListener = this;
 		mouse->Start();
-		::cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
+		cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->Start();
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int back = Hash("BACK");
 		const unsigned int select = Hash("SELECT");
@@ -608,7 +593,7 @@ void cPartyPlayTrackSelect::Update()
 		return;
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if (m_updateStep != ::cFrontEndScene::kStep_PopUp)
+	if (m_updateStep != cFrontEndScene::kStep_PopUp)
 	{
 		if (cLicence::m_bTriggeredLicence || m_state != kSceneState_Update)
 		{
@@ -618,7 +603,7 @@ void cPartyPlayTrackSelect::Update()
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), PartyPlay_LostConnectionPopupCallback, this, -1, 0,
 				0, -1, 0) != 0)
 		{
-			m_updateStep = ::cFrontEndScene::kStep_PopUp;
+			m_updateStep = cFrontEndScene::kStep_PopUp;
 			return;
 		}
 	}
@@ -627,7 +612,7 @@ void cPartyPlayTrackSelect::Update()
 	if (m_updateStep == kStep_Grid)
 	{
 		bool resetIdle = true;
-		if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+		if ((buttons & cFrontEndManager::Button_Accept) != 0)
 		{
 			if (m_uiSelectedGP == kDlcGP)
 			{
@@ -651,40 +636,40 @@ void cPartyPlayTrackSelect::Update()
 				resetIdle = false;
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+		else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 		{
 			m_goBack = 1;
 			PlaySound(kSound_Back, OutputRouting_Main);
 			NextState();
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+		else if ((buttons & cFrontEndManager::Button_Right) != 0)
 		{
 			if (m_uiSelectedGP != kDlcGP)
 			{
-				Navigate(::cFrontEndManager::Button_Right);
+				Navigate(cFrontEndManager::Button_Right);
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+		else if ((buttons & cFrontEndManager::Button_Left) != 0)
 		{
 			if (m_uiSelectedGP != kDlcGP)
 			{
-				Navigate(::cFrontEndManager::Button_Left);
+				Navigate(cFrontEndManager::Button_Left);
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Up) != 0)
+		else if ((buttons & cFrontEndManager::Button_Up) != 0)
 		{
-			Navigate(::cFrontEndManager::Button_Up);
+			Navigate(cFrontEndManager::Button_Up);
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Down) != 0)
+		else if ((buttons & cFrontEndManager::Button_Down) != 0)
 		{
-			Navigate(::cFrontEndManager::Button_Down);
+			Navigate(cFrontEndManager::Button_Down);
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+		else if ((buttons & cFrontEndManager::Button_Y) != 0)
 		{
 			PlaySound(kSound_Select, OutputRouting_Main);
-			::cLicence::SetLicenceType(false, 0);
-			::cLicence* const licence = new (kMemAlloc) ::cLicence();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+			cLicence::SetLicenceType(false, 0);
+			cLicence* const licence = new (kMemAlloc) cLicence();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 		}
 		else
 		{
@@ -719,12 +704,12 @@ void cPartyPlayTrackSelect::Update()
 			{
 				m_uiSelectedGPTrack = pos;
 				char name[50];
-				sprintf_s(name, 0x32, "POS_%d", pos + 1);
+				sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("START_UP_END"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
 				for (unsigned int option = 0; option < kTracksPerGP; ++option)
 				{
-					sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
+					sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
 					if (option == m_uiSelectedGPTrack)
 					{
 						ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("START_UP_END"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
@@ -744,12 +729,12 @@ void cPartyPlayTrackSelect::Update()
 	if (m_updateStep == kStep_Tracks)
 	{
 		const unsigned int pos = m_uiSelectedGPTrack;
-		if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+		if ((buttons & cFrontEndManager::Button_Accept) != 0)
 		{
 			if (m_uiSelectedGP == kDlcGP)
 			{
 				SetTrackNewToFalse();
-				const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+				const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 				TrackInfo* const track = tracks[m_uiSelectedGPTrack >> 1];
 				g_PartyPlaySelectedTrack = track;
 				bool mirrored;
@@ -779,7 +764,7 @@ void cPartyPlayTrackSelect::Update()
 			{
 				SetTrackNewToFalse();
 				PlaySound(kSound_Select, OutputRouting_Main);
-				const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+				const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 				GPEventInfo* const slot = &gps[m_uiSelectedGP]->m_events[m_uiSelectedGPTrack];
 				unsigned int hash = static_cast<unsigned int>(slot->m_track);
 				if (hash == Hash("seasidehill"))
@@ -802,11 +787,11 @@ void cPartyPlayTrackSelect::Update()
 		else
 		{
 			bool resetIdle = true;
-			// the track cells are two rows of two: 4 up, 2 down, 8 left, 0x10 right
+			// the track cells are two rows of two: 2 up, 4 down, 8 left, 0x10 right
 			unsigned int target = pos;
 			const char* start = 0;
 			const char* end = 0;
-			if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+			if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 			{
 				// back to the trophy grid
 				SetTrackNewToFalse();
@@ -814,18 +799,17 @@ void cPartyPlayTrackSelect::Update()
 				::GetSceneManager()->KillScene(Hash("ALT_TRACK_SELECT"));
 				::GetSceneManager()->CreateScene(Hash("ALT_GP_SELECT"), true, 0);
 				::GetSceneManager()->KillScene(Hash("POINTER_AREA"));
-				{
-					::GetSceneManager()->ChangeTextObjectString(Hash("ALT_GP_SELECT\\TITLE_11"), Hash("WII_DLC_INFO"));
-				}
+				::GetSceneManager()->ChangeTextObjectString(Hash("ALT_GP_SELECT\\TITLE_11"), Hash("WII_DLC_INFO"));
 				OverrideTrophyTextures();
 				HideAllGpStuff();
 				::GetSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\GP_SELECT_GROUP"), Hash("OFF_END"), Hash("OFF_START"), PLAYBACK_LINEAR, true);
 				::GetSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_SELECT_GROUP"), Hash("OFF_END"), Hash("OFF_START"), PLAYBACK_LINEAR, true);
-				::GetSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+				::GetSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"),
+					Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 				Navigate(0);
 				m_updateStep = kStep_ToGrid;
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+			else if ((buttons & cFrontEndManager::Button_Right) != 0)
 			{
 				if (pos != 1 && pos != 3)
 				{
@@ -834,7 +818,7 @@ void cPartyPlayTrackSelect::Update()
 					end = "SELECT_LEFT_END";
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+			else if ((buttons & cFrontEndManager::Button_Left) != 0)
 			{
 				if (pos != 0 && pos != 2)
 				{
@@ -843,7 +827,7 @@ void cPartyPlayTrackSelect::Update()
 					end = "SELECT_RIGHT_END";
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Up) != 0)
+			else if ((buttons & cFrontEndManager::Button_Up) != 0)
 			{
 				if (pos > 1)
 				{
@@ -852,7 +836,7 @@ void cPartyPlayTrackSelect::Update()
 					end = "SELECT_DOWN_END";
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Down) != 0)
+			else if ((buttons & cFrontEndManager::Button_Down) != 0)
 			{
 				if (pos < 2)
 				{
@@ -861,11 +845,11 @@ void cPartyPlayTrackSelect::Update()
 					end = "START_UP_END";
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+			else if ((buttons & cFrontEndManager::Button_Y) != 0)
 			{
 				PlaySound(kSound_Select, OutputRouting_Main);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 			else
 			{
@@ -884,12 +868,12 @@ void cPartyPlayTrackSelect::Update()
 				SetTrackNewToFalse();
 				m_uiSelectedGPTrack = target;
 				char name[50];
-				sprintf_s(name, 0x32, "POS_%d", target + 1);
+				sprintf_s(name, sizeof(name), "POS_%d", target + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 				for (unsigned int option = 0; option < kTracksPerGP; ++option)
 				{
-					sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
+					sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
 					if (option == m_uiSelectedGPTrack)
 					{
 						ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
@@ -933,7 +917,7 @@ void cPartyPlayTrackSelect::TouchMenu_AreaPressed(unsigned int area)
 		}
 		if (m_uiSelectedGP == index)
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 			return;
 		}
 		m_uiSelectedGP = index;
@@ -947,7 +931,7 @@ void cPartyPlayTrackSelect::TouchMenu_AreaPressed(unsigned int area)
 		}
 		if (m_uiSelectedGPTrack == index)
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 			return;
 		}
 		const bool selectable = m_uiSelectedGP == kDlcGP ? index <FeGameDatabaseHelpers::GetAllUnlockedDLCTracks().size() * 2 : IsTrackSelectable(m_uiSelectedGP, index) != 0;
@@ -965,12 +949,12 @@ void cPartyPlayTrackSelect::TouchMenu_AreaPressed(unsigned int area)
 		}
 		m_uiSelectedGPTrack = index;
 		char name[50];
-		sprintf_s(name, 0x32, "POS_%d", index + 1);
+		sprintf_s(name, sizeof(name), "POS_%d", index + 1);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("START_UP_END"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
 		for (unsigned int option = 0; option < kTracksPerGP; ++option)
 		{
-			sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
+			sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
 			if (option == m_uiSelectedGPTrack)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("START_UP_END"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
@@ -997,10 +981,10 @@ void cPartyPlayTrackSelect::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Stop(true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
-		char* const group = &m_endGroup;
+		char* const group = m_endGroup;
 		if (m_goBack == 0)
 		{
-			sprintf_s(group, 0x32, "ALT_TRACK_SELECT\\MAINGROUP");
+			sprintf_s(group, sizeof(m_endGroup), "ALT_TRACK_SELECT\\MAINGROUP");
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\MAINGROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
 			const unsigned int pos = m_uiSelectedGPTrack;
@@ -1008,12 +992,12 @@ void cPartyPlayTrackSelect::PostUpdate()
 			{
 				m_uiSelectedGPTrack = pos;
 				char name[50];
-				sprintf_s(name, 0x32, "POS_%d", pos + 1);
+				sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("START_UP_END"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
 				for (unsigned int option = 0; option < kTracksPerGP; ++option)
 				{
-					sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
+					sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
 					if (option == m_uiSelectedGPTrack)
 					{
 						ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("START_UP_END"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
@@ -1028,7 +1012,7 @@ void cPartyPlayTrackSelect::PostUpdate()
 		}
 		else
 		{
-			sprintf_s(group, 0x32, "ALT_GP_SELECT\\MAINGROUP");
+			sprintf_s(group, sizeof(m_endGroup), "ALT_GP_SELECT\\MAINGROUP");
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(group), Hash("BACK_START"), Hash("BACK_END"), PLAYBACK_LINEAR, false);
 			Navigate(0);
 		}
@@ -1037,7 +1021,7 @@ void cPartyPlayTrackSelect::PostUpdate()
 	}
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished())
 	{
-		if (ToolSceneManager()->IsObjectAnimFinished(Hash(&m_endGroup)) && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
+		if (ToolSceneManager()->IsObjectAnimFinished(Hash(m_endGroup)) && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 		{
 			NextState();
 		}
@@ -1071,9 +1055,9 @@ void cPartyPlayTrackSelect::HideAllTrackStuff()
 	char name[50];
 	for (int i = 0; i < 4; ++i)
 	{
-		sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_FIRST_ICON_%d", i + 1);
+		sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_FIRST_ICON_%d", i + 1);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_PROGRESS_ICON_%d", i + 1);
+		sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_PROGRESS_ICON_%d", i + 1);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
 }

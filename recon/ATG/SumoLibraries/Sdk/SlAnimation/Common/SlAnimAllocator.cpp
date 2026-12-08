@@ -1,16 +1,20 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "SlAnimation/Common/SlAnimAllocator.h"
+#include "SlAnimAllocator.h"
 #include "SlFile/Common/SlHeapAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlCore/Common/SlDebug.h"
+
+char* g_AnimTempBase;  // 0x00BC43BC
+char* g_AnimTempCursor;  // 0x00BC43C0
+char* g_AnimTempEnd;  // 0x00BC43C4
+SlMutex g_AnimTempLock;  // 0x00BC43C8 (a critical section)
 
 // Reserves the per-frame temporary animation heap: `size` bytes aligned to 16 from the game's
 // allocator function pointer; the cursor starts at the base and the end is base + size.
 // g_AnimTempBase / g_AnimTempCursor / g_AnimTempEnd and
 // g_pAnimAllocate are descriptive guesses.
 
-// the CPU hooks start out on the C runtime heap through this file's own wrappers (Wii U names; on PC the
-// identical copies of the allocator files fold into one, 0x004959F0 and 0x0062A2C0), so the table is static data
+// the CPU hooks start out on the C runtime heap through this file's own wrappers, so the table is static data
 static void* InternalAlloc(unsigned int size, unsigned int)
 {
 	return malloc(size);
@@ -21,14 +25,11 @@ static void InternalFree(void* memory)
 	free(memory);
 }
 
-SlAllocator::HeapAllocator SlAnimAllocator::ms_tCpuAllocator = { InternalAlloc, InternalAlloc, InternalFree };   // 0x00B0AF20
-char* g_AnimTempBase;                                                       // 0x00BC43BC
-char* g_AnimTempCursor;                                                     // 0x00BC43C0
-char* g_AnimTempEnd;                                                        // 0x00BC43C4
+SlAllocator::HeapAllocator SlAnimAllocator::ms_tCpuAllocator = { InternalAlloc, InternalAlloc, InternalFree };  // 0x00B0AF20
 
 namespace
 {
-	const unsigned int kAlignment = 0x10;
+	const unsigned int kAlignment = 16;
 }
 
 // the temporary heap emptied (each frame's sync)
@@ -54,10 +55,6 @@ void SlAnimAllocator::TempAllocShutdown()
 	g_AnimTempEnd = 0;
 	g_AnimTempCursor = 0;
 }
-
-struct _RTL_CRITICAL_SECTION;
-
-SlMutex g_AnimTempLock;                                               // 0x00BC43C8 (a critical section)
 
 // the next aligned block of the temporary heap, under its lock; null when it is full
 void* SlAnimAllocator::TempAlloc(unsigned int size, unsigned int alignment)

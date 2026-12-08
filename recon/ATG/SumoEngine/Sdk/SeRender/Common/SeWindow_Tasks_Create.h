@@ -1,5 +1,5 @@
 #pragma once
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 
 class SlSceneCopyRenderTargetTask;
 

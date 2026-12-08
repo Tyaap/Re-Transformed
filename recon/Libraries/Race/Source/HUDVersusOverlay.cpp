@@ -1,12 +1,6 @@
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class' SE_RTTI block
-// points at, when set, GetManagerListVisible and Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI
-// returns the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
 #include "SeCore/Common/SeRTTI.h"
 #include "ToolSceneManager.h"
 #include "HUDOverlayDisplayListNode.h"
-#include <new>
-#include <stdio.h>
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
 #include "HUDOverlay.h"
@@ -15,21 +9,21 @@
 #include "ResourceManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/SeSumoTool/SumoToolEm/SiffRenderer.h"
 #include "World.h"
 #include "HUDManager.h"
-
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
 
 namespace HUD
 {
@@ -69,11 +63,11 @@ namespace HUD
 	}
 }
 
-ResourceManager* g_pResourceManager;                               // 0x00BD0CF4
-HUD::HUDOverlay* HUD::HUDOverlay::m_Instance;                      // 0x00BC72C8
-extern const char* g_HUDOverlay_Screens = "VERSUS_OVERLAY_SCREENS";         // 0x00B639B8 "VERSUS_OVERLAY_SCREENS"
-extern const char* g_HUDOverlay_Screen2P[2] = { "VERSUS_OVERLAY_SCREEN_2P_P1", "VERSUS_OVERLAY_SCREEN_2P_P2" };                                // 0x00B639BC "VERSUS_OVERLAY_SCREEN_2P_P1", "..._P2"
-extern const char* g_HUDOverlay_Screen4P[4] = { "VERSUS_OVERLAY_SCREEN_4P_P1", "VERSUS_OVERLAY_SCREEN_4P_P2", "VERSUS_OVERLAY_SCREEN_4P_P3", "VERSUS_OVERLAY_SCREEN_4P_P4" };                                // 0x00B639C4 "VERSUS_OVERLAY_SCREEN_4P_P1" .. "_P4"
+ResourceManager* g_pResourceManager;  // 0x00BD0CF4
+HUD::HUDOverlay* HUD::HUDOverlay::m_Instance;  // 0x00BC72C8
+extern const char* g_HUDOverlay_Screens = "VERSUS_OVERLAY_SCREENS";  // 0x00B639B8 "VERSUS_OVERLAY_SCREENS"
+extern const char* g_HUDOverlay_Screen2P[2] = { "VERSUS_OVERLAY_SCREEN_2P_P1", "VERSUS_OVERLAY_SCREEN_2P_P2" };  // 0x00B639BC "VERSUS_OVERLAY_SCREEN_2P_P1", "..._P2"
+extern const char* g_HUDOverlay_Screen4P[4] = { "VERSUS_OVERLAY_SCREEN_4P_P1", "VERSUS_OVERLAY_SCREEN_4P_P2", "VERSUS_OVERLAY_SCREEN_4P_P3", "VERSUS_OVERLAY_SCREEN_4P_P4" };  // 0x00B639C4 "VERSUS_OVERLAY_SCREEN_4P_P1" .. "_P4"
 namespace HUD
 {
 	const char* OverlaySetup = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen";                               // 0x00B639D4 "ui/frontend/versus_overlay_scre..."
@@ -142,14 +136,14 @@ namespace HUD
 		}
 	}
 
-// the display list node leaves the graph and the scene's render list, the scene is killed
+	// the display list node leaves the graph and the scene's render list, the scene is killed
 	HUDVersusOverlayScene::~HUDVersusOverlayScene()
 	{
 		HUD::HUDOverlayDisplayListNode* const node = m_node.Get();
 		if (node != 0)
 		{
 			node->RemoveFromGraph(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RemoveRenderList(node->m_renderList);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RemoveRenderList(node->m_renderList);
 		}
 		const unsigned int scene = Hash(m_pName);
 		if (ToolSceneManager()->IsSceneCreated(scene))
@@ -221,9 +215,8 @@ namespace HUD
 		}
 	}
 
-// Setup: once, with the HUD's viewport count as the scene count, the overlay's resources are loaded (type 4) unless already there
-// and a scene record (0x18 bytes) is made per viewport, named for the screen layout. OnRender draws the node's render list into the
-// windows of its mask (its mask against the active window's).
+	// once, with the HUD's viewport count as the scene count, the overlay's resources are loaded (eResourceType_SumoTool) unless already
+	// there and a scene record is made per viewport, named for the screen layout.
 	void HUDOverlay::Setup()
 	{
 		if (m_setUp != 0)
@@ -244,7 +237,7 @@ namespace HUD
 		if (!loaded)
 		{
 			const SlStringT<char> resource(OverlaySetup);
-			g_pResourceManager->LoadResource(resource, ::eResourceType_SumoTool, true);
+			g_pResourceManager->LoadResource(resource, eResourceType_SumoTool, true);
 		}
 		m_setUp = 1;
 		if (m_count == 0)
@@ -282,6 +275,7 @@ namespace HUD
 		}
 	}
 
+	// draws the node's render list when the active window's render mask shares a bit with the node's window mask
 	void HUDOverlayDisplayListNode::OnRender()
 	{
 		if ((m_windowMask & SeWindowManager::ms_pActiveWindow->m_renderMask) == 0)
@@ -289,13 +283,12 @@ namespace HUD
 			return;
 		}
 		SiffRenderer::BeginFrame(0, false);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderList(m_renderList, true, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(m_renderList, true, true);
 	}
 
-// CreateDisplayList: the render list is the hash of "<name><index>", the node is named "<name>_<index>_<hash>", the list is added to
-// the SumoTool scenes (no offset; the last flag set unless the display mode is 1), the node draws in the window of that index and
-// goes under the scene root.
-
+	// CreateDisplayList: the render list is the hash of "<name><index>", the node is named "<name>_<index>_<hash>", the
+	// list is added to the SumoTool scenes (no offset; the last flag set unless the display mode is 1), the node draws in
+	// the window of that index and goes under the scene root.
 	void HUDOverlayDisplayListNode::CreateDisplayList(const char* name, unsigned int index)
 	{
 		SlStringT<char> text;
@@ -304,7 +297,7 @@ namespace HUD
 		m_renderList = list;
 		text.Sprintf("%s_%u_%u", name, index, list);
 		SetUidName(text.AsChar(), 1);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->AddRenderList(m_renderList, 0.0f, 0.0f, false, g_SlDisplay_isWidescreen != 1);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->AddRenderList(m_renderList, 0.0f, 0.0f, false, g_SlDisplay_isWidescreen != 1);
 		m_windowMask = 1u << index;
 		const SePtr<SeGraphNode> self(this);
 		static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->AddChildTail(self);

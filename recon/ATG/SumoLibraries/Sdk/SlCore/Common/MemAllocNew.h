@@ -1,10 +1,10 @@
 #pragma once
-// Hand-written. MemAlloc is the global operator new: Alloc(size, 4, 0, 0) on the
+// MemAlloc is the global operator new: Alloc(size, 4, 0, 0) on the
 // global allocator. Where the front-end scene changes and the factories call it, objects
 // are made with new (kMemAlloc) T(): a new-expression on that call, so it null-checks
 // the memory, runs the constructor and frees the memory if the constructor throws.
+#include "SlMemoryFunctions.h"
 #include <new>
-#include "SlCore/Common/SlMemoryFunctions.h"
 
 enum MemAllocTag
 {

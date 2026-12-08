@@ -1,7 +1,6 @@
 #pragma once
-// Hand-written. The Sumo library's quick 32-bit random number generator: a xorshift (13, 17, 5) of one state word. The
-// class and Seed / genrand_f32 are the console build's names (Seed__13SlQuickRand32FUi and
-// genrand_f32__13SlQuickRand32Fv); genrand_u32 and the two ranged forms are guessed. Everything is inline here.
+// The Sumo library's quick 32-bit random number generator: a xorshift (13, 17, 5) of one state word. The
+// class and Seed / genrand_f32 are the console build's names; genrand_u32 and the two ranged forms are guessed. Everything is inline here.
 // The game's generators are Libraries/Race/Source/SuMTRand.cpp's RandGame / RandDraw / RandNet (SuMTRand.h).
 
 class SlQuickRand32
@@ -38,7 +37,7 @@ public:
 		return genrand_u32() % range;
 	}
 
-	// 0 .. 1, from the low 23 bits (the PC copies divide by a double)
+	// 0 .. 1, from the low 23 bits
 	float genrand_f32()
 	{
 		return static_cast<float>(genrand_u32() & 0x7FFFFF) / 8388607.0f;
@@ -49,5 +48,5 @@ public:
 		return (maximum - minimum) * genrand_f32() + minimum;
 	}
 
-	unsigned int m_state;               // +0x00
+	unsigned int m_state; // +0x00
 };

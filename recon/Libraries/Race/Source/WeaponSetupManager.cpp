@@ -1,27 +1,25 @@
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "Racer.h"
+#include "GameConfig.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponHitSetup.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_MachineGun.h"
 #include "WeaponSetupManager.h"
 #include "WeaponSetup_1stPlaceAttack.h"
 #include "WeaponSetup_AllStar.h"
-#include "Libraries/Race/Source/WeaponSetup_Blast.h"
-#include "Libraries/Race/Source/WeaponSetup.h"
+#include "WeaponSetup_Blast.h"
+#include "WeaponSetup.h"
 #include "WeaponSetup_ExplosionGroup.h"
-
 #include "WeaponSetup_RCHomingMissile.h"
 #include "WeaponSetup_Rocket.h"
-
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "WeaponObject_MachineGunParams.h"
 #include "WeaponManager.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlPhysics/Common/SlXMLFileLoader.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "VehicleAudioTweaks.h"
 
 // the weapon setups' XML names by WeaponType ("" for none)
 const char* g_WeaponSetupTypeNames[47] =
@@ -34,15 +32,9 @@ const char* g_WeaponSetupTypeNames[47] =
 	"Blast", "AllStarBlast", "Warp", "ChargeLaser", "FirstPlaceAttack", "NonHomingSticky",
 	"RCHomingMissile", "Time", "SuperGlove", "Pursuit", "", "Bomb_Explosion",
 	"Rocket_Explosion", "Non_Homing_Rocket_Explosion", "Mine_Explosion", "AllStarRocketExplosion", "AllStarMineExplosion"
-};    // 0x00B93A10
+};  // 0x00B93A10
 
-// The weapon setups read from the weapons XML, held by value: the boost setup, the two
-// shield setups (and one more for weapon type 0x26), the rocket setups (0x260 bytes per weapon
-// type), the 1st place attack variants (0x6D8 bytes each) and the RC homing missile variants
-// (0x2C4 bytes each).
-// The boost setup ignores the surface type, as the PC
-// code does.
-
+// The weapon setups read from the weapons XML, held by value: the boost, shield, rocket, 1st place attack and RC homing missile setups.
 WeaponSetup_Rocket* WeaponSetupManager::GetRocketSetup(WeaponType type) const
 {
 	return const_cast<WeaponSetup_Rocket*>(&m_rockets[static_cast<int>(type)]);
@@ -115,7 +107,7 @@ WeaponSetup_Rocket* WeaponSetupManager::GetRocketSetup(unsigned int type, const 
 {
 	if (type == kWPN_ROCKET_ALLSTAR && racer != 0)
 	{
-		const WeaponSetup_AllStar* const allStar = (*racer).m_pRacerInfo->m_pAllStar;
+		const WeaponSetup_AllStar* const allStar = racer->m_pRacerInfo->m_pAllStar;
 		WeaponSetup_Rocket* setup;
 		if (allStar == 0 || allStar->m_weaponType != kWPN_ROCKET_ALLSTAR ||
 			(setup = &allStar->m_pRocketGroup->m_landWaterAir) == 0)
@@ -239,6 +231,7 @@ WeaponSetup_AllStar* WeaponSetupManager::GetAllStarSetup(const Racer* racer) con
 	}
 	return const_cast<WeaponSetup_AllStar*>(&m_allStarBlast);
 }
+
 void WeaponSetupManager::Serialise1stPlaceAttackVariants(SlXMLAttribute* parent, unsigned int flags)
 {
 	const char* names[2];
@@ -361,9 +354,9 @@ WeaponSetup_Blast* WeaponSetupManager::GetBlastSetup(WeaponType type, WeaponSurf
 WeaponSetup_Explosion* WeaponSetupManager::GetExplosionSetup(WeaponType type, WeaponSurfaceTypes surface, const Racer* racer) const
 {
 	WeaponSetup_ExplosionGroup* group;
-	if ((type == ::kWPN_EXPLOSION_ALL_STAR_ROCKET || type == ::kWPN_EXPLOSION_ALL_STAR_MINE) && racer != 0)
+	if ((type == kWPN_EXPLOSION_ALL_STAR_ROCKET || type == kWPN_EXPLOSION_ALL_STAR_MINE) && racer != 0)
 	{
-		const WeaponSetup_AllStar* const allStar = (*racer).m_pRacerInfo->m_pAllStar;
+		const WeaponSetup_AllStar* const allStar = racer->m_pRacerInfo->m_pAllStar;
 		if (allStar == 0 || (group = allStar->m_pExplosionGroup) == 0)
 		{
 			group = const_cast<WeaponSetup_ExplosionGroup*>(&m_explosions[0]);

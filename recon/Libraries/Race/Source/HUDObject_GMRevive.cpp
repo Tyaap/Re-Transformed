@@ -1,21 +1,19 @@
-// Reset() and Update(float) are not part of this decomp file.
-// Identifiers that are not from the matched symbols (the g_* globals, the k* constants, the parameter and local names) are
-// descriptive guesses. The hashes are name hashes whose strings are not known.
+// The hashes are the names of the animations, as hashes.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeConga.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_GMChao.h"
 #include "HUDObject_GMRevive.h"
 #include "HUDObject_GMShinobi.h"
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace HUD
 {
@@ -51,7 +49,7 @@ namespace HUD
 // 0x00714540 folded on PC with HUD::HUDObject_GMCentralTextString::Reset
 	void HUDObject_GMRevive::Reset()
 	{
-		this->::HUD::HUDObject::Reset();
+		HUD::HUDObject::Reset();
 	}
 
 // 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)

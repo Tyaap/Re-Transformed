@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. The bits of Racer::m_pendingEvents: the requests the racer handles on its update, and the
-// racer events OnNetMessage_RacerEvent takes (it ORs the event in) and NetMessage_RacerEvent sends as an index
-// (ConvertEventToIndex). The parameters stay int, as in the Wii U symbols (OnNetMessage_RacerEvent(int, int)).
-// Known: the values (Racer::OnEvent, HandleTransformEvents, OnNetMessage_RacerEvent, BehaviourRespot,
-// RacerLives, NetMessage_RacerEvent). Guessed: the names.
+// The bits of Racer::m_pendingEvents: the requests the racer handles on its update, and the racer events
+// OnNetMessage_RacerEvent takes (it ORs the event in) and NetMessage_RacerEvent sends as an index
+// (ConvertEventToIndex). The parameters stay int. Guessed: the names.
 enum eRacerEvent
 {
 	eRacerEvent_TransformBoat = 0x1,

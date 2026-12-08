@@ -1,6 +1,6 @@
 // The water renderable's grid on every platform: the visible quads picked, their vertices and
 // indices built. Small helpers are written with ordinary arguments.
-#include "Libraries/Water/Common/Water13Renderable_PlatformCommon.h"
+#include "Water13Renderable_PlatformCommon.h"
 #include "ClassWaterCallback.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -10,21 +10,21 @@
 #include "Water13SplashTypes.h"
 #include "WaterManager.h"
 #include "SlSceneManager/Common/SlSceneManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdTrig.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdTrig.h"
 #include "Water13CircularSplash.h"
 #include "Water13Quad.h"
 #include "Water13SurfaceWaves.h"
 #include "Water13TidalWave.h"
 #include "WaterSceneTaskGuard.h"
 #include "WaterSceneThread.h"
+#include "WaterSimulationBatch.h"
+#include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
 #include <new>
 #include <stdlib.h>
-#include "WaterSimulationBatch.h"
-#include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 // the grid update's qsort order for the visible quads (pointers): the highest detail first
 int Water13Quad_CompareDetail(const void* a, const void* b)
@@ -42,7 +42,7 @@ int Water13Quad_CompareDetail(const void* a, const void* b)
 	return 0;
 }
 
-// where on the line from start to end (0 at start, 1 at end) the point nearest point lies, in x
+// where on the line from start to end (0 at start, 1 at end) the point nearest to point lies, in x
 SlSimdMath::SlVector4 ParameterOfClosestPointOnLineToPoint(const SlSimdMath::SlVector4& start, const SlSimdMath::SlVector4& end,
 	const SlSimdMath::SlVector4& point)
 {
@@ -72,7 +72,7 @@ void BarycentricCoordinatesOfPoint(const SlSimdMath::SlVector4& a, const SlSimdM
 	((pc * bb - pb * cb) * invDenominator).Store(t);
 }
 
-// the point of the triangle a, b, c nearest point: inside, or on the nearest edge
+// the point of the triangle a, b, c nearest to point: inside, or on the nearest edge
 void ClosestPointOnTriangleToPoint(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c,
 	const SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& closest)
 {
@@ -107,7 +107,7 @@ void ClosestPointOnTriangleToPoint(const SlSimdMath::SlVector4& a, const SlSimdM
 	}
 }
 
-// the point of the quad a, b, c, d nearest point: the nearer of its triangles' (a, b, c and a, c, d)
+// the point of the quad a, b, c, d nearest to point: the nearer of its triangles' (a, b, c and a, c, d)
 void ClosestPointOnQuadToPoint(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, const SlSimdMath::SlVector4& c,
 	const SlSimdMath::SlVector4& d, const SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& closest)
 {
@@ -129,12 +129,12 @@ void ClosestPointOnQuadToPoint(const SlSimdMath::SlVector4& a, const SlSimdMath:
 	}
 }
 
-float g_Water13Renderable_DetailScale = 1.0f;                                         // 0x00BC0A70 (1.0)
-signed char g_Water13Quad_ForcedLevel = -1;          // 0x00BC0A74 (debug: every visible quad's level when not negative)
-unsigned int g_Water13Quad_DebugOrder[4] = { 0x1Du, 0x58u, 0x59u, 0x5Au };       // 0x00BC0A78
-bool g_Water13Quad_UseDebugOrder = false;               // 0x00BC0A88
-float g_Water13Quad_MantissaScale = 8388608.0f;              // 0x00BC0A8C (2^23)
-SlSimdMath::SlVector4 g_SlVector4_Origin(0.0f, 0.0f, 0.0f, 1.0f);      // 0x00AA27C0 (0, 0, 0, 1)
+float g_Water13Renderable_DetailScale = 1.0f;  // 0x00BC0A70 (1.0)
+signed char g_Water13Quad_ForcedLevel = -1;  // 0x00BC0A74 (debug: every visible quad's level when not negative)
+unsigned int g_Water13Quad_DebugOrder[4] = { 29u, 88u, 89u, 90u };  // 0x00BC0A78
+bool g_Water13Quad_UseDebugOrder = false;  // 0x00BC0A88
+float g_Water13Quad_MantissaScale = 8388608.0f;  // 0x00BC0A8C (2^23)
+SlSimdMath::SlVector4 g_SlVector4_Origin(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00AA27C0 (0, 0, 0, 1)
 
 // The grid update for one renderable and view. Every quad of the renderable (in the debug order
 // when that is on) is tested against the four frustum planes (its bounds' centre and radius). A
@@ -229,49 +229,45 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 			++*count;
 			quad->m_mirrorY = !(axisV.Z() < zero.X());
 		}
-		if (patch->m_neighbours[0] == 0)
+		if (patch->m_neighbours[0] != 0)
 		{
-			quad->m_neighbourLevel[2] = quad->m_level;
-			quad->m_neighbourBlend[2] = quad->m_blend;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[0]].m_neighbourLevel[0] = quad->m_level;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[0]].m_neighbourBlend[0] = quad->m_blend;
 		}
 		else
 		{
-			Water13Renderable_Platform::LodJobData& neighbour = g_Water13Renderable_Quads[index + patch->m_neighbours[0]];
-			neighbour.m_neighbourLevel[0] = quad->m_level;
-			neighbour.m_neighbourBlend[0] = quad->m_blend;
+			g_Water13Renderable_Quads[index].m_neighbourLevel[2] = quad->m_level;
+			g_Water13Renderable_Quads[index].m_neighbourBlend[2] = quad->m_blend;
 		}
-		if (patch->m_neighbours[1] == 0)
+		if (patch->m_neighbours[1] != 0)
 		{
-			quad->m_neighbourLevel[3] = quad->m_level;
-			quad->m_neighbourBlend[3] = quad->m_blend;
-		}
-		else
-		{
-			Water13Renderable_Platform::LodJobData& neighbour = g_Water13Renderable_Quads[index + patch->m_neighbours[1]];
-			neighbour.m_neighbourLevel[1] = quad->m_level;
-			neighbour.m_neighbourBlend[1] = quad->m_blend;
-		}
-		if (patch->m_neighbours[2] == 0)
-		{
-			quad->m_neighbourLevel[0] = quad->m_level;
-			quad->m_neighbourBlend[0] = quad->m_blend;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[1]].m_neighbourLevel[1] = quad->m_level;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[1]].m_neighbourBlend[1] = quad->m_blend;
 		}
 		else
 		{
-			Water13Renderable_Platform::LodJobData& neighbour = g_Water13Renderable_Quads[index + patch->m_neighbours[2]];
-			neighbour.m_neighbourLevel[2] = quad->m_level;
-			neighbour.m_neighbourBlend[2] = quad->m_blend;
+			g_Water13Renderable_Quads[index].m_neighbourLevel[3] = quad->m_level;
+			g_Water13Renderable_Quads[index].m_neighbourBlend[3] = quad->m_blend;
 		}
-		if (patch->m_neighbours[3] == 0)
+		if (patch->m_neighbours[2] != 0)
 		{
-			quad->m_neighbourLevel[1] = quad->m_level;
-			quad->m_neighbourBlend[1] = quad->m_blend;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[2]].m_neighbourLevel[2] = quad->m_level;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[2]].m_neighbourBlend[2] = quad->m_blend;
 		}
 		else
 		{
-			Water13Renderable_Platform::LodJobData& neighbour = g_Water13Renderable_Quads[index + patch->m_neighbours[3]];
-			neighbour.m_neighbourLevel[3] = quad->m_level;
-			neighbour.m_neighbourBlend[3] = quad->m_blend;
+			g_Water13Renderable_Quads[index].m_neighbourLevel[0] = quad->m_level;
+			g_Water13Renderable_Quads[index].m_neighbourBlend[0] = quad->m_blend;
+		}
+		if (patch->m_neighbours[3] != 0)
+		{
+			g_Water13Renderable_Quads[index + patch->m_neighbours[3]].m_neighbourLevel[3] = quad->m_level;
+			g_Water13Renderable_Quads[index + patch->m_neighbours[3]].m_neighbourBlend[3] = quad->m_blend;
+		}
+		else
+		{
+			g_Water13Renderable_Quads[index].m_neighbourLevel[1] = quad->m_level;
+			g_Water13Renderable_Quads[index].m_neighbourBlend[1] = quad->m_blend;
 		}
 	}
 	if (*count == 0)
@@ -401,12 +397,10 @@ void Water13Quad_FillVertices(const Water13Renderable* renderable, Water13Render
 	}
 }
 
-// The full-detail vertices of a quad: the four corner cells' position, axes and lighting are
-// blended bilinearly over the (cells + 1)^2 vertices (rows from corner 3 towards 0 and from 2
-// towards 1, then across). Each vertex's slopes (x and z of its normal record, the height in y)
-// give two unit tangents in the cell's frame (the normal axis, the second axis and the frame's
-// normal, their cross product); the position is raised along the normal axis by the height. The
-// original passes the vertices in ECX and the renderable in EDX.
+// The full-detail vertices of a quad: the four corner cells' position, axes and lighting are blended bilinearly over
+// the (cells + 1)^2 vertices (rows from corner 3 towards 0 and from 2 towards 1, then across). Each vertex's slopes (x
+// and z of its normal record, the height in y) give two unit tangents in the cell's frame (the normal axis, the second
+// axis and the frame's normal, their cross product); the position is raised along the normal axis by the height.
 namespace
 {
 	struct __declspec(align(16)) Water13Mask4
@@ -455,7 +449,7 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 		const SlVec b10 = (SlVec(c1.m_normal) - SlVec(c2.m_normal)) * tv + SlVec(c2.m_normal);
 		const SlVec b20 = (SlVec(c1.m_axis) - SlVec(c2.m_axis)) * tv + SlVec(c2.m_axis);
 		const SlVec b40 = (SlVec(c1.m_lighting) - SlVec(c2.m_lighting)) * tv + SlVec(c2.m_lighting);
-		v = SlSimdMath::SlVec(v) + SlSimdMath::SlVec(step);
+		v = SlVec(v) + SlVec(step);
 		SlVector4 u(SlVec(_mm_set_ss(0.0f)));
 		unsigned int count = quad->m_cells + 1;
 		if (count == 0)
@@ -479,7 +473,8 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 			const SlVec r = _mm_rsqrt_ps(q.m);
 			const SlVec n = (ConstantAt(&kThree) - r * q * r) * (r * SlVec(cHalf));
 			const SlVec slopes = SlVec(_mm_xor_ps(_mm_and_ps(_mm_xor_ps(h.m, one.m), maskXZ.m), one.m)) * Swizzle<0xA0>(n);
-			const SlVec along = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x10>(SlVec(g_SlVector4_Zero)).m, Swizzle<0x10>(slopes).m), ConstantAt(&kMaskXW).m), Swizzle<0x10>(slopes).m);
+			const SlVec along = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x10>(SlVec(g_SlVector4_Zero)).m, Swizzle<0x10>(slopes).m),
+				ConstantAt(&kMaskXW).m), Swizzle<0x10>(slopes).m);
 			const SlVec across = _mm_xor_ps(_mm_and_ps(_mm_xor_ps(Swizzle<0x0B>(SlVec(cZero)).m, Swizzle<0x0B>(slopes).m), ConstantAt(&kMaskZW).m), Swizzle<0x0B>(slopes).m);
 			const SlVec side2 = Cross3(along, across);
 			const SlVec normal = Normalise3(Cross3(p20, p10));
@@ -494,7 +489,7 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 			CopyFloats(vertices->m_position, SlVector4(SplatX(SplatY(SlVec(*heights))) * SetW(p10, SlVec(one)) + p00));
 			++vertices;
 			++heights;
-			u = SlSimdMath::SlVec(u) + SlSimdMath::SlVec(step);
+			u = SlVec(u) + SlVec(step);
 		} while (--count != 0);
 	}
 }
@@ -507,7 +502,6 @@ void __fastcall Water13Quad_BuildVertices(Water13Vertex* vertices, const Water13
 // is coarser, by the smaller blend when it is the same level, else by the quad's own; a coarser
 // neighbour widens the step. The vertices are then built as the full-detail ones, but with the
 // morphed slopes.
-
 void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platform::LodJobData* quad, Water13Renderable_Platform::SimulationJobData* block, const Water13Renderable* renderable,
 	Water13Vertex* vertices, const Water13QuadPatch* patch)
 {
@@ -519,7 +513,7 @@ void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platfor
 		const SlVec q = h * h + SlVec(g_SlVector4_One);
 		const SlVec r = _mm_rsqrt_ps(q.m);
 		const SlVec n = (ConstantAt(&kThree) - r * q * r) * (r * SlVec(cHalf));
-		block->m_pPositions[i] = (SlSimdMath::SlVec(_mm_xor_ps(_mm_and_ps(_mm_xor_ps(h.m, one.m), ConstantAt(&kMaskXZ).m), one.m)) * Swizzle<0xA0>(n)).m;
+		block->m_pPositions[i] = (SlVec(_mm_xor_ps(_mm_and_ps(_mm_xor_ps(h.m, one.m), ConstantAt(&kMaskXZ).m), one.m)) * Swizzle<0xA0>(n)).m;
 	}
 
 	const int cells = static_cast<int>(quad->m_cells);
@@ -615,7 +609,7 @@ void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platfor
 		const SlVec b10 = (SlVec(c1.m_normal) - SlVec(c2.m_normal)) * tv + SlVec(c2.m_normal);
 		const SlVec b20 = (SlVec(c1.m_axis) - SlVec(c2.m_axis)) * tv + SlVec(c2.m_axis);
 		const SlVec b40 = (SlVec(c1.m_lighting) - SlVec(c2.m_lighting)) * tv + SlVec(c2.m_lighting);
-		v = SlSimdMath::SlVec(v) + SlSimdMath::SlVec(advance);
+		v = SlVec(v) + SlVec(advance);
 		SlVector4 u(SlVec(_mm_set_ss(0.0f)));
 		unsigned int count = quad->m_cells + 1;
 		if (count == 0)
@@ -652,7 +646,7 @@ void __fastcall Water13Quad_BuildMorphedVertices(const Water13Renderable_Platfor
 			++vertices;
 			++heights;
 			++slopeRecords;
-			u = SlSimdMath::SlVec(u) + SlSimdMath::SlVec(advance);
+			u = SlVec(u) + SlVec(advance);
 		} while (--count != 0);
 	}
 }
@@ -947,7 +941,7 @@ void WaterRenderable_Fill(Water13Renderable* renderable, const SlSimdMath::SlMat
 	unsigned int count = 0;
 	unsigned int vertexTotal = 0;
 	unsigned int indexTotal = 0;
-	Water13Renderable_SelectQuads(renderable, g_Water13Renderable_DetailScale * detail, worldView, frustum, maxLevel, 0x8000 - *vertexUsed,
+	Water13Renderable_SelectQuads(renderable, g_Water13Renderable_DetailScale * detail, worldView, frustum, maxLevel, 32768 - *vertexUsed,
 		0x20000 - *indexUsed, &first, &count, &vertexTotal, &indexTotal);
 	if (first >= count)
 	{

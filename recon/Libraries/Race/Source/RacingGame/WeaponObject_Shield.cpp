@@ -5,14 +5,13 @@
 #include "WeaponObject_Shield.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
 #include "Libraries/Race/Source/WeaponSetup.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
 #include "CameraManager.h"
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeCamera.h"
@@ -21,49 +20,46 @@
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "ShieldManager.h"
 #include "Libraries/Race/Source/HUDManager.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "GameCamera.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "GameStringHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-float g_Shield_HoverLift = -0.3f;                                            // 0x00B9256C
+float g_Shield_HoverLift = -0.3f;  // 0x00B9256C
 
-unsigned int g_SeEntityRootGloveModelHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove.model");                             // 0x00C4CBCC
-unsigned int g_SeEntityRootSupergloveModelHash = FnvHashString("assets/default/weapons/scenes/superglove_entity.mb:se_entity_root_superglove.model");                        // 0x00C4CBD0
-unsigned int g_WeaponOnAnimHash_2 = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_on.anim");                                     // 0x00C4CBD4
-unsigned int g_WeaponIdleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_idle.anim");                                   // 0x00C4CBD8
-unsigned int g_WeaponLeftAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_left.anim");                                     // 0x00C4CBDC
-unsigned int g_WeaponFrontAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_front.anim");                                    // 0x00C4CBE0
-unsigned int g_WeaponRightAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_right.anim");                                    // 0x00C4CBE4
-unsigned int g_WeaponRearAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_rear.anim");                                     // 0x00C4CBE8
-unsigned int g_BlockleftAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockleft.anim");                                      // 0x00C4CBEC
-unsigned int g_BlockrightAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockright.anim");                                     // 0x00C4CBF0
-unsigned int g_BlockfrontAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockfront.anim");                                     // 0x00C4CBF4
-unsigned int g_BlockrearAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockrear.anim");                                      // 0x00C4CBF8
-unsigned int g_ShieldAnimNearlyoffAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|shield_anim_nearlyoff.anim");                            // 0x00C4CBFC
-unsigned int g_WeaponOffAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_off.anim");                                      // 0x00C4CC00
+unsigned int g_SeEntityRootGloveModelHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove.model");  // 0x00C4CBCC
+unsigned int g_SeEntityRootSupergloveModelHash = FnvHashString("assets/default/weapons/scenes/superglove_entity.mb:se_entity_root_superglove.model");  // 0x00C4CBD0
+unsigned int g_WeaponOnAnimHash_2 = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_on.anim");  // 0x00C4CBD4
+unsigned int g_WeaponIdleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_idle.anim");  // 0x00C4CBD8
+unsigned int g_WeaponLeftAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_left.anim");  // 0x00C4CBDC
+unsigned int g_WeaponFrontAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_front.anim");  // 0x00C4CBE0
+unsigned int g_WeaponRightAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_right.anim");  // 0x00C4CBE4
+unsigned int g_WeaponRearAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_rear.anim");  // 0x00C4CBE8
+unsigned int g_BlockleftAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockleft.anim");  // 0x00C4CBEC
+unsigned int g_BlockrightAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockright.anim");  // 0x00C4CBF0
+unsigned int g_BlockfrontAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockfront.anim");  // 0x00C4CBF4
+unsigned int g_BlockrearAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|blockrear.anim");  // 0x00C4CBF8
+unsigned int g_ShieldAnimNearlyoffAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|shield_anim_nearlyoff.anim");  // 0x00C4CBFC
+unsigned int g_WeaponOffAnimHash = FnvHashString("assets/default/weapons/scenes/glove_entity.mb:se_entity_root_glove|se_animator_glove|se_anim_stream_glove|weapon_off.anim");  // 0x00C4CC00
 
-// GetDefaultScaleForVehicle: the setup's model scale for the racer's drive mode (land, air, sea;
-// 1 without a racer). HandleEntityChange: the effect follows the racer's vehicle entity (kind 4,
-// remembered in m_pVehicleEntity). ForceGloveToBack: whether the effect is in a hit animation
-// (2 .. 9, or the break 11 before it ended).
+// the setup's model scale for the racer's drive mode (land, air, sea;
+// 1 without a racer).
 float WeaponObject_Shield::GetDefaultScaleForVehicle()
 {
 	const Racer* const racer = m_pWeapon->m_pOwnerRacer;
@@ -71,11 +67,11 @@ float WeaponObject_Shield::GetDefaultScaleForVehicle()
 	{
 		switch (racer->m_driveMode)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			return m_pSetup->m_modelScaleLand;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			return m_pSetup->m_modelScaleAir;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			return m_pSetup->m_modelScaleSea;
 		}
 	}
@@ -89,26 +85,26 @@ void WeaponObject_Shield::HandleEntityChange()
 	{
 		return;
 	}
-	if (racer->GetEntity(::eVehicleType_Current) != m_pVehicleEntity)
+	if (racer->GetEntity(eVehicleType_Current) != m_pVehicleEntity)
 	{
-		m_pWeapon->m_pAnimation->SetParent(racer->GetEntity(::eVehicleType_Current));
+		m_pWeapon->m_pAnimation->SetParent(racer->GetEntity(eVehicleType_Current));
 	}
-	m_pVehicleEntity = racer->GetEntity(::eVehicleType_Current);
+	m_pVehicleEntity = racer->GetEntity(eVehicleType_Current);
 }
 
 int WeaponObject_Shield::ForceGloveToBack()
 {
 	const int animation = m_pWeapon->m_pAnimation->m_current;
-	if (static_cast<unsigned int>(animation - 2) > 7 && (animation != 0xB || m_breakPlayed != 0))
+	if (static_cast<unsigned int>(animation - 2) > 7 && (animation != 11 || m_breakPlayed != 0))
 	{
 		return 0;
 	}
 	return 1;
 }
 
-// Destroy: a shield with its effect ends it (the animation's options = 1); unless it was caught
-// the racer's shielded status (8) clears and, unless its off sounds played already, the shield's
-// end sounds (4 and 3) and rumble (5) play. Its glove particles stop and its render entry goes
+// a shield with its effect ends it (the animation's kOption_EndWithAnimations); unless it was caught
+// the racer's shield status clears and, unless its off sounds played already, the shield's
+// end sounds and rumble play. Its glove particles stop and its render entry goes
 // back to the shield manager.
 void WeaponObject_Shield::Destroy()
 {
@@ -120,20 +116,20 @@ void WeaponObject_Shield::Destroy()
 		m_pWeapon->m_pAnimation = 0;
 		if (m_caught == 0)
 		{
-			racer->m_statusController.ClearStatus(::status_Shield);
+			racer->m_statusController.ClearStatus(status_Shield);
 		}
 		if (m_offPlayed == 0)
 		{
-			m_pWeapon->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
-			m_pWeapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
-			racer->PostRumbleEvent(::kStop_Pulse_Light_Loop, 0);
+			m_pWeapon->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
+			m_pWeapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+			racer->PostRumbleEvent(kStop_Pulse_Light_Loop, 0);
 		}
 	}
 	WeaponHelpers::StopParticleSystem(m_pGloveFx);
 	g_ShieldManager.RemoveEntry(m_pRenderEntry);
 }
 
-// 0x007E11E0: the angle from a toward b by the fraction t, both first brought into 0 .. 2 pi and
+// the angle from a toward b by the fraction t, both first brought into 0 .. 2 pi and
 // the short way round.
 void ShieldLerpAngle(float* out, float a, float b, float t)
 {
@@ -166,9 +162,7 @@ void ShieldLerpAngle(float* out, float a, float b, float t)
 
 namespace
 {
-	// the absorb effect sits at the racer with the camera's axes (X mirrored in mirror mode). An anonymous-namespace
-	// function of the original
-	// kept: a function of the original's anonymous namespace
+	// the absorb effect sits at the racer with the camera's axes (X mirrored in mirror mode).
 	void UpdateAbsorbEffectTransform(GameEffectParticleSystem* effect, Racer* racer)
 	{
 		using namespace SlSimdMath;
@@ -216,9 +210,9 @@ namespace
 	}
 }
 
-// OnAbsorbWeapon: the shield's racer, when it is a player (its view not -1), gets the absorb
-// effect on screen (0x1DBA5FF9 under the weapon manager's effects node, shown only to that racer
-// and following its camera) in a one-player party, and its HUD's absorb message (0x27); then the
+// the shield's racer, when it is a player (its view not -1), gets the absorb
+// effect on screen (GameEffectHash_GloveABSORB_01 under the weapon manager's effects node, shown only to that racer
+// and following its camera) in a one-player party, and its HUD's absorb message (HUD::HUD_MSG_SOUND_NEW_WEAPON); then the
 // scoring event HASH_Score_TechnicalCaughtWeapon.
 void WeaponObject_Shield::OnAbsorbWeapon()
 {
@@ -233,7 +227,8 @@ void WeaponObject_Shield::OnAbsorbWeapon()
 		if (g_GameConfig.m_numLocal == 1)
 		{
 			GameEffectParticleSystem*& effect = m_params.m_pAbsorbFx;
-			WeaponHelpers::CreateParticleSystem(effect, GameEffectHash_GloveABSORB_01, SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode)), 2.0f);
+			WeaponHelpers::CreateParticleSystem(effect, GameEffectHash_GloveABSORB_01,
+				SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode)), 2.0f);
 			if (effect != 0)
 			{
 				{
@@ -248,7 +243,7 @@ void WeaponObject_Shield::OnAbsorbWeapon()
 	racer->HandleScoringMessage(HASH_Score_TechnicalCaughtWeapon, 0, 1);
 }
 
-// OnWorldUpdate: the hit particles follow the locator (its world matrix) and the absorb screen
+// the hit particles follow the locator (its world matrix) and the absorb screen
 // effect the racer's camera.
 void WeaponObject_Shield::OnWorldUpdate(float)
 {
@@ -260,7 +255,7 @@ void WeaponObject_Shield::OnWorldUpdate(float)
 	UpdateAbsorbEffectTransform(m_params.m_pAbsorbFx, m_pWeapon->m_pOwnerRacer);
 }
 
-// Update: the shield follows its racer (the weapon's position; a held one keeps its full time),
+// the shield follows its racer (the weapon's position; a held one keeps its full time),
 // wobbles its scale (by sin(4 t) and shrinking in the last second), plays its fading animation
 // (10) once below the nearly-off time and, below the off time, its end sounds and rumble once
 // (m_offPlayed) with its glove particles stopped and the break (11) after the fade
@@ -305,16 +300,16 @@ void WeaponObject_Shield::Update(float)
 	{
 		if (m_offPlayed == 0)
 		{
-			weapon->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 1, 1);
-			m_pWeapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
-			owner->PostRumbleEvent(::kStop_Pulse_Light_Loop, 0);
+			weapon->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 1, 1);
+			m_pWeapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+			owner->PostRumbleEvent(kStop_Pulse_Light_Loop, 0);
 			m_offPlayed = 1;
 		}
 		WeaponHelpers::StopParticleSystem(m_pGloveFx);
 		effect = m_pWeapon->m_pAnimation;
 		if (effect != 0 && effect->m_current == 10)
 		{
-			effect->PlayAnimation(0xB, m_caught == 0);
+			effect->PlayAnimation(11, m_caught == 0);
 			m_breakPlayed = 1;
 		}
 	}
@@ -326,7 +321,7 @@ void WeaponObject_Shield::Update(float)
 	if (m_pWeapon->m_pAnimation != 0)
 	{
 		HandleEntityChange();
-		if (m_pWeapon->m_pAnimation->m_pRoot != 0 && owner->GetEntity(::eVehicleType_Current) != 0)
+		if (m_pWeapon->m_pAnimation->m_pRoot != 0 && owner->GetEntity(eVehicleType_Current) != 0)
 		{
 			m_count = 0;
 			const int active = RaceHandler::m_iNumActiveRacers;
@@ -412,7 +407,7 @@ void WeaponObject_Shield::Update(float)
 				const SlMat product = Multiply(SlMat(turn), scaled);
 				SlVector4 translation = product.r[3];
 				const Racer* const racer = m_pWeapon->m_pOwnerRacer;
-				if (racer->m_pRacerInfo->m_hash == HASH_shogun && racer->m_driveMode == ::eDriveMode_Plane)
+				if (racer->m_pRacerInfo->m_hash == HASH_shogun && racer->m_driveMode == eDriveMode_Plane)
 				{
 					translation.Z() = translation.Z() + g_Shield_HoverLift;
 				}
@@ -459,8 +454,7 @@ void WeaponObject_Shield::Update(float)
 	m_snapAngles = 0;
 }
 
-// The constructor clears the shield (its params, the weapon and setup .. m_breakPlayed, the render
-// entry, m_fadePlayed) with one shield; the destructor lets go of the params' node.
+// The constructor clears the shield's setup, weapon, flags and render entry, and starts with one shield.
 WeaponObject_Shield::WeaponObject_Shield()
 {
 	m_pSetup = 0;
@@ -478,11 +472,11 @@ WeaponObject_Shield::~WeaponObject_Shield()
 {
 }
 
-// Init_Shield: for a weapon with a racer the shield takes its setup (the launch type, surface 3)
+// for a weapon with a racer the shield takes its setup (the launch type, WeaponSurfaceTypes_None)
 // and its state starts over (the shield count from the setup, the weapon's time and its lifetime
-// from it, the scale = 2); the racer is shielded (status 8 for ever) and rumbles (4); the params
+// from it, the scale = 2); the racer is shielded for ever and rumbles; the params
 // are cleared; the four view frames and the shield matrix become the identity; and the full time
-// is kept unless a boat, plane or car racer of fruit item 0xAF88F454.
+// is kept for a player racer with the super glove fruit item (FM_SUPERGLOVE).
 void WeaponObject_Shield::Init_Shield(WeaponLaunchProperties* launch)
 {
 	WeaponObject* weapon = m_pWeapon;
@@ -505,8 +499,8 @@ void WeaponObject_Shield::Init_Shield(WeaponLaunchProperties* launch)
 	weapon->m_age = setup->m_time;
 	weapon->m_lifetime = weapon->m_age;
 	weapon->m_scale = 2.0f;
-	weapon->m_pOwnerRacer->m_statusController.SetStatus(::status_Shield, kStatusForever);
-	m_pWeapon->m_pOwnerRacer->PostRumbleEvent(::kPlay_Pulse_Light_Loop, 0);
+	weapon->m_pOwnerRacer->m_statusController.SetStatus(status_Shield, kStatusForever);
+	m_pWeapon->m_pOwnerRacer->PostRumbleEvent(kPlay_Pulse_Light_Loop, 0);
 	m_params = ShieldParams();
 	for (int i = 0; i < 4; ++i)
 	{
@@ -527,14 +521,13 @@ void WeaponObject_Shield::Init_Shield(WeaponLaunchProperties* launch)
 }
 
 // Hit(at, absorbed): a hit takes one of the shield's shields. With its effect, the hit sounds
-// (4, 3, 6) and rumble (5) play (and a car, boat or plane of fruit item 0xAF88F454 stops keeping
+// (4, 3, 6) and rumble (5) play (and a super glove racer stops keeping
 // its full time); the hit animation is picked by where the hit came from against the racer's
 // facing (the body's forward row: front 3, back 5, the sides 2 / 4 by the cross product; four
 // more when not absorbed). With shields left the shield plays its start (when absorbed) and loop
 // and keeps at least its minimum time; without, an unabsorbed hit plays the break (11). An effect
 // with a root then restarts its hit particles (Stop ends the old ones) at the locator (found
 // once), under the weapon manager's effects node.
-
 int WeaponObject_Shield::Hit(const SlSimdMath::SlVector4& at, unsigned int absorbed)
 {
 	WeaponObject* const weapon = m_pWeapon;
@@ -544,10 +537,10 @@ int WeaponObject_Shield::Hit(const SlSimdMath::SlVector4& at, unsigned int absor
 	{
 		return m_numShields > 0;
 	}
-	weapon->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
-	m_pWeapon->PlaySound(::kPlay_PerformAction, AudioNodesType_Weapon, 0, 1);
-	racer->PostRumbleEvent(::kStop_Pulse_Light_Loop, 0);
+	weapon->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+	m_pWeapon->PlaySound(kPlay_PerformAction, AudioNodesType_Weapon, 0, 1);
+	racer->PostRumbleEvent(kStop_Pulse_Light_Loop, 0);
 	const int control = racer->m_control;
 	if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote &&
 		static_cast<unsigned int>(racer->m_pRacerStats->m_fruitItem) == FM_SUPERGLOVE)
@@ -580,7 +573,7 @@ int WeaponObject_Shield::Hit(const SlSimdMath::SlVector4& at, unsigned int absor
 	{
 		if (absorbed == 0)
 		{
-			m_pWeapon->m_pAnimation->PlayAnimation(0xB, true);
+			m_pWeapon->m_pAnimation->PlayAnimation(11, true);
 		}
 	}
 	else
@@ -605,13 +598,12 @@ int WeaponObject_Shield::Hit(const SlSimdMath::SlVector4& at, unsigned int absor
 		m_params.m_pHitFx->Stop();
 		m_params.m_pHitFx = 0;
 	}
-	SePtr<SeNodeBase>& locator = m_params.m_locator;
-	if (locator.Get() == 0)
+	if (m_params.m_locator.Get() == 0)
 	{
 		const SePtr<SeGraphNode> found = root->FindNodeByName("se_locator_catch_fx_pos");
 		const SePtr<SeNodeBase> copy(found.Get());
-		locator = copy;
-		if (locator.Get() == 0)
+		m_params.m_locator = copy;
+		if (m_params.m_locator.Get() == 0)
 		{
 			return m_numShields > 0;
 		}
@@ -624,23 +616,22 @@ int WeaponObject_Shield::Hit(const SlSimdMath::SlVector4& at, unsigned int absor
 	return m_numShields > 0;
 }
 
-// AddParticleFX: a catching shield (type 0x26) without its glove particles finds its locator once
+// a super glove without its glove particles finds its locator once
 // ("se_locator_catch_fx_pos" under the effect's root) and, with the weapon manager's effects node
-// and a single local player, takes a glove effect (0x1A219499) from the pool: reparented to the
+// and a single local player, takes a glove effect (GameEffectHash_SuperGloveMagic) from the pool: reparented to the
 // locator when not already under the effects node, restarted, started and lasting a long time.
 void WeaponObject_Shield::AddParticleFX()
 {
-	if (m_pWeapon->m_type != ::kWPN_SUPER_GLOVE || m_pGloveFx != 0)
+	if (m_pWeapon->m_type != kWPN_SUPER_GLOVE || m_pGloveFx != 0)
 	{
 		return;
 	}
-	SePtr<SeNodeBase>& locator = m_params.m_locator;
-	if (locator.Get() == 0)
+	if (m_params.m_locator.Get() == 0)
 	{
 		SeGraphNode* const root = m_pWeapon->m_pAnimation->m_pRoot;
 		const SePtr<SeGraphNode> found = root->FindNodeByName("se_locator_catch_fx_pos");
 		const SePtr<SeNodeBase> copy(found.Get());
-		locator = copy;
+		m_params.m_locator = copy;
 	}
 	const SePtr<SeNodeBase> parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
 	if (parent.Get() != 0 && RaceHandler::GetNumLocalHumanRacers() == 1)
@@ -663,20 +654,16 @@ void WeaponObject_Shield::AddParticleFX()
 		}
 	}
 }
+
 // The shield keeps its weapon object (m_pWeapon: the weapon type, the time left m_age, the effect
 // animation) and its setup (m_pSetup: the shield count and the two "nearly off" / "off" times).
-// Extending it with another shield of type 0x26 while it is a 0x17 one ends it and plays the
-// effect (m_caught). Otherwise, with an effect, a shield below its off time plays the start (0)
-// then the loop (1, looping) and adds its particles, one below its nearly-off time plays the loop;
-// the 0x26 type takes the setup's shield count and the time is refilled from the weapon setup
-// (surface 3).
-// Names from the original where it has them
-// (GetDefaultScaleForVehicle, HandleEntityChange, ForceGloveToBack, ShieldParams,
-// UpdateAbsorbEffectTransform in an anonymous namespace); the member names are assumed.
-
+// A super glove extending a shield ends it and plays the effect (m_caught). Otherwise, with an effect,
+// a shield below its off time plays the start (0) then the loop (1, looping) and adds its particles,
+// one below its nearly-off time plays the loop; a super glove takes the setup's shield count and the time
+// is refilled from the weapon setup.
 int WeaponObject_Shield::ExtendTime(unsigned int type)
 {
-	if (type == ::kWPN_SUPER_GLOVE && m_pWeapon->m_type == ::kWPN_SHIELD)
+	if (type == kWPN_SUPER_GLOVE && m_pWeapon->m_type == kWPN_SHIELD)
 	{
 		m_pWeapon->SetKill(0);
 		m_pWeapon->m_pAnimation->StopAllAnimation();
@@ -699,7 +686,7 @@ int WeaponObject_Shield::ExtendTime(unsigned int type)
 	{
 		effect->PlayAnimation(1, false);
 	}
-	if (m_pWeapon->m_type == ::kWPN_SUPER_GLOVE && type == ::kWPN_SUPER_GLOVE)
+	if (m_pWeapon->m_type == kWPN_SUPER_GLOVE && type == kWPN_SUPER_GLOVE)
 	{
 		m_numShields = m_pSetup->m_numShields;
 	}
@@ -711,7 +698,6 @@ int WeaponObject_Shield::ExtendTime(unsigned int type)
 // The shield's params (m_params): the aim angles per view, the hit and absorb particle effects and the
 // catch locator node. Its constructor clears them and lets go of any node, its copy
 // copies them and takes the other's node, and its destructor lets go of the node.
-
 WeaponObject_Shield::ShieldParams::ShieldParams()
 {
 	m_pAbsorbFx = 0;
@@ -732,9 +718,9 @@ WeaponObject_Shield::ShieldParams::~ShieldParams()
 	m_locator = 0;
 }
 
-// AddEffects: once the weapon manager runs, the glove model (the super glove unless the weapon is type 0x17) is made
+// once the weapon manager runs, the glove model (the shield's glove, or the super glove otherwise) is made
 // under the owner's vehicle entity with its on, idle (looped), side, block, nearly-off (looped) and off animations;
-// it joins the effects, plays "on" then the idle loop and ends after its animation (option 2). The last entity below
+// it joins the effects, plays "on" then the idle loop and is kept alive. The last entity below
 // the model that has a scene model is the one the shield manager draws.
 void WeaponObject_Shield::AddEffects(int type)
 {
@@ -744,9 +730,9 @@ void WeaponObject_Shield::AddEffects(int type)
 	{
 		return;
 	}
-	animation = new (0x10) GameEffectAnimation();
-	animation->Instance(type == ::kWPN_SHIELD ? g_SeEntityRootGloveModelHash : g_SeEntityRootSupergloveModelHash,
-		racer->GetEntity(::eVehicleType_Current));
+	animation = new (16) GameEffectAnimation();
+	animation->Instance(type == kWPN_SHIELD ? g_SeEntityRootGloveModelHash : g_SeEntityRootSupergloveModelHash,
+		racer->GetEntity(eVehicleType_Current));
 	animation->AddAnimation(g_WeaponOnAnimHash_2, 0);
 	animation->AddAnimation(g_WeaponIdleAnimHash_2, 1);
 	animation->AddAnimation(g_WeaponLeftAnimHash, 0);
@@ -765,7 +751,7 @@ void WeaponObject_Shield::AddEffects(int type)
 	animation->PlayAnimation(1, true);
 	animation->m_options = GameEffectAnimation::kOption_KeepAlive;
 	m_pWeapon->m_pAnimation = animation;
-	Se_TPointerArray<SeGraphNode > entities;
+	Se_TPointerArray<SeGraphNode> entities;
 	SeGraphNodeFindVisitor visitor = { &entities };
 	animation->m_pRoot->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < entities.GetSize(); ++i)

@@ -2,7 +2,6 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "SlInput/Common/SlInput.h"
 #include "GameStringHashes.h"
-
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/Race/Source/BehaviourAIBase.h"
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
@@ -17,12 +16,10 @@
 #include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include <math.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/WeaponManager.h"
@@ -31,20 +28,19 @@
 #include "SlPhysics/Common/Car/SlCarSetup.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Boat/BoatSetup.h"
-
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlStuntDirection.h"
+#include "NavTrackMarker.h"
+#include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class Message;
 
-// A human driven racer's behaviour: leaving it drops the input power bits Tilt, Unknown8 and
-// Unknown20 of SlInput::ms_uMasterPowerMask (OnEnter sets the last two), refreshes the input power and clears a word of the racer.
-// Members are read raw.
+// A human driven racer's behaviour: leaving it drops the input power bits Tilt, Unknown8 and Unknown20 of
+// SlInput::ms_uMasterPowerMask (OnEnter sets the last two), refreshes the input power and clears a word of the racer.
 
 // Resetting flushes the assist state machine before the base reset.
 void BehaviourHuman::Reset()
@@ -59,10 +55,7 @@ void BehaviourHuman::Reset()
 
 namespace
 {
-	// the handling steer assist while tilt or touch controls are on: a function of the original's (name guessed):
-	// AssistPedals evaluates it twice in a row (tilt, touch and
-	// GetHandlingParams each time), and UpdateAssist and OnMsg use it too
-	// kept: a function of the original (see above)
+	// the handling steer assist while tilt or touch controls are on (name guessed); AssistPedals, UpdateAssist and OnMsg use it
 	inline float GetSteerAssist(const BehaviourHuman* behaviour)
 	{
 		if (behaviour->m_pRacer != 0
@@ -88,7 +81,6 @@ float BehaviourHuman::GetPilotAidAssist() const
 
 // With a tilt or touch assist the pedals are at least what the AI track state would press. Unless
 // the racer is drifting: too slow to drift, or nearly straight on, the brake takes from the throttle.
-
 void BehaviourHuman::AssistPedals(float* accel, float* brake, float steer)
 {
 	const BehaviourAIBase* const constState = static_cast<const BehaviourAIBase*>(m_stateMachine.m_pCurrent);
@@ -108,17 +100,17 @@ void BehaviourHuman::AssistPedals(float* accel, float* brake, float steer)
 	if (m_pRacer->IsHoldingDrift() == 0)
 	{
 		float minimumMph = 0.0f;
-		if (m_pRacer->m_driveMode == ::eDriveMode_Car)
+		if (m_pRacer->m_driveMode == eDriveMode_Car)
 		{
-			minimumMph = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pSetup->m_arcadeDrift.m_mFSpeedMinForDrifting;
+			minimumMph = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pSetup->m_arcadeDrift.m_mFSpeedMinForDrifting;
 		}
-		else if (m_pRacer->m_driveMode == ::eDriveMode_Boat)
+		else if (m_pRacer->m_driveMode == eDriveMode_Boat)
 		{
-			minimumMph = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pSetup->m_drift.m_mFMinSpeedForDriftMph;
+			minimumMph = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pSetup->m_drift.m_mFMinSpeedForDriftMph;
 		}
 		const SlSimdMath::SlVector4* const heading = m_pRacer->GetPhysHeading();
 		const float speed = Dot3(SlSimdMath::SlVec(&heading->X()), SlSimdMath::SlVec(m_pRacer->GetLinVelocity())).X();
-		if (speed < minimumMph * 0.44707575f || fabs(steer) < 0.2f)
+		if (speed < minimumMph * kMphToMetresPerSecond || fabs(steer) < 0.2f)
 		{
 			newAccel = (1.0f - newBrake) * newAccel;
 		}
@@ -245,7 +237,7 @@ void BehaviourHuman::OnExit()
 }
 
 // While the racer steers by tilt or touch with an assist on, the AI track state of the racer's
-// drive mode (car 0x21, plane 0x2A, boat 0x26) runs along: no drift, the extra search mask on.
+// drive mode (car, plane or boat) runs along: no drift, the extra search mask on.
 void BehaviourHuman::UpdateAssist()
 {
 	if (GetPilotAidAssist() == 0.0f && GetSteerAssist(this) == 0.0f)
@@ -262,13 +254,13 @@ void BehaviourHuman::UpdateAssist()
 	StateID target = StateID_None;
 	switch (racer->m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		target = StateID_BehaviourAICarTrack;
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		target = StateID_BehaviourAIPlaneTrack;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		target = StateID_BehaviourAIBoatTrack;
 		break;
 	}
@@ -383,7 +375,6 @@ BehaviourHuman::BehaviourHuman()
 
 // A human behaviour leaves every state of its state machine, resets the behaviour and
 // destroys the state machine; the behaviour base's destructor runs after it.
-
 BehaviourHuman::~BehaviourHuman()
 {
 	m_stateMachine.Flush();
@@ -395,8 +386,10 @@ void BehaviourHuman::ReadMotionControls(float* pitch, float* steer, int* stunt, 
 	const RacerHoverSetup::ControlSchemeSetup* const setup = m_pRacer->GetHandlingParams();
 	SlGamepad* const pad = m_pRacer->GetGamepad();
 	const ControlScheme* const scheme = m_pRacer->GetControlScheme();
-	const float steerInput = (scheme->GetInputAmount(::eControlFunction_MotionRight, pad, ::eControlButtonType_Down, 0) - scheme->GetInputAmount(::eControlFunction_MotionLeft, pad, ::eControlButtonType_Down, 0)) * 360.0f;
-	const float pitchInput = (scheme->GetInputAmount(::eControlFunction_MotionForward, pad, ::eControlButtonType_Down, 0) - scheme->GetInputAmount(::eControlFunction_MotionBack, pad, ::eControlButtonType_Down, 0)) * 360.0f - m_pRacer->m_steerAverage;
+	const float steerInput = (scheme->GetInputAmount(eControlFunction_MotionRight, pad, eControlButtonType_Down, 0) -
+		scheme->GetInputAmount(eControlFunction_MotionLeft, pad, eControlButtonType_Down, 0)) * 360.0f;
+	const float pitchInput = (scheme->GetInputAmount(eControlFunction_MotionForward, pad, eControlButtonType_Down, 0) -
+		scheme->GetInputAmount(eControlFunction_MotionBack, pad, eControlButtonType_Down, 0)) * 360.0f - m_pRacer->m_steerAverage;
 
 	// the tilt past the dead zone, rescaled so the range is still reached at its end
 	float value;
@@ -537,7 +530,7 @@ void BehaviourHuman::ReadMotionControls(float* pitch, float* steer, int* stunt, 
 // 0x0083A100 folded on PC with BehaviourAIBoatBase::OnUpdate
 void BehaviourHuman::OnUpdate()
 {
-	this->::BehaviourBase::OnUpdate();
+	BehaviourBase::OnUpdate();
 }
 
 void BehaviourHuman::UpdateControls()
@@ -580,7 +573,7 @@ void BehaviourHuman::UpdateControls()
 		unsigned int stuntDown = 0;
 		float handbrake;
 		const int touch = m_pRacer->IsUsingTouchControls();
-		if ((m_pRacer->m_statusController.m_activeStatusMask & 0x4000000) != 0)
+		if ((m_pRacer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 		{
 			handbrake = 1.0f;
 		}
@@ -608,35 +601,37 @@ void BehaviourHuman::UpdateControls()
 			}
 			else
 			{
-				steer = scheme->GetInputAmount(::eControlFunction_SteerRight, pad, ::eControlButtonType_Down, 0) + 0.0f;
-				steer = steer - scheme->GetInputAmount(::eControlFunction_SteerLeft, pad, ::eControlButtonType_Down, 0);
-				pitch = 0.0f - scheme->GetInputAmount(::eControlFunction_FlyUp, pad, ::eControlButtonType_Down, 0);
-				pitch = scheme->GetInputAmount(::eControlFunction_FlyDown, pad, ::eControlButtonType_Down, 0) + pitch;
-				flightY = scheme->GetInputAmount(::eControlFunction_FlyUp, pad, ::eControlButtonType_Down, 0) + flightY;
-				flightY = flightY - scheme->GetInputAmount(::eControlFunction_FlyDown, pad, ::eControlButtonType_Down, 0);
-				flightX = scheme->GetInputAmount(::eControlFunction_SteerRight, pad, ::eControlButtonType_Down, 0) + flightX;
-				flightX = flightX - scheme->GetInputAmount(::eControlFunction_SteerLeft, pad, ::eControlButtonType_Down, 0);
+				steer = scheme->GetInputAmount(eControlFunction_SteerRight, pad, eControlButtonType_Down, 0) + 0.0f;
+				steer = steer - scheme->GetInputAmount(eControlFunction_SteerLeft, pad, eControlButtonType_Down, 0);
+				pitch = 0.0f - scheme->GetInputAmount(eControlFunction_FlyUp, pad, eControlButtonType_Down, 0);
+				pitch = scheme->GetInputAmount(eControlFunction_FlyDown, pad, eControlButtonType_Down, 0) + pitch;
+				flightY = scheme->GetInputAmount(eControlFunction_FlyUp, pad, eControlButtonType_Down, 0) + flightY;
+				flightY = flightY - scheme->GetInputAmount(eControlFunction_FlyDown, pad, eControlButtonType_Down, 0);
+				flightX = scheme->GetInputAmount(eControlFunction_SteerRight, pad, eControlButtonType_Down, 0) + flightX;
+				flightX = flightX - scheme->GetInputAmount(eControlFunction_SteerLeft, pad, eControlButtonType_Down, 0);
 			}
-			accel = scheme->GetInputAmount(::eControlFunction_Accelerate, pad, ::eControlButtonType_Down, 0);
-			brake = scheme->GetInputAmount(::eControlFunction_Brake, pad, ::eControlButtonType_Down, 0);
-			reverse = scheme->GetInputAmount(::eControlFunction_Reverse, pad, ::eControlButtonType_Down, 0);
-			handbrake = scheme->GetInputAmount(::eControlFunction_Handbrake, pad, ::eControlButtonType_Down, 0);
-			gear = (scheme->GetInputAmount(::eControlFunction_GearUp, pad, ::eControlButtonType_Pressed, 0) > 0.5f);
-			gear = gear - ((scheme->GetInputAmount(::eControlFunction_GearDown, pad, ::eControlButtonType_Pressed, 0) > 0.5f));
-			drift = scheme->GetInputAmount(::eControlFunction_Drift, pad, ::eControlButtonType_Down, 0);
-			unsigned int fireA = (scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Pressed, 0) > 0.5f);
-			fireB = (scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Down, 0) > 0.5f);
-			unsigned int fireC = (scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Released, 0) > 0.5f);
+			accel = scheme->GetInputAmount(eControlFunction_Accelerate, pad, eControlButtonType_Down, 0);
+			brake = scheme->GetInputAmount(eControlFunction_Brake, pad, eControlButtonType_Down, 0);
+			reverse = scheme->GetInputAmount(eControlFunction_Reverse, pad, eControlButtonType_Down, 0);
+			handbrake = scheme->GetInputAmount(eControlFunction_Handbrake, pad, eControlButtonType_Down, 0);
+			gear = (scheme->GetInputAmount(eControlFunction_GearUp, pad, eControlButtonType_Pressed, 0) > 0.5f);
+			gear = gear - ((scheme->GetInputAmount(eControlFunction_GearDown, pad, eControlButtonType_Pressed, 0) > 0.5f));
+			drift = scheme->GetInputAmount(eControlFunction_Drift, pad, eControlButtonType_Down, 0);
+			unsigned int fireA = (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > 0.5f);
+			fireB = (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Down, 0) > 0.5f);
+			unsigned int fireC = (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Released, 0) > 0.5f);
 			if (fireA == 0 && fireB == 0 && fireC == 0)
 			{
-				fireA = (scheme->GetInputAmount(::eControlFunction_UseWeapon2, pad, ::eControlButtonType_Pressed, 0) > 0.5f);
-				fireB = (scheme->GetInputAmount(::eControlFunction_UseWeapon2, pad, ::eControlButtonType_Down, 0) > 0.5f);
-				fireC = (scheme->GetInputAmount(::eControlFunction_UseWeapon2, pad, ::eControlButtonType_Released, 0) > 0.5f);
+				fireA = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Pressed, 0) > 0.5f);
+				fireB = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Down, 0) > 0.5f);
+				fireC = (scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Released, 0) > 0.5f);
 			}
-			if (m_pRacer->m_driveMode == ::eDriveMode_Plane)
+			if (m_pRacer->m_driveMode == eDriveMode_Plane)
 			{
-				const float x = scheme->GetInputAmount(::eControlFunction_StuntDown, pad, ::eControlButtonType_Down, 0) - scheme->GetInputAmount(::eControlFunction_StuntUp, pad, ::eControlButtonType_Down, 0);
-				const float y = scheme->GetInputAmount(::eControlFunction_SteerRight, pad, ::eControlButtonType_Down, 0) - scheme->GetInputAmount(::eControlFunction_SteerLeft, pad, ::eControlButtonType_Down, 0);
+				const float x = scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Down, 0) -
+					scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Down, 0);
+				const float y = scheme->GetInputAmount(eControlFunction_SteerRight, pad, eControlButtonType_Down, 0) -
+					scheme->GetInputAmount(eControlFunction_SteerLeft, pad, eControlButtonType_Down, 0);
 				const float stick = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(x, y, 0.0f, 0.0f))).X();
 				const float deadZone = SlSimdMath::SlVec(_mm_set_ss(0.65f)).X();
 				if (deadZone < stick)
@@ -657,18 +652,23 @@ void BehaviourHuman::UpdateControls()
 			}
 			else
 			{
-				stuntDown = (scheme->GetInputAmount(::eControlFunction_StuntDown, pad, ::eControlButtonType_Pressed, 0) > 0.5f) || (scheme->GetInputAmount(::eControlFunction_StuntDown, pad, ::eControlButtonType_Down, 0) > 0.5f) || (scheme->GetInputAmount(::eControlFunction_StuntDown, pad, ::eControlButtonType_Released, 0) > 0.5f);
-				stuntUp = (scheme->GetInputAmount(::eControlFunction_StuntUp, pad, ::eControlButtonType_Pressed, 0) > 0.5f) || (scheme->GetInputAmount(::eControlFunction_StuntUp, pad, ::eControlButtonType_Down, 0) > 0.5f) || (scheme->GetInputAmount(::eControlFunction_StuntUp, pad, ::eControlButtonType_Released, 0) > 0.5f);
+				stuntDown = (scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Pressed, 0) > 0.5f) ||
+					(scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Down, 0) > 0.5f) ||
+					(scheme->GetInputAmount(eControlFunction_StuntDown, pad, eControlButtonType_Released, 0) > 0.5f);
+				stuntUp = (scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Pressed, 0) > 0.5f) ||
+					(scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Down, 0) > 0.5f) ||
+					(scheme->GetInputAmount(eControlFunction_StuntUp, pad, eControlButtonType_Released, 0) > 0.5f);
 			}
-			const bool share = scheme->GetInputAmount(::eControlFunction_Share, pad, ::eControlButtonType_Pressed, 0) > 0.5f;
-			if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_debug == 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_rightStickSteering != 0)
+			const bool share = scheme->GetInputAmount(eControlFunction_Share, pad, eControlButtonType_Pressed, 0) > 0.5f;
+			if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_debug == 0 &&
+				GameManager::ms_pSE_RTTI_SINGLETON->m_rightStickSteering != 0)
 			{
-				steer = scheme->GetInputAmount(::eControlFunction_SteerRight2, pad, ::eControlButtonType_Down, 0) + steer;
-				steer = steer - scheme->GetInputAmount(::eControlFunction_SteerLeft2, pad, ::eControlButtonType_Down, 0);
-				flightY = scheme->GetInputAmount(::eControlFunction_FlyUp2, pad, ::eControlButtonType_Down, 0) + flightY;
-				flightY = flightY - scheme->GetInputAmount(::eControlFunction_FlyDown2, pad, ::eControlButtonType_Down, 0);
-				flightX = scheme->GetInputAmount(::eControlFunction_SteerRight2, pad, ::eControlButtonType_Down, 0) + flightX;
-				flightX = flightX - scheme->GetInputAmount(::eControlFunction_SteerLeft2, pad, ::eControlButtonType_Down, 0);
+				steer = scheme->GetInputAmount(eControlFunction_SteerRight2, pad, eControlButtonType_Down, 0) + steer;
+				steer = steer - scheme->GetInputAmount(eControlFunction_SteerLeft2, pad, eControlButtonType_Down, 0);
+				flightY = scheme->GetInputAmount(eControlFunction_FlyUp2, pad, eControlButtonType_Down, 0) + flightY;
+				flightY = flightY - scheme->GetInputAmount(eControlFunction_FlyDown2, pad, eControlButtonType_Down, 0);
+				flightX = scheme->GetInputAmount(eControlFunction_SteerRight2, pad, eControlButtonType_Down, 0) + flightX;
+				flightX = flightX - scheme->GetInputAmount(eControlFunction_SteerLeft2, pad, eControlButtonType_Down, 0);
 				steer = steer < -1.0f ? -1.0f : (steer > 1.0f ? 1.0f : steer);
 				const float length = flightY * flightY + flightX * flightX;
 				if (length > 1.0f)
@@ -690,19 +690,19 @@ void BehaviourHuman::UpdateControls()
 				if (owner != 0)
 				{
 					const bool swapped = owner->m_controlOptions.m_invertStunts != 0;
-					if (scheme->GetInputAmount(::eControlFunction_StuntLeft, pad, ::eControlButtonType_Down, 0) > 0.5f)
+					if (scheme->GetInputAmount(eControlFunction_StuntLeft, pad, eControlButtonType_Down, 0) > 0.5f)
 					{
 						stunt = eStuntDirection_Left;
 					}
-					if (scheme->GetInputAmount(::eControlFunction_StuntRight, pad, ::eControlButtonType_Down, 0) > 0.5f)
+					if (scheme->GetInputAmount(eControlFunction_StuntRight, pad, eControlButtonType_Down, 0) > 0.5f)
 					{
 						stunt = eStuntDirection_Right;
 					}
-					if (scheme->GetInputAmount(::eControlFunction_StuntBack, pad, ::eControlButtonType_Down, 0) > 0.5f)
+					if (scheme->GetInputAmount(eControlFunction_StuntBack, pad, eControlButtonType_Down, 0) > 0.5f)
 					{
 						stunt = swapped ? eStuntDirection_Forward : eStuntDirection_Back;
 					}
-					if (scheme->GetInputAmount(::eControlFunction_StuntForward, pad, ::eControlButtonType_Down, 0) > 0.5f)
+					if (scheme->GetInputAmount(eControlFunction_StuntForward, pad, eControlButtonType_Down, 0) > 0.5f)
 					{
 						stunt = swapped ? eStuntDirection_Back : eStuntDirection_Forward;
 					}
@@ -721,7 +721,7 @@ void BehaviourHuman::UpdateControls()
 					m_pRacer->RequestBoost(BoostType_Pad, 0xFFFFFFFF, -1.0f, 1, 1.0f);
 				}
 			}
-			if (scheme->GetInputAmount(::eControlFunction_LookBack, pad, ::eControlButtonType_Down, 0) > 0.5f)
+			if (scheme->GetInputAmount(eControlFunction_LookBack, pad, eControlButtonType_Down, 0) > 0.5f)
 			{
 				m_pRacer->m_stuntPressed = 1;
 				stuntDown = 1;
@@ -772,7 +772,7 @@ void BehaviourHuman::UpdateControls()
 					}
 				}
 			}
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_flags = 8;
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->m_flags = 8;
 		}
 		if (g_GameConfig.m_mirrored != 0)
 		{
@@ -796,7 +796,7 @@ void BehaviourHuman::UpdateControls()
 			BlendFlightWithAssist(&steer, &flightY);
 			flightX = steer;
 		}
-		if (m_pRacer->m_driveMode == ::eDriveMode_Plane && m_pRacer->IsBoosting() == 0 && m_pRacer->GetIsPerformingStunt() != 0)
+		if (m_pRacer->m_driveMode == eDriveMode_Plane && m_pRacer->IsBoosting() == 0 && m_pRacer->GetIsPerformingStunt() != 0)
 		{
 			accel = 0.0f;
 		}
@@ -814,7 +814,7 @@ void BehaviourHuman::UpdateControls()
 		UpdateCameras(scheme, static_cast<SlGamepad*>(pad));
 		UpdateDebugControls(scheme, static_cast<SlGamepad*>(pad));
 		const GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
-		if (game != 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_takeover != 0 && (m_pRacer->m_statusController.m_activeStatusMask & 0x4000) == 0)
+		if (game != 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_takeover != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_AutoPilot) == 0)
 		{
 			if (accel == 0.0f && brake == 0.0f && reverse == 0.0f && steer == 0.0f && handbrake == 0.0f && fireB == 0)
 			{
@@ -830,7 +830,7 @@ void BehaviourHuman::UpdateControls()
 			}
 		}
 	}
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		return;
 	}
@@ -867,14 +867,14 @@ void BehaviourHuman::UpdateControls()
 		const signed char step = static_cast<signed char>(user->m_tutorialShown);
 		if (step == -1)
 		{
-			if (m_pRacer->m_driveMode != ::eDriveMode_Plane && m_stuntHeldTime > 8.0f)
+			if (m_pRacer->m_driveMode != eDriveMode_Plane && m_stuntHeldTime > 8.0f)
 			{
 				user->ActivateTutorial(TUTORIAL_STUNTS_LAND, 4.0f, 0);
 			}
 		}
 		else if (step == TUTORIAL_STUNTS_LAND)
 		{
-			if (m_pRacer->m_driveMode == ::eDriveMode_Plane || m_stuntHeldTime == 0.0f)
+			if (m_pRacer->m_driveMode == eDriveMode_Plane || m_stuntHeldTime == 0.0f)
 			{
 				user->DeactivateTutorial(TUTORIAL_STUNTS_LAND, 1.0f);
 			}

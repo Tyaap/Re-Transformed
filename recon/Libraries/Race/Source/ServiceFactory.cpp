@@ -1,10 +1,9 @@
 // The racer services by type hash: each is a new object of its class (16 byte aligned from the
 // global allocator; the stun effect through the allocator directly) and is flagged as created by
 // the factory (bit 3). The 1st place attack and homing missile effects have no constructor
-// of their own (their weapon effect base with the effect hash and their vtable).
+// of their own (their weapon effect base with the effect hash).
 // An unknown hash gives no service.
 #include "RacerAllStarPower.h"
-
 #include "BoostService.h"
 #include "DriftBoostService.h"
 #include "Inventory.h"
@@ -20,7 +19,7 @@
 #include "Libraries/Race/Source/RacingGame/RacerGhost.h"
 #include "Libraries/Race/Source/RacingGame/RacerHandOfGod.h"
 #include "Libraries/Race/Source/RacingGame/RacerLives.h"
-#include "Libraries/Race/Source/RacerMods.h"
+#include "RacerMods.h"
 #include "Libraries/Race/Source/RacingGame/RacerNavMarker.h"
 #include "RacerNetReplayService.h"
 #include "RacerNetworkService.h"
@@ -50,11 +49,11 @@
 #include "WeaponEffect_UFO.h"
 #include "WeaponIconService.h"
 #include "Libraries/Race/Source/RacingGame/WeaponPodMagnet.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 ServiceBase* ServiceFactory::Create(unsigned int type, void*)
 {
@@ -62,142 +61,142 @@ ServiceBase* ServiceFactory::Create(unsigned int type, void*)
 	switch (type)
 	{
 	case ServiceHash_EFFECT_1STPLACEATTACK:
-		service = new (kMemAlloc, 0x10) WeaponEffect_1stPlaceAttack();
+		service = new (kMemAlloc, 16) WeaponEffect_1stPlaceAttack();
 		break;
 	case ServiceHash_RACERCARRIEDOBJECT:
-		service = new (kMemAlloc, 0x10) RacerCarriedObject();
+		service = new (kMemAlloc, 16) RacerCarriedObject();
 		break;
 	case ServiceHash_DRIFTBOOSTSERVICE:
-		service = new (kMemAlloc, 0x10) DriftBoostService();
+		service = new (kMemAlloc, 16) DriftBoostService();
 		break;
 	case ServiceHash_WEAPONPODMAGNET:
-		service = new (kMemAlloc, 0x10) WeaponPodMagnet();
+		service = new (kMemAlloc, 16) WeaponPodMagnet();
 		break;
 	case ServiceHash_EFFECT_HOMINGMISSILE:
-		service = new (kMemAlloc, 0x10) WeaponEffect_HomingMissile();
+		service = new (kMemAlloc, 16) WeaponEffect_HomingMissile();
 		break;
 	case ServiceHash_RACERAIRSHIELD:
-		service = new (kMemAlloc, 0x10) RacerAirShield();
+		service = new (kMemAlloc, 16) RacerAirShield();
 		break;
 	case ServiceHash_RACENETREPLAY:
-		service = new (kMemAlloc, 0x10) RacerNetReplayService();
+		service = new (kMemAlloc, 16) RacerNetReplayService();
 		break;
 	case ServiceHash_TARGETING:
-		service = new (kMemAlloc, 0x10) TargetingSystem();
+		service = new (kMemAlloc, 16) TargetingSystem();
 		break;
 	case ServiceHash_BOOSTSERVICE:
-		service = new (kMemAlloc, 0x10) BoostService();
+		service = new (kMemAlloc, 16) BoostService();
 		break;
 	case ServiceHash_EFFECT_ICECANNON:
-		service = new (kMemAlloc, 0x10) WeaponEffect_IceCannon();
+		service = new (kMemAlloc, 16) WeaponEffect_IceCannon();
 		break;
 	case ServiceHash_TRANSFORMBUTTON:
-		service = new (kMemAlloc, 0x10) TransformButton();
+		service = new (kMemAlloc, 16) TransformButton();
 		break;
 	case ServiceHash_NIGHTSRINGSSERVICE:
-		service = new (kMemAlloc, 0x10) NightsRingsService();
+		service = new (kMemAlloc, 16) NightsRingsService();
 		break;
 	case ServiceHash_WARNINGINDICATOR:
-		service = new (kMemAlloc, 0x10) WarningIndicatorService();
+		service = new (kMemAlloc, 16) WarningIndicatorService();
 		break;
 	case ServiceHash_ALLSTARCOINMAGNET:
-		service = new (kMemAlloc, 0x10) AllStarCoinMagnet();
+		service = new (kMemAlloc, 16) AllStarCoinMagnet();
 		break;
 	case ServiceHash_RACERNAVMARKER:
-		service = new (kMemAlloc, 0x10) RacerNavMarker();
+		service = new (kMemAlloc, 16) RacerNavMarker();
 		break;
 	case ServiceHash_EFFECT_UFO:
-		service = new (kMemAlloc, 0x10) WeaponEffect_UFO();
+		service = new (kMemAlloc, 16) WeaponEffect_UFO();
 		break;
 	case ServiceHash_RACERTRANSFORMSERVICE:
-		service = new (kMemAlloc, 0x10) RacerTransformService();
+		service = new (kMemAlloc, 16) RacerTransformService();
 		break;
 	case ServiceHash_RACERLIVES:
-		service = new (kMemAlloc, 0x10) RacerLives();
+		service = new (kMemAlloc, 16) RacerLives();
 		break;
 	case ServiceHash_EFFECT_SLOWDOWNSHUNT:
-		service = new (kMemAlloc, 0x10) WeaponEffect_SlowdownShunt();
+		service = new (kMemAlloc, 16) WeaponEffect_SlowdownShunt();
 		break;
 	case ServiceHash_NOVICEPILOTDETECTOR:
-		service = new (kMemAlloc, 0x10) NovicePilotDetector();
+		service = new (kMemAlloc, 16) NovicePilotDetector();
 		break;
 	case ServiceHash_TARGETING_AIR:
-		service = new (kMemAlloc, 0x10) TargetingAir();
+		service = new (kMemAlloc, 16) TargetingAir();
 		break;
 	case ServiceHash_RACERSLOWDOWNSERVICE:
-		service = new (kMemAlloc, 0x10) RacerSlowdownService();
+		service = new (kMemAlloc, 16) RacerSlowdownService();
 		break;
 	case ServiceHash_EFFECT_BLAST:
-		service = new (kMemAlloc, 0x10) WeaponEffect_Blast();
+		service = new (kMemAlloc, 16) WeaponEffect_Blast();
 		break;
 	case ServiceHash_EFFECT_STUN:
-		service = new (0x10) WeaponEffect_Stun();
+		service = new (16) WeaponEffect_Stun();
 		break;
 	case ServiceHash_EFFECT_SPINOUT:
-		service = new (kMemAlloc, 0x10) WeaponEffect_SpinOut();
+		service = new (kMemAlloc, 16) WeaponEffect_SpinOut();
 		break;
 	case ServiceHash_RACERCOLLISIONSPHERE:
-		service = new (kMemAlloc, 0x10) RacerCollisionSphere();
+		service = new (kMemAlloc, 16) RacerCollisionSphere();
 		break;
 	case ServiceHash_EFFECT_EXPLOSION:
-		service = new (kMemAlloc, 0x10) WeaponEffect_Explosion();
+		service = new (kMemAlloc, 16) WeaponEffect_Explosion();
 		break;
 	case ServiceHash_RACERANIMATION:
-		service = new (kMemAlloc, 0x10) RacerAnimation();
+		service = new (kMemAlloc, 16) RacerAnimation();
 		break;
 	case ServiceHash_MOTIONFX_RUMBLE:
-		service = new (kMemAlloc, 0x10) MotionFXRumble();
+		service = new (kMemAlloc, 16) MotionFXRumble();
 		break;
 	case ServiceHash_INVENTORY:
-		service = new (kMemAlloc, 0x10) Inventory();
+		service = new (kMemAlloc, 16) Inventory();
 		break;
 	case ServiceHash_RACEREFFECTS:
-		service = new (kMemAlloc, 0x10) RacerEffects();
+		service = new (kMemAlloc, 16) RacerEffects();
 		break;
 	case ServiceHash_SCORINGMOVESERVICE:
-		service = new (kMemAlloc, 0x10) ScoringMoveService();
+		service = new (kMemAlloc, 16) ScoringMoveService();
 		break;
 	case ServiceHash_RACERAUDIO:
-		service = new (kMemAlloc, 0x10) RacerAudio();
+		service = new (kMemAlloc, 16) RacerAudio();
 		break;
 	case ServiceHash_RACER_REACTIONS:
-		service = new (kMemAlloc, 0x10) RacerReactionService();
+		service = new (kMemAlloc, 16) RacerReactionService();
 		break;
 	case ServiceHash_SPECTRESERVICE:
-		service = new (kMemAlloc, 0x10) SpectreService();
+		service = new (kMemAlloc, 16) SpectreService();
 		break;
 	case ServiceHash_RACERMARKERSERVICE:
-		service = new (0x10) RacerMarkers::RacerMarkerService();
+		service = new (16) RacerMarkers::RacerMarkerService();
 		break;
 	case ServiceHash_EFFECT_SQUASH:
-		service = new (kMemAlloc, 0x10) WeaponEffect_Squash();
+		service = new (kMemAlloc, 16) WeaponEffect_Squash();
 		break;
 	case ServiceHash_ALLSTARPOWER:
-		service = new (kMemAlloc, 0x10) AllStar::RacerAllStarPower();
+		service = new (kMemAlloc, 16) AllStar::RacerAllStarPower();
 		break;
 	case ServiceHash_RACERHANDOFGOD:
-		service = new (kMemAlloc, 0x10) RacerHandOfGod();
+		service = new (kMemAlloc, 16) RacerHandOfGod();
 		break;
 	case ServiceHash_RACERNETWORK:
-		service = new (kMemAlloc, 0x10) RacerNetworkService();
+		service = new (kMemAlloc, 16) RacerNetworkService();
 		break;
 	case ServiceHash_RACERSTUNT:
-		service = new (kMemAlloc, 0x10) RacerStunt();
+		service = new (kMemAlloc, 16) RacerStunt();
 		break;
 	case ServiceHash_WEAPONICONSERVICE:
-		service = new (kMemAlloc, 0x10) WeaponIconService();
+		service = new (kMemAlloc, 16) WeaponIconService();
 		break;
 	case ServiceHash_RACERMODS:
-		service = new (kMemAlloc, 0x10) RacerModService();
+		service = new (kMemAlloc, 16) RacerModService();
 		break;
 	case ServiceHash_VEHICLESCALINGSERVICE:
-		service = new (kMemAlloc, 0x10) VehicleScalingService();
+		service = new (kMemAlloc, 16) VehicleScalingService();
 		break;
 	case ServiceHash_EFFECT_FLIPPY:
-		service = new (kMemAlloc, 0x10) WeaponEffect_Flippy();
+		service = new (kMemAlloc, 16) WeaponEffect_Flippy();
 		break;
 	case ServiceHash_RACERGHOST:
-		service = new (kMemAlloc, 0x10) RacerGhost();
+		service = new (kMemAlloc, 16) RacerGhost();
 		break;
 	}
 	service->m_mask |= 8;                       // the services' broadcast group (no null check)

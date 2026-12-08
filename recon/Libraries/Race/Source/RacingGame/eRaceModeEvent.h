@@ -1,8 +1,7 @@
 #pragma once
-// Hand-written. The race mode events every game type shares (Race_GameTypeBase::SendNetMessage_RaceModeEvent /
-// OnNetMessage_RaceModeEvent; the event parameters stay int, as in the Wii U symbols). The modes give the other
-// bits their own meanings (file-local enums; Mode1 .. Mode7 name the bits only, for the code that handles them all). Known: the values (Race_GameTypeBase::OnNetMessage_RaceModeEvent,
-// NetMessage_RaceModeEvent: bits 1 .. 0x400 travel as an index, 0x400 is told apart). Guessed: the names.
+// The race mode events every game type shares (Race_GameTypeBase::SendNetMessage_RaceModeEvent /
+// OnNetMessage_RaceModeEvent; the event parameters stay int). The modes give the other bits their own meanings
+// (file-local enums; Mode1 .. Mode7 name the bits only, for the code that handles them all). Guessed: the names.
 enum eRaceModeEvent
 {
 	eRaceModeEvent_GameWon = 0x1,

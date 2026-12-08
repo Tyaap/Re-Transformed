@@ -1,8 +1,8 @@
 // A convex shape's world bounds: its corners carried into the world, the box around them as a
-// centre and an extent. Shapes with no corners to list (none) are left with an empty box.
+// centre and an extent.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 
 void SlCollShapeConvex::UpdateAABB(const SlSimdMath::SlMatrix4& transform)
 {

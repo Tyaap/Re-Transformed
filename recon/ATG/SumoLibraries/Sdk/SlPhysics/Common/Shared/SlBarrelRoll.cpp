@@ -1,14 +1,13 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlBarrelRoll.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlStuntDirection.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlAeroplane.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlStuntDirection.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 // a new stunt can start when none is running on the current axis or the running one is at
 // least "fraction" of the way through
@@ -63,9 +62,9 @@ void SlBarrelRoll::DropOffsetAgainst(const SlSimdMath::SlVector4* normal)
 	}
 }
 
-// a stunt of a type (0 / 1 roll, else up) on the next idle ramp from the current axis: its rate covers the stunt distance (the other
-// one when "alternate") in the duration, the roll spins about "spin", and a roll right after the opposite roll keeps the previous
-// ramp's amount at least 0.85.
+// a stunt of a type (0 / 1 roll, else up) on the next idle ramp from the current axis: its rate covers the stunt
+// distance (the other one when "alternate") in the duration, the roll spins about "spin", and a roll right after the
+// opposite roll keeps the previous ramp's amount at least 0.85.
 void SlBarrelRoll::StartStunt(int type, float duration, float amount, const SlSimdMath::SlVector4* spin, float alternate)
 {
 	unsigned int axis = m_axis;
@@ -107,7 +106,8 @@ void SlBarrelRoll::StartStunt(int type, float duration, float amount, const SlSi
 	}
 	ramp->m_value = duration > 0.0f ? (distance + distance) / duration : 0.0f;
 	m_spinVelocity = *spin;
-	if (previous.m_started != 0 && ((previous.m_type == eStuntDirection_Left && type == eStuntDirection_Right) || (previous.m_type == eStuntDirection_Right && type == eStuntDirection_Left)))
+	if (previous.m_started != 0 && ((previous.m_type == eStuntDirection_Left && type == eStuntDirection_Right) ||
+		(previous.m_type == eStuntDirection_Right && type == eStuntDirection_Left)))
 	{
 		previous.m_amount = previous.m_amount > static_cast<double>(0.85f) ? previous.m_amount : 0.85f;
 	}

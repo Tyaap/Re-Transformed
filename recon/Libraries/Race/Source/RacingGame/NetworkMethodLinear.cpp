@@ -1,16 +1,14 @@
 #include "NetworkMethodLinear.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/NetCompressedVector.h"
 #include "Libraries/Race/Source/RacerCompressedPosition.h"
 #include "Libraries/Race/Source/RacerNetworkService.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "NetPacketObject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternion.h"
-#include <new>
-#include <math.h>
+#include "SlMaths/Common/SlQuaternion.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
@@ -19,12 +17,14 @@
 #include "Libraries/SumoNet/SumoNet/SumoNetHelpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
 
 namespace SumoNet { class NetMatchPeer; }
 
 namespace
 {
-	const unsigned int kTimeBits = 0xD;
+	const unsigned int kTimeBits = 13;
 }
 
 void NetworkMethodLinear::ReadPacket(SumoNet::NetInPacket& packet, SumoNet::NetMatchPeer*, bool)
@@ -50,7 +50,7 @@ void NetworkMethodLinear::ReadPacket(SumoNet::NetInPacket& packet, SumoNet::NetM
 int NetworkMethodLinear::GetPacketDataSize()
 {
 	const int velocity = m_compressedVelocity.GetBitSize();
-	return velocity + 0x2B + m_compressedPosition.GetPacketSize();
+	return velocity + 43 + m_compressedPosition.GetPacketSize();
 }
 
 int NetworkMethodLinear::IsValidData()
@@ -78,8 +78,8 @@ void NetworkMethodLinear::UpdateRemote(float dt)
 	{
 		offset = SlVec::Splat(static_cast<float>(elapsed)) * SlVec(m_velocity) * SlVec(step) + SlVec(offset);
 	}
-	offset = SlSimdMath::SlVec(offset) - SlSimdMath::SlVec(at);
-	if (400.0 < Dot3(SlSimdMath::SlVec(offset), SlSimdMath::SlVec(offset)).X())
+	offset = SlVec(offset) - SlVec(at);
+	if (400.0 < Dot3(SlVec(offset), SlVec(offset)).X())
 	{
 		RaceNetDebugPrintf("To target: %f\n", static_cast<double>(Sqrt(Dot3(SlSimdMath::SlVec(offset), SlSimdMath::SlVec(offset))).X()));
 		const SlVec velocity = SlVec(m_pRacer->GetPhysicsBody()->m_velocity.m_linear);
@@ -111,7 +111,7 @@ void NetworkMethodLinear::UpdateRemote(float dt)
 	body->SetLinearVelocity(blended);
 
 	// 40% of the way to the received orientation
-	const SlSimdMath::SlMatrix4& rotation = m_pRacer->GetPhysicsBody()->m_shapeTransform;
+	const SlMatrix4& rotation = m_pRacer->GetPhysicsBody()->m_shapeTransform;
 	const float m00 = rotation.row[0].X();
 	const float m01 = rotation.row[0].Y();
 	const float m02 = rotation.row[0].Z();
@@ -122,7 +122,7 @@ void NetworkMethodLinear::UpdateRemote(float dt)
 	const float m21 = rotation.row[2].Y();
 	const float m22 = rotation.row[2].Z();
 	float x, y, z, w;
-	const float trace = m22 + m00 + m11;
+	const float trace = m11 + m00 + m22;
 	if (0.0f < trace)
 	{
 		const float root = static_cast<float>(sqrt(trace + 1.0f));
@@ -204,7 +204,7 @@ void NetworkMethodLinear::UpdateLocal(float)
 {
 }
 
-// WritePacket: the low 13 bits of the service's time, the body's position (compressed relative
+// the low 13 bits of the service's time, the body's position (compressed relative
 // to the racer's current waypoint or to the world when that fits, else raw with a warning), the
 // orientation of the body's matrix in 29 bits and its velocity compressed.
 void NetworkMethodLinear::WritePacket(SumoNet::NetOutPacket& packet)
@@ -212,52 +212,50 @@ void NetworkMethodLinear::WritePacket(SumoNet::NetOutPacket& packet)
 	const unsigned int now = m_pService->GetUIntTime();
 	const SlSimdMath::SlVector4& position = m_pRacer->GetPhysicsBody()->m_shapeTransform.row[3];
 	SlSimdMath::SlVector4 q;
+	// the body's orientation as a quaternion (x, y, z, w)
+	const SlSimdMath::SlMatrix4& matrix = m_pRacer->GetPhysicsBody()->m_worldTransform;
+	const float row0[3] = { matrix.row[0].X(), matrix.row[0].Y(), matrix.row[0].Z() };
+	const float row1[3] = { matrix.row[1].X(), matrix.row[1].Y(), matrix.row[1].Z() };
+	const float row2[3] = { matrix.row[2].X(), matrix.row[2].Y(), matrix.row[2].Z() };
+	float x, y, z, w;
+	const float trace = row1[1] + row0[0] + row2[2];
+	if (trace > 0.0f)
 	{
-		// the body's orientation as a quaternion (x, y, z, w)
-		const SlSimdMath::SlMatrix4& matrix = m_pRacer->GetPhysicsBody()->m_worldTransform;
-		const float row0[3] = { matrix.row[0].X(), matrix.row[0].Y(), matrix.row[0].Z() };
-		const float row1[3] = { matrix.row[1].X(), matrix.row[1].Y(), matrix.row[1].Z() };
-		const float row2[3] = { matrix.row[2].X(), matrix.row[2].Y(), matrix.row[2].Z() };
-		float x, y, z, w;
-		const float trace = row1[1] + row0[0] + row2[2];
-		if (trace > 0.0f)
-		{
-			const float root = sqrtf(trace + 1.0f);
-			const float k = 0.5f / root;
-			x = k * (row1[2] - row2[1]);
-			y = (row2[0] - row0[2]) * k;
-			z = (row0[1] - row1[0]) * k;
-			w = root * 0.5f;
-		}
-		else if (row0[0] > row1[1] && row0[0] > row2[2])
-		{
-			const float root = sqrtf(((row0[0] + 1.0f) - row1[1]) - row2[2]);
-			const float k = 0.5f / root;
-			x = root * 0.5f;
-			y = k * (row1[0] + row0[1]);
-			z = (row0[2] + row2[0]) * k;
-			w = (row1[2] - row2[1]) * k;
-		}
-		else if (row1[1] > row2[2])
-		{
-			const float root = sqrtf(((row1[1] + 1.0f) - row0[0]) - row2[2]);
-			const float k = 0.5f / root;
-			x = k * (row1[0] + row0[1]);
-			y = root * 0.5f;
-			z = (row2[1] + row1[2]) * k;
-			w = (row2[0] - row0[2]) * k;
-		}
-		else
-		{
-			const float root = sqrtf(((row2[2] + 1.0f) - row0[0]) - row1[1]);
-			const float k = 0.5f / root;
-			x = k * (row0[2] + row2[0]);
-			y = (row2[1] + row1[2]) * k;
-			z = root * 0.5f;
-			w = (row0[1] - row1[0]) * k;
-		}
-		SlSimdMath::SlVec(x, y, z, w).Store(q);
+		const float root = sqrtf(trace + 1.0f);
+		const float k = 0.5f / root;
+		x = k * (row1[2] - row2[1]);
+		y = (row2[0] - row0[2]) * k;
+		z = (row0[1] - row1[0]) * k;
+		w = root * 0.5f;
 	}
+	else if (row0[0] > row1[1] && row0[0] > row2[2])
+	{
+		const float root = sqrtf(((row0[0] + 1.0f) - row1[1]) - row2[2]);
+		const float k = 0.5f / root;
+		x = root * 0.5f;
+		y = k * (row1[0] + row0[1]);
+		z = (row0[2] + row2[0]) * k;
+		w = (row1[2] - row2[1]) * k;
+	}
+	else if (row1[1] > row2[2])
+	{
+		const float root = sqrtf(((row1[1] + 1.0f) - row0[0]) - row2[2]);
+		const float k = 0.5f / root;
+		x = k * (row1[0] + row0[1]);
+		y = root * 0.5f;
+		z = (row2[1] + row1[2]) * k;
+		w = (row2[0] - row0[2]) * k;
+	}
+	else
+	{
+		const float root = sqrtf(((row2[2] + 1.0f) - row0[0]) - row1[1]);
+		const float k = 0.5f / root;
+		x = k * (row0[2] + row2[0]);
+		y = (row2[1] + row1[2]) * k;
+		z = root * 0.5f;
+		w = (row0[1] - row1[0]) * k;
+	}
+	SlSimdMath::SlVec(x, y, z, w).Store(q);
 	const SlSimdMath::SlVector4& velocity = m_pRacer->GetPhysicsBody()->m_velocity.m_linear;
 	const int waypoint = m_pRacer->m_lineTracker.m_location.GetWaypointIndex();
 	const bool packed = m_compressedPosition.SetVector(position, static_cast<unsigned int>(waypoint));
@@ -289,7 +287,7 @@ void NetworkMethodLinear::ResetMethod()
 }
 
 NetworkMethodLinear::NetworkMethodLinear(Racer* racer, RacerNetworkService* service) : NetworkMethodBase(racer, service), m_compressedPosition(0),
-m_compressedVelocity(-200.0f, 200.0f, 0xC)
+m_compressedVelocity(-200.0f, 200.0f, 12)
 {
 	SlSimdMath::SlVec::Zero().Store(m_position);
 	SlSimdMath::SlVec::Zero().Store(m_velocity);

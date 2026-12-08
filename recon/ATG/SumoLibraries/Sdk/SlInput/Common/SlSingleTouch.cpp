@@ -6,7 +6,7 @@
 // 5 dragging, 6 held (no drag), 7 cancelled. Ending a touch moves a pending one (state below 4) to
 // ended and an active one to cancelled; disabling the tracker ends its touch.
 //
-// Guessed: the names of the states, events and members. Not verified against the running game.
+// Guessed: the names of the states, events and members.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSingleTouchTracker.h"
 #include "SlTouchPad.h"
@@ -277,7 +277,8 @@ void SlSingleTouchTracker::Update(SlTouchPad* pad)
 						for (int i = 0; i < count; ++i)
 						{
 							const SlTouch* const candidate = pad->GetTouch(pad->GetDragRange(i), 0);
-							if (candidate != 0 && candidate->m_heldSeconds < maxHeld && (candidate->m_flags & kTouch_Down) != 0 && (candidate->m_flags & kTouch_Claimed) == 0 && youngest < candidate->m_heldSeconds)
+							if (candidate != 0 && candidate->m_heldSeconds < maxHeld && (candidate->m_flags & kTouch_Down) != 0 &&
+								(candidate->m_flags & kTouch_Claimed) == 0 && youngest < candidate->m_heldSeconds)
 							{
 								youngest = candidate->m_heldSeconds;
 								touch = candidate;

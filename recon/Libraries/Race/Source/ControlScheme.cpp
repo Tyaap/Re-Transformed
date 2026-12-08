@@ -1,11 +1,8 @@
 #include "ControlScheme.h"
-
 #include "SlInput/Common/SlGamepad.h"
 #include "SlInput/Common/SlTouchPad.h"
 #include "User.h"
-
 #include "SlInput/Common/SlTouchPad.inl"
-#include <math.h>
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -15,12 +12,13 @@
 #include "World.h"
 #include "ToolSceneManager.h"
 #include "HUDManager.h"
-#include "Libraries/Race/Source/HUDInstance.h"
+#include "HUDInstance.h"
 #include "HUDObjectNames.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 #include <new>
 #include <string.h>
 #include <float.h>
-#include "SlMaths/Common/SlMathsConstants.h"
 
 // The control scheme lists: six, made on first use, two per layout (index >> 1: the standard
 // controls, then the two alternative ones; index & 1: the advanced controls flag). A pad's list
@@ -32,13 +30,12 @@
 // the first entry says so, else only kept from going below 0. The touch controls among the
 // mappings follow the scheme's two touch trackers: the four camera functions (0x2A .. 0x2D) the
 // touch that started furthest right, the rest the one furthest left.
-// The templates the three schemes of a list are filled from. Each holds constant numbers in the data
-// section; the touch controls in them are made when the game starts.
+// The templates the three schemes of a list are filled from.
 
 namespace
 {
 	// the lists set up so far
-	ControlSchemeList* s_setUpLists[6];   // 0x00BE2768
+	ControlSchemeList* s_setUpLists[6];  // 0x00BE2768
 
 	// Guessed: the names.
 	enum
@@ -50,21 +47,21 @@ namespace
 
 ControlMappingTemplate g_ControlMappings_Default[14] =
 {
-	{ ::eControlFunction_Accelerate,{ ControlMapping(0x10, ::eControlType_Analog, 0), ControlMapping(0x4000) } },
-	{ ::eControlFunction_Drift,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x1000) } },
-	{ ::eControlFunction_Brake,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x1000) } },
-	{ ::eControlFunction_Reverse,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x1000) } },
-	{ ::eControlFunction_LookBack,{ ControlMapping(0x20), ControlMapping(0x10) } },
-	{ ::eControlFunction_UseWeapon,{ ControlMapping(0x10), ControlMapping(0x20) } },
-	{ ::eControlFunction_StuntUp,{ ControlMapping(0x1, ::eControlType_Analog, 0), ControlMapping(0x1, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntDown,{ ControlMapping(0x1, ::eControlType_Analog, 1), ControlMapping(0x1, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_Share,{ ControlMapping(0x80), ControlMapping(0x80) } },
-	{ ::eControlFunction_StuntLeft,{ ControlMapping(0x3, ::eControlType_Analog, 1), ControlMapping(0x3, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_StuntRight,{ ControlMapping(0x3, ::eControlType_Analog, 0), ControlMapping(0x3, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntBack,{ ControlMapping(0x4, ::eControlType_Analog, 0), ControlMapping(0x4, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntForward,{ ControlMapping(0x4, ::eControlType_Analog, 1), ControlMapping(0x4, ::eControlType_Analog, 1) } },
+	{ eControlFunction_Accelerate,{ ControlMapping(0x10, eControlType_Analog, 0), ControlMapping(0x4000) } },
+	{ eControlFunction_Drift,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x1000) } },
+	{ eControlFunction_Brake,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x1000) } },
+	{ eControlFunction_Reverse,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x1000) } },
+	{ eControlFunction_LookBack,{ ControlMapping(0x20), ControlMapping(0x10) } },
+	{ eControlFunction_UseWeapon,{ ControlMapping(0x10), ControlMapping(0x20) } },
+	{ eControlFunction_StuntUp,{ ControlMapping(0x1, eControlType_Analog, 0), ControlMapping(0x1, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntDown,{ ControlMapping(0x1, eControlType_Analog, 1), ControlMapping(0x1, eControlType_Analog, 1) } },
+	{ eControlFunction_Share,{ ControlMapping(0x80), ControlMapping(0x80) } },
+	{ eControlFunction_StuntLeft,{ ControlMapping(0x3, eControlType_Analog, 1), ControlMapping(0x3, eControlType_Analog, 1) } },
+	{ eControlFunction_StuntRight,{ ControlMapping(0x3, eControlType_Analog, 0), ControlMapping(0x3, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntBack,{ ControlMapping(0x4, eControlType_Analog, 0), ControlMapping(0x4, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntForward,{ ControlMapping(0x4, eControlType_Analog, 1), ControlMapping(0x4, eControlType_Analog, 1) } },
 	{ ControlMappingTable::kFunctionCount }
-};    // 0x00B7E3E8
+};  // 0x00B7E3E8
 
 // Two more default templates no code reads (they sit with their own initializers between the default
 // and the alternative ones). The second is the default one with the second style's functions 13 and 38
@@ -72,112 +69,112 @@ ControlMappingTemplate g_ControlMappings_Default[14] =
 // to other inputs and has no function 54 line.
 ControlMappingTemplate g_ControlMappings_Default2[14] =
 {
-	{ ::eControlFunction_Accelerate,{ ControlMapping(0x10, ::eControlType_Analog, 0), ControlMapping(0x4000) } },
-	{ ::eControlFunction_Drift,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x1000) } },
-	{ ::eControlFunction_Brake,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x1000) } },
-	{ ::eControlFunction_Reverse,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x1000) } },
-	{ ::eControlFunction_LookBack,{ ControlMapping(0x20), ControlMapping(0x20) } },
-	{ ::eControlFunction_UseWeapon,{ ControlMapping(0x10), ControlMapping(0x10) } },
-	{ ::eControlFunction_StuntUp,{ ControlMapping(0x1, ::eControlType_Analog, 0), ControlMapping(0x1, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntDown,{ ControlMapping(0x1, ::eControlType_Analog, 1), ControlMapping(0x1, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_Share,{ ControlMapping(0x80), ControlMapping(0x80) } },
-	{ ::eControlFunction_StuntLeft,{ ControlMapping(0x3, ::eControlType_Analog, 1), ControlMapping(0x3, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_StuntRight,{ ControlMapping(0x3, ::eControlType_Analog, 0), ControlMapping(0x3, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntBack,{ ControlMapping(0x4, ::eControlType_Analog, 0), ControlMapping(0x4, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntForward,{ ControlMapping(0x4, ::eControlType_Analog, 1), ControlMapping(0x4, ::eControlType_Analog, 1) } },
+	{ eControlFunction_Accelerate,{ ControlMapping(0x10, eControlType_Analog, 0), ControlMapping(0x4000) } },
+	{ eControlFunction_Drift,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x1000) } },
+	{ eControlFunction_Brake,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x1000) } },
+	{ eControlFunction_Reverse,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x1000) } },
+	{ eControlFunction_LookBack,{ ControlMapping(0x20), ControlMapping(0x20) } },
+	{ eControlFunction_UseWeapon,{ ControlMapping(0x10), ControlMapping(0x10) } },
+	{ eControlFunction_StuntUp,{ ControlMapping(0x1, eControlType_Analog, 0), ControlMapping(0x1, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntDown,{ ControlMapping(0x1, eControlType_Analog, 1), ControlMapping(0x1, eControlType_Analog, 1) } },
+	{ eControlFunction_Share,{ ControlMapping(0x80), ControlMapping(0x80) } },
+	{ eControlFunction_StuntLeft,{ ControlMapping(0x3, eControlType_Analog, 1), ControlMapping(0x3, eControlType_Analog, 1) } },
+	{ eControlFunction_StuntRight,{ ControlMapping(0x3, eControlType_Analog, 0), ControlMapping(0x3, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntBack,{ ControlMapping(0x4, eControlType_Analog, 0), ControlMapping(0x4, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntForward,{ ControlMapping(0x4, eControlType_Analog, 1), ControlMapping(0x4, eControlType_Analog, 1) } },
 	{ ControlMappingTable::kFunctionCount }
-};    // 0x00B7F3E0
+};  // 0x00B7F3E0
 
 ControlMappingTemplate g_ControlMappings_Default3[13] =
 {
-	{ ::eControlFunction_Accelerate,{ ControlMapping(0x4000), ControlMapping(0x10) } },
-	{ ::eControlFunction_Drift,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x4000) } },
-	{ ::eControlFunction_Brake,{ ControlMapping(0x1000), ControlMapping(0x4000) } },
-	{ ::eControlFunction_Reverse,{ ControlMapping(0xE, ::eControlType_Analog, 0), ControlMapping(0x4000) } },
-	{ ::eControlFunction_LookBack,{ ControlMapping(0x20), ControlMapping(0x80) } },
-	{ ::eControlFunction_UseWeapon,{ ControlMapping(0x10), ControlMapping(0x1000) } },
-	{ ::eControlFunction_StuntUp,{ ControlMapping(0x1, ::eControlType_Analog, 0), ControlMapping(0x1, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntDown,{ ControlMapping(0x1, ::eControlType_Analog, 1), ControlMapping(0x1, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_StuntLeft,{ ControlMapping(0x3, ::eControlType_Analog, 1), ControlMapping(0x3, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_StuntRight,{ ControlMapping(0x3, ::eControlType_Analog, 0), ControlMapping(0x3, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntBack,{ ControlMapping(0x4, ::eControlType_Analog, 0), ControlMapping(0x4, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_StuntForward,{ ControlMapping(0x4, ::eControlType_Analog, 1), ControlMapping(0x4, ::eControlType_Analog, 1) } },
+	{ eControlFunction_Accelerate,{ ControlMapping(0x4000), ControlMapping(0x10) } },
+	{ eControlFunction_Drift,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x4000) } },
+	{ eControlFunction_Brake,{ ControlMapping(0x1000), ControlMapping(0x4000) } },
+	{ eControlFunction_Reverse,{ ControlMapping(0xE, eControlType_Analog, 0), ControlMapping(0x4000) } },
+	{ eControlFunction_LookBack,{ ControlMapping(0x20), ControlMapping(0x80) } },
+	{ eControlFunction_UseWeapon,{ ControlMapping(0x10), ControlMapping(0x1000) } },
+	{ eControlFunction_StuntUp,{ ControlMapping(0x1, eControlType_Analog, 0), ControlMapping(0x1, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntDown,{ ControlMapping(0x1, eControlType_Analog, 1), ControlMapping(0x1, eControlType_Analog, 1) } },
+	{ eControlFunction_StuntLeft,{ ControlMapping(0x3, eControlType_Analog, 1), ControlMapping(0x3, eControlType_Analog, 1) } },
+	{ eControlFunction_StuntRight,{ ControlMapping(0x3, eControlType_Analog, 0), ControlMapping(0x3, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntBack,{ ControlMapping(0x4, eControlType_Analog, 0), ControlMapping(0x4, eControlType_Analog, 0) } },
+	{ eControlFunction_StuntForward,{ ControlMapping(0x4, eControlType_Analog, 1), ControlMapping(0x4, eControlType_Analog, 1) } },
 	{ ControlMappingTable::kFunctionCount }
-};    // 0x00B803D8
+};  // 0x00B803D8
 
 ControlMappingTemplate g_ControlMappings_AltControl2[19] =
 {
-	{ ::eControlFunction_Pause,{ ControlMapping(ControlTouchButton(0x212, 0xA2, 0xA1)) } },
-	{ ::eControlFunction_SteerRight,{ ControlMapping(ControlTouchSlider(0x218, 0x219, 0xA6, 0xA5, kAxis_Horizontal), 1) } },
-	{ ::eControlFunction_SteerLeft,{ ControlMapping(ControlTouchSlider(0x218, 0x219, 0, 0, kAxis_Horizontal), 0) } },
-	{ ::eControlFunction_FlyUp,{ ControlMapping(ControlTouchSlider(0x218, 0x219, 0, 0, kAxis_Vertical), 0) } },
-	{ ::eControlFunction_FlyDown,{ ControlMapping(ControlTouchSlider(0x218, 0x219, 0, 0, kAxis_Vertical), 1) } },
-	{ ::eControlFunction_Drift,{ ControlMapping(ControlTouchButton(0x20F, 0xA0, 0x9F)) } },
-	{ ::eControlFunction_Brake,{ ControlMapping(ControlTouchButton(0x20F, 0xA0, 0x9F)) } },
-	{ ::eControlFunction_LookBack,{ ControlMapping(ControlTouchButton(0x215, 0xA4, 0xA3)) } },
-	{ ::eControlFunction_UseWeapon,{ ControlMapping(ControlTouchButton(0x221, 0xAA, 0xA9)) } },
-	{ ::eControlFunction_StuntUp,{ ControlMapping(ControlTouchSlider(0x218, 0x219, 0, 0, kAxis_Vertical), 0) } },
-	{ ::eControlFunction_StuntDown,{ ControlMapping(ControlTouchSlider(0x218, 0x219, 0, 0, kAxis_Vertical), 1) } },
-	{ ::eControlFunction_StuntLeft,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, kPi, kQuarterPi, 0.75f)) } },
-	{ ::eControlFunction_StuntRight,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, 0.0f, kQuarterPi, 0.75f)) } },
-	{ ::eControlFunction_StuntBack,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, -kHalfPi, kQuarterPi, 0.75f)) } },
-	{ ::eControlFunction_StuntForward,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, kHalfPi, kQuarterPi, 0.75f)) } },
-	{ 48,{ ControlMapping(0x20000, ::eControlType_Touch, 0) } },
-	{ 49,{ ControlMapping(0x0, ::eControlType_Touch, 0) } },
-	{ 50,{ ControlMapping(0x10000, ::eControlType_Touch, 0) } },
+	{ eControlFunction_Pause,{ ControlMapping(ControlTouchButton(530, 162, 161)) } },
+	{ eControlFunction_SteerRight,{ ControlMapping(ControlTouchSlider(536, 537, 166, 165, kAxis_Horizontal), 1) } },
+	{ eControlFunction_SteerLeft,{ ControlMapping(ControlTouchSlider(536, 537, 0, 0, kAxis_Horizontal), 0) } },
+	{ eControlFunction_FlyUp,{ ControlMapping(ControlTouchSlider(536, 537, 0, 0, kAxis_Vertical), 0) } },
+	{ eControlFunction_FlyDown,{ ControlMapping(ControlTouchSlider(536, 537, 0, 0, kAxis_Vertical), 1) } },
+	{ eControlFunction_Drift,{ ControlMapping(ControlTouchButton(527, 160, 159)) } },
+	{ eControlFunction_Brake,{ ControlMapping(ControlTouchButton(527, 160, 159)) } },
+	{ eControlFunction_LookBack,{ ControlMapping(ControlTouchButton(533, 164, 163)) } },
+	{ eControlFunction_UseWeapon,{ ControlMapping(ControlTouchButton(545, 170, 169)) } },
+	{ eControlFunction_StuntUp,{ ControlMapping(ControlTouchSlider(536, 537, 0, 0, kAxis_Vertical), 0) } },
+	{ eControlFunction_StuntDown,{ ControlMapping(ControlTouchSlider(536, 537, 0, 0, kAxis_Vertical), 1) } },
+	{ eControlFunction_StuntLeft,{ ControlMapping(ControlTouchDial(542, 168, 167, kPi, kQuarterPi, 0.75f)) } },
+	{ eControlFunction_StuntRight,{ ControlMapping(ControlTouchDial(542, 168, 167, 0.0f, kQuarterPi, 0.75f)) } },
+	{ eControlFunction_StuntBack,{ ControlMapping(ControlTouchDial(542, 168, 167, -kHalfPi, kQuarterPi, 0.75f)) } },
+	{ eControlFunction_StuntForward,{ ControlMapping(ControlTouchDial(542, 168, 167, kHalfPi, kQuarterPi, 0.75f)) } },
+	{ 48,{ ControlMapping(0x20000, eControlType_Touch, 0) } },
+	{ 49,{ ControlMapping(0x0, eControlType_Touch, 0) } },
+	{ 50,{ ControlMapping(0x10000, eControlType_Touch, 0) } },
 	{ ControlMappingTable::kFunctionCount }
-};    // 0x00B812B0
+};  // 0x00B812B0
 
 ControlMappingTemplate g_ControlMappings_AltControl1[20] =
 {
-	{ ::eControlFunction_Pause,{ ControlMapping(ControlTouchButton(0x212, 0xA2, 0xA1)) } },
-	{ ::eControlFunction_MotionRight,{ ControlMapping(0x18, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_MotionLeft,{ ControlMapping(0x18, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_MotionForward,{ ControlMapping(0x17, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_MotionBack,{ ControlMapping(0x17, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_Drift,{ ControlMapping(ControlTouchButton(0x20F, 0xA0, 0x9F)) } },
-	{ ::eControlFunction_Brake,{ ControlMapping(ControlTouchButton(0x20F, 0xA0, 0x9F)) } },
-	{ ::eControlFunction_LookBack,{ ControlMapping(ControlTouchButton(0x215, 0xA4, 0xA3)) } },
-	{ ::eControlFunction_UseWeapon,{ ControlMapping(ControlTouchButton(0x227, 0xAE, 0xAD)) } },
-	{ ::eControlFunction_UseWeapon2,{ ControlMapping(ControlTouchButton(0x224, 0xAC, 0xAB)) } },
-	{ ::eControlFunction_StuntUp,{ ControlMapping(ControlTouchButton(0x227, 0xAE, 0xAD)) } },
-	{ ::eControlFunction_StuntDown,{ ControlMapping(ControlTouchButton(0x224, 0xAC, 0xAB)) } },
-	{ ::eControlFunction_StuntLeft,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, kPi, kQuarterPi, 0.75f)) } },
-	{ ::eControlFunction_StuntRight,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, 0.0f, kQuarterPi, 0.75f)) } },
-	{ ::eControlFunction_StuntBack,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, -kHalfPi, kQuarterPi, 0.75f)) } },
-	{ ::eControlFunction_StuntForward,{ ControlMapping(ControlTouchDial(0x21E, 0xA8, 0xA7, kHalfPi, kQuarterPi, 0.75f)) } },
-	{ 48,{ ControlMapping(0x20000, ::eControlType_Touch, 0) } },
-	{ 49,{ ControlMapping(0x0, ::eControlType_Touch, 0) } },
-	{ 50,{ ControlMapping(0x10000, ::eControlType_Touch, 0) } },
+	{ eControlFunction_Pause,{ ControlMapping(ControlTouchButton(530, 162, 161)) } },
+	{ eControlFunction_MotionRight,{ ControlMapping(0x18, eControlType_Analog, 0) } },
+	{ eControlFunction_MotionLeft,{ ControlMapping(0x18, eControlType_Analog, 1) } },
+	{ eControlFunction_MotionForward,{ ControlMapping(0x17, eControlType_Analog, 0) } },
+	{ eControlFunction_MotionBack,{ ControlMapping(0x17, eControlType_Analog, 1) } },
+	{ eControlFunction_Drift,{ ControlMapping(ControlTouchButton(527, 160, 159)) } },
+	{ eControlFunction_Brake,{ ControlMapping(ControlTouchButton(527, 160, 159)) } },
+	{ eControlFunction_LookBack,{ ControlMapping(ControlTouchButton(533, 164, 163)) } },
+	{ eControlFunction_UseWeapon,{ ControlMapping(ControlTouchButton(551, 174, 173)) } },
+	{ eControlFunction_UseWeapon2,{ ControlMapping(ControlTouchButton(548, 172, 171)) } },
+	{ eControlFunction_StuntUp,{ ControlMapping(ControlTouchButton(551, 174, 173)) } },
+	{ eControlFunction_StuntDown,{ ControlMapping(ControlTouchButton(548, 172, 171)) } },
+	{ eControlFunction_StuntLeft,{ ControlMapping(ControlTouchDial(542, 168, 167, kPi, kQuarterPi, 0.75f)) } },
+	{ eControlFunction_StuntRight,{ ControlMapping(ControlTouchDial(542, 168, 167, 0.0f, kQuarterPi, 0.75f)) } },
+	{ eControlFunction_StuntBack,{ ControlMapping(ControlTouchDial(542, 168, 167, -kHalfPi, kQuarterPi, 0.75f)) } },
+	{ eControlFunction_StuntForward,{ ControlMapping(ControlTouchDial(542, 168, 167, kHalfPi, kQuarterPi, 0.75f)) } },
+	{ 48,{ ControlMapping(0x20000, eControlType_Touch, 0) } },
+	{ 49,{ ControlMapping(0x0, eControlType_Touch, 0) } },
+	{ 50,{ ControlMapping(0x10000, eControlType_Touch, 0) } },
 	{ ControlMappingTable::kFunctionCount }
-};    // 0x00B82860
+};  // 0x00B82860
 
 ControlMappingTemplate g_ControlMappings_Common[23] =
 {
-	{ ::eControlFunction_Pause,{ ControlMapping(0x400) } },
-	{ ::eControlFunction_SteerRight,{ ControlMapping(0x0, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_SteerLeft,{ ControlMapping(0x0, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_FlyUp,{ ControlMapping(0x1, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_FlyDown,{ ControlMapping(0x1, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_SteerRight2,{ ControlMapping(0x4) } },
-	{ ::eControlFunction_SteerLeft2,{ ControlMapping(0x8) } },
-	{ ::eControlFunction_FlyDown2,{ ControlMapping(0x1) } },
-	{ ::eControlFunction_FlyUp2,{ ControlMapping(0x2) } },
-	{ ::eControlFunction_MotionRight,{ ControlMapping(0x18, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_MotionLeft,{ ControlMapping(0x18, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_MotionForward,{ ControlMapping(0x17, ::eControlType_Analog, 0) } },
-	{ ::eControlFunction_MotionBack,{ ControlMapping(0x17, ::eControlType_Analog, 1) } },
-	{ ::eControlFunction_DebugPlane,{ ControlMapping(0x4) } },
-	{ ::eControlFunction_DebugBoat,{ ControlMapping(0x8) } },
-	{ 16,{ ControlMapping(0x3, ::eControlType_Analog, 0) } },
-	{ 17,{ ControlMapping(0x3, ::eControlType_Analog, 1) } },
-	{ 18,{ ControlMapping(0x4, ::eControlType_Analog, 0) } },
-	{ 19,{ ControlMapping(0x4, ::eControlType_Analog, 1) } },
-	{ 48,{ ControlMapping(0x20000, ::eControlType_Touch, 0) } },
-	{ 49,{ ControlMapping(0x0, ::eControlType_Touch, 0) } },
-	{ 50,{ ControlMapping(0x10000, ::eControlType_Touch, 0) } },
+	{ eControlFunction_Pause,{ ControlMapping(0x400) } },
+	{ eControlFunction_SteerRight,{ ControlMapping(0x0, eControlType_Analog, 1) } },
+	{ eControlFunction_SteerLeft,{ ControlMapping(0x0, eControlType_Analog, 0) } },
+	{ eControlFunction_FlyUp,{ ControlMapping(0x1, eControlType_Analog, 1) } },
+	{ eControlFunction_FlyDown,{ ControlMapping(0x1, eControlType_Analog, 0) } },
+	{ eControlFunction_SteerRight2,{ ControlMapping(0x4) } },
+	{ eControlFunction_SteerLeft2,{ ControlMapping(0x8) } },
+	{ eControlFunction_FlyDown2,{ ControlMapping(0x1) } },
+	{ eControlFunction_FlyUp2,{ ControlMapping(0x2) } },
+	{ eControlFunction_MotionRight,{ ControlMapping(0x18, eControlType_Analog, 0) } },
+	{ eControlFunction_MotionLeft,{ ControlMapping(0x18, eControlType_Analog, 1) } },
+	{ eControlFunction_MotionForward,{ ControlMapping(0x17, eControlType_Analog, 0) } },
+	{ eControlFunction_MotionBack,{ ControlMapping(0x17, eControlType_Analog, 1) } },
+	{ eControlFunction_DebugPlane,{ ControlMapping(0x4) } },
+	{ eControlFunction_DebugBoat,{ ControlMapping(0x8) } },
+	{ 16,{ ControlMapping(0x3, eControlType_Analog, 0) } },
+	{ 17,{ ControlMapping(0x3, eControlType_Analog, 1) } },
+	{ 18,{ ControlMapping(0x4, eControlType_Analog, 0) } },
+	{ 19,{ ControlMapping(0x4, eControlType_Analog, 1) } },
+	{ 48,{ ControlMapping(0x20000, eControlType_Touch, 0) } },
+	{ 49,{ ControlMapping(0x0, eControlType_Touch, 0) } },
+	{ 50,{ ControlMapping(0x10000, eControlType_Touch, 0) } },
 	{ ControlMappingTable::kFunctionCount }
-};    // 0x00B83F30
+};  // 0x00B83F30
 
 // The first scheme takes the style's controls and the common ones. The third starts as its copy with the
 // directions read from the sticks; the second is a copy too, with the first axis on functions 30 and 31.
@@ -194,16 +191,16 @@ void ControlSchemeList::SetDefaultMappings(unsigned int style)
 	}
 	ControlMappingTable& third = m_schemes[2].m_mappings;
 	memcpy(&third, &mappings, sizeof(ControlMappingTable));
-	third.m_entries[::eControlFunction_SteerRight2] = ControlMapping(4);
-	third.m_entries[::eControlFunction_SteerLeft2] = ControlMapping(8);
-	third.m_entries[::eControlFunction_FlyUp] = ControlMapping(1, ::eControlType_Analog, 1);
-	third.m_entries[::eControlFunction_FlyDown] = ControlMapping(1, ::eControlType_Analog, 0);
-	third.m_entries[::eControlFunction_MotionForward] = ControlMapping(0x17, ::eControlType_Analog, 0);
-	third.m_entries[::eControlFunction_MotionBack] = ControlMapping(0x17, ::eControlType_Analog, 1);
+	third.m_entries[eControlFunction_SteerRight2] = ControlMapping(4);
+	third.m_entries[eControlFunction_SteerLeft2] = ControlMapping(8);
+	third.m_entries[eControlFunction_FlyUp] = ControlMapping(1, eControlType_Analog, 1);
+	third.m_entries[eControlFunction_FlyDown] = ControlMapping(1, eControlType_Analog, 0);
+	third.m_entries[eControlFunction_MotionForward] = ControlMapping(0x17, eControlType_Analog, 0);
+	third.m_entries[eControlFunction_MotionBack] = ControlMapping(0x17, eControlType_Analog, 1);
 	ControlMappingTable& second = m_schemes[1].m_mappings;
 	memcpy(&second, &mappings, sizeof(ControlMappingTable));
-	second.m_entries[::eControlFunction_FlyUp] = ControlMapping(1, ::eControlType_Analog, 1);
-	second.m_entries[::eControlFunction_FlyDown] = ControlMapping(1, ::eControlType_Analog, 0);
+	second.m_entries[eControlFunction_FlyUp] = ControlMapping(1, eControlType_Analog, 1);
+	second.m_entries[eControlFunction_FlyDown] = ControlMapping(1, eControlType_Analog, 0);
 }
 
 // The touch controls replace the defaults in all the schemes.
@@ -241,13 +238,13 @@ static float ControlTouchButton_Read(const ControlTouchButton* button, const SlT
 	int count = 0;
 	switch (type)
 	{
-	case ::eControlButtonType_Pressed:
+	case eControlButtonType_Pressed:
 		count = pad->m_eventCounts[kList_Active];
 		break;
-	case ::eControlButtonType_Down:
+	case eControlButtonType_Down:
 		count = pad->m_eventCounts[kList_Moved];
 		break;
-	case ::eControlButtonType_Released:
+	case eControlButtonType_Released:
 		count = pad->m_eventCounts[kList_Ended];
 		break;
 	}
@@ -256,13 +253,13 @@ static float ControlTouchButton_Read(const ControlTouchButton* button, const SlT
 		unsigned short id = 0;
 		switch (type)
 		{
-		case ::eControlButtonType_Pressed:
+		case eControlButtonType_Pressed:
 			id = pad->GetDragRange(i);
 			break;
-		case ::eControlButtonType_Down:
+		case eControlButtonType_Down:
 			id = pad->GetMovedRange(i);
 			break;
-		case ::eControlButtonType_Released:
+		case eControlButtonType_Released:
 			id = pad->GetEndedRange(i);
 			break;
 		}
@@ -271,7 +268,7 @@ static float ControlTouchButton_Read(const ControlTouchButton* button, const SlT
 		{
 			continue;
 		}
-		if (button->m_shape == ::eTouchShape_Rect)
+		if (button->m_shape == eTouchShape_Rect)
 		{
 			if (touch->m_startX >= button->m_left && touch->m_startX <= button->m_right && touch->m_startY >= button->m_top && touch->m_startY <= button->m_bottom)
 			{
@@ -279,13 +276,15 @@ static float ControlTouchButton_Read(const ControlTouchButton* button, const SlT
 				break;
 			}
 		}
-		else if (button->m_shape == ::eTouchShape_Model && RaceHandler::m_pWorld != 0)
+		else if (button->m_shape == eTouchShape_Model && RaceHandler::m_pWorld != 0)
 		{
 			HUD::HUDManager* const manager = RaceHandler::m_pWorld->m_pHUDManager;
 			const unsigned int hash = g_HUDObjectNames[button->m_model].m_hashes[0];
 			const CObjectEntry* const object = ToolSceneManager()->GetSumoObject(hash);
 			if (object != 0 && object->m_shown != 0
-				&& object->IsPointInsideObject(touch->m_startX / 1000.0f, touch->m_startY / 1000.0f - (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f * object->m_pScene->m_transforms[2].m_matrix[4]))
+				&& object->IsPointInsideObject(touch->m_startX / 1000.0f,
+					touch->m_startY / 1000.0f - (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f *
+					object->m_pScene->m_transforms[2].m_matrix[4]))
 			{
 				pressed = true;
 				if (manager->m_instances[0] != 0 && button->m_pressEffect != 0)
@@ -340,7 +339,8 @@ static float ControlTouchDial_Read(const ControlTouchDial* control, const SlSing
 		return 0.0f;
 	}
 	const float width = corners[2] * 1000.0f - startX;
-	const float height = static_cast<float>(corners[5] - (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f * object->m_pScene->m_transforms[2].m_matrix[4]) * 1000.0f - startY;
+	const float height = static_cast<float>(corners[5] - (object->m_pScene->m_transforms[3].m_matrix[4] - 1.0f) * 0.5f *
+		object->m_pScene->m_transforms[2].m_matrix[4]) * 1000.0f - startY;
 	if (hud != 0 && control->m_pressEffect != 0)
 	{
 		hud->HandleMessage(static_cast<HUD::MsgID>(control->m_pressEffect), 0, 0);
@@ -388,7 +388,7 @@ static float ControlTouchSlider_Read(const ControlTouchSlider* control, const Sl
 	float width = 0.0f;
 	float height = 0.0f;
 	int active = 0;
-	if (control->m_shape == ::eTouchShape_Rect)
+	if (control->m_shape == eTouchShape_Rect)
 	{
 		if (startX >= control->m_startLeft && startX <= control->m_startRight && startY >= control->m_startTop && startY <= control->m_startBottom)
 		{
@@ -415,7 +415,7 @@ static float ControlTouchSlider_Read(const ControlTouchSlider* control, const Sl
 			y = control->m_bottom;
 		}
 	}
-	else if (control->m_shape == ::eTouchShape_Model)
+	else if (control->m_shape == eTouchShape_Model)
 	{
 		const unsigned int hash = g_HUDObjectNames[control->m_startModel].m_hashes[0];
 		CObjectEntry* const object = ToolSceneManager()->GetSumoObject(hash);
@@ -508,7 +508,7 @@ static float ControlTouchSlider_Read(const ControlTouchSlider* control, const Sl
 		valueX = cosf(angle);
 		valueY = sinf(angle);
 	}
-	return control->m_axis != 2 ? valueX : valueY;
+	return control->m_axis != kAxis_Vertical ? valueX : valueY;
 }
 
 ControlMappingTable::ControlMappingTable()
@@ -518,16 +518,16 @@ ControlMappingTable::ControlMappingTable()
 // One mapping's input, by its kind: 1 a gamepad's analog value; 2 a coordinate of a touch, or
 // whether there is one (the input's bytes: pad, touch, axis); 3-5 a touch control; else a button on
 // a gamepad or a key on a keyboard, 1 or 0. The source is the mapping's own part for the kind.
-float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eControlButtonType type, SlInputDevice* device,
+float ControlMapping_ReadInput(const void* source, eControlType kind, eControlButtonType type, SlInputDevice* device,
 	const SlSingleTouchTracker* tracker)
 {
 	const unsigned int input = *static_cast<const unsigned int*>(source);
 	int down = 0;
 	switch (kind)
 	{
-	case ::eControlType_Analog:
+	case eControlType_Analog:
 		return device->GetType() == SlInputDeviceType_Gamepad ? static_cast<SlGamepad*>(device)->GetAnalogValue(0, input) : 0.0f;
-	case ::eControlType_Touch:
+	case eControlType_Touch:
 	{
 		if (device->GetType() != SlInputDeviceType_Gamepad)
 		{
@@ -558,19 +558,19 @@ float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eContr
 		const SlTouch* event = 0;
 		switch (type)
 		{
-		case ::eControlButtonType_Pressed:
+		case eControlButtonType_Pressed:
 			event = pad->GetTouch(pad->GetDragRange(index), 0);
 			break;
-		case ::eControlButtonType_Down:
+		case eControlButtonType_Down:
 			event = pad->GetTouch(pad->GetMovedRange(index), 0);
 			break;
-		case ::eControlButtonType_Released:
+		case eControlButtonType_Released:
 			event = pad->GetTouch(pad->GetEndedRange(index), 0);
 			break;
 		}
 		return event != 0 ? 1.0f : 0.0f;
 	}
-	case ::eControlType_TouchButton:
+	case eControlType_TouchButton:
 	{
 		if (device->GetType() != SlInputDeviceType_Gamepad)
 		{
@@ -581,7 +581,7 @@ float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eContr
 		const SlTouchPad* const pad = gamepad->m_touchConnected > button->m_pad ? gamepad->GetTouchPad(button->m_pad) : 0;
 		return pad != 0 ? ControlTouchButton_Read(button, pad, type) : 0.0f;
 	}
-	case ::eControlType_TouchSlider:
+	case eControlType_TouchSlider:
 	{
 		const ControlTouchSlider* const control = static_cast<const ControlTouchSlider*>(source);
 		if (device->GetType() != SlInputDeviceType_Gamepad || static_cast<SlGamepadVirtual_Platform*>(device)->m_touchConnected <= control->m_pad ||
@@ -591,7 +591,7 @@ float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eContr
 		}
 		return ControlTouchSlider_Read(control, tracker);
 	}
-	case ::eControlType_TouchDial:
+	case eControlType_TouchDial:
 	{
 		const ControlTouchDial* const control = static_cast<const ControlTouchDial*>(source);
 		if (device->GetType() != SlInputDeviceType_Gamepad || static_cast<SlGamepadVirtual_Platform*>(device)->m_touchConnected <= control->m_pad ||
@@ -606,13 +606,13 @@ float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eContr
 	{
 		switch (type)
 		{
-		case ::eControlButtonType_Pressed:
+		case eControlButtonType_Pressed:
 			down = device->IsChannelPressed(0, input);
 			break;
-		case ::eControlButtonType_Down:
+		case eControlButtonType_Down:
 			down = device->IsChannelDown(0, input);
 			break;
-		case ::eControlButtonType_Released:
+		case eControlButtonType_Released:
 			down = device->IsChannelReleased(0, input);
 			break;
 		}
@@ -622,13 +622,13 @@ float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eContr
 		SlKeyboard* const keyboard = static_cast<SlKeyboard*>(device);
 		switch (type)
 		{
-		case ::eControlButtonType_Pressed:
+		case eControlButtonType_Pressed:
 			down = keyboard->GetKeyPressed(0, input);
 			break;
-		case ::eControlButtonType_Down:
+		case eControlButtonType_Down:
 			down = keyboard->GetKeyWord(0, input);
 			break;
-		case ::eControlButtonType_Released:
+		case eControlButtonType_Released:
 			down = keyboard->GetKeyReleased(0, input & 0xFF);
 			break;
 		}
@@ -637,7 +637,7 @@ float ControlMapping_ReadInput(const void* source, ::eControlType kind, ::eContr
 }
 
 float ControlScheme_GetFunctionAmount(int function, const ControlMappingTable* mappings, const ControlMappingTable* secondMappings,
-	const SlSingleTouchTracker* tracker, SlInputDevice* device, ::eControlButtonType type)
+	const SlSingleTouchTracker* tracker, SlInputDevice* device, eControlButtonType type)
 {
 	const ControlMapping& mapping = mappings->m_entries[function];
 	float value = 0.0f;
@@ -646,13 +646,13 @@ float ControlScheme_GetFunctionAmount(int function, const ControlMappingTable* m
 		const void* source = &mapping;
 		switch (mapping.m_kind)
 		{
-		case ::eControlType_TouchButton:
+		case eControlType_TouchButton:
 			source = &mapping.m_button;
 			break;
-		case ::eControlType_TouchSlider:
+		case eControlType_TouchSlider:
 			source = &mapping.m_slider;
 			break;
-		case ::eControlType_TouchDial:
+		case eControlType_TouchDial:
 			source = &mapping.m_dial;
 			break;
 		}
@@ -670,13 +670,13 @@ float ControlScheme_GetFunctionAmount(int function, const ControlMappingTable* m
 			const void* source = &second;
 			switch (second.m_kind)
 			{
-			case ::eControlType_TouchButton:
+			case eControlType_TouchButton:
 				source = &second.m_button;
 				break;
-			case ::eControlType_TouchSlider:
+			case eControlType_TouchSlider:
 				source = &second.m_slider;
 				break;
-			case ::eControlType_TouchDial:
+			case eControlType_TouchDial:
 				source = &second.m_dial;
 				break;
 			}
@@ -701,13 +701,13 @@ float ControlScheme_GetFunctionAmount(int function, const ControlMappingTable* m
 	return 1.0f < value ? 1.0f : value;
 }
 
-float ControlScheme::GetInputAmount(::eControlFunction function, SlInputDevice* device, ::eControlButtonType type, unsigned int) const
+float ControlScheme::GetInputAmount(eControlFunction function, SlInputDevice* device, eControlButtonType type, unsigned int) const
 {
 	if (device == 0)
 	{
 		return 0.0f;
 	}
-	const bool camera = function == 0x2A || function == 0x2B || function == 0x2C || function == 0x2D;
+	const bool camera = function == 42 || function == 43 || function == 44 || function == 45;
 	const SlSingleTouchTracker* const tracker = camera ? &m_cameraTracker : &m_tracker;
 	return ControlScheme_GetFunctionAmount(function, &m_mappings, &m_secondMappings, tracker, device, type);
 }
@@ -792,7 +792,7 @@ ControlSchemeList::ControlSchemeList()
 
 ControlSchemeList* ControlSchemeList::Get(unsigned int index)
 {
-	static ControlSchemeList s_lists[6];  // 0x00BE2828, guard bit 0 of 0x00C40068
+	static ControlSchemeList s_lists[6];  // 0x00BE2828
 	if (s_setUpLists[index] == 0)
 	{
 		ControlSchemeList* const list = &s_lists[index];

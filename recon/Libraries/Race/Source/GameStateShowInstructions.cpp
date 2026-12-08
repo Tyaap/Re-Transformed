@@ -2,7 +2,7 @@
 #include "GameState_ShowInstructions.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -16,7 +16,7 @@ void GameState_ShowInstructions::OnEnter()
 		Goto(StateID_ShowGrid);
 	}
 	m_timer.m_fLimit = kDisplayTime;
-	m_timer.m_fDuration = 2.0f;
+	m_timer.m_fDuration = kDisplayTime;
 	m_timer.m_fElapsed = 0.0f;
 }
 

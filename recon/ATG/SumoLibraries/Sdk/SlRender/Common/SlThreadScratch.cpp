@@ -2,9 +2,7 @@
 // the next free address. An allocation is aligned and bumps that address; freeing the most recent
 // allocation (the same size and alignment) gives it back, anything else is left until the area is
 // reset.
-//
-// The names are descriptive.
-#include "SlRender/Common/SlThreadScratch.h"
+#include "SlThreadScratch.h"
 #include "SlRenderAllocator.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 
@@ -31,8 +29,8 @@ void SlThreadScratch_Init(unsigned int count, unsigned int size)
 	g_tlsThreadLocalStorage.m_current = 0;
 	g_tlsThreadLocalStorage.m_lanes.m_count = count;
 	g_tlsThreadLocalStorage.m_lanes.m_usableSize = stride * count;
-	g_tlsThreadLocalStorage.m_lanes.m_allocatedSize = (stride + 0xC) * count;
-	g_tlsThreadLocalStorage.m_lanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc((stride + 0xC) * count, 0x10));
+	g_tlsThreadLocalStorage.m_lanes.m_allocatedSize = (stride + 12) * count;
+	g_tlsThreadLocalStorage.m_lanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc((stride + 12) * count, 16));
 	g_tlsThreadLocalStorage.m_lanes.Layout();
 	char* memory = g_tlsThreadLocalStorage.m_lanes.m_memory;
 	char** starts = reinterpret_cast<char**>(memory + size * count);
@@ -59,8 +57,8 @@ void SlThreadScratch_BeginMove()
 		g_tlsThreadLocalStorage.m_moveLanes.m_stride = stride;
 		g_tlsThreadLocalStorage.m_moveLanes.m_count = count;
 		g_tlsThreadLocalStorage.m_moveLanes.m_usableSize = stride * count;
-		g_tlsThreadLocalStorage.m_moveLanes.m_allocatedSize = (stride + 0xC) * count;
-		g_tlsThreadLocalStorage.m_moveLanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc2((stride + 0xC) * count, 0x10));
+		g_tlsThreadLocalStorage.m_moveLanes.m_allocatedSize = (stride + 12) * count;
+		g_tlsThreadLocalStorage.m_moveLanes.m_memory = static_cast<char*>(g_SlRenderAllocator.Alloc2((stride + 12) * count, 16));
 		g_tlsThreadLocalStorage.m_moveLanes.Layout();
 		g_tlsThreadLocalStorage.m_moveState = kScratchMove_TakeSlot0;
 	}

@@ -9,12 +9,12 @@
 
 extern "C"
 {
-	extern const unsigned char g_crivmpv_StartCodeClass[0x100];             // 0x00A5D310
+	extern const unsigned char g_crivmpv_StartCodeClass[0x100];  // 0x00A5D310
 }
 
 extern "C"
 {
-	// the class of each start code (00 00 01 xx): picture 4, slice 1, sequence end 3, user data
+	// the class of each start code (00 00 01 xx): picture 4, the first slice row (code 01) 3, slices 1, user data
 	// 0x20, sequence 0x40, extension 0x10, sequence end 0x80, group 8
 	void mpvdeli_MakeStartCodeTable(unsigned char* table)
 	{

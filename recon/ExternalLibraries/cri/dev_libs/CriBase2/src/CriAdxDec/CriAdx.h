@@ -1,8 +1,9 @@
 #pragma once
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriSj/CriSjObjects.h"
 #include <stddef.h>
+
 class _criheap_struct;
-// Hand-written. The CRI ADX decoder (cri_adxdec.cpp) and the movie player's ADX audio decoder
+// The CRI ADX decoder (cri_adxdec.cpp) and the movie player's ADX audio decoder
 // (cri_adec.cpp). C linkage.
 
 // the start of an ADX stream's header as stored (big-endian): 0x8000, the header's size (after
@@ -30,8 +31,7 @@ struct CriAdxFileHeader
 	} m_delays[8];
 };
 
-// a block of one channel (18 bytes): its scale (big-endian), then 32 4-bit samples
-// packed: the ADX stream block is 18 bytes and its sample words sit at +2 (no natural layout)
+// a block of one channel (18 bytes): its scale (big-endian), then 32 4-bit samples packed as four words
 #pragma pack(push, 1)
 struct CriAdxBlock
 {

@@ -1,21 +1,19 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticleAffectorClasses.h"
-
 #include "SlParticleContainer.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <windows.h>
-#include <string.h>
-#include <new>
-#include "SlParticle/Common/SlParticleSystem.h"
-#include "SlParticle/Common/SlParticleEmitter.h"
-
+#include "SePointerArray.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlParticleSystem.h"
+#include "SlParticleEmitter.h"
 #include "SlParticleStyle.h"
 #include "SlParticle_Platform.h"
 #include "SlInterlockedS32.h"
 #include "SlParticleAllocator.h"
 #include "SlCore/Common/SlDebug.h"
-#include "SlParticle/Common/SlParticle.h"
+#include "SlParticle.h"
+#include <windows.h>
+#include <string.h>
+#include <new>
 
 namespace
 {
@@ -33,11 +31,10 @@ void SlInstanceParticleSystem::Unlock()
 // the containers shut down and freed, the arrays freed (emitters and affectors must be gone)
 void SlInstanceParticleSystem::Shutdown()
 {
-	SePointerArray& containers = m_containers;
-	for (unsigned int i = 0; i < containers.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 	{
-		static_cast<SlParticleContainer*>(containers.m_ppData[i])->Shutdown();
-		SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
+		static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->Shutdown();
+		SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
 		if (container != 0)
 		{
 			container->~SlParticleContainer();
@@ -48,13 +45,13 @@ void SlInstanceParticleSystem::Shutdown()
 	{
 		SlDebugPrintf(SlDebugLevel_Error, "System Still Has Emitter/Affector Pointers. Cleanup not complete. Memory Leak Or Access Violation Likely!");
 	}
-	if (containers.m_ppData != 0)
+	if (m_containers.m_ppData != 0)
 	{
-		g_SlParticleAllocator.m_pFree(containers.m_ppData);
-		containers.m_ppData = 0;
+		g_SlParticleAllocator.m_pFree(m_containers.m_ppData);
+		m_containers.m_ppData = 0;
 	}
-	containers.m_uCount = 0;
-	containers.m_uCapacity = 0;
+	m_containers.m_uCount = 0;
+	m_containers.m_uCapacity = 0;
 	if (m_emitters.m_ppData != 0)
 	{
 		g_SlParticleAllocator.m_pFree(m_emitters.m_ppData);
@@ -74,10 +71,9 @@ void SlInstanceParticleSystem::Shutdown()
 // each container ticked; one with both buffers empty gives its buffers back
 void SlInstanceParticleSystem::TickContainers()
 {
-	SePointerArray& containers = m_containers;
-	for (unsigned int i = 0; i < containers.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 	{
-		SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
+		SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
 		if (container != 0)
 		{
 			container->Tick();
@@ -110,15 +106,14 @@ void SlInstanceParticleSystem::EndUpdate(float dt)
 	{
 		return;
 	}
-	SePointerArray& emitters = m_emitters;
-	for (unsigned int i = 0; i < emitters.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_emitters.m_uCount; ++i)
 	{
-		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(emitters.m_ppData[i]);
+		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(m_emitters.m_ppData[i]);
 		if (emitter->m_spawnCount != 0)
 		{
 			emitter->m_pStyle->AllocateBuffers();
 		}
-		static_cast<SlInstanceParticleEmitter*>(emitters.m_ppData[i])->SendSpawnEvent(dt);
+		static_cast<SlInstanceParticleEmitter*>(m_emitters.m_ppData[i])->SendSpawnEvent(dt);
 	}
 }
 
@@ -151,7 +146,7 @@ void SePointerArray::Reserve(unsigned int capacity)
 	}
 	m_uCount = 0;
 	m_uCapacity = 0;
-	void** const data = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(capacity * 4, 0x10));
+	void** const data = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(capacity * 4, 16));
 	m_ppData = data;
 	if (m_ppData != 0)
 	{
@@ -174,8 +169,8 @@ SlDefinitionParticleSystem::~SlDefinitionParticleSystem()
 // room for 16 instances, 8 emitter and 4 affector definitions
 void SlDefinitionParticleSystem::Init()
 {
-	m_instances.Reserve(0x10);
-	m_instances.m_uGrowBy = 0x10;
+	m_instances.Reserve(16);
+	m_instances.m_uGrowBy = 16;
 	m_emitters.Reserve(8);
 	m_emitters.m_uGrowBy = 8;
 	m_affectors.Reserve(4);
@@ -211,10 +206,9 @@ void SlInstanceParticleSystem::Init(SlDefinitionParticleSystem* definition)
 	m_affectors.Reserve(4);
 	m_semaphore.m_max = 2;
 	InterlockedExchange(&m_semaphore.m_count, 2);
-	HANDLE& semaphore = m_semaphore.m_hSemaphore;
-	if (semaphore == INVALID_HANDLE_VALUE)
+	if (m_semaphore.m_hSemaphore == INVALID_HANDLE_VALUE)
 	{
-		semaphore = CreateSemaphoreA(0, 0, 1000, 0);
+		m_semaphore.m_hSemaphore = CreateSemaphoreA(0, 0, 1000, 0);
 	}
 }
 
@@ -226,13 +220,12 @@ SlParticleContainer* SlInstanceParticleSystem::RegisterParticleStyle(SlParticleS
 	{
 		return 0;
 	}
-	SePointerArray& containers = m_containers;
-	const unsigned int containerCount = containers.m_uCount;
+	const unsigned int containerCount = m_containers.m_uCount;
 	if (containerCount != 0)
 	{
 		for (unsigned int i = 0; i < containerCount; ++i)
 		{
-			SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
+			SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
 			if (container->m_pStyle == style)
 			{
 				return container;
@@ -242,7 +235,7 @@ SlParticleContainer* SlInstanceParticleSystem::RegisterParticleStyle(SlParticleS
 	SlParticleContainer* container = 0;
 	if (style->m_type == 0)
 	{
-		void* const memory = g_SlParticleAllocator.m_pAllocLow(0x170, 0x10);
+		void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlParticleContainer_Sprite), 16);
 		if (memory != 0)
 		{
 			container = new (memory) SlParticleContainer_Sprite();
@@ -255,7 +248,7 @@ SlParticleContainer* SlInstanceParticleSystem::RegisterParticleStyle(SlParticleS
 				count = m_count;
 			}
 			container->Init(this, style, count);
-			containers.Add(container);
+			m_containers.Add(container);
 		}
 	}
 	return container;
@@ -264,7 +257,7 @@ SlParticleContainer* SlInstanceParticleSystem::RegisterParticleStyle(SlParticleS
 // a new instance of the system, listed; with its emitters and affectors made when asked
 SlInstanceParticleSystem* SlDefinitionParticleSystem::CreateAddInstance(unsigned int withChildren)
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(0xE0, 0x10);
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleSystem), 16);
 	SlInstanceParticleSystem* instance = 0;
 	if (memory == 0 || (instance = new (memory) SlInstanceParticleSystem()) == 0)
 	{
@@ -274,15 +267,13 @@ SlInstanceParticleSystem* SlDefinitionParticleSystem::CreateAddInstance(unsigned
 	m_instances.Add(instance);
 	if (withChildren != 0)
 	{
-		const SePointerArray& emitters = m_emitters;
-		for (unsigned int i = 0; i < emitters.m_uCount; ++i)
+		for (unsigned int i = 0; i < m_emitters.m_uCount; ++i)
 		{
-			static_cast<SlDefinitionParticleEmitter*>(emitters.m_ppData[i])->CreateInstance(instance);
+			static_cast<SlDefinitionParticleEmitter*>(m_emitters.m_ppData[i])->CreateInstance(instance);
 		}
-		const SePointerArray& affectors = m_affectors;
-		for (unsigned int i = 0; i < affectors.m_uCount; ++i)
+		for (unsigned int i = 0; i < m_affectors.m_uCount; ++i)
 		{
-			static_cast<SlDefinitionParticleAffector*>(affectors.m_ppData[i])->Instance(instance);
+			static_cast<SlDefinitionParticleAffector*>(m_affectors.m_ppData[i])->Instance(instance);
 		}
 	}
 	return instance;
@@ -306,10 +297,9 @@ void SlInstanceParticleSystem::AddEmitter(SlInstanceParticleEmitter* emitter)
 void SlInstanceParticleSystem::FlushAndRebuildContainers()
 {
 	Lock();
-	SePointerArray& containers = m_containers;
-	for (unsigned int i = 0; i < containers.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 	{
-		SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
+		SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
 		container->Shutdown();
 		if (container != 0)
 		{
@@ -317,11 +307,10 @@ void SlInstanceParticleSystem::FlushAndRebuildContainers()
 			g_SlParticleAllocator.m_pFree(container);
 		}
 	}
-	containers.m_uCount = 0;
-	SePointerArray& emitters = m_emitters;
-	for (unsigned int i = 0; i < emitters.m_uCount; ++i)
+	m_containers.m_uCount = 0;
+	for (unsigned int i = 0; i < m_emitters.m_uCount; ++i)
 	{
-		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(emitters.m_ppData[i]);
+		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(m_emitters.m_ppData[i]);
 		if (emitter != 0 && emitter->m_pDefinition != 0)
 		{
 			SlParticleStyle* const style = emitter->m_pDefinition->m_pStyle;
@@ -349,16 +338,14 @@ void SlInstanceParticleSystem::Update(float dt)
 		return;
 	}
 	g_SlParticle_RenderSystems.Add(this);
-	SePointerArray& containers = m_containers;
-	for (unsigned int i = 0; i < containers.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 	{
-		static_cast<SlParticleContainer*>(containers.m_ppData[i])->ClearCaches();
-		static_cast<SlParticleContainer*>(containers.m_ppData[i])->Update(dt);
+		static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->ClearCaches();
+		static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->Update(dt);
 	}
-	SePointerArray& emitters = m_emitters;
-	for (unsigned int i = 0; i < emitters.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_emitters.m_uCount; ++i)
 	{
-		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(emitters.m_ppData[i]);
+		SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(m_emitters.m_ppData[i]);
 		emitter->Update(dt);
 		SlParticleContainer* const container = emitter->m_pStyle;
 		if (container != 0)
@@ -366,55 +353,54 @@ void SlInstanceParticleSystem::Update(float dt)
 			container->m_spawned += emitter->m_spawnCount;
 		}
 	}
-	SePointerArray& affectors = m_affectors;
-	for (unsigned int i = 0; i < affectors.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_affectors.m_uCount; ++i)
 	{
-		SlInstanceParticleAffector* const affector = static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[i]);
+		SlInstanceParticleAffector* const affector = static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[i]);
 		affector->m_containers.m_uCount = 0;
 		affector->Update(dt);
 	}
-	if (affectors.m_uCount != 0)
+	if (m_affectors.m_uCount != 0)
 	{
-		for (unsigned int i = 0; i < containers.m_uCount; ++i)
+		for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 		{
-			SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
-			if (static_cast<int>(container->m_buffers[g_SlParticle_BufferIndex.Get()].m_count) != 0 && static_cast<SlParticleContainer*>(containers.m_ppData[i])->m_pStyle != 0)
+			SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
+			if (static_cast<int>(container->m_buffers[g_SlParticle_BufferIndex.Get()].m_count) != 0 && static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_pStyle != 0)
 			{
-				for (unsigned int j = 0; j < affectors.m_uCount; ++j)
+				for (unsigned int j = 0; j < m_affectors.m_uCount; ++j)
 				{
-					SlInstanceParticleAffector* const affector = static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[j]);
-					if ((static_cast<SlParticleContainer*>(containers.m_ppData[i])->m_pStyle->m_affectorMask & (1u << affector->m_pDefinition->m_styleBit)) != 0 && affector->m_enabled != 0 && affector->m_strength != 0.0f)
+					SlInstanceParticleAffector* const affector = static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[j]);
+					if ((static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_pStyle->m_affectorMask & (1u << affector->m_pDefinition->m_styleBit)) != 0 && affector->m_enabled != 0 && affector->m_strength != 0.0f)
 					{
 						container->AddAffectorTask(affector);
 					}
 				}
 			}
 		}
-		for (unsigned int j = 0; j < affectors.m_uCount; ++j)
+		for (unsigned int j = 0; j < m_affectors.m_uCount; ++j)
 		{
-			SlInstanceParticleAffector* const affector = static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[j]);
+			SlInstanceParticleAffector* const affector = static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[j]);
 			if (affector->m_enabled == 0 || affector->m_strength == 0.0f)
 			{
 				continue;
 			}
-			for (unsigned int i = 0; i < containers.m_uCount; ++i)
+			for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 			{
-				if (static_cast<int>(static_cast<SlParticleContainer*>(containers.m_ppData[i])->m_buffers[g_SlParticle_BufferIndex.Get()].m_count) == 0)
+				if (static_cast<int>(static_cast<SlParticleContainer*>(m_containers.m_ppData[i])->m_buffers[g_SlParticle_BufferIndex.Get()].m_count) == 0)
 				{
 					continue;
 				}
-				SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
+				SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
 				const SlParticleStyle* const style = container->m_pStyle;
-				if (style != 0 && (style->m_affectorMask & (1u << static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[j])->m_pDefinition->m_styleBit)) != 0 && static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[j])->m_enabled != 0 && static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[j])->m_strength != 0.0f)
+				if (style != 0 && (style->m_affectorMask & (1u << static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[j])->m_pDefinition->m_styleBit)) != 0 && static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[j])->m_enabled != 0 && static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[j])->m_strength != 0.0f)
 				{
-					static_cast<SlInstanceParticleAffector*>(affectors.m_ppData[j])->m_containers.Add(container);
+					static_cast<SlInstanceParticleAffector*>(m_affectors.m_ppData[j])->m_containers.Add(container);
 				}
 			}
 		}
 	}
-	for (unsigned int i = 0; i < containers.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_containers.m_uCount; ++i)
 	{
-		SlParticleContainer* const container = static_cast<SlParticleContainer*>(containers.m_ppData[i]);
+		SlParticleContainer* const container = static_cast<SlParticleContainer*>(m_containers.m_ppData[i]);
 		g_SlParticle_BufferIndex.Get();
 		const int live = static_cast<int>(container->m_buffers[g_SlParticle_BufferIndex.Get()].m_count);
 		const LONG other = g_SlParticle_BufferIndex.Get() ^ 1;
@@ -428,10 +414,9 @@ void SlInstanceParticleSystem::Update(float dt)
 // the instances shut down and freed, then the emitter and affector definitions, and the arrays
 void SlDefinitionParticleSystem::Shutdown()
 {
-	SePointerArray& instances = m_instances;
-	for (unsigned int i = 0; i < instances.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_instances.m_uCount; ++i)
 	{
-		SlInstanceParticleSystem* const instance = static_cast<SlInstanceParticleSystem*>(instances.m_ppData[i]);
+		SlInstanceParticleSystem* const instance = static_cast<SlInstanceParticleSystem*>(m_instances.m_ppData[i]);
 		instance->Shutdown();
 		if (instance != 0)
 		{
@@ -439,43 +424,41 @@ void SlDefinitionParticleSystem::Shutdown()
 			g_SlParticleAllocator.m_pFree(instance);
 		}
 	}
-	SePointerArray& emitters = m_emitters;
-	for (unsigned int i = 0; i < emitters.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_emitters.m_uCount; ++i)
 	{
-		SlDefinitionParticleEmitter* const emitter = static_cast<SlDefinitionParticleEmitter*>(emitters.m_ppData[i]);
+		SlDefinitionParticleEmitter* const emitter = static_cast<SlDefinitionParticleEmitter*>(m_emitters.m_ppData[i]);
 		emitter->Shutdown();
 		if (emitter != 0)
 		{
 			g_SlParticleAllocator.m_pFree(emitter);
 		}
 	}
-	SePointerArray& affectors = m_affectors;
-	for (unsigned int i = 0; i < affectors.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_affectors.m_uCount; ++i)
 	{
-		SlDefinitionParticleAffector* const affector = static_cast<SlDefinitionParticleAffector*>(affectors.m_ppData[i]);
+		SlDefinitionParticleAffector* const affector = static_cast<SlDefinitionParticleAffector*>(m_affectors.m_ppData[i]);
 		affector->Shutdown();
 		affector->~SlDefinitionParticleAffector();
 		g_SlParticleAllocator.m_pFree(affector);
 	}
-	if (instances.m_ppData != 0)
+	if (m_instances.m_ppData != 0)
 	{
-		g_SlParticleAllocator.m_pFree(instances.m_ppData);
-		instances.m_ppData = 0;
+		g_SlParticleAllocator.m_pFree(m_instances.m_ppData);
+		m_instances.m_ppData = 0;
 	}
-	instances.m_uCount = 0;
-	instances.m_uCapacity = 0;
-	if (emitters.m_ppData != 0)
+	m_instances.m_uCount = 0;
+	m_instances.m_uCapacity = 0;
+	if (m_emitters.m_ppData != 0)
 	{
-		g_SlParticleAllocator.m_pFree(emitters.m_ppData);
-		emitters.m_ppData = 0;
+		g_SlParticleAllocator.m_pFree(m_emitters.m_ppData);
+		m_emitters.m_ppData = 0;
 	}
-	emitters.m_uCount = 0;
-	emitters.m_uCapacity = 0;
-	if (affectors.m_ppData != 0)
+	m_emitters.m_uCount = 0;
+	m_emitters.m_uCapacity = 0;
+	if (m_affectors.m_ppData != 0)
 	{
-		g_SlParticleAllocator.m_pFree(affectors.m_ppData);
-		affectors.m_ppData = 0;
+		g_SlParticleAllocator.m_pFree(m_affectors.m_ppData);
+		m_affectors.m_ppData = 0;
 	}
-	affectors.m_uCount = 0;
-	affectors.m_uCapacity = 0;
+	m_affectors.m_uCount = 0;
+	m_affectors.m_uCapacity = 0;
 }

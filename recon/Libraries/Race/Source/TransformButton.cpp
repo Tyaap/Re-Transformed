@@ -1,20 +1,20 @@
 #include "GameDatabase.h"
 #include "RacerParams.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "TransformButton.h"
-#include <string.h>
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include <stdio.h>
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlInput/Common/SlPadChannelState.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
+#include <stdio.h>
 
-// RequestPrompt: a transform prompt trigger names the vehicle to prompt for, unless one is pending.
+// a transform prompt trigger names the vehicle to prompt for, unless one is pending.
 void TransformButton::RequestPrompt(unsigned int prompt)
 {
 	if (m_pending == 0)
@@ -28,7 +28,7 @@ void TransformButton::InitialiseService()
 {
 }
 
-// 0x00609E50 folded on PC with RacerAudio::SetServiceObject
+// 0x00609E50
 void TransformButton::SetServiceObject(void* object)
 {
 	m_pRacer = static_cast<Racer*>(object);
@@ -68,7 +68,7 @@ bool TransformButton::DoTransform()
 		DoSlowdown();
 		if (GameDatabase::m_pRacerParams->m_transformGate.m_respotOnFail != 0)
 		{
-			m_pRacer->RequestRespot(7, ::eDriveMode_Any, 0xFFFFFFFF);
+			m_pRacer->RequestRespot(7, eDriveMode_Any, 0xFFFFFFFF);
 		}
 	}
 	if (GameDatabase::m_pRacerParams->m_transformGate.m_slowAfterBoost != 0
@@ -87,7 +87,7 @@ TransformButton::TransformButton()
 	m_pending = 0;
 }
 
-// the racer slowed down, heavily (no PC copy, in line in DoTransform)
+// the racer slowed down, heavily
 void TransformButton::DoSlowdown()
 {
 	SlowdownSeverity heavy;
@@ -99,7 +99,7 @@ TransformButton::~TransformButton()
 {
 }
 
-// UpdateService: while a transform is pending for the racer its timer
+// while a transform is pending for the racer its timer
 // runs; at the racer parameters' transform delay the racer transforms.
 void TransformButton::UpdateService(float dt)
 {
@@ -133,7 +133,7 @@ void TransformButton::Render()
 				sprintf(text, "%.3f,%.3f,%.3f,%.3f", static_cast<double>(at[0]), static_cast<double>(at[1]), static_cast<double>(at[2]), static_cast<double>(at[3]));
 				const SlColourRGBA colour = SlColourStatic<SlColourRGBA>::YELLOW;
 				const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(x, y, 0.0f, 0.0f);
-				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 0x10, 2.0f, 2.0f);
+				SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 16, 2.0f, 2.0f);
 			}
 		}
 	}
@@ -172,5 +172,5 @@ void TransformButton::Render()
 		colour = SlColourStatic<SlColourRGBA>::RED;
 	}
 	const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(x, y, 0.0f, 0.0f);
-	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 0x10, 3.0f, 6.0f);
+	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(position, text, colour, 16, 3.0f, 6.0f);
 }

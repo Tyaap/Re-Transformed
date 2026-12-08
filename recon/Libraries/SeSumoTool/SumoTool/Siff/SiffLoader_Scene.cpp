@@ -1,8 +1,8 @@
-// Registers a scene library chunk with the scene manager when the load set (4th argument) exists,
-// and unregisters it again. SceneManager::RegisterSceneLibrary takes (data, load set) on PC.
+// Registers a scene library chunk with the scene manager when the load set (4th argument) exists, and unregisters it
+// again. SceneManager::RegisterSceneLibrary takes (data, load set).
 #include "SceneLoader.h"
 #include "SceneManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffRenderList.h"
+#include "SiffRenderList.h"
 
 void SceneLoader::Link(char* data, unsigned int size, bool flag, void* loadSet, const char* name) const
 {

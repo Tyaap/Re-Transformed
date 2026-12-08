@@ -2,11 +2,9 @@
 // dropped with it), its materials (an array from the render allocator) and its work
 // area. The resource's render commands (up to the end command 2) say where the work area keeps
 // counted vertex streams (command 0xD, the dynamic vertex buffers: columns x rows of them).
-// The helper names are descriptive.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlModel.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include <d3d9.h>
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRender/Common/SlThreadScratch.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
@@ -14,14 +12,12 @@
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlRender/Common/SlRenderAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlDisplay.h"
-#include <string.h>
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
+#include "SlRender/Common/SlVertexElement.h"
 #include "SlMaths/Common/SlSoftwareHalf.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlRender/Common/SlConstantBuffer.h"
@@ -32,17 +28,21 @@
 #include "SlRender/PcDx9/SlVertexDeclaration_Platform.h"
 #include "SlMaths/Common/SlMatrixStack.h"
 #include "SlCore/Common/SlDebug.h"
-#include "SlModel/Common/SlModelLibrary.h"
+#include "SlModelLibrary.h"
 #include "SlRender/PcDx9/SlRenderState_Platform.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <d3d9.h>
+#include <new>
+#include <string.h>
 
-extern const SlSimdMath::SlVector4 g_SlVector4_WAxis(0.0f, 0.0f, 0.0f, 1.0f);   // 0x00AA3510
-extern const SlSimdMath::SlVector4 g_SlVector4_Zero2(0.0f, 0.0f, 0.0f, 0.0f);   // 0x00AA33F0
+extern const SlSimdMath::SlVector4 g_SlVector4_WAxis(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00AA3510
+extern const SlSimdMath::SlVector4 g_SlVector4_Zero2(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00AA33F0
+extern const unsigned int g_SlModel_MorphUsages[4] = { 0, 1, 4, 5 };  // 0x00AA8408
 
 namespace
 {
-	const unsigned int kWorkInstanceSize = 0x110;
+	const unsigned int kWorkInstanceSize = sizeof(SlModelWorkInstance);
 
 	// the morph vertex elements' SlVertexElement types (Guessed: the names)
 	enum
@@ -86,8 +86,8 @@ void SlModel::ReleaseWorkArea()
 		{
 			const SlModelCmdDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdDynamicVertexBuffers*>(command);
 			SlResPtr<SlVertexStream>* const streams =
-				reinterpret_cast<SlResPtr<SlVertexStream> *>(m_pWorkArea + buffers->m_workAreaOffset);
-			// the count read again each pass (the original reloads both sizes after every release)
+				reinterpret_cast<SlResPtr<SlVertexStream>*>(m_pWorkArea + buffers->m_workAreaOffset);
+			// the count read again each pass
 			for (unsigned short i = 0; i < buffers->m_columns * buffers->m_rows; ++i)
 			{
 				streams[i].Reset();
@@ -112,7 +112,7 @@ void SlModel::InitWorkArea(SlRenderContext& context)
 		if (command->m_type == SlModelCommandType_DynamicVertexBuffers)
 		{
 			const SlModelCmdDynamicVertexBuffers* const buffers = static_cast<const SlModelCmdDynamicVertexBuffers*>(command);
-			SlResPtr<SlVertexStream>* streams = reinterpret_cast<SlResPtr<SlVertexStream> *>(m_pWorkArea + buffers->m_workAreaOffset);
+			SlResPtr<SlVertexStream>* streams = reinterpret_cast<SlResPtr<SlVertexStream>*>(m_pWorkArea + buffers->m_workAreaOffset);
 			const SlModelStreamSize* const sizes = reinterpret_cast<const SlModelStreamSize*>(m_pResource->m_pCommands + buffers->m_sizesOffset);
 			for (unsigned short row = 0; row < buffers->m_rows; ++row)
 			{
@@ -135,9 +135,6 @@ void SlModel::InitWorkArea(SlRenderContext& context)
 	}
 }
 
-// The resource handlers of models and model resources. Without a render context (the fifth
-// argument) the work is queued for the render thread.
-
 SlModel::~SlModel()
 {
 	ReleaseWorkArea();
@@ -152,7 +149,7 @@ SlModel::~SlModel()
 // a new model, counted
 SlResPtr<SlModel> SlModel::Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlModel), 0x10);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlModel), 16);
 	SlModel* const model = new (memory) SlModel();
 	return SlResPtr<SlModel>(model);
 }
@@ -188,26 +185,23 @@ void SlModel::CmdCalcBindMatrices(SlRenderContext&, SlRenderCommandWork& work)
 	const char* const data = work.m_pData;
 	unsigned int* const stamp = reinterpret_cast<unsigned int*>(m_pWorkArea + command->m_stampOffset);
 	SlSimdMath::SlMatrix4* const out = reinterpret_cast<SlSimdMath::SlMatrix4*>(m_pWorkArea + command->m_matricesOffset);
-	const unsigned int count = command->m_count;
 	if (*stamp != m_frame)
 	{
 		const unsigned short* const bones = reinterpret_cast<const unsigned short*>(data + command->m_bonesOffset);
 		const SlSimdMath::SlMatrix4* const inverseBind = reinterpret_cast<const SlSimdMath::SlMatrix4*>(data + command->m_inverseBindOffset);
-		const SlSimdMath::SlMatrix4* const matrices = m_pBones;
-		for (unsigned int i = 0; i < count; ++i)
+		for (unsigned int i = 0; i < command->m_count; ++i)
 		{
-			SlSimdMath::Multiply(inverseBind[i], SlSimdMath::SlMat(matrices[bones[i]])).Store(out[i]);
+			SlSimdMath::Multiply(inverseBind[i], SlSimdMath::SlMat(m_pBones[bones[i]])).Store(out[i]);
 		}
 		*stamp = m_frame;
 	}
 	work.m_state.m_pBindMatrices = out;
-	work.m_state.m_bindCount = count;
+	work.m_state.m_bindCount = command->m_count;
 	work.m_next += work.m_pCommand->m_size;
 }
 
 // Behind the columns x rows of buffers the work area keeps the frame they moved on and the row written. The
 // first time in a frame the rows move on; the work is told the row to write and the one written before.
-
 void SlModel::CmdDynamicVertexBuffers(SlRenderContext&, SlRenderCommandWork& work)
 {
 	const SlModelCmdDynamicVertexBuffers* const command = static_cast<const SlModelCmdDynamicVertexBuffers*>(work.m_pCommand);
@@ -316,7 +310,8 @@ void __stdcall SlModel_DrawCullTree(const SlMeshCullTree& tree, SlRenderContext&
 	{
 		const SlMeshCullNode* const node = stack[top];
 		const SlVec radius = SlVec::Splat(node->m_extent[1]) * absRow1 + SlVec::Splat(node->m_extent[0]) * absRow0 + SlVec::Splat(node->m_extent[2]) * absRow2;
-		const SlVec centre = SlVec::Splat(node->m_centre[0]) * SlVec(viewProjection.row[0]) + SlVec::Splat(node->m_centre[1]) * SlVec(viewProjection.row[1]) + SlVec::Splat(node->m_centre[2]) * SlVec(viewProjection.row[2]) + SlVec(viewProjection.row[3]);
+		const SlVec centre = SlVec::Splat(node->m_centre[0]) * SlVec(viewProjection.row[0]) + SlVec::Splat(node->m_centre[1]) *
+			SlVec(viewProjection.row[1]) + SlVec::Splat(node->m_centre[2]) * SlVec(viewProjection.row[2]) + SlVec(viewProjection.row[3]);
 		int next = top - 1;
 		bool draw = _mm_movemask_ps(CmpLe(radius, centre).m) == 0xF;
 		if (!draw && _mm_movemask_ps(CmpLe(SlVec(g_SlVector4_Zero), centre + radius).m) == 0xF)
@@ -365,7 +360,9 @@ void __fastcall SlModel_DrawCullTreeList(SlRenderContext& context, const unsigne
 		{
 			const SlMeshCullNode* const node = &tree.m_pNodes[stack[top]];
 			const SlVec radius = SlVec::Splat(node->m_extent[1]) * absRow1 + SlVec::Splat(node->m_extent[0]) * absRow0 + SlVec::Splat(node->m_extent[2]) * absRow2;
-			const SlVec centre = SlVec::Splat(node->m_centre[0]) * SlVec(viewProjection.row[0]) + SlVec::Splat(node->m_centre[1]) * SlVec(viewProjection.row[1]) + SlVec::Splat(node->m_centre[2]) * SlVec(viewProjection.row[2]) + SlVec(viewProjection.row[3]);
+			const SlVec centre = SlVec::Splat(node->m_centre[0]) * SlVec(viewProjection.row[0]) + SlVec::Splat(node->m_centre[1]) *
+				SlVec(viewProjection.row[1]) + SlVec::Splat(node->m_centre[2]) * SlVec(viewProjection.row[2]) +
+				SlVec(viewProjection.row[3]);
 			int next = top - 1;
 			bool draw = _mm_movemask_ps(CmpLe(radius, centre).m) == 0xF;
 			if (!draw && _mm_movemask_ps(CmpLe(SlVec(g_SlVector4_Zero), centre + radius).m) == 0xF)
@@ -392,7 +389,8 @@ void __fastcall SlModel_DrawCullTreeList(SlRenderContext& context, const unsigne
 			}
 			if (draw)
 			{
-				context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, node->m_minVertex, node->m_numVertices, tree.m_baseIndex + node->m_startIndex, node->m_indexCount / 3);
+				context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, node->m_minVertex, node->m_numVertices,
+					tree.m_baseIndex + node->m_startIndex, node->m_indexCount / 3);
 			}
 			top = next;
 		} while (top >= 0);
@@ -575,7 +573,8 @@ void SlModel::CmdExpandRoot(SlRenderContext&, SlRenderCommandWork& work)
 			{
 				to->m_mask = work.m_pRoots->m_mask;
 				SlSimdMath::Multiply(matrices[i], SlSimdMath::SlMat(work.m_pRoots->m_matrix)).Store(to->m_matrix);
-				const unsigned short cull = static_cast<unsigned short>(SlModel_ClassifySphere(to->m_matrix, m_pResource.Get()->m_pCullSpheres[command->m_sphere].m_sphere, work.m_frustum));
+				const unsigned short cull = static_cast<unsigned short>(SlModel_ClassifySphere(to->m_matrix,
+					m_pResource.Get()->m_pCullSpheres[command->m_sphere].m_sphere, work.m_frustum));
 				anyIn += cull > 1;
 				to->m_cull = cull;
 			}
@@ -767,9 +766,8 @@ void SlModel::CmdInstanceNodesSphere(SlRenderContext&, SlRenderCommandWork& work
 	work.m_next = command->m_skip;
 }
 
-// Vertex positions through their blended bones, four at a time, while more than four are left: the
-// streams move past what was done and the number done is returned, the rest going one by one. The
-// original takes the positions in ECX, the count in EDX and the bone indices in ESI.
+// Vertex positions through their blended bones, four at a time, while more than four are left: the streams move past
+// what was done and the number done is returned, the rest going one by one.
 int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const int** indices, SlSimdMath::SlVector4** output)
 {
 	const int kBatch = 4;
@@ -800,8 +798,8 @@ int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, c
 	return done;
 }
 
-// The w lane (all ones), selecting the frame's own w (an integer vector in .data, read with movdqa).
-__m128i g_SlModel_WLaneMask = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1 };    // 0x00BC1350
+// The w lane mask (all ones in the w lane): the frame's own w is kept.
+__m128i g_SlModel_WLaneMask = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1 };  // 0x00BC1350
 
 int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::SlVector4** outPositions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const SlSimdMath::SlVector4** frames, SlSimdMath::SlVector4** outFrames, const int** indices)
 {
@@ -863,7 +861,8 @@ int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimd
 				for (int f = 0; f < kFrames; ++f)
 				{
 					const SlSimdMath::SlVec original(SlSimdMath::SlVec::LoadUnaligned(frame[vertex * kFrames + f]));
-					SlSimdMath::Select(SlSimdMath::TransformNormal(original, blended[vertex]), original, _mm_castsi128_ps(g_SlModel_WLaneMask)).StoreUnaligned((*outFrames)[vertex * kFrames + f]);
+					SlSimdMath::Select(SlSimdMath::TransformNormal(original, blended[vertex]), original,
+						_mm_castsi128_ps(g_SlModel_WLaneMask)).StoreUnaligned((*outFrames)[vertex * kFrames + f]);
 				}
 			}
 			*outPositions += kBatch;
@@ -877,8 +876,6 @@ int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimd
 	return done;
 }
 
-// In the one-by-one loop every frame vector of
-// a vertex is written to the same place, so only the last survives; that is kept.
 // Vertices with their frame vectors (normal and so on) through their blended bones: four at a time with one frame
 // vector, two at a time with two, whatever remains one by one. A frame vector's w is kept in the batches.
 void SlModel_SkinVertices(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4* frames, const SlMeshCullTree* mesh, const SlSimdMath::SlVector4* positions, SlSimdMath::SlVector4* outPositions, SlSimdMath::SlVector4* outFrames)
@@ -1019,7 +1016,7 @@ SlModel::CommandFunc SlModel::s_commands[17] =
 	&SlModel::CmdRootNodeSphere,
 	&SlModel::CmdRootNode,
 	&SlModel::CmdExpandRoot
-};    // 0x00BC1360
+};  // 0x00BC1360
 
 // Nothing without the pose the resource needs (bones or user floats). The command block starts
 // from the context (its view-projection, view, frustum planes, projection scale and viewport) and
@@ -1116,15 +1113,12 @@ void SlModel_Platform::RenderInstances(SlRenderContext& context, unsigned int co
 	m_pModel->DrawInstances(context, count, instances, mode);
 }
 
-extern const unsigned int g_SlModel_MorphUsages[4] = { 0, 1, 4, 5 };          // 0x00AA8408
-
-// SlModel_ApplyMorphTargets: both vertex streams are copied from the sources, then every morph
-// target with a weight (its user float) of at least 1e-20 adds its deltas, times the weight, to the
-// components its records mark. The four morphed attributes are found in the declaration by usage
-// (0, 1, 4 and 5) with enough components (or the packed type); floats (type 5) get the delta added,
-// half floats (type 4) are converted, added and converted back, and the packed type (6, three signed
-// 10-bit values in a word) is unpacked to -1..1, added, clamped and packed again. Records of vertices
-// past the mesh's and components of attributes it lacks only skip their deltas.
+// both vertex streams are copied from the sources, then every morph target with a weight (its user float) of at least
+// 1e-20 adds its deltas, times the weight, to the components its records mark. The four morphed attributes are found
+// in the declaration by usage (0, 1, 4 and 5) with enough components (or the packed type); floats (type 5) get the
+// delta added, half floats (type 4) are converted, added and converted back, and the packed type (6, three signed
+// 10-bit values in a word) is unpacked to -1..1, added, clamped and packed again. Records of vertices past the mesh's
+// and components of attributes it lacks only skip their deltas.
 void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawState& state, const void* source0, const void* source1,
 	void* dest0, void* dest1)
 {
@@ -1227,7 +1221,7 @@ void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawStat
 							{
 								if ((mask & 1) != 0)
 								{
-									const float value = ::half::_toFloat[*deltas++].f * weight + ::half::_toFloat[*values].f;
+									const float value = half::_toFloat[*deltas++].f * weight + half::_toFloat[*values].f;
 									*values = ::half(value).m_bits;
 								}
 								mask >>= 1;
@@ -1246,7 +1240,7 @@ void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawStat
 								{
 									const unsigned int packed = *value;
 									float unpacked = static_cast<float>((static_cast<int>(packed << shift) >> 22) / 511.0);
-									unpacked = ::half::_toFloat[*deltas++].f * weight + unpacked;
+									unpacked = half::_toFloat[*deltas++].f * weight + unpacked;
 									if (unpacked >= 1.0f)
 									{
 										unpacked = 1.0f;
@@ -1296,7 +1290,6 @@ void SlModel_ApplyMorphTargets(const SlMeshCullTree& mesh, const SlModelDrawStat
 }
 
 // The model's own materials: each replaced by a new material made from it.
-
 void SlModel::InstanceMaterials(SlRenderContext& context)
 {
 	for (unsigned int i = 0; i < m_materialCount; ++i)
@@ -1322,12 +1315,12 @@ void SlModel::Instance(SlRenderContext& context, SlResPtr<SlModel> source, unsig
 	m_workAreaSize = source->m_workAreaSize;
 	if (m_workAreaSize != 0)
 	{
-		m_pWorkArea = static_cast<char*>(g_SlRenderAllocator.Alloc(m_workAreaSize, 0x10));
+		m_pWorkArea = static_cast<char*>(g_SlRenderAllocator.Alloc(m_workAreaSize, 16));
 		memset(m_pWorkArea, 0, m_workAreaSize);
 	}
 	unsigned int count = m_materialCount;
 	SlResPtr<SlMaterial2>* const materials =
-		static_cast<SlResPtr<SlMaterial2> *>(g_SlRenderAllocator.Alloc(count * sizeof(SlResPtr<SlMaterial2>), 0x10));
+		static_cast<SlResPtr<SlMaterial2>*>(g_SlRenderAllocator.Alloc(count * sizeof(SlResPtr<SlMaterial2>), 16));
 	if (materials != 0)
 	{
 		for (SlResPtr<SlMaterial2>* material = materials; count != 0; --count, ++material)
@@ -1425,7 +1418,6 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 	}
 	else
 	{
-		SlVertexStream* const* const dynamic = state.m_pDynamicBuffers;
 		if (state.m_firstThisFrame != 0)
 		{
 			const SlMeshCullNode& root = mesh.m_pNodes[0];
@@ -1437,16 +1429,16 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 				source1 = static_cast<const char*>(mesh.m_pFrameStream->m_platform.m_pInitialData) + mesh.m_pFrameStream->m_stride * first;
 			}
 			SlVertexStreamLockResult lock0;
-			dynamic[0]->m_platform.Lock(context, 0, root.m_numVertices * dynamic[0]->m_stride, &lock0);
+			state.m_pDynamicBuffers[0]->m_platform.Lock(context, 0, root.m_numVertices * state.m_pDynamicBuffers[0]->m_stride, &lock0);
 			if (lock0.data == 0)
 			{
 				return;
 			}
 			void* out1 = 0;
-			if (dynamic[1] != 0)
+			if (state.m_pDynamicBuffers[1] != 0)
 			{
 				SlVertexStreamLockResult lock1;
-				dynamic[1]->m_platform.Lock(context, 0, root.m_numVertices * dynamic[1]->m_stride, &lock1);
+				state.m_pDynamicBuffers[1]->m_platform.Lock(context, 0, root.m_numVertices * state.m_pDynamicBuffers[1]->m_stride, &lock1);
 				out1 = lock1.data;
 			}
 			if (mesh.m_pMorphData != 0)
@@ -1461,16 +1453,16 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 					static_cast<const SlSimdMath::SlVector4*>(source0), static_cast<SlSimdMath::SlVector4*>(lock0.data),
 					static_cast<SlSimdMath::SlVector4*>(out1));
 			}
-			dynamic[0]->Unlock(context);
-			if (dynamic[1] != 0)
+			state.m_pDynamicBuffers[0]->Unlock(context);
+			if (state.m_pDynamicBuffers[1] != 0)
 			{
-				dynamic[1]->Unlock(context);
+				state.m_pDynamicBuffers[1]->Unlock(context);
 			}
 		}
-		dynamic[0]->m_platform.Set(context, 0, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), 0);
-		if (dynamic[1] != 0)
+		state.m_pDynamicBuffers[0]->m_platform.Set(context, 0, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), 0);
+		if (state.m_pDynamicBuffers[1] != 0)
 		{
-			dynamic[1]->m_platform.Set(context, 1, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), 0);
+			state.m_pDynamicBuffers[1]->m_platform.Set(context, 1, SlResPtr<SlVertexDeclaration>(mesh.m_pDeclaration), 0);
 		}
 	}
 	if (mesh.m_pStream2 != 0)
@@ -1498,14 +1490,13 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 				if (count != 0)
 				{
 					SlVertexStreamLockResult lock;
-					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, count * 0x18, &lock);
+					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, count * 24, &lock);
 					SlSimdMath::SlVector4* out = static_cast<SlSimdMath::SlVector4*>(lock.data);
 					for (unsigned int i = 0; i < state.m_currentCount; ++i)
 					{
-						const SlModelWorkInstance& instance = state.m_pCurrent[i];
-						if (instance.m_visibility > 1)
+						if (state.m_pCurrent[i].m_visibility > 1)
 						{
-							const SlSimdMath::SlMat transposed = SlSimdMath::Transpose(SlSimdMath::SlMat(instance.m_nodeMatrix));
+							const SlSimdMath::SlMat transposed = SlSimdMath::Transpose(SlSimdMath::SlMat(state.m_pCurrent[i].m_nodeMatrix));
 							transposed.r[0].Store(out[0]);
 							transposed.r[1].Store(out[1]);
 							transposed.r[2].Store(out[2]);
@@ -1519,7 +1510,9 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 					context.m_pDevice->SetStreamSourceFreq(1, frequency);
 					context.m_pDevice->SetStreamSourceFreq(2, frequency);
 					context.m_pDevice->SetStreamSourceFreq(3, D3DSTREAMSOURCE_INSTANCEDATA | 1);
-					context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex, mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex, mesh.m_pNodes[0].m_indexCount / 3);
+					context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex,
+						mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex,
+						mesh.m_pNodes[0].m_indexCount / 3);
 				}
 			}
 		}
@@ -1537,14 +1530,13 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 				if (count != 0)
 				{
 					SlVertexStreamLockResult lock;
-					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, count * 0x18, &lock);
+					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, count * 24, &lock);
 					SlSimdMath::SlVector4* out = static_cast<SlSimdMath::SlVector4*>(lock.data);
 					for (unsigned int i = 0; i < state.m_currentCount; ++i)
 					{
-						const SlModelWorkInstance& instance = state.m_pCurrent[i];
-						if (instance.m_visibility > 2)
+						if (state.m_pCurrent[i].m_visibility > 2)
 						{
-							const SlSimdMath::SlMat transposed = SlSimdMath::Transpose(SlSimdMath::SlMat(instance.m_nodeMatrix));
+							const SlSimdMath::SlMat transposed = SlSimdMath::Transpose(SlSimdMath::SlMat(state.m_pCurrent[i].m_nodeMatrix));
 							transposed.r[0].Store(out[0]);
 							transposed.r[1].Store(out[1]);
 							transposed.r[2].Store(out[2]);
@@ -1558,19 +1550,20 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 					context.m_pDevice->SetStreamSourceFreq(1, frequency);
 					context.m_pDevice->SetStreamSourceFreq(2, frequency);
 					context.m_pDevice->SetStreamSourceFreq(3, D3DSTREAMSOURCE_INSTANCEDATA | 1);
-					context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex, mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex, mesh.m_pNodes[0].m_indexCount / 3);
+					context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex,
+						mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex,
+						mesh.m_pNodes[0].m_indexCount / 3);
 				}
 			}
 			for (unsigned int i = 0; i < state.m_currentCount; ++i)
 			{
-				const SlModelWorkInstance& instance = state.m_pCurrent[i];
-				if (instance.m_visibility == SlModelVisibility_Crossing)
+				if (state.m_pCurrent[i].m_visibility == SlModelVisibility_Crossing)
 				{
 					SlVertexStreamLockResult lock;
-					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, 0x18, &lock);
+					g_SlModelLibrary_instanceStream->m_platform.Lock(context, 0, 24, &lock);
 					SlSimdMath::SlVector4* const out = static_cast<SlSimdMath::SlVector4*>(lock.data);
 					{
-						const SlSimdMath::SlMat transposed = SlSimdMath::Transpose(SlSimdMath::SlMat(instance.m_nodeMatrix));
+						const SlSimdMath::SlMat transposed = SlSimdMath::Transpose(SlSimdMath::SlMat(state.m_pCurrent[i].m_nodeMatrix));
 						transposed.r[0].Store(out[0]);
 						transposed.r[1].Store(out[1]);
 						transposed.r[2].Store(out[2]);
@@ -1581,7 +1574,7 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 					context.m_pDevice->SetStreamSourceFreq(1, D3DSTREAMSOURCE_INDEXEDDATA | 1);
 					context.m_pDevice->SetStreamSourceFreq(2, D3DSTREAMSOURCE_INDEXEDDATA | 1);
 					context.m_pDevice->SetStreamSourceFreq(3, D3DSTREAMSOURCE_INSTANCEDATA | 1);
-					SlModel_DrawCullTree(mesh, context, instance.m_planes);
+					SlModel_DrawCullTree(mesh, context, state.m_pCurrent[i].m_planes);
 				}
 			}
 		}
@@ -1596,14 +1589,15 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		{
 			for (unsigned int i = 0; i < state.m_currentCount; ++i)
 			{
-				const SlModelWorkInstance& instance = state.m_pCurrent[i];
-				if (instance.m_visibility > 1)
+				if (state.m_pCurrent[i].m_visibility > 1)
 				{
-					context.m_boundBuffers[SlModelLibrary::kSlot_World]->m_locked = 1;
-					SlMatrix4_StoreTransposed3x4(context.m_boundBuffers[SlModelLibrary::kSlot_World]->m_platform.m_pBuffer->m_pData, instance.m_nodeMatrix);
-					context.m_boundBuffers[SlModelLibrary::kSlot_World]->m_locked = 0;
+					float* const data = context.m_boundBuffers[SlModelLibrary::kSlot_World]->Lock(context);
+					SlMatrix4_StoreTransposed3x4(data, state.m_pCurrent[i].m_nodeMatrix);
+					context.m_boundBuffers[SlModelLibrary::kSlot_World]->Unlock();
 					SlRenderer::SetConstantBuffer(context, SlModelLibrary::kSlot_World, context.m_boundBuffers[SlModelLibrary::kSlot_World]);
-					context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex, mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex, mesh.m_pNodes[0].m_indexCount / 3);
+					context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex,
+						mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex,
+						mesh.m_pNodes[0].m_indexCount / 3);
 				}
 			}
 		}
@@ -1611,24 +1605,25 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 		{
 			for (unsigned int i = 0; i < state.m_currentCount; ++i)
 			{
-				const SlModelWorkInstance& instance = state.m_pCurrent[i];
-				if (instance.m_visibility > 1)
+				if (state.m_pCurrent[i].m_visibility > 1)
 				{
-					context.m_boundBuffers[SlModelLibrary::kSlot_World]->m_locked = 1;
-					SlMatrix4_StoreTransposed3x4(context.m_boundBuffers[SlModelLibrary::kSlot_World]->m_platform.m_pBuffer->m_pData, instance.m_nodeMatrix);
-					context.m_boundBuffers[SlModelLibrary::kSlot_World]->m_locked = 0;
+					float* const data = context.m_boundBuffers[SlModelLibrary::kSlot_World]->Lock(context);
+					SlMatrix4_StoreTransposed3x4(data, state.m_pCurrent[i].m_nodeMatrix);
+					context.m_boundBuffers[SlModelLibrary::kSlot_World]->Unlock();
 					SlRenderer::SetConstantBuffer(context, SlModelLibrary::kSlot_World, context.m_boundBuffers[SlModelLibrary::kSlot_World]);
-					if (instance.m_visibility == SlModelVisibility_Inside)
+					if (state.m_pCurrent[i].m_visibility == SlModelVisibility_Inside)
 					{
-						context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex, mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex, mesh.m_pNodes[0].m_indexCount / 3);
+						context.m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, mesh.m_pNodes[0].m_minVertex,
+							mesh.m_pNodes[0].m_numVertices, mesh.m_baseIndex + mesh.m_pNodes[0].m_startIndex,
+							mesh.m_pNodes[0].m_indexCount / 3);
 					}
 					else if (state.m_pLodData != 0)
 					{
-						SlModel_DrawCullTreeList(context, state.m_pLodData, mesh, instance.m_planes);
+						SlModel_DrawCullTreeList(context, state.m_pLodData, mesh, state.m_pCurrent[i].m_planes);
 					}
 					else
 					{
-						SlModel_DrawCullTree(mesh, context, instance.m_planes);
+						SlModel_DrawCullTree(mesh, context, state.m_pCurrent[i].m_planes);
 					}
 				}
 			}
@@ -1642,7 +1637,6 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 // the camera, has a size on screen of radius x the projection's y scale / depth (the depth at
 // least 0.0001); the selector becomes the value of the first range [min, max) that holds it, or
 // stays 0xFF when none does.
-
 void SlModel::CmdSelectLod(SlRenderContext&, SlRenderCommandWork& work)
 {
 	using namespace SlSimdMath;
@@ -1684,11 +1678,10 @@ void SlModel::CmdSelectLod(SlRenderContext&, SlRenderCommandWork& work)
 	work.m_next += work.m_pCommand->m_size;
 }
 
-// SlModel::SetMaterialAnim: each command of the material animation (run over the model's user
-// floats) writes into one of the material's constant buffers. A
-// constant takes a user float (into a component); a texture transform builds rows from the
-// scroll, the scale (1 by default) and the rotation about the centre (0.5, -0.5), turned
-// clockwise by the angle in degrees.
+// each command of the material animation (run over the model's user floats) writes into one of the material's
+// constant buffers. A constant takes a user float (into a component); a texture transform builds rows from the
+// scroll, the scale (1 by default) and the rotation about the centre (0.5, -0.5), turned clockwise by the angle in
+// degrees.
 void SlModel::SetMaterialAnim(SlRenderContext& context, SlResPtr<SlMaterial2> material, unsigned char* anim)
 {
 	using namespace SlSimdMath;
@@ -1798,9 +1791,8 @@ void SlModel::SetMaterialAnim(SlRenderContext& context, SlResPtr<SlMaterial2> ma
 	}
 }
 
-// CmdRenderSegment (command 1): a mesh drawn with one of the model's materials. The material's
+// a mesh drawn with one of the model's materials. The material's
 // animation (if the command has one) runs once a frame first.
-
 void SlModel::CmdRenderSegment(SlRenderContext& context, SlRenderCommandWork& work)
 {
 	const SlModelCmdRenderSegment* const command = static_cast<const SlModelCmdRenderSegment*>(work.m_pCommand);
@@ -1821,8 +1813,7 @@ void SlModel::CmdRenderSegment(SlRenderContext& context, SlRenderCommandWork& wo
 	work.m_next += work.m_pCommand->m_size;
 }
 
-// The stream's buffer unlocked after writing (a failure only logged). It follows SlModel_DrawCullTreeList,
-// and SlModel_DrawMesh has it in line: defined in this file.
+// Unlocks the stream's buffer after writing; a failure is only logged.
 void SlVertexStream::Unlock(SlRenderContext&)
 {
 	if (m_platform.m_pVertexBuffer != 0 && m_platform.m_pVertexBuffer->Unlock() != 0)

@@ -1,16 +1,10 @@
 #pragma once
-// Hand-written. A counted reference to a scene library object (SlSceneTask and its kin: the scene camera, the task lists, the
-// render tasks).
-// Known from other reference-counted objects (e.g. SeWindowNode's DOF task functions):
-// - the object keeps an interlocked count;
-// - taking a reference is InterlockedIncrement on it;
-// - dropping the last one calls the object's vtable functions (then its destructor, without deleting) and frees the memory with the scene library's free hook;
-// - assigning one reference to another returns this.
-// Guessed: the name and the interface, which is only what the reconstructed code needs.
+// A counted reference to a scene library object (SlSceneTask and its kin: the scene camera, the task lists, the render
+// tasks). The last reference destroys the object and frees its memory with the scene library's free hook.
+// Guessed: the name and the interface.
 #include "SlRender/Common/SlInterlocked.h"
-
-#include "SlSceneManager/Common/SlSceneRtti.h"
-#include "SlSceneManager/Common/SlSceneAllocator.h"
+#include "SlSceneRtti.h"
+#include "SlSceneAllocator.h"
 
 template <class T>
 class SlSceneRef
@@ -69,12 +63,11 @@ public:
 	// no object referenced (an inline bool test: the caller keeps the flag rather than the pointer)
 	bool IsNull() const { return m_pObject == 0; }
 	T* operator->() const { return m_pObject; }
-	// compared by object (the original compares with a null reference it builds, `ref != SlSceneRef<T>()`)
+	// compared by object
 	bool operator==(const SlSceneRef& other) const { return m_pObject == other.m_pObject; }
 	bool operator!=(const SlSceneRef& other) const { return m_pObject != other.m_pObject; }
 
-	// no null test here either (as Release): the queue functions and the scene manager's adds increment a
-	// pointer they know is set straight (0x00460B20, 0x0062A450, 0x006682E0)
+	// no null test here, as in Release: callers pass a pointer they know is set
 	static void AddRef(T* object)
 	{
 		SlSceneRtti* const counted = object;

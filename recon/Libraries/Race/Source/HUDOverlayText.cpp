@@ -6,13 +6,17 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDOverlay_Text.h"
-#include <stdio.h>
 #include "ToolSceneManager.h"
 #include "GenHashTable_HUDHashes.h"
-#include <math.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include <stdio.h>
+#include <math.h>
 
-unsigned int g_HUDOverlayText_k_CENTRAL_TEXT_GROUP = Hash("HUD_OVERLAY_SCENE\\CENTRAL_INFO_SCROLL_TEXT");                          // 0x00C563C4
+unsigned int g_HUDOverlayText_k_CENTRAL_TEXT_GROUP = Hash("HUD_OVERLAY_SCENE\\CENTRAL_INFO_SCROLL_TEXT");  // 0x00C563C4
+unsigned int g_HUDOverlayText_k_CENTRAL_TEXT = Hash("HUD_OVERLAY_SCENE\\MESSAGE_TEXT");  // 0x00C563C8
+unsigned int g_HUDOverlayText_FadeObject = Hash("HUD_OVERLAY_SCENE\\BGBAR");  // 0x00C563CC
+unsigned int g_HUDOverlayText_FadeKeyframeSet = Hash("KEYFRAME_OFF");  // 0x00C563D0
+unsigned int g_HUDOverlayText_FadeKeyframe = Hash("KEYFRAME_ON");  // 0x00C563D4
 
 namespace
 {
@@ -59,11 +63,6 @@ void HUD::HUDOverlay_Text::QueueString(const char* text, float duration)
 	}
 }
 
-unsigned int g_HUDOverlayText_k_CENTRAL_TEXT = Hash("HUD_OVERLAY_SCENE\\MESSAGE_TEXT");                                // 0x00C563C8
-unsigned int g_HUDOverlayText_FadeObject = Hash("HUD_OVERLAY_SCENE\\BGBAR");                                    // 0x00C563CC
-unsigned int g_HUDOverlayText_FadeKeyframeSet = Hash("KEYFRAME_OFF");                               // 0x00C563D0
-unsigned int g_HUDOverlayText_FadeKeyframe = Hash("KEYFRAME_ON");                                  // 0x00C563D4
-
 void OverrideXPosition(unsigned int object, float x)
 {
 	CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(object);
@@ -74,11 +73,11 @@ void OverrideXPosition(unsigned int object, float x)
 	}
 }
 
-// Update: a queued item starts at x = 1300 and scrolls left to 100 - its pixel width (the text object k_CENTRAL_TEXT) over its
+// a queued item starts at x = 1300 and scrolls left to 100 - its pixel width (the text object k_CENTRAL_TEXT) over its
 // duration (4 px per frame time when it has none), the group showing keyframe 0x74E7E7BC while it scrolls and 0xFBC94A42 when
 // done; then the next item. While something scrolls the fade rises to 1 (4 per second), otherwise it falls to 0, and the fade
 // object (with its keyframes) follows it. Nothing is drawn while hidden. OverrideXPosition places an object at an x position in
-// 1280-wide screen units (an ordinary function here).
+// 1280-wide screen units.
 void HUD::HUDOverlay_Text::Update(float dt)
 {
 	QueuedItem& item = m_items[m_current];
@@ -88,12 +87,12 @@ void HUD::HUDOverlay_Text::Update(float dt)
 		ToolSceneManager()->ChangeTextObjectString(g_HUDOverlayText_k_CENTRAL_TEXT, &item.m_text);
 		const float width = static_cast<float>(static_cast<unsigned int>(ToolSceneManager()->GetStringPixelWidth(g_HUDOverlayText_k_CENTRAL_TEXT)));
 		item.m_x = kStartX;
-		item.m_endX = kEndX - width;
-		item.m_speed = 0.0f > item.m_duration ? kDefaultSpeed : static_cast<float>(fabs((kEndX - width) - kStartX)) / item.m_duration;
+		const float endX = kEndX - width;
+		item.m_endX = endX;
+		item.m_speed = 0.0f < item.m_duration ? static_cast<float>(fabs(endX - kStartX)) / item.m_duration : kDefaultSpeed;
 		if (m_hidden == 0)
 		{
-			SceneManager* const keyScenes = ToolSceneManager();
-			keyScenes->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Scrolling, true);
+			ToolSceneManager()->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Scrolling, true);
 			OverrideXPosition(g_HUDOverlayText_k_CENTRAL_TEXT, item.m_x);
 		}
 		item.m_state = kItem_Scrolling;
@@ -113,8 +112,7 @@ void HUD::HUDOverlay_Text::Update(float dt)
 			}
 			if (m_hidden == 0)
 			{
-				SceneManager* const keyScenes2 = ToolSceneManager();
-				keyScenes2->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Done, true);
+				ToolSceneManager()->SetToKeyframe(g_HUDOverlayText_k_CENTRAL_TEXT_GROUP, kKeyframe_Done, true);
 			}
 		}
 		if (m_hidden != 0)
@@ -147,7 +145,7 @@ void HUD::HUDOverlay_Text::Update(float dt)
 	ToolSceneManager()->SetObjectKeyframeByHash(g_HUDOverlayText_FadeObject, g_HUDOverlayText_FadeKeyframeSet, g_HUDOverlayText_FadeKeyframe, m_fade, true);
 }
 
-// Reset: every item emptied (no duration, no text), the ring back at its start, no fade, and
+// every item emptied (no duration, no text), the ring back at its start, no fade, and
 // the group on its "done" keyframe.
 void HUD::HUDOverlay_Text::Reset()
 {
@@ -164,7 +162,7 @@ void HUD::HUDOverlay_Text::Reset()
 
 // Construction and destruction: the eight items each hold a 0x80-byte sized string.
 HUD::HUDOverlay_Text::QueuedItem::QueuedItem()
-	: m_text(0x80)
+	: m_text(128)
 {
 	m_duration = 0.0f;
 	m_x = 0.0f;

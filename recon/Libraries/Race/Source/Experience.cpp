@@ -1,18 +1,17 @@
 // Per racer statistics collected during a race: two arrays of 0xB2 words (the second is the one
 // StartRace clears), a block of counters, and the id and index of the racer in the game database's
 // racer table. Reset clears all of it (the id to -1); StartRace clears the second array and looks the
-// racer's database id up. g_RacerInfo / g_NumRacers are the GameDatabase statics
-// (m_pRacerInfo, m_uNumRacers; entries are 0x360 bytes, the id is the first word). The racer's
-// database record is reached through the pointer in the racer (read by offset).
+// racer's database id up. The table is GameDatabase::m_pRacerInfo with GameDatabase::m_uNumRacers entries
+// (0x360 bytes each, the id is the first word).
 #include "Experience.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Racer.h"
+#include "GameConfig.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
-	const int kNumMoves = 0xB2;
+	const int kNumMoves = 178;
 }
 
 void Experience::Reset()

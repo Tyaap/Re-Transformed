@@ -1,4 +1,3 @@
-#include <new>
 #include "SlSceneTask.h"
 #include "SlSceneUnlitModelsTask.h"
 #include "SlRender/Common/SlTexture.h"
@@ -14,8 +13,9 @@
 #include "SlSceneEntity.h"
 #include "SlSceneSortList.h"
 #include "SlCore/Common/SlDebug.h"
+#include <new>
 
-// a scene task named "UnlitModels" (the sphere tree callback part keeps the task's vtable)
+// a scene task named "UnlitModels"
 SlSceneUnlitModelsTask::SlSceneUnlitModelsTask()
 {
 	m_name = "UnlitModels";
@@ -63,7 +63,7 @@ void SlSceneUnlitModelsTask::Process(SlRenderContext& context, SlSceneManager* m
 	{
 		if (list->m_count >= list->m_capacity)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 0x9A);
+			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 154);
 			SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_capacity + list->m_overflow);
 		}
 		list->m_platform.Sort();
@@ -77,6 +77,7 @@ void SlSceneUnlitModelsTask::Process(SlRenderContext& context, SlSceneManager* m
 	SlRenderer::PopViewport(context);
 	SlDisplay::EndScene(context, 0);
 }
+
 // drops both render targets (assigns an empty pointer to each)
 void SlSceneUnlitModelsTask::ReleaseRenderTargetsForResize()
 {

@@ -1,18 +1,18 @@
 #include "Libraries/Race/Source/InterpolatePosition.h"
 #include "NetworkMethodLinearNew.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <math.h>
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/RacerNetworkService.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
 
 namespace SumoNet { class NetMatchPeer; }
 
@@ -21,20 +21,25 @@ namespace SumoNet { class NetMatchPeer; }
 
 namespace
 {
-	const int kPacketDataSize = 0x100;
+	const int kPacketDataSize = 256;
 	const int kPacketsForValidData = 2;
 
 	const float kTurnFraction = 0.1f;   // of the way to the received orientation each update
+
+	// a float's exponent all ones (infinite or not a number), tested on its bits
+	inline bool IsBadFloat(float value)
+	{
+		union
+		{
+			float f;
+			unsigned int u;
+		} bits;
+		bits.f = value;
+		return (bits.u & 0x7FFF0000) >= 0x7F800000;
+	}
 }
 
-// UpdateRemote (with data): the interpolator's position for the service's time (converged) is the
-// prediction (a component that is not finite is logged). Over 30 m from the body's position the
-// car is snapped there (logged), keeping its rotation; otherwise the body takes the velocity that
-// reaches the prediction this frame (waking it as SetLinearVelocity does). Its orientation then
-// turns a tenth of the way (slerp) towards the received one, its world position kept, and
-// both positions are logged.
-
-// ReadPacket: a time stamp, a position (three floats) and the orientation (m_remoteOrientation, a quaternion);
+// a time stamp, a position (three floats) and the orientation (m_remoteOrientation, a quaternion);
 // the position goes to the interpolator and the packet is counted.
 void NetworkMethodLinearNew::ReadPacket(SumoNet::NetInPacket& packet, SumoNet::NetMatchPeer*, bool)
 {
@@ -42,12 +47,12 @@ void NetworkMethodLinearNew::ReadPacket(SumoNet::NetInPacket& packet, SumoNet::N
 	position = g_SlVector4_Origin;
 	unsigned int time;
 	float xyz[3];
-	packet.ReadBytes(reinterpret_cast<unsigned char*>(&time), 4);
-	packet.ReadBytes(reinterpret_cast<unsigned char*>(xyz), 0xC);
+	packet.ReadBytes(reinterpret_cast<unsigned char*>(&time), sizeof(time));
+	packet.ReadBytes(reinterpret_cast<unsigned char*>(xyz), sizeof(xyz));
 	position.X() = xyz[0];
 	position.Y() = xyz[1];
 	position.Z() = xyz[2];
-	packet.ReadBytes(reinterpret_cast<unsigned char*>(&m_remoteOrientation), 0x10);
+	packet.ReadBytes(reinterpret_cast<unsigned char*>(&m_remoteOrientation), sizeof(m_remoteOrientation));
 	m_interpolation.PushBackPosition(time, position);
 	++m_packetsReceived;
 }
@@ -79,22 +84,12 @@ NetworkMethodLinearNew::~NetworkMethodLinearNew()
 {
 }
 
-namespace
-{
-	// a float's exponent all ones (infinite or not a number), tested on its bits
-	// kept: the original's debug float test.
-	inline bool IsBadFloat(float value)
-	{
-		union
-		{
-			float f;
-			unsigned int u;
-		} bits;
-		bits.f = value;
-		return (bits.u & 0x7FFF0000) >= 0x7F800000;
-	}
-}
-
+// the interpolator's position for the service's time (converged) is the
+// prediction (a component that is not finite is logged). Over 30 m from the body's position the
+// car is snapped there (logged), keeping its rotation; otherwise the body takes the velocity that
+// reaches the prediction this frame (waking it as SetLinearVelocity does). Its orientation then
+// turns a tenth of the way (slerp) towards the received one, its world position kept, and
+// both positions are logged.
 void NetworkMethodLinearNew::UpdateRemote(float dt)
 {
 	using namespace SlSimdMath;
@@ -112,7 +107,7 @@ void NetworkMethodLinearNew::UpdateRemote(float dt)
 		RaceNetDebugPrintf("ERROR IN FLOAT\n");
 	}
 	const SlVector4 offset = SlVec(predicted) - SlVec(position);
-	if (30.0 < Sqrt(Dot3(SlSimdMath::SlVec(offset), SlSimdMath::SlVec(offset))).X())
+	if (30.0 < Sqrt(Dot3(SlVec(offset), SlVec(offset))).X())
 	{
 		RaceNetDebugPrintf("Warning: Snapping racer %d position!\n", m_pRacer->m_index);
 		const SlMatrix4& world = m_pRacer->GetPhysicsBody()->m_worldTransform;
@@ -126,11 +121,11 @@ void NetworkMethodLinearNew::UpdateRemote(float dt)
 	else
 	{
 		SlBody* const body = m_pRacer->GetPhysicsBody();
-		body->SetLinearVelocity(SlSimdMath::SlVector4((((SlSimdMath::SlVec(offset) + SlSimdMath::SlVec(position)) - SlSimdMath::SlVec(position)) / SlSimdMath::SlVec(step))));
+		body->SetLinearVelocity(SlVector4((((SlVec(offset) + SlVec(position)) - SlVec(position)) / SlVec(step))));
 	}
 
 	// a tenth of the way to the received orientation
-	const SlSimdMath::SlMatrix4& rotation = m_pRacer->GetPhysicsBody()->m_shapeTransform;
+	const SlMatrix4& rotation = m_pRacer->GetPhysicsBody()->m_shapeTransform;
 	const float m00 = rotation.row[0].X();
 	const float m01 = rotation.row[0].Y();
 	const float m02 = rotation.row[0].Z();
@@ -141,7 +136,7 @@ void NetworkMethodLinearNew::UpdateRemote(float dt)
 	const float m21 = rotation.row[2].Y();
 	const float m22 = rotation.row[2].Z();
 	float x, y, z, w;
-	const float trace = m22 + m00 + m11;
+	const float trace = m11 + m00 + m22;
 	if (0.0f < trace)
 	{
 		const float root = static_cast<float>(sqrt(trace + 1.0f));
@@ -193,7 +188,7 @@ void NetworkMethodLinearNew::UpdateRemote(float dt)
 		const float angle = acosf(cosine);
 		const float inverse = 1.0f / sinf(angle);
 		fromWeight = sinf(angle * (1.0f - kTurnFraction)) * inverse;
-		toWeight = sinf(static_cast<float>(angle * kTurnFraction)) * inverse;
+		toWeight = sinf(angle * kTurnFraction) * inverse;
 	}
 	else
 	{
@@ -229,10 +224,9 @@ void NetworkMethodLinearNew::Init()
 	ResetMethod();
 }
 
-// WritePacket: the service's time stamp, the body's position (the shape transform's origin) and
+// the service's time stamp, the body's position (the shape transform's origin) and
 // its orientation as a quaternion (x, y, z, w) taken from the world transform's rotation rows
 // by the usual largest-diagonal method.
-
 void NetworkMethodLinearNew::WritePacket(SumoNet::NetOutPacket& packet)
 {
 	unsigned int time = m_pService->GetUIntTime();
@@ -247,7 +241,7 @@ void NetworkMethodLinearNew::WritePacket(SumoNet::NetOutPacket& packet)
 	const float m21 = rotation.row[2].Y();
 	const float m22 = rotation.row[2].Z();
 	float quaternion[4];
-	const float trace = m22 + m00 + m11;
+	const float trace = m11 + m00 + m22;
 	if (trace > 0.0f)
 	{
 		const float s = static_cast<float>(sqrt(trace + 1.0f));
@@ -289,7 +283,7 @@ void NetworkMethodLinearNew::WritePacket(SumoNet::NetOutPacket& packet)
 	position[0] = origin.X();
 	position[1] = origin.Y();
 	position[2] = origin.Z();
-	packet.WriteBytes(reinterpret_cast<const unsigned char*>(&time), 4);
-	packet.WriteBytes(reinterpret_cast<const unsigned char*>(position), 0xC);
-	packet.WriteBytes(reinterpret_cast<const unsigned char*>(quaternion), 0x10);
+	packet.WriteBytes(reinterpret_cast<const unsigned char*>(&time), sizeof(time));
+	packet.WriteBytes(reinterpret_cast<const unsigned char*>(position), sizeof(position));
+	packet.WriteBytes(reinterpret_cast<const unsigned char*>(quaternion), sizeof(quaternion));
 }

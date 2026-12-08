@@ -1,33 +1,31 @@
 #include "Libraries/Race/Source/HoverPlaneParams.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionResponsePlaneHover.h"
-
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <float.h>
-#include <intrin.h>
-#include <math.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "RacerCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include <string.h>
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Race/Source/RacerCollisionResponsePlane.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneSetup.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
+#include <intrin.h>
+#include <math.h>
+#include <string.h>
 
 // Guessed: the k* names, SlMoveTowards.
 
@@ -43,11 +41,9 @@ namespace
 	};
 }
 
-// The plane hover response's destructor: its ray leaves the collision world; the members go after it.
+HoverPlaneParams g_HoverPlaneParams = { 0, 5.0f, 100.0f, 100.0f, 50.0f, 10.0f, 1.0f, 0.35f, 1.5f, 3.0f, 250.0f, 250.0f, 250.0f, 200.0f, 100.0f, 1.0f, 100.0f, 2.0f, 8.0f, 1, 1, 0x400001, 25.0f, 1.0f, 0.25f, 3.0f, 3.0f, 2.0f, 5.0f };  // 0x00B95CA0
 
-HoverPlaneParams g_HoverPlaneParams = { 0, 5.0f, 100.0f, 100.0f, 50.0f, 10.0f, 1.0f, 0.35f, 1.5f, 3.0f, 250.0f, 250.0f, 250.0f, 200.0f, 100.0f, 1.0f, 100.0f, 2.0f, 8.0f, 1, 1, 0x400001, 25.0f, 1.0f, 0.25f, 3.0f, 3.0f, 2.0f, 5.0f };                               // 0x00B95CA0
-
-int g_PlaneEdgeCollisionDisabled = 1;                                       // 0x00B8F094
+int g_PlaneEdgeCollisionDisabled = 1;  // 0x00B8F094
 
 void RacerCollisionResponsePlaneHover::Reset()
 {
@@ -119,7 +115,7 @@ void RacerCollisionResponsePlaneHover::UpdateTargetHeight()
 		q = QuaternionAxisAngle(SlVec(g_SlVector4_ZAxis), roll * 0.5f);
 		SlVec r0, r1, r2;
 		QuaternionRows(q, r0, r1, r2);
-		corner = TransformNormal(SlSimdMath::SlVec(corner), SlMat(r0, r1, r2, r2));
+		corner = TransformNormal(SlVec(corner), SlMat(r0, r1, r2, r2));
 		float height = m_pParams->m_targetHeightOffset + corner.Y();
 		if (!(height > m_pParams->m_targetHeightMin))
 		{
@@ -142,8 +138,7 @@ void RacerCollisionResponsePlaneHover::UpdateRoll(float, unsigned int enabled)
 		return;
 	}
 	SlAeroplane* const body = m_pBody;
-	const SlVector4& up = m_up;
-	const SlVec side = Normalise3(Cross3(SlVec(up), SlVec(body->m_shapeTransform.row[2])));
+	const SlVec side = Normalise3(Cross3(SlVec(m_up), SlVec(body->m_shapeTransform.row[2])));
 	_ReadWriteBarrier();
 	if (m_hasLastSide != 0)
 	{
@@ -152,7 +147,7 @@ void RacerCollisionResponsePlaneHover::UpdateRoll(float, unsigned int enabled)
 		const SlVector4 square = Normalise3(last - Dot3Splat(last, SlVec(forward)) * SlVec(forward));
 		const SlVec product = SlVec(square) * SlVec(side);
 		const float angle = acosf(Sum3(product).X() < -1.0f ? -1.0f : (Sum3(product).X() > 1.0f ? 1.0f : Sum3(product).X()));
-		const float direction = Dot3(SlVec(up), SlVec(square)).X() < 0.0f ? -1.0f : 1.0f;
+		const float direction = Dot3(SlVec(m_up), SlVec(square)).X() < 0.0f ? -1.0f : 1.0f;
 		float over = m_height - m_targetHeight;
 		if (over < 0.0f)
 		{
@@ -273,8 +268,8 @@ void RacerCollisionResponsePlaneHover::ApplyForces(float dt)
 	}
 }
 
-// The constructor: the ray ("PlaneHoverRay") collides with collision type 2 against flags 0x20000 and
-// goes in the physics manager's collision world.
+// The constructor: the ray ("PlaneHoverRay") has the hover ray type (0x20000) and collides with the world
+// (flags 0x2), and goes in the physics manager's collision world.
 RacerCollisionResponsePlaneHover::RacerCollisionResponsePlaneHover()
 	: m_pParams(&g_HoverPlaneParams), m_water(0)
 {
@@ -286,21 +281,20 @@ RacerCollisionResponsePlaneHover::RacerCollisionResponsePlaneHover()
 	Reset();
 }
 
+// The plane hover response's destructor: its ray leaves the collision world.
 RacerCollisionResponsePlaneHover::~RacerCollisionResponsePlaneHover()
 {
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
 }
 
-// The surface under the plane: probed from the setup's ray offset ahead (the nose squared to the
-// up vector) straight down, against the track and the water (unless the water says to ignore it).
-// The nearer one gives the surface normal and point (the track or the water; the default up
-// is the normal when the surface says so, else the Y axis); a racer on a racing line has it fixed
-// for the plane's own line tracker. With neither and the setup asking for it, a racer off
-// the track edges counts the time away and is respotted after too long or too far; the line, when
-// the tracker has one, gives the point the setup's offset down it and its cross section normal. Without a surface the probe grows towards its maximum. The up vector then turns towards
-// the surface normal without its roll part (quickly when facing it or on a fast surface) and takes
-// the roll part at the roll rate. Whether a surface was found.
-
+// The surface under the plane: probed from the setup's ray offset ahead (the nose squared to the up vector) straight
+// down, against the track and the water (unless the water says to ignore it). The nearer one gives the surface normal
+// and point (the track or the water; the default up is the normal when the surface says so, else the Y axis); a racer
+// on a racing line has it fixed for the plane's own line tracker. With neither and the setup asking for it, a racer
+// off the track edges counts the time away and is respotted after too long or too far; the line, when the tracker has
+// one, gives the point the setup's offset down it and its cross section normal. Without a surface the probe grows
+// towards its maximum. The up vector then turns towards the surface normal without its roll part (quickly when facing
+// it or on a fast surface) and takes the roll part at the roll rate. Whether a surface was found.
 unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Racer* racer)
 {
 	using namespace SlSimdMath;
@@ -316,7 +310,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	const float trackHeight = GetHeightAboveTrack(position, down);
 	float waterHeight = FLT_MAX;
 	m_water.Reset();
-	SlSimdMath::SlSimdFloat probe;
+	SlSimdFloat probe;
 	probe.m_value = _mm_set_ss(m_probe);
 	if (Racer::GetWaterProperties(position, probe, m_water) != 0 && (m_water.m_flags & 0x100000) == 0)
 	{
@@ -341,7 +335,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 					const float off = left < right ? left : right;
 					if (m_pParams->m_distOffTrackForRespot < -off || m_pParams->m_timeOffTrackForRespot < away)
 					{
-						racer->RequestRespot(RespotReason_OutOfBounds, ::eDriveMode_Any, 0xFFFFFFFF);
+						racer->RequestRespot(RespotReason_OutOfBounds, eDriveMode_Any, 0xFFFFFFFF);
 					}
 					if (m_tracker.m_location.m_pLine != 0)
 					{
@@ -451,7 +445,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	return m_mode != kSurface_None;
 }
 
-// RacerPlaneUserCollision::OnUserCollision: keeps a plane inside the track edges. A tracker fixed on the racer's current racing
+// keeps a plane inside the track edges. A tracker fixed on the racer's current racing
 // line follows the four bottom corners of the plane's collision body (taken through its shape transform). When a corner is beyond
 // an edge, a contact against the hover ground object pushes it back along the track up (left edge) or down (right edge) by the
 // overshoot. Nothing happens while the switch is on, without a racer, line, world, plane model, plane response or ground object,
@@ -459,11 +453,11 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 void RacerPlaneUserCollision::OnUserCollision(SlAeroplane* plane)
 {
 	using namespace SlSimdMath;
-	if (g_PlaneEdgeCollisionDisabled == 0 && m_pRacer != 0 && m_pRacer->GetAllStarDriveMode() == ::eDriveMode_Car &&
+	if (g_PlaneEdgeCollisionDisabled == 0 && m_pRacer != 0 && m_pRacer->GetAllStarDriveMode() == eDriveMode_Car &&
 		&m_pRacer->m_lineTracker != 0 &&
-		m_pRacer->m_lineTracker.m_location.m_pLine != 0 && plane->m_pWorld != 0 && m_pRacer->GetVehicleModel(::eVehicleType_Plane) != 0)
+		m_pRacer->m_lineTracker.m_location.m_pLine != 0 && plane->m_pWorld != 0 && m_pRacer->GetVehicleModel(eVehicleType_Plane) != 0)
 	{
-		RacerCollisionResponsePlane* const response = m_pRacer->GetVehicleModel(::eVehicleType_Plane)->m_pListener->GetPlaneResponse();
+		RacerCollisionResponsePlane* const response = m_pRacer->GetVehicleModel(eVehicleType_Plane)->m_pListener->GetPlaneResponse();
 		const RacerCollisionResponsePlaneHover* const hover = response != 0 ? &response->m_hover : 0;
 		if (hover != 0)
 		{
@@ -547,7 +541,7 @@ void RacerCollisionResponsePlaneHover::Update(float dt, SlAeroplane* plane, floa
 		return;
 	}
 	Racer* const racer = RaceHandler::GetCarWithPhysicsBody(plane);
-	if (racer == 0 || racer->GetDriveMode(1) == ::eDriveMode_Plane)
+	if (racer == 0 || racer->GetDriveMode(1) == eDriveMode_Plane)
 	{
 		return;
 	}

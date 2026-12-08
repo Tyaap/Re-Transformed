@@ -1,5 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetHelpers.h"
+#include "SumoNetHelpers.h"
 #include "SumoNetPacketManagerClasses.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 

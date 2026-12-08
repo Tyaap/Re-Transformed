@@ -1,4 +1,4 @@
-#include "SlRender/Common/SlPrimitive.h"
+#include "SlPrimitive.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlIndexStream.h"
 #include "SlMaterial2.h"
@@ -6,12 +6,12 @@
 #include "SlVertexDeclaration.h"
 #include "SlVertexStream.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include <d3d9.h>
-#include <new>
 #include "SlResourceCounter.h"
 #include "SlPrimitiveType.h"
 #include "SlRenderAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlPrimitive_Platform.h"
+#include "SlRender/PcDx9/SlPrimitive_Platform.h"
+#include <d3d9.h>
+#include <new>
 
 // A primitive (a model's draw call, SlRender/Common/SlPrimitive.h): its type and ranges, the material
 // and its pass, the vertex declaration, up to eight vertex streams, the index stream and the
@@ -19,7 +19,7 @@
 
 SlResourceCounter g_SlPrimitiveCounter("SlPrimitive");  // 0x00EBFF94
 
-// Draw: with a material its pass is set; the declaration's Direct3D declaration is set on the
+// with a material its pass is set; the declaration's Direct3D declaration is set on the
 // device, each stream with a Direct3D buffer is bound from the first vertex at its stride, the
 // index buffer is set and then it is drawn indexed or not with the Direct3D type for its type
 // (g_PrimitiveTypeToEntry); the material is unset afterwards.
@@ -61,10 +61,7 @@ void SlPrimitive::Draw(SlRenderContext& context)
 	}
 }
 
-// Destroying a primitive: the live primitive count drops and its counted resources go (each
-// destroyed and freed when this was the last reference): the index stream, the eight vertex
-// streams (last first), the vertex declaration (deleted through the render allocator) and the
-// material.
+// Destroying a primitive: the live primitive count drops.
 SlPrimitive::~SlPrimitive()
 {
 	InterlockedDecrement(&g_SlPrimitiveCounter.m_count);
@@ -74,7 +71,6 @@ SlPrimitive::~SlPrimitive()
 // declaration, the index stream (without one the index count is the vertex count) and the eight
 // vertex streams, each counted reference swapped in; then the primitive count is worked out from
 // the index count, as SlPrimitive_Platform::CalcNumPrims does.
-
 void SlPrimitive::Create(SlRenderContext&, SlPrimitiveCreationParams* params)
 {
 	m_type = params->m_type;
@@ -115,7 +111,7 @@ SlPrimitiveCreationParams::SlPrimitiveCreationParams()
 // a new primitive (0x5C bytes, 16-byte aligned, from the render allocator) handed back counted
 SlResPtr<SlPrimitive> SlPrimitive_Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlPrimitive), 0x10);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlPrimitive), 16);
 	SlPrimitive* const primitive = new (memory) SlPrimitive();
 	return SlResPtr<SlPrimitive>(primitive);
 }

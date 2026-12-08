@@ -1,31 +1,24 @@
 #include "SeCore/Common/SeRTTI.h"
-#include "SeParticle/Common/SeParticleAffector.h"
-
+#include "SeParticleAffector.h"
 #include "SeParticleAffectorNode.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlRender/Common/SlInterlocked.h"
-#include <math.h>
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeParticleManager.h"
 #include "SlParticle/Common/SlParticleAffectorClasses.h"
-
 #include "SlParticle/Common/SlParticleSystem.h"
-#include "SeParticle/Common/SeParticleSystem.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
+#include "SeParticleSystem.h"
+#include "SeParticleSystem_Attributes.h"
+#include "SlParticle/Common/SePointerArray.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlParticle/Common/SlParticle.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
+#include <math.h>
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager the
-// class' SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below. The g_<Class>_RTTI names are descriptive.
 // The affector nodes and their library objects. A definition node keeps its library affector (the system
 // it belongs to, and that system's affector list with its count and capacity) and the particle system
 // definition above it (found by RTTI; its library system). Its tuning block (eight words) and one more
@@ -40,7 +33,7 @@
 // the manager to delete later. OnPostLoadResolve answers the base's result, and'ed with whether the system
 // was found.
 
-SlInterlockedS32 SlParticle::ms_ParticleThreadsActive;                      // 0x00BC6618
+SlInterlockedS32 SlParticle::ms_ParticleThreadsActive;  // 0x00BC6618
 
 namespace
 {
@@ -48,8 +41,6 @@ namespace
 
 	const unsigned int kUnset = 0xADADADAD;
 }
-
-// The destructors are inline (SeParticleAffectorNode.inl).
 
 SeManagerBase* SeDefinitionParticleAffectorNode::GetManager() const
 {
@@ -107,7 +98,7 @@ void SeInstanceParticleAffectorNode::RemoveFromGraph(unsigned int deleting)
 	{
 		OnStopTrigger();
 		{
-			SePtr<SeNodeBase > self(this);
+			SePtr<SeNodeBase> self(this);
 			SeParticleManager::ms_pSE_RTTI_SINGLETON->AddDeletingNode(self);
 		}
 		m_refCount.Get();
@@ -195,16 +186,15 @@ void SeInstanceParticleAffectorNode::OnUpdatedWorldMatrix()
 	inverse.row[2].w = 0.0f;
 	Xor((SplatY(position) * SlVec(t1) + SplatX(position) * SlVec(t0) + SplatZ(position) * SlVec(t2)) * inv, SignMask()).Store(inverse.row[3]);
 	inverse.row[3].w = 1.0f;
-	const SlSimdMath::SlMatrix4& world4 = m_world;
-	SlMatN(Transform(SlVec(world4.row[0]), inverse.AsMatrix4()), Transform(SlVec(world4.row[1]), inverse.AsMatrix4()),
-		Transform(SlVec(world4.row[2]), inverse.AsMatrix4()), Transform(SlVec(world4.row[3]), inverse.AsMatrix4()))
+	SlMatN(Transform(SlVec(m_world.row[0]), inverse.AsMatrix4()), Transform(SlVec(m_world.row[1]), inverse.AsMatrix4()),
+		Transform(SlVec(m_world.row[2]), inverse.AsMatrix4()), Transform(SlVec(m_world.row[3]), inverse.AsMatrix4()))
 		.Store(out);
 }
 
 // The base affector definition makes no instance: it returns an empty pointer.
-SePtr<SeInstanceNode > SeDefinitionParticleAffectorNode::Instance(const char*, SeInstanceNode*, unsigned int)
+SePtr<SeInstanceNode> SeDefinitionParticleAffectorNode::Instance(const char*, SeInstanceNode*, unsigned int)
 {
-	SePtr<SeInstanceNode > none;
+	SePtr<SeInstanceNode> none;
 	return none;
 }
 
@@ -223,7 +213,7 @@ void SeDefinitionParticleAffectorNode::OnRemovedFromGraph()
 	affector->m_pSystem = 0;
 }
 
-void SeDefinitionParticleAffectorNode::SetParent(const SePtr<SeGraphNode >& parent)
+void SeDefinitionParticleAffectorNode::SetParent(const SePtr<SeGraphNode>& parent)
 {
 	ResetUnResolvedParent();
 	m_pParent = parent;
@@ -261,8 +251,7 @@ int SeInstanceParticleAffectorNode::FindAndAddToSystem()
 		{
 			return 0;
 		}
-		SlInstanceParticleAffector* const created = definition->m_pAffector->Instance(systemInstance);
-		m_pAffector = created;
+		m_pAffector = definition->m_pAffector->Instance(systemInstance);
 	}
 	else
 	{
@@ -281,7 +270,7 @@ void SeInstanceParticleAffectorNode::OnAddedToGraph()
 	FindAndAddToSystem();
 }
 
-void SeInstanceParticleAffectorNode::SetParent(const SePtr<SeGraphNode >& parent)
+void SeInstanceParticleAffectorNode::SetParent(const SePtr<SeGraphNode>& parent)
 {
 	if (parent.Get() == GetParent().Get())
 	{
@@ -297,7 +286,7 @@ void SeInstanceParticleAffectorNode::SetParent(const SePtr<SeGraphNode >& parent
 	{
 		m_pAffector->SlInstanceParticleAffector::Shutdown();
 	}
-	if (*reinterpret_cast<SeGraphNode* const*>(&parent) != 0)
+	if (parent.Get() != 0)
 	{
 		FindAndAddToSystem();
 	}
@@ -325,9 +314,9 @@ SeDefinitionParticleAffectorNode::SeDefinitionParticleAffectorNode()
 	m_tuning.m_falloff = SlParticleAffectorFalloff_None;
 	m_styleBit = 0;
 	SetSystem(0);
-	m_unknown104[0] = kUnset;
-	m_unknown104[1] = kUnset;
-	m_unknown104[2] = kUnset;
+	m_pad104[0] = kUnset;
+	m_pad104[1] = kUnset;
+	m_pad104[2] = kUnset;
 }
 
 // an affector instance: full scale, no library affector or system yet; the last two words unset
@@ -336,8 +325,8 @@ SeInstanceParticleAffectorNode::SeInstanceParticleAffectorNode()
 	m_scale = 1.0f;
 	m_unknown16C = 0;
 	SetSystem(0);
-	m_unknown178[0] = kUnset;
-	m_unknown178[1] = kUnset;
+	m_pad178[0] = kUnset;
+	m_pad178[1] = kUnset;
 }
 
 SE_RTTI* SeDefinitionParticleAffectorNode::GetSE_RTTI() const

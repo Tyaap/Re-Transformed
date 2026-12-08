@@ -5,7 +5,7 @@
 #include "cHeaderHelper.h"
 #include "cOptionsAudio.h"
 #include "cVerticalMenuHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
@@ -19,14 +19,12 @@
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The audio options of the front end. The scene edits copies of the profile's volumes (effects, music,
-// voice, crowd, microphone volume, microphone enabled, push to talk) and writes them back on leaving
-// unless cancelled.
-// Members and the profile's fields are read raw.
-// The menu of seven rows (effects, music, voice and crowd volumes, microphone on / off, microphone
-// volume, push to talk), its values and the way out.
+// The audio options of the front end. The scene edits copies of the profile's volumes (effects, music, voice, crowd,
+// microphone volume, microphone enabled, push to talk) and writes them back on leaving unless cancelled. The menu of
+// seven rows (effects, music, voice and crowd volumes, microphone on / off, microphone volume, push to talk), its
+// values and the way out.
 
-unsigned int cOptionsAudio::m_uiSelectedPos;                                // 0x00C57810
+unsigned int cOptionsAudio::m_uiSelectedPos;  // 0x00C57810
 
 // the RTPC ids of the volume sliders: effects, announcer, audience, music (the name is a guess)
 unsigned int g_RtpcSliders[4] =
@@ -35,7 +33,7 @@ unsigned int g_RtpcSliders[4] =
 	SlAudio_Wwise::GetIDFromString("Slider_Announcer"),
 	SlAudio_Wwise::GetIDFromString("Slider_Audience"),
 	SlAudio_Wwise::GetIDFromString("Slider_Music")
-};    // 0x00C578BC
+};  // 0x00C578BC
 
 namespace
 {
@@ -52,7 +50,8 @@ namespace
 		kStep_Input = 0
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them (and saving), waiting for the save.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them (and saving),
+	// waiting for the save.
 	enum
 	{
 		kPostStep_Close = 0,
@@ -60,9 +59,6 @@ namespace
 		kPostStep_Saving = 2
 	};
 
-	// the volume behind each slider row (rows 4 and 6 are toggles)
-	unsigned int cOptionsAudio::* const kRowValues[] = { &cOptionsAudio::m_effects, &cOptionsAudio::m_music, &cOptionsAudio::m_voice, &cOptionsAudio::m_crowd, 0,
-													   &cOptionsAudio::m_microphoneVolume, 0 };
 	const unsigned int kMaxVolume = 100;
 	const unsigned int kRows = 7;
 }
@@ -113,21 +109,23 @@ void cOptionsAudio::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_pMouseListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->TriggerOn(true, true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_shown = 0;
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+		cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
 		const unsigned int subHeader = Hash("SUBHEADER_OPTIONSAUDIO");
 		const unsigned int title = Hash("OPTIONS_AUDIO_SELECT");
 		header->SetDetails(Hash("MENUSCENE"), title, subHeader, 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int cancel = Hash("CANCEL");
 		const unsigned int confirm = Hash("CONFIRM");
 		bar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{A}", confirm, "{B}", cancel, "{Y}", licence, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Opening;
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HasVerticalMenuHelperAnimFinished())
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HasVerticalMenuHelperAnimFinished())
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_shown = 1;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->SetHighlighter(m_uiSelectedPos, true, true, true, false, false);
@@ -142,7 +140,7 @@ void cOptionsAudio::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_cancelled);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->TriggerOff(true, true, true);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 		m_postUpdateStep = kPostStep_Closing;
 	}
 
@@ -202,7 +200,7 @@ void cOptionsAudio::TouchMenu_Progress()
 {
 	if (m_state == kSceneState_Update && m_updateStep == kStep_Input)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		NextState();
 	}
 }
@@ -212,7 +210,7 @@ void cOptionsAudio::TouchMenu_SelectionChanged(unsigned int position)
 	if (m_state == kSceneState_Update && m_updateStep == kStep_Input && position != m_uiSelectedPos)
 	{
 		m_uiSelectedPos = position;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
 
@@ -276,8 +274,8 @@ void cOptionsAudio::SetOptionValue(unsigned int row, unsigned int value)
 		return;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->MoveSlider(m_uiSelectedPos, shown);
-	::cFrontEndScene::StopSound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+	cFrontEndScene::StopSound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 }
 
 // confirm; cancel (the profile's settings put back); up / down; the licence; left / right
@@ -294,13 +292,13 @@ void cOptionsAudio::Update()
 		return;
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		NextState();
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_cancelled = 1;
 		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[0], static_cast<float>(g_ASNProfile->m_sFXVolume), 0xFFFFFFFF);
@@ -309,43 +307,43 @@ void cOptionsAudio::Update()
 		SlAudio_Wwise::SetRTPCValue(g_RtpcSliders[2], static_cast<float>(g_ASNProfile->m_audienceVolume), 0xFFFFFFFF);
 		SoundInputMgr* const microphone = SoundInputMgr::Instance();
 		microphone->SetVolume(static_cast<float>(static_cast<unsigned int>(g_ASNProfile->m_microphoneVolume)));
-		// the profile is read before the platform fetch (0x008DF367)
-		const ::cASNProfile* const profile = g_ASNProfile;
+		// the profile is read before the platform fetch
+		const cASNProfile* const profile = g_ASNProfile;
 		SumoPlatform::GetInstance()->m_userManager.GetMasterUser()->SetAllowedCommunication(profile->m_communication);
 		SetSoundEffectsVolume(static_cast<float>(g_ASNProfile->m_sFXVolume) / 100.0f);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 		NextState();
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Down) != 0)
+	if ((buttons & cFrontEndManager::Button_Down) != 0)
 	{
 		if (m_uiSelectedPos < kRows - 1)
 		{
 			m_uiSelectedPos += 1;
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->SetHighlighter(m_uiSelectedPos, false, true, false, false, false);
 		}
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Up) != 0)
+	if ((buttons & cFrontEndManager::Button_Up) != 0)
 	{
 		if (m_uiSelectedPos != 0)
 		{
 			m_uiSelectedPos -= 1;
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->SetHighlighter(m_uiSelectedPos, false, false, false, false, false);
 		}
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new (kMemAlloc) ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new (kMemAlloc) cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
 		switch (m_uiSelectedPos)
 		{
@@ -391,7 +389,7 @@ void cOptionsAudio::Update()
 		}
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
 		switch (m_uiSelectedPos)
 		{

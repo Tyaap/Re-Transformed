@@ -8,19 +8,17 @@
 #include "World.h"
 #include "GenHashTable_HUDHashes.h"
 #include "HUDObject_MiniMap.h"
-
 #include "MiniMapManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "ToolSceneManager.h"
-
 #include "GameDatabase.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "HUDObjectNames.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace HUD
 {
@@ -88,7 +86,8 @@ namespace HUD
 		else
 		{
 			const unsigned int hash = g_HUDObjectNames[object].m_hashes[m_viewColumn];
-			ToolSceneManager()->SetOverrideType(hash, static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
+			ToolSceneManager()->SetOverrideType(hash, static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation |
+				OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
 		}
 	}
 }   // namespace HUD
@@ -97,11 +96,11 @@ namespace HUD
 // map viewport is worked out, the game type fills the icons (at most 26) and sets the clip radius (1 without a game type);
 // every icon is updated, those past the filled ones hidden first. An icon's opacity eases to 1 while shown and to 0 otherwise
 // at the HUD setup's in and out rates.
-static float clipRadiusScale = 1.0f;                                       // 0x00B7849C
+static float clipRadiusScale = 1.0f;  // 0x00B7849C
 
 namespace
 {
-	const unsigned int kNumItems = 0x1A;
+	const unsigned int kNumItems = 26;
 	const unsigned int kItemType_First = HUD::HUD_OBJ_MINI_MAP_ICON_00;
 
 	const unsigned int kAnim_Flash = HUDHash_KEYFRAME_8;
@@ -215,8 +214,8 @@ namespace HUD
 		}
 	}
 
-// CalcScreenPos: a projected position (-1 .. 1, y up) to a position inside the viewport
-// rectangle (x, y, width, height), less an offset.
+	// a projected position (-1 .. 1, y up) to a position inside the viewport
+	// rectangle (x, y, width, height), less an offset.
 	void HUDObject_MiniMap::CalcScreenPos(SlSimdMath::SlVector4& screen, const SlSimdMath::SlVector4& projected, const SlSimdMath::SlVector4& viewport,
 		float offsetX, float offsetY)
 	{
@@ -226,15 +225,14 @@ namespace HUD
 		(SlVec(viewport.Z(), viewport.W(), 1.0f, 1.0f) * screen + SlVec(viewport.X() - offsetX, viewport.Y() - offsetY, 0.0f, 0.0f)).Store(screen);
 	}
 
-// Reset: the HUD object and the mini map's own state reset, the 26 icon objects (0x40 bytes apart) hide, and the panel shows
-// with its intro animation when the full screen map is up (else it hides).
-
+	// Reset: the HUD object and the mini map's own state reset, the 26 icon objects hide, and the panel shows
+	// and plays its loop when the full screen map is up (else it hides).
 	void HUDObject_MiniMap::Reset()
 	{
 		HUDObject::Reset();
 		InternalReset();
 		const HUD::Minimap_Item* item = m_items;
-		for (int i = 0x1A; i != 0; --i)
+		for (int i = static_cast<int>(kNumItems); i != 0; --i)
 		{
 			const unsigned int hash = g_HUDObjectNames[item->m_type].m_hashes[m_viewColumn];
 			ToolSceneManager()->HideObject(hash, true);
@@ -245,18 +243,17 @@ namespace HUD
 			const unsigned int panel = g_HUDObjectNames[HUD::HUD_OBJ_MAP_STATIC_GROUP].m_hashes[m_viewColumn];
 			ToolSceneManager()->ShowObject(panel, true);
 			const unsigned int again = g_HUDObjectNames[HUD::HUD_OBJ_MAP_STATIC_GROUP].m_hashes[m_viewColumn];
-			SceneManager* const playScenes = ToolSceneManager();
-			playScenes->PlayObjectAnimByHash(again, HUDHash_LOOP_START, HUDHash_LOOP_START, HUDHash_LOOP_END, PLAYBACK_LINEAR, -1, true);
+			ToolSceneManager()->PlayObjectAnimByHash(again, HUDHash_LOOP_START, HUDHash_LOOP_START, HUDHash_LOOP_END,
+				PLAYBACK_LINEAR, -1, true);
 			return;
 		}
 		const unsigned int panel = g_HUDObjectNames[HUD::HUD_OBJ_MAP_STATIC_GROUP].m_hashes[m_viewColumn];
 		ToolSceneManager()->HideObject(panel, true);
 	}
 
-// CalcMiniMapViewport: the viewport of the HUD's map panel (by the HUD's viewport) in screen units: its left/top and
-// width/height to its right/bottom, the vertical ones scaled by the panel's aspect (1 / its scene's aspect value, taken
-// once); without the panel the whole 256 x 256 map.
-
+	// CalcMiniMapViewport: the viewport of the HUD's map panel (by the HUD's viewport) in screen units: its left/top and
+	// width/height to its right/bottom, the vertical ones scaled by the panel's aspect (1 / its scene's aspect value, taken
+	// once); without the panel the whole 256 x 256 map.
 	void HUDObject_MiniMap::CalcMiniMapViewport(float* viewport)
 	{
 		const unsigned int hash = g_HUDObjectNames[HUD::HUD_OBJ_MAP_QUAD].m_hashes[m_viewColumn];

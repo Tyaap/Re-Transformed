@@ -1,9 +1,9 @@
 #include "BehaviourAIPlaneBase.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "VehicleAudioTweaks.h"
 #include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The control values the AI hands the racer (slots 12, 13 and 14).
 float BehaviourAIPlaneBase::GetSteering()
@@ -40,12 +40,12 @@ void BehaviourAIPlaneBase::OnEnter()
 	m_stickX = 0.0f;
 	m_stickY = 0.0f;
 	m_driftAngle = 0.0f;
-	static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_rawStick = 1;
+	static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody)->m_controls.m_rawStick = 1;
 }
 
 void BehaviourAIPlaneBase::OnExit()
 {
-	static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_rawStick = 0;
+	static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.m_rawStick = 0;
 }
 
 void BehaviourAIPlaneBase::UpdateSpeed()
@@ -55,7 +55,7 @@ void BehaviourAIPlaneBase::UpdateSpeed()
 
 void BehaviourAIPlaneBase::UpdateControls()
 {
-	if (m_pRacer->m_models[::eVehicleType_Plane].m_pBody == 0)
+	if (m_pRacer->m_models[eVehicleType_Plane].m_pBody == 0)
 	{
 		return;
 	}
@@ -71,8 +71,8 @@ void BehaviourAIPlaneBase::UpdateControls()
 	}
 }
 
-float g_BehaviourAIPlaneBase_SteeringGain = 5.0f;   // 0x00B9FA2C (5.0)
-float g_BehaviourAIPlaneBase_PitchGain = 5.0f;      // 0x00B9FAEC (5.0)
+float g_BehaviourAIPlaneBase_SteeringGain = 5.0f;  // 0x00B9FA2C (5.0)
+float g_BehaviourAIPlaneBase_PitchGain = 5.0f;  // 0x00B9FAEC (5.0)
 
 void BehaviourAIPlaneBase::ApplySteeringDamping(float& steering, float& pitch)
 {
@@ -87,13 +87,13 @@ void BehaviourAIPlaneBase::UpdateSteeringTarget()
 // 0x0083A100 folded on PC with BehaviourAIBoatBase::OnUpdate
 void BehaviourAIPlaneBase::OnUpdate()
 {
-	this->::BehaviourBase::OnUpdate();
+	BehaviourBase::OnUpdate();
 }
 
 void BehaviourAIPlaneBase::UpdateSteering(float& steering, float& pitch)
 {
 	Racer* const racer = m_pRacer;
-	const SlBody* const plane = racer->m_models[::eVehicleType_Plane].m_pBody;
+	const SlBody* const plane = racer->m_models[eVehicleType_Plane].m_pBody;
 	const SlSimdMath::SlVector4 direction = SlSimdMath::SlVec(m_steeringTarget) - plane->m_worldTransform.row[3];
 	racer->TurnToTargetPoint(direction, steering, 0, m_mode);
 	m_pRacer->TurnToTargetPoint(direction, pitch, 1, m_mode);

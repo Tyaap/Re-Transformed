@@ -6,6 +6,6 @@
 class SlResourceAllocator
 {
 public:
-	static SlAllocator::HeapAllocator ms_tCpuAllocator;     // 0x00B192B8
-	static SlAllocator::HeapAllocator ms_tGpuAllocator;     // 0x00BC6918
+	static SlAllocator::HeapAllocator ms_tCpuAllocator;  // 0x00B192B8
+	static SlAllocator::HeapAllocator ms_tGpuAllocator;  // 0x00BC6918
 };

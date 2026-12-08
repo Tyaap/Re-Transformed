@@ -7,9 +7,7 @@
 // unattached: the index is -1 and the rest zero.
 // A chain of render buffers keeps them in one array of a fixed stride and doles out the one the
 // game writes next.
-// The interface, its slots and the chain are named from
-// the original's symbols (ISlRenderBufferCB, SlRenderBufferChainBase).
-#include "SlRender/Common/SlRenderBuffer.h"
+#include "SlRenderBuffer.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRenderBufferChainBase.h"
 

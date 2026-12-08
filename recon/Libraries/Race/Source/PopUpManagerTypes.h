@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. PopUpManager's queues (Libraries/Race/Source/ErrorHandlingManager.cpp): the open requests
-// (+0xD8, a Se_TSortedDataArray ordered by priority), the close requests (+0x100, a
-// Se_TDataArray of dialog ids) and the request being shown (+0x120).
-// Known: the sizes and the members the PopUpManager functions use. Guessed: the names. Not
-// verified against the running game.
+// PopUpManager's queues (Libraries/Race/Source/ErrorHandlingManager.cpp): the open requests (a Se_TSortedDataArray
+// ordered by priority), the close requests (a Se_TDataArray of dialog ids) and the request being shown. Guessed: the
+// names.
 #include "SeCore/Common/Se_TSortedDataArray.h"
 #include "SlMemory/Common/SlMemory.h"
 
@@ -23,19 +21,19 @@ struct StackDlg
 {
 	union
 	{
-		const PopUpDialogDef* m_dialog;       // +0x00 the definition
-		const void* m_pDialogRecord;            // +0x00 the same, as PopUpManager::FindDialog returns it
+		PopUpDialogDef* m_dialog; // +0x00 the definition
+		const void* m_pDialogRecord; // +0x00 the same, as PopUpManager::FindDialog returns it
 	};
-	void (*m_onClose)(void*, int);             // +0x04
-	void (*m_onCancel)(void*);                 // +0x08
-	void* m_data;                               // +0x0C
-	int m_pad;                                  // +0x10
-	unsigned int m_returnFocus;                 // +0x14
-	int m_backIndex;                            // +0x18
-	int m_defaultButton;                        // +0x1C
-	int m_platformDialog;                       // +0x20
-	int m_displayed;                            // +0x24
-	int m_allPads;                              // +0x28
+	void (*m_onClose)(void*, int); // +0x04
+	void (*m_onCancel)(void*); // +0x08
+	void* m_data; // +0x0C
+	int m_pad; // +0x10
+	unsigned int m_returnFocus; // +0x14
+	int m_backIndex; // +0x18
+	int m_defaultButton; // +0x1C
+	int m_platformDialog; // +0x20
+	int m_displayed; // +0x24
+	int m_allPads; // +0x28
 
 	// the queue order (Se_TSortedDataArray::Sort): true when this request goes behind `other`, i.e. it has
 	// no definition or a priority not above other's (requests without a definition last)

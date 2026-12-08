@@ -1,11 +1,7 @@
-// The run-time class information accessors of the node classes above: GetManager returns the manager the
-// class' SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below. The g_<Class>_RTTI names are descriptive.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SePostFx/Common/SeColourGradingNode_Attributes.h"
-#include "SePostFx/Common/SeColourGradingNode.h"
+#include "SeColourGradingNode_Attributes.h"
+#include "SeColourGradingNode.h"
 
 class SeMenu;
 
@@ -92,8 +88,8 @@ int SeColourGradingInstanceNode::OnCreatedObjectFromFile()
 void SeColourGradingInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";
-	attributes->AddChild("Red_multiply", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_redMultiply, 1, -1, -1, 0);
-	attributes->AddChild("Green_multiply", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_greenMultiply, 1, -1, -1, 0);
-	attributes->AddChild("Blue_multiply", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_blueMultiply, 1, -1, -1, 0);
-	attributes->AddChild("Blend", SeDataType(7, 0, 0x7FFFFFFF), &m_parameters.m_blend, 1, -1, -1, 0);
+	attributes->AddChild("Red_multiply", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_redMultiply, 1, -1, -1, 0);
+	attributes->AddChild("Green_multiply", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_greenMultiply, 1, -1, -1, 0);
+	attributes->AddChild("Blue_multiply", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_blueMultiply, 1, -1, -1, 0);
+	attributes->AddChild("Blend", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_parameters.m_blend, 1, -1, -1, 0);
 }

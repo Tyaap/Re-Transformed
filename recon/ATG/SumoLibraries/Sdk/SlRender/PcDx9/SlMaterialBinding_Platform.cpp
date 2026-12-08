@@ -1,5 +1,5 @@
-// A new binding (0x28 bytes): no shader, no references, no declarations (the
-// count; four slots, emptied), itself as its platform part; the bindings count goes up.
+// A new binding: no shader, no references, its four declaration slots emptied, itself as its platform part;
+// the bindings count goes up.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlMaterialBinding.h"
 #include "SlMaterialBinding_Platform.h"

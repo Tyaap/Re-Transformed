@@ -1,26 +1,17 @@
-// A message manager delivers messages to the receive callback (m_onRecv with m_recvData) and hands
-// them back to the message factory (which frees one) afterwards; the send callback (m_onSent with
-// m_sentData) hears of every message sent. Reliable messages wait in the pending queue (64
-// {delay, message} pairs, m_numPending of them; when it is full the one due first is delivered at
-// once) until Update has run their delay down. The plain manager loops messages back to itself:
-// an unreliable one is delivered at once, a reliable one after a delay of 100.
-// The online manager sends each message to every connected remote machine as a packet on its channel
-// (m_channel): the delivery type (1 bit), for reliable messages a 13-bit sequence (one past the highest
-// acknowledged sequence of the match's ready peers, plus the play's base), the message type (as many bits
-// as m_maxMessages needs) and the message body; the packet goes to the first peer of each connected
-// machine through the match's packet manager. A received packet (the channel callback) is read
-// the same way: a reliable message waits for its sequence distance from the play's (wrapped to
-// +-0x1000), an unreliable one is delivered at once.
-// QueueMessage and DeliverPending take the manager in ESI,
-// ReceiveMessage the manager in EAX and the packet in EDI, the packet manager's InitChannel the
-// channel in ECX and RegisterCallback the packet manager in EAX (whole-program-optimised
-// conventions): all are written with ordinary arguments. The names of the unnamed functions and of
-// the match / peer offsets are descriptive.
+// A message manager delivers messages to the receive callback (m_onRecv with m_recvData) and hands them back to the
+// message factory (which frees one) afterwards; the send callback (m_onSent with m_sentData) hears of every message
+// sent. Reliable messages wait in the pending queue (64 {delay, message} pairs, m_numPending of them; when it is full
+// the one due first is delivered at once) until Update has run their delay down. The plain manager loops messages back
+// to itself: an unreliable one is delivered at once, a reliable one after a delay of 100. The online manager sends each
+// message to every connected remote machine as a packet on its channel (m_channel): the delivery type (1 bit), for
+// reliable messages a 13-bit sequence (one past the highest acknowledged sequence of the match's ready peers, plus the
+// play's base), the message type (as many bits as m_maxMessages needs) and the message body; the packet goes to the
+// first peer of each connected machine through the match's packet manager. A received packet (the channel callback) is
+// read the same way: a reliable message waits for its sequence distance from the play's (wrapped to +-0x1000), an
+// unreliable one is delivered at once.
 #include "SlMemory/Common/SlMemory.h"
-#include <string.h>
 #include "SumoNetSizedOutPacket.h"
 #include "NetMessageManager.h"
-
 #include "NetMessageManagerOnline.h"
 #include "NetMessage.h"
 #include "NetOutPacket.h"
@@ -30,10 +21,11 @@
 #include "Libraries/Race/Source/INetMessageFactory.h"
 #include "NetMatchPeer.h"
 #include "NetPlay.h"
+#include <string.h>
 
 namespace
 {
-	const unsigned int kMaxPending = 0x40;
+	const unsigned int kMaxPending = 64;
 	const unsigned int kLoopbackDelay = 100;
 
 	inline void Deliver(SumoNet::NetMessageManager* manager, SumoNet::NetMessage* message)
@@ -162,7 +154,7 @@ SumoNet::NetMessageManagerOnline::NetMessageManagerOnline(unsigned int maxMessag
 
 SumoNet::NetMessageManagerOnline::~NetMessageManagerOnline()
 {
-	// NetPacketManager::UnregisterCallback (inlined): the channel's callback and every peer's
+	// NetPacketManager::UnregisterCallback: the channel's callback and every peer's
 	// channel state go
 	m_pMatch->UnregisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, m_channel);
 }
@@ -204,17 +196,7 @@ void SumoNet::NetMessageManagerOnline::SendMessage(SumoNet::NetMessage* message,
 		{
 			continue;
 		}
-		const unsigned short machine = peer->m_id.m_uData & 0xFFF8;
-		const unsigned int count = m_pMatch->m_numPeers;
-		for (unsigned int j = 0; j < count; ++j)
-		{
-			SumoNet::NetMatchPeer* const first = m_pMatch->m_pPeers[j];
-			if (first != 0 && first->m_id.m_uData == machine)
-			{
-				m_pMatch->m_packetManager.ReliableSend(first, packet, m_channel, SumoNet::NetReliable::PriorityType_Default, 0, 0);
-				break;
-			}
-		}
+		m_pMatch->ReliableSend(peer->m_id, packet, m_channel, SumoNet::NetReliable::PriorityType_Default, 0, 0);
 	}
 	if (deliveryType == 0)
 	{

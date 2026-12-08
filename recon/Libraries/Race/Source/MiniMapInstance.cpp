@@ -1,8 +1,4 @@
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class' SE_RTTI block points
-// at, when set, GetManagerListVisible and Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns the block
-// itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-#include "Libraries/Race/Source/MiniMapInstance.h"
+#include "MiniMapInstance.h"
 #include "GameDatabase.h"
 #include "HUDSetup.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -15,43 +11,40 @@
 #include "Libraries/Race/Source/RacingGame/MiniMapTrackGen_Full.h"
 #include "SceneTask.h"
 #include "SuMTRand.h"
-#include <new>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SeRender/Common/SeTexture.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
-#include <math.h>
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlVertexElement.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/WeaponCamera.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_Mine.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_RCHomingMissile.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_Rocket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SePtr.h"
@@ -62,18 +55,15 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Water/Common/WaterSceneTaskHD.h"
 #include "JumboMapHUD.h"
-
 #include "SeRender/Common/SePrimManager.h"
 #include "SeRender/Common/SeMaterial.h"
 #include "SlRender/Common/SlRenderState.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
 #include "SecondaryScreenManager.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeTextureManager.h"
-
 #include "GameConfig.h"
 #include "WeaponEffect_IceCannon.h"
 #include "WeaponManager.h"
@@ -82,13 +72,15 @@
 #include "StateMachine.h"
 #include "BehaviourRespot.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlRender/Common/SlPrimitiveType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
+#include <string.h>
 
 class SlSceneManager;
 
@@ -129,7 +121,7 @@ SeManagerBase* MiniMap::InstanceNode::GetManager() const
 
 namespace
 {
-	const unsigned int kTrackGenAlignment = 0x10;
+	const unsigned int kTrackGenAlignment = 16;
 
 	const unsigned int kConstants_Buffer = 1;
 }
@@ -152,7 +144,7 @@ void MiniMap::InstanceNode::RemoveRenderTask()
 	SlRenderer::AddRenderTask(this, &InstanceNode::RenderTask_Remove, 0, 0);
 }
 
-// the render data is made on the render thread; without a world mini map the track meshes are
+// the render data is made on the render thread; outside the finale the track meshes are
 // generated here; the node is not updated
 int MiniMap::InstanceNode::OnCreate()
 {
@@ -173,10 +165,8 @@ int MiniMap::InstanceNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
-// Class ids of the render / scene tasks: allocated on first use from the global counter
-// into a function-local static (a guard bit and the id). Is compares an id with
-// the class's own and then with its base's (inlined).
-
+// Class ids of the scene tasks. Is compares an id with
+// the class's own and then with its base's.
 int MiniMap::SceneTask::Id() const
 {
 	return MiniMap::SceneTask::ClassId();
@@ -188,7 +178,7 @@ int MiniMap::SceneTask::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 MiniMap::InstanceNode::InstanceNode()
@@ -265,19 +255,14 @@ void MiniMap::SceneTask::DrawTrack(SlRenderContext& context)
 {
 	SlModelLibrary::SetViewMatrix(context, m_view);
 	SlModelLibrary::SetProjectionMatrix(context, m_projection);
-	SlConstantBuffer* buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 	SetMapConstants(constants);
 	const float alpha = m_pSetup->m_inactiveRacingLineAlpha;
 	constants[4] = 0.0f;
 	constants[5] = 0.0f;
 	constants[6] = 0.0f;
 	constants[7] = alpha;
-	buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-	if (buffer != 0)
-	{
-		buffer->m_locked = 0;
-	}
+	m_material->UnlockConstants(kConstants_Buffer);
 	if (Siff::NavData::Navigation::s_pNavigation != 0 && m_numPrimitives != 0)
 	{
 		for (unsigned int i = 0; i < m_numPrimitives; ++i)
@@ -302,19 +287,14 @@ void MiniMap::SceneTask::DrawHighlightedTrack(SlRenderContext& context)
 			const MiniMap::RacingLineMesh* const mesh = &m_pTrackGen->m_pMeshes[i];
 			if (mesh != 0 && (mesh->m_fadeFlags & 1) != 0)
 			{
-				SlConstantBuffer* buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-				float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+				float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 				constants[0] = m_pSetup->m_trackRadiusMin;
 				constants[1] = m_pSetup->m_trackRadiusMax;
 				constants[4] = mesh->m_current.X();
 				constants[5] = mesh->m_current.Y();
 				constants[6] = mesh->m_current.Z();
 				constants[7] = mesh->m_current.W();
-				buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
+				m_material->UnlockConstants(kConstants_Buffer);
 				m_pPrimitives[i]->Draw(context);
 			}
 		}
@@ -325,8 +305,7 @@ void MiniMap::SceneTask::DrawBackground(SlRenderContext& context)
 {
 	SlModelLibrary::SetViewMatrix(context, g_SlMatrix4_Identity);
 	SlModelLibrary::SetProjectionMatrix(context, g_SlMatrix4_Identity);
-	SlConstantBuffer* buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 	const MiniMapSetupRecord* const setup = m_pSetup;
 	constants[0] = setup->m_backgroundRadiusMin;
 	constants[1] = setup->m_backgroundRadiusMax;
@@ -336,11 +315,7 @@ void MiniMap::SceneTask::DrawBackground(SlRenderContext& context)
 	constants[5] = colour.Y();
 	constants[6] = colour.Z();
 	constants[7] = colour.W();
-	buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-	if (buffer != 0)
-	{
-		buffer->m_locked = 0;
-	}
+	m_material->UnlockConstants(kConstants_Buffer);
 	m_material->Set(context, 0, 0);
 	m_background->Draw(context);
 	m_material->Unset(context);
@@ -352,8 +327,7 @@ void MiniMap::SceneTask::DrawOverlay(SlRenderContext& context)
 	{
 		return;
 	}
-	SlConstantBuffer* buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 	constants[16] = 0.4f;
 	constants[17] = 0.6f;
 	constants[18] = 0.4f;
@@ -363,21 +337,17 @@ void MiniMap::SceneTask::DrawOverlay(SlRenderContext& context)
 	constants[5] = colour.Y();
 	constants[6] = colour.Z();
 	constants[7] = colour.W();
-	buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-	if (buffer != 0)
-	{
-		buffer->m_locked = 0;
-	}
+	m_material->UnlockConstants(kConstants_Buffer);
 	const MiniMapSetupRecord* const setup = m_pSetup;
 	DrawMarkers(context, setup->m_borderRadius, setup->m_borderWidth, setup->m_borderNumSegments);
 }
 
-SePtr<SeWindowNode > MiniMap::MiniMapManager::GetWindow() const
+SePtr<SeWindowNode> MiniMap::MiniMapManager::GetWindow() const
 {
 	return m_window;
 }
 
-SlResPtr<SlTexture > MiniMap::MiniMapManager::GetMapTexture() const
+SlResPtr<SlTexture> MiniMap::MiniMapManager::GetMapTexture() const
 {
 	return m_textureNode->GetTexture();
 }
@@ -389,7 +359,7 @@ MiniMap::InstanceNode::~InstanceNode()
 
 void MiniMap::InstanceNode::RenderTask_Add(SlRenderContext& context, void*)
 {
-	const SePtr<SeWindowNode > window(RaceHandler::m_pWorld->m_pMiniMapManager->GetWindow().Get());
+	const SePtr<SeWindowNode> window(RaceHandler::m_pWorld->m_pMiniMapManager->GetWindow().Get());
 	if (m_ready == 0 && m_task.Get() != 0 && window.Get() != 0)
 	{
 		window.Get()->AddUserRenderTask(context, SlSceneRef<SlSceneTask>(m_task));
@@ -403,7 +373,7 @@ void MiniMap::InstanceNode::RenderTask_Add(SlRenderContext& context, void*)
 
 void MiniMap::InstanceNode::RenderTask_Remove(SlRenderContext& context, void*)
 {
-	const SePtr<SeWindowNode > window(RaceHandler::m_pWorld->m_pMiniMapManager->GetWindow().Get());
+	const SePtr<SeWindowNode> window(RaceHandler::m_pWorld->m_pMiniMapManager->GetWindow().Get());
 	if (m_ready != 0 && m_task.Get() != 0 && window.Get() != 0)
 	{
 		window.Get()->RemoveUserRenderTask(context, SlSceneRef<SlSceneTask>(m_task));
@@ -433,20 +403,19 @@ MiniMap::SceneTask::SceneTask()
 
 SlSceneRef<MiniMap::SceneTask> MiniMapSceneTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x1C0, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(MiniMap::SceneTask), 16);
 	return SlSceneRef<MiniMap::SceneTask>(new (memory) MiniMap::SceneTask());
 }
 
 void MiniMap::InstanceNode::RenderTask_Create(SlRenderContext& context, void* data)
 {
-	SlSceneRef<MiniMap::SceneTask>& task = m_task;
-	task = MiniMapSceneTask_Create();
-	if (task.Get() != 0)
+	m_task = MiniMapSceneTask_Create();
+	if (m_task.Get() != 0)
 	{
-		task->m_pTrackGen = m_pTrackGen;
-		task->m_pSetup = m_pSetup;
-		task->Create(context);
-		task->m_enabled = 0;
+		m_task->m_pTrackGen = m_pTrackGen;
+		m_task->m_pSetup = m_pSetup;
+		m_task->Create(context);
+		m_task->m_enabled = 0;
 		RenderTask_Add(context, data);
 	}
 	if (m_isFinale == 0)
@@ -470,7 +439,6 @@ void MiniMap::InstanceNode::RenderTask_Create(SlRenderContext& context, void* da
 
 // A ring on the map: each of its segments is a quad between the inner and outer circle, the last one
 // closing on the first. The fourth value of a vertex tells inner (0) from outer (1).
-
 void MiniMap::SceneTask::DrawMarkers(SlRenderContext& context, float radius, float thickness, unsigned int segments)
 {
 	struct Vertex
@@ -556,7 +524,6 @@ MiniMap::SceneTask::~SceneTask()
 // target - cleared, depth tested and written with blending off: the track (or, without a generator,
 // only the map constants), the background, the highlighted lines (or the track radii), a noise quad
 // across the whole target when asked (its fourth values random) and the border.
-
 void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 {
 	if (m_pSetup == 0 || (m_pTrackGen != 0 && m_pTrackGen->m_lineCount == 0))
@@ -584,14 +551,9 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	else
 	{
-		SlConstantBuffer* buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-		float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+		float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 		SetMapConstants(constants);
-		buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
+		m_material->UnlockConstants(kConstants_Buffer);
 	}
 	DrawBackground(context);
 	SlRenderStateManager::PopState(context, 1);
@@ -601,15 +563,10 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	else
 	{
-		SlConstantBuffer* buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-		float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+		float* const constants = m_material->LockConstants(context, kConstants_Buffer);
 		constants[0] = m_pSetup->m_trackRadiusMin;
 		constants[1] = m_pSetup->m_trackRadiusMax;
-		buffer = m_material->m_pConstantBuffers[kConstants_Buffer];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
+		m_material->UnlockConstants(kConstants_Buffer);
 	}
 	if (m_drawNoise != 0)
 	{
@@ -669,7 +626,6 @@ void MiniMap::SceneTask::Process(SlRenderContext& context, SlSceneManager*)
 // "minimaptrackshader.material" with positions (three floats) and one more float (the inner / outer
 // or noise value); the generator's vertices go into one stream that every racing line's primitive
 // (its own indices, pass 1) shares. The background is the screen quad, pass 0.
-
 void MiniMap::SceneTask::Create(SlRenderContext& context)
 {
 	if (m_pTrackGen != 0 && m_pTrackGen->m_lineCount == 0)

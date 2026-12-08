@@ -1,41 +1,38 @@
 #include "SeCore/Common/SeRTTI.h"
-#include "SeRender/Common/SeCamera.h"
-
+#include "SeCamera.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
 #include "SlMaths/Common/SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeSceneGraph/Common/SeDefinitionNode.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <malloc.h>
 #include <math.h>
 #include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SlMaths/Common/SlMathsConstants.h"
 
 // A camera plane is its normal (x, y, z) and its distance from the origin (w): set from a normal
 // and a point on the plane; a point's distance is its dot product with the normal minus w. A
 // camera's aspect also sets its orthographic width as its height over the aspect. The member
 // names m_View, m_Projection and m_View_Projection are the attribute table's.
 
-SeCameraManager* SeCameraManager::ms_pSE_RTTI_SINGLETON;      // 0x00E9A384 (the camera manager)
+SeCameraManager* SeCameraManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A384 (the camera manager)
 
 SeDefinitionCameraNode::SeDefinitionCameraNode()
 {
 	m_fov = 6e+01f;
 	m_flags = 1;
 	m_aspect = 1.7777778f;
-	m_unknownEC = 0xBADF00D;
+	m_padEC = 0xBADF00D;
 	m_nearPlane = 0.1f;
 	m_farPlane = 2e+04f;
 	m_width = 1.0f;
@@ -141,17 +138,16 @@ SeInstanceCameraNode::SeInstanceCameraNode()
 	m_fov = 60.0f;
 	m_cameraFlags.m_bSeInstanceCameraNodeFlags = 1;
 	m_aspect = 1.7777778f;
-	m_unknown23C = 0x0BADF00D;
+	m_pad23C = 0x0BADF00D;
 	m_nearPlane = 0.1f;
 	m_farPlane = 20000.0f;
 	m_width = 1.0f;
 	m_height = 1.0f;
 }
 
-// BuildFrustumPlanes (when flag 1 asks): from the camera's world up and forward rows, both
-// normalised, its side (forward x up), position, field of view in degrees, aspect and near and
-// far distances, the eight corners of the view volume give the six planes (top, bottom, the two
-// sides, near, far; through three points each).
+// from the camera's world up and forward rows, both normalised, its side (forward x up), position, field of view in
+// degrees, aspect and near and far distances, the eight corners of the view volume give the six planes (top, bottom,
+// the two sides, near, far; through three points each).
 void SeInstanceCameraNode::BuildFrustumPlanes()
 {
 	using namespace SlSimdMath;
@@ -329,11 +325,11 @@ void SeCameraManager::OnClose()
 
 int SeCameraManager::OnCreateObjects()
 {
-	const SePtr<SeInstanceCameraNode > defaultCamera(SeCreateNode<SeInstanceCameraNode>());
+	const SePtr<SeInstanceCameraNode> defaultCamera(SeCreateNode<SeInstanceCameraNode>());
 	defaultCamera->SetUidName("SeDefaultCamera", 1);
 	defaultCamera->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 	m_defaultCamera = defaultCamera;
-	const SePtr<SeInstanceCameraNode > debugCamera(SeCreateNode<SeInstanceCameraNode>());
+	const SePtr<SeInstanceCameraNode> debugCamera(SeCreateNode<SeInstanceCameraNode>());
 	debugCamera->SetUidName("SeDebugCamera", 1);
 	debugCamera->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 	m_debugCamera = debugCamera;
@@ -384,23 +380,22 @@ SePtr<SeInstanceNode> SeDefinitionCameraNode::Instance(const char* name, SeInsta
 	return SePtr<SeInstanceNode>(camera);
 }
 
-// OnCreate: the projection from the field of view (degrees), aspect and planes; a view from
+// the projection from the field of view (degrees), aspect and planes; a view from
 // (100, 100, 100) at the origin; their product; the local matrix at (0, 4, -60) (also the initial
 // one in edit mode), the matrices marked changed and dirty, then the camera matrices built.
 int SeInstanceCameraNode::OnCreate()
 {
-	// The empty function called here is left out; its name is unknown.
 	using namespace SlSimdMath;
 	SlMatrixStack::PushMatrix();
 	const float fov = m_fov * kDegreesToRadians;
 	SlMatrixStack::PerspectiveRH(fov, m_aspect, m_nearPlane, m_farPlane, 0.0f, 0.0f);
 	SlMatrixStack::GetMatrix(&m_Projection);
 	SlMatrixStack::PushMatrix();
-	SlSimdMath::SlVector4 eye;
+	SlVector4 eye;
 	SlVec(_mm_set_ps(1.0f, 100.0f, 100.0f, 100.0f)).Store(eye);
-	SlSimdMath::SlVector4 target;
+	SlVector4 target;
 	SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(target);
-	SlSimdMath::SlVector4 up;
+	SlVector4 up;
 	SlVec(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f)).Store(up);
 	SlMatrixStack::LookAtRH(eye, target, up);
 	SlMatrixStack::GetMatrix(&m_View);
@@ -412,12 +407,7 @@ int SeInstanceCameraNode::OnCreate()
 	SlVec(0.0f, 1.0f, 0.0f, 0.0f).Store(m_local.row[1]);
 	SlVec(0.0f, 0.0f, 1.0f, 0.0f).Store(m_local.row[2]);
 	SlVec(0.0f, 4.0f, -60.0f, 1.0f).Store(m_local.row[3]);
-	m_bLocalChanged = 1;
-	SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		CopyMatrix(m_initialMatrix, m_local);
-	}
+	LocalMatrixChanged();
 	BuildCameraMatrices();
 	return 1;
 }

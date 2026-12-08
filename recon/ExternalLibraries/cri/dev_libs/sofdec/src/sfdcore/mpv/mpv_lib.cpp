@@ -1,9 +1,5 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. Several helpers take the handle in a register in the
-// original (whole-program optimisation); here it is an ordinary parameter.
-//
-// The handles (0x1700 bytes each) are in the work given to MPV_Init, followed by the shared work;
-// a handle's state is at +0x1408 (1 free, 2 in use), its conditions at +0x1410 (16 words).
+// The handles (0x1700 bytes each) are in the work given to MPV_Init, followed by the shared work; a handle's state is
+// (1 free, 2 in use), its conditions (16 words).
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <string.h>
@@ -18,32 +14,32 @@ static int mpvlib_CpuFatal()
 
 extern "C"
 {
-	void mpvlib_InitMulti();                // 0x00910020
+	void mpvlib_InitMulti();  // 0x00910020
 	void mpvlib_InitFuncs();
 	void MPV_SetUserBuffer(MpvDecoder* dec, int index, SJ stream, MpvUserDataFn callback, unsigned int context);
 	void MPV_SetPicUsrBuffer(MpvDecoder* dec, void* buffer, int size);
 
-	MpvDecoder* g_mpvlib_CurHn;                                          // 0x00CDBDB0
-	const char* g_mpvlib_VersionString;                             // 0x00CDBDB4
-	// the saturation table: 0x180 zeros, 0 .. 255, 0x180 bytes of 255 (read from its middle, 0x00CDBF38)
-	unsigned char g_mpvlib_Clip[0x400];                                    // 0x00CDBDB8
-	int mpvlib_libwork[0x10];                                       // 0x00CDC1B8
-	MpvMacroblockFuncs g_mpvlib_Funcs;                              // 0x00CDC238
-	char* g_mpvlib_WorkEnd;                                         // 0x00CDC204
-	MpvSharedWork* g_mpvlib_Shared;                                     // 0x00CDC208
-	int g_mpvlib_NumHn;                                             // 0x00CDC20C
-	MpvDecoder* g_mpvlib_Handles;                                        // 0x00CDC210
-	const unsigned char* g_mpvlib_ClipTable;                        // 0x00FF02A0
+	MpvDecoder* g_mpvlib_CurHn;  // 0x00CDBDB0
+	const char* g_mpvlib_VersionString;  // 0x00CDBDB4
+	// the saturation table: 0x180 zeros, 0 .. 255, 0x180 bytes of 255
+	unsigned char g_mpvlib_Clip[0x400];  // 0x00CDBDB8
+	int mpvlib_libwork[0x10];  // 0x00CDC1B8
+	MpvMacroblockFuncs g_mpvlib_Funcs;  // 0x00CDC238
+	char* g_mpvlib_WorkEnd;  // 0x00CDC204
+	MpvSharedWork* g_mpvlib_Shared;  // 0x00CDC208
+	int g_mpvlib_NumHn;  // 0x00CDC20C
+	MpvDecoder* g_mpvlib_Handles;  // 0x00CDC210
+	const unsigned char* g_mpvlib_ClipTable;  // 0x00FF02A0
 	extern const int g_mpvlib_DefaultCond[0x10] = {
 		0, 1, 1, 0, 0, 0, 3, 0,
 		0, 0, 0, 0, 0, 0, 0, 0
-	};                           // 0x00A5CF28
+	};  // 0x00A5CF28
 	extern const char g_mpvlib_Version[8] = "2.062";                // 0x00A5CF78
 
 	int MPVLIB_CheckHn(MpvDecoder* dec);
 }
 
-// MPV_Init's step that sets up the multi-stream decoding (MPVMULTI_Init, tail-called)
+// MPV_Init's step that sets up the multi-stream decoding (it calls MPVMULTI_Init)
 extern "C" void mpvlib_InitMulti()
 {
 	MPVMULTI_Init();
@@ -237,7 +233,7 @@ extern "C"
 	{
 		char* const handles = reinterpret_cast<char*>(reinterpret_cast<unsigned int>(work + 0x7F) & 0xFFFFFF80);
 		UTY_MemsetDword(handles, 0, static_cast<unsigned int>((count + 1) * 0x2000) >> 2);
-		char* const end = handles + count * 0x1700;
+		char* const end = handles + count * sizeof(MpvDecoder);
 		char* const shared = end + 0x360;  // the shared work follows the handles
 		MEM_Copy(mpvlib_libwork, g_mpvlib_DefaultCond, 0x40);
 		g_mpvlib_WorkEnd = end;

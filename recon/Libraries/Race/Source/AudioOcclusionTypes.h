@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. The occluded sounds of AudioOcclusionManager (Libraries/Race/Source/Audio_Occlusion.cpp),
-// held in a Se_TSortedDataArray<OcclusionSound> (the PC code never sorts it; its destructor still frees
-// the index list).
-// Known: the sizes, the members the functions use and the original's OcclusionSound::Update and
-// CompareLessThan. Guessed: the member names. Not verified against the running game.
+// The occluded sounds of AudioOcclusionManager (Libraries/Race/Source/Audio_Occlusion.cpp), held in a
+// Se_TSortedDataArray<OcclusionSound> (the PC code never sorts it; its destructor still frees the index list). Guessed:
+// the member names.
 #include "SeCore/Common/Se_TSortedDataArray.h"
 #include "SlMemory/Common/SlMemory.h"
 #include <new>
@@ -54,11 +52,11 @@ public:
 		return m_distance >= other.m_distance;
 	}
 
-	void* m_owner;                              // +0x00
-	SeInstanceTransformNode* m_node;          // +0x04
-	int m_kind;                                 // +0x08
-	float m_wanted;                             // +0x0C
-	float m_obstruction;                        // +0x10
-	float m_current;                            // +0x14
-	float m_distance;                           // +0x18
+	void* m_owner; // +0x00
+	SeInstanceTransformNode* m_node; // +0x04
+	int m_kind; // +0x08
+	float m_wanted; // +0x0C
+	float m_obstruction; // +0x10
+	float m_current; // +0x14
+	float m_distance; // +0x18
 };

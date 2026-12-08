@@ -1,20 +1,13 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SeUtils/Common/SeSpline.h"
-
+#include "SeSpline.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
 #include "SeCore/Common/SeMessageManager.h"
-#include "SeUtils/Common/SeSpline_Attributes.h"
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class'
-// SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or write words of
-// the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is declared
-// extern below. The g_<Class>_RTTI names are descriptive.
+#include "SeSpline_Attributes.h"
 
 class SeMenu;
 
-SeSplineManager* SeSplineManager::ms_pSE_RTTI_SINGLETON;         // 0x00E9A3C4
+SeSplineManager* SeSplineManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C4
 
 SeManagerBase* SeSplineManager::GetManager() const
 {
@@ -62,7 +55,7 @@ void SeSplinePoint::OnRegisterAttributes(SeAttribute* attributes)
 	attributes->AddChild("Tangent", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_tangent, 1, -1, -1, 0);
 	attributes->AddChild("Bitangent", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_bitangent, 1, -1, -1, 0);
 	attributes->AddChild("TangentH", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_tangentH, 1, -1, -1, 0);
-	attributes->AddChild("Roll", SeDataType(7, 0, 0x7FFFFFFF), &m_roll, 1, -1, -1, 0);
+	attributes->AddChild("Roll", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_roll, 1, -1, -1, 0);
 }
 
 void SeDefinitionSplinePoint::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
@@ -77,30 +70,28 @@ void SeInstanceSplinePoint::OnRegisterAttributes(SeAttribute* attributes, SeMenu
 
 void SeDefinitionSplineNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("Looped", SeDataType(773, 0, 0x7FFFFFFF), &m_splineFlags, 1, -1, -1, 0);
+	attributes->AddChild("Looped", SeDataType(0x305, 0, 0x7FFFFFFF), &m_splineFlags, 1, -1, -1, 0);
 }
 
 void SeInstanceSplineNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("Looped", SeDataType(773, 0, 0x7FFFFFFF), &m_splineFlags, 1, 0, 1, 0);
-	SeAttribute* const child2 = attributes->AddChild("Editor", SeDataType(1792, 0, 0x7FFFFFFF), this, -1, -1, -1, 0);
-	child2->AddChild("ShowDirection", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_splineFlags, 1, 8, 256, 0);
-	SeAttribute* const child4 = child2->AddChild("Subdivision", SeDataType(0x10005, 0, 0x7FFFFFFF), &m_splineFlags, 7, 1, 254, 0);
-	child4->m_type.m_iMin = 1;                                    // an integer attribute's range
-	child4->m_type.m_iMax = 32;
-	child2->AddChild("DebugColour", SeDataType(18, 0, 0x7FFFFFFF), &m_debugColour, 1, -1, -1, 0);
+	attributes->AddChild("Looped", SeDataType(0x305, 0, 0x7FFFFFFF), &m_splineFlags, 1, 0, 1, 0);
+	SeAttribute* const editor = attributes->AddChild("Editor", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), this, -1, -1, -1, 0);
+	editor->AddChild("ShowDirection", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_splineFlags, 1, 8, 256, 0);
+	SeAttribute* const subdivision = editor->AddChild("Subdivision", SeDataType(0x10005, 0, 0x7FFFFFFF), &m_splineFlags, 7, 1, 254, 0);
+	subdivision->m_type.m_iMin = 1;                                    // an integer attribute's range
+	subdivision->m_type.m_iMax = 32;
+	editor->AddChild("DebugColour", SeDataType(kDataType_Colour32, 0, 0x7FFFFFFF), &m_debugColour, 1, -1, -1, 0);
 	{
-		SeMessageBase message6;
-		message6.m_value = 0;
-		message6.m_kind = SeMessageKind_Node;
-		message6.m_id = 0;
-		message6.m_group = 1;
-		message6.m_name = "ReverseSpline";
-		attributes->AddChild("Reverse Spline Direction", SeDataType(0x10400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message6);
+		SeMessageBase reverseMessage;
+		reverseMessage.m_value = 0;
+		reverseMessage.m_kind = SeMessageKind_Node;
+		reverseMessage.m_id = 0;
+		reverseMessage.m_group = 1;
+		reverseMessage.m_name = "ReverseSpline";
+		attributes->AddChild("Reverse Spline Direction", SeDataType(0x10400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &reverseMessage);
 	}
 }
-
-// The spline manager has nothing of its own to destroy. (~SeSplineManager is the header's inline empty one.)
 
 SE_RTTI* SeSplineManager::GetSE_RTTI() const
 {

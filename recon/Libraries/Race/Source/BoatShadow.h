@@ -1,10 +1,6 @@
 #pragma once
-// Hand-written: a boat's shadow on the water. BoatShadow is the game side;
-// its renderable holds the quad's two vertex streams and its instance of the shadow material, and
-// a WaterSceneObject puts the renderable in the scene.
-// Known from the original's symbols: the class names, OnCreateStaticData, OnDestroyStaticData, Create,
-// Update, OnCreate and SetLayer. Known from the code: every layout below. Guessed: the other names.
-// Not verified against the running game.
+// A boat's shadow on the water. BoatShadow is the game side; its renderable holds the quad's two vertex streams and its
+// instance of the shadow material, and a WaterSceneObject puts the renderable in the scene. Guessed: the other names.
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlVertexStream.h"
 namespace SlSimdMath { class SlMatrix4; }
@@ -12,19 +8,19 @@ namespace SlSimdMath { class SlMatrix4; }
 class VehicleShadow
 {
 public:
-    virtual void Update(const SlSimdMath::SlMatrix4&) = 0;
-    virtual void Show() = 0;
-    virtual void Hide() = 0;
-    virtual void Destroy() = 0;
-    virtual ~VehicleShadow(); // 0x008A3770
+	virtual void Update(const SlSimdMath::SlMatrix4&) = 0;
+	virtual void Show() = 0;
+	virtual void Hide() = 0;
+	virtual void Destroy() = 0;
+	virtual ~VehicleShadow(); // 0x008A3770
 };
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlAABBCE.h"
+#include "SlMaths/Common/SlAABBCE.h"
 #include "SlMaths/Common/SlCullSphere.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlSceneManager/Common/SlSceneRtti.h"
 
 class SlIndexStream;
@@ -41,26 +37,25 @@ class BoatShadowRenderable : public SlResourceHeader
 public:
 	static SlResPtr<SlIndexStream> sm_pIndexStream;  // 0x00C54F58
 	static SlResPtr<SlVertexDeclaration> sm_pVertexDeclaration;  // 0x00C54F54
-	BoatShadowRenderable();                                             // 0x008A3BC0
+	BoatShadowRenderable();  // 0x008A3BC0
 
 	// The vertex declaration, index stream and shared material all the shadows use; they are
 	// counted by the shadows' render thread tasks.
 	static void OnCreateStaticData(SlRenderContext& context, void*); // 0x008A41F0
-	static void OnDestroyStaticData(SlRenderContext&, void*);       // 0x008A3AC0
-	static SlResPtr<BoatShadowRenderable> Allocate();                 // 0x008A4450
+	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x008A3AC0
+	static SlResPtr<BoatShadowRenderable> Allocate();  // 0x008A4450
 
 	// the streams, this shadow's material instance and the model's albedo texture
-	void Create(SlRenderContext& context, const SlResPtr<SlModel>& model);   // 0x008A4B10
+	void Create(SlRenderContext& context, const SlResPtr<SlModel>& model);  // 0x008A4B10
 	// switches to the other stream and fills it from the four corners
-	void UpdateVertices(SlRenderContext& context, const SlSimdMath::SlVector4* corners);    // 0x008A37B0
-	void Render(SlRenderContext& context, unsigned int);              // 0x008A3890
+	void UpdateVertices(SlRenderContext& context, const SlSimdMath::SlVector4* corners);  // 0x008A37B0
+	void Render(SlRenderContext& context, unsigned int);  // 0x008A3890
 
-	// +0x00 / +0x04 / +0x08 (the count): SlResourceHeader
-	SlAABB_CE m_bounds;                           // +0x10 what the entity's sphere is made from
-	unsigned int m_passFlags;                       // +0x30
-	int m_buffer;                                   // +0x34 the stream in use
-	SlResPtr<SlMaterial2> m_material;          // +0x38
-	SlResPtr<SlVertexStream> m_streams[2];     // +0x3C
+	SlAABB_CE m_bounds; // +0x10 what the entity's sphere is made from
+	unsigned int m_passFlags; // +0x30
+	int m_buffer; // +0x34 the stream in use
+	SlResPtr<SlMaterial2> m_material; // +0x38
+	SlResPtr<SlVertexStream> m_streams[2]; // +0x3C
 };
 
 // A scene entity that draws a renderable (0xE0 bytes, 16-byte aligned, from the scene allocator).
@@ -87,14 +82,14 @@ public:
 	void SetRenderable(const SlResPtr<T>& renderable);
 	void SetLayer(int layer) { m_layer = layer; }
 
-	SlResPtr<T> m_renderable;                     // +0xD0
-	int m_layer;                                    // +0xD4
+	SlResPtr<T> m_renderable; // +0xD0
+	int m_layer; // +0xD4
 };
 
 class BoatShadow : public VehicleShadow
 {
 public:
-	explicit BoatShadow(const char* name);                              // 0x008A5240
+	explicit BoatShadow(const char* name);  // 0x008A5240
 
 	virtual void Update(const SlSimdMath::SlMatrix4& matrix); // 0x008A3C50
 	virtual void Show(); // 0x008A4100
@@ -103,16 +98,16 @@ public:
 	virtual ~BoatShadow(); // 0x008A4A10
 
 	// on the render thread
-	void OnShow(SlRenderContext&, void*);                           // 0x008A3960
-	void OnHide(SlRenderContext&, void*);                           // 0x008A3980
-	void OnUpdate(SlRenderContext& context, void* payload);           // 0x008A3930
-	void OnCreate(SlRenderContext& context, void* payload);           // 0x008A4F50
-	void OnDestroy(SlRenderContext&, void*);                        // 0x008A4860
+	void OnShow(SlRenderContext&, void*);  // 0x008A3960
+	void OnHide(SlRenderContext&, void*);  // 0x008A3980
+	void OnUpdate(SlRenderContext& context, void* payload);  // 0x008A3930
+	void OnCreate(SlRenderContext& context, void* payload);  // 0x008A4F50
+	void OnDestroy(SlRenderContext&, void*);  // 0x008A4860
 
-	SlSimdMath::SlVector4 m_corners[4];           // +0x10 the quad, in the boat's space
-	SlSceneRef<WaterSceneObject<BoatShadowRenderable> > m_pSceneObject;     // +0x50
-	SlResPtr<BoatShadowRenderable> m_pRenderable;  // +0x54
-	bool m_visible;                                 // +0x58
+	SlSimdMath::SlVector4 m_corners[4]; // +0x10 the quad, in the boat's space
+	SlSceneRef<WaterSceneObject<BoatShadowRenderable> > m_pSceneObject; // +0x50
+	SlResPtr<BoatShadowRenderable> m_pRenderable; // +0x54
+	bool m_visible; // +0x58
 };
 
 // What Update tells the render thread: the corners (their w is the shadow's strength there) and
@@ -121,6 +116,6 @@ __declspec(align(16)) struct BoatShadowUpdate
 {
 	BoatShadowUpdate();
 
-	SlSimdMath::SlVector4 m_corners[4];           // +0x00
-	SlCullSphere m_sphere;                        // +0x40
+	SlSimdMath::SlVector4 m_corners[4]; // +0x00
+	SlCullSphere m_sphere; // +0x40
 };

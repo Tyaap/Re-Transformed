@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. What gave a racer a boost (BoostService::RequestBoost): the type picks its
-// BoostSystemSetup "Types" entry (GetDefaultLevel / GetTimeOverride / GetUseCameraEffects
-// switch on it: StartLine, Drift, PickUp, Pad, AirRing, Stunt, BoatGate, Transform, TntBlast,
-// NightsRing for 0-9).
-// Known: the values (the XML type names). Assumed: the enumerator names.
+// What gave a racer a boost (BoostService::RequestBoost): the type picks its BoostSystemSetup "Types" entry
+// (GetDefaultLevel / GetTimeOverride / GetUseCameraEffects switch on it: StartLine, Drift, PickUp, Pad, AirRing, Stunt,
+// BoatGate, Transform, TntBlast, NightsRing for 0-9). Guessed: the enumerator names.
 enum BoostType
 {
 	BoostType_StartLine = 0,

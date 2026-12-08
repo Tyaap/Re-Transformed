@@ -1,37 +1,29 @@
-// Parameter lists and every local name are descriptive
-// guesses.
-//
-// The decoder's fields used: +0x1414 count the errors, +0x1444 the threads' affinity, +0x1450,
-// +0x1460, +0x1464 the macroblocks per row, +0x1468, +0x14E8 the macroblocks decoded, +0x14EC the
-// errors, +0x1530 the slices, +0x1560 the macroblock decoder, +0x158C the quantiser scale,
-// +0x15D8 the macroblock address, +0x15DC the row, +0x15E4 the last macroblock, +0x162C the
-// slice's chunk, +0x1634 the bits used of its first byte, +0x169C the picture's end, +0x16B4,
-// +0x16B8 aborted, +0x16BC the multi-threaded decoder.
-// A slice's result: the macroblocks decoded, the errors, the skipped, two positions and whether
-// it reached the picture's last macroblock.
+// A slice's result: the macroblocks decoded, the errors, the skipped, two positions and whether it reached the
+// picture's last macroblock.
 
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <string.h>
-void MPVDEC_ResetMv(MpvVector* vector);                                    // 0x009B94B0 (mpv_dec.cpp)
-void MpvDecoder_ResetDcPredictors(MpvDecoder* dec);                        // 0x009B94D0 (mpv_dec.cpp)
+
+void MPVDEC_ResetMv(MpvVector* vector);  // 0x009B94B0 (mpv_dec.cpp)
+void MpvDecoder_ResetDcPredictors(MpvDecoder* dec);  // 0x009B94D0 (mpv_dec.cpp)
 extern "C"
 {
 	void mpvsl_ConcealTaskGap(MpvDecoder* dec, int lastRow, int address);
 	void mpvsl_DecTaskOne(MpvDecoder* dec, SJ sj, int* total);
 	MpvDecoder* mpvsl_DuplicateObj(MpvDecoder* dec, int worker);
 	void mpvsl_RequestStop(MpvDecoder* dec);
-	MpvSliceInterface g_mpvsl_TaskInterface = { mpvsl_DecTaskOne, mpvsl_DuplicateObj, mpvsl_RequestStop, mpvsl_ConcealTaskGap };                                // 0x00BBEA0C
+	MpvSliceInterface g_mpvsl_TaskInterface = { mpvsl_DecTaskOne, mpvsl_DuplicateObj, mpvsl_RequestStop, mpvsl_ConcealTaskGap };  // 0x00BBEA0C
 
 	void MPVSL_DecSliceOne(MpvDecoder* dec, SJ sj, int* result);
 }
 
 // the next big-endian word, a byte at a time (the first byte sign-extended), the pointer walked past it
 #define MPV_READ32(dst, q)                \
-    dst = static_cast<signed char>(*(q)++); \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;
+	dst = static_cast<signed char>(*(q)++); \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;
 
 extern "C"
 {

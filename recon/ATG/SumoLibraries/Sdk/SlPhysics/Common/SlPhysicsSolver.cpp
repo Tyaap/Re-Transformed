@@ -1,34 +1,29 @@
-// A sequential impulse solver. Each step the touching points of the collision results become
-// contact constraints (a row along the normal and one across it for friction) and the active
-// body constraints add their rows; SolveAllConstraints then runs over all the rows a number of
-// times, each row's impulse clamped to its limits (the friction row's to the normal impulse
-// times the point's coefficient) and the change applied to both bodies' gathered velocity
-// changes, and finally the penetration rows push the bodies apart through their position
-// corrections. WriteSolverResults gives the points their impulses and the bodies their new
-// velocities and empties both arrays.
-// Calling conventions: whole-program optimisation gave most of these private register
-// conventions (noted in the status lines); the bodies use ordinary member calls (differs by
-// design).
+// A sequential impulse solver. Each step the touching points of the collision results become contact constraints (a row
+// along the normal and one across it for friction) and the active body constraints add their rows; SolveAllConstraints
+// then runs over all the rows a number of times, each row's impulse clamped to its limits (the friction row's to the
+// normal impulse times the point's coefficient) and the change applied to both bodies' gathered velocity changes, and
+// finally the penetration rows push the bodies apart through their position corrections. WriteSolverResults gives the
+// points their impulses and the bodies their new velocities and empties both arrays.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlBodyClass.h"
 #include "SlCollisionListener.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
 #include "SlPhysicsSolverConstraint.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlCollisionObjectClasses.h"
+#include "SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 
-int SlPhysicsSolver::ms_bIgnoreFriction;                                    // 0x00E9A8B8
-int SlPhysicsSolver::ms_bIgnoreNormal;                                      // 0x00E9A8BC
-int SlPhysicsSolver::ms_bIgnorePenetration;                                 // 0x00E9A8C0
-int SlPhysicsSolver::ms_bIgnoreBodyConstraints;                             // 0x00E9A8C4
+int SlPhysicsSolver::ms_bIgnoreFriction;  // 0x00E9A8B8
+int SlPhysicsSolver::ms_bIgnoreNormal;  // 0x00E9A8BC
+int SlPhysicsSolver::ms_bIgnorePenetration;  // 0x00E9A8C0
+int SlPhysicsSolver::ms_bIgnoreBodyConstraints;  // 0x00E9A8C4
 
 using SlSimdMath::SlVec;
 
 namespace
 {
-	const unsigned int kInitialCapacity = 0x20;
+	const unsigned int kInitialCapacity = 32;
 }
 
 void SlPhysicsSolver::Reserve(unsigned int count)

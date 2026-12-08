@@ -1,7 +1,7 @@
 // Hands a key frame chunk to the key frame manager of the load set (the 4th argument): the
 // chunk's entry count and the address of the entries that follow it.
 #include "KeyFrameLoader.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 
 void KeyFrameLoader::Link(char* data, unsigned int size, bool flag, void* loadSet, const char* name) const
 {

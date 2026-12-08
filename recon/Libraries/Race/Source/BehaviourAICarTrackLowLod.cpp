@@ -1,7 +1,7 @@
 #include "BehaviourAICarTrackLowLod.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Racer.h"
+#include "VehicleAudioTweaks.h"
 
 BehaviourAICarTrackLowLod::BehaviourAICarTrackLowLod()
 {
@@ -11,20 +11,20 @@ BehaviourAICarTrackLowLod::BehaviourAICarTrackLowLod()
 void BehaviourAICarTrackLowLod::OnEnter()
 {
 	BehaviourAICarTrack::OnEnter();
-	static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->SetControlLowLODAuto(1);
+	static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->SetControlLowLODAuto(1);
 }
 
 // Skips BehaviourAICarTrack (which has no OnExit of its own) - the call resolves to BehaviourAICarBase.
 void BehaviourAICarTrackLowLod::OnExit()
 {
 	BehaviourAICarTrack::OnExit();
-	static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->SetControlLowLODAuto(0);
+	static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->SetControlLowLODAuto(0);
 }
 
 void BehaviourAICarTrackLowLod::OnUpdate()
 {
 	BehaviourAICarTrack::OnUpdate();
-	static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->SetControlLowLODAuto(1);
+	static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->SetControlLowLODAuto(1);
 }
 
 BehaviourAICarTrackLowLod::~BehaviourAICarTrackLowLod()

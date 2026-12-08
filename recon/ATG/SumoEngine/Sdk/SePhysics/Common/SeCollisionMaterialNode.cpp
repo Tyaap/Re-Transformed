@@ -2,14 +2,12 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "SePhysics/Common/SeCollisionMaterialNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCollisionMaterialNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SePhysicsManager.h"
 
-// The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-
+// The constructor (its member set to the default) and the SE_RTTI accessors of SeDefinitionCollisionMaterialNode.
 SeDefinitionCollisionMaterialNode::SeDefinitionCollisionMaterialNode()
 {
 	m_unknown80 = 0;

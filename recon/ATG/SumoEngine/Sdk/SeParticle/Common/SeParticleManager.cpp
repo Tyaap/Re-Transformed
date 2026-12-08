@@ -1,22 +1,20 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
-#include "SeParticle/Common/SeParticleEmitter.h"
-#include "SeParticle/Common/SeParticleReference_Attributes.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
+#include "SeParticleEmitter.h"
+#include "SeParticleReference_Attributes.h"
+#include "SeParticleSystem_Attributes.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "SeParticle/Common/SeParticleReference.h"
-#include "SeParticle/Common/SeParticleSystem.h"
+#include "SeParticleReference.h"
+#include "SeParticleSystem.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeMemoryManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeParticleManager.h"
-
 #include "SeRender/Common/SeWindow.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SlRender/Common/SlIndexStream.h"
-
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlParticle/Common/SlParticle.h"
@@ -24,43 +22,41 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMemory/Common/SlHeapListSmbCombined.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SlParticle/Common/SePointerArray.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMemory/Common/SlHeapListSmbCombined.h"
 #include "SlParticle/Common/SlParticleInitParams.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneManager/Common/SlSceneSortList.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSemaphoreSlow.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
+#include "SlCore/Common/SlSemaphoreSlow.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlVertexElement.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeParticleShaders.h"
+#include "SlRender/Common/SlPrimitiveType.h"
 #include <windows.h>
 #include <xmmintrin.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleShaders.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlIndexStream.h"
-#include "SlRender/Common/SlPrimitiveType.h"
 
 // The manager's lists: the active particle systems (under their own lock) and, applied at the
 // frame's end under one lock each, the systems to flush and to reset, the style changes and the
 // nodes to delete. A style whose vertex declaration changed is passed to every active system.
 // Two semaphores hand the frame over between the render task and the synchronised update.
-// ResetSystem is AddResetSystemTask.
 // Guessed: the semaphore names, what lock 3 guards (nothing here takes it).
 
 class SeDefinitionParticleStyleNode;
 class SlParticleStyle;
 
-SeParticleManager* SeParticleManager::ms_pSE_RTTI_SINGLETON;      // 0x00E9A3C0
+SeParticleManager* SeParticleManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C0
 
-// three zero vectors (nothing reconstructed reads them)
+// three zero vectors
 SlSimdMath::SlVec g_SeParticleManager_ZeroVectors[3] = {
 	SlSimdMath::SlVec::Zero(), SlSimdMath::SlVec::Zero(), SlSimdMath::SlVec::Zero() };  // 0x00BC3FC0
-SlSemaphoreSlow g_SeParticleManager_UpdateDone;                           // 0x00BC4000
-SlSemaphoreSlow g_SeParticleManager_RenderingDone;                        // 0x00BC400C
+SlSemaphoreSlow g_SeParticleManager_UpdateDone;  // 0x00BC4000
+SlSemaphoreSlow g_SeParticleManager_RenderingDone;  // 0x00BC400C
 
 namespace
 {
@@ -85,7 +81,7 @@ namespace
 // The particle heap: the library's allocators work on it under a mutex and report to the debug
 // heap when one was set at creation. The heap's three parts are separate cells of the image.
 // __stdcall: the original pops its argument (ret 4)
-void __stdcall SeRender_GetDefaultFlags(int* flags);          // 0x00529C00
+void __stdcall SeRender_GetDefaultFlags(int* flags);  // 0x00529C00
 
 // the particle heap's lock and the debug heap told about its blocks (none until tracking starts)
 struct SeParticleHeapLock
@@ -94,19 +90,19 @@ struct SeParticleHeapLock
 	{
 	}
 
-	SlMutex m_mutex;                          // +0x0
-	SlDebugHeap<SlMutex>* m_pDebugHeap;    // +0x1C
-	bool m_bTrackHigh;                          // +0x20
+	SlMutex m_mutex; // +0x0
+	SlDebugHeap<SlMutex>* m_pDebugHeap; // +0x1C
+	bool m_bTrackHigh; // +0x20
 };
 
 // the particle heap: a free-list over the block the manager binds at start-up.
-extern "C" SlMemoryManager_FasterList g_SeParticleHeap("SeParticleHeap", false);   // 0x00AF00B0
-SeParticleHeapLock g_SeParticleHeap_Lock;                         // 0x00AF0108 (constructed at start-up)
+extern "C" SlMemoryManager_FasterList g_SeParticleHeap("SeParticleHeap", false);  // 0x00AF00B0
+SeParticleHeapLock g_SeParticleHeap_Lock;  // 0x00AF0108 (constructed at start-up)
 
-unsigned int g_SeParticleManager_HeapSize = 0xC00000;               // 0x00BC18F0
-unsigned int g_SeParticleManager_VertexBytes = 0x100000;            // 0x00BC18F4
-unsigned int g_SeParticleManager_NumThreads = 1;                    // 0x00BC18F8
-int g_SeParticle_DoubleBuffered = 1;                             // 0x00BC18FC
+unsigned int g_SeParticleManager_HeapSize = 0xC00000;  // 0x00BC18F0
+unsigned int g_SeParticleManager_VertexBytes = 0x100000;  // 0x00BC18F4
+unsigned int g_SeParticleManager_NumThreads = 1;  // 0x00BC18F8
+int g_SeParticle_DoubleBuffered = 1;  // 0x00BC18FC
 
 // the manager's primitive for this frame: the current one of two when double buffered
 SlResPtr<SlPrimitive>& SeParticleManager::GetCurrentPrimitive(SlRenderContext&)
@@ -198,7 +194,8 @@ int SeParticleStyleChangeList::Grow()
 {
 	if (m_uGrowBy != 0)
 	{
-		SeParticleStyleChange* const grown = static_cast<SeParticleStyleChange*>(g_SlParticleAllocator.m_pAllocLow((m_uCapacity + m_uGrowBy) * sizeof(SeParticleStyleChange), 0x10));
+		SeParticleStyleChange* const grown = static_cast<SeParticleStyleChange*>(g_SlParticleAllocator.m_pAllocLow((m_uCapacity +
+			m_uGrowBy) * sizeof(SeParticleStyleChange), 16));
 		if (grown != 0)
 		{
 			if (m_pData != 0)
@@ -231,7 +228,7 @@ void SeParticleSystemSceneTask::GatherRenderables(SlRenderContext& context, unsi
 	const int layer = static_cast<SeInstanceParticleReferenceNode*>(m_pNode.Get())->GetSystemLayer();
 	const float key = reverse == 0 ? (depth + 1000000.0f) : (1000000.0f - depth);
 	entry->m_depthKey = key;
-	entry->m_key[1] = layer - 0x15;
+	entry->m_key[1] = layer - 21;
 	entry->m_pEntity = this;
 	entry->m_data = 0xFFFFFFFF;
 }
@@ -251,7 +248,7 @@ void SeParticleReferenceSceneTask::GatherRenderables(SlRenderContext& context, u
 	{
 		return;
 	}
-	const unsigned long long key = SlSceneSortEntry::MakeKey(opaque, node->GetLayer() - 0x95, -position.Z());
+	const unsigned long long key = SlSceneSortEntry::MakeKey(opaque, node->GetLayer() - 149, -position.Z());
 	entry->m_key[0] = static_cast<unsigned int>(key);
 	entry->m_key[1] = static_cast<unsigned int>(key >> 32);
 	entry->m_pEntity = this;
@@ -273,14 +270,13 @@ void SeParticleManager::RemoveActiveParticleSystem(SeInstanceParticleSystemNode*
 		return;
 	}
 	m_activeLock.Lock();
-	Se_TPointerArray<SeInstanceParticleSystemNode >& active = m_activeSystems;
-	if (active.GetSize() == 0 || active.m_ppItems != 0)
+	if (m_activeSystems.GetSize() == 0 || m_activeSystems.m_ppItems != 0)
 	{
-		for (unsigned int i = 0; i < active.GetSize(); ++i)
+		for (unsigned int i = 0; i < m_activeSystems.GetSize(); ++i)
 		{
-			if (active[i] == system)
+			if (m_activeSystems[i] == system)
 			{
-				active.RemoveAtSwap(i);
+				m_activeSystems.RemoveAtSwap(i);
 				m_activeLock.Unlock();
 				return;
 			}
@@ -296,14 +292,13 @@ void SeParticleManager::AddActiveParticleSystem(SeInstanceParticleSystemNode* sy
 		return;
 	}
 	m_activeLock.Lock();
-	Se_TPointerArray<SeInstanceParticleSystemNode >& active = m_activeSystems;
-	if (active.Find(system) != 0)
+	if (m_activeSystems.Find(system) != 0)
 	{
 		SlDebugPrintf(SlDebugLevel_Error, "Particle System Added Twice - ActivatedTwice ?");
 		m_activeLock.Unlock();
 		return;
 	}
-	active.Add(system);
+	m_activeSystems.Add(system);
 	m_activeLock.Unlock();
 }
 
@@ -318,7 +313,7 @@ void SeParticleStyleChangeList::Reserve(unsigned int capacity)
 		}
 		m_uCount = 0;
 		m_uCapacity = 0;
-		SeParticleStyleChange* const data = static_cast<SeParticleStyleChange*>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(SeParticleStyleChange), 0x10));
+		SeParticleStyleChange* const data = static_cast<SeParticleStyleChange*>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(SeParticleStyleChange), 16));
 		m_pData = data;
 		if (m_pData != 0)
 		{
@@ -373,26 +368,25 @@ void SeParticleManager::AddStyleChange(SeGraphNode* systemNode, SeDefinitionPart
 		lock.Unlock();
 		return;
 	}
-	SeParticleStyleChangeList& changes = m_styleChanges;
-	for (unsigned int i = 0; i < changes.m_uCount; ++i)
+	for (unsigned int i = 0; i < m_styleChanges.m_uCount; ++i)
 	{
-		if (changes.m_pData[i].m_pEmitter == emitter)
+		if (m_styleChanges.m_pData[i].m_pEmitter == emitter)
 		{
 			lock.Unlock();
 			return;
 		}
 	}
-	if (changes.m_uCapacity <= changes.m_uCount)
+	if (m_styleChanges.m_uCapacity <= m_styleChanges.m_uCount)
 	{
-		changes.Grow();
+		m_styleChanges.Grow();
 	}
-	if (changes.m_uCount < changes.m_uCapacity)
+	if (m_styleChanges.m_uCount < m_styleChanges.m_uCapacity)
 	{
-		SeParticleStyleChange& change = changes.m_pData[changes.m_uCount];
+		SeParticleStyleChange& change = m_styleChanges.m_pData[m_styleChanges.m_uCount];
 		change.m_pSystemNode = systemNode;
 		change.m_pEmitter = emitter;
 		change.m_pStyle = style;
-		++changes.m_uCount;
+		++m_styleChanges.m_uCount;
 	}
 	lock.Unlock();
 }
@@ -490,16 +484,15 @@ void SeParticleManager::DoFrameEndThreadSafeJobs()
 		m_resetSystems.m_uCount = 0;
 		m_locks[kResetLock].Unlock();
 	}
-	SeNodeRefArray& nodes = m_deletingNodes;
-	if (InterlockedExchangeAdd(&nodes.m_count, 0) != 0)
+	if (InterlockedExchangeAdd(&m_deletingNodes.m_count, 0) != 0)
 	{
 		m_locks[kDeletingLock].Lock();
-		for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&nodes.m_count, 0)); ++i)
+		for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&m_deletingNodes.m_count, 0)); ++i)
 		{
-			static_cast<SeGraphNode*>(nodes.m_ppItems[i])->RemoveFromGraph(1);
-			SeNodeRelease::Release(nodes.m_ppItems[i]);
+			static_cast<SeGraphNode*>(m_deletingNodes.m_ppItems[i])->RemoveFromGraph(1);
+			SeNodeRelease::Release(m_deletingNodes.m_ppItems[i]);
 		}
-		nodes.Destroy();
+		m_deletingNodes.Destroy();
 		m_locks[kDeletingLock].Unlock();
 	}
 }
@@ -518,7 +511,6 @@ void SeParticleManager::OnSynchronisedUpdate()
 			for (unsigned int j = 0; j < count; ++j)
 			{
 				reinterpret_cast<UpdateCallback>(m_updateCallbacks.m_ppData[j])(system);
-				// The empty function called here is left out; its name is unknown.
 			}
 			system->TickContainers();
 		}
@@ -526,7 +518,6 @@ void SeParticleManager::OnSynchronisedUpdate()
 	m_activeLock.Unlock();
 	SlParticle::EndFrame();
 	DoFrameEndThreadSafeJobs();
-	// (on m_tPlatform) The empty function called here is left out; its name is unknown.
 	g_SeParticleManager_UpdateDone.Signal();
 }
 
@@ -627,9 +618,9 @@ void SeParticleManager::CreateResources_Task(SlRenderContext& context, void*)
 	m_vertexDecl = SlVertexDeclaration_Create();
 	SlVertexElement* const elements = m_vertexDecl->SetNumElements(context, 4);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
-	elements[1].Set(0, 0xC, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
-	elements[2].Set(0, 0x10, SlVertexElementType_Half, 4, SlVertexElementUsage_TexCoord);
-	elements[3].Set(0, 0x18, SlVertexElementType_Half, 4, SlVertexElementUsage_TexCoord, 1);
+	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
+	elements[2].Set(0, 16, SlVertexElementType_Half, 4, SlVertexElementUsage_TexCoord);
+	elements[3].Set(0, 24, SlVertexElementType_Half, 4, SlVertexElementUsage_TexCoord, 1);
 	m_vertexDecl->Create(context);
 	m_material = SlMaterial2_Allocate();
 	m_material->Instance(context, SlStringIdHash<33>::Calc("separticle_gpubillboard.material", kFnvOffsetBasis));
@@ -691,7 +682,7 @@ int SeParticleManager::OnCreateObjects()
 {
 	const unsigned int heapSize = g_SeParticleManager_HeapSize;
 	SlParticleInitParams params = { 0, 0, 0, 0 };
-	void* const memory = SeSceneGraphCache_v2::AllocHigh(heapSize, 0x10);
+	void* const memory = SeSceneGraphCache_v2::AllocHigh(heapSize, 16);
 	g_SeParticleHeap_Lock.m_pDebugHeap = SeMemoryManager::ms_ptDebugMemory;
 	if (SeMemoryManager::ms_ptDebugMemory != 0)
 	{
@@ -704,17 +695,17 @@ int SeParticleManager::OnCreateObjects()
 	allocators.m_pAllocLow = SeParticleHeap_Alloc;
 	allocators.m_pFree = SeParticleHeap_Free;
 	params.m_numThreads = g_SeParticleManager_NumThreads;
-	params.m_taskCapacity = 0x800;
+	params.m_taskCapacity = 2048;
 	int memorySize;
 	SeRender_GetDefaultFlags(&memorySize);
 	params.m_memorySize = memorySize;
 	SlParticle::Init(params);
-	m_flushSystems.Reserve(0x80);
-	m_flushSystems.m_uGrowBy = 0x80;
-	m_resetSystems.Reserve(0x200);
-	m_resetSystems.m_uGrowBy = 0x80;
-	m_styleChanges.Reserve(0x100);
-	m_styleChanges.m_uGrowBy = 0x80;
+	m_flushSystems.Reserve(128);
+	m_flushSystems.m_uGrowBy = 128;
+	m_resetSystems.Reserve(512);
+	m_resetSystems.m_uGrowBy = 128;
+	m_styleChanges.Reserve(256);
+	m_styleChanges.m_uGrowBy = 128;
 	m_vertexDecl = SlResPtr<SlVertexDeclaration>();
 	m_material = SlResPtr<SlMaterial2>();
 	SlRenderer::AddRenderTask(this, &SeParticleManager::RegisterMaterial_Task, 0, 0);

@@ -1,17 +1,16 @@
-#include "Libraries/Race/Source/BehaviourAIBoatArena.h"
+#include "BehaviourAIBoatArena.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Navigation/Game/Source/NavPath.h"
-
 #include "Libraries/Navigation/Game/Source/NavAStar.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
 
 class Message;
 
@@ -22,8 +21,7 @@ namespace
 
 	const float kPassFraction = 0.86f;
 
-	// s_NavPath: the navigation path: a function of the original's (name guessed), as in BehaviourAICarArena.
-	// kept: a function of the original (see below)
+	// the navigation path the arena behaviours use (NavigablePathInstance::s_NavPath).
 	NavigablePathInstance& ArenaPath()
 	{
 		return NavigablePathInstance::s_NavPath;
@@ -39,10 +37,10 @@ void BehaviourAIBoatArena::OnMsg(Message*)
 {
 }
 
-// 0x00837860 folded on PC with BehaviourAIBoatTrack::OnUpdate
+// 0x00837860
 void BehaviourAIBoatArena::OnUpdate()
 {
-	this->::BehaviourAIBoatBase::OnUpdate();
+	BehaviourAIBoatBase::OnUpdate();
 }
 
 void BehaviourAIBoatArena::OnEnter()
@@ -79,7 +77,7 @@ void BehaviourAIBoatArena::AdjustSpeedForTarget(float& throttle, float& brake)
 	float braking;
 	if (m_steerState == kSteer_None)
 	{
-		const BoatPhysics* const body = static_cast<const BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const body = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 		if (0.0f < body->m_speed)
 		{
 			throttle = 0.0f;
@@ -93,7 +91,7 @@ void BehaviourAIBoatArena::AdjustSpeedForTarget(float& throttle, float& brake)
 		brake = braking;
 		return;
 	}
-	SlBody* const body = m_pRacer->m_models[::eVehicleType_Boat].m_pBody;
+	SlBody* const body = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
 	using namespace SlSimdMath;
 	const SlVec up = SlVec(body->m_worldTransform.row[1]);
 	const SlVec c = Cross3(up, SlVec(m_targetPoint) - body->m_worldTransform.row[3]);
@@ -133,7 +131,7 @@ void BehaviourAIBoatArena::AdjustSpeedForTarget(float& throttle, float& brake)
 void BehaviourAIBoatArena::UpdateControls()
 {
 	float brake = 0.0f;
-	UpdateSteeringTarget();  // the target update (slot 19)
+	UpdateSteeringTarget();
 	UpdateSteering();
 	AdjustSpeedForTarget(m_throttle, brake);
 	m_pRacer->HandleInputBrake(brake);
@@ -154,7 +152,7 @@ bool BehaviourAIBoatArena::SkipPassedNode(float fraction)
 	}
 	const unsigned int next = m_path[m_pathIndex + 1];
 	using namespace SlSimdMath;
-	const SlVec position(m_pRacer->m_models[::eVehicleType_Boat].m_pBody->m_worldTransform.row[3]);
+	const SlVec position(m_pRacer->m_models[eVehicleType_Boat].m_pBody->m_worldTransform.row[3]);
 	const SlVec from(ArenaPath().GetNodePos(m_path[m_pathIndex]));
 	const SlVec to(ArenaPath().GetNodePos(next));
 	return Dot3(position - from, to - from).X() > fraction;
@@ -251,7 +249,7 @@ void BehaviourAIBoatArena::UpdateSteeringTarget()
 				for (unsigned int i = 0; i < m_path.GetSize(); ++i)
 				{
 					const NavPathNodeInstanceNode* const node = ArenaPath().GetNode(m_path[i]);
-					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BehaviourAIBoatArena.cpp", 0x109);
+					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BehaviourAIBoatArena.cpp", 265);
 					const char* name = node->GetName();
 					SlDebugPrintf(SlDebugLevel_Info, "Path Planned : Point %d = %s\n", i, name);
 				}

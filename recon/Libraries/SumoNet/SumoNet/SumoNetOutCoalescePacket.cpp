@@ -4,7 +4,7 @@
 
 namespace SumoNet
 {
-	const unsigned char NetCoalescePacket::SIZE_BITS[NUM_SIZE_CLASSES] = { 5, 6, 8, 12 };   // 0x00A61E38
+	const unsigned char NetCoalescePacket::SIZE_BITS[NUM_SIZE_CLASSES] = { 5, 6, 8, 12 };  // 0x00A61E38
 
 	int NetCoalescePacket::GetMaxSize(int sizeClass)
 	{

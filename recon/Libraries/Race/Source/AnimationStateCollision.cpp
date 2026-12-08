@@ -1,16 +1,18 @@
-// Identifiers that are not from the matched symbols
-// (locals, g_collisionAnimTable, the k* constants) are descriptive guesses. The collision bits
-// and the two-bit variant are read from the request word of the animation parameters; what the
-// four bits and the variant mean (side of the hit, strength, ...) is not known.
+// The collision bits and the two-bit variant are read from the request word of the animation parameters.
 #include "AnimationControllerStream.h"
 #include "AnimationStateCollision.h"
 #include "Animator.h"
 #include "RacerAnimParams.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // Four rows (one per variant) of four animation name hashes (one per collision flag bit, in bit order).
-int g_collisionAnimTable[4][4] = { { 1668598424, 1370424379, 701614783, 796542895 },{ 668774058, -848066506, 2130148446, 612490141 },{ 1298102557, -1715400784, -1454228227, 1966677556 },{ 1349520236, -462307632, -547417537, 1966677556 } }; // 0x00BAB768
+int g_collisionAnimTable[4][4] = {
+	{ HASH_Anim_Shunt_Left_Soft, HASH_Anim_Shunt_Right_Soft, HASH_Anim_Shunt_Front_Soft, HASH_Anim_Shunt_Back_Soft },
+	{ HASH_Anim_Shunt_Left_Medium, HASH_Anim_Shunt_Right_Medium, HASH_Anim_Shunt_Front_Medium, HASH_Anim_Shunt_Back_Medium },
+	{ HASH_Anim_Shunt_Left_Hard, HASH_Anim_Shunt_Right_Hard, HASH_Anim_Shunt_Front_Hard, HASH_Anim_Shunt_Back_Hard },
+	{ HASH_Anim_Spinout_Left, HASH_Anim_Spinout_Right, HASH_Anim_Flipout, HASH_Anim_Shunt_Back_Hard }
+};  // 0x00BAB768
 
 namespace
 {
@@ -79,8 +81,8 @@ int AnimationStateCollision::SelectAnimToPlay()
 
 			// the vehicle's state registered under this state's own name hash
 			const GenHashTable_AnimationHashes hash = static_cast<GenHashTable_AnimationHashes>(m_hash);
-			::AnimationStateSelector* const state =
-				static_cast<::AnimationStateSelector*>(owner->m_pVehicleAnimator->GetAnimationState(hash));
+			AnimationStateSelector* const state =
+				static_cast<AnimationStateSelector*>(owner->m_pVehicleAnimator->GetAnimationState(hash));
 			if (state != 0)
 			{
 				Animator* const vehicle = m_pAnimator->m_pVehicleAnimator;

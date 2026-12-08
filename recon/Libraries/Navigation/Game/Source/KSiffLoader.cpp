@@ -1,15 +1,12 @@
-// The navigation loader keeps its chunk handlers in a map from the chunk's four character code
-// ('TRAK', 0x4B415254, for NavigationDataLoader) to the handler; the map is a global (its head
-// node and size words). Its users (KSiffLoader::RegisterChunkHandler
-// <NavigationDataLoader>) are matched functions in Libraries/Navigation/Game/Source/NavLoader.cpp.
-#include "Libraries/Navigation/Game/Source/KSiffLoader.h"
+// The navigation loader's chunk handlers, keyed by the chunk's four character code ('TRAK' for NavigationDataLoader).
+#include "KSiffLoader.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
-#include <map>
 #include "NavFileHandle.h"
 #include "SiffRelocation.h"
+#include <map>
 
-std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;        // 0x00EEC450
+std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00EEC450
 
 template class std::_Tree<std::_Tmap_traits<unsigned int, KSiffChunkHandler*, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, KSiffChunkHandler*> >, false> >;
 template class std::map<unsigned int, KSiffChunkHandler*>;
@@ -20,17 +17,17 @@ namespace
 	// its total size.
 	struct KSiffChunk
 	{
-		unsigned int m_id;              // +0x00 the four character code
-		unsigned int m_size;            // +0x04 to the next chunk
-		unsigned int m_dataSize;        // +0x08
-		unsigned int m_unknownC;        // +0x0C
+		unsigned int m_id; // +0x00 the four character code
+		unsigned int m_size; // +0x04 to the next chunk
+		unsigned int m_dataSize; // +0x08
+		unsigned int m_unknownC; // +0x0C
 		union
 		{
-			char m_data[1];             // +0x10
+			char m_data[1]; // +0x10
 			struct
 			{
-				unsigned int m_relocationCount;       // +0x10
-				Siff::Relocation::Entry m_relocations[1];     // +0x14
+				unsigned int m_relocationCount; // +0x10
+				Siff::Relocation::Entry m_relocations[1]; // +0x14
 			};
 		};
 

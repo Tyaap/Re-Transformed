@@ -1,18 +1,11 @@
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <utility>
-#include <stdlib.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Race/Source/Racer.h"
-
-#include "Libraries/Race/Source/CarRaceStats.h"
-
-#include "Libraries/Race/Source/Track_LightSetInfo.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
+#include "Track_LightSetInfo.h"
 #include "SeRender/Common/SeWindowCallbackData.h"
-
-#include <math.h>
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
@@ -20,50 +13,50 @@
 #include "SePostFx/Common/SeToneMappingRefNode_Attributes.h"
 #include "SeRender/Common/SeShadow.h"
 #include "SeRender/Common/SeShadow_Attributes.h"
-
 #include "SlSceneManager/Common/SlSceneLight.h"
 #include "SeRender/Common/SeLight.h"
 #include "SlModel/Common/SlModelLibrary.h"    // the fog: SetFogParams, SetFogColour, SetGroundFogParams
-#include <stdio.h>
-#include <string.h>
-#include <windows.h>
 #include "SlMemory/Common/SlMemory.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
-#include "Libraries/Race/Source/World.h"
-#include "Libraries/Race/Source/Driver.h"
+#include "World.h"
+#include "Driver.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeFolder.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlRenderer.h"
-#include <malloc.h>
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "Libraries/Race/Source/RacingGame/TrackParts.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <utility>
+#include <stdlib.h>
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+#include <malloc.h>
 
 // The transition lists ({count, capacity, pairs (an array new of 0x8C-byte pairs), the light set
 // table: two 12-byte entries {name hash, ...} per pair}) and the window maps
-// (std::map<SeWindowNode*, {pair, blend, current set hash}>; the library bodies are written on
-// the stand-in, at the end of this file).
+// (std::map<SeWindowNode*, {pair, blend, current set hash}>).
 
-LightSetInfo g_LightSetInfo;                                       // 0x00C52868 (descriptive name)
+LightSetInfo g_LightSetInfo;  // 0x00C52868 (descriptive name)
 
-float g_LightSetInfo_DebugDistance;                                          // 0x00C52824
+float g_LightSetInfo_DebugDistance;  // 0x00C52824
 
 namespace
 {
 	const char* const kLightSetFile = "..\\..\\Libraries\\Race\\Source\\Track_LightSetInfo.cpp";
 
-	// the item's two rotations mixed by t (slerp, the shorter way) as a rotation matrix (rows 0..2)
-	// the blend of the item's two orientations as matrix rows:
-	// a spherical blend unless they are nearly the same (cosine 0.999), the shorter way round
-	// kept: the blend written once
+	// the blend of the item's two orientations as matrix rows: a spherical blend unless the cosine
+	// reaches kSlerpLimit (nearly the same), the shorter way round
 	inline void SlerpRows(const BlendItem* item, float t, SlSimdMath::SlMatrix4R& matrix)
 	{
 		using namespace SlSimdMath;
@@ -99,9 +92,9 @@ namespace
 		SlVector4 row1;
 		SlVector4 row2;
 		QuaternionToRows(&q.X(), row0, row1, row2);
-		SlSimdMath::SlVec(row0).Store(matrix.row[0]);
-		SlSimdMath::SlVec(row1).Store(matrix.row[1]);
-		SlSimdMath::SlVec(row2).Store(matrix.row[2]);
+		SlVec(row0).Store(matrix.row[0]);
+		SlVec(row1).Store(matrix.row[1]);
+		SlVec(row2).Store(matrix.row[2]);
 	}
 }
 
@@ -110,8 +103,8 @@ unsigned int GetLapFromName(const char* name)
 {
 	for (unsigned int lap = 1; lap < 15; ++lap)
 	{
-		char text[0x10];
-		sprintf_s(text, 0x10, "lap%d", lap);
+		char text[16];
+		sprintf_s(text, sizeof(text), "lap%d", lap);
 		if (strstr(name, text) != 0)
 		{
 			return lap;
@@ -129,7 +122,7 @@ int LightSetInfo::FindLightSetEndMarker(LightSet* record, LightSet* entries, uns
 		return -1;
 	}
 	const char* name = node->GetName();
-	char prefix[0x100];
+	char prefix[256];
 	size_t length = 0;
 	while (name[length] != '\0' && name[length] != '_')
 	{
@@ -155,7 +148,6 @@ int LightSetInfo::FindLightSetEndMarker(LightSet* record, LightSet* entries, uns
 
 // A track's light sets keep two lists of transitions (0x8C bytes each; counted and stored).
 // A transition runs between two marker distances on a lap (1-based) and caches their track distances (-1 until computed).
-
 void LightSetInfo::FirstTimeInit()
 {
 	for (unsigned int list = 0; list < 2; ++list)
@@ -395,36 +387,20 @@ void BlendItem::ResetLightBlendVisible()
 	{
 		if (m_pFrom.Get() != 0)
 		{
-			{
-				(m_pFrom.Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
-			}
+			(m_pFrom.Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 		}
 		if (m_pTo.Get() != 0)
 		{
-			{
-				(m_pTo.Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
-			}
+			(m_pTo.Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 		}
 		return;
 	}
-	{
-		(m_pFrom.Get())->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate);
-	}
-	{
-		(m_pTo.Get())->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate);
-	}
-	{
-		(m_pShown.Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
-	}
-	{
-		(static_cast<SeGraphNode*>(m_pShown.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
-	}
-	{
-		(static_cast<SeGraphNode*>(m_pFrom.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
-	}
-	{
-		(static_cast<SeGraphNode*>(m_pTo.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
-	}
+	(m_pFrom.Get())->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate);
+	(m_pTo.Get())->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate);
+	(m_pShown.Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
+	(static_cast<SeGraphNode*>(m_pShown.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
+	(static_cast<SeGraphNode*>(m_pFrom.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
+	(static_cast<SeGraphNode*>(m_pTo.Get())->GetParent().Get())->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 }
 
 void BlendItem::Init(SeNodeBase* from, SeNodeBase* to, SeNodeBase* shown, int kind)
@@ -687,7 +663,6 @@ void TrackTransitionPair::Flush()
 	}
 }
 
-// every blend item of the pair mixed by t
 // a blend item's fog and shadow blends: the shown node blends between the two (BlendItem::Blend_Fog,
 // Blend_Shadow).
 void BlendItem::Blend_Fog(SlRenderContext& context, float t)
@@ -697,10 +672,11 @@ void BlendItem::Blend_Fog(SlRenderContext& context, float t)
 
 void BlendItem::Blend_Shadow(SlRenderContext& context, float t, SeWindowNode* window)
 {
-	static_cast<SeInstanceShadowNode*>(m_pShown.Get())->SetBlend(context, static_cast<SeInstanceShadowNode*>(m_pFrom.Get()), static_cast<SeInstanceShadowNode*>(m_pTo.Get()), t, window);
+	static_cast<SeInstanceShadowNode*>(m_pShown.Get())->SetBlend(context, static_cast<SeInstanceShadowNode*>(m_pFrom.Get()),
+		static_cast<SeInstanceShadowNode*>(m_pTo.Get()), t, window);
 }
 
-// a blend item blends by its kind (in line on PC)
+// a blend item blends by its kind
 void BlendItem::Blend(SlRenderContext& context, float t, SeWindowNode* window)
 {
 	switch (m_kind)
@@ -735,6 +711,7 @@ BlendItem::~BlendItem()
 {
 }
 
+// every blend item of the pair mixed by t
 void TrackTransitionPair::Blend(SlRenderContext& context, SeWindowNode* window, float t)
 {
 	for (unsigned int i = 0; i < m_items.m_count; ++i)
@@ -854,7 +831,7 @@ TrackTransitionPair::TrackTransitionPair(const TrackTransitionPair& other)
 
 // ForceLightSet shows the set of a given id at once; the window's folders switch only when the set
 // changes.
-bool LightSetInfo::ForceLightSet(unsigned int id, SePtr<SeNodeBase >& windowPtr, int type, int, const char*)
+bool LightSetInfo::ForceLightSet(unsigned int id, SePtr<SeNodeBase>& windowPtr, int type, int, const char*)
 {
 	SeWindowNode* const window = static_cast<SeWindowNode*>(windowPtr.Get());
 	LightSetData* const list = &m_transitions[type];
@@ -917,10 +894,9 @@ bool LightSetInfo::ForceLightSet(unsigned int id, SePtr<SeNodeBase >& windowPtr,
 // (inside a transition: the pair blended by how far through it, the nearer set shown; before
 // the first: the first pair's first set; past one: its second set). The window's folders
 // switch only when the set changes.
-void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase >& windowPtr, int type, int, const char*)
+void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase>& windowPtr, int type, int, const char*)
 {
 	SeWindowNode* const window = static_cast<SeWindowNode*>(windowPtr.Get());
-	LightSetWindowMap* const map = &m_windows[type];
 	LightSetData* const list = &m_transitions[type];
 	const LightSetWindowMap::iterator found = m_windows[type].find(window);
 	unsigned int current = found != m_windows[type].end() ? found->second.m_set : 0xFFFFFFFE;
@@ -987,7 +963,7 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase >& windo
 		SwitchSet(window, index, list, showFrom, showTo);
 		current = set;
 	}
-	TrackTransitionPairInfo& value = (*map)[window];
+	TrackTransitionPairInfo& value = m_windows[type][window];
 	value.m_pPair = pair;
 	value.m_blend = blend;
 	value.m_set = current;
@@ -995,21 +971,21 @@ void LightSetInfo::UpdateLightSetAnims(float distance, SePtr<SeNodeBase >& windo
 
 void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 {
-	char name[0x404];
+	char name[1028];
 	sprintf(name, "%s_Blends", pair->m_fromSet.AsChar());
 	// the type guessed, as for to and affected: the found instance is copied into an SePtr of another node type
-	const SePtr<SeGraphNode > from = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(name);
+	const SePtr<SeGraphNode> from = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(name);
 	if (from.Get() == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 0x402);
+		SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1026);
 		SlDebugPrintf(SlDebugLevel_Warning, "Failed to locate folder %s", name);
 		return;
 	}
 	sprintf(name, "%s_Blends", pair->m_toSet.AsChar());
-	const SePtr<SeGraphNode > to = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(name);
+	const SePtr<SeGraphNode> to = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(name);
 	if (to.Get() == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 0x40A);
+		SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1034);
 		SlDebugPrintf(SlDebugLevel_Warning, "Failed to locate folder %s", name);
 		return;
 	}
@@ -1023,7 +999,7 @@ void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 		const char* const suffix = strchr(node->GetName(), '_');
 		if (suffix == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 0x452);
+			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1106);
 			SlDebugPrintf(SlDebugLevel_Error, "Failed to find _ in name %s", node->GetName());
 			continue;
 		}
@@ -1042,7 +1018,7 @@ void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 		}
 		if (other == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 0x44C);
+			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1100);
 			SlDebugPrintf(SlDebugLevel_Error, "Failed to find matching blend object for %s", node->GetName());
 			continue;
 		}
@@ -1053,17 +1029,17 @@ void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 			hash = hash * kFnvPrime ^ static_cast<int>(*c);
 		}
 		// the type guessed: the returned pointer is copied into an SePtr of another node type
-		const SePtr<SeGraphNode > affected = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
+		const SePtr<SeGraphNode> affected = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
 		if (affected.Get() == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 0x441);
+			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1089);
 			SlDebugPrintf(SlDebugLevel_Error, "Failed to find affected object called %s, edited from %s and %s", name, node->GetName(), other->GetName());
 			continue;
 		}
 		const int kind = BlendItem::GetType(node, other, affected.Get());
 		if (kind == BlendItem::kKind_None)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 0x439);
+			SlDebugPrintfNoLevel("%s(%d)\n", kLightSetFile, 1081);
 			SlDebugPrintf(SlDebugLevel_Error, "Type did not match %s, %s and %s", name, node->GetName(), other->GetName());
 			continue;
 		}
@@ -1080,13 +1056,14 @@ void LightSetInfo::BuildBlendInfo(TrackTransitionPair* pair)
 	}
 }
 
-// InitLightSetAnims: the transitions of both types ("fogging", then "lighting") from the track's navigation markers (0x60 bytes each: type,
-// 0x27 start / 0x28 end, node uid, distance): the markers whose node (found by uid through the tagged node manager) has the type's word
-// in its lower-cased name are counted and listed; with as many ends as starts, each start is paired with the end whose name starts the same
-// way (up to the '_'), the pair taking both distances, the lap of the start's name, the two nodes, the light set names (the parts after the
-// last '_') and their folders (the folder manager by short name). The pairs are then ordered by lap and distance, each light set name is
-// entered once in the type's light set table (the pair keeps its entries as its folder flags) and every pair gets its blend items. The
-// first time, the info is also queued to add itself as a window callback (the render task on the window manager).
+// the transitions of both types ("fogging", then "lighting") from the track's navigation markers (0x60 bytes each:
+// type, 0x27 start / 0x28 end, node uid, distance): the markers whose node (found by uid through the tagged node
+// manager) has the type's word in its lower-cased name are counted and listed; with as many ends as starts, each
+// start is paired with the end whose name starts the same way (up to the '_'), the pair taking both distances, the
+// lap of the start's name, the two nodes, the light set names (the parts after the last '_') and their folders (the
+// folder manager by short name). The pairs are then ordered by lap and distance, each light set name is entered once
+// in the type's light set table (the pair keeps its entries as its folder flags) and every pair gets its blend items.
+// The first time, the info is also queued to add itself as a window callback (the render task on the window manager).
 void LightSetInfo::InitLightSetAnims()
 {
 	Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
@@ -1212,11 +1189,11 @@ void LightSetInfo::InitLightSetAnims()
 						}
 					}
 					{
-						const SePtr<SeGraphNode > folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_fromSet.AsChar());   // the type guessed (a converting copy)
+						const SePtr<SeGraphNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_fromSet.AsChar());   // the type guessed (a converting copy)
 						slot->m_pFromFolder = folder.Get();
 					}
 					{
-						const SePtr<SeGraphNode > folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_toSet.AsChar());   // the type guessed (a converting copy)
+						const SePtr<SeGraphNode> folder = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(slot->m_toSet.AsChar());   // the type guessed (a converting copy)
 						slot->m_pToFolder = folder.Get();
 					}
 					++paired;
@@ -1261,7 +1238,7 @@ void LightSetInfo::InitLightSetAnims()
 	m_ready = 1;
 }
 
-// Update: for a racer with a viewport and a driver (its name goes along
+// for a racer with a viewport and a driver (its name goes along
 // for the debug text), its viewport window takes the light sets for its track distance
 // in both transition types (overridden by the debug distance when set), or, when the
 // racer forces a light set, that set.
@@ -1271,7 +1248,7 @@ void LightSetInfo::Update(Racer* racer)
 	{
 		return;
 	}
-	SePtr<SeNodeBase > window(static_cast<SeNodeBase*>(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get()));
+	SePtr<SeNodeBase> window(static_cast<SeNodeBase*>(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get()));
 	if (window.Get() == 0)
 	{
 		return;

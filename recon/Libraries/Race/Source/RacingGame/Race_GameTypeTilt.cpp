@@ -1,47 +1,45 @@
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Race_GameTypeTilt.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCarriedObject.h"
 #include "RacerCollisionSphere.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "WeaponObject.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "RacePosition.h"
 #include "SlowdownSeverity.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeArenaBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "Race_GameTypeArenaBase.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "RacerNavMarker.h"
-#include <math.h>
-#include <stdio.h>
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Water/Common/WaterManager.h"
 #include "Libraries/Water/Common/Water13SplashDefinition.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "SlPhysics/Common/Shared/SlPhysicsBody.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/eRacerEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// SlowdownSeverity is only forward declared in Types.h; it is passed as one 32-bit value.
+#include <math.h>
+#include <stdio.h>
 
 namespace
 {
@@ -57,12 +55,6 @@ namespace
 		kEvent_NewHolder = 0x80
 	};
 }
-// The host's update while running (run state 5): waiting (1) the spawn delay, then a random spawn
-// point other than the last (event 2, state 3); chasing (2) a racer within 1.5 of the object
-// scores 100 and takes it (event 0x80), the object retargets every half second, follows its
-// route and speeds up (to 10) while it cannot see its goal, slowing (to 6) while it can; carried
-// (5) until the fuse runs out: the explosion on the holder (event 8), the next spawn in 6 seconds,
-// and a tidal wave from a holder on water heading along its heading.
 
 void Race_GameTypeTilt::Reset()
 {
@@ -103,7 +95,7 @@ void Race_GameTypeTilt::UpdateGameOverCheck()
 {
 	if (m_explosionsLeft <= 0)
 	{
-		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions[0].m_racer, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(RaceHandler::m_pRacePositions[0].m_racer, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -153,8 +145,8 @@ void Race_GameTypeTilt::ProcessVehicleTovehicleCollision(Racer* a, Racer* b)
 			giver = a;
 			receiver = b;
 		}
-		if ((receiver->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) == 0 &&
-			(receiver->m_statusController.m_activeStatusMask & ::status_Shield) == 0)
+		if ((receiver->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0 &&
+			(receiver->m_statusController.m_activeStatusMask & status_Shield) == 0)
 		{
 			giver->SendNetMessage_Score(0, score);
 			Race_GameTypeBase::SendNetMessage_RaceModeEvent(receiver->m_index, kEvent_NewHolder, 0, 0);
@@ -180,7 +172,7 @@ void Race_GameTypeTilt::Explode(int racerIndex)
 
 	SlowdownSeverity severity;
 	severity.m_value = SlowdownSeverity::kSeverity_Medium;
-	WeaponObject::ApplyFullWeaponEffect(racer, ::status_SpinOut, severity);
+	WeaponObject::ApplyFullWeaponEffect(racer, status_SpinOut, severity);
 	--m_explosionsLeft;
 
 	RacerCarriedObject* const carried = static_cast<RacerCarriedObject*>(racer->m_services.GetService(ServiceHash_RACERCARRIEDOBJECT));
@@ -267,7 +259,7 @@ void Race_GameTypeTilt::UpdateNavigationMarkers()
 			{
 				continue;
 			}
-			if (racer->IsUnderAiControl() || racer->m_control == ::EControlType_Remote)
+			if (racer->IsUnderAiControl() || racer->m_control == EControlType_Remote)
 			{
 				marker->Disable(0xFFFFFFFF);
 				continue;
@@ -283,7 +275,7 @@ void Race_GameTypeTilt::UpdateNavigationMarkers()
 				{
 					Racer* const other = RaceHandler::GetCar(j);
 					if (j != i && other != 0 &&
-						(other->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) == 0)
+						(other->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0)
 					{
 						const float distance = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(other->GetPhysPosition()) - SlSimdMath::SlVec(here))).X();
 						if (distance < nearest)
@@ -319,7 +311,7 @@ void Race_GameTypeTilt::UpdateNavigationMarkers()
 		for (int i = 0; i < count; ++i)
 		{
 			Racer* const racer = RaceHandler::GetCar(i);
-			if (racer == 0 || racer->IsUnderAiControl() || racer->m_control == ::EControlType_Remote)
+			if (racer == 0 || racer->IsUnderAiControl() || racer->m_control == EControlType_Remote)
 			{
 				continue;
 			}
@@ -365,7 +357,7 @@ void Race_GameTypeTilt::SetTargetToClosest()
 	for (int i = 0; i < count; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & ::status_Shield) == 0)
+		if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)
 		{
 			const float distance = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(racer->GetPhysPosition()) - SlSimdMath::SlVec(bomb))).X();
 			if (distance < nearest)
@@ -387,6 +379,12 @@ void Race_GameTypeTilt::SetTargetToClosest()
 	}
 }
 
+// The host's update while running (run state 5): waiting (1) the spawn delay, then a random spawn
+// point other than the last (event 2, state 3); chasing (2) a racer within 1.5 of the object
+// scores 100 and takes it (event 0x80), the object retargets every half second, follows its
+// route and speeds up (to 10) while it cannot see its goal, slowing (to 6) while it can; carried
+// (5) until the fuse runs out: the explosion on the holder (event 8), the next spawn in 6 seconds,
+// and a tidal wave from a holder on water heading along its heading.
 void Race_GameTypeTilt::HostUpdate(float dt)
 {
 	if (m_ghostHitTimer > 0.0f)
@@ -477,7 +475,7 @@ void Race_GameTypeTilt::HostUpdate(float dt)
 			m_holder = -1;
 			m_bombHolder = -1;
 			m_state = TiltBombState_Delay;
-			if (holder->m_driveMode == ::eDriveMode_Boat)
+			if (holder->m_driveMode == eDriveMode_Boat)
 			{
 				holder->GetPhysicsBody();
 				float heading = 0.0f;
@@ -517,9 +515,9 @@ void Race_GameTypeTilt::RaceEventInterface(int racerIndex, int event, int, void*
 {
 	switch (event)
 	{
-	case ::eRacerEvent_Ghost:
-	case ::eRacerEvent_GhostHittable:
-	case ::eRacerEvent_Eliminated:
+	case eRacerEvent_Ghost:
+	case eRacerEvent_GhostHittable:
+	case eRacerEvent_Eliminated:
 	{
 		const Racer* const racer = RaceHandler::GetCar(racerIndex);
 		if (racer != 0)
@@ -584,7 +582,7 @@ void Race_GameTypeTilt::ModeUpdate(float deltaTime)
 		{
 			RacerStats* const stats = racer->m_pRacerStats;
 			if (stats != 0 &&
-				(racer->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) == 0)
+				(racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0)
 			{
 				stats->m_surviveTime += deltaTime;
 			}
@@ -606,7 +604,7 @@ void Race_GameTypeTilt::OnNetMessage_RaceModePosn(int, SlSimdMath::SlVector4& of
 	const SlVector4 row2 = node->m_world.row[2];
 	SlVector4 position = SlVec(offset) + node->m_world.row[3];
 	const SlVector4 start = SlVec(cYAxis) + SlVec(position);
-	const SlVector4 down = SlVec(_mm_setr_ps(0.0f, -2.0f, 0.0f, 0.0f));
+	const SlVector4 down = SlVec(0.0f, -2.0f, 0.0f, 0.0f);
 	if (m_ray.RayCast(start, down, kRayMask, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
 	{
 		const SlVector4 hit = m_ray.m_pResults->m_point;
@@ -624,16 +622,11 @@ void Race_GameTypeTilt::OnNetMessage_RaceModePosn(int, SlSimdMath::SlVector4& of
 		SlVec(row1).Store(node->m_local.row[1]);
 		SlVec(row2).Store(node->m_local.row[2]);
 		SlVec(position).Store(node->m_local.row[3]);
-		node->m_bLocalChanged = 1;
-		node->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-		}
+		node->LocalMatrixChanged();
 	}
 }
 
-// EnableGameNodes: on enable the bomb spawn points "ChaoLoc1".."ChaoLoc8" are found by tag through the manager
+// on enable the bomb spawn points "ChaoLoc1".."ChaoLoc8" are found by tag through the manager
 // (kept as SePtrs in an 8 byte slot array, with a count). The found array is reused for every tag and its first
 // node is taken each time. Always 1.
 int Race_GameTypeTilt::EnableGameNodes(unsigned int enable)
@@ -642,20 +635,20 @@ int Race_GameTypeTilt::EnableGameNodes(unsigned int enable)
 	{
 		return 1;
 	}
-	Se_TPointerArray<SeManagedNode > found;
+	Se_TPointerArray<SeManagedNode> found;
 	m_spawnPointCount = 0;
 	SeManagerBase* const manager = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0)
 	{
 		for (unsigned int i = 0; i < 8; ++i)
 		{
-			char tag[0x104];
-			sprintf_s(tag, 0x100, "ChaoLoc%i", i + 1);
+			char tag[260];
+			sprintf_s(tag, 256, "ChaoLoc%i", i + 1);
 			if (manager->FindInstancesByTag(tag, found) == 0)
 			{
 				continue;
 			}
-			const SePtr<SeInstanceTransformNode > node(static_cast<SeInstanceTransformNode*>(found[0]));
+			const SePtr<SeInstanceTransformNode> node(static_cast<SeInstanceTransformNode*>(found[0]));
 			const int slot = m_spawnPointCount;
 			m_spawnPointCount = slot + 1;
 			m_spawnNodes[slot] = node;
@@ -691,8 +684,8 @@ void Race_GameTypeTilt::CreateObject()
 	{
 		return;
 	}
-	const SePtr<SeInstanceTransformNode > object(static_cast<SeInstanceTransformNode*>(definition->Instance(0, root, 1).Get()));
-	m_pObjectNode = SePtr<SeInstanceTransformNode >(object.Get());
+	const SePtr<SeInstanceTransformNode> object(static_cast<SeInstanceTransformNode*>(definition->Instance(0, root, 1).Get()));
+	m_pObjectNode = SePtr<SeInstanceTransformNode>(object.Get());
 	m_pObjectNode->m_bInheritTransforms = 0;
 }
 
@@ -706,7 +699,7 @@ void Race_GameTypeTilt::Spawn(int point)
 	}
 	m_lastSpawn = point;
 	SlVector4 position = m_spawnNodes[point]->m_world.row[3];
-	const SlVector4 down = SlVec(_mm_setr_ps(0.0f, -2.5f, 0.0f, 0.0f));
+	const SlVector4 down = SlVec(0.0f, -2.5f, 0.0f, 0.0f);
 	if (m_ray.RayCast(position, down, kRayMask, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
 	{
 		const SlVector4 hit = m_ray.m_pResults->m_point;
@@ -725,12 +718,7 @@ void Race_GameTypeTilt::Spawn(int point)
 	SlVec(cYAxis).Store(node->m_local.row[1]);
 	SlVec(cZAxis).Store(node->m_local.row[2]);
 	SlVec(position).Store(node->m_local.row[3]);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 	m_state = TiltBombState_Waiting;
 }
 
@@ -738,7 +726,7 @@ void Race_GameTypeTilt::OnNetMessage_RaceModeEvent(int racerIndex, int event, in
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		Completed();
 		break;
 	case kEvent_Spawn:

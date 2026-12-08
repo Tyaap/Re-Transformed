@@ -1,10 +1,8 @@
 #pragma once
-// Hand-written. Where a 2D sound plays: SeAudio_WwiseManager keeps one Wwise game object per route
-// ("<name>_OutRoute<i>", m_2DObjects[13]) and gives it the controller mask of its route (kOutRouteMasks 1,
-// 0x3F, 0x3E, 2, 4, 8, 0x10, 0x20, 3, 5, 9, 0x11, 0x21 in CreateAudioObjects: bit 0 the main output, bits
-// 1-5 the speakers of controllers 1-5).
-// Known: the values and masks. Assumed: the enumerator names (the PC game only ever plays on the main
-// output).
+// Where a 2D sound plays: SeAudio_WwiseManager keeps one Wwise game object per route ("<name>_OutRoute<i>",
+// m_2DObjects[13]) and gives it the controller mask of its route (kOutRouteMasks 1, 0x3F, 0x3E, 2, 4, 8, 0x10, 0x20, 3,
+// 5, 9, 0x11, 0x21 in CreateAudioObjects: bit 0 the main output, bits 1-5 the speakers of controllers 1-5). Guessed:
+// the enumerator names (the PC game only ever plays on the main output).
 enum OutputRouting
 {
 	OutputRouting_Main = 0,

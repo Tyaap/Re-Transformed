@@ -13,11 +13,11 @@
 #include "SlSensorKeys.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlTiltSensorClasses.h"
-#include "SlInput/Common/SlTiltSensor_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlTiltSensor_Platform.h"
+#include "SlInputDevices.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlCore/Common/SlString.h"
 
@@ -25,7 +25,7 @@ struct IPortableDeviceValues;
 struct ISensor;
 struct ISensorDataReport;
 
-// the sensor map's order: the ids' bytes (an inlined memcmp)
+// the sensor map's order: the ids' bytes
 bool operator<(const GUID& a, const GUID& b)
 {
 	return memcmp(&a, &b, sizeof(GUID)) < 0;
@@ -54,7 +54,7 @@ ULONG __stdcall SlTiltSensor_Platform::Release()
 	return count;
 }
 
-// --- SlTiltSensor_Platform ---
+// SlTiltSensor_Platform
 
 HRESULT __stdcall SlTiltSensor_Platform::QueryInterface(REFIID iid, void** object)
 {
@@ -106,15 +106,14 @@ long SlTiltSensor_Platform::SetReportInterval(ISensor* sensor)
 // the sensors of a kind (0: all of them)
 int SlTiltSensor_Platform::GetSensorCount(int kind)
 {
-	const SensorMap& sensors = m_sensors;
 	if (kind == SlTiltSensorKind_Any)
 	{
-		return static_cast<int>(sensors.size());
+		return static_cast<int>(m_sensors.size());
 	}
 	int count = 0;
-	if (!sensors.empty())
+	if (!m_sensors.empty())
 	{
-		for (SensorMap::const_iterator it = sensors.begin(); it != sensors.end(); ++it)
+		for (SensorMap::const_iterator it = m_sensors.begin(); it != m_sensors.end(); ++it)
 		{
 			if (it->second.m_kind == kind)
 			{
@@ -130,10 +129,9 @@ GUID SlTiltSensor_Platform::GetSensorId(int index, int kind)
 {
 	GUID id = GUID_NULL;
 	bool found = false;
-	const SensorMap& sensors = m_sensors;
-	if (!sensors.empty())
+	if (!m_sensors.empty())
 	{
-		for (SensorMap::const_iterator it = sensors.begin(); it != sensors.end() && !found; ++it)
+		for (SensorMap::const_iterator it = m_sensors.begin(); it != m_sensors.end() && !found; ++it)
 		{
 			if (it->second.m_kind == kind || kind == SlTiltSensorKind_Any)
 			{
@@ -200,7 +198,7 @@ SlTiltSensor_Platform::~SlTiltSensor_Platform()
 	{
 		if (*it != 0)
 		{
-			delete* it;
+			delete *it;
 		}
 		it = m_types.erase(it);
 	}
@@ -242,9 +240,8 @@ long SlTiltSensor_Platform::StoreSensorProperty(GUID id, ISensor* sensor, const 
 			const SlStringT<wchar_t> wide(value.pwszVal);
 			SlStringT<char> name;
 			SlString16toSlString(wide, name);
-			SensorMap& sensors = m_sensors;
-			sensors[id].m_name = new char[0x400];
-			sprintf(sensors[id].m_name, name.AsChar(), "%s");
+			m_sensors[id].m_name = new char[1024];
+			sprintf(m_sensors[id].m_name, name.AsChar(), "%s");
 		}
 	}
 	PropVariantClear(&value);
@@ -265,11 +262,10 @@ void SlTiltSensor_Platform::SetSensorState(GUID id, int state)
 // a sensor gone: marked removed and released
 long SlTiltSensor_Platform::RemoveSensor(const GUID& id)
 {
-	SensorMap& sensors = m_sensors;
-	if (!sensors.empty())
+	if (!m_sensors.empty())
 	{
-		const SensorMap::iterator it = sensors.find(id);
-		if (it != sensors.end())
+		const SensorMap::iterator it = m_sensors.find(id);
+		if (it != m_sensors.end())
 		{
 			SetSensorState(id, SlTiltSensorState_Removed);
 			if (it->second.m_sensor != 0)
@@ -410,18 +406,15 @@ long SlTiltSensor_Platform::AddSensor(ISensor* sensor)
 		if (m_sensors.empty() || m_sensors.find(id) == m_sensors.end())
 		{
 			StoreSensorProperty(id, sensor, SENSOR_PROPERTY_FRIENDLY_NAME);
-			SlSensorDataReader* reader;
 			if (type == SENSOR_TYPE_ACCELEROMETER_3D)
 			{
 				m_sensors[id].m_kind = SlTiltSensorKind_Accelerometer;
-				reader = &m_accelerometerReader;
-				m_sensors[id].m_pReader = reader;
+				m_sensors[id].m_pReader = &m_accelerometerReader;
 			}
 			else if (type == SENSOR_TYPE_AGGREGATED_DEVICE_ORIENTATION)
 			{
 				m_sensors[id].m_kind = SlTiltSensorKind_Orientation;
-				reader = &m_orientationReader;
-				m_sensors[id].m_pReader = reader;
+				m_sensors[id].m_pReader = &m_orientationReader;
 			}
 		}
 		sensor->SetEventSink(m_pEvents);
@@ -435,7 +428,7 @@ long SlTiltSensor_Platform::AddSensor(ISensor* sensor)
 	return hr;
 }
 
-// ISensorManagerEvents::OnSensorEnter: a sensor plugged in
+// a sensor plugged in
 HRESULT __stdcall SlTiltSensor_Platform::OnSensorEnter(ISensor* sensor, SensorState)
 {
 	if (sensor == 0)

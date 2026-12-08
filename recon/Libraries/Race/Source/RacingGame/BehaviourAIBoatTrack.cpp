@@ -2,7 +2,6 @@
 #include "BehaviourAIBoatBase.h"
 #include "BehaviourAIBoatTrack.h"
 #include "Libraries/Race/Source/BehaviourBase.h"
-
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "Message.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -10,24 +9,21 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "NavTrackMarker.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "AIArmMessage.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlStuntDirection.h"
-#include <float.h>
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <float.h>
 
 // whether the boat may drift in the current speed zone
 void BehaviourAIBoatTrack::SetDriftAllowed(int allowed)
@@ -54,7 +50,7 @@ void BehaviourAIBoatTrack::OnEnter()
 
 	m_throttle = 1.0f;
 	m_speedLimit = FLT_MAX;
-	m_pBoatControls = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls;
+	m_pBoatControls = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls;
 	m_fullThrottle = 0;
 	m_timer = 0.0f;
 	m_canDrift = 1;
@@ -72,8 +68,8 @@ void BehaviourAIBoatTrack::OnEnter()
 void BehaviourAIBoatTrack::UpdateSpeed()
 {
 	const Racer* const racer = m_pRacer;
-	const float speed = static_cast<const BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody)->m_speed;
-	const float scaledTopSpeed = static_cast<float>((racer)->m_topSpeedMph * 0.44707575f);
+	const float speed = static_cast<const BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody)->m_speed;
+	const float scaledTopSpeed = static_cast<float>((racer)->m_topSpeedMph * kMphToMetresPerSecond);
 	m_brake = 0.0f;
 	if (scaledTopSpeed == 0.0f)
 	{
@@ -85,7 +81,7 @@ void BehaviourAIBoatTrack::UpdateSpeed()
 	if (speed > m_speedLimit || m_offTrack != 0)
 	{
 		// over the zone's limit (or off the track): ease off, brake when really fast
-		static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody)->m_brakeThisFrame = 1;
+		static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody)->m_brakeThisFrame = 1;
 		if (speed > 50.0f)
 		{
 			m_throttle = 0.01f;
@@ -220,7 +216,7 @@ void BehaviourAIBoatTrack::UpdateDrift()
 void BehaviourAIBoatTrack::UpdateSteeringDrift()
 {
 	using namespace SlSimdMath;
-	const SlBody* const body = m_pRacer->m_models[::eVehicleType_Boat].m_pBody;
+	const SlBody* const body = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
 	const SlVector4 up = SlVec(body->m_worldTransform.row[1]);
 	const SlVector4 position = SlVec(body->m_worldTransform.row[3]);
 	const SlVec velocity = SlVec(m_pRacer->GetLinVelocity());
@@ -228,7 +224,7 @@ void BehaviourAIBoatTrack::UpdateSteeringDrift()
 	const SlVec n = Normalise3(velocity);
 	const SlVec c = Cross3(SlVec(up), SlVec(m_targetPoint) - SlVec(position));
 	const SlVec e = SlVec::Zero() - Cross3(SlVec(up), c);
-	const float angle = -Dot3(Cross3(n, SlSimdMath::SlVec(up)), Normalise3(e)).X();
+	const float angle = -Dot3(Cross3(n, SlVec(up)), Normalise3(e)).X();
 	bool inside = false;
 	bool overSteer = false;
 	const float direction = m_pRacer->GetDriftDirection();
@@ -369,26 +365,24 @@ void BehaviourAIBoatTrack::UpdateFlippyEffect()
 
 void BehaviourAIBoatTrack::UpdateStunts()
 {
-	Racer* const racer = m_pRacer;
-	NavRacingLineTracker* const tracker = m_pTracker;
-	float toLine = static_cast<float>(static_cast<double>(m_lineOffset) - tracker->GetRacingLineOffset());
-	if (racer->IsDrifting() != 0 || racer->GetVehicleSpeedMps() < 25.0)
+	float toLine = static_cast<float>(static_cast<double>(m_lineOffset) - m_pTracker->GetRacingLineOffset());
+	if (m_pRacer->IsDrifting() != 0 || m_pRacer->GetVehicleSpeedMps() < 25.0)
 	{
 		return;
 	}
-	racer->HandleInputStunt(eStuntDirection_None);
+	m_pRacer->HandleInputStunt(eStuntDirection_None);
 	if (m_timer > 0.0f)
 	{
 		m_timer -= SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		return;
 	}
-	if (m_noOvertakeLatched == 0 || racer->GetIsPerformingStunt() != 0)
+	if (m_noOvertakeLatched == 0 || m_pRacer->GetIsPerformingStunt() != 0)
 	{
 		return;
 	}
 	SlSimdMath::SlVector4 depth;
 	SlSimdMath::SlVec(_mm_set_ps(3.0f, 3.0f, 3.0f, 3.0f)).Store(depth);
-	const SlSimdMath::SlVector4& position = racer->GetPhysPosition();
+	const SlSimdMath::SlVector4& position = m_pRacer->GetPhysPosition();
 	SlSimdMath::SlVector4 below;
 	(SlSimdMath::SlVec(position) - SlSimdMath::SlVec(g_SlVector4_YAxis) * SlSimdMath::SlVec(depth)).Store(below);
 	WaterSurfaceProperties water(1);
@@ -397,18 +391,18 @@ void BehaviourAIBoatTrack::UpdateStunts()
 		return;
 	}
 	// off either side of the racing line's width: four metres that way
-	if (racer->m_lineTracker.m_location.m_across < 0.0f)
+	if (m_pRacer->m_lineTracker.m_location.m_across < 0.0f)
 	{
 		toLine = -4.0f;
 	}
-	else if (racer->m_lineTracker.m_location.m_across > 1.0f)
+	else if (m_pRacer->m_lineTracker.m_location.m_across > 1.0f)
 	{
 		toLine = 4.0f;
 	}
-	const float side = tracker->m_location.m_across;
-	const int offTrack = tracker->IsOnTrack(0.1f, FLT_MAX, FLT_MAX) == 0;
-	const float roll = racer->GetStuntDistanceRoll();
-	const float airTime = static_cast<float>(static_cast<double>(racer->m_stuntTime) - racer->GetStuntTimeRemaining());
+	const float side = m_pTracker->m_location.m_across;
+	const int offTrack = m_pTracker->IsOnTrack(0.1f, FLT_MAX, FLT_MAX) == 0;
+	const float roll = m_pRacer->GetStuntDistanceRoll();
+	const float airTime = static_cast<float>(static_cast<double>(m_pRacer->m_stuntTime) - m_pRacer->GetStuntTimeRemaining());
 	if (fabsf(toLine) > roll || offTrack != 0)
 	{
 		if (!(airTime > 1.2f))
@@ -419,21 +413,21 @@ void BehaviourAIBoatTrack::UpdateStunts()
 		{
 			if (toLine > 0.0f && side > 0.3f)
 			{
-				racer->HandleInputStunt(eStuntDirection_Left);
+				m_pRacer->HandleInputStunt(eStuntDirection_Left);
 				m_timer = 0.1f;
 			}
 			else if (side < 0.7f)
 			{
-				racer->HandleInputStunt(eStuntDirection_Right);
+				m_pRacer->HandleInputStunt(eStuntDirection_Right);
 				m_timer = 0.1f;
 			}
 			return;
 		}
 	}
-	if (airTime > 1.2f && racer->GetIsPerformingStunt() == 0)
+	if (airTime > 1.2f && m_pRacer->GetIsPerformingStunt() == 0)
 	{
 		unsigned int random = RandGame.genrand_u32();
-		racer->HandleInputStunt(static_cast<int>((~random & 1) | eStuntDirection_Forward));
+		m_pRacer->HandleInputStunt(static_cast<int>((~random & 1) | eStuntDirection_Forward));
 		m_timer = 0.1f;
 	}
 }
@@ -458,10 +452,10 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 		location.m_across = m_trackSide;
 		location.LocalToWorldSurface();
 		m_rejoinTracker.m_location = location;
-		m_rejoinTracker.m_navObjectInfo.Setup(::eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x1144, -200.0f);
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x1144, -200.0f);
 		m_rejoinTracker.UpdatePosition(m_rejoinTracker.GetWorldPos(), 1);
 		m_rejoinTracker.m_navObjectInfo.m_objectMask = 1 << m_pRacer->m_index;
-		m_navCluster.m_typeMasks[::eNavObjectType_Rejoin] = 1 << m_pRacer->m_index;
+		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 1 << m_pRacer->m_index;
 		const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		const float left = m_lineChangeTimer - frameTime;
 		m_lineChangeTimer = left;
@@ -472,8 +466,8 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 	}
 	else
 	{
-		m_rejoinTracker.m_navObjectInfo.Setup(::eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
-		m_navCluster.m_typeMasks[::eNavObjectType_Rejoin] = 0xFFFFFFFF;
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
+		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 0xFFFFFFFF;
 		const float gap = m_nextB - m_lineOffset;
 		if (gap < 0.0f)
 		{
@@ -498,7 +492,7 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 			}
 		}
 	}
-	const float speed = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_speed;
+	const float speed = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_speed;
 	if (m_lineOffsetDirty != 0
 		|| m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers)
 	{
@@ -507,7 +501,7 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 	}
 	const float lookAhead = speed + speed;
 	m_lookAhead = static_cast<float>(10.0 > lookAhead ? 10.0 : (50.0 < lookAhead ? 50.0 : lookAhead));
-	const SlBody* const body = m_pRacer->m_models[::eVehicleType_Boat].m_pBody;
+	const SlBody* const body = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
 	const SlVector4& position = body->m_shapeTransform.row[3];
 	int onWater = 1;
 	if (m_pRacer->GetTimeInAir() > 0.02f)
@@ -531,7 +525,7 @@ void BehaviourAIBoatTrack::UpdateSteeringTarget()
 		steering = m_navCluster.m_route.GetSteeringTargetUsingMeters(target, position, m_lookAhead, &direction, 0);
 		if (onWater == 0)
 		{
-			const SlBody* const moving = m_pRacer->m_models[::eVehicleType_Boat].m_pBody;
+			const SlBody* const moving = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
 			const SlVec velocity(moving->m_velocity.m_linear);
 			const float forward = Dot3(Normalise3(velocity), SlVec(steering) - SlVec(position)).X();
 			if (!(forward > 50.0))
@@ -687,8 +681,7 @@ void BehaviourAIBoatTrack::UpdateControls()
 	UpdateStunts();
 }
 
-// 0x00837860: forwards to BehaviourAIBoatBase::OnUpdate (0x0083A100)
 void BehaviourAIBoatTrack::OnUpdate()
 {
-	this->::BehaviourAIBoatBase::OnUpdate();
+	BehaviourAIBoatBase::OnUpdate();
 }

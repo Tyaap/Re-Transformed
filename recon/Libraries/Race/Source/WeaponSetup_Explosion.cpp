@@ -1,14 +1,11 @@
-// An explosion's setup (0x24 bytes): has collision (bool), time, blast radius, reaction animation (-1..2),
-// blast repel enabled, repel strength max, repel strength min, effect parent position only (bool),
-// racer offset Y.
-// The group holds three of them: "Land", "Water" and "Air".
-// The generated classes have no members; offsets are
-// read directly. The member names are from the XML names.
+// An explosion's setup (0x24 bytes): has collision (bool), time, blast radius, reaction animation (-1..2), blast repel
+// enabled, repel strength max, repel strength min, effect parent position only (bool), racer offset Y. The group holds
+// three of them: "Land", "Water" and "Air". The member names are from the XML names.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponSetup_Explosion.h"
 #include "WeaponSetup_ExplosionGroup.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "WeaponFx.h"
 
 class SlXMLAttribute;
 

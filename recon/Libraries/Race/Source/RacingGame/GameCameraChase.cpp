@@ -1,32 +1,31 @@
 
-#include "Libraries/Race/Source/RacingGame/GameCameraComponentElevation.h"
+#include "GameCameraComponentElevation.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "GameCameraChase.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "Track.h"
-
 #include "Libraries/Race/Source/ControlScheme.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "CameraApprovalViewerSubject.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCommonClass.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include <math.h>
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "RaceHandler.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SlXMLAttribute;
 
-// the elevation values, the two impact definitions and the drift and weapon values
+// the look-steer, drift and weapon values
 GameCameraChaseDef::GameCameraChaseDef()
 {
 	m_mFYawLookSteerScale = -0.2f;
@@ -90,7 +89,7 @@ GameCameraChase::~GameCameraChase()
 	}
 }
 
-int g_GameCameraChase_UseElevation;                                   // 0x00C4E46C
+int g_GameCameraChase_UseElevation;  // 0x00C4E46C
 
 namespace
 {
@@ -99,7 +98,7 @@ namespace
 
 void GameCameraChase::OnUpdate(float dt)
 {
-	static float k_POWER = 2.5f;                                            // 0x00B96360
+	static float k_POWER = 2.5f;  // 0x00B96360
 	using namespace SlSimdMath;
 	if (m_pSubject == 0)
 	{
@@ -128,11 +127,11 @@ void GameCameraChase::OnUpdate(float dt)
 	// the drift blend
 	float driftPosition = 0.0f;
 	float driftTarget = 0.0f;
-	const bool allStar = (m_pRacer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0 &&
-		m_pRacer->GetAllStarDriveMode() != ::eDriveMode_Plane;
+	const bool allStar = (m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&
+		m_pRacer->GetAllStarDriveMode() != eDriveMode_Plane;
 	if ((m_cameraIndex == 1 || m_cameraIndex == 3) && !allStar)
 	{
-		float amount = static_cast<float>(fabsf(static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_trackRoll) / static_cast<double>(kHalfPi));
+		float amount = static_cast<float>(fabsf(static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_trackRoll) / static_cast<double>(kHalfPi));
 		amount = (amount < 0.0f ? 0.0f : (amount > 1.0f ? 1.0f : amount));
 		amount = fabsf(amount);
 		if (m_driftBlend < amount)
@@ -233,9 +232,10 @@ void GameCameraChase::OnUpdate(float dt)
 	SlVector4 eye = SlVec(sinf(yaw) * back, up, cosf(yaw) * back, 0.0f) + SlVec(target);
 
 	// the pitch of the racer's side axis
-	const SlSimdMath::SlMatrix4& transform = m_pSubject->m_transform;
+	const SlMatrix4& transform = m_pSubject->m_transform;
 	const SlVec side = Normalise3(Cross3(SlVec(m_pSubject->m_up), SlVec(transform.row[2])));
-	const float cosine = ((Dot3(SlVec(transform.row[0]), side).X()) < -1.0f ? -1.0f : ((Dot3(SlVec(transform.row[0]), side).X()) > 1.0f ? 1.0f : (Dot3(SlVec(transform.row[0]), side).X())));
+	const float cosine = ((Dot3(SlVec(transform.row[0]), side).X()) < -1.0f ? -1.0f
+		: ((Dot3(SlVec(transform.row[0]), side).X()) > 1.0f ? 1.0f : (Dot3(SlVec(transform.row[0]), side).X())));
 	const float angle = acosf(cosine);
 	const float sign = Dot3(SlVec(transform.row[1]), side).X() > 0.0f ? 1.0f : -1.0f;
 	const float pitch = ((-sign * angle / kQuarterTurn) < -1.0f ? -1.0f : ((-sign * angle / kQuarterTurn) > 1.0f ? 1.0f : (-sign * angle / kQuarterTurn)));
@@ -299,8 +299,8 @@ void GameCameraChase::OnUpdate(float dt)
 	{
 		SlInputDevice* const pad = m_pRacer->GetGamepad();
 		const ControlScheme* const scheme = m_pRacer->GetControlScheme();
-		const double right = scheme->GetInputAmount(::eControlFunction_MotionRight, pad, ::eControlButtonType_Down, 0);
-		tilt = static_cast<float>((right - scheme->GetInputAmount(::eControlFunction_MotionLeft, pad, ::eControlButtonType_Down, 0)) * 360.0f);
+		const double right = scheme->GetInputAmount(eControlFunction_MotionRight, pad, eControlButtonType_Down, 0);
+		tilt = static_cast<float>((right - scheme->GetInputAmount(eControlFunction_MotionLeft, pad, eControlButtonType_Down, 0)) * 360.0f);
 	}
 	const RacerHoverSetup::ControlSchemeSetup* const handling = m_pRacer->GetHandlingParams();
 	const float damping = (sqrtf(handling->m_tiltCameraRollStiffness) + sqrtf(handling->m_tiltCameraRollStiffness)) * handling->m_tiltCameraRollDamping;

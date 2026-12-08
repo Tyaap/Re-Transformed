@@ -26,7 +26,8 @@
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the front end sound bank and licence splash loading started (after the pre-load), waiting for them, the logo movie and touch areas started.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the front end sound bank and licence splash loading started
+	// (after the pre-load), waiting for them, the logo movie and touch areas started.
 	enum
 	{
 		kPreStep_Load = 0,
@@ -69,7 +70,7 @@ void cStartup::PostUpdate()
 
 void cStartup::Finish()
 {
-	::cTitleScreen* const title = new ::cTitleScreen();
+	cTitleScreen* const title = new cTitleScreen();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cTitleScreen", title, 3);
 }
 
@@ -79,13 +80,13 @@ void cStartup::PreUpdate()
 {
 	if (m_preUpdateStep == kPreStep_Load && GameManager::ms_pSE_RTTI_SINGLETON->IsPreLoadComplete())
 	{
-		::cFrontEndManager::StartLoadingFESoundBank();
-		g_pResourceManager->LoadResource(SlStringT<char>(kLicenceSplash), ::eResourceType_SumoTool, false);
+		cFrontEndManager::StartLoadingFESoundBank();
+		g_pResourceManager->LoadResource(SlStringT<char>(kLicenceSplash), eResourceType_SumoTool, false);
 		m_preUpdateStep = kPreStep_Loading;
 	}
 	if (m_preUpdateStep == kPreStep_Loading)
 	{
-		if (::cFrontEndManager::IsLoadingFESoundBank() != 0)
+		if (cFrontEndManager::IsLoadingFESoundBank() != 0)
 		{
 			return;
 		}
@@ -100,14 +101,16 @@ void cStartup::PreUpdate()
 		g_UsePadSlots = 1;
 		MoviePlayer2::Initialise(true);
 		MoviePlayer2::PlayMovie("logos", false);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None, OutputRouting_Main);
 		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager != 0)
 		{
-			::c3dManager::StopAllAudio();
+			c3dManager::StopAllAudio();
 		}
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, 0, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, cFrontEndManager::Button_Accept,
+			::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -117,7 +120,7 @@ void cStartup::PreUpdate()
 	}
 }
 
-ResourceList g_StartupResources;                                   // 0x00BE2528
+ResourceList g_StartupResources;  // 0x00BE2528
 
 // Update (the movie runs every frame, the timer counts real time):
 //   0  when the logo movie stops, shut it down;
@@ -148,7 +151,6 @@ void cStartup::Update()
 		}
 		break;
 	case kStep_StartLoad:
-	{
 		if (!ToolSceneManager()->IsSceneCreated(Hash("LICENCESPLASH")))
 		{
 			GetSceneManager()->CreateScene(Hash("LICENCESPLASH"), true, 0);
@@ -168,15 +170,14 @@ void cStartup::Update()
 		g_StartupResources.StartLoadResources();
 		m_timer = 0.0f;
 		m_updateStep = kStep_Loading;
-	}
-	// fall through
+		// fall through
 	case kStep_Loading:
 		if (GameManager::ms_pSE_RTTI_SINGLETON->IsResidentDataLoaded() && g_StartupResources.IsLoaded())
 		{
 			if (kMinimumLoadTime < m_timer)
 			{
 				SlDebugPrintfNoLevel("Resident Load Complete after %.2fs", static_cast<double>(m_timer));
-				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, ::eFaderOptions_OverEverything);
+				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
 				m_timer = 0.0f;
 				m_updateStep = kStep_LoadFade;
 			}
@@ -184,8 +185,8 @@ void cStartup::Update()
 		else if (before < kMinimumLoadTime && !(m_timer <= kMinimumLoadTime))
 		{
 			ToolSceneManager()->ShowScene(Hash("LOADING_ANIM_SCENE"));
-			SceneManager* const playScenes = ToolSceneManager();
-			playScenes->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), Hash("LOOP_START"),
+				Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 		}
 		break;
 	case kStep_LoadFade:
@@ -195,7 +196,7 @@ void cStartup::Update()
 			GetSceneManager()->KillScene(Hash("LICENCESPLASH"));
 			MoviePlayer2::Initialise(true);
 			MoviePlayer2::PlayMovie("drifting", false);
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_None, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_None, OutputRouting_Main);
 			SlAudio_Wwise::StopAll(0xFFFFFFFF);
 			m_timer = 0.0f;
 			m_updateStep = kStep_AttractStart;
@@ -209,7 +210,7 @@ void cStartup::Update()
 		else if (0.2f < now)
 		{
 			EmSumoToolNode::SetCurrentFadeState(0xFF000000, 0);
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0, kFadeTime, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0, kFadeTime, eFaderOptions_OverEverything);
 			m_updateStep = kStep_Attract;
 		}
 		break;
@@ -221,12 +222,12 @@ void cStartup::Update()
 			{
 				const unsigned int state = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(pad);
 				if (MoviePlayer2::IsMovieStopped() || Network_IsMatchInvite()
-					|| (((state & ::cFrontEndManager::Button_Start) != 0 || (state & ::cFrontEndManager::Button_Accept) != 0) && kMinimumLoadTime < m_timer))
+					|| (((state & cFrontEndManager::Button_Start) != 0 || (state & cFrontEndManager::Button_Accept) != 0) && kMinimumLoadTime < m_timer))
 				{
 					m_timer = 0.0f;
 					if (!MoviePlayer2::IsMovieStopped())
 					{
-						EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, ::eFaderOptions_OverEverything);
+						EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
 						m_updateStep = kStep_AttractFade;
 					}
 					else

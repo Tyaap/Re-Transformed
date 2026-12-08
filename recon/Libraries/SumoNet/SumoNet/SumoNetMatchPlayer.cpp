@@ -1,7 +1,4 @@
-// Identifiers that are not from the matched symbols
-// (m_iVote, m_iScore, m_stickers, the k* constants, parameter names) are
-// descriptive guesses; read_rankstats and the write_* functions are the console build's names. Of the five rank statistics only the first is known (the rank, averaged by
-// NetMatch::GetAverageRank); the rest are known by their order and widths in the packet.
+// The first rank statistic is the rank, averaged by NetMatch::GetAverageRank; the five are packed in order, with the widths below.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetInPacket.h"
 #include "NetOutPacket.h"

@@ -1,18 +1,14 @@
-#include "Libraries/Race/Source/RacingGame/Race_GameType_RingRace.h"
+#include "Race_GameType_RingRace.h"
 #include "Libraries/Race/Source/RaceEventHashes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "NovicePilotsAid.h"
-
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Track.h"
-
 #include "Libraries/Race/Source/TrackManager.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
@@ -20,11 +16,9 @@
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
 #include "HudMsgParam.h"
 #include "RingRaceTypes.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/TextHashes.h"
-#include <stdio.h>
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "CharacterHashes.h"
 #include "TrackHashes.h"
@@ -37,7 +31,6 @@
 #include "cFrontEndManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include <math.h>
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -47,36 +40,37 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
+#include "GameAudioManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SlCore/Common/SlColourf.h"
-#include <malloc.h>
-#include <stdlib.h>
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/RacingGame/WeaponType.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "GameStringHashes.h"
+#include "CameoObject.h"
+#include "eRaceModeEvent.h"
+#include "WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <math.h>
+#include <malloc.h>
+#include <stdlib.h>
 
 class RacePosition;
-class half;
 
 // the trailing members (from the checkpoint radius on) are left to zero
 RingRaceSetup Race_GameTypeRingRace::m_Setup = { 10.0f, 50, 5, 15.0f };  // 0x00B89CF8
@@ -91,8 +85,8 @@ namespace
 	};
 }
 
-static const char* SetupSpreadsheetRR = "GameData\\RingRace_Tuning.dat"; // 0x00B89D50  "GameData\\RingRace_Tuning.dat"
-extern const char* g_RingRace_SoundBank = "RingRace.bnk";                                    // 0x00B89D54  "RingRace.bnk"
+static const char* SetupSpreadsheetRR = "GameData\\RingRace_Tuning.dat"; // 0x00B89D50
+extern const char* g_RingRace_SoundBank = "RingRace.bnk";  // 0x00B89D54
 
 void Race_GameTypeRingRace::PopulateSetup(ExcelData* data, const char* sheet, unsigned int index)
 {
@@ -165,7 +159,7 @@ void Race_GameTypeRingRace::UpdateCurrentPositions(RacePosition* positions)
 	Race_GameTypeTrackBase::UpdateCurrentPositions(positions);
 }
 
-// 0x00768710 folded on PC with Race_GameTypeVersus::EnableGameNodes
+// 0x00768710
 int Race_GameTypeRingRace::EnableGameNodes(unsigned int enable)
 {
 	return Race_GameTypeBase::EnableGameNodes(enable) != 0;
@@ -173,9 +167,9 @@ int Race_GameTypeRingRace::EnableGameNodes(unsigned int enable)
 
 void Race_GameTypeRingRace::RaceEventInterface(int racerIndex, int event, int param, void*)
 {
-	if (RaceHandler::GetCar(racerIndex) != 0 && event == ::kRaceEvent_LapDone)
+	if (RaceHandler::GetCar(racerIndex) != 0 && event == kRaceEvent_LapDone)
 	{
-		SendNetMessage_RaceModeEvent(racerIndex, ::eRaceModeEvent_Finished, param, 0);
+		SendNetMessage_RaceModeEvent(racerIndex, eRaceModeEvent_Finished, param, 0);
 	}
 }
 
@@ -191,7 +185,7 @@ void Race_GameTypeRingRace::UpdateGameOverCheck()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		const Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0 &&
+		if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
 			racer->m_control != EControlType_AI &&
 			racer->m_control != EControlType_RemoteAI)
 		{
@@ -202,7 +196,7 @@ void Race_GameTypeRingRace::UpdateGameOverCheck()
 	{
 		return;
 	}
-	SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+	SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 }
 
 unsigned int Race_GameTypeRingRace::Succeeded(int racerIndex)
@@ -218,7 +212,7 @@ unsigned int Race_GameTypeRingRace::Succeeded(int racerIndex)
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
 	if (racer != 0)
 	{
-		return (racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0;
+		return (racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0;
 	}
 	return 0;
 }
@@ -252,7 +246,8 @@ unsigned int Race_GameTypeRingRace::UpdateMiniMapIcons(HUD::Minimap_Item* items,
 void Race_GameTypeRingRace::RacerFinished(int racerIndex)
 {
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
-	if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0 && (racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote))
+	if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
+		(racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote))
 	{
 		racer->m_pGhostLine->m_requested = 0;
 		racer->m_pRacerStats->m_finished = 1;
@@ -275,7 +270,7 @@ void Race_GameTypeRingRace::RacerFinished(int racerIndex)
 void Race_GameTypeRingRace::RacerEliminated(int racerIndex)
 {
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
-	PlayerEliminated(static_cast<unsigned int>(racerIndex), ::eFinishReason_TimeOver);
+	PlayerEliminated(static_cast<unsigned int>(racerIndex), eFinishReason_TimeOver);
 	if (racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote)
 	{
 		racer->m_pGhostLine->m_requested = 0;
@@ -326,12 +321,11 @@ void Race_GameTypeRingRace::AddRing(int index, float distance, NavRacingLineLoca
 void Race_GameTypeRingRace::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheetRR));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_RingRace_SoundBank), ::eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_RingRace_SoundBank), eResourceType_SoundBank, false);
 }
 
 // SetupLoadInit reads the tuning sheet the front end asks for (else the world tour event's sheet,
 // else "AfterBurner_RR_Tuning") for the selected difficulty and resets the mode.
-
 void Race_GameTypeRingRace::SetupLoadInit()
 {
 	ExcelData excel;
@@ -401,7 +395,7 @@ void Race_GameTypeRingRace::RingTest(int racerIndex)
 		{
 			return;
 		}
-		if (inventory->IsHoldingWeapon(0x16) == 0)
+		if (inventory->IsHoldingWeapon(kWPN_BOOST) == 0)
 		{
 			if (m_combo[racerIndex] < m_Setup.m_ringCombo)
 			{
@@ -409,7 +403,7 @@ void Race_GameTypeRingRace::RingTest(int racerIndex)
 				if (m_combo[racerIndex] == m_Setup.m_ringCombo)
 				{
 					m_combo[racerIndex] = 0;
-					if (inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 1) != 0)
+					if (inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 1) != 0)
 					{
 						const char* const text = GetSceneManager()->GetTextString(HASH_HUD_1PLAYER_P1, HASH_BOOST_ADDED);
 						Race_GameTypeBase::ShowMessageText(text, 1.0f, racerIndex, 0, 0, 1);
@@ -437,8 +431,7 @@ void Race_GameTypeRingRace::RingTest(int racerIndex)
 	RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_FLASH, racer->m_view, 0, 0);
 	const char* const text = GetSceneManager()->GetTextString(HASH_HUD_1PLAYER_P1, 0x1A8803DC);
 	Race_GameTypeBase::ShowMessageText(text, 1.0f, racerIndex, 0, 0, 1);
-	const GenHashTable_AnimationHashes reaction = HASH_React_FailedStunt;
-	racer->RequestRacerReaction(reaction, 0.0f, 1);
+	racer->RequestRacerReaction(HASH_React_FailedStunt, 0.0f, 1);
 	Announcer::PlayAnnouncerShout(HASH_RingRace_Missed, 1, 0, 2000);
 	m_combo[racerIndex] = 0;
 }
@@ -447,25 +440,23 @@ void Race_GameTypeRingRace::OnNetMessage_RaceModeEvent(int racerIndex, int event
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		m_gameOverSent = 1;
 		break;
-	case ::eRaceModeEvent_Eliminated:
+	case eRaceModeEvent_Eliminated:
 		RacerEliminated(racerIndex);
 		break;
-	case ::eRaceModeEvent_Finished:
+	case eRaceModeEvent_Finished:
 		RacerFinished(racerIndex);
 		break;
 	}
 	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racerIndex, event, value, extra);
 }
 
-// The constructor builds the ring node pointers (twenty, and three sets of four). AddRingsBetween (mapped as AddRing,
-// but it takes two ring indices and calls the real AddRing): the rings between two placed ones spread evenly over the track
-// distance between them (past the start line when the second lies behind the first: plus the start line location's line
-// length, for the first car's vehicle mode). Reset: the base reset, the race flags cleared (with one set), every ring node
-// hidden (flag 1 off) and each player's progress cleared and timer set to the initial time.
-
+// AddRingsBetween: the rings between two placed ones spread evenly over the track distance between them (past the start
+// line when the second lies behind the first: plus the start line location's line length, for the first car's vehicle
+// mode). Reset: the base reset, the race flags cleared (with one set), every ring node hidden (flag 1 off) and each
+// player's progress cleared and timer set to the initial time.
 void Race_GameTypeRingRace::AddRingsBetween(int first, int last)
 {
 	const float from = m_pRings[first].m_trackDist;
@@ -492,7 +483,6 @@ Race_GameTypeRingRace::Race_GameTypeRingRace()
 }
 
 // Every player's rings and gates leave the graph, and the ring table is freed.
-
 Race_GameTypeRingRace::~Race_GameTypeRingRace()
 {
 	for (int ring = 0; ring < 4; ++ring)
@@ -563,12 +553,11 @@ void Race_GameTypeRingRace::Reset()
 	}
 }
 
-// RingScale: a ring model placed at the ring a player is heading for (plus an index ahead):
+// a ring model placed at the ring a player is heading for (plus an index ahead):
 // the ring's matrix into the node (flagged moved; the initial copy kept in edit mode), scaled by
 // the ring radius over 19 (the checkpoint radius over 10 for checkpoints and the first and last
 // rings), times the player's blend for the fifth ring ahead; the position row is kept.
-
-void Race_GameTypeRingRace::RingScale(SePtr<SeInstanceEntityNode > model, int racerIndex, int ahead)
+void Race_GameTypeRingRace::RingScale(SePtr<SeInstanceEntityNode> model, int racerIndex, int ahead)
 {
 	using namespace SlSimdMath;
 	SeInstanceEntityNode* const node = model.Get();
@@ -593,18 +582,16 @@ void Race_GameTypeRingRace::RingScale(SePtr<SeInstanceEntityNode > model, int ra
 	node->m_bLocalChanged = 1;
 	// the scale matrix times the ring's
 	SlMatrix4& m = node->m_local;
-	MultiplyN(SlMatN(SlVec(_mm_setr_ps(scale, 0.0f, 0.0f, 0.0f)), SlVec(_mm_setr_ps(0.0f, scale, 0.0f, 0.0f)), SlVec(_mm_setr_ps(0.0f, 0.0f, scale, 0.0f)),
+	MultiplyN(SlMatN(SlVec(scale, 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale, 0.0f, 0.0f), SlVec(0.0f, 0.0f, scale, 0.0f),
 		SlVec(cWAxis)),
 		m)
 		.Store(m);
 }
 
-// ResetActual: every racer's ring progress cleared; players (not the AI kinds 7, 9 and 8) get their ring timer reset to -500,
-// the racing line fixed to their current one and their lap counter object told. Then for each of the four players the ring
-// nodes (twenty, and three more per ring, eight bytes apart) are made visible (flag 1) and shown only in that player's own
-// viewport (its render mask), and the HUD is told (message 0x3C for the player's viewport). The "somebody finished" flag is
-// cleared.
-
+// Every racer's ring progress is cleared. Each player (not AI or remote) gets its ring timer reset to -500, its racing line
+// fixed to the current one and its ghost line requested. Then for each of the four players the ring nodes (twenty, and
+// three more per ring: the checkpoint gate, start line and finish gate) are made visible (flag 1) and shown only in that
+// player's own viewport (its render mask), and its HUD health bar is hidden. The reset pending flag is cleared.
 void Race_GameTypeRingRace::ResetActual()
 {
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -701,18 +688,16 @@ void Race_GameTypeRingRace::ResetActual()
 	m_resetPending = 0;
 }
 
-// ModeUpdate (racing or counting down, with a navigation): a pending reset first. Each racer in
-// (not AI or remote, not eliminated) shows its checkpoint count the first time, then its timer
-// against the initial time (HUD 0x58); a racer up to half the track past the ring it is heading
-// for is tested against it (a checkpoint counts, the blend restarts, the next ring). While racing
-// the timers run down, and a racer out of time is eliminated (by the host in a network game).
-// Then for each player: the blend grows (twice the time step, up to 1), and the player's five
-// ring models show the next rings (the checkpoint gate instead for a checkpoint; the start line
-// and finish gate for the first and last), coloured by the add colour (the first fading in by
-// the blend; other colours on track 0xC72B3B98).
+// a pending reset first. Each racer in (not AI or remote, not eliminated) shows its checkpoint count the first time,
+// then its timer against the initial time; a racer up to half the track past the ring it is heading for is
+// tested against it (a checkpoint counts, the blend restarts, the next ring). While racing the timers run down, and a
+// racer out of time is eliminated (by the host in a network game). Then for each player: the blend grows (twice the
+// time step, up to 1), and the player's five ring models show the next rings (the checkpoint gate instead for a
+// checkpoint; the start line and finish gate for the first and last), coloured by the add colour (the first fading in
+// by the blend; other colours on the afterburner track).
 void Race_GameTypeRingRace::ModeUpdate(float dt)
 {
-	if ((RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing && RaceHandler::m_eRaceSituation != ::eRaceSituation_Countdown) || Siff::NavData::Navigation::s_pNavigation == 0)
+	if ((RaceHandler::m_eRaceSituation != eRaceSituation_Racing && RaceHandler::m_eRaceSituation != eRaceSituation_Countdown) || Siff::NavData::Navigation::s_pNavigation == 0)
 	{
 		return;
 	}
@@ -726,11 +711,12 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_control == EControlType_AI || racer->m_control == EControlType_RemoteAI || racer->m_control == EControlType_Remote) || (racer->m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+		if ((racer->m_control == EControlType_AI || racer->m_control == EControlType_RemoteAI || racer->m_control == EControlType_Remote) ||
+			(racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 		{
 			continue;
 		}
-		if (racer->m_view != Racer::kNoView && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+		if (racer->m_view != Racer::kNoView && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			if (m_checkpointCountShown == 0)
 			{
@@ -764,7 +750,7 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 				m_nextRing[i] = next + 1;
 			}
 		}
-		if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing && m_racerTimer[i] > 0.0f)
+		if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing && m_racerTimer[i] > 0.0f)
 		{
 			const float left = m_racerTimer[i] - dt;
 			m_racerTimer[i] = left;
@@ -773,7 +759,7 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 				m_racerTimer[i] = 0.0f;
 				if (!Network_IsNetworkGame() || Network_AmIHost())
 				{
-					SendNetMessage_RaceModeEvent(i, ::eRaceModeEvent_Eliminated, 0, 0);
+					SendNetMessage_RaceModeEvent(i, eRaceModeEvent_Eliminated, 0, 0);
 				}
 			}
 		}
@@ -825,7 +811,7 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 			}
 			node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			if (0 < ring && ring < m_numRings - 1 &&
-				(racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0)
+				(racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0)
 			{
 				if (m_pRings[ring].m_checkpoint != 0 && m_checkpointGates[player].Get() != 0)
 				{
@@ -902,9 +888,9 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 	}
 }
 
-void StartAnim(SePtr<SeInstanceEntityNode > entity)
+void StartAnim(SePtr<SeInstanceEntityNode> entity)
 {
-	Se_TPointerArray<SeGraphNode > streams;
+	Se_TPointerArray<SeGraphNode> streams;
 	SeGraphNodeFindVisitor visitor = { &streams };
 	entity->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < streams.GetSize(); ++i)
@@ -926,7 +912,7 @@ void StartAnim(SePtr<SeInstanceEntityNode > entity)
 	}
 }
 
-// SetupRings: from the first racer's start line. The checkpoints are the instances tagged
+// The rings are placed from the first racer's start line. The checkpoints are the instances tagged
 // "RingRaceCheckpoint", ordered by their distance along the track; the rings are the configured
 // number before each checkpoint (and after the last), the checkpoints themselves, the start and the
 // end of the track (its length). The rings between the placed ones are then filled in. Each local
@@ -943,7 +929,7 @@ void Race_GameTypeRingRace::SetupRings()
 	{
 		NavRacingLineTracker tracker;
 		const float trackLength = start->m_location.m_pLine->m_length;
-		Se_TPointerArray<SeManagedNode > checkpointNodes;
+		Se_TPointerArray<SeManagedNode> checkpointNodes;
 		SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag("RingRaceCheckpoint", checkpointNodes);
 		m_numCheckpoints = checkpointNodes.GetSize();
 		m_numRings = 0;
@@ -985,7 +971,7 @@ void Race_GameTypeRingRace::SetupRings()
 		}
 	}
 
-	SeInstanceNode* const root = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 	for (int player = 0; player < 4; ++player)
 	{
 		Racer* const racer = RaceHandler::GetCar(player);
@@ -1007,15 +993,13 @@ void Race_GameTypeRingRace::SetupRings()
 			{
 				continue;
 			}
+			SeInstanceTransformNode* const ringNode = node.Get();
+			SlSimdMath::CopyMatrix(ringNode->m_local, m_pRings[j].m_matrix);
+			ringNode->m_bLocalChanged = 1;
+			ringNode->SignalDirty();
+			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SeInstanceTransformNode* const ringNode = node.Get();
-				SlSimdMath::CopyMatrix(ringNode->m_local, m_pRings[j].m_matrix);
-				ringNode->m_bLocalChanged = 1;
-				ringNode->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(ringNode->m_initialMatrix, ringNode->m_local);
-				}
+				SlSimdMath::CopyMatrix(ringNode->m_initialMatrix, ringNode->m_local);
 			}
 			StartAnim(node);
 			if (node.Get() != 0)
@@ -1052,15 +1036,13 @@ void Race_GameTypeRingRace::SetupRings()
 			m_startLines[player] = definition->Instance(0, root, 1);
 			if (m_startLines[player].Get() != 0)
 			{
+				SeInstanceTransformNode* const ringNode = m_startLines[player].Get();
+				SlSimdMath::CopyMatrix(ringNode->m_local, m_pRings[0].m_matrix);
+				ringNode->m_bLocalChanged = 1;
+				ringNode->SignalDirty();
+				if (SeNodeBase::ms_SystemIsInEditMode != 0)
 				{
-					SeInstanceTransformNode* const ringNode = m_startLines[player].Get();
-					SlSimdMath::CopyMatrix(ringNode->m_local, m_pRings[0].m_matrix);
-					ringNode->m_bLocalChanged = 1;
-					ringNode->SignalDirty();
-					if (SeNodeBase::ms_SystemIsInEditMode != 0)
-					{
-						SlSimdMath::CopyMatrix(ringNode->m_initialMatrix, ringNode->m_local);
-					}
+					SlSimdMath::CopyMatrix(ringNode->m_initialMatrix, ringNode->m_local);
 				}
 				StartAnim(m_startLines[player]);
 				if (m_startLines[player].Get() != 0)
@@ -1076,15 +1058,13 @@ void Race_GameTypeRingRace::SetupRings()
 			m_finishGates[player] = definition->Instance(0, root, 1);
 			if (m_finishGates[player].Get() != 0)
 			{
+				SeInstanceTransformNode* const ringNode = m_finishGates[player].Get();
+				SlSimdMath::CopyMatrix(ringNode->m_local, m_pRings[m_numRings - 1].m_matrix);
+				ringNode->m_bLocalChanged = 1;
+				ringNode->SignalDirty();
+				if (SeNodeBase::ms_SystemIsInEditMode != 0)
 				{
-					SeInstanceTransformNode* const ringNode = m_finishGates[player].Get();
-					SlSimdMath::CopyMatrix(ringNode->m_local, m_pRings[m_numRings - 1].m_matrix);
-					ringNode->m_bLocalChanged = 1;
-					ringNode->SignalDirty();
-					if (SeNodeBase::ms_SystemIsInEditMode != 0)
-					{
-						SlSimdMath::CopyMatrix(ringNode->m_initialMatrix, ringNode->m_local);
-					}
+					SlSimdMath::CopyMatrix(ringNode->m_initialMatrix, ringNode->m_local);
 				}
 				StartAnim(m_finishGates[player]);
 				if (m_finishGates[player].Get() != 0)

@@ -1,16 +1,8 @@
-// The other virtuals of GameEffect (Init, Update, Render, Attach, ...) are empty bodies in other files;
-// SetDuration sits in Libraries/Race/Source/RacingGame/GameEffectAllStar.cpp; none of them belong to this
-// file.
-// Note on the destructor: after the destructor body, when bit 0 of the flag is set, the memory is freed
-// through GetGlobalAllocator.
-// The game's operator delete cannot be declared from here, so this file calls the ordinary ::operator delete instead.
-// Identifiers that are not from the matched symbols (m_isActive, m_duration, the parameter names) are
-// descriptive guesses.
 #include "SlMemory/Common/SlMemory.h"
 #include "GameEffect.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
 

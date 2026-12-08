@@ -2,7 +2,6 @@
 #include "SeParticle/Common/SeParticleAffector.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeParticle/Common/SeParticleEmitter.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -10,14 +9,13 @@
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeParticle/Common/SeParticleManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 
-// The types are in Libraries/Race/Source/RacingGame/GameEffectDriftBoostParticles.h. Not verified against the
-// running game.
+// The types are in Libraries/Race/Source/RacingGame/GameEffectDriftBoostParticles.h.
 
 namespace
 {
@@ -26,13 +24,13 @@ namespace
 	const unsigned int kNumSparks = 6;
 }
 
-extern const char* g_DriftBoostParticles_BoostDefinitions[6] = {
+extern const char* g_DriftBoostParticles_BoostDefinitions[kNumSparks] = {
 	"SeDefinitionParticleSystem_DriftBoost_01", "SeDefinitionParticleSystem_DriftBoost_02", "SeDefinitionParticleSystem_DriftBoost_03", "SeDefinitionParticleSystem_DriftBoost_04",
 	"SeDefinitionParticleSystem_DriftBoost_05", "SeDefinitionParticleSystem_DriftBoost_06"
-};         // 0x00B94374 ("SeDefinitionParticleSystem_DriftBoost_01".."_06")
-extern const char* g_DriftBoostParticles_ReadyDefinitions[3] = { "SeDefinitionParticleSystem_DriftReady_01", "SeDefinitionParticleSystem_DriftReady_02", "SeDefinitionParticleSystem_DriftReady_03" };         // 0x00B9438C ("SeDefinitionParticleSystem_DriftReady_01".."_03")
-extern const char* g_DriftBoostParticles_BuildDefinitions[3] = { "SeDefinitionParticleSystem_DriftBuild_01", "SeDefinitionParticleSystem_DriftBuild_02", "SeDefinitionParticleSystem_DriftBuild_03" };         // 0x00B94398 ("SeDefinitionParticleSystem_DriftBuild_01".."_03")
-float g_DriftBoostParticles_ReadyDelay = 0.05f;                              // 0x00B943A4 (0.05)
+};  // 0x00B94374 ("SeDefinitionParticleSystem_DriftBoost_01".."_06")
+extern const char* g_DriftBoostParticles_ReadyDefinitions[3] = { "SeDefinitionParticleSystem_DriftReady_01", "SeDefinitionParticleSystem_DriftReady_02", "SeDefinitionParticleSystem_DriftReady_03" };  // 0x00B9438C ("SeDefinitionParticleSystem_DriftReady_01".."_03")
+extern const char* g_DriftBoostParticles_BuildDefinitions[3] = { "SeDefinitionParticleSystem_DriftBuild_01", "SeDefinitionParticleSystem_DriftBuild_02", "SeDefinitionParticleSystem_DriftBuild_03" };  // 0x00B94398 ("SeDefinitionParticleSystem_DriftBuild_01".."_03")
+float g_DriftBoostParticles_ReadyDelay = 0.05f;  // 0x00B943A4 (0.05)
 
 // the instances leave the graph; the records and instances are forgotten
 void GameEffectDriftBoostParticles::Effect::Reset()
@@ -65,7 +63,7 @@ GameEffectDriftBoostParticles::~GameEffectDriftBoostParticles()
 
 // empty arrays (the instances growing by one, the records by 0x20), then reset; the records
 // follow their locators until made otherwise
-GameEffectDriftBoostParticles::Effect::Effect() : m_emitters(0, 0, 0, 0x20), m_affectors(0, 0, 0, 0x20)
+GameEffectDriftBoostParticles::Effect::Effect() : m_emitters(0, 0, 0, 32), m_affectors(0, 0, 0, 32)
 {
 	Reset();
 	m_followLocators = 1;
@@ -73,12 +71,12 @@ GameEffectDriftBoostParticles::Effect::Effect() : m_emitters(0, 0, 0, 0x20), m_a
 
 void GameEffectDriftBoostParticles::Destroy()
 {
-	for (unsigned int i = 0; i < 3; ++i)
+	for (unsigned int i = 0; i < kNumBoost; ++i)
 	{
 		m_boost[i].Reset();
 		m_drift[i].Reset();
 	}
-	for (unsigned int i = 0; i < 6; ++i)
+	for (unsigned int i = 0; i < kNumSparks; ++i)
 	{
 		m_sparks[i].Reset();
 	}
@@ -136,8 +134,7 @@ void GameEffectDriftBoostParticles::ResetEffect()
 // each affector node likewise, switched off: the children are checked against the definition
 // affector class, which no instance node derives from. The delay is
 // given to every record of an Effect made under `parent`.
-
-void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode >& locators,
+void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators,
 	SeDefinitionNode* definition, Effect& effect, unsigned int underLocators, float delay)
 {
 	using namespace SlSimdMath;
@@ -218,12 +215,7 @@ void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const S
 			const SlMat identity(g_SlMatrix4_Identity);
 			SlMatN(SlVec::Splat(inverseX) * identity.r[0], SlVec::Splat(inverseY) * identity.r[1],
 				SlVec::Splat(inverseZ) * identity.r[2], identity.r[3]).Store(instance->m_local);
-			instance->m_bLocalChanged = 1;
-			instance->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(instance->m_initialMatrix, instance->m_local);
-			}
+			instance->LocalMatrixChanged();
 		}
 		else
 		{
@@ -247,7 +239,7 @@ void GameEffectDriftBoostParticles::CreateEffect(SeInstanceNode* parent, const S
 void GameEffectDriftBoostParticles::NodeRecord::Update()
 {
 	using namespace SlSimdMath;
-	const SlSimdMath::SlMatrix4& system = m_pSystem->m_world;
+	const SlMatrix4& system = m_pSystem->m_world;
 	const SlVec r0(system.row[0]);
 	const SlVec r1(system.row[1]);
 	const SlVec r2(system.row[2]);
@@ -268,7 +260,7 @@ void GameEffectDriftBoostParticles::NodeRecord::Update()
 	Xor((SplatY(position) * SlVec(t1) + SplatX(position) * SlVec(t0) + SplatZ(position) * SlVec(t2)) * inv, SignMask()).Store(inverse.row[3]);
 	inverse.row[3].w = 1.0f;
 
-	const SlSimdMath::SlMatrix4& locator = m_pLocator->m_world;
+	const SlMatrix4& locator = m_pLocator->m_world;
 	const SlVec x = Normalise3(Transform(SlVec(locator.row[0]), inverse.AsMatrix4()));
 	const SlVec y = Normalise3(Transform(SlVec(locator.row[1]), inverse.AsMatrix4()));
 	const SlVec origin = Transform(SlVec(locator.row[3]), inverse.AsMatrix4());
@@ -276,23 +268,22 @@ void GameEffectDriftBoostParticles::NodeRecord::Update()
 	const SlVec u = Cross3(z, x);
 	const SlMatN frame(x, u, z, origin);
 
-	SlSimdMath::SlMatrix4 local;
+	SlMatrix4 local;
 	MultiplyN(m_rest, frame).Store(local);
 	local.row[3].Z() = local.row[3].Z() - m_delay;
 	SeInstanceTransformNode* const node = m_pNode;
-	SlSimdMath::CopyMatrix(node->m_local, local);
+	CopyMatrix(node->m_local, local);
 	node->m_bLocalChanged = 1;
 	node->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_pNode->m_initialMatrix, m_pNode->m_local);
+		CopyMatrix(m_pNode->m_initialMatrix, m_pNode->m_local);
 	}
 }
 
 // One group of effects at a level (0: none, else the effect at level - 1): a changed level stops
 // the shown effect and starts the new one; the shown effect's records then follow their locators
 // when its instances are not under them.
-
 void GameEffectDriftBoostParticles::UpdateEffects(Effect* effects, int level, int shown)
 {
 	if (level != shown)
@@ -377,22 +368,22 @@ void GameEffectDriftBoostParticles::Effect::ResetEffect()
 	SetMatrix(true);
 }
 
-// Init: the effects created under the node at its locators. Each drift level gets its build
+// the effects created under the node at its locators. Each drift level gets its build
 // system under the locators and its ready system following them (after the ready delay); the six
 // boost levels and the fail smoke follow the locators. The smoke's emitter and affector records
 // are then turned half a turn about z (the quaternion of a half angle of pi/2): each rest matrix
 // becomes that rotation times it.
-void GameEffectDriftBoostParticles::Init(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode >& locators)
+void GameEffectDriftBoostParticles::Init(SeInstanceNode* parent, const Se_TPointerArray<SeInstanceTransformNode>& locators)
 {
 	using namespace SlSimdMath;
-	for (unsigned int i = 0; i < 3; ++i)
+	for (unsigned int i = 0; i < kNumBoost; ++i)
 	{
 		SeDefinitionNode* const ready = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(g_DriftBoostParticles_ReadyDefinitions[i]).Get();
 		CreateEffect(parent, locators, ready, m_boost[i], 0, g_DriftBoostParticles_ReadyDelay);
 		SeDefinitionNode* const build = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(g_DriftBoostParticles_BuildDefinitions[i]).Get();
 		CreateEffect(parent, locators, build, m_drift[i], 1, 0.0f);
 	}
-	for (unsigned int i = 0; i < 6; ++i)
+	for (unsigned int i = 0; i < kNumSparks; ++i)
 	{
 		SeDefinitionNode* const boost = static_cast<SeManagerBase*>(SeParticleManager::ms_pSE_RTTI_SINGLETON)->FindDefinition(g_DriftBoostParticles_BoostDefinitions[i]).Get();
 		CreateEffect(parent, locators, boost, m_sparks[i], 0, 0.0f);
@@ -444,8 +435,6 @@ void GameEffectDriftBoostParticles::Update(unsigned int drift, unsigned int boos
 	m_boostShown = drift;
 }
 
-// the affector and emitter records go, then the instances (deleted first when the array owns
-// them) and their array
 GameEffectDriftBoostParticles::Effect::~Effect()
 {
 }

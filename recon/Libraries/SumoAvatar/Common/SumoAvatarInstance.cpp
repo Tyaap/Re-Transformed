@@ -1,26 +1,22 @@
-// An avatar (a Mii style character model): its frame counter and its world matrix. The scene
+// An avatar (a character model): its frame counter and its world matrix. The scene
 // changes are handed to the render thread as tasks on the avatar. Its scene manager task draws it.
-// The PC queues the tasks through its own copy of the task queue (SlRenderer::QueueTask).
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SumoAvatarInstance.h"
-
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-
+#include "SlMaths/Common/SlSimd.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
-
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/SumoAvatar/Common/SumoAvatarManager_Attributes.h"
+#include "SumoAvatarManager_Attributes.h"
+#include <new>
 
 void SumoAvatarInstance::OnUpdate()
 {
@@ -65,7 +61,7 @@ SumoAvatarInstance::~SumoAvatarInstance()
 // a new task in a counted reference
 SlSceneRef<SumoAvatarSceneManagerTask> SumoAvatarSceneManagerTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SumoAvatarSceneManagerTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SumoAvatarSceneManagerTask), 16);
 	return SlSceneRef<SumoAvatarSceneManagerTask>(new (memory) SumoAvatarSceneManagerTask());
 }
 
@@ -117,9 +113,7 @@ void SumoAvatarInstance::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 	m_graphFlags &= 0xFFFFFFFD;
 }
 
-// OnCreate marks the avatar (flag 0x20000), clears the updated flag (0x2000) and creates the
-// instance node. The scene task's class id is allocated on first use; processing the task renders
-// the avatar with the task's world matrix.
+// Modifies the node's base flags (DontSave, NoUpdateCallback), then runs the instance node's OnCreate.
 int SumoAvatarInstance::OnCreate()
 {
 	ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
@@ -140,8 +134,8 @@ void SumoAvatarSceneManagerTask::Process(SlRenderContext& context, unsigned int 
 	}
 }
 
-// OnUpdatedWorldMatrixTask (render thread): the avatar's task takes the new world matrix, updates
-// its sphere and gets the render flags (a hidden avatar draws in layer 0x10 only).
+// the avatar's task takes the new world matrix, updates its sphere and gets the render flags (a hidden avatar draws
+// in layer 0x10 only).
 void SumoAvatarInstance::OnUpdatedWorldMatrixTask(SlRenderContext&, void* data)
 {
 	if (m_task.Get() != 0)
@@ -162,8 +156,7 @@ void SumoAvatarInstance::OnUpdatedWorldMatrixTask(SlRenderContext&, void* data)
 	}
 }
 
-// Is: the task's own class id (its Id, inlined), then the scene entity's, then the scene object's
-// Is.
+// the task's own class id (its Id), then the scene entity's, then the scene object's.
 int SumoAvatarSceneManagerTask::Is(unsigned int id)
 {
 	if (id == static_cast<unsigned int>(SumoAvatarSceneManagerTask::Id()))

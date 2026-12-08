@@ -1,22 +1,21 @@
 #include "RacerCollisionResponseVehicleVehicle.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/RacerParams.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "Libraries/Race/Source/GameConfig.h"
-
 #include "RacerCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SlBodyTimeStep;
 
@@ -93,8 +92,8 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 		return 0;
 	}
 	point->m_ageFrames = 1;
-	if ((racerA->m_statusController.m_activeStatusMask & ::status_Immune) != 0 ||
-		(racerB->m_statusController.m_activeStatusMask & ::status_Immune) != 0)
+	if ((racerA->m_statusController.m_activeStatusMask & status_Immune) != 0 ||
+		(racerB->m_statusController.m_activeStatusMask & status_Immune) != 0)
 	{
 		racerA->SetKeepMinimalImmunity();
 		racerB->SetKeepMinimalImmunity();
@@ -108,10 +107,10 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 	const SlVec normal(point->m_normal);
 	const RacerParams* const params = GameDatabase::m_pRacerParams;
 	int level = fabsf(Dot3(SlVec(bodyA->m_shapeTransform.row[1]), normal).X()) > kLevel;
-	const RacerCollisionListener* const pushesA = racerA->GetVehicleModel(static_cast<::eVehicleTypes>(racerA->GetVehicleModelType())) == 0 ? 0
-		: racerA->GetVehicleModel(static_cast<::eVehicleTypes>(racerA->GetVehicleModelType()))->m_pListener;
-	const RacerCollisionListener* const pushesB = racerB->GetVehicleModel(static_cast<::eVehicleTypes>(racerB->GetVehicleModelType())) == 0 ? 0
-		: racerB->GetVehicleModel(static_cast<::eVehicleTypes>(racerB->GetVehicleModelType()))->m_pListener;
+	const RacerCollisionListener* const pushesA = racerA->GetVehicleModel(static_cast<eVehicleTypes>(racerA->GetVehicleModelType())) == 0 ? 0
+		: racerA->GetVehicleModel(static_cast<eVehicleTypes>(racerA->GetVehicleModelType()))->m_pListener;
+	const RacerCollisionListener* const pushesB = racerB->GetVehicleModel(static_cast<eVehicleTypes>(racerB->GetVehicleModelType())) == 0 ? 0
+		: racerB->GetVehicleModel(static_cast<eVehicleTypes>(racerB->GetVehicleModelType()))->m_pListener;
 	const int keepLevel = m_keepLevel;
 	if (level != 0 && keepLevel != 0 && Dot3(SlVec(bodyB->m_shapeTransform.row[1]), SlVec(bodyA->m_shapeTransform.row[1])).X() > kLevel)
 	{
@@ -130,15 +129,15 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 			{
 			public:
 				explicit BoxResult(SlCollisionPoint* point) : m_point(point) {}
-				virtual void AddPenetration(const SlCollisionResultInfo& info, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4& onA,
-					const SlSimdMath::SlVector4& onB)
+				virtual void AddPenetration(const SlCollisionResultInfo& info, const SlVector4&, const SlVector4& onA,
+					const SlVector4& onB)
 				{
-					SlSimdMath::InverseTransformPoint(onA, info.m_pObjectA->m_shapeTransform).Store(m_point->m_localA);
-					SlSimdMath::InverseTransformPoint(onB, info.m_pObjectB->m_shapeTransform).Store(m_point->m_localB);
+					InverseTransformPoint(onA, info.m_pObjectA->m_shapeTransform).Store(m_point->m_localA);
+					InverseTransformPoint(onB, info.m_pObjectB->m_shapeTransform).Store(m_point->m_localB);
 					m_point->UpdatePoint(1, 0);
 				}
 
-				SlCollisionPoint* m_point;                         // +0x08
+				SlCollisionPoint* m_point; // +0x08
 			};
 			BoxResult result(point);
 			SlCollisionAlgorithmData collision;
@@ -249,11 +248,11 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 	{
 		weightB *= params->m_collision.m_weight.m_slowdownWeightMul[slowdownB];
 	}
-	if ((racerA->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((racerA->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		weightA *= params->m_collision.m_weight.m_allStarPowerWeightMul;
 	}
-	if ((racerB->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((racerB->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		weightB *= params->m_collision.m_weight.m_allStarPowerWeightMul;
 	}

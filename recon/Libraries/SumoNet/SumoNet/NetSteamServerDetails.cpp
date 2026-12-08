@@ -8,17 +8,17 @@
 
 namespace
 {
-	const int kNameSize = 0x40;
+	const int kNameSize = 64;
 }
 
 void SumoNet::NetSteamServerDetails::Write(SumoNet::NetOutPacket& packet) const
 {
 	const unsigned long long server = m_serverId;
-	packet.Write(static_cast<unsigned int>(server >> 32), 0x20);
-	packet.Write(static_cast<unsigned int>(server), 0x20);
+	packet.Write(static_cast<unsigned int>(server >> 32), 32);
+	packet.Write(static_cast<unsigned int>(server), 32);
 	const unsigned long long owner = m_ownerId;
-	packet.Write(static_cast<unsigned int>(owner >> 32), 0x20);
-	packet.Write(static_cast<unsigned int>(owner), 0x20);
+	packet.Write(static_cast<unsigned int>(owner >> 32), 32);
+	packet.Write(static_cast<unsigned int>(owner), 32);
 	packet.Write(m_secure ? 1u : 0u, 1);
 	for (int i = 0; i < kNameSize; ++i)
 	{
@@ -28,11 +28,11 @@ void SumoNet::NetSteamServerDetails::Write(SumoNet::NetOutPacket& packet) const
 
 void SumoNet::NetSteamServerDetails::Read(SumoNet::NetInPacket& packet)
 {
-	const unsigned int serverHigh = static_cast<unsigned int>(packet.Read(0x20));
-	const unsigned int serverLow = static_cast<unsigned int>(packet.Read(0x20));
+	const unsigned int serverHigh = static_cast<unsigned int>(packet.Read(32));
+	const unsigned int serverLow = static_cast<unsigned int>(packet.Read(32));
 	m_serverId = static_cast<unsigned long long>(serverHigh) << 32 | serverLow;
-	const unsigned int ownerHigh = static_cast<unsigned int>(packet.Read(0x20));
-	const unsigned int ownerLow = static_cast<unsigned int>(packet.Read(0x20));
+	const unsigned int ownerHigh = static_cast<unsigned int>(packet.Read(32));
+	const unsigned int ownerLow = static_cast<unsigned int>(packet.Read(32));
 	m_ownerId = static_cast<unsigned long long>(ownerHigh) << 32 | ownerLow;
 	m_secure = packet.Read(1) != 0;
 	for (int i = 0; i < kNameSize; ++i)

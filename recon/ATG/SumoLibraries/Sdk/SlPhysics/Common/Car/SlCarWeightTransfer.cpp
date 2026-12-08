@@ -6,15 +6,14 @@
 // axle's wheels take at least the leading axle's loads.
 #include "SlMemory/Common/SlMemory.h"
 #include "CarAerodynamics.h"
-#include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
+#include "SlCarSetupSaveLoad.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-#include "SlPhysics/Common/Car/SlCarSuspension.h"
+#include "SlCarSetup.h"
+#include "SlCarSuspension.h"
 #include "SlPhysics/Common/Shared/CarWeightTransfer.h"
-#include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlCarWheel.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <math.h>
 
 void CarWeightTransfer::Reset()
@@ -114,7 +113,8 @@ void CarWeightTransfer::UpdateSuspensionForces()
 	for (unsigned int wheel = 0; wheel < 4; ++wheel)
 	{
 		const CarAerodynamics& aero = *m_pCar->m_pAerodynamics;
-		const float downforce = wheel < 2 ? (aero.GetApplyingFrontDownforce() != 0 ? 0.0f : aero.m_frontDownforce) : (aero.GetApplyingRearDownforce() != 0 ? 0.0f : aero.m_rearDownforce);
+		const float downforce = wheel < 2 ? (aero.GetApplyingFrontDownforce() != 0 ? 0.0f : aero.m_frontDownforce)
+			: (aero.GetApplyingRearDownforce() != 0 ? 0.0f : aero.m_rearDownforce);
 		const float suspension = m_pCar->m_pSuspensions[wheel]->m_localForce.Y();
 		// the load never pulls the wheel: the sum clamped at zero before it rounds
 		const float force = suspension + downforce < 0.0f ? 0.0f : suspension + downforce;

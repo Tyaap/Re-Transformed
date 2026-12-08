@@ -1,5 +1,5 @@
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
+// the members set to their defaults.
 #include "SeTimeLineManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -10,13 +10,13 @@
 #include "SlInput/Common/SlInputDevice.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 
 SeTimeLineManager::SeTimeLineManager()
 {
 }
 
-SeTimeLineManager* SeTimeLineManager::ms_pSE_RTTI_SINGLETON;                            // 0x00E9A3B8
+SeTimeLineManager* SeTimeLineManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B8
 
 SE_RTTI* SeTimeLineManager::GetSE_RTTI() const  // 0x00576820
 {
@@ -52,6 +52,6 @@ void SeTimeLineManager::SetMetaFileSerialise(unsigned int serialise)  // 0x00576
 // 0x005768C0 folded into FrontEndManager::OnOpen on PC (identical code)
 int SeTimeLineManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }

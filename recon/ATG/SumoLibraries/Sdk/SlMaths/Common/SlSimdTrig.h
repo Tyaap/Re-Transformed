@@ -1,14 +1,12 @@
 #pragma once
-// Four-lane sine and cosine (the engine's SIMD trigonometry, inlined where it is used). The angle
+// Four-lane sine and cosine (the engine's SIMD trigonometry). The angle
 // is reduced to the nearest multiple q of pi/2 (pi/2 split in two parts for precision); the
 // remainder's sine or cosine polynomial is picked by q's low bit and negated by q's second bit (the
 // cosine is the sine a quarter turn on: q + 1). Each function keeps its splatted constants as
 // function-local statics built on first use; their source vectors are header constants, so each
 // translation unit has its own copy.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlSimd.h"
 #include <emmintrin.h>
-
-class half;
 
 namespace SlSimdConst
 {

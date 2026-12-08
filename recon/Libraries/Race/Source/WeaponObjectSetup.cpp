@@ -6,7 +6,6 @@ class SlXMLAttribute;
 
 // The defaults: both sine movements default constructed, drift launch angle 0.7, no debug
 // render, collide with track edges.
-
 WeaponObjectSetup::WeaponObjectSetup()
 {
 	m_driftLaunchAngle = 0.7f;

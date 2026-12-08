@@ -1,23 +1,17 @@
-// Reset and Show(unsigned int) of both classes are not part of this decomp file.
-// Identifiers that are not from the matched symbols are descriptive guesses: the g_* globals, the k* constants (the ObjectID
-// values are the table rows the code reads; what each scene object shows is not known, so most are named by number),
-// GetSceneManager, m_fStarPowerTimeLeft, m_fStarPowerDuration, m_bHidePartsPending, SceneManager::StopObjectAnim (named by the
-// request of this file) and the parameter names. The hashes are name hashes whose strings are not known.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "ToolSceneManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "GenHashTable_HUDHashes.h"
-
 #include "HUDObject_StarBar.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace HUD
 {
 	namespace
 	{
-		// the four hashes handed to the HUDObject constructor (show pair, hide pair)
+		// animation hashes for the star power and all star icon effects
 
 		const unsigned int kHash_EnableFrom = 0xFC6DB270;       // StarBar, EnableStarPower
 		const unsigned int kHash_EnableTo = 0x6BE98721;
@@ -231,10 +225,10 @@ namespace HUD
 		m_lastValue = -1.0f;
 	}
 
-// Show: before the race proper (situation 4) the bar only remembers that it is wanted.
+	// before the race proper the bar only remembers that it is wanted.
 	void HUDObject_StarBar::Show(unsigned int how)
 	{
-		if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+		if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 		{
 			m_showPending = 1;
 			return;
@@ -242,7 +236,7 @@ namespace HUD
 		HUD::HUDObject::Show(how);
 	}
 
-// HUDObject_ModThing::Reset: the HUD object resets and its state clears.
+	// HUDObject_ModThing::Reset: the HUD object resets and its state clears.
 	void HUDObject_ModThing::Reset()
 	{
 		HUD::HUDObject::Reset();

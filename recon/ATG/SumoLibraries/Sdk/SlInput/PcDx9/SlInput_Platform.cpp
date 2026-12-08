@@ -1,15 +1,13 @@
-// The PC input layer: DirectInput 8 enumerates the attached devices, each becoming a
-// keyboard (0xA84 bytes), a mouse (0x5B4), an XInput pad (0x5AC) or a
-// DirectInput pad (0x6CC) unless a device was already made for its instance GUID.
-// Keyboards and mice are the system ones (their GUIDs, emulated ones included); pads are
-// joysticks, gamepads and the first-person devices with that subtype bit. A device that fails
-// its Init is deleted. On Windows 7 and later a ready touch screen gets a touch pad (0x584 bytes).
-// A tilt sensor (0x38 bytes) is made for the accelerometers (the
-// motion category and the 3D accelerometer type), and a touch screen or an accelerometer gets the
-// touch tilt pad (0x5BC) with the touch window registered (user32's touch functions,
-// looked up by name, and the display kept in landscape). Four menu pads are made last.
+// The PC input layer: DirectInput 8 enumerates the attached devices, each becoming a keyboard, a mouse, an XInput pad or a
+// DirectInput pad unless a device was already made for its instance GUID.
+// Keyboards and mice are the system ones (their GUIDs, emulated ones included); pads are joysticks, gamepads and the
+// first-person devices with that subtype bit. A device that fails its Init is deleted. On Windows 7 and later a ready
+// touch screen gets a touch pad. A tilt sensor is made for the accelerometers (the motion
+// category and the 3D accelerometer type), and a touch screen or an accelerometer gets the touch tilt pad
+// with the touch window registered (user32's touch functions, looked up by name, and the display kept in landscape).
+// Four menu pads are made last.
 #define DIRECTINPUT_VERSION 0x0800
-#include "SlInput/PcDx9/SlInput_Platform.h"
+#include "SlInput_Platform.h"
 #include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include "SlInput/Common/SlGamepadTouchTilt_Platform.h"
 #include "SlInput/Common/SlGamepadXbox_Platform.h"
@@ -20,8 +18,8 @@
 #include "SlInput/Common/SlMouse_Platform.h"
 #include "SlInput/Common/SlTiltSensorClasses.h"
 #include "SlInput/Common/SlTouchPad_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlCore/Common/MemAllocNew.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlInput/Common/SlSensorKeys.h"
 #include "SlCore/Common/SlStringT.h"
@@ -32,19 +30,18 @@
 #include <windows.h>
 #include "SlCore/Common/SlDebug.h"
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-SlTiltSensor_Platform* g_SlInput_Platform_tiltSensor;                   // 0x00BC5E98
-SlTouchPad_Platform* g_SlInput_Platform_touchPad;                       // 0x00BC5E9C
-SlGamepadTouchTilt_Platform* g_pTouchScreenDevice;                      // 0x00BC5EA0
+SlTiltSensor_Platform* g_SlInput_Platform_tiltSensor;  // 0x00BC5E98
+SlTouchPad_Platform* g_SlInput_Platform_touchPad;  // 0x00BC5E9C
+SlGamepadTouchTilt_Platform* g_pTouchScreenDevice;  // 0x00BC5EA0
 
-IDirectInput8A* g_SlInput_Platform_directInput;                             // 0x00BC5E90
-int g_SlInput_Platform_xinputCount;                                          // 0x00BC5E94
-FARPROC g_SlInput_Platform_SetDisplayAutoRotationPreferences;        // 0x00BC5EB4
-FARPROC g_SlInput_Platform_GetTouchInputInfo;                        // 0x00BC5EB8
-FARPROC g_SlInput_Platform_CloseTouchInputHandle;                    // 0x00BC5EBC
-FARPROC g_SlInput_Platform_RegisterTouchWindow;                      // 0x00BC5EC0
+IDirectInput8A* g_SlInput_Platform_directInput;  // 0x00BC5E90
+int g_SlInput_Platform_xinputCount;  // 0x00BC5E94
+FARPROC g_SlInput_Platform_SetDisplayAutoRotationPreferences;  // 0x00BC5EB4
+FARPROC g_SlInput_Platform_GetTouchInputInfo;  // 0x00BC5EB8
+FARPROC g_SlInput_Platform_CloseTouchInputHandle;  // 0x00BC5EBC
+FARPROC g_SlInput_Platform_RegisterTouchWindow;  // 0x00BC5EC0
 // the game window input is read for (INVALID_HANDLE_VALUE until Init)
-HWND g_SlInput_Platform_window = static_cast<HWND>(INVALID_HANDLE_VALUE);   // 0x00B14838
+HWND g_SlInput_Platform_window = static_cast<HWND>(INVALID_HANDLE_VALUE);  // 0x00B14838
 
 // the platform's touch pad and pads read
 void SlInput_Platform::Update()
@@ -188,7 +185,7 @@ void SlInput_Platform::Init()
 	if (DirectInput8Create(GetModuleHandleA(0), DIRECTINPUT_VERSION, IID_IDirectInput8A, reinterpret_cast<void**>(&g_SlInput_Platform_directInput), 0) != 0
 		|| g_SlInput_Platform_directInput == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlInput_Platform.cpp", 0x7D);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\SlInput_Platform.cpp", 125);
 		SlDebugPrintf(SlDebugLevel_Error, "SlInput_Platform::Init Could not create Direct Input interface\n");
 		return;
 	}

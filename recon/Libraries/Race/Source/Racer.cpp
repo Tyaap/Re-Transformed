@@ -1,21 +1,21 @@
 #include "SeCore/Common/SePtrBase.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
-#include "Libraries/Race/Source/AllStarSetup.h"
-#include "Libraries/Race/Source/RacerAllStarPower.h"
-#include "Libraries/Race/Source/AnimationControllerStream.h"
-#include "Libraries/Race/Source/AnimationState.h"
-#include "Libraries/Race/Source/Animator.h"
-#include "Libraries/Race/Source/BehaviourBase.h"
-#include "Libraries/Race/Source/BehaviourRespot.h"
+#include "RaceEventHashes.h"
+#include "AllStarSetup.h"
+#include "RacerAllStarPower.h"
+#include "AnimationControllerStream.h"
+#include "AnimationState.h"
+#include "Animator.h"
+#include "BehaviourBase.h"
+#include "BehaviourRespot.h"
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
 #include "SlPhysics/Common/Shared/BoatDrift.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "Libraries/Race/Source/BoostService.h"
+#include "BoostService.h"
 #include "SlPhysics/Common/Car/CarAerodynamics.h"
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-#include "Libraries/Race/Source/CarManager.h"
+#include "CarManager.h"
 #include "SlPhysics/Common/Car/CarDriveDifferential.h"
 #include "SlPhysics/Common/Car/CarDriveLine.h"
 #include "SlPhysics/Common/Car/CarGearbox.h"
@@ -23,55 +23,55 @@
 #include "SlPhysics/Common/Car/SlCarSetup.h"
 #include "SlPhysics/Common/Shared/CarWeightTransfer.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "Libraries/Race/Source/DriftBoostService.h"
-#include "Libraries/Race/Source/Driver.h"
+#include "DriftBoostService.h"
+#include "Driver.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
 #include "Libraries/Race/Source/RacingGame/GameCameraChase.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
-#include "Libraries/Race/Source/Inventory.h"
+#include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/Message.h"
-#include "Libraries/Race/Source/MessageManager.h"
-#include "Libraries/Race/Source/MotionFXRumble.h"
+#include "MessageManager.h"
+#include "MotionFXRumble.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "Libraries/Race/Source/NearMissPlane.h"
-#include "Libraries/Race/Source/NetMessage_ChangeNavLine.h"
-#include "Libraries/Race/Source/NetMessage_GenericRacer.h"
-#include "Libraries/Race/Source/NetMessage_RaceModeEvent0.h"
-#include "Libraries/Race/Source/NetMessage_RaceModeEvent1.h"
-#include "Libraries/Race/Source/NetMessage_RacerFinished.h"
-#include "Libraries/Race/Source/NetMessage_RespotRacer.h"
-#include "Libraries/Race/Source/NetMessage_StartBoostLevel.h"
-#include "Libraries/Race/Source/NetworkMethodBase.h"
+#include "NearMissPlane.h"
+#include "NetMessage_ChangeNavLine.h"
+#include "NetMessage_GenericRacer.h"
+#include "NetMessage_RaceModeEvent0.h"
+#include "NetMessage_RaceModeEvent1.h"
+#include "NetMessage_RacerFinished.h"
+#include "NetMessage_RespotRacer.h"
+#include "NetMessage_StartBoostLevel.h"
+#include "NetworkMethodBase.h"
 #include "Libraries/Race/Source/RacingGame/NovicePilotsAid.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
+#include "RaceNetMessageFactory.h"
+#include "RaceNetworkManager.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeTilt.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/RacerAnimation.h"
-#include "Libraries/Race/Source/RacerAudio.h"
+#include "RacerAudio.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionListener.h"
-#include "Libraries/Race/Source/RacerCollisionResponsePlane.h"
+#include "RacerCollisionResponsePlane.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionSphere.h"
-#include "Libraries/Race/Source/RacerEffects.h"
+#include "RacerEffects.h"
 #include "Libraries/Race/Source/RacingGame/RacerGhost.h"
 #include "Libraries/Race/Source/RacingGame/RacerHandOfGod.h"
 #include "Libraries/Race/Source/RacingGame/RacerLives.h"
 #include "Libraries/Race/Source/RacingGame/RacerPlaneUpListener.h"
 #include "Libraries/Race/Source/RacingGame/RacerReactions.h"
-#include "Libraries/Race/Source/RacerSlowdownService.h"
-#include "Libraries/Race/Source/RacerStunt.h"
+#include "RacerSlowdownService.h"
+#include "RacerStunt.h"
 #include "Libraries/Race/Source/RacingGame/RacerTransformService.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMoveService.h"
-#include "Libraries/Race/Source/GameEffectScreenPortal.h"
+#include "GameEffectScreenPortal.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeRender/Common/SeWindow.h"
-#include "Libraries/Race/Source/ServiceList.h"
+#include "ServiceList.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneDrift.h"
 #include "SlPhysics/Common/Shared/SlArcadeDriftBase.h"
@@ -80,28 +80,28 @@
 #include "SlPhysics/Common/Shared/SlCameraTrackSide.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlInput/Common/SlGamepadTouchTilt_Platform.h"
-#include "Libraries/Race/Source/StateBase.h"
-#include "Libraries/Race/Source/StateMachine.h"
-#include "Libraries/Race/Source/StatusEffect.h"
+#include "StateBase.h"
+#include "StateMachine.h"
+#include "StatusEffect.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "Libraries/Race/Source/User.h"
-#include "Libraries/Race/Source/VehicleModel.h"
-#include "Libraries/Race/Source/WeaponManager.h"
+#include "User.h"
+#include "VehicleModel.h"
+#include "WeaponManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "GameEventTypeHashes.h"
+#include "GenHashTableAnimationHashes.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "Libraries/Race/Source/RacingGame/NavRacingLineRef.h"
 #include "Libraries/Race/Source/RacingGame/RacerParamsClasses.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/SumoNet/SumoNet/NetMessage.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
@@ -110,96 +110,96 @@
 #include "SlCore/Common/SlColourf.h"
 #include "SlCore/Common/SlColour.h"
 #include "SlPhysics/Common/Car/WheelSurface.h"
-#include <math.h>
-#include <string.h>
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Libraries/Race/Source/RacingGame/AudioSwooshHashes.h"
-#include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
-#include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/RacerNetworkService.h"
-#include "Libraries/Race/Source/RacerParams.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
-#include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "GenHashTable_FruitMachineAwards.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
+#include "GameDatabase.h"
+#include "RacerNetworkService.h"
+#include "RacerParams.h"
+#include "CarRaceStats.h"
+#include "World.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "Libraries/Race/Source/AnimSequenceManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "GameConfig.h"
+#include "AnimSequenceManager.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Water/Common/WaterManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include "Libraries/Race/Source/BoostSetup.h"
+#include "SlMaths/Common/SlSimdFloat.h"
+#include "BoostSetup.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SlPhysics/Common/SlCoreDataCurve.h"
-#include "Libraries/Race/Source/NetMessage_DestroyWeapon.h"
-#include "Libraries/Race/Source/NetMessage_RacerWeaponPodCollision.h"
+#include "NetMessage_DestroyWeapon.h"
+#include "NetMessage_RacerWeaponPodCollision.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionResponsePlaneHover.h"
 #include "Libraries/Race/Source/RacingGame/RacerNavMarker.h"
 #include "SlPhysics/Common/Shared/SlArcadeDriftBaseClass.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
-#include "Libraries/Race/Source/GameInfo.h"
+#include "GameInfo.h"
 #include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SeCore/Common/SeMessageManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include <malloc.h>
-#include "Libraries/Race/Source/SuMTRand.h"
+#include "SuMTRand.h"
 #include "Libraries/Race/Source/RacingGame/JumpAssist.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/ControlScheme.h"
+#include "ControlScheme.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
-#include "Libraries/Race/Source/HUDManager.h"
+#include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_MachineGun.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "Libraries/Race/Source/VehicleScalingService.h"
-#include <new>
-#include "Libraries/Race/Source/AnimationManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "Libraries/Race/Source/NetMessage_WeaponEffect.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "VehicleScalingService.h"
+#include "AnimationManager.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "NetMessage_WeaponEffect.h"
 #include "Libraries/Water/Common/Water13Node.h"
 #include "Libraries/Race/Source/RacingGame/CameoObject.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
-#include "Libraries/Race/Source/TransformButton.h"
-#include "Libraries/Race/Source/WeaponEffect_Flippy.h"
-#include "Libraries/Race/Source/GameEffectAnimation.h"
+#include "TransformButton.h"
+#include "WeaponEffect_Flippy.h"
+#include "GameEffectAnimation.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
-#include "Libraries/Race/Source/NetCollisionManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include "Libraries/Race/Source/RaceDirector.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "NetCollisionManager.h"
+#include "SlCore/Common/MemAllocNew.h"
+#include "RaceDirector.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlStuntDirection.h"
-#include <float.h>
+#include "NetworkLogFileEvent.h"
+#include "ServiceHash.h"
+#include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/RacingGame/AnimationProcNode.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
+#include <malloc.h>
+#include <new>
+#include <float.h>
 
-float g_BoostFailEffectTime = 1.6f;                                   // 0x00B687A0
+float g_BoostFailEffectTime = 1.6f;  // 0x00B687A0
 
 namespace
 {
 	const float kFullWeight = 1.0f;
 
-	const unsigned char kAudienceChantPriority = 0x80;
+	const unsigned char kAudienceChantPriority = 128;
 
 	const double kRadToDeg = 57.29578f;
 
@@ -214,16 +214,23 @@ namespace
 
 	const unsigned int kSteerHistory_Size = 600;
 
-	float kLockTolerance = 0.025f;                // 0x00B687E0  (writable data in the original)
+	float kLockTolerance = 0.025f;  // 0x00B687E0
 
 	const unsigned int kCameoFlag_StopSpline = 0x20;
+
+	// the boost system's current (top) record, or null; looked up again at each use (name guessed)
+	const BoostLevelSetup* TopBoostLevel()
+	{
+		const unsigned int levels = g_pBoostSystemSetup->m_numLevels;
+		return levels != 0 ? &g_pBoostSystemSetup->m_levels[levels - 1] : 0;
+	}
 }
 
 // GetTickCount without <windows.h>: its SendMessage macro would rename NetMessageManager::SendMessage
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
 
-unsigned int g_EMANIMATORWATEREXPAnimMineExpANIM01Hash = FnvHashString("EM_ANIMATOR_WATER_EXP_Anim_Mine_Exp_ANIM_01");              // 0x00BCF68C
-unsigned short g_Racer_NetSessionKey;                                // 0x00BCF688
+unsigned int g_EMANIMATORWATEREXPAnimMineExpANIM01Hash = FnvHashString("EM_ANIMATOR_WATER_EXP_Anim_Mine_Exp_ANIM_01");  // 0x00BCF68C
+unsigned short g_Racer_NetSessionKey;  // 0x00BCF688
 
 void WaterSurfaceProperties::Reset()
 {
@@ -257,15 +264,15 @@ void PlaneControls::SetDrift(float value)
 {
 	m_drift = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
 }
+
 void CarControls::SetSteer(float steer)
 {
 	m_steer = steer;
 	m_steer = m_steer < -1.0f ? -1.0f : (m_steer > 1.0f ? 1.0f : m_steer);                               // stored raw, then clamped in place
 }
 
-// The other clamped control setters (RacerTransformService copies the old vehicle's inputs into
-// the new vehicle's controls with them): the car's drift, the boat's drift and four
-// of the plane's controls (named by offset).
+// The car's drift setter (RacerTransformService copies the old vehicle's inputs into the new
+// vehicle's controls with it, as with the boat's setters below).
 void CarControls::SetDrift(float drift)
 {
 	m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
@@ -275,10 +282,12 @@ void BoatControls::SetThrottle(float throttle)
 {
 	m_throttle = throttle < -1.0f ? -1.0f : (throttle > 1.0f ? 1.0f : throttle);
 }
+
 void BoatControls::SetBrake(float brake)
 {
 	m_brake = brake < -1.0f ? -1.0f : (brake > 1.0f ? 1.0f : brake);
 }
+
 void BoatControls::SetSteer(float steer)
 {
 	m_steer = steer < -1.0f ? -1.0f : (steer > 1.0f ? 1.0f : steer);
@@ -355,6 +364,7 @@ static void CarSurfaceFunction(const WheelSurfaceInput& input, WheelSurfaceResul
 	result.m_friction = 1.0f;
 	result.m_reserved = 0.0f;
 }
+
 // Guessed: FinishWaterProperties (GetWaterProperties and GetWaterProperties2 share it; the original's name is
 // unknown): the used normal, the depth below the surface and the flow split along / across the normal.
 static inline void FinishWaterProperties(const SlSimdMath::SlVector4& point, WaterSurfaceProperties& properties)
@@ -414,6 +424,7 @@ void Racer::GetWaterProperties2(const SlSimdMath::SlVector4* points, const SlSim
 		FinishWaterProperties(point, *entry);
 	}
 }
+
 int Racer::GetHandlingStat() const
 {
 	const int forced = m_handlingStatOverride;
@@ -421,7 +432,7 @@ int Racer::GetHandlingStat() const
 	{
 		return forced;
 	}
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType != eRaceType_Arena)
 	{
 		const RacerParams* const params = GameDatabase::m_pRacerParams;
 		if (params->m_classSettings.m_forceClassAllStar != 0)
@@ -456,7 +467,7 @@ void Racer::ApplyFMStatPerks()
 	}
 
 	int award = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetFruitMachineWinItemHash(static_cast<unsigned int>(m_index));
-	if (g_GameConfig.m_debugFruitMachineAward != 0 && g_GameConfig.m_debugFruitMachineAward <= 0x2C)
+	if (g_GameConfig.m_debugFruitMachineAward != 0 && g_GameConfig.m_debugFruitMachineAward <= 44)
 	{
 		award = GameDatabase::m_pFruitMachineAwardsInfo[g_GameConfig.m_debugFruitMachineAward - 1].m_nameHash;
 	}
@@ -508,7 +519,7 @@ void Racer::PreUpdate(float deltaTime)
 
 void Racer::resetSkidMarks()
 {
-	m_models[::eVehicleType_Car].resetSkidMarks();
+	m_models[eVehicleType_Car].resetSkidMarks();
 }
 
 void Racer::PostUpdate(float deltaTime)
@@ -548,11 +559,11 @@ SlSimdMath::SlVector4* Racer::GetTrackUp() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
-		return &static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_trackFrame.row[1];
-	case ::eDriveMode_Boat:
+	case eDriveMode_Plane:
+		return &static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_trackFrame.row[1];
+	case eDriveMode_Boat:
 	{
-		BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody);
+		BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody);
 		if (boat->m_waterSurface.m_found == 0)
 		{
 			return const_cast<SlSimdMath::SlVector4*>(&g_SlVector4_YAxis);
@@ -560,7 +571,7 @@ SlSimdMath::SlVector4* Racer::GetTrackUp() const
 		return &boat->m_waterSurface.m_normal;
 	}
 	default:
-		return &static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_trackUp;
+		return &static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_trackUp;
 	}
 }
 
@@ -568,12 +579,12 @@ SlBody* Racer::GetPhysicsBody()
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
-		return m_models[::eVehicleType_Plane].m_pBody;
-	case ::eDriveMode_Boat:
-		return m_models[::eVehicleType_Boat].m_pBody;
+	case eDriveMode_Plane:
+		return m_models[eVehicleType_Plane].m_pBody;
+	case eDriveMode_Boat:
+		return m_models[eVehicleType_Boat].m_pBody;
 	default:
-		return m_models[::eVehicleType_Car].m_pBody;
+		return m_models[eVehicleType_Car].m_pBody;
 	}
 }
 
@@ -607,10 +618,10 @@ int Racer::GetSurfaceType()
 	const int mode = m_driveMode;
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 	{
 		// the first wheel that touches something
-		CarPhysics* const car = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody);
+		CarPhysics* const car = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody);
 		for (unsigned int i = 0; i < 4; ++i)
 		{
 			if (car->m_pWheels[i]->m_surface != 0 && car->m_pWheels[i]->m_surfaceAssumed == 0)
@@ -620,9 +631,9 @@ int Racer::GetSurfaceType()
 		}
 		break;
 	}
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 	{
-		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody);
 		if (boat->m_waterSurface.m_found != 0)
 		{
 			return boat->m_waterSurface.m_surfaceType;
@@ -632,18 +643,19 @@ int Racer::GetSurfaceType()
 	}
 	return 0;
 }
+
 unsigned int Racer::GetSurfaceFlags()
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		const CarPhysics* const car = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody);
+		const CarPhysics* const car = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody);
 		return car->m_pWheels[3]->m_surface | car->m_pWheels[2]->m_surface |
 			car->m_pWheels[1]->m_surface | car->m_pWheels[0]->m_surface;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody);
 		if (boat->m_waterSurface.m_found != 0)
 		{
 			return boat->m_waterSurface.m_flags;
@@ -656,19 +668,20 @@ int Racer::IsDrifting() const
 {
 	const int mode = m_driveMode;
 	int drifting = 0;
-	if (mode == ::eDriveMode_Car && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
+	if (mode == eDriveMode_Car && static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 &&
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
 	{
 		drifting = 1;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		const int state = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_state;
+		const int state = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_state;
 		if (state != BoatDriftState_None && state != BoatDriftState_WaitingForWater)
 		{
 			drifting = 1;
 		}
 	}
-	if (mode == ::eDriveMode_Plane && static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_state != AeroplaneDriftState_None)
+	if (mode == eDriveMode_Plane && static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_state != AeroplaneDriftState_None)
 	{
 		drifting = 1;
 	}
@@ -707,14 +720,14 @@ void Racer::ForceEndDrift()
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->ForceEndDrift(2);
+	case eDriveMode_Car:
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->ForceEndDrift(2);
 		break;
-	case ::eDriveMode_Plane:
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.ForceEndDrift(2);
+	case eDriveMode_Plane:
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.ForceEndDrift(2);
 		break;
-	case ::eDriveMode_Boat:
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->ForceEndDrift(2);
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->ForceEndDrift(2);
 		break;
 	}
 }
@@ -723,14 +736,14 @@ void Racer::ResetDriftCounterSteer()
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_extraRate.Reset();
+	case eDriveMode_Car:
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_extraRate.Reset();
 		break;
-	case ::eDriveMode_Plane:
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_extraRate.Reset();
+	case eDriveMode_Plane:
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_extraRate.Reset();
 		break;
-	case ::eDriveMode_Boat:
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_extraRate.Reset();
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_extraRate.Reset();
 		break;
 	}
 }
@@ -740,14 +753,14 @@ int Racer::GetFailedDriftBoost()
 	int failed = 0;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		failed = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_exitReason != 0;
+	case eDriveMode_Car:
+		failed = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_exitReason != 0;
 		break;
-	case ::eDriveMode_Plane:
-		failed = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_exitReason != 0;
+	case eDriveMode_Plane:
+		failed = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_exitReason != 0;
 		break;
-	case ::eDriveMode_Boat:
-		failed = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_exitReason != 0;
+	case eDriveMode_Boat:
+		failed = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_exitReason != 0;
 		break;
 	default:
 		return 0;
@@ -763,22 +776,23 @@ float Racer::GetTotalDriftTime() const
 {
 	const int mode = m_driveMode;
 	float time = 0.0f;
-	if (mode == ::eDriveMode_Car && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
+	if (mode == eDriveMode_Car && static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 &&
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
 	{
-		time = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_totalDriftTime;
+		time = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_totalDriftTime;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		const BoatDrift* const drift = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift;
+		const BoatDrift* const drift = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift;
 		const int state = drift->m_state;
 		if (state != BoatDriftState_None && state != BoatDriftState_WaitingForWater)
 		{
 			time = drift->m_totalDriftTime;
 		}
 	}
-	if (mode == ::eDriveMode_Plane && static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_state != AeroplaneDriftState_None)
+	if (mode == eDriveMode_Plane && static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_state != AeroplaneDriftState_None)
 	{
-		time = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_totalDriftTime;
+		time = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_totalDriftTime;
 	}
 	return time;
 }
@@ -791,17 +805,17 @@ float Racer::GetDriftDirection() const
 		return direction;
 	}
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car && m_models[::eVehicleType_Car].m_pBody != 0)
+	if (mode == eDriveMode_Car && m_models[eVehicleType_Car].m_pBody != 0)
 	{
-		direction = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_driftDirection < 0.0f ? -1.0f : 1.0f;
+		direction = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_driftDirection < 0.0f ? -1.0f : 1.0f;
 	}
-	if (mode == ::eDriveMode_Boat && m_models[::eVehicleType_Boat].m_pBody != 0)
+	if (mode == eDriveMode_Boat && m_models[eVehicleType_Boat].m_pBody != 0)
 	{
-		direction = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_driftDirection < 0.0f ? -1.0f : 1.0f;
+		direction = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_driftDirection < 0.0f ? -1.0f : 1.0f;
 	}
-	if (mode == ::eDriveMode_Plane && m_models[::eVehicleType_Plane].m_pBody != 0)
+	if (mode == eDriveMode_Plane && m_models[eVehicleType_Plane].m_pBody != 0)
 	{
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_driftDirection < 0.0f ? -1.0f : 1.0f;
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_driftDirection < 0.0f ? -1.0f : 1.0f;
 	}
 	return direction;
 }
@@ -812,17 +826,17 @@ float Racer::GetLastDriftCountersteerRatio() const
 	if (IsDrifting() != 0)
 	{
 		const int mode = m_driveMode;
-		if (mode == ::eDriveMode_Car)
+		if (mode == eDriveMode_Car)
 		{
-			ratio = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_stickRate.m_ratios[0];
+			ratio = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_stickRate.m_ratios[0];
 		}
-		else if (mode == ::eDriveMode_Boat)
+		else if (mode == eDriveMode_Boat)
 		{
-			ratio = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_stickRate.m_ratios[0];
+			ratio = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_stickRate.m_ratios[0];
 		}
-		else if (mode == ::eDriveMode_Plane)
+		else if (mode == eDriveMode_Plane)
 		{
-			ratio = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_stickRate.m_ratios[0];
+			ratio = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_stickRate.m_ratios[0];
 		}
 	}
 	return ratio;
@@ -836,27 +850,27 @@ void Racer::UpdateInventory()
 		return;
 	}
 
-	const bool wasAllStar = inventory->m_context == ::inventory_context_AllStar;
+	const bool wasAllStar = inventory->m_context == inventory_context_AllStar;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 	default:
-		inventory->SetActiveContext(::inventory_context_Car);
-		inventory->SetTotalSlots(::inventory_context_Car, 1);
+		inventory->SetActiveContext(inventory_context_Car);
+		inventory->SetTotalSlots(inventory_context_Car, 1);
 		break;
-	case ::eDriveMode_Plane:
-		inventory->SetActiveContext(::inventory_context_Plane);
-		inventory->SetTotalSlots(::inventory_context_Plane, 1);
+	case eDriveMode_Plane:
+		inventory->SetActiveContext(inventory_context_Plane);
+		inventory->SetTotalSlots(inventory_context_Plane, 1);
 		break;
-	case ::eDriveMode_Boat:
-		inventory->SetActiveContext(::inventory_context_Boat);
-		inventory->SetTotalSlots(::inventory_context_Boat, 1);
+	case eDriveMode_Boat:
+		inventory->SetActiveContext(inventory_context_Boat);
+		inventory->SetTotalSlots(inventory_context_Boat, 1);
 		break;
 	}
 	if (wasAllStar)
 	{
 		// the all star context stays selected
-		inventory->SetActiveContext(::inventory_context_AllStar);
+		inventory->SetActiveContext(inventory_context_AllStar);
 	}
 }
 
@@ -864,7 +878,7 @@ void Racer::UpdateInventory()
 // state (BehaviourHuman / BehaviourRemote) and this is not forced, the game type may take it (its SetAIControl);
 // otherwise the AI state of the vehicle (the alternate form's when flag 0x200 is set) unless the
 // racer is already in it; in race type 4 BehaviourDisabled.
-void Racer::SetAIControl(::eDriveMode mode, bool force)
+void Racer::SetAIControl(eDriveMode mode, bool force)
 {
 	const StateBase* const state = m_stateMachine.m_pCurrent;
 	if (state != 0 && (state->m_id == StateID_BehaviourHuman || state->m_id == StateID_BehaviourRemote) && !force)
@@ -872,15 +886,15 @@ void Racer::SetAIControl(::eDriveMode mode, bool force)
 		return;
 	}
 	int vehicle = static_cast<int>(mode);
-	if (vehicle == ::eDriveMode_Any)
+	if (vehicle == eDriveMode_Any)
 	{
 		vehicle = m_driveMode;
 	}
-	if (RaceHandler::m_pGameType->SetAIControl(this, static_cast<::eDriveMode>(vehicle), force))
+	if (RaceHandler::m_pGameType->SetAIControl(this, static_cast<eDriveMode>(vehicle), force))
 	{
 		return;
 	}
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		m_stateMachine.ReqGoto(StateID_BehaviourDisabled);
 		return;
@@ -888,21 +902,21 @@ void Racer::SetAIControl(::eDriveMode mode, bool force)
 	const StateBase* const current = m_stateMachine.m_pCurrent;
 	const StateID currentId = current == 0 ? StateID_None : current->m_id;
 	// (each vehicle tested in turn, the low detail flag read at each test)
-	if (vehicle == ::eDriveMode_Plane)
+	if (vehicle == eDriveMode_Plane)
 	{
 		if ((currentId != StateID_BehaviourAIPlaneTrack && m_lowLod == 0) || (currentId != StateID_BehaviourAIPlaneTrackLowLod && m_lowLod != 0))
 		{
 			m_stateMachine.ReqGoto(m_lowLod != 0 ? StateID_BehaviourAIPlaneTrackLowLod : StateID_BehaviourAIPlaneTrack);
 		}
 	}
-	else if (vehicle == ::eDriveMode_Boat)
+	else if (vehicle == eDriveMode_Boat)
 	{
 		if ((currentId != StateID_BehaviourAIBoatTrack && m_lowLod == 0) || (currentId != StateID_BehaviourAIBoatTrackLowLod && m_lowLod != 0))
 		{
 			m_stateMachine.ReqGoto(m_lowLod != 0 ? StateID_BehaviourAIBoatTrackLowLod : StateID_BehaviourAIBoatTrack);
 		}
 	}
-	else if (vehicle == ::eDriveMode_Car)
+	else if (vehicle == eDriveMode_Car)
 	{
 		if ((currentId != StateID_BehaviourAICarTrack && m_lowLod == 0) || (currentId != StateID_BehaviourAICarTrackLowLod && m_lowLod != 0))
 		{
@@ -913,7 +927,7 @@ void Racer::SetAIControl(::eDriveMode mode, bool force)
 
 void Racer::SwitchToAIControl()
 {
-	SetAIControl(::eDriveMode_Any, true);
+	SetAIControl(eDriveMode_Any, true);
 }
 
 void Racer::SwitchToRemoteControl()
@@ -923,7 +937,7 @@ void Racer::SwitchToRemoteControl()
 
 void Racer::SwitchToHumanControl()
 {
-	// the game type may keep the racer under its own control (virtual slot 44)
+	// the game type may keep the racer under its own control
 	if (!RaceHandler::m_pGameType->SetHumanControl(this))
 	{
 		m_stateMachine.ReqGoto(StateID_BehaviourHuman);
@@ -933,7 +947,7 @@ void Racer::SwitchToHumanControl()
 // back to the control the racer's kind normally has (AI, remote or human)
 void Racer::SwitchToDefaultControl()
 {
-	m_statusController.ClearStatus(::status_AutoPilot);
+	m_statusController.ClearStatus(status_AutoPilot);
 	const int control = m_control;
 	if (control == EControlType_Remote || control == EControlType_RemoteAI)
 	{
@@ -942,7 +956,7 @@ void Racer::SwitchToDefaultControl()
 	}
 	if (control == EControlType_AI)
 	{
-		SetAIControl(::eDriveMode_Any, true);
+		SetAIControl(eDriveMode_Any, true);
 		return;
 	}
 	if (!RaceHandler::m_pGameType->SetHumanControl(this))
@@ -960,10 +974,10 @@ void Racer::SwitchToRollingStart()
 	}
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		m_stateMachine.ReqGoto(StateID_BehaviourRollingStartPlane);
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		m_stateMachine.ReqGoto(StateID_BehaviourRollingStartBoat);
 		break;
 	default:
@@ -972,14 +986,14 @@ void Racer::SwitchToRollingStart()
 	}
 }
 
-bool Racer::CanBeAffectedBy(::status_type status)
+bool Racer::CanBeAffectedBy(status_type status)
 {
 	// the mask re-read for each test
-	if ((status & 0x73BC86) != 0 && (m_statusController.m_activeStatusMask & 0x48) != 0)
+	if ((status & 0x73BC86) != 0 && (m_statusController.m_activeStatusMask & (status_Shield | status_AllStar)) != 0)
 	{
 		return false;
 	}
-	if ((status & 0x1000) != 0 && (m_statusController.m_activeStatusMask & 0x1000) != 0)
+	if ((status & status_Explosion) != 0 && (m_statusController.m_activeStatusMask & status_Explosion) != 0)
 	{
 		return false;
 	}
@@ -991,10 +1005,10 @@ void Racer::GetInputFlightStick(float& x, float& y)
 {
 	x = 0.0f;
 	y = 0.0f;
-	if (m_driveMode == ::eDriveMode_Plane)
+	if (m_driveMode == eDriveMode_Plane)
 	{
-		y = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_pitch;
-		x = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_roll;
+		y = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_pitch;
+		x = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_roll;
 	}
 }
 
@@ -1005,9 +1019,9 @@ void Racer::HandleInputGear(int gear)
 	{
 		net->m_gear = gear;
 	}
-	if (m_driveMode == ::eDriveMode_Car)
+	if (m_driveMode == eDriveMode_Car)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_gear = gear;
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_gear = gear;
 	}
 }
 
@@ -1042,7 +1056,7 @@ void Racer::HandleInputStunt(int direction)
 	}
 }
 
-VehicleModel* Racer::GetVehicleModel(::eVehicleTypes type)
+VehicleModel* Racer::GetVehicleModel(eVehicleTypes type)
 {
 	if (static_cast<int>(type) < 4)
 	{
@@ -1086,16 +1100,16 @@ void Racer::OnNetMessage_RacerEvent(int event, int param)
 
 	switch (event)
 	{
-	case ::eRacerEvent_Eliminated:
-		m_statusController.SetStatus(::status_Eliminated, kStatusForever);
+	case eRacerEvent_Eliminated:
+		m_statusController.SetStatus(status_Eliminated, kStatusForever);
 		if (m_keepLives == 0)
 		{
 			stats->m_finished = 1;
 		}
-		RaceHandler::RaceEventInterface(m_index, ::eRacerEvent_Eliminated, 0, 0);
+		RaceHandler::RaceEventInterface(m_index, eRacerEvent_Eliminated, 0, 0);
 		break;
 
-	case ::eRacerEvent_GhostHittable:
+	case eRacerEvent_GhostHittable:
 	{
 		RacerCollisionSphere* const sphere = static_cast<RacerCollisionSphere*>(m_services.GetService(ServiceHash_RACERCOLLISIONSPHERE));
 		if (sphere != 0 && RaceHandler::m_pGameType != 0)
@@ -1104,11 +1118,11 @@ void Racer::OnNetMessage_RacerEvent(int event, int param)
 		}
 	}
 	// fall through: the racer also becomes a ghost
-	case ::eRacerEvent_Ghost:
+	case eRacerEvent_Ghost:
 	{
-		m_statusController.SetStatus(::status_Immune, 1.5f);
-		m_statusController.SetStatus(::status_NoFlash, 1.5f);
-		m_statusController.SetStatus(::status_Ghost, kStatusForever);
+		m_statusController.SetStatus(status_Immune, 1.5f);
+		m_statusController.SetStatus(status_NoFlash, 1.5f);
+		m_statusController.SetStatus(status_Ghost, kStatusForever);
 		Inventory* const inventory = static_cast<Inventory*>(m_services.GetService(ServiceHash_INVENTORY));
 		if (inventory != 0)
 		{
@@ -1123,22 +1137,22 @@ void Racer::OnNetMessage_RacerEvent(int event, int param)
 		break;
 	}
 
-	case ::eRacerEvent_LoseLife:
-		if ((m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+	case eRacerEvent_LoseLife:
+		if ((m_statusController.m_activeStatusMask & status_AllStar) == 0)
 		{
 			RacerLives* const lives = static_cast<RacerLives*>(m_services.GetService(ServiceHash_RACERLIVES));
 			if (lives != 0)
 			{
 				lives->OnNetMessage_LoseLife();
 			}
-			RaceHandler::RaceEventInterface(m_index, ::eRacerEvent_LoseLife, param, 0);
+			RaceHandler::RaceEventInterface(m_index, eRacerEvent_LoseLife, param, 0);
 		}
 		break;
 
-	case ::eRacerEvent_GainLife:
+	case eRacerEvent_GainLife:
 	{
-		m_statusController.ClearStatus(::status_Ghost);
-		m_statusController.SetStatus(::status_Immune, GameDatabase::m_pRacerParams->m_handOfGod.m_fArenaImmunityRespot);
+		m_statusController.ClearStatus(status_Ghost);
+		m_statusController.SetStatus(status_Immune, GameDatabase::m_pRacerParams->m_handOfGod.m_fArenaImmunityRespot);
 		RacerGhost* const ghost = static_cast<RacerGhost*>(m_services.GetService(ServiceHash_RACERGHOST));
 		if (ghost != 0)
 		{
@@ -1154,7 +1168,7 @@ void Racer::OnNetMessage_RacerEvent(int event, int param)
 		{
 			lives->GainLife();
 		}
-		RaceHandler::RaceEventInterface(m_index, ::eRacerEvent_GainLife, 0, 0);
+		RaceHandler::RaceEventInterface(m_index, eRacerEvent_GainLife, 0, 0);
 		break;
 	}
 
@@ -1202,7 +1216,7 @@ void Racer::SendNetMessage_EnableAllStar()
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_EnableAllStar);
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		RaceNetDebugPrintf("Sending enable all star message...\n");
 		sender->SendMessage(message, 0);
 	}
@@ -1219,7 +1233,7 @@ void Racer::SendNetMessage_StopAllStar(unsigned int cancelled)
 	SumoNet::NetMessage* const message = factory->CreateMessage(static_cast<unsigned char>(RaceNetMessageFactory::kMessage_StopAllStar + (cancelled == 1)));
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		RaceNetDebugPrintf("Sending stop all star message...\n");
 		sender->SendMessage(message, 0);
 	}
@@ -1236,7 +1250,7 @@ void Racer::SendNetMessage_CameoHitRacer()
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_CameoHitRacer);
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		RaceNetDebugPrintf("Sending cameo hit racer message...\n");
 		sender->SendMessage(message, 0);
 	}
@@ -1259,7 +1273,7 @@ void Racer::SendNetMessage_Respot(const SlSimdMath::SlVector4& position, const S
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_RespotRacer);
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		static_cast<NetMessage_RespotRacer*>(message)->SetParameters(position, forward, up, speed, snap, flags, line, reason);
 		RaceNetDebugPrintf("Sending respot message for racer %i...\n", m_index);
 		sender->SendMessage(message, 0);
@@ -1268,14 +1282,14 @@ void Racer::SendNetMessage_Respot(const SlSimdMath::SlVector4& position, const S
 
 void Racer::SetKeepMinimalImmunity()
 {
-	if ((m_statusController.m_activeStatusMask & ::status_Immune) != 0)
+	if ((m_statusController.m_activeStatusMask & status_Immune) != 0)
 	{
-		float timeLeft = m_statusController.GetTimeLeft(::status_Immune);
+		float timeLeft = m_statusController.GetTimeLeft(status_Immune);
 		if (1.0f > timeLeft)
 		{
 			timeLeft = 1.0f;
 		}
-		m_statusController.SetStatus(::status_Immune, timeLeft);
+		m_statusController.SetStatus(status_Immune, timeLeft);
 	}
 }
 
@@ -1290,7 +1304,7 @@ void Racer::SendPerformStuntMessage(int direction)
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_PerformStunt);
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		static_cast<NetMessage_StartBoostLevel*>(message)->SetBoostLevel(direction);
 		RaceNetDebugPrintf("Sending perform stunt message...\n");
 		sender->SendMessage(message, 0);
@@ -1308,7 +1322,7 @@ void Racer::SendStartBoostLevel(int level)
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_StartBoostLevel);
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		static_cast<NetMessage_StartBoostLevel*>(message)->SetBoostLevel(level);
 		RaceNetDebugPrintf("Sending start boost level (%d) message...\n", level);
 		sender->SendMessage(message, 0);
@@ -1343,7 +1357,7 @@ unsigned int Racer::IsBoosting() const
 	return false;
 }
 
-// not one of the computer (7), remote (8) or ghost (9) kinds of racer
+// not one of the computer (7), remote (8) or remote AI (9) kinds of racer
 int Racer::IsHumanControlled() const
 {
 	const int control = m_control;
@@ -1374,15 +1388,16 @@ float Racer::GetTimeSinceLastKnownSlowdown() const
 	}
 	return time;
 }
+
 float Racer::GetCarClassSpeedMul() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		return GameDatabase::m_pRacerParams->m_classSettings.m_carClass[GetHandlingStat()];
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		return GameDatabase::m_pRacerParams->m_classSettings.m_planeClass[GetHandlingStat()];
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		return GameDatabase::m_pRacerParams->m_classSettings.m_boatClass[GetHandlingStat()];
 	}
 	return 1.0f;
@@ -1470,17 +1485,17 @@ float Racer::GetTimeInAir() const
 	float time = 0.0f;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 	{
-		const CarInAir* const air = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pInAir;
+		const CarInAir* const air = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pInAir;
 		if (!(air->m_groundTimer > 0.0f))
 		{
 			time = air->m_airTime;
 		}
 		break;
 	}
-	case ::eDriveMode_Boat:
-		time = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pInAir->m_airborneTime;
+	case eDriveMode_Boat:
+		time = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pInAir->m_airborneTime;
 		break;
 	}
 	return time;
@@ -1503,14 +1518,13 @@ void Racer::AddAnimationCallback(void (*callback)(void*, GenHashTable_AnimationH
 	}
 }
 
-// Only a GamePad player could be one; the shared "return 0" body on the PC.
+// A racer is never this kind of player: always 0.
 int Racer::IsDRCPlayer() const
 {
 	return 0;
 }
 
-// A remote racer's all-star power stopped (cancelled or run out). The function map places it in the range of
-// OnNetMessage_StartAllStar, so it has no status line of its own.
+// A remote racer's all-star power stopped (cancelled or run out).
 void Racer::OnNetMessage_StopAllStar(unsigned int cancelled)
 {
 	AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
@@ -1549,16 +1563,16 @@ unsigned int Racer::GetIsReversing() const
 {
 	const int mode = m_driveMode;
 	unsigned int reversing = 0;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
 		// gear 0 of the car's gearbox
-		reversing = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_pGearbox->m_gear == 0;
+		reversing = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_pGearbox->m_gear == 0;
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		reversing = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pMotor->m_braking;
+		reversing = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pMotor->m_braking;
 	}
-	if (mode != ::eDriveMode_Plane && m_controlFlip > -1)
+	if (mode != eDriveMode_Plane && m_controlFlip > -1)
 	{
 		reversing = reversing == 0;
 	}
@@ -1573,27 +1587,27 @@ int Racer::GetIsBraking() const
 	}
 
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
 		if (GetIsReversing() == 0 && IsDrifting() == 0)
 		{
-			const CarControls* const controls = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls;
+			const CarControls* const controls = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls;
 			if (controls->m_brakeAxis > 0.25f || controls->m_handbrakeAxis > 0.25f)
 			{
 				return 1;
 			}
 		}
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		if (GetIsReversing() == 0 && IsDrifting() == 0 && static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_brakeAxis > 0.25f)
+		if (GetIsReversing() == 0 && IsDrifting() == 0 && static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_brakeAxis > 0.25f)
 		{
 			return 1;
 		}
 	}
-	else if (mode == ::eDriveMode_Plane)
+	else if (mode == eDriveMode_Plane)
 	{
-		if (GetIsReversing() == 0 && IsDrifting() == 0 && static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_brakeAxis > 0.25f)
+		if (GetIsReversing() == 0 && IsDrifting() == 0 && static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_brakeAxis > 0.25f)
 		{
 			return 1;
 		}
@@ -1614,17 +1628,17 @@ void Racer::ClearFixedRacingLine()
 void Racer::StartStunt(unsigned int direction, float time, float strength)
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->TriggerBarrelRoll(static_cast<int>(direction), time, strength);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->TriggerBarrelRoll(static_cast<int>(direction), time, strength);
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->StartStunt(static_cast<int>(direction), time, strength);
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->StartStunt(static_cast<int>(direction), time, strength);
 	}
-	else if (mode == ::eDriveMode_Plane)
+	else if (mode == eDriveMode_Plane)
 	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->StartStunt(static_cast<int>(direction), time, strength);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->StartStunt(static_cast<int>(direction), time, strength);
 		m_pNearMissPlane->Check(0);
 	}
 }
@@ -1632,17 +1646,17 @@ void Racer::StartStunt(unsigned int direction, float time, float strength)
 int Racer::GetCurrentNumberOfStunts() const
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntsInARow;
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntsInARow;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntsInARow;
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntsInARow;
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntsInARow;
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntsInARow;
 	}
 	return 0;
 }
@@ -1650,64 +1664,62 @@ int Racer::GetCurrentNumberOfStunts() const
 unsigned int* Racer::GetStuntsCompletedArray() const
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntsCompleted;
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntsCompleted;
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntsCompleted;
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntsCompleted;
 	}
-	return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntsCompleted;
+	return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntsCompleted;
 }
 
 void Racer::ResetNumberOfStunts()
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.ResetNumStunts();
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.ResetNumStunts();
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.ResetNumStunts();
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.ResetNumStunts();
 	}
-	else if (mode == ::eDriveMode_Plane)
+	else if (mode == eDriveMode_Plane)
 	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.ResetNumStunts();
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.ResetNumStunts();
 	}
 }
 
 int Racer::GetIsPerformingStunt() const
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_performingStunt;
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_performingStunt;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_performingStunt;
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_performingStunt;
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_performingStunt;
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_performingStunt;
 	}
 	return 0;
 }
 
 // Stunts this jump: the stunt service's count for the car and the boat, the near miss count for
-// the plane. The control scheme: the pad scheme list for the racer's gamepad (found as in
-// GetGamepad) and user, entry 0 car, 1 boat, 2 plane (0x3E58 bytes each).
-
+// the plane.
 int Racer::GetNumStuntsThisJump() const
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car || mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Car || mode == eDriveMode_Boat)
 	{
 		return static_cast<RacerStunt*>(m_services.GetService(ServiceHash_RACERSTUNT))->GetNumStuntsThisJump();
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
 		return m_pNearMissPlane->m_nextChainCount;
 	}
@@ -1718,17 +1730,17 @@ int Racer::GetCanTriggerStunt() const
 {
 	const float okRatio = GameDatabase::m_pRacerParams->m_stunt.m_stuntRatioForOKTrigger;
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.GetCanTriggerStunt(okRatio);
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.GetCanTriggerStunt(okRatio);
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.GetCanTriggerStunt(okRatio);
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.GetCanTriggerStunt(okRatio);
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.GetCanTriggerStunt(okRatio);
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.GetCanTriggerStunt(okRatio);
 	}
 	return 0;
 }
@@ -1736,17 +1748,17 @@ int Racer::GetCanTriggerStunt() const
 int Racer::GetAttemptedStunts() const
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_numStunts;
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_numStunts;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_numStunts;
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_numStunts;
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_numStunts;
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_numStunts;
 	}
 	return 0;
 }
@@ -1766,22 +1778,22 @@ void Racer::GetStuntMatrix(SlSimdMath::SlMatrix4& matrix)
 	float rollLean = 0.0f;
 	float yaw = static_cast<float>(m_stuntAngles.Y() * kRadToDeg + 0.0f);
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		const CarPhysics* const car = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody);
+		const CarPhysics* const car = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody);
 		pitchLean = car->m_barrelRoll.m_pitchLean;
 		rollLean = car->m_barrelRoll.m_rollLean;
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody);
 		pitchLean = boat->m_barrelRoll.m_pitchLean;
 		rollLean = boat->m_barrelRoll.m_rollLean;
 		m_stuntRollTrim = boat->m_extraRoll;
 	}
-	else if (mode == ::eDriveMode_Plane)
+	else if (mode == eDriveMode_Plane)
 	{
-		const SlAeroplane* const plane = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody);
+		const SlAeroplane* const plane = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody);
 		pitchLean = plane->m_barrelRoll.m_pitchLean;
 		rollLean = plane->m_barrelRoll.m_rollLean;
 		m_stuntPitchTrim = plane->m_drift.m_pitchTrim;
@@ -1795,10 +1807,10 @@ void Racer::GetStuntMatrix(SlSimdMath::SlMatrix4& matrix)
 	pitch = static_cast<float>(pitch + m_stuntAngles.X() * kRadToDeg);
 	pitch = static_cast<float>(-pitch * static_cast<double>(kDegreesToRadians));
 	pitch = pitch * 0.5f;
-	q = QuaternionProduct(QuaternionAxisAngle(SlVec(g_SlVector4_XAxis), pitch), SlSimdMath::SlVec(q));
+	q = QuaternionProduct(QuaternionAxisAngle(SlVec(g_SlVector4_XAxis), pitch), SlVec(q));
 	yaw = static_cast<float>(-yaw * static_cast<double>(kDegreesToRadians));
 	yaw = yaw * 0.5f;
-	q = QuaternionProduct(QuaternionAxisAngle(SlVec(g_SlVector4_YAxis), yaw), SlSimdMath::SlVec(q));
+	q = QuaternionProduct(QuaternionAxisAngle(SlVec(g_SlVector4_YAxis), yaw), SlVec(q));
 	QuaternionStoreRows(q, matrix);
 	t3.Store(matrix.row[3]);
 	// times the translation
@@ -1820,7 +1832,7 @@ void Racer::SendNetMessage_StartAllStar()
 	SumoNet::NetMessage* const message = factory->CreateMessage(RaceNetMessageFactory::kMessage_StartAllStar);
 	if (message != 0)
 	{
-		static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+		static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 		RaceNetDebugPrintf("Sending start all star message...\n");
 		sender->SendMessage(message, 0);
 	}
@@ -1828,7 +1840,7 @@ void Racer::SendNetMessage_StartAllStar()
 
 void Racer::StopAllStarPower(unsigned int cancelled)
 {
-	if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		SendNetMessage_StopAllStar(cancelled);
 	}
@@ -2000,15 +2012,13 @@ int Racer::IsRacerCoolDownActive()
 void Racer::SetRespotPosition(const SlSimdMath::SlMatrix4& transform, unsigned int snap)
 {
 	using namespace SlSimdMath;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		m_respotGiven = 1;
-		SlVector4& facing = m_respotAxisB;
-		SlVec(transform.row[2]).Store(facing);
-		Normalise3(SlVec(facing)).Store(facing);
-		SlVector4& up = m_respotAxisA;
-		SlVec(transform.row[1]).Store(up);
-		Normalise3(SlVec(up)).Store(up);
+		SlVec(transform.row[2]).Store(m_respotAxisB);
+		Normalise3(SlVec(m_respotAxisB)).Store(m_respotAxisB);
+		SlVec(transform.row[1]).Store(m_respotAxisA);
+		Normalise3(SlVec(m_respotAxisA)).Store(m_respotAxisA);
 		m_respotBlend = 1.0f;
 		SlVec(transform.row[3]).Store(m_respotPosition);
 		return;
@@ -2049,12 +2059,12 @@ float Racer::GetStuntDistanceRoll() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntDistanceRoll;
-	case ::eDriveMode_Plane:
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntDistanceRoll;
-	case ::eDriveMode_Boat:
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntDistanceRoll;
+	case eDriveMode_Car:
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntDistanceRoll;
+	case eDriveMode_Plane:
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntDistanceRoll;
+	case eDriveMode_Boat:
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntDistanceRoll;
 	}
 	return 0.0f;
 }
@@ -2063,12 +2073,12 @@ float Racer::GetStuntTimeRemaining() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntTimeRemaining;
-	case ::eDriveMode_Plane:
-		return static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntTimeRemaining;
-	case ::eDriveMode_Boat:
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntTimeRemaining;
+	case eDriveMode_Car:
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_stuntTimeRemaining;
+	case eDriveMode_Plane:
+		return static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_stuntTimeRemaining;
+	case eDriveMode_Boat:
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_stuntTimeRemaining;
 	}
 	return 0.0f;
 }
@@ -2140,7 +2150,7 @@ float Racer::GetApproxTimeToCoverDistance(float distance, float speed)
 
 void Racer::RemoveAttachedWeapons(unsigned int kill)
 {
-	WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(this, 0x1E);
+	WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(this, kWPN_BLAST);
 	if (weapon != 0)
 	{
 		weapon->SetKill(kill);
@@ -2178,16 +2188,6 @@ int Racer::GetBigIconHash()
 		return 0;
 	}
 	return static_cast<int>(info->GetMiniMapIcon(m_driveMode));
-}
-
-namespace
-{
-	// the boost system's current (top) record, or null; looked up again at each use (name guessed)
-	const BoostLevelSetup* TopBoostLevel()
-	{
-		const unsigned int levels = g_pBoostSystemSetup->m_numLevels;
-		return levels != 0 ? &g_pBoostSystemSetup->m_levels[levels - 1] : 0;
-	}
 }
 
 // 0x006B56E0
@@ -2233,8 +2233,8 @@ void RacerSteerHistory::GetAverage(float window, float* average)
 	*average = sum / static_cast<float>(used);
 }
 
-// the racer's control scheme setup (of its hover setup): the second one with the alternative
-// controls (2) of the racer's user
+// The hover setup's control scheme for the racer's user: scheme 6 with touch controls,
+// otherwise scheme 5.
 const RacerHoverSetup::ControlSchemeSetup* Racer::GetHandlingParams() const
 {
 	const RacerHoverSetup& hover = m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_hoverSetup;
@@ -2246,8 +2246,7 @@ const RacerHoverSetup::ControlSchemeSetup* Racer::GetHandlingParams() const
 	return &hover.m_controlSchemes[5];
 }
 
-// whether the racer always shows the novice flight markers: none does on the PC (its body is the
-// shared "return 0").
+// A racer never forces the novice flight markers.
 int Racer::ForcesNoviceMarkers() const
 {
 	return 0;
@@ -2255,7 +2254,7 @@ int Racer::ForcesNoviceMarkers() const
 
 int Racer::GetWaterProperties3(const SlSimdMath::SlVector4& point, WaterSurfaceProperties& properties)
 {
-	static const SlSimdMath::SlVector4 vDepth0 = SlSimdMath::SimdFloat(0.0f);    // 0x00BCF630, guard bit 0 of 0x00BCF640
+	static const SlSimdMath::SlVector4 vDepth0 = SlSimdMath::SimdFloat(0.0f);  // 0x00BCF630, guard bit 0 of 0x00BCF640
 	return GetWaterProperties(point, SlSimdMath::SimdFloatArg(vDepth0), properties);
 }
 
@@ -2272,43 +2271,42 @@ int Racer::SetIsAlternateVersion(unsigned int alternate, unsigned int showEffect
 	const int currentModel = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
 	m_isAlternateVersion = alternate;
 
-	Driver* const driver = m_pDriver;
 	unsigned int showDriver = 0;
 	unsigned int showAlternate = 0;
 	if (alternate == 1)
 	{
 		// the driver flies alone: every vehicle is hidden
-		m_models[::eVehicleType_Car].Disable(0, 1);
-		m_models[::eVehicleType_Boat].Disable(0, 1);
-		m_models[::eVehicleType_Plane].Disable(0, 1);
-		m_models[::eVehicleType_Transform].Disable(0, 1);
-		if (driver == 0)
+		m_models[eVehicleType_Car].Disable(0, 1);
+		m_models[eVehicleType_Boat].Disable(0, 1);
+		m_models[eVehicleType_Plane].Disable(0, 1);
+		m_models[eVehicleType_Transform].Disable(0, 1);
+		if (m_pDriver == 0)
 		{
 			return 1;
 		}
-		driver->Disable(1, 0);
+		m_pDriver->Disable(1, 0);
 		showAlternate = 1;
 		showDriver = 0;
 	}
 	else
 	{
 		m_models[currentModel].Enable(0, 1);
-		if (driver == 0)
+		if (m_pDriver == 0)
 		{
 			return 1;
 		}
-		driver->Disable(0, 1);
+		m_pDriver->Disable(0, 1);
 		showAlternate = 0;
 		showDriver = 1;
 	}
-	driver->Enable(showDriver, showAlternate);
+	m_pDriver->Enable(showDriver, showAlternate);
 
 	if (showEffect != 0)
 	{
 		RacerEffects* const effects = static_cast<RacerEffects*>(m_services.GetService(ServiceHash_RACEREFFECTS));
 		if (effects != 0)
 		{
-			effects->StartTransformEffect(::eDriveMode_Car, ::eDriveMode_Boat);
+			effects->StartTransformEffect(eDriveMode_Car, eDriveMode_Boat);
 		}
 	}
 	return 1;
@@ -2319,7 +2317,7 @@ void Racer::SetMyDriver(Driver* driver)
 	m_pDriver = driver;
 	if (driver != 0)
 	{
-		const ::eVehicleTypes model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_model;
+		const eVehicleTypes model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_model;
 		m_pDriver->LinkDriverAnimatorToVehicleAnimator(
 			m_models[model].m_pAnimator);
 	}
@@ -2327,8 +2325,7 @@ void Racer::SetMyDriver(Driver* driver)
 
 void Racer::UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform)
 {
-	ServiceList& services = m_services;
-	const int index = static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
+	const int index = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
 	VehicleModel* const model = &m_models[index];
 	if (model->m_pEntity == 0)
 	{
@@ -2346,7 +2343,7 @@ void Racer::UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform)
 		const float m10 = placed.r1.X(), m11 = placed.r1.Y(), m12 = placed.r1.Z();
 		const float m20 = placed.r2.X(), m21 = placed.r2.Y(), m22 = placed.r2.Z();
 		float qx, qy, qz, qw;
-		const float trace = m22 + m00 + m11;
+		const float trace = m11 + m00 + m22;
 		if (trace > 0.0f)
 		{
 			const float s = sqrtf(trace + 1.0f);
@@ -2435,14 +2432,14 @@ void Racer::UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform)
 	((SplatY(s1) * t1 + SplatW(s1) * t3b) + (SplatZ(s1) * t2 + SplatX(s1) * t0)).Store(final.r1);
 	((SplatY(s2) * t1 + SplatW(s2) * t3b) + (SplatZ(s2) * t2 + SplatX(s2) * t0)).Store(final.r2);
 	((SplatY(s3) * t1 + SplatW(s3) * t3b) + (SplatZ(s3) * t2 + SplatX(s3) * t0)).Store(final.r3);
-	VehicleScalingService* const scaling = static_cast<VehicleScalingService*>(services.GetService(ServiceHash_VEHICLESCALINGSERVICE));
+	VehicleScalingService* const scaling = static_cast<VehicleScalingService*>(m_services.GetService(ServiceHash_VEHICLESCALINGSERVICE));
 	if (scaling != 0)
 	{
 		scaling->ApplyScale(final.AsMatrix4());
 	}
-	if (m_driveMode == ::eDriveMode_Car)
+	if (m_driveMode == eDriveMode_Car)
 	{
-		CarPhysics* const body = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody);
+		CarPhysics* body = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody);
 		const CarInAir* const contact = body->m_pInAir;
 		if (0.0f < contact->m_groundTimer || contact->m_airTime == 0.0f)
 		{
@@ -2457,7 +2454,9 @@ void Racer::UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform)
 			const float rollRear = atanf((w3->m_surfaceHeight - w2->m_surfaceHeight) * inverseTrack);
 			const float pitchRight = atanf((w1->m_surfaceHeight - w3->m_surfaceHeight) * inverseWheelBase);
 			const float pitchLeft = atanf((w0->m_surfaceHeight - w2->m_surfaceHeight) * inverseWheelBase);
-			const float average = (w1->m_surfaceHeight + w0->m_surfaceHeight + w3->m_surfaceHeight + w2->m_surfaceHeight) * 0.25f;
+			body = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody);
+			const float average = (body->m_pWheels[1]->m_surfaceHeight + body->m_pWheels[0]->m_surfaceHeight +
+				body->m_pWheels[3]->m_surfaceHeight + body->m_pWheels[2]->m_surfaceHeight) * 0.25f;
 			const unsigned int surface = GetSurfaceFlags();
 			const RacerParamsBumpySurfaces& bumps = GameDatabase::m_pRacerParams->m_bumpySurfaces;
 			float lean = 1.0f;
@@ -2498,7 +2497,7 @@ void Racer::UpdateVehiclePositions(const SlSimdMath::SlMatrix4& transform)
 			n3.Store(final.r3);
 		}
 	}
-	if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		const AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
 		if (power != 0)
@@ -2521,36 +2520,35 @@ void Racer::ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimd
 	for (int vehicle = 0; vehicle < 4; ++vehicle)
 	{
 		SlBarrelRoll saved(GetPhysicsBody());
-		// (its empty destructor is called at the end of the scope: left out)
 		if (keepBarrelRoll != 0)
 		{
-			if (vehicle == ::eDriveMode_Car)
+			if (vehicle == eDriveMode_Car)
 			{
-				saved.CopyFrom(&static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll);
+				saved.CopyFrom(&static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll);
 			}
-			else if (vehicle == ::eDriveMode_Boat)
+			else if (vehicle == eDriveMode_Boat)
 			{
-				saved.CopyFrom(&static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll);
+				saved.CopyFrom(&static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll);
 			}
-			else if (vehicle == ::eDriveMode_Plane)
+			else if (vehicle == eDriveMode_Plane)
 			{
-				saved.CopyFrom(&static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll);
+				saved.CopyFrom(&static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll);
 			}
 		}
 		m_models[vehicle].ResetAtTransform(position, matrix, flags, validate);
 		if (keepBarrelRoll != 0)
 		{
-			if (vehicle == ::eDriveMode_Car)
+			if (vehicle == eDriveMode_Car)
 			{
-				static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.CopyFrom(&saved);
+				static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.CopyFrom(&saved);
 			}
-			else if (vehicle == ::eDriveMode_Boat)
+			else if (vehicle == eDriveMode_Boat)
 			{
-				static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.CopyFrom(&saved);
+				static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.CopyFrom(&saved);
 			}
-			else if (vehicle == ::eDriveMode_Plane)
+			else if (vehicle == eDriveMode_Plane)
 			{
-				static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.CopyFrom(&saved);
+				static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.CopyFrom(&saved);
 			}
 		}
 	}
@@ -2591,7 +2589,7 @@ void Racer::ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimd
 	m_stuntRollTrim = 0.0f;
 	m_stuntPitchTrim = 0.0f;
 	m_pGameCamera->Reset();
-	RacerCollisionResponsePlane* const response = m_models[::eVehicleType_Plane].m_pListener->GetPlaneResponse();
+	RacerCollisionResponsePlane* const response = m_models[eVehicleType_Plane].m_pListener->GetPlaneResponse();
 	if (response == 0)
 	{
 		return;
@@ -2600,21 +2598,18 @@ void Racer::ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimd
 	const int mode = m_driveMode;
 	switch (mode)
 	{
-	case ::eDriveMode_Plane:
-	{
-		up = &static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_trackFrame.row[1];
+	case eDriveMode_Plane:
+		up = &static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_trackFrame.row[1];
 		break;
-	}
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 	{
-		up = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_waterSurface.m_found == 0 ? &g_SlVector4_YAxis : &static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_waterSurface.m_normal;
+		up = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_waterSurface.m_found == 0 ? &g_SlVector4_YAxis
+			: &static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_waterSurface.m_normal;
 		break;
 	}
 	default:
-	{
-		up = &static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_trackUp;
+		up = &static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_trackUp;
 		break;
-	}
 	}
 	response->m_hover.InitialiseForUse(*up);
 }
@@ -2625,14 +2620,14 @@ void Racer::OnPreIntegrate(float deltaTime)
 	VehicleModel* model;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
-		model = &m_models[::eVehicleType_Plane];
+	case eDriveMode_Plane:
+		model = &m_models[eVehicleType_Plane];
 		break;
-	case ::eDriveMode_Boat:
-		model = &m_models[::eVehicleType_Boat];
+	case eDriveMode_Boat:
+		model = &m_models[eVehicleType_Boat];
 		break;
 	default:
-		model = &m_models[::eVehicleType_Car];
+		model = &m_models[eVehicleType_Car];
 		break;
 	}
 	if (model != 0 && model->m_pListener != 0)
@@ -2645,7 +2640,7 @@ void Racer::OnPreIntegrate(float deltaTime)
 void Racer::InitialiseTransform(int transformHash)
 {
 	const unsigned int hash = static_cast<unsigned int>(transformHash);
-	if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
 		if (power == 0)
@@ -2655,67 +2650,59 @@ void Racer::InitialiseTransform(int transformHash)
 		switch (hash)
 		{
 		case HASH_TransformCar:
-		{
-			power->SetCurrentDriveMode(::eDriveMode_Car);
+			power->SetCurrentDriveMode(eDriveMode_Car);
 			break;
-		}
 		case HASH_TransformPlane:
 		{
-			power->SetCurrentDriveMode(::eDriveMode_Plane);
+			power->SetCurrentDriveMode(eDriveMode_Plane);
 			break;
 		}
 		case HASH_TransformBoat:
-		{
-			power->SetCurrentDriveMode(::eDriveMode_Boat);
+			power->SetCurrentDriveMode(eDriveMode_Boat);
 			break;
-		}
 		}
 		return;
 	}
 	switch (hash)
 	{
 	case HASH_TransformCar:
-	{
-		if (m_driveMode != ::eDriveMode_Car)
+		if (m_driveMode != eDriveMode_Car)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\Racer.cpp", 0x8F9);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\Racer.cpp", 2297);
 			SlDebugPrintf(SlDebugLevel_Info, " TransformCar");
-			m_pendingEvents |= ::eRacerEvent_TransformCar;
+			m_pendingEvents |= eRacerEvent_TransformCar;
 			if (static_cast<int>(m_view) >= 0)
 			{
-				::MessageManager::Send(MSG_TRANSFORM_CAR, this, 0, 0x10, 1);
+				::MessageManager::Send(MSG_TRANSFORM_CAR, this, 0, 16, 1);
 			}
 		}
 		break;
-	}
 	case HASH_TransformPlane:
 	{
-		if (m_driveMode != ::eDriveMode_Plane)
+		if (m_driveMode != eDriveMode_Plane)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\Racer.cpp", 0x906);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\Racer.cpp", 2310);
 			SlDebugPrintf(SlDebugLevel_Info, " TransformPlane");
-			m_pendingEvents |= ::eRacerEvent_TransformPlane;
+			m_pendingEvents |= eRacerEvent_TransformPlane;
 			if (static_cast<int>(m_view) >= 0)
 			{
-				::MessageManager::Send(MSG_TRANSFORM_PLANE, this, 0, 0x10, 1);
+				::MessageManager::Send(MSG_TRANSFORM_PLANE, this, 0, 16, 1);
 			}
 		}
 		break;
 	}
 	case HASH_TransformBoat:
-	{
-		if (m_driveMode != ::eDriveMode_Boat)
+		if (m_driveMode != eDriveMode_Boat)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\Racer.cpp", 0x913);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\Racer.cpp", 2323);
 			SlDebugPrintf(SlDebugLevel_Info, " TransformBoat");
-			m_pendingEvents |= ::eRacerEvent_TransformBoat;
+			m_pendingEvents |= eRacerEvent_TransformBoat;
 			if (static_cast<int>(m_view) >= 0)
 			{
-				::MessageManager::Send(MSG_TRANSFORM_BOAT, this, 0, 0x10, 1);
+				::MessageManager::Send(MSG_TRANSFORM_BOAT, this, 0, 16, 1);
 			}
 		}
 		break;
-	}
 	}
 }
 
@@ -2758,9 +2745,9 @@ int Racer::GetTransformVehicleType()
 
 void Racer::HandleTransformEvents()
 {
-	if ((m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+	if ((m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 	{
-		m_pendingEvents &= ~::eRacerEvent_TransformAll;
+		m_pendingEvents &= ~eRacerEvent_TransformAll;
 		return;
 	}
 	if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_state != RacerTransformState_Idle)
@@ -2769,31 +2756,31 @@ void Racer::HandleTransformEvents()
 	}
 	const unsigned int requests = m_pendingEvents;
 	int mode = -1;
-	if ((requests & ::eRacerEvent_TransformBoat) != 0)
+	if ((requests & eRacerEvent_TransformBoat) != 0)
 	{
-		mode = ::eDriveMode_Boat;
+		mode = eDriveMode_Boat;
 	}
-	else if ((requests & ::eRacerEvent_TransformPlane) != 0)
+	else if ((requests & eRacerEvent_TransformPlane) != 0)
 	{
-		mode = ::eDriveMode_Plane;
+		mode = eDriveMode_Plane;
 	}
-	else if ((requests & ::eRacerEvent_TransformCar) != 0)
+	else if ((requests & eRacerEvent_TransformCar) != 0)
 	{
-		mode = ::eDriveMode_Car;
+		mode = eDriveMode_Car;
 	}
 	if (mode >= 0)
 	{
-		static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->StartVehicleTransform(static_cast<::eDriveMode>(mode), 1, 0);
+		static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->StartVehicleTransform(static_cast<eDriveMode>(mode), 1, 0);
 	}
-	m_pendingEvents &= ~::eRacerEvent_TransformAll;
+	m_pendingEvents &= ~eRacerEvent_TransformAll;
 }
 
-void Racer::ForceVehicleTransform(::eDriveMode mode, unsigned int flags)
+void Racer::ForceVehicleTransform(eDriveMode mode, unsigned int flags)
 {
 	static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->StartVehicleTransform(mode, flags, 1);
 }
 
-void Racer::AnimViewerSwitchVehicle(::eVehicleTypes type)
+void Racer::AnimViewerSwitchVehicle(eVehicleTypes type)
 {
 	// only in the animation viewer event
 	if (g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer)
@@ -2806,12 +2793,12 @@ const SlSimdMath::SlVector4& Racer::GetPhysPosition() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
-		return m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
-	case ::eDriveMode_Boat:
-		return m_models[::eVehicleType_Boat].m_pBody->m_shapeTransform.row[3];
+	case eDriveMode_Plane:
+		return m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+	case eDriveMode_Boat:
+		return m_models[eVehicleType_Boat].m_pBody->m_shapeTransform.row[3];
 	default:
-		return m_models[::eVehicleType_Car].m_pBody->m_shapeTransform.row[3];
+		return m_models[eVehicleType_Car].m_pBody->m_shapeTransform.row[3];
 	}
 }
 
@@ -2819,20 +2806,20 @@ const SlSimdMath::SlVector4* Racer::GetPhysHeading() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
-		return &m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[2];
-	case ::eDriveMode_Boat:
-		return &m_models[::eVehicleType_Boat].m_pBody->m_shapeTransform.row[2];
+	case eDriveMode_Plane:
+		return &m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[2];
+	case eDriveMode_Boat:
+		return &m_models[eVehicleType_Boat].m_pBody->m_shapeTransform.row[2];
 	default:
-		return &m_models[::eVehicleType_Car].m_pBody->m_shapeTransform.row[2];
+		return &m_models[eVehicleType_Car].m_pBody->m_shapeTransform.row[2];
 	}
 }
 
 // Guessed: ResolveVehicleIndex, ModelFor (the four drive-mode getters share them; the original's names are unknown).
-static inline int ResolveVehicleIndex(ServiceList& services, ::eVehicleTypes type)
+static inline int ResolveVehicleIndex(ServiceList& services, eVehicleTypes type)
 {
 	int index = static_cast<int>(type);
-	if (index == ::eVehicleType_Current)
+	if (index == eVehicleType_Current)
 	{
 		const RacerTransformService* const transform = static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE));
 		if (transform != 0)
@@ -2847,28 +2834,28 @@ static inline VehicleModel& ModelFor(VehicleModel* models, int index)
 {
 	switch (index)
 	{
-	case ::eVehicleType_Plane:
-		return models[::eVehicleType_Plane];
-	case ::eVehicleType_Boat:
-		return models[::eVehicleType_Boat];
-	case ::eVehicleType_Transform:
-		return models[::eVehicleType_Transform];
+	case eVehicleType_Plane:
+		return models[eVehicleType_Plane];
+	case eVehicleType_Boat:
+		return models[eVehicleType_Boat];
+	case eVehicleType_Transform:
+		return models[eVehicleType_Transform];
 	default:
-		return models[::eVehicleType_Car];
+		return models[eVehicleType_Car];
 	}
 }
 
-SeInstanceTransformNode* Racer::GetEntity(::eVehicleTypes type)
+SeInstanceTransformNode* Racer::GetEntity(eVehicleTypes type)
 {
 	return ModelFor(m_models, ResolveVehicleIndex(m_services, type)).m_pEntity.Get();
 }
 
-SeInstanceTransformNode* Racer::GetVehicleBodyLocator(::eVehicleTypes type)
+SeInstanceTransformNode* Racer::GetVehicleBodyLocator(eVehicleTypes type)
 {
 	return ModelFor(m_models, ResolveVehicleIndex(m_services, type)).m_pBodyLocator.Get();
 }
 
-SeInstanceTransformNode* Racer::GetAttachNode(::eVehicleTypes type)
+SeInstanceTransformNode* Racer::GetAttachNode(eVehicleTypes type)
 {
 	return ModelFor(m_models, ResolveVehicleIndex(m_services, type)).m_pTransformNode.Get();
 }
@@ -2893,8 +2880,7 @@ SlSimdMath::SlVector4 Racer::GetLinVelocity()
 
 void Racer::RequestBoost(BoostType type, unsigned int level, float duration, unsigned int flags, float scale)
 {
-	ServiceList& services = m_services;
-	BoostService* const service = static_cast<BoostService*>(services.GetService(ServiceHash_BOOSTSERVICE));
+	BoostService* const service = static_cast<BoostService*>(m_services.GetService(ServiceHash_BOOSTSERVICE));
 	if (service != 0)
 	{
 		service->RequestBoost(type, level, duration, flags, scale);
@@ -2904,25 +2890,26 @@ void Racer::RequestBoost(BoostType type, unsigned int level, float duration, uns
 int Racer::IsHoldingDrift() const
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		const CarArcadeDrift* const drift = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift;
-		if (static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4 && drift->m_driftPhase == 0)
+		const CarArcadeDrift* const drift = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift;
+		if (static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 &&
+			static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4 && drift->m_driftPhase == 0)
 		{
 			return 1;
 		}
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
-		const int state = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_state;
+		const int state = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_state;
 		if (state == BoatDriftState_Entering || state == BoatDriftState_Sliding)
 		{
 			return 1;
 		}
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		const int state = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_state;
+		const int state = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_drift.m_state;
 		if (state == AeroplaneDriftState_Entering || state == AeroplaneDriftState_Drifting)
 		{
 			return 1;
@@ -2935,12 +2922,12 @@ float Racer::GetVehicleSpeedMps() const
 {
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		return static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_speed;
-	case ::eDriveMode_Plane:
-		return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_velocity.m_linear))).X();
-	case ::eDriveMode_Boat:
-		return static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_speed;
+	case eDriveMode_Car:
+		return static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_speed;
+	case eDriveMode_Plane:
+		return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_velocity.m_linear))).X();
+	case eDriveMode_Boat:
+		return static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_speed;
 	}
 	return 0.0f;
 }
@@ -2984,24 +2971,20 @@ void Racer::HandleInputAccel(float accel)
 	const int mode = m_driveMode;
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_throttleTarget = accel < 0.0f ? 0.0f : (accel > 1.0f ? 1.0f : accel);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_throttleAssist = assist;
+		break;
+	case eDriveMode_Plane:
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_throttleTarget = accel < 0.0f ? 0.0f : (accel > 1.0f ? 1.0f : accel);
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_throttleAssist = assist;
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_throttle = accel < 0.0f ? 0.0f : (accel > 1.0f ? 1.0f : accel);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_throttleAssist = assist;
 		break;
 	}
-	case ::eDriveMode_Plane:
-	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_throttle = accel < 0.0f ? 0.0f : (accel > 1.0f ? 1.0f : accel);
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_throttleAssist = assist;
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetThrottle(accel);
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_throttleAssist = assist;
 		break;
-	}
-	case ::eDriveMode_Boat:
-	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetThrottle(accel);
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_throttleAssist = assist;
-		break;
-	}
 	}
 }
 
@@ -3019,26 +3002,23 @@ void Racer::HandleInputBrake(float brake)
 	const int mode = m_driveMode;
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
-	{
-		if (static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
+	case eDriveMode_Car:
+		if (static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 &&
+			static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
 		{
 			brake = 0.0f;
 		}
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_brakeTarget = brake < 0.0f ? 0.0f : (brake > 1.0f ? 1.0f : brake);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_brakeTarget = brake < 0.0f ? 0.0f : (brake > 1.0f ? 1.0f : brake);
 		break;
-	}
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_brake = brake < 0.0f ? 0.0f : (brake > 1.0f ? 1.0f : brake);
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_brakeScale = m_brakeScale;
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_brake = brake < 0.0f ? 0.0f : (brake > 1.0f ? 1.0f : brake);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_brakeScale = m_brakeScale;
 		break;
 	}
-	case ::eDriveMode_Boat:
-	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetBrake(brake);
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetBrake(brake);
 		break;
-	}
 	}
 }
 
@@ -3055,7 +3035,7 @@ void Racer::HandleInputPitch(float pitch)
 	}
 	CompressNetInput(*this, m_pNetworkService, RacerNetworkService::kControl_Pitch, pitch);
 
-	if (m_driveMode == ::eDriveMode_Boat)
+	if (m_driveMode == eDriveMode_Boat)
 	{
 		float clamped = pitch;
 		if (pitch < -1.0f)
@@ -3066,7 +3046,7 @@ void Racer::HandleInputPitch(float pitch)
 		{
 			clamped = 1.0f;
 		}
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_pitch = clamped;
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_pitch = clamped;
 	}
 }
 
@@ -3085,23 +3065,19 @@ void Racer::HandleInputSteer(float steer, unsigned int steerMode)
 	const int mode = m_driveMode;
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->SetSteer(steer);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_steerMode = steerMode;
+		break;
+	case eDriveMode_Plane:
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetSteer(steer);
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_steerMode = steerMode;
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_steerMode = steerMode;
 		break;
 	}
-	case ::eDriveMode_Plane:
-	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_steerMode = steerMode;
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetSteer(steer);
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_steerMode = steerMode;
 		break;
-	}
-	case ::eDriveMode_Boat:
-	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetSteer(steer);
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_steerMode = steerMode;
-		break;
-	}
 	}
 }
 
@@ -3113,13 +3089,14 @@ void Racer::HandleInputReverse(float reverse)
 	}
 	CompressNetInput(*this, m_pNetworkService, RacerNetworkService::kControl_Reverse, reverse);
 
-	if (m_driveMode == ::eDriveMode_Car)
+	if (m_driveMode == eDriveMode_Car)
 	{
-		if (static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
+		if (static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state >= 2 &&
+			static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_state <= 4)
 		{
 			reverse = 0.0f;
 		}
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_reverse = reverse < 0.0f ? 0.0f : (reverse > 1.0f ? 1.0f : reverse);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_reverse = reverse < 0.0f ? 0.0f : (reverse > 1.0f ? 1.0f : reverse);
 	}
 }
 
@@ -3137,14 +3114,14 @@ void Racer::HandleInputDrift(float drift)
 
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
+	case eDriveMode_Car:
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
 		break;
-	case ::eDriveMode_Plane:
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
+	case eDriveMode_Plane:
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
 		break;
-	case ::eDriveMode_Boat:
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_drift = drift < 0.0f ? 0.0f : (drift > 1.0f ? 1.0f : drift);
 		break;
 	}
 }
@@ -3152,27 +3129,22 @@ void Racer::HandleInputDrift(float drift)
 void Racer::HandleInputHandBrake(float handBrake)
 {
 	CompressNetInput(*this, m_pNetworkService, RacerNetworkService::kControl_HandBrake, handBrake);
-	if (m_driveMode == ::eDriveMode_Car)
+	if (m_driveMode == eDriveMode_Car)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_handbrake = handBrake < 0.0f ? 0.0f : (handBrake > 1.0f ? 1.0f : handBrake);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_handbrake = handBrake < 0.0f ? 0.0f : (handBrake > 1.0f ? 1.0f : handBrake);
 	}
 }
 
 void Racer::HandleInputClutch(float clutch)
 {
 	CompressNetInput(*this, m_pNetworkService, RacerNetworkService::kControl_Clutch, clutch);
-	if (m_driveMode == ::eDriveMode_Car)
+	if (m_driveMode == eDriveMode_Car)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pControls->m_clutch = clutch < 0.0f ? 0.0f : (clutch > 1.0f ? 1.0f : clutch);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pControls->m_clutch = clutch < 0.0f ? 0.0f : (clutch > 1.0f ? 1.0f : clutch);
 	}
 }
 
-// Network messages for a racer: a score change (message 0xD: the racer's score, moves by the amount
-// but not below zero), a new racing line (0x18: the line's index into the navigation's racing lines,
-// 0x20 bytes each, and the point on it; a remote racer is put on that line) and a hit by a cameo (0x1F:
-// a full spin at the vehicle's position). The two getters of the nav line message are the shared
-// one-line getters.
-
+// A score change: the racer's score moves by the amount, but never goes below zero.
 void Racer::OnNetMessage_Score(int racerIndex, int amount)
 {
 	if (RaceHandler::m_ppCar == 0 || racerIndex < 0 || racerIndex >= RaceHandler::m_iNumCarsInRace || RaceHandler::m_ppCar[racerIndex] == 0)
@@ -3188,11 +3160,11 @@ void Racer::OnNetMessage_Score(int racerIndex, int amount)
 	stats->m_score = static_cast<int>(score > 0.0f ? score : 0.0f);
 }
 
-// OnNetMessage_WeaponEffect: a weapon effect another machine applied to this racer. The build
-// unpacks the message and does nothing with it.
+// A weapon effect another machine applied to this racer: the message is unpacked and
+// nothing is done with it.
 void Racer::OnNetMessage_WeaponEffect(NetMessage_WeaponEffect* message)
 {
-	::status_type type;
+	status_type type;
 	SlSimdMath::SlVector4 position;
 	SlSimdMath::SlVector4 velocity;
 	unsigned int effectFlag;
@@ -3222,7 +3194,7 @@ void Racer::OnNetMessage_CameoHitRacer()
 {
 	SlowdownSeverity severity;
 	severity.m_value = SlowdownSeverity::kSeverity_Medium;
-	WeaponObject::ApplyFullWeaponEffect(this, ::status_SpinOut, severity, GetPhysPosition(), GetPhysPosition(), 0, 0);
+	WeaponObject::ApplyFullWeaponEffect(this, status_SpinOut, severity, GetPhysPosition(), GetPhysPosition(), 0, 0);
 }
 
 void Racer::RequestRespot(int reason, unsigned int a, unsigned int b)
@@ -3232,7 +3204,7 @@ void Racer::RequestRespot(int reason, unsigned int a, unsigned int b)
 	{
 		return;
 	}
-	if (RaceHandler::m_eRaceSituation <= ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation <= eRaceSituation_Countdown)
 	{
 		return;
 	}
@@ -3268,7 +3240,7 @@ void Racer::SendNetMessage_ChangeNavLine(Siff::NavData::NavRacingLine* line, int
 	}
 	const int index = Siff::NavData::Navigation::s_pNavigation->GetRacingLineIndex(line);
 	static_cast<NetMessage_ChangeNavLine*>(message)->SetNavLineIndex(index);
-	static_cast<::NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
+	static_cast<NetMessage_GenericRacer*>(message)->SetRacerIndex(m_index);
 	static_cast<NetMessage_ChangeNavLine*>(message)->m_linePoint = value;
 	RaceNetDebugPrintf("Sending racer change nav line message for racer %d (%d:%d)...\n", m_index, index, value);
 	sender->SendMessage(message, 0);
@@ -3295,15 +3267,15 @@ void Racer::OnNetMessage_PerformStunt(unsigned int direction)
 {
 	const int mode = m_driveMode;
 	float time = 0.6f;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
 		time = GameDatabase::m_pRacerParams->m_stunt.m_stuntLengthCar;
 	}
-	if (mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Boat)
 	{
 		time = GameDatabase::m_pRacerParams->m_stunt.m_stuntLengthBoat;
 	}
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
 		time = GameDatabase::m_pRacerParams->m_stunt.m_stuntLengthPlane;
 	}
@@ -3314,20 +3286,26 @@ float Racer::GetSlowdownStatMul() const
 {
 	const unsigned int level = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, m_pRacerInfo, &RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
 	float mul = 1.0f;
-	const ::eDriveMode mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	const eDriveMode mode = m_driveMode;
+	if (mode == eDriveMode_Car)
 	{
-		const RacerCarStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves : m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves;
+		const RacerCarStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate
+			? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
+			: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves;
 		mul = curves.m_slowdown.GetValue(static_cast<float>(level));
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		const RacerBoatStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves : m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves;
+		const RacerBoatStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate
+			? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
+			: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves;
 		mul = curves.m_slowdown.GetValue(static_cast<float>(level));
 	}
-	else if (mode != ::eDriveMode_Plane)
+	else if (mode != eDriveMode_Plane)
 	{
-		const RacerPlaneStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeArenaCurves : m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeRacingCurves;
+		const RacerPlaneStatCurves& curves = GetHandlingStat() == kHandlingStat_Alternate
+			? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeArenaCurves
+			: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeRacingCurves;
 		mul = curves.m_slowdown.GetValue(static_cast<float>(level));
 	}
 	return mul;
@@ -3342,13 +3320,13 @@ void Racer::EstimateTimeToLanding(float)
 		if (tracker != 0)
 		{
 			const SlSimdMath::SlVector4 velocity = GetLinVelocity();
-			const SlSimdMath::SlVector4 gravity = SlSimdMath::SlVec(_mm_setr_ps(0.0f, -9.81f, 0.0f, 0.0f));   // 0x00A021F0
+			const SlSimdMath::SlVector4 gravity = SlSimdMath::SlVec(0.0f, -9.81f, 0.0f, 0.0f);  // 0x00A021F0
 			m_stuntTime = tracker->EstimateTimeToLanding(velocity, gravity, 0.0f);
 		}
 	}
 }
 
-void Racer::PostRumbleEvent(::kRumbleType type, int strength)
+void Racer::PostRumbleEvent(kRumbleType type, int strength)
 {
 	const int control = m_control;
 	if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
@@ -3389,7 +3367,7 @@ void Racer::ForwardScoringMessage(int message, const SMS::MsgParam* params, unsi
 	}
 }
 
-void Racer::HandleShunt(::uAnimFlags::eShuntDirection direction, ::uAnimFlags::eShuntSeverity severity)
+void Racer::HandleShunt(uAnimFlags::eShuntDirection direction, uAnimFlags::eShuntSeverity severity)
 {
 	const int control = m_control;
 	if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote)
@@ -3400,23 +3378,23 @@ void Racer::HandleShunt(::uAnimFlags::eShuntDirection direction, ::uAnimFlags::e
 	// the crowd reacts to the player being shunted
 	switch (direction)
 	{
-	case ::uAnimFlags::eShuntDirection_Left:
-	case ::uAnimFlags::eShuntDirection_Right:
-		if (severity >= ::uAnimFlags::eShuntSeverity_Heavy)
+	case uAnimFlags::eShuntDirection_Left:
+	case uAnimFlags::eShuntDirection_Right:
+		if (severity >= uAnimFlags::eShuntSeverity_Heavy)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlCollisionGlance, 0x80, 1000, true);
+			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlCollisionGlance, 128, 1000, true);
 		}
 		break;
-	case ::uAnimFlags::eShuntDirection_Front:
-		if (severity >= ::uAnimFlags::eShuntSeverity_Medium)
+	case uAnimFlags::eShuntDirection_Front:
+		if (severity >= uAnimFlags::eShuntSeverity_Medium)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlCollisionSuddenStop, 0x80, 1000, true);
+			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlCollisionSuddenStop, 128, 1000, true);
 		}
 		break;
-	case ::uAnimFlags::eShuntDirection_Rear:
-		if (severity >= ::uAnimFlags::eShuntSeverity_Light)
+	case uAnimFlags::eShuntDirection_Rear:
+		if (severity >= uAnimFlags::eShuntSeverity_Light)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlCollisionOtherCar, 0x80, 1000, true);
+			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlCollisionOtherCar, 128, 1000, true);
 		}
 		break;
 	default:
@@ -3427,17 +3405,17 @@ void Racer::HandleShunt(::uAnimFlags::eShuntDirection direction, ::uAnimFlags::e
 void Racer::InvalidateCurrentStunt(unsigned int reason)
 {
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.InvalidateCurrentStunt();
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.InvalidateCurrentStunt();
 	}
-	else if (mode == ::eDriveMode_Boat)
+	else if (mode == eDriveMode_Boat)
 	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.InvalidateCurrentStunt();
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.InvalidateCurrentStunt();
 	}
-	else if (mode == ::eDriveMode_Plane)
+	else if (mode == eDriveMode_Plane)
 	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.InvalidateCurrentStunt();
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.InvalidateCurrentStunt();
 	}
 	static_cast<RacerStunt*>(m_services.GetService(ServiceHash_RACERSTUNT))->InvalidateStunt(reason, 0);
 	m_pNearMissPlane->Reset();
@@ -3450,7 +3428,7 @@ int Racer::GetAllStarDriveMode() const
 	{
 		return allStar->m_driveMode;
 	}
-	return ::eDriveMode_Any;
+	return eDriveMode_Any;
 }
 
 void Racer::SetAllStarDriveMode(eDriveMode driveMode)
@@ -3475,6 +3453,7 @@ unsigned int Racer::IsInAllStarIntro() const
 	}
 	return false;
 }
+
 int Racer::GetNumBoostLevels() const
 {
 	if (IsUnderAiControl())
@@ -3499,7 +3478,7 @@ int Racer::GetNumBoostLevels() const
 int Racer::TurnToTargetPoint(const SlSimdMath::SlVector4& target, float& angle, unsigned int vertical, unsigned int project)
 {
 	using namespace SlSimdMath;
-	const SlAeroplane* const body = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody);
+	const SlAeroplane* const body = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody);
 	const SlVec forward = SlVec(body->m_shapeTransform.row[2]);
 	const int drifting = IsDrifting();
 	const int swap = drifting != 0;
@@ -3571,19 +3550,19 @@ int Racer::TurnToTargetPoint(const SlSimdMath::SlVector4& target, float& angle, 
 
 int Racer::GetDriveMode(unsigned int allStarAware) const
 {
-	if (allStarAware != 0 && (m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if (allStarAware != 0 && (m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		const AllStar::RacerAllStarPower* const allStar = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
 		if (allStar != 0)
 		{
 			return allStar->m_driveMode;
 		}
-		return ::eDriveMode_Any;
+		return eDriveMode_Any;
 	}
 	return m_driveMode;
 }
 
-// UpdateAccelerationHistory: a running average of the speed change over the last 30 updates.
+// a running average of the speed change over the last 30 updates.
 void Racer::UpdateAccelerationHistory(float dt)
 {
 	if (dt == 0.0f)
@@ -3609,7 +3588,7 @@ void Racer::UpdateAccelerationHistory(float dt)
 float Racer::CalcTransformationPerc()
 {
 	float percentage = 1.0f;
-	const Animator* const animator = m_models[::eVehicleType_Transform].m_pAnimator;
+	const Animator* const animator = m_models[eVehicleType_Transform].m_pAnimator;
 	if (animator == 0)
 	{
 		return percentage;
@@ -3619,7 +3598,7 @@ float Racer::CalcTransformationPerc()
 	{
 		return percentage;
 	}
-	const ::AnimationState* const controller = animator->m_stack[current];
+	const AnimationState* const controller = animator->m_stack[current];
 	if (controller->m_hash != HASH_AnimStateTransform)
 	{
 		return percentage;
@@ -3638,7 +3617,7 @@ float Racer::CalcTransformationPerc()
 
 // hides a node in the given racer's viewport and shows it in every other active racer's (with
 // "invert", the other way round): the render masks are the racers' viewport bits
-void RacerHelpers::REC_DisableOnWindows(const SePtr<SeGraphNode >& node, const Racer* racer, unsigned int invert)
+void RacerHelpers::REC_DisableOnWindows(const SePtr<SeGraphNode>& node, const Racer* racer, unsigned int invert)
 {
 	if (node.Get() == 0 || racer == 0)
 	{
@@ -3708,7 +3687,7 @@ void Racer::ClearRecordedInputs()
 	m_steerHistory.Clear();
 }
 
-// in the AI's control or in one of the AI states (guessed name; inline, in line at every call)
+// in the AI's control or in one of the AI states (name guessed)
 inline int Racer::IsAIState() const
 {
 	if (IsUnderAiControl())
@@ -3730,7 +3709,7 @@ inline int Racer::IsAIState() const
 
 void Racer::UpdateCarSetupNoRollingRoad(unsigned int apply)
 {
-	static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_playerControlled = IsAIState() ? 0 : 1;
+	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_playerControlled = IsAIState() ? 0 : 1;
 	if (GameDatabase::m_pRacerParams->m_statOverride.m_noSetupCurves == 0)
 	{
 		const int stat = GetHandlingStat();
@@ -3750,7 +3729,7 @@ void Racer::UpdateCarSetupNoRollingRoad(unsigned int apply)
 		{
 			curve[1] = 2.0f;
 		}
-		CarSetup* const setup = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pSetup;
+		CarSetup* const setup = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pSetup;
 		setup->m_wheels[0].m_mFSideFrictionMul = curve[0] * base.m_wheels[0].m_mFSideFrictionMul;
 		setup->m_wheels[1].m_mFSideFrictionMul = curve[0] * base.m_wheels[1].m_mFSideFrictionMul;
 		setup->m_inAir.m_mFAftertouchAccelRadsPSPS = curve[1] * base.m_inAir.m_mFAftertouchAccelRadsPSPS;
@@ -3769,17 +3748,15 @@ void Racer::UpdateCarSetupNoRollingRoad(unsigned int apply)
 	}
 	if (apply != 0)
 	{
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->UpdateSetup(0);
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->UpdateSetup(0);
 	}
 }
 
 void Racer::UpdateBoatSetup()
 {
-	BoatPhysics* const body = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody);
-	const RacerInfo* const record = m_pRacerInfo;
-	const RacerSetupOverrides* const handling = record->m_pSetupOverrides;
-	const RacerVehicleSetups* const data = handling->m_pVehicleSetups;
-	*body->m_pSetup = data->m_boatSetup;
+	BoatPhysics* const body = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody);
+	*body->m_pSetup = m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatSetup;
+	const RacerVehicleSetups* const data = m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups;
 	const RacerHoverSetup::ControlSchemeSetup* steering = &data->m_hoverSetup.m_controlSchemes[5];
 	::User* const options = m_pUser;
 	if (options != 0 && options->m_controlOptions.GetActiveAltControl() == UserControlOptions::kAltControl_Touch)
@@ -3790,23 +3767,27 @@ void Racer::UpdateBoatSetup()
 	setup->m_controls.m_mFTiltControlPower = steering->m_boatTiltControlPower;
 	body->m_pSetup->m_outboardMotor.m_pControls = &body->m_pSetup->m_controls;
 	body->m_pSetup->m_inAir.m_pControls = &body->m_pSetup->m_controls;
-	body->m_pSetup->m_general.m_mVCollisionMax = handling->m_boat.m_collisionMax;
-	body->m_pSetup->m_general.m_mVCollisionMin = handling->m_boat.m_collisionMin;
+	body->m_pSetup->m_general.m_mVCollisionMax = m_pRacerInfo->m_pSetupOverrides->m_boat.m_collisionMax;
+	body->m_pSetup->m_general.m_mVCollisionMin = m_pRacerInfo->m_pSetupOverrides->m_boat.m_collisionMin;
 	setup = body->m_pSetup;
-	setup->m_buoyancy.m_mVBuoyancyShapeMin.Y() = handling->m_boat.m_buoyancyOffset + setup->m_buoyancy.m_mVBuoyancyShapeMin.Y();
-	setup->m_buoyancy.m_mVBuoyancyShapeMax.Y() = handling->m_boat.m_buoyancyOffset + setup->m_buoyancy.m_mVBuoyancyShapeMax.Y();
-	setup->m_general.m_mVCenterOfMass.Y() = handling->m_boat.m_buoyancyOffset + setup->m_general.m_mVCenterOfMass.Y();
-	setup->m_buoyancy.m_mFAntiPitch = handling->m_boat.m_antiPitchDelta + setup->m_buoyancy.m_mFAntiPitch;
-	setup->m_buoyancy.m_mFAntiRoll = handling->m_boat.m_antiRollDelta + setup->m_buoyancy.m_mFAntiRoll;
-	setup->m_outboardMotor.m_mFAntiPitch = handling->m_boat.m_antiPitchDelta + setup->m_outboardMotor.m_mFAntiPitch;
-	setup->m_outboardMotor.m_mFAntiRoll = handling->m_boat.m_antiRollDelta + setup->m_outboardMotor.m_mFAntiRoll;
-	setup->m_outboardMotor.m_mFAntiPitch = setup->m_outboardMotor.m_mFAntiPitch < 0.0f ? 0.0f : (setup->m_outboardMotor.m_mFAntiPitch > 1.0f ? 1.0f : setup->m_outboardMotor.m_mFAntiPitch);
-	body->m_pSetup->m_outboardMotor.m_mFAntiRoll = body->m_pSetup->m_outboardMotor.m_mFAntiRoll < 0.0f ? 0.0f : (body->m_pSetup->m_outboardMotor.m_mFAntiRoll > 1.0f ? 1.0f : body->m_pSetup->m_outboardMotor.m_mFAntiRoll);
-	body->m_pSetup->m_buoyancy.m_mFAntiRoll = body->m_pSetup->m_buoyancy.m_mFAntiRoll < 0.0f ? 0.0f : (body->m_pSetup->m_buoyancy.m_mFAntiRoll > 1.0f ? 1.0f : body->m_pSetup->m_buoyancy.m_mFAntiRoll);
-	body->m_pSetup->m_buoyancy.m_mFAntiPitch = body->m_pSetup->m_buoyancy.m_mFAntiPitch < 0.0f ? 0.0f : (body->m_pSetup->m_buoyancy.m_mFAntiPitch > 1.0f ? 1.0f : body->m_pSetup->m_buoyancy.m_mFAntiPitch);
+	setup->m_buoyancy.m_mVBuoyancyShapeMin.Y() = m_pRacerInfo->m_pSetupOverrides->m_boat.m_buoyancyOffset + setup->m_buoyancy.m_mVBuoyancyShapeMin.Y();
+	setup->m_buoyancy.m_mVBuoyancyShapeMax.Y() = m_pRacerInfo->m_pSetupOverrides->m_boat.m_buoyancyOffset + setup->m_buoyancy.m_mVBuoyancyShapeMax.Y();
+	setup->m_general.m_mVCenterOfMass.Y() = m_pRacerInfo->m_pSetupOverrides->m_boat.m_buoyancyOffset + setup->m_general.m_mVCenterOfMass.Y();
+	setup->m_buoyancy.m_mFAntiPitch = m_pRacerInfo->m_pSetupOverrides->m_boat.m_antiPitchDelta + setup->m_buoyancy.m_mFAntiPitch;
+	setup->m_buoyancy.m_mFAntiRoll = m_pRacerInfo->m_pSetupOverrides->m_boat.m_antiRollDelta + setup->m_buoyancy.m_mFAntiRoll;
+	setup->m_outboardMotor.m_mFAntiPitch = m_pRacerInfo->m_pSetupOverrides->m_boat.m_antiPitchDelta + setup->m_outboardMotor.m_mFAntiPitch;
+	setup->m_outboardMotor.m_mFAntiRoll = m_pRacerInfo->m_pSetupOverrides->m_boat.m_antiRollDelta + setup->m_outboardMotor.m_mFAntiRoll;
+	setup->m_outboardMotor.m_mFAntiPitch = setup->m_outboardMotor.m_mFAntiPitch < 0.0f ? 0.0f
+		: (setup->m_outboardMotor.m_mFAntiPitch > 1.0f ? 1.0f : setup->m_outboardMotor.m_mFAntiPitch);
+	body->m_pSetup->m_outboardMotor.m_mFAntiRoll = body->m_pSetup->m_outboardMotor.m_mFAntiRoll < 0.0f ? 0.0f
+		: (body->m_pSetup->m_outboardMotor.m_mFAntiRoll > 1.0f ? 1.0f : body->m_pSetup->m_outboardMotor.m_mFAntiRoll);
+	body->m_pSetup->m_buoyancy.m_mFAntiRoll = body->m_pSetup->m_buoyancy.m_mFAntiRoll < 0.0f ? 0.0f
+		: (body->m_pSetup->m_buoyancy.m_mFAntiRoll > 1.0f ? 1.0f : body->m_pSetup->m_buoyancy.m_mFAntiRoll);
+	body->m_pSetup->m_buoyancy.m_mFAntiPitch = body->m_pSetup->m_buoyancy.m_mFAntiPitch < 0.0f ? 0.0f
+		: (body->m_pSetup->m_buoyancy.m_mFAntiPitch > 1.0f ? 1.0f : body->m_pSetup->m_buoyancy.m_mFAntiPitch);
 	setup = body->m_pSetup;
-	setup->m_waterTest.m_mFMaxWaveHeight = handling->m_boat.m_smallWaveMul * setup->m_waterTest.m_mFMaxWaveHeight;
-	setup->m_waterTest.m_mFMinWaveHeight = handling->m_boat.m_smallWaveMul * setup->m_waterTest.m_mFMinWaveHeight;
+	setup->m_waterTest.m_mFMaxWaveHeight = m_pRacerInfo->m_pSetupOverrides->m_boat.m_smallWaveMul * setup->m_waterTest.m_mFMaxWaveHeight;
+	setup->m_waterTest.m_mFMinWaveHeight = m_pRacerInfo->m_pSetupOverrides->m_boat.m_smallWaveMul * setup->m_waterTest.m_mFMinWaveHeight;
 
 	const int control = m_control;
 	const bool ai = control == EControlType_AI || control == EControlType_RemoteAI || IsAIState();
@@ -3814,10 +3795,13 @@ void Racer::UpdateBoatSetup()
 
 	if (GameDatabase::m_pRacerParams->m_statOverride.m_noSetupCurves == 0)
 	{
-		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, record, &RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
-		const unsigned int levelB = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_speed, record, &RacerInfo::m_speedBonus, &RacerInfo::m_speed);
+		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, m_pRacerInfo,
+			&RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
+		const unsigned int levelB = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_speed, m_pRacerInfo, &RacerInfo::m_speedBonus, &RacerInfo::m_speed);
 		const unsigned int boostLevels = static_cast<unsigned int>(GetNumBoostLevels());
-		const RacerBoatStatCurves* const curves = GetHandlingStat() == kHandlingStat_Alternate ? &data->m_boatArenaCurves : &data->m_boatRacingCurves;
+		const RacerBoatStatCurves* const curves = GetHandlingStat() == kHandlingStat_Alternate
+			? &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
+			: &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves;
 		const float boost = static_cast<float>(boostLevels);
 		const float yawAngAccelRateMul = curves->m_yawAngAccelRateMul.GetValue(boost);
 		const float yawMaxAngVelMul = curves->m_yawMaxAngVelMul.GetValue(boost);
@@ -3827,10 +3811,9 @@ void Racer::UpdateBoatSetup()
 		const float enterTimeMul = curves->m_enterTimeMul.GetValue(boost);
 		const float stickSpeedMul = curves->m_stickSpeedMul.GetValue(boost);
 		const float downForceMul = curves->m_downForceMul.GetValue(boost);
-		body->m_pSetup->m_outboardMotor.m_mFTopSpeed = curves->m_speedMul.GetValue(static_cast<float>(levelB)) *
-			body->m_pSetup->m_outboardMotor.m_mFTopSpeed;
+		body->m_pSetup->m_outboardMotor.m_mFTopSpeed *= curves->m_speedMul.GetValue(static_cast<float>(levelB));
+		body->m_pSetup->m_buoyancy.m_mFDragPower *= curves->m_dragPowerMul.GetValue(static_cast<float>(levelA));
 		setup = body->m_pSetup;
-		setup->m_buoyancy.m_mFDragPower = curves->m_dragPowerMul.GetValue(static_cast<float>(levelA)) * setup->m_buoyancy.m_mFDragPower;
 		setup->m_inAir.m_mFYawAngAccelRate = setup->m_inAir.m_mFYawAngAccelRate * yawAngAccelRateMul;
 		setup->m_inAir.m_mFYawMaxAngVel = setup->m_inAir.m_mFYawMaxAngVel * yawMaxAngVelMul;
 		setup->m_inAir.m_mFAirDownForceCoeffDown = setup->m_inAir.m_mFAirDownForceCoeffDown * downForceMul;
@@ -3844,8 +3827,9 @@ void Racer::UpdateBoatSetup()
 		setup->m_drift.m_stickRate.m_turnRateAccelCounterSteer = setup->m_drift.m_stickRate.m_turnRateAccelCounterSteer * stickSpeedMul;
 		setup->m_drift.m_stickRate.m_turnRateOverRateAccel = stickSpeedMul * setup->m_drift.m_stickRate.m_turnRateOverRateAccel;
 		setup->m_drift.m_mFRotationAnglePower = SlArcadeDriftBase::GetPowerToKeepDefaultTheSame(
-			data->m_boatSetup.m_drift.m_mFRotationMinAngleDegsPs, data->m_boatSetup.m_drift.m_mFRotationMaxAngleDegsPs,
-			data->m_boatSetup.m_drift.m_mFRotationAnglePower, setup->m_drift.m_mFRotationMaxAngleDegsPs);
+			m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatSetup.m_drift.m_mFRotationMinAngleDegsPs,
+				m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatSetup.m_drift.m_mFRotationMaxAngleDegsPs,
+			m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatSetup.m_drift.m_mFRotationAnglePower, setup->m_drift.m_mFRotationMaxAngleDegsPs);
 	}
 	body->m_pSetup->m_nitro.m_mBAllowNitro = 0;
 	body->m_pSetup->m_general.m_rayCollisionFlags = 0x10;
@@ -3863,13 +3847,13 @@ void Racer::UpdateBoatSetup()
 
 void Racer::UpdatePlaneSetup()
 {
-	const unsigned int allStar = m_statusController.m_activeStatusMask & ::status_AllStar;
-	SlAeroplane* const body = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody);
+	const unsigned int allStar = m_statusController.m_activeStatusMask & status_AllStar;
+	SlAeroplane* const body = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody);
 	int otherForm = 0;
 	if (allStar != 0)
 	{
 		const AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
-		otherForm = (power == 0 || static_cast<int>(power->m_driveMode) != ::eDriveMode_Plane);
+		otherForm = (power == 0 || static_cast<int>(power->m_driveMode) != eDriveMode_Plane);
 	}
 	const RacerInfo* const record = m_pRacerInfo;
 	body->m_setup = record->m_pSetupOverrides->m_pVehicleSetups->m_planeSetup;
@@ -3985,7 +3969,7 @@ void Racer::UpdatePlaneSetup()
 	body->UpdateSetup();
 }
 
-// UpdateCameras: the game camera's chase cameras (0 car, 1 plane, 2 boat, 3 transform, 7 weapon;
+// the game camera's chase cameras (0 car, 1 plane, 2 boat, 3 transform, 7 weapon;
 // each its chase parameters and its game definition) are refilled from the racer's camera setups,
 // the look-back camera (4) gets the trackside settings (mode 6), the per-handling-stat speed scales
 // apply, the transform camera takes the plane setup with the all-star zoom; then for the alternate
@@ -3993,40 +3977,49 @@ void Racer::UpdatePlaneSetup()
 // camera deltas are added to (and the last two scale) all four blocks.
 void Racer::UpdateCameras()
 {
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[7])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_weaponChase;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[7])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_weaponChaseDef;
-	static_cast<SlCameraTrackSide*>(m_pGameCamera->m_pCameras[4])->m_def = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_trackside;
-	static_cast<SlCameraTrackSide*>(m_pGameCamera->m_pCameras[4])->m_def.m_rayCollisionFlags = 6;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[0])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carChase;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[0])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carChaseDef;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[2])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatChase;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[2])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatChaseDef;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[1])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChase;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[1])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChaseDef;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Weapon])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_weaponChase;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Weapon])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_weaponChaseDef;
+	static_cast<SlCameraTrackSide*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_TrackSide])->m_def = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_trackside;
+	static_cast<SlCameraTrackSide*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_TrackSide])->m_def.m_rayCollisionFlags = 6;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Chase])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carChase;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Chase])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carChaseDef;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Boat])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatChase;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Boat])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatChaseDef;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChase;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChaseDef;
 
 	const int stat = GetHandlingStat();
 	const float carScale = GameDatabase::m_pRacerParams->m_classSettings.m_carClass[stat];
 	const float boatScale = GameDatabase::m_pRacerParams->m_classSettings.m_boatClass[stat];
 	const float planeScale = GameDatabase::m_pRacerParams->m_classSettings.m_planeClass[stat];
-	UpdateCamerChaseSpeedParams(&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[0])->m_params, carScale);
-	UpdateCamerChaseSpeedParams(&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[2])->m_params, boatScale);
-	UpdateCamerChaseSpeedParams(&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[1])->m_params, planeScale);
+	UpdateCamerChaseSpeedParams(&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Chase])->m_params, carScale);
+	UpdateCamerChaseSpeedParams(&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Boat])->m_params, boatScale);
+	UpdateCamerChaseSpeedParams(&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_params, planeScale);
 
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChase;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChaseDef;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_eulerDef.m_fVelocityBlend = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_velocityBlendDelta;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_fovDef.m_fFovAtMinSpeed = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_fovDegs;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_fovDef.m_fFovAtMaxSpeed = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_fovDegs;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_fDistanceOffset = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_distanceOffsetDelta + static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_fDistanceOffset;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_impactDef.m_bEnabled = 0;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_shakeDef.m_bEnabled = 0;
-	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params.m_collisionDef.m_bEnabled = 0;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChase;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_chaseDef = m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeChaseDef;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_eulerDef.m_fVelocityBlend =
+		m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_velocityBlendDelta;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_fovDef.m_fFovAtMinSpeed =
+		m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_fovDegs;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_fovDef.m_fFovAtMaxSpeed =
+		m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_fovDegs;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_fDistanceOffset =
+		m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_allStarZoom.m_distanceOffsetDelta +
+		static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_fDistanceOffset;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_impactDef.m_bEnabled = 0;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_shakeDef.m_bEnabled = 0;
+	static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params.m_collisionDef.m_bEnabled = 0;
 
-	SlCameraChaseParams* blocks[4] = { &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[0])->m_params, &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[2])->m_params, &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[1])->m_params,
-										 &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[3])->m_params };
+	SlCameraChaseParams* blocks[4] = { &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Chase])->m_params,
+		&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Boat])->m_params,
+		&static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_Plane])->m_params,
+										 &static_cast<GameCameraChase*>(m_pGameCamera->m_pCameras[GameCamera::kCamera_AllStar])->m_params };
 	if (GetHandlingStat() == kHandlingStat_Alternate)
 	{
-		const RacerCameraSetup* const fixed[3] = { &m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carArena, &m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatArena, &m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeArena };
+		const RacerCameraSetup* const fixed[3] = { &m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_carArena,
+			&m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_boatArena,
+			&m_pRacerInfo->m_pSetupOverrides->m_pCameraSetups->m_planeArena };
 		for (unsigned int i = 0; i < 3; ++i)
 		{
 			SlCameraChaseParams* const block = blocks[i];
@@ -4044,7 +4037,8 @@ void Racer::UpdateCameras()
 		}
 		return;
 	}
-	const RacerCameraDelta* const offsets[4] = { &m_pRacerInfo->m_pSetupOverrides->m_carCameraDelta, &m_pRacerInfo->m_pSetupOverrides->m_boatCameraDelta, &m_pRacerInfo->m_pSetupOverrides->m_planeCameraDelta,
+	const RacerCameraDelta* const offsets[4] = { &m_pRacerInfo->m_pSetupOverrides->m_carCameraDelta,
+		&m_pRacerInfo->m_pSetupOverrides->m_boatCameraDelta, &m_pRacerInfo->m_pSetupOverrides->m_planeCameraDelta,
 												   &m_pRacerInfo->m_pSetupOverrides->m_allStarCameraDelta };
 	for (unsigned int i = 0; i < 4; ++i)
 	{
@@ -4070,12 +4064,11 @@ void Racer::SynchronisedUpdate()
 
 // Teleporting through a pair of transform nodes.
 
-// CalculateTeleportParameters: the racer's offset from the entry gate is carried into the exit
-// node's frame (the exit matrix times the inverse of the entry matrix); the resulting position is
-// put on a racing line (a safe line near it, within 50 m, any surface flags 0x200) and, when it
-// falls off the track, pulled back to between 10% and 90% across it. The racer's tracker is moved
-// there (on that line, then released) and its line kept by the ghost; the racer's side
-// and forward axes, carried the same way and normalised, give the new orientation.
+// the racer's offset from the entry gate is carried into the exit node's frame (the exit matrix times the inverse of
+// the entry matrix); the resulting position is put on a racing line (a safe line near it, within 50 m, any surface
+// flags 0x200) and, when it falls off the track, pulled back to between 10% and 90% across it. The racer's tracker is
+// moved there (on that line, then released) and its line kept by the ghost; the racer's side and forward axes,
+// carried the same way and normalised, give the new orientation.
 void Racer::CalculateTeleportParameters(TriggerPhantomInstanceNode* entry, SeInstanceTransformNode* exit, SlSimdMath::SlVector4& position,
 	SlSimdMath::SlVector4& forward, SlSimdMath::SlVector4& up)
 {
@@ -4120,10 +4113,9 @@ void Racer::CalculateTeleportParameters(TriggerPhantomInstanceNode* entry, SeIns
 		tracker.m_location.LocalToWorld();
 		position = tracker.GetWorldPos();
 	}
-	NavRacingLineTracker& own = m_lineTracker;
-	own.SetFixedRacingLine(tracker.m_location.m_pLine, static_cast<unsigned int>(tracker.m_location.m_segment), 0);
-	own.UpdatePosition(position, 0);
-	own.SetFixedRacingLine(0, 0xFFFFFFFF, 0);
+	m_lineTracker.SetFixedRacingLine(tracker.m_location.m_pLine, static_cast<unsigned int>(tracker.m_location.m_segment), 0);
+	m_lineTracker.UpdatePosition(position, 0);
+	m_lineTracker.SetFixedRacingLine(0, 0xFFFFFFFF, 0);
 	NovicePilotsAid* const ghostLine = m_pGhostLine;
 	if (ghostLine != 0)
 	{
@@ -4245,8 +4237,8 @@ int Racer::FindRandomStartLocationNearNoRacers(SlSimdMath::SlMatrix4& start)
 	return 0;
 }
 
-// the game camera's default view: 9 for flag 0x1 of the racer, 3 while the all star status is
-// on, otherwise the drive mode's (0 car, 1 plane, 2 boat); cut when blend time is 0
+// the game camera's default view: the custom camera for a replay ghost, the all star one while the all star status is
+// on, otherwise the drive mode's; cut when blend time is 0
 void Racer::SetDefaultGameCamera(float blendTime)
 {
 	GameCamera* const camera = m_pGameCamera;
@@ -4254,18 +4246,18 @@ void Racer::SetDefaultGameCamera(float blendTime)
 	{
 		return;
 	}
-	int type = 1;
+	int type = GameCamera::kCamera_Plane;
 	if (m_replayGhost != 0)
 	{
-		type = 9;
+		type = GameCamera::kCamera_Custom;
 	}
-	else if ((m_statusController.m_activeStatusMask & 0x40) != 0)
+	else if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
-		type = 3;
+		type = GameCamera::kCamera_AllStar;
 	}
-	else if (m_driveMode != ::eDriveMode_Plane)
+	else if (m_driveMode != eDriveMode_Plane)
 	{
-		type = m_driveMode == ::eDriveMode_Boat ? 2 : 0;
+		type = m_driveMode == eDriveMode_Boat ? GameCamera::kCamera_Boat : GameCamera::kCamera_Chase;
 	}
 	if (blendTime == 0.0f)
 	{
@@ -4286,21 +4278,22 @@ int Racer::GetIsChargingDrift() const
 	}
 	int charging;
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Plane)
 	{
-		const int plane = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_performingStunt != 0 && static_cast<unsigned int>(m_pNearMissPlane->m_nextChainCount) > 0;
+		const int plane = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_performingStunt != 0 &&
+			static_cast<unsigned int>(m_pNearMissPlane->m_nextChainCount) > 0;
 		charging = holding != 0 || plane != 0;
 	}
 	else
 	{
 		int flag = 0;
-		if (mode == ::eDriveMode_Car)
+		if (mode == eDriveMode_Car)
 		{
-			flag = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_performingStunt;
+			flag = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_performingStunt;
 		}
-		else if (mode == ::eDriveMode_Boat)
+		else if (mode == eDriveMode_Boat)
 		{
-			flag = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_performingStunt;
+			flag = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_performingStunt;
 		}
 		if (holding != 0 || flag != 0)
 		{
@@ -4311,7 +4304,7 @@ int Racer::GetIsChargingDrift() const
 			charging = GetCurrentNumberOfStunts() != 0;
 		}
 	}
-	if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0 && AllStar::AllStarSetup::m_defaultSetup.m_useBoost == 0)
+	if ((m_statusController.m_activeStatusMask & status_AllStar) != 0 && AllStar::AllStarSetup::m_defaultSetup.m_useBoost == 0)
 	{
 		charging = 0;
 	}
@@ -4358,29 +4351,29 @@ void Racer::HandleInputFlightStick(float roll, float pitch)
 	}
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_stickSensitivityY = m_stickSensitivityY;
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_stickSensitivityX = m_stickSensitivityX;
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_stickSensitivityY = m_stickSensitivityY;
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.m_stickSensitivityX = m_stickSensitivityX;
 		int flying = m_driveMode;
-		if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+		if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
 			const AllStar::RacerAllStarPower* const allStar = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
 			flying = allStar != 0 ? allStar->m_driveMode : -1;
 		}
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetPitch(flying == ::eDriveMode_Plane ? pitch : 0.0f);
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetRoll(roll);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.SetPitch(flying == eDriveMode_Plane ? pitch : 0.0f);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_controls.SetRoll(roll);
 		break;
 	}
-	case ::eDriveMode_Boat:
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_stickSensitivity = m_stickSensitivityX;
+	case eDriveMode_Boat:
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_stickSensitivity = m_stickSensitivityX;
 		break;
 	default:
 		break;
 	}
 }
 
-// OnNetMessage_Respot: a remote racer respotted. Unless respot messages are off (the tuning) the
+// a remote racer respotted. Unless respot messages are off (the tuning) the
 // racer takes the message's vehicle (transform, or the All-Star power's mode), is reset at the
 // message's transform (its up and forward give the matrix; a warp, kind 10, also snaps) and sent
 // off at the message's speed (when it has none: the racer's current speed times its scale, or
@@ -4396,9 +4389,9 @@ void Racer::OnNetMessage_Respot(NetMessage_RespotRacer* message)
 	{
 		return;
 	}
-	if (m_unknownC14C != 3)
+	if (m_respotDriveMode != 3)
 	{
-		m_unknownC14C = 3;
+		m_respotDriveMode = 3;
 	}
 	RacerNetworkService* const net = m_pNetworkService;
 	if (net != 0 && net->m_pMethod != 0)
@@ -4414,22 +4407,22 @@ void Racer::OnNetMessage_Respot(NetMessage_RespotRacer* message)
 	int lap;
 	unsigned int driveMode;
 	message->GetParameters(position, forward, up, speed, keepSpeed, kind, lap, driveMode);
-	if (driveMode != ::eDriveMode_Any && static_cast<unsigned int>(GetDriveMode(1)) != driveMode)
+	if (driveMode != eDriveMode_Any && static_cast<unsigned int>(GetDriveMode(1)) != driveMode)
 	{
-		if ((m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+		if ((m_statusController.m_activeStatusMask & status_AllStar) == 0)
 		{
-			ForceVehicleTransform(static_cast<::eDriveMode>(driveMode), 0);
+			ForceVehicleTransform(static_cast<eDriveMode>(driveMode), 0);
 		}
 		else
 		{
-			SetAllStarDriveMode(static_cast<::eDriveMode>(driveMode));
+			SetAllStarDriveMode(static_cast<eDriveMode>(driveMode));
 		}
 	}
 	if (!keepSpeed)
 	{
 		if (speed == 0.0f)
 		{
-			speed = 22.367573f;     // 0x00A02448
+			speed = 22.367573f;  // 0x00A02448
 		}
 		else
 		{
@@ -4437,7 +4430,7 @@ void Racer::OnNetMessage_Respot(NetMessage_RespotRacer* message)
 			speed = speed * SlSimdMath::Sqrt(SlSimdMath::Dot3(velocity, velocity)).X();
 		}
 	}
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena && speed < GameDatabase::m_pRacerParams->m_handOfGod.m_respotSpeedMph)
+	if (RaceHandler::m_eRaceType != eRaceType_Arena && speed < GameDatabase::m_pRacerParams->m_handOfGod.m_respotSpeedMph)
 	{
 		speed = GameDatabase::m_pRacerParams->m_handOfGod.m_respotSpeedMph;
 	}
@@ -4473,14 +4466,14 @@ void Racer::OnNetMessage_Respot(NetMessage_RespotRacer* message)
 		}
 	}
 	bool warpSound = false;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
-		m_statusController.SetStatus(::status_Immune, GameDatabase::m_pRacerParams->m_handOfGod.m_fArenaImmunityRespot);
+		m_statusController.SetStatus(status_Immune, GameDatabase::m_pRacerParams->m_handOfGod.m_fArenaImmunityRespot);
 		warpSound = kind == RespotReason_Scripted1;
 	}
 	else if (kind != RespotReason_Scripted1)
 	{
-		m_statusController.SetStatus(::status_Immune, GameDatabase::m_pRacerParams->m_handOfGod.m_fRaceImmunityRespot);
+		m_statusController.SetStatus(status_Immune, GameDatabase::m_pRacerParams->m_handOfGod.m_fRaceImmunityRespot);
 	}
 	else
 	{
@@ -4498,11 +4491,11 @@ void Racer::OnNetMessage_Respot(NetMessage_RespotRacer* message)
 	if (kind != RespotReason_Scripted1)
 	{
 		unsigned int keepLine = 1;
-		if (kind == 9 && lap == 2 && g_GameConfig.m_pTrack->m_nameHash == HASH_burningrangers)
+		if (kind == RespotReason_OffTrack && lap == 2 && g_GameConfig.m_pTrack->m_nameHash == HASH_burningrangers)
 		{
 			keepLine = 0;
 		}
-		PickRandomSafeRacingLineForDriveMode(static_cast<::eDriveMode>(driveMode), 1, 1, 0, 1, keepLine);
+		PickRandomSafeRacingLineForDriveMode(static_cast<eDriveMode>(driveMode), 1, 1, 0, 1, keepLine);
 	}
 	if (lap != -1)
 	{
@@ -4559,24 +4552,24 @@ SlGamepad* Racer::GetGamepad() const
 void Racer::PickRandomSafeRacingLineForDriveMode(unsigned int a, unsigned int b, SlSimdMath::SlVector4* position, unsigned int c)
 {
 	int mode;
-	if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		const AllStar::RacerAllStarPower* const allStar = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
-		mode = allStar != 0 ? allStar->m_driveMode : ::eDriveMode_Any;
+		mode = allStar != 0 ? allStar->m_driveMode : eDriveMode_Any;
 	}
 	else
 	{
 		mode = m_driveMode;
 	}
-	PickRandomSafeRacingLineForDriveMode(static_cast<::eDriveMode>(mode), a, b, position, c, 1);
+	PickRandomSafeRacingLineForDriveMode(static_cast<eDriveMode>(mode), a, b, position, c, 1);
 }
 
-SePtr<SeInstanceNode > Racer::GetNode() const
+SePtr<SeInstanceNode> Racer::GetNode() const
 {
 	return m_pNode;
 }
 
-SePtr<SeInstanceNode > Racer::GetShadowNode() const
+SePtr<SeInstanceNode> Racer::GetShadowNode() const
 {
 	return m_pShadowNode;
 }
@@ -4584,7 +4577,7 @@ SePtr<SeInstanceNode > Racer::GetShadowNode() const
 void Racer::UpdateCarSetup()
 {
 	*static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pSetup = m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carSetup;
-	CarSetup* const setup = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pSetup;
+	CarSetup* const setup = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pSetup;
 	setup->m_general.m_mVCollisionMax = m_pRacerInfo->m_pSetupOverrides->m_car.m_collisionMax;
 	setup->m_general.m_mVCollisionMin = m_pRacerInfo->m_pSetupOverrides->m_car.m_collisionMin;
 	setup->m_wheels[0].m_mFWheelRadiusGraphical = m_pRacerInfo->m_pSetupOverrides->m_car.m_gfxRadiusFront;
@@ -4620,7 +4613,8 @@ void Racer::UpdateCarSetup()
 
 	if (GameDatabase::m_pRacerParams->m_statOverride.m_noSetupCurves == 0)
 	{
-		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, m_pRacerInfo, &RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
+		const unsigned int levelA = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_acceleration, m_pRacerInfo,
+			&RacerInfo::m_accelerationBonus, &RacerInfo::m_acceleration);
 		const unsigned int levelB = GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_speed, m_pRacerInfo, &RacerInfo::m_speedBonus, &RacerInfo::m_speed);
 		const RacerCarStatCurves* const curves = GetHandlingStat() == kHandlingStat_Alternate ? &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
 			: &m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves;
@@ -4651,15 +4645,15 @@ void Racer::UpdateCarSetup()
 	setup->m_wheels[1].m_surfacePhaseRate = 1.0f;
 	setup->m_wheels[2].m_surfacePhaseRate = 1.0f;
 	setup->m_wheels[3].m_surfacePhaseRate = 1.01f;
-	static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_wheelAids = 1;
-	static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_tractionControl = 1;
-	static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_drivingAid = 1;
+	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_wheelAids = 1;
+	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_tractionControl = 1;
+	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_drivingAid = 1;
 
 	int difficulty = m_handlingStatOverride;
 	if (difficulty == -1)
 	{
 		difficulty = 4;
-		if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+		if (RaceHandler::m_eRaceType != eRaceType_Arena)
 		{
 			if (GameDatabase::m_pRacerParams->m_classSettings.m_forceClassAllStar != 0)
 			{
@@ -4688,26 +4682,26 @@ void Racer::UpdateCarSetup()
 		}
 	}
 	setup->m_arcadeDrift.m_mFSpeedMinForDrifting = GameDatabase::m_pRacerParams->m_classSettings.m_carClass[difficulty] * setup->m_arcadeDrift.m_mFSpeedMinForDrifting;
-	static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->SetSurfaceFunctions(CarSurfaceFunction);
-	static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->UpdateSetup(1);
+	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->SetSurfaceFunctions(CarSurfaceFunction);
+	static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->UpdateSetup(1);
 }
 
 void Racer::AddToWorld(SeInstanceNode* world)
 {
 	{
-		const SePtr<SeGraphNode > node(m_pNode);
+		const SePtr<SeGraphNode> node(m_pNode);
 		world->AddChildTail(node);
 	}
 	{
-		const SePtr<SeGraphNode > shadow(m_pShadowNode);
+		const SePtr<SeGraphNode> shadow(m_pShadowNode);
 		m_pNode->AddChildTail(shadow);
 	}
 	if (m_replayGhost == 0)
 	{
-		m_models[::eVehicleType_Car].AddToWorld(m_pNode);
-		m_models[::eVehicleType_Boat].AddToWorld(m_pNode);
-		m_models[::eVehicleType_Plane].AddToWorld(m_pNode);
-		m_models[::eVehicleType_Transform].AddToWorld(m_pNode);     // the transform model
+		m_models[eVehicleType_Car].AddToWorld(m_pNode);
+		m_models[eVehicleType_Boat].AddToWorld(m_pNode);
+		m_models[eVehicleType_Plane].AddToWorld(m_pNode);
+		m_models[eVehicleType_Transform].AddToWorld(m_pNode);     // the transform model
 	}
 	RacerTransformService* const transform = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE));
 	if (transform != 0)
@@ -4729,7 +4723,7 @@ void Racer::SetAlphaMul(float alpha)
 	}
 	if (!(alpha <= 0.0f))
 	{
-		SePtr<SeGraphNode > node(GetNode().Get());
+		SePtr<SeGraphNode> node(GetNode().Get());
 		const SlColourfRGBA colour(1.0f, 1.0f, 1.0f, alpha);
 		SeInstanceEntityNode::SetColourMul(node, colour, 1, 1);
 		m_pNode->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
@@ -4749,26 +4743,26 @@ int Racer::OnTestInsideTransformTrigger(TriggerPhantomInstanceNode* gate, unsign
 	{
 		return 1;
 	}
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		result = 0;
 	}
-	else if ((m_statusController.m_activeStatusMask & ::status_Warp) == 0 &&
+	else if ((m_statusController.m_activeStatusMask & status_Warp) == 0 &&
 		GameManager::ms_pSE_RTTI_SINGLETON->m_transformsLocked == 0)
 	{
 		const SlVec facing = Normalise3(SlVec(gate->m_world.row[2]));
 		const SlVector4* spin = &g_SlVector4_Zero;
-		if (m_driveMode == ::eDriveMode_Car)
+		if (m_driveMode == eDriveMode_Car)
 		{
-			spin = &static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.m_positionOffset;
+			spin = &static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.m_positionOffset;
 		}
-		else if (m_driveMode == ::eDriveMode_Boat)
+		else if (m_driveMode == eDriveMode_Boat)
 		{
-			spin = &static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.m_positionOffset;
+			spin = &static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.m_positionOffset;
 		}
-		else if (m_driveMode == ::eDriveMode_Plane)
+		else if (m_driveMode == eDriveMode_Plane)
 		{
-			spin = &static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.m_positionOffset;
+			spin = &static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.m_positionOffset;
 		}
 		const SlVec moving = Normalise3(SlVec(GetPhysicsBody()->m_velocity.m_linear) + SlVec(*spin));
 		if (0.0 > Dot3(moving, facing).X())
@@ -4778,7 +4772,7 @@ int Racer::OnTestInsideTransformTrigger(TriggerPhantomInstanceNode* gate, unsign
 			int linked = 0;
 			for (unsigned int i = 0; i < 8; ++i)
 			{
-				const SePtr<SeNodeBase > link(gate->m_links[i]);
+				const SePtr<SeNodeBase> link(gate->m_links[i]);
 				if (gate->m_messageHashes[i] == HASH_TransformRespot && link.Get() != 0)
 				{
 					const SeInstanceTransformNode* const linkedNode = static_cast<const SeInstanceTransformNode*>(link.Get());
@@ -4786,30 +4780,30 @@ int Racer::OnTestInsideTransformTrigger(TriggerPhantomInstanceNode* gate, unsign
 					linked = 1;
 				}
 			}
-			if ((m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+			if ((m_statusController.m_activeStatusMask & status_AllStar) == 0)
 			{
-				int vehicle = 3;
+				int vehicle = eDriveMode_Any;
 				const unsigned int event = gate->m_messageHashes[eventIndex];
 				if (event == HASH_TransformPlane)
 				{
-					if (m_driveMode != ::eDriveMode_Plane)
+					if (m_driveMode != eDriveMode_Plane)
 					{
-						vehicle = ::eDriveMode_Plane;
+						vehicle = eDriveMode_Plane;
 					}
 				}
 				else if (event == HASH_TransformBoat)
 				{
-					if (m_driveMode != ::eDriveMode_Boat)
+					if (m_driveMode != eDriveMode_Boat)
 					{
-						vehicle = ::eDriveMode_Boat;
+						vehicle = eDriveMode_Boat;
 					}
 				}
-				else if (event == HASH_TransformCar && m_driveMode != ::eDriveMode_Car)
+				else if (event == HASH_TransformCar && m_driveMode != eDriveMode_Car)
 				{
-					vehicle = ::eDriveMode_Car;
+					vehicle = eDriveMode_Car;
 				}
 				const StateBase* const current = m_respotStateMachine.m_pCurrent;
-				if ((current == 0 || current->m_id != StateID_BehaviourRespot) && RaceHandler::m_eRaceSituation > ::eRaceSituation_Countdown)
+				if ((current == 0 || current->m_id != StateID_BehaviourRespot) && RaceHandler::m_eRaceSituation > eRaceSituation_Countdown)
 				{
 					BehaviourRespot* const state = static_cast<BehaviourRespot*>(m_respotStateMachine.ReqGoto(StateID_BehaviourRespot));
 					if (state != 0)
@@ -4832,7 +4826,7 @@ int Racer::OnTestInsideTransformTrigger(TriggerPhantomInstanceNode* gate, unsign
 	return result;
 }
 
-void Racer::PlayAudioFromTrigger(unsigned int event, SePtr<SeNodeBase >* node, unsigned int* played)
+void Racer::PlayAudioFromTrigger(unsigned int event, SePtr<SeNodeBase>* node, unsigned int* played)
 {
 	if (node == 0 || node->Get() == 0 || played == 0)
 	{
@@ -4855,7 +4849,7 @@ void Racer::PlayAudioFromTrigger(unsigned int event, SePtr<SeNodeBase >* node, u
 
 void Racer::HandleRespotEvent(int reason, unsigned int kind, unsigned int extra)
 {
-	if ((m_pendingEvents & ::eRacerEvent_Respot) == 0)
+	if ((m_pendingEvents & eRacerEvent_Respot) == 0)
 	{
 		return;
 	}
@@ -4865,7 +4859,7 @@ void Racer::HandleRespotEvent(int reason, unsigned int kind, unsigned int extra)
 	SlSimdMath::SlVector4 facing;
 	SlSimdMath::SlVector4 up;
 	bool fallback = false;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		if (m_respotGiven != 0)
 		{
@@ -4899,11 +4893,10 @@ void Racer::HandleRespotEvent(int reason, unsigned int kind, unsigned int extra)
 	}
 	else
 	{
-		NavRacingLineTracker& tracker = m_lineTracker;
-		if (tracker.GetRespotPosition(&position, &facing, &up, &speed) != 0)
+		if (m_lineTracker.GetRespotPosition(&position, &facing, &up, &speed) != 0)
 		{
-			tracker.UpdatePosition(position, 1);
-			bool usable = tracker.IsOnTrack(0.0f, FLT_MAX, FLT_MAX) != 0;
+			m_lineTracker.UpdatePosition(position, 1);
+			bool usable = m_lineTracker.IsOnTrack(0.0f, FLT_MAX, FLT_MAX) != 0;
 			if (usable)
 			{
 				const unsigned int flags = m_lineTracker.m_location.m_pLine->m_flags;
@@ -4912,9 +4905,9 @@ void Racer::HandleRespotEvent(int reason, unsigned int kind, unsigned int extra)
 			if (!usable)
 			{
 				PickRandomSafeRacingLineForDriveMode(1, 1, &position, 1);
-				tracker.UpdatePosition(position, 1);
-				tracker.SetRespotPosition(position, 1);
-				tracker.GetRespotPosition(&position, &facing, &up, &speed);
+				m_lineTracker.UpdatePosition(position, 1);
+				m_lineTracker.SetRespotPosition(position, 1);
+				m_lineTracker.GetRespotPosition(&position, &facing, &up, &speed);
 			}
 			DoRespot(position, facing, up, 0.0f, false, extra, reason, kind);
 		}
@@ -4945,21 +4938,19 @@ void Racer::HandleRespotEvent(int reason, unsigned int kind, unsigned int extra)
 		m_burnAttacker = -1;
 		m_burnTime = 0.0f;
 	}
-	m_pendingEvents &= ~::eRacerEvent_Respot;
+	m_pendingEvents &= ~eRacerEvent_Respot;
 }
 
-void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigned int force, unsigned int strict, SlSimdMath::SlVector4* near,
+void Racer::PickRandomSafeRacingLineForDriveMode(eDriveMode driveMode, unsigned int force, unsigned int strict, SlSimdMath::SlVector4* near,
 	unsigned int acceptDisabled, unsigned int localOnly)
 {
 	if (localOnly != 0 && (IsRemotePlayer()))
 	{
 		return;
 	}
-	NavRacingLineTracker& tracker = m_lineTracker;
-	NavRacingLineLocation& location = tracker.m_location;
-	const NavRacingLineLocation saved = location;
+	const NavRacingLineLocation saved = m_lineTracker.m_location;
 	int mode = static_cast<int>(driveMode);
-	if (mode == ::eDriveMode_Any)
+	if (mode == eDriveMode_Any)
 	{
 		mode = GetDriveMode(1);
 	}
@@ -4968,17 +4959,20 @@ void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigne
 	unsigned int excluded;
 	switch (mode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		wanted = Siff::NavData::NavRacingLine::eLineFlag_Plane;
-		excluded = Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Boat | Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
+		excluded = Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Boat |
+			Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		wanted = Siff::NavData::NavRacingLine::eLineFlag_Boat;
-		excluded = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
+		excluded = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Car |
+			Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		break;
 	default:
 		wanted = Siff::NavData::NavRacingLine::eLineFlag_Car;
-		excluded = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat | Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
+		excluded = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat |
+			Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		break;
 	}
 	const Siff::NavData::NavRacingLine* const line = m_lineTracker.m_location.m_pLine;
@@ -5002,10 +4996,10 @@ void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigne
 		query.m_up = GetPhysicsBody()->m_shapeTransform.row[1];
 		switch (mode)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			query.m_heightBelow = 2.5f;
 			break;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			query.m_options = 0;
 			query.m_heightBelow = 100.0f;
 			query.m_heightAbove = 100.0f;
@@ -5021,15 +5015,15 @@ void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigne
 			query.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		}
 		FindRacingLineParams& params = query;
-		if (tracker.PickRandomSafeRacingLine(params) != 1)
+		if (m_lineTracker.PickRandomSafeRacingLine(params) != 1)
 		{
 			query.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 			query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
-			const int second = tracker.PickRandomSafeRacingLine(params);
+			const int second = m_lineTracker.PickRandomSafeRacingLine(params);
 			if (second != 1)
 			{
-				NavRacingLineLocation backup(location);
-				if (mode == ::eDriveMode_Car)
+				NavRacingLineLocation backup(m_lineTracker.m_location);
+				if (mode == eDriveMode_Car)
 				{
 					query.m_heightBelow = 4.0f;
 				}
@@ -5040,7 +5034,7 @@ void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigne
 					query.m_lineMaskPicked = static_cast<int>(query.m_lineMaskPicked | Siff::NavData::NavRacingLine::eLineFlag_Disabled);
 					query.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 					query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Blocked;
-					const int third = tracker.PickRandomSafeRacingLine(params);
+					const int third = m_lineTracker.PickRandomSafeRacingLine(params);
 					if (third == 1)
 					{
 						lastTry = false;
@@ -5048,11 +5042,11 @@ void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigne
 					else if (third != 0)
 					{
 						lastTry = false;
-						const float current = fabsf(0.5f - location.m_across);
+						const float current = fabsf(0.5f - m_lineTracker.m_location.m_across);
 						const float previous = fabsf(0.5f - backup.m_across);
 						if ((previous < current || previous == current) && backup.m_pLine != 0)
 						{
-							location = backup;
+							m_lineTracker.m_location = backup;
 						}
 					}
 				}
@@ -5062,19 +5056,19 @@ void Racer::PickRandomSafeRacingLineForDriveMode(::eDriveMode driveMode, unsigne
 					query.m_lineMask = -1;
 					query.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 					query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Blocked;
-					if (mode == ::eDriveMode_Plane)
+					if (mode == eDriveMode_Plane)
 					{
 						query.m_heightBelow = FLT_MAX;
 						query.m_heightAbove = FLT_MAX;
 					}
-					tracker.PickRandomSafeRacingLine(params);
+					m_lineTracker.PickRandomSafeRacingLine(params);
 				}
 			}
 		}
 	}
 	if (m_lineTracker.m_location.m_pLine == 0)
 	{
-		location = saved;
+		m_lineTracker.m_location = saved;
 	}
 }
 
@@ -5092,7 +5086,7 @@ void Racer::CheckIfOnDisabledRacingLine(unsigned int force)
 	}
 	if (force != 0 || (flags & Siff::NavData::NavRacingLine::eLineFlag_Blocked) != 0)
 	{
-		PickRandomSafeRacingLineForDriveMode(static_cast<::eDriveMode>(GetDriveMode(1)), 1, 1, 0, 1, 1);
+		PickRandomSafeRacingLineForDriveMode(static_cast<eDriveMode>(GetDriveMode(1)), 1, 1, 0, 1, 1);
 		return;
 	}
 	NavRacingLineTracker* const tracker = &m_lineTracker;
@@ -5101,7 +5095,7 @@ void Racer::CheckIfOnDisabledRacingLine(unsigned int force)
 		if ((static_cast<unsigned char>(tracker->GetCurrentSeg()->m_pLink->m_pLines[i].m_pLine->m_flags) & Siff::NavData::NavRacingLine::eLineFlag_Disabled) == 0 &&
 			(tracker->GetCurrentSeg()->m_pLink->m_pLines[i].m_pLine->m_flags & Siff::NavData::NavRacingLine::eLineFlag_Blocked) == 0)
 		{
-			PickRandomSafeRacingLineForDriveMode(static_cast<::eDriveMode>(GetDriveMode(1)), 1, 1, 0, 0, 1);
+			PickRandomSafeRacingLineForDriveMode(static_cast<eDriveMode>(GetDriveMode(1)), 1, 1, 0, 0, 1);
 			return;
 		}
 	}
@@ -5119,8 +5113,8 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_triggeredLightSet = 0;
 	m_steerHistory.Clear();
 	m_coolDown = 0.0f;
-	m_unknownC14C = 3;
-	memset(&m_accelHistoryLast, 0, 0x8C);
+	m_respotDriveMode = 3;
+	memset(&m_accelHistoryLast, 0, 140);
 	m_respotGiven = 0;
 	m_lineTracker.ClearRespot();
 	m_targetDistance = 100.0f;
@@ -5137,9 +5131,9 @@ void Racer::InitialiseRacerServices(bool replay)
 	m_respotStateMachine.m_pOwnerObject = this;
 	m_respotStateMachine.SetName("Respot");
 	m_respotStateMachine.Flush();
-	m_lineTracker.m_lookAhead = 0x14;
+	m_lineTracker.m_lookAhead = 20;
 	m_lineTracker.m_targetWaypoint = 0xFFFFFFF6;
-	m_lineTracker.m_navObjectInfo.Setup(::eNavObjectType_Racer, 0.8f, -20.0f, 300.0f, 0x4441, 100.0f);
+	m_lineTracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 0.8f, -20.0f, 300.0f, 0x4441, 100.0f);
 
 	if (!replay)
 	{
@@ -5165,9 +5159,9 @@ void Racer::InitialiseRacerServices(bool replay)
 		m_services.CreateService("RACERSTUNT", this, 0x108);
 		m_services.CreateService("RACERNAVMARKER", this, 0x10C);
 		bool lives = false;
-		unsigned int livesSize = 0x108;
+		unsigned int livesSize = 264;
 		bool arena = false;
-		if (RaceHandler::m_eRaceType == ::eRaceType_Arena || RaceHandler::m_eRaceType == ::eRaceType_Challenge)
+		if (RaceHandler::m_eRaceType == eRaceType_Arena || RaceHandler::m_eRaceType == eRaceType_Challenge)
 		{
 			arena = true;
 			if (RaceHandler::m_pCurrentGame->m_mode == HASH_Tilt)
@@ -5178,7 +5172,7 @@ void Racer::InitialiseRacerServices(bool replay)
 			if (mode == HASH_BattleArena || mode == HASH_RingRace || mode == HASH_JetSetTag)
 			{
 				lives = true;
-				livesSize = 0x188;
+				livesSize = 392;
 			}
 		}
 		else if (RaceHandler::m_pGameSecondaryType != 0)
@@ -5233,29 +5227,28 @@ void Racer::InitialiseRacerServices(bool replay)
 		}
 	}
 
-	ServiceList& services = m_services;
-	services.InitialiseServices();
-	m_pAudio = static_cast<RacerAudio*>(services.GetService(ServiceHash_RACERAUDIO));
-	m_pNetworkService = static_cast<RacerNetworkService*>(services.GetService(ServiceHash_RACERNETWORK));
+	m_services.InitialiseServices();
+	m_pAudio = static_cast<RacerAudio*>(m_services.GetService(ServiceHash_RACERAUDIO));
+	m_pNetworkService = static_cast<RacerNetworkService*>(m_services.GetService(ServiceHash_RACERNETWORK));
 	if (m_pNetworkService == 0)
 	{
-		m_pNetworkService = static_cast<RacerNetworkService*>(services.GetService(ServiceHash_RACENETREPLAY));
+		m_pNetworkService = static_cast<RacerNetworkService*>(m_services.GetService(ServiceHash_RACENETREPLAY));
 	}
-	if (RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(services.GetService(ServiceHash_RACERHANDOFGOD)))
+	if (RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(m_services.GetService(ServiceHash_RACERHANDOFGOD)))
 	{
 		handOfGod->Reset();
 	}
 	const int control = m_control;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
 	{
-		if (RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(services.GetService(ServiceHash_RACERHANDOFGOD)))
+		if (RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(m_services.GetService(ServiceHash_RACERHANDOFGOD)))
 		{
 			handOfGod->m_enabled = 0;
 		}
 	}
 	else
 	{
-		if (RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(services.GetService(ServiceHash_RACERHANDOFGOD)))
+		if (RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(m_services.GetService(ServiceHash_RACERHANDOFGOD)))
 		{
 			handOfGod->m_enabled = 1;
 		}
@@ -5263,14 +5256,14 @@ void Racer::InitialiseRacerServices(bool replay)
 	UpdateInventory();
 	if (replay)
 	{
-		if ((m_statusController.m_activeStatusMask & 0x40) != 0)
+		if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
-			if (AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(services.GetService(ServiceHash_ALLSTARPOWER)))
+			if (AllStar::RacerAllStarPower* const power = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER)))
 			{
 				power->Stop(1);
 			}
 		}
-		WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(this, 0x1E);
+		WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(this, kWPN_BLAST);
 		if (weapon != 0)
 		{
 			weapon->SetKill(1);
@@ -5298,8 +5291,7 @@ void Racer::UpdateRacerServices(float dt)
 		m_coolDown = m_coolDown - step;
 	}
 	CheckIfOnDisabledRacingLine(0);
-	NavRacingLineTracker& tracker = m_lineTracker;
-	tracker.UpdatePosition(GetPhysicsBody()->m_shapeTransform.row[3], 0);
+	m_lineTracker.UpdatePosition(GetPhysicsBody()->m_shapeTransform.row[3], 0);
 	m_lineTracker.m_respotPending = 1;
 	if (m_lineTracker.m_location.m_pLine != 0)
 	{
@@ -5307,20 +5299,20 @@ void Racer::UpdateRacerServices(float dt)
 		const int mode = GetDriveMode(1);
 		switch (mode)
 		{
-		case ::eDriveMode_Car:
-			if ((static_cast<unsigned char>(tracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags) & Siff::NavData::NavRacingLine::eLineFlag_Car) == 0)
+		case eDriveMode_Car:
+			if ((static_cast<unsigned char>(m_lineTracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags) & Siff::NavData::NavRacingLine::eLineFlag_Car) == 0)
 			{
 				m_lineTracker.m_respotPending = 0;
 			}
 			break;
-		case ::eDriveMode_Plane:
-			if ((static_cast<unsigned char>(tracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags) & Siff::NavData::NavRacingLine::eLineFlag_Plane) == 0)
+		case eDriveMode_Plane:
+			if ((static_cast<unsigned char>(m_lineTracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags) & Siff::NavData::NavRacingLine::eLineFlag_Plane) == 0)
 			{
 				m_lineTracker.m_respotPending = 0;
 			}
 			break;
-		case ::eDriveMode_Boat:
-			if ((static_cast<unsigned char>(tracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags) & Siff::NavData::NavRacingLine::eLineFlag_Boat) == 0)
+		case eDriveMode_Boat:
+			if ((static_cast<unsigned char>(m_lineTracker.GetCurrentWaypointLink()->m_pFrom->m_lineFlags) & Siff::NavData::NavRacingLine::eLineFlag_Boat) == 0)
 			{
 				m_lineTracker.m_respotPending = 0;
 			}
@@ -5331,29 +5323,29 @@ void Racer::UpdateRacerServices(float dt)
 		{
 			m_lineTracker.m_respotPending = 0;
 		}
-		if (m_driveMode == ::eDriveMode_Car && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_airTime == 0.0f &&
+		if (m_driveMode == eDriveMode_Car && static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_airTime == 0.0f &&
 			RaceHandler::m_pCurrentGame->m_mode != HASH_RingRace)
 		{
 			limit = 2.5f;
 		}
-		if (m_driveMode == ::eDriveMode_Boat)
+		if (m_driveMode == eDriveMode_Boat)
 		{
 			limit = 20.0f;
 		}
 		state = m_respotStateMachine.m_pCurrent;
 		if ((state == 0 || state->m_id != StateID_BehaviourRespot) &&
-			tracker.IsOnTrack(m_ringTimer, limit, FLT_MAX) == 0 &&
-			(m_driveMode != ::eDriveMode_Plane || m_lineTracker.m_pFixedLine == 0))
+			m_lineTracker.IsOnTrack(m_ringTimer, limit, FLT_MAX) == 0 &&
+			(m_driveMode != eDriveMode_Plane || m_lineTracker.m_pFixedLine == 0))
 		{
 			const Siff::NavData::NavRacingLine* const line = m_lineTracker.m_location.m_pLine;
 			const unsigned int disabled = (line != 0 && (static_cast<unsigned char>(line->m_flags) & Siff::NavData::NavRacingLine::eLineFlag_Disabled) != 0);
 			PickRandomSafeRacingLineForDriveMode(1, 1, 0, disabled);
 		}
-		if (m_driveMode == ::eDriveMode_Car && static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_airTime > 8.0f)
+		if (m_driveMode == eDriveMode_Car && static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_airTime > 8.0f)
 		{
 			m_lineTracker.m_respotPending = 0;
 		}
-		if (m_driveMode == ::eDriveMode_Boat)
+		if (m_driveMode == eDriveMode_Boat)
 		{
 			RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(m_services.GetService(ServiceHash_RACERHANDOFGOD));
 			if (handOfGod != 0 && handOfGod->TestBoatGrounded(1000.0f) != 0)
@@ -5396,21 +5388,17 @@ void Racer::UpdateVehicleSetups()
 	m_topSpeedMph = 100.0f;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
+		m_topSpeedMph = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pSetup->m_aerodynamics.m_mFTerminalVelocityMph;
+		break;
+	case eDriveMode_Plane:
 	{
-		m_topSpeedMph = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pSetup->m_aerodynamics.m_mFTerminalVelocityMph;
+		m_topSpeedMph = static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->m_setup.m_main.m_maxSpeed;
 		break;
 	}
-	case ::eDriveMode_Plane:
-	{
-		m_topSpeedMph = static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->m_setup.m_main.m_maxSpeed;
+	case eDriveMode_Boat:
+		m_topSpeedMph = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->m_pSetup->m_outboardMotor.m_mFTopSpeed;
 		break;
-	}
-	case ::eDriveMode_Boat:
-	{
-		m_topSpeedMph = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->m_pSetup->m_outboardMotor.m_mFTopSpeed;
-		break;
-	}
 	}
 	m_topSpeed = m_topSpeedMph;
 	float speed = GetCarClassSpeedMul();
@@ -5421,7 +5409,7 @@ void Racer::UpdateVehicleSetups()
 		speed = power->GetTopSpeedMul() * speed;
 	}
 	speed = m_speedMul * speed;
-	if ((m_statusController.m_activeStatusMask & ::status_Ghost) != 0)
+	if ((m_statusController.m_activeStatusMask & status_Ghost) != 0)
 	{
 		speed = GameDatabase::m_pRacerParams->m_classSettings.m_ghostSpeedMul * speed;
 		grip = GameDatabase::m_pRacerParams->m_classSettings.m_ghostDragMul;
@@ -5440,21 +5428,17 @@ void Racer::UpdateVehicleSetups()
 	m_boostSpeed = top;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
-	{
+	case eDriveMode_Car:
 		m_boostSpeed = top * TopBoostLevel()->m_carTopSpeedMul;
 		break;
-	}
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 	{
 		m_boostSpeed = top * TopBoostLevel()->m_planeTopSpeedMul;
 		break;
 	}
-	case ::eDriveMode_Boat:
-	{
+	case eDriveMode_Boat:
 		m_boostSpeed = top * TopBoostLevel()->m_boatTopSpeedMul;
 		break;
-	}
 	}
 
 	if (IsBoosting())
@@ -5462,24 +5446,20 @@ void Racer::UpdateVehicleSetups()
 		float curveValue = 1.0f;
 		switch (m_driveMode)
 		{
-		case ::eDriveMode_Car:
-		{
+		case eDriveMode_Car:
 			curveValue = (GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carArenaCurves
 				: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_carRacingCurves).m_boostMul.GetValue(static_cast<float>(GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_boost, m_pRacerInfo, &RacerInfo::m_boostBonus, &RacerInfo::m_boost)));
 			break;
-		}
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 		{
 			curveValue = (GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeArenaCurves
 				: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_planeRacingCurves).m_boostMul.GetValue(static_cast<float>(GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_boost, m_pRacerInfo, &RacerInfo::m_boostBonus, &RacerInfo::m_boost)));
 			break;
 		}
-		case ::eDriveMode_Boat:
-		{
+		case eDriveMode_Boat:
 			curveValue = (GetHandlingStat() == kHandlingStat_Alternate ? m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatArenaCurves
 				: m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_boatRacingCurves).m_boostMul.GetValue(static_cast<float>(GetStatLevel(GameDatabase::m_pRacerParams->m_statOverride.m_boost, m_pRacerInfo, &RacerInfo::m_boostBonus, &RacerInfo::m_boost)));
 			break;
-		}
 		}
 		const float boost = ((m_boostLevelsAbove - 1.0f) < 0.0f ? 0.0f : (m_boostLevelsAbove - 1.0f)) * curveValue + 1.0f;
 		capped = boost * capped;
@@ -5501,9 +5481,9 @@ void Racer::UpdateVehicleSetups()
 	m_topSpeedMph = capped * m_topSpeedMph;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 	{
-		CarPhysics* const body = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody);
+		CarPhysics* const body = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody);
 		body->SetTopSpeedMul(capped);
 		CarDriveDifferential* const ratio = body->m_pDriveLine->m_pDifferential;
 		if (IsBoosting())
@@ -5514,7 +5494,7 @@ void Racer::UpdateVehicleSetups()
 			{
 				const float wheelRadius = body->m_averageWheelRadius;
 				targetSpeed = body->m_pDriveLine->m_pGearbox->GetMaxSpeed() * wheelRadius /
-					static_cast<float>(m_topSpeedMph * 0.44707575f);
+					static_cast<float>(m_topSpeedMph * kMphToMetresPerSecond);
 			}
 			float driveRatio = 1.0f;
 			if (baseSpeed != 0.0f)
@@ -5526,7 +5506,7 @@ void Racer::UpdateVehicleSetups()
 			driveline->m_ratioScale = driveRatio;
 			if (changed)
 			{
-				static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->SetDriveLineToMatchSpeed();
+				static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->SetDriveLineToMatchSpeed();
 			}
 			boostOn = 1.0f;
 			boostOn2 = 1.0f;
@@ -5537,32 +5517,32 @@ void Racer::UpdateVehicleSetups()
 		}
 		for (unsigned int wheel = 0; wheel < 4; ++wheel)
 		{
-			CarWheel* const tyre = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pWheels[wheel];
+			CarWheel* const tyre = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pWheels[wheel];
 			tyre->m_forwardGripMul = wheelA;
 			tyre->m_sideGripMul = wheelB;
 			tyre->m_minAntiPitch = boostOn;
 			tyre->m_minAntiRoll = boostOn2;
 		}
-		CarEngine* const carEngine = static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pDriveLine->m_pEngine;
+		CarEngine* const carEngine = static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pDriveLine->m_pEngine;
 		carEngine->m_boostTorqueScale = engine;
 		carEngine->CalculateIdleThrottle();
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pAerodynamics->m_dragMul = grip;
-		static_cast<CarPhysics*>(m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_turnRateScale = 1.0f;
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pAerodynamics->m_dragMul = grip;
+		static_cast<CarPhysics*>(m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_turnRateScale = 1.0f;
 		break;
 	}
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 	{
-		static_cast<SlAeroplane*>(m_models[::eVehicleType_Plane].m_pBody)->SetTopSpeedMul(capped);
+		static_cast<SlAeroplane*>(m_models[eVehicleType_Plane].m_pBody)->SetTopSpeedMul(capped);
 		break;
 	}
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 	{
-		static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody)->SetTopSpeedMul(capped);
+		static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody)->SetTopSpeedMul(capped);
 		if (IsBoosting())
 		{
 			boostOn = 1.0f;
 		}
-		BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[::eVehicleType_Boat].m_pBody);
+		BoatPhysics* const boat = static_cast<BoatPhysics*>(m_models[eVehicleType_Boat].m_pBody);
 		boat->m_pMotor->m_thrustMul = boatA;
 		boat->m_pMotor->m_torqueMul = boatA;
 		boat->m_pBuoyancy->m_dragScale = boatB;
@@ -5572,7 +5552,7 @@ void Racer::UpdateVehicleSetups()
 	}
 }
 
-// the speeds the field of view and the speed shake work between (in line at every PC site)
+// the speeds the field of view and the speed shake work between
 void Racer::UpdateCamerChaseSpeedParams(SlCameraChaseParams* params, float scale)
 {
 	params->m_fovDef.m_fFovMaxSpeed = params->m_fovDef.m_fFovMaxSpeed * scale;
@@ -5586,10 +5566,10 @@ ControlScheme* Racer::GetControlScheme() const
 	int scheme;
 	switch (m_driveMode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		scheme = 2;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		scheme = 1;
 		break;
 	default:
@@ -5619,12 +5599,10 @@ ControlScheme* Racer::GetControlScheme() const
 	return &ControlSchemeList::GetPadSchemeList(gamepad, user)->m_schemes[scheme];
 }
 
-// UpdatePlaneCrosshair (PC only, the name is descriptive): a local human flying the plane form
-// shows a crosshair on its viewport (HUD message HUD_MSG_SMALL_AIR_RETICULE_SHOW with the screen position in 0..1000, the
-// racer and whether a target is locked; message 0x21 hides it). With the homing weapon (type 7)
-// the crosshair follows the machine gun's aim point and
-// locks when the aimed-at racer projects within 0.025 of it; with tilt or touch controls the
-// crosshair sits the racer record's distance ahead of the plane.
+// a local human flying the plane form shows a crosshair on its viewport (HUD message HUD_MSG_SMALL_AIR_RETICULE_SHOW
+// with the screen position in 0..1000, the racer and whether a target is locked; message 0x21 hides it). With the
+// air machine gun (type 7) the crosshair follows the machine gun's aim point and locks when the aimed-at racer projects
+// within 0.025 of it; with tilt or touch controls the crosshair sits the racer record's distance ahead of the plane.
 // Points behind the camera hide it. The step argument is unused (the clock's step is used).
 void Racer::UpdatePlaneCrosshair(float)
 {
@@ -5633,20 +5611,20 @@ void Racer::UpdatePlaneCrosshair(float)
 	{
 		return;
 	}
-	if (m_driveMode == ::eDriveMode_Plane && m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE) != 0 &&
+	if (m_driveMode == eDriveMode_Plane && m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE) != 0 &&
 		static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_state == RacerTransformState_Idle)
 	{
 		const RacerHoverSetup& data = GameDatabase::m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups->m_hoverSetup;
 		const SeWindowNode* viewport;
 		{
-			const SePtr<SeWindowNode > node = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(this);
+			const SePtr<SeWindowNode> node = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(this);
 			viewport = node.Get();
 		}
 		if (viewport != 0 && GetPhysicsBody() != 0)
 		{
 			Inventory* const inventory = static_cast<Inventory*>(m_services.GetService(ServiceHash_INVENTORY));
 			WeaponLauncherBase* const launcher = inventory != 0 ? inventory->GetCurrentWeaponLauncher() : 0;
-			if (launcher != 0 && launcher->GetWeaponType(0) == ::kWPN_AIR_MACHINEGUN)
+			if (launcher != 0 && launcher->GetWeaponType(0) == kWPN_AIR_MACHINEGUN)
 			{
 				Racer* target = 0;
 				SlSimdMath::SlVector4 aim;
@@ -5746,7 +5724,7 @@ Racer::~Racer()
 void Racer::UpdateMotionSteering(float dt)
 {
 	::User* const options = m_pUser;
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing && options != 0 &&
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing && options != 0 &&
 		options->m_controlOptions.GetActiveAltControl() == UserControlOptions::kAltControl_Tilt)
 	{
 		const RacerVehicleSetups* const data = m_pRacerInfo->m_pSetupOverrides->m_pVehicleSetups;
@@ -5758,14 +5736,14 @@ void Racer::UpdateMotionSteering(float dt)
 		}
 		const float elapsed = dt + m_steerWindow;
 		m_steerWindow = elapsed;
-		const bool record = m_driveMode != ::eDriveMode_Plane || elapsed < steering->m_steerRecordTime;
+		const bool record = m_driveMode != eDriveMode_Plane || elapsed < steering->m_steerRecordTime;
 		m_steerWindow = !(steering->m_steerWindowMax > elapsed) ? steering->m_steerWindowMax : m_steerWindow;
 		if (record)
 		{
 			const ControlScheme* const scheme = GetControlScheme();
 			SlInputDevice* const pad = GetGamepad();
-			const double left = scheme->GetInputAmount(::eControlFunction_MotionForward, pad, ::eControlButtonType_Down, 0);
-			const float right = scheme->GetInputAmount(::eControlFunction_MotionBack, pad, ::eControlButtonType_Down, 0);
+			const double left = scheme->GetInputAmount(eControlFunction_MotionForward, pad, eControlButtonType_Down, 0);
+			const float right = scheme->GetInputAmount(eControlFunction_MotionBack, pad, eControlButtonType_Down, 0);
 			m_steerHistory.Add(static_cast<float>((left - right) * 360.0f), dt);
 		}
 		m_steerHistory.GetAverage(m_steerWindow, &m_steerAverage);
@@ -5786,13 +5764,11 @@ void Racer::UpdateMotionSteering(float dt)
 // and boat's procedural fans, props and swirls), the stats, game camera and plane listeners
 // allocated, the setups applied, the car body taken out of the physics world, the collision ray
 // put in, and the network (or replay) service created.
-// Differs by design: the animation definitions are looked up through the static
-// AnimationManager::GetAnimDefs.
 Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	: m_unknown14(-1), m_replayGhost(creation.m_flags & 1), m_useCarSkeleton(0), m_aiRollingRoad(0), m_unknownBit5(0),
 	m_unknownBit6(0), m_pursuitHit(0), m_weaponDebounce(0), m_index(index), m_pRacerInfo(info), m_pUser(0),
 	m_pDriver(0), m_pendingEvents(0), m_view(-1), m_renderMask(0),
-	m_driveMode(::eDriveMode_Car), m_unknownC14C(3), m_handlingStatApplied(0), m_handlingStatOverride(-1),
+	m_driveMode(eDriveMode_Car), m_respotDriveMode(3), m_handlingStatApplied(0), m_handlingStatOverride(-1),
 	m_brakeScale(0.0f), m_pendingAllStarAnim(0), m_pGameCamera(0), m_unknownC1C0(0), m_lastShieldAttacker(0),
 	m_pPlaneUserCollision(0), m_pPlaneUpListener(0), m_pAudio(0),
 	m_characterName(creation.m_characterName), m_name2(creation.m_name2), m_pTrack(0),
@@ -5820,7 +5796,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_controlFlip = -1;
 	m_startBoostLevel = 0;
 	m_accelLockout = 0.0f;
-	memset(&m_accelHistoryLast, 0, 0x8C);
+	memset(&m_accelHistoryLast, 0, 140);
 	m_experience = 0;
 	m_steerHistory.Clear();
 	m_bumped = 0;
@@ -5862,7 +5838,7 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_pShadowNode = SeCreateNode<SeInstanceTransformNode>();
 
 	m_pJumpAssist = new JumpAssist(this);
-	m_pNearMissPlane = new (0x10) NearMissPlane(this);
+	m_pNearMissPlane = new (16) NearMissPlane(this);
 	m_pGhostLine = new NovicePilotsAid();
 
 	m_classTopSpeed = 100.0f;
@@ -5894,10 +5870,9 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_statusController.ClearAllStatus();
 	m_mask |= 4;
 
-	ServiceList& services = m_services;
-	services.CreateService("RACERTRANSFORMSERVICE", this, 0x108);
-	services.CreateService("RACERANIMATION", this, 0x120);
-	RacerAnimation* const animation = static_cast<RacerAnimation*>(services.GetService(ServiceHash_RACERANIMATION));
+	m_services.CreateService("RACERTRANSFORMSERVICE", this, 0x108);
+	m_services.CreateService("RACERANIMATION", this, 0x120);
+	RacerAnimation* const animation = static_cast<RacerAnimation*>(m_services.GetService(ServiceHash_RACERANIMATION));
 	if (animation != 0)
 	{
 		m_pAnimationParams = &animation->m_params;
@@ -5910,16 +5885,16 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 		m_pAnimationParams, info);
 	m_models[::eVehicleType_Boat].Create(this, ::eVehicleType_Boat, creation.m_boatFile.Get(), animations->GetAnimDefs("boat", info->m_pBoatAnimationFilePrefix),
 		m_pAnimationParams, info);
-	m_models[::eVehicleType_Transform].Create(this, ::eVehicleType_Transform, creation.m_transformFile.Get(), animations->GetAnimDefs("transform", info->m_pTransformAnimationFilePrefix),
+	m_models[::eVehicleType_Transform].Create(this, ::eVehicleType_Transform, creation.m_transformFile.Get(),
+		animations->GetAnimDefs("transform", info->m_pTransformAnimationFilePrefix),
 		m_pAnimationParams, info);
 	if (index != 0)
 	{
-		m_models[::eVehicleType_Car].m_pBody->m_collisionEnabled = 0;
-		m_models[::eVehicleType_Plane].m_pBody->m_collisionEnabled = 0;
-		m_models[::eVehicleType_Boat].m_pBody->m_collisionEnabled = 0;
+		m_models[eVehicleType_Car].m_pBody->m_collisionEnabled = 0;
+		m_models[eVehicleType_Plane].m_pBody->m_collisionEnabled = 0;
+		m_models[eVehicleType_Boat].m_pBody->m_collisionEnabled = 0;
 	}
-	void* const params = m_pAnimationParams;
-	m_models[::eVehicleType_Boat].AddProcNode("SE_ENTITY_L_Fanblade", AnimationProcNode::kAxis_Z, AnimationProcNode::kInput_Throttle, params);
+	m_models[::eVehicleType_Boat].AddProcNode("SE_ENTITY_L_Fanblade", AnimationProcNode::kAxis_Z, AnimationProcNode::kInput_Throttle, m_pAnimationParams);
 	m_models[::eVehicleType_Boat].AddProcNode("SE_ENTITY_R_Fanblade", AnimationProcNode::kAxis_Z, AnimationProcNode::kInput_Throttle, m_pAnimationParams);
 	m_models[::eVehicleType_Plane].AddProcNode("SE_ENTITY_L_Prop_Rear", AnimationProcNode::kAxis_Y, AnimationProcNode::kInput_Throttle, m_pAnimationParams);
 	m_models[::eVehicleType_Plane].AddProcNode("SE_ENTITY_L_Prop_Front", AnimationProcNode::kAxis_Y, AnimationProcNode::kInput_Throttle, m_pAnimationParams);
@@ -5930,21 +5905,21 @@ Racer::Racer(CarCreation& creation, unsigned int index, RacerInfo* info)
 	m_models[::eVehicleType_Boat].AddProcNode("SE_LOCATOR_L_Swirl_Propulsion", AnimationProcNode::kAxis_Z, AnimationProcNode::kInput_Throttle, m_pAnimationParams);
 	m_models[::eVehicleType_Boat].AddProcNode("SE_LOCATOR_R_Swirl_Propulsion", AnimationProcNode::kAxis_Z, AnimationProcNode::kInput_Throttle, m_pAnimationParams);
 
-	m_pRacerStats = new (0x10) RacerStats(this);
-	m_pGameCamera = new (0x10) GameCamera(this);
-	m_pPlaneUpListener = new (0x10) RacerPlaneUpListener(this);
-	m_pHoverPlaneUpListener = new (0x10) RacerHoverPlaneUpListener();
-	m_pPlaneUserCollision = new (0x10) RacerPlaneUserCollision(this);
+	m_pRacerStats = new (16) RacerStats(this);
+	m_pGameCamera = new (16) GameCamera(this);
+	m_pPlaneUpListener = new (16) RacerPlaneUpListener(this);
+	m_pHoverPlaneUpListener = new (16) RacerHoverPlaneUpListener();
+	m_pPlaneUserCollision = new (16) RacerPlaneUserCollision(this);
 	ApplyFMStatPerks();
 	UpdateCameras();
 	UpdateCarSetup();
 	UpdateBoatSetup();
 	UpdatePlaneSetup();
-	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveBody(m_models[::eVehicleType_Car].m_pBody);
+	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveBody(m_models[eVehicleType_Car].m_pBody);
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world
 		.Add(&m_collisionRay);
-	services.CreateService(Network_IsNetworkGame() ? "RACERNETWORK" : "RACENETREPLAY", this, 0x104);
-	memset(&m_accelHistoryLast, 0, 0x8C);
+	m_services.CreateService(Network_IsNetworkGame() ? "RACERNETWORK" : "RACENETREPLAY", this, 0x104);
+	memset(&m_accelHistoryLast, 0, 140);
 	m_lowLod = 0;
 	m_keepLives = 0;
 	m_launchSetting = 0;
@@ -6018,25 +5993,25 @@ void Racer::OnUpdateNodeTransform(float dt)
 		m_hitFade = 1.0f;
 	}
 	const int mode = m_driveMode;
-	if (mode == ::eDriveMode_Car || mode == ::eDriveMode_Plane)
+	if (mode == eDriveMode_Car || mode == eDriveMode_Plane)
 	{
 		m_stuntRollTrim = (1.0f - m_hitFade) * m_stuntRollTrim;
 	}
-	if (mode == ::eDriveMode_Car || mode == ::eDriveMode_Boat)
+	if (mode == eDriveMode_Car || mode == eDriveMode_Boat)
 	{
 		m_stuntPitchTrim = (1.0f - m_hitFade) * m_stuntPitchTrim;
 	}
-	if (mode == ::eDriveMode_Car)
+	if (mode == eDriveMode_Car)
 	{
-		UpdateVehiclePositions(m_models[::eVehicleType_Car].m_pBody->m_worldTransform);
+		UpdateVehiclePositions(m_models[eVehicleType_Car].m_pBody->m_worldTransform);
 	}
-	if (m_driveMode == ::eDriveMode_Plane)
+	if (m_driveMode == eDriveMode_Plane)
 	{
-		UpdateVehiclePositions(m_models[::eVehicleType_Plane].m_pBody->m_worldTransform);
+		UpdateVehiclePositions(m_models[eVehicleType_Plane].m_pBody->m_worldTransform);
 	}
-	if (m_driveMode == ::eDriveMode_Boat)
+	if (m_driveMode == eDriveMode_Boat)
 	{
-		UpdateVehiclePositions(m_models[::eVehicleType_Boat].m_pBody->m_worldTransform);
+		UpdateVehiclePositions(m_models[eVehicleType_Boat].m_pBody->m_worldTransform);
 	}
 	RacerLives* const lives = static_cast<RacerLives*>(m_services.GetService(ServiceHash_RACERLIVES));
 	if (lives != 0)
@@ -6049,7 +6024,7 @@ void Racer::OnUpdateNodeTransform(float dt)
 		ghost->UpdateTransform();
 	}
 	const unsigned int status = m_statusController.m_activeStatusMask;
-	if ((status & ::status_Ghost) == 0 && (status & ::status_Immune) != 0 && (status & ::status_NoFlash) == 0)
+	if ((status & status_Ghost) == 0 && (status & status_Immune) != 0 && (status & status_NoFlash) == 0)
 	{
 		m_blinkTimer -= dt;
 		if (m_blinkTimer <= 0.0f)
@@ -6065,11 +6040,10 @@ void Racer::OnUpdateNodeTransform(float dt)
 void Racer::Update(float dt)
 {
 	UpdateMotionSteering(dt);
-	ServiceList& services = m_services;
 	const int control = m_control;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena || control == EControlType_Remote || control == EControlType_RemoteAI)
 	{
-		RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(services.GetService(ServiceHash_RACERHANDOFGOD));
+		RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(m_services.GetService(ServiceHash_RACERHANDOFGOD));
 		if (handOfGod != 0)
 		{
 			handOfGod->m_enabled = 0;
@@ -6077,7 +6051,7 @@ void Racer::Update(float dt)
 	}
 	else
 	{
-		RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(services.GetService(ServiceHash_RACERHANDOFGOD));
+		RacerHandOfGod* const handOfGod = static_cast<RacerHandOfGod*>(m_services.GetService(ServiceHash_RACERHANDOFGOD));
 		if (handOfGod != 0)
 		{
 			handOfGod->m_enabled = 1;
@@ -6110,34 +6084,34 @@ void Racer::Update(float dt)
 	UpdatePlaneCrosshair(dt);
 	m_pJumpAssist->Update(dt);
 
-	const int model = static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
-	if (model != 3)
+	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
+	if (model != eVehicleType_Transform)
 	{
-		if (static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == 0)
+		if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == eVehicleType_Car)
 		{
-			VehicleModel* const car = &m_models[::eVehicleType_Car];
+			VehicleModel* const car = &m_models[eVehicleType_Car];
 			car->UpdateWheelPositions(dt);
 			car->UpdatePropPositions(dt);
 			car->UpdateThrusterPositions(dt);
 		}
-		else if (static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == 2)
+		else if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == eVehicleType_Boat)
 		{
-			VehicleModel* const boat = &m_models[::eVehicleType_Boat];
+			VehicleModel* const boat = &m_models[eVehicleType_Boat];
 			boat->UpdatePropPositions(dt);
 			boat->UpdateRudderPositions(dt);
 			boat->UpdateThrusterPositions(dt);
 		}
-		else if (static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == 1)
+		else if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == eVehicleType_Plane)
 		{
-			VehicleModel* const plane = &m_models[::eVehicleType_Plane];
+			VehicleModel* const plane = &m_models[eVehicleType_Plane];
 			plane->UpdatePropPositions(dt);
 			plane->UpdateRudderPositions(dt);
 			plane->UpdateThrusterPositions(dt);
 			m_pNearMissPlane->Update(dt);
 		}
 	}
-	m_models[static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].Update(dt);
-	if (RaceHandler::m_eRaceSituation >= ::eRaceSituation_Countdown)
+	m_models[static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].Update(dt);
+	if (RaceHandler::m_eRaceSituation >= eRaceSituation_Countdown)
 	{
 		Siff::NavData::NavRacingLine* const line = m_lineTracker.m_location.m_pLine;
 		const int point = m_lineTracker.m_location.m_segment;
@@ -6146,12 +6120,12 @@ void Racer::Update(float dt)
 			SendNetMessage_ChangeNavLine(line, point);
 		}
 	}
-	m_models[static_cast<RacerTransformService*>(services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].UpdateShadow();
+	m_models[static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].UpdateShadow();
 	if (m_hitTimer1 != 3.4028235e37f)
 	{
 		m_hitTimer1 = dt + m_hitTimer1;
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		m_hitTimer0 = m_hitTimer0 + dt;
 	}
@@ -6169,7 +6143,7 @@ void Racer::Update(float dt)
 	m_idleTimer = dt + m_idleTimer;
 }
 
-// OnMsg: the services see every message first. Start (5) turns the motion rumble back on and clears
+// the services see every message first. Start (5) turns the motion rumble back on and clears
 // the experience count; the end-of-race messages (7..0xB; 8 only for a racer without flag 0x8000)
 // hand a human racer to the AI, put the camera on the finish view and make the racer immune, unless
 // it was eliminated (then the state machine goes to state 0x30). 0x17..0x1A pick a racing line or
@@ -6217,29 +6191,29 @@ void Racer::OnMsg(Message* msg)
 					rumble->SetEnabled(0);
 				}
 			}
-			if ((m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+			if ((m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 			{
 				m_stateMachine.ReqGoto(StateID_BehaviourDisabled);
 				break;
 			}
-			SetAIControl(::eDriveMode_Any, true);
+			SetAIControl(eDriveMode_Any, true);
 		}
-		if ((m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+		if ((m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 		{
 			m_stateMachine.ReqGoto(StateID_BehaviourDisabled);
 			break;
 		}
-		m_statusController.SetStatus(::status_AutoPilot, kStatusForever);
-		m_pGameCamera->SwitchTo(4);
+		m_statusController.SetStatus(status_AutoPilot, kStatusForever);
+		m_pGameCamera->SwitchTo(GameCamera::kCamera_TrackSide);
 		break;
 	case MSG_LAP_COMPLETE:
 		if (static_cast<int>(m_view) >= 0)
 		{
-			::MessageManager::Send(MSG_LAP_COMPLETE, this, 0, 0x10, 1);
+			::MessageManager::Send(MSG_LAP_COMPLETE, this, 0, 16, 1);
 		}
 		break;
 	case MSG_LANDPLANE:
-		PickRandomSafeRacingLineForDriveMode(::eDriveMode_Car, 1, 1, 0, 0, 1);
+		PickRandomSafeRacingLineForDriveMode(eDriveMode_Car, 1, 1, 0, 0, 1);
 		break;
 	case MSG_TRANSFORM_BOAT:
 		static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->RequestTransform(RacerTransformService::kTransform_Boat);
@@ -6277,7 +6251,7 @@ void Racer::OnMsg(Message* msg)
 				}
 				else if (RaceHandler::m_pWorld != 0)
 				{
-					const SePtr<SeWindowNode > viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(this));
+					const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(this));
 					if (viewport.Get() != 0)
 					{
 						unsigned int mask = viewport->m_renderMask;
@@ -6307,7 +6281,7 @@ void Racer::OnMsg(Message* msg)
 				}
 				if (RaceHandler::m_pWorld != 0 && !single)
 				{
-					const SePtr<SeWindowNode > viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(this));
+					const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(this));
 					if (viewport.Get() != 0)
 					{
 						unsigned int mask = viewport->m_renderMask;
@@ -6322,7 +6296,7 @@ void Racer::OnMsg(Message* msg)
 			}
 			case HASH_BoatBoostGate:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " BoatBoostGate");
-				if (IsInRollingStart() == 0 && GetDriveMode(AllStar::AllStarSetup::m_defaultSetup.m_useBoost) == ::eDriveMode_Boat)
+				if (IsInRollingStart() == 0 && GetDriveMode(AllStar::AllStarSetup::m_defaultSetup.m_useBoost) == eDriveMode_Boat)
 				{
 					RequestBoost(BoostType_BoatGate, 0xFFFFFFFF, -1.0f, 1, 1.0f);
 					if (RaceHandler::m_pGameType != 0)
@@ -6334,7 +6308,7 @@ void Racer::OnMsg(Message* msg)
 				break;
 			case HASH_AirBoost:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " AirBoost");
-				if (IsInRollingStart() == 0 && m_driveMode == ::eDriveMode_Plane)
+				if (IsInRollingStart() == 0 && m_driveMode == eDriveMode_Plane)
 				{
 					RequestBoost(BoostType_AirRing, 0xFFFFFFFF, -1.0f, 1, 1.0f);
 					if (ScoringMoveService* const scoring = static_cast<ScoringMoveService*>(m_services.GetService(ServiceHash_SCORINGMOVESERVICE)))
@@ -6350,7 +6324,7 @@ void Racer::OnMsg(Message* msg)
 				break;
 			case HASH_BoostPad:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " BoostPad");
-				if (IsInRollingStart() == 0 && GetDriveMode(AllStar::AllStarSetup::m_defaultSetup.m_useBoost) == ::eDriveMode_Car)
+				if (IsInRollingStart() == 0 && GetDriveMode(AllStar::AllStarSetup::m_defaultSetup.m_useBoost) == eDriveMode_Car)
 				{
 					RequestBoost(BoostType_Pad, 0xFFFFFFFF, -1.0f, 1, 1.0f);
 					if (RaceHandler::m_pGameType != 0)
@@ -6446,7 +6420,7 @@ void Racer::OnMsg(Message* msg)
 					Siff::NavData::Navigation::s_pNavigation->EnableRacingLinesUsingMarker(tag, 0);
 					if (trigger->m_links[i].Get() != 0)
 					{
-						const SePtr<SeNodeBase > linked(trigger->m_links[i]);
+						const SePtr<SeNodeBase> linked(trigger->m_links[i]);
 						Siff::NavData::Navigation::s_pNavigation->EnableRacingLinesUsingMarker(linked->GetTag(), 0);
 					}
 				}
@@ -6461,7 +6435,7 @@ void Racer::OnMsg(Message* msg)
 					Siff::NavData::Navigation::s_pNavigation->EnableRacingLinesUsingMarker(tag, 1);
 					if (trigger->m_links[i].Get() != 0)
 					{
-						const SePtr<SeNodeBase > linked(trigger->m_links[i]);
+						const SePtr<SeNodeBase> linked(trigger->m_links[i]);
 						Siff::NavData::Navigation::s_pNavigation->EnableRacingLinesUsingMarker(linked->GetTag(), 1);
 					}
 				}
@@ -6476,7 +6450,7 @@ void Racer::OnMsg(Message* msg)
 					Siff::NavData::Navigation::s_pNavigation->DisableRacingLinesUsingMarker(tag, 0);
 					if (trigger->m_links[i].Get() != 0)
 					{
-						const SePtr<SeNodeBase > linked(trigger->m_links[i]);
+						const SePtr<SeNodeBase> linked(trigger->m_links[i]);
 						Siff::NavData::Navigation::s_pNavigation->DisableRacingLinesUsingMarker(linked->GetTag(), 0);
 						CheckIfOnDisabledRacingLine(1);
 					}
@@ -6493,7 +6467,7 @@ void Racer::OnMsg(Message* msg)
 					Siff::NavData::Navigation::s_pNavigation->DisableRacingLinesUsingMarker(tag, 1);
 					if (trigger->m_links[i].Get() != 0)
 					{
-						const SePtr<SeNodeBase > linked(trigger->m_links[i]);
+						const SePtr<SeNodeBase> linked(trigger->m_links[i]);
 						Siff::NavData::Navigation::s_pNavigation->DisableRacingLinesUsingMarker(linked->GetTag(), 1);
 						CheckIfOnDisabledRacingLine(1);
 					}
@@ -6511,41 +6485,41 @@ void Racer::OnMsg(Message* msg)
 				m_triggeredLightSet = 3;
 				break;
 			case kTrig_SpinOutIfLanded:
-				if (!(!(m_airTime > 0.2f)))
+				if (m_airTime > 0.2f)
 				{
 					break;
 				}
 				// fall through
 			case HASH_SpinOut:
 			case HASH_SpinOutHeavy:
-				if (RaceHandler::m_eRaceSituation > ::eRaceSituation_Countdown)
+				if (RaceHandler::m_eRaceSituation > eRaceSituation_Countdown)
 				{
 					SlDebugPrintf(SlDebugLevel_NoLevel, " SpinOut");
-					if ((m_statusController.m_activeStatusMask & ::status_Shield) != 0)
+					if ((m_statusController.m_activeStatusMask & status_Shield) != 0)
 					{
 						RaceHandler::m_pWorld->m_pWeaponManager->ShieldHitNonWeapon(this, trigger->m_world.row[3]);
 						break;
 					}
 					SlowdownSeverity severity;
 					severity.m_value = hashes[i] == HASH_SpinOutHeavy ? 2 : 1;
-					WeaponObject::ApplyFullWeaponEffect(this, ::status_SpinOut, severity, GetPhysPosition(),
+					WeaponObject::ApplyFullWeaponEffect(this, status_SpinOut, severity, GetPhysPosition(),
 						GetPhysPosition(), 0, 0);
-					SendNetMessage_RacerEvent(::eRacerEvent_LoseLife, -1);
+					SendNetMessage_RacerEvent(eRacerEvent_LoseLife, -1);
 				}
 				break;
 			case kTrig_Electrify_LightSlowdown:
 			case kTrig_Electrify_HeavySlowdown:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " Electro Shock Therapy");
-				if ((m_statusController.m_activeStatusMask & ::status_Shield) != 0)
+				if ((m_statusController.m_activeStatusMask & status_Shield) != 0)
 				{
 					RaceHandler::m_pWorld->m_pWeaponManager->ShieldHitNonWeapon(this, trigger->m_world.row[3]);
 				}
-				else if ((m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+				else if ((m_statusController.m_activeStatusMask & status_AllStar) == 0)
 				{
 					const float time = hashes[i] == HASH_SlowdownShunt ? 2.0f : 1.0f;
 					SlowdownSeverity severity;
 					severity.m_value = hashes[i] == HASH_SlowdownShunt;
-					WeaponObject::ApplyFullWeaponEffect(this, ::status_SlowdownShunt, severity, GetPhysPosition(),
+					WeaponObject::ApplyFullWeaponEffect(this, status_SlowdownShunt, severity, GetPhysPosition(),
 						GetPhysPosition(), 0, 0);
 					if (RacerAnimation* const animation = static_cast<RacerAnimation*>(m_services.GetService(ServiceHash_RACERANIMATION)))
 					{
@@ -6560,7 +6534,7 @@ void Racer::OnMsg(Message* msg)
 				SlDebugPrintf(SlDebugLevel_NoLevel, " Squash");
 				SlowdownSeverity severity;
 				severity.m_value = hashes[i] != HASH_Squash ? 2 : 1;
-				WeaponObject::ApplyFullWeaponEffect(this, ::status_Squash, severity, GetPhysPosition(),
+				WeaponObject::ApplyFullWeaponEffect(this, status_Squash, severity, GetPhysPosition(),
 					GetPhysPosition(), 0, 0);
 				break;
 			}
@@ -6570,7 +6544,7 @@ void Racer::OnMsg(Message* msg)
 				SlDebugPrintf(SlDebugLevel_NoLevel, " SlowdownShunt");
 				SlowdownSeverity severity;
 				severity.m_value = hashes[i] == HASH_SlowdownShunt;
-				WeaponObject::ApplyFullWeaponEffect(this, ::status_SlowdownShunt, severity, GetPhysPosition(),
+				WeaponObject::ApplyFullWeaponEffect(this, status_SlowdownShunt, severity, GetPhysPosition(),
 					GetPhysPosition(), 0, 0);
 				break;
 			}
@@ -6578,11 +6552,11 @@ void Racer::OnMsg(Message* msg)
 			{
 				SlDebugPrintf(SlDebugLevel_NoLevel, " Explosion");
 				WeaponObject* const weapon =
-					RaceHandler::m_pWorld->m_pWeaponManager->CreateWeaponObject(::kWPN_EXPLOSION_BOMB);
+					RaceHandler::m_pWorld->m_pWeaponManager->CreateWeaponObject(kWPN_EXPLOSION_BOMB);
 				if (weapon != 0)
 				{
 					WeaponLaunchProperties props;
-					props.m_type = ::kWPN_EXPLOSION_BOMB;
+					props.m_type = kWPN_EXPLOSION_BOMB;
 					props.m_pRacer = this;
 					props.m_pTarget = 0;
 					props.m_launcher = 0;
@@ -6603,7 +6577,7 @@ void Racer::OnMsg(Message* msg)
 				SlDebugPrintf(SlDebugLevel_NoLevel, " Timed teleport");
 				if (trigger->m_links[i].Get() != 0 && IsLocallyControlled())
 				{
-					const SePtr<SeNodeBase > exit(trigger->m_links[i]);
+					const SePtr<SeNodeBase> exit(trigger->m_links[i]);
 					m_teleportSettings.m_pEntry = trigger;
 					m_teleportSettings.m_pExit = static_cast<SeInstanceTransformNode*>(exit.Get());
 					m_teleportSettings.m_timer = 0.5f;
@@ -6612,10 +6586,10 @@ void Racer::OnMsg(Message* msg)
 				break;
 			case HASH_Teleport:
 				SlDebugPrintf(SlDebugLevel_NoLevel, " Teleport");
-				m_statusController.SetStatus(::status_Warp, kStatusForever);
+				m_statusController.SetStatus(status_Warp, kStatusForever);
 				if (trigger->m_links[i].Get() != 0 && IsLocallyControlled())
 				{
-					const SePtr<SeNodeBase > exit(trigger->m_links[i]);
+					const SePtr<SeNodeBase> exit(trigger->m_links[i]);
 					SlSimdMath::SlVector4 position;
 					SlSimdMath::SlVector4 forward;
 					SlSimdMath::SlVector4 up;
@@ -6628,7 +6602,7 @@ void Racer::OnMsg(Message* msg)
 				}
 				break;
 			case HASH_Respot:
-				if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+				if (RaceHandler::m_eRaceType == eRaceType_Arena)
 				{
 					respotLater = 1;
 				}
@@ -6637,15 +6611,15 @@ void Racer::OnMsg(Message* msg)
 					SlDebugPrintf(SlDebugLevel_NoLevel, " Respot");
 					if (trigger->m_links[i].Get() != 0)
 					{
-						const SePtr<SeNodeBase > target(trigger->m_links[i]);
+						const SePtr<SeNodeBase> target(trigger->m_links[i]);
 						SetRespotPosition(static_cast<SeInstanceTransformNode*>(target.Get())->m_world, i == 0);
 					}
-					unsigned int mode = ::eDriveMode_Any;
+					unsigned int mode = eDriveMode_Any;
 					for (int j = 0; j < 8; ++j)
 					{
 						if (hashes[j] == HASH_ForceTransformCar)
 						{
-							mode = ::eDriveMode_Car;
+							mode = eDriveMode_Car;
 						}
 					}
 					RequestRespot(RespotReason_Triggered, mode, 0xFFFFFFFF);
@@ -6654,7 +6628,7 @@ void Racer::OnMsg(Message* msg)
 			case HASH_ForceTransformCar:
 				if (BehaviourRespot* const state = static_cast<BehaviourRespot*>(m_respotStateMachine.ReqGoto(StateID_BehaviourRespot)))
 				{
-					state->m_driveMode = ::eDriveMode_Car;
+					state->m_driveMode = eDriveMode_Car;
 				}
 				break;
 			case HASH_TransformCar:
@@ -6680,9 +6654,9 @@ void Racer::OnMsg(Message* msg)
 				RequestTransformPrompt(hash);
 				break;
 			case kTrig_RaceEvent1:
-			case ::kRaceEvent_BarrierShot:
+			case kRaceEvent_BarrierShot:
 			case HASH_TargetSmash:
-			case ::kRaceEvent_BarrierHit:
+			case kRaceEvent_BarrierHit:
 				if (IsLocallyControlled())
 				{
 					RaceHandler::RaceEventInterface(m_index, hash, trigger->m_linkUids[0], trigger);
@@ -6724,31 +6698,31 @@ void Racer::OnMsg(Message* msg)
 				break;
 			case HASH_SwitchToCarRoute:
 			case HASH_SwitchToExclusiveCarRoute:
-				if (m_driveMode == ::eDriveMode_Car)
+				if (m_driveMode == eDriveMode_Car)
 				{
-					PickRandomSafeRacingLineForDriveMode(::eDriveMode_Car, 1, 1, 0, 1, 1);
+					PickRandomSafeRacingLineForDriveMode(eDriveMode_Car, 1, 1, 0, 1, 1);
 				}
 				else
 				{
-					PickRandomSafeRacingLineForDriveMode(::eDriveMode_Car, 1, 0, 0, 1, 1);
+					PickRandomSafeRacingLineForDriveMode(eDriveMode_Car, 1, 0, 0, 1, 1);
 				}
 				break;
 			case HASH_SwitchToBoatRoute:
 			case HASH_SwitchToExclusiveBoatRoute:
-				if (m_driveMode == ::eDriveMode_Boat)
+				if (m_driveMode == eDriveMode_Boat)
 				{
-					PickRandomSafeRacingLineForDriveMode(::eDriveMode_Boat, 1, 1, 0, 1, 1);
+					PickRandomSafeRacingLineForDriveMode(eDriveMode_Boat, 1, 1, 0, 1, 1);
 				}
 				else
 				{
-					PickRandomSafeRacingLineForDriveMode(::eDriveMode_Boat, 1, 0, 0, 1, 1);
+					PickRandomSafeRacingLineForDriveMode(eDriveMode_Boat, 1, 0, 0, 1, 1);
 				}
 				break;
 			case HASH_SwitchToPlaneRoute:
-				PickRandomSafeRacingLineForDriveMode(::eDriveMode_Plane, 0, 1, 0, 1, 1);
+				PickRandomSafeRacingLineForDriveMode(eDriveMode_Plane, 0, 1, 0, 1, 1);
 				break;
 			case HASH_SwitchToExclusivePlaneRoute:
-				PickRandomSafeRacingLineForDriveMode(::eDriveMode_Plane, 1, 0, 0, 1, 1);
+				PickRandomSafeRacingLineForDriveMode(eDriveMode_Plane, 1, 0, 0, 1, 1);
 				break;
 			case HASH_SwitchToOpenRoute:
 				PickRandomSafeRacingLineForDriveMode(m_driveMode, 1, 1, 0, 0, 1);
@@ -6773,7 +6747,7 @@ void Racer::OnMsg(Message* msg)
 			{
 				SlDebugPrintf(SlDebugLevel_NoLevel, " MineExplosionFX");
 				GameEffectAnimation* const effect = new (kMemAlloc) GameEffectAnimation();
-				effect->Instance(g_EMANIMATORWATEREXPAnimMineExpANIM01Hash, m_models[::eVehicleType_Plane].m_pEntity->GetParent().Get());
+				effect->Instance(g_EMANIMATORWATEREXPAnimMineExpANIM01Hash, m_models[eVehicleType_Plane].m_pEntity->GetParent().Get());
 				SlSimdMath::SlVector4 position;
 				position = trigger->m_world.row[3];
 				SlSimdMath::SlVector4 rotation;
@@ -6794,11 +6768,11 @@ void Racer::OnMsg(Message* msg)
 					SlDebugPrintf(SlDebugLevel_NoLevel, "  Invalid Link!");
 					break;
 				}
-				SePtr<SeNodeBase > stream;
+				SePtr<SeNodeBase> stream;
 				if (trigger->m_links[i]->DerivesFrom(SeInstanceAnimationStreamNode::m_SE_RTTI) != 0)
 				{
 					SlDebugPrintf(SlDebugLevel_NoLevel, "  %s", trigger->m_links[i].Get()->GetShortName());
-					stream = SePtr<SeNodeBase >(trigger->m_links[i]);
+					stream = SePtr<SeNodeBase>(trigger->m_links[i]);
 					RaceHandler_TriggerAnimationStream(stream);
 				}
 				break;
@@ -6811,10 +6785,10 @@ void Racer::OnMsg(Message* msg)
 					SlDebugPrintf(SlDebugLevel_NoLevel, "  Invalid Link!");
 					break;
 				}
-				SePtr<SeNodeBase > particles;
+				SePtr<SeNodeBase> particles;
 				if (trigger->m_links[i]->DerivesFrom(SeInstanceParticleSystemNode::m_SE_RTTI) != 0)
 				{
-					particles = SePtr<SeNodeBase >(trigger->m_links[i]);
+					particles = SePtr<SeNodeBase>(trigger->m_links[i]);
 					RaceHandler_TriggerNodeEmitters(particles);
 				}
 				break;
@@ -6822,10 +6796,10 @@ void Racer::OnMsg(Message* msg)
 			case HASH_Cameo_EnableSplineMovement:
 				if (trigger->m_links[i].Get() != 0)
 				{
-					SePtr<CameoObjectInstanceNode > cameo;
+					SePtr<CameoObjectInstanceNode> cameo;
 					if (trigger->m_links[i]->DerivesFrom(CameoObjectInstanceNode::m_SE_RTTI) != 0)
 					{
-						cameo = SePtr<SeNodeBase >(trigger->m_links[i]);
+						cameo = SePtr<SeNodeBase>(trigger->m_links[i]);
 						cameo->m_cameoFlags &= ~kCameoFlag_StopSpline;
 					}
 				}
@@ -6847,7 +6821,7 @@ void Racer::OnMsg(Message* msg)
 				}
 				else if (trigger->m_links[i]->DerivesFrom(Water13InstanceNode::m_SE_RTTI) != 0)
 				{
-					const SePtr<SeNodeBase > water(trigger->m_links[i]);
+					const SePtr<SeNodeBase> water(trigger->m_links[i]);
 					static_cast<Water13InstanceNode*>(water.Get())->Fill(false);
 				}
 				break;
@@ -6873,26 +6847,25 @@ void Racer::OnMsg(Message* msg)
 			if ((current == 0 || current->m_id != StateID_BehaviourRespot) && FindRandomStartLocationNearNoRacers(start))
 			{
 				SetRespotPosition(start, 1);
-				RequestRespot(RespotReason_Triggered, ::eDriveMode_Any, 0xFFFFFFFF);
+				RequestRespot(RespotReason_Triggered, eDriveMode_Any, 0xFFFFFFFF);
 			}
 		}
 		break;
 	}
 	}
 	m_stateMachine.OnMsg(msg);
-	m_statusController.ClearStatus(::status_Warp);
+	m_statusController.ClearStatus(status_Warp);
 }
 
-// the plane wrong-way check of the debug builds; empty in the release build, so the calls reach the
-// shared empty function (0x0075B850)
+// The plane wrong-way check is not built: the body is empty.
 void Racer::UpdatePlaneWrongWay()
 {
 }
 
-// SetDriveMode: a new drive mode; unless AI controlled or in one of the AI states, a change picks
+// a new drive mode; unless AI controlled or in one of the AI states, a change picks
 // a safe racing line for it (the All-Star power's drive mode, or 3, while All-Star) before the
 // node transform is updated.
-void Racer::SetDriveMode(::eDriveMode mode)
+void Racer::SetDriveMode(eDriveMode mode)
 {
 	const int control = m_control;
 	const bool changed = m_driveMode != mode;
@@ -6900,10 +6873,10 @@ void Racer::SetDriveMode(::eDriveMode mode)
 	if (control != EControlType_AI && control != EControlType_RemoteAI && !IsAIState() && changed)
 	{
 		unsigned int lineMode = static_cast<unsigned int>(mode);
-		if ((m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+		if ((m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
 			const AllStar::RacerAllStarPower* const allStar = static_cast<AllStar::RacerAllStarPower*>(m_services.GetService(ServiceHash_ALLSTARPOWER));
-			lineMode = allStar != 0 ? allStar->m_driveMode : ::eDriveMode_Any;
+			lineMode = allStar != 0 ? allStar->m_driveMode : eDriveMode_Any;
 		}
 		PickRandomSafeRacingLineForDriveMode(lineMode, 0, 0, 1);
 	}
@@ -6917,12 +6890,6 @@ void Racer::OnPostIntegrate(float deltaTime)
 	m_models[static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].OnPostIntegrate(deltaTime);
 }
 
-// The flag bits are one-bit bit-fields of Racer; the original's
-// Racer::Get/SetEnabled, SetEnableDrift, SetReverseSteering, Get/SetEnableWeapons and SetIsAlternateVersion
-// name bits 11-14 and 1; the others are descriptive. bit 0 m_replayGhost (CarCreation's flags), 2 m_useCarSkeleton (the
-// vehicle model's file node test), 4 m_stuntPressed (button 0xD held), 5 m_unknownBit5 (copied into the animation
-// parameters), 8 m_pursuitHit (a pursuit barrier / mine hit), 9 m_lowLod (low LOD AI track behaviours).
-// The ctor initializes bits 0, 2, 3, 5, 6, 8 and 17 (one read-modify-write before m_models is built).
 // the hover planes' up axis starts straight up
 RacerHoverPlaneUpListener::RacerHoverPlaneUpListener()
 {

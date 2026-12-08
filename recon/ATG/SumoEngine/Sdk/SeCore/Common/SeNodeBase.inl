@@ -1,16 +1,14 @@
 #pragma once
-// Hand-written. SeNodeBase's inline members (the PC build has no out-of-line copy; the node release
-// error text names SeNodeBase.inl), and its virtuals that read the class's SE_RTTI block (on the Wii U weak
-// copies after their first user, RaceApp.cpp, 0x0201AE4C..0x0201B0BC).
+// SeNodeBase's inline members, and its virtuals that read the class's SE_RTTI block.
 #include "SeNodeBase.h"
-#include "SeCore/Common/SeRTTI.h"
+#include "SeRTTI.h"
 #include "SlRender/Common/SlInterlocked.h"
-#include <string.h>
 #include "SlCore/Common/SlDebug.h"
+#include <string.h>
 
 class SeNodeBase;
 
-// ModifyNodeBaseFlags: the flags with "clear" removed and "set" added; when they change the node system is told
+// the flags with "clear" removed and "set" added; when they change the node system is told
 // (SeNode_OnFlagsChanged), the flags stored and, in edit mode, kept without bit 3.
 inline void SeNodeBase::ModifyNodeBaseFlags(unsigned int set, unsigned int clear)
 {
@@ -27,8 +25,7 @@ inline void SeNodeBase::ModifyNodeBaseFlags(unsigned int set, unsigned int clear
 	}
 }
 
-// Release: the node's count (+0x18) drops; at zero the node is
-// handed on (OnRefCount0, 0x005011A0), below zero the error is printed.
+// the node's count drops; at zero the node is handed on to OnRefCount0, below zero the error is printed.
 inline void SeNodeBase::Release()
 {
 	const long remaining = m_refCount.Decrement();
@@ -42,7 +39,7 @@ inline void SeNodeBase::Release()
 		m_refCount.Get();
 		return;
 	}
-	SlDebugPrintfNoLevel("%s(%d)\n", "z:\\asr2\\trunk\\code\\atg\\sumoengine\\sdk\\secore\\common\\SeNodeBase.inl", 0x102);
+	SlDebugPrintfNoLevel("%s(%d)\n", "z:\\asr2\\trunk\\code\\atg\\sumoengine\\sdk\\secore\\common\\SeNodeBase.inl", 258);
 	const char* name = m_pName;
 	if (name == 0)
 	{

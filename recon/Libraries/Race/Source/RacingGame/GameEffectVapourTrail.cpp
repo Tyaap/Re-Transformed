@@ -1,36 +1,31 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
+#include "GameEffectVapourTrail.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-
 #include "GameEffectsManager.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlSceneManager/Common/SlSceneEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlMaths/Common/SlSimd.h"
 #include "VapourTrailParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include <math.h>
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-
 #include "SeRender/Common/SeCamera.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialBinding.h"
 #include "SlRender/Common/SlSampler.h"
@@ -39,36 +34,35 @@
 #include "Libraries/Race/Source/World.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "Libraries/Race/Source/DriftZone.h"
-
 #include "SeParticle/Common/SeParticleReference.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
 #include "SlRender/Common/SlPrimitiveType.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SeMenu;
 
-// The trail node's attachment, node ring and scene tasks: the world matrix, the attachment offset,
-// the scene object, the ring's write index and node count (at most 20), the texture repeat, the
-// start time, the texture size, the node attached to, the second node, destroyed.
-// Assumed: m_pRacer (cleared on Destroy; its speed fades the trail), m_time / m_lastPointTime
-// (cleared on Init and Respot), m_trailParam30 / 3C (from the parameters' values).
-// The scene tasks are queued with SlRenderer::QueueTask, which takes the address of
-// the member function; the scene object's world sphere is updated by ShieldRenderInfo::PostRenderCallback.
+// The trail node's attachment, node ring and scene tasks: the world matrix, the attachment offset, the scene object,
+// the ring's write index and node count (at most 20), the texture repeat, the start time, the texture size, the node
+// attached to, the second node, destroyed. Guessed: m_pRacer (cleared on Destroy; its speed fades the trail), m_time /
+// m_lastPointTime (cleared on Init and Respot), m_trailParam30 / 3C (from the parameters' values). The scene tasks are
+// queued with SlRenderer::AddRenderTask, which takes the address of the member function; the scene object's matrix and
+// cull sphere are set by OnUpdatedWorldMatrixTask.
 namespace
 {
-	const unsigned int kTrail_WorldMatrixSize = 0x40;
+	const unsigned int kTrail_WorldMatrixSize = 64;
 	const unsigned int kRingSize = 20;
 
-	const unsigned int kNumTrailPoints = 0x14;
+	const unsigned int kNumTrailPoints = 20;
 
-	const unsigned int kMaxVerts = 0x50;
+	const unsigned int kMaxVerts = 80;
 
 	const int kNearPlaneSteps = 4;
 	const float kNearPlaneStepsF = 4.0f;
@@ -86,15 +80,15 @@ namespace
 }
 
 unsigned int VapourTrailParams_Hash(const void* params, unsigned int hash);
-unsigned int SeInstanceNodeVapourTrail::DefaultTextureHash = VapourTrailParams_Hash("assets/default/genericfx/sourceimages/contrail_diff.tga.texture", kFnvOffsetBasis);                                   // 0x00BC8EDC
+unsigned int SeInstanceNodeVapourTrail::DefaultTextureHash = VapourTrailParams_Hash("assets/default/genericfx/sourceimages/contrail_diff.tga.texture", kFnvOffsetBasis);  // 0x00BC8EDC
 
-char g_VapourTrail_KeepFacing;                                               // 0x00BC8E94
+char g_VapourTrail_KeepFacing;  // 0x00BC8E94
 
-int g_VapourTrail_SubdivideNearPlane;                                        // 0x00BC8E98
-float g_VapourTrail_NearBandStart;                                           // 0x00BC8EE8
-float g_VapourTrail_FadeStart = 1.0f;                                        // 0x00B66FD8
-float g_VapourTrail_FadeEnd = 1.5f;                                          // 0x00B66FDC
-float g_VapourTrail_NearBandEnd = 3.0f;                                      // 0x00B66FE0
+int g_VapourTrail_SubdivideNearPlane;  // 0x00BC8E98
+float g_VapourTrail_NearBandStart;  // 0x00BC8EE8
+float g_VapourTrail_FadeStart = 1.0f;  // 0x00B66FD8
+float g_VapourTrail_FadeEnd = 1.5f;  // 0x00B66FDC
+float g_VapourTrail_NearBandEnd = 3.0f;  // 0x00B66FE0
 
 SeDefinitionNodeVapourTrail::SeDefinitionNodeVapourTrail()
 {
@@ -119,7 +113,7 @@ void SeInstanceNodeVapourTrail::Render()
 {
 }
 
-// the render thread sync point (empty: folded into 0x0079C370)
+// the render thread sync point (an empty body)
 void SeDefinitionNodeVapourTrail::OnCreateTask(SlRenderContext&, void*)
 {
 }
@@ -131,8 +125,7 @@ int SeDefinitionNodeVapourTrail::OnCreate()
 	return 1;
 }
 
-// the shared body on the nodes whose OnCreate only defers to the base (a jump to
-// the base's "return 1" body).
+// the instance node's OnCreate defers to the transform node's OnCreate.
 int SeInstanceNodeVapourTrail::OnCreate()
 {
 	return SeInstanceTransformNode::OnCreate();
@@ -272,7 +265,7 @@ VapourTrailParams::VapourTrailParams()
 unsigned int VapourTrailParams_Hash(const void* params, unsigned int hash)
 {
 	const char* bytes = static_cast<const char*>(params) + 1;
-	for (int i = 0; i < 0x15; ++i)
+	for (int i = 0; i < 21; ++i)
 	{
 		hash = static_cast<int>(bytes[1]) ^ (((static_cast<int>(bytes[-1]) ^ hash * kFnvPrime) * kFnvPrime) ^ static_cast<int>(bytes[0])) * kFnvPrime;
 		bytes += 3;
@@ -310,10 +303,9 @@ void SeInstanceNodeVapourTrail::OnUpdatedWorldMatrixTask(SlRenderContext&, void*
 	object->UpdateCullSphere();
 }
 
-// AddSpiral: with a spiral offset set, the point moves by the offset turned (by the spiral angle, about the
+// with a spiral offset set, the point moves by the offset turned (by the spiral angle, about the
 // direction) into the frame of the direction of travel (right = direction x up, then up again), times the spiral
 // scale. The angle then turns on by the speed and the scale grows by 0.02, up to 2.
-
 void SeInstanceNodeVapourTrail::AddSpiral(SlSimdMath::SlVector4& position, const SlSimdMath::SlVector4& direction)
 {
 	using namespace SlSimdMath;
@@ -392,7 +384,6 @@ void SeInstanceNodeVapourTrail::Decay(float dt)
 // The ring's visible points, newest first, go to the buffer being written: where a fully faded stretch ends the point
 // starts a new run with no fade (if it is a real step from the previous one), then each drawn point follows with its
 // fade and its distance measured from the newest point's whole distance. A point's w becomes its age.
-
 void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 {
 	using namespace SlSimdMath;
@@ -458,7 +449,7 @@ void SeInstanceNodeVapourTrail::CopyPointsToBuffer()
 			VapourTrailPoints& buffer = m_pointBuffers[m_writeBuffer];
 			// the step from the previous drawn point is measured but nothing reads it
 			float step;
-			_mm_store_ss(&step, Sqrt(LengthSq3(position - SlSimdMath::SlVec(previous))).m);
+			_mm_store_ss(&step, Sqrt(LengthSq3(position - SlVec(previous))).m);
 			buffer.m_positions[written] = SetW(position, SlVec(buffer.m_positions[written]));
 			*buffer.GetFirst(written) = *m_points.GetFirst(point);
 			++last;
@@ -488,12 +479,11 @@ void SeInstanceNodeVapourTrail::InsertVerts(SlSimdMath::SlVector4& a, SlSimdMath
 		return;
 	}
 	SlVec n = Normalise3(Cross3(SlVec(side), d));
-	SlVector4& last = m_lastNormal;
-	if (count != 0 && g_VapourTrail_KeepFacing != 0 && Dot3(SlVec(last), n).X() < 0.0f)
+	if (count != 0 && g_VapourTrail_KeepFacing != 0 && Dot3(SlVec(m_lastNormal), n).X() < 0.0f)
 	{
 		n = SlVec::Zero() - n;
 	}
-	n.Store(last);
+	n.Store(m_lastNormal);
 	const float width = widthScale * u + m_segmentLength;
 	const SlVec offset = SlVec::Splat(width) * n;
 	const SlVec at = SlVec(a);
@@ -528,9 +518,9 @@ bool SeInstanceNodeVapourTrail::SubdivideSegmentNearPlane(int index, SlSimdMath:
 	}
 	const SlVec o(origin);
 	const SlVec n(facing);
-	const float startDistance = Dot3(SlSimdMath::SlVec(start) - o, n).X();
+	const float startDistance = Dot3(SlVec(start) - o, n).X();
 	const bool startInBand = g_VapourTrail_NearBandStart < startDistance && startDistance < g_VapourTrail_NearBandEnd;
-	const float endDistance = Dot3(SlSimdMath::SlVec(end) - o, n).X();
+	const float endDistance = Dot3(SlVec(end) - o, n).X();
 	if (!(g_VapourTrail_NearBandStart < endDistance && endDistance < g_VapourTrail_NearBandEnd) && !startInBand)
 	{
 		return false;
@@ -555,7 +545,7 @@ bool SeInstanceNodeVapourTrail::SubdivideSegmentNearPlane(int index, SlSimdMath:
 		{
 			SlVector4 to = SlVec(from) + piece;
 			SlVector4 side = SlVec(from) - o;
-			float fade = (Dot3(SlSimdMath::SlVec(side), n).X() - fadeFrom) / g_VapourTrail_FadeEnd;
+			float fade = (Dot3(SlVec(side), n).X() - fadeFrom) / g_VapourTrail_FadeEnd;
 			if (fade > 1.0f)
 			{
 				fade = 1.0f;
@@ -609,7 +599,7 @@ bool SeInstanceNodeVapourTrail::SubdivideSegmentStart(int index, SlSimdMath::SlV
 	}
 	const float texture = m_textureScale / m_textureLength * m_segmentLength;
 	SlVector4 middle = Normalise3(d) * SplatX(SlVec(_mm_load_ss(&segment))) + SlVec(start);
-	side = SlSimdMath::SlVec(middle) - o;
+	side = SlVec(middle) - o;
 	const float textureV = v - segment / (texture + texture);
 	InsertVerts(start, middle, side, u, textureV, 0.0f);
 	InsertVerts(middle, end, side, u, textureV, alpha);
@@ -687,8 +677,7 @@ void SeInstanceNodeVapourTrail::Start(float time)
 	m_length = 0.0f;
 	m_currentPoint = position;
 	m_lastPoint = position;
-	SeNodeBase* const node = this;
-	node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender, 0);
+	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender, 0);
 }
 
 void SeInstanceNodeVapourTrail::SetMaterial(const char* name)
@@ -701,9 +690,9 @@ void SeInstanceNodeVapourTrail::SetTexture(const char* name)
 	m_textureHash = FnvHashString(name);
 }
 
-// SetParams takes a trail's parameters (VapourTrailParams.h): the colour as bytes (truncated, red lowest), the rest copied as words
-// (half the width as a float), the texture (the default one when none); then the trail attaches
-// to the node at the offset.
+// SetParams takes a trail's parameters (VapourTrailParams.h): the colour as bytes (truncated, red lowest), the rest
+// copied as words (half the width as a float), the texture (the default one when none); then the trail attaches to
+// the node at the offset.
 void SeInstanceNodeVapourTrail::SetParams(const VapourTrailParams& trail)
 {
 	const VapourTrailParams* const params = &trail;
@@ -792,7 +781,7 @@ void SeInstanceNodeVapourTrail::GenerateVerts(SlRenderContext& context)
 // The trail's scene task: drawn in every window, in pass 2, in a fixed place in the sort order.
 int SeInstanceNodeVapourTrail::OnCreateObjects()
 {
-	m_sceneTask = SlSceneRef<SeSceneManagerTask >(SeSceneManagerTask::Create().Get());
+	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask->m_pNode = this;
 	m_sceneTask->SetLayerMask(0);
 	m_sceneTask->SetWindowMask(0x10000FFF);
@@ -812,7 +801,6 @@ void SeInstanceNodeVapourTrail::Stop()
 // A new vapour trail: empty point rings and buffers, not emitting or attached, white, the default
 // texture, a point every 0.005 s, alpha scaled over 20..60 m/s, fading over 3 s, half width 0.2,
 // texture length 64 and scale 2048, spiral speed 0.4.
-
 SeInstanceNodeVapourTrail::SeInstanceNodeVapourTrail()
 {
 	m_segmentLength = 0.2f;
@@ -906,9 +894,9 @@ void SeInstanceNodeVapourTrail::Attach(SeInstanceTransformNode* node, const SlSi
 }
 
 // the scene object, referenced
-SlSceneRef<SlSceneObject > SeInstanceNodeVapourTrail::GetSlSceneObject()
+SlSceneRef<SlSceneObject> SeInstanceNodeVapourTrail::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_sceneTask.Get());
+	return SlSceneRef<SlSceneObject>(m_sceneTask.Get());
 }
 
 void SeInstanceNodeVapourTrail::OnUpdatedWorldMatrix()
@@ -938,9 +926,9 @@ void SeInstanceNodeVapourTrail::OnScheduledForDeletionTask(SlRenderContext&, voi
 
 // creates the instance node under the given name, or else under the definition's own name
 // ("NoName" when it has none) with its timestamp, and fills it in from the definition
-SePtr<SeInstanceNode > SeDefinitionNodeVapourTrail::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionNodeVapourTrail::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceNodeVapourTrail>(this, name);
@@ -950,9 +938,9 @@ SePtr<SeInstanceNode > SeDefinitionNodeVapourTrail::Instance(const char* name, S
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeInstanceNodeVapourTrail>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
+	InstanceDataAndHeirarchy(instance, parent, flags);
 	static_cast<SeDefinitionTransformNode*>(this)->InstanceData(static_cast<SeInstanceTransformNode*>(instance.Get()));
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 int SeInstanceNodeVapourTrail::OnScheduledForDeletion()
@@ -962,7 +950,6 @@ int SeInstanceNodeVapourTrail::OnScheduledForDeletion()
 }
 
 // The trail's texture, looked up by its name's hash.
-
 void SeInstanceNodeVapourTrail::FindTex()
 {
 	m_pTexture = SlResourceDatabase::FindResourceByHash<SlTexture>(m_textureHash, SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1);
@@ -1136,7 +1123,7 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 		return;
 	}
 	GenerateVerts(context);
-	if (static_cast<int>(m_vertCount) <= 3)
+	if (m_vertCount < 4)
 	{
 		return;
 	}
@@ -1150,13 +1137,9 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 	}
 	if (m_defaultMaterial != 0)
 	{
-		SlConstantBuffer* const buffer = m_pMaterial->m_pConstantBuffers[0];
-		float* const data = buffer != 0 ? buffer->Lock(context) : 0;
+		float* const data = m_pMaterial->LockConstants(context, 0);
 		SlMatrix4_StoreTransposed(data, context.m_viewProjection);
-		if (m_pMaterial->m_pConstantBuffers[0] != 0)
-		{
-			m_pMaterial->m_pConstantBuffers[0]->m_locked = 0;
-		}
+		m_pMaterial->UnlockConstants(0);
 	}
 	const unsigned short count = static_cast<unsigned short>(m_vertCount);
 	SlTempPrimitiveCreationParams params;

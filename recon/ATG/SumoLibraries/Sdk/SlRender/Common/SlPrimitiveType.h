@@ -1,9 +1,8 @@
 #pragma once
-// Hand-written. The primitive type of a SlPrimitive / SlRuntimePrim request. g_PrimitiveTypeToEntry
-// turns it into the Direct3D type: 0-5 are D3DPT_POINTLIST..D3DPT_TRIANGLEFAN; 6 and 7 have no
-// Direct3D 9 type (both become D3DPT_POINTLIST). s_primitiveTypeCannotExtend marks the strips
-// and fans (2, 4, 5) and 7, so 6 is a list and 7 a strip: quads and a quad strip (the original's GX2 modes).
-// Known: the values and the Direct3D types of 0-5. Assumed: the names, and quads for 6 and 7.
+// The primitive type of a SlPrimitive / SlRuntimePrim request. g_PrimitiveTypeToEntry turns it into the Direct3D type:
+// 0-5 are D3DPT_POINTLIST..D3DPT_TRIANGLEFAN; 6 and 7 have no Direct3D 9 type (both become D3DPT_POINTLIST).
+// s_primitiveTypeCannotExtend marks the strips and fans (2, 4, 5) and 7, so 6 is a list and 7 a strip: quads and a quad
+// strip. Guessed: the names, and quads for 6 and 7.
 enum SlPrimitiveType
 {
 	SlPrimitiveType_PointList = 0,

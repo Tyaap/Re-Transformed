@@ -1,23 +1,18 @@
 #include "SeAreaManager.h"
-#include "SeRender/Common/SeArea.h"
+#include "SeArea.h"
 #include "SeInstanceAreaNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "SeRender/Common/SeEntity.h"
+#include "SeEntity.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
-
-// The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-// An instance made from the definition (with the definition's name and a uid stamp when it has no
-// name of its own), filled in and given the definition's data.
 
 class SeMenu;
 
-SeAreaManager* SeAreaManager::ms_pSE_RTTI_SINGLETON;         // 0x00E9A394
+SeAreaManager* SeAreaManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A394
 
 SeAreaManager::SeAreaManager()
 {
@@ -139,6 +134,8 @@ SeInstanceAreaNode::~SeInstanceAreaNode()
 {
 }
 
+// An instance made from the definition (with the definition's name and a uid stamp when it has no
+// name of its own), filled in and given the definition's data.
 SePtr<SeInstanceNode> SeDefinitionAreaNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
 	SePtr<SeInstanceAreaNode> instance;

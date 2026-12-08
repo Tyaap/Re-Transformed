@@ -5,9 +5,9 @@
 #include "GameEffectAnimation.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/StatusEffect.h"
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "Racer.h"
+#include "StatusEffect.h"
+#include "VehicleModel.h"
 #include "WeaponEffectSetup.h"
 #include "WeaponEffect_IceCannon.h"
 #include "WeaponManager.h"
@@ -15,26 +15,23 @@
 #include "GenHashTableAnimationHashes.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
 #include "GenHashTable_FruitMachineAwards.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 // The ice cannon's freeze: each hit raises the strength level (0..3). Level 2 and 3 start a stacked animation effect on
 // the racer and set the effect timer from the vehicle setup; the animation effects end when their time runs out or the
 // racer is hit again.
-// The members keep their generated names: strength, effect timer, the level 3 / level 2 animation effects, the animation
-// clock (negative while stopped), its duration, whether a hit may stack, whether the animations were ended early, whether
-// the level 2 / 3 animations are running; the hashes and constants are descriptive.
 
 namespace
 {
 	const int kSlowdownHalvedHash = FM_ICECANNONDEFENCE;
 
-	const unsigned int kSoundId_Freeze = 0x23;
+	const unsigned int kSoundId_Freeze = 35;
 
 	const int kMode_Splash = 2;
 	const unsigned int kFlag_Anim = 0x8;
@@ -50,23 +47,22 @@ namespace
 }
 
 unsigned int g_SeEntityIceCube01ModelHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01.model");  // 0x00C4DCF0
-// zero-initialised data of this file (formerly mirrored from the executable)
-unsigned int g_IcecubeonAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeon.anim");                                         // 0x00C4DCF4
-unsigned int g_IcecubeidleAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeidle.anim");                                       // 0x00C4DCF8
-unsigned int g_IcecubeoffAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeoff.anim");                                        // 0x00C4DCFC
-unsigned int g_IcecubeexplodeAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeexplode.anim");                                    // 0x00C4DD00
+unsigned int g_IcecubeonAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeon.anim");  // 0x00C4DCF4
+unsigned int g_IcecubeidleAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeidle.anim");  // 0x00C4DCF8
+unsigned int g_IcecubeoffAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeoff.anim");  // 0x00C4DCFC
+unsigned int g_IcecubeexplodeAnimHash = FnvHashString("assets/default/weapons/scenes/ice_cube_entity.mb:se_entity_ice_cube_01|se_animator_ice_cube_01|se_anim_stream_ice_cube_01|icecubeexplode.anim");  // 0x00C4DD00
 unsigned int g_SeEntityRootIceCubeSmallModelHash = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small.model");  // 0x00C4DD04
-unsigned int g_IcecubeonAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeon.anim");                                       // 0x00C4DD08
-unsigned int g_IcecubeidleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeidle.anim");                                     // 0x00C4DD0C
-unsigned int g_IcecubeoffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeoff.anim");                                      // 0x00C4DD10
-unsigned int g_IcecubeexplodeAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeexplode.anim");                                  // 0x00C4DD14
+unsigned int g_IcecubeonAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeon.anim");  // 0x00C4DD08
+unsigned int g_IcecubeidleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeidle.anim");  // 0x00C4DD0C
+unsigned int g_IcecubeoffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeoff.anim");  // 0x00C4DD10
+unsigned int g_IcecubeexplodeAnimHash_2 = FnvHashString("assets/default/weapons/scenes/ice_cubesmall_entity.mb:se_entity_root_ice_cube_small|se_animator_ice_cube_small|se_anim_stream_ice_cube_small|icecubeexplode.anim");  // 0x00C4DD14
 
-// ChangeParent: the child node leaves its parent (RemoveFromGraph(0)) and, when there is a new parent, is added as its
+// the child node leaves its parent (RemoveFromGraph(0)) and, when there is a new parent, is added as its
 // last child (AddChildTail). CheckForParentChange moves an animation effect's node under the racer's current vehicle
 // model node when it is not already there (a node flagged as unparented (bit 0) has the empty parent, otherwise its
 // parent is the one kept with it). StartStatusParticleEffect starts the strength level's status effect (levels 1 .. 3;
 // the code also takes level 4, reading past the table).
-void WeaponEffect_IceCannon::ChangeParent(SePtr<SeInstanceTransformNode > parent, SePtr<SeInstanceTransformNode > child)
+void WeaponEffect_IceCannon::ChangeParent(SePtr<SeInstanceTransformNode> parent, SePtr<SeInstanceTransformNode> child)
 {
 	if (child.Get() != 0)
 	{
@@ -74,7 +70,7 @@ void WeaponEffect_IceCannon::ChangeParent(SePtr<SeInstanceTransformNode > parent
 	}
 	if (parent.Get() != 0)
 	{
-		parent.Get()->AddChildTail(SePtr<SeGraphNode >(child.Get()));
+		parent.Get()->AddChildTail(SePtr<SeGraphNode>(child.Get()));
 	}
 }
 
@@ -148,7 +144,7 @@ void WeaponEffect_IceCannon::EffectEnabled()
 
 	TriggerLocalHitEffect(GameEffectHash_Snowman_Impact_01,
 		GameEffectHash_Snowman_Impact_01);
-	RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Appear, kSoundId_Freeze, m_pRacer, 0, 1);
+	RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Appear, kSoundId_Freeze, m_pRacer, 0, 1);
 	WeaponEffect_Base::EffectEnabled();
 }
 
@@ -236,7 +232,7 @@ void WeaponEffect_IceCannon::CancelEffects()
 
 void WeaponEffect_IceCannon::ApplyStatus(unsigned int status)
 {
-	m_pRacer->m_statusController.SetStatus(static_cast<::status_type>(status), 1.0f);
+	m_pRacer->m_statusController.SetStatus(static_cast<status_type>(status), 1.0f);
 }
 
 unsigned int WeaponEffect_IceCannon::StatusActive()
@@ -245,7 +241,7 @@ unsigned int WeaponEffect_IceCannon::StatusActive()
 	const unsigned int active = racer->m_statusController.m_activeStatusMask & m_statusMask;
 	if (active != 0)
 	{
-		racer->m_statusController.ClearStatus(static_cast<::status_type>(m_statusMask));
+		racer->m_statusController.ClearStatus(static_cast<status_type>(m_statusMask));
 	}
 	return active;
 }
@@ -257,7 +253,7 @@ void WeaponEffect_IceCannon::CheckForParentChange(GameEffectAnimation* animation
 		return;
 	}
 	Racer* const racer = m_pRacer;
-	const VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+	const VehicleModel* const model = racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 	if (model == 0)
 	{
 		return;
@@ -268,10 +264,10 @@ void WeaponEffect_IceCannon::CheckForParentChange(GameEffectAnimation* animation
 	{
 		return;
 	}
-	const SePtr<SeGraphNode >& parent = node->GetParent();
+	const SePtr<SeGraphNode>& parent = node->GetParent();
 	if (modelNode != parent.Get())
 	{
-		ChangeParent(SePtr<SeInstanceTransformNode >(modelNode), SePtr<SeInstanceTransformNode >(node));
+		ChangeParent(SePtr<SeInstanceTransformNode>(modelNode), SePtr<SeInstanceTransformNode>(node));
 	}
 }
 
@@ -309,7 +305,8 @@ void WeaponEffect_IceCannon::UpdateServicePostIntegrate(float deltaTime)
 {
 	UpdateAnimEffects(deltaTime);
 }
-// InitEffects: the two animation effects (the level 3 one from the model and four animations, the level 2 one from four
+
+// the two animation effects (the level 3 one from the model and four animations, the level 2 one from four
 // more) are made once the weapon animations are loaded (the world's weapons) and handed to the effects manager; an effect
 // that already exists only has its node moved back to the world (ChangeParent with no new parent).
 void WeaponEffect_IceCannon::InitEffects()
@@ -318,7 +315,7 @@ void WeaponEffect_IceCannon::InitEffects()
 	{
 		if (RaceHandler::m_pWorld->m_pWeaponManager->m_running != 0)
 		{
-			m_pLevel3Anim = new (0x10) GameEffectAnimation();
+			m_pLevel3Anim = new (16) GameEffectAnimation();
 			if (m_pLevel3Anim != 0)
 			{
 				m_pLevel3Anim->Instance(g_SeEntityIceCube01ModelHash, 0);
@@ -333,13 +330,13 @@ void WeaponEffect_IceCannon::InitEffects()
 	}
 	else
 	{
-		ChangeParent(SePtr<SeInstanceTransformNode >(), m_pLevel3Anim->m_pRoot);
+		ChangeParent(SePtr<SeInstanceTransformNode>(), m_pLevel3Anim->m_pRoot);
 	}
 	if (m_pLevel2Anim == 0)
 	{
 		if (RaceHandler::m_pWorld->m_pWeaponManager->m_running != 0)
 		{
-			m_pLevel2Anim = new (0x10) GameEffectAnimation();
+			m_pLevel2Anim = new (16) GameEffectAnimation();
 			if (m_pLevel2Anim != 0)
 			{
 				m_pLevel2Anim->Instance(g_SeEntityRootIceCubeSmallModelHash, 0);
@@ -354,7 +351,7 @@ void WeaponEffect_IceCannon::InitEffects()
 	}
 	else
 	{
-		ChangeParent(SePtr<SeInstanceTransformNode >(), m_pLevel2Anim->m_pRoot);
+		ChangeParent(SePtr<SeInstanceTransformNode>(), m_pLevel2Anim->m_pRoot);
 	}
 }
 
@@ -382,7 +379,7 @@ void WeaponEffect_IceCannon::InitialiseService()
 	WeaponEffect_Base::InitialiseService();
 
 	m_strengthCooldown = 0.0f;
-	m_statusMask = ::status_IceCannon;
+	m_statusMask = status_IceCannon;
 	m_animTime = -1.0f;
 	m_frozen = kStrength_None;
 	m_animFinished = 1;
@@ -409,7 +406,7 @@ void WeaponEffect_IceCannon::IncrementStrength()
 			const int top = animator->m_stateIndex;
 			if (top >= 0)
 			{
-				const ::AnimationState* const state = animator->m_stack[top];
+				const AnimationState* const state = animator->m_stack[top];
 				if (state->m_hash == HASH_AnimStateSpinOut)
 				{
 					const GenHashTable_AnimationHashes hash = HASH_AnimStateSpinOut;

@@ -1,26 +1,23 @@
 #include "SeDefinitionShadowNode.h"
-
-#include "SeRender/Common/SeShadow.h"
-#include "SeRender/Common/SeShadow_Attributes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeShadow.h"
+#include "SeShadow_Attributes.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeApp.h"
-
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "SeRender/Common/SeWindow.h"
+#include "SeWindow.h"
 #include "SlMaths/Common/SlMatrixStack.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 
-SeShadowManager* SeShadowManager::ms_pSE_RTTI_SINGLETON;                // 0x00E9A3A8
+SeShadowManager* SeShadowManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3A8
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-
+// the members set to their defaults.
 SeDefinitionShadowNode::SeDefinitionShadowNode()
 {
 }
@@ -141,12 +138,12 @@ SeShadowSettings::SeShadowSettings()
 	m_bAutoSplitDistances = 1;
 	m_fLightDist = 800.0f;
 	m_iNumSplits = 3;
-	m_uCascadeDimensions[0] = 0x400;
+	m_uCascadeDimensions[0] = 1024;
 	m_fManualSplitDistance[0] = 20.0f;
-	m_uCascadeDimensions[1] = 0x400;
-	m_uCascadeDimensions[2] = 0x400;
+	m_uCascadeDimensions[1] = 1024;
+	m_uCascadeDimensions[2] = 1024;
 	m_fManualSplitDistance[1] = 80.0f;
-	m_uCascadeDimensions[3] = 0x400;
+	m_uCascadeDimensions[3] = 1024;
 	m_fManualSplitDistance[2] = 320.0f;
 	m_fManualSplitDistance[3] = 640.0f;
 	m_fBlendFactor = 0.8f;
@@ -168,7 +165,6 @@ SeInstanceShadowNode::SeInstanceShadowNode()
 // The window's shadow tasks take the settings. Quality 0 and 1 (the application's, unless the window
 // has its own) use fixed cascades and biases, written back to the settings; other qualities use up
 // to three cascades and, without automatic splits, the settings' split distances.
-
 void SeInstanceShadowNode::OnUpdateShadowParams(SlRenderContext&, void* data)
 {
 	SeShadowSettings* const settings = static_cast<SeShadowSettings*>(data);
@@ -254,7 +250,6 @@ SePtr<SeInstanceNode> SeDefinitionShadowNode::Instance(const char* name, SeInsta
 
 // A new light matrix from the manager goes along with this node's settings, as does the active window,
 // to the render thread.
-
 void SeInstanceShadowNode::OnRender()
 {
 	if (SeShadowManager::ms_pSE_RTTI_SINGLETON->m_lightMatrixDirty != 0)

@@ -5,24 +5,22 @@
 // to where the collision put it, in the subject's space, while the blend time (restarted by every
 // hit) lasts. The listener may give the push direction, the callback sees points,
 // ray hits and may move the eye itself.
-// Differs by design: DoRayCast, DoBlending and DoMinDistCheck are written as ordinary members.
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Shared/SlCameraComponentCollision.h"
+#include "SlCameraComponentCollision.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentCollisionInstance.h"
 #include "SlCameraComponentCommonClass.h"
 #include "SlPhysics/Common/Camera/SlCameraInfoClass.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlCameraComponentCollisionListener.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
 #include <string.h>
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "SlPhysics/Common/Shared/SlCameraComponentCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
 
 namespace
 {
@@ -46,13 +44,12 @@ namespace
 SlCameraComponentCollisionInstance::SlCameraComponentCollisionInstance()
 {
 	m_rayCollisionMask = 0xFFFFFFFF;
-	m_pSphere = SlPhysicsAllocator::Construct<SlCollShapeSphere >();
+	m_pSphere = SlPhysicsAllocator::Construct<SlCollShapeSphere>();
 	m_pSphere->m_radius = 0.5f;
 	m_phantom.m_debugColour = SlColourStatic<SlColourRGBA>::MAGENTA.m_packed;
 	m_phantom.SetName("CameraCollision");
-	SlCollisionObject& phantom = m_phantom;
-	phantom.SetShape(m_pSphere);
-	phantom.SetCollisionListener(this);
+	m_phantom.SetShape(m_pSphere);
+	m_phantom.SetCollisionListener(this);
 	m_rayCollisionFlags = 0xFFFFFFFF;
 	m_pListener = 0;
 	m_pCallback = 0;
@@ -127,8 +124,7 @@ void SlCameraComponentCollisionInstance::Update(const SlCameraComponentCommon& c
 	SlMatrix4A transform;
 	SlMat::IdentityRows().Store(transform);
 	transform.r3 = m_pInfo->m_position;
-	SlCollisionObject& phantom = m_phantom;
-	phantom.SetWorldTransform(transform.AsMatrix4());
+	m_phantom.SetWorldTransform(transform.AsMatrix4());
 	m_pSphere->m_radius = m_pDef->m_fSphereSize;
 	SlVec(g_SlVector4_Zero).Store(m_overlapOffset);
 	m_phantom.InternalCheckPairs(1);
@@ -251,8 +247,7 @@ void SlCameraComponentCollisionInstance::DoRayCast(const SlSimdMath::SlVector4& 
 	}
 	if (m_pCallback != 0 && !m_pCallback->OnRayHit(*m_ray.m_pResults))
 	{
-		SlCollisionRayBase& ray = m_ray;
-		ray.ClearCachedTris();
+		m_ray.ClearCachedTris();
 		return;
 	}
 	m_pInfo->m_position = m_ray.m_pResults->m_point;
@@ -313,42 +308,43 @@ void SlCameraComponentCollisionInstance::DoMinDistCheck()
 void SlCameraComponentCollisionInstance::DoBlending()
 {
 	using namespace SlSimdMath;
-	if (m_blendTime <= 0.0f)
+	if (m_blendTime > 0.0f)
+	{
+		if (m_pCommon->m_dt > 0.0f)
+		{
+			const SlVector4 target = InverseTransformPoint(m_resolvedPosition, m_pCommon->m_pSubject->m_transform);
+			const SlVector4 distance = Abs(SlVec(target) - SlVec(m_localPosition));
+			float blend = 1.0f;
+			if (m_pDef->m_fTimeAllowedToBlend != 0.0f)
+			{
+				blend = m_blendTime / m_pDef->m_fTimeAllowedToBlend;
+				if (blend < 0.0f)
+				{
+					blend = 0.0f;
+				}
+				else if (1.0f < blend)
+				{
+					blend = 1.0f;
+				}
+			}
+			const float speed = m_pDef->m_fBlendSpeed * m_pCommon->m_dt;
+			const float scale = (1.0f - blend) + blend * speed;
+			float x = m_localPosition.X();
+			float y = m_localPosition.Y();
+			float z = m_localPosition.Z();
+			SlMoveTowards(&x, target.X(), distance.X() * scale);
+			SlMoveTowards(&y, target.Y(), distance.Y() * scale);
+			SlMoveTowards(&z, target.Z(), distance.Z() * scale);
+			m_localPosition.X() = x;
+			m_localPosition.Y() = y;
+			m_localPosition.Z() = z;
+			m_blendTime = m_blendTime - m_pCommon->m_dt;
+			TransformPoint(SlVec(m_localPosition), m_pCommon->m_pSubject->m_transform).Store(m_pInfo->m_position);
+		}
+	}
+	else
 	{
 		m_pInfo->m_position = m_resolvedPosition;
 		InverseTransformPoint(m_pInfo->m_position, m_pCommon->m_pSubject->m_transform).Store(m_localPosition);
-		return;
-	}
-	const SlCameraComponentCommon& common = *m_pCommon;
-	if (common.m_dt > 0.0f)
-	{
-		const SlCameraComponentCollisionDef& def = *m_pDef;
-		const SlVector4 target = InverseTransformPoint(m_resolvedPosition, common.m_pSubject->m_transform);
-		const SlVector4 distance = Abs(SlVec(target) - SlVec(m_localPosition));
-		float blend = 1.0f;
-		if (def.m_fTimeAllowedToBlend != 0.0f)
-		{
-			blend = m_blendTime / def.m_fTimeAllowedToBlend;
-			if (blend < 0.0f)
-			{
-				blend = 0.0f;
-			}
-			else if (1.0f < blend)
-			{
-				blend = 1.0f;
-			}
-		}
-		const float scale = (1.0f - blend) + blend * def.m_fBlendSpeed * common.m_dt;
-		float x = m_localPosition.X();
-		float y = m_localPosition.Y();
-		float z = m_localPosition.Z();
-		SlMoveTowards(&x, target.X(), distance.X() * scale);
-		SlMoveTowards(&y, target.Y(), distance.Y() * scale);
-		SlMoveTowards(&z, target.Z(), distance.Z() * scale);
-		m_localPosition.X() = x;
-		m_localPosition.Y() = y;
-		m_localPosition.Z() = z;
-		m_blendTime = m_blendTime - m_pCommon->m_dt;
-		TransformPoint(SlVec(m_localPosition), m_pCommon->m_pSubject->m_transform).Store(m_pInfo->m_position);
 	}
 }

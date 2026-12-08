@@ -1,16 +1,11 @@
-// OnEnter and OnUpdate are in this class's vtable but are not in this
-// source file in decomp/, so they are not reconstructed here.
-//
-// Identifiers that are not from the matched symbols
-// (networkService) are descriptive guesses.
 #include "BehaviourRemote.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerNetworkService.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
 #include "WeaponManager.h"
 #include "World.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 BehaviourRemote::BehaviourRemote()
 {
@@ -31,11 +26,11 @@ void BehaviourRemote::UpdateControls()
 // 0x00830FB0 folded on PC with BehaviourDisabled::OnEnter
 void BehaviourRemote::OnEnter()
 {
-	this->::BehaviourBase::OnEnter();
+	BehaviourBase::OnEnter();
 }
 
 // 0x0083A100 folded on PC with BehaviourAIBoatBase::OnUpdate
 void BehaviourRemote::OnUpdate()
 {
-	this->::BehaviourBase::OnUpdate();
+	BehaviourBase::OnUpdate();
 }

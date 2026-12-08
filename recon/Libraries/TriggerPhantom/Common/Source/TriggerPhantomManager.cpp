@@ -2,9 +2,8 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "TriggerPhantomManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/MessageManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
@@ -15,16 +14,16 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeParticle/Common/SeParticleCloner.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeCore/Common/SeApp.h"
-#include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "TriggerPhantomNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SeMenu;
 
-// the debug toggle RaceHandler exposes (the original's g_bShowTriggerPhantoms); nothing reads it on PC
-int g_bShowTriggerPhantoms;                                                 // 0x00E9A918
+// the debug toggle RaceHandler exposes (the original's g_bShowTriggerPhantoms); nothing reads it
+int g_bShowTriggerPhantoms;  // 0x00E9A918
 
 void TriggerPhantomManager::SetMetaFileSerialise(unsigned int serialise)
 {
@@ -82,7 +81,7 @@ void TriggerPhantomManager::OnPostIntegrate(float)
 	{
 		TriggerPhantomInstanceNode* const phantom = static_cast<TriggerPhantomInstanceNode*>(node->second);
 		if (phantom->GetSE_RTTIPtr()->IsA(TriggerPhantomInstanceNode::m_SE_RTTI) && (phantom->m_nodeFlags & SeNodeBaseFlag_UpdateActive) != 0 &&
-			phantom->m_numActivations >= 0 && RaceHandler::m_eRaceSituation != ::eRaceSituation_None)
+			phantom->m_numActivations >= 0 && RaceHandler::m_eRaceSituation != eRaceSituation_None)
 		{
 			phantom->m_flags |= TriggerPhantomInstanceNode::kFlag_CheckingPairs;
 			phantom->m_previousRacerHitMask = phantom->m_racerHitMask;
@@ -123,7 +122,9 @@ void TriggerPhantomManager::TriggerToLap(int lap)
 			for (SeManagedNodeMap::const_iterator node = m_pInstances->begin(); node != end; ++node)
 			{
 				TriggerPhantomInstanceNode* const trigger = static_cast<TriggerPhantomInstanceNode*>(node->second);
-				if (trigger->IsA(TriggerPhantomInstanceNode::m_SE_RTTI) && (trigger->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
+				if (trigger->IsA(TriggerPhantomInstanceNode::m_SE_RTTI) &&
+					(trigger->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableUpdate) &&
 					(~trigger->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) != 0 && trigger->m_lapEnabled[i] != 0 &&
 					(trigger->m_numActivations == kActivations_LastOne || (trigger->m_flags & TriggerPhantomInstanceNode::kFlag_OncePerRacer) != 0) &&
 					(trigger->m_flags & TriggerPhantomInstanceNode::kFlag_OnLoad) == 0 && trigger->m_pTracker != 0)
@@ -157,7 +158,7 @@ TriggerPhantomManager::~TriggerPhantomManager()
 	delete m_pParticleCloner;
 }
 
-TriggerPhantomManager* TriggerPhantomManager::ms_pSE_RTTI_SINGLETON;                        // 0x00E9A3D8  (TriggerPhantomManager *)
+TriggerPhantomManager* TriggerPhantomManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3D8  (TriggerPhantomManager *)
 
 // On load, every trigger phantom instance flagged to fire on load (0x20) fires: first those of the
 // trigger phantom definitions not tagged "GameMode", then the tagged ones (both locks held).
@@ -167,7 +168,7 @@ void TriggerPhantomManager::TriggerOnLoads()
 	++m_instanceWalks;
 	m_definitionLock.Lock();
 	++m_definitionWalks;
-	Se_TPointerArray<SeManagedNode > tagged;
+	Se_TPointerArray<SeManagedNode> tagged;
 	FindInstancesByTag("GameMode", tagged);
 	for (SeManagedNodeMap::const_iterator node = m_pDefinitions->begin(); node != m_pDefinitions->end(); ++node)
 	{
@@ -182,7 +183,7 @@ void TriggerPhantomManager::TriggerOnLoads()
 			{
 				continue;
 			}
-			const SePtr<TriggerPhantomInstanceNode > trigger(static_cast<TriggerPhantomInstanceNode*>(definition->GetInstance(i).Get()));
+			const SePtr<TriggerPhantomInstanceNode> trigger(static_cast<TriggerPhantomInstanceNode*>(definition->GetInstance(i).Get()));
 			const int index = tagged.IndexOf(trigger.Get());
 			if ((index == -1 || tagged[index] == 0) && trigger.Get() != 0 && (trigger->m_flags & TriggerPhantomInstanceNode::kFlag_OnLoad) != 0)
 			{
@@ -190,9 +191,9 @@ void TriggerPhantomManager::TriggerOnLoads()
 			}
 		}
 	}
-	for (unsigned int i = 0; i < tagged.GetSize(); ++i)
+	for (unsigned int i = 0; i != tagged.GetSize(); ++i)
 	{
-		const SePtr<TriggerPhantomInstanceNode > trigger(static_cast<TriggerPhantomInstanceNode*>(tagged[i]));
+		const SePtr<TriggerPhantomInstanceNode> trigger(static_cast<TriggerPhantomInstanceNode*>(tagged[i]));
 		if (trigger.Get() != 0 && (trigger->m_flags & TriggerPhantomInstanceNode::kFlag_OnLoad) != 0)
 		{
 			trigger->ForceActivation(1);
@@ -232,18 +233,18 @@ void TriggerPhantomManager::Close()
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void TriggerPhantomManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x005768C0 folded on PC with RaceApp_FrontEndManager::OnOpen
 int TriggerPhantomManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 
 // 0x0066F550 folded on PC with CameoObjectManager::OnDump
 int TriggerPhantomManager::OnDump()
 {
-	return this->::SeManagerBase::OnDump();
+	return SeManagerBase::OnDump();
 }

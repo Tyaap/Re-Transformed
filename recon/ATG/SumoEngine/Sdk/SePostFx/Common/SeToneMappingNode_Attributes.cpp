@@ -1,11 +1,7 @@
-// The run-time class information accessors of the node classes above: GetManager returns the manager the
-// class' SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below. The g_<Class>_RTTI names are descriptive.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SePostFx/Common/SeToneMappingNode_Attributes.h"
-#include "SePostFx/Common/SeToneMappingNode.h"
+#include "SeToneMappingNode_Attributes.h"
+#include "SeToneMappingNode.h"
 
 class SeMenu;
 
@@ -92,15 +88,15 @@ int SeToneMappingInstanceNode::OnCreatedObjectFromFile()
 void SeToneMappingInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";
-	attributes->AddChild("Middle_Gray", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_middleGray, 1, -1, -1, 0);
+	attributes->AddChild("Middle_Gray", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_middleGray, 1, -1, -1, 0);
 	attributes->AddChild("Bloom_enabled", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_params.m_bloomEnabled, 1, -1, -1, 0);
-	attributes->AddChild("Output_texture", SeDataType(5, 0, 0x7FFFFFFF), &m_params.m_outputTexture, 1, -1, -1, 0);
-	attributes->AddChild("Bloom_multiplier", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_bloomMultiplier, 1, -1, -1, 0);
-	attributes->AddChild("Light_pre_pass_filter_cutoff", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_lightPrePassFilterCutoff, 1, -1, -1, 0);
-	attributes->AddChild("Light_pre_pass_offset", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_lightPrePassOffset, 1, -1, -1, 0);
-	attributes->AddChild("Pattanaik_adapt_rate", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_pattanaikAdaptRate, 1, -1, -1, 0);
-	attributes->AddChild("Blur_pass_count", SeDataType(5, 0, 0x7FFFFFFF), &m_params.m_blurPassCount, 1, -1, -1, 0);
-	attributes->AddChild("Blur_kernel_sigma_amount", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_blurKernelSigmaAmount, 1, -1, -1, 0);
-	attributes->AddChild("Blue_shift_scale", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_blueShiftScale, 1, -1, -1, 0);
-	attributes->AddChild("Blue_shift_offset", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_blueShiftOffset, 1, -1, -1, 0);
+	attributes->AddChild("Output_texture", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_params.m_outputTexture, 1, -1, -1, 0);
+	attributes->AddChild("Bloom_multiplier", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_bloomMultiplier, 1, -1, -1, 0);
+	attributes->AddChild("Light_pre_pass_filter_cutoff", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_lightPrePassFilterCutoff, 1, -1, -1, 0);
+	attributes->AddChild("Light_pre_pass_offset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_lightPrePassOffset, 1, -1, -1, 0);
+	attributes->AddChild("Pattanaik_adapt_rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_pattanaikAdaptRate, 1, -1, -1, 0);
+	attributes->AddChild("Blur_pass_count", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_params.m_blurPassCount, 1, -1, -1, 0);
+	attributes->AddChild("Blur_kernel_sigma_amount", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_blurKernelSigmaAmount, 1, -1, -1, 0);
+	attributes->AddChild("Blue_shift_scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_blueShiftScale, 1, -1, -1, 0);
+	attributes->AddChild("Blue_shift_offset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_blueShiftOffset, 1, -1, -1, 0);
 }

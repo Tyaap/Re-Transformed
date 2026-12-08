@@ -6,14 +6,14 @@
 // block and the one before that is executed. Poses live in a ring in the work buffer (joints of
 // 0x30 bytes: rotation, translation, scale; then the user floats).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SumoAnimSpu.h"
 #include <malloc.h>
 #include <string.h>
 
 namespace
 {
-	const unsigned int kStagingBytes = 0x2100;
+	const unsigned int kStagingBytes = 8448;
 }
 
 void SumoAnimPoseStackPush(SumoAnimSpuContext* context)
@@ -53,18 +53,18 @@ unsigned int SumoAnimPoseStackGetPose(SumoAnimSpuContext* context, SumoAnimPoseI
 SumoAnimCommand* _SumoAnimRecursiveProcessBlendTree(SumoAnimCommand* cursor, SumoAnimCommand* end, unsigned int index,
 	const SlAnimBlendBranch* branches, const SlAnimBlendLeaf* leaves)
 {
-	const SlAnimBlendBranch* const branch = &branches[index & ~::kSlAnimBlendChild_Branch];
+	const SlAnimBlendBranch* const branch = &branches[index & ~kSlAnimBlendChild_Branch];
 	if (cursor >= end)
 	{
 		return cursor;
 	}
-	if ((branch->m_first & ::kSlAnimBlendChild_Branch) != 0)
+	if ((branch->m_first & kSlAnimBlendChild_Branch) != 0)
 	{
-		cursor = _SumoAnimRecursiveProcessBlendTree(cursor, end, branch->m_first & ~::kSlAnimBlendChild_Branch, branches, leaves);
+		cursor = _SumoAnimRecursiveProcessBlendTree(cursor, end, branch->m_first & ~kSlAnimBlendChild_Branch, branches, leaves);
 	}
-	else if ((branch->m_first & ::kSlAnimBlendChild_Leaf) != 0)
+	else if ((branch->m_first & kSlAnimBlendChild_Leaf) != 0)
 	{
-		const SlAnimBlendLeaf* const leaf = &leaves[branch->m_first & ~::kSlAnimBlendChild_Leaf];
+		const SlAnimBlendLeaf* const leaf = &leaves[branch->m_first & ~kSlAnimBlendChild_Leaf];
 		cursor->type = SumoAnimCommandType_PushEvaluate;
 		cursor->leaf = leaf;
 		++cursor;
@@ -78,13 +78,13 @@ SumoAnimCommand* _SumoAnimRecursiveProcessBlendTree(SumoAnimCommand* cursor, Sum
 	{
 		return cursor;
 	}
-	if ((branch->m_second & ::kSlAnimBlendChild_Branch) != 0)
+	if ((branch->m_second & kSlAnimBlendChild_Branch) != 0)
 	{
-		cursor = _SumoAnimRecursiveProcessBlendTree(cursor, end, branch->m_second & ~::kSlAnimBlendChild_Branch, branches, leaves);
+		cursor = _SumoAnimRecursiveProcessBlendTree(cursor, end, branch->m_second & ~kSlAnimBlendChild_Branch, branches, leaves);
 	}
-	else if ((branch->m_second & ::kSlAnimBlendChild_Leaf) != 0)
+	else if ((branch->m_second & kSlAnimBlendChild_Leaf) != 0)
 	{
-		const SlAnimBlendLeaf* const leaf = &leaves[branch->m_second & ~::kSlAnimBlendChild_Leaf];
+		const SlAnimBlendLeaf* const leaf = &leaves[branch->m_second & ~kSlAnimBlendChild_Leaf];
 		cursor->type = SumoAnimCommandType_PushEvaluate;
 		cursor->leaf = leaf;
 		++cursor;
@@ -119,11 +119,11 @@ void SumoAnimProcessBlendTree(SumoAnimSpuContext* context, unsigned short root, 
 	SumoAnimCommand* const commands = static_cast<SumoAnimCommand*>(_alloca(capacity * sizeof(SumoAnimCommand)));
 	SumoAnimCommand* const end = commands + capacity;
 	SumoAnimCommand* cursor = commands;
-	if ((root & ::kSlAnimBlendChild_Branch) != 0)
+	if ((root & kSlAnimBlendChild_Branch) != 0)
 	{
 		cursor = _SumoAnimRecursiveProcessBlendTree(cursor, end, root & 0x3FFF, branches, leaves);
 	}
-	else if ((root & ::kSlAnimBlendChild_Leaf) != 0)
+	else if ((root & kSlAnimBlendChild_Leaf) != 0)
 	{
 		const SlAnimBlendLeaf* const leaf = &leaves[root & 0x3FFF];
 		cursor->type = SumoAnimCommandType_PushEvaluate;
@@ -209,7 +209,7 @@ void SumoAnimSpuInitialize(SumoAnimSpuContext* context, unsigned int flags, void
 	unsigned int joints, unsigned int floats)
 {
 	char* const base = static_cast<char*>(buffer);
-	// each block rounded up to 16 bytes (the original rounds them, although the sizes are whole vectors already)
+	// each block rounded up to 16 bytes
 	const unsigned int jointBytes = (((joints + 4) & ~3u) * 0x30 + 0xF) & ~0xFu;
 	const unsigned int floatBytes = (((floats + 4) & ~3u) * 4 + 0xF) & ~0xFu;
 	const unsigned int extraBytes = ((floats + 3) & ~3u) + ((joints + 3) & ~3u);
@@ -224,7 +224,7 @@ void SumoAnimSpuInitialize(SumoAnimSpuContext* context, unsigned int flags, void
 	context->poses = context->buffers[2] + kStagingBytes;
 	context->extraBytes = extraBytes;
 	context->poseStride = stride;
-	context->alignment = 0x10;
+	context->alignment = 16;
 	context->flags = flags;
 	context->depth = 0;
 	context->poseCapacity = capacity;

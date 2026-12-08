@@ -1,20 +1,19 @@
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 #include "WeaponLauncher_RCHomingMissile.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject_RCHomingMissile.h"
 #include "RCHomingVarients.h"
 #include "WeaponSurfaceTypes.h"
 #include "WeaponType.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/World.h"
 #include "WeaponLaunchProperties.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -29,18 +28,18 @@ void WeaponLauncher_RCHomingMissile::OnCreate()
 }
 
 // the launch setup of the held variant for the owner's drive mode (the air block for a plane, the water
-// block for a boat, else the land block); a member, no PC copy
+// block for a boat, else the land block).
 RCHomingVehicleSetup* WeaponLauncher_RCHomingMissile::GetSetup()
 {
 	const RCHomingVarients variant = static_cast<RCHomingVarients>(WeaponObject_RCHomingMissile::DetermineVarient(m_fireHeldAlt));
 	WeaponSurfaceTypes surface = WeaponSurfaceTypes_Land;
 	if (m_pOwner != 0)
 	{
-		if (m_pOwner->m_driveMode == ::eDriveMode_Plane)
+		if (m_pOwner->m_driveMode == eDriveMode_Plane)
 		{
 			surface = WeaponSurfaceTypes_Air;
 		}
-		else if (m_pOwner->m_driveMode == ::eDriveMode_Boat)
+		else if (m_pOwner->m_driveMode == eDriveMode_Boat)
 		{
 			surface = WeaponSurfaceTypes_Water;
 		}
@@ -68,12 +67,12 @@ void WeaponLauncher_RCHomingMissile::OnLaunch(unsigned int launchData)
 
 // One missile of a volley: its launch data turns the launch direction (the yaw within +-90 degrees, the
 // elevation within 0..90 upwards) and moves the forward or backward launch offset sideways.
-
 void WeaponLauncher_RCHomingMissile::UpdateMultiShot(WeaponLaunchProperties& properties)
 {
 	using namespace SlSimdMath;
 	const RCHomingVehicleSetup* const setup = GetSetup();
-	const int backwards = RaceHandler::m_pWorld->m_pWeaponManager->IsWeaponFiringBackwards(static_cast<int>(m_weaponType), static_cast<unsigned int>(properties.m_alternate), properties.m_pRacer);
+	const int backwards = RaceHandler::m_pWorld->m_pWeaponManager->IsWeaponFiringBackwards(static_cast<int>(m_weaponType),
+		static_cast<unsigned int>(properties.m_alternate), properties.m_pRacer);
 	float yaw = 0.0f;
 	float pitch = 0.0f;
 	float side = 0.0f;
@@ -88,7 +87,7 @@ void WeaponLauncher_RCHomingMissile::UpdateMultiShot(WeaponLaunchProperties& pro
 	SlMatrix_RotateLocalY(yaw, rotation.AsMatrix4());
 	SlMatrix_RotateLocalX(pitch, rotation.AsMatrix4());
 	Normalise3(TransformNormal(SlVec(properties.m_direction), rotation)).Store(&properties.m_direction.X());
-	properties.m_vectorA = GetLaunchOffset(static_cast<::weapon_locator_positions>(locator));
+	properties.m_vectorA = GetLaunchOffset(static_cast<weapon_locator_positions>(locator));
 	properties.m_vectorA.X() += side;
 	properties.m_vectorA.W() = 1.0f;
 	++m_uShotIndex;

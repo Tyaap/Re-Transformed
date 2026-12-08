@@ -30,8 +30,5 @@
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeResource\Common\SeResource_BinaryLoader.cpp">
       <Filter>Common</Filter>
     </ClCompile>
-    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeResource\Common\SeResource_BinaryLoader.h">
-      <Filter>Common</Filter>
-    </ClInclude>
   </ItemGroup>
 </Project>

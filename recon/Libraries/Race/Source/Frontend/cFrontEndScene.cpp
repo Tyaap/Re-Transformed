@@ -1,5 +1,3 @@
-// Identifiers that are not from the matched symbols
-// (the g_* globals, the parameter names) are descriptive guesses.
 // The state counter is the first member after the two bases.
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
@@ -7,7 +5,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // sound event ids indexed by the front end sound number: one table of events that start the
-// sound and one of events that stop it (38 entries lie between the two addresses)
+// sound and one of events that stop it
 unsigned int g_FrontEndSoundPlayEvents[37] =
 {
 	SlAudio_Wwise::GetIDFromString("Play_FE_Error"),
@@ -47,7 +45,7 @@ unsigned int g_FrontEndSoundPlayEvents[37] =
 	SlAudio_Wwise::GetIDFromString("Play_HUD_Fruitmachine_stop01"),
 	SlAudio_Wwise::GetIDFromString("Play_HUD_Fruitmachine_stop02"),
 	SlAudio_Wwise::GetIDFromString("Play_HUD_Fruitmachine_stop03")
-};      // 0x00BD5348
+};  // 0x00BD5348
 unsigned int g_FrontEndSoundStopEvents[37] =
 {
 	SlAudio_Wwise::GetIDFromString("Stop_FE_Error"),
@@ -87,7 +85,7 @@ unsigned int g_FrontEndSoundStopEvents[37] =
 	SlAudio_Wwise::GetIDFromString("Stop_HUD_Fruitmachine_stop01"),
 	SlAudio_Wwise::GetIDFromString("Stop_HUD_Fruitmachine_stop02"),
 	SlAudio_Wwise::GetIDFromString("Stop_HUD_Fruitmachine_stop03")
-};      // 0x00BD53E0
+};  // 0x00BD53E0
 
 void cFrontEndScene::PlaySound(int sound, OutputRouting routing)
 {
@@ -120,7 +118,7 @@ void cFrontEndScene::Update()
 	NextState();
 }
 
-// 0x00754DE0 (the three update steps each advance the scene state; the PC linker folded them)
+// 0x00754DE0
 void cFrontEndScene::PostUpdate()
 {
 	NextState();

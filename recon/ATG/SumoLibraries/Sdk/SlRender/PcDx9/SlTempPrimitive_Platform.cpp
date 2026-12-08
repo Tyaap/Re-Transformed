@@ -7,10 +7,10 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRenderContext.h"
 #include "SlRender/Common/SlTempPrimitive.h"
-#include <d3d9.h>
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlMaterial2_Platform.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
+#include <d3d9.h>
 
 void SlTempPrimitive_Platform::Begin(SlRenderContext& context, void** vertices, void** indices)
 {
@@ -18,28 +18,22 @@ void SlTempPrimitive_Platform::Begin(SlRenderContext& context, void** vertices, 
 	*indices = m_pIndices;
 }
 
-extern const int g_SlTempPrimitive_D3DPrimitiveType[8] = { 1, 2, 3, 4, 5, 6, 1, 1 };                     // 0x00A62110 (by primitive type)
+extern const int g_SlTempPrimitive_D3DPrimitiveType[8] = { 1, 2, 3, 4, 5, 6, 1, 1 };  // 0x00A62110 (by primitive type)
 extern const unsigned int g_SlTempPrimitive_D3DPrimitiveCount[7][2] = { { 0, 0 },{ 1, 0 },{ 2, 0 },{ 1, 1 },{ 3, 0 },{ 1, 2 },{ 1, 2 } }; // 0x00A62130 (indices per primitive, extra indices)
 
 void SlTempPrimitive_Platform::End(SlRenderContext& context)
 {
-	SlTempPrimitive* const primitive = m_pPrimitive;
-	SlMaterial2* const material = primitive->m_material.Get();
-	if (material != 0)
+	if (m_pPrimitive->m_material.IsValid())
 	{
-		SlMaterial2_Platform::Set(context, &material->m_platform, primitive->m_pass, primitive->m_passArg, false);
+		SlMaterial2_Platform::Set(context, &m_pPrimitive->m_material->m_platform, m_pPrimitive->m_pass, m_pPrimitive->m_passArg, false);
 	}
-	IDirect3DDevice9* const device = context.m_pDevice;
-	const SlVertexDeclaration* const declaration = primitive->m_declaration.Get();
-	device->SetVertexDeclaration(declaration->m_platform.m_pDeclaration);
-	const int type = g_SlTempPrimitive_D3DPrimitiveType[primitive->m_type];
-	const unsigned int indices = primitive->m_indexCount;
-	const unsigned int primitives = (indices - g_SlTempPrimitive_D3DPrimitiveCount[type][1]) / g_SlTempPrimitive_D3DPrimitiveCount[type][0];
-	const D3DFORMAT format = primitive->m_indexSize != 2 ? D3DFMT_INDEX32 : D3DFMT_INDEX16;
-	device->DrawIndexedPrimitiveUP(static_cast<D3DPRIMITIVETYPE>(type), 0, primitive->m_vertexCount, primitives, m_pIndices, format, m_pVertices,
-		declaration->GetStreamStride(0));
-	if (material != 0)
+	context.m_pDevice->SetVertexDeclaration(m_pPrimitive->m_declaration->m_platform.m_pDeclaration);
+	const int type = g_SlTempPrimitive_D3DPrimitiveType[m_pPrimitive->m_type];
+	context.m_pDevice->DrawIndexedPrimitiveUP(static_cast<D3DPRIMITIVETYPE>(type), 0, m_pPrimitive->m_vertexCount,
+		(m_pPrimitive->m_indexCount - g_SlTempPrimitive_D3DPrimitiveCount[type][1]) / g_SlTempPrimitive_D3DPrimitiveCount[type][0], m_pIndices,
+		m_pPrimitive->m_indexSize != 2 ? D3DFMT_INDEX32 : D3DFMT_INDEX16, m_pVertices, m_pPrimitive->m_declaration->GetStreamStride(0));
+	if (m_pPrimitive->m_material.IsValid())
 	{
-		material->Unset(context);
+		m_pPrimitive->m_material->Unset(context);
 	}
 }

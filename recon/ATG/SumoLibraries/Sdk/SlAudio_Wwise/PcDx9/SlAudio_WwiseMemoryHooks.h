@@ -1,8 +1,7 @@
 #pragma once
-// Hand-written: the memory hooks the game's audio init parameters carry (SlAudio_WwiseInitParams
-// +0x14 .. +0x20). SlAudio_Wwise_SetMemoryHooks_Platform copies them to the globals the Wwise
-// AK::AllocHook / FreeHook / VirtualAllocHook / VirtualFreeHook entry points call; the signatures
-// are those entry points'. The names are assumed.
+// The memory hooks the game's audio init parameters carry (SlAudio_WwiseInitParams).
+// SlAudio_Wwise_SetMemoryHooks_Platform copies them to the globals the Wwise AK::AllocHook / FreeHook /
+// VirtualAllocHook / VirtualFreeHook entry points call; the signatures are those entry points'. The names are assumed.
 #include <stddef.h>
 
 typedef void* (*SlAudio_WwiseAllocHookFn)(size_t size);

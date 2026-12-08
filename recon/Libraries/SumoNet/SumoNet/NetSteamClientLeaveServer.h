@@ -1,10 +1,11 @@
 #pragma once
 #include "NetMessage.h"
 
-namespace SumoNet {
+namespace SumoNet
+{
 class NetSteamClientLeaveServer : public SumoNet::NetMessage
 {
 public:
-    NetSteamClientLeaveServer() : SumoNet::NetMessage(2) {}
+	NetSteamClientLeaveServer() : SumoNet::NetMessage(2) {}
 };
 }

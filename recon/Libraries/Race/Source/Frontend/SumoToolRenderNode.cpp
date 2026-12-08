@@ -6,20 +6,17 @@
 #include "Libraries/SeSumoTool/SumoToolEm/SiffRenderer.h"
 #include "SumoToolRenderNode.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include <new>
 
 class SeMenu;
-
-// The display is 16:9. A new render list is added with its last flag set unless
-// this is 1.
 
 SeManagerBase* SumoToolRenderNode::GetManager() const
 {
@@ -58,7 +55,7 @@ void SumoToolRenderNode::SetCloneRenderList(unsigned int renderList)
 
 void SumoToolRenderNode::OnDelete()
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RemoveRenderList(m_renderListId);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RemoveRenderList(m_renderListId);
 }
 
 void SumoToolRenderNode::OnRender()
@@ -66,25 +63,25 @@ void SumoToolRenderNode::OnRender()
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
 	{
 		SiffRenderer::BeginFrame(0, false);
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(::eFaderOptions_Under2D);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(eFaderOptions_Under2D);
 
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderList(m_renderListId, true, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(m_renderListId, true, true);
 
 		if (m_list != 0)
 		{
 			const unsigned int cloneRenderList = m_cloneRenderListId;
 			if (cloneRenderList == 0)
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderBGScenes();
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderScenes();
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderBGScenes();
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderScenes();
 			}
 			else
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderList(cloneRenderList, true, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderList(cloneRenderList, true, true);
 			}
 		}
 
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(::eFaderOptions_OverEverything);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node.Get()->RenderFader(eFaderOptions_OverEverything);
 	}
 }
 
@@ -105,7 +102,7 @@ void SumoToolRenderNode::SetRenderList(unsigned int renderList)
 	SceneManager* const scenes = ToolSceneManager();
 	if ((renderList == 0 ? &scenes->m_defaultLists : scenes->m_renderLists.Find(renderList)) == 0)
 	{
-		const bool flag = g_SlDisplay_isWidescreen != 1;
+		const bool flag = g_SlDisplay_isWidescreen != 1;   // the last flag: set unless the display is widescreen
 		ToolSceneManager()->AddRenderList(renderList, 0.0f, 0.0f, false, flag);
 	}
 
@@ -126,14 +123,14 @@ void SumoToolRenderNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// 0x00536700 folded on PC with HUD::DisplayListNode::OnCreate
+// 0x00536700
 int SumoToolRenderNode::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
 	return SeInstanceNode::OnCreate();
 }
 
-// 0x00697C60 folded on PC with HUD::DisplayListNode::OnCreatedObjectFromFile
+// 0x00697C60
 int SumoToolRenderNode::OnCreatedObjectFromFile()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);

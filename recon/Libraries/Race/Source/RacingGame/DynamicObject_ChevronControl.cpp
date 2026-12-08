@@ -4,17 +4,17 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/PcDx9/SeAppPlatform.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeFolder.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // Chevron control: the object's first child is the folder of the chevron models; past it come three
@@ -22,7 +22,7 @@
 // racer inside the trigger radius), the near one (inside the trigger radius) and the close one
 // (inside the release radius).
 
-int g_DynamicObject_ChevronsByDistance;          // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
+int g_DynamicObject_ChevronsByDistance;  // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
 
 namespace
 {
@@ -38,9 +38,9 @@ namespace
 	const unsigned int kCloseChevronHash = 0x2D3C9837;
 }
 
-unsigned int g_DefaultFolderHash = FnvHashString("DefaultFolder");                                 // 0x00BDF284
+unsigned int g_DefaultFolderHash = FnvHashString("DefaultFolder");  // 0x00BDF284
 
-// InitChevronControl: (not in the tools, or when racing) the object's first child, a folder of
+// (not in the tools, or when racing) the object's first child, a folder of
 // entity locators, is hidden and the chevron folders are made after it: with chevrons by
 // distance three - "Folder1" with a far chevron at every locator, "Folder2" with a near one,
 // "Folder3" with a close one - otherwise only "Folder1", shown, with a near chevron at every
@@ -52,12 +52,12 @@ int DynamicObjectInstanceNode::InitChevronControl()
 	{
 		return 0;
 	}
-	SePtr<SeGraphNode > folder(m_pFirstChild);
+	SePtr<SeGraphNode> folder(m_pFirstChild);
 	if (folder.Get() == 0 || folder->DerivesFrom(SeInstanceFolderNode::m_SE_RTTI) == 0 || folder->m_pNextSibling != 0)
 	{
 		return 0;
 	}
-	SePtr<SeGraphNode > locator(folder->m_pFirstChild);
+	SePtr<SeGraphNode> locator(folder->m_pFirstChild);
 	if (locator.Get() == 0)
 	{
 		return 0;
@@ -123,7 +123,7 @@ int DynamicObjectInstanceNode::InitChevronControl()
 					}
 				}
 			}
-			locator = SePtr<SeGraphNode >(locator->m_pNextSibling);
+			locator = SePtr<SeGraphNode>(locator->m_pNextSibling);
 		} while (locator.Get() != 0);
 	}
 	else
@@ -134,25 +134,25 @@ int DynamicObjectInstanceNode::InitChevronControl()
 			if (locator->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
 			{
 				const SlSimdMath::SlMatrix4R local(SlSimdMath::SlMatrix4R::At(&static_cast<SeInstanceTransformNode*>(locator.Get())->m_local));
-				SeInstanceTransformNode* const chevron4 = static_cast<SeInstanceTransformNode*>(nearChevron->Instance(0, folder1.Get(), 1).Get());
-				if (chevron4 != 0)
+				SeInstanceTransformNode* const nearInstance = static_cast<SeInstanceTransformNode*>(nearChevron->Instance(0, folder1.Get(), 1).Get());
+				if (nearInstance != 0)
 				{
-					SlSimdMath::CopyMatrix(chevron4->m_local, local.AsMatrix4());
-					chevron4->m_bLocalChanged = 1;
-					chevron4->SignalDirty();
+					SlSimdMath::CopyMatrix(nearInstance->m_local, local.AsMatrix4());
+					nearInstance->m_bLocalChanged = 1;
+					nearInstance->SignalDirty();
 					if (SeNodeBase::ms_SystemIsInEditMode != 0)
 					{
-						SlSimdMath::CopyMatrix(chevron4->m_initialMatrix, chevron4->m_local);
+						SlSimdMath::CopyMatrix(nearInstance->m_initialMatrix, nearInstance->m_local);
 					}
 				}
 			}
-			locator = SePtr<SeGraphNode >(locator->m_pNextSibling);
+			locator = SePtr<SeGraphNode>(locator->m_pNextSibling);
 		} while (locator.Get() != 0);
 	}
 	return 1;
 }
 
-// UpdateChevronControl: an active object (flag 1) hides its folder child, finds the three chevrons
+// an active object (flag 1) hides its folder child, finds the three chevrons
 // after it and shows the one for the nearest human racer's distance (the last racer inside a
 // radius decides), hiding the other two.
 void DynamicObjectInstanceNode::UpdateChevronControl()
@@ -161,19 +161,19 @@ void DynamicObjectInstanceNode::UpdateChevronControl()
 	{
 		return;
 	}
-	SePtr<SeGraphNode > farChevron(m_pFirstChild);
-	SePtr<SeGraphNode > nearChevron;
-	SePtr<SeGraphNode > closeChevron;
+	SePtr<SeGraphNode> farChevron(m_pFirstChild);
+	SePtr<SeGraphNode> nearChevron;
+	SePtr<SeGraphNode> closeChevron;
 	if (g_DynamicObject_ChevronsByDistance != 0 && farChevron.Get() != 0)
 	{
 		farChevron.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
-		farChevron = SePtr<SeGraphNode >(farChevron->m_pNextSibling);
+		farChevron = SePtr<SeGraphNode>(farChevron->m_pNextSibling);
 		if (farChevron.Get() != 0)
 		{
-			nearChevron = SePtr<SeGraphNode >(farChevron->m_pNextSibling);
+			nearChevron = SePtr<SeGraphNode>(farChevron->m_pNextSibling);
 			if (nearChevron.Get() != 0)
 			{
-				closeChevron = SePtr<SeGraphNode >(nearChevron->m_pNextSibling);
+				closeChevron = SePtr<SeGraphNode>(nearChevron->m_pNextSibling);
 				if (closeChevron.Get() != 0)
 				{
 					int chevron = kChevron_Far;

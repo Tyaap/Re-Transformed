@@ -1,10 +1,7 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). The SumoNet packet layer: the packet manager, its
-// peers and the four managers each peer has (reliable in/out, unreliable in/out).
-// Known: the class and member function names (the original's symbols), the sizes (peers 0xEC04 bytes,
-// 15 of them; the managers 0x5514, 0x5258, 0xC4 and 0x43D4 bytes) and the bit layouts of the packet
-// records. Assumed: the member names, the peer pool's name and which flag bit means what beyond what
-// the code tests.
+// The SumoNet packet layer: the packet manager, its peers and the four managers each peer has (reliable in/out,
+// unreliable in/out). Guessed: the member names, the peer pool's name and which flag bit means what beyond what the
+// code tests.
 #include "NetInPacket.h"
 #include "SumoNetSizedOutPacket.h"
 
@@ -45,6 +42,7 @@ namespace SumoNet
 		};
 	}
 }
+
 namespace SumoNet { class NetPacketManager; }
 namespace SumoNet { class NetReliableOutManager; }
 namespace SumoNet { class NetUnreliableInManager; }
@@ -69,8 +67,8 @@ namespace SumoNet
 	public:
 		enum
 		{
-			MAX_PACKETS = 0x80,
-			RECEIVED_ID_MAX = 0x200,
+			MAX_PACKETS = 128,
+			RECEIVED_ID_MAX = 512,
 			NUM_CHANNELS = 16
 		};
 
@@ -82,7 +80,7 @@ namespace SumoNet
 			unsigned int m_id : 12;
 			unsigned int m_channel : 4;
 			unsigned int m_handled : 1;
-			NetSizedOutPacket<131> m_packet;            // +0x04
+			NetSizedOutPacket<131> m_packet; // +0x04
 		};
 
 		struct ReceivedId
@@ -95,9 +93,9 @@ namespace SumoNet
 		struct Channel
 		{
 			NetPacketCallback m_callback;
-			void* m_pData;                              // +0x04
-			int m_initialised;                          // +0x08
-			unsigned int m_ordered : 1;                 // +0x0C
+			void* m_pData; // +0x04
+			int m_initialised; // +0x08
+			unsigned int m_ordered : 1; // +0x0C
 			unsigned int m_fragmented : 1;
 		};
 
@@ -133,24 +131,24 @@ namespace SumoNet
 			m_channels[channel].m_pData = data;
 		}
 		void UnregisterCallback(int channel) { m_channels[channel].m_callback = 0; }
-		void UpdateCallbacks();                                     // 0x004834D0
-		void SendAcks();                                            // 0x004836B0
-		void ReadAckAck(NetInPacket& packet);                       // 0x00483790
-		void ReadReliable(NetInPacket& packet);                     // 0x00483860
-		bool FindPacket(int id, int& index) const;                  // 0x00483B80
-		void UpdateNextOrderedId(int id);                           // in line only (console build: the same name)
-		void RecvFragmentedPacket(int index);                       // 0x00483C10
+		void UpdateCallbacks();  // 0x004834D0
+		void SendAcks();  // 0x004836B0
+		void ReadAckAck(NetInPacket& packet);  // 0x00483790
+		void ReadReliable(NetInPacket& packet);  // 0x00483860
+		bool FindPacket(int id, int& index) const;  // 0x00483B80
+		void UpdateNextOrderedId(int id);
+		void RecvFragmentedPacket(int index);  // 0x00483C10
 
 		void* m_pPeer;
-		NetPacketSendCallback m_send;                   // +0x04
-		void* m_pSendData;                              // +0x08
-		unsigned short m_numPackets;                    // +0x0C
-		unsigned short m_numReceivedIds;                // +0x0E
-		Packet m_packets[MAX_PACKETS];                  // +0x10
-		ReceivedId m_receivedIds[RECEIVED_ID_MAX];      // +0x4C10
-		unsigned int m_ackAckId : 12;                   // +0x5410: the newest id the peer knows we acked
+		NetPacketSendCallback m_send; // +0x04
+		void* m_pSendData; // +0x08
+		unsigned short m_numPackets; // +0x0C
+		unsigned short m_numReceivedIds; // +0x0E
+		Packet m_packets[MAX_PACKETS]; // +0x10
+		ReceivedId m_receivedIds[RECEIVED_ID_MAX]; // +0x4C10
+		unsigned int m_ackAckId : 12; // +0x5410: the newest id the peer knows we acked
 		unsigned int m_nextOrderedId : 12;
-		Channel m_channels[NUM_CHANNELS];               // +0x5414
+		Channel m_channels[NUM_CHANNELS]; // +0x5414
 	};
 
 	// Reliable packets for one peer: kept until the peer acknowledges them and sent again by
@@ -161,9 +159,9 @@ namespace SumoNet
 	public:
 		enum
 		{
-			MAX_PACKETS = 0x80,
+			MAX_PACKETS = 128,
 			NUM_CHANNELS = 16,
-			FRAGMENT_BITS = 0x400
+			FRAGMENT_BITS = 1024
 		};
 
 		struct Packet
@@ -175,11 +173,11 @@ namespace SumoNet
 			unsigned int m_channel : 4;
 			unsigned int m_numFragments : 4;            // set on the first fragment
 			unsigned int m_firstId : 12;                // the id of the first fragment
-			NetSizedOutPacket<128> m_packet;            // +0x04
-			unsigned int m_score : 24;                  // +0x94: 0 once sent
-			unsigned int m_priority : 12;               // +0x98
-			NetPacketCallback m_onAck;                  // +0x9C
-			void* m_pAckData;                           // +0xA0
+			NetSizedOutPacket<128> m_packet; // +0x04
+			unsigned int m_score : 24; // +0x94: 0 once sent
+			unsigned int m_priority : 12; // +0x98
+			NetPacketCallback m_onAck; // +0x9C
+			void* m_pAckData; // +0xA0
 		};
 
 		struct ChannelFlags
@@ -214,14 +212,14 @@ namespace SumoNet
 			m_channels[channel].m_ordered = ordered;
 			m_channels[channel].m_fragmented = fragmented;
 		}
-		int Send(int bits);                                         // 0x004825E0
-		void ReadAcks(NetInPacket& packet);                         // 0x00482860
+		int Send(int bits);  // 0x004825E0
+		void ReadAcks(NetInPacket& packet);  // 0x00482860
 		void SendFragmented(const NetOutPacket* packet, int channel, NetReliable::PriorityType priority,
-			NetPacketCallback onAck, void* ackData);    // 0x004829A0
+			NetPacketCallback onAck, void* ackData);  // 0x004829A0
 		Packet* AddPacket(const NetOutPacket* packet, int channel, NetReliable::PriorityType priority,
-			NetPacketCallback onAck, void* ackData);      // 0x00482B20
-		Packet* GetNextPacketToSend();                              // 0x00482C50
-		unsigned int GetOldestPacketId() const;                     // 0x00482CB0
+			NetPacketCallback onAck, void* ackData);  // 0x00482B20
+		Packet* GetNextPacketToSend();  // 0x00482C50
+		unsigned int GetOldestPacketId() const;  // 0x00482CB0
 		void Send(const NetOutPacket* packet, int channel, NetReliable::PriorityType priority,
 			NetPacketCallback onAck, void* ackData)
 		{
@@ -240,14 +238,14 @@ namespace SumoNet
 		}
 
 		void* m_pPeer;
-		NetPacketSendCallback m_send;                   // +0x04
-		void* m_pSendData;                              // +0x08
-		NetPacketHeaderSizeCallback m_headerSize;       // +0x0C
-		unsigned short m_error : 1;                     // +0x10: a packet did not fit
-		unsigned short m_numPackets;                    // +0x12
-		Packet m_packets[MAX_PACKETS];                  // +0x14
-		unsigned int m_nextId : 12;                     // +0x5214
-		ChannelFlags m_channels[NUM_CHANNELS];          // +0x5218
+		NetPacketSendCallback m_send; // +0x04
+		void* m_pSendData; // +0x08
+		NetPacketHeaderSizeCallback m_headerSize; // +0x0C
+		unsigned short m_error : 1; // +0x10: a packet did not fit
+		unsigned short m_numPackets; // +0x12
+		Packet m_packets[MAX_PACKETS]; // +0x14
+		unsigned int m_nextId : 12; // +0x5214
+		ChannelFlags m_channels[NUM_CHANNELS]; // +0x5218
 	};
 
 	// Unreliable packets from one peer, handed straight to their channel's callback (on an
@@ -263,8 +261,8 @@ namespace SumoNet
 		struct Channel
 		{
 			NetPacketCallback m_callback;
-			void* m_pData;                              // +0x04
-			unsigned int m_initialised : 1;             // +0x08
+			void* m_pData; // +0x04
+			unsigned int m_initialised : 1; // +0x08
 			unsigned int m_ordered : 1;
 			unsigned int m_lastSequence : 10;
 		};
@@ -295,10 +293,10 @@ namespace SumoNet
 			m_channels[channel].m_pData = data;
 		}
 		void UnregisterCallback(int channel) { m_channels[channel].m_callback = 0; }
-		void Read(NetInPacket& packet);                             // 0x00483DF0
+		void Read(NetInPacket& packet);  // 0x00483DF0
 
 		void* m_pPeer;
-		Channel m_channels[NUM_CHANNELS];               // +0x04
+		Channel m_channels[NUM_CHANNELS]; // +0x04
 	};
 
 	// Unreliable packets for one peer, queued until the next send round (by priority, oldest
@@ -308,7 +306,7 @@ namespace SumoNet
 	public:
 		enum
 		{
-			MAX_PACKETS = 0x20,
+			MAX_PACKETS = 32,
 			NUM_CHANNELS = 16
 		};
 
@@ -322,9 +320,9 @@ namespace SumoNet
 			unsigned int m_priority : 2;
 			unsigned int m_lifetime : 10;               // ms, 0 for none
 			unsigned int m_warned : 1;
-			unsigned int m_id : 16;                     // +0x04
-			int m_time;                                 // +0x08: when it was queued
-			NetSizedOutPacket<512> m_packet;            // +0x0C
+			unsigned int m_id : 16; // +0x04
+			int m_time; // +0x08: when it was queued
+			NetSizedOutPacket<512> m_packet; // +0x0C
 		};
 
 		struct ChannelFlags
@@ -358,20 +356,20 @@ namespace SumoNet
 			m_channels[channel].m_ordered = ordered;
 			m_channels[channel].m_sequence = 0;
 		}
-		void Send(const NetOutPacket* packet, int channel, NetUnreliable::PriorityType priority, int lifetime);   // 0x00482E40
-		int Send(int bits, NetUnreliable::PriorityType minPriority);   // 0x00482FE0
-		bool FindNextSendPacket(NetUnreliable::PriorityType priority, int& index);   // 0x00483280
-		void UpdateWarnings();                                      // 0x00483310
-		void UpdateExpirations();                                   // 0x004833D0
+		void Send(const NetOutPacket* packet, int channel, NetUnreliable::PriorityType priority, int lifetime);  // 0x00482E40
+		int Send(int bits, NetUnreliable::PriorityType minPriority);  // 0x00482FE0
+		bool FindNextSendPacket(NetUnreliable::PriorityType priority, int& index);  // 0x00483280
+		void UpdateWarnings();  // 0x00483310
+		void UpdateExpirations();  // 0x004833D0
 
 		void* m_pPeer;
-		NetPacketSendCallback m_send;                   // +0x04
-		void* m_pSendData;                              // +0x08
-		NetPacketHeaderSizeCallback m_headerSize;       // +0x0C
-		unsigned short m_nextId;                        // +0x10
-		unsigned short m_numPackets;                    // +0x12
-		Packet m_packets[MAX_PACKETS];                  // +0x14
-		ChannelFlags m_channels[NUM_CHANNELS];          // +0x4394
+		NetPacketSendCallback m_send; // +0x04
+		void* m_pSendData; // +0x08
+		NetPacketHeaderSizeCallback m_headerSize; // +0x0C
+		unsigned short m_nextId; // +0x10
+		unsigned short m_numPackets; // +0x12
+		Packet m_packets[MAX_PACKETS]; // +0x14
+		ChannelFlags m_channels[NUM_CHANNELS]; // +0x4394
 	};
 
 	// Up to N objects kept in fixed slots, found by an id: the slots in use are listed sorted by
@@ -390,11 +388,11 @@ namespace SumoNet
 			}
 		}
 
-		~NetSortedPool();                                           // 0x0047AD00 (Peer, 15)
+		~NetSortedPool();  // 0x0047AD00 (Peer, 15)
 
-		bool Find(const void* const& id, int& index) const;         // 0x0047AC80 (Peer, 15)
-		int Insert();                                               // 0x0047AAF0 (Peer, 15)
-		void RemoveAt(int index);                                   // 0x0047AB60 (Peer, 15)
+		bool Find(const void* const& id, int& index) const;  // 0x0047AC80 (Peer, 15)
+		int Insert();  // 0x0047AAF0 (Peer, 15)
+		void RemoveAt(int index);  // 0x0047AB60 (Peer, 15)
 
 		// every object destroyed, every slot free again in order
 		void Clear()
@@ -449,24 +447,23 @@ namespace SumoNet
 			NUM_CHANNELS = 16
 		};
 
-		// one manager of each kind: the reliable out one at +0x5514, the unreliable in one at
-		// +0xA76C, the unreliable out one at +0xA830
+		// one of each of the four managers: reliable in and out, unreliable in and out
 		struct Peer : public NetReliableInManager, public NetReliableOutManager, public NetUnreliableInManager, public NetUnreliableOutManager
 		{
-			Peer();                                                 // 0x0047ABC0
-			~Peer();                                                // 0x00479830
+			Peer();  // 0x0047ABC0
+			~Peer();  // 0x00479830
 		};
 
 		struct Channel
 		{
 			NetPacketCallback m_callback;
-			void* m_pData;                              // +0x04
-			unsigned int m_initialised : 1;             // +0x08
+			void* m_pData; // +0x04
+			unsigned int m_initialised : 1; // +0x08
 			unsigned int m_ordered : 1;
 			unsigned int m_fragmented : 1;
 		};
 
-		void Init(NetPacketSendCallback send, void* data, NetPacketHeaderSizeCallback headerSize);   // 0x00479790
+		void Init(NetPacketSendCallback send, void* data, NetPacketHeaderSizeCallback headerSize);  // 0x00479790
 		bool IsInitialised() const { return m_send != 0; }
 		// every peer gone and the send callback cleared (NetParty::Reset)
 		void Reset()
@@ -482,23 +479,23 @@ namespace SumoNet
 			}
 			return m_unreliableChannels[channel].m_initialised != 0;
 		}
-		bool IsError() const;                                       // 0x004798E0
-		void InitChannel(DeliveryType type, int channel, bool ordered, bool fragmented);   // 0x00479930
-		void RegisterCallback(DeliveryType type, int channel, NetPacketCallback callback, void* data);   // 0x00479AA0
-		void UnregisterCallback(DeliveryType type, int channel);    // 0x00479B60
-		void RegisterPeer(const void* id);                        // 0x00479BF0
-		void UpdateCallbacks();                                     // 0x0047A250
+		bool IsError() const;  // 0x004798E0
+		void InitChannel(DeliveryType type, int channel, bool ordered, bool fragmented);  // 0x00479930
+		void RegisterCallback(DeliveryType type, int channel, NetPacketCallback callback, void* data);  // 0x00479AA0
+		void UnregisterCallback(DeliveryType type, int channel);  // 0x00479B60
+		void RegisterPeer(const void* id);  // 0x00479BF0
+		void UpdateCallbacks();  // 0x0047A250
 		void ReliableSend(const void* peer, const NetOutPacket& packet, int channel, NetReliable::PriorityType priority,
 			NetPacketCallback onAck, void* ackData);  // 0x0047A490
 		void BroadcastReliable(const NetOutPacket& packet, int channel, NetReliable::PriorityType priority,
-			NetPacketCallback onAck, void* ackData);   // 0x0047A520
-		void Send(const void* id, int bits);                      // 0x0047A5B0
-		void Read(const void* id, NetInPacket& packet);           // 0x0047A810
-		static int SizeOfHeader(int bits, void* manager);           // 0x0047A8B0
-		static void SendReliableAck(const NetOutPacket& packet, void* peer, void* manager);   // 0x0047A8E0
-		static void SendReliable(const NetOutPacket& packet, void* peer, void* manager);      // 0x0047A930
-		static void SendUnreliable(const NetOutPacket& packet, void* peer, void* manager);    // 0x0047A9F0
-		static void RecvReliableAck(int channel, NetInPacket& packet, void* peer, void* manager);   // 0x0047AAB0
+			NetPacketCallback onAck, void* ackData);  // 0x0047A520
+		void Send(const void* id, int bits);  // 0x0047A5B0
+		void Read(const void* id, NetInPacket& packet);  // 0x0047A810
+		static int SizeOfHeader(int bits, void* manager);  // 0x0047A8B0
+		static void SendReliableAck(const NetOutPacket& packet, void* peer, void* manager);  // 0x0047A8E0
+		static void SendReliable(const NetOutPacket& packet, void* peer, void* manager);  // 0x0047A930
+		static void SendUnreliable(const NetOutPacket& packet, void* peer, void* manager);  // 0x0047A9F0
+		static void RecvReliableAck(int channel, NetInPacket& packet, void* peer, void* manager);  // 0x0047AAB0
 
 		Peer* FindPeer(const void* peer) { return m_peers.Get(peer); }
 		void UnreliableSend(const void* peer, const NetOutPacket& packet, int channel, NetUnreliable::PriorityType priority, int lifetime)
@@ -507,10 +504,10 @@ namespace SumoNet
 		}
 
 		NetPacketSendCallback m_send;
-		void* m_pSendData;                                          // +0x04
-		NetPacketHeaderSizeCallback m_headerSize;                   // +0x08
-		NetSortedPool<Peer, MAX_PEERS> m_peers;                     // +0x0C
-		Channel m_reliableChannels[NUM_CHANNELS];                   // +0xDD494
-		Channel m_unreliableChannels[NUM_CHANNELS];                 // +0xDD554
+		void* m_pSendData; // +0x04
+		NetPacketHeaderSizeCallback m_headerSize; // +0x08
+		NetSortedPool<Peer, MAX_PEERS> m_peers; // +0x0C
+		Channel m_reliableChannels[NUM_CHANNELS]; // +0xDD494
+		Channel m_unreliableChannels[NUM_CHANNELS]; // +0xDD554
 	};
 }

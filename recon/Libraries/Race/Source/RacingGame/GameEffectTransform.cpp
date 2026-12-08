@@ -11,7 +11,7 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeParticle/Common/SeParticleSystem.h"
@@ -20,12 +20,12 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeParticle/Common/SeParticleManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
 
 SeGraphNode* GameEffectTransform_FindAnimationStream(SeGraphNode* node, const char* name);
 void GameEffectTransform_StopAnimationStreams(SeGraphNode* node);
@@ -129,8 +129,8 @@ void GameEffectTransform::TriggerTransformEffect(int vehicle)
 	}
 	for (unsigned int i = 0; i < 3; ++i)
 	{
-		ParticleSystemHelpers::Trigger(SePtr<SeInstanceParticleSystemNode >(m_particles[i].Get()));
-		ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode >(m_particles[i].Get()), 1);
+		ParticleSystemHelpers::Trigger(SePtr<SeInstanceParticleSystemNode>(m_particles[i].Get()));
+		ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode>(m_particles[i].Get()), 1);
 	}
 	Racer* const racer = m_pRacer;
 	m_vehicle = -1;
@@ -145,9 +145,8 @@ void GameEffectTransform::TriggerTransformEffect(int vehicle)
 		return;
 	}
 	using namespace SlSimdMath;
-	SlVector4& position = m_position;
-	position = locator->m_world.row[3];
-	InverseTransformPoint(position, racer->GetEntity(::eVehicleType_Current)->m_world).Store(position);
+	m_position = locator->m_world.row[3];
+	InverseTransformPoint(m_position, racer->GetEntity(eVehicleType_Current)->m_world).Store(m_position);
 	m_vehicle = type;
 }
 
@@ -166,12 +165,12 @@ int GameEffectTransform::Update(float)
 	SlVec(m_position).Store(matrix.row[3]);
 	if (model != 0)
 	{
-		SlSimdMath::CopyMatrix(model->m_local, matrix.AsMatrix4());
+		CopyMatrix(model->m_local, matrix.AsMatrix4());
 		model->m_bLocalChanged = 1;
 		model->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(model->m_initialMatrix, model->m_local);
+			CopyMatrix(model->m_initialMatrix, model->m_local);
 		}
 		model->OnUpdateWorldTransform();
 	}
@@ -180,12 +179,12 @@ int GameEffectTransform::Update(float)
 		SeInstanceParticleSystemNode* const system = m_particles[i].Get();
 		if (system != 0)
 		{
-			SlSimdMath::CopyMatrix(system->m_local, matrix.AsMatrix4());
+			CopyMatrix(system->m_local, matrix.AsMatrix4());
 			system->m_bLocalChanged = 1;
 			system->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(system->m_initialMatrix, system->m_local);
+				CopyMatrix(system->m_initialMatrix, system->m_local);
 			}
 			system->OnUpdateWorldTransform();
 		}
@@ -209,7 +208,7 @@ GameEffectTransform::~GameEffectTransform()
 void GameEffectTransform::Init()
 {
 	RacerInfo* const info = m_pRacerInfo;
-	const SePtr<SeDefinitionEntityNode > definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(info->m_pTransformMeshEffectObject);
+	const SePtr<SeDefinitionEntityNode> definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(info->m_pTransformMeshEffectObject);
 	if (definition.Get() != 0)
 	{
 		m_pModel = SePtr<SeInstanceTransformNode>(definition->Instance(0, m_pRacer->GetNode().Get(), 1));
@@ -217,12 +216,7 @@ void GameEffectTransform::Init()
 		if (model != 0)
 		{
 			SlSimdMath::SlMat::IdentityRows().Store(model->m_local);
-			model->m_bLocalChanged = 1;
-			model->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(model->m_initialMatrix, model->m_local);
-			}
+			model->LocalMatrixChanged();
 			SeInstanceTransformNode* const shown = m_pModel.Get();
 			shown->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
 			GameEffectTransform_StopAnimationStreams(m_pModel.Get());
@@ -260,12 +254,12 @@ void GameEffectTransform::Init()
 	}
 	for (unsigned int i = 0; i < 3; ++i)
 	{
-		const SePtr<SeDefinitionNode > particleDefinition = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pRacerInfo->m_pTransformParticleEffectObjects[i]);
+		const SePtr<SeDefinitionNode> particleDefinition = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pRacerInfo->m_pTransformParticleEffectObjects[i]);
 		if (particleDefinition.Get() != 0)
 		{
-			const SePtr<SeInstanceNode > instance = particleDefinition->Instance(0, 0, 1);
+			const SePtr<SeInstanceNode> instance = particleDefinition->Instance(0, 0, 1);
 			m_particles[i] = static_cast<SeInstanceParticleSystemNode*>(instance.Get());
-			m_pRacer->GetNode()->AddChildTail(SePtr<SeGraphNode >(instance.Get()));
+			m_pRacer->GetNode()->AddChildTail(SePtr<SeGraphNode>(instance.Get()));
 			ParticleSystemHelpers::SetActive(m_particles[i], 0);
 		}
 	}
@@ -274,10 +268,10 @@ void GameEffectTransform::Init()
 		for (unsigned int i = 0; i < 4; ++i)
 		{
 			m_locators[i].Release();
-			const SePtr<SeInstanceTransformNode > entity(m_pRacer->GetEntity(static_cast<::eVehicleTypes>(i)));
+			const SePtr<SeInstanceTransformNode> entity(m_pRacer->GetEntity(static_cast<eVehicleTypes>(i)));
 			if (entity.Get() != 0)
 			{
-				const SePtr<SeGraphNode > node = entity->FindNodeByName(m_pRacerInfo->m_pTransformEffectLocator);
+				const SePtr<SeGraphNode> node = entity->FindNodeByName(m_pRacerInfo->m_pTransformEffectLocator);
 				if (node.Get() != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
 				{
 					m_locators[i] = node;

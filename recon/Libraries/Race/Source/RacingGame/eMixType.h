@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. The distance-mixing group a sound belongs to (AudioDistanceBaseMixing::AddSound:
+// The distance-mixing group a sound belongs to (AudioDistanceBaseMixing::AddSound:
 // one RTPC level per group, driven by the group's nearest sound). Names and values from
 // g_AudioDistanceMixing_TypeNames.
 enum eMixType

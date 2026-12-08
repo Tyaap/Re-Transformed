@@ -1,31 +1,29 @@
 // The idle animations at the start line: a selector with its own table of four animation hashes;
 // when the playing stream ends it picks the next one by GetProbabilityStreamIndex unless the byte asks for the state to end.
 // g_StartLineAnimHashes is descriptive (four hashes).
-// GenHashTable_AnimationHashes is only forward declared in Types.h; a local stand-in of that size (one 32-bit hash) is given here, as in AnimationStateSquash.cpp.
 #include "AnimationControllerStream.h"
 #include "AnimationStatePreRace.h"
 #include "AnimationStateStartLine.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 GenHashTable_AnimationHashes g_StartLineAnimHashes[4] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_03)
-};       // 0x00BAB070
+};  // 0x00BAB070
 
 namespace
 {
 	const int kAnimTableCount = 4;
-	const unsigned int kProbabilityFlag = 2;
 }
 
 AnimationStateStartLine::AnimationStateStartLine(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_Probability)
 {
-	m_10 = kProbabilityFlag;
+	m_queueExit = 2;
 	SetAnimTable(g_StartLineAnimHashes, kAnimTableCount);
 }
 

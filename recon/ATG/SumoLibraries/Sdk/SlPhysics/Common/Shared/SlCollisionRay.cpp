@@ -6,16 +6,16 @@
 // results are full. Convex shapes are tested by GJK, concave ones triangle by triangle, groups child
 // by child.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollisionSimplex.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <malloc.h>
 #include <math.h>
 #include <new>
 #include <float.h>
-#include "SlPhysics/Common/SlCollisionSimplex.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 SlCollisionRay::SlCollisionRay()
 {
@@ -218,7 +218,6 @@ SlCollisionRayCastResult* SlCollisionRay::GetRayResultFillIn(float& distance)
 {
 	if (m_stepping != 0)
 	{
-		// the stepped distance held as a float before the divide (0x004319CE)
 		const float stepped = distance * m_stepLength + m_stepStart;
 		distance = stepped / m_rayLength;
 	}
@@ -240,7 +239,7 @@ SlCollisionRayCastResult* SlCollisionRay::GetRayResultFillIn(float& distance)
 		}
 		return 0;
 	}
-	// the results moved down one place to make room (the PC moves all of them, from the last kept)
+	// the results moved down one place to make room
 	unsigned int last = hits;
 	if (last >= m_numResults - 1)
 	{
@@ -282,7 +281,7 @@ void SlCollisionConvexRayCast::GetWorldSupport(const SlCollShapeConvex* shape, c
 	TransformPoint(SlVec(out), transform).Store(out);
 }
 
-// PerformRayCast: a ray against a convex shape by Bullet's subsimplex convex cast. The work is
+// a ray against a convex shape by Bullet's subsimplex convex cast. The work is
 // done relative to the shape's origin (its rotation alone transforms the support points): the
 // ray's point x starts at the ray's start and r is the ray's direction. Each step takes the
 // shape's support point against the closest-point direction v; when v points along the
@@ -346,9 +345,9 @@ void SlCollisionConvexRayCast::PerformRayCast(SlCollShapeConvex* shape, const Sl
 		simplex.m_simplexPointsP[simplex.m_numVertices] = x;
 		simplex.m_simplexPointsQ[simplex.m_numVertices] = support;
 		++simplex.m_numVertices;
-		const bool closest = simplex.UpdateClosest();
+		const int closest = simplex.UpdateClosest();
 		v = simplex.m_cachedV;
-		if (!closest)
+		if (closest == 0)
 		{
 			dist2 = 0.0f;
 		}

@@ -1,49 +1,44 @@
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "CameraApprovalViewerSubject.h"
 #include "TrackSideCamera.h"
 #include "TrackSideCameraCollisionListener.h"
 #include "WeaponObject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <math.h>
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-// A camera that stands beside the track and shows the race from there. Its parameters: the range of the random offset from the
-// line, the distance within which a racer makes the position invalid, and the distance after which it is too far.
-// Identifiers that are not from the matched symbols are descriptive guesses: kCamera_* (raw members of the flattened class),
-// kObject_Flags (a flags field of a collision object), kObjectFlag_Camera and the locals.
+// A camera that stands beside the track and shows the race from there. Its parameters: the range of the random offset
+// from the line, the distance within which a racer makes the position invalid, and the distance after which it is too
+// far.
 
 class SlCameraComponentCollisionInstance;
 
 namespace
 {
-	// raw members of TrackSideCamera
 	const float kTooFarFactor = 1.25f;
 
 	const unsigned int kObjectFlag_Camera = 0x10;
 }
 
-float g_TrackSideCamera_ShakeOuter = 8.0f;                                  // 0x00B87C9C  (8)
-float g_TrackSideCamera_ShakeInner = 5.0f;                                  // 0x00B87D5C  (5)
-float g_TrackSideCamera_ShakeSpeedLow = 15.0f;                        // 0x00B87DD8  (15)
-float g_TrackSideCamera_ShakeSpeedHigh = 30.0f;                       // 0x00B87DDC  (30)
-float g_TrackSideCamera_ShakeThreshold = 0.25f;                              // 0x00B87DE0  (0.25)
+float g_TrackSideCamera_ShakeOuter = 8.0f;  // 0x00B87C9C  (8)
+float g_TrackSideCamera_ShakeInner = 5.0f;  // 0x00B87D5C  (5)
+float g_TrackSideCamera_ShakeSpeedLow = 15.0f;  // 0x00B87DD8  (15)
+float g_TrackSideCamera_ShakeSpeedHigh = 30.0f;  // 0x00B87DDC  (30)
+float g_TrackSideCamera_ShakeThreshold = 0.25f;  // 0x00B87DE0  (0.25)
 
 int TrackSideCamera::OnDistanceToFar(float distance)
 {
 	return distance > m_tooFarDistance * kTooFarFactor;
 }
 
-// OnGetShakeIntensity: the subject (its position and velocity) shakes the camera when it passes within 8 m (fully within 5 m),
-// scaled by its speed in mph between 15 and 30; above a quarter the camera takes the subject's shake id. Returns the intensity.
-// A new position (with the chance percent): the racing line point the "too far" distance down the line from the target's tracker
-// (the racer's tracker, or the other one when the flag is set), at a random side of the cross section, with the cross section's up
-// as the second vector; the position is lifted along it by a random height between the range minimum and maximum. Returns whether
-// the line gave a position.
+// the subject (its position and velocity) shakes the camera when it passes within the outer shake distance
+// (fully within the inner one), scaled by its speed in mph between the low and high speeds; above the threshold
+// the camera takes the subject's shake id. Returns the intensity.
 float TrackSideCamera::OnGetShakeIntensity()
 {
 	using namespace SlSimdMath;
@@ -115,8 +110,8 @@ void TrackSideCamera::SetParameters(float randomRangeMax, float randomRangeMin, 
 	m_tooFarDistance = tooFarDistance;
 }
 
-// The constructor: the track side camera base, the collision listener and its camera, the default parameters (5, 2, 2, 50) and the
-// camera ray collision type 6 (its definition's field).
+// The constructor: the track side camera base, the collision listener and its camera, the default parameters (5, 2,
+// 2, 50) and the camera ray collision type 6 (its definition's field).
 TrackSideCamera::TrackSideCamera()
 {
 	m_listener.m_pCamera = this;
@@ -129,7 +124,6 @@ TrackSideCamera::TrackSideCamera()
 	m_tooFarDistance = 50.0f;
 }
 
-// The destructor: the collision listener goes back to its base class vtable.
 TrackSideCamera::~TrackSideCamera()
 {
 }
@@ -148,6 +142,10 @@ int TrackSideCameraCollisionListener::GetMovementDir(const SlCameraComponentColl
 	return 1;
 }
 
+// A new position, found with the chance percent: the racing line point the "too far" distance down the line from
+// the subject's tracker (the weapon object's when m_useModelTracker is set), at a random side of the cross section,
+// with the cross section's up as the second vector; the position is lifted along it by a random height between the
+// range minimum and maximum. Returns whether the line gave a position.
 int TrackSideCamera::OnFindNewPosition(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& up, float)
 {
 	if (RandGame.genrand_u32() % 100 > m_def.m_uPercentageUsed)
@@ -159,7 +157,7 @@ int TrackSideCamera::OnFindNewPosition(SlSimdMath::SlVector4& position, SlSimdMa
 	NavRacingLineTracker* tracker;
 	if (m_useModelTracker != 0)
 	{
-		// the subject is a weapon object following the racing line (nothing on PC sets the flag)
+		// the subject is a weapon object following the racing line
 		tracker = &static_cast<WeaponObject*>(m_pSubject->m_pOwner)->m_tracker;
 	}
 	else

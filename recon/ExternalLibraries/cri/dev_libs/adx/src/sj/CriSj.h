@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
-// Hand-written. CRI stream joints (SJ): a joint is an object whose first word points to its
+
+// CRI stream joints (SJ): a joint is an object whose first word points to its
 // interface table (the CRI SDK's SJ_IF layout: Destroy is slot 3, GetChunk 6, UngetChunk 7,
 // PutChunk 8, GetNumData 9); a chunk is a byte pointer and a length. C linkage, as in the CRI
 // middleware.
@@ -35,8 +36,8 @@ extern "C"
 	};
 }
 
-// a joint object copied by value (the multi-threaded MPV decoder keeps 0x48-byte copies of the
-// picture's memory joint); Assumed: the state after the interface pointer is opaque
+// a joint object copied by value (the multi-threaded MPV decoder keeps 0x48-byte copies of the picture's memory joint);
+// Guessed: the state after the interface pointer is opaque
 struct MpvSjObject : SJ_OBJ
 {
 	unsigned int m_state[0x11];
@@ -62,7 +63,7 @@ struct SjRbf : SJ_OBJ
 	unsigned char* m_buffer;
 	int m_size;
 	int m_extra;
-	int m_count28;   // the bytes moved, by lane and direction (+0x28 .. +0x34)
+	int m_count28;   // the bytes moved, by lane and direction
 	int m_count2C;
 	int m_count30;
 	int m_count34;

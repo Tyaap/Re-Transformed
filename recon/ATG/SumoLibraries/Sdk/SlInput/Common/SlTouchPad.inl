@@ -1,11 +1,10 @@
 #pragma once
-// Hand-written. The touch pad's event list getters: header functions (the PC keeps one copy each with
-// a first user: GetEndedRange 0x0065BAF0, GetMovedRange 0x0075A8A0, GetDragRange 0x00618900).
+// The touch pad's event list getters.
 #include "SlTouchPad.h"
 
 namespace
 {
-	// the four event lists (SlTouchPad +0x86 counts, +0x8A ids)
+	// the four event lists
 	enum EventList
 	{
 		kList_Began = 0,

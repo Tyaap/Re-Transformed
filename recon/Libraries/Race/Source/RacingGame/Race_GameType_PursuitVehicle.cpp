@@ -1,28 +1,24 @@
 
 #include "CameraManager.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeTrackBase.h"
+#include "Race_GameTypeTrackBase.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "PursuitCamera.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_PursuitVehicle.h"
+#include "Race_GameType_PursuitVehicle.h"
 #include "PursuitWeaponUI.h"
 #include "RaceHandler.h"
-
 #include "Libraries/Race/Source/Racer.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
-
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlInput/Common/SlKeyboard.h"
 #include "Track.h"
 #include "Libraries/Race/Source/World.h"
@@ -31,47 +27,43 @@
 #include "RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
-#include <math.h>
-#include <xmmintrin.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "PursuitClassTuning.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Pursuit.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "ATG/SumoLibraries/Sdk/SlMemory/Common/SlMemory.h"
+#include "WeaponType.h"
+#include "Race_GameType_Pursuit.h"
+#include "GameStringHashes.h"
+#include "eRaceModeEvent.h"
+#include "SlMemory/Common/SlMemory.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <xmmintrin.h>
+#include <new>
 
 class ZoneInfo;
 
 // The tank of the pursuit (boss) mode. Its health is counted as damage taken against the round's total; the damage maps to
-// one of the round's "health levels" (a count of them, and the current one), and each level has a cycle of attacks (count
-// per level, 32 entries of 0x10 bytes per level: attack type, "tank exposed", parameter, exposed time). The position in the
-// cycle, "exposed" and its remaining time, "shielded", and the death state are kept on the tank. The attack definitions of
-// the round are 0x40 bytes each (four per round); the three attack objects (barrier, mine, impulse) and the current one are kept.
+// one of the round's "health levels" (a count of them, and the current one), and each level has a cycle of attacks (a count
+// per level; each entry has the attack type, whether the tank is exposed, a parameter and the exposed time). The position in
+// the cycle, "exposed" and its remaining time, "shielded", and the death state are kept on the tank. The attack definitions of
+// the round, and the three attack objects (barrier, mine, impulse) and the current one, are kept.
 
-extern unsigned int gPursuitDisableAttacks; // 0x00C4AEB8  DisableAttacks (XML bool)
-
-// Rounds, death and set-up. A round's record (0x1C bytes per round) gives the exposed time (kept with one flag on and
-// another cleared) and two speeds (kept in the mode's fields). The ammunition of the three weapons comes from the mode's
-// class table (0x21C bytes per class, 0xB4 per round; the ammunition of the round) for the mode's round (round 0 past the
-// third); the current weapon's count goes to one more member. Dying (once) starts the end camera, the 4 s death sequence and
-// the mode's kill count.
+// Rounds, death and set-up. A round's record gives the exposed time and two speeds (kept in the mode's fields). The
+// ammunition of the three weapons comes from the mode's class table (per class and round: the ammunition of the round) for
+// the mode's round (round 0 past the third); the current weapon's count goes to one more member. Dying (once) starts the
+// end camera, the 4 s death sequence and the mode's kill count.
 
 namespace
 {
@@ -102,7 +94,6 @@ namespace
 
 	const unsigned int kLastSkillRound = 3;
 	const float kMinZoneDistance = 2.0f;
-	const double kMphPerMetrePerSecond = 2.2367573f;
 
 	const float kTrackMiddle = 0.5f;
 
@@ -121,20 +112,20 @@ namespace
 	const unsigned int kAnyFlags = 0x280;
 }
 
-// The attacks. Each keeps the mode, its definition (one of the vehicle's 0x40 byte records: the number of waves, the time
-// between waves, how much of it the first wave skips, the impulse speed and accuracy, the mine track distance, the hits, the
-// barrier offset), a clock, the interval and lead, the wave count and total, a row of the mode's patterns, "pick a random
-// pattern" and four lanes given outright (the first below 0 means none). Without lanes, a wave uses pattern (wave % 6) or a
-// random one of the row: six patterns of five lanes per row in the mode (mines and impulses from their own tables). UpdateFire
-// returns true once the last wave is out. Barrier waves wait while the mode's flag 2 is set.
-// SetTrackDistanceMine and SetAccuracyImpulse are empty on the PC.
+// The attacks. Each keeps the mode, its definition (one of the vehicle's attack records: the number of waves, the
+// time between waves, how much of it the first wave skips, the impulse speed and accuracy, the mine track distance, the
+// hits, the barrier offset), a clock, the interval and lead, the wave count and total, a row of the mode's patterns,
+// "pick a random pattern" and four lanes given outright (the first below 0 means none). Without lanes, a wave uses
+// pattern (wave % 6) or a random one of the row: six patterns of five lanes per row in the mode (mines and impulses
+// from their own tables). UpdateFire returns true once the last wave is out. Barrier waves wait while the mode's flag 2
+// is set. SetTrackDistanceMine and SetAccuracyImpulse are empty.
 
-float g_PursuitVehicle_HurtMaxSpeed = 70.0f;                         // 0x00BA8EEC
+float g_PursuitVehicle_HurtMaxSpeed = 70.0f;  // 0x00BA8EEC
 
 // The model follows the physics: the phantom's matrix scaled by the tank scale (1, the position row kept) goes to the model's
 // trigger object; the position is kept and the tank's tracker follows it.
 
-float g_PursuitVehicle_ModelScale = 1.0f;                           // 0x00BA90BC (descriptive name)
+float g_PursuitVehicle_ModelScale = 1.0f;  // 0x00BA90BC (descriptive name)
 
 bool Attack_Base::UpdateIdle(bool, float)
 {
@@ -174,8 +165,8 @@ void PursuitVehicle::GetBadNikCamera()
 	const SlVector4 looking = Normalise3(look);
 	(SlVec(m_pCamera->m_lookAt) - SlVec(looking)).Store(&m_pCamera->m_lookAt.X());
 	SlVector4 away = SlVec(m_pCamera->m_position);
-	away = SlSimdMath::SlVec(away) - leader->GetPhysPosition();
-	const float distanceSq = Dot3(SlSimdMath::SlVec(away), SlSimdMath::SlVec(away)).X();
+	away = SlVec(away) - leader->GetPhysPosition();
+	const float distanceSq = Dot3(SlVec(away), SlVec(away)).X();
 	if (!(distanceSq < 150.0f))
 	{
 		return;
@@ -230,7 +221,7 @@ void PursuitVehicle::ReloadWeapon()
 }
 
 // one of the three weapons chosen: an empty weapon reloads instead; a new one takes its ammunition,
-// is shown switching in the UI and fires after the timer (-1)
+// is shown switching in the UI and the weapon timer is set to -1
 void PursuitVehicle::SelectWeapon(unsigned int weapon)
 {
 	if (weapon >= kNumWeapons)
@@ -436,8 +427,8 @@ float PursuitVehicle::GetZoneSpeed(float distance, ZoneInfo*, float dt)
 	}
 	float closeness = 1.0f - fraction;
 	closeness = closeness * closeness;
-	const float minSpeed = static_cast<float>(g_Race_GameTypePursuit_classMinSpeed / kMphPerMetrePerSecond);
-	float maxSpeed = static_cast<float>(g_Race_GameTypePursuit_classMaxSpeed / kMphPerMetrePerSecond);
+	const float minSpeed = static_cast<float>(g_Race_GameTypePursuit_classMinSpeed / static_cast<double>(kMetresPerSecondToMph));
+	float maxSpeed = static_cast<float>(g_Race_GameTypePursuit_classMaxSpeed / static_cast<double>(kMetresPerSecondToMph));
 	if (m_hitFlashTime > 0.0f)
 	{
 		maxSpeed = m_hitScrubSpeedVal * maxSpeed;
@@ -458,7 +449,7 @@ float PursuitVehicle::GetPursuitSpeed(float dt)
 	if (this != 0)
 	{
 		float distance = m_pMode->GetderezDistance(static_cast<unsigned int>(RaceHandler::m_pRacePositions[0].m_racer));
-		if (!(!(distance < 0.0f)))
+		if (distance < 0.0f)
 		{
 			distance = 0.0f;
 		}
@@ -593,7 +584,7 @@ void PursuitVehicle::UpdateDeadTank(float dt)
 	if (m_deathTime <= 0.0f)
 	{
 		m_pMode->ResetEndCamera();
-		m_pMode->SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 1, 0);
+		m_pMode->SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 1, 0);
 	}
 }
 
@@ -628,22 +619,25 @@ void PursuitVehicle::HitByWeapon(unsigned int)
 	}
 }
 
-void PursuitVehicle::PickRandomSafeRacingLineForDriveMode(::eDriveMode mode)
+void PursuitVehicle::PickRandomSafeRacingLineForDriveMode(eDriveMode mode)
 {
 	FindRacingLineParams query;
 	switch (mode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		query.m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Plane;
-		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Boat | Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
+		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Boat |
+			Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		query.m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Boat;
-		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
+		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Car |
+			Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		break;
 	default:
 		query.m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Car;
-		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat | Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
+		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat |
+			Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		break;
 	}
 	query.m_position = m_position;
@@ -691,16 +685,15 @@ void PursuitVehicle::SetObjectFromPhysics()
 	}
 	SlMatrix4R matrix;
 	CopyMatrix(matrix.AsMatrix4(), phantom->m_worldTransform);
-	SlVector4& position = m_position;
-	SlVec(matrix.row[3]).Store(position);
+	SlVec(matrix.row[3]).Store(m_position);
 	if (matrix.row[3].w != 1.0f)
 	{
-		SlVec(matrix.row[3]).Store(position);
+		SlVec(matrix.row[3]).Store(m_position);
 	}
 	// the model scale: a scale matrix times the physics matrix
 	const float scale = g_PursuitVehicle_ModelScale;
-	const SlMatN product = MultiplyN(SlMatN(SlVec(_mm_setr_ps(scale, 0.0f, 0.0f, 0.0f)), SlVec(_mm_setr_ps(0.0f, scale, 0.0f, 0.0f)),
-		SlVec(_mm_setr_ps(0.0f, 0.0f, scale, 0.0f)), SlVec(cWAxis)),
+	const SlMatN product = MultiplyN(SlMatN(SlVec(scale, 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale, 0.0f, 0.0f),
+		SlVec(0.0f, 0.0f, scale, 0.0f), SlVec(cWAxis)),
 		matrix.AsMatrix4());
 	product.Store(matrix);
 	m_trigger.SetObjectMatrix(matrix.AsMatrix4());
@@ -826,24 +819,24 @@ void PursuitVehicle::UpdateAttackTimer(float dt)
 				Race_GameTypePursuit* const mode = static_cast<Race_GameTypePursuit*>(RaceHandler::m_pGameType);
 				switch (m_currentWeapon)
 				{
-				case ::kWPN_ROCKET:
+				case kWPN_ROCKET:
 				{
 					const unsigned int round = mode->m_vehicle.m_round;
 					m_weaponTimer = g_Race_GameTypePursuit_ClassTables[mode->GetClass()][round < kNumClassRounds ? round : 0].m_fireDelayMine;
+					break;
 				}
-				break;
-				case ::kWPN_ROCKET_ALT:
+				case kWPN_ROCKET_ALT:
 				{
 					const unsigned int round = mode->m_vehicle.m_round;
 					m_weaponTimer = g_Race_GameTypePursuit_ClassTables[mode->GetClass()][round < kNumClassRounds ? round : 0].m_fireDelayBarrier;
+					break;
 				}
-				break;
-				case ::kWPN_ARENA_ROCKET:
+				case kWPN_ARENA_ROCKET:
 				{
 					const unsigned int round = mode->m_vehicle.m_round;
 					m_weaponTimer = g_Race_GameTypePursuit_ClassTables[mode->GetClass()][round < kNumClassRounds ? round : 0].m_fireDelayImpulse;
+					break;
 				}
-				break;
 				}
 			}
 			bool requested = false;
@@ -942,7 +935,7 @@ void PursuitVehicle::Reset()
 {
 	m_lookAhead = 20;
 	m_targetWaypoint = static_cast<unsigned int>(-10);
-	m_navObjectInfo.Setup(::eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
+	m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
 	m_exposedTime = 0.0f;
 	m_fade = 0.0f;
 	m_deathTime = 0.0f;
@@ -951,8 +944,7 @@ void PursuitVehicle::Reset()
 	m_exposed = 0;
 	m_unknown200 = 1.0f;
 	m_deathState = kDeath_Alive;
-	SlSimdMath::SlVector4& velocity = m_velocity;
-	velocity = g_SlVector4_Zero;
+	m_velocity = g_SlVector4_Zero;
 	m_unknown1FC = 0.0f;
 	m_round = 0;
 	m_hitFlashTime = 0.0f;
@@ -983,7 +975,7 @@ void PursuitVehicle::Reset()
 	}
 	m_starting = 1;
 	m_currentWeapon = 0;
-	for (unsigned int weapon = 0; weapon < 3; ++weapon)
+	for (unsigned int weapon = 0; weapon < kNumWeapons; ++weapon)
 	{
 		m_ammo[weapon] = kStartAmmo[weapon];
 	}
@@ -1031,7 +1023,7 @@ void PursuitVehicle::UpdateBadNik(float dt)
 	const SlKeyboard* const keyboard = !keyboards.empty() ? static_cast<const SlKeyboard*>(keyboards[0]) : 0;
 	if (keyboard != 0)
 	{
-		for (unsigned int weapon = 0; weapon < 3; ++weapon)
+		for (unsigned int weapon = 0; weapon < kNumWeapons; ++weapon)
 		{
 			if (keyboard->GetKeyPressed(0, kWeaponKeys[weapon]) == 0)
 			{
@@ -1099,7 +1091,7 @@ bool PursuitVehicle::CreatePhysicsBody()
 	m_pPhantom = SlPhysicsAllocator::Construct<SlBody>();
 	if (m_pPhantom != 0)
 	{
-		SlCollShapeSphere* const sphere = new (0x10) SlCollShapeSphere();
+		SlCollShapeSphere* const sphere = new (16) SlCollShapeSphere();
 		sphere->m_radius = 1.0f;
 		sphere->m_collisionType = CollisionTypes_PursuitVehicle;
 		sphere->m_collisionFlags = kCollidesWith;
@@ -1360,7 +1352,7 @@ void PursuitVehicle::UpdateTurret(float dt)
 
 void PursuitVehicle::UpdateAttackColour(float dt)
 {
-	SePtr<SeGraphNode > node(m_trigger.m_node.Get());
+	SePtr<SeGraphNode> node(m_trigger.m_node.Get());
 	if (node.Get() == 0)
 	{
 		return;
@@ -1432,8 +1424,8 @@ void PursuitVehicle::UpdateSound()
 	SeAudio_Wwise_Event_DefinitionNode* const definition = SeCreateNode<SeAudio_Wwise_Event_DefinitionNode>();
 	definition->m_environmental = 1;
 	definition->m_simultaneousPlay = 1;
-	SePtr<SeInstanceNode > instance = definition->Instance(0, m_trigger.m_node.Get(), 1);
-	m_sound = SePtr<SeAudio_Wwise_Event_InstanceNode >(static_cast<SeAudio_Wwise_Event_InstanceNode*>(instance.Get()));
+	SePtr<SeInstanceNode> instance = definition->Instance(0, m_trigger.m_node.Get(), 1);
+	m_sound = SePtr<SeAudio_Wwise_Event_InstanceNode>(static_cast<SeAudio_Wwise_Event_InstanceNode*>(instance.Get()));
 	SeAudio_Wwise_Event_InstanceNode* const sound = m_sound.Get();
 	if (sound != 0)
 	{
@@ -1460,13 +1452,12 @@ void PursuitVehicle::Update(float dt)
 		}
 		const float left = m_exposedTime - dt;
 		m_exposedTime = left;
-		GameEffectAnimation& animation = m_trigger.m_animation;
 		if (left <= 0.0f)
 		{
 			if (m_deathState == kDeath_Alive)
 			{
-				animation.PlayAnimation(4, false);
-				animation.PlayAnimation(1, true);
+				m_trigger.m_animation.PlayAnimation(4, false);
+				m_trigger.m_animation.PlayAnimation(1, true);
 				SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound("Play_HUD_Tank_Shielded", 0, 0);
 			}
 			m_exposed = 0;
@@ -1475,8 +1466,8 @@ void PursuitVehicle::Update(float dt)
 		{
 			if (m_deathState == kDeath_Alive)
 			{
-				animation.PlayAnimation(2, false);
-				animation.PlayAnimation(3, true);
+				m_trigger.m_animation.PlayAnimation(2, false);
+				m_trigger.m_animation.PlayAnimation(3, true);
 			}
 		}
 	}
@@ -1500,7 +1491,7 @@ bool PursuitVehicle::SetStartPos()
 	Racer* const first = (RaceHandler::m_ppCar != 0 && RaceHandler::m_iNumCarsInRace > 0) ? RaceHandler::m_ppCar[0] : 0;
 	SlSimdMath::SlVector4 position;
 	position = first->GetPhysPosition();
-	PickRandomSafeRacingLineForDriveMode(::eDriveMode_Car);
+	PickRandomSafeRacingLineForDriveMode(eDriveMode_Car);
 	NavRacingLineTracker* const tracker = this;
 	tracker->UpdatePosition(position, 0);
 	NavRacingLineLocation location;

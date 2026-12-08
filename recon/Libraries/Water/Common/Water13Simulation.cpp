@@ -1,10 +1,10 @@
-#include "Libraries/Water/Common/Water13Simulation.h"
+#include "Water13Simulation.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Water13Renderable.h"
 #include "Water13SimulationProperties.h"
 #include "Water13SplashTypes.h"
 #include "WaterManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WaterFloaterData.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
@@ -16,7 +16,7 @@
 #include "Water13CircularSplash.h"
 #include "Water13TidalWave.h"
 #include "Water13SurfaceWaves.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
@@ -25,12 +25,12 @@ namespace
 	const int kSimulationVersion = 9;
 }
 
-// whether the data block is of the version this build reads (this in ESI)
+// whether the data block is of the version this build reads
 int Water13Simulation::CheckVersion() const
 {
 	if (m_version != kSimulationVersion)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\Water13Simulation.cpp", 0x32);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\Water13Simulation.cpp", 50);
 		SlDebugPrintf(SlDebugLevel_Fatal, "Incorrect water version %d should be %d.  Rebuild level or delete water from daecache.\n", m_version, kSimulationVersion);
 		return 0;
 	}
@@ -41,17 +41,17 @@ int Water13Simulation::CheckVersion() const
 // register handler answers whether the version is wrong
 unsigned int Water13Simulation::Register(void* data, unsigned int, void*, unsigned int, void*)
 {
-	return static_cast<const ::Water13Simulation*>(data)->CheckVersion() == 0;
+	return static_cast<const Water13Simulation*>(data)->CheckVersion() == 0;
 }
 
 // unregistering: the manager stops simulating it
 unsigned int Water13Simulation::UnRegister(void* data, unsigned int, void*, unsigned int, void*)
 {
-	WaterManager::ms_pSE_RTTI_SINGLETON->RemoveSimulation(static_cast<::Water13Simulation*>(data));
+	WaterManager::ms_pSE_RTTI_SINGLETON->RemoveSimulation(static_cast<Water13Simulation*>(data));
 	return 1;
 }
 
-// the properties (in EAX) and, with some, their wave height from the scale
+// the properties and, with some, their wave height from the scale
 void Water13Simulation::SetProperties(Water13SimulationProperties* properties)
 {
 	m_pProperties = properties;
@@ -152,15 +152,14 @@ void Water13Simulation::PreIntergrate(const SlSimdMath::SlVector4& step, float d
 	} while (splash != 0);
 }
 
-// A new splash goes on the simulation's list, and a render task lists it on the renderable. The
-// original passes `this` in edi or on the stack (link-time code generation).
+// A new splash goes on the simulation's list, and a render task lists it on the renderable.
 void Water13Simulation::Splash(const SlSimdMath::SlVector4& point, Water13Visitors::SimulationCoordinateQuadVisitor& quad, const Water13CircularSplash::Definition& definition)
 {
 	if (m_pProperties == 0)
 	{
 		return;
 	}
-	Water13Splash* const splash = new (0x10) Water13CircularSplash::Splash(definition, quad.m_cell.m_position);
+	Water13Splash* const splash = new (16) Water13CircularSplash::Splash(definition, quad.m_cell.m_position);
 	splash->m_pNext = m_pSplashes;
 	m_pSplashes = splash;
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),
@@ -177,7 +176,7 @@ void Water13Simulation::Splash(Water13Visitors::SimulationCoordinateQuadVisitor&
 	{
 		return;
 	}
-	Water13Splash* const splash = new (0x10) Water13TidalWave::Splash(definition, quad.m_cell.m_position);
+	Water13Splash* const splash = new (16) Water13TidalWave::Splash(definition, quad.m_cell.m_position);
 	splash->m_pNext = m_pSplashes;
 	m_pSplashes = splash;
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),
@@ -196,7 +195,7 @@ void Water13Simulation::BlendToWaves(const Water13SurfaceWaves::Definition& wave
 			return;
 		}
 	}
-	Water13Splash* const splash = new (0x10) Water13SurfaceWaves::Splash(waves);
+	Water13Splash* const splash = new (16) Water13SurfaceWaves::Splash(waves);
 	splash->m_pNext = m_pSplashes;
 	m_pSplashes = splash;
 	QueueClassWaterObjectTask(WaterManager::ms_pSE_RTTI_SINGLETON, m_pProperties->m_renderable.Get(),

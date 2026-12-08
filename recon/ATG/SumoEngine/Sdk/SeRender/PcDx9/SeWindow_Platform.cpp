@@ -1,20 +1,18 @@
-#include "SeRender/PcDx9/SeWindow_Platform.h"
+#include "SeWindow_Platform.h"
 #include "SeRender/Common/SeWindowNodePlatform.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
-
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlTexture.inl"
-#include <malloc.h>
-#include <new>
 #include "SeRender/Common/SeWindowNodeCreationParams.h"
 #include "SeRender/Common/SeWindowDisplaySetup.h"
+#include <malloc.h>
+#include <new>
 
 // The start of a frame's window rendering: the display's event query is issued.
 void SeWindow_BeginFrame(SlRenderContext&)
@@ -22,7 +20,7 @@ void SeWindow_BeginFrame(SlRenderContext&)
 	SlDisplay_Platform::IssueEventQuery();
 }
 
-// the render events 6 and 7 around the main render
+// the pre and post render events around the main render
 void SeEventListeners_NotifyPreRender(SlRenderContext& context)
 {
 	SlRenderer::TriggerEvent(context, kSlRenderEvent_PreRender);
@@ -34,7 +32,6 @@ void SeEventListeners_NotifyPostRender(SlRenderContext& context)
 }
 
 // the platform part of a window: no window handle of its own yet
-
 SeWindowNode_Platform::SeWindowNode_Platform(SeWindowNode& window) : m_hWnd(reinterpret_cast<void*>(-1)), m_pWindow(&window)
 {
 }
@@ -90,7 +87,6 @@ void SeWindowNode_Platform::CreateRenderTextures(SlRenderContext& context, unsig
 }
 
 // The PC's window defaults: deferred rendering unless the command line asks for "forwardrender".
-
 void SeWindowNodeCreationParams::OverideDefaults_Platform()
 {
 	m_deferred = SeApp::ms_pSingleton->FindCommandLineArg("forwardrender") == 0;
@@ -141,8 +137,8 @@ void SeWindowNode_Platform::GetTargetSize(SlRenderContext& context, unsigned int
 	}
 	else
 	{
-		*width = 0x500;
-		*height = 0x2D0;
+		*width = 1280;
+		*height = 720;
 	}
 }
 

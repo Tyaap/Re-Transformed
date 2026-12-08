@@ -1,19 +1,13 @@
-// The state plays its three streams one after the other: stream 0 until it stops playing,
-// stream 1 for a fixed time, then stream 2; it reports "finished" (false from
-// UpdateAnimWeights) when stream 2 has stopped. The names "squash in / hold / recover" for the
-// three are a reading of the class name only.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_phase, m_holdTimeLeft, g_squashHoldTime, the k* constants, the helper
-// functions in the anonymous namespace, and parameter and local names.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; this file gives it a local stand-in definition of that size (one 32-bit hash) (same as AnimationStateSuperSonic.cpp). Remove it once the real definition exists.
+// The state plays its three streams one after the other: stream 0 until it stops playing, stream 1 for a fixed time,
+// then stream 2; it reports "finished" (false from UpdateAnimWeights) when stream 2 has stopped.
 #include "AnimationControllerStream.h"
 #include "AnimationStateSquash.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-// 0x00BAB414: time stream 1 is held for, a float in the writable data section
-float g_squashHoldTime = 0.125f;                                                // 0x00BAB414
+// the time stream 1 (the hold) lasts
+float g_squashHoldTime = 0.125f;  // 0x00BAB414
 
 AnimationStateSquash::AnimationStateSquash(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationState(stateHash, name)

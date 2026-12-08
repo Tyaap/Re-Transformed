@@ -1,11 +1,11 @@
-#include "SeRender/Common/SeWindow.h"
+#include "SeWindow.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/Common/SlRenderStateManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 
 namespace
 {

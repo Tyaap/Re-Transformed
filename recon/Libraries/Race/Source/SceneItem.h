@@ -1,23 +1,20 @@
 #pragma once
-// Hand-written. One item of a debug front-end scene (0x30 bytes; FrontEndManager::SetupScene
-// makes the scene's items with new[] and fills them from the scene's worksheet). The game calls it
 // Guessed: names (the "SwipeTouch" data value)
 enum SwipeTouch
 {
-    SwipeTouch_None,
-    SwipeTouch_Horizontal,
-    SwipeTouch_Vertical,
-    SwipeTouch_Follow
+	SwipeTouch_None,
+	SwipeTouch_Horizontal,
+	SwipeTouch_Vertical,
+	SwipeTouch_Follow
 };
 
-// CollisionInfo (FrontEndManager::Call, Start_Game and the selectors take one).
-// Known: the offsets and the constructor's defaults. Guessed: the member names.
+// CollisionInfo (FrontEndManager::Call, Start_Game and the selectors take one). Guessed: the member names.
 
 class CollisionInfo
 {
 public:
 	// inactive, bound to a swipe, nothing attached (the callback hash is left as it is)
-	CollisionInfo()                                                     // 0x006828F0
+	CollisionInfo()  // 0x006828F0
 	{
 		m_swipePosition = 0.0f;
 		m_active = 0;

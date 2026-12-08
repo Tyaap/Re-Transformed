@@ -1,31 +1,26 @@
 #include "RacerCollisionResponseSlideWall.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include <string.h>
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include <new>
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionListener.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include <math.h>
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <new>
+#include <math.h>
 
 // The per-frame part, the contacts and the penetration solver.
-// The response's state past the contacts: the chosen contact's triangle (copied from its first 0x30 bytes), a touching-a-wall
-// flag, the wall hold time left (0.5 s from a touch), the time on the wall, the chosen contact, an up/down movement flag, the
-// step, a point flagged 0x200 seen, and corner / another-contact-behind flags. The penetration solver follows: the push
-// vector, its planes (normal, then the distance; 0x20 bytes each) and their count.
 
 namespace
 {
-	const unsigned int kContactAlignment = 0x10;
+	const unsigned int kContactAlignment = 16;
 	const unsigned int kInitialCapacity = 8;
 
 	const float kNoneChosen = 3.4028235e+37f;
@@ -36,9 +31,9 @@ namespace
 	const unsigned int kColour_NotChosen = 0x64C8C8C8;
 }
 
-int g_RacerCollisionResponseSlideWall_PenetrationIterations = 5;      // 0x00BB4ED4 (5)
+int g_RacerCollisionResponseSlideWall_PenetrationIterations = 5;  // 0x00BB4ED4 (5)
 
-float g_RacerCollisionResponseSlideWall_HoldTime = 0.5f;                   // 0x00BB4D8C (0.5)
+float g_RacerCollisionResponseSlideWall_HoldTime = 0.5f;  // 0x00BB4D8C (0.5)
 
 // Makes room for at least `capacity` contact records, keeping the ones there are.
 void RacerCollisionResponseSlideWall::Reset(unsigned int capacity)
@@ -71,8 +66,8 @@ void RacerCollisionResponseSlideWall::Reset(unsigned int capacity)
 // up/down movement is allowed unless an all-star racer is driving as a car or boat
 int RacerCollisionResponseSlideWall::GetAllowUpDown() const
 {
-	if (m_pRacer != 0 && (m_pRacer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0 &&
-		(m_pRacer->GetAllStarDriveMode() == ::eDriveMode_Car || m_pRacer->GetAllStarDriveMode() == ::eDriveMode_Boat))
+	if (m_pRacer != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&
+		(m_pRacer->GetAllStarDriveMode() == eDriveMode_Car || m_pRacer->GetAllStarDriveMode() == eDriveMode_Boat))
 	{
 		return 0;
 	}
@@ -120,7 +115,7 @@ void RacerCollisionResponseSlideWall::Update(float dt)
 	SlSimdMath::SlVec::Zero().Store(m_push);
 	m_elapsed += dt;
 	m_holdTime -= dt;
-	if (m_holdTime != 0.0f && !(!(m_holdTime < 0.0f)))
+	if (m_holdTime != 0.0f && m_holdTime < 0.0f)
 	{
 		m_holdTime = 0.0f;
 		m_directions = 0;
@@ -129,7 +124,7 @@ void RacerCollisionResponseSlideWall::Update(float dt)
 	m_step = dt;
 }
 
-// ChooseBest: of the contacts the vehicle is driving into (velocity against the contact's normal; without up/down movement the
+// of the contacts the vehicle is driving into (velocity against the contact's normal; without up/down movement the
 // velocity's vertical part is ignored) the one met most squarely becomes the wall, its triangle copied. A contact within 45
 // degrees of the best so far competes on its depth weighted by how close the angles are. Touching a wall restarts the hold
 // time and, coming from none, the wall timer. Contacts on both sides of the vehicle (or above and below it) make a corner; a
@@ -201,7 +196,8 @@ void RacerCollisionResponseSlideWall::ChooseBest(const RacerCollisionResponseSli
 		int choose = best == kNoneChosen;
 		if (best != kNoneChosen)
 		{
-			const float apart = fabsf(acosf(best < -1.0f ? -1.0f : (best > 0.0f ? 0.0f : best)) - acosf(approach < -1.0f ? -1.0f : (approach > 0.0f ? 0.0f : approach))) / kQuarterPi;
+			const float apart = fabsf(acosf(best < -1.0f ? -1.0f : (best > 0.0f ? 0.0f : best)) -
+				acosf(approach < -1.0f ? -1.0f : (approach > 0.0f ? 0.0f : approach))) / kQuarterPi;
 			const float closeness = 1.0f - (apart < 0.0f ? 0.0f : (apart > 1.0f ? 1.0f : apart));
 			const float depth = contact->m_depth;
 			if (approach < best && !(closeness < 1.0f))
@@ -255,16 +251,16 @@ unsigned int RacerCollisionResponseSlideWall::GetFlagsForSideways(SlBody* body) 
 {
 	Racer* const racer = RaceHandler::GetCarWithPhysicsBody(body);
 	const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(racer);
-	const unsigned int allStar = racer->m_statusController.m_activeStatusMask & ::status_AllStar;
+	const unsigned int allStar = racer->m_statusController.m_activeStatusMask & status_AllStar;
 	const int form = allStar != 0 ? racer->GetAllStarDriveMode() : racer->m_driveMode;
 	unsigned int materials = 0;
 	switch (form)
 	{
-	case ::eDriveMode_Car:
-	case ::eDriveMode_Boat:
+	case eDriveMode_Car:
+	case eDriveMode_Boat:
 		materials = 4;
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		materials = 9;
 		break;
 	}
@@ -300,11 +296,11 @@ void RacerCollisionResponseSlideWall::UpdatePenetration(SlBody*, SlSimdMath::SlV
 unsigned int RacerCollisionResponseSlideWall::GetDirectionSlide(SlBody* body, SlCollisionPoint* point, const SlSimdMath::SlVector4& up,
 	const SlSimdMath::SlVector4& direction)
 {
-	static unsigned int k_NUM_TESTS = 5;                                    // 0x00BB4EE8
-	static float k_TEST_INTERVAL = 5.0f;                                    // 0x00BB4EE4
-	static float k_LOOK_AHEAD = 15.0f;                                      // 0x00BB4ED8
-	static float k_MIN_PITCH = 0.7853982f;                                  // 0x00BB4EE0
-	static float k_MAX_PITCH = 0.9599311f;                                  // 0x00BB4EDC
+	static unsigned int k_NUM_TESTS = 5;  // 0x00BB4EE8
+	static float k_TEST_INTERVAL = 5.0f;  // 0x00BB4EE4
+	static float k_LOOK_AHEAD = 15.0f;  // 0x00BB4ED8
+	static float k_MIN_PITCH = 0.7853982f;  // 0x00BB4EE0
+	static float k_MAX_PITCH = 0.9599311f;  // 0x00BB4EDC
 	using namespace SlSimdMath;
 	if (GetAllowUpDown() == 0)
 	{
@@ -447,24 +443,23 @@ void RacerCollisionResponseSlideWall::ResetAll()
 	m_directions = 0;
 	m_flaggedPoint = 0;
 	m_numContacts = 0;
-	Reset(8);
-	SlSimdMath::SlVector4& vector = m_push;
-	vector[0] = 0.0f;
-	vector[1] = 0.0f;
-	vector[2] = 0.0f;
-	vector[3] = 0.0f;
+	Reset(kInitialCapacity);
+	m_push[0] = 0.0f;
+	m_push[1] = 0.0f;
+	m_push[2] = 0.0f;
+	m_push[3] = 0.0f;
 }
 
 void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideWall::Input& input, RacerCollisionResponseSlideWall::Output& output, const SlBodyTimeStep& step,
 	const RacerParamsCollision::WallParams& params)
 {
-	static float k_MUL = 1.0f;                                              // 0x00BB4EEC
+	static float k_MUL = 1.0f;  // 0x00BB4EEC
 	using namespace SlSimdMath;
 	if (params.m_enable == 0)
 	{
 		return;
 	}
-	const float speed = input.m_scrapeTime;
+	const float scrapeTime = input.m_scrapeTime;
 	SlBody* const body = input.m_pBody;
 	const SlVec up(input.m_up);
 	SlVector4 upStored;
@@ -525,7 +520,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 			angle = asinf(fabsf(angle)) * kRadiansToDegrees;
 
 			// slowing on the wall, less for walls met at a shallow angle
-			if (params.m_scrapeSlowdown != 0 && params.m_scrapeMinTime < speed)
+			if (params.m_scrapeSlowdown != 0 && params.m_scrapeMinTime < scrapeTime)
 			{
 				float slow = 0.0f;
 				float minSpeed = params.m_scrapeMinSpeed;
@@ -549,7 +544,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 					}
 					else
 					{
-						const float t = (speed - params.m_scrapeMinTime) / range;
+						const float t = (scrapeTime - params.m_scrapeMinTime) / range;
 						slow = t < 0.0f ? amount * 0.0f : (t > 1.0f ? 1.0f : t) * amount;
 					}
 				}
@@ -621,7 +616,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 				slide = up;
 				if (m_touching != 0 && (open & kSlideWall_Up) != 0 && (open & kSlideWall_Down) != 0)
 				{
-					// both ways open (the original measures the up vector against itself, so up wins)
+					// both ways open (the test compares the up vector with itself, so up wins)
 					if (Dot3(up, up).X() < 0.0f)
 					{
 						onlyDown = 1;
@@ -854,16 +849,16 @@ void RacerCollisionResponseSlideWall::SolverIterate(SlCollisionResult* result, S
 		const unsigned int material = point->m_material[0];
 		Racer* const racer = RaceHandler::GetCarWithPhysicsBody(body);
 		const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(racer);
-		const unsigned int allStar = racer->m_statusController.m_activeStatusMask & ::status_AllStar;
+		const unsigned int allStar = racer->m_statusController.m_activeStatusMask & status_AllStar;
 		const int form = allStar != 0 ? racer->GetAllStarDriveMode() : racer->m_driveMode;
 		unsigned int materials = 0;
 		switch (form)
 		{
-		case ::eDriveMode_Car:
-		case ::eDriveMode_Boat:
+		case eDriveMode_Car:
+		case eDriveMode_Boat:
 			materials = 4;
 			break;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			materials = 9;
 			break;
 		}

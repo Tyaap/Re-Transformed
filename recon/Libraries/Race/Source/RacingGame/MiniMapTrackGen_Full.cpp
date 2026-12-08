@@ -1,12 +1,12 @@
-// The full minimap track: one vertex pair per navigation waypoint (its two track edges: the waypoint link's
-// edge points, or the waypoint position moved half the HUD track width along the side vector (up x direction,
-// flattened onto the ground when the HUD asks), the second vertex with w 1), shared by one mesh per racing line.
-// A mesh (0x60 bytes) holds its bounding box, the vertices and indices and their counts, its colour (red, green,
-// blue from the racing line flags 0x10 / 0x20 / 0x08, alpha 0xFF), its fade flags (bit 0 shown, bit 1 fading in,
-// bit 2 fading out) and its current and target colour multipliers. A racing line's mesh has two triangles per
-// segment whose waypoints are both drawn (waypoint flags 0x38), found through a map (std::map<void*, unsigned short>) from the
-// Members: MiniMapTrackGen_Base (allocated bytes, player, bounding box, vertices, racing line meshes) plus
-// m_created. Assumed: the member names (Libraries/Race/Source/RacingGame/MiniMapRacingLineMesh.h for the meshes).
+// The full minimap track: one vertex pair per navigation waypoint (its two track edges: the waypoint link's edge
+// points, or the waypoint position moved half the HUD track width along the side vector (up x direction, flattened onto
+// the ground when the HUD asks), the second vertex with w 1), shared by one mesh per racing line. A mesh (0x60 bytes)
+// holds its bounding box, the vertices and indices and their counts, its colour (red, green, blue from the racing line
+// flags 0x10 / 0x20 / 0x08, alpha 0xFF), its fade flags (bit 0 shown, bit 1 fading in, bit 2 fading out) and its
+// current and target colour multipliers. A racing line's mesh has two triangles per segment whose waypoints are both
+// drawn (waypoint flags 0x38), found through a map (std::map<void*, unsigned short>, built by CreateIndices). Members:
+// MiniMapTrackGen_Base (allocated bytes, player, bounding box, vertices, racing line meshes) plus m_created. Guessed:
+// the member names (Libraries/Race/Source/RacingGame/MiniMapRacingLineMesh.h for the meshes).
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/HUDSetup.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
@@ -14,26 +14,24 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "MiniMapTrackGen_Full.h"
 #include "MiniMap_functions.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlCore/Common/SlDebug.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <map>
 #include <math.h>
 #include <new>
 #include <stddef.h>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
 	const unsigned int kWaypointFlags_Drawn = 0x38;
 
-	// the waypoint is drawn (one of the flags 0x38), in line on the PC
-	// kept: a function of the original's anonymous namespace
+	// the waypoint is drawn (one of the flags 0x38)
 	unsigned int IsValidWaypoint(const Siff::NavData::NavWaypoint& waypoint)
 	{
 		return waypoint.m_lineFlags & kWaypointFlags_Drawn;
@@ -113,7 +111,7 @@ namespace MiniMap
 			const Siff::NavData::NavRacingLine* const line = &navigation->m_pRacingLines[i];
 			const bool hidden = line != 0 && (line->m_flags & (Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked)) != 0;
 			SlSimdMath::SlVector4 hiddenColour;
-			SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, 0.0f, setup->m_inactiveRacingLineAlpha)).Store(hiddenColour);
+			SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, setup->m_inactiveRacingLineAlpha).Store(hiddenColour);
 			if (hidden)
 			{
 				m_pMeshes[i].m_target = hiddenColour;
@@ -167,7 +165,7 @@ namespace MiniMap
 		const MiniMapSetupRecord* const settings = &GameDatabase::m_HUDSetup->m_miniMap;
 		m_vertexCount = waypoints * 2;
 		SlSimdMath::SlVector4* const vertices = new (4) SlSimdMath::SlVector4[waypoints * 2];
-		const unsigned int bytes = m_vertexCount * 0x10;
+		const unsigned int bytes = m_vertexCount * 16;
 		m_pVertices = vertices;
 		memset(vertices, 0, bytes);
 		SlDebugPrintfNoLevel("MiniMap::MiniMapTrackGen_Full::CreateVertices - allocated %.3fkB\n", static_cast<double>(static_cast<float>(bytes) * 0.0009765625f));
@@ -242,7 +240,7 @@ namespace MiniMap
 		}
 		const unsigned int lines = navigation->m_lineCount;
 		m_lineCount = lines;
-		m_pMeshes = new (0x10) RacingLineMesh[lines];
+		m_pMeshes = new (16) RacingLineMesh[lines];
 		unsigned int bytes = m_lineCount * sizeof(RacingLineMesh);
 		for (unsigned int i = 0; i < m_lineCount; ++i)
 		{

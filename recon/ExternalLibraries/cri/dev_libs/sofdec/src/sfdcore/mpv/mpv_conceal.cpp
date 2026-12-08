@@ -1,16 +1,12 @@
 // CRI MPV: the concealment of a picture's undecoded macroblock rows (and their marking), by the picture kind.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
-//
-// The decoder handle keeps the picture count (+0x16A8) and decode function (+0x169C, by the picture type
-// +0x1440), and the range of macroblock rows decoded since it was last taken (+0x16A0 first, +0x16A4 last,
-// the current row +0x15D8; the column +0x15DC/+0x15E0 against the width +0x1464).
+// The decoder handle keeps the picture count and decode function (by the picture type), and the range of macroblock
+// rows decoded since it was last taken.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 
 extern "C"
 {
-	extern MpvMacroblockFn g_mpvlib_DecodeFunctions[4];                               // 0x00A5E948
+	extern MpvMacroblockFn g_mpvlib_DecodeFunctions[4];  // 0x00A5E948
 	void mpvlib_TintTakenRows(MpvDecoder* dec);
 	void mpvlib_ConcealAndTintTakenRows(MpvDecoder* dec);
 	void mpvlib_ConcealTakenRows(MpvDecoder* dec);
@@ -72,7 +68,7 @@ extern "C"
 		return row;
 	}
 
-	// the taken rows left as decoded (folded into the shared empty function, 0x0075B850)
+	// the taken rows left as decoded
 	void mpvlib_KeepTakenRows(MpvDecoder*)
 	{
 	}
@@ -202,9 +198,6 @@ void mpvlib_FillRows(MpvDecoder* dec, unsigned int first)
 	}
 }
 
-// The macroblocks from one up to the current address are tinted on the luma plane (in the quarter of
-// each macroblock the half size coordinates give): eight rows of eight pixels.
-
 // Each macroblock from the first up to the current address, its 8 by 8 block of the first plane tinted
 // (a debug view of what was decoded); not in a thumbnail decode.
 void mpvlib_TintRows(const MpvDecoder* dec, unsigned int first)
@@ -313,5 +306,5 @@ extern "C"
 	MpvMacroblockFn g_mpvlib_DecodeFunctions[4] =
 	{
 		&mpvlib_KeepTakenRows, &mpvlib_ConcealTakenRows, &mpvlib_TintTakenRows, &mpvlib_ConcealAndTintTakenRows
-	};    // 0x00A5E948
+	};  // 0x00A5E948
 }  // extern "C"

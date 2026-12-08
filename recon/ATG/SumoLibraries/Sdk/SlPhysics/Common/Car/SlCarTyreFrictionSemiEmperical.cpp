@@ -2,10 +2,9 @@
 // each normalised by the setup's peak (the ratio through its share of the remaining grip, the
 // angle through its tangent), combine past one.
 #include "CarTyreFriction.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-
-#include <math.h>
+#include "SlCarSetup.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {
@@ -22,7 +21,8 @@ void CarTyreFrictionSemiEmperical::Calculate(const CarTyreModelInputParams& para
 	m_forwardForce = params.m_pCurve->m_forwardForce;
 	const float sideForce = params.m_pCurve->m_sideForce;
 	m_sideForce = sideForce;
-	const float peakSlipRatio = (m_pSetup->m_mFSemiEmpericalPeakSlipRatio < 0.0f ? 0.0f : (m_pSetup->m_mFSemiEmpericalPeakSlipRatio > 0.99f ? 0.99f : m_pSetup->m_mFSemiEmpericalPeakSlipRatio));
+	const float peakSlipRatio = (m_pSetup->m_mFSemiEmpericalPeakSlipRatio < 0.0f ? 0.0f
+		: (m_pSetup->m_mFSemiEmpericalPeakSlipRatio > 0.99f ? 0.99f : m_pSetup->m_mFSemiEmpericalPeakSlipRatio));
 	// clamped in double: the product is never stored as a float
 	const double peakSlipAngleRad = m_pSetup->m_mFSemiEmpericalPeakSlipAngleDegs * static_cast<double>(kDegreesToRadians);
 	const float peakSlipAngle = static_cast<float>(0.0 > peakSlipAngleRad ? 0.0

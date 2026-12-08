@@ -17,16 +17,14 @@
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "NavTrackMarker.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <float.h>
 #include <math.h>
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-float g_RacerPlaneUpListener_BlendRate = 0.05f;                      // 0x00B8FFF8
-float g_RacerPlaneUpListener_BlendMargin = 0.1f;                     // 0x00B8FFFC
+float g_RacerPlaneUpListener_BlendRate = 0.05f;  // 0x00B8FFF8
+float g_RacerPlaneUpListener_BlendMargin = 0.1f;  // 0x00B8FFFC
 
 namespace
 {
@@ -60,7 +58,7 @@ void RacerPlaneUpListener::Reset(SlAeroplane& plane)
 RacerPlaneUpListener::RacerPlaneUpListener(Racer* racer)
 {
 	m_pRacer = racer;
-	SlAeroplane* const plane = static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody);
+	SlAeroplane* const plane = static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody);
 	m_pLine = 0;
 	m_nextMarker = kNoMarker;
 	m_prevMarker = kNoMarker;

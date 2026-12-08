@@ -5,7 +5,7 @@
 // general convex one, a convex shape against a mesh or plane the concave one, anything against a
 // group the group one, and the rest none (as is plane against plane).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 
 SlCollisionAlgorithm::~SlCollisionAlgorithm()
@@ -21,45 +21,46 @@ SlCollisionAlgorithmTable::SlCollisionAlgorithmTable()
 	m_algorithms[kAlgorithm_BoxBox] = SlPhysicsAllocator::Construct<SlCollisionAlgorithmBoxBox>();
 	m_algorithms[kAlgorithm_SphereSphere] = SlPhysicsAllocator::Construct<SlCollisionAlgorithmSphereSphere>();
 	m_algorithms[kAlgorithm_SphereTriangle] = SlPhysicsAllocator::Construct<SlCollisionAlgorithmSphereTriangle>();
-	for (unsigned int kindB = 0; kindB < ::kSlCollisionAlgorithm_Kinds; ++kindB)
+	for (unsigned int kindB = 0; kindB < kSlCollisionAlgorithm_Kinds; ++kindB)
 	{
-		for (unsigned int kindA = 0; kindA < ::kSlCollisionAlgorithm_Kinds; ++kindA)
+		for (unsigned int kindA = 0; kindA < kSlCollisionAlgorithm_Kinds; ++kindA)
 		{
-			if ((kindB == 0 && kindA == 1) || (kindA == 0 && kindB == 1))
+			if ((kindB == SlCollShape::kShape_Box && kindA == SlCollShape::kShape_Triangle) || (kindA == SlCollShape::kShape_Box && kindB == SlCollShape::kShape_Triangle))
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_TriangleBox];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_TriangleBox];
 			}
-			else if ((kindB == 2 && kindA == 1) || (kindA == 2 && kindB == 1))
+			else if ((kindB == SlCollShape::kShape_Sphere && kindA == SlCollShape::kShape_Triangle) ||
+				(kindA == SlCollShape::kShape_Sphere && kindB == SlCollShape::kShape_Triangle))
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_SphereTriangle];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_SphereTriangle];
 			}
-			else if (kindB == 0 && kindA == 0)
+			else if (kindB == SlCollShape::kShape_Box && kindA == SlCollShape::kShape_Box)
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_BoxBox];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_BoxBox];
 			}
-			else if (kindB == 2 && kindA == 2)
+			else if (kindB == SlCollShape::kShape_Sphere && kindA == SlCollShape::kShape_Sphere)
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_SphereSphere];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_SphereSphere];
 			}
 			else if (kindB < 4 && kindA < 4)
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_ConvexConvex];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_ConvexConvex];
 			}
 			else if ((kindB < 4 && kindA - 4 <= 1) || (kindB - 4 <= 1 && kindA < 4))
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_ConvexConcave];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_ConvexConcave];
 			}
-			else if (kindB == 6 || kindA == 6)
+			else if (kindB == SlCollShape::kShape_Group || kindA == SlCollShape::kShape_Group)
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_Group];
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = m_algorithms[kAlgorithm_Group];
 			}
 			else
 			{
-				m_table[kindA + kindB * ::kSlCollisionAlgorithm_Kinds] = 0;
+				m_table[kindA + kindB * kSlCollisionAlgorithm_Kinds] = 0;
 			}
 		}
 	}
-	m_table[5 + 5 * ::kSlCollisionAlgorithm_Kinds] = 0;
+	m_table[SlCollShape::kShape_Plane + SlCollShape::kShape_Plane * kSlCollisionAlgorithm_Kinds] = 0;
 }
 
 SlCollisionAlgorithmTable::~SlCollisionAlgorithmTable()

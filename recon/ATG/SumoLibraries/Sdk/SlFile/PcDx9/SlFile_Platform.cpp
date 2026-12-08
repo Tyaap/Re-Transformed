@@ -3,7 +3,6 @@
 #include "SlFile_Platform.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlFile/Common/SlFileDevice.h"
-
 #include "SlFile/Common/SlFileHandle_Platform.h"
 #include "SlFile/Common/SlFileHandle.h"
 #include "SlFile/Common/SlFileSystemEntry.h"
@@ -21,10 +20,9 @@
 // a failure when they did not do all they were asked), and the walk (FindFirstFileEx from the
 // device's root, recursively) that builds the default file system's directory cache.
 
-SlStringT<char> g_SlFile_platformRoot;     // 0x00BC5E3C
+SlStringT<char> g_SlFile_platformRoot;  // 0x00BC5E3C
 
-// the Win32 file of a handle (each call reports a failure)
-
+// the Win32 file of a handle: no file until Open
 SlFileHandle_Platform::SlFileHandle_Platform()
 {
 	m_hFile = INVALID_HANDLE_VALUE;
@@ -40,11 +38,7 @@ SlFileHandle_Platform::~SlFileHandle_Platform()
 
 bool SlFileHandle_Platform::IsFileOpen()
 {
-	if (m_hFile != INVALID_HANDLE_VALUE)
-	{
-		return true;
-	}
-	return false;
+	return m_hFile != INVALID_HANDLE_VALUE;
 }
 
 unsigned int SlFileHandle_Platform::Read(void* buffer, unsigned int size, const char*)
@@ -180,9 +174,7 @@ void TraverseDirectories(SlFileDirectory* directory, const char* path, SlFileDev
 // the device's tree under a "DummyRoot" directory made in the file library's heap
 void SlFile_Platform::BuildDirectoryCache(SlFileDirectory** cache, SlFileDevice device)
 {
-	// (the platform's directory-cache defaults are adjusted here: an empty function on the PC)
-	void* const memory = g_SlFile_allocator.m_pAllocLow(0x6C, 4);
-	// the name temporaries live only on the constructed path (flagged, 0x0060C4DE)
+	void* const memory = g_SlFile_allocator.m_pAllocLow(sizeof(SlFileDirectory), 4);
 	SlFileDirectory* const root = new (memory) SlFileDirectory(SlStringT<char>("DummyRoot"), SlStringT<char>("DummyRoot"), device);
 	TraverseDirectories(root, "", device, 1);
 	*cache = root;
@@ -224,12 +216,12 @@ unsigned int SlFileHandle_Platform::Open(const SlFileSystemEntry& entry, unsigne
 	return SlFileHandle::kResult_Ok;
 }
 
-// the file thread's defaults adjusted for the platform: nothing on the PC.
+// the file thread's defaults adjusted for the platform: nothing.
 void SlFile_Platform::AdjustThreadDefaults(SlThreadCreationParams&)
 {
 }
 
-// the traversal thread's defaults adjusted for the platform: nothing on the PC.
+// the traversal thread's defaults adjusted for the platform: nothing.
 void SlFile_Platform::AdjustThreadDefaults_Traverse(SlThreadCreationParams&)
 {
 }

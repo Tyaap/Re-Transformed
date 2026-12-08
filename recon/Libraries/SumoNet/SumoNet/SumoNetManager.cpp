@@ -1,10 +1,9 @@
-// The network manager: flags (bit 0 online), the voice manager, the match, the party, an object told to
-// reset (when it is set), the match search, the quick match, the match invite join, the blocked
-// matches. A soft reset rebuilds the search, the quick match and the invite join that exist and,
-// online, resets the voice manager, the party (when asked) and leaves the match.
-// Members are reached by offset.
+// The network manager: flags (bit 0 online), the voice manager, the match, the party, an object told to reset (when it
+// is set), the match search, the quick match, the match invite join, the blocked matches. A soft reset rebuilds the
+// search, the quick match and the invite join that exist and, online, resets the voice manager, the party (when asked)
+// and leaves the match.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "NetManager.h"
 #include "NetMatch.h"
 #include "NetMatchInviteJoin.h"
@@ -14,20 +13,20 @@
 #include "NetQuickMatch.h"
 #include "SumoNetVoiceManager.h"
 #include "SumoNetTime.h"
-#include <new>
-#include <string.h>
 #include "NetMatchesBlocked.h"
 #include "NetEvents.h"
 #include "SumoNetBoardsRankings.h"
 #include "NetBandwidthStats.h"
-#include <steam_api.h>
 #include "NetTestBed.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
+#include "SumoNetSupport.h"
+#include <new>
+#include <string.h>
+#include <steam_api.h>
 
-SumoNet::NetManager SumoNet::g_NetManager;                          // 0x00EC1A80
+SumoNet::NetManager SumoNet::g_NetManager;  // 0x00EC1A80
 
-// No pointers yet, not online (the original calls it only from g_NetManager's initializer)
+// No pointers yet and not online.
 SumoNet::NetManager::NetManager()
 {
 	m_flags &= ~kFlag_Online;
@@ -65,12 +64,6 @@ void SumoNet::NetManager::ClearSession()
 	m_pBandwidthStats = 0;
 	m_pTestBed = 0;
 	SumoNet::ClearNetTime();
-}
-
-namespace
-{
-	const unsigned int kMatchesBlockedSize = 0x58;
-	const unsigned int kEventsSize = 0x18;
 }
 
 void SumoNet::NetManager::SoftReset(bool resetParty)
@@ -168,7 +161,7 @@ void SumoNet::NetManager::Initialise(int gameId)
 	m_pMatch = new (kMemAlloc) SumoNet::NetMatch();
 	m_pParty = new (kMemAlloc) SumoNet::NetParty();
 	SumoNet_UpdatePlatformOnline(this);
-	SumoNet::NetMatchesBlocked* blocked = static_cast<SumoNet::NetMatchesBlocked*>(MemAlloc(kMatchesBlockedSize));
+	SumoNet::NetMatchesBlocked* blocked = static_cast<SumoNet::NetMatchesBlocked*>(MemAlloc(sizeof(SumoNet::NetMatchesBlocked)));
 	if (blocked != 0)
 	{
 		memset(blocked->m_ids, 0, sizeof(blocked->m_ids));
@@ -177,7 +170,7 @@ void SumoNet::NetManager::Initialise(int gameId)
 	}
 	m_pMatchesBlocked = blocked;
 	m_pRankings = new (kMemAlloc) NetBoardsRankings();
-	SumoNet::NetEvents* const events = static_cast<SumoNet::NetEvents*>(MemAlloc(kEventsSize));
+	SumoNet::NetEvents* const events = static_cast<SumoNet::NetEvents*>(MemAlloc(sizeof(SumoNet::NetEvents)));
 	if (events != 0)
 	{
 		events->m_resetEvent = 0;
@@ -199,7 +192,7 @@ void SumoNet::NetManager::Initialise(int gameId)
 	m_flags |= kFlag_Online;
 }
 
-// The quick match and the invite join go (a busy one leaves its match first) and are freed.
+// The quick match is destroyed and freed.
 void SumoNet::NetManager::DestoryQuickMatch()
 {
 	SumoNet::NetQuickMatch* const quickMatch = m_pQuickMatch;
@@ -399,8 +392,7 @@ SumoNet::NetEvents* SumoNet::NetManager::GetEvents()
 	return m_pEvents;
 }
 
-// the manager's match search (many classes' getters of the same member are the same code as this
-// one, among them Wwise's CAkSrcPhysModel::GetPluginParam).
+// the manager's match search
 SumoNet::NetMatchSearch* SumoNet::NetManager::GetMatchSearch()
 {
 	return m_pMatchSearch;

@@ -1,49 +1,44 @@
 #include "SeCore/Common/SeRTTI.h"
-#include "SeParticle/Common/SeParticleEmitter.h"
+#include "SeParticleEmitter.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlParticle/Common/SlParticleEmitter.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <xmmintrin.h>
-#include <new>
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeApp.h"
-#include "SeParticle/Common/SeParticleStyle.h"
+#include "SeParticleStyle.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeParticleManager.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
+#include "SlParticle/Common/SePointerArray.h"
 #include "SlParticle/Common/SlParticleSystem.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
+#include "SeParticleSystem_Attributes.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlParticle/Common/SlParticleAllocator.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-
 #include "SlParticle/Common/SlParticleContainer.h"
 #include "SlParticle/Common/SlParticleStyle.h"
-
-#include "SeParticle/Common/SeParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "SeParticle/Common/SeParticleAffector.h"
-
+#include "SeParticleSystem.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SeParticleAffector.h"
 #include "SeParticleAffectorNode.inl"
 #include "SlRender/Common/SlInterlocked.h"
 #include "SlParticle/Common/SlParticleAffectorClasses.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlParticle/Common/SlParticle.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "SeCore/Common/SePtr.h"
+#include <xmmintrin.h>
+#include <new>
+#include <string.h>
 
 namespace
 {
 	const unsigned int kEmitterSize = 0x100;
-	const unsigned int kEmitterAlignment = 0x10;
+	const unsigned int kEmitterAlignment = 16;
 
 	const unsigned int kManager_StyleLock = 2;              // SeParticleManager::m_locks
 }
@@ -58,7 +53,6 @@ namespace
 // RegisterParticleStyle, FindAndFixupSpawnEventEmitter, SetPreviousWorld, AddStyleChange,
 // OnEmitterSystemFound), the k* constants, kApp_ToolMode, the meaning of the instance's members and of the
 // library emitter's flag bits.
-
 SeManagerBase* SeDefinitionParticleEmitterNode::GetManager() const
 {
 	SeManagerBase** const handle = m_SE_RTTI.m_ppManager;
@@ -84,7 +78,7 @@ void SeDefinitionParticleEmitterNode::SetMetaFileSerialise(unsigned int serialis
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// Removing the emitter definition from the project clears its node pointer.
+// Removing the emitter definition from the project clears its style pointer.
 void SeDefinitionParticleEmitterNode::OnRemoveFromProject()
 {
 	m_style = 0;
@@ -95,27 +89,27 @@ void SeDefinitionParticleEmitterNode::OnRemoveFromProject()
 SeInstanceParticleEmitterNode::SeInstanceParticleEmitterNode()
 {
 	using namespace SlSimdMath;
-	SlVec(SlSimdMath::cOne).Store(m_scaleMul);
+	SlVec(cOne).Store(m_scaleMul);
 	m_fLifeMul = 1.0f;
 	m_fOffsetU = 0.0f;
-	SlVec(SlSimdMath::cOne).Store(m_colourMul);
+	SlVec(cOne).Store(m_colourMul);
 	m_fOffsetV = 0.0f;
-	SlVec(SlSimdMath::cOne).Store(m_velocityMul);
-	m_unknown19C = 0xADADADAD;
+	SlVec(cOne).Store(m_velocityMul);
+	m_pad19C = 0xADADADAD;
 	m_iSpawnRateChannel = -1;
 	m_iSpawnSpeedChannel = -1;
-	m_unknown1A8 = 0xADADADAD;
-	m_unknown1AC = 0xADADADAD;
+	m_pad1A8 = 0xADADADAD;
+	m_pad1AC = 0xADADADAD;
 	m_fSpawnRateModifier = 1.0f;
 	m_iSpawnRateFlag = 0;
 	m_fNoiseOffset = 0.0f;
 	m_unknown208 = 0;
 	// (the system node pointer is cleared once more, through a checked assignment)
 	m_pSystemNode = 0;
-	SlVec(SlSimdMath::cXAxis).Store(m_previousWorld.row[0]);
-	SlVec(SlSimdMath::cYAxis).Store(m_previousWorld.row[1]);
-	SlVec(SlSimdMath::cZAxis).Store(m_previousWorld.row[2]);
-	SlVec(SlSimdMath::cWAxis).Store(m_previousWorld.row[3]);
+	SlVec(cXAxis).Store(m_previousWorld.row[0]);
+	SlVec(cYAxis).Store(m_previousWorld.row[1]);
+	SlVec(cZAxis).Store(m_previousWorld.row[2]);
+	SlVec(cWAxis).Store(m_previousWorld.row[3]);
 }
 
 SE_RTTI* SeInstanceParticleEmitterNode::GetSE_RTTI() const
@@ -170,7 +164,7 @@ void SeInstanceParticleEmitterNode::RemoveFromGraph(unsigned int deleting)
 	{
 		OnStopTrigger();
 		{
-			SePtr<SeNodeBase > self(this);
+			SePtr<SeNodeBase> self(this);
 			SeParticleManager::ms_pSE_RTTI_SINGLETON->AddDeletingNode(self);
 		}
 		m_refCount.Get();
@@ -237,14 +231,14 @@ SlDefinitionParticleEmitter::SlDefinitionParticleEmitter()
 	m_pBurstShape = 0;
 	m_unknownEC = 0;
 	m_unknownF0 = 0;
-	SlSimdMath::SlVec(_mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(m_transform.row[0]);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)).Store(m_transform.row[1]);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)).Store(m_transform.row[2]);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)).Store(m_transform.row[3]);
+	SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f).Store(m_transform.row[0]);
+	SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f).Store(m_transform.row[1]);
+	SlSimdMath::SlVec(0.0f, 0.0f, 1.0f, 0.0f).Store(m_transform.row[2]);
+	SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1.0f).Store(m_transform.row[3]);
 	if (m_pSystem != 0)
 	{
 		m_pSystem = 0;
-		m_unknownFC = 0xADADADAD;
+		m_padFC = 0xADADADAD;
 	}
 }
 
@@ -265,7 +259,7 @@ int SePointerArray::Add_grow()
 		return 0;
 	}
 	const unsigned int capacity = m_uCapacity + m_uGrowBy;
-	void** const data = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(void*), 0x10));
+	void** const data = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(void*), 16));
 	if (data == 0)
 	{
 		return 0;
@@ -370,7 +364,7 @@ void SeInstanceParticleEmitterNode::ReflectAttributeChanges()
 		m_pEmitter->m_fLifeMul = m_fLifeMul;
 		m_pEmitter->m_fOffsetU = m_fOffsetU;
 		m_pEmitter->m_fOffsetV = m_fOffsetV;
-		m_pEmitter->m_unknownCC = m_unknown19C;
+		m_pEmitter->m_padCC = m_pad19C;
 		m_pEmitter->m_fNoiseOffset = m_fNoiseOffset;
 	}
 	else
@@ -392,7 +386,7 @@ void SeInstanceParticleEmitterNode::OnUpdatedWorldMatrix()
 	const SeGraphNode* const system = m_pSystemNode;
 	if (m_pEmitter != 0 && system != 0)
 	{
-		SlSimdMath::SlMatrix4& out = m_pEmitter->m_world;
+		SlMatrix4& out = m_pEmitter->m_world;
 		// the emitter's system node is a particle system instance
 		const SeDefinitionParticleSystemNode* const systemDefinition =
 			static_cast<const SeDefinitionParticleSystemNode*>(static_cast<const SeInstanceNode*>(system)->m_pDefinition.Get());
@@ -410,7 +404,7 @@ void SeInstanceParticleEmitterNode::OnUpdatedWorldMatrix()
 		else
 		{
 			// the system's frame: x normalised, z = x cross y (y normalised), y = z cross x
-			const SlSimdMath::SlMatrix4& frame = static_cast<const SeInstanceTransformNode*>(system)->m_world;
+			const SlMatrix4& frame = static_cast<const SeInstanceTransformNode*>(system)->m_world;
 			const SlVec x = Normalise3(SlVec(frame.row[0]));
 			const SlVec y = Normalise3(SlVec(frame.row[1]));
 			const SlVec position(frame.row[3]);
@@ -432,9 +426,8 @@ void SeInstanceParticleEmitterNode::OnUpdatedWorldMatrix()
 			inverse.row[2].w = 0.0f;
 			Xor((SplatY(position) * SlVec(t1) + SplatX(position) * SlVec(t0) + SplatZ(position) * SlVec(t2)) * inv, SignMask()).Store(inverse.row[3]);
 			inverse.row[3].w = 1.0f;
-			const SlSimdMath::SlMatrix4& world4 = m_world;
-			SlMatN(Transform(SlVec(world4.row[0]), inverse.AsMatrix4()), Transform(SlVec(world4.row[1]), inverse.AsMatrix4()),
-				Transform(SlVec(world4.row[2]), inverse.AsMatrix4()), Transform(SlVec(world4.row[3]), inverse.AsMatrix4()))
+			SlMatN(Transform(SlVec(m_world.row[0]), inverse.AsMatrix4()), Transform(SlVec(m_world.row[1]), inverse.AsMatrix4()),
+				Transform(SlVec(m_world.row[2]), inverse.AsMatrix4()), Transform(SlVec(m_world.row[3]), inverse.AsMatrix4()))
 				.Store(out);
 			CopyMatrix(m_pEmitter->m_previousWorld, m_previousWorld);
 		}
@@ -469,7 +462,7 @@ void SeInstanceParticleEmitterNode::OnUpdatedWorldMatrix()
 		}
 		else
 		{
-			SlVec(SlSimdMath::cOne).Store(m_pEmitter->m_velocityMul);
+			SlVec(cOne).Store(m_pEmitter->m_velocityMul);
 		}
 	}
 }
@@ -506,8 +499,7 @@ void SePointerArray::Remove(void* item)
 int SeDefinitionParticleEmitterNode::OnCreate()
 {
 	void* const memory = g_SlParticleAllocator.m_pAllocLow(kEmitterSize, kEmitterAlignment);
-	SlDefinitionParticleEmitter* const emitter = new (memory) SlDefinitionParticleEmitter();
-	m_pEmitter = emitter;
+	m_pEmitter = new (memory) SlDefinitionParticleEmitter();
 	if (m_pEmitter != 0)
 	{
 		m_pEmitter->Init();
@@ -634,7 +626,7 @@ int SeInstanceParticleEmitterNode::OnPostLoadResolve()
 	return resolved != 0;
 }
 
-void SeInstanceParticleEmitterNode::SetParent(const SePtr<SeGraphNode >& parent)
+void SeInstanceParticleEmitterNode::SetParent(const SePtr<SeGraphNode>& parent)
 {
 	if (parent.Get() == GetParent().Get())
 	{
@@ -698,7 +690,7 @@ int SeDefinitionParticleEmitterNode::FixupPointers()
 	return resolved;
 }
 
-void SeDefinitionParticleEmitterNode::SetParent(const SePtr<SeGraphNode >& parent)
+void SeDefinitionParticleEmitterNode::SetParent(const SePtr<SeGraphNode>& parent)
 {
 	ResetUnResolvedParent();
 	m_pParent = parent;
@@ -729,11 +721,11 @@ int SeDefinitionParticleEmitterNode::OnPostLoadResolve()
 
 // Makes the instance node. A library emitter without a style first tries to resolve it, and in
 // the tools takes the first style definition among the node's children.
-SePtr<SeInstanceNode > SeDefinitionParticleEmitterNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionParticleEmitterNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
 	if (m_pEmitter == 0)
 	{
-		return SePtr<SeInstanceNode >();
+		return SePtr<SeInstanceNode>();
 	}
 	if (m_pEmitter->m_pStyle == 0)
 	{
@@ -770,7 +762,7 @@ SePtr<SeInstanceNode > SeDefinitionParticleEmitterNode::Instance(const char* nam
 			GetName(), m_uStyleHash);
 	}
 	ReflectAttributeChanges();
-	SePtr<SeInstanceParticleEmitterNode > instance;
+	SePtr<SeInstanceParticleEmitterNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceParticleEmitterNode>(this, name);
@@ -783,7 +775,7 @@ SePtr<SeInstanceNode > SeDefinitionParticleEmitterNode::Instance(const char* nam
 	InstanceData(instance.Get());
 	instance->m_iSpawnRateChannel = m_iSpawnRateChannel;
 	instance->m_iSpawnSpeedChannel = m_iSpawnSpeedChannel;
-	instance->m_unknown1A8 = m_unknown178;
-	instance->m_unknown1AC = m_unknown17C;
-	return SePtr<SeInstanceNode >(instance.Get());
+	instance->m_pad1A8 = m_pad178;
+	instance->m_pad1AC = m_pad17C;
+	return SePtr<SeInstanceNode>(instance.Get());
 }

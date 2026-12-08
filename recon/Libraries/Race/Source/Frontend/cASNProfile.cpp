@@ -1,14 +1,9 @@
 
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
-
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameConfig.h"
-
 #include "cASNProfile.h"
-#include <string.h>
-
 #include "cWorldTourSelectEvent.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-#include <vector>
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/GameManager.h"
@@ -25,40 +20,59 @@
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <vector>
 
-// The player's save data ("ASN profile"): 0x92650 bytes. Used here: the difficulty, 48 ghost slots of
-// 0x3014 bytes (track hash, flags, time, character, leaderboard rank, then up to 0x3000 bytes of ghost
-// data; flag bit 0 = mirrored track, bits 1..8 = the format version, 8 here), and the option words near
-// the end. Resetting the profile also puts every "current" flag of the game data base back to its
-// spreadsheet value (each such flag is stored twice: current, then default).
-// Members and data base records are read raw.
+// The player's save data ("ASN profile"): 0x92650 bytes. Used here: the difficulty, 48 ghost slots of 0x3014 bytes
+// (track hash, flags, time, character, leaderboard rank, then up to 0x3000 bytes of ghost data; flag bit 0 = mirrored
+// track, bits 1..8 = the format version, 8 here), and the option words near the end. Resetting the profile also puts
+// every "current" flag of the game data base back to its spreadsheet value (each such flag is stored twice: current,
+// then default).
 
-void (*g_cASNProfile_BrightnessHook)(unsigned int);    // 0x00BD07A4
+void (*g_cASNProfile_BrightnessHook)(unsigned int);  // 0x00BD07A4
 
 namespace
 {
 	const unsigned int kSaveDataSize = 0x92650;
-	const unsigned int kGhostSize = 0x3014;
-	const unsigned int kNumGhosts = 0x30;
-	const unsigned int kGhostDataMax = 0x3000;
+	const unsigned int kGhostSize = 12308;
+	const unsigned int kNumGhosts = 48;
+	const unsigned int kGhostDataMax = 12288;
 
 	// the save data's progress tables (offsets in the profile object)
 
-	const unsigned int kNumSavedCharacters = 0x23;
-	const unsigned int kNumSavedTracks = 0x32;
+	const unsigned int kNumSavedCharacters = 35;
+	const unsigned int kNumSavedTracks = 50;
 	const unsigned int kNumSavedChapters = 8;
-	const unsigned int kNumSavedChapterEvents = 0xC0;
-	const unsigned int kNumSavedGPs = 0xC;
-	const unsigned int kNumSavedGameModes = 0x30;
-}
+	const unsigned int kNumSavedChapterEvents = 192;
+	const unsigned int kNumSavedGPs = 12;
+	const unsigned int kNumSavedGameModes = 48;
 
-// the pointer vector's members, _Reserve among them
+	// kept: the chapter event record (0xBC bytes) of a hash, or 0. Both platforms have this double loop at
+	// all four OnLoad sites, each leaving both loops at the first match (no null test after it): an inline
+	// lookup, not a loop written at each site (that needs a goto).
+	WTBaseNodeInfo* FindChapterEvent(unsigned int hash)
+	{
+		for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
+		{
+			WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
+			for (unsigned int e = 0; e < chapter->m_numNodes; ++e)
+			{
+				WTBaseNodeInfo* const event = &chapter->m_nodes[e];
+				if (event->m_nameHash == hash)
+				{
+					return event;
+				}
+			}
+		}
+		return 0;
+	}
+}
 
 template class std::vector<void*>;
 
@@ -108,7 +122,7 @@ void cASNProfile::ReInitialiseGamedatabase()
 			chapter->m_new = chapter->m_newDefault;
 			chapter->m_played = chapter->m_playedDefault;
 			// its 24 nodes
-			for (unsigned int node = 0; node < 0x18; ++node)
+			for (unsigned int node = 0; node < 24; ++node)
 			{
 				WTBaseNodeInfo& n = chapter->m_nodes[node];
 				n.m_unlocked = n.m_initialUnlocked;
@@ -247,29 +261,6 @@ bool cASNProfile::ReadGhostLeaderboardRank(unsigned int track, unsigned int& ran
 	return 0;
 }
 
-namespace
-{
-	// kept: the chapter event record (0xBC bytes) of a hash, or 0. Both platforms have this double loop at
-	// all four OnLoad sites, each leaving both loops at the first match (no null test after it): an inline
-	// lookup, not a loop written at each site (that needs a goto).
-	WTBaseNodeInfo* FindChapterEvent(unsigned int hash)
-	{
-		for (unsigned int c = 0; c < GameDatabase::m_uNumWTChapters; ++c)
-		{
-			WTChapterInfo* const chapter = GameDatabase::m_pWTChapterInfo[c];
-			for (unsigned int e = 0; e < chapter->m_numNodes; ++e)
-			{
-				WTBaseNodeInfo* const event = &chapter->m_nodes[e];
-				if (event->m_nameHash == hash)
-				{
-					return event;
-				}
-			}
-		}
-		return 0;
-	}
-}
-
 // the leaderboard rank of the ghost slot of a track (or the first free slot)
 bool cASNProfile::WriteGhostLeaderboardRank(unsigned int track, unsigned int rank, bool mirrored)
 {
@@ -277,7 +268,7 @@ bool cASNProfile::WriteGhostLeaderboardRank(unsigned int track, unsigned int ran
 	while ((track != m_ghosts[i].m_track || (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) != static_cast<unsigned char>(mirrored)) && m_ghosts[i].m_track != 0)
 	{
 		++i;
-		if (i >= 0x30)
+		if (i >= 48)
 		{
 			return 0;
 		}
@@ -290,7 +281,7 @@ bool cASNProfile::WriteGhostLeaderboardRank(unsigned int track, unsigned int ran
 // first free one)
 bool cASNProfile::WriteGhostStaffLevel(unsigned int track, unsigned int level, bool mirrored)
 {
-	for (unsigned int i = 0; i < 0x30; ++i)
+	for (unsigned int i = 0; i < 48; ++i)
 	{
 		if ((track == m_staffGhosts[i].m_track && (static_cast<unsigned char>(m_ghosts[i].m_flags) & 1) == static_cast<unsigned char>(mirrored)) ||
 			m_staffGhosts[i].m_track == 0)
@@ -478,7 +469,7 @@ void cASNProfile::OnLoad()
 		{
 			continue;
 		}
-		for (unsigned int g = 0; g < 0x30; ++g)
+		for (unsigned int g = 0; g < 48; ++g)
 		{
 			if (track->m_nameHash == m_staffGhosts[g].m_track && (static_cast<unsigned char>(m_ghosts[g].m_flags) & 1) == 0)
 			{
@@ -491,7 +482,7 @@ void cASNProfile::OnLoad()
 				break;
 			}
 		}
-		for (unsigned int g = 0; g < 0x30; ++g)
+		for (unsigned int g = 0; g < 48; ++g)
 		{
 			if (track->m_nameHash == m_staffGhosts[g].m_track && (static_cast<unsigned char>(m_ghosts[g].m_flags) & 1) == 1)
 			{
@@ -776,7 +767,7 @@ void cASNProfile::OnLoad()
 	{
 		m_optionsSet = 1;
 		m_communication = 1;
-		m_microphoneVolume = 0x4B;
+		m_microphoneVolume = 75;
 		m_pushToTalk = 1;
 	}
 	SumoPlatform* const platform = SumoPlatform::GetInstance();
@@ -825,15 +816,15 @@ void cASNProfile::OnLoad()
 // alternative control from the command line, sent to the audio and the master user
 void cASNProfile::InitialiseOptions()
 {
-	m_sFXVolume = 0x4B;
-	m_musicVolume = 0x4B;
-	m_announcerVolume = 0x4B;
-	m_audienceVolume = 0x4B;
+	m_sFXVolume = 75;
+	m_musicVolume = 75;
+	m_announcerVolume = 75;
+	m_audienceVolume = 75;
 	m_optionsSet = 1;
 	m_communication = 1;
-	m_microphoneVolume = 0x4B;
+	m_microphoneVolume = 75;
 	m_pushToTalk = 1;
-	m_brightness = 0x4B;
+	m_brightness = 75;
 	m_invertStunts = 0;
 	m_flightAssist = 0;
 	m_unknown1FF8 = 0;
@@ -896,8 +887,8 @@ void cASNProfile::InitialisePlayerGameOptions(unsigned int keepDatabase)
 	m_totalPlayTime = 0.0f;
 	m_allStarClass = 0;
 	m_fruitLuck = 1.0f;
-	m_userLuck = 0x32;
-	m_userSecond = 0x32;
+	m_userLuck = 50;
+	m_userSecond = 50;
 	m_savedUserFlag = 0;
 	m_experience = 5;
 	m_progressFlags = 0;

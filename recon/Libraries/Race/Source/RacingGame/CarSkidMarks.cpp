@@ -3,22 +3,17 @@
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMaths/Common/SlSoftwareHalf.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "GameStringHashes.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
-#include <math.h>
-#include <string.h>
-#include <new>
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/PcDx9/SlIndexStream_Platform.h"
@@ -36,24 +31,25 @@
 #include "SlRender/PcDx9/SlVertexStream_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SkidSegmentState.h"
 #include "SlCore/Common/SlCore.h"
 #include "SlCore/Common/SlColour.h"
 #include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlPrimitiveType.h"
-#include "Libraries/Race/Source/RacingGame/SurfaceType.h"
+#include "SurfaceType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
-// The SeInstanceNode run-time information accessors.
-// The tyre marks' scene node. Members: the vertex streams are made, the number of marks, the delta buffers (0x34 bytes each), the delta being filled.
-// Nothing is drawn in the ApprovalsViewer event (hash 0x1D31179F, the GameConfig's event).
-// The scene tasks are queued with SlRenderer::QueueTask
-// , which takes the address of the member function, and the static LateInit with
-// SlRenderer::QueueFunctionTask. The tyre marks pool has a descriptive
-// name. The k* names are descriptive.
+// The SeInstanceNode run-time information accessors. The tyre marks' scene node. Members: the vertex streams are
+// made, the number of marks, the delta buffers (0x34 bytes each), the delta being filled. Nothing is drawn in the
+// ApprovalsViewer event (hash 0x1D31179F, the GameConfig's event). The scene tasks are queued with
+// SlRenderer::QueueTask, which takes the address of the member function, and the static LateInit with
+// SlRenderer::QueueFunctionTask.
 
 namespace
 {
@@ -61,7 +57,7 @@ namespace
 
 	const unsigned int kNumSegments = 150;
 	const unsigned int kNumDeltas = 4;
-	const unsigned int kStreamVertexSize = 0x24;
+	const unsigned int kStreamVertexSize = 36;
 
 	// a vertex of the stream (the declaration CreateVertexDeclaration makes): the point, the
 	// colour, the normal and the direction across (halves), then u and v (halves)
@@ -75,18 +71,24 @@ namespace
 	};
 	static_assert(sizeof(SkidStreamVertex) == kStreamVertexSize, "skid mark stream vertex");
 	const unsigned int kVerticesPerSegment = 128;
-	const unsigned int kMaxSegmentVertices = 0x40;
+	const unsigned int kMaxSegmentVertices = 64;
 	const unsigned char kSurface_None = 4;
+
+	// the first set bit at or after `from` in a set of five words (150 or more when none; `from` is at most 150, no word past the fifth)
+	unsigned int NextBit(const unsigned int* bits, unsigned int from)
+	{
+		unsigned int word = from >> 5;
+		unsigned int value = bits[word] & ~((1u << (from & 0x1F)) - 1u);
+		while (value == 0 && word < 4)
+		{
+			value = bits[++word];
+		}
+		return static_cast<unsigned int>(SlLowestBit_Slow(value)) + word * 32;
+	}
 }
 
-// CreateMaterialsOnLoad (render thread, once): with marks to draw it builds the vertex
-// declaration, index and vertex buffers and the four surface materials (the texture / material
-// hash pairs for road, then the slots 1, 2, 3 in the order the code
-// sets them up); the marks are ready when all four materials, both index pieces and both vertex streams exist. Without
-// marks it is simply marked ready.
-
-unsigned int g_CarSkidMarks_MaterialFaded = SlStringIdHash<79>::Calc("materials/genericfx/tyretrack_lambertdn_01.dae:tyretrack_lambertdn_01.material", kFnvOffsetBasis);                                   // 0x00C4EA04
-unsigned int g_CarSkidMarks_MaterialSolid = SlStringIdHash<75>::Calc("materials/genericfx/tyretrack_blinndn_01.dae:tyretrack_blinndn_01.material", kFnvOffsetBasis);                                   // 0x00C4EA08
+unsigned int g_CarSkidMarks_MaterialFaded = SlStringIdHash<79>::Calc("materials/genericfx/tyretrack_lambertdn_01.dae:tyretrack_lambertdn_01.material", kFnvOffsetBasis);  // 0x00C4EA04
+unsigned int g_CarSkidMarks_MaterialSolid = SlStringIdHash<75>::Calc("materials/genericfx/tyretrack_blinndn_01.dae:tyretrack_blinndn_01.material", kFnvOffsetBasis);  // 0x00C4EA08
 // the diffuse and normal textures of the four skid mark materials (the names are guesses)
 unsigned int g_CarSkidMarks_Diffuse0 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_diff.tga.texture", kFnvOffsetBasis);  // 0x00C4EA0C
 unsigned int g_CarSkidMarks_Normal0 = SlStringIdHash<68>::Calc("assets/default/genericfx/sourceimages/tyretracks_a_norm.tga.texture", kFnvOffsetBasis);  // 0x00C4EA10
@@ -110,36 +112,19 @@ unsigned int g_CarSkidMarks_Normal1 = SlStringIdHash<68>::Calc("assets/default/g
 // its current fade, the constant buffer and offset of gColourMul, whether that is full floats) faded by
 // the decay.
 
-CarSkidMarks* CarSkidMarks::ms_pInstance;                         // 0x00C4E9C0
+CarSkidMarks* CarSkidMarks::ms_pInstance;  // 0x00C4E9C0
 
-unsigned int g_CarTyreMarksPool_Usage = 0;                            // 0x00BC1CE4
+unsigned int g_CarTyreMarksPool_Usage = 0;  // 0x00BC1CE4
 
-// a skid mark segment (the __vec_new element constructor): in no chain, empty, room for 0x40 points
+// a skid mark segment: in no chain, empty, room for 0x40 points
 CarSkidMarkInterface::CarSkidMarkInterface()
 {
 	m_pNext = 0;
-	m_maxPoints = 0x40;
+	m_maxPoints = kMaxSegmentVertices;
 	m_numPoints = 0;
 }
 
-namespace
-{
-	// the FNV-1 hash of a name (the type hashes are shifted down 4)
-	// the first set bit at or after `from` in a set of five words (150 or more when none; `from` is at most 150, no word past the fifth)
-	// kept: a function of the original (see above)
-	unsigned int NextBit(const unsigned int* bits, unsigned int from)
-	{
-		unsigned int word = from >> 5;
-		unsigned int value = bits[word] & ~((1u << (from & 0x1F)) - 1u);
-		while (value == 0 && word < 4)
-		{
-			value = bits[++word];
-		}
-		return static_cast<unsigned int>(SlLowestBit_Slow(value)) + word * 32;
-	}
-}
-
-// the interfaces are destroyed with their array (the vector deleting form)
+// the interfaces are destroyed with their array
 CarSkidMarkInterface::~CarSkidMarkInterface()
 {
 }
@@ -281,19 +266,19 @@ bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const 
 	const SlVec a(inner);
 	const SlVec b(outer);
 	const SlVec across = a - b;
-	const SlVec half = SlVec::Splat(0.5f) * across;
-	const SlVector4 innerEdge = a + half;
-	const SlVector4 outerEdge = b - half;
+	const SlVec halfWidth = SlVec::Splat(0.5f) * across;
+	const SlVector4 innerEdge = a + halfWidth;
+	const SlVector4 outerEdge = b - halfWidth;
 	const SlVector4 direction = Normalise3(across);
 	vertex.m_alpha = static_cast<unsigned char>(alpha);
 	vertex.m_surface = type;
-	vertex.m_normal[0] = ::half(normal.X()).m_bits;
-	vertex.m_normal[1] = ::half(normal.Y()).m_bits;
-	vertex.m_normal[2] = ::half(normal.Z()).m_bits;
+	vertex.m_normal[0] = half(normal.X()).m_bits;
+	vertex.m_normal[1] = half(normal.Y()).m_bits;
+	vertex.m_normal[2] = half(normal.Z()).m_bits;
 	vertex.m_normal[3] = 0;
-	vertex.m_across[0] = ::half(direction.X()).m_bits;
-	vertex.m_across[1] = ::half(direction.Y()).m_bits;
-	vertex.m_across[2] = ::half(direction.Z()).m_bits;
+	vertex.m_across[0] = half(direction.X()).m_bits;
+	vertex.m_across[1] = half(direction.Y()).m_bits;
+	vertex.m_across[2] = half(direction.Z()).m_bits;
 	vertex.m_across[3] = 0x3C00;                       // 1.0
 	if (marks->m_pStates[segment].m_count == 0)
 	{
@@ -314,11 +299,11 @@ bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const 
 		lastOuter.X() = last->m_outer[0];
 		lastOuter.Y() = last->m_outer[1];
 		lastOuter.Z() = last->m_outer[2];
-		const float lastU = ::half::_toFloat[last->m_u].f;
+		const float lastU = half::_toFloat[last->m_u].f;
 		const SlVec innerMoved = SlVec(innerEdge) - SlVec(lastInner);
 		const SlVec outerMoved = SlVec(outerEdge) - SlVec(lastOuter);
 		const float moved = (Sqrt(LengthSq3(outerMoved)) + Sqrt(LengthSq3(innerMoved))).X();
-		vertex.m_u = ::half(moved * 1.25f + lastU).m_bits;
+		vertex.m_u = half(moved * 1.25f + lastU).m_bits;
 	}
 	*last = vertex;
 	AddVertex(&vertex);
@@ -332,7 +317,7 @@ void CarSkidMarkInterface::OnContinueFrom(CarTyreMarkSegment* from)
 	SkidMarkVertex* const vertices = marks->m_pVertices;
 	SkidMarkVertex* const vertex = &vertices[m_segment];
 	*vertex = vertices[static_cast<const CarSkidMarkInterface*>(from)->m_segment];
-	vertex->m_u = ::half(floorf(::half::_toFloat[vertex->m_u].f)).m_bits;
+	vertex->m_u = half(floorf(half::_toFloat[vertex->m_u].f)).m_bits;
 	ResetSegment();
 	AddVertex(vertex);
 }
@@ -352,7 +337,7 @@ int CarSkidMarkInterface::OnDecay(float dt)
 	}
 	SkidSegmentState& state = m_pMarks->m_pStates[m_segment];
 	const unsigned int decay = state.m_decay + step;
-	if (state.m_count >= 2 && decay < 0x100)
+	if (state.m_count >= 2 && decay < 256)
 	{
 		state.m_decay = static_cast<unsigned char>(decay);
 		SetDecay(static_cast<unsigned char>(decay));
@@ -388,7 +373,7 @@ void CarSkidMarks::OnAddToSceneManagerTask(SlRenderContext&, void*)
 	m_sceneTask->UpdateCullSphere();
 	m_sceneTask->m_boundingSphere = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 10000.0f);
 	m_sceneTask->UpdateCullSphere();
-	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity >(m_sceneTask.Get()));
+	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
 	m_graphFlags |= 2;
 }
 
@@ -399,7 +384,7 @@ void CarSkidMarks::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
 	{
 		return;
 	}
-	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity >(m_sceneTask.Get()));
+	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
 	m_graphFlags &= ~2u;
 }
 
@@ -436,14 +421,14 @@ void CarSkidMarks::RefreshVertexStream(SlRenderContext& context, CarSkidMarkDelt
 		}
 	}
 	unsigned int* const info = m_pDrawInfo;
-	for (unsigned int segment = NextBit(changed, 0); segment <= kNumSegments; segment = NextBit(changed, segment + 1))
+	for (unsigned int segment = NextBit(changed, 0); segment < kNumSegments; segment = NextBit(changed, segment + 1))
 	{
 		const unsigned int bit = 1u << (segment & 0x1F);
 		const unsigned int word = segment >> 5;
 		// the vertex range the deltas wrote
 		const SkidSegmentState& newestState = newest->m_pStates[segment];
 		const unsigned int newestChanged = newest->m_changed[word] & bit;
-		// the same bit as a rotate for the older deltas and the write (0x00812426)
+		// the same bit as a rotate for the older deltas and the write
 		const unsigned int mask = _rotl(1, segment);
 		int first = kMaxSegmentVertices;
 		int lastIndex = -1;
@@ -498,7 +483,7 @@ void CarSkidMarks::RefreshVertexStream(SlRenderContext& context, CarSkidMarkDelt
 					SkidStreamVertex* target = static_cast<SkidStreamVertex*>(lock.data) + ((state.m_count - state.m_added) - first) * 2;
 					for (unsigned int v = state.m_added; v != 0; --v)
 					{
-						// white with the vertex alpha (the three constant bytes set once before the loop: 0x00812576)
+						// white with the vertex alpha
 						const SlColourRGBA colour(0xFF, 0xFF, 0xFF, source->m_alpha);
 						// the inner vertex then the outer one: the point, the colour, the normal, the
 						// direction across, then u and v
@@ -580,14 +565,14 @@ void CarSkidMarks::RefreshVertexStream(SlRenderContext& context, CarSkidMarkDelt
 int CarSkidMarks::OnCreateObjects()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
-	m_sceneTask = SlSceneRef<SeSceneManagerTask >(SeSceneManagerTask::Create().Get());
+	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask.Get()->m_pNode = this;
 	m_sceneTask.Get()->SetLayerMask(0x4000003F);
 	m_sceneTask.Get()->SetWindowMask(0x10000FFF);
 	m_sceneTask.Get()->SetDrawFlags(0x4000003F);
 	m_sceneTask.Get()->m_passFlags = 4;
 	SeSceneManagerTask* const entity = m_sceneTask.Get();
-	entity->m_sortKey = -0x6F;
+	entity->m_sortKey = -111;
 	entity->m_sortKey2 = -1;
 	return 1;
 }
@@ -663,9 +648,9 @@ void CarSkidMarks::ReceivedNewDeltaBuffer(SlRenderContext& context, CarSkidMarkD
 }
 
 // the scene object (the scene manager task), referenced
-SlSceneRef<SlSceneObject > CarSkidMarks::GetSlSceneObject()
+SlSceneRef<SlSceneObject> CarSkidMarks::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_sceneTask);
+	return SlSceneRef<SlSceneObject>(m_sceneTask);
 }
 
 void CarSkidMarks::SealedBuffer(SlRenderContext& context, void* data)
@@ -735,9 +720,9 @@ CarSkidMarks::CarSkidMarks(bool)
 		m_drawn[w] = 0;
 	}
 	m_currentStream = 0;
-	unsigned int* const info = new (0x20) unsigned int[kNumSegments];
+	unsigned int* const info = new (32) unsigned int[kNumSegments];
 	m_pDrawInfo = info;
-	memset(info, 0, 600);
+	memset(info, 0, kNumSegments * sizeof(unsigned int));
 	for (unsigned int i = 0; i < 5; ++i)
 	{
 		SkidMaterialSlot& slot = m_materials[i];
@@ -748,16 +733,14 @@ CarSkidMarks::CarSkidMarks(bool)
 		slot.m_colourIsFloat = 1;
 	}
 	unsigned int numStates = (kNumDeltas + 1) * kNumSegments;
-	SkidSegmentState* const states = new (0x20) SkidSegmentState[numStates];
+	SkidSegmentState* const states = new (32) SkidSegmentState[numStates];
 	m_pStateBuffer = states;
 	memset(states, 0, (kNumDeltas + 1) * kNumSegments * sizeof(SkidSegmentState));
 	SlDebugPrintf(SlDebugLevel_Info, "size of CarSkidMarks::m_pStateBuffer == %dK", 2);
 	unsigned int numSamples = kNumDeltas * kNumSegments * 2;
-	SkidMarkVertex* const samples = new (0x20) SkidMarkVertex[numSamples];
-	m_pSampleBuffer = samples;
-	SlDebugPrintf(SlDebugLevel_Info, "size of CarSkidMarks::m_pSampleBuffer == %dK", 0x33);
-	CarSkidMarkDelta* const deltas = new CarSkidMarkDelta[kNumDeltas];
-	m_pDeltas = deltas;
+	m_pSampleBuffer = new (32) SkidMarkVertex[numSamples];
+	SlDebugPrintf(SlDebugLevel_Info, "size of CarSkidMarks::m_pSampleBuffer == %dK", 51);
+	m_pDeltas = new CarSkidMarkDelta[kNumDeltas];
 	SlDebugPrintf(SlDebugLevel_Info, "size of CarSkidMarks::m_pAllDeltas == %dK", 0);
 	m_pOpenDelta = 0;
 	m_pSealed[0] = 0;
@@ -775,9 +758,9 @@ CarSkidMarks::CarSkidMarks(bool)
 	}
 	m_pStates = state;
 	unsigned int numVertices = kNumSegments;
-	m_pVertices = new (0x10) SkidMarkVertex[numVertices];
+	m_pVertices = new (16) SkidMarkVertex[numVertices];
 	unsigned int numInterfaces = kNumSegments;
-	CarSkidMarkInterface* const interfaces = new (0x10) CarSkidMarkInterface[numInterfaces];
+	CarSkidMarkInterface* const interfaces = new (16) CarSkidMarkInterface[numInterfaces];
 	m_pInterfaces = interfaces;
 	for (unsigned int i = 0; i < kNumSegments; ++i)
 	{
@@ -809,8 +792,8 @@ CarSkidMarks::CarSkidMarks(bool)
 		m_hasMarks = 0;
 	}
 	g_CarTyreMarksPool_Usage = 0x8C0E;
-	SePtr<SeGraphNode > root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
-	root->AddChildTail(SePtr<SeGraphNode >(this));
+	SePtr<SeGraphNode> root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
+	root->AddChildTail(SePtr<SeGraphNode>(this));
 	OnCreateObjects();
 }
 
@@ -831,10 +814,10 @@ void CarSkidMarks::CreateVertexDeclaration(SlRenderContext& context)
 	m_declaration = SlVertexDeclaration_Create();
 	SlVertexElement* const elements = m_declaration->SetNumElements(context, 5);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);
-	elements[1].Set(0, 0xC, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
-	elements[2].Set(0, 0x10, SlVertexElementType_Half, 4, SlVertexElementUsage_Normal);
-	elements[3].Set(0, 0x18, SlVertexElementType_Half, 4, SlVertexElementUsage_Tangent);
-	elements[4].Set(0, 0x20, SlVertexElementType_Half, 2, SlVertexElementUsage_TexCoord);
+	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);
+	elements[2].Set(0, 16, SlVertexElementType_Half, 4, SlVertexElementUsage_Normal);
+	elements[3].Set(0, 24, SlVertexElementType_Half, 4, SlVertexElementUsage_Tangent);
+	elements[4].Set(0, 32, SlVertexElementType_Half, 2, SlVertexElementUsage_TexCoord);
 	m_declaration->Create(context);
 }
 
@@ -881,8 +864,7 @@ void CarSkidMarks::CreateVertexBuffers(SlRenderContext& context)
 // the index stream: 0..127 (a strip over one segment's vertices)
 void CarSkidMarks::CreateIndexBuffer(SlRenderContext& context)
 {
-	SlResPtr<SlIndexStream>& indices = m_indices;
-	if (indices.Get() != 0)
+	if (m_indices.Get() != 0)
 	{
 		return;
 	}
@@ -894,18 +876,18 @@ void CarSkidMarks::CreateIndexBuffer(SlRenderContext& context)
 		unsigned int m_unknownC;
 		unsigned int m_unknown10;
 	} params = { 0, kVerticesPerSegment, 2, 0, 0 };
-	indices = SlIndexStream_Create();
-	indices.Get()->Create(context, &params);
+	m_indices = SlIndexStream_Create();
+	m_indices.Get()->Create(context, &params);
 	SlIndexStreamLockResult lock;
-	lock.indexSize = indices->m_indexSize;
+	lock.indexSize = m_indices->m_indexSize;
 	lock.data = 0;
-	indices->m_platform.Lock(context, 0, 0, &lock);
+	m_indices->m_platform.Lock(context, 0, 0, &lock);
 	unsigned short* const data = static_cast<unsigned short*>(lock.data);
 	for (unsigned int i = 0; i < kVerticesPerSegment; ++i)
 	{
 		data[i] = static_cast<unsigned short>(i);
 	}
-	indices->m_platform.Unlock(context);
+	m_indices->m_platform.Unlock(context);
 	SlDebugPrintf(SlDebugLevel_Info, "CarSkidMarks: index buffer size=%dK", static_cast<int>((params.m_format * params.m_count) >> 10));
 }
 
@@ -947,6 +929,10 @@ void CarSkidMarks::SetupMaterial(SlRenderContext& context, int index, unsigned i
 	}
 }
 
+// with marks to draw it builds the vertex declaration, index and vertex buffers and the four surface materials (the
+// texture / material hash pairs for road, then the slots 1, 2, 3 in the order the code sets them up); the marks are
+// ready when all four materials, both index pieces and both vertex streams exist. Without marks it is simply marked
+// ready.
 void CarSkidMarks::CreateMaterialsOnLoad(SlRenderContext& context, void*)
 {
 	if (m_ready != 0)
@@ -1010,7 +996,6 @@ void SeInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 }
 
 // A tyre mark segment's destructor has nothing to do.
-
 CarTyreMarkSegment::~CarTyreMarkSegment()
 {
 }
@@ -1082,7 +1067,7 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 			const float fade = 1.0f - static_cast<float>(decay) * 0.00390625f;
 			if (slot.m_colourIsFloat == 0)
 			{
-				*reinterpret_cast<unsigned short*>(data + slot.m_colourOffset) = ::half(fade).m_bits;
+				*reinterpret_cast<unsigned short*>(data + slot.m_colourOffset) = half(fade).m_bits;
 			}
 			else
 			{
@@ -1090,7 +1075,7 @@ void CarSkidMarks::OnSceneManager_Task(SlRenderContext& context, const SlSimdMat
 			}
 			if (buffer != 0)
 			{
-				buffer->m_locked = 0;
+				buffer->Unlock();
 			}
 		}
 		if (material != current)

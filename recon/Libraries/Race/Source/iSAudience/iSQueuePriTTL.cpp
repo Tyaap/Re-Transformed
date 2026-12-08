@@ -1,7 +1,5 @@
-// Triggering a queue entry sets its triggered flag and clears the byte
-// after it (one 16-bit store).
+// Triggering a queue entry sets its triggered flag and clears its dead flag.
 #include "SlMemory/Common/SlMemory.h"
-
 #include "iSQueuePriTTL.h"
 
 void iSQueueEntryPriTTL::Trigger()
@@ -50,9 +48,9 @@ iSQueuePriTTL::~iSQueuePriTTL()
 
 void iSQueuePriTTL::Update(unsigned int elapsed)
 {
-	for (::std::list< ::iSQueueEntryPriTTL*>::iterator it = m_entries.begin(); it != m_entries.end();)
+	for (std::list< iSQueueEntryPriTTL*>::iterator it = m_entries.begin(); it != m_entries.end();)
 	{
-		::iSQueueEntryPriTTL* const entry = *it;
+		iSQueueEntryPriTTL* const entry = *it;
 		if (entry->Update(elapsed) == 0)
 		{
 			if (entry == m_pCurrent)
@@ -67,7 +65,7 @@ void iSQueuePriTTL::Update(unsigned int elapsed)
 			++it;
 		}
 	}
-	::iSQueueEntryPriTTL* current = m_pCurrent;
+	iSQueueEntryPriTTL* current = m_pCurrent;
 	if (current == 0 || (current->m_delay != 0 && current->m_triggered == 0))
 	{
 		if (m_entries.size() != 0)
@@ -86,20 +84,20 @@ void iSQueuePriTTL::Update(unsigned int elapsed)
 	}
 	if (m_drawDebug != 0)
 	{
-		int x = 0x32;
-		int y = 0x1E;
-		for (::std::list< ::iSQueueEntryPriTTL*>::const_iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+		int x = 50;
+		int y = 30;
+		for (std::list< iSQueueEntryPriTTL*>::const_iterator it = m_entries.begin(); it != m_entries.end(); ++it)
 		{
 			(*it)->DrawDebug(x, y);
 		}
 	}
 }
 
-int iSQueuePriTTL::AddEntry(::iSQueueEntryPriTTL* entry)
+int iSQueuePriTTL::AddEntry(iSQueueEntryPriTTL* entry)
 {
-	for (::std::list< ::iSQueueEntryPriTTL*>::const_iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	for (std::list< iSQueueEntryPriTTL*>::const_iterator it = m_entries.begin(); it != m_entries.end(); ++it)
 	{
-		::iSQueueEntryPriTTL* const queued = *it;
+		iSQueueEntryPriTTL* const queued = *it;
 		if (queued == 0 || !entry->IsMatch(queued))
 		{
 			continue;
@@ -114,7 +112,7 @@ int iSQueuePriTTL::AddEntry(::iSQueueEntryPriTTL* entry)
 			queued->MarkAsDead();
 		}
 	}
-	::std::list< ::iSQueueEntryPriTTL*>::iterator before = m_entries.begin();
+	std::list< iSQueueEntryPriTTL*>::iterator before = m_entries.begin();
 	for (; before != m_entries.end(); ++before)
 	{
 		if (entry->m_priority < (*before)->m_priority)
@@ -128,9 +126,9 @@ int iSQueuePriTTL::AddEntry(::iSQueueEntryPriTTL* entry)
 
 int iSQueuePriTTL::ClearAllEntries()
 {
-	for (::std::list< ::iSQueueEntryPriTTL*>::iterator it = m_entries.begin(); it != m_entries.end();)
+	for (std::list< iSQueueEntryPriTTL*>::iterator it = m_entries.begin(); it != m_entries.end();)
 	{
-		::iSQueueEntryPriTTL* const entry = *it;
+		iSQueueEntryPriTTL* const entry = *it;
 		it = m_entries.erase(it);
 		if (entry != 0)
 		{

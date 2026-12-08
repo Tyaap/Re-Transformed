@@ -1,50 +1,55 @@
 // A render context holds a stack of sixteen viewports (SlRenderContext::m_viewports) and the
 // index of the current one (m_viewportDepth).
-//
-// the library is built for UNICODE: the render thread's wake event is made with CreateEventW
-// (SlEventSlow::Create)
 #define UNICODE
 #define _UNICODE
-#include "SlRender/Common/SlRenderer.h"
+#include "SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlTextureRegistration.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRenderEventCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSemaphoreSlow.h"
+#include "SlCore/Common/SlSemaphoreSlow.h"
 #include "SlThreadScratch.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
-#include <string.h>
-#include <windows.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlRenderCommand.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRendererStatics.h"
 #include "SlDisplay.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "SlRender/Common/SlMaterial2.h"
-#include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include <d3d9.h>
+#include "SlMaterial2.h"
+#include "SlVertexDeclaration.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMaterialRegistration.h"
 #include "SlRender/PcDx9/SlRenderStateManager_Platform.h"
 #include "SlDefaultTextureEntry.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRenderStateManager.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
-#include "SlRender/Common/SlRenderAllocator.h"
+#include "SlRenderAllocator.h"
+#include <string.h>
+#include <windows.h>
+#include <d3d9.h>
+
+long g_SlRenderer_mainThreadSyncCount;  // 0x00E9A8D8
+int g_SlRenderer_displayReady;  // 0x00E9A8C8
+int g_SlRenderer_Initialised;  // 0x00E9A8CC (set by SlRenderer::Init)
+int g_SlRenderer_closing;  // 0x00E9A8D0
+int g_SlRenderer_initialised;  // 0x00E9A8D4  Guessed: the name.
+DWORD g_SlRenderer_renderThreadId;  // 0x00E9A910 the render thread's id
+unsigned int g_AppliedState[4];  // 0x00E990E8
 
 SlViewport* SlRenderer::GetCurrentViewport(SlRenderContext& context)
 {
 	return &context.m_viewports[context.m_viewportDepth];
 }
 
-// PushViewport: below the limit of 15 the viewport becomes the next one on the stack and the
+// below the limit of 15 the viewport becomes the next one on the stack and the
 // device's viewport is set from it.
 void SlRenderer::PushViewport(SlRenderContext& context, const SlViewport& viewport)
 {
-	if (context.m_viewportDepth < 0xF)
+	if (context.m_viewportDepth < 15)
 	{
 		++context.m_viewportDepth;
 		SlViewport& entry = context.m_viewports[context.m_viewportDepth];
@@ -72,12 +77,11 @@ void SlRenderer::PopViewport(SlRenderContext& context)
 	SlRenderer_Platform::SetViewport(context, context.m_viewports[context.m_viewportDepth]);
 }
 
-int SlRenderer::ms_bExitThread;                                              // 0x00E98FFC (0 from SlRenderer::Init)
+int SlRenderer::ms_bExitThread;  // 0x00E98FFC (0 from SlRenderer::Init)
 
 // The render thread's last task: the assets the context still holds and the render targets it has
 // set are let go, the render device (its listener map and node pool) is deleted, and the resources
-// still alive are reported. The device's teardown is inlined; the unwind funclets keep out-of-line
-// copies of the node storage's destructor and of the map's base destructor.
+// still alive are reported.
 void SlRenderer::RenderTaskShutdown(SlRenderContext& context, void*)
 {
 	ClearAssetReferences(context);
@@ -93,23 +97,21 @@ void SlRenderer::RenderTaskShutdown(SlRenderContext& context, void*)
 	SlResource_ReportAllocated();
 }
 
-SlInterlockedS32 SlRenderer::ms_uiRenderTaskWrite;                                // 0x00EBEF30
-char* volatile SlRenderer::ms_pRenderTasksWrite;                                // 0x00E99004
-char* volatile SlRenderer::ms_pRenderTasksRead;                                // 0x00E99008
-char* SlRenderer::ms_pRenderTasksEnd;                                                  // 0x00E9900C
-char* SlRenderer::ms_pRenderTasksStart;                                                // 0x00E99010
-SlInterlockedS32 SlRenderer::ms_uiWaitEvent;                                // 0x00EBEF34
-SlInterlockedS32 SlRenderer::ms_uiMakingDecision;                                   // 0x00EBEF38
+SlInterlockedS32 SlRenderer::ms_uiRenderTaskWrite;  // 0x00EBEF30
+char* volatile SlRenderer::ms_pRenderTasksWrite;  // 0x00E99004
+char* volatile SlRenderer::ms_pRenderTasksRead;  // 0x00E99008
+char* SlRenderer::ms_pRenderTasksEnd;  // 0x00E9900C
+char* SlRenderer::ms_pRenderTasksStart;  // 0x00E99010
+SlInterlockedS32 SlRenderer::ms_uiWaitEvent;  // 0x00EBEF34
+SlInterlockedS32 SlRenderer::ms_uiMakingDecision;  // 0x00EBEF38
 // The frame handshake: the main thread queues a sync task and waits for the render thread to
-// reach it; each then lets the other go on (the original's names, ms_tMainThreadSemaphore and
-// ms_tRenderThreadSemaphore).
-SlSemaphoreSlow SlRenderer::ms_tRenderThreadSemaphore;            // 0x00EBEF3C
-SlSemaphoreSlow SlRenderer::ms_tMainThreadSemaphore;              // 0x00EBEF48
+// reach it; each then lets the other go on.
+SlSemaphoreSlow SlRenderer::ms_tRenderThreadSemaphore;  // 0x00EBEF3C
+SlSemaphoreSlow SlRenderer::ms_tMainThreadSemaphore;  // 0x00EBEF48
 
-SlRenderContext SlRenderer::ms_tRenderContext;                         // 0x00EBEF60
-SlMutex SlRenderer::ms_tTaskMutex;                              // 0x00EBFF60
-long g_SlRenderer_mainThreadSyncCount;                               // 0x00E9A8D8
-ISlRenderEventCallback* SlRenderer::ms_pEventCallbacks[kSlRenderEvent_Count];   // 0x00E98FD8
+SlRenderContext SlRenderer::ms_tRenderContext;  // 0x00EBEF60
+SlMutex SlRenderer::ms_tTaskMutex;  // 0x00EBFF60
+ISlRenderEventCallback* SlRenderer::ms_pEventCallbacks[kSlRenderEvent_Count];  // 0x00E98FD8
 
 // every callback of the event's list told, with the context and itself
 void SlRenderer::TriggerEvent(SlRenderContext& context, SlRenderEvent event)
@@ -177,7 +179,7 @@ void SlRenderer::FlushQueue(unsigned int flushPrims)
 // that sends the render thread back to the start. Every queued command is counted and wakes the
 // render thread when it sleeps. Commands are written under the command lock.
 //
-// the render thread restarts at the start of the ring (0x004416B0)
+// the render thread restarts at the start of the ring
 void SlRenderer::TaskBufferWrap(SlRenderContext&, void*)
 {
 	SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksStart;
@@ -254,7 +256,7 @@ void SlRenderer::QueueFunctionTask(SlRenderTaskFn function, const void* payload,
 {
 	SlRenderer::ms_tTaskMutex.Lock();
 	const unsigned int payloadSize = (size + 0xF) & ~0xFu;
-	SlRenderCommand* const command = static_cast<SlRenderCommand*>(SlRenderer::TaskQueueAlloc(payloadSize + 0x10));
+	SlRenderCommand* const command = static_cast<SlRenderCommand*>(SlRenderer::TaskQueueAlloc(payloadSize + sizeof(SlRenderCommand)));
 	void* copy = const_cast<void*>(payload);
 	if (payloadSize != 0)
 	{
@@ -264,12 +266,12 @@ void SlRenderer::QueueFunctionTask(SlRenderTaskFn function, const void* payload,
 	command->m_pData = 0;
 	command->m_function.m_pTask = function;
 	command->m_pPayload = copy;
-	command->m_size = payloadSize + 0x10;
+	command->m_size = payloadSize + sizeof(SlRenderCommand);
 	RenderCommand_Submit(copy);
 }
 
-SlEventSlow SlRenderer::ms_tRenderEvent;                                     // 0x00EBFF7C  set when the render thread has work
-unsigned int SlRenderer::ms_uiRenderTaskRead;               // 0x00E99000
+SlEventSlow SlRenderer::ms_tRenderEvent;  // 0x00EBFF7C  set when the render thread has work
+unsigned int SlRenderer::ms_uiRenderTaskRead;  // 0x00E99000
 
 // The render thread: it marks itself in its thread local kind, then runs the commands of the ring
 // until the renderer shuts down. A command's function gets the render context and the payload, and
@@ -308,11 +310,7 @@ unsigned int SlRenderer::RenderThread(void*)
 	return 0;
 }
 
-int g_SlRenderer_displayReady;                                       // 0x00E9A8C8
-int g_SlRenderer_Initialised;                                        // 0x00E9A8CC (set by SlRenderer::Init)
-int g_SlRenderer_closing;                                            // 0x00E9A8D0
-int g_SlRenderer_initialised;                                      // 0x00E9A8D4  Guessed: the name.
-SlThread_Platform SlRenderer::ms_tThread;                                  // 0x00BC1B64 the render thread
+SlThread_Platform SlRenderer::ms_tThread;  // 0x00BC1B64 the render thread
 
 // The renderer's end: the platform's and the display's shutdown run as tasks and are waited for, the
 // render thread gets its last task and is woken and waited for; then its ring and its handles go.
@@ -380,12 +378,12 @@ void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlS
 // Binding the empty target makes the next real one rebind whatever it holds.
 void SlRenderer::InvalidateCurrentRenderTarget(SlRenderContext& context)
 {
-	static const SlRenderTarget s_none;   // 0x00EECAB0
+	static const SlRenderTarget s_none;  // 0x00EECAB0
 	SetRenderTarget(context, s_none, 0, 0);
 }
 
-SlResPtr<SlVertexDeclaration> SlRenderer::ms_pClearVertexDeclaration;   // 0x00EBEF5C the clear quad's vertices
-SlResPtr<SlMaterial2> SlRenderer::ms_pClearMaterial;                   // 0x00EBFF84 "clearfp.material"
+SlResPtr<SlVertexDeclaration> SlRenderer::ms_pClearVertexDeclaration;  // 0x00EBEF5C the clear quad's vertices
+SlResPtr<SlMaterial2> SlRenderer::ms_pClearMaterial;  // 0x00EBFF84 "clearfp.material"
 
 void SlRenderer::ClearAssetReferences(SlRenderContext& context)
 {
@@ -414,7 +412,6 @@ void SlRenderer::SetupClearPoly(SlRenderContext& context, void*)
 
 // The same targets again (unless forced) only change the viewport: the given one, or the whole of the
 // target. No targets at all change nothing. The context remembers what was set.
-
 void SlRenderer::SetRenderTarget(SlRenderContext& context, const SlRenderTarget& target, const SlViewport* viewport, unsigned int force)
 {
 	if (SlRenderTarget_Equal(target, context.m_renderTarget) != 0 && force == 0)
@@ -446,18 +443,16 @@ void SlRenderer::SetRenderTarget(SlRenderContext& context, const SlRenderTarget&
 	SlRenderTarget_Assign(context.m_renderTarget, target);
 }
 
-// the member-by-member assignment of one render target to another (a descriptive name)
+// the member-by-member assignment of one render target to another
 void __stdcall SlRenderTarget_Assign(SlRenderTarget& destination, const SlRenderTarget& source)
 {
 	destination = source;
 }
 
-int SlRenderer::ms_bRequestFlipH;                                                      // 0x00E9A8DC (set while a window flagged 0x400000 renders)
+int SlRenderer::ms_bRequestFlipH;  // 0x00E9A8DC (set while a window flagged 0x400000 renders)
 
-DWORD g_SlRenderer_renderThreadId;                                  // 0x00E9A910 the render thread's id
-// SlRenderStateManager::ms_tDefaultState (the original's name): the first render state
+// SlRenderStateManager::ms_tDefaultState: the first render state
 SlRenderStateBlock SlRenderStateManager::ms_tDefaultState = { 0x1C008010, 0x8003DF00, 0x0FFE01FE, 0 };  // 0x00BC1320
-unsigned int g_AppliedState[4];                              // 0x00E990E8
 
 // The init command, on the render thread: nothing bound and every stage back to clamped linear
 // filtering, the render device with room for its listeners, the thread's scratch, the device itself,
@@ -470,12 +465,12 @@ void SlRenderer_RenderTaskInit(SlRenderContext& context, void* payload)
 		command->m_callback(context, command);
 	}
 	SlSamplerState sampler;
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
-	sampler.SetAddressW(2);
-	sampler.SetMinFilter(2);
-	sampler.SetMagFilter(2);
-	sampler.SetMipFilter(2);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
+	sampler.SetAddressW(SlTextureAddress_Clamp);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
 	sampler.SetMaxAnisotropy(0);
 	sampler.SetSrgb(0);
 	sampler.SetMipLodBias(0);
@@ -546,9 +541,9 @@ void SlRenderer_RenderTaskInit(SlRenderContext& context, void* payload)
 	SlRenderer::SetupClearPoly(context, 0);
 }
 
-void* (*g_SlRenderer_gpuAllocLow)(unsigned int size, unsigned int alignment);    // 0x00EBEF18 the GPU blocks' allocator
-void* (*g_SlRenderer_gpuAllocHigh)(unsigned int size, unsigned int alignment);   // 0x00EBEF1C
-void (*g_SlRenderer_gpuFree)(void* memory);                              // 0x00EBEF20
+void* (*g_SlRenderer_gpuAllocLow)(unsigned int size, unsigned int alignment);  // 0x00EBEF18 the GPU blocks' allocator
+void* (*g_SlRenderer_gpuAllocHigh)(unsigned int size, unsigned int alignment);  // 0x00EBEF1C
+void (*g_SlRenderer_gpuFree)(void* memory);  // 0x00EBEF20
 
 // The renderer started from the main thread: the allocators given, the command ring, the handshakes, the
 // render thread and the init command it runs first. It is ready when the queue has gone through.
@@ -574,11 +569,11 @@ void SlRenderer::Init(SlRendererInitParams& params, SlDisplayInitParams& display
 		g_SlRenderer_gpuFree = gpuAllocator->m_pFree;
 	}
 	SlRenderer::ms_bExitThread = 0;
-	SlRenderer::ms_pRenderTasksWrite = static_cast<char*>(g_SlRenderAllocator.Alloc(params.m_commandRingSize, 0x10));
-	SlRenderer::ms_pRenderTasksEnd = SlRenderer::ms_pRenderTasksWrite + params.m_commandRingSize - 0x18;
+	SlRenderer::ms_pRenderTasksStart = static_cast<char*>(g_SlRenderAllocator.Alloc(params.m_commandRingSize, 16));
+	SlRenderer::ms_pRenderTasksEnd = SlRenderer::ms_pRenderTasksStart + params.m_commandRingSize - 24;
+	SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksStart;
+	SlRenderer::ms_pRenderTasksWrite = SlRenderer::ms_pRenderTasksStart;
 	SlRenderer::ms_uiRenderTaskRead = 0;
-	SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksWrite;
-	SlRenderer::ms_pRenderTasksStart = SlRenderer::ms_pRenderTasksWrite;
 	SlRenderer::ms_uiRenderTaskWrite.Set(0);
 	SlRenderer::ms_uiWaitEvent.Set(0);
 	SlRenderer::ms_uiMakingDecision.Set(0);

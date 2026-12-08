@@ -1,6 +1,4 @@
 // CRI DCT: the floating point (FSRI) inverse transform.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 #include <math.h>
@@ -8,25 +6,23 @@
 #include <string.h>
 #include <xmmintrin.h>
 
-// The doubles after mpv_vlc's DCT code tables (0x00A5E8B8: 0.3536, 0.4904) are the inverse transform's,
-// folded into its init.
 extern "C"
 {
 	void criDct_Init();
 	void criDct_Transform(void* in, void* out);
 	const char* criDct_InitVersion();
 
-	unsigned int* g_mpvlib_QuantMatrix;                              // 0x00DF9098
+	unsigned int* g_mpvlib_QuantMatrix;  // 0x00DF9098
 	extern const unsigned int g_mpvlib_DefaultQuantMatrix[0x14] = {
 		0x3FB504F3u, 0x3FB504F3u, 0x3FB504F3u, 0x3FB504F3u, 0x40273D75u, 0x40273D75u, 0x40273D75u, 0x40273D75u,
 		0x3FB504F3u, 0x3FB504F3u, 0x3FB504F3u, 0x3FB504F3u, 0x3F8A8BD4u, 0x3F8A8BD4u, 0x3F8A8BD4u, 0x3F8A8BD4u,
 		0x3F43EF15u, 0x3F43EF15u, 0x3F43EF15u, 0x3F43EF15u
-	};            // 0x00A5E8F8
-	const char* g_mpvlib_DctVersion;                                 // 0x00DF909C
+	};  // 0x00A5E8F8
+	const char* g_mpvlib_DctVersion;  // 0x00DF909C
 	// the matrix's memory, aligned to 16 bytes at run time (read as four-float vectors with aligned loads, FsriTransform)
-	unsigned char g_mpvlib_QuantMatrixStorage[0x60];                 // 0x00DF90A0
-	double g_mpvlib_IdctScales[8][8];                                // 0x00DF9100
-	__declspec(align(16)) float g_mpvlib_IdctBasis[0x40][0x40];                            // 0x00DF9300
+	unsigned char g_mpvlib_QuantMatrixStorage[0x60];  // 0x00DF90A0
+	double g_mpvlib_IdctScales[8][8];  // 0x00DF9100
+	__declspec(align(16)) float g_mpvlib_IdctBasis[0x40][0x40];  // 0x00DF9300
 
 	// each coefficient's scale is the product of its row's and its column's (the cosines of the DCT)
 	void mpvlib_InitIdct()
@@ -56,7 +52,7 @@ extern "C"
 		memset(table, 0, sizeof(MpvSliceState));
 	}
 
-	// the zigzag position of a coefficient (in EAX; it never exceeds 255)
+	// the zigzag position of a coefficient (it never exceeds 255)
 	int seq2dctfsir(int coefficient)
 	{
 		const int column = coefficient % 8;

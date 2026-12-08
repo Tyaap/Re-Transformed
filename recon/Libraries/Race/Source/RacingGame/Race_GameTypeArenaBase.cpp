@@ -1,8 +1,7 @@
 #include "ArenaObject.inl"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "ArenaCollisionListener.h"
-
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeCaptureChao.h"
+#include "Race_GameTypeCaptureChao.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeArenaBase.h"
 #include "Libraries/Race/Source/Racer.h"
@@ -10,19 +9,16 @@
 #include "SeRender/Common/SeEntity.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "GameStringHashes.h"
-#include <math.h>
 #include "Libraries/Navigation/Game/Source/NavPath.h"
 #include "Libraries/Navigation/Game/Source/NavAStar.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/Race_GameTypeFree.h"
 #include "Libraries/Race/Source/Race_GameTypeRace.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
@@ -31,13 +27,15 @@
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
 #include "Libraries/Race/Source/NetCollisionManager.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
 class SlBody;
 
@@ -48,7 +46,7 @@ namespace
 	const unsigned int kNearestStart = 3;
 	const unsigned int kRayFlags = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Unknown200;
 	const float kReached = 1.0f;
-	const __declspec(align(16)) float kRayLift[4] = { 0.0f, 0.5f, 0.0f, 0.0f };    // 0x00A34350: the ray starts half a unit up
+	const __declspec(align(16)) float kRayLift[4] = { 0.0f, 0.5f, 0.0f, 0.0f };  // 0x00A34350: the ray starts half a unit up
 }
 
 // the point the object is heading for now
@@ -128,10 +126,8 @@ int Race_GameTypeArenaBase::EnableGameNodes(unsigned int enable)
 	return 1;
 }
 
-// CreateCollisionInternal sets the phantom up: its filter (0xFFFF00FF), its name "ArenaObjectCollision", its
-// user data (the object), unless the object is active with a collision group (not 0xFFFF) the group mask
-// (0x4000) and layer (16) are the defaults; the shape takes mask 0x4000 and layer 16; the phantom's owner is
-// the object, it follows the entity's matrix unless that is overridden, and it joins the collision world.
+// the phantom and its shape take the arena collision type and collide with racers; it is named ArenaObjectCollision,
+// its user data is the object, it follows the entity's matrix unless that is overridden, and it joins the collision world.
 void ArenaObject::CreateCollisionInternal()
 {
 	m_phantom.m_debugColour = SlColourStatic<SlColourRGBA>::MAGENTA.m_packed;
@@ -214,7 +210,6 @@ void ArenaNavObject::CalculateRoute(SlSimdMath::SlVector4& from, SlSimdMath::SlV
 {
 	m_goal = to;
 	m_hasRoute = 0;
-	// reached through a reference: the nearest-node queries stay virtual
 	NavigablePathInstance& navPath = NavigablePathInstance::s_NavPath;
 	if (navPath.m_pPath != 0)
 	{
@@ -250,11 +245,11 @@ void ArenaNavObject::SetTarget(Racer* racer, SlSimdMath::SlVector4& from, float 
 	m_hasTarget = 1;
 }
 
-// CreateCollision: a sphere trigger shape of the given radius becomes the phantom's shape, then
+// a sphere trigger shape of the given radius becomes the phantom's shape, then
 // the phantom is set up.
 void ArenaObject::CreateCollision(float radius)
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeSphere), 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeSphere), 16);
 	SlCollShapeSphere* const shape = new (memory) SlCollShapeSphere();
 	shape->m_radius = radius;
 	m_phantom.SetShape(shape);
@@ -274,7 +269,6 @@ ArenaNavObject::ArenaNavObject()
 
 // The navigation's destructor: its line of sight ray leaves the collision world and is
 // destroyed; then its route points (m_path) go.
-
 ArenaNavObject::~ArenaNavObject()
 {
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_ray);
@@ -370,7 +364,6 @@ void ArenaObject::Destroy()
 // (-1), the phantom matrix not overridden; the words cleared. The destructor undoes Destroy's work again (the
 // entity leaves the graph, the phantom leaves the collision world, each twice), the network
 // forgets the listener, and the members go.
-
 ArenaObject::ArenaObject()
 {
 	m_spawnA = -1;
@@ -394,12 +387,11 @@ ArenaObject::~ArenaObject()
 	}
 }
 
-// Create: the old entity leaves the graph and the phantom the collision world; the object keeps
+// the old entity leaves the graph and the phantom the collision world; the object keeps
 // its mode, type and transform bit, and with an entity takes it: the bit becomes the entity's
 // first transform flag and the entity is placed (world and local, identity rotation) at the
 // position. The spawn index is kept with no second index and a cleared third.
-
-void ArenaObject::Create(Race_GameTypeBase* mode, SePtr<SeInstanceEntityNode > entity, SlSimdMath::SlVector4& position, int spawn,
+void ArenaObject::Create(Race_GameTypeBase* mode, SePtr<SeInstanceEntityNode> entity, SlSimdMath::SlVector4& position, int spawn,
 	int type, unsigned int transformBit)
 {
 	if (m_entity.Get() != 0)
@@ -428,12 +420,7 @@ void ArenaObject::Create(Race_GameTypeBase* mode, SePtr<SeInstanceEntityNode > e
 	node->SignalDirty();
 	node = m_entity.Get();
 	matrix.Store(node->m_local);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 	m_spawnA = spawn;
 	m_spawnC = 0;
 	m_spawnB = -1;

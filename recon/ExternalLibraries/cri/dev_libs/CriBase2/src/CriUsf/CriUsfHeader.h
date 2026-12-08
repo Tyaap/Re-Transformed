@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
-// Hand-written. A USF chunk's header as criUsfCmn_ParseUsfHeaderStd (cri_usfcmn.cpp) reads it
+
+// A USF chunk's header as criUsfCmn_ParseUsfHeaderStd (cri_usfcmn.cpp) reads it
 // from the big-endian chunk (0x24 bytes): its ID, its size (after these 8 bytes), the header's
 // size, the padding at its end, the channel, the type (low 2 bits of byte 0xF; 0 data, 1 header,
 // 2 end, ...), its high bits, then four words (the time and its unit first, as the players use
@@ -42,12 +43,12 @@ struct CriUsfContents
 // (crimvply_GetContents reads it; the three times are sign-extended to 64 bits)
 struct CriUsfSubtitle
 {
-	unsigned int m_channel;             // +0x00
-	int m_timeUnit;                     // +0x04
-	int m_time;                         // +0x08
-	int m_duration;                     // +0x0C
-	unsigned int m_size;                // +0x10
-	unsigned char m_text[1];            // +0x14 (m_size bytes)
+	unsigned int m_channel;  // +0x00
+	int m_timeUnit;  // +0x04
+	int m_time;  // +0x08
+	int m_duration;  // +0x0C
+	unsigned int m_size;  // +0x10
+	unsigned char m_text[1];  // +0x14 (m_size bytes)
 };
 
 extern "C" unsigned int criUsfCmn_ParseUsfHeaderStd(const unsigned char* data, unsigned int len, CriUsfHeader* header);  // 0x00901525 (cri_usfcmn.cpp)

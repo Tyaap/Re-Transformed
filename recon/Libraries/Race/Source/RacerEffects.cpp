@@ -12,30 +12,29 @@
 #include "Inventory.h"
 #include "ManagedParticleSystem.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerEffects.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/RacerTransformService.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
-
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "ServiceList.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "World.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "ServiceHash.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include "Libraries/Race/Source/RacingGame/SurfaceType.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/RacingGame/SurfaceType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // Everything the racer shows, made when its models are there: what already exists is kept. The
 // sound events, the contrails at the model's Contrail_NN nodes, the jets at its Jet_NN nodes, the
@@ -162,7 +161,7 @@ void RacerEffects::DisableWaterEffects()
 }
 
 // the transformation's effect for the pair of drive modes
-void RacerEffects::StartTransformEffect(::eDriveMode from, ::eDriveMode to)
+void RacerEffects::StartTransformEffect(eDriveMode from, eDriveMode to)
 {
 	GameEffectTransform* const transform = m_pTransform;
 	if (transform == 0)
@@ -171,35 +170,35 @@ void RacerEffects::StartTransformEffect(::eDriveMode from, ::eDriveMode to)
 	}
 	switch (from)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		switch (to)
 		{
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			transform->TriggerTransformEffect(3);
 			break;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			transform->TriggerTransformEffect(0);
 			break;
 		}
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		switch (to)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			transform->TriggerTransformEffect(2);
 			break;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			transform->TriggerTransformEffect(4);
 			break;
 		}
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		switch (to)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			transform->TriggerTransformEffect(5);
 			break;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			transform->TriggerTransformEffect(1);
 			break;
 		}
@@ -329,29 +328,29 @@ void RacerEffects::DisableAirEffects()
 }
 
 // the old mode's effects stop and the new mode's start
-void RacerEffects::EffectsTransform(::eDriveMode to, ::eDriveMode from)
+void RacerEffects::EffectsTransform(eDriveMode to, eDriveMode from)
 {
 	switch (from)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		DisableLandEffects();
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		DisableAirEffects();
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		DisableWaterEffects();
 		break;
 	}
 	switch (to)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		EnableLandEffects();
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		EnableAirEffects();
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		EnableWaterEffects();
 		break;
 	}
@@ -376,11 +375,11 @@ void RacerEffects::DoRespot()
 void RacerEffects::UpdateEffects(float dt)
 {
 	Racer* const racer = m_pRacer;
-	if (racer == 0 || racer->m_models[::eVehicleType_Plane].m_pEntity.Get() == 0 || racer->m_models[::eVehicleType_Car].m_pEntity.Get() == 0)
+	if (racer == 0 || racer->m_models[eVehicleType_Plane].m_pEntity.Get() == 0 || racer->m_models[eVehicleType_Car].m_pEntity.Get() == 0)
 	{
 		return;
 	}
-	if (racer->m_driveMode == ::eDriveMode_Plane)
+	if (racer->m_driveMode == eDriveMode_Plane)
 	{
 		GameEffect* const stuntA = m_pStuntEffectA;
 		if (racer->GetIsPerformingStunt() != 0)
@@ -540,8 +539,8 @@ void RacerEffects::InitEffects()
 	{
 		return;
 	}
-	SeInstanceTransformNode* const mainEntity = m_pRacer->m_models[::eVehicleType_Plane].m_pEntity.Get();
-	SeInstanceTransformNode* const rootEntity = m_pRacer->m_models[::eVehicleType_Car].m_pEntity.Get();
+	SeInstanceTransformNode* const mainEntity = m_pRacer->m_models[eVehicleType_Plane].m_pEntity.Get();
+	SeInstanceTransformNode* const rootEntity = m_pRacer->m_models[eVehicleType_Car].m_pEntity.Get();
 	if (mainEntity == 0 || rootEntity == 0)
 	{
 		return;
@@ -584,7 +583,7 @@ void RacerEffects::InitEffects()
 			SePtr<SeNodeBase> found;
 			found = SeApp::ms_pSingleton->FindNodeByName(name, 1, 1);
 			const SePtr<SeInstanceNode> jet = mainEntity->FindChildWithTag(name);
-			GameEffectAirEngine* const engine = new (0x10) GameEffectAirEngine();
+			GameEffectAirEngine* const engine = new (16) GameEffectAirEngine();
 			engine->m_pRacer = m_pRacer;
 			engine->OnInstance2(jet.Get(), "EmDefVParticleSystem_AirEngine01", "EmDefVParticleSystem_AirBoost01", "EmDefVParticleSystem_Boost_Local01", 1);
 			RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(engine);
@@ -595,7 +594,7 @@ void RacerEffects::InitEffects()
 
 	if (m_pCollisionSparks == 0)
 	{
-		GameEffectSurfaceCollision* const sparks = new (0x10) GameEffectSurfaceCollision();
+		GameEffectSurfaceCollision* const sparks = new (16) GameEffectSurfaceCollision();
 		m_pCollisionSparks = sparks;
 		sparks->OnInstance2(RaceHandler::m_pTrack->m_pEffectsNode, "EmDefVParticleSystem_COLIS_SPARKS_01", 1);
 		m_pCollisionSparks->m_pRacer = m_pRacer;
@@ -608,7 +607,7 @@ void RacerEffects::InitEffects()
 	}
 	if (m_pCollisionImpact == 0)
 	{
-		GameEffectImpactCollision* const impact = new (0x10) GameEffectImpactCollision();
+		GameEffectImpactCollision* const impact = new (16) GameEffectImpactCollision();
 		m_pCollisionImpact = impact;
 		impact->OnInstance2(RaceHandler::m_pTrack->m_pEffectsNode, "EmDefVParticleSystem_COLIS_IMPACT_01", 1);
 		m_pCollisionImpact->m_pRacer = m_pRacer;
@@ -624,7 +623,7 @@ void RacerEffects::InitEffects()
 	SlSimdMath::SlVec(0.0f, 0.0f, -5.0f, 0.0f).Store(dustPosition);
 	if (m_pAirDust == 0)
 	{
-		GameEffectAirDust* const dust = new (0x10) GameEffectAirDust();
+		GameEffectAirDust* const dust = new (16) GameEffectAirDust();
 		dust->OnInstance(RaceHandler::m_pTrack->m_pEffectsNode, "EmDefVParticleSystem_AirDust01", 0, 1);
 		dust->SetParticleSystemWorldTransform(dustPosition, 0);
 		dust->m_pRacer = m_pRacer;
@@ -640,9 +639,9 @@ void RacerEffects::InitEffects()
 	}
 
 	// only a car has a body at its first model
-	if (m_pRacer->m_models[::eVehicleType_Car].m_pBody != 0 && m_pLandEffectCC == 0)
+	if (m_pRacer->m_models[eVehicleType_Car].m_pBody != 0 && m_pLandEffectCC == 0)
 	{
-		GameEffectCarTyreSmoke* const smoke = new (0x10) GameEffectCarTyreSmoke();
+		GameEffectCarTyreSmoke* const smoke = new (16) GameEffectCarTyreSmoke();
 		smoke->SetModifierMinMax(0, 5.0f, 15.0f, 0.5f, 1.0f);
 		smoke->InstanceSystem(static_cast<SeInstanceNode*>(rootEntity->GetParent().Get()), "EmDefVParticleSystem_SurfaceTypes_HD", "EmDefVParticleEmitter_SurfaceTypes_HD", 4);
 		if (smoke->m_surfaceCount < kSmokeSurfaceCapacity)
@@ -706,13 +705,13 @@ void RacerEffects::InitEffects()
 
 	switch (m_pRacer->m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		EnableLandEffects();
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		EnableAirEffects();
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		EnableWaterEffects();
 		break;
 	}
@@ -735,7 +734,7 @@ void RacerEffects::InitEffects()
 		}
 		if (hasTransformEffect)
 		{
-			m_pTransform = new (0x10) GameEffectTransform(info);
+			m_pTransform = new (16) GameEffectTransform(info);
 			m_pTransform->m_pRacer = m_pRacer;
 			m_pTransform->Init();
 			RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(m_pTransform);
@@ -746,7 +745,7 @@ void RacerEffects::InitEffects()
 
 	if (m_pAllStar == 0)
 	{
-		m_pAllStar = new (0x10) GameEffectAllStar();
+		m_pAllStar = new (16) GameEffectAllStar();
 		m_pAllStar->m_pRacer = m_pRacer;
 		const RacerInfo* info = m_pRacer->m_pRacerInfo;
 		m_pAllStar->m_colourMul[0] = info->m_allStarEffectColourMulR;
@@ -764,7 +763,7 @@ void RacerEffects::InitEffects()
 
 	switch (m_pRacer->GetRacerTransformService()->m_model)
 	{
-	case ::eVehicleType_Boat:
+	case eVehicleType_Boat:
 		DisableLandEffects();
 		DisableAirEffects();
 		if (m_pCollisionSparks != 0)
@@ -778,7 +777,7 @@ void RacerEffects::InitEffects()
 		m_boat.ToggleBoatEffects(1);
 		m_boost.ToggleBoatEffects(1);
 		break;
-	case ::eVehicleType_Plane:
+	case eVehicleType_Plane:
 		DisableLandEffects();
 		if (m_pCollisionSparks != 0)
 		{
@@ -792,7 +791,7 @@ void RacerEffects::InitEffects()
 		m_boost.ToggleBoatEffects(0);
 		EnableAirEffects();
 		break;
-	case ::eVehicleType_Car:
+	case eVehicleType_Car:
 	default:
 		DisableAirEffects();
 		if (m_pCollisionSparks != 0)
@@ -810,7 +809,7 @@ void RacerEffects::InitEffects()
 	}
 }
 
-// The all-star effects stop: nothing to do on PC.
+// The all-star effects stop: nothing to do.
 void RacerEffects::DisableAllStarEffects()
 {
 }

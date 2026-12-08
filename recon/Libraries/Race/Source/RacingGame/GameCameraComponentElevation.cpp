@@ -1,18 +1,16 @@
-#include "Libraries/Race/Source/RacingGame/GameCameraComponentElevation.h"
+#include "GameCameraComponentElevation.h"
 #include "SlPhysics/Common/SlXML.h"
-
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "CameraApprovalViewerSubject.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 
-// The saved tuning values of this file's setup classes (the XML names are the original strings).
-
+// The saved tuning values of this file's setup classes.
 void RuCameraComponentElevationDef::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, "ElevationDef", flags, 0);
@@ -45,7 +43,6 @@ float RuCameraComponentElevationInstance::CalcOffsetElevation(const RuCameraComp
 }
 
 // The offset and the samples and history cleared.
-
 RuCameraComponentElevationInstance::RuCameraComponentElevationInstance()
 {
 	m_elevationOffset = 0.0f;
@@ -56,7 +53,7 @@ RuCameraComponentElevationInstance::RuCameraComponentElevationInstance()
 	}
 }
 
-// Update (reset first when asked): with the offset on, a racer on a racing line and a subject, the
+// with the offset on, a racer on a racing line and a subject, the
 // reference "up" is the subject's forward, flipped when it points against the current waypoint's up;
 // along the track's up (between the link's waypoints) with UseTrackDirection; with UseRacerVelocity
 // and the subject moving (above 0.1), the side between the waypoints crossed twice with the
@@ -64,7 +61,6 @@ RuCameraComponentElevationInstance::RuCameraComponentElevationInstance()
 // reference) samples the track side there against it (clamped to +-1 in m_samples); their mean
 // enters the history (the newest first) and the offset eases a tenth of the way towards the
 // history's mean.
-
 void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCameraSubject* subject, unsigned int reset,
 	const RuCameraComponentElevationDef& definition)
 {

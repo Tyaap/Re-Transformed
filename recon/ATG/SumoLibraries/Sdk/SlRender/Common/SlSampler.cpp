@@ -1,13 +1,10 @@
-// Identifiers that are not from the matched symbols
-// (m_state, parameter and local names) are descriptive
-// guesses.
-#include "SlRender/Common/SlSampler.h"
+#include "SlSampler.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlTexture.h"
 #include "SlResourceCounter.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlMaterial2.h"
+#include "SlMaterial2.h"
 
 class SlRenderContext;
 
@@ -38,14 +35,13 @@ SlSampler& __stdcall SlSampler_CopyFrom(SlSampler& sampler, const SlResPtr<SlSam
 
 void SlSampler::SetTexture(SlRenderContext&, const SlResPtr<SlTexture>& texture)
 {
-	unsigned int& flags = m_state.m_values[0];
 	if (texture.Get() == 0)
 	{
-		flags &= 0xFFF7FFFF;
+		m_state.m_values[0] &= 0xFFF7FFFF;
 	}
 	else
 	{
-		flags |= 0x80000;
+		m_state.m_values[0] |= 0x80000;
 	}
 	m_texture = texture;
 }

@@ -1,34 +1,32 @@
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
 //
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files). Members are reached by offset (AttrAt).
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "Libraries/Water/Common/WaterShader4Definition.h"
+#include "WaterShader4Definition.h"
 #include "WaterShaderUtils.h"
-#include <math.h>
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SeRender/Common/SeTexture.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "WaterManager.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Water/Common/ShaderDefinitionBase.h"
-#include "Libraries/Water/Common/AfterburnerWaterShaderDefinition.h"
-#include "Libraries/Water/Common/WaterShaderData.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
-#include "Libraries/Water/Common/WaterSceneTaskHD.h"
+#include "ShaderDefinitionBase.h"
+#include "AfterburnerWaterShaderDefinition.h"
+#include "WaterShaderData.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "WaterSceneTaskHD.h"
+#include <math.h>
 
 class SeMenu;
 
@@ -38,21 +36,19 @@ void WaterShader4DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, S
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiNormal", &m_uiNormal);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiDepthFog", &m_uiDepthFog);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFlowMap", &m_uiFlowMap);
-	{
-		SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(16, 0, 0x7FFFFFFF), &m_vFresnel, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -1000.0f;
-		child->m_type.m_fMax = 1000.0f;
-	}
-	attributes->AddChild("FlowSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_fFlowSpeed, 1, -1, -1, 0);
-	attributes->AddChild("U_Scaling", SeDataType(7, 0, 0x7FFFFFFF), &m_fUScaling, 1, -1, -1, 0);
-	attributes->AddChild("V_Scaling", SeDataType(7, 0, 0x7FFFFFFF), &m_fVScaling, 1, -1, -1, 0);
-	attributes->AddChild("Normal_UV_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_fNormalUVScale, 1, -1, -1, 0);
-	attributes->AddChild("Normal_Z_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_fNormalZScale, 1, -1, -1, 0);
-	attributes->AddChild("WhiteWater_UV_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_fWhiteWaterUVScale, 1, -1, -1, 0);
-	attributes->AddChild("WhiteWaterColour", SeDataType(17, 0, 0x7FFFFFFF), &m_vWhiteWaterColour, 1, -1, -1, 0);
-	attributes->AddChild("Sparkle_Colour", SeDataType(17, 0, 0x7FFFFFFF), &m_vSparkleColour, 1, -1, -1, 0);
+	SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_vFresnel, 1, -1, -1, 0);
+	child->m_type.m_fStep = 0.1f;
+	child->m_type.m_fScale = 1.0f;
+	child->m_type.m_fMin = -1000.0f;
+	child->m_type.m_fMax = 1000.0f;
+	attributes->AddChild("FlowSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fFlowSpeed, 1, -1, -1, 0);
+	attributes->AddChild("U_Scaling", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUScaling, 1, -1, -1, 0);
+	attributes->AddChild("V_Scaling", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVScaling, 1, -1, -1, 0);
+	attributes->AddChild("Normal_UV_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalUVScale, 1, -1, -1, 0);
+	attributes->AddChild("Normal_Z_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalZScale, 1, -1, -1, 0);
+	attributes->AddChild("WhiteWater_UV_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fWhiteWaterUVScale, 1, -1, -1, 0);
+	attributes->AddChild("WhiteWaterColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_vWhiteWaterColour, 1, -1, -1, 0);
+	attributes->AddChild("Sparkle_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_vSparkleColour, 1, -1, -1, 0);
 	attributes->AddChild("Refraction", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_vRefraction, 1, -1, -1, 0);
 	attributes->AddChild("m_vWhiteWaterParams", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_vWhiteWaterParams, 1, -1, -1, 0);
 	attributes->AddChild("m_vVelocityParams", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_vVelocityParams, 1, -1, -1, 0);
@@ -210,7 +206,7 @@ void WaterShader4DefinitionNode::SetColourShader(SlRenderContext& context)
 
 	float* const c = WaterUtils_BeginPixelConstants(m_pMaterial.Get());
 	const float time = m_fFlowSpeed * WaterUtils_MaterialTime()[0];
-	const float phase = static_cast<float>(fmod(static_cast<double>(time), 0.5));
+	const float phase = fmodf(time, 0.5f);
 	const SeInstanceCameraNode* const camera = view->m_pCamera;
 	c[0] = phase;
 	c[1] = phase + 0.5f;
@@ -242,14 +238,15 @@ void WaterShader4DefinitionNode::SetColourShader(SlRenderContext& context)
 	m_pMaterial->Set(context, m_uiFlowMap == kNoFlowMapHash ? 2 : 1, 0);
 }
 
-SlResPtr<SlMaterial2> g_WaterShader4_Material;   // 0x00EC002C
+SlResPtr<SlMaterial2> g_WaterShader4_Material;  // 0x00EC002C
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.
 void WaterShader4DefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
 	SlResourceDatabase_RegisterData(g_WaterShader4_StaticData, g_WaterShader4_StaticDataSize, g_WaterShader4_StaticData2, g_WaterShader4_StaticData2Size, &context, 0);
-	g_WaterShader4_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<22>::Calc("watershader4.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	g_WaterShader4_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<22>::Calc("watershader4.material",
+		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
 	WaterUtils_SetPassStates(state, g_WaterShader4_Material);
 	if (g_WaterShader4_Material->m_stateCount > 3)
@@ -259,28 +256,28 @@ void WaterShader4DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetMinFilter(1);
-		change.SetMagFilter(1);
-		change.SetMipFilter(1);
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetMinFilter(SlTextureFilter_Point);
+		change.SetMagFilter(SlTextureFilter_Point);
+		change.SetMipFilter(SlTextureFilter_Point);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_WaterShader4_Material->m_samplers[0], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetMinFilter(1);
-		change.SetMagFilter(1);
-		change.SetMipFilter(1);
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetMinFilter(SlTextureFilter_Point);
+		change.SetMagFilter(SlTextureFilter_Point);
+		change.SetMipFilter(SlTextureFilter_Point);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_WaterShader4_Material->m_samplers[1], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetAddressU(0);
-		change.SetAddressV(0);
+		change.SetAddressU(SlTextureAddress_Wrap);
+		change.SetAddressV(SlTextureAddress_Wrap);
 		WaterUtils_ApplySampler(g_WaterShader4_Material->m_samplers[2], change);
 	}
 	{
@@ -290,18 +287,18 @@ void WaterShader4DefinitionNode::OnCreateStaticData(SlRenderContext& context, vo
 	}
 	{
 		SlSamplerState change;
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_WaterShader4_Material->m_samplers[5], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetMinFilter(1);
-		change.SetMagFilter(1);
-		change.SetMipFilter(1);
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetMinFilter(SlTextureFilter_Point);
+		change.SetMagFilter(SlTextureFilter_Point);
+		change.SetMipFilter(SlTextureFilter_Point);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_WaterShader4_Material->m_samplers[4], change);
 	}
 }

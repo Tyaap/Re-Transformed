@@ -1,14 +1,14 @@
-// The SlModel library's resource handlers: a model, a model
-// resource and the visibility data registered with the resource database. Each handler runs its
-// task at once when it is given a render context, else queues it for the render thread.
+// The SlModel library's resource handlers: a model, a model resource and the visibility data registered with the
+// resource database. Each handler runs its task at once when it is given a render context, else queues it for the
+// render thread.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlModelRegistration.h"
 #include "SlModel.h"
-#include "ATG/SumoLibraries/Sdk/SlModel/Common/SlPvsTypes.h"
+#include "SlPvsTypes.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 
 void SlModelRegistration::Init(SlRenderContext&)
 {

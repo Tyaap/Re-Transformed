@@ -2,14 +2,11 @@
 // libraries form a chain; each has a hash table of {key, object} pairs;
 // the first table whose slot for the object's hash already holds that hash gets the object
 // pointer stored there. The object's hash is the first word of its record.
-// The table layout names are
-// descriptive (the table layout is read from the indexing: word 0 the bucket count, word 1 the
-// seed, then {key, value} pairs from word 2 with the value at word 3).
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
+// The table: word 0 the bucket count, word 1 the seed, then {key, value} pairs.
+#include "ObjectEntry.h"
 #include "QuickLookupManager.h"
-#include "SiffKeyFrame.h"
 
-QuickLookupManager g_quicklook_manager;                                   // 0x00EC1F4C
+QuickLookupManager g_quicklook_manager;  // 0x00EC1F4C
 
 void QuickLookupManager::RegisterQuickLookupLibrary(Siff::QuickLookup::Header* header)
 {

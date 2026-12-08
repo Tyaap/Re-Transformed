@@ -1,7 +1,6 @@
 // The blast weapon's setup group: WeaponSetup_BlastGroup::Serialise saves the group, three
 // surface setups (WeaponSetup_Blast: land, water, air), each in a child attribute of its own;
 // the boost step keys "Boost_Level_%u" / "Boost_Time_%u" are built in an SlStringT.
-// The XML names are the original strings.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"

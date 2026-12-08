@@ -11,10 +11,8 @@
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "SlCore/Common/SlStringT.h"
-
 #include "Libraries/Race/Source/GameManager.h"
 #include "SeCore/Common/SeClockManager.h"
-#include <stdio.h>
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/cCharacterLoader.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -23,15 +21,12 @@
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeWorkspace/Common/SeProject.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeEntity.h"
-#include <string.h>
 #include "Libraries/Race/Source/GrandPrixTournament.h"
-
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
@@ -39,13 +34,16 @@
 #include "Libraries/SumoPlatform/Common/SumoUserManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 
-extern const char* g_PodiumScene = "frontend\\podium\\podium";              // 0x00B7DB08  "frontend\\podium\\podium"
+extern const char* g_PodiumScene = "frontend\\podium\\podium";  // 0x00B7DB08  "frontend\\podium\\podium"
 extern const char* g_PodiumCharacterFormat = "fecharacters\\%s_fe\\%s_fe";  // 0x00B7DB0C  "fecharacters\\%s_fe\\%s_fe"
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), the podium scene and characters loading started, waiting for them, the 3d scene set up, the transition finished and the parts on.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), the podium scene
+	// and characters loading started, waiting for them, the 3d scene set up, the transition finished and the parts on.
 	enum
 	{
 		kPreStep_Begin = 0,
@@ -74,7 +72,7 @@ namespace
 		"se_locator_firstplace", "se_locator_secondplace", "se_locator_thirdplace", "se_locator_forthplace",
 		"se_locator_fifthplace", "se_locator_sixthplace", "se_locator_seventhplace", "se_locator_eighthplace",
 		"se_locator_ninthplace", "se_locator_tenthplace"
-	};    // 0x00B7DB24
+	};  // 0x00B7DB24
 }
 
 cGrandPrixPodium::Character::Character()
@@ -90,9 +88,9 @@ void cGrandPrixPodium::Update()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Update(false);
 	m_timer += SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime;
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if (m_timer >= kShowTime || (buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if (m_timer >= kShowTime || (buttons & cFrontEndManager::Button_Accept) != 0)
 	{
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, eFaderOptions_OverEverything);
 		NextState();
 	}
 }
@@ -112,23 +110,23 @@ void cGrandPrixPodium::PostUpdate()
 	}
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished() && EmSumoToolNode::IsFadeActive() == 0)
 	{
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 		NextState();
 	}
 }
 
 void cGrandPrixPodium::Finish()
 {
-	::cGrandPrixSelect* const select = new ::cGrandPrixSelect();
+	cGrandPrixSelect* const select = new cGrandPrixSelect();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cGrandPrixSelect", select, 3);
 }
 
-// starts loading a racer's front-end model and returns its resource name
-void cGrandPrixPodium::LoadCharacter(::cGrandPrixPodium::Character& character, const char* racer)
+// starts loading a racer's front-end model and keeps its resource name in the character
+void cGrandPrixPodium::LoadCharacter(cGrandPrixPodium::Character& character, const char* racer)
 {
 	char name[64];
-	sprintf_s(name, 0x40, g_PodiumCharacterFormat, racer, racer);
-	g_pResourceManager->LoadResource(SlStringT<char>(name), ::eResourceType_SumoEngine, false);
+	sprintf_s(name, sizeof(name), g_PodiumCharacterFormat, racer, racer);
+	g_pResourceManager->LoadResource(SlStringT<char>(name), eResourceType_SumoEngine, false);
 	character.m_resourceName = name;
 }
 
@@ -145,24 +143,22 @@ void cGrandPrixPodium::ClearData()
 		}
 		g_pResourceManager->UnloadResource(character.m_resourceName);
 	}
-	// (cGrandPrixPodium::UnloadCharacter: the front-end lighting is set back)
+	// the front-end lighting is set back
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ResetLighting(0);
 }
 
 cGrandPrixPodium::cGrandPrixPodium()
 {
-	// (the twelve character records are constructed here: an empty name and no node)
 	m_timer = 0.0f;
 }
 
 cGrandPrixPodium::~cGrandPrixPodium()
 {
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-	// (the character records are destroyed here: each releases its node and frees its name)
 }
 
 // 0x008C7C10 folded into cCharacterLoader::FindDefBySubString on PC (identical code)
-SePtr<SeDefinitionNode > cGrandPrixPodium::FindDefBySubString(SeProject* project, const char* text)
+SePtr<SeDefinitionNode> cGrandPrixPodium::FindDefBySubString(SeProject* project, const char* text)
 {
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&project->m_files.m_count, 0)); ++i)
 	{
@@ -176,16 +172,16 @@ SePtr<SeDefinitionNode > cGrandPrixPodium::FindDefBySubString(SeProject* project
 				const char* const name = node->GetName();
 				if (strstr(name, text) != 0)
 				{
-					return SePtr<SeDefinitionNode >(definition);
+					return SePtr<SeDefinitionNode>(definition);
 				}
 			}
 		}
 	}
-	return SePtr<SeDefinitionNode >();
+	return SePtr<SeDefinitionNode>();
 }
 
 // 0x008C7D00 folded into cCharacterLoader::FindDefByTag on PC (identical code)
-SePtr<SeDefinitionNode > cGrandPrixPodium::FindDefByTag(SeProject* project, const char* tag)
+SePtr<SeDefinitionNode> cGrandPrixPodium::FindDefByTag(SeProject* project, const char* tag)
 {
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&project->m_files.m_count, 0)); ++i)
 	{
@@ -195,11 +191,11 @@ SePtr<SeDefinitionNode > cGrandPrixPodium::FindDefByTag(SeProject* project, cons
 			const char* const nodeTag = node->GetTag();
 			if (_stricmp(nodeTag, tag) == 0)
 			{
-				return SePtr<SeDefinitionNode >(static_cast<SeDefinitionNode*>(node));
+				return SePtr<SeDefinitionNode>(static_cast<SeDefinitionNode*>(node));
 			}
 		}
 	}
-	return SePtr<SeDefinitionNode >();
+	return SePtr<SeDefinitionNode>();
 }
 
 // A character (or a driver in a car) at its place on the podium, playing an animation of its own
@@ -209,13 +205,13 @@ void cGrandPrixPodium::PlayAnimation(SeProject* project, SeInstanceNode* node, c
 	SlStringT<char> skeletonName;
 	SlStringT<char> streamName;
 	skeletonName.Sprintf("se_entity_%s_skeleton.model", character);
-	const SePtr<SeGraphNode > skeleton(node->FindNodeByName(skeletonName.AsChar()).Get());
+	const SePtr<SeGraphNode> skeleton(node->FindNodeByName(skeletonName.AsChar()).Get());
 	if (skeleton.Get() != 0)
 	{
 		skeleton.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
 	}
 	streamName.Sprintf("se_anim_stream_%s|%s", character, animation);
-	SePtr<SeGraphNode > animator;
+	SePtr<SeGraphNode> animator;
 	if (node->DerivesFrom(SeInstanceAnimatorNode::m_SE_RTTI) != 0)
 	{
 		animator = node;
@@ -228,12 +224,12 @@ void cGrandPrixPodium::PlayAnimation(SeProject* project, SeInstanceNode* node, c
 	{
 		return;
 	}
-	const SePtr<SeDefinitionNode > definition(FindDefByTag(project, streamName.AsChar()).Get());
+	const SePtr<SeDefinitionNode> definition(FindDefByTag(project, streamName.AsChar()).Get());
 	if (definition.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeInstanceNode > instance(definition->Instance(0, static_cast<SeInstanceNode*>(animator.Get()), 1).Get());
+	const SePtr<SeInstanceNode> instance(definition->Instance(0, static_cast<SeInstanceNode*>(animator.Get()), 1).Get());
 	SeInstanceAnimationStreamNode* const stream = static_cast<SeInstanceAnimationStreamNode*>(instance.Get());
 	if (stream != 0)
 	{
@@ -255,14 +251,14 @@ void cGrandPrixPodium::AttachCar(int, int, void*, Character* record, const char*
 	}
 	SlStringT<char> carPath;
 	carPath.Sprintf(gCarNodeName, carName);
-	const SePtr<SeDefinitionNode > carDefinition(FindDefBySubString(project, carPath.AsChar()).Get());
+	const SePtr<SeDefinitionNode> carDefinition(FindDefBySubString(project, carPath.AsChar()).Get());
 	if (carDefinition.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeNodeBase > root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
-	const SePtr<SeGraphNode > parent(static_cast<SeGraphNode*>(root.Get())->FindNodeByName(locator).Get());
-	const SePtr<SeInstanceNode > car(carDefinition->Instance(0, static_cast<SeInstanceNode*>(parent.Get()), 1).Get());
+	const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
+	const SePtr<SeGraphNode> parent(static_cast<SeGraphNode*>(root.Get())->FindNodeByName(locator).Get());
+	const SePtr<SeInstanceNode> car(carDefinition->Instance(0, static_cast<SeInstanceNode*>(parent.Get()), 1).Get());
 	record->m_node = SePtr<SeGraphNode>(car.Get());
 	if (car.Get() == 0 || noDriver != 0)
 	{
@@ -270,17 +266,17 @@ void cGrandPrixPodium::AttachCar(int, int, void*, Character* record, const char*
 	}
 	SlStringT<char> driverPath;
 	driverPath.Sprintf(gCharacterNodeName, driverFile, character);
-	const SePtr<SeDefinitionNode > driverDefinition(FindDefBySubString(project, driverPath.AsChar()).Get());
+	const SePtr<SeDefinitionNode> driverDefinition(FindDefBySubString(project, driverPath.AsChar()).Get());
 	if (driverDefinition.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > seat(car->FindNodeByName(driverLocator).Get());
+	const SePtr<SeGraphNode> seat(car->FindNodeByName(driverLocator).Get());
 	if (seat.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeInstanceNode > driver(driverDefinition->Instance(0, static_cast<SeInstanceNode*>(seat.Get()), 1).Get());
+	const SePtr<SeInstanceNode> driver(driverDefinition->Instance(0, static_cast<SeInstanceNode*>(seat.Get()), 1).Get());
 	if (carName != 0)
 	{
 		PlayAnimation(project, driver.Get(), character, gApplauseAnimationName);
@@ -298,14 +294,14 @@ void cGrandPrixPodium::AttachCharacter(int, int, void*, Character* record, const
 	}
 	SlStringT<char> path;
 	path.Sprintf(gCharacterNodeName, file, entity);
-	const SePtr<SeDefinitionNode > definition(FindDefBySubString(project, path.AsChar()).Get());
+	const SePtr<SeDefinitionNode> definition(FindDefBySubString(project, path.AsChar()).Get());
 	if (definition.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeNodeBase > root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
-	const SePtr<SeGraphNode > parent(static_cast<SeGraphNode*>(root.Get())->FindNodeByName(locator).Get());
-	const SePtr<SeInstanceNode > instance(definition->Instance(0, static_cast<SeInstanceNode*>(parent.Get()), 1).Get());
+	const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
+	const SePtr<SeGraphNode> parent(static_cast<SeGraphNode*>(root.Get())->FindNodeByName(locator).Get());
+	const SePtr<SeInstanceNode> instance(definition->Instance(0, static_cast<SeInstanceNode*>(parent.Get()), 1).Get());
 	record->m_node = SePtr<SeGraphNode>(instance.Get());
 	if (file != 0)
 	{
@@ -358,17 +354,18 @@ void cGrandPrixPodium::Setup3dScene()
 		}
 		else
 		{
-			AttachCar(isUser, userValue, unused, &m_characters[i], info->m_pCharacterMayaFile, info->m_pName, info->m_pCharacterEntity, gLocators[i], info->m_pAttachPlayerToCar, noDriver);
+			AttachCar(isUser, userValue, unused, &m_characters[i], info->m_pCharacterMayaFile, info->m_pName, info->m_pCharacterEntity,
+				gLocators[i], info->m_pAttachPlayerToCar, noDriver);
 		}
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetLighting(0x3D);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetLighting(61);
 }
 
 // The podium and the racers' files load, the scene is set up, then the jingle and the music start
 // and the menus listen for the accept.
 void cGrandPrixPodium::PreUpdate()
 {
-	::cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	if (m_preUpdateStep == kPreStep_Begin)
 	{
 		frontEnd->m_p3dManager->DisableIslandCamera(true);
@@ -376,7 +373,7 @@ void cGrandPrixPodium::PreUpdate()
 	}
 	if (m_preUpdateStep == kPreStep_Load)
 	{
-		g_pResourceManager->LoadResource(SlStringT<char>(g_PodiumScene), ::eResourceType_SumoEngine, false);
+		g_pResourceManager->LoadResource(SlStringT<char>(g_PodiumScene), eResourceType_SumoEngine, false);
 		for (int i = 0; i < g_GameConfig.m_numCars; ++i)
 		{
 			const int index = GrandPrixTournament::GetRacerInPosition(i);
@@ -411,9 +408,10 @@ void cGrandPrixPodium::PreUpdate()
 			frontEnd->FinishTransition();
 		}
 		frontEnd->PlayJingle(SlAudio_Wwise::GetIDFromString("Play_jing_Game_Complete"), OutputRouting_Main);
-		frontEnd->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+		frontEnd->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
 		frontEnd->m_pTouchAreaList->Clear();
-		frontEnd->m_pTouchAreaList->AddArea(kFullScreenArea, ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		frontEnd->m_pTouchAreaList->AddArea(kFullScreenArea, cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		frontEnd->m_pMouseHelper->m_pListener = this;
 		frontEnd->m_pMouseHelper->Start();
 		frontEnd->m_pTouchHelperPtr->m_pListener = this;

@@ -1,9 +1,8 @@
-// The current time, returned by value: the fraction of the second
-// as a float (milliseconds / 1000), then as integers seconds, minutes, hours, month, year, day of week
-// and day. The bool selects UTC (true) or local time (false).
+// The current time, returned by value: the fraction of the second as a float (milliseconds / 1000), then as integers
+// seconds, minutes, hours, month, year, day of week and day. The bool selects UTC (true) or local time (false).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlClock.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSystemTimeFields.h"
+#include "SlCore/Common/SlSystemTimeFields.h"
 #include <windows.h>
 
 SlSystemTimeFields SlClock::GetSystemTime(bool utc)

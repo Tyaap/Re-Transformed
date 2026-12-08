@@ -34,7 +34,7 @@ int SlDecompressor_Copy::ProcessInput(const unsigned char* input, unsigned int s
 		{
 			if (m_limit < m_written + piece)
 			{
-				return 0x58;
+				return 88;
 			}
 			const WriterFn writer = m_pWriter;
 			if (writer == 0)
@@ -64,7 +64,7 @@ int SlDecompressor_Copy::ProcessInput(const unsigned char* input, unsigned int s
 		{
 			if (piece == 0)
 			{
-				return 0x58;
+				return 88;
 			}
 			continue;
 		}
@@ -82,7 +82,7 @@ int SlDecompressor_Copy::End(bool cutShort)
 {
 	if (cutShort)
 	{
-		return 0xD;
+		return 13;
 	}
 	const FlushFn flush = m_pFlush;
 	if (m_room != m_bufferSize && flush != 0)
@@ -95,5 +95,5 @@ int SlDecompressor_Copy::End(bool cutShort)
 		m_pWrite = m_pBuffer;
 		m_room = m_bufferSize;
 	}
-	return m_limit != m_written ? 0x59 : 0;
+	return m_limit != m_written ? 89 : 0;
 }

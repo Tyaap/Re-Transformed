@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written: the screen transform every simple 2D object builds in UpdateRenderProperties. The
+// The screen transform every simple 2D object builds in UpdateRenderProperties. The
 // frame's rotation and scale at the record's origin, through the scene and the parent object.
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "ObjectEntry.h"
+#include "SceneEntry.h"
 #include "SiffTransform.h"
 #include <math.h>
 

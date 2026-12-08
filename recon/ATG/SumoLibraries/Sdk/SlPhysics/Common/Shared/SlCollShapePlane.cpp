@@ -1,4 +1,3 @@
-// SlCollShapePlane.cpp: split from SlCarRollingRoad.cpp (the Wii U object SlCollShapePlane holds these functions).
 #include "SlPhysics/Common/Car/CarAerodynamics.h"
 #include "SlPhysics/Common/Car/CarDriveLine.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
@@ -7,12 +6,12 @@
 #include "CarPhysics.h"
 #include "CarWeightTransfer.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <malloc.h>
 #include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 void SlCollShapePlane::UpdateAABB(const SlSimdMath::SlMatrix4&)
 {

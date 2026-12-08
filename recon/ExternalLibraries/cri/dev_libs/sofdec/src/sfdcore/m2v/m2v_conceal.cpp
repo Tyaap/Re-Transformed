@@ -1,6 +1,4 @@
 // CRI M2V: error concealment (damaged macroblocks from the reference picture, or marked).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 #include <string.h>
@@ -49,10 +47,8 @@ extern "C"
 		return row;
 	}
 
-	// Concealment: the macroblocks up to the damaged one are predicted as if skipped, with no vectors.
-	// An intra picture without a reference frame gets grey blocks instead.
-	// The macroblocks from "first" up to the current one repeat the row above (of the same field); on
-	// the top row, the pixel to the left; the very first is black.
+	// An intra picture without a reference frame: the macroblocks from "first" up to the current one repeat the row above
+	// (of the same field); on the top row, the pixel to the left; the very first is black (luma) and grey (chroma).
 	void concealWithoutReference(MpvM2v* decoder, unsigned int first)
 	{
 		if (decoder->m_markingOff != 0)
@@ -220,6 +216,7 @@ extern "C"
 		}
 	}
 
+	// Concealment: the macroblocks up to the damaged one are predicted as if skipped, with no vectors.
 	void concealOnExec(MpvM2v* decoder, unsigned int first)
 	{
 		const int pictureType = decoder->m_pictureType;

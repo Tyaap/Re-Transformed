@@ -1,16 +1,12 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_effects, the k* constants, and all
-// locals. The object size 0x690 is 0x360 + 0x32C rounded up to the
-// 16-byte alignment of WeaponObject_Mine; the object is constructed in place inside WeaponObject.
 #include "Libraries/Race/Source/RacingGame/GenericWeaponEffect.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponObjectAllStarEffects.h"
 #include "WeaponObjectEffects.h"
 #include "WeaponObject_Pursuit.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 
 class GameEffectAnimation;
 

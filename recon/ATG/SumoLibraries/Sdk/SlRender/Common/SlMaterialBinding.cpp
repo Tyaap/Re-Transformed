@@ -4,16 +4,15 @@
 #include "SlPrimitive.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlShader.h"
-#include <windows.h>
-// The count goes up in the platform constructor.
 #include "SlInterlocked.h"
 #include "SlResourceCounter.h"
-#include "SlRender/Common/SlRenderAllocator.h"
+#include "SlRenderAllocator.h"
+#include <windows.h>
 
 namespace
 {
-	// The declaration is copied (Create counts it up and down around the call). The platform part of
-	// the binding: nothing on the PC.
+	// The declaration is copied (Create counts it up and down around the call). The platform part of the binding:
+	// nothing.
 	void CreatePlatformBinding(SlResPtr<SlVertexDeclaration>)
 	{
 	}

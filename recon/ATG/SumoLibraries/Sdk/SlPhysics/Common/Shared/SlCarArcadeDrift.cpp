@@ -1,7 +1,3 @@
-// Ends a drift that is in progress (the state is neither 0 = none nor 4 = ending): remember why,
-// go to the ending state. (The car keeps its CarArcadeDrift in CarPhysics.)
-// The class of each copy is the original's; m_driftTime and
-// the CarDriftState names are guesses.
 #include "CarArcadeDrift.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
 #include "SlPhysics/Common/Car/SlCarControls.h"
@@ -9,12 +5,12 @@
 #include "SlPhysics/Common/Car/CarGearbox.h"
 #include "CarPhysics.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 // A drift can start when the car is fast enough (the setting is in miles per hour), in gear, on
 // the throttle and on the drift button, steering or already holding a drift value.
@@ -23,7 +19,7 @@ int CarArcadeDrift::GetCanStartDrift() const
 	if (m_state != CarDriftState_Drifting && (m_driftPhase != 0 || m_queuedSteer != 0.0f))
 	{
 		const CarPhysics* const car = m_pCar;
-		if (m_pConfig->m_mFSpeedMinForDrifting < static_cast<float>(car->m_velocityChangeLength * static_cast<double>(2.2367573f))
+		if (m_pConfig->m_mFSpeedMinForDrifting < static_cast<float>(car->m_velocityChangeLength * static_cast<double>(kMetresPerSecondToMph))
 			&& car->m_pDriveLine->m_pGearbox->m_gear != 0)
 		{
 			const CarControls* const controls = car->m_pControls;
@@ -39,6 +35,7 @@ int CarArcadeDrift::GetCanStartDrift() const
 	return 0;
 }
 
+// Ends a drift that is in progress: remember why, then go to the ending state.
 void CarArcadeDrift::ForceEndDrift(unsigned int reason)
 {
 	if (m_state != CarDriftState_None && m_state != CarDriftState_Ending)
@@ -262,7 +259,8 @@ void CarArcadeDrift::CalcForces(float dt)
 		m_driftPhase = 1;
 		ForceEndDrift(0);
 	}
-	if (m_pCar->m_velocityChangeLength * 2.2367573f < m_pConfig->m_mFSpeedMinForDrifting)
+	const float speedMph = m_pCar->m_velocityChangeLength * kMetresPerSecondToMph;
+	if (speedMph < m_pConfig->m_mFSpeedMinForDrifting)
 	{
 		ForceEndDrift(1);
 	}
@@ -285,10 +283,10 @@ void CarArcadeDrift::CalcForces(float dt)
 			{
 				if (released != 0)
 				{
-					m_driftDirection = steer >= 0.0f ? 1.0f : -1.0f;
+					m_driftDirection = steer < 0.0f ? -1.0f : 1.0f;
 					if (queued != 0.0f)
 					{
-						m_driftDirection = queued >= 0.0f ? 1.0f : -1.0f;
+						m_driftDirection = queued < 0.0f ? -1.0f : 1.0f;
 					}
 				}
 			}
@@ -318,23 +316,15 @@ void CarArcadeDrift::CalcForces(float dt)
 			{
 				const float twice = target * 2.0f;
 				bool reached;
-				if (m_driftDirection <= 0.0f)
+				if (m_driftDirection > 0.0f)
 				{
-					float limit = exitAngle * -2.0f;
-					if (twice < limit)
-					{
-						limit = twice;
-					}
-					reached = limit < m_driftAngle;
+					const float limit = twice > exitAngle * 2.0f ? twice : exitAngle * 2.0f;
+					reached = limit > m_driftAngle;
 				}
 				else
 				{
-					float limit = exitAngle * 2.0f;
-					if (limit < twice)
-					{
-						limit = twice;
-					}
-					reached = m_driftAngle < limit;
+					const float limit = twice < exitAngle * -2.0f ? twice : exitAngle * -2.0f;
+					reached = limit < m_driftAngle;
 				}
 				if (reached)
 				{
@@ -359,34 +349,32 @@ void CarArcadeDrift::CalcForces(float dt)
 		}
 		if (m_state == CarDriftState_Entering || m_state == CarDriftState_Drifting)
 		{
-			m_targetAngle = m_driftDirection * config->m_driftAngleDefault * kDegreesToRadians;
+			m_targetAngle = m_driftDirection * (config->m_driftAngleDefault * kDegreesToRadians);
 			const float share = fabsf(steerShare);
 			float angle;
 			if ((m_driftAngle > 0.0f && steerShare < 0.0f) || (m_driftAngle < 0.0f && steerShare > 0.0f))
 			{
-				angle = (1.0f - share) * config->m_driftAngleDefault * kDegreesToRadians + share * config->m_driftAngleMin * kDegreesToRadians;
+				angle = (1.0f - share) * (config->m_driftAngleDefault * kDegreesToRadians) + share * (config->m_driftAngleMin * kDegreesToRadians);
 			}
 			else
 			{
-				angle = (1.0f - share) * config->m_driftAngleDefault * kDegreesToRadians + share * config->m_fDriftAngleMax * kDegreesToRadians;
+				angle = (1.0f - share) * (config->m_driftAngleDefault * kDegreesToRadians) + share * (config->m_fDriftAngleMax * kDegreesToRadians);
 			}
-			m_targetAngle = (m_driftDirection >= 0.0f ? 1.0f : -1.0f) * angle;
+			m_targetAngle = (m_driftDirection < 0.0f ? -1.0f : 1.0f) * angle;
 		}
 		if (turn)
 		{
 			for (int i = 0; i < 4; ++i)
 			{
 				CarWheel* const wheel = m_pCar->m_pWheels[i];
-				float angle = -wheel->m_maxSteerAngle;
-				if (angle <= 0.0f)
-				{
-					angle = wheel->m_maxSteerAngle >= 0.0f ? 0.0f : wheel->m_maxSteerAngle;
-				}
+				const float minAngle = -wheel->m_maxSteerAngle;
+				const float angle = 0.0f < minAngle ? minAngle : (0.0f > wheel->m_maxSteerAngle ? wheel->m_maxSteerAngle : 0.0f);
 				wheel->m_steerAngle = angle;
 				wheel->m_angle = angle + wheel->m_toeAngle;
 				m_pCar->m_pWheels[i]->m_sideGripMul = 0.0f;
 			}
-			float rate = (m_targetAngle - m_driftAngle) * spring + m_driftRate;
+			const float error = m_targetAngle - m_driftAngle;
+			float rate = error * spring + m_driftRate;
 			m_driftRate = rate;
 			rate = rate - damping * rate;
 			m_driftRate = rate;
@@ -409,24 +397,20 @@ void CarArcadeDrift::CalcForces(float dt)
 			}
 			else if (m_state == CarDriftState_Entering)
 			{
-				float t = m_stateTime / config->m_enterTime;
-				if (t > 1.0f)
-				{
-					t = 1.0f;
-				}
+				const float t = m_stateTime / config->m_enterTime < 0.0f ? 0.0f : (m_stateTime / config->m_enterTime > 1.0f ? 1.0f : m_stateTime / config->m_enterTime);
 				const float power = static_cast<float>(pow(t, config->m_turnRateEnterPower));
 				minRate = power * minRate;
 				maxRate = power * maxRate;
 			}
-			const float scale = m_turnRateScale;
+			maxRate = m_turnRateScale * maxRate;
 			float stick = m_pCar->m_pControls->m_steer;
-			if (m_driftDirection >= 0.0f)
+			if (m_driftDirection < 0.0f)
 			{
-				stick = (stick + 1.0f) * 0.5f;
+				stick = -(1.0f - (stick + 1.0f) * 0.5f);
 			}
 			else
 			{
-				stick = -(1.0f - (stick + 1.0f) * 0.5f);
+				stick = (stick + 1.0f) * 0.5f;
 			}
 			if (stick * m_driftAngle >= 0.0f)
 			{
@@ -436,14 +420,16 @@ void CarArcadeDrift::CalcForces(float dt)
 			if (m_playerControlled != 0)
 			{
 				extra = m_extraRate.Update(m_pConfig->m_extraRate, stick, dt, m_pCar->m_velocityChangeLength);
-				extra = (m_driftDirection >= 0.0f ? 1.0f : -1.0f) * extra;
+				extra = (m_driftDirection < 0.0f ? -1.0f : 1.0f) * extra;
 			}
 			m_stickRate.Update(m_pConfig->m_stickRate, stick + extra, m_driftDirection, dt);
 			const float stickRate = m_stickRate.m_rate;
 			m_currentStickRate = stickRate;
 			const float power = static_cast<float>(pow(fabsf(stickRate), config->m_turnRateDefaultPower));
-			const float sign = m_driftDirection >= 0.0f ? 1.0f : -1.0f;
-			m_driftYawRate = (power * (scale * maxRate + config->m_turnRateExtraNoThrottle * (1.0f - throttle)) + minRate * (1.0f - power)) * kDegreesToRadians * sign;
+			maxRate = config->m_turnRateExtraNoThrottle * (1.0f - throttle) + maxRate;
+			const float turnRate = power * maxRate + (1.0f - power) * minRate;
+			const float sign = m_driftDirection < 0.0f ? -1.0f : 1.0f;
+			m_driftYawRate = turnRate * kDegreesToRadians * sign;
 		}
 		m_stateTime = dt + m_stateTime;
 	}
@@ -458,13 +444,12 @@ void CarArcadeDrift::CalcForces(float dt)
 		return;
 	}
 	m_totalDriftTime = 0.0f;
-	float& value = m_extraRate.m_value;
-	if (value > 0.0f)
+	if (m_extraRate.m_value > 0.0f)
 	{
-		value = value - m_pCar->m_velocityChangeLength * dt * 2.0f;
-		if (value < 0.0f)
+		m_extraRate.m_value = m_extraRate.m_value - m_pCar->m_velocityChangeLength * dt * 2.0f;
+		if (m_extraRate.m_value < 0.0f)
 		{
-			value = 0.0f;
+			m_extraRate.m_value = 0.0f;
 		}
 	}
 }

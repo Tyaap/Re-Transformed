@@ -8,8 +8,6 @@
 // State 4 asks the peers whether the host may migrate: a request every 200 ms on the packet
 // channel, each peer answering whether the target comes before its own peer.
 // Two P2P sockets (channels 0xBEEF and 0xB00F) read packets while bit 0 of m_open is set.
-//
-// All names are descriptive.
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoNetAddr.h"
 #include "NetInPacket.h"
@@ -18,7 +16,6 @@
 #include "NetMatchOptionsState.h"
 #include "NetMatchPeer.h"
 #include "NetMatchPresence.h"
-
 #include "NetOutPacket.h"
 #include "SumoNetSizedOutPacket.h"
 #include "SumoNetTime.h"
@@ -26,8 +23,8 @@
 #include "steam_gameserver.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetMatch.h"
+#include "SumoNetSupport.h"
+#include "SumoNetMatch.h"
 
 class CSteamID;
 
@@ -67,7 +64,7 @@ namespace
 
 	const int kFreeSlotBits = 4;
 	const int kPlayerCountBits = 4;
-	const int kScoreBits = 0x10;
+	const int kScoreBits = 16;
 }
 
 namespace SumoNet
@@ -283,7 +280,8 @@ namespace SumoNet
 					return;
 				}
 				const int clientState = m_client.m_state;
-				if ((clientState == NetSteamClient::StateType_Failed || clientState == NetSteamClient::StateType_Refused || clientState == NetSteamClient::StateType_Authorised || clientState == NetSteamClient::StateType_Idle)
+				if ((clientState == NetSteamClient::StateType_Failed || clientState == NetSteamClient::StateType_Refused ||
+					clientState == NetSteamClient::StateType_Authorised || clientState == NetSteamClient::StateType_Idle)
 					&& !m_client.IsFailed())
 				{
 					CSteamID server;
@@ -378,7 +376,7 @@ namespace SumoNet
 		if (now - m_migrateRequestTime > kMigrateRequestInterval)
 		{
 			m_migrateRequestTime = now;
-			NetSizedOutPacket<0x100> packet;
+			NetSizedOutPacket<256> packet;
 			packet.Write(kMigrate_Request, 0, kMigrate_TypeMax);
 			packet.Write(m_migrateTarget, 0, kMigrate_TargetMax);
 			RaceNetDebugPrintf("Sending migrate request...\n");
@@ -414,7 +412,7 @@ namespace SumoNet
 	void NetMatchPresence::SendMigrateResponse(SumoNet::NetMatchPeer* peer, unsigned char target)
 	{
 		const bool accept = target == m_migrateTarget && m_pMatch->PeerHasHigherMigrateAuthority(peer);
-		NetSizedOutPacket<0x100> packet;
+		NetSizedOutPacket<256> packet;
 		packet.Write(kMigrate_Response, 0, kMigrate_TypeMax);
 		packet.WriteBool(accept);
 		RaceNetDebugPrintf("Sending request response of %s\n", accept ? "yes" : "no");
@@ -452,7 +450,7 @@ namespace SumoNet
 		if (SumoNet::GetNetTime() - m_lobbyDataTime > kLobbyDataInterval)
 		{
 			m_lobbyDataTime = SumoNet::GetNetTime();
-			NetSizedOutPacket<0x100> packet;
+			NetSizedOutPacket<256> packet;
 			m_pMatch->WriteLobbyData(packet);
 			const unsigned int bits = static_cast<unsigned int>(packet.m_bitPos);
 			char* const encoded = SumoNet_Base64Encode(packet.m_pData, (bits >> 3) + ((bits & 7) != 0));

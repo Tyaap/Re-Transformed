@@ -1,6 +1,4 @@
 #pragma once
-// The data SlSceneManagerMaterials.cpp defines for other files.
-
 extern unsigned char g_SlDefaultMaterial_EB0D0557[];  // 0x00B19300
 extern unsigned char g_SlDefaultMaterial_EB0D0557_Shaders[];  // 0x00B1AA80
 extern unsigned char g_SlDefaultMaterial_7054DDEE[];  // 0x00B1E690

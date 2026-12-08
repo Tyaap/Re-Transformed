@@ -1,24 +1,20 @@
 #include "WTEventInfo.h"
 #include "CSizedStringGen.h"
-#include "Libraries/Race/Source/GameStateShowRewardEarned.h"
+#include "GameStateShowRewardEarned.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "Racer.h"
+#include "GameConfig.h"
 #include "ResourceManager.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuickRand32.h"
+#include "SlMaths/Common/SlQuickRand32.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/Frontend/UnlockHashes.h"
-#include <stdio.h>
-#include <string.h>
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "GenHashTableAnimationHashes.h"
 #include "Animator.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-
 #include "Driver.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
@@ -28,45 +24,42 @@
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "World.h"
-#include <stdlib.h>
 #include "AnimSequenceManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/EmSumoToolNode.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "HUDManager.h"
 #include "PartyManager.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMoveService.h"
 #include "ServiceList.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMove.h"
-
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
 #include "CSizedStringGen.inl"
-
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
-
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "SceneHelper.h"
+#include "ServiceHash.h"
 #include "Libraries/Water/Common/Water13Simulation.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "RaceNetworkManager.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
-float g_ShowReward_PictureTime;                                              // 0x00C4F420
+float g_ShowReward_PictureTime;  // 0x00C4F420
 
 namespace
 {
@@ -87,33 +80,33 @@ namespace
 		kState_StarsDone = 8,
 		kState_EventResultHold = 9,
 		kState_EventResultOff = 10,
-		kState_Rewards = 0xB,
-		kState_RewardsIn = 0xC,
-		kState_RewardsCount = 0xD,
-		kState_RewardsHold = 0xE,
-		kState_RewardsOff = 0xF,
-		kState_Mod = 0x10,
-		kState_ModHold = 0x11,
-		kState_ModOff = 0x12,
-		kState_Licence = 0x13,
-		kState_LicenceHold = 0x14,
-		kState_LicenceOff = 0x15,
-		kState_Stickers = 0x16,
-		kState_StickersShow = 0x17,
-		kState_StickersHold = 0x18,
-		kState_StickersOff = 0x19,
-		kState_Tracks = 0x1B,
-		kState_TracksHold = 0x1C,
-		kState_TracksOff = 0x1D,
-		kState_GameMode = 0x1E,
-		kState_GameModeHold = 0x1F,
-		kState_GameModeOff = 0x20,
-		kState_ButtonBarOff = 0x21,
-		kState_GameEnd = 0x22,
-		kState_WaitForPlayers = 0x23,
-		kState_AllEnded = 0x24,
-		kState_Done = 0x26,
-		kState_Leave = 0x27
+		kState_Rewards = 11,
+		kState_RewardsIn = 12,
+		kState_RewardsCount = 13,
+		kState_RewardsHold = 14,
+		kState_RewardsOff = 15,
+		kState_Mod = 16,
+		kState_ModHold = 17,
+		kState_ModOff = 18,
+		kState_Licence = 19,
+		kState_LicenceHold = 20,
+		kState_LicenceOff = 21,
+		kState_Stickers = 22,
+		kState_StickersShow = 23,
+		kState_StickersHold = 24,
+		kState_StickersOff = 25,
+		kState_Tracks = 27,
+		kState_TracksHold = 28,
+		kState_TracksOff = 29,
+		kState_GameMode = 30,
+		kState_GameModeHold = 31,
+		kState_GameModeOff = 32,
+		kState_ButtonBarOff = 33,
+		kState_GameEnd = 34,
+		kState_WaitForPlayers = 35,
+		kState_AllEnded = 36,
+		kState_Done = 38,
+		kState_Leave = 39
 	};
 
 	// the gamer tag colour of each racer slot
@@ -128,10 +121,9 @@ struct RewardStanding
 	unsigned int m_score;
 };
 
-CSceneHelper g_ShowReward_PostRaceStrings;                          // 0x00C4F468
-// the rewards scene helper: an array of one; the end-of-race checks also read rewards[1], one
-// past it (data that belongs to the objects after it), which this reproduces
-CSceneHelper g_ShowReward_Rewards[1];                                    // 0x00C4F4C8
+CSceneHelper g_ShowReward_PostRaceStrings;  // 0x00C4F468
+// the rewards scene helper: an array of one; the end-of-race checks also read rewards[1], one past its end
+CSceneHelper g_ShowReward_Rewards[1];  // 0x00C4F4C8
 // qsort comparisons of two standings, by score then racer (higher first, lower first)
 int CompareUInt64Descending(const void* first, const void* second)
 {
@@ -175,7 +167,7 @@ int CompareUInt64Ascending(const void* first, const void* second)
 void GameState_ShowRewardEarned::TouchMenu_AreaReleased(unsigned int)
 {
 	m_bTouchSkip = 1;
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 }
 
 int GetLocalPlayerAfterIndex(int index)
@@ -208,7 +200,7 @@ void GameState_ShowRewardEarned::OnEnter()
 {
 	for (int i = 0; i < 17; ++i)
 	{
-		m_apTexts[i] = new CSizedStringGen(0x40);
+		m_apTexts[i] = new CSizedStringGen(64);
 	}
 	m_firstPage = 1;
 	m_pageCount = 4;
@@ -258,9 +250,9 @@ void GameState_ShowRewardEarned::OnEnter()
 void GameState_ShowRewardEarned::OnLoadResources()
 {
 	g_pResourceManager->LoadResource(SlStringT<char>("ui\\frontend\\ProgressionRewards\\ProgressionRewards"), ::eResourceType_SumoTool, false);
-	char path[0x80];
-	sprintf_s(path, 0x80, "ui\\frontend\\GP_Next_Race\\GP_Next_Race_%s", RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
-	g_pResourceManager->LoadResource(SlStringT<char>(path), ::eResourceType_SumoTool, false);
+	char path[128];
+	sprintf_s(path, sizeof(path), "ui\\frontend\\GP_Next_Race\\GP_Next_Race_%s", RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
+	g_pResourceManager->LoadResource(SlStringT<char>(path), eResourceType_SumoTool, false);
 	g_pResourceManager->LoadResource(SlStringT<char>("ui\\frontend\\Stickers\\Stickers"), ::eResourceType_SumoTool, false);
 }
 
@@ -272,8 +264,8 @@ void GameState_ShowRewardEarned::PlayerGrowXP::SetXPString()
 		return;
 	}
 	const stXPGrow item = m_tItems.m_aItems[m_tItems.m_uHead];
-	char name[0x40];
-	sprintf_s(name, 0x40, "EVENT_GOAL_P%d", m_iPlayer + 1);
+	char name[64];
+	sprintf_s(name, sizeof(name), "EVENT_GOAL_P%d", m_iPlayer + 1);
 	if (item.m_uArgument != 0)
 	{
 		m_pScene->ChangeObjectString(name, item.m_uGoalString, item.m_uArgument);
@@ -282,27 +274,27 @@ void GameState_ShowRewardEarned::PlayerGrowXP::SetXPString()
 	{
 		m_pScene->ChangeObjectString(name, item.m_uGoalString);
 	}
-	sprintf_s(name, 0x40, "EVENT_TARGET_P%d", m_iPlayer + 1);
-	char target[0x20];
-	sprintf_s(target, 0x20, "%d", item.m_uTarget);
+	sprintf_s(name, sizeof(name), "EVENT_TARGET_P%d", m_iPlayer + 1);
+	char target[32];
+	sprintf_s(target, sizeof(target), "%d", item.m_uTarget);
 	CSizedStringGen* const text = m_pTexts[kText_Target];
 	if (strlen(item.m_szPrefix) != 0)
 	{
-		sprintf_s(text->m_pBuffer, 0x20, "%s%s", item.m_szPrefix, target);
+		sprintf_s(text->m_pBuffer, 32, "%s%s", item.m_szPrefix, target);
 	}
 	else
 	{
-		strcpy_s(text->m_pBuffer, 0x20, target);
+		strcpy_s(text->m_pBuffer, 32, target);
 	}
 	m_pScene->ChangeObjectString(name, m_pTexts[kText_Target]);
-	sprintf_s(name, 0x40, "REWARD_STRING_P%d", m_iPlayer + 1);
+	sprintf_s(name, sizeof(name), "REWARD_STRING_P%d", m_iPlayer + 1);
 	m_pScene->PlayObjectAnim(name, "STRING_ON_START", "STRING_ON_END", PLAYBACK_LINEAR, true);
 	m_uAnimHash = HashSceneObjectName(m_pScene->m_name.AsChar(), name);
 }
 
 void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 {
-	char name[0x40];
+	char name[64];
 	Racer* const racer = RaceHandler::m_ppCar != 0 && m_iRacer >= 0 && m_iRacer < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[m_iRacer] : 0;
 	if (racer != 0)
 	{
@@ -312,7 +304,7 @@ void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 			sprintf(name, "CHAR_PIC_P%d", m_iPlayer + 1);
 			if (character->m_hash == Hash("mii"))
 			{
-				EmSumoToolManager* const manager = EmSumoToolManager::ms_pSE_RTTI_SINGLETON;   // read before the hash (0x0081FCBB)
+				EmSumoToolManager* const manager = EmSumoToolManager::ms_pSE_RTTI_SINGLETON;   // 0x0081FCBB
 				const unsigned int object = HashSceneObjectName(m_pScene->m_name.AsChar(), name);
 				CObjectEntry* const entry = manager->GetSceneManager()->GetSumoObject(object);
 				if (entry != 0 && entry->IsAnimFinished())
@@ -330,11 +322,11 @@ void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 	sprintf(name, "CURRENT_LEVEL_P%d", m_iPlayer + 1);
 	if (m_uLevel < 5)
 	{
-		sprintf_s(m_pTexts[kText_CurrentLevel]->m_pBuffer, 0x20, "%d", m_uLevel + 1);
+		sprintf_s(m_pTexts[kText_CurrentLevel]->m_pBuffer, 32, "%d", m_uLevel + 1);
 	}
 	else
 	{
-		sprintf_s(m_pTexts[kText_CurrentLevel]->m_pBuffer, 0x20, "");
+		sprintf_s(m_pTexts[kText_CurrentLevel]->m_pBuffer, 32, "");
 		m_pTexts[kText_CurrentLevel]->m_pBuffer[0] = '\xEF';
 		m_pTexts[kText_CurrentLevel]->m_pBuffer[1] = '\x80';
 		m_pTexts[kText_CurrentLevel]->m_pBuffer[2] = '\x80';
@@ -344,11 +336,11 @@ void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 	sprintf(name, "NEXT_LEVEL_P%d", m_iPlayer + 1);
 	if ((m_uLevel + 1) < 5)
 	{
-		sprintf_s(m_pTexts[kText_NextLevel]->m_pBuffer, 0x20, "%d", (m_uLevel + 1) + 1);
+		sprintf_s(m_pTexts[kText_NextLevel]->m_pBuffer, 32, "%d", (m_uLevel + 1) + 1);
 	}
 	else
 	{
-		sprintf_s(m_pTexts[kText_NextLevel]->m_pBuffer, 0x20, "");
+		sprintf_s(m_pTexts[kText_NextLevel]->m_pBuffer, 32, "");
 		m_pTexts[kText_NextLevel]->m_pBuffer[0] = '\xEF';
 		m_pTexts[kText_NextLevel]->m_pBuffer[1] = '\x80';
 		m_pTexts[kText_NextLevel]->m_pBuffer[2] = '\x80';
@@ -356,7 +348,7 @@ void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 	}
 	m_pScene->ChangeObjectString(name, m_pTexts[kText_NextLevel]);
 	const unsigned int shown = static_cast<unsigned int>(m_uLevel < 5 || m_bLevellingUp != 0 ? m_fXP : m_fXPNeeded);
-	sprintf_s(m_pTexts[kText_Score]->m_pBuffer, 0x20, "%d / %d", shown, static_cast<unsigned int>(m_fXPNeeded));
+	sprintf_s(m_pTexts[kText_Score]->m_pBuffer, 32, "%d / %d", shown, static_cast<unsigned int>(m_fXPNeeded));
 	sprintf(name, "CURRENT_SCORE_P%d", m_iPlayer + 1);
 	m_pScene->ChangeObjectString(name, m_pTexts[kText_Score]);
 	if (m_bLevellingUp == 0)
@@ -380,14 +372,15 @@ void GameState_ShowRewardEarned::PlayerGrowXP::UpdateElements()
 	sprintf(name, "REWARDS_P%d", m_iPlayer + 1);
 	m_pScene->PlayObjectAnim(name, "LEVEL_UP_START", "LEVEL_UP_END", PLAYBACK_LINEAR, true);
 	m_uAnimHash = HashSceneObjectName(m_pScene->m_name.AsChar(), name);
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_XPLevelAward, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_XPLevelAward, OutputRouting_Main);
 	Announcer::PlayAnnouncerShout(HASH_LevelUp, 1, 100, 2000);
-	Announcer::PlayAnnouncerShout(Hash("PostRace_ModUnlocked"), 1, 0x5DC, 2000);
+	Announcer::PlayAnnouncerShout(Hash("PostRace_ModUnlocked"), 1, 1500, 2000);
 	StopPointsSound();
 	if (GetGameMode() == eGameMode_TimeAttack || GetGameMode() == eGameMode_WorldTour)
 	{
 		SlQuickRand32 random;
-		random.Seed(static_cast<unsigned int>((static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction) * 1000.0f));
+		random.Seed(static_cast<unsigned int>((static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds) +
+			SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction) * 1000.0f));
 		for (unsigned int i = 0; i < RaceHandler::GetNumHumanRacers(); ++i)
 		{
 			const Racer* const other = RaceHandler::m_ppCar == 0 || static_cast<int>(i) < 0 || static_cast<int>(i) >= RaceHandler::m_iNumCarsInRace ? 0 : RaceHandler::m_ppCar[i];
@@ -503,11 +496,11 @@ void GameState_ShowRewardEarned::PlayerGrowXP::SkipToEnd()
 // the panel's names, colour, picture and the reward of the next level
 void GameState_ShowRewardEarned::PlayerGrowXP::InitElements()
 {
-	char name[0x40];
+	char name[64];
 	sprintf(name, "REWARDS_P%d", m_iPlayer + 1);
 	m_pScene->ShowObject(name, true);
 	sprintf(name, "GAMERTAG_NAME_P%d", m_iPlayer + 1);
-	m_pScene->ChangeObjectStringToCharacterName(name, m_iRacer, m_pTexts[kText_Name], 0x20);
+	m_pScene->ChangeObjectStringToCharacterName(name, m_iRacer, m_pTexts[kText_Name], 32);
 	switch (m_iRacer)
 	{
 	case 0:
@@ -606,7 +599,7 @@ void GameState_ShowRewardEarned::PlayerGrowXP::Init(unsigned int player, unsigne
 	{
 		return;
 	}
-	SeInstanceNode* entity = car->GetEntity(::eVehicleType_Current);
+	SeInstanceNode* entity = car->GetEntity(eVehicleType_Current);
 	const char* const model = car->m_pRacerInfo->m_pCharacterMayaFile;
 	if ((strcmp("reala", model) == 0 || strcmp("nights", model) == 0) && car->m_isAlternateVersion != 0)
 	{
@@ -645,7 +638,7 @@ void GameState_ShowRewardEarned::PlayerGrowXP::CreateStringGen()
 	DeleteStringGen();
 	for (int i = 0; i < kNumTexts; ++i)
 	{
-		m_pTexts[i] = new CSizedStringGen(0x20);
+		m_pTexts[i] = new CSizedStringGen(32);
 	}
 }
 
@@ -748,8 +741,8 @@ void GameState_ShowRewardEarned::OnExit()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\Stickers\\Stickers"));
 	g_pResourceManager->UnloadResource(SlStringT<char>("ui\\frontend\\ProgressionRewards\\ProgressionRewards"));
-	char path[0x80];
-	sprintf_s(path, 0x80, "ui\\frontend\\GP_Next_Race\\GP_Next_Race_%s", RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
+	char path[128];
+	sprintf_s(path, sizeof(path), "ui\\frontend\\GP_Next_Race\\GP_Next_Race_%s", RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
 	g_pResourceManager->UnloadResource(SlStringT<char>(path));
 	ReleaseFocus(m_uFocus);
 	for (int i = 0; i < 17; ++i)
@@ -767,7 +760,7 @@ void GameState_ShowRewardEarned::OnExit()
 
 void GameState_ShowRewardEarned::OnUpdate()
 {
-	static float fTransparency = 1.0f;                                    // 0x00B9AFF8
+	static float fTransparency = 1.0f;  // 0x00B9AFF8
 	static const char* positions[10] = {
 		"FINISH_1ST", "FINISH_2ND", "FINISH_3RD", "FINISH_4TH",
 		"FINISH_5TH", "FINISH_6TH", "FINISH_7TH", "FINISH_8TH",
@@ -781,8 +774,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Update(false);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Update(0);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->Update();
-	StateTimer& timer = m_tTimer;
-	timer.m_fElapsed += SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
+	m_tTimer.m_fElapsed += SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	if (GetSceneManager() == 0 && m_iState != kState_Leave)
 	{
 		return;
@@ -793,8 +785,8 @@ void GameState_ShowRewardEarned::OnUpdate()
 	case kState_Load:
 	{
 		// the resources loaded: the rewards scene, then (world tour) a fade first
-		char path[0x80];
-		sprintf_s(path, 0x80, "ui\\frontend\\GP_Next_Race\\GP_Next_Race_%s", RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
+		char path[128];
+		sprintf_s(path, sizeof(path), "ui\\frontend\\GP_Next_Race\\GP_Next_Race_%s", RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
 		const bool loaded = g_pResourceManager->IsLoading(SlStringT<char>("ui\\frontend\\ProgressionRewards\\ProgressionRewards")) == 0 &&
 			g_pResourceManager->IsLoading(SlStringT<char>(path)) == 0;
 		if (!loaded)
@@ -814,7 +806,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			m_iState = kState_EventResult;
 			break;
 		}
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 		m_iState = kState_FadeIn;
 		break;
 	}
@@ -827,7 +819,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 	case kState_StartSequence:
 		if (GetGameMode() == eGameMode_TimeAttack || GetGameMode() == eGameMode_WorldTour)
 		{
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 			g_AnimSequence.OnEnter();
 			m_iState = kState_FadeIn;
 			break;
@@ -841,7 +833,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		}
 		break;
 	case kState_EventResult:
-		if (!timer.HasExpired() && !InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) && m_bTouchSkip == 0)
+		if (!m_tTimer.HasExpired() && !InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) && m_bTouchSkip == 0)
 		{
 			break;
 		}
@@ -851,19 +843,18 @@ void GameState_ShowRewardEarned::OnUpdate()
 			{
 				const EventInfo* const event = RaceHandler::m_pCurrentEvent;
 				const WTBaseNodeInfo info = GameDatabase::m_pWTChapterInfo[GetSelectedWTChapter()]->m_nodes[GetSelectedWTEvent()];
-				CSceneHelper& rewards = g_ShowReward_Rewards[0];
 				rewards.ShowObject("EVENT_PASSED_FAILED", true);
 				rewards.ChangeObjectString("GAME_MODE_TITLE", event->m_sumoToolRefHash, Hash("GOAL_TEXT"));
-				char text[0x40];
+				char text[64];
 				if (info.m_pEvent->m_timeBased)
 				{
-					sprintf_s(m_apTexts[15]->m_pBuffer, 0x40, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0));
+					sprintf_s(m_apTexts[15]->m_pBuffer, 64, "%s", ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0));
 					rewards.ChangeObjectString("EVENT_TARGET", m_apTexts[15]);
 				}
 				else
 				{
 					const unsigned int value = ::cProgressUnlockHelpers::GetWorldTourPrimaryGoalValue(g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0);
-					sprintf_s(text, 0x40, "%d", value);
+					sprintf_s(text, sizeof(text), "%d", value);
 					const char* const goal = GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), event->m_targetHash);
 					if (goal != 0)
 					{
@@ -876,22 +867,22 @@ void GameState_ShowRewardEarned::OnUpdate()
 						target.Replace("{t}", GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), tanks[(g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0)]));
 						if (static_cast<int>(value) > 0 && value < 11)
 						{
-							sprintf_s(text, 0x40, "%s", GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash(positions[value - 1])));
+							sprintf_s(text, sizeof(text), "%s", GetSceneManager()->GetTextString(Hash("GOAL_TEXT"), Hash(positions[value - 1])));
 							target.Replace("{p}", text);
 							target.SetToUpper();
 						}
-						strcpy_s(m_apTexts[15]->m_pBuffer, 0x40, target.AsChar());
+						strcpy_s(m_apTexts[15]->m_pBuffer, 64, target.AsChar());
 						rewards.ChangeObjectString("EVENT_TARGET", m_apTexts[15]);
 					}
 					else
 					{
-						strcpy_s(m_apTexts[0]->m_pBuffer, 0x40, text);
+						strcpy_s(m_apTexts[0]->m_pBuffer, 64, text);
 						rewards.ChangeObjectString("EVENT_TARGET", m_apTexts[15]);
 					}
 				}
 				rewards.ChangeObjectString("EVENT_GOAL", event->m_objectiveHash, Hash("GOAL_TEXT"));
 				GetWorldTourEventOutcomeString(text, -1);
-				strcpy_s(m_apTexts[16]->m_pBuffer, 0x40, text);
+				strcpy_s(m_apTexts[16]->m_pBuffer, 64, text);
 				rewards.ChangeObjectString("EVENT_TARGET_RESULT", m_apTexts[16]);
 				const char* jingle;
 				if (IsWorldTourPassed() == 0)
@@ -905,10 +896,10 @@ void GameState_ShowRewardEarned::OnUpdate()
 					jingle = "Play_jing_Jingle_Success";
 				}
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayJingle(SlAudio_Wwise::GetIDFromString(jingle), OutputRouting_Main);
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_Results, OutputRouting_Main);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_Results, OutputRouting_Main);
 				const int stars = GetWorldTourEventNumberOfStarsToEnable();
 				m_iStars = stars;
-				char name[0x40];
+				char name[64];
 				for (int star = 4 - stars; star != 0; --star)
 				{
 					sprintf(name, "STAR_%d_MOVE", stars + star);
@@ -934,7 +925,9 @@ void GameState_ShowRewardEarned::OnUpdate()
 						standings[i].m_score = RaceHandler::m_pGameType->GetWTCriteria(i);
 					}
 					const int type = GetEventType();
-					const bool descending = type == eEventType_CaptureTheChao || type == eEventType_CrazyConga || type == eEventType_Overtake || type == eEventType_Swag || type == eEventType_DriftChallenge || type == eEventType_Pursuit ||
+					const bool descending = type == eEventType_CaptureTheChao || type == eEventType_CrazyConga ||
+						type == eEventType_Overtake || type == eEventType_Swag || type == eEventType_DriftChallenge ||
+						type == eEventType_Pursuit ||
 						type == eEventType_SkiesOfArcadia || type == eEventType_JetSetTag || type == eEventType_Shinobi || type == eEventType_WiiUPursuit;
 					if (descending)
 					{
@@ -958,11 +951,11 @@ void GameState_ShowRewardEarned::OnUpdate()
 						const int racer = static_cast<int>(standings[row - 1].m_racer);
 						CSizedStringGen* const* const texts = &m_apTexts[(row - 1) * 3];
 						sprintf(name, "GAMERTAG_P%d", row);
-						strcpy_s(texts[0]->m_pBuffer, 0x40, GetPlayerGametagString(racer));
+						strcpy_s(texts[0]->m_pBuffer, 64, GetPlayerGametagString(racer));
 						rewards.ChangeObjectString(name, texts[0]);
 						sprintf(name, "OUTCOME_P%d", row);
 						GetWorldTourEventOutcomeString(text, racer);
-						strcpy_s(texts[1]->m_pBuffer, 0x40, text);
+						strcpy_s(texts[1]->m_pBuffer, 64, text);
 						rewards.ChangeObjectString(name, texts[1]);
 						sprintf(name, "POS_P%d", row);
 						sprintf_s(texts[2]->m_pBuffer, 8, "%d", RaceHandler::GetFinalPositionForRacer(racer) + 1);
@@ -1030,7 +1023,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 					nextMedal = "Medal_WorldTour_No.tga";
 				}
 				rewards.SetNewTexture("NEXT_MEDAL_ICON", Hash(nextMedal));
-				sprintf_s(text, 0x40, "%d_OPTIONS", m_iStars);
+				sprintf_s(text, sizeof(text), "%d_OPTIONS", m_iStars);
 				rewards.PlayObjectAnim("STARS_GROUP", text, text, PLAYBACK_LINEAR, true);
 				int shown = g_ASNProfile != 0 ? (g_ASNProfile != 0 ? static_cast<int>(g_ASNProfile->m_difficulty) : 0) + 1 : 2;
 				if (m_iStars < shown)
@@ -1059,9 +1052,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		{
 			m_iState = kState_Rewards;
 		}
-		timer.m_fLimit = 3.0f;
-		timer.m_fDuration = 3.0f;
-		timer.m_fElapsed = 0.0f;
+		m_tTimer.Start(3.0f);
 		break;
 	case kState_EventResultIn:
 		m_bSkipping = (m_bSkipping != 0 || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0);
@@ -1071,13 +1062,13 @@ void GameState_ShowRewardEarned::OnUpdate()
 			const char* group;
 			if (IsWorldTourPassed() == 0)
 			{
-				Announcer::PlayAnnouncerShout(HASH_Event_Failed, 1, 0xFA, 2000);
+				Announcer::PlayAnnouncerShout(HASH_Event_Failed, 1, 250, 2000);
 				rewards.PlayObjectAnim("FAILED_GROUP", "ANIM_ON_START", "ANIM_ON_END", PLAYBACK_LINEAR, true);
 				group = "FAILED_GROUP";
 			}
 			else
 			{
-				Announcer::PlayAnnouncerShout(HASH_Event_Complete, 1, 0xFA, 2000);
+				Announcer::PlayAnnouncerShout(HASH_Event_Complete, 1, 250, 2000);
 				rewards.PlayObjectAnim("PASSED_GROUP", "ANIM_ON_START", "ANIM_ON_END", PLAYBACK_LINEAR, true);
 				group = "PASSED_GROUP";
 			}
@@ -1113,7 +1104,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			{
 				star = m_iStars;
 			}
-			char name[0x40];
+			char name[64];
 			for (; star != 0; --star)
 			{
 				if (m_iPreviousMedal <= star - 1)
@@ -1141,14 +1132,12 @@ void GameState_ShowRewardEarned::OnUpdate()
 			if (fTransparency <= 0.5f)
 			{
 				m_iState = kState_EventResultHold;
-				timer.m_fLimit = 5.0f;
-				timer.m_fDuration = 5.0f;
-				timer.m_fElapsed = 0.0f;
+				m_tTimer.Start(5.0f);
 			}
 		}
 		break;
 	case kState_EventResultHold:
-		if (timer.HasExpired() || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if (m_tTimer.HasExpired() || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("EVENT_PASSED_FAILED", "OFF_START", "OFF_END", PLAYBACK_LINEAR, false);
@@ -1174,7 +1163,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		for (int i = m_iPlayerCount; i != 0; --i)
 		{
 			{
-				const unsigned int total = static_cast<unsigned int>(::stFrontEndExposedGlobals::GetInstance()->m_fMaxEarnedXP);
+				const unsigned int total = static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_fMaxEarnedXP);
 				unsigned int sum;
 				const int mode = GetGameMode();
 				if (mode == eGameMode_WorldTour || mode == eGameMode_TimeAttack)
@@ -1188,8 +1177,8 @@ void GameState_ShowRewardEarned::OnUpdate()
 				}
 				else
 				{
-					char name[0x20];
-					sprintf_s(name, 0x20, "XP_POINTS_PLACE_%d", RaceHandler::GetFinalPositionForRacer(m_aiRacers[i - 1]) + 1);
+					char name[32];
+					sprintf_s(name, sizeof(name), "XP_POINTS_PLACE_%d", RaceHandler::GetFinalPositionForRacer(m_aiRacers[i - 1]) + 1);
 					sum = GetPlayerEarnedXPOutcomePoints(m_aiRacers[i - 1]);
 					if (total <= sum)
 					{
@@ -1265,7 +1254,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 				panel.SkipToEnd();
 				if (panel.m_bSkipped != 0)
 				{
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 				}
 			}
 			panel.Update(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
@@ -1277,15 +1266,13 @@ void GameState_ShowRewardEarned::OnUpdate()
 		if (finished)
 		{
 			m_iState = kState_RewardsHold;
-			timer.m_fLimit = 3.0f;
-			timer.m_fDuration = 3.0f;
-			timer.m_fElapsed = 0.0f;
+			m_tTimer.Start(3.0f);
 		}
 		break;
 	}
 	case kState_RewardsHold:
 		if (rewards.ObjectAnimFinished() && g_ShowReward_Rewards[1].ObjectAnimFinished() &&
-			(InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0 || timer.HasExpired()))
+			(InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0 || m_tTimer.HasExpired()))
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("REWARDS_MULTIPLAYER", "OFF_START", "OFF_END", PLAYBACK_LINEAR, false);
@@ -1310,17 +1297,15 @@ void GameState_ShowRewardEarned::OnUpdate()
 				break;
 			}
 			rewards.ShowObject("MOD_EARNED", true);
-			rewards.ChangeObjectStringToPlayerName("MOD_CHAR", racer, m_apTexts[0], 0x40);
-			strcpy_s(m_apTexts[1]->m_pBuffer, 0x40, GetPlayerModEarnedTitleText(racer));
+			rewards.ChangeObjectStringToPlayerName("MOD_CHAR", racer, m_apTexts[0], 64);
+			strcpy_s(m_apTexts[1]->m_pBuffer, 64, GetPlayerModEarnedTitleText(racer));
 			rewards.ChangeObjectString("MOD_TITLE", m_apTexts[1]);
-			strcpy_s(m_apTexts[2]->m_pBuffer, 0x40, GetPlayerModEarnedDescriptionText(racer));
+			strcpy_s(m_apTexts[2]->m_pBuffer, 64, GetPlayerModEarnedDescriptionText(racer));
 			rewards.ChangeObjectString("MOD_DESCRIPTION", m_apTexts[2]);
 			rewards.SetNewTexture("MOD_ICON", GetPlayerModEarnedIcon(racer));
 			rewards.PlayObjectAnim("MOD_EARNED", "MOD_ON_START", "MOD_ON_END", PLAYBACK_LINEAR, true);
 			rewards.WaitObjectAnim("MOD_EARNED");
-			timer.m_fLimit = 3.0f;
-			timer.m_fDuration = 3.0f;
-			timer.m_fElapsed = 0.0f;
+			m_tTimer.Start(3.0f);
 			m_iState = kState_ModHold;
 		}
 		else
@@ -1330,7 +1315,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		}
 		break;
 	case kState_ModHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && timer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("MOD_EARNED", "MOD_OFF_START", "MOD_OFF_END", PLAYBACK_LINEAR, true);
@@ -1378,15 +1363,13 @@ void GameState_ShowRewardEarned::OnUpdate()
 				shout = "PostRace_LicenseUpgrade";
 				break;
 			}
-			Announcer::PlayAnnouncerShout(Hash(shout), 1, 0x15E, 2000);
-			timer.m_fLimit = 3.0f;
-			timer.m_fDuration = 3.0f;
-			timer.m_fElapsed = 0.0f;
+			Announcer::PlayAnnouncerShout(Hash(shout), 1, 350, 2000);
+			m_tTimer.Start(3.0f);
 			m_iState = kState_LicenceHold;
 		}
 		break;
 	case kState_LicenceHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && timer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("LICENCE_UPGRADE", "MOD_OFF_START", "MOD_OFF_END", PLAYBACK_LINEAR, true);
@@ -1406,7 +1389,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			m_iState = kState_Tracks;
 			break;
 		}
-		Announcer::PlayAnnouncerShout(Hash("PostRace_StickersUnlocked"), 1, 0x15E, 2000);
+		Announcer::PlayAnnouncerShout(Hash("PostRace_StickersUnlocked"), 1, 350, 2000);
 		rewards.ShowObject("STICKERS_EARNED_MOVE", true);
 		rewards.PlayObjectAnim("STICKERS_EARNED_MOVE", "OFF", "ON", PLAYBACK_LINEAR, true);
 		rewards.WaitObjectAnim("STICKERS_EARNED_MOVE");
@@ -1440,7 +1423,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			break;
 		}
 		int sticker = earned;
-		char name[0x40];
+		char name[64];
 		for (int slot = count; slot != 0; --slot)
 		{
 			if (sticker != 0)
@@ -1456,9 +1439,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 		}
 		rewards.WaitObjectAnim("STICKERS_EARNED");
 		const float delay = Network_IsNetworkGame() ? 5.0f : 15.0f;
-		timer.m_fLimit = delay;
-		timer.m_fDuration = delay;
-		timer.m_fElapsed = 0.0f;
+		m_tTimer.Start(delay);
 		m_iState = kState_StickersHold;
 		break;
 	}
@@ -1468,7 +1449,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_New_Sticker"), 0, 0);
 			m_bSoundPlayed = 1;
 		}
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && timer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("STICKERS_EARNED_MOVE", "OFF_START", "OFF_END", PLAYBACK_LINEAR, false);
@@ -1490,7 +1471,7 @@ void GameState_ShowRewardEarned::OnUpdate()
 			m_iState = kState_GameMode;
 			break;
 		}
-		Announcer::PlayAnnouncerShout(Hash("PostRace_LocationUnlocked"), 1, 0x15E, 2000);
+		Announcer::PlayAnnouncerShout(Hash("PostRace_LocationUnlocked"), 1, 350, 2000);
 		rewards.ShowObject("TRACKS_EARNED", true);
 		int tracks = GetNumberOfTracksEarned();
 		switch (tracks)
@@ -1508,18 +1489,18 @@ void GameState_ShowRewardEarned::OnUpdate()
 			rewards.PlayObjectAnim("TRACKS_EARNED", "1_TRACK_START", "1_TRACK_END", PLAYBACK_LINEAR, true);
 			break;
 		}
-		char name[0x40];
-		char track[0x40];
+		char name[64];
+		char track[64];
 		for (; tracks != 0; --tracks)
 		{
 			sprintf(name, "TRACK_TITLE_%d", tracks);
 			rewards.ChangeObjectString(name, GetTrackEarnedText(tracks - 1), Hash("BUTTON_BAR"));
-			strcpy_s(track, 0x40, RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
+			strcpy_s(track, sizeof(track), RaceHandler::m_pTrack->m_pInfo->m_pTrackDirectory);
 			for (unsigned int c = 0; c < strlen(track); ++c)
 			{
 				if (track[c] >= 'a' && track[c] <= 'z')
 				{
-					track[c] = static_cast<char>(track[c] - 0x20);
+					track[c] = static_cast<char>(track[c] - ('a' - 'A'));
 				}
 			}
 			sprintf(name, "TRACK_ICON_%d", tracks);
@@ -1527,14 +1508,12 @@ void GameState_ShowRewardEarned::OnUpdate()
 			rewards.SetNewTexture(name, GetTrackEarnedIcon(tracks - 1), trackHash);
 		}
 		rewards.WaitObjectAnim("TRACKS_EARNED");
-		timer.m_fLimit = 3.0f;
-		timer.m_fDuration = 3.0f;
-		timer.m_fElapsed = 0.0f;
+		m_tTimer.Start(3.0f);
 		m_iState = kState_TracksHold;
 		break;
 	}
 	case kState_TracksHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && timer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			switch (GetNumberOfTracksEarned())
@@ -1568,20 +1547,18 @@ void GameState_ShowRewardEarned::OnUpdate()
 			m_iState = kState_ButtonBarOff;
 			break;
 		}
-		Announcer::PlayAnnouncerShout(Hash("PostRace_ModeUnlocked"), 1, 0x15E, 2000);
+		Announcer::PlayAnnouncerShout(Hash("PostRace_ModeUnlocked"), 1, 350, 2000);
 		rewards.ShowObject("GAME_MODE_EARNED", true);
-		strcpy_s(m_apTexts[0]->m_pBuffer, 0x40, GetGameModeEarnedText());
+		strcpy_s(m_apTexts[0]->m_pBuffer, 64, GetGameModeEarnedText());
 		rewards.ChangeObjectString("MODE_TITLE", m_apTexts[0]);
 		rewards.SetNewTexture("MODE_ICON", GetGameModeEarnedIcon());
 		rewards.PlayObjectAnim("GAME_MODE_EARNED", "MOD_ON_START", "MOD_ON_END", PLAYBACK_LINEAR, true);
 		rewards.WaitObjectAnim("GAME_MODE_EARNED");
-		timer.m_fLimit = 3.0f;
-		timer.m_fDuration = 3.0f;
-		timer.m_fElapsed = 0.0f;
+		m_tTimer.Start(3.0f);
 		m_iState = kState_GameModeHold;
 		break;
 	case kState_GameModeHold:
-		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && timer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
+		if ((g_ShowReward_Rewards[0].ObjectAnimFinished() && m_tTimer.HasExpired()) || InputSkip(cFrontEndManager::m_MasterPlayerDevice, 1, 1) || m_bTouchSkip != 0)
 		{
 			m_bTouchSkip = 0;
 			rewards.PlayObjectAnim("GAME_MODE_EARNED", "MOD_OFF_START", "MOD_OFF_END", PLAYBACK_LINEAR, true);
@@ -1683,12 +1660,12 @@ void GameState_ShowRewardEarned::OnUpdate()
 		case eGameMode_WorldTour:
 		case eGameMode_SingleRace:
 			{
-				if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("GRADS")))
+				if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("GRADS")))
 				{
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("GRADS"), true, 0);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("GRADS"), true, 0);
 					const unsigned int on = Hash("ON");
 					const unsigned int off = Hash("OFF");
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), off, on, PLAYBACK_LINEAR, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), off, on, PLAYBACK_LINEAR, true);
 				}
 			}
 			Goto(StateID_ShowFinalOptionsMenu);
@@ -1705,12 +1682,12 @@ void GameState_ShowRewardEarned::OnUpdate()
 		case eGameMode_GrandPrix:
 			if (IsFinalRoundComplete() == 0)
 			{
-				if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("GRADS")))
+				if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("GRADS")))
 				{
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("GRADS"), true, 0);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("GRADS"), true, 0);
 					const unsigned int on = Hash("ON");
 					const unsigned int off = Hash("OFF");
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), off, on, PLAYBACK_LINEAR, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("GRADS\\MAINGROUP"), off, on, PLAYBACK_LINEAR, true);
 				}
 				Goto(StateID_ShowFinalOptionsMenu);
 				return;

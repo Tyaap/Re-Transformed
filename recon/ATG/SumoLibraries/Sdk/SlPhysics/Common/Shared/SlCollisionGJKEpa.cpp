@@ -4,22 +4,19 @@
 // pair's Minkowski difference (in shape 0's space) from the line between the two centres; when the
 // difference holds the origin and the depth is wanted, EPA grows the GJK simplex into a hull and
 // reports its face nearest the origin: the depth, the normal and the deepest point of shape 0.
-// The GJK / EPA names are Bullet's (the original's where it has them). Static tables are kept as locals,
-// except projectorigin's 4-vertex index table.
-// EncloseOrigin's rank-2/3 "0 < x" tests keep their zero; SolveOverlaps' zero for
-// the first compare stays there until it is stored to m_distance.
+// The GJK / EPA names are Bullet's.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlCollisionGjkEpa.h"
 #include "SlCollisionGlobalsClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
 
 using SlSimdMath::SlVec;
 using SlSimdMath::SlVector4;
 
-// (the Bullet tolerances: some are float constants compared as doubles)
+// (the Bullet tolerances)
 static const double GJK_MIN_DISTANCE = 1e-4f;
 static const double GJK_DUPLICATED_EPS = 1e-4f;
 static const float EPA_INSIDE_EPS = 0.01f;

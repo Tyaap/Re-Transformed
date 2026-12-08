@@ -2,14 +2,14 @@
 // file entry (the id first), the live object}; the scene's created flag and user count, and its
 // allocation (freed when the scene is killed). Each object is looked up by its id in the global
 // object manager (its tree).
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "ObjectEntry.h"
+#include "SceneEntry.h"
 #include "ObjectManager.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <math.h>
 #include "SiffRenderList.h"
 #include "SceneManager.h"
 #include "SiffKeyFrame.h"
+#include <math.h>
 
 // every object of the scene is found again and shown (active) or hidden
 void CSceneEntry::SetSceneActive(bool active)
@@ -64,11 +64,11 @@ void CSceneEntry::KillScene()
 	}
 }
 
-SmoToolRenderList* SiffObject_FindByLayer();                                 // 0x004984A0
+SmoToolRenderList* SiffObject_FindByLayer();  // 0x004984A0
 
 namespace
 {
-	// kept: one transform's set-up.
+	// one transform's set-up.
 	void InitTransform(SiffTransform& transform, float cosine, float sine)
 	{
 		transform.m_angle = 0.0f;
@@ -256,7 +256,7 @@ void CSceneEntry::CreateScene()
 	m_created = true;
 	FitToScreen();
 	CalculateObjectsSize();
-	m_pAllocation = SumoToolGlobalMalloc(m_objectsSize + 0x10, 4, 1, 0);
+	m_pAllocation = SumoToolGlobalMalloc(m_objectsSize + 16, 4, 1, 0);
 	g_SumoToolObjectMemory = static_cast<char*>(m_pAllocation);
 	for (unsigned int i = 0; i < *m_pNumObjects; ++i)
 	{

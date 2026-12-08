@@ -6,16 +6,16 @@
 // frozen) whose shapes accept each other's collision types, lets the moving objects do their own
 // detection and refreshes the results.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "SlPhysics/Common/SlCollisionWorld.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlCollisionPhantomClasses.h"
+#include "SlCollisionWorld.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
+#include "SlPhysics.h"
 #include <malloc.h>
 #include <new>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysics.h"
 
 void SlDeferredArray_InsertAt(SlCoreArray<SlCollisionDeferredAddRemoval>& list, unsigned int index, SlSAPObject* const& object);
 int SlDeferredArray_Set(SlCoreArray<SlCollisionDeferredAddRemoval>& list, SlSAPObject* const& object, const unsigned int& add);
@@ -41,7 +41,6 @@ void SlCollisionRegistration::Init()
 
 // The update's result interface: an overlap becomes a result; a penetration also gets the contact
 // worked out and added as a point for the second object
-
 void SlCollisionResultWorldInterface::AddOverlap(const SlCollisionResultInfo& info)
 {
 	m_pManager->AddResult(info);
@@ -60,7 +59,6 @@ void SlCollisionResultWorldInterface::AddPenetration(const SlCollisionResultInfo
 // The world's pair callback: pairs of two collidable objects (not both frozen) go to the pair
 // manager; a phantom of the pair takes the pair into its own pairs (once for each phantom). Lost
 // pairs leave the pair manager and the phantoms'.
-
 void SlCollisionWorldSAPAddPairs::AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB)
 {
 	if (objectA == objectB)
@@ -129,7 +127,7 @@ void SlCollisionWorldSAPAddPairs::RemovePair(unsigned short idA, unsigned short 
 
 // Construction and destruction
 
-template SlCollisionResultPairManager* SlPhysicsAllocator::Construct<SlCollisionResultPairManager >();
+template SlCollisionResultPairManager* SlPhysicsAllocator::Construct<SlCollisionResultPairManager>();
 
 // the sweep and prune (its pairs through the world's callback; the world told about its lock) and
 // the algorithm table made, then the arrays and results sized
@@ -138,7 +136,7 @@ SlCollisionWorld::SlCollisionWorld()
 	m_pResultPairManager = 0;
 	m_pUpdateListener = 0;
 	m_nextUniqueID = 0;
-	void* const sapMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollisionSweepAndPrune), 0x10);
+	void* const sapMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollisionSweepAndPrune), 16);
 	m_pSAP = new (sapMemory) SlCollisionSweepAndPrune(&m_sapAddPairs);
 	m_pSAP->m_pListener = this;
 	m_pAlgorithmTable = SlPhysicsAllocator::Construct<SlCollisionAlgorithmTable>();
@@ -177,18 +175,17 @@ void SlCollisionWorld::Reset()
 	m_mutex.Lock();
 	m_freeUniqueIDs.Reserve(g_SlPhysics_MaxBodies);
 	SlPhysicsAllocator::Destruct(m_pResultPairManager);
-	m_pResultPairManager = SlPhysicsAllocator::Construct<SlCollisionResultPairManager >();
+	m_pResultPairManager = SlPhysicsAllocator::Construct<SlCollisionResultPairManager>();
 	m_pResultPairManager->GrowTo(g_SlCollisionWorld_maxPairs);
 	m_objects.Reserve(g_SlPhysics_MaxBodies);
-	m_dynamicObjects.Reserve(static_cast<unsigned int>(static_cast<int>(g_SlPhysics_MaxBodies) / 8));
+	m_dynamicObjects.Reserve(g_SlPhysics_MaxBodies / 8);
 	m_deferredMutex.Lock();
-	m_deferred.Reserve(0x10);
+	m_deferred.Reserve(16);
 	m_deferredMutex.Unlock();
 	m_mutex.Unlock();
 }
 
 // The update
-
 void SlCollisionWorld::Update(unsigned int detect)
 {
 	m_mutex.Lock();
@@ -294,7 +291,6 @@ void SlCollisionWorld::UpdateDeferredAddRemoval()
 // the object joins the objects (and the moving ones when it moves, state bit 0x20), learns its
 // world, is told it was added and enters the sweep and prune (as active as it is). Removal does the
 // reverse and drops the object's results.
-
 void SlCollisionWorld::Add(SlCollisionObjectBase* object)
 {
 	if (object == 0)
@@ -349,12 +345,11 @@ void SlCollisionWorld::Remove(SlCollisionObjectBase* object)
 // The array helpers: unordered removal (the last element takes the slot; the removed one is
 // returned), and the waiting changes (sorted by object; a second change of the same object
 // replaces the first).
-
 void SlDeferredArray_InsertAt(SlCoreArray<SlCollisionDeferredAddRemoval>& list, unsigned int index, SlSAPObject* const& object)
 {
 	if (list.m_capacity == 0)
 	{
-		list.Reserve(0x10);
+		list.Reserve(16);
 	}
 	else if (list.m_count >= list.m_capacity)
 	{
@@ -411,14 +406,13 @@ int SlCollisionWorld::AddDeferredAddRemoval(SlSAPObject* object, unsigned int ad
 	return added;
 }
 
-// a value added at the end of the array (the free ids: an object's unique id given back). Wii U
-// SlCollisionWorld::RemoveUniqueID 02EAC7B0 has it inline.
+// a value added at the end of the array (the free ids: an object's unique id given back).
 template <typename T>
 void SlCoreArray<T>::PushBack(const T& value)
 {
 	if (m_capacity == 0)
 	{
-		Reserve(0x20);
+		Reserve(32);
 	}
 	else if (m_count >= m_capacity)
 	{
@@ -427,4 +421,5 @@ void SlCoreArray<T>::PushBack(const T& value)
 	m_pData[m_count] = value;
 	++m_count;
 }
+
 template void SlCoreArray<unsigned int>::PushBack(const unsigned int& value);

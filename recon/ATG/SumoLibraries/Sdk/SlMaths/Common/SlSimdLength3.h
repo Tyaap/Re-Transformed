@@ -1,9 +1,8 @@
 #pragma once
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlSimd.h"
 
-// SlVec::Length3 apart from the other helpers: it names cZero and cEpsilon, and the original holds cEpsilon in only the
-// 2 objects that use Length3 (SlCarDamage, NavObject). File name Guessed.
+// File name guessed.
 
 namespace SlSimdMath
 {

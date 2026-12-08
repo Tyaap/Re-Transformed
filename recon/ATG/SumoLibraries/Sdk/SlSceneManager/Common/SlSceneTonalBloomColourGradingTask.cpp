@@ -1,15 +1,10 @@
-#include <windows.h>
-#include <d3d9.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlResPtr.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneTonalBloomColourGradingTask.h"
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
-#include <math.h>
-#include <map>
 #include "SlRender/PcDx9/SlRenderDevice.h"
-#include <new>
 #include "SlSceneTask.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlDisplay.h"
@@ -24,29 +19,30 @@
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlSceneDeferredShadingTask.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <windows.h>
+#include <d3d9.h>
+#include <math.h>
+#include <map>
+#include <new>
 
-// The tone mapping, bloom and colour grading task's targets. Handed in: the scene colour
-// (its size, rounded down to a multiple of 8, kept in two words), three more inputs, and the output
-// (the output field and the task target). Made here: a quarter size target (format 0xD), two quarter
-// size ones of format 1, two eighth size ones of format 0xD, three full size ones of format 1, and
-// four 1x1 lockable R32F surfaces for reading the luminance back (from the Direct3D device's
-// CreateRenderTarget), and one field cleared.
-// Before a resize all of them are dropped (the textures each taking the next, all ending empty; the
-// surfaces released).
-// The passes (the DirectX SDK's HDRLighting sample in shape; names from the original's symbols): the
-// scene is filtered down to the quarter size target, its log luminance sampled into 64x64, then
-// 16x16, 4x4 and 1x1; the adapted luminance (a ring of three 1x1 targets and an index) moves towards it;
-// a bright pass of the quarter scene is blurred, halved, blurred and bloomed both ways; and the final
-// composite (the Uncharted 2 filmic curve, A..F, white point) writes the full size target, with motion
-// blur (its history the pair, swapped each frame) when a flag is set. FXAA (a flag turns it on, the
-// version: 0 "fxaa3", 1 "fxaa", above that none) or a plain copy then writes the output. The
-// luminance is read back a few frames late through the four lockable surfaces to set the
-// context's inverse tone mapping scale.
-// Assumed: the member names (m_target1B8 / m_target1BC / m_composite[1] / m_texture220..22C by
-// offset, m_colourBalance / m_colourOffset / m_toe, m_bloomSettingA / m_bloomSettingB).
+// The tone mapping, bloom and colour grading task's targets. Handed in: the scene colour (its size, rounded down to a
+// multiple of 8, kept in two words), three more inputs, and the output (the output field and the task target). Made
+// here: a quarter size target (format 0xD), two quarter size ones of format 1, two eighth size ones of format 0xD,
+// three full size ones of format 1, and four 1x1 lockable R32F surfaces for reading the luminance back (from the
+// Direct3D device's CreateRenderTarget), and one field cleared. Before a resize all of them are dropped (the textures
+// each taking the next, all ending empty; the surfaces released). The passes (the DirectX SDK's HDRLighting sample in
+// shape): the scene is filtered down to the quarter size target, its log luminance
+// sampled into 64x64, then 16x16, 4x4 and 1x1; the adapted luminance (a ring of three 1x1 targets and an index) moves
+// towards it; a bright pass of the quarter scene is blurred, halved, blurred and bloomed both ways; and the final
+// composite (the Uncharted 2 filmic curve, A..F, white point) writes the full size target, with motion blur (its
+// history the pair, swapped each frame) when a flag is set. FXAA (a flag turns it on, the version: 0 "fxaa3", 1 "fxaa",
+// above that none) or a plain copy then writes the output. The luminance is read back a few frames late through the
+// four lockable surfaces to set the context's inverse tone mapping scale. Guessed: the member names (m_target1B8 /
+// m_target1BC / m_composite[1] / m_texture220..22C by offset, m_colourBalance / m_colourOffset / m_toe, m_bloomSettingA
+// / m_bloomSettingB).
 
 class SlSceneManager;
 
@@ -59,10 +55,10 @@ namespace
 	typedef SlResPtr<SlMaterial2> MaterialPtr;
 }
 
-int SlSceneTonalBloomColourGradingTask::s_bMultiViewportLowQualityEnabled;     // 0x00BC6A3C (s_bMultiViewportLowQualityEnabled)
+int SlSceneTonalBloomColourGradingTask::s_bMultiViewportLowQualityEnabled;  // 0x00BC6A3C (s_bMultiViewportLowQualityEnabled)
 extern const float g_SlSceneTonalBloomColourGradingTask_FXAASharpness[4][4] = { { 0.125f, 4.0f, 0.0f, 0.0f },{ 0.25f, 4.0f, 0.0f, 0.0f },{ 0.125f, 8.0f, 0.0f, 0.0f },{ 0.25f, 8.0f, 0.0f, 0.0f } }; // 0x009F3C40 (ms_vFXAASharpness)
 
-// the whole of a texture, scissor included (in line at every PC site, no copy)
+// the whole of a texture, scissor included
 void SlSceneTonalBloomColourGradingTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)
 {
 	viewport.m_x = 0;
@@ -492,10 +488,10 @@ void SlSceneTonalBloomColourGradingTask::SetTargets(SlRenderContext& context, co
 	m_brightBlur = made[1];
 	creation[0].m_width = m_width >> 3;
 	creation[0].m_height = m_height >> 3;
-	creation[0].m_format = 0xD;
+	creation[0].m_format = 13;
 	creation[1].m_width = creation[0].m_width;
 	creation[1].m_height = creation[0].m_height;
-	creation[1].m_format = 0xD;
+	creation[1].m_format = 13;
 	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 2, creation, m_bloom, 0);
 	const SlTexture* const source = m_scene.Get();
 	for (unsigned int i = 0; i < 3; ++i)
@@ -583,24 +579,24 @@ void SlSceneTonalBloomColourGradingTask::FinalComposite(SlRenderContext& context
 	SlRenderer::SetRenderTarget(context, m_renderTarget, 0, 0);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState point;
-	point.SetMinFilter(1);
-	point.SetMagFilter(1);
-	point.SetMipFilter(1);
-	point.SetAddressU(2);
-	point.SetAddressV(2);
+	point.SetMinFilter(SlTextureFilter_Point);
+	point.SetMagFilter(SlTextureFilter_Point);
+	point.SetMipFilter(SlTextureFilter_Point);
+	point.SetAddressU(SlTextureAddress_Clamp);
+	point.SetAddressV(SlTextureAddress_Clamp);
 	SlSamplerState linear;
-	linear.SetMinFilter(2);
-	linear.SetMagFilter(2);
-	linear.SetMipFilter(1);
-	linear.SetAddressU(2);
-	linear.SetAddressV(2);
+	linear.SetMinFilter(SlTextureFilter_Linear);
+	linear.SetMagFilter(SlTextureFilter_Linear);
+	linear.SetMipFilter(SlTextureFilter_Point);
+	linear.SetAddressU(SlTextureAddress_Clamp);
+	linear.SetAddressV(SlTextureAddress_Clamp);
 	SlSamplerState grade;
-	grade.SetMinFilter(2);
-	grade.SetMagFilter(2);
-	grade.SetMipFilter(1);
-	grade.SetAddressU(2);
-	grade.SetAddressV(2);
-	grade.SetAddressW(2);
+	grade.SetMinFilter(SlTextureFilter_Linear);
+	grade.SetMagFilter(SlTextureFilter_Linear);
+	grade.SetMipFilter(SlTextureFilter_Point);
+	grade.SetAddressU(SlTextureAddress_Clamp);
+	grade.SetAddressV(SlTextureAddress_Clamp);
+	grade.SetAddressW(SlTextureAddress_Clamp);
 	m_post->SetTexture(context, 0, &scene);
 	m_post->SetSamplerState(context, 0, point);
 	m_post->SetTexture(context, 1, &bloom);
@@ -609,55 +605,41 @@ void SlSceneTonalBloomColourGradingTask::FinalComposite(SlRenderContext& context
 	m_post->SetSamplerState(context, 2, point);
 	m_post->SetTexture(context, 3, &m_colourGrading);
 	m_post->SetSamplerState(context, 3, grade);
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	constants[0x10] = 0.0f;
-	constants[0x11] = 0.0f;
-	constants[0x14] = 0.0f;
-	constants[0x15] = 0.0f;
-	constants[0x94] = m_curve[1] * m_curve[2];    // B * C
-	constants[0x95] = m_curve[3] * m_toe[0];      // D * E
-	constants[0x96] = m_toe[1] * m_curve[3];      // F * D
-	constants[0x97] = m_toe[0] / m_toe[1];        // E / F
+	float* constants = m_post.Get()->LockConstants(context, 0);
+	constants[16] = 0.0f;
+	constants[17] = 0.0f;
+	constants[20] = 0.0f;
+	constants[21] = 0.0f;
+	constants[148] = m_curve[1] * m_curve[2];    // B * C
+	constants[149] = m_curve[3] * m_toe[0];      // D * E
+	constants[150] = m_toe[1] * m_curve[3];      // F * D
+	constants[151] = m_toe[0] / m_toe[1];        // E / F
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x98 + i] = m_exposure;
+		constants[152 + i] = m_exposure;
 	}
-	constants[0xA8] = m_lum[0];
-	constants[0xA9] = m_lum[1];
-	constants[0xAA] = m_lum[2];
-	constants[0xAB] = m_lum[3];
-	constants[0xAC] = m_curve[0];
-	constants[0xAD] = m_curve[1];
-	constants[0xAE] = m_curve[2];
-	constants[0xAF] = m_curve[3];
+	constants[168] = m_lum[0];
+	constants[169] = m_lum[1];
+	constants[170] = m_lum[2];
+	constants[171] = m_lum[3];
+	constants[172] = m_curve[0];
+	constants[173] = m_curve[1];
+	constants[174] = m_curve[2];
+	constants[175] = m_curve[3];
 	const float whiteScale = FilmicToneMap(m_toe[2], m_curve, m_toe);
-	constants[0xB0] = m_toe[0];
-	constants[0xB1] = m_toe[1];
-	constants[0xB2] = whiteScale;
-	constants[0xB3] = m_toe[3];
-	constants[0xB4] = m_grade[0];
-	constants[0xC0] = m_filter[0];
-	constants[0xB5] = m_grade[1];
-	constants[0xC1] = m_filter[1];
-	constants[0xB6] = m_grade[2];
-	constants[0xC2] = m_filter[2];
-	constants[0xB7] = m_grade[3];
-	constants[0xC3] = m_filter[3];
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	constants[176] = m_toe[0];
+	constants[177] = m_toe[1];
+	constants[178] = whiteScale;
+	constants[179] = m_toe[3];
+	constants[180] = m_grade[0];
+	constants[192] = m_filter[0];
+	constants[181] = m_grade[1];
+	constants[193] = m_filter[1];
+	constants[182] = m_grade[2];
+	constants[194] = m_filter[2];
+	constants[183] = m_grade[3];
+	constants[195] = m_filter[3];
+	m_post.Get()->UnlockConstants(0);
 	m_post->Set(context, pass, 0);
 	float coords[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
 	if (SlRenderer::ms_bRequestFlipH != 0)
@@ -711,33 +693,19 @@ void SlSceneTonalBloomColourGradingTask::Downsample4x4TextureFilter(SlRenderCont
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(2);
-		sampler.SetMagFilter(2);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Linear);
+		sampler.SetMagFilter(SlTextureFilter_Linear);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_downscale.Get()->SetTexture(context, 0, &source);
 		m_downscale.Get()->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_downscale.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = m_downscale.Get()->LockConstants(context, 0);
 	GetSampleOffsetsDownScale2x2(source.Get()->m_width, source.Get()->m_height, constants);
-	constants[0x40] = 1.0f / static_cast<float>(source.Get()->m_width);
-	constants[0x41] = 1.0f / static_cast<float>(source.Get()->m_height);
-	{
-		SlConstantBuffer* const buffer = m_downscale.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	constants[64] = 1.0f / static_cast<float>(source.Get()->m_width);
+	constants[65] = 1.0f / static_cast<float>(source.Get()->m_height);
+	m_downscale.Get()->UnlockConstants(0);
 	m_downscale.Get()->Set(context, 5, 0);
 	{
 		SlRenderState state;
@@ -784,31 +752,17 @@ void SlSceneTonalBloomColourGradingTask::Downsample4x4Texture(SlRenderContext& c
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_downscale.Get()->SetTexture(context, 0, &source);
 		m_downscale.Get()->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_downscale.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = m_downscale.Get()->LockConstants(context, 0);
 	GetSampleOffsetsDownScale4x4(source.Get()->m_width, source.Get()->m_height, constants);
-	{
-		SlConstantBuffer* const buffer = m_downscale.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	m_downscale.Get()->UnlockConstants(0);
 	m_downscale.Get()->Set(context, 1, 0);
 	{
 		SlRenderState state;
@@ -843,31 +797,17 @@ void SlSceneTonalBloomColourGradingTask::SampleLuminanceInitial(SlRenderContext&
 	SlRenderer::PushViewport(context, viewport);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_downscale.Get()->SetTexture(context, 0, &source);
 		m_downscale.Get()->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_downscale.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = m_downscale.Get()->LockConstants(context, 0);
 	GetSampleOffsetsDownScale3x3(source.Get()->m_width, source.Get()->m_height, constants);
-	{
-		SlConstantBuffer* const buffer = m_downscale.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	m_downscale.Get()->UnlockConstants(0);
 	m_downscale.Get()->Set(context, 2, 0);
 	{
 		SlRenderState state;
@@ -902,37 +842,23 @@ void SlSceneTonalBloomColourGradingTask::SampleLuminanceFinal(SlRenderContext& c
 	SlRenderer::PushViewport(context, viewport);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_post.Get()->SetTexture(context, 0, &source);
 		m_post.Get()->SetSamplerState(context, 0, sampler);
 	}
 	const TexturePtr none;          // slot 1 is emptied
 	m_post.Get()->SetTexture(context, 1, &none);
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	GetSampleOffsetsDownScale4x4(source.Get()->m_width, source.Get()->m_height, constants + 0x10);
-	constants[0xC0] = m_filter[0];
-	constants[0xC1] = m_filter[1];
-	constants[0xC2] = m_filter[2];
-	constants[0xC3] = m_filter[3];
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	float* constants = m_post.Get()->LockConstants(context, 0);
+	GetSampleOffsetsDownScale4x4(source.Get()->m_width, source.Get()->m_height, constants + 16);
+	constants[192] = m_filter[0];
+	constants[193] = m_filter[1];
+	constants[194] = m_filter[2];
+	constants[195] = m_filter[3];
+	m_post.Get()->UnlockConstants(0);
 	m_post.Get()->Set(context, 0, 0);
 	{
 		SlRenderState state;
@@ -970,46 +896,32 @@ void SlSceneTonalBloomColourGradingTask::AdaptLuminance(SlRenderContext& context
 	SetupViewport(adapted, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState point;
-	point.SetMinFilter(1);
-	point.SetMagFilter(1);
-	point.SetMipFilter(1);
-	point.SetAddressU(2);
-	point.SetAddressV(2);
+	point.SetMinFilter(SlTextureFilter_Point);
+	point.SetMagFilter(SlTextureFilter_Point);
+	point.SetMipFilter(SlTextureFilter_Point);
+	point.SetAddressU(SlTextureAddress_Clamp);
+	point.SetAddressV(SlTextureAddress_Clamp);
 	m_post->SetTexture(context, 0, &lastAdapted);
 	m_post->SetSamplerState(context, 0, point);
 	m_post->SetTexture(context, 1, &current);
 	m_post->SetSamplerState(context, 1, point);
 	m_post->RemoveTexture(context, adapted);
 	m_post->RemoveTexture(context, luminance);
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = m_post.Get()->LockConstants(context, 0);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x90 + i] = rate;
+		constants[144 + i] = rate;
 	}
 	const float whiteScale = FilmicToneMap(m_toe[2], m_curve, m_toe);
-	constants[0xB0] = m_toe[0];
-	constants[0xB1] = m_toe[1];
-	constants[0xB2] = whiteScale;
-	constants[0xB3] = m_toe[3];
-	constants[0xB4] = m_grade[0];
-	constants[0xB5] = m_grade[1];
-	constants[0xB6] = m_grade[2];
-	constants[0xB7] = m_grade[3];
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	constants[176] = m_toe[0];
+	constants[177] = m_toe[1];
+	constants[178] = whiteScale;
+	constants[179] = m_toe[3];
+	constants[180] = m_grade[0];
+	constants[181] = m_grade[1];
+	constants[182] = m_grade[2];
+	constants[183] = m_grade[3];
+	m_post.Get()->UnlockConstants(0);
 	m_post->Set(context, 1, 0);
 	SlRenderState state;
 	state.m_bits.m_depthEnable = 0;
@@ -1045,41 +957,27 @@ void SlSceneTonalBloomColourGradingTask::BrightPassFilter(SlRenderContext& conte
 	SetupViewport(destination, viewport);
 	SlRenderer::PushViewport(context, viewport);
 	SlSamplerState point;
-	point.SetMinFilter(1);
-	point.SetMagFilter(1);
-	point.SetMipFilter(1);
-	point.SetAddressU(2);
-	point.SetAddressV(2);
+	point.SetMinFilter(SlTextureFilter_Point);
+	point.SetMagFilter(SlTextureFilter_Point);
+	point.SetMipFilter(SlTextureFilter_Point);
+	point.SetAddressU(SlTextureAddress_Clamp);
+	point.SetAddressV(SlTextureAddress_Clamp);
 	m_post->SetTexture(context, 0, &source);
 	m_post->SetSamplerState(context, 0, point);
 	m_post->SetTexture(context, 1, &luminance);
 	m_post->SetSamplerState(context, 1, point);
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	constants[0x9C] = m_brightOffset;
-	constants[0x9D] = m_brightThreshold;
-	constants[0xB0] = m_toe[0];
-	constants[0xC0] = m_filter[0];
-	constants[0xB1] = m_toe[1];
-	constants[0xC1] = m_filter[1];
-	constants[0xB2] = m_toe[2];
-	constants[0xC2] = m_filter[2];
-	constants[0xB3] = m_toe[3];
-	constants[0xC3] = m_filter[3];
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	float* constants = m_post.Get()->LockConstants(context, 0);
+	constants[156] = m_brightOffset;
+	constants[157] = m_brightThreshold;
+	constants[176] = m_toe[0];
+	constants[192] = m_filter[0];
+	constants[177] = m_toe[1];
+	constants[193] = m_filter[1];
+	constants[178] = m_toe[2];
+	constants[194] = m_filter[2];
+	constants[179] = m_toe[3];
+	constants[195] = m_filter[3];
+	m_post.Get()->UnlockConstants(0);
 	m_post->Set(context, 2, 0);
 	{
 		SlRenderState state;
@@ -1117,30 +1015,16 @@ void SlSceneTonalBloomColourGradingTask::GaussBlur5x5Texture(SlRenderContext& co
 		SlSamplerState sampler;
 		sampler.SetMinFilter(filter);
 		sampler.SetMagFilter(filter);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_post.Get()->SetTexture(context, 0, &source);
 		m_post.Get()->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	GetSampleOffsetsGaussBlur5x5(source.Get()->m_width, source.Get()->m_height, constants + 0x10, constants + 0x50, 1.0f);
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
-	m_post.Get()->Set(context, s_bMultiViewportLowQualityEnabled != 0 ? 0xE : 3, 0);
+	float* constants = m_post.Get()->LockConstants(context, 0);
+	GetSampleOffsetsGaussBlur5x5(source.Get()->m_width, source.Get()->m_height, constants + 16, constants + 80, 1.0f);
+	m_post.Get()->UnlockConstants(0);
+	m_post.Get()->Set(context, s_bMultiViewportLowQualityEnabled != 0 ? 14 : 3, 0);
 	{
 		SlRenderState state;
 		state.m_bits.m_depthEnable = 0;
@@ -1174,11 +1058,11 @@ void SlSceneTonalBloomColourGradingTask::Downsample2x2Texture(SlRenderContext& c
 	SlRenderer::PushViewport(context, viewport);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(2);
-		sampler.SetMagFilter(2);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Linear);
+		sampler.SetMagFilter(SlTextureFilter_Linear);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_downscale.Get()->SetTexture(context, 0, &source);
 		m_downscale.Get()->SetSamplerState(context, 0, sampler);
 	}
@@ -1221,31 +1105,17 @@ void SlSceneTonalBloomColourGradingTask::BloomTexture(SlRenderContext& context, 
 		SlSamplerState sampler;
 		sampler.SetMinFilter(filter);
 		sampler.SetMagFilter(filter);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_post.Get()->SetTexture(context, 0, &source);
 		m_post.Get()->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = m_post.Get()->LockConstants(context, 0);
 	GetSampleOffsetsBloom(source.Get()->m_width, source.Get()->m_height, horizontal == 0 ? kHalfPi : 0.0f,
-		constants + 0x10, constants + 0x50, deviation, multiplier);
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
-	m_post.Get()->Set(context, s_bMultiViewportLowQualityEnabled != 0 ? 0xF : 4, 0);
+		constants + 16, constants + 80, deviation, multiplier);
+	m_post.Get()->UnlockConstants(0);
+	m_post.Get()->Set(context, s_bMultiViewportLowQualityEnabled != 0 ? 15 : 4, 0);
 	{
 		SlRenderState state;
 		state.m_bits.m_depthEnable = 0;
@@ -1284,41 +1154,27 @@ void SlSceneTonalBloomColourGradingTask::BloomTextureWithLuminance(SlRenderConte
 		SlSamplerState sampler;
 		sampler.SetMinFilter(filter);
 		sampler.SetMagFilter(filter);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_post.Get()->SetTexture(context, 0, &source);
 		m_post.Get()->SetSamplerState(context, 0, sampler);
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_post.Get()->SetTexture(context, 1, &luminance);
 		m_post.Get()->SetSamplerState(context, 1, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = m_post.Get()->LockConstants(context, 0);
 	GetSampleOffsetsBloom(source.Get()->m_width, source.Get()->m_height, horizontal == 0 ? kHalfPi : 0.0f,
-		constants + 0x10, constants + 0x50, deviation, multiplier);
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
-	m_post.Get()->Set(context, s_bMultiViewportLowQualityEnabled != 0 ? 0x11 : 0x10, 0);
+		constants + 16, constants + 80, deviation, multiplier);
+	m_post.Get()->UnlockConstants(0);
+	m_post.Get()->Set(context, s_bMultiViewportLowQualityEnabled != 0 ? 17 : 16, 0);
 	{
 		SlRenderState state;
 		state.m_bits.m_depthEnable = 0;
@@ -1351,36 +1207,21 @@ void SlSceneTonalBloomColourGradingTask::FinalCompositeWithMotionBlur(SlRenderCo
 	state.m_bits2.m_colourWriteMask1 = 0;
 	state.m_masks[1] |= 0x3C0000;
 	SlRenderStateManager::PushState(context, state, 1);
-	const SlColourf<0, 1, 2, 3>& blur = m_motionBlurParams;
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	constants[0xC4] = blur[0];
-	constants[0xC5] = blur[1];
-	constants[0xC6] = blur[2] * 0.5f;
-	constants[0xC7] = blur[3];
-	constants[0x10] = 0.0f;
-	constants[0x11] = 0.0f;
-	{
-		SlConstantBuffer* const buffer = m_post.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	float* constants = m_post.Get()->LockConstants(context, 0);
+	constants[196] = m_motionBlurParams[0];
+	constants[197] = m_motionBlurParams[1];
+	constants[198] = m_motionBlurParams[2] * 0.5f;
+	constants[199] = m_motionBlurParams[3];
+	constants[16] = 0.0f;
+	constants[17] = 0.0f;
+	m_post.Get()->UnlockConstants(0);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		m_post.Get()->SetTexture(context, 4, &m_history[m_frameParity]);
 		m_post.Get()->SetSamplerState(context, 4, sampler);
 	}
@@ -1427,15 +1268,7 @@ void SlSceneTonalBloomColourGradingTask::ApplyFXAA(SlRenderContext& context, con
 	material.Get()->SetSamplerState(context, 0, sampler);
 	if (version3 != 0)
 	{
-		float* constants = 0;
-		{
-			SlConstantBuffer* const buffer = material.Get()->m_pConstantBuffers[0];
-			if (buffer != 0)
-			{
-				buffer->m_locked = 1;
-				constants = buffer->m_platform.Lock(context);
-			}
-		}
+		float* constants = material.Get()->LockConstants(context, 0);
 		float subpixel = 1.0f < m_fxaaSubpixel ? 1.0f : m_fxaaSubpixel;
 		subpixel = subpixel < 0.0f ? 0.0f : subpixel;
 		const float spread = subpixel * 0.33f + (1.0f - subpixel) * 0.5f;
@@ -1455,25 +1288,11 @@ void SlSceneTonalBloomColourGradingTask::ApplyFXAA(SlRenderContext& context, con
 	}
 	else
 	{
-		float* constants = 0;
-		{
-			SlConstantBuffer* const buffer = material.Get()->m_pConstantBuffers[0];
-			if (buffer != 0)
-			{
-				buffer->m_locked = 1;
-				constants = buffer->m_platform.Lock(context);
-			}
-		}
+		float* constants = material.Get()->LockConstants(context, 0);
 		constants[0] = 1.0f / static_cast<float>(source.Get()->m_width);
 		constants[1] = 1.0f / static_cast<float>(source.Get()->m_height);
 	}
-	{
-		SlConstantBuffer* const buffer = material.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	material.Get()->UnlockConstants(0);
 	material.Get()->Set(context, 0, 0);
 	{
 		SlRenderState state;
@@ -1527,24 +1346,10 @@ void SlSceneTonalBloomColourGradingTask::ResolveToTarget(SlRenderContext& contex
 	sampler.SetAddressV(SlTextureAddress_Clamp);
 	material.Get()->SetTexture(context, 0, &source);
 	material.Get()->SetSamplerState(context, 0, sampler);
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = material.Get()->LockConstants(context, 0);
 	constants[0] = 1.0f / static_cast<float>(source.Get()->m_width);
 	constants[1] = 1.0f / static_cast<float>(source.Get()->m_height);
-	{
-		SlConstantBuffer* const buffer = material.Get()->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	material.Get()->UnlockConstants(0);
 	material.Get()->Set(context, 0, 0);
 	{
 		SlRenderState state;
@@ -1664,7 +1469,7 @@ int SlSceneTonalBloomColourGradingTask::Id() const
 int SlSceneTonalBloomColourGradingTask::Is(unsigned int id)
 {
 	return id == static_cast<unsigned int>(SlSceneTonalBloomColourGradingTask::Id()) ||
-		id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+		id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // everything the task holds let go (the surfaces released)
@@ -1718,7 +1523,7 @@ void SlSceneTonalBloomColourGradingTask::OnRefCount0()
 }
 
 // The defaults: key 0.5, exposure 1, bright pass 50 / 1, adaptation 1/30, the filmic curve
-// (0.22, 0.3, 0.1, 0.2, 0.01, 0.3, white 11.2), gamma 2.2, FXAA on (version 3). A device listener
+// (0.22, 0.3, 0.1, 0.2, 0.01, 0.3, white 11.2), gamma 2.2, FXAA on (the fxaa3 version). A device listener
 // is registered for the task, and it is named "FxaaBloomColrGrading".
 SlSceneTonalBloomColourGradingTask::SlSceneTonalBloomColourGradingTask()
 	: m_frameParity(0),
@@ -1754,7 +1559,7 @@ SlSceneTonalBloomColourGradingTask::SlSceneTonalBloomColourGradingTask()
 	OnRefCount0();
 }
 
-// The luminance targets (64x64, 16x16, 4x4 and two 1x1, format 0xF) cleared, the three adapted
+// The luminance targets (64x64, 16x16, 4x4 and two 1x1, R32F) cleared, the three adapted
 // luminance targets made and cleared, the targets handed in, the quad declaration (a position and
 // texture coordinates), the five materials, and the viewport and scissor over the output.
 void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const TexturePtr& scene, const TexturePtr& second, const TexturePtr& first,
@@ -1805,7 +1610,8 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 		m_downscale = SlMaterial2_Allocate();
 		SlMaterial2* const made = m_downscale.Get();
 		{
-			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<19>::Calc("downscale.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<19>::Calc("downscale.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			made->Instance(context, found);
 		}
 		m_downscaleBinding = SlMaterialBinding_Create();
@@ -1833,7 +1639,8 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 		m_fxaa = SlMaterial2_Allocate();
 		SlMaterial2* const made = m_fxaa.Get();
 		{
-			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<14>::Calc("fxaa.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<14>::Calc("fxaa.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			made->Instance(context, found);
 		}
 		m_fxaaBinding = SlMaterialBinding_Create();
@@ -1847,7 +1654,8 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 		m_fxaa3 = SlMaterial2_Allocate();
 		SlMaterial2* const made = m_fxaa3.Get();
 		{
-			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<15>::Calc("fxaa3.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<15>::Calc("fxaa3.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			made->Instance(context, found);
 		}
 		m_fxaa3Binding = SlMaterialBinding_Create();
@@ -1861,7 +1669,8 @@ void SlSceneTonalBloomColourGradingTask::Init(SlRenderContext& context, const Te
 		m_noFxaa = SlMaterial2_Allocate();
 		SlMaterial2* const made = m_noFxaa.Get();
 		{
-			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<16>::Calc("nofxaa.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<16>::Calc("nofxaa.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			made->Instance(context, found);
 		}
 		m_noFxaaBinding = SlMaterialBinding_Create();

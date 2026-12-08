@@ -2,10 +2,10 @@
 // normalised cross product of the up vector with it, row 1 the normalised cross product of row 2
 // with row 0 and row 3 the position with w forced to 1. Used by the weapon and replay cameras
 // and by the blast and mine weapons.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMatrix4Helpers.h"
+#include "SlMatrix4.h"
+#include "SlSimd.h"
+#include "SlVector4.h"
 
 void SlMatrix4_FromDirection(SlSimdMath::SlMatrix4* out, const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& up,
 	const SlSimdMath::SlVector4& position)

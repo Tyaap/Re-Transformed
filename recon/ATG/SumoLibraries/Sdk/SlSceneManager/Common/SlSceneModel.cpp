@@ -1,15 +1,14 @@
 // A scene model draws its model with its matrix, the pass's flags under its own pass mask and its
-// level of detail. No vtable of its own (only the derived SeSceneModel and
-// SlSceneDecalModel ones), but its class id and Is are its own.
+// level of detail.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlModel/Common/SlModel.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneModel.h"
 #include "SlSceneSortList.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 
-unsigned int g_SlSceneModelEntity_ClassId;                                   // 0x00BC4070 (ClassId's static)
-unsigned int g_SlSceneModelEntity_ClassIdGuard;                              // 0x00BC4074
+unsigned int g_SlSceneModelEntity_ClassId;  // 0x00BC4070 (ClassId's static)
+unsigned int g_SlSceneModelEntity_ClassIdGuard;  // 0x00BC4074
 
 void SlSceneModel::SetModel(SlResPtr<SlModel> model)
 {
@@ -49,7 +48,7 @@ void SlSceneModel::GatherRenderables(SlRenderContext& context, unsigned int flag
 		SlSceneSortEntry* entry = list->Add();
 		if (entry != 0)
 		{
-			entry->m_sortKey = static_cast<unsigned long long>(static_cast<long long>(m_sortLayer + 0x80)) << 32 | reinterpret_cast<unsigned int>(m_model.Get());
+			entry->m_sortKey = static_cast<unsigned long long>(static_cast<long long>(m_sortLayer + 128)) << 32 | reinterpret_cast<unsigned int>(m_model.Get());
 			entry->m_pEntity = this;
 			entry->m_data = 0xFFFFFFFF;
 		}

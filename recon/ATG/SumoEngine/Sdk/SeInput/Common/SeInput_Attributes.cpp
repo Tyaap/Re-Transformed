@@ -1,4 +1,3 @@
-// SeInput_Attributes.cpp: split from SeInput.cpp (the Wii U object SeInput_Attributes holds these functions).
 #include "SeCore/Common/SeRTTI.h"
 #include "SeInputManager.h"
 

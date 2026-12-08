@@ -1,8 +1,6 @@
 #include "GameEffectImpactCollision.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <string.h>
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -11,32 +9,24 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "RacerCollisionListener.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <math.h>
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <math.h>
 
-// The impact effect starts with no timer and a zero position (from the zero vector).
-// Assumed: the member names. Not verified against the running game.
-// like the particle effect's own destructor: the system is switched off and taken out of
-// the graph (RemoveFromGraph(1)) and the pointer cleared; the base follows
-// Instancing the impact effect: the particle definition of the given name (definitions and
-// instances) is instanced under the parent (the definition's Instance) as the effect's
-// particle system, which starts hidden (flag 1 cleared, notified, with the edit copy in
-// edit mode).
-
-float g_ImpactCollision_NormalOffset = -0.1f;     // 0x00BA6F8C  -0.1
-float g_ImpactCollision_MaxAngle = 80.0f;         // 0x00BA704C  80 (degrees)
+float g_ImpactCollision_NormalOffset = -0.1f;  // 0x00BA6F8C  -0.1
+float g_ImpactCollision_MaxAngle = 80.0f;  // 0x00BA704C  80 (degrees)
 
 void GameEffectImpactCollision::Init()
 {
@@ -65,7 +55,7 @@ void GameEffectImpactCollision::OnInstance2(SeInstanceNode* parent, char* name, 
 	particles->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 }
 
-// Update: the re-trigger timer runs down. While running (as the surface effect: active,
+// the re-trigger timer runs down. While running (as the surface effect: active,
 // a racer and a particle system, the clock not frame stepping, physics running and the racer not
 // hidden) the particles update, and a fresh vehicle hit (listener) on the racer's
 // kind of surface (4 on land, 8 on water; not 0x10200) whose normal meets the hitting body's
@@ -82,7 +72,7 @@ int GameEffectImpactCollision::Update(float deltaTime)
 	if (!m_isActive || racer == 0 || m_pParticleInstance.Get() == 0 ||
 		(SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepMode != 0 && SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepRequested != 1) ||
 		(SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running == 0 && SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_singleStepDone == 0) ||
-		(racer->m_statusController.m_activeStatusMask & 0x40) != 0)
+		(racer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		running = 0;
 	}
@@ -98,11 +88,11 @@ int GameEffectImpactCollision::Update(float deltaTime)
 	{
 		GameEffectParticleSystem::Update(deltaTime);
 		const RacerCollisionListener* const listener =
-			racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()))->m_pListener;
+			racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()))->m_pListener;
 		if (listener != 0 && listener->m_vehicleHit != RacerCollisionListener::kHit_None && listener->m_shuntSeverity != 0)
 		{
 			unsigned int material = 4;
-			if (racer->m_driveMode == ::eDriveMode_Plane)
+			if (racer->m_driveMode == eDriveMode_Plane)
 			{
 				material = 8;
 			}
@@ -114,21 +104,21 @@ int GameEffectImpactCollision::Update(float deltaTime)
 				SlVector4 normal = point.m_normal;
 				if (point.m_pObjectA == racer->GetPhysicsBody())
 				{
-					normal = SlSimdMath::SlVec(normal) * SlVec(g_SlVector4_NegativeOne);
+					normal = SlVec(normal) * SlVec(g_SlVector4_NegativeOne);
 				}
 				const SlVec heading = Normalise3(SlVec(body->m_velocity.m_linear));
 				float cosine;
-				if (Dot3(heading, SlSimdMath::SlVec(normal)).X() < -1.0f)
+				if (Dot3(heading, SlVec(normal)).X() < -1.0f)
 				{
 					cosine = -1.0f;
 				}
-				else if (Dot3(heading, SlSimdMath::SlVec(normal)).X() > 1.0f)
+				else if (Dot3(heading, SlVec(normal)).X() > 1.0f)
 				{
 					cosine = 1.0f;
 				}
 				else
 				{
-					cosine = Dot3(heading, SlSimdMath::SlVec(normal)).X();
+					cosine = Dot3(heading, SlVec(normal)).X();
 				}
 				const float angle = acosf(cosine);
 				if (angle < g_ImpactCollision_MaxAngle * static_cast<double>(kDegreesToRadians) && !GetSystemHasParticles(m_pParticleInstance.Get()) &&
@@ -150,7 +140,7 @@ int GameEffectImpactCollision::Update(float deltaTime)
 						(SplatZ(p) * SlVec(frame.row[2]) + SlVec(frame.row[3])) + g_ImpactCollision_NormalOffset * SlVec(normal);
 					InverseTransformPoint(world, frame).Store(m_impactPosition);
 					SlMatrix4 transform;
-					Normalise3(Cross3(tangent, SlSimdMath::SlVec(normal))).Store(transform.row[0]);
+					Normalise3(Cross3(tangent, SlVec(normal))).Store(transform.row[0]);
 					tangent.Store(transform.row[1]);
 					transform.row[2] = normal;
 					SetW(world, SlVec(cOne)).Store(transform.row[3]);
@@ -182,7 +172,7 @@ void GameEffectImpactCollision::Start(float)
 // 0x00885AD0 folded on PC with GameEffectAirDust::Stop
 void GameEffectImpactCollision::Stop()
 {
-	this->::GameEffectParticleSystem::Stop();
+	GameEffectParticleSystem::Stop();
 }
 
 GameEffectImpactCollision::~GameEffectImpactCollision()

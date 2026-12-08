@@ -1,18 +1,9 @@
-// The two NetCompressedVector members are 0x3C bytes apart: the real NetCompressedVector is 0x3C bytes
-// (it has a bool), while its generated header still says 0x38. The members are declared with the header's size and the
-// gap is padding.
-// The destructor destroys both members through the non-deleting NetCompressedVector destructor
-// (it only stores the vtable).
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_racerId (sent with the 0..10 racer id range), m_position (range
-// +-500), m_velocity (range +-10), the k* constants and all locals. m_variant (0..1, starts
-// at 1), m_effectFlag (sent as a bool) and m_severity (0..2, starts at -1) have no known meaning.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_WeaponEffect.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 
 namespace
@@ -58,11 +49,11 @@ NetMessage_WeaponEffect::~NetMessage_WeaponEffect()
 {
 }
 
-void NetMessage_WeaponEffect::GetEffectParameters(::status_type& type, SlSimdMath::SlVector4& position,
+void NetMessage_WeaponEffect::GetEffectParameters(status_type& type, SlSimdMath::SlVector4& position,
 	SlSimdMath::SlVector4& velocity, unsigned int& effectFlag,
 	SlowdownSeverity& severity)
 {
-	type = ::status_None;
+	type = status_None;
 	position = m_position.GetVector();
 	velocity = m_velocity.GetVector();
 	effectFlag = m_effectFlag;

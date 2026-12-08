@@ -1,6 +1,6 @@
 #include "SlInputDevice.h"
 #include "SlKeyboard.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInputDevices.h"
 #include "SlKeyboardRecord.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
@@ -8,7 +8,6 @@
 #include <string.h>
 #include <vector>
 
-// the focus channel's pressed, released and down keys from its down and last tables
 // the base keyboard's Open and Close do nothing.
 void SlKeyboard::Open()
 {
@@ -39,207 +38,207 @@ SlStringT<char> SlKeyboard::GetKeyFriendlyName(unsigned int key) const
 {
 	switch (key)
 	{
-	case ::kSlKey_A:
+	case kSlKey_A:
 		return SlStringT<char>("A");
-	case ::kSlKey_B:
+	case kSlKey_B:
 		return SlStringT<char>("B");
-	case ::kSlKey_C:
+	case kSlKey_C:
 		return SlStringT<char>("C");
-	case ::kSlKey_D:
+	case kSlKey_D:
 		return SlStringT<char>("D");
-	case ::kSlKey_E:
+	case kSlKey_E:
 		return SlStringT<char>("E");
-	case ::kSlKey_F:
+	case kSlKey_F:
 		return SlStringT<char>("F");
-	case ::kSlKey_G:
+	case kSlKey_G:
 		return SlStringT<char>("G");
-	case ::kSlKey_H:
+	case kSlKey_H:
 		return SlStringT<char>("H");
-	case ::kSlKey_I:
+	case kSlKey_I:
 		return SlStringT<char>("I");
-	case ::kSlKey_J:
+	case kSlKey_J:
 		return SlStringT<char>("J");
-	case ::kSlKey_K:
+	case kSlKey_K:
 		return SlStringT<char>("K");
-	case ::kSlKey_L:
+	case kSlKey_L:
 		return SlStringT<char>("L");
-	case ::kSlKey_M:
+	case kSlKey_M:
 		return SlStringT<char>("M");
-	case ::kSlKey_N:
+	case kSlKey_N:
 		return SlStringT<char>("N");
-	case ::kSlKey_O:
+	case kSlKey_O:
 		return SlStringT<char>("O");
-	case ::kSlKey_P:
+	case kSlKey_P:
 		return SlStringT<char>("P");
-	case ::kSlKey_Q:
+	case kSlKey_Q:
 		return SlStringT<char>("Q");
-	case ::kSlKey_R:
+	case kSlKey_R:
 		return SlStringT<char>("R");
-	case ::kSlKey_S:
+	case kSlKey_S:
 		return SlStringT<char>("S");
-	case ::kSlKey_T:
+	case kSlKey_T:
 		return SlStringT<char>("T");
-	case ::kSlKey_U:
+	case kSlKey_U:
 		return SlStringT<char>("U");
-	case ::kSlKey_V:
+	case kSlKey_V:
 		return SlStringT<char>("V");
-	case ::kSlKey_W:
+	case kSlKey_W:
 		return SlStringT<char>("W");
-	case ::kSlKey_X:
+	case kSlKey_X:
 		return SlStringT<char>("X");
-	case ::kSlKey_Y:
+	case kSlKey_Y:
 		return SlStringT<char>("Y");
-	case ::kSlKey_Z:
+	case kSlKey_Z:
 		return SlStringT<char>("Z");
-	case ::kSlKey_1:
-	case ::kSlKey_Keypad1:
+	case kSlKey_1:
+	case kSlKey_Keypad1:
 		return SlStringT<char>("1");
-	case ::kSlKey_2:
-	case ::kSlKey_Keypad2:
+	case kSlKey_2:
+	case kSlKey_Keypad2:
 		return SlStringT<char>("2");
-	case ::kSlKey_3:
-	case ::kSlKey_Keypad3:
+	case kSlKey_3:
+	case kSlKey_Keypad3:
 		return SlStringT<char>("3");
-	case ::kSlKey_4:
-	case ::kSlKey_Keypad4:
+	case kSlKey_4:
+	case kSlKey_Keypad4:
 		return SlStringT<char>("4");
-	case ::kSlKey_5:
-	case ::kSlKey_Keypad5:
+	case kSlKey_5:
+	case kSlKey_Keypad5:
 		return SlStringT<char>("5");
-	case ::kSlKey_6:
-	case ::kSlKey_Keypad6:
+	case kSlKey_6:
+	case kSlKey_Keypad6:
 		return SlStringT<char>("6");
-	case ::kSlKey_7:
-	case ::kSlKey_Keypad7:
+	case kSlKey_7:
+	case kSlKey_Keypad7:
 		return SlStringT<char>("7");
-	case ::kSlKey_8:
-	case ::kSlKey_Keypad8:
+	case kSlKey_8:
+	case kSlKey_Keypad8:
 		return SlStringT<char>("8");
-	case ::kSlKey_9:
-	case ::kSlKey_Keypad9:
+	case kSlKey_9:
+	case kSlKey_Keypad9:
 		return SlStringT<char>("9");
-	case ::kSlKey_0:
-	case ::kSlKey_Keypad0:
+	case kSlKey_0:
+	case kSlKey_Keypad0:
 		return SlStringT<char>("0");
-	case ::kSlKey_Return:
+	case kSlKey_Return:
 		return SlStringT<char>("Return");
-	case ::kSlKey_Escape:
+	case kSlKey_Escape:
 		return SlStringT<char>("Escape");
-	case ::kSlKey_Backspace:
+	case kSlKey_Backspace:
 		return SlStringT<char>("Backspace");
-	case ::kSlKey_Tab:
+	case kSlKey_Tab:
 		return SlStringT<char>("Tab");
-	case ::kSlKey_Space:
+	case kSlKey_Space:
 		return SlStringT<char>("Space");
-	case ::kSlKey_Minus:
-	case ::kSlKey_KeypadMinus:
+	case kSlKey_Minus:
+	case kSlKey_KeypadMinus:
 		return SlStringT<char>("-");
-	case ::kSlKey_Equals:
+	case kSlKey_Equals:
 		return SlStringT<char>("=");
-	case ::kSlKey_LeftBracket:
+	case kSlKey_LeftBracket:
 		return SlStringT<char>("[");
-	case ::kSlKey_RightBracket:
+	case kSlKey_RightBracket:
 		return SlStringT<char>("]");
-	case ::kSlKey_Hash:
+	case kSlKey_Hash:
 		return SlStringT<char>("#");
-	case ::kSlKey_Semicolon:
+	case kSlKey_Semicolon:
 		return SlStringT<char>(";");
-	case ::kSlKey_Apostrophe:
+	case kSlKey_Apostrophe:
 		return SlStringT<char>("'");
-	case ::kSlKey_Grave:
+	case kSlKey_Grave:
 		return SlStringT<char>("`");
-	case ::kSlKey_Comma:
+	case kSlKey_Comma:
 		return SlStringT<char>(",");
-	case ::kSlKey_Period:
+	case kSlKey_Period:
 		return SlStringT<char>(".");
-	case ::kSlKey_Slash:
+	case kSlKey_Slash:
 		return SlStringT<char>("//");
-	case ::kSlKey_CapsLock:
-	case ::kSlKey_International3:
+	case kSlKey_CapsLock:
+	case kSlKey_International3:
 		return SlStringT<char>("Caps-lock");
-	case ::kSlKey_F1:
+	case kSlKey_F1:
 		return SlStringT<char>("F1");
-	case ::kSlKey_F2:
+	case kSlKey_F2:
 		return SlStringT<char>("F2");
-	case ::kSlKey_F3:
+	case kSlKey_F3:
 		return SlStringT<char>("F3");
-	case ::kSlKey_F4:
+	case kSlKey_F4:
 		return SlStringT<char>("F4");
-	case ::kSlKey_F5:
+	case kSlKey_F5:
 		return SlStringT<char>("F5");
-	case ::kSlKey_F6:
+	case kSlKey_F6:
 		return SlStringT<char>("F6");
-	case ::kSlKey_F7:
+	case kSlKey_F7:
 		return SlStringT<char>("F7");
-	case ::kSlKey_F8:
+	case kSlKey_F8:
 		return SlStringT<char>("F8");
-	case ::kSlKey_F9:
+	case kSlKey_F9:
 		return SlStringT<char>("F9");
-	case ::kSlKey_F10:
+	case kSlKey_F10:
 		return SlStringT<char>("F10");
-	case ::kSlKey_F11:
+	case kSlKey_F11:
 		return SlStringT<char>("F11");
-	case ::kSlKey_F12:
+	case kSlKey_F12:
 		return SlStringT<char>("F12");
-	case ::kSlKey_PrintScreen:
+	case kSlKey_PrintScreen:
 		return SlStringT<char>("Print Screen");
-	case ::kSlKey_ScrollLock:
-	case ::kSlKey_International4:
+	case kSlKey_ScrollLock:
+	case kSlKey_International4:
 		return SlStringT<char>("Scroll-lock");
-	case ::kSlKey_Pause:
+	case kSlKey_Pause:
 		return SlStringT<char>("Pause");
-	case ::kSlKey_Insert:
+	case kSlKey_Insert:
 		return SlStringT<char>("Insert");
-	case ::kSlKey_Home:
+	case kSlKey_Home:
 		return SlStringT<char>("Home");
-	case ::kSlKey_PageUp:
+	case kSlKey_PageUp:
 		return SlStringT<char>("Page Up");
-	case ::kSlKey_Delete:
+	case kSlKey_Delete:
 		return SlStringT<char>("Delete");
-	case ::kSlKey_End:
+	case kSlKey_End:
 		return SlStringT<char>("End");
-	case ::kSlKey_PageDown:
+	case kSlKey_PageDown:
 		return SlStringT<char>("Page Down");
-	case ::kSlKey_Right:
+	case kSlKey_Right:
 		return SlStringT<char>("Right");
-	case ::kSlKey_Left:
+	case kSlKey_Left:
 		return SlStringT<char>("Left");
-	case ::kSlKey_Down:
+	case kSlKey_Down:
 		return SlStringT<char>("Down");
-	case ::kSlKey_Up:
+	case kSlKey_Up:
 		return SlStringT<char>("Up");
-	case ::kSlKey_NumLock:
-	case ::kSlKey_International2:
+	case kSlKey_NumLock:
+	case kSlKey_International2:
 		return SlStringT<char>("Num-lock");
-	case ::kSlKey_KeypadDivide:
+	case kSlKey_KeypadDivide:
 		return SlStringT<char>("/");
-	case ::kSlKey_KeypadMultiply:
+	case kSlKey_KeypadMultiply:
 		return SlStringT<char>("*");
-	case ::kSlKey_KeypadPlus:
+	case kSlKey_KeypadPlus:
 		return SlStringT<char>("+");
-	case ::kSlKey_KeypadEnter:
+	case kSlKey_KeypadEnter:
 		return SlStringT<char>("Enter");
-	case ::kSlKey_KeypadPeriod:
+	case kSlKey_KeypadPeriod:
 		return SlStringT<char>("NDOT");
-	case ::kSlKey_Backslash:
+	case kSlKey_Backslash:
 		return SlStringT<char>("BSLSH");
-	case ::kSlKey_Menu:
+	case kSlKey_Menu:
 		return SlStringT<char>("MENU");
-	case ::kSlKey_LeftControl:
+	case kSlKey_LeftControl:
 		return SlStringT<char>("LCTRL");
-	case ::kSlKey_LeftShift:
+	case kSlKey_LeftShift:
 		return SlStringT<char>("LSHIFT");
-	case ::kSlKey_LeftAlt:
+	case kSlKey_LeftAlt:
 		return SlStringT<char>("LALT");
-	case ::kSlKey_LeftWindows:
+	case kSlKey_LeftWindows:
 		return SlStringT<char>("LWIN");
-	case ::kSlKey_RightControl:
+	case kSlKey_RightControl:
 		return SlStringT<char>("RCTRL");
-	case ::kSlKey_RightShift:
+	case kSlKey_RightShift:
 		return SlStringT<char>("RSHIFT");
-	case ::kSlKey_RightAlt:
+	case kSlKey_RightAlt:
 		return SlStringT<char>("RALT");
-	case ::kSlKey_RightWindows:
+	case kSlKey_RightWindows:
 		return SlStringT<char>("RWIN");
 	default:
 		return SlStringT<char>("INVALID");
@@ -280,6 +279,7 @@ void SlKeyboard::Add()
 	SlInputDevice::Add();
 }
 
+// the focus channel's pressed, released and down keys from its down and last tables
 void SlKeyboard::Update()
 {
 	SlKeyboardRecord& record = m_pKeyboardRecords[GetCleanedFocusChannel(m_focusChannel)];
@@ -288,7 +288,7 @@ void SlKeyboard::Update()
 	record.m_anyReleased = 0;
 	record.m_pressedKeys.clear();
 	record.m_downKeys.clear();
-	for (unsigned int key = 0; key < 0x100; ++key)
+	for (unsigned int key = 0; key < 256; ++key)
 	{
 		record.m_anyDown |= record.m_down[key];
 		const unsigned int changed = record.m_last[key] ^ record.m_down[key];
@@ -331,7 +331,7 @@ void SlKeyboard::SetFocusChannel(unsigned int channel)
 	const SlKeyboardRecord& from = m_pKeyboardRecords[GetCleanedFocusChannelRead(m_focusChannel)];
 	SlKeyboardRecord& to = m_pKeyboardRecords[GetCleanedFocusChannel(channel)];
 	memcpy(to.m_down, from.m_down, sizeof(to.m_down));
-	for (unsigned int key = 0; key < 0x100; ++key)
+	for (unsigned int key = 0; key < 256; ++key)
 	{
 		m_pressedSinceFocus[key] = from.m_down[key] == 0;
 	}

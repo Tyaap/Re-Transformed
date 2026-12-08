@@ -20,8 +20,7 @@ struct SlStringIdHash
 	}
 };
 
-// The same hash continuing from a seed (callers pass kFnvOffsetBasis). Name Guessed; one out-of-line copy
-// (0x00404360) in the early COMDAT block.
+// The same hash continuing from a seed (callers pass kFnvOffsetBasis). Name Guessed.
 inline unsigned int HashName(const char* text, unsigned int hash)
 {
 	for (; *text != 0; ++text)
@@ -30,6 +29,7 @@ inline unsigned int HashName(const char* text, unsigned int hash)
 	}
 	return hash;
 }
+
 inline unsigned int FnvHashString(const char* text)
 {
 	unsigned int hash = kFnvOffsetBasis;

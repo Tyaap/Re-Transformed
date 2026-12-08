@@ -1,11 +1,9 @@
 #include "Libraries/Race/Source/MayaCamera.h"
-
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-
 #include "c3dManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -13,46 +11,43 @@
 #include "SeRender/Common/SeWindow.h"
 #include "cFrontEndManager.h"
 #include "SeCore/Common/SePtr.h"
-#include <stdio.h>
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "Libraries/Race/Source/ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeCamera.h"
 #include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
-#include <vector>
 #include "Libraries/Race/Source/ResourceList.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Movie/Source/MoviePlayer2.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
-
-#include <math.h>
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlModel/Common/SlModel.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlSampler.h"
 #include "SlRender/Common/SlTexture.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include <float.h>
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <vector>
+#include <math.h>
+#include <float.h>
 
-// The front end's 3D world: the islands (an asset table of 0x3E entries, 0x10 bytes each: entity name, ?, display name, location
-// hash; their root nodes, eight bytes per asset, and their audio objects, 0x10 bytes per asset), the island camera and the
-// navigation animation.
+// The front end's 3D world: the islands (an asset table of 0x3E entries: entity name, animator name, display name and location
+// hash; their root nodes and audio objects), the island camera and the navigation animation.
 // Members: the camera, the playing camera animation stream, whether the island camera is on, the island shown and the next, the
 // navigation animation stream, its state and direction, the asset in view, and the audio state (1 stop, 2 reset, 4 restart).
 
@@ -66,7 +61,7 @@ struct c3dManagerAssetEntry
 
 namespace
 {
-	c3dManagerAssetEntry gAssetInfo[::c3dManager::kNumAssets] =
+	c3dManagerAssetEntry gAssetInfo[c3dManager::kNumAssets] =
 	{
 		{ "se_entity_afterburner_arena", 0, "Arena Afterburner", Hash("arena_afterburner_ld") },
 		{ "se_entity_hotd_arena", 0, "Arena House Of The Dead", Hash("arena_houseofthedead_ld") },
@@ -130,23 +125,23 @@ namespace
 		{ "CityLightsSky", 0, 0, 0 },
 		{ "SpaceSky", 0, 0, 0 },
 		{ "PodiumSky", 0, 0, 0 }
-	};                      // 0x00B7B398
+	};  // 0x00B7B398
 }
 
 // an asset's island audio: its event instance, the fade towards silence (0 for the island nearest
 // the listener) and the obstruction last given to the sound engine
 struct c3dManagerAssetAudio
 {
-	c3dManagerAssetAudio()                                                  // 0x00741B20
+	c3dManagerAssetAudio()  // 0x00741B20
 	{
 		m_pInstance = 0;
 		m_fade = 0.0f;
 		m_volume = 0.0f;
 	}
 
-	SePtr<SeAudio_Wwise_Event_InstanceNode > m_pInstance;  // +0x0
-	float m_fade;                                               // +0x8
-	float m_volume;                                             // +0xC
+	SePtr<SeAudio_Wwise_Event_InstanceNode> m_pInstance; // +0x0
+	float m_fade; // +0x8
+	float m_volume; // +0xC
 };
 
 // The materials the front end can change. A row names the material and the trophy model it is on (no model:
@@ -172,10 +167,10 @@ namespace
 	const char kTrophyGrandPrix4[] = "assets/default/frontend/trophies/scenes/gptrophy_4.mb:se_entity_gptrophy04|se_animator_gptrophy04|se_locator_effects|se_entity_gptrophy04.model";
 	const char kTrophyGrandPrix5[] = "assets/default/frontend/trophies/scenes/gptrophy_5.mb:se_entity_gptrophy05|se_animator_gptrophy05|se_locator_effects|se_entity_gptrophy05.model";
 
-	SePtr<SeGraphNode > gAssetNodes[::c3dManager::kNumAssets];                     // 0x00BDF870  (anonymous namespace gAssetNodes; constructed at start-up)
-	::c3dManagerAssetAudio gAudioNodes[::c3dManager::kNumAssets];                       // 0x00BDFA60  (constructed at start-up)
+	SePtr<SeGraphNode> gAssetNodes[c3dManager::kNumAssets];  // 0x00BDF870  (anonymous namespace gAssetNodes; constructed at start-up)
+	c3dManagerAssetAudio gAudioNodes[c3dManager::kNumAssets];  // 0x00BDFA60  (constructed at start-up)
 	const char* gFe3dFileName = "frontend\\fe3d\\fe3d";   // 0x00B7B350  "frontend\fe3d\fe3d"
-	const char* gFlyThruCameraEntityNode = "se_entity_island_mainscreen_cam_%01d"; // 0x00B7B354  "se_entity_island_mainscreen_cam_%02d"
+	const char* gFlyThruCameraEntityNode = "se_entity_island_mainscreen_cam_%01d"; // 0x00B7B354
 	const char* gFlyThruCameraAnimatorNode = "se_animator_island_mainscreen_cam_%01d"; // 0x00B7B358
 	const char* gFlyThruCameraCameraNode = "se_camera_island_mainscreen_%01d_cam"; // 0x00B7B35C
 
@@ -185,9 +180,9 @@ namespace
 
 	const unsigned int kLocatorsPerSet = 9;
 
-	const int kNumRecolourableAssets = 0x37;
+	const int kNumRecolourableAssets = 55;
 
-	c3dManagerMaterialRow gMaterials[0x9C] =
+	c3dManagerMaterialRow gMaterials[156] =
 	{
 		{ FnvHashString("materials/trophies/trophy_coin_hologram.dae:trophy_coin_hologram.material"), FnvHashString(kTrophySun), 0xFFFFFFFFu },
 		{ FnvHashString("materials/trophies/trophy_coin_hologram_02.dae:trophy_coin_hologram_02.material"), FnvHashString(kTrophySun), 0xFFFFFFFFu },
@@ -345,11 +340,11 @@ namespace
 		{ FnvHashString("materials/trophies/gptrophy05_top_iridium.dae:gptrophy05_top_iridium.material"), FnvHashString(kTrophyGrandPrix5), 0xFFFFFFFFu },
 		{ FnvHashString("materials/unlock/cc_characterunlock.dae:cc_characterunlock.material"), 0, 0xFFFFFFFFu },
 		{ FnvHashString("materials/islands/unlockislands/cc_modscreen.dae:cc_modscreen.material"), 0, 0xFFFFFFFFu },
-	};    // 0x00B7B778
+	};  // 0x00B7B778
 
-// the sampler names the trophy coin materials are given textures through (c3dManager::SetAssetTexture),
-// and the textures: the coins (glass, bronze, silver, gold, all-star; then glass and each metal's three
-// grades), the unlock pictures and the console mods
+	// the sampler names the trophy coin materials are given textures through (c3dManager::SetAssetTexture),
+	// and the textures: the coins (glass, bronze, silver, gold, all-star; then glass and each metal's three
+	// grades), the unlock pictures and the console mods
 	unsigned int gSamplers[6] =
 	{
 		FnvHashString("gAlbedoTexture"),
@@ -358,7 +353,7 @@ namespace
 		FnvHashString("gOverlay"),
 		FnvHashString("gDiffuseTexture"),
 		FnvHashString("gDesaturate")
-	};      // 0x00BDFEA4
+	};  // 0x00BDFEA4
 
 	unsigned int gTextures[38] =
 	{
@@ -400,7 +395,7 @@ namespace
 		FnvHashString("assets/default/frontend/unlock_islands/sourceimages/mod_allstar_diff.tga.texture"),
 		FnvHashString("assets/default/frontend/unlock_islands/sourceimages/mod_arcade_diff.tga.texture"),
 		FnvHashString("assets/default/frontend/unlock_islands/sourceimages/mod_ages_diff.tga.texture")
-	};      // 0x00BDFEC0
+	};  // 0x00BDFEC0
 
 	enum
 	{
@@ -418,7 +413,7 @@ namespace
 	};
 }
 
-// SetAssetMaterial's render task (the original's OnSetMaterial): the model's material slot takes the material,
+// SetAssetMaterial's render task: the model's material slot takes the material,
 // if the model has that slot. The record is the task's copy (12 bytes); the material reference it
 // names is the caller's, which keeps it while queueing.
 
@@ -450,14 +445,10 @@ namespace
 		"se_locator_mainscreen_01_position_%02d",
 		"se_locator_mainscreen_02_position_%02d",
 		"se_locator_mainscreen_03_position_%02d",
-	};    // 0x00B7B36C
+	};  // 0x00B7B36C
 }
 
-// The title screen islands are shown or hidden by the front end manager's lights; the frame
-// update ticks the manager's camera (with no time) and then the island
-// camera and audio. The five argument camera animation player is the six argument one without
-// its last flag.
-
+// The title screen islands are shown or hidden by the front end manager's lights.
 void c3dManager::ShowTitleScreenIslands(bool show)
 {
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetLights(show);
@@ -490,14 +481,14 @@ unsigned int c3dManager::GetAssetByLocation(unsigned int location)
 	return 0;
 }
 
-// ---- the asset table ----------------------------------------------------------------------------
+// The asset table
 
-::c3dManagerAssetInfo c3dManager::GetAssetInfo(unsigned int asset)
+c3dManagerAssetInfo c3dManager::GetAssetInfo(unsigned int asset)
 {
-	::c3dManagerAssetInfo info;
+	c3dManagerAssetInfo info;
 	if (static_cast<int>(asset) < static_cast<int>(kNumAssets))
 	{
-		const ::c3dManagerAssetEntry* const entry = &gAssetInfo[asset];
+		const c3dManagerAssetEntry* const entry = &gAssetInfo[asset];
 		info.m_entity = entry->m_entity;
 		info.m_animator = entry->m_animator;
 		info.m_displayName = entry->m_displayName;
@@ -531,7 +522,7 @@ void c3dManager::RestartAllAudioFromStopDontRestart()
 	m_audioState = kAudio_Restart;
 }
 
-SeInstanceAnimationStreamNode* c3dManager::FindAnimation(SePtr<SeInstanceAnimatorNode >& animator, const char* name)
+SeInstanceAnimationStreamNode* c3dManager::FindAnimation(SePtr<SeInstanceAnimatorNode>& animator, const char* name)
 {
 	if (animator.Get() == 0)
 	{
@@ -646,7 +637,7 @@ void c3dManager::RestartIslandAudio(bool)
 	}
 }
 
-void c3dManager::SetupAnimation(ObjectAnimation& held, SePtr<SeInstanceAnimatorNode >& animator, const char* name, bool loop,
+void c3dManager::SetupAnimation(ObjectAnimation& held, SePtr<SeInstanceAnimatorNode>& animator, const char* name, bool loop,
 	bool once, bool play)
 {
 	SeInstanceAnimationStreamNode* const stream = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->FindAnimation(animator, name);
@@ -681,12 +672,12 @@ void c3dManager::SetupAnimation(ObjectAnimation& held, SePtr<SeInstanceAnimatorN
 // an animation of the animator node of that name in the scene
 void c3dManager::PlayObjectAnimationOnNode(ObjectAnimation& held, const char* animatorName, const char* name, bool loop, bool once)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return;
 	}
-	SePtr<SeInstanceAnimatorNode > animator(static_cast<SeInstanceAnimatorNode*>(root->FindNodeByName(animatorName).Get()));
+	SePtr<SeInstanceAnimatorNode> animator(static_cast<SeInstanceAnimatorNode*>(root->FindNodeByName(animatorName).Get()));
 	if (animator.Get() != 0)
 	{
 		SetupAnimation(held, animator, name, loop, once, true);
@@ -701,7 +692,7 @@ void c3dManager::PlayObjectAnimationOnNode(ObjectAnimation& held, const SeGraphN
 	{
 		return;
 	}
-	SePtr<SeInstanceAnimatorNode > animator(
+	SePtr<SeInstanceAnimatorNode> animator(
 		static_cast<SeInstanceAnimatorNode*>(const_cast<SeGraphNode*>(node)->FindNodeByName(animatorName).Get()));
 	if (animator.Get() != 0)
 	{
@@ -712,7 +703,7 @@ void c3dManager::PlayObjectAnimationOnNode(ObjectAnimation& held, const SeGraphN
 // every asset but the last ones leaves the scene graph and stops being active
 void c3dManager::ResetAssets()
 {
-	for (unsigned int asset = 0; asset < 0x37; ++asset)
+	for (unsigned int asset = 0; asset < 55; ++asset)
 	{
 		if (gAssetNodes[asset].Get() != 0)
 		{
@@ -748,12 +739,12 @@ void c3dManager::LoadFrontendAssets(ResourceList* list)
 	if (list == 0)
 	{
 		const SlStringT<char> package(gFe3dFileName);
-		g_pResourceManager->LoadResource(package, ::eResourceType_SumoEngine, false);
+		g_pResourceManager->LoadResource(package, eResourceType_SumoEngine, false);
 	}
 	else
 	{
 		const SlStringT<char> package(gFe3dFileName);
-		list->AddResource(package, ::eResourceType_SumoEngine, false);
+		list->AddResource(package, eResourceType_SumoEngine, false);
 	}
 	if (m_pAudioDefinition.Get() == 0)
 	{
@@ -788,7 +779,7 @@ void c3dManager::UnloadFrontendAssets()
 	{
 		for (int locator = 0; locator < 9; ++locator)
 		{
-			SePtr<SeGraphNode >& node = m_islandLocators[island][locator];
+			SePtr<SeGraphNode>& node = m_islandLocators[island][locator];
 			if (node.Get() != 0)
 			{
 				node->RemoveFromGraph(1);
@@ -817,7 +808,7 @@ void c3dManager::AttachIslands()
 {
 	unsigned int slot = 0;
 	ResetAssets();
-	for (::std::vector<TrackInfo* >::const_iterator it = m_islands.begin(); it != m_islands.end(); ++it)
+	for (std::vector<TrackInfo*>::const_iterator it = m_islands.begin(); it != m_islands.end(); ++it)
 	{
 		const char* const trackName = (*it)->m_pDisplayName;
 		if (trackName == 0)
@@ -951,7 +942,7 @@ void c3dManager::UpdateIslandAudio()
 		return;
 	}
 	{
-		const SePtr<SeNodeBase > listener = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(0);
+		const SePtr<SeNodeBase> listener = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(0);
 		if (listener.Get() == 0)
 		{
 			return;
@@ -961,7 +952,7 @@ void c3dManager::UpdateIslandAudio()
 	SlSimdMath::SlVec::Splat(0.0f).Store(position);
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_listenerOnCamera != 0)
 	{
-		const SePtr<SeNodeBase > listener = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(0);
+		const SePtr<SeNodeBase> listener = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(0);
 		position = static_cast<const SeInstanceTransformNode*>(listener.Get())->m_world.row[3];
 	}
 	// the nearest visible entity asset
@@ -1038,10 +1029,10 @@ void c3dManager::SetStaticCamera()
 	m_pCamera->m_pTarget = 0;
 	m_pCamera->m_unknown10 = 0;
 	m_pCamera->m_flags = 0;
-	SePtr<SeWindowNode > window(SeWindowManager::GetDefaultWindow().Get());
+	SePtr<SeWindowNode> window(SeWindowManager::GetDefaultWindow().Get());
 	if (m_pCamera != 0)
 	{
-		const SePtr<SeInstanceCameraNode > base(m_pBaseCamera);
+		const SePtr<SeInstanceCameraNode> base(m_pBaseCamera);
 		window.Get()->m_pCamera = base;
 	}
 }
@@ -1052,13 +1043,13 @@ void c3dManager::UnlockJoin(unsigned int island, bool unlocked)
 	char name[64];
 	if (unlocked)
 	{
-		sprintf_s(name, 0x40, "SeDefinitionParticleSystemNode_island%02d_Green", island);
+		sprintf_s(name, sizeof(name), "SeDefinitionParticleSystemNode_island%02d_Green", island);
 	}
 	else
 	{
-		sprintf_s(name, 0x40, "SeDefinitionParticleSystemNode_island%02d_Red", island);
+		sprintf_s(name, sizeof(name), "SeDefinitionParticleSystemNode_island%02d_Red", island);
 	}
-	const SePtr<SeGraphNode > particles(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> particles(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->FindNodeByName(name).Get());
 	if (particles.Get() != 0)
 	{
 		particles->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -1085,19 +1076,19 @@ void c3dManager::ShowIslandJoins(bool show)
 // the scene node of that name (a raw pointer: the reference is released before returning)
 SeGraphNode* c3dManager::FindSceneNode(const char* name)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return 0;
 	}
-	const SePtr<SeGraphNode > found(root->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
 	return found.Get();
 }
 
 // the two islands under the navigator's locators; the navigation starts over
 void c3dManager::AttachAssetsForNavigation(unsigned int from, unsigned int to)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (from != kNoAsset && gAssetNodes[from].Get() != 0)
 	{
 		m_pNavigatorFrom->AddChildTail(gAssetNodes[from]);
@@ -1132,7 +1123,7 @@ void c3dManager::AttachAsset(unsigned int parent, unsigned int child, const char
 		gAssetNodes[child].Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 		return;
 	}
-	const SePtr<SeGraphNode > node(gAssetNodes[parent].Get()->FindNodeByName(nodeName).Get());
+	const SePtr<SeGraphNode> node(gAssetNodes[parent].Get()->FindNodeByName(nodeName).Get());
 	if (node.Get() != 0)
 	{
 		node.Get()->AddChildTail(gAssetNodes[child]);
@@ -1147,8 +1138,8 @@ void c3dManager::AttachAsset(const char* locator, unsigned int asset)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
-	const SePtr<SeGraphNode > node(root->FindNodeByName(locator).Get());
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> node(root->FindNodeByName(locator).Get());
 	if (node.Get() != 0)
 	{
 		gAssetNodes[asset].Get()->RemoveFromGraph(0);
@@ -1175,15 +1166,14 @@ void c3dManager::PlayNavigationAnimation(bool forward)
 // while it is changed) is set to, or turned by, the rotation about up by the angle (the
 // rotation matrix of the quaternion about (0, 1, 0)); setting also puts the node at the origin.
 // The transform is marked dirty and copied to the edit frame in edit mode.
-
 void c3dManager::SetNodeRotation(const char* name, float angle)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > found(root->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
 	SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(found.Get());
 	if (node == 0)
 	{
@@ -1193,22 +1183,17 @@ void c3dManager::SetNodeRotation(const char* name, float angle)
 	const SlVector4 rotation = QuaternionAxisAngle(SlVec(cYAxis), angle * 0.5f);
 	QuaternionStoreRows(rotation, node->m_local);
 	SlVec(cWAxis).Store(node->m_local.row[3]);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 }
 
 void c3dManager::RotateNode(const char* name, float angle)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > found(root->FindNodeByName(name).Get());
+	const SePtr<SeGraphNode> found(root->FindNodeByName(name).Get());
 	SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(found.Get());
 	if (node == 0)
 	{
@@ -1219,12 +1204,7 @@ void c3dManager::RotateNode(const char* name, float angle)
 	SlVec row0, row1, row2;
 	QuaternionRows(rotation, row0, row1, row2);
 	Multiply(SlMat(row0, row1, row2, SlVec(cWAxis)), node->m_local).Store(node->m_local);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 }
 
 // the lighting node moves from the asset lit before to the new one (made visible)
@@ -1256,7 +1236,7 @@ void c3dManager::ResetLighting(unsigned int clearAsset)
 	{
 		m_assetInView = kNumAssets;
 	}
-	SetLighting(0x37);
+	SetLighting(55);
 }
 
 bool c3dManager::IsDOFEnabled() const
@@ -1278,8 +1258,8 @@ void c3dManager::DisableDOF()
 // its keys; nothing adds to it here, so its value type is not known.)
 void c3dManager::UnloadAllResources()
 {
-	const ::std::map<const char*, unsigned int>::const_iterator end = m_loadedResources.end();
-	for (::std::map<const char*, unsigned int>::const_iterator entry = m_loadedResources.begin(); entry != end; ++entry)
+	const std::map<const char*, unsigned int>::const_iterator end = m_loadedResources.end();
+	for (std::map<const char*, unsigned int>::const_iterator entry = m_loadedResources.begin(); entry != end; ++entry)
 	{
 		const SlStringT<char> name(entry->first);
 		g_pResourceManager->UnloadResource(name);
@@ -1296,23 +1276,23 @@ void c3dManager::UnloadAllResources()
 void c3dManager::PlayObjectAnimationOnDerivedNode(ObjectAnimation& held, const char* nodeName, const char* name,
 	bool loop, bool once)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > node(root->FindNodeByName(nodeName).Get());
+	const SePtr<SeGraphNode> node(root->FindNodeByName(nodeName).Get());
 	if (node.Get() == 0)
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > animators;
+	Se_TPointerArray<SeGraphNode> animators;
 	SeGraphNodeFindVisitor visitor;
 	visitor.m_pArray = &animators;
 	node->VisitDecendantsThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI, visitor, node->m_pFirstChild.Get());
 	for (unsigned int i = 0; i < animators.GetSize(); ++i)
 	{
-		SePtr<SeInstanceAnimatorNode > animator(static_cast<SeInstanceAnimatorNode*>(animators[i]));
+		SePtr<SeInstanceAnimatorNode> animator(static_cast<SeInstanceAnimatorNode*>(animators[i]));
 		SetupAnimation(held, animator, name, loop, once, true);
 	}
 }
@@ -1325,7 +1305,7 @@ void c3dManager::OnMapMaterialSlots(SlRenderContext& context, void* data)
 	const SlModel* const model = task.m_pModel;
 	for (unsigned int slot = 0; slot < model->m_materialCount; ++slot)
 	{
-		for (unsigned int row = 0; row < 0x9C; ++row)
+		for (unsigned int row = 0; row < 156; ++row)
 		{
 			c3dManagerMaterialRow& entry = gMaterials[row];
 			if (entry.m_modelHash != 0 && entry.m_modelHash != model->m_nameHash)
@@ -1383,8 +1363,8 @@ void c3dManager::PlayCameraAnimationLooped(const char* entity, const char* anima
 // the unlocked tracks (but the arenas) in a random order, then their islands and audio
 void c3dManager::GetUnlockIslands()
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
-	::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetUnlockedNoneArenaTracks(false, true);
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetUnlockedNoneArenaTracks(false, true);
 	m_islands.clear();
 	unsigned int remaining = static_cast<unsigned int>(tracks.size());
 	for (unsigned int i = 0; i < tracks.size(); ++i)
@@ -1415,9 +1395,9 @@ void c3dManager::EnableIslandCamera(bool unlock)
 	{
 		AttachIslands();
 	}
-	sprintf_s(entity, 0x40, gFlyThruCameraEntityNode, m_island + 1);
-	sprintf_s(animator, 0x40, gFlyThruCameraAnimatorNode, m_island + 1);
-	sprintf_s(camera, 0x40, gFlyThruCameraCameraNode, m_island + 1);
+	sprintf_s(entity, sizeof(entity), gFlyThruCameraEntityNode, m_island + 1);
+	sprintf_s(animator, sizeof(animator), gFlyThruCameraAnimatorNode, m_island + 1);
+	sprintf_s(camera, sizeof(camera), gFlyThruCameraCameraNode, m_island + 1);
 	PlayCameraAnimation(entity, animator, camera, "camerapowerup", true, false);
 }
 
@@ -1440,16 +1420,15 @@ void c3dManager::UpdateIslandCamera()
 	char entity[64];
 	char animator[64];
 	char camera[64];
-	sprintf_s(entity, 0x40, gFlyThruCameraEntityNode, m_island + 1);
-	sprintf_s(animator, 0x40, gFlyThruCameraAnimatorNode, m_island + 1);
-	sprintf_s(camera, 0x40, gFlyThruCameraCameraNode, m_island + 1);
+	sprintf_s(entity, sizeof(entity), gFlyThruCameraEntityNode, m_island + 1);
+	sprintf_s(animator, sizeof(animator), gFlyThruCameraAnimatorNode, m_island + 1);
+	sprintf_s(camera, sizeof(camera), gFlyThruCameraCameraNode, m_island + 1);
 	PlayCameraAnimation(entity, animator, camera, "camerapowerup", true, false);
 }
 
 void c3dManager::AttachFrontendAssets()
 {
 	const unsigned int kIslands = 3;
-	const unsigned int kLocators = 9;
 
 	const SePtr<SeGraphNode> root = SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode();
 	for (unsigned int asset = 0; asset < kNumAssets; ++asset)
@@ -1460,13 +1439,14 @@ void c3dManager::AttachFrontendAssets()
 		{
 			continue;
 		}
-		Se_TPointerArray<SeGraphNode > entities;
+		Se_TPointerArray<SeGraphNode> entities;
 		SeGraphNodeFindVisitor visitor = { &entities };
 		node->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 		for (unsigned int i = 0; i < entities.GetSize(); ++i)
 		{
 			SeGraphNode* const entity = entities[i];
-			const SeDefinitionEntityNode* const definition = entity != 0 && (entity->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? static_cast<const SeDefinitionEntityNode*>(static_cast<SeInstanceEntityNode*>(entity)->m_pDefinition.Get()) : 0;
+			const SeDefinitionEntityNode* const definition = entity != 0 && (entity->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0
+				? static_cast<const SeDefinitionEntityNode*>(static_cast<SeInstanceEntityNode*>(entity)->m_pDefinition.Get()) : 0;
 			SlModel* const model = definition != 0 ? definition->m_model.Get() : 0;
 			if (model != 0)
 			{
@@ -1481,9 +1461,9 @@ void c3dManager::AttachFrontendAssets()
 	m_pNavigatorTo = SePtr<SeGraphNode>(root->FindNodeByName(gNavigationLocator2).Get());
 	for (unsigned int island = 0; island < kIslands; ++island)
 	{
-		for (unsigned int locator = 0; locator < kLocators; ++locator)
+		for (unsigned int locator = 0; locator < kLocatorsPerSet; ++locator)
 		{
-			char name[0x80];
+			char name[128];
 			sprintf_s(name, sizeof(name), gFlyThruLocators[island], locator + 1);
 			m_islandLocators[island][locator] = SePtr<SeGraphNode>(root->FindNodeByName(name).Get());
 		}
@@ -1498,13 +1478,14 @@ void c3dManager::SetAssetMaterial(int asset, unsigned int material, unsigned int
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > entities;
+	Se_TPointerArray<SeGraphNode> entities;
 	SeGraphNodeFindVisitor visitor = { &entities };
 	gAssetNodes[asset]->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < entities.GetSize(); ++i)
 	{
 		SeGraphNode* const entity = entities[i];
-		const SeDefinitionEntityNode* const definition = (entity->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? static_cast<const SeDefinitionEntityNode*>(static_cast<SeInstanceEntityNode*>(entity)->m_pDefinition.Get()) : 0;
+		const SeDefinitionEntityNode* const definition = (entity->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0
+			? static_cast<const SeDefinitionEntityNode*>(static_cast<SeInstanceEntityNode*>(entity)->m_pDefinition.Get()) : 0;
 		SlModel* const model = definition != 0 ? definition->m_model.Get() : 0;
 		if (model == 0)
 		{
@@ -1513,7 +1494,8 @@ void c3dManager::SetAssetMaterial(int asset, unsigned int material, unsigned int
 		const c3dManagerMaterialRow& row = gMaterials[material];
 		if (row.m_modelHash == 0 || row.m_modelHash == model->m_nameHash)
 		{
-			const SlResPtr<SlMaterial2> resource = SlResourceDatabase::FindResourceByHash<SlMaterial2>(row.m_materialHash, SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const SlResPtr<SlMaterial2> resource = SlResourceDatabase::FindResourceByHash<SlMaterial2>(row.m_materialHash,
+				SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			if (resource.Get() != 0)
 			{
 				const c3dManagerSetMaterialTaskData task = { model, resource.Get(), slot };
@@ -1529,13 +1511,14 @@ void c3dManager::SetAssetTexture(int asset, unsigned int material, unsigned int 
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > entities;
+	Se_TPointerArray<SeGraphNode> entities;
 	SeGraphNodeFindVisitor visitor = { &entities };
 	gAssetNodes[asset]->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < entities.GetSize(); ++i)
 	{
 		SeGraphNode* const entity = entities[i];
-		const SeDefinitionEntityNode* const definition = (entity->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 ? static_cast<const SeDefinitionEntityNode*>(static_cast<SeInstanceEntityNode*>(entity)->m_pDefinition.Get()) : 0;
+		const SeDefinitionEntityNode* const definition = (entity->m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0
+			? static_cast<const SeDefinitionEntityNode*>(static_cast<SeInstanceEntityNode*>(entity)->m_pDefinition.Get()) : 0;
 		SlModel* const model = definition != 0 ? definition->m_model.Get() : 0;
 		if (model == 0)
 		{
@@ -1544,7 +1527,8 @@ void c3dManager::SetAssetTexture(int asset, unsigned int material, unsigned int 
 		const SlResPtr<SlMaterial2> materialResource = SlResourceDatabase::FindResourceByHash<SlMaterial2>(gMaterials[material].m_materialHash, SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		if (materialResource.Get() != 0)
 		{
-			const SlResPtr<SlTexture> textureResource = SlResourceDatabase::FindResourceByHash<SlTexture>(gTextures[texture], SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1);
+			const SlResPtr<SlTexture> textureResource = SlResourceDatabase::FindResourceByHash<SlTexture>(gTextures[texture],
+				SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1);
 			if (textureResource.Get() != 0)
 			{
 				const c3dManagerSetTextureTaskData task = { materialResource.Get(), gSamplers[sampler], textureResource.Get() };
@@ -1567,26 +1551,25 @@ c3dManager::~c3dManager()
 
 // PlayCameraAnimation: the first camera under the animator whose name holds the camera text becomes the base camera
 // (and the main window's camera). With an animation name, the held camera stream is stopped and the animator's stream
-// of that name played (looped or once, from its end when asked) and shown. The camera and entity nodes are flagged (4).
-
+// of that name played (looped or once, from its end when asked) and shown. The camera and entity nodes are flagged for update.
 void c3dManager::PlayCameraAnimation(const char* entity, const char* animator, const char* camera, const char* animation, bool loop,
 	bool fromEnd)
 {
-	const SePtr<SeGraphNode > root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+	const SePtr<SeGraphNode> root(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
 	if (root.Get() == 0)
 	{
 		return;
 	}
-	const SePtr<SeNodeBase > entityNode(root->FindNodeByName(entity).Get());
-	SePtr<SeInstanceAnimatorNode > animatorNode(static_cast<SeInstanceAnimatorNode*>(root->FindNodeByName(animator).Get()));
+	const SePtr<SeNodeBase> entityNode(root->FindNodeByName(entity).Get());
+	SePtr<SeInstanceAnimatorNode> animatorNode(static_cast<SeInstanceAnimatorNode*>(root->FindNodeByName(animator).Get()));
 	if (animatorNode.Get() == 0)
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > cameras;
+	Se_TPointerArray<SeGraphNode> cameras;
 	SeGraphNodeFindVisitor visitor = { &cameras };
 	animatorNode->VisitDecendantsThatDeriveFrom(SeInstanceCameraNode::m_SE_RTTI, visitor, 0);
-	SePtr<SeInstanceCameraNode > cameraNode;
+	SePtr<SeInstanceCameraNode> cameraNode;
 	for (unsigned int i = 0; i < cameras.GetSize(); ++i)
 	{
 		if (strstr(cameras[i]->GetName(), camera) != 0)
@@ -1633,10 +1616,10 @@ void c3dManager::PlayCameraAnimation(const char* entity, const char* animator, c
 	{
 		entityNode->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableUpdate, 0);
 	}
-	const SePtr<SeWindowNode > window(SeWindowManager::GetDefaultWindow().Get());
+	const SePtr<SeWindowNode> window(SeWindowManager::GetDefaultWindow().Get());
 	if (m_pCamera != 0)
 	{
-		window->m_pCamera = SePtr<SeInstanceCameraNode >(cameraNode);
+		window->m_pCamera = SePtr<SeInstanceCameraNode>(cameraNode);
 	}
 }
 
@@ -1676,7 +1659,7 @@ bool c3dManager::AreFrontendAssetsLoading()
 	m_frontEndAssetsLoaded = 1;
 	AttachFrontendAssets();
 	m_assetInView = kNoAsset;
-	SetLighting(0x37);
+	SetLighting(55);
 	return false;
 }
 

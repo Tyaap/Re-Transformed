@@ -1,10 +1,9 @@
 #pragma once
-// Hand-written. The engine's create-node template: allocate the node 16-aligned from the global allocator, construct it and,
+// The engine's create-node template: allocate the node 16-aligned from the global allocator, construct it and,
 // when it is a node, name it (optionally with a timestamp) and hand it its definition, then run OnCreate / OnCreateObjects /
 // RegisterNode, register it with its owner and set its bit in the dirty world-transform flags when its flags have bit 0x8000.
-// Evidence: 153 copies of three bodies that differ only in the class (template instances): the names are guessed.
-#include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeNodeBase.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMemory/Common/SlMemory.h"
 #include <new>
 
@@ -13,7 +12,7 @@ class SeDefinitionNode;
 template <class T>
 T* SeCreateNode()
 {
-	T* const object = new (0x10) T();
+	T* const object = new (16) T();
 	SeNodeBase* const node = object;
 	if (node->IsANode() != 0)
 	{
@@ -33,7 +32,7 @@ T* SeCreateNode()
 template <class T>
 T* SeCreateNode(void* owner, const char* name)
 {
-	T* const object = new (0x10) T();
+	T* const object = new (16) T();
 	SeNodeBase* const node = object;
 	if (node->IsANode() != 0)
 	{
@@ -54,7 +53,7 @@ T* SeCreateNode(void* owner, const char* name)
 template <class T>
 T* SeCreateNode(void* owner, const char* name, unsigned int stamp)
 {
-	T* const object = new (0x10) T();
+	T* const object = new (16) T();
 	SeNodeBase* const node = object;
 	if (node->IsANode() != 0)
 	{

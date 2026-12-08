@@ -1,23 +1,19 @@
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
 #include "BoatDrift.h"
-#include "SlPhysics/Common/Shared/SlBoatPhysics.h"
+#include "SlBoatPhysics.h"
 #include "SlPhysics/Common/Boat/BoatSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysicsArray.h"
 #include "SlBarrelRoll.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
-// SlMaths helpers whose code lies at the start of this object (see SlMaths/SlMathUtils.h).
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include <new>
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "BoatPhysicsParts.h"
-
 #include "SlPhysics/Common/Boat/SlBoatNitro.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlSlowDown.h"
+#include "SlSlowDown.h"
 #include "SlPhysics/Common/Boat/SlBoatInAir.h"
 #include "SlPhysics/Common/Boat/SlBoatControls.h"
 #include "SlPhysics/Common/Boat/BoatControlsSetup.h"
@@ -25,10 +21,12 @@
 #include "SlBodyTimeStepClass.h"
 #include "SlPhysics/Common/Boat/SlBoatWaterTest.h"
 #include "SlPhysics/Common/Boat/SlBoatSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlAeroplane.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
+#include <new>
 
 void BoatPhysics::SetTopSpeedMul(float multiplier)
 {
@@ -52,7 +50,7 @@ void BoatPhysics::SetupCollisionBox(const SlSimdMath::SlVector4& minimum, const 
 	const SlVec centre = (SlVec(minimum) + SlVec(maximum)) * SlVec(0.5f, 0.5f, 0.5f, 0.5f);
 	SlVector4 halfExtents;
 	(SlVec(maximum) - centre).Store(halfExtents);
-	m_pShapeGroup = SlPhysicsAllocator::Construct<SlCollShapeGroup >();
+	m_pShapeGroup = SlPhysicsAllocator::Construct<SlCollShapeGroup>();
 	SlCollShapeBox* const box = SlCollShapeBox::CreateBox(halfExtents);
 	box->m_collisionType = m_pSetup->m_general.m_rayCollisionFlags;
 	box->m_collisionFlags = m_pSetup->m_general.m_shapeCollisionFlags;
@@ -87,7 +85,7 @@ void BoatPhysics::InitFromPhysicsBody(SlBody* body)
 	m_barrelRoll.Reset();
 }
 
-// ValidateResetPosition: the water within ten units of the boat is looked up (without the
+// the water within ten units of the boat is looked up (without the
 // flow); on water the boat floats at the depth its weight sinks it
 // to, below its rows' up from the surface. Then the boat is reset.
 void BoatPhysics::ValidateResetPosition(unsigned int, unsigned int)
@@ -108,7 +106,8 @@ void BoatPhysics::ValidateResetPosition(unsigned int, unsigned int)
 		transform.row[1] = m_shapeTransform.row[1];
 		transform.row[2] = m_shapeTransform.row[2];
 		const SlVec offset(0.0f, height, 0.0f, 0.0f);
-		(SplatY(offset) * SlVec(transform.row[1]) + SplatX(offset) * SlVec(transform.row[0]) + SplatZ(offset) * SlVec(transform.row[2]) + SlVec(m_waterSurface.m_surface)).Store(transform.row[3]);
+		(SplatY(offset) * SlVec(transform.row[1]) + SplatX(offset) * SlVec(transform.row[0]) + SplatZ(offset) * SlVec(transform.row[2]) +
+			SlVec(m_waterSurface.m_surface)).Store(transform.row[3]);
 		SetWorldTransform(transform);
 	}
 	Reset();
@@ -278,7 +277,7 @@ void BoatPhysicsParts_Destroy(BoatPhysicsParts* parts)
 void BoatPhysics::UpdateControls(float dt)
 {
 	using namespace SlSimdMath;
-	const SlSimdMath::SlVector4* up = &m_waterSurface.m_surfaceNormal;
+	const SlVector4* up = &m_waterSurface.m_surfaceNormal;
 	if (m_waterSurface.m_found == 0)
 	{
 		up = &g_SlVector4_YAxis;
@@ -292,8 +291,10 @@ void BoatPhysics::UpdateControls(float dt)
 		m_speed = -size;
 	}
 	const float wanted = m_pControls->m_throttleAxis > m_pControls->m_throttleAssist ? m_pControls->m_throttleAxis : m_pControls->m_throttleAssist;
-	const float throttle = m_pMotor->m_propSlipRatio > wanted ? (m_pControls->m_throttleAxis > m_pControls->m_throttleAssist ? m_pControls->m_throttleAxis : m_pControls->m_throttleAssist) : m_pMotor->m_propSlipRatio;
-	// the speed clamped at zero before it rounds
+	const float throttle = m_pMotor->m_propSlipRatio > wanted
+		? (m_pControls->m_throttleAxis > m_pControls->m_throttleAssist ? m_pControls->m_throttleAxis : m_pControls->m_throttleAssist)
+		: m_pMotor->m_propSlipRatio;
+	// the speed clamped at zero
 	const float mph = m_speed * kMetresPerSecondToMph < 0.0f ? 0.0f : m_speed * kMetresPerSecondToMph;
 	m_pControls->Update(dt, mph, throttle, m_controlType);
 	float brake = m_pControls->m_brakeAxis;
@@ -317,7 +318,6 @@ void BoatPhysics::UpdateControls(float dt)
 }
 
 // A stunt about the water's normal, or straight up away from water; time 0 is the boat's default.
-
 void BoatPhysics::StartStunt(int type, float duration, float amount)
 {
 	if (duration == 0.0f)
@@ -358,7 +358,7 @@ void BoatPhysics::UpdateUpsideDownRoll(float dt)
 	const float rate = static_cast<float>(fabs(target) * 8.0);
 	SlMoveTowards(&around, target, rate * dt);
 	local.Z() = around;
-	SetAngularVelocity(SlSimdMath::SlVector4(TransformNormal(SlSimdMath::SlVec(local), basis)));
+	SetAngularVelocity(SlVector4(TransformNormal(SlVec(local), basis)));
 }
 
 // Out of the water the surface data resets to air at the body's position. The forward and side
@@ -368,17 +368,16 @@ void BoatPhysics::UpdateWaterFrame()
 	using namespace SlSimdMath;
 	if (m_waterSurface.m_found == 0)
 	{
-		WaterSurfacePropertiesBase& surface = m_waterSurface;
-		surface.Reset();
+		m_waterSurface.Reset();
 		m_waterSurface.m_density = 1.2f;
-		SlSimdMath::SlVec(SlVec(m_shapeTransform.row[3]).m).Store(m_waterSurface.m_surface);
+		SlVec(SlVec(m_shapeTransform.row[3]).m).Store(m_waterSurface.m_surface);
 	}
-	SlSimdMath::SlVec(Cross3(SlVec(m_shapeTransform.row[0]), SlVec(m_waterSurface.m_surfaceNormal)).m).Store(m_waterForward);
-	SlSimdMath::SlVec(Normalise3(SlVec(m_waterForward)).m).Store(m_waterForward);
-	SlSimdMath::SlVec(Cross3(SlVec(m_waterSurface.m_surfaceNormal), SlVec(m_waterForward)).m).Store(m_waterSide);
-	SlSimdMath::SlVec(Normalise3(SlVec(m_waterSide)).m).Store(m_waterSide);
-	SlSimdMath::SlVec(Cross3(SlVec(m_waterSide), SlVec(m_waterSurface.m_surfaceNormal)).m).Store(m_waterForward);
-	SlSimdMath::SlVec(Normalise3(SlVec(m_waterForward)).m).Store(m_waterForward);
+	SlVec(Cross3(SlVec(m_shapeTransform.row[0]), SlVec(m_waterSurface.m_surfaceNormal)).m).Store(m_waterForward);
+	SlVec(Normalise3(SlVec(m_waterForward)).m).Store(m_waterForward);
+	SlVec(Cross3(SlVec(m_waterSurface.m_surfaceNormal), SlVec(m_waterForward)).m).Store(m_waterSide);
+	SlVec(Normalise3(SlVec(m_waterSide)).m).Store(m_waterSide);
+	SlVec(Cross3(SlVec(m_waterSide), SlVec(m_waterSurface.m_surfaceNormal)).m).Store(m_waterForward);
+	SlVec(Normalise3(SlVec(m_waterForward)).m).Store(m_waterForward);
 
 	const SlVec forward(m_waterForward);
 	const SlVec bodyZ(m_shapeTransform.row[2]);
@@ -422,7 +421,7 @@ void BoatPhysics::UpdateExtraRoll(float dt)
 	float target = 0.0f;
 	if (setup->m_general.m_extraRollMaxSpeedMph != 0.0f)
 	{
-		const float speedMph = m_speed * 2.2367573f;
+		const float speedMph = m_speed * kMetresPerSecondToMph;
 		target = speedMph / setup->m_general.m_extraRollMaxSpeedMph;
 	}
 	if (target > 1.0f)
@@ -498,7 +497,7 @@ void BoatPhysics::UpdateWaterPropertiesForLowLod()
 	for (int i = 1; i < 6; ++i)
 	{
 		WaterSurfaceProperties* const water = m_pWaterSurfaces[i];
-		::WaterSurfaceSample* const sample = water->m_pSample;
+		WaterSurfaceSample* const sample = water->m_pSample;
 		*water = *m_pWaterSurfaces[0];
 		water->m_pSample = sample;
 		const WaterSurfaceProperties* const first = m_pWaterSurfaces[0];
@@ -519,7 +518,7 @@ BoatPhysics::BoatPhysics()
 	m_barrelRoll(this),
 	m_bulletCollision(*this)
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0xCB0, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(BoatPhysicsParts), 16);
 	BoatPhysicsParts* const parts = memory != 0 ? BoatPhysicsParts_Create(memory, this) : 0;
 	m_pBuoyancy = &parts->m_buoyancy;
 	m_pSetup = &parts->m_setup;
@@ -532,7 +531,7 @@ BoatPhysics::BoatPhysics()
 	m_pDrift = &parts->m_drift;
 	m_lowLod = 0;
 	m_pShapeGroup = 0;
-	m_controlType = ::ePlatformControlType_Default;
+	m_controlType = ePlatformControlType_Default;
 	SetSleepState(kSleep_Held);
 	m_stateFlags |= 0x20;
 	m_trackImpulse = 1;
@@ -630,12 +629,11 @@ void BoatPhysics::Reset()
 	UpdateVelocityOnWater();
 }
 
-// ApplyAllExternalForces: the water is sampled under the shape's centre, the motor's force point
-// and the buoyancy points (only the first in low LOD, which spreads it to the rest), then the boat's
-// parts add their forces in turn: controls, buoyancy and drag, gravity along the water's normal,
-// nitro, slow-down (against the water's normal when found, else up), air, drift (no drag and no
-// rudder while drifting; the motor holds the boat level once nearly submerged), the motor and the
-// forward preserve. The barrel roll then turns the collision boxes and the bullet probe restarts.
+// the water is sampled under the shape's centre, the motor's force point and the buoyancy points (only the first in
+// low LOD, which spreads it to the rest), then the boat's parts add their forces in turn: controls, buoyancy and
+// drag, gravity along the water's normal, nitro, slow-down (against the water's normal when found, else up), air,
+// drift (no drag and no rudder while drifting; the motor holds the boat level once nearly submerged), the motor and
+// the forward preserve. The barrel roll then turns the collision boxes and the bullet probe restarts.
 void BoatPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 {
 	using namespace SlSimdMath;
@@ -706,7 +704,7 @@ void BoatPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 	m_pMotor->CalcForces(step.m_timeStep, m_waterSurface);
 	UpdateForwardPreserve();
 	ApplyForwardPreserve();
-	const bool onWater = m_pInAir->m_state == BoatInAir::kState_OnWater || m_pInAir->m_state == BoatInAir::kState_Submerged ? true : false;
+	const bool onWater = m_pInAir->m_state == BoatInAir::kState_OnWater || m_pInAir->m_state == BoatInAir::kState_Submerged;
 	m_barrelRoll.Update(step.m_timeStep, !onWater);
 	UpdateExtraRoll(step.m_timeStep);
 	const SlMatrix4* const local = &m_boxTransform;
@@ -716,11 +714,18 @@ void BoatPhysics::ApplyAllExternalForces(const SlBodyTimeStep& step)
 		CopyMatrix(child.m_transform, local[i]);
 		// the box turned by the barrel roll: each rotation row through the box rows, (x + z) + (y + w)
 		const SlVec c0(child.m_transform.row[0]), c1(child.m_transform.row[1]), c2(child.m_transform.row[2]), c3(child.m_transform.row[3]);
-		const SlMatrix4& rotation = m_barrelRoll.m_rotation;
-		((SplatX(SlVec(rotation.row[0])) * c0 + SplatZ(SlVec(rotation.row[0])) * c2) + (SplatY(SlVec(rotation.row[0])) * c1 + SplatW(SlVec(rotation.row[0])) * c3)).Store(child.m_transform.row[0]);
-		((SplatX(SlVec(rotation.row[1])) * c0 + SplatZ(SlVec(rotation.row[1])) * c2) + (SplatY(SlVec(rotation.row[1])) * c1 + SplatW(SlVec(rotation.row[1])) * c3)).Store(child.m_transform.row[1]);
-		((SplatX(SlVec(rotation.row[2])) * c0 + SplatZ(SlVec(rotation.row[2])) * c2) + (SplatY(SlVec(rotation.row[2])) * c1 + SplatW(SlVec(rotation.row[2])) * c3)).Store(child.m_transform.row[2]);
-		((SplatX(SlVec(rotation.row[3])) * c0 + SplatZ(SlVec(rotation.row[3])) * c2) + (SplatY(SlVec(rotation.row[3])) * c1 + SplatW(SlVec(rotation.row[3])) * c3)).Store(child.m_transform.row[3]);
+		((SplatX(SlVec(m_barrelRoll.m_rotation.row[0])) * c0 + SplatZ(SlVec(m_barrelRoll.m_rotation.row[0])) * c2) +
+			(SplatY(SlVec(m_barrelRoll.m_rotation.row[0])) * c1 + SplatW(SlVec(m_barrelRoll.m_rotation.row[0])) *
+			c3)).Store(child.m_transform.row[0]);
+		((SplatX(SlVec(m_barrelRoll.m_rotation.row[1])) * c0 + SplatZ(SlVec(m_barrelRoll.m_rotation.row[1])) * c2) +
+			(SplatY(SlVec(m_barrelRoll.m_rotation.row[1])) * c1 + SplatW(SlVec(m_barrelRoll.m_rotation.row[1])) *
+			c3)).Store(child.m_transform.row[1]);
+		((SplatX(SlVec(m_barrelRoll.m_rotation.row[2])) * c0 + SplatZ(SlVec(m_barrelRoll.m_rotation.row[2])) * c2) +
+			(SplatY(SlVec(m_barrelRoll.m_rotation.row[2])) * c1 + SplatW(SlVec(m_barrelRoll.m_rotation.row[2])) *
+			c3)).Store(child.m_transform.row[2]);
+		((SplatX(SlVec(m_barrelRoll.m_rotation.row[3])) * c0 + SplatZ(SlVec(m_barrelRoll.m_rotation.row[3])) * c2) +
+			(SplatY(SlVec(m_barrelRoll.m_rotation.row[3])) * c1 + SplatW(SlVec(m_barrelRoll.m_rotation.row[3])) *
+			c3)).Store(child.m_transform.row[3]);
 	}
 	m_bulletCollision.StoreCurrPosition();
 }
@@ -740,8 +745,7 @@ void BoatPhysics::UpdateSAPVisibility(unsigned int visible)
 {
 	SlCollisionObject::UpdateSAPVisibility(visible);
 	// the bullet collision ray follows (a virtual call)
-	SlCollisionObjectBase& ray = m_bulletCollision.m_ray;
-	ray.UpdateSAPVisibility(visible);
+	m_bulletCollision.m_ray.UpdateSAPVisibility(visible);
 }
 
 void BoatPhysics::SetDriveLineToMatchSpeed()

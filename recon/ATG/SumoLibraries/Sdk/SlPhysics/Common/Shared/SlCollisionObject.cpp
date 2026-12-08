@@ -3,13 +3,12 @@
 // object) and the listener. In a collision world, the shape is the object's presence in the world's
 // sweep and prune.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "SlCollisionWorldClasses.h"
 #include "SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
 
 class SlCollisionListener;
@@ -24,15 +23,14 @@ SlCollisionObject::SlCollisionObject()
 	m_pListener = 0;
 }
 
-// out of the broad phase, the shape freed (SetShape(0), the listener cleared; SetShape's hiding call stays
-// a call through the vtable the destructor stored)
+// out of the broad phase, the shape freed (SetShape(0), the listener cleared)
 SlCollisionObject::~SlCollisionObject()
 {
 	SetShape(0);
 	m_pListener = 0;
 }
 
-// SetWorldTransform: the shape follows; its transform is the world transform, moved by the shape's
+// the shape follows; its transform is the world transform, moved by the shape's
 // offset when that is not (within 0.001) zero, re-orthonormalised (side and up normalised, forward
 // side x up, up forward x side); the sweep and prune is told when in a world.
 void SlCollisionObject::SetWorldTransform(const SlSimdMath::SlMatrix4& matrix)
@@ -66,7 +64,7 @@ void SlCollisionObject::SetWorldTransform(const SlSimdMath::SlMatrix4& matrix)
 	}
 }
 
-// UpdateSAPVisibility: in a world with a shape, shown means the transform re-applied and the shape
+// in a world with a shape, shown means the transform re-applied and the shape
 // added to the sweep and prune; hidden means it removed and the object's pending results dropped
 void SlCollisionObject::UpdateSAPVisibility(unsigned int visible)
 {
@@ -87,7 +85,7 @@ void SlCollisionObject::UpdateSAPVisibility(unsigned int visible)
 	SlCollisionObjectBase::UpdateSAPVisibility(visible);
 }
 
-// SetShape: hidden, the old shape freed, the new one taken and shown again
+// hidden, the old shape freed, the new one taken and shown again
 void SlCollisionObject::SetShape(SlCollShape* shape)
 {
 	UpdateSAPVisibility(0);

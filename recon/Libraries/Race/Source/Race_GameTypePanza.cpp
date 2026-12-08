@@ -1,9 +1,9 @@
 #include "Libraries/Race/Source/RacingGame/Race_GameTypePanzaEnemy.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "RaceEventHashes.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypePanza.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -11,54 +11,53 @@
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/Race_GameTypePanzaSpawner.h"
+#include "Race_GameTypePanzaSpawner.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
-#include <string.h>
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeFolder.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Race_GameTypeTargetSmash.h"
-
 #include "Race_GameTypeItemCollect.h"
 #include "TargetSmash_Target.h"
 #include "ResourceList.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "GameConfig.h"
 #include "GameDatabase.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "SeSceneGraph/Common/SeLocator.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
 
 class SlXMLAttribute;
 
-static int BoostBonus = 3;                                           // 0x00B8BA20  "BoostBonus"
-float g_Panza_TimeLimit = 90.0f;                     // 0x00B8BA24
+static int BoostBonus = 3;  // 0x00B8BA20  "BoostBonus"
+float g_Panza_TimeLimit = 90.0f;  // 0x00B8BA24
 
 namespace
 {
 	const unsigned int kNumObjects = 100;
-	const unsigned int kNumSpawners = 0x80;
+	const unsigned int kNumSpawners = 128;
 	const unsigned int kNumEnemyTypes = 12;
 
 	// the race mode events
@@ -72,9 +71,6 @@ namespace
 	const unsigned int kHash_DefaultTargetsFolder = 0x63867D3C;
 }
 
-// The track's folder of the variation: its triggers become the spawners; the folder, its pickups and
-// the mode's weapons go on and the track's default targets (only known by the hash) off.
-
 Panza_WaveObject::~Panza_WaveObject()
 {
 }
@@ -83,7 +79,7 @@ Race_GameTypePanza::~Race_GameTypePanza()
 {
 	m_setUp = 0;
 	m_gameOverSent = 0;
-	m_random.Seed(0x4D2);
+	m_random.Seed(1234);
 	ResetPanzas();
 }
 
@@ -104,9 +100,8 @@ void Race_GameTypePanza::SerialiseModeXmlData(SlXMLAttribute* attribute, unsigne
 	}
 }
 
-// The mode's start: the flag cleared, no spawners in use and the words set to 0 and 2; each of the 0x80 spawners is told its mode,
-// each of the 100 panzas knows the mode, the 12 popup scores (0x108 bytes each) are off; then the mode resets.
-
+// The mode's start: nothing made, no spawners in use, each spawner is told its mode, each pooled object knows the mode,
+// each enemy type is off, then the mode resets.
 void Race_GameTypePanza::Init()
 {
 	m_enemiesMade = 0;
@@ -127,7 +122,8 @@ void Race_GameTypePanza::Init()
 	}
 	Reset();
 }
-// EnableGameNodes: the base switches the mode's nodes; when they were switched on the mode
+
+// the base switches the mode's nodes; when they were switched on the mode
 // notes that it has to set itself up.
 int Race_GameTypePanza::EnableGameNodes(unsigned int enable)
 {
@@ -193,7 +189,7 @@ void Race_GameTypePanza::UpdateGameOverCheck()
 	const float timeLeft = g_Panza_TimeLimit - RaceHandler::m_RaceTime.m_fTime;
 	if (timeLeft <= 0.0f || allDead)
 	{
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -213,7 +209,7 @@ unsigned int Race_GameTypePanza::FindInactiveObject(unsigned int kind)
 // the first of the pool not in use, -1 when all are
 int Race_GameTypePanza::FindFreeObject()
 {
-	for (unsigned int i = 0; i < 100; ++i)
+	for (unsigned int i = 0; i < kNumObjects; ++i)
 	{
 		if (m_objects[i].m_playState == Panza_WaveObject::kWaveState_Unused)
 		{
@@ -294,7 +290,7 @@ void* Race_GameTypePanza::RacerHitCollision(int racer, int object)
 	Racer* const car = RaceHandler::m_ppCar != 0 && racer >= 0 && racer < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[racer] : 0;
 	SlowdownSeverity severity;
 	severity.m_value = SlowdownSeverity::kSeverity_Medium;
-	WeaponObject::ApplyFullWeaponEffect(car, ::status_SpinOut, severity);
+	WeaponObject::ApplyFullWeaponEffect(car, status_SpinOut, severity);
 	m_objects[object].SetBehaviour(Panza_WaveObject::kState_Die);
 	int& health = m_players[racer].m_health;
 	health -= m_objects[object].m_damage;
@@ -334,7 +330,7 @@ void Race_GameTypePanza::RaceEventInterface(int racer, int event, int data, void
 			ActivateSpawner(tag);
 		}
 	}
-	else if (event == ::kRaceEvent_BarrierShot)
+	else if (event == kRaceEvent_BarrierShot)
 	{
 		SendNetMessage_RaceModeEvent(racer, kModeEvent_ObjectShot, data, 0);
 	}
@@ -348,7 +344,7 @@ void Race_GameTypePanza::OnNetMessage_RaceModeEvent(int racer, int event, int da
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		m_gameOverSent = 1;
 		break;
 	case kModeEvent_ObjectShot:
@@ -396,6 +392,8 @@ SeDefinitionNode* Race_GameTypePanza::FindEnemyDefinition(const char* name)
 	return SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(path).Get();
 }
 
+// The track's folder of the variation: its triggers become the spawners; the folder, its pickups and
+// the mode's weapons go on and the track's default targets (only known by the hash) off.
 void Race_GameTypePanza::SetupTrackTargetsByFolder(char* folderName)
 {
 	const SePtr<SeInstanceNode> triggers = FindTrackFolder(folderName, "SpawnTriggers/");
@@ -437,7 +435,7 @@ void Race_GameTypePanza::InitEnemyPool(char* name, int kind)
 		SlDebugPrintfNoLevel("InitEnemyPool Failed : %s\n", name);
 		return;
 	}
-	for (int count = 0x1A; count != 0; --count)
+	for (int count = 26; count != 0; --count)
 	{
 		const int index = FindFreeObject();
 		if (index < 0)
@@ -446,7 +444,7 @@ void Race_GameTypePanza::InitEnemyPool(char* name, int kind)
 		}
 		GameTypeRace_Trigger& trigger = m_objects[index];
 		{
-			const SePtr<SeInstanceNode> instance = definition->Instance(0, static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get()), 1);
+			const SePtr<SeInstanceNode> instance = definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 1);
 			trigger.m_node = instance;
 		}
 		if (trigger.m_node.Get() == 0)
@@ -484,10 +482,10 @@ void Race_GameTypePanza::ModeUpdate(float time)
 		SetupTrackTargetsByFolder(const_cast<char*>("Panza1"));
 		InitEnemyPool(const_cast<char*>("Panza_Grunt"), 0);
 		InitEnemyPool(const_cast<char*>("Panza_Bullet"), 1);
-		InitEnemyPool(const_cast<char*>("Panza_EggRobo"), 0xB);
+		InitEnemyPool(const_cast<char*>("Panza_EggRobo"), 11);
 		m_enemiesMade = 1;
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		for (unsigned int i = 0; i < m_spawnerCount; ++i)
 		{

@@ -3,10 +3,8 @@
 // 1/59 of the screen apart, through the debug text call, which is an empty function.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetTestBed.h"
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "NetTestBedCounters.h"
-#include <new>
 #include "BitPacker.h"
 #include "NetInPacket.h"
 #include "NetMatch.h"
@@ -17,11 +15,13 @@
 #include "NetMatchOptionsState.h"
 #include "NetLocals.h"
 #include "Libraries/Race/Source/SumoNetMatchSearch.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
+#include "SumoNetSupport.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
+#include <new>
 
-NetTestBedCounters g_NetTestBed_Reliable[5];                                 // 0x00EC1B30
-NetTestBedCounters g_NetTestBed_Unreliable[5];                               // 0x00EC1AC8
+NetTestBedCounters g_NetTestBed_Reliable[5];  // 0x00EC1B30
+NetTestBedCounters g_NetTestBed_Unreliable[5];  // 0x00EC1AC8
+unsigned short g_NetTestBed_Seed = 42462;  // 0x00BC1C00
 
 void SumoNet::NetTestBed::UpdateReliableTest()
 {
@@ -41,13 +41,11 @@ void SumoNet::NetTestBed::UpdateReliableTest()
 	}
 }
 
-unsigned short g_NetTestBed_Seed = 0xA5DE;                                     // 0x00BC1C00
-
 namespace
 {
 	inline int NextTestRandom()
 	{
-		const unsigned short next = static_cast<unsigned short>(g_NetTestBed_Seed * 0x5E5 + 0x29);
+		const unsigned short next = static_cast<unsigned short>(g_NetTestBed_Seed * 1509 + 41);
 		g_NetTestBed_Seed = next;
 		return next;
 	}
@@ -90,7 +88,6 @@ void SumoNetStats_SendNextTest(int channel, SumoNet::NetInPacket&, void* peer, v
 // The tests begin: the odd channels get their ids, every channel its callbacks, and each of the
 // first two peers (other than this machine) five empty packets on every channel, reliably and
 // unreliably. An acknowledged reliable packet sends the next one.
-
 void SumoNetStats_StartTests()
 {
 	typedef void (*Callback)(int, SumoNet::NetInPacket&, void*, void*);
@@ -169,12 +166,14 @@ void SumoNet::NetTestBed::UpdateReliableTestStartup()
 			// both peers connected: neither idle (0) nor leaving (4) nor gone (5)
 			bool first = true;
 			const SumoNet::NetMatchPeer* const peer0 = match->m_pPeers[0];
-			if (peer0->m_status == SumoNet::NetMatchPeer::kStatus_None || peer0->m_status == SumoNet::NetMatchPeer::kStatus_Kicked || peer0->m_status == SumoNet::NetMatchPeer::kStatus_Gone)
+			if (peer0->m_status == SumoNet::NetMatchPeer::kStatus_None || peer0->m_status == SumoNet::NetMatchPeer::kStatus_Kicked ||
+				peer0->m_status == SumoNet::NetMatchPeer::kStatus_Gone)
 			{
 				first = false;
 			}
 			const SumoNet::NetMatchPeer* const peer1 = match->m_pPeers[1];
-			if (peer1->m_status != SumoNet::NetMatchPeer::kStatus_None && peer1->m_status != SumoNet::NetMatchPeer::kStatus_Kicked && peer1->m_status != SumoNet::NetMatchPeer::kStatus_Gone && first)
+			if (peer1->m_status != SumoNet::NetMatchPeer::kStatus_None && peer1->m_status != SumoNet::NetMatchPeer::kStatus_Kicked &&
+				peer1->m_status != SumoNet::NetMatchPeer::kStatus_Gone && first)
 			{
 				SumoNetStats_StartTests();
 				m_state = StateType_ReliableTest;

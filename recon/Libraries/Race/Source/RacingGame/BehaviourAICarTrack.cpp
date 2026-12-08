@@ -2,7 +2,6 @@
 #include "BehaviourAICarTrack.h"
 #include "Libraries/Race/Source/BehaviourBase.h"
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Message.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -11,21 +10,19 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "NavTrackMarker.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <math.h>
 #include "AIArmMessage.h"
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlStuntDirection.h"
-#include <float.h>
+#include "SlPhysics/Common/Shared/SlStuntDirection.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <float.h>
 
 namespace
 {
@@ -56,12 +53,12 @@ void BehaviourAICarTrack::OnUpdate()
 
 void BehaviourAICarTrack::UpdateSpeed()
 {
-	const float scaledTopSpeed = static_cast<float>((m_pRacer)->m_topSpeedMph * 0.44707575f);
+	const float scaledTopSpeed = static_cast<float>((m_pRacer)->m_topSpeedMph * kMphToMetresPerSecond);
 	float throttle = 0.0f;
 	m_brake = 0.0f;
 	if (scaledTopSpeed != 0.0f)
 	{
-		const float speed = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_speed;
+		const float speed = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_speed;
 		if (speed > m_speedLimit || m_offTrack != 0)
 		{
 			// over the zone's limit (or off the track): lift, and brake when really fast
@@ -80,7 +77,7 @@ void BehaviourAICarTrack::UpdateSpeed()
 void BehaviourAICarTrack::UpdateDrift()
 {
 	Racer* const racer = m_pRacer;
-	const CarArcadeDrift* const drift = static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift;
+	const CarArcadeDrift* const drift = static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift;
 	const int carDriftState = drift->m_state;
 	const bool carDrifting = carDriftState >= CarDriftState_Entering && carDriftState <= CarDriftState_Ending;
 	const float lean = drift->m_driftDirection;
@@ -239,7 +236,7 @@ void BehaviourAICarTrack::UpdateStuck()
 void BehaviourAICarTrack::UpdateSteeringDrift()
 {
 	using namespace SlSimdMath;
-	const CarPhysics* const body = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+	const CarPhysics* const body = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	const SlVector4 position = SlVec(body->m_worldTransform.row[3]);
 	const SlVec velocity = SlVec(m_pRacer->GetLinVelocity());
 	float steering = 0.0f;
@@ -253,7 +250,7 @@ void BehaviourAICarTrack::UpdateSteeringDrift()
 	const float angle = -Dot3(Cross3(n, up), Normalise3(e)).X();
 	bool inside = false;
 	bool overSteer = false;
-	const float lean = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_driftDirection;
+	const float lean = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_driftDirection;
 	float lockAngle;
 	if ((angle < -setup->m_driftSteerAngleCounterEngage && lean < 0.0f) || (setup->m_driftSteerAngleCounterEngage < angle && lean > 0.0f))
 	{
@@ -342,7 +339,7 @@ void BehaviourAICarTrack::OnEnter()
 	m_unknown18C = 1.0f;
 	m_throttle = 1.0f;
 	m_speedLimit = FLT_MAX;
-	m_pCarControls = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls;
+	m_pCarControls = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls;
 	m_driftState = AIDriftState_None;
 	m_driftAllowed = 1;
 	m_boost = 0;
@@ -434,7 +431,7 @@ void BehaviourAICarTrack::UpdateFlippyEffect()
 void BehaviourAICarTrack::UpdateStunts()
 {
 	const float lineOffset = m_pTracker->GetRacingLineOffset();
-	if (!(static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_airTime > 1.0f))
+	if (!(static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_airTime > 1.0f))
 	{
 		m_airTime = 0.0f;
 	}
@@ -450,7 +447,7 @@ void BehaviourAICarTrack::UpdateStunts()
 		return;
 	}
 	if (m_stuntsB == 0 || m_pRacer->GetVehicleSpeedMps() < 25.0f ||
-		m_pRacer->GetIsPerformingStunt() != 0 || static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_airTime < 3.0f ||
+		m_pRacer->GetIsPerformingStunt() != 0 || static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_airTime < 3.0f ||
 		m_pTracker->m_location.GetDistanceFromSurface() < 3.0f)
 	{
 		return;
@@ -496,7 +493,7 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 	{
 		return;
 	}
-	const float speed = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_speed;
+	const float speed = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_speed;
 	if (m_lineOffsetDirty != 0
 		|| m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers)
 	{
@@ -510,12 +507,12 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 		m_lookAhead = 30.0f;
 	}
 	Racer* const racer = m_pRacer;
-	const CarArcadeDrift* const drift = static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift;
-	if (drift->m_state >= 2 && drift->m_state <= 4)
+	const CarArcadeDrift* const drift = static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift;
+	if (drift->m_state >= CarDriftState_Entering && drift->m_state <= CarDriftState_Ending)
 	{
 		m_nextB = 0.0f;
 	}
-	const SlVector4& position = racer->m_models[::eVehicleType_Car].m_pBody->m_shapeTransform.row[3];
+	const SlVector4& position = racer->m_models[eVehicleType_Car].m_pBody->m_shapeTransform.row[3];
 	bool onGround = true;
 	if (racer->GetTimeInAir() > 0.5f)
 	{
@@ -539,11 +536,11 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 		location.m_across = m_rejoinAcross;
 		location.LocalToWorldSurface();
 		m_rejoinTracker.m_location = location;
-		m_rejoinTracker.m_navObjectInfo.Setup(::eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x1144, -200.0f);
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x1144, -200.0f);
 		m_rejoinTracker.UpdatePosition(m_rejoinTracker.GetWorldPos(), 1);
 		const Racer* const owner = m_pRacer;
 		m_rejoinTracker.m_navObjectInfo.m_objectMask = 1 << owner->m_index;
-		m_navCluster.m_typeMasks[::eNavObjectType_Rejoin] = 1 << owner->m_index;
+		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 1 << owner->m_index;
 		const float left = m_lineChangeTimer - SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		m_lineChangeTimer = left;
 		if (left < 0.0f)
@@ -554,8 +551,8 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 	else
 	{
 		m_navCluster.m_searchMask &= ~0x20u;
-		m_rejoinTracker.m_navObjectInfo.Setup(::eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
-		m_navCluster.m_typeMasks[::eNavObjectType_Rejoin] = 0xFFFFFFFF;
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
+		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 0xFFFFFFFF;
 		const float gap = m_nextB - m_nextA;
 		if (gap < 0.0f)
 		{
@@ -603,7 +600,7 @@ void BehaviourAICarTrack::UpdateSteeringTarget()
 		steering = m_navCluster.m_route.GetSteeringTargetUsingMeters(target, position, ahead, &direction, 0);
 		if (!onGround)
 		{
-			const SlVec velocity(m_pRacer->m_models[::eVehicleType_Car].m_pBody->m_velocity.m_linear);
+			const SlVec velocity(m_pRacer->m_models[eVehicleType_Car].m_pBody->m_velocity.m_linear);
 			const float forward = Dot3(Normalise3(velocity), SlVec(steering) - SlVec(position)).X();
 			if (!(forward > 50.0))
 			{
@@ -671,7 +668,7 @@ void BehaviourAICarTrack::UpdateSteering()
 	m_navCluster.m_searchMask |= 0xD8;
 	if (m_driftState != AIDriftState_Start && m_driftState != AIDriftState_TurnIn)
 	{
-		const CarArcadeDrift* const drift = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift;
+		const CarArcadeDrift* const drift = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift;
 		const int driftPhase = drift->m_state;
 		if (driftPhase <CarDriftState_Entering || driftPhase > CarDriftState_Ending || drift->m_driftPhase != 0)
 		{
@@ -732,10 +729,8 @@ void BehaviourAICarTrack::OnMsg(Message* message)
 		break;
 	}
 	case MSG_WARPED:
-	{
 		m_driftState = AIDriftState_None;
 		break;
-	}
 	}
 }
 

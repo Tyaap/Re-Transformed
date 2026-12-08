@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/GameDatabase.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/GameInfo.h"
 #include "Libraries/Race/Source/HUDSetup.h"
 #include "RaceHandler.h"
@@ -13,17 +13,13 @@
 #include "RacerMarkerSetup.h"
 #include "RacerMarkerService.h"
 #include "ScreenMarkerBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include <string.h>
-#include <malloc.h>
-#include <algorithm>
+#include "SlMaths/Common/SlSimd.h"
 #include "CameraManager.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Race_GameTypeBase.h"
@@ -33,7 +29,7 @@
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeWindow.h"
 #include "WarningIndicatorService.h"
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject.h"
 #include "WeaponObject_Blast.h"
@@ -43,22 +39,25 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include <float.h>
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
+#include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
+#include <malloc.h>
+#include <algorithm>
+#include <float.h>
 
-float RacerMarkers_DistanceScale(float distance);                          // 0x00888D40
+float RacerMarkers_DistanceScale(float distance);  // 0x00888D40
 
 // The service that draws the name / weapon markers over the other racers: ten name tags and four
 // navigation markers, worked out here each update and sent to the HUD by message. The setup is a
 // part of GameDatabase::m_HUDSetup (one GameMode block for arenas, one for races).
 //
-// Guessed names: kMode_*, the helper functions
-// without an original symbol, and the members marked as guessed in ScreenMarkerBase.h.
-// Working out where a marker goes on screen, and sending the markers to the HUD.
+// Guessed names: kMode_*, the helper functions without an original symbol, and the members marked as guessed in
+// ScreenMarkerBase.h. Working out where a marker goes on screen, and sending the markers to the HUD.
 
-float g_RacerMarkerService_fadeRate = 2.5f;   // 0x00BA7634 2.5, how fast the markers fade
+float g_RacerMarkerService_fadeRate = 2.5f;  // 0x00BA7634 2.5, how fast the markers fade
 
 // The part of the screen the markers stay inside (normalised device coordinates, x y width
 // height; the width and height are the safe ratio 0.085 taken off both sides).
@@ -69,10 +68,10 @@ struct RacerMarkerSafeArea
 	float m_width;
 	float m_height;
 };
-RacerMarkerSafeArea g_RacerMarkers_SafeArea = { -0.915f, -0.915f, 1.83f, 1.83f };     // 0x00BA778C
-float g_RacerMarkers_RotateSpeed = 6.2831855f;                // 0x00BA779C  2 pi
-float g_RacerMarkers_BlendSpeed = 3.0f;                 // 0x00BA77A0  3
-float g_RacerMarkers_SmoothSpeed = 4.0f;                // 0x00BA77A4  4
+RacerMarkerSafeArea g_RacerMarkers_SafeArea = { -0.915f, -0.915f, 1.83f, 1.83f };  // 0x00BA778C
+float g_RacerMarkers_RotateSpeed = kTwoPi;  // 0x00BA779C  2 pi
+float g_RacerMarkers_BlendSpeed = 3.0f;  // 0x00BA77A0  3
+float g_RacerMarkers_SmoothSpeed = 4.0f;  // 0x00BA77A4  4
 
 float RacerMarkers::RacerMarkerService::GetSafeRatio()
 {
@@ -141,7 +140,7 @@ void RacerMarkers::RacerMarkerService::InitialiseService()
 		SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Add(&m_occlusionRay);
 	}
 	m_gameMode = 1;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		m_gameMode = 0;
 	}
@@ -360,7 +359,7 @@ int RacerMarkers::RacerMarkerService::CheckOcclusion(const Racer&, const SlSimdM
 	}
 	m_occlusionRay.SetResultPointers(resList, 10);
 	const unsigned int mask = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer);
-	m_occlusionRay.RayCast(from, direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Unknown20 | CollisionTypes_Unknown40, 0, 1, range, mask);
+	m_occlusionRay.RayCast(from, direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Boat | CollisionTypes_Plane, 0, 1, range, mask);
 	for (unsigned int i = 0; i < m_occlusionRay.m_numHits; ++i)
 	{
 		const SlCollisionRayCastResult& result = m_occlusionRay.m_pResults[i];
@@ -571,7 +570,7 @@ float RacerMarkers_CalcEdgeFade(const SlSimdMath::SlVector4& worldPos, SeInstanc
 int RacerMarkers::RacerMarkerService::CalculateScreenPositions(float, HUD::ScreenMarkerBase& marker, SeInstanceCameraNode* camera, const SlSimdMath::SlVector4& pos, Racer* racer)
 {
 	const SePtr<SeInstanceNode> node = racer->GetNode();
-	const unsigned int keepAbove = racer->m_driveMode != ::eDriveMode_Plane;
+	const unsigned int keepAbove = racer->m_driveMode != eDriveMode_Plane;
 	const SlSimdMath::SlVector4* const viewer = &static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[3];
 	return ConvertWorldPosToScreen(camera, *viewer, pos, marker, 0, *racer->GetTrackUp(), keepAbove);
 }
@@ -637,7 +636,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 		tag.m_maxLives = 0;
 	}
 	tag.m_spin = target != 0 ? target->m_hitTimer1 : 3.4028235e37f;
-	tag.m_fadeIn = target != 0 ? target->m_statusController.m_activeStatusMask & 0x1000000 : 0;
+	tag.m_fadeIn = target != 0 ? target->m_statusController.m_activeStatusMask & status_Immune : 0;
 	tag.m_targetFade = scale > m_pSetup->m_fNameDisplayScale ? 1.0f : 0.0f;
 	// x is tested twice and y never.
 	const float faded = fabsf(tag.m_x);
@@ -645,8 +644,8 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 	{
 		tag.m_targetFade = 0.0f;
 	}
-	const WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(target, 0x1E);
-	tag.m_locked = (weapon != 0 && weapon->m_pBlast->m_state == 0);
+	const WeaponObject* const weapon = RaceHandler::m_pWorld->m_pWeaponManager->FindExistingWeapon(target, kWPN_BLAST);
+	tag.m_locked = (weapon != 0 && weapon->m_pBlast->m_state == WeaponObject_Blast::StateType_Boost);
 
 	const float range = m_pSetup->m_modes[m_gameMode].m_displayRange;
 	const int show = (range > 0.0f && d > range && tag.m_numLockOns == 0) ? 0 : 1;
@@ -660,7 +659,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTag(int index, float dt, const 
 		WeaponLauncherBase* const launcher = inventory != 0 ? inventory->GetCurrentWeaponLauncher() : 0;
 		tag.m_weapon = launcher != 0 ? launcher->GetWeaponType(0) : -1;
 	}
-	tag.m_allstar = target != 0 ? target->m_statusController.m_activeStatusMask & 0x40 : 0;
+	tag.m_allstar = target != 0 ? target->m_statusController.m_activeStatusMask & status_AllStar : 0;
 	if (tag.m_allstar != 0)
 	{
 		tag.m_weapon = -1;
@@ -700,7 +699,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTags(float dt, const SePtr<SeIn
 	}
 
 	int count = RaceHandler::m_iNumActiveRacers;
-	int* const targeted = static_cast<int*>(_alloca(count * 4));
+	int* const targeted = static_cast<int*>(_alloca(count * sizeof(int)));
 	for (int i = 0; i < count; ++i)
 	{
 		unsigned int found = 0;
@@ -731,8 +730,8 @@ void RacerMarkers::RacerMarkerService::UpdateNameTags(float dt, const SePtr<SeIn
 	{
 		HUD::NameTagParams& tag = m_nameTags[i];
 		Racer* const racer = (RaceHandler::m_ppCar == 0 || i < 0 || i >= RaceHandler::m_iNumCarsInRace) ? 0 : RaceHandler::m_ppCar[i];
-		unsigned int show = (racer != 0 && racer != m_pRacer && (racer->m_statusController.m_activeStatusMask & 0x6000000) == 0 && m_canTarget[i] != 0
-			&& started != 0 && (m_pRacer->m_statusController.m_activeStatusMask & 0x4000000) == 0);
+		unsigned int show = (racer != 0 && racer != m_pRacer && (racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0 && m_canTarget[i] != 0
+			&& started != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_Eliminated) == 0);
 		if (RaceHandler::m_pGameType != 0)
 		{
 			RaceHandler::m_pGameType->GetRacerMarkerEnabled(m_pRacer->m_index, i, m_pRacer->m_view, show);
@@ -772,7 +771,7 @@ void RacerMarkers::RacerMarkerService::UpdateNameTags(float dt, const SePtr<SeIn
 				const char* const name = hotlap->GetSpectreName(m_pRacer);
 				RacerInfo* const info = hotlap->GetSpectreRacerInfo(m_pRacer);
 				m_nameTags[count].m_pRacerInfo = info;
-				m_nameTags[count].m_driveMode = static_cast<::eDriveMode>(hotlap->GetSpectreVehicleMode(m_pRacer));
+				m_nameTags[count].m_driveMode = static_cast<eDriveMode>(hotlap->GetSpectreVehicleMode(m_pRacer));
 				UpdateNameTag(count, dt, &matrix, 0, &hotlap->m_spectreTracker, camera, flag, minDepth, maxDepth, 0);
 				const HUD::MsgParam message[3] = { HUD::MsgParam(count), HUD::MsgParam(info), HUD::MsgParam(name) };
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_NAME_TAGS_SET_VALUES, m_pRacer->m_view, message, 3);
@@ -837,7 +836,7 @@ void RacerMarkers::RacerMarkerService::UpdateNavMarkers(float dt, const SePtr<Se
 	{
 		float minDepth = FLT_MAX;
 		float maxDepth = -FLT_MAX;
-		if (started != 0 && (m_pRacer->m_statusController.m_activeStatusMask & 0x4000000) == 0)
+		if (started != 0 && (m_pRacer->m_statusController.m_activeStatusMask & status_Eliminated) == 0)
 		{
 			for (unsigned int i = 0; i < 5; ++i)
 			{
@@ -931,15 +930,14 @@ void RacerMarkers::RacerMarkerService::Update(float dt)
 		const SePtr<SeInstanceCameraNode> camera = static_cast<const SeWindowNode*>(viewport.Get())->m_pCamera;
 		if (camera.Get() != 0)
 		{
-			const unsigned int flag = m_pRacer->m_driveMode != ::eDriveMode_Plane;
+			const unsigned int flag = m_pRacer->m_driveMode != eDriveMode_Plane;
 			UpdateNameTags(dt, camera, flag);
 			UpdateNavMarkers(dt, camera, flag);
 		}
 	}
 }
 
-// A marker's scale from its distance: 1 up to 50 metres, easing down to a half at 300 (the ratio is read twice, as the
-// original's clamp macro takes its value twice).
+// A marker's scale from its distance: 1 up to 50 metres, easing down to a half at 300.
 float RacerMarkers_DistanceScale(float distance)
 {
 	float ratio = SlUnitRatio(distance, 50.0f, 300.0f);

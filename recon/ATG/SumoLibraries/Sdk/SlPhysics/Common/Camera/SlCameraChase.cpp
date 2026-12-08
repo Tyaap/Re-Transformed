@@ -1,18 +1,15 @@
-// elsewhere Serialise (SlCameraSaveLoad.cpp).
 // The chase camera: the base view, its parameters and the component instances it
-// runs each frame: the field of view, the Euler angles, the acceleration lag
-//, the impacts, the shakes, the rubber neck, the target slide
+// runs each frame: the field of view, the Euler angles, the acceleration lag,
+// the impacts, the shakes, the rubber neck, the target slide
 // and the boost; the collision instance is the base's.
-// Differs by design: the component arguments are written as ordinary calls.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCameraChase.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCommonClass.h"
-#include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternion.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlCameraSubject.h"
+#include "SlMaths/Common/SlQuaternion.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <math.h>
 
 namespace
@@ -22,7 +19,7 @@ namespace
 }
 
 SlCameraChase::SlCameraChase(const char* name)
-	: ::SlCameraBase(name)
+	: SlCameraBase(name)
 {
 }
 

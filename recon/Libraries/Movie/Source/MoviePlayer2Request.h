@@ -4,6 +4,6 @@
 // MoviePlayer2::PlayMovie, read by the render thread's play task)
 struct PlayMovieRequest
 {
-	int m_loop;                                     // +0x00
-	char m_name[4];                                 // +0x04 (as long as the name)
+	int m_loop; // +0x00
+	char m_name[4]; // +0x04 (as long as the name)
 };

@@ -1,8 +1,5 @@
-// Identifiers that are not from the matched symbols are descriptive guesses: Stat_Base::m_enabled, m_flag, m_pParams;
-// StatTimer::m_params, m_lastTime, m_running; SeClockManager::ms_pSE_RTTI_SINGLETON and the k* constants.
-// Notes:
-// - m_params is the stat's own copy of the parameter block (a StatTimer_Params, 0x60 bytes): m_mode (1 always
-// accumulate, 2 while running) and m_time (the accumulated time).
+// Guessed: Stat_Base::m_enabled, m_flag, m_pParams; StatTimer::m_params (the stat's own copy of the parameter block:
+// m_mode, 1 always accumulate, 2 while running, and m_time, the accumulated time), m_lastTime, m_running; the k* constants.
 #include "SeCore/Common/SeClockManager.h"
 #include "StatTimer.h"
 #include "Libraries/StatData/Common/Source/StatTimerParams.h"
@@ -61,7 +58,6 @@ void StatTimer::Stop()
 	}
 }
 
-// the destructor body: it only resets the vtable pointers (inlined in its deleting destructor 0x004EC040)
 StatTimer::~StatTimer()
 {
 }

@@ -4,9 +4,6 @@
 // "CONTROLLER_OPTIONS" scene showing the pad's layout, and the tilt calibration pop-up (Update steps
 // 10, 11, 12 cancel, 15 set). Confirm keeps the settings in the profile and the master user and
 // saves; back drops them.
-//
-// The names of the unnamed helpers
-// of this file are descriptive (w31.manual.csv).
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/PartyManager.h"
@@ -28,9 +25,8 @@
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "cVerticalMenuHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include <new>
+#include "SlCore/Common/MemAllocNew.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
@@ -39,8 +35,9 @@
 #include "SlInput/PcDx9/SlInput_Platform.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
 
-unsigned int cOptionsController::m_uiSelectedPos;                           // 0x00C57760
+unsigned int cOptionsController::m_uiSelectedPos;  // 0x00C57760
 
 namespace
 {
@@ -51,7 +48,8 @@ namespace
 		kPreStep_Opening = 1
 	};
 
-	// Guessed: the names. The scene's steps in m_updateStep: taking input; the tilt calibration pop-up coming on, calibrating, cancelled, set.
+	// Guessed: the names. The scene's steps in m_updateStep: taking input; the tilt calibration pop-up coming on,
+	// calibrating, cancelled, set.
 	enum
 	{
 		kStep_Input = 0,
@@ -61,7 +59,8 @@ namespace
 		kStep_TiltSet = 15
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them (and saving), waiting for the save.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them (and saving),
+	// waiting for the save.
 	enum
 	{
 		kPostStep_Close = 0,
@@ -111,12 +110,8 @@ void cOptionsController::ShowControllerScreen(unsigned int padType)
 	ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\POINTERS_360"), true);
 	ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\POINTERS_PS3"), true);
 	ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\POINTERS_VITA"), true);
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int endHash = Hash("ON");
-		const unsigned int startHash = Hash("OFF");
-		scenes->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\MAINGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
-	}
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\MAINGROUP"), Hash("OFF"), Hash("ON"),
+		PLAYBACK_LINEAR, true);
 	m_padAnimStep = kPadAnim_Showing;
 }
 
@@ -192,8 +187,7 @@ void cOptionsController::UpdateControlMethod()
 		ToolSceneManager()->PlayObjectAnimByHash(pointers, config, config, PLAYBACK_LINEAR, true);
 		ToolSceneManager()->ChangeTextObjectString(title, Hash("DEFAULT_CONFIG"));
 	}
-	SceneManager* const scenes = ToolSceneManager();
-	scenes->PlayObjectAnimByHash(position, Hash("OPTIONS"), Hash("OPTIONS"), PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(position, Hash("OPTIONS"), Hash("OPTIONS"), PLAYBACK_LINEAR, true);
 }
 
 // leaving: the bar, header, menu and controller screen go off; confirmed settings go to the profile
@@ -205,16 +199,14 @@ void cOptionsController::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_back);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->TriggerOff(true, true, true);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int endHash = Hash("OFF_END");
-			const unsigned int startHash = Hash("OFF_START");
-			scenes->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\MAINGROUP"), startHash, endHash, PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("CONTROLLER_OPTIONS\\MAINGROUP"), Hash("OFF_START"),
+			Hash("OFF_END"), PLAYBACK_LINEAR, true);
 		m_postUpdateStep = kPostStep_Closing;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 	}
-	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HasVerticalMenuHelperAnimFinished())
+	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HasVerticalMenuHelperAnimFinished())
 	{
 		if (ToolSceneManager()->IsObjectAnimFinished(Hash("CONTROLLER_OPTIONS\\MAINGROUP")) != 0)
 		{
@@ -286,16 +278,15 @@ void cOptionsController::TouchMenu_Progress()
 		return;
 	}
 	ToolSceneManager()->CreateScene(Hash("TILT_CALIBRATION"), true, 0);
-	{
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int endHash = Hash("ANIM_ON_END");
-		const unsigned int startHash = Hash("ANIM_ON_START");
-		scenes->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\POP_UP_TILT_CALIBRATION"), startHash, endHash, PLAYBACK_LINEAR, true);
-	}
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\POP_UP_TILT_CALIBRATION"), Hash("ANIM_ON_START"),
+		Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT_POINTER"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_CANCEL_POINTER"), 1, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT_POINTER"), 2, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT_POINTER"), 0,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_CANCEL_POINTER"), 1,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT_POINTER"), 2,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -309,7 +300,7 @@ void cOptionsController::TouchMenu_SelectionChanged(unsigned int row)
 	if (m_updateStep == kStep_Input && m_state == kSceneState_Update && row != m_uiSelectedPos)
 	{
 		m_uiSelectedPos = row;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
 
@@ -379,39 +370,27 @@ void cOptionsController::TouchMenu_AreaPressed(unsigned int area)
 	}
 	if (area == 1)
 	{
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int endHash = Hash("PRESS_END");
-			const unsigned int startHash = Hash("PRESS_START");
-			scenes->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_CANCEL"), startHash, endHash, PLAYBACK_LINEAR, true);
-		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_CANCEL"), Hash("PRESS_START"),
+			Hash("PRESS_END"), PLAYBACK_LINEAR, true);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 		m_updateStep = kStep_TiltCancelled;
 		return;
 	}
 	if (area == 0)
 	{
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int endHash = Hash("PRESS_END");
-			const unsigned int startHash = Hash("PRESS_START");
-			scenes->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT"), startHash, endHash, PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_LEFT"), Hash("PRESS_START"),
+			Hash("PRESS_END"), PLAYBACK_LINEAR, true);
 	}
 	else if (area == 2)
 	{
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int endHash = Hash("PRESS_END");
-			const unsigned int startHash = Hash("PRESS_START");
-			scenes->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT"), startHash, endHash, PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("TILT_CALIBRATION\\OPTION_SET_RIGHT"), Hash("PRESS_START"),
+			Hash("PRESS_END"), PLAYBACK_LINEAR, true);
 	}
 	if (g_pTouchScreenDevice != 0)
 	{
 		g_pTouchScreenDevice->CalibrateTilt();
 	}
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	m_updateStep = kStep_TiltSet;
 }
 
@@ -423,9 +402,7 @@ void cOptionsController::ShowControlRows(int controlType)
 	switch (controlType)
 	{
 	case UserControlOptions::kAltControl_Pad:
-		{
-			ToolSceneManager()->ShowObject(Hash("CONTROLLER_OPTIONS\\CONTROL_MESSAGE_GROUP"), true);
-		}
+		ToolSceneManager()->ShowObject(Hash("CONTROLLER_OPTIONS\\CONTROL_MESSAGE_GROUP"), true);
 		ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\POINTERS_TOUCH"), true);
 		ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\TILT_GROUP"), true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->ShowRow(kRow_Vibration);
@@ -434,9 +411,7 @@ void cOptionsController::ShowControlRows(int controlType)
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HideRow(kRow_SteeringAssist);
 		break;
 	case UserControlOptions::kAltControl_Tilt:
-		{
-			ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\CONTROL_MESSAGE_GROUP"), true);
-		}
+		ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\CONTROL_MESSAGE_GROUP"), true);
 		ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\POINTERS_TOUCH"), true);
 		ToolSceneManager()->ShowObject(Hash("CONTROLLER_OPTIONS\\TILT_GROUP"), true);
 		ShowButtonPosition();
@@ -444,13 +419,11 @@ void cOptionsController::ShowControlRows(int controlType)
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->ShowRow(kRow_ControllerType);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->ShowRow(kRow_ButtonPos);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->ShowRow(kRow_SteeringAssist);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->ShowRow(0x3E9);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->ShowRow(1001);
 		m_tiltOn = 1;
 		return;
 	case UserControlOptions::kAltControl_Touch:
-		{
-			ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\CONTROL_MESSAGE_GROUP"), true);
-		}
+		ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\CONTROL_MESSAGE_GROUP"), true);
 		ToolSceneManager()->ShowObject(Hash("CONTROLLER_OPTIONS\\POINTERS_TOUCH"), true);
 		ToolSceneManager()->HideObject(Hash("CONTROLLER_OPTIONS\\TILT_GROUP"), true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HideRow(kRow_Vibration);
@@ -461,7 +434,7 @@ void cOptionsController::ShowControlRows(int controlType)
 	default:
 		return;
 	}
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HideRow(0x3E9);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HideRow(1001);
 	m_tiltOn = 0;
 }
 
@@ -483,40 +456,40 @@ void cOptionsController::Update()
 			return;
 		}
 		const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-		if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+		if ((buttons & cFrontEndManager::Button_Accept) != 0)
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			NextState();
 			return;
 		}
-		if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+		if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 		{
 			m_back = 1;
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 			NextState();
 			return;
 		}
 		unsigned int row;
-		if ((buttons & ::cFrontEndManager::Button_Down) != 0)
+		if ((buttons & cFrontEndManager::Button_Down) != 0)
 		{
 			row = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->GetNextVisibleRow(m_uiSelectedPos);
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Up) != 0)
+		else if ((buttons & cFrontEndManager::Button_Up) != 0)
 		{
 			row = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->GetPreviousVisibleRow(m_uiSelectedPos);
 		}
 		else
 		{
-			if ((buttons & ::cFrontEndManager::Button_Left) != 0 || buttons == 0x10)
+			if ((buttons & cFrontEndManager::Button_Left) != 0 || buttons == cFrontEndManager::Button_Right)
 			{
-				const bool right = buttons == 0x10;
+				const bool right = buttons == cFrontEndManager::Button_Right;
 				switch (m_uiSelectedPos)
 				{
 				case kRow_InGameControls:
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->StepThreeOption(m_uiSelectedPos, right, false);
 					m_controlType = static_cast<unsigned int>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_values[m_uiSelectedPos]);
 					ShowControlRows(m_controlType);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
 					return;
 				case kRow_InvertFlight:
 					m_invertFlight = m_invertFlight == 0;
@@ -534,33 +507,33 @@ void cOptionsController::Update()
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->StepThreeOption(m_uiSelectedPos, right, false);
 					m_advanced = static_cast<unsigned int>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_values[m_uiSelectedPos]) != 0;
 					UpdateControlMethod();
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
 					return;
 				case kRow_ButtonPos:
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->StepThreeOption(m_uiSelectedPos, right, false);
 					m_buttonPosition = static_cast<unsigned int>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_values[m_uiSelectedPos]);
 					ShowButtonPosition();
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
 					return;
 				case kRow_SteeringAssist:
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->StepThreeOption(m_uiSelectedPos, right, false);
 					m_steeringAssist = static_cast<unsigned int>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_values[m_uiSelectedPos]);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
 					return;
 				case kRow_TiltToggle:
 					m_tiltOn = m_tiltOn == 0;
 					break;
 				}
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->MoveToggle(m_uiSelectedPos);
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_NavAlt, OutputRouting_Main);
 				return;
 			}
-			if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+			if ((buttons & cFrontEndManager::Button_Y) != 0)
 			{
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-				::cLicence::SetLicenceType(false, 0);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cLicence::SetLicenceType(false, 0);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 			return;
 		}
@@ -568,7 +541,7 @@ void cOptionsController::Update()
 		{
 			m_uiSelectedPos = row;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->SetHighlighterTouch(row);
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		}
 		return;
 	}
@@ -668,8 +641,8 @@ void cOptionsController::TouchMenu_ValueChanged(unsigned int row, unsigned int v
 	}
 	if (changed)
 	{
-		::cFrontEndScene::StopSound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::StopSound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
 
@@ -692,10 +665,12 @@ void cOptionsController::PreUpdate()
 		UpdateControlMethod();
 		ShowControlRows(m_controlType);
 		SetupHeaderAndButtons();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Opening;
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HasVerticalMenuHelperAnimFinished())
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->HasVerticalMenuHelperAnimFinished())
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->m_shown = 1;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pVerticalMenu->SetHighlighter(m_uiSelectedPos, true, true, true, false, false);

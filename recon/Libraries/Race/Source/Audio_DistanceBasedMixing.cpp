@@ -3,20 +3,20 @@
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "AudioGameSyncs.h"
-#include "Libraries/Race/Source/AudioDebugMenu.h"
+#include "AudioDebugMenu.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
 #include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // Ducks groups of sounds by how close the nearest sound of each "mix type" is to the listener.
 // The registered sounds are a Se_TDataArray of 0x14 byte entries: owner, node, mix type,
-// distance, flag. Per mix type (five) there are the nearest distance, the wanted mix
+// distance, squared distance. Per mix type (five) there are the nearest distance, the wanted mix
 // level and the current one; a 2000 byte history follows.
 
 namespace
@@ -29,24 +29,24 @@ namespace
 	const unsigned int kAllGameObjects = 0xFFFFFFFF;
 }
 
-float g_AudioDistanceMixing_MinLevel = -48.0f;                                // 0x00B97AD4
-float g_AudioDistanceMixing_RiseStep = 5.5f;                                  // 0x00B97B94
-float g_AudioDistanceMixing_FallStep = 5.5f;                                  // 0x00B97C10
-float g_AudioDistanceMixing_NearSq[5] = { 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };     // 0x00B97C14
-float g_AudioDistanceMixing_FarSq[5] = { 2500.0f, 100000.0f, 62500.0f, 22500.0f, 90000.0f };   // 0x00B97C28
-const char* g_AudioDistanceMixing_TypeNames[5] =
+float g_AudioDistanceMixing_MinLevel = -48.0f;  // 0x00B97AD4
+float g_AudioDistanceMixing_RiseStep = 5.5f;  // 0x00B97B94
+float g_AudioDistanceMixing_FallStep = 5.5f;  // 0x00B97C10
+float g_AudioDistanceMixing_NearSq[kMixTypes] = { 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };  // 0x00B97C14
+float g_AudioDistanceMixing_FarSq[kMixTypes] = { 2500.0f, 100000.0f, 62500.0f, 22500.0f, 90000.0f };  // 0x00B97C28
+const char* g_AudioDistanceMixing_TypeNames[kMixTypes] =
 {
 	"kMix_VoiceVolume",
 	"kMix_SetPeices",
 	"kMix_Explosions",
 	"kMix_WeaponFireExpire",
 	"kMix_WeaponFlight",
-};    // 0x00B97C3C
-int g_AudioDistanceMixing_TypeShown[5] = { 1, 0, 1, 0, 1 };                   // 0x00B97C50
-SlColourRGBA g_AudioDistanceMixing_TypeColours[5] =
+};  // 0x00B97C3C
+int g_AudioDistanceMixing_TypeShown[kMixTypes] = { 1, 0, 1, 0, 1 };  // 0x00B97C50
+SlColourRGBA g_AudioDistanceMixing_TypeColours[kMixTypes] =
 {
 	SlColourRGBA(0xFF0000FFu), SlColourRGBA(0xFF0034FFu), SlColourRGBA(0xFF0080FFu), SlColourRGBA(0xFF00C0FFu), SlColourRGBA(0xFF00FFFFu),
-};    // 0x00B97C80
+};  // 0x00B97C80
 
 // the RTPC of each mix type
 unsigned int g_DistanceMixingSyncIds[kMixTypes] =
@@ -56,10 +56,10 @@ unsigned int g_DistanceMixingSyncIds[kMixTypes] =
 	AudioGameSyncs::GetGameSync(AudioSwitch_Slow),
 	AudioGameSyncs::GetGameSync(AudioSwitch_Big),
 	AudioGameSyncs::GetGameSync(AudioSwitch_Med_2)
-};    // 0x00C4E880
-float g_AudioDistanceMixing_MaxLevel;                                         // 0x00C4E834  (0 dB)
+};  // 0x00C4E880
+float g_AudioDistanceMixing_MaxLevel;  // 0x00C4E834  (0 dB)
 
-// DrawDebug: with the debug option on, a panel with the mix levels of the last 100 updates (0 dB at the top, -48 dB
+// with the debug option on, a panel with the mix levels of the last 100 updates (0 dB at the top, -48 dB
 // at the bottom, -24 dB marked) for the mix types that are shown, each in its colour and named at its newest point.
 // The level of this update goes to the end of each history (moving it on once it is full).
 void AudioDistanceBaseMixing::DrawDebug()
@@ -82,20 +82,21 @@ void AudioDistanceBaseMixing::DrawDebug()
 	const float left = 10.0f;
 	const float top = 635.0f;
 	SlSimdMath::SlVector4 bottomRight;
-	SlSimdMath::SlVec(_mm_setr_ps(right, bottom, -1.0f, 0.0f)).Store(bottomRight);
+	SlSimdMath::SlVec(right, bottom, -1.0f, 0.0f).Store(bottomRight);
 	SlSimdMath::SlVector4 topLeft;
-	SlSimdMath::SlVec(_mm_setr_ps(left, top, -1.0f, 0.0f)).Store(topLeft);
+	SlSimdMath::SlVec(left, top, -1.0f, 0.0f).Store(topLeft);
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Rect2D(topLeft, bottomRight, SlColourStatic<SlColourRGBA>::DARKGREY);
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Line2D(kGraphLeft, kGraphTop, kGraphLeft, kGraphBottom, SlColourStatic<SlColourRGBA>::WHITE, SlColourStatic<SlColourRGBA>::WHITE);
-	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Line2D(kGraphLeft, kGraphBottom, kGraphRight, kGraphBottom, SlColourStatic<SlColourRGBA>::WHITE, SlColourStatic<SlColourRGBA>::WHITE);
+	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Line2D(kGraphLeft, kGraphBottom, kGraphRight, kGraphBottom,
+		SlColourStatic<SlColourRGBA>::WHITE, SlColourStatic<SlColourRGBA>::WHITE);
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Line2D(kGraphLeft, kGraphMiddle, kGraphRight, kGraphMiddle, SlColourStatic<SlColourRGBA>::LIGHTGREY,
 		SlColourStatic<SlColourRGBA>::LIGHTGREY);
 	SlSimdMath::SlVector4 label;
-	SlSimdMath::SlVec(_mm_setr_ps(kTopLabelLeft, kGraphTop, 0.0f, 0.0f)).Store(label);
+	SlSimdMath::SlVec(kTopLabelLeft, kGraphTop, 0.0f, 0.0f).Store(label);
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(label, "0.0", SlColourStatic<SlColourRGBA>::WHITE, kTextFont, -1.0f, -1.0f);
-	SlSimdMath::SlVec(_mm_setr_ps(kLabelLeft, kGraphMiddle, 0.0f, 0.0f)).Store(label);
+	SlSimdMath::SlVec(kLabelLeft, kGraphMiddle, 0.0f, 0.0f).Store(label);
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(label, "-24.0", SlColourStatic<SlColourRGBA>::WHITE, kTextFont, -1.0f, -1.0f);
-	SlSimdMath::SlVec(_mm_setr_ps(kLabelLeft, kGraphBottom, 0.0f, 0.0f)).Store(label);
+	SlSimdMath::SlVec(kLabelLeft, kGraphBottom, 0.0f, 0.0f).Store(label);
 	SeDebugRenderManager::ms_pSE_RTTI_SINGLETON->Text2D(label, "-48.0", SlColourStatic<SlColourRGBA>::WHITE, kTextFont, -1.0f, -1.0f);
 	for (unsigned int type = 0; type < kMixTypes; ++type)
 	{
@@ -172,7 +173,7 @@ AudioDistanceBaseMixing::~AudioDistanceBaseMixing()
 {
 }
 
-void AudioDistanceBaseMixing::RemoveSound(SeInstanceTransformNode* node, void*, ::eMixType)
+void AudioDistanceBaseMixing::RemoveSound(SeInstanceTransformNode* node, void*, eMixType)
 {
 	const unsigned int count = m_sounds.m_count;
 	unsigned int index = 0;
@@ -204,7 +205,7 @@ void MixEntry::UpdateDistanceSq()
 }
 
 // AddSound appends an entry (no distance yet: FLT_MAX); the array grows by its grow step.
-void AudioDistanceBaseMixing::AddSound(SeInstanceTransformNode* node, void* owner, ::eMixType type)
+void AudioDistanceBaseMixing::AddSound(SeInstanceTransformNode* node, void* owner, eMixType type)
 {
 	MixEntry entry;
 	entry.m_owner = owner;
@@ -215,7 +216,7 @@ void AudioDistanceBaseMixing::AddSound(SeInstanceTransformNode* node, void* owne
 	m_sounds.Add(entry);
 }
 
-// Update: the nearest sound of each mix type (squared distances), then per type the wanted level: -48 dB nearer than
+// the nearest sound of each mix type (squared distances), then per type the wanted level: -48 dB nearer than
 // the type's near distance, 0 dB beyond its far distance and in between rising to 0 dB with the distance. The
 // current level moves towards it by a step per update and goes to the type's RTPC when it changes. The debug graph
 // is drawn last.

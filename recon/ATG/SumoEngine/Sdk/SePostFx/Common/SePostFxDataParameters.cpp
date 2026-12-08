@@ -1,6 +1,6 @@
 
 #include "SlMemory/Common/SlMemory.h"
-#include "SePostFx/Common/SePostFxDataParameters.h"
+#include "SePostFxDataParameters.h"
 
 // the grading switch off, the multipliers and the blend at 1
 ColourGradingParameters::ColourGradingParameters()

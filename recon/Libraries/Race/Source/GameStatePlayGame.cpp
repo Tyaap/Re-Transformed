@@ -1,7 +1,8 @@
-// The race itself. Entering starts the race (message 5, the viewports, RaceHandler::StartRace),
+// The race itself. Entering starts the race (MSG_RACE_START, the viewports, RaceHandler::StartRace),
 // shows the HUD unless the game manager hides it, sets the engine kill switches and the race mixing
-// state, starts recording or playing the network replay (the game config's replay mode: 1 / 2)
-// and, when the config forces the race complete (a test option), ends it straight away (state 0xB,
+// state, starts recording or playing the network replay (the game config's replay mode:
+// EReplayMode_Recording / EReplayMode_Playing)
+// and, when the config forces the race complete (a test option), ends it straight away (StateID_ManageRaceEnd,
 // the race end). Every update runs the race bookkeeping (BaseUpdate), removes the countdown scene
 // once its GO group has finished, and goes to the race end when the time is up (a time limit is
 // set and the race time has reached it), the result is decided or anybody has finished. Leaving
@@ -16,13 +17,13 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/GameStatePlayGame.h"
+#include "GameManager.h"
+#include "GameStatePlayGame.h"
 #include "MessageManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "RaceNetReplay.h"
 #include "RaceNetworkManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SecondaryScreenManager.h"
@@ -34,10 +35,10 @@
 #include "HUDObjectNames.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "SlInput/Common/SlTouchPad.inl"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "VehicleAudioTweaks.h"
 #include <float.h>
 #include <math.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
@@ -87,9 +88,9 @@ void GameState_PlayGame::OnEnter()
 
 void GameState_PlayGame::OnExit()
 {
-	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON != 0 && static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("COUNTDOWN")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON != 0 && EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("COUNTDOWN")))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("COUNTDOWN"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("COUNTDOWN"));
 	}
 	RaceNetReplay* const replay = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pReplay;
 	if (replay != 0 && replay->IsRecording())
@@ -127,8 +128,8 @@ void GameState_PlayGame::BaseUpdate()
 			continue;
 		}
 		const SiffTransform& size = map->m_pScene->m_transforms[3];   // name guessed
-		if (racer->GetControlScheme()->GetInputAmount(::eControlFunction_SteerRight, racer->GetGamepad(), ::eControlButtonType_Down, 0) != 0.0f ||
-			racer->GetControlScheme()->GetInputAmount(::eControlFunction_SteerLeft, racer->GetGamepad(), ::eControlButtonType_Down, 0) != 0.0f)
+		if (racer->GetControlScheme()->GetInputAmount(eControlFunction_SteerRight, racer->GetGamepad(), eControlButtonType_Down, 0) != 0.0f ||
+			racer->GetControlScheme()->GetInputAmount(eControlFunction_SteerLeft, racer->GetGamepad(), eControlButtonType_Down, 0) != 0.0f)
 		{
 			m_steeringIdleTime = 0.0f;
 			// the knob follows the touch, kept inside three quarters of the stick's ellipse
@@ -209,7 +210,9 @@ void GameState_PlayGame::BaseUpdate()
 		if (touch != 0)
 		{
 			int handled = 0;
-			const HUD::MsgParam touched[3] = { HUD::MsgParam(static_cast<float>(touch->m_startX / kTouchUnits)), HUD::MsgParam(static_cast<float>(static_cast<float>(touch->m_startY - ((size.m_matrix[4] - 1.0) * 0.5 * map->m_pScene->m_transforms[2].m_matrix[4])) / kTouchUnits)), HUD::MsgParam(&handled) };
+			const HUD::MsgParam touched[3] = { HUD::MsgParam(static_cast<float>(touch->m_startX / kTouchUnits)),
+				HUD::MsgParam(static_cast<float>(static_cast<float>(touch->m_startY -
+				((size.m_matrix[4] - 1.0) * 0.5 * map->m_pScene->m_transforms[2].m_matrix[4])) / kTouchUnits)), HUD::MsgParam(&handled) };
 			hud->HandleMessage(HUD::HUD_MSG_TABLET_STEERING_HIT_TEST, view, touched, 3);
 			if (handled != 1)
 			{
@@ -239,11 +242,11 @@ void GameState_PlayGame::BaseUpdate()
 void GameState_PlayGame::OnUpdate()
 {
 	BaseUpdate();
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("COUNTDOWN")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("COUNTDOWN")))
 	{
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("COUNTDOWN\\GO_GROUP")))
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("COUNTDOWN\\GO_GROUP")))
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("COUNTDOWN"));
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("COUNTDOWN"));
 			SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(0, 0xFFFFFFFF);
 		}
 	}

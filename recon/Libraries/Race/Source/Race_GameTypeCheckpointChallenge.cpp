@@ -3,11 +3,11 @@
 // with trigger volumes; driving through one of them raises mode event 8, which scores it.
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeCheckpointChallenge.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
@@ -18,20 +18,20 @@
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "NetworkFEHelpers.h"
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class RacePosition;
 class SlXMLAttribute;
 
-static int QuestionScore = 100;     // 0x00B887B0
+static int QuestionScore = 100;  // 0x00B887B0
 
 namespace
 {
@@ -61,7 +61,8 @@ void Race_GameTypeCheckpointChallenge::SerialiseModeXmlData(SlXMLAttribute* attr
 		}
 	}
 }
-// EnableGameNodes: the base switches the mode's nodes; when they were switched on the mode
+
+// the base switches the mode's nodes; when they were switched on the mode
 // notes that it has to set itself up.
 int Race_GameTypeCheckpointChallenge::EnableGameNodes(unsigned int enable)
 {
@@ -158,7 +159,7 @@ void Race_GameTypeCheckpointChallenge::UpdateGameOverCheck()
 	{
 		return;
 	}
-	SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+	SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 }
 
 // FNV-1 of a 36 character name
@@ -323,8 +324,7 @@ TriggerPhantomInstanceNode* CheckpointChallengeItem::CreateTrigger(unsigned int 
 	return trigger;
 }
 
-// The checkpoint challenge: the track base, its eight items, no question yet, the random state's
-// marker, then it resets.
+// The checkpoint challenge starts with no question and then resets.
 Race_GameTypeCheckpointChallenge::Race_GameTypeCheckpointChallenge()
 {
 	m_questionActive = 0;
@@ -339,7 +339,7 @@ void Race_GameTypeCheckpointChallenge::CreateAnswerItem(unsigned int index, SeDe
 	using namespace SlSimdMath;
 	CheckpointChallengeItem& item = m_items[index];
 	item.m_pNode = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(
-		definition->Instance(0, static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get()), 0).Get()));
+		definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 0).Get()));
 	if (item.m_pNode.Get() == 0)
 	{
 		return;
@@ -415,10 +415,10 @@ void Race_GameTypeCheckpointChallenge::SetQuestion(int, int gateUid)
 	CreateAnswerItems(target);
 }
 
-// 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
+// 0x0077AE30
 void Race_GameTypeCheckpointChallenge::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 // A race mode event from the network: 4 is a racer's question gate, 8 a racer's answer; the base
@@ -427,8 +427,7 @@ void Race_GameTypeCheckpointChallenge::OnNetMessage_RaceModeEvent(int racer, int
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
-		// guessed name: release-empty (its debug output stripped); the call keeps case 1 as its own label (f343)
+	case eRaceModeEvent_GameWon:
 		DebugModeCompleted();
 		break;
 	case kModeEvent_Question:
@@ -446,8 +445,7 @@ void Race_GameTypeCheckpointChallenge::Init()
 	Reset();
 }
 
-// 0x007984F0: forwards to Race_GameTypeBase::UpdateCurrentPositions (0x0071D2C0)
 void Race_GameTypeCheckpointChallenge::UpdateCurrentPositions(RacePosition* positions)
 {
-	this->::Race_GameTypeBase::UpdateCurrentPositions(positions);
+	Race_GameTypeBase::UpdateCurrentPositions(positions);
 }

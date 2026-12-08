@@ -1,18 +1,17 @@
 #pragma once
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMatrix4.h"
+#include "SlSimd.h"
+#include "SlVector4.h"
 
 void SlMatrix4_FromDirection(SlSimdMath::SlMatrix4* out, const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& up, const SlSimdMath::SlVector4& position);
 
 namespace SlSimdMath
 {
 	// The helpers that name the unit vector constants (SlSimdMath::cZero .. cTwo): only the objects that use them
-	// include this header, so only those hold the constants (the original: the axes in ~113 objects; Length3, the only
-	// user of cEpsilon, is in SlSimdLength3.h: the original has cEpsilon in 2 objects, its 2 users).
+	// include this header, so only those hold the constants.
 
-	// the identity read from the executable's constant rows, as most locals start
+	// the identity read from the constant rows, as most locals start
 	inline SlMat SlMat::IdentityRows()
 	{
 		return SlMat(SlVec(cXAxis), SlVec(cYAxis), SlVec(cZAxis), SlVec(cWAxis));
@@ -44,7 +43,8 @@ namespace SlSimdMath
 		_mm_store_ps(&m.row[3].X(), SlVec(cWAxis).m);
 	}
 
-	// The 4x4 inverse: the XNA Math (DirectX SDK 2010) XMMatrixInverse sequence on the transpose, except that the determinant is the dot product of the first cofactor row and the first transposed row over x, y, z only (Dot3).
+	// The 4x4 inverse: the XNA Math (DirectX SDK 2010) XMMatrixInverse sequence on the transpose, except that the
+	// determinant is the dot product of the first cofactor row and the first transposed row over x, y, z only (Dot3).
 	// This is the core on the transposed rows, the results through references (no array temporary).
 	inline void InverseTransposed(const __m128& r0, const __m128& r1, const __m128& r2, const __m128& r3, __m128& o0, __m128& o1, __m128& o2, __m128& o3)
 	{

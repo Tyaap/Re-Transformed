@@ -1,8 +1,7 @@
 // The reticule that shows how many targets a weapon has locked on (0..5 pips). SetPosition keeps the on-screen position
-// (in thousandths); SetNumLockons plays the pip animation for the new count when it grew (and the "new lock" flash), and on
-// a drop to 0 calls the object's Reset.
-// Assumed: the member names m_pipObjectRow, m_flashing, m_x/m_y and m_numLockons are descriptive; the flash plays on the
-// base's object row. The pip key frame hashes (SetNumLockons) are name hashes whose strings are not known.
+// (in thousandths); SetNumLockons plays the pip animation for the new count when it grew (and the "new lock" flash),
+// and on a drop to 0 calls the object's Reset. Guessed: the member names m_pipObjectRow, m_flashing, m_x/m_y and
+// m_numLockons are descriptive; the flash plays on the base's object row.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -10,7 +9,7 @@
 #include "HUDObject_LockOnReticule.h"
 #include "Point.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/HUDObject.h"
+#include "HUDObject.h"
 
 namespace HUD
 {

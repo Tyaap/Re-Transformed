@@ -2,7 +2,7 @@
 #include "NetMessage_StartBoostLevel.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 
 namespace

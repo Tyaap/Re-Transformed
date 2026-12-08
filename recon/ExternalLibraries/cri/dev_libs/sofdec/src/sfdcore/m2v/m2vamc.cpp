@@ -1,6 +1,4 @@
 // CRI M2V: the IDCT of a macroblock's blocks into the picture (MMX / SSE2, put or added to the prediction).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 
@@ -11,9 +9,9 @@ void m2vamc_Func_a1_sse2(const MpvIdctBlock* block);
 
 extern "C"
 {
-	MpvIdctFn g_mpvmc_IdctTableMmx[2] = { m2vamc_Func_a0_mmx, m2vamc_Func_a1_mmx };                               // 0x00A5D8A0
-	MpvIdctFn g_mpvmc_IdctTableSse[2] = { m2vamc_Func_a0_sse2, m2vamc_Func_a1_sse2 };                               // 0x00A5D8A8
-	MpvIdctFn* g_mpvmc_IdctTable;                                   // 0x00FDF90C
+	MpvIdctFn g_mpvmc_IdctTableMmx[2] = { m2vamc_Func_a0_mmx, m2vamc_Func_a1_mmx };  // 0x00A5D8A0
+	MpvIdctFn g_mpvmc_IdctTableSse[2] = { m2vamc_Func_a0_sse2, m2vamc_Func_a1_sse2 };  // 0x00A5D8A8
+	MpvIdctFn* g_mpvmc_IdctTable;  // 0x00FDF90C
 }
 
 extern "C"

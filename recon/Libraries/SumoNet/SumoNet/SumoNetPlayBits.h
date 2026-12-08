@@ -1,7 +1,5 @@
 #pragma once
-// SumoNet::NetPlay's bit-field members (hand-written; the generator includes this header for the
-// class): the flags byte (+0x12), the turn word sent to the peers (+0x74) and the requested turn
-// (+0x78). Layout from the PC masks (SumoNetPlay.cpp); the names are descriptive.
+// SumoNet::NetPlay's bit-field members: the flags byte, the turn word sent to the peers and the requested turn.
 
 namespace SumoNet
 {

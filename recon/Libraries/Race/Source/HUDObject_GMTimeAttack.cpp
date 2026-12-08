@@ -3,7 +3,7 @@
 // down and hides the two message objects when it has run out.
 //
 // g_HUDTimeAttack* are per view object tables.
-#include "Libraries/Race/Source/HUDObject_GMTimeAttack.h"
+#include "HUDObject_GMTimeAttack.h"
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
@@ -11,11 +11,11 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObjectNames.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
 
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 void TimeToMinSecMillis(float time, unsigned int* minutes, unsigned int* seconds, unsigned int* milliseconds)
 {
 	*minutes = static_cast<unsigned int>(time / 60.0);
@@ -27,7 +27,7 @@ namespace HUD
 {
 	namespace
 	{
-		const unsigned int kTextSize = 0x20;
+		const unsigned int kTextSize = 32;
 	}
 
 	HUDObject_GMTimeAttack::HUDObject_GMTimeAttack(unsigned int index)
@@ -106,12 +106,12 @@ namespace HUD
 		{
 			const unsigned int timeCentralLap = g_HUDObjectNames[HUD::HUD_OBJ_TIME_CENTRAL_LAP].m_hashes[m_viewColumn];
 			ToolSceneManager()->ShowObject(timeCentralLap, true);
-			char sign = 0x2B;
+			char sign = '+';
 			float difference = fabsf(time - best);
 			unsigned int colour = SlColourStatic<SlColourRGBA>::RED.m_packed;
 			if (time < best)
 			{
-				sign = 0x2D;
+				sign = '-';
 				colour = SlColourStatic<SlColourRGBA>::LIMEGREEN.m_packed;
 			}
 			unsigned int minutes;

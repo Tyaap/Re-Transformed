@@ -1,16 +1,11 @@
-// The destructor calls the non-deleting ~NetMessage, which only stores the
-// SumoNet::NetMessage vtable.
-// m_destroyWeapon and m_evaded are the two unsigned int arguments that
-// WeaponManager::OnNetMessage_EvadeWeapon hands to NotifyWeaponTypeOfEvadeMessage (third and
-// fourth argument); each travels as one bit. The constructor only clears m_destroyWeapon;
-// m_evaded is left uninitialised.
-// Identifiers that are not from the matched symbols
-// (the k* constant) are descriptive guesses.
+// m_destroyWeapon and m_evaded are the two unsigned int arguments that WeaponManager::OnNetMessage_EvadeWeapon hands
+// to NotifyWeaponTypeOfEvadeMessage (third and fourth argument); each travels as one bit. The constructor only clears
+// m_destroyWeapon; m_evaded is left uninitialised.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_EvadeWeapon.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 
 NetMessage_EvadeWeapon::NetMessage_EvadeWeapon()
 	: NetMessage_RacerCollision(RaceNetMessageFactory::kMessage_EvadeWeapon)
@@ -36,7 +31,7 @@ NetMessage_EvadeWeapon::~NetMessage_EvadeWeapon()
 {
 }
 
-// Out of line (the weapon manager calls them). Guessed: the names.
+// Guessed: the names.
 unsigned int NetMessage_EvadeWeapon::GetDestroyWeapon() const
 {
 	return m_destroyWeapon;

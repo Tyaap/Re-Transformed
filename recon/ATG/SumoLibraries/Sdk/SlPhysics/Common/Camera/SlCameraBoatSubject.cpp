@@ -1,14 +1,13 @@
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlCameraBoatSubject.h"
-#include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlCameraSubject.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlPhysics/Common/Shared/BoatDrift.h"
 #include "SlPhysics/Common/Boat/SlBoatInAir.h"
 #include "SlPhysics/Common/Boat/SlBoatWaterTest.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 SlCameraBoatSubject::SlCameraBoatSubject(BoatPhysics& physics)
 {
@@ -20,8 +19,7 @@ void SlCameraBoatSubject::Reset()
 {
 	ClearState();
 	const SlSimdMath::SlMatrix4& matrix = m_pPhysics->m_worldTransform;
-	SlSimdMath::SlMatrix4& own = m_transform;
-	own = matrix;
+	m_transform = matrix;
 	m_justReset = 1;
 }
 

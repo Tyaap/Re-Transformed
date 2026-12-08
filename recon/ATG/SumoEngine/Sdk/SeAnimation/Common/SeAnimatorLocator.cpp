@@ -1,32 +1,29 @@
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
+// the members set to their defaults.
 #include "SeAnimatorLocatorManager.h"
-#include "SeAnimation/Common/SeAnimatorLocator.h"
+#include "SeAnimatorLocator.h"
 #include "SeCore/Common/SeMessageManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include <new>
-
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SeCore/Common/SePtr.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include <math.h>
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SlSkeleton/Common/SlSkeletonPose.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "SeAnimation/Common/SeAnimationNodes.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
+#include "SeAnimationNodes.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <new>
+#include <math.h>
 
 SeAnimatorLocatorManager::SeAnimatorLocatorManager()
 {
@@ -40,8 +37,8 @@ SeInstanceAnimatorLocatorNode::SeInstanceAnimatorLocatorNode()
 {
 	m_channel = 0;
 	m_lastJoint = 0;
-	m_unknown168 = 0xBADF00D;
-	m_unknown16C = 0xBADF00D;
+	m_pad168 = 0xBADF00D;
+	m_pad16C = 0xBADF00D;
 }
 
 SeAnimatorLocatorManager* SeAnimatorLocatorManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3D4
@@ -215,7 +212,7 @@ void SeInstanceAnimatorLocatorNode::SetMetaFileSerialise(unsigned int serialise)
 // 0x005768C0 folded into FrontEndManager::OnOpen on PC (identical code)
 int SeAnimatorLocatorManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 
@@ -314,7 +311,6 @@ void SeInstanceAnimatorLocatorNode::OnMessage(SeMessageBase* message)
 	{
 		return;
 	}
-	// The empty function called here is left out; its name is unknown.
 	SeAttribute* const channel = m_SE_RTTI.m_attributes.m_children.GetSize() != 0 ? m_SE_RTTI.m_attributes.m_children[0] : 0;
 	channel->ClearEnumValues();
 	channel->AddEnumValue("Invalid", 0);

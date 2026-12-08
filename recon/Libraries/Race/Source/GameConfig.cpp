@@ -1,20 +1,17 @@
 
 #include "GameConfig.h"
 #include "GameDatabase.h"
-
 #include "SlCore/Common/SlStringT.h"
+#include "GameManager.h"
+#include "SlSceneManager/Common/SlScenePSSMTask.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
-#include "Libraries/Race/Source/GameManager.h"
-
 #include <new>
 #include <stdlib.h>
 #include <vector>
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlScenePSSMTask.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The set up of the next race: the event, the track, the number of cars, ten car slots (character, driver type where 7 / 9
 // are computer drivers, team) and the replay mode.
-// Members are read raw.
 // AddTrack: the track is the one of that hash, else "DefaultTrack" (whose two name pointers are set to one name); the
 // track keeps whether it is mirrored. CompleteGrid fills the grid with AI "avatar" cars up to the event's car count (or
 // the other car count, when set), at most the event's AI count (or the other AI count when set).
@@ -29,10 +26,10 @@ namespace
 	const int kNumSlots = 10;
 }
 
-char g_GameConfig_DefaultTrackText[64];                                      // 0x00BCC4F0
+char g_GameConfig_DefaultTrackText[64];  // 0x00BCC4F0
 
-RacerInfo g_GameConfig_CarRacerInfo[10];                                // 0x00BCC578
-char g_GameConfig_RacerPaths[10][0x500];                            // 0x00BC92F0
+RacerInfo g_GameConfig_CarRacerInfo[kNumSlots];  // 0x00BCC578
+char g_GameConfig_RacerPaths[kNumSlots][1280];  // 0x00BC92F0
 
 void GameConfig::Reset()
 {
@@ -173,16 +170,16 @@ void GameConfig::AddCar(const SlStringT<char>& name, EControlTypes type, unsigne
 		{
 			g_GameConfig_CarRacerInfo[m_numCars] = *info;
 			info = &g_GameConfig_CarRacerInfo[m_numCars];
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x000, "Characters\\%s", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x040, "Characters\\%s\\Models", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x080, "Characters\\%s\\Animations", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x0C0, "%sCar", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x100, "%sBoat", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x140, "%sPlane", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x180, "%sTransform", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x1C0, "%s", name.AsChar());
-			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0x200, "%sAnims", name.AsChar());
-			info->m_pName = g_GameConfig_RacerPaths[m_numCars] + 0x1C0;
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 0, "Characters\\%s", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 64, "Characters\\%s\\Models", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 128, "Characters\\%s\\Animations", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 192, "%sCar", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 256, "%sBoat", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 320, "%sPlane", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 384, "%sTransform", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 448, "%s", name.AsChar());
+			sprintf(g_GameConfig_RacerPaths[m_numCars] + 512, "%sAnims", name.AsChar());
+			info->m_pName = g_GameConfig_RacerPaths[m_numCars] + 448;
 		}
 	}
 	m_pRacerInfo[m_numCars] = info;
@@ -205,7 +202,7 @@ void GameConfig::AddCar(const SlStringT<char>& name, EControlTypes type, unsigne
 
 void GameConfig::AddCar(unsigned int hash, EControlTypes type, unsigned int flag)
 {
-	if (m_numCars >= 10)
+	if (m_numCars >= kNumSlots)
 	{
 		return;
 	}
@@ -294,7 +291,7 @@ void GameConfig::AddTrack(const SlStringT<char>& name, bool mirrored)
 	g_GameModeHash = track->m_nameHash;
 }
 
-void GameConfig::CompleteGrid(::std::vector<SlStringT<char> >& names)
+void GameConfig::CompleteGrid(std::vector<SlStringT<char> >& names)
 {
 	const EventInfo* const event = m_pEvent;
 	int missing = event->m_maxRacers;

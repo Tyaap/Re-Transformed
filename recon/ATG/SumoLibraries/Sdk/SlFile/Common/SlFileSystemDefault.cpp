@@ -1,9 +1,7 @@
-// The PC's directory file system (SlFileSystemDefault, 0x28 bytes, with the functions deleting destructor, GetName "Default",
-// OnAddFileSystem, IsReady, may be removed (always), CreateFileHandle, GetDirectoryNamesInDirectory, GetFileNamesInDirectory,
-// DoesDirectoryExist, DoesFileExist, GetFileSize) caches the device's directory tree: when it is added, a thread
+// The PC's directory file system caches the device's directory tree: when it is added, a thread
 // ("BuildDirectoryCache") walks the device (FindFirstFileEx from the device's root, recursively) into a tree of directories
-// (SlFileDirectory, 0x6C: an entry, its files and its subdirectories as std::vectors of pointers) and files (SlFileSystemEntry,
-// 0x4C: a directory flag, size, name, path, device), names in lower case with '/' separators. Its state is 0 idle, 1 building,
+// (SlFileDirectory: an entry, its files and its subdirectories as std::vectors of pointers) and files (SlFileSystemEntry:
+// a directory flag, size, name, path, device), names in lower case with '/' separators. Its state is 0 idle, 1 building,
 // 2 ready; the thread (with its entry and argument) and the tree are kept as well. Lookups lower-case the path, turn '\' into
 // '/' and walk the tree a path part at a time.
 
@@ -136,7 +134,6 @@ void SlFileSystemDefault::GetFileNamesInDirectory(NameVector* names, const SlStr
 	}
 }
 
-// The body below is the class's own.
 bool SlFileSystemDefault::CanRemoveWithHandlesLive() const
 {
 	return true;

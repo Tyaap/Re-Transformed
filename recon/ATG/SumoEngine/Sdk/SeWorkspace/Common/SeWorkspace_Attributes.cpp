@@ -1,11 +1,8 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "SeWorkspace/Common/SeWorkspace_Attributes.h"
+#include "SeWorkspace_Attributes.h"
 #include "SeWorkspace.h"
 #include "SeWorkspaceManager.h"
-
-// The class's SE_RTTI object is declared here and not defined. SeWorkspaceEnd::m_SE_RTTI, the kRtti_* names and RttiField are
-// guesses (same convention as the other reconstructed engine classes).
 
 class SeMenu;
 

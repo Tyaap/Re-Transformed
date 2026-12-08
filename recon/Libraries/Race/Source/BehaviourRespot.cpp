@@ -1,32 +1,31 @@
 #include "BehaviourRespot.h"
-
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
 #include "DisplayListNode.h"
 #include "HUDInstance.h"
 #include "HUDManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "ToolSceneManager.h"
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "ServiceList.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "World.h"
 #include "AnimSequenceManager.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -48,14 +47,14 @@ BehaviourRespot::BehaviourRespot()
 {
 	BehaviourBase::Reset();
 	m_reason = 0;
-	m_driveMode = ::eDriveMode_Any;
+	m_driveMode = eDriveMode_Any;
 	m_point = -1;
 	m_weaponsWereOn = 0;
 }
 
 void BehaviourRespot::UpdateControls()
 {
-	CarControls* const controls = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls;
+	CarControls* const controls = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls;
 	controls->m_steerAxis = 0.0f;
 	controls->m_gear = 0;
 	controls->m_throttleTarget = 0.0f;
@@ -75,7 +74,6 @@ BehaviourRespot::~BehaviourRespot()
 
 // The respot scene and its animation depend on how many racers other than AI ones share the
 // screen; with three or two of them the racer's view picks the variant.
-
 unsigned int BehaviourRespot::GetSceneHash()
 {
 	if (m_pRacer->IsDRCPlayer())
@@ -201,7 +199,7 @@ void BehaviourRespot::ChangeSubState(int subState)
 		}
 		if (m_screenShown != 0 &&
 			!RaceHandler::GetIsFinished(m_pRacer->m_index) &&
-			RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+			RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			const unsigned int anim = GetAnimHash();
 			ToolSceneManager()->PlayObjectAnimByHash(anim, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
@@ -217,19 +215,19 @@ void BehaviourRespot::ChangeSubState(int subState)
 			respot->m_delay = 0.0f;
 			respot->m_armed = 0;
 		}
-		if (m_driveMode != ::eDriveMode_Any)
+		if (m_driveMode != eDriveMode_Any)
 		{
 			const unsigned int mode = m_driveMode;
 			if (static_cast<unsigned int>(m_pRacer->GetDriveMode(1)) != mode)
 			{
 				racer = m_pRacer;
-				if ((racer->m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+				if ((racer->m_statusController.m_activeStatusMask & status_AllStar) == 0)
 				{
-					racer->ForceVehicleTransform(static_cast<::eDriveMode>(mode), 0);
+					racer->ForceVehicleTransform(static_cast<eDriveMode>(mode), 0);
 				}
 				else
 				{
-					racer->SetAllStarDriveMode(static_cast<::eDriveMode>(mode));
+					racer->SetAllStarDriveMode(static_cast<eDriveMode>(mode));
 				}
 			}
 		}
@@ -240,18 +238,18 @@ void BehaviourRespot::ChangeSubState(int subState)
 			if (racer->IsLocallyControlled() != 0 && racer->m_services.GetService(ServiceHash_RACERLIVES) != 0)
 			{
 				const unsigned int flags = m_pRacer->m_statusController.m_activeStatusMask;
-				if ((flags & ::status_Immune) == 0 && (flags & ::status_Shield) == 0)
+				if ((flags & status_Immune) == 0 && (flags & status_Shield) == 0)
 				{
-					m_pRacer->SendNetMessage_RacerEvent(::eRacerEvent_LoseLife, -1);
+					m_pRacer->SendNetMessage_RacerEvent(eRacerEvent_LoseLife, -1);
 				}
 			}
 		}
-		m_pRacer->m_pendingEvents |= ::eRacerEvent_Respot;
+		m_pRacer->m_pendingEvents |= eRacerEvent_Respot;
 		m_pRacer->HandleRespotEvent(m_point, m_driveMode,
 			m_reason);
 		racer = m_pRacer;
 		if (racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote && m_reason == RespotReason_OffTrack &&
-			(racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0)
+			(racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0)
 		{
 			Announcer::PlayAnnouncerShout(HASH_Race_Respot, 0, 0, 2000);
 		}
@@ -262,7 +260,7 @@ void BehaviourRespot::ChangeSubState(int subState)
 		m_timer = kShutterTime;
 		if (m_screenShown != 0 &&
 			!RaceHandler::GetIsFinished(m_pRacer->m_index) &&
-			RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+			RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			const unsigned int anim = GetAnimHash();
 			ToolSceneManager()->PlayObjectAnimByHash(anim, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
@@ -334,14 +332,14 @@ void BehaviourRespot::OnExit()
 	if (m_animPlayed == 0)
 	{
 		const unsigned int anim = GetAnimHash();
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 			->PlayObjectAnimByHash(anim, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
 		m_animPlayed = 1;
 	}
 	if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 	{
 		const unsigned int scene = GetSceneHash();
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(scene);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(scene);
 	}
 }
 
@@ -363,7 +361,7 @@ void BehaviourRespot::OnUpdate()
 		if (racer != 0)
 		{
 			const GameCamera* const respot = racer->m_pGameCamera;
-			const ::SlCameraBase* const point = respot->m_pCameras[static_cast<int>(respot->m_type)];
+			const SlCameraBase* const point = respot->m_pCameras[static_cast<int>(respot->m_type)];
 			distanceSq = SlSimdMath::LengthSq3(SlSimdMath::SlVec(point->m_info.m_position) - SlSimdMath::SlVec(racer->GetPhysPosition())).X();
 		}
 		if (m_timer < 0.0f || distanceSq >= kMaxWaitDistanceSq)
@@ -387,10 +385,10 @@ void BehaviourRespot::OnUpdate()
 		m_subState = kSub_Reopen;
 		if (m_screenShown != 0 &&
 			!RaceHandler::GetIsFinished(m_pRacer->m_index) &&
-			RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+			RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			const unsigned int anim = GetAnimHash();
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(anim, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(anim, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
 			m_animPlayed = 1;
 		}
 		if (m_pTracker != 0)
@@ -410,13 +408,13 @@ void BehaviourRespot::OnUpdate()
 				if (m_animPlayed == 0)
 				{
 					const unsigned int anim = GetAnimHash();
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(anim, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(anim, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
 					m_animPlayed = 1;
 				}
 				if (!RaceHandler::GetIsFinished(m_pRacer->m_index))
 				{
 					const unsigned int scene = GetSceneHash();
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(scene);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(scene);
 				}
 			}
 		}

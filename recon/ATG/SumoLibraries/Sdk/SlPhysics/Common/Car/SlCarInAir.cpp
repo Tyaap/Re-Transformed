@@ -1,17 +1,15 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "CarAerodynamics.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlCarSetup.h"
+#include "SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include <math.h>
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "SlPhysics/Common/Car/SlCarControls.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlCarControls.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
 
 CarInAir::CarInAir(CarPhysics& car)
 	: m_pSetup(0), m_pCar(&car)
@@ -143,7 +141,7 @@ void CarInAir::ApplyDampen(float dt)
 		damped = SlVec::Splat(left) * axis + damped;
 	}
 	CarPhysics* const body = m_pCar;
-	body->SetAngularVelocity(SlSimdMath::SlVector4(damped));
+	body->SetAngularVelocity(SlVector4(damped));
 }
 
 // Airborne (on the ground for no time, in the air for some) with aftertouch allowed by the setup and
@@ -176,16 +174,15 @@ void CarInAir::ApplyAfterTouch(float dt)
 	if (m_justLeftGround != 0)
 	{
 		float spin = Dot3(SlVec(car->m_velocity.m_angular), SlVec(axis)).X();
-		const float maxSpin = setup->m_mFAftertouchMaxRadsPS;
-		if (spin < -maxSpin)
+		if (spin < -setup->m_mFAftertouchMaxRadsPS)
 		{
-			spin = -maxSpin;
+			spin = -setup->m_mFAftertouchMaxRadsPS;
 		}
-		else if (spin > maxSpin)
+		else if (spin > setup->m_mFAftertouchMaxRadsPS)
 		{
-			spin = maxSpin;
+			spin = setup->m_mFAftertouchMaxRadsPS;
 		}
-		m_afterTouch[0] = fabsf(spin / maxSpin);
+		m_afterTouch[0] = fabsf(spin / setup->m_mFAftertouchMaxRadsPS);
 	}
 	const float steer = car->m_pControls->m_steer;
 	SlMoveTowards(&m_afterTouch[0], fabsf(steer), dt);
@@ -250,15 +247,7 @@ void CarInAir::ApplyAfterTouch(float dt)
 		cosine = 1.0f;
 	}
 	const float angle = acosf(cosine);
-	float scale = static_cast<float>(angle / K_MAX_ANGLE);
-	if (scale < 0.0f)
-	{
-		scale = 0.0f;
-	}
-	else if (scale > 1.0f)
-	{
-		scale = 1.0f;
-	}
+	const float scale = static_cast<float>(angle / K_MAX_ANGLE < 0.0 ? 0.0 : (angle / K_MAX_ANGLE > 1.0 ? 1.0 : angle / K_MAX_ANGLE));
 	const float step = turn * dt * scale;
 	SlVector4 rotation;
 	rotation = QuaternionAxisAngle(SlVec(axis), step * 0.5f);
@@ -297,7 +286,7 @@ void CarInAir::ApplyOrientate(float dt)
 		((!(m_groundTimer > 0.0f) && m_airTime > 0.0f) || car->m_onEdgeOfTrack != 0) &&
 		car->m_axis == 0 && dt != 0.0f)
 	{
-		const SlSimdMath::SlVector4& trackUp = car->m_trackUp;
+		const SlVector4& trackUp = car->m_trackUp;
 		const SlVec up(trackUp);
 		if (Dot3(SlVec(car->m_shapeTransform.row[1]), up).X() > 0.0f && car->GetCarPracticallyStill(1) == 0)
 		{
@@ -313,7 +302,7 @@ void CarInAir::ApplyOrientate(float dt)
 					rotation = QuaternionAxisAngle(Normalise3(axis), angle * 0.5f);
 					SlVec r0, r1, r2;
 					QuaternionRows(rotation, r0, r1, r2);
-					Multiply(m_orientation, SlMat(r0, r1, r2, SlVec(SlSimdMath::cWAxis))).Store(m_orientation);
+					Multiply(m_orientation, SlMat(r0, r1, r2, SlVec(cWAxis))).Store(m_orientation);
 					m_orientateState = 1;
 				}
 			}
@@ -337,7 +326,7 @@ void CarInAir::ApplyOrientate(float dt)
 					rotation = QuaternionAxisAngle(Normalise3(Cross3(SlVec(m_orientation.row[2]), direction)), angle * 0.5f);
 					SlVec r0, r1, r2;
 					QuaternionRows(rotation, r0, r1, r2);
-					Multiply(m_orientation, SlMat(r0, r1, r2, SlVec(SlSimdMath::cWAxis))).Store(m_orientation);
+					Multiply(m_orientation, SlMat(r0, r1, r2, SlVec(cWAxis))).Store(m_orientation);
 					m_orientateState = 1;
 				}
 			}
@@ -348,13 +337,13 @@ void CarInAir::ApplyOrientate(float dt)
 				car = m_pCar;
 				SlMatrix4A turn;
 				Multiply(Inverse(SlMat(car->m_shapeTransform)), m_orientation).Store(turn);
-				SlSimdMath::SlVector4 q;
+				SlVector4 q;
 				{
-					const SlSimdMath::SlMatrix4& matrix = turn.AsMatrix4();
+					const SlMatrix4& matrix = turn.AsMatrix4();
 					const float m00 = matrix.row[0].X(), m01 = matrix.row[0].Y(), m02 = matrix.row[0].Z();
 					const float m10 = matrix.row[1].X(), m11 = matrix.row[1].Y(), m12 = matrix.row[1].Z();
 					const float m20 = matrix.row[2].X(), m21 = matrix.row[2].Y(), m22 = matrix.row[2].Z();
-					const float trace = m22 + m00 + m11;
+					const float trace = m00 + m11 + m22;
 					if (trace > 0.0f)
 					{
 						const float root = sqrtf(trace + 1.0f);
@@ -401,29 +390,17 @@ void CarInAir::ApplyOrientate(float dt)
 					axis = axis / SlVec::Splat(sine);
 				}
 				const CarInAirSetup* const stabiliser = m_pSetup;
-				float rate = stabiliser->m_airStabiliserSpeedMul * angle;
 				const float minRate = -stabiliser->m_airStabiliserMaxRotVelRadsSec;
-				if (rate < minRate)
-				{
-					rate = minRate;
-				}
-				else if (rate > stabiliser->m_airStabiliserMaxRotVelRadsSec)
-				{
-					rate = stabiliser->m_airStabiliserMaxRotVelRadsSec;
-				}
+				const float rate = stabiliser->m_airStabiliserSpeedMul * angle < minRate ? minRate
+					: (stabiliser->m_airStabiliserSpeedMul * angle > stabiliser->m_airStabiliserMaxRotVelRadsSec
+					? stabiliser->m_airStabiliserMaxRotVelRadsSec : stabiliser->m_airStabiliserSpeedMul * angle);
 				const SlVec target = SlVec::Splat(rate) * axis;
 				float blend = 1.0f;
 				if (stabiliser->m_airStabiliserBlendInTime > 0.0f)
 				{
-					float t = m_airTime / stabiliser->m_airStabiliserBlendInTime;
-					if (t < 0.0f)
-					{
-						t = 0.0f;
-					}
-					else if (t > 1.0f)
-					{
-						t = 1.0f;
-					}
+					const float t = m_airTime / stabiliser->m_airStabiliserBlendInTime < 0.0f ? 0.0f
+						: (m_airTime / stabiliser->m_airStabiliserBlendInTime > 1.0f ? 1.0f
+						: m_airTime / stabiliser->m_airStabiliserBlendInTime);
 					blend = sinf(static_cast<float>(t * static_cast<double>(kHalfPi)));
 				}
 				const SlVec angular(car->m_velocity.m_angular);

@@ -1,8 +1,7 @@
-// The class is in SlSceneSphereTree.h. Not verified against the running game.
+// The class is in SlSceneSphereTree.h.
 #include "SlSceneSphereTreeCallback.h"
 #include "SlSceneSphereTree.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneAllocator.h"
 #include "SlCore/Common/SlCore.h"
 
@@ -25,8 +24,8 @@ SlSceneSphereTreeFactory::SlSceneSphereTreeFactory()
 void SlSceneSphereTreeFactory::Init(int capacity)
 {
 	m_capacity = capacity;
-	const unsigned int words = (capacity + 0x1F) >> 5;
-	m_pSpheres = static_cast<SlCullSphere*>(g_SlSceneAllocator.m_pAllocLow((words + capacity * 6) * 4, 0x10));
+	const unsigned int words = (capacity + 31) >> 5;
+	m_pSpheres = static_cast<SlCullSphere*>(g_SlSceneAllocator.m_pAllocLow((words + capacity * 6) * 4, 16));
 	m_pEntities = reinterpret_cast<SlSceneEntity**>(m_pSpheres + m_capacity);
 	m_pUsed = reinterpret_cast<unsigned int*>(m_pEntities + m_capacity);
 	m_pResults = m_pUsed + words;
@@ -39,7 +38,7 @@ void SlSceneSphereTreeFactory::Init(int capacity)
 // the first free slot takes the sphere and its entity; the slot's sphere (0 when full)
 SlCullSphere* SlSceneSphereTreeFactory::AddSphere(const SlCullSphere& sphere, SlSceneEntity* entity)
 {
-	const unsigned int words = (m_capacity + 0x1F) >> 5;
+	const unsigned int words = (m_capacity + 31) >> 5;
 	for (unsigned int word = 0; word < words; ++word)
 	{
 		if (m_pUsed[word] == 0xFFFFFFFF)
@@ -102,7 +101,7 @@ void SlSceneSphereTreeFactory::FrustumTest(SlRenderContext& context, const SlSim
 		using namespace SlSimdMath;
 		const SlVec sphere(m_pSpheres[slot].m_sphere);
 		const SlVec planes = SplatY(sphere) * matrix.row[1] + SplatX(sphere) * matrix.row[0] + (SplatZ(sphere) * matrix.row[2] + matrix.row[3]);
-		const SlVec radius = SplatW(SlVec(m_pSpheres[slot].m_sphere));
+		const SlVec radius = SplatW(sphere);
 		if (MoveMask(CmpLe(SlVec(g_SlVector4_Zero), radius + planes)) == 0xF)
 		{
 			const bool inside = MoveMask(CmpLe(SlVec(g_SlVector4_Zero), planes - radius)) == 0xF;
@@ -127,11 +126,11 @@ void SlSceneSphereTreeFactory::RangeTest(const SlSimdMath::SlVector4& centre, fl
 		{
 			continue;
 		}
-		const SlSimdMath::SlVector4& s = m_pSpheres[slot].m_sphere;
-		const float distance = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(centre) - s)).X();
-		if (distance < s.W() + radius)
+		const SlSimdMath::SlVector4& sphere = m_pSpheres[slot].m_sphere;
+		const float distance = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(centre) - sphere)).X();
+		if (distance < sphere.W() + radius)
 		{
-			m_pResults[found++] = radius - s.W() > distance ? slot | kInside : slot;
+			m_pResults[found++] = radius - sphere.W() > distance ? slot | kInside : slot;
 		}
 	}
 	for (unsigned int i = 0; i < found; ++i)

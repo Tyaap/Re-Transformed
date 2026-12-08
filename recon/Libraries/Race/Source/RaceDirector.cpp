@@ -2,44 +2,41 @@
 #include "RaceDirector.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SuMTRand.h"
-#include "Libraries/Race/Source/AIProfile.h"
+#include "AIProfile.h"
 #include "MessageManager.h"
 #include "Libraries/Race/Source/RacingGame/Message.h"
-
 #include "SlPhysics/Common/Shared/SlRcListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "BehaviourBase.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "ServiceList.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "GameInfo.h"
+#include "StateMachine.h"
+#include "Libraries/Race/Source/RacingGame/RacerHandOfGod.h"
+#include "GameModeInformation.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "ServiceHash.h"
+#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
-#include "StateMachine.h"
-#include "Libraries/Race/Source/RacingGame/RacerHandOfGod.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
 #include <float.h>
-#include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The race director: the opponent profiles of the current game (its profile table with eleven profiles,
 // each naming its character), the rival racer and the rival's profile slot (found on first use from the
 // rival character), and an aggression value per racer. An AI racer's opponent index follows its position
 // among the AI (the game type may remap it); for a human racer it counts down from the number of racers.
-// Members are read raw.
 // OnStop forgets the game, empties the messages of the ten weapons behaviour managers (0x6C bytes each)
-// and resets them, empties its own and drops the catch-up list (its count, through a call that is empty
-// in this build).
+// and resets them and empties its own.
 // SetCurrentGame finds the game's profile (by hash) after the tunables are exposed; for each of
 // the eleven opponent profiles it keeps the profile's weapon list, shares what is left of 1 between
 // the list entries without a weight, clears the profile's field and this opponent's counters, and picks
@@ -64,17 +61,17 @@
 // machine (named "AIWeaponsBehaviour") and no racer, inventory or setup yet; it is its own owner. The
 // director owns ten of them.
 
-static const unsigned int k_HASH_HUMANAVERAGE = Hash("HumanAverage");                     // 0x00C49F3C
-static const unsigned int k_HASH_BESTHUMAN = Hash("BestHuman");                           // 0x00C49F40
-static const unsigned int k_HASH_BESTAI = Hash("BestAI");                                 // 0x00C49F44
-static const unsigned int k_HASH_SPREADOUT = Hash("SpreadOut");                           // 0x00C49F48
-static const unsigned int k_HASH_AIINFRONT = Hash("AIInFront");                           // 0x00C49F4C
-static const unsigned int k_HASH_AIBEHIND = Hash("AIBehind");                             // 0x00C49F50
-static const unsigned int k_HASH_TIME = Hash("Time");                                     // 0x00C49F54
-static const unsigned int k_HASH_RACEPERCENTAGE = Hash("RacePercentage");                 // 0x00C49F58
-static const unsigned int k_HASH_LOCAL = Hash("Local");                                   // 0x00C49F5C
-static const unsigned int k_HASH_FIRSTPLACE = Hash("FirstPlace");                         // 0x00C49F60
-static const unsigned int k_HASH_RIVAL = Hash("Rival");                                   // 0x00C49F64
+static const unsigned int k_HASH_HUMANAVERAGE = Hash("HumanAverage");  // 0x00C49F3C
+static const unsigned int k_HASH_BESTHUMAN = Hash("BestHuman");  // 0x00C49F40
+static const unsigned int k_HASH_BESTAI = Hash("BestAI");  // 0x00C49F44
+static const unsigned int k_HASH_SPREADOUT = Hash("SpreadOut");  // 0x00C49F48
+static const unsigned int k_HASH_AIINFRONT = Hash("AIInFront");  // 0x00C49F4C
+static const unsigned int k_HASH_AIBEHIND = Hash("AIBehind");  // 0x00C49F50
+static const unsigned int k_HASH_TIME = Hash("Time");  // 0x00C49F54
+static const unsigned int k_HASH_RACEPERCENTAGE = Hash("RacePercentage");  // 0x00C49F58
+static const unsigned int k_HASH_LOCAL = Hash("Local");  // 0x00C49F5C
+static const unsigned int k_HASH_FIRSTPLACE = Hash("FirstPlace");  // 0x00C49F60
+static const unsigned int k_HASH_RIVAL = Hash("Rival");  // 0x00C49F64
 
 namespace
 {
@@ -89,17 +86,17 @@ namespace
 	const float kNoDistance = FLT_MAX;
 }
 
-void* RaceDirector::m_ExposedGroupHandle;                                             // 0x00C49E98  the debug group ExposeValues adds
-char RaceDirector::m_ExposedGroupName[64];                                       // 0x00C49EA0
+void* RaceDirector::m_ExposedGroupHandle;  // 0x00C49E98  the debug group ExposeValues adds
+char RaceDirector::m_ExposedGroupName[64];  // 0x00C49EA0
 
-int RaceDirector::ms_bDebugRender;                                              // 0x00C49EE0  "Race Director Debug"
-int RaceDirector::ms_bDisableAIWeapons;                                         // 0x00C49EE4  "Disable AI Weapons"
-int RaceDirector::ms_bForceClampAISkill;                                        // 0x00C49EE8  "Force Clamp AI Skill"
-int RaceDirector::ms_bForceAIShortestRoute;                                       // 0x00C49EEC  "Force AI Shortest Route"
-int RaceDirector::ms_bForceRunRaceDirector;                                                 // 0x00C49EF0  "Force Run"
-int RaceDirector::ms_bDisableAroundHumanClamp;                                  // 0x00C49EF4  "Disable Around Human Clamp"
-float RaceDirector::ms_fMinSkill = 1.0f;                                       // 0x00B87F7C
-float RaceDirector::ms_fMaxSkill = 1.5f;                                       // 0x00B8803C
+int RaceDirector::ms_bDebugRender;  // 0x00C49EE0  "Race Director Debug"
+int RaceDirector::ms_bDisableAIWeapons;  // 0x00C49EE4  "Disable AI Weapons"
+int RaceDirector::ms_bForceClampAISkill;  // 0x00C49EE8  "Force Clamp AI Skill"
+int RaceDirector::ms_bForceAIShortestRoute;  // 0x00C49EEC  "Force AI Shortest Route"
+int RaceDirector::ms_bForceRunRaceDirector;  // 0x00C49EF0  "Force Run"
+int RaceDirector::ms_bDisableAroundHumanClamp;  // 0x00C49EF4  "Disable Around Human Clamp"
+float RaceDirector::ms_fMinSkill = 1.0f;  // 0x00B87F7C
+float RaceDirector::ms_fMaxSkill = 1.5f;  // 0x00B8803C
 
 WeaponsBehaviourManager::WeaponsBehaviourManager()
 {
@@ -136,7 +133,7 @@ int RaceDirector::GetOpponentIndex(int index)
 		for (int i = 0; i < kNumProfiles; ++i)
 		{
 			const AIProfile_Opponent* const profile = game->m_pOpponents->m_opponents[i];
-			if (profile != 0 && profile->m_hash == static_cast<unsigned int>(k_HASH_RIVAL))
+			if (profile != 0 && profile->m_hash == k_HASH_RIVAL)
 			{
 				m_rivalProfile = i;
 			}
@@ -174,9 +171,8 @@ AIProfile_Opponent* RaceDirector::GetOpponentProfileForRacer(int index)
 	return game->m_pOpponents->m_opponents[opponent];
 }
 
-// OnMsg: message 0x2D (a racer hit by another) puts the hit racer in a weapon cool-down from the attacker's
+// message 0x2D (a racer hit by another) puts the hit racer in a weapon cool-down from the attacker's
 // weapon setup (or the first racer's when there is no attacker): a human's cool-down or an AI racer's.
-// ExposeValues adds the debug switches to the connection listener (stubs).
 void RaceDirector::OnMsg(Message* message)
 {
 	if (message->m_id != MSG_SET_COOLDOWN_EFFECT || message->m_racerHit.m_pVictim == 0)
@@ -287,6 +283,7 @@ void RaceDirector::OnStop()
 	m_ExposedGroupHandle = 0;
 }
 
+// ExposeValues adds the debug switches to the connection listener (stubs).
 void RaceDirector::ExposeValues()
 {
 	sprintf(m_ExposedGroupName, "Race Director");
@@ -388,8 +385,8 @@ void RaceDirector::UpdateCatchup(float dt)
 		return;
 	}
 	if (ms_bForceRunRaceDirector == 0 &&
-		!(RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing &&
-			(RaceHandler::m_eRaceType == ::eRaceType_Race || static_cast<int>(RaceHandler::m_pCurrentGame->m_mode) == kGameMode_Catchup)))
+		!(RaceHandler::m_eRaceSituation == eRaceSituation_Racing &&
+			(RaceHandler::m_eRaceType == eRaceType_Race || static_cast<int>(RaceHandler::m_pCurrentGame->m_mode) == kGameMode_Catchup)))
 	{
 		return;
 	}
@@ -742,7 +739,7 @@ void RaceDirector::UpdateCatchup(float dt)
 		racer->m_gameTypeSpeedMul = skill;
 		m_weaponManagers[i].m_pRacer = racer;
 		m_weaponManagers[i].m_pInventory = static_cast<Inventory*>(racer->m_services.GetService(ServiceHash_INVENTORY));
-		if ((racer->m_statusController.m_activeStatusMask & 0x40) != 0)
+		if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
 			m_weaponManagers[i].m_pProfile = profile->m_pWeaponsAllStar;
 		}

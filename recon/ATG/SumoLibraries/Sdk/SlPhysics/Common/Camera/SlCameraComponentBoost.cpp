@@ -4,15 +4,13 @@
 // the weight decrease time. The largest weighted offset widens the view, and with a preserve
 // distance the eye moves along z to keep what is at that distance the same size. A camera reset
 // (the subject changed) ends every kick.
-//
-// Differs by design: the second running maximum of the original's offsets is never read.
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
+#include "SlCameraSaveLoad.h"
 #include "SlCameraComponentBoostInstance.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCommonClass.h"
-#include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include <math.h>
+#include "SlCameraSubject.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {

@@ -1,34 +1,34 @@
-#include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include <string.h>
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <windows.h>
+#include "Navigation.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SumoHash.h"
-
 #include "NavTrafficRoute.h"
 #include "NavTrafficRouteNode.h"
 #include "NavTrafficSpawn.h"
 #include "NavBlockerMesh.h"
 #include "NavSpatialGroup.h"
 #include "NavStart.h"
-#include <stdio.h>
 #include "SeCore/Common/SeClockManager.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlCore/Common/SlDebug.h"
+#include "NavLoader.h"
+#include "NavRacingLineLocation.h"
+#include "NavRacingLineTracker.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
+#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
+#include <string.h>
+#include <windows.h>
+#include <stdio.h>
 #include <math.h>
 #include <float.h>
 
-#include "SlCore/Common/SlDebug.h"
-#include "Libraries/Navigation/Game/Source/NavLoader.h"
-#include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
+Siff::NavData::Navigation* Siff::NavData::Navigation::s_pNavigation;  // 0x00E9A9D8  Siff::NavData::Navigation::s_pNavigation
 
-Siff::NavData::Navigation* Siff::NavData::Navigation::s_pNavigation;                                           // 0x00E9A9D8  Siff::NavData::Navigation::s_pNavigation
+// the current grid name (16 bytes); FixupPointers clears it
+char g_Navigation_GridName[16];  // 0x00E9A304
+char* g_Navigation_pBaseAddress;  // 0x00E9A9D4  g_pBaseAddress
+char g_Navigation_ExposedName[64];  // 0x00E9A318
 
 namespace
 {
@@ -53,6 +53,46 @@ namespace
 	const int kSideRange = 9;
 	const double kSideAverage = 11.0;
 	const double kSideDistance = 25.0;
+
+	template <typename T>
+	void FixupPointer(T*& pointer)
+	{
+		if (pointer != 0)
+		{
+			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + g_Navigation_pBaseAddress);
+		}
+	}
+
+	// the same fixup with the base address already read
+	template <typename T>
+	void FixupPointer(T*& pointer, char* base)
+	{
+		if (pointer != 0)
+		{
+			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + base);
+		}
+	}
+
+	inline int ClampIndex(int index, int last)
+	{
+		if (index < 0)
+		{
+			return 0;
+		}
+		if (index > last)
+		{
+			return last;
+		}
+		return index;
+	}
+
+	inline void Sanitise(float& fraction)
+	{
+		if (!(fraction > -kFractionLimit && fraction < kFractionLimit))
+		{
+			fraction = kMiddle;
+		}
+	}
 }
 
 namespace Siff
@@ -133,8 +173,8 @@ namespace Siff
 		}
 	}
 
-// A racing line's segment (none past the last one), and the reference to a racing line through
-// a link (none when the line does not pass through it).
+	// A racing line's segment (none past the last one), and the reference to a racing line through
+	// a link (none when the line does not pass through it).
 	Siff::NavData::NavRacingLineSeg* NavData::NavRacingLine::GetSegment(unsigned int index) const
 	{
 		if (index < m_count)
@@ -155,14 +195,7 @@ namespace Siff
 		}
 		return 0;
 	}
-}
 
-// the current grid name (16 bytes; FindGridPosition compares its first four inline, nothing in
-// this build sets it, FixupPointers clears it)
-char g_Navigation_GridName[16];                                             // 0x00E9A304
-
-namespace Siff
-{
 	namespace NavData
 	{
 		Siff::NavData::NavTrackMarker* NavWaypoint::FindTrackMarker(Siff::NavData::NavTrackMarker::eType type) const
@@ -243,9 +276,9 @@ namespace Siff
 		(end * inner + start * across).Store(*out);
 	}
 
-// The waypoints (0xB0 bytes, count) and the track markers (0x60 bytes, count; the type, the index of its group): a waypoint by index, the first
-// marker of a type, the next marker of the same type after one (and of the same group when
-// asked), and the number of markers of a type.
+	// The waypoints (0xB0 bytes, count) and the track markers (0x60 bytes, count; the type, the index of its group): a
+	// waypoint by index, the first marker of a type, the next marker of the same type after one (and of the same group
+	// when asked), and the number of markers of a type.
 	Siff::NavData::NavWaypoint* NavData::Navigation::GetWaypoint(int index)
 	{
 		if (index < static_cast<int>(m_waypointCount))
@@ -301,7 +334,7 @@ namespace Siff
 // word's index, NavRandom_Next in NavRacingLineTracker.cpp draws them). Seeding
 // fills the words from the seed and regenerates them; each word is regenerated from itself, the
 // next word and the word 397 on.
-unsigned int g_NavRandom_State[624];                                 // 0x00E99940
+unsigned int g_NavRandom_State[kNavRandom_Words];  // 0x00E99940
 
 void NavRandom_Refill()
 {
@@ -335,30 +368,6 @@ void NavRandom_Seed(unsigned int seed)
 		g_NavRandom_State[i] = (g_NavRandom_State[i - 1] ^ (g_NavRandom_State[i - 1] >> 30)) * 0x6C078965 + i;
 	}
 	NavRandom_Refill();
-}
-
-char* g_Navigation_pBaseAddress;                                             // 0x00E9A9D4  g_pBaseAddress
-
-namespace
-{
-	template <typename T>
-	void FixupPointer(T*& pointer)
-	{
-		if (pointer != 0)
-		{
-			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + g_Navigation_pBaseAddress);
-		}
-	}
-
-	// the same fixup with the base address already read
-	template <typename T>
-	void FixupPointer(T*& pointer, char* base)
-	{
-		if (pointer != 0)
-		{
-			pointer = reinterpret_cast<T*>(reinterpret_cast<unsigned int>(pointer) + base);
-		}
-	}
 }
 
 namespace Siff
@@ -412,11 +421,11 @@ namespace Siff
 			m_pFirstTracker = 0;
 		}
 
-// The navigation data is loaded as one block whose pointers are offsets from its start: fixing
-// it up (once, version 9 only) adds the block's address (g_pBaseAddress) to each non-null one,
-// record by record. The racing lines' segments, the traffic route nodes' distances along their
-// route and the height above the track (10000 by default) are set up on the way; the turn types
-// come last.
+		// The navigation data is loaded as one block whose pointers are offsets from its start: fixing
+		// it up (once, version 9 only) adds the block's address (g_pBaseAddress) to each non-null one,
+		// record by record. The racing lines' segments, the traffic route nodes' distances along their
+		// route and the height above the track (10000 by default) are set up on the way; the turn types
+		// come last.
 		void Navigation::FixupPointers()
 		{
 			if (m_fixedUp != 0)
@@ -509,11 +518,6 @@ namespace Siff
 	}
 }
 
-// Racing lines switched on and off by marker: the line switch markers (type 0x30) whose group is
-// the hash of the name; the racing lines of each one's waypoint's first link lose (enable) or
-// gain (disable) the disabled flag 0x80, and with the second argument 0x200 too. Each line is
-// reported; the number of lines is returned.
-
 unsigned int Navigation_sumohash(const unsigned char* k, unsigned int length)
 {
 	return SumoHash::Bytes(k, length);
@@ -523,6 +527,10 @@ namespace Siff
 {
 	namespace NavData
 	{
+		// Racing lines switched on and off by marker: the line switch markers (type 0x30) whose group is
+		// the hash of the name; the racing lines of each one's waypoint's first link lose (enable) or
+		// gain (disable) the disabled flag 0x80, and with the second argument 0x200 too. Each line is
+		// reported; the number of lines is returned.
 		int Navigation::EnableRacingLinesUsingMarker(const char* name, unsigned int also200)
 		{
 			const unsigned int group = Navigation_sumohash(reinterpret_cast<const unsigned char*>(name), strlen(name));
@@ -548,7 +556,7 @@ namespace Siff
 							marker->m_pWaypoint->m_pLinks->m_pLines[i].m_pLine->m_flags &= ~Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 						}
 						++count;
-						SlDebugPrintfNoLevel("%s(%d)\n", "..\\Source\\Navigation.cpp", 0x1202);
+						SlDebugPrintfNoLevel("%s(%d)\n", "..\\Source\\Navigation.cpp", 4610);
 						SlDebugPrintf(SlDebugLevel_Info, "Enabled Racing Line %d using marker %s",
 							Siff::NavData::Navigation::s_pNavigation->GetRacingLineIndex(marker->m_pWaypoint->m_pLinks->m_pLines[i].m_pLine), name);
 					}
@@ -583,7 +591,7 @@ namespace Siff
 							marker->m_pWaypoint->m_pLinks->m_pLines[i].m_pLine->m_flags |= Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 						}
 						++count;
-						SlDebugPrintfNoLevel("%s(%d)\n", "..\\Source\\Navigation.cpp", 0x1222);
+						SlDebugPrintfNoLevel("%s(%d)\n", "..\\Source\\Navigation.cpp", 4642);
 						SlDebugPrintf(SlDebugLevel_Info, "Disabled Racing Line %d using marker %s",
 							Siff::NavData::Navigation::s_pNavigation->GetRacingLineIndex(marker->m_pWaypoint->m_pLinks->m_pLines[i].m_pLine), name);
 					}
@@ -595,9 +603,8 @@ namespace Siff
 	}
 }
 
-char g_Navigation_ExposedName[0x40];                                         // 0x00E9A318
-int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequests;            // 0x00E9A9F8
-int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequestRecentPeak;   // 0x00E9AA00
+int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequests;  // 0x00E9A9F8
+int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequestRecentPeak;  // 0x00E9AA00
 
 namespace Siff
 {
@@ -616,11 +623,7 @@ namespace Siff
 			return index;
 		}
 
-// The current navigation (s_pNavigation) and its per-frame update. Setting it names its debug
-// values "Navigation" (their group stays empty in this build); clearing it drops them. Each
-// frame the search counters start again from zero (the most per frame is kept, and the most in
-// the last 120 frames is cleared every 120 frames), then each 3D racing line still being built
-// steps once: its forces worked out and applied.
+		// Setting the current navigation names its debug values "Navigation" (their group stays empty); clearing it drops them.
 		void Navigation::SetNavigation(Navigation* navigation)
 		{
 			Siff::NavData::Navigation::s_pNavigation = navigation;
@@ -649,6 +652,9 @@ namespace Siff
 			}
 		}
 
+		// Each frame the search counters start again from zero (the most per frame is kept, and the most in
+		// the last 120 frames is cleared every 120 frames), then each 3D racing line still being built steps
+		// once: its forces worked out and applied.
 		void Navigation::Update()
 		{
 			NavRacingLineTracker::ClearRandomSearchRequestCount();
@@ -679,7 +685,8 @@ namespace Siff
 			}
 		}
 
-		Siff::NavData::NavTrackMarker* Navigation::FindTrackMarkerLinkedTo(Siff::NavData::NavTrackMarker* linked, Siff::NavData::NavTrackMarker::eType type, unsigned int nodeUid) const
+		Siff::NavData::NavTrackMarker* Navigation::FindTrackMarkerLinkedTo(Siff::NavData::NavTrackMarker* linked,
+			Siff::NavData::NavTrackMarker::eType type, unsigned int nodeUid) const
 		{
 			for (unsigned int i = 0; i < m_markerCount; ++i)
 			{
@@ -694,10 +701,10 @@ namespace Siff
 
 	namespace NavData
 	{
-// A position on the link's surface a fraction t of the way across, and the surface's up there:
-// between the cross-section's ends, or between the two cross-section points either side of t
-// (the last pair at the far end); the up is the forward direction crossed with the direction
-// across, which between points blends the directions of the pieces before and after.
+		// A position on the link's surface a fraction t of the way across, and the surface's up there:
+		// between the cross-section's ends, or between the two cross-section points either side of t
+		// (the last pair at the far end); the up is the forward direction crossed with the direction
+		// across, which between points blends the directions of the pieces before and after.
 		SlSimdMath::SlVector4 NavWaypointLink::GetPointOnCrossSection(float t) const
 		{
 			const unsigned int count = m_numCrossSectionPoints;
@@ -769,26 +776,7 @@ namespace Siff
 			return Cross3(SlVec(m_forward), across);
 		}
 	}
-}
 
-namespace
-{
-	inline int ClampIndex(int index, int last)
-	{
-		if (index < 0)
-		{
-			return 0;
-		}
-		if (index > last)
-		{
-			return last;
-		}
-		return index;
-	}
-}
-
-namespace Siff
-{
 	namespace NavData
 	{
 		SlSimdMath::SlVector4* NavWaypointLink::GetPositionOnSurface(float t, SlSimdMath::SlVector4* position,
@@ -845,28 +833,13 @@ namespace Siff
 			return position;
 		}
 	}
-}
 
-// A position on a racing line's segment: a fraction across the segment's link and one across the
-// next segment's link (each out of range, beyond 100 either way, taken as the middle), blended a
-// fraction along the segment; the up blends the two links' ups. A segment off the line gives the
-// origin (and an up of +x on the surface, +y on the cross-section).
-
-namespace
-{
-	inline void Sanitise(float& fraction)
-	{
-		if (!(fraction > -kFractionLimit && fraction < kFractionLimit))
-		{
-			fraction = kMiddle;
-		}
-	}
-}
-
-namespace Siff
-{
 	namespace NavData
 	{
+		// A position on a racing line's segment: a fraction across the segment's link and one across the
+		// next segment's link (each out of range, beyond 100 either way, taken as the middle), blended a
+		// fraction along the segment; the up blends the two links' ups. A segment off the line gives the
+		// origin (and an up of +x on the surface, +y on the cross-section).
 		void NavRacingLine::GetPositionOnSurface(int segment, float across, float nextAcross, float along,
 			SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* up) const
 		{
@@ -937,9 +910,9 @@ namespace Siff
 		}
 	}
 
-// Where a racing line segment's position lies across its link: its distance from the start of the
-// link's cross-section over the cross-section's width, moved by an offset (as a distance) and kept
-// within 0 .. 1, then within the link's range.
+	// Where a racing line segment's position lies across its link: its distance from the start of the
+	// link's cross-section over the cross-section's width, moved by an offset (as a distance) and kept
+	// within 0 .. 1, then within the link's range.
 	namespace NavData
 	{
 		float NavRacingLineSeg::GetRacingLineAcross(float* offset) const
@@ -1116,7 +1089,7 @@ namespace Siff
 		}
 	}
 
-// EnableAllRacingLines: every racing line loses both disabled flags.
+	// every racing line loses both disabled flags.
 	void NavData::Navigation::EnableAllRacingLines()
 	{
 		for (unsigned int i = 0; i != m_lineCount; ++i)

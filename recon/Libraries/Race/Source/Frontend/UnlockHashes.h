@@ -1,9 +1,9 @@
 #pragma once
-// Hand-written. The unlock hashes: the mod packs (FeGameDatabaseHelpers maps each to its Mod_<pack>.tga icon) and the licence
+// The unlock hashes: the mod packs (FeGameDatabaseHelpers maps each to its Mod_<pack>.tga icon) and the licence
 // texts (GameStateShowRewardEarned switches on the hash of the upgrade text).
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
-// Known: names, values. Assumed: enumerators (like the GenHashTable_* tables), the enum unnamed.
+// Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
 enum
 {
 	HASH_GenesisPackMod = 0xB5D1B3F7,

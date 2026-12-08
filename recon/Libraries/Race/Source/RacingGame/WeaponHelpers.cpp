@@ -1,22 +1,19 @@
 #include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "CollisionTypes.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponHelpers.h"
 #include "GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/WeaponManager.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/WeaponFx.h"   // this file's copies: Context_OnLaunch, Context_OnImpact
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "Libraries/Race/Source/WeaponFx.h"
 #include "WeaponFxClasses.h"
 #include "GenericWeaponEffect.h"
 #include "WeaponObject.h"
 #include "NavRacingLineRef.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "GameEffectsManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -24,10 +21,11 @@
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class WeaponSetupManager;
 
-int WeaponHelpers_GetRacerLineIndex(Racer* racer);                        // 0x007F3880
+int WeaponHelpers_GetRacerLineIndex(Racer* racer);  // 0x007F3880
 
 void WeaponHelpers::NearestPointToLine(const SlSimdMath::SlVector4& point, const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, SlSimdMath::SlVector4& out)
 {
@@ -48,8 +46,8 @@ void WeaponHelpers::StopParticleSystem(GameEffectParticleSystem*& effect)
 	effect->Reparent(0);
 	effect = 0;
 }
-// The weapon setup manager is the weapon manager's.
 
+// The weapon setup manager is the weapon manager's.
 WeaponSetupManager* WeaponHelpers::GetWeaponSetupManager()
 {
 	return WeaponManager::m_weaponSetupManager;
@@ -61,11 +59,11 @@ WeaponSurfaceTypes WeaponHelpers::GetSurfaceTypeFromDriveMode(const Racer* racer
 	{
 		switch (racer->GetDriveMode(1))
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			return WeaponSurfaceTypes_Land;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			return WeaponSurfaceTypes_Air;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			return WeaponSurfaceTypes_Water;
 		}
 	}
@@ -102,9 +100,7 @@ int WeaponHelpers_GetRacerLineIndex(Racer* racer)
 	return Siff::NavData::Navigation::s_pNavigation->GetRacingLineIndex(tracker->m_location.m_pLine);
 }
 
-// FindRacingLineIndex: the reference among the link's racing lines whose line
-// has the given index, copied out (false when there is none). ShareConnectingRacingLine: whether
-// the waypoint link after the tracker's position joins the racer's racing line.
+// the reference among the link's racing lines whose line has the given index, copied out (false when there is none).
 int WeaponHelpers::FindRacingLineIndex(Siff::NavData::NavWaypointLink* link, int index, Siff::NavData::NavRacingLineRef* found)
 {
 	if (link == 0 || index < 0)
@@ -151,6 +147,7 @@ int WeaponHelpers::HasLineOfSight(Racer* from, Racer* to, const SlSimdMath::SlSi
 	return 1;
 }
 
+// ShareConnectingRacingLine: whether the waypoint link after the tracker's position joins the racer's racing line.
 int WeaponHelpers::ShareConnectingRacingLine(NavRacingLineTracker* tracker, Racer* racer, const SlSimdMath::SlVector4&)
 {
 	if (racer == 0 || tracker == 0 || Siff::NavData::Navigation::s_pNavigation == 0)
@@ -195,20 +192,18 @@ void WeaponHelpers::CreateParticleSystem(GameEffectParticleSystem*& effect, GenH
 	effect->Start(0.0f);
 }
 
-// CreateGenericEffect_Launch: the effect is made on the owner's car entity (type 4, none without
+// the effect is made on the owner's current vehicle entity (none without
 // an owner) for the launch context with the time 2, then placed at the position.
-
 void WeaponHelpers::CreateGenericEffect_Launch(GenericWeaponEffect& effect, const WeaponObject& weapon, const SlSimdMath::SlVector4& position)
 {
 	Racer* const owner = weapon.m_pOwnerRacer;
-	SeInstanceNode* const entity = owner != 0 ? owner->GetEntity(::eVehicleType_Current) : 0;
+	SeInstanceNode* const entity = owner != 0 ? owner->GetEntity(eVehicleType_Current) : 0;
 	const SePtr<SeInstanceNode> node(entity);
 	effect.Create(node, weapon, WeaponFx::Context_OnLaunch, 2.0f);
 	effect.Update(position);
 }
 
-// CreateGenericEffect_Impact: on a node, the impact effect (the weapon's scale as the time) placed at the position
-
+// on a node, the impact effect (the weapon's age as the time) placed at the position
 void WeaponHelpers::CreateGenericEffect_Impact(SePtr<SeInstanceNode> node, GenericWeaponEffect& effect, const WeaponObject& weapon,
 	const SlSimdMath::SlVector4& position)
 {

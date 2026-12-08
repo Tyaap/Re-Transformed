@@ -2,25 +2,20 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SoftResetManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <map>
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "SoftResetState.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/RaceAppFrontEnd.h"
+#include "GameManager.h"
+#include "RaceAppFrontEnd.h"
 #include "SlInput/Common/SlInput.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <map>
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
 // The state block itself (0x28 bytes from the global allocator): the words above, then the
 // listeners (a std::map from listener to an unused word; its head node is made with the block).
 // A reset's two stages: while polling, each listener is asked and leaves once it says it is done;
@@ -40,7 +35,7 @@ namespace
 	};
 }
 
-SoftResetManager* SoftResetManager::ms_pSE_RTTI_SINGLETON;        // 0x00E9A3F0
+SoftResetManager* SoftResetManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F0
 
 void SoftResetManager::EnableSystem()
 {
@@ -119,7 +114,7 @@ void SoftResetManager::OnUpdate()
 	case kStage_TellListeners:
 		if (state->m_polling > 0)
 		{
-			::std::map<SoftResetInterface*, int>::iterator it = state->m_listeners.begin();
+			std::map<SoftResetInterface*, int>::iterator it = state->m_listeners.begin();
 			while (it != m_pState->m_listeners.end())
 			{
 				if (it->first->SoftReset() != 0)
@@ -171,13 +166,13 @@ void SoftResetManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void SoftResetManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x005768C0 folded on PC with RaceApp_FrontEndManager::OnOpen
 int SoftResetManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 

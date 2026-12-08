@@ -1,18 +1,17 @@
-#include "SlAudio_Wwise/PcDx9/SlAudio_Wwise_Platform.h"
+#include "SlAudio_Wwise_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SlAudio_WwiseInitParams_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"
+#include "SlAudio_Wwise/Common/WwiseSdk.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 
 typedef void* (*AkAllocHookFn)(size_t size);
 typedef void (*AkFreeHookFn)(void* memory);
 typedef void* (*AkVirtualAllocHookFn)(void* address, size_t size, DWORD type, DWORD protect);
 typedef void (*AkVirtualFreeHookFn)(void* address, size_t size, DWORD freeType);
-AkAllocHookFn g_SlAudio_Wwise_AllocHook;                                         // 0x00BC4C14
-AkFreeHookFn g_SlAudio_Wwise_FreeHook;                                           // 0x00BC4C18
-AkVirtualAllocHookFn g_SlAudio_Wwise_VirtualAllocHook;                           // 0x00BC4C1C
-AkVirtualFreeHookFn g_SlAudio_Wwise_VirtualFreeHook;                             // 0x00BC4C20
+AkAllocHookFn g_SlAudio_Wwise_AllocHook;  // 0x00BC4C14
+AkFreeHookFn g_SlAudio_Wwise_FreeHook;  // 0x00BC4C18
+AkVirtualAllocHookFn g_SlAudio_Wwise_VirtualAllocHook;  // 0x00BC4C1C
+AkVirtualFreeHookFn g_SlAudio_Wwise_VirtualFreeHook;  // 0x00BC4C20
 
 void* AK::AllocHook(size_t size)
 {

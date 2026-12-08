@@ -1,21 +1,17 @@
-// The drive line: an engine, a gearbox, the two axle differentials and the centre differential
-// (made in one block from the physics allocator, CarDriveLineComponents, a descriptive name: the
-// original's constructor builds the same parts at the same offsets). The clutch is the player's clutch
-// or the automatic one (the engine below its auto clutch revs, the throttle lifted, or a gear
-// change); a slipping clutch drags the engine and the gearbox towards each other. The traction
-// control lowers the throttle so that no driven wheel passes its aid speed.
+// The drive line: an engine, a gearbox, the two axle differentials and the centre differential The clutch is the
+// player's clutch or the automatic one (the engine below its auto clutch revs, the throttle lifted, or a gear
+// change); a slipping clutch drags the engine and the gearbox towards each other. The traction control lowers the
+// throttle so that no driven wheel passes its aid speed.
 #include "CarDriveDifferential.h"
 #include "CarDriveLine.h"
 #include "CarDriveLineComponents.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
+#include "SlCarSetup.h"
 #include "CarEngine.h"
 #include "CarGearbox.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-
-#include <math.h>
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 CarDriveLineComponents::CarDriveLineComponents()
 	: m_frontDifferential(0), m_rearDifferential(1)

@@ -12,7 +12,6 @@
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/SoftResetManager.h"
-
 #include "Libraries/Race/Source/UserManager.h"
 #include "cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
@@ -24,16 +23,15 @@
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
 #include "Libraries/Race/Source/GameDatabase.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-unsigned int cLicenceStickerGrid::m_uiSelectedPos;                          // 0x00C52B38
-unsigned int cLicenceStickerGrid::m_uiSelectedPage;                         // 0x00C52B3C
+unsigned int cLicenceStickerGrid::m_uiSelectedPos;  // 0x00C52B38
+unsigned int cLicenceStickerGrid::m_uiSelectedPage;  // 0x00C52B3C
 
 namespace
 {
@@ -107,7 +105,7 @@ void cLicenceStickerGrid::ParseStickerString(char* text, char* out, unsigned int
 	{
 		if (i < length - 2 && text[i] == '{' && text[i + 1] == 'n' && text[i + 2] == '}')
 		{
-			sprintf_s(digits, 0x14, "%d", number);
+			sprintf_s(digits, sizeof(digits), "%d", number);
 			sprintf_s(out + written, 100 - written, "%s", digits);
 			written += static_cast<unsigned int>(strlen(digits));
 			i += 2;
@@ -166,7 +164,7 @@ void cLicenceStickerGrid::OverrideHighlighterTexture()
 	}
 	else
 	{
-		sprintf_s(texture, 0x32, "PH_Large_%d.tga", sticker + 1);
+		sprintf_s(texture, sizeof(texture), "PH_Large_%d.tga", sticker + 1);
 		scenes = ToolSceneManager();
 		scene = Hash("LICENCE");
 		name = texture;
@@ -175,19 +173,12 @@ void cLicenceStickerGrid::OverrideHighlighterTexture()
 	scenes->SetNewTexture(Hash("STICKER_GRID\\SELECT"), textureHash, scene);
 
 	const StickerInfo* const info = &GameDatabase::m_pStickerInfo[m_uiSelectedPage * kPerPage + m_uiSelectedPos];
-	{
-		SceneManager* const textScenes = ToolSceneManager();
-		const unsigned int table = Hash("STICKERS");
-		textScenes->ChangeTextObjectString(Hash("STICKER_GRID\\HEADER"), info->m_nameHash, table);
-	}
+	ToolSceneManager()->ChangeTextObjectString(Hash("STICKER_GRID\\HEADER"), info->m_nameHash, Hash("STICKERS"));
 	// the "{n}" of the how-to text
 	unsigned int target = static_cast<unsigned int>(info->m_useCriteria != 0 ? info->m_criteria : info->m_threshold);
 	if (m_uiSelectedPage == kDlcPage)
 	{
-		SceneManager* const textScenes = ToolSceneManager();
-		const unsigned int table = Hash("STICKERS");
-		const unsigned int text = Hash("DLCSTICKERDESC");
-		textScenes->ChangeTextObjectString(Hash("STICKER_GRID\\HELP_TEXT"), text, table);
+		ToolSceneManager()->ChangeTextObjectString(Hash("STICKER_GRID\\HELP_TEXT"), Hash("DLCSTICKERDESC"), Hash("STICKERS"));
 	}
 	else
 	{
@@ -215,22 +206,22 @@ void cLicenceStickerGrid::OverrideHighlighterTexture()
 	}
 	else
 	{
-		sprintf_s(m_pProgressText->m_pBuffer, 0x1E, "%d/%d", value, target);
+		sprintf_s(m_pProgressText->m_pBuffer, 30, "%d/%d", value, target);
 		ToolSceneManager()->ChangeTextObjectString(Hash("STICKER_GRID\\UNLOCKED_STICKERS"), m_pProgressText);
 		ToolSceneManager()->ShowObject(Hash("STICKER_GRID\\UNLOCKED_STICKERS"), true);
 	}
 	if (GameManager::ms_pSE_RTTI_SINGLETON->IsStickerNewByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos) != 0)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->SetStickerNotToBeNewAnyMoreByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos);
-		sprintf_s(texture, 0x32, "STICKER_GRID\\EX_MARK_%d", m_uiSelectedPos + 1);
+		sprintf_s(texture, sizeof(texture), "STICKER_GRID\\EX_MARK_%d", m_uiSelectedPos + 1);
 		ToolSceneManager()->HideObject(Hash(texture), true);
 	}
 }
 
 cLicenceStickerGrid::cLicenceStickerGrid()
 {
-	m_pPageText = new CSizedStringGen(0x14);
-	m_pProgressText = new CSizedStringGen(0x1E);
+	m_pPageText = new CSizedStringGen(20);
+	m_pProgressText = new CSizedStringGen(30);
 	m_pHelpText = new CSizedStringGen(200);
 	m_goBack = 0;
 }
@@ -240,7 +231,7 @@ void cLicenceStickerGrid::OverrideHighlight()
 {
 	char key[50];
 	OverrideHighlighterTexture();
-	sprintf_s(key, 0x32, "%d", m_uiSelectedPos + 1);
+	sprintf_s(key, sizeof(key), "%d", m_uiSelectedPos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("STICKER_GRID\\SELECTOR_GROUP"), Hash(key), Hash(key), PLAYBACK_LINEAR, true);
 	PlaySound(kSound_Navigate, OutputRouting_Main);
 }
@@ -259,18 +250,18 @@ void cLicenceStickerGrid::OverrideStickers()
 	{
 		if (m_uiSelectedPage == kDlcPage || GameManager::ms_pSE_RTTI_SINGLETON->IsStickerAwardedByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + i) != 0)
 		{
-			sprintf_s(object, 100, "STICKER_GRID\\STICKER_%d", i + 1);
-			sprintf_s(texture, 0x1E, "PH_%d.tga", m_uiSelectedPage * kPerPage + i + 1);
+			sprintf_s(object, sizeof(object), "STICKER_GRID\\STICKER_%d", i + 1);
+			sprintf_s(texture, sizeof(texture), "PH_%d.tga", m_uiSelectedPage * kPerPage + i + 1);
 			ToolSceneManager()->SetNewTexture(Hash(object), Hash(texture), Hash("STICKERSIMAGES"));
 		}
 		else
 		{
-			sprintf_s(object, 100, "STICKER_GRID\\STICKER_%d", i + 1);
+			sprintf_s(object, sizeof(object), "STICKER_GRID\\STICKER_%d", i + 1);
 			ToolSceneManager()->SetNewTexture(Hash(object), Hash("locked.tga"), Hash("STICKERSIMAGES"));
 		}
 		ToolSceneManager()->ShowObject(Hash(object), true);
 		const int isNew = GameManager::ms_pSE_RTTI_SINGLETON->IsStickerNewByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + i);
-		sprintf_s(object, 100, "STICKER_GRID\\EX_MARK_%d", i + 1);
+		sprintf_s(object, sizeof(object), "STICKER_GRID\\EX_MARK_%d", i + 1);
 		if (isNew == 0)
 		{
 			ToolSceneManager()->HideObject(Hash(object), true);
@@ -284,9 +275,9 @@ void cLicenceStickerGrid::OverrideStickers()
 	{
 		for (int cell = kDlcStickers + 1; cell <= static_cast<int>(kPerPage); ++cell)
 		{
-			sprintf_s(object, 100, "STICKER_GRID\\STICKER_%d", cell);
+			sprintf_s(object, sizeof(object), "STICKER_GRID\\STICKER_%d", cell);
 			ToolSceneManager()->HideObject(Hash(object), true);
-			sprintf_s(object, 100, "STICKER_GRID\\EX_MARK_%d", cell);
+			sprintf_s(object, sizeof(object), "STICKER_GRID\\EX_MARK_%d", cell);
 			ToolSceneManager()->HideObject(Hash(object), true);
 		}
 	}
@@ -307,7 +298,7 @@ void cLicenceStickerGrid::OverrideStickers()
 	{
 		ToolSceneManager()->ShowObject(Hash("STICKER_GRID\\ARROW_STICKER_RIGHT"), true);
 	}
-	sprintf_s(m_pPageText->m_pBuffer, 0x14, "%d/%d", m_uiSelectedPage + 1, GameDatabase::m_bMetalSonicAndOutrunDLCAvailable != 0 ? 3 : 2);
+	sprintf_s(m_pPageText->m_pBuffer, 20, "%d/%d", m_uiSelectedPage + 1, GameDatabase::m_bMetalSonicAndOutrunDLCAvailable != 0 ? 3 : 2);
 	ToolSceneManager()->ChangeTextObjectString(Hash("STICKER_GRID\\PAGE_NO"), m_pPageText);
 }
 
@@ -321,7 +312,7 @@ void cLicenceStickerGrid::TouchMenu_AreaPressed(unsigned int id)
 	}
 	if (cell == m_uiSelectedPos)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 	}
 	else if (m_uiSelectedPage < kDlcPage || cell < kDlcStickers)
 	{
@@ -373,7 +364,7 @@ void cLicenceStickerGrid::Highlighter(unsigned int direction)
 			{
 				++m_uiSelectedPage;
 				m_uiSelectedPos -= 9;
-				if (m_uiSelectedPage == kDlcPage && m_uiSelectedPos > 0x13)
+				if (m_uiSelectedPage == kDlcPage && m_uiSelectedPos > 19)
 				{
 					m_uiSelectedPos = kPerRow;
 				}
@@ -389,7 +380,7 @@ void cLicenceStickerGrid::Highlighter(unsigned int direction)
 			{
 				if (m_uiSelectedPos < kPerRow)
 				{
-					m_uiSelectedPos += 0x28;
+					m_uiSelectedPos += 40;
 				}
 				else
 				{
@@ -409,9 +400,9 @@ void cLicenceStickerGrid::Highlighter(unsigned int direction)
 		}
 		if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0 || m_uiSelectedPage != kDlcPage)
 		{
-			if (m_uiSelectedPos > 0x27)
+			if (m_uiSelectedPos > 39)
 			{
-				m_uiSelectedPos -= 0x28;
+				m_uiSelectedPos -= 40;
 			}
 			else
 			{
@@ -445,18 +436,22 @@ void cLicenceStickerGrid::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTextObjButtons(Hash("STICKER_GRID\\SELECTTEXT_0"), 0, 0, 0, false);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTextObjButtons(Hash("STICKER_GRID\\BACKTEXT_0"), 0, 0, 0, false);
 		UpdateArrows();
-		::cTouchAreaList* const areas = &m_areas;
+		cTouchAreaList* const areas = &m_areas;
 		areas->Clear();
 		areas->AddAreas(const_cast<char*>("STICKER_GRID\\STICKER_POINTER_%d"), 0xFF00, 1,
 			::cTouchMenuArea::AreaType_Touch, kPerPage, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("STICKER_GRID\\ARROW_POINTER_LEFT"), ::cFrontEndManager::Button_LeftShoulder, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("STICKER_GRID\\ARROW_POINTER_RIGHT"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("STICKER_GRID\\POINTER_SELECT"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("STICKER_GRID\\POINTER_BACK"), ::cFrontEndManager::Button_Cancel, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("STICKER_GRID\\ARROW_POINTER_LEFT"), ::cFrontEndManager::Button_LeftShoulder, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("STICKER_GRID\\ARROW_POINTER_RIGHT"), ::cFrontEndManager::Button_RightShoulder,
+			::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("STICKER_GRID\\POINTER_SELECT"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("STICKER_GRID\\POINTER_BACK"), ::cFrontEndManager::Button_Cancel, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		m_mouseHelper.m_pListener = this;
 		m_mouseHelper.m_pAreas = areas;
 		m_mouseHelper.SetDefaultMouse();
-		::cTouchMenuHelper* const touch = &m_touchHelper;
+		cTouchMenuHelper* const touch = &m_touchHelper;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->m_pAreas = areas;
@@ -475,7 +470,7 @@ void cLicenceStickerGrid::PreUpdate()
 
 void cLicenceStickerGrid::Update()
 {
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true) != ::cFrontEndManager::kNetFlow_Continue)
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true) != cFrontEndManager::kNetFlow_Continue)
 	{
 		m_goBack = 1;
 		NextState();
@@ -489,41 +484,42 @@ void cLicenceStickerGrid::Update()
 		return;
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if (buttons & ::cFrontEndManager::Button_Accept)
+	if (buttons & cFrontEndManager::Button_Accept)
 	{
 		// only an earned sticker (or a DLC one) can go on the licence (the game manager read once, before the user)
 		GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
-		if (game->IsStickerAwardedByIndex(game->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), m_uiSelectedPage * kPerPage + m_uiSelectedPos) != 0 || m_uiSelectedPage * kPerPage + m_uiSelectedPos > kNumStickers - 1)
+		if (game->IsStickerAwardedByIndex(game->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice),
+			m_uiSelectedPage * kPerPage + m_uiSelectedPos) != 0 || m_uiSelectedPage * kPerPage + m_uiSelectedPos > kNumStickers - 1)
 		{
 			PlaySound(kSound_Select, OutputRouting_Main);
 			NextState();
 		}
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Cancel)
+	if (buttons & cFrontEndManager::Button_Cancel)
 	{
 		PlaySound(kSound_Back, OutputRouting_Main);
 		m_goBack = 1;
 		NextState();
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Left)
+	if (buttons & cFrontEndManager::Button_Left)
 	{
 		Highlighter(8);
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Right)
+	if (buttons & cFrontEndManager::Button_Right)
 	{
 		Highlighter(0x10);
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Up)
+	if (buttons & cFrontEndManager::Button_Up)
 	{
 		if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0 || m_uiSelectedPage != kDlcPage)
 		{
 			if (m_uiSelectedPos < kPerRow)
 			{
-				m_uiSelectedPos += 0x28;
+				m_uiSelectedPos += 40;
 			}
 			else
 			{
@@ -541,13 +537,13 @@ void cLicenceStickerGrid::Update()
 		OverrideHighlight();
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Down)
+	if (buttons & cFrontEndManager::Button_Down)
 	{
 		unsigned int rows;
 		if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0 || m_uiSelectedPage != kDlcPage)
 		{
-			rows = 0x28;
-			if (m_uiSelectedPos < 0x28)
+			rows = 40;
+			if (m_uiSelectedPos < 40)
 			{
 				m_uiSelectedPos += kPerRow;
 				OverrideHighlight();
@@ -568,13 +564,13 @@ void cLicenceStickerGrid::Update()
 		OverrideHighlight();
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_RightShoulder)
+	if (buttons & cFrontEndManager::Button_RightShoulder)
 	{
 		const unsigned int lastPage = GameDatabase::m_bMetalSonicAndOutrunDLCAvailable != 0 ? 2 : 1;
 		if (m_uiSelectedPage < lastPage)
 		{
 			++m_uiSelectedPage;
-			if (m_uiSelectedPage == kDlcPage && m_uiSelectedPos > 0x13)
+			if (m_uiSelectedPage == kDlcPage && m_uiSelectedPos > 19)
 			{
 				m_uiSelectedPos = m_uiSelectedPos % kPerRow + kPerRow;
 			}
@@ -584,7 +580,7 @@ void cLicenceStickerGrid::Update()
 		}
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_LeftShoulder) && m_uiSelectedPage != 0)
+	if ((buttons & cFrontEndManager::Button_LeftShoulder) && m_uiSelectedPage != 0)
 	{
 		--m_uiSelectedPage;
 		OverrideStickers();

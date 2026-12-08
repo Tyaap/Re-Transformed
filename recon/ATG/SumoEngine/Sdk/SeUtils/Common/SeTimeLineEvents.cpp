@@ -3,23 +3,20 @@
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeTimeLineManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SeUtils/Common/SeTimeLineNodes.h"
+#include "SeTimeLineNodes.h"
 #include "SeDefinitionTimelineNode.h"
-#include "SeUtils/Common/SeTimeLineFlowControlEvents.h"
-
+#include "SeTimeLineFlowControlEvents.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 
 // The choices of a time line event message's destination and message attributes: the names of
 // the static tables (5 destinations: NONE, SYSTEM, CHILDREN, NODE, NEARBY INSTANCE
 // (from definition)) and the 8 messages (Trigger, Stop Trigger, Enable, Disable,
-// Enable / Disable Render, Enable / Disable Update), each with its index as the value. The PC
-// build inlines SeAttribute::AddEnumValue in both loops.
+// Enable / Disable Render, Enable / Disable Update), each with its index as the value.
 
 extern const char* g_TimeLineEventMessage_DestinationNames[5] = { "NONE", "SYSTEM", "CHILDREN", "NODE", "NEARBY INSTANCE (from definition)" }; // 0x00B0AEE8
 extern const char* g_TimeLineEventMessage_MessageNames[8] = { "Trigger", "Stop Trigger", "Enable", "Disable", "Enable Render", "Disable Render", "Enable Update", "Disable Update" }; // 0x00B0AEFC

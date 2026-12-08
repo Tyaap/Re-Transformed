@@ -3,14 +3,13 @@
 // with speeds, avoidance, steering, target search, chase mode and launch vectors (each saved as
 // "<Class>_<Name>"; the roll and pitch limits only exist for the boat and plane), and finally the
 // auto aim settings and its distance curve.
-// The XML names are the original strings.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponLaunchSetupData.h"
 #include "Libraries/Race/Source/RacingGame/WeaponHomingChaseMode.h"
 #include "WeaponSetup_RCHomingMissile.h"
-#include <stdio.h>
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <stdio.h>
 
 class SlXMLAttribute;
 

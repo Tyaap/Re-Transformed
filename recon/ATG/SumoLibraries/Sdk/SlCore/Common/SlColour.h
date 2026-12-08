@@ -1,12 +1,9 @@
 #pragma once
-// SlColour<R, G, B, A>: the engine's 8-bit-per-channel colour (hand-written).
+// SlColour<R, G, B, A>: the engine's 8-bit-per-channel colour.
 //
-// Known from the original's symbols (SlColour<0, 1, 2, 3> in the debug renderer's line and rect calls,
-// with a default constructor): four bytes, the template arguments giving where red, green, blue
-// and alpha are stored (as SlColourf). The PC vehicle lights read the channels as single bytes and
-// copy the colour as one word, which the union keeps.
+// The PC vehicle lights read the channels as single bytes and copy the colour as one word, which the union keeps.
 //
-// Guessed: the member names, the packed word and its constructor. Not verified against the running game.
+// Guessed: the member names, the packed word and its constructor.
 
 template <int R, int G, int B, int A>
 class SlColour

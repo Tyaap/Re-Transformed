@@ -6,13 +6,12 @@
 #include "SlCore/PcDx9/SlThreadGateBank_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlDecompressAllocator.h"
 #include <new>
 #include <windows.h>
 
-#include "SlDecompressAllocator.h"
-
 // the one manager
-SlDecompressStreamManager SlDecompressStreamManager::ms_Instance;     // 0x00EBEDF8
+SlDecompressStreamManager SlDecompressStreamManager::ms_Instance;  // 0x00EBEDF8
 
 // The manager.
 SlDecompressStreamManager::SlDecompressStreamManager()
@@ -175,7 +174,7 @@ int SlDecompressStream::OpenAndBegin(const SlStringT<char>& name, SlFileDevice d
 	return error;
 }
 
-// the first error is kept; the client hears of the failure (reason 2) and the stream is cancelled
+// the first error is kept; the client hears of the failure (Reason_Failed) and the stream is cancelled
 void SlDecompressStream::SetError(SlDecompressStreamError error)
 {
 	if (m_error == SlDecompressStreamError_None)
@@ -274,7 +273,7 @@ void SlDecompressStream::Dispose(SlDecompressStreamBlock* block)
 	Release();
 }
 
-// cancelling once tells the client (reason 1 in the callback slot) and, by state, cancels the
+// cancelling once tells the client (Reason_Cancelled) and, by state, cancels the
 // file's pending jobs or closes the file
 void SlDecompressStream::Cancel()
 {
@@ -356,7 +355,6 @@ void SlDecompressStream::OnEvent(SlAsyncFileJob* job)
 				break;
 			}
 		}
-		bool fail = false;
 		switch (outcome)
 		{
 		case SlAsyncFileJob::Op_Open:
@@ -381,7 +379,7 @@ void SlDecompressStream::OnEvent(SlAsyncFileJob* job)
 			else
 			{
 				CloseComplete();
-				fail = true;
+				SetError(SlDecompressStreamError_UnexpectedEvent);
 			}
 			break;
 		case SlAsyncFileJob::Op_Close:
@@ -391,7 +389,7 @@ void SlDecompressStream::OnEvent(SlAsyncFileJob* job)
 			}
 			else
 			{
-				fail = true;
+				SetError(SlDecompressStreamError_UnexpectedEvent);
 			}
 			break;
 		case SlAsyncFileJob::Op_Read:
@@ -430,29 +428,12 @@ void SlDecompressStream::OnEvent(SlAsyncFileJob* job)
 			}
 			else
 			{
-				fail = true;
+				SetError(SlDecompressStreamError_UnexpectedEvent);
 			}
 			break;
 		default:
-			if (m_error == SlDecompressStreamError_None)
-			{
-				m_error = SlDecompressStreamError_UnexpectedEvent;
-			}
-			SlDecompressStreamClient* const client = m_pClient;
-			m_pClient = 0;
-			if (client != 0)
-			{
-				const SlDecompressStreamState state = m_state;
-				m_state = SlDecompressStreamState_InCallback;
-				client->StreamCallback(this, SlDecompressStreamClient::Reason_Failed, 0);
-				m_state = state;
-			}
-			Cancel();
-			break;
-		}
-		if (fail)
-		{
 			SetError(SlDecompressStreamError_UnexpectedEvent);
+			break;
 		}
 	}
 	SlDecompressStreamManager::ms_Instance.m_lock.Unlock();
@@ -462,7 +443,6 @@ void SlDecompressStream::OnEvent(SlAsyncFileJob* job)
 // Shutting the manager down: no more opens; every open stream is cancelled and the manager waits
 // (on its gate, made on demand) until all streams are idle or closed and no block is out; then the
 // gate and the free blocks go and the lock is deleted.
-
 void SlDecompressStreamManager::Kill()
 {
 	if (m_enabled == 0)

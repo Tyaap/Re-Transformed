@@ -1,26 +1,22 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeDefinitionRampNode.h"
-#include "SeUtils/Common/SeRamp.h"
+#include "SeRamp.h"
 #include "SlUtils/Common/SlRamp.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeUtilsManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 
 // Both classes keep their ramp (an SlRampf32, 0x14 bytes; an SlRampVector4, 0x50 bytes).
-// Identifiers that are not from the matched symbols are descriptive guesses: SeDefinitionRampNode::m_SE_RTTI,
-// SeDefinitionRampNodeVector4::m_SE_RTTI, the k* constants, the locals, and the names requested for
-// SlRampVector4::SetKeyTime and SlRampVector4::~SlRampVector4.
 
 using SlSimdMath::SlVector4;
 
 namespace
 {
-	// Bit in SeNodeBase::m_nodeFlags; OnDelete leaves the ramp alone when it is set.
-
+	// the keys a ramp with none gets
 	const unsigned int kDefaultKeyCount = 2;
 }
 

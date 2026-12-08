@@ -3,15 +3,14 @@
 #include "RaceDirector.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeBattle.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/RacerLives.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "ServiceList.h"
-#include "Libraries/Race/Source/StatusEffect.h"
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "StatusEffect.h"
+#include "VehicleModel.h"
 #include "WTEventInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "World.h"
 #include "GameEventTypeHashes.h"
@@ -20,11 +19,8 @@
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
 #include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
-#include <map>
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-
-#include <stdlib.h>
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "ResourceList.h"
@@ -35,34 +31,35 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "GameConfig.h"
 #include "GameDatabase.h"
-#include <stdio.h>
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-
 #include "User.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "GameModeInformation.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
+#include "ServiceHash.h"
+#include "SceneHelper.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <map>
+#include <stdlib.h>
+#include <stdio.h>
 
 class Finisher;
 
-static int m_LastManTime = 31;                                       // 0x00B8B560  "Last_man_timer"
+static int m_LastManTime = 31;  // 0x00B8B560  "Last_man_timer"
 static int m_Lives = 3;  // 0x00B8B564 (file static), "Lives"
-static int m_InvulnerableTime = 4;                                    // 0x00B8B568  "Invulnerable_time"
+static int m_InvulnerableTime = 4;  // 0x00B8B568  "Invulnerable_time"
 extern const char* g_Battle_ArenaTuningFile = "GameData\\BattleArena_Tuning.dat"; // 0x00B8B558  "GameData\\BattleArena_Tuning.dat"
 extern const char* g_Battle_RaceTuningFile = "GameData\\BattleRace_Tuning.dat"; // 0x00B8B55C  "GameData\\BattleRace_Tuning.dat"
-int g_Battle_DogfightTime = 240;                                      // 0x00B8B56C  "DogfightTime"
-float g_Battle_HitTextTime = 1.0f;                                    // 0x00B8B574  how long the hit texts show
-float g_Battle_LastManTextTime = 2.0f;                                      // 0x00B8B578  (2)
-static int m_DogFightLives = 30;                                      // 0x00B8B570  "DogfightLives"
-int g_Battle_AITuning;                                                       // 0x00C4B748  "AI_Tuning"
+int g_Battle_DogfightTime = 240;  // 0x00B8B56C  "DogfightTime"
+float g_Battle_HitTextTime = 1.0f;  // 0x00B8B574  how long the hit texts show
+float g_Battle_LastManTextTime = 2.0f;  // 0x00B8B578  (2)
+static int m_DogFightLives = 30;  // 0x00B8B570  "DogfightLives"
+int g_Battle_AITuning;  // 0x00C4B748  "AI_Tuning"
 
 namespace
 {
@@ -83,19 +80,7 @@ namespace
 		kBattleEvent_Resurrected = 0x200,
 		kBattleEvent_Score = 0x0E362F4A,
 	};
-}
 
-// The battle announcement hash lists: static std::map<unsigned int, unsigned int> objects (character name hash ->
-// announcement hash) filled by the Populate functions below.
-
-typedef std::map<unsigned int, unsigned int> HashToHashMap;
-
-HashToHashMap g_GhostHashes;                 // 0x00C4B790
-HashToHashMap g_ResurrectHashes;             // 0x00C4B7A0
-HashToHashMap g_YouHitHashes;                // 0x00C4B7B0
-
-namespace
-{
 	// The qsort callback (passed by SortFinalPositions):
 	// the finisher order by current race position
 	int __cdecl CompareFinishers(const void* a, const void* b)
@@ -109,6 +94,15 @@ namespace
 		return first >= second ? 0 : -1;
 	}
 }
+
+// The battle announcement hash lists: static std::map<unsigned int, unsigned int> objects (character name hash ->
+// announcement hash) filled by the Populate functions below.
+
+typedef std::map<unsigned int, unsigned int> HashToHashMap;
+
+HashToHashMap g_GhostHashes;  // 0x00C4B790
+HashToHashMap g_ResurrectHashes;  // 0x00C4B7A0
+HashToHashMap g_YouHitHashes;  // 0x00C4B7B0
 
 void Race_GameTypeBattle::SortFinalPositions(Finisher* finishers, int count)
 {
@@ -255,7 +249,7 @@ void Race_GameTypeBattle::UpdateCurrentPositions(RacePosition* positions)
 		{
 			RacerStats* const stats = racer->m_pRacerStats;
 			if (stats != 0 && stats->GetIsMyRaceComplete() != 0 && RaceHandler::GetIsFinished(i) == 0
-				&& (racer->m_statusController.m_activeStatusMask & ::status_Ghost) == 0)
+				&& (racer->m_statusController.m_activeStatusMask & status_Ghost) == 0)
 			{
 				m_finishers[m_numFinishers] = i;
 				racer->m_pRacerStats->m_finishTime = static_cast<float>(m_numFinishers);
@@ -263,7 +257,7 @@ void Race_GameTypeBattle::UpdateCurrentPositions(RacePosition* positions)
 			}
 			const float raceTime = RaceHandler::m_RaceTime.m_fTime;
 			score = m_scores[i];
-			if ((racer->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) == 0)
+			if ((racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) == 0)
 			{
 				score = ((raceTime + raceTime + racer->m_pRacerStats->GetCurrentTrackDistance(1)) - behind) + score;
 			}
@@ -280,7 +274,7 @@ void Race_GameTypeBattle::UpdateCurrentPositions(RacePosition* positions)
 		positions[i].m_racer = i;
 		positions[i].m_key = score;
 	}
-	qsort(positions, static_cast<size_t>(count), 8, RacePositionCompare);
+	qsort(positions, static_cast<size_t>(count), sizeof(RacePosition), RacePositionCompare);
 	// the queued finishers go to the front, the first queued last so it ends up first
 	for (unsigned int f = m_numFinishers; f != 0; --f)
 	{
@@ -304,7 +298,7 @@ void Race_GameTypeBattle::UpdateCurrentPositions(RacePosition* positions)
 		const int finisher = m_finishers[f];
 		if (RaceHandler::GetIsFinished(finisher) == 0)
 		{
-			RaceHandler::AddFinisher(finisher, ::eFinishReason_Finished);
+			RaceHandler::AddFinisher(finisher, eFinishReason_Finished);
 		}
 	}
 	for (int i = 0; i < count; ++i)
@@ -342,17 +336,17 @@ void Race_GameTypeBattle::UpdateFinishers()
 	for (int place = 0; place < RaceHandler::m_iNumActiveRacers; ++place)
 	{
 		const int index = RaceHandler::m_pRacePositions[place].m_racer;
-		unsigned int reason = 1;
+		unsigned int reason = eFinishReason_Finished;
 		if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace)
 		{
 			const Racer* const racer = RaceHandler::GetCar(index);
 			const RacerStats* const stats = racer->m_pRacerStats;
 			if (stats != 0 && stats->m_lives == 0)
 			{
-				reason = 3;
+				reason = eFinishReason_Eliminated;
 			}
 		}
-		RaceHandler::AddFinisher(index, static_cast<::eFinishReason>(reason));
+		RaceHandler::AddFinisher(index, static_cast<eFinishReason>(reason));
 	}
 }
 
@@ -364,7 +358,7 @@ void Race_GameTypeBattle::UpdateGameOverCheck()
 		m_completeDelay -= SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		if (m_completeDelay <= 0.0f)
 		{
-			SendNetMessage_RaceModeEvent(m_lastRacerWithLives, ::eRaceModeEvent_GameWon, 0, 0);
+			SendNetMessage_RaceModeEvent(m_lastRacerWithLives, eRaceModeEvent_GameWon, 0, 0);
 			m_completeDelay = 0.0f;
 		}
 		return;
@@ -404,14 +398,14 @@ void Race_GameTypeBattle::UpdateGameOverCheck()
 		}
 		if (stillPlaying == 1 && withLives == 1 && RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace)
 		{
-			SendNetMessage_RaceModeEvent(m_lastRacerWithLives, ::eRaceModeEvent_GameWon, 0, 0);
+			SendNetMessage_RaceModeEvent(m_lastRacerWithLives, eRaceModeEvent_GameWon, 0, 0);
 		}
 	}
 	else
 	{
 		if (m_timeLeft <= 0.0f)
 		{
-			SendNetMessage_RaceModeEvent(m_lastRacerWithLives, ::eRaceModeEvent_GameWon, 0, 0);
+			SendNetMessage_RaceModeEvent(m_lastRacerWithLives, eRaceModeEvent_GameWon, 0, 0);
 			m_timer = 0.0f;
 			return;
 		}
@@ -439,7 +433,7 @@ void Race_GameTypeBattle::UpdateLastManStanding(float dt)
 			continue;
 		}
 		const RacerStats* const stats = racer->m_pRacerStats;
-		if (stats != 0 && stats->m_lives != '\0' && (racer->m_statusController.m_activeStatusMask & 0x6000000) == 0 &&
+		if (stats != 0 && stats->m_lives != '\0' && (racer->m_statusController.m_activeStatusMask & kRacerFlags_Eliminated) == 0 &&
 			racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI)
 		{
 			++alive;
@@ -459,7 +453,7 @@ void Race_GameTypeBattle::UpdateLastManStanding(float dt)
 				if (static_cast<float>(m_LastManTime) == m_timer)
 				{
 					RaceHandler::GetCar(survivor)->HandleScoringMessage(HASH_Score_BattleLastmanstanding, 0, 1);
-					SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+					SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 					const unsigned int text = Hash("LAST_MAN_STANDING");
 					const unsigned int scene = Hash("HUD_OVERLAY_SCENE");
 					const char* const message = scenes->GetTextString(scene, text);
@@ -473,7 +467,7 @@ void Race_GameTypeBattle::UpdateLastManStanding(float dt)
 					m_timer = 0.0f;
 					if (!Network_IsNetworkGame() || Network_AmIHost())
 					{
-						Race_GameTypeBase::SendNetMessage_RaceModeEvent(survivor, ::eRaceModeEvent_GameWon, 0, 0);
+						Race_GameTypeBase::SendNetMessage_RaceModeEvent(survivor, eRaceModeEvent_GameWon, 0, 0);
 					}
 				}
 			}
@@ -530,7 +524,7 @@ void Race_GameTypeBattle::CompletedDelay()
 			continue;
 		}
 
-		racer->m_statusController.SetStatus(::status_GameModeFlag, kStatusForever);
+		racer->m_statusController.SetStatus(status_GameModeFlag, kStatusForever);
 		RacerLives* const lives = static_cast<RacerLives*>(
 			racer->m_services.GetService(ServiceHash_RACERLIVES));
 		if (lives != 0)
@@ -576,9 +570,9 @@ void Race_GameTypeBattle::Completed()
 			continue;
 		}
 
-		racer->m_statusController.SetStatus(::status_GameModeFlag, kStatusForever);
-		racer->m_statusController.ClearStatus(::status_Immune);
-		VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+		racer->m_statusController.SetStatus(status_GameModeFlag, kStatusForever);
+		racer->m_statusController.ClearStatus(status_Immune);
+		VehicleModel* const model = racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 		if (model != 0)
 		{
 			model->Enable(1, 1);
@@ -626,7 +620,7 @@ void Race_GameTypeBattle::UpdateHUD(unsigned int reset)
 		}
 		unsigned char lives = stats->m_lives;
 		unsigned char limit = stats->m_startLives;
-		const unsigned int ghost = racer->m_statusController.m_activeStatusMask & ::status_Ghost;
+		const unsigned int ghost = racer->m_statusController.m_activeStatusMask & status_Ghost;
 		if (ghost != 0)
 		{
 			lives = stats->m_ghostLives;
@@ -697,11 +691,11 @@ void Race_GameTypeBattle::ResetRacers()
 		if (RaceHandler::m_pCurrentEvent->m_nameHash != HASH_BattleRace)
 		{
 			// planes fight a dogfight
-			m_useLaps = racer->m_driveMode == ::eDriveMode_Plane;
+			m_useLaps = racer->m_driveMode == eDriveMode_Plane;
 		}
 
-		racer->m_statusController.ClearStatus(::status_GameModeFlag);
-		racer->m_statusController.ClearStatus(::status_Immune);
+		racer->m_statusController.ClearStatus(status_GameModeFlag);
+		racer->m_statusController.ClearStatus(status_Immune);
 
 		RacerMarkers::RacerMarkerService* const markers =
 			static_cast<RacerMarkers::RacerMarkerService*>(racer->m_services.GetService(ServiceHash_RACERMARKERSERVICE));
@@ -782,7 +776,7 @@ void Race_GameTypeBattle::ModeUpdate(float dt)
 			continue;
 		}
 		float& timer = stats->m_surviveTime;
-		if ((racer->m_statusController.m_activeStatusMask & 0x2000000) == 0)
+		if ((racer->m_statusController.m_activeStatusMask & status_Ghost) == 0)
 		{
 			if (static_cast<char>(RaceHandler::GetIsFinished(i)) == 0)
 			{
@@ -812,7 +806,7 @@ void Race_GameTypeBattle::OnNetMessage_RaceModeEvent(int racer, int event, int v
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		Completed();
 		break;
 	case kModeEvent_CompletedDelay:
@@ -994,12 +988,12 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 	{
 		const char* const format = ::GetSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_ELIMINATED"));
 		GetPlayerName(player, name);
-		sprintf_s(text, 0x100, format != 0 ? format : "", name);
+		sprintf_s(text, sizeof(text), format != 0 ? format : "", name);
 		for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 		{
 			Racer* const other = RaceHandler::GetCar(i);
 			if (other == 0 || other->m_view == Racer::kNoView || !other->IsHumanControlled() ||
-				(other->m_statusController.m_activeStatusMask & ::status_Eliminated) != 0 || i == player)
+				(other->m_statusController.m_activeStatusMask & status_Eliminated) != 0 || i == player)
 			{
 				continue;
 			}
@@ -1022,12 +1016,12 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 			ExplodeRacer(racer);
 			SlowdownSeverity severity;
 			severity.m_value = SlowdownSeverity::kSeverity_Heavy;
-			WeaponObject::ApplyFullWeaponEffect(racer, ::status_SpinOut, severity);
-			racer->RequestRespot(RespotReason_Crashed, ::eDriveMode_Any, 0xFFFFFFFF);
+			WeaponObject::ApplyFullWeaponEffect(racer, status_SpinOut, severity);
+			racer->RequestRespot(RespotReason_Crashed, eDriveMode_Any, 0xFFFFFFFF);
 		}
 		else
 		{
-			PlayerEliminated(player, ::eFinishReason_Eliminated);
+			PlayerEliminated(player, eFinishReason_Eliminated);
 		}
 		break;
 	}
@@ -1043,17 +1037,17 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 		{
 			const Racer* const other = RaceHandler::GetCar(i);
 			if (other != 0 && other->m_pRacerStats != 0 &&
-				(other->m_statusController.m_activeStatusMask & (::status_Ghost | ::status_Eliminated)) != 0)
+				(other->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0)
 			{
 				++ghosts;
 			}
 		}
 		if (ghosts < RaceHandler::m_iNumActiveRacers - 1)
 		{
-			SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			const char* const format = scenes->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_GHOSTED"));
 			GetPlayerName(player, name);
-			sprintf_s(text, 0x100, format != 0 ? format : "", name);
+			sprintf_s(text, sizeof(text), format != 0 ? format : "", name);
 			ShowMessageText(text, g_Battle_LastManTextTime, -1, 0, 0, 1);
 		}
 		if (racer->m_view != Racer::kNoView)
@@ -1090,7 +1084,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 		else
 		{
 			hitter->HandleScoringMessage(HASH_Score_BattleHit, &victim, 1);
-			const unsigned int out = racer->m_statusController.m_activeStatusMask & ::status_Eliminated;
+			const unsigned int out = racer->m_statusController.m_activeStatusMask & status_Eliminated;
 			if (out == 0)
 			{
 				ShowMessageText(::GetSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_LIFE_LOST")),
@@ -1100,7 +1094,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 			{
 				const char* const format = ::GetSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_HIT"));
 				GetPlayerName(player, name);
-				sprintf_s(text, 0x100, format != 0 ? format : "", name);
+				sprintf_s(text, sizeof(text), format != 0 ? format : "", name);
 				ShowMessageText(text, g_Battle_HitTextTime, param, 0, 0, 1);
 				if (hitter->IsHumanControlled())
 				{
@@ -1108,7 +1102,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 				}
 			}
 		}
-		if ((hitter->m_statusController.m_activeStatusMask & ::status_Ghost) != 0)
+		if ((hitter->m_statusController.m_activeStatusMask & status_Ghost) != 0)
 		{
 			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_GM_Battle_LifeGhost"), 0, 0);
 		}
@@ -1120,10 +1114,10 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 	}
 	case kBattleEvent_Resurrected:
 	{
-		SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		const char* const format = scenes->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("BATTLE_RESURRECT"));
 		GetPlayerName(player, name);
-		sprintf_s(text, 0x100, format != 0 ? format : "", name);
+		sprintf_s(text, sizeof(text), format != 0 ? format : "", name);
 		ShowGlobalText(text, g_Battle_LastManTextTime, 0, 0);
 		Announcer::PlayAnnouncerShout(g_ResurrectHashes[racer->m_pRacerInfo->m_hash], 0, 1000, 2000);
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_GM_Battle_ReSpawn"), 0, 0);
@@ -1150,7 +1144,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 // 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeBattle::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 // 0x0078FAD0 folded on PC with Race_GameTypeCheckpointChallenge::Init

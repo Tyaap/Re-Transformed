@@ -1,26 +1,22 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Doppelganger.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
+#include "GameEffectVapourTrail.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "GameEffectsManager.inl"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "GameEffectsManager.h"
 #include "GameEffectParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
-#include <new>
-#include <stdio.h>
-#include <string.h>
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlModel/Common/SlModel.h"
 #include "SlSceneManager/Common/SlSceneModel.h"
 #include "SlRender/Common/SlMaterial2.h"
@@ -31,39 +27,54 @@
 #include "Libraries/Race/Source/ResourceManager.h"
 #include "SeResource/Common/SeFile.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-
 #include "Track.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlCore/Common/SlColour.h"
 #include "Libraries/Race/Source/Race_GameType_HotLap.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
 
 // The ghost racer's model: its three vehicle models (m_models) and its vapour trail (m_trail).
 // Hiding clears the models' visible flag and stops the trail.
 //
-// Assumed: the member names (m_position / m_matrix the kept transform, m_bumpMaterial /
-// m_flatMaterial the ghost materials with and without tangents).
-// Summoning a racer's ghost: its character scene (the racer file of the hash) gives the three
-// vehicle models ("%s_car.mb", "%s_plane.mb", "%s_boat.mb" of the racer's name): unparented
-// definition entities or animators whose names hold them are instanced, added to the track's
-// scene hidden, and the render thread gives them the ghost materials (CreateAssets_Task makes
-// them: the time attack hologram materials, with and without tangents, or the hologram model's
-// own as a fallback; SetModelVisuals_Task colours them and puts them on the models).
+// Guessed: the member names (m_position / m_matrix the kept transform, m_bumpMaterial / m_flatMaterial the ghost
+// materials with and without tangents). Summoning a racer's ghost: its character scene (the racer file of the hash)
+// gives the three vehicle models ("%s_car.mb", "%s_plane.mb", "%s_boat.mb" of the racer's name): unparented definition
+// entities or animators whose names hold them are instanced, added to the track's scene hidden, and the render thread
+// gives them the ghost materials (CreateAssets_Task makes them: the time attack hologram materials, with and without
+// tangents, or the hologram model's own as a fallback; SetModelVisuals_Task colours them and puts them on the models).
 // Exorcising lets the models go and puts their own materials back (CleanupAssets_Task).
 
 namespace
 {
 	const int kNumModels = 3;
+
+	// whether a material samples a normal map (a "gNormalTexture" binding among its first seven slots); name guessed
+	inline bool HasNormalMap(SlRenderContext& context, SlMaterial2* material)
+	{
+		for (unsigned int slot = 0; slot < 7; ++slot)
+		{
+			const SlResPtr<SlSampler> sampler = material->GetSampler(context, slot);
+			const bool normal = sampler.Get() != 0 && sampler->m_nameHash == SlStringIdHash<15>::Calc("gNormalTexture", kFnvOffsetBasis);
+			if (normal)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
 }
 
-float g_Doppelganger_GhostBrightness = 25.0f;                         // 0x00BB47B4 (25)
+float g_Doppelganger_GhostBrightness = 25.0f;  // 0x00BB47B4 (25)
 
 void Doppelganger::Hide()
 {
@@ -83,8 +94,8 @@ void Doppelganger::Hide()
 	}
 }
 
-// Update: a negative model index hides the doppelganger. Switching to another model puffs a smoke
-// effect (0x37C8A97F from the pool, on the new model, in the racer colour times 25, scale 3). The
+// a negative model index hides the doppelganger. Switching to another model puffs a smoke
+// effect (GameEffectHash_RC_Transform from the pool, on the new model, in the racer colour times 25, scale 3). The
 // three models take the transform; only the chosen one shows. The transform is kept (position,
 // matrix), and the trail is started when it is not emitting and follows the model.
 void Doppelganger::Update(SlSimdMath::SlMatrix4& transform, int model, unsigned int)
@@ -112,20 +123,14 @@ void Doppelganger::Update(SlSimdMath::SlMatrix4& transform, int model, unsigned 
 		}
 	}
 	m_model = model;
-	for (int i = 0; i < 3; ++i)
+	for (int i = 0; i < kNumModels; ++i)
 	{
 		SeInstanceTransformNode* const node = m_models[i];
 		if (node == 0)
 		{
 			continue;
 		}
-		SlSimdMath::CopyMatrix(node->m_local, m);
-		node->m_bLocalChanged = 1;
-		node->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-		}
+		node->SetLocalMatrix(m);
 		if (i == model)
 		{
 			node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
@@ -159,27 +164,6 @@ Doppelganger::Doppelganger()
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f)).Store(m_matrix.row[2]);
 	SlSimdMath::SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(m_matrix.row[3]);
 	m_pRacer = 0;
-}
-
-namespace
-{
-	// whether a material samples a normal map (a "gNormalTexture" binding among its first seven): a function of the
-	// original's (name guessed): RecurseSetMaterial_Task leaves the loop for a separate
-	// true path that releases the sampler, a return in line; CreateAssets_Task uses it too
-	// in line at both callers in the original, no out-of-line copy
-	inline bool HasNormalMap(SlRenderContext& context, SlMaterial2* material)
-	{
-		for (unsigned int slot = 0; slot < 7; ++slot)
-		{
-			const SlResPtr<SlSampler> sampler = material->GetSampler(context, slot);
-			const bool normal = sampler.Get() != 0 && sampler->m_nameHash == SlStringIdHash<15>::Calc("gNormalTexture", kFnvOffsetBasis);
-			if (normal)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
 }
 
 Doppelganger::~Doppelganger()
@@ -250,7 +234,7 @@ void Doppelganger::SetVisibility()
 	{
 		return;
 	}
-	for (int i = 0; i < 3; ++i)
+	for (int i = 0; i < kNumModels; ++i)
 	{
 		SeInstanceTransformNode* const model = m_models[i];
 		if (model != 0)
@@ -318,8 +302,7 @@ void Doppelganger::SetModelVisuals_Task(SlRenderContext& context, void*)
 	SlConstantBuffer* const bumpConstants = m_bumpMaterial.Get()->m_pConstantBuffers[2];
 	if (bumpConstants != 0)
 	{
-		bumpConstants->m_locked = 1;
-		float* const colour = bumpConstants->m_platform.Lock(context);
+		float* const colour = bumpConstants->Lock(context);
 		if (colour != 0)
 		{
 			colour[0] = r;
@@ -328,16 +311,11 @@ void Doppelganger::SetModelVisuals_Task(SlRenderContext& context, void*)
 			colour[3] = 1.0f;
 		}
 	}
-	SlConstantBuffer* const bumpUnlock = m_bumpMaterial.Get()->m_pConstantBuffers[2];
-	if (bumpUnlock != 0)
-	{
-		bumpUnlock->m_locked = 0;
-	}
+	m_bumpMaterial.Get()->UnlockConstants(2);
 	SlConstantBuffer* const flatConstants = m_flatMaterial.Get()->m_pConstantBuffers[2];
 	if (flatConstants != 0)
 	{
-		flatConstants->m_locked = 1;
-		float* const colour = flatConstants->m_platform.Lock(context);
+		float* const colour = flatConstants->Lock(context);
 		if (colour != 0)
 		{
 			colour[0] = r;
@@ -346,11 +324,7 @@ void Doppelganger::SetModelVisuals_Task(SlRenderContext& context, void*)
 			colour[3] = 1.0f;
 		}
 	}
-	SlConstantBuffer* const flatUnlock = m_flatMaterial.Get()->m_pConstantBuffers[2];
-	if (flatUnlock != 0)
-	{
-		flatUnlock->m_locked = 0;
-	}
+	m_flatMaterial.Get()->UnlockConstants(2);
 	for (unsigned int i = 0; i < 3; ++i)
 	{
 		SeInstanceTransformNode* const model = m_models[i];
@@ -369,7 +343,8 @@ void Doppelganger::CleanupAssets_Task(SlRenderContext& context, void*)
 		return;
 	}
 	const SlResPtr<SlMaterial2> simple =
-		SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<18>::Calc("sesimple.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<18>::Calc("sesimple.material", kFnvOffsetBasis),
+			SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	if (simple.Get() != 0)
 	{
 		for (unsigned int i = 0; i < 3; ++i)
@@ -388,7 +363,7 @@ void Doppelganger::CleanupAssets_Task(SlRenderContext& context, void*)
 
 void Doppelganger::Exorcise()
 {
-	for (int i = 0; i < 3; ++i)
+	for (int i = 0; i < kNumModels; ++i)
 	{
 		SeInstanceTransformNode* const model = m_models[i];
 		if (model != 0)

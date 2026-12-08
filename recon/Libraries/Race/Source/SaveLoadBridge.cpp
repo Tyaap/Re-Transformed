@@ -1,15 +1,12 @@
 // Installs the game's save and load callbacks in the memory card
 // manager (its show and hide message callbacks) and clears their user data.
-//
-// The two callbacks have no names or signatures in the
-// map (SaveLoadBridge_SaveCallback / LoadCallback are guesses by their order).
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "SaveLoadBridge.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 
-void SaveLoadBridge_SaveCallback(unsigned int id, void* user, void* error);     // 0x0072A210
-void SaveLoadBridge_LoadCallback(unsigned int id, void* user);     // 0x0072A270
+void SaveLoadBridge_SaveCallback(unsigned int id, void* user, void* error);  // 0x0072A210
+void SaveLoadBridge_LoadCallback(unsigned int id, void* user);  // 0x0072A270
 
 // the answer to a memory card dialog goes back to the memory card manager
 void SaveLoadBridge_OnDialogClosed(void*, int result)

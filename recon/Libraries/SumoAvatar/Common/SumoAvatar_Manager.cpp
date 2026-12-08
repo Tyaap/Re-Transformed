@@ -1,17 +1,14 @@
-// Note on the destructor: it destroys the SumoAvatarManager_Platform member object (the class has a single base, SeManagerBase,
-// so it is not a second base) and calls SeManagerBase::~SeManagerBase. Nothing else happens, so the source body is empty.
-// GetSE_RTTI / GetSE_RTTIPtr and OnRegisterAttributes are not defined here (the latter belongs to
+// Note on the destructor: it destroys the SumoAvatarManager_Platform member object (the class has a single base,
+// SeManagerBase, so it is not a second base) and calls SeManagerBase::~SeManagerBase. Nothing else happens, so the
+// source body is empty. GetSE_RTTI / GetSE_RTTIPtr and OnRegisterAttributes are not defined here (the latter belongs to
 // SumoAvatarManager_Attributes.cpp).
-// Identifiers that are not from the matched symbols are descriptive guesses: SumoAvatarManager::m_SE_RTTI (the SE_RTTI
-// object; most likely a static member of the class in the original), m_platform (the member), the kRtti_* offsets and
-// the RttiField helper.
 #include "SeCore/Common/SeRTTI.h"
-#include "Libraries/SumoAvatar/Common/SumoAvatarManager_Attributes.h"
+#include "SumoAvatarManager_Attributes.h"
 #include "Libraries/SumoAvatar/PcDx9/SumoAvatarManager_Platform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 
-SumoAvatarManager* SumoAvatarManager::ms_pSE_RTTI_SINGLETON;    // 0x00E9A440
+SumoAvatarManager* SumoAvatarManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A440
 
 SeManagerBase* SumoAvatarManager::GetManager() const
 {

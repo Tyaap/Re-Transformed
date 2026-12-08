@@ -1,15 +1,14 @@
 #pragma once
-// Hand-written. The engine's counted resource pointer (the console build SlResPtr<T>):
+// The engine's counted resource pointer:
 // - the resource keeps an interlocked count, its m_refCount;
 // - taking a reference is InterlockedIncrement on it;
 // - dropping the last one hands the resource to SlResPtrFree<T>: by default its destructor runs
 // and the memory goes back through the resource free hook; a resource freed
 // another way specialises it (the skeleton: the animation library's hook, SlSkeleton.h);
 // - assigning compares the two pointer slots first (assigning a pointer to itself does nothing).
-// Guessed: the interface, which is only what the reconstructed code needs, and SlResPtrFree. T must
-// be a complete type with an accessible destructor where Release is instantiated.
+// Guessed: the interface and SlResPtrFree. T must be a complete type with an accessible destructor where Release is
+// instantiated.
 #include "SlRender/Common/SlInterlocked.h"
-
 #include "SlRender/Common/SlRenderAllocator.h"
 
 // what happens to a resource when its last reference goes
@@ -55,7 +54,7 @@ public:
 		return *this;
 	}
 
-	// drops the reference (the "= 0" of the original)
+	// drops the reference
 	void Reset()
 	{
 		SlResPtr empty;

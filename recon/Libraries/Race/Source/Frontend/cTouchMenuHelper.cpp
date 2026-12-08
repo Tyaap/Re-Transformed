@@ -9,20 +9,16 @@
 #include "SlInput/Common/SlTouchPad_Platform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-
 #include "cMouseMenuHelper.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/DisplayListNode.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include <stdarg.h>
-#include <stdio.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
-
 #include "TouchArea.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "SeCore/Common/SeApp.h"
@@ -31,11 +27,13 @@
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "Libraries/Race/Source/SumoPlatformPlatform.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeWindow.h"
+#include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdarg.h>
+#include <stdio.h>
 
-SlSingleTouchTracker g_FrontEndTouchTracker;                       // 0x00BDFF98
-unsigned int g_MouseCursorSceneHash = Hash("CURSOR");                                         // 0x00BE0034
+SlSingleTouchTracker g_FrontEndTouchTracker;  // 0x00BDFF98
+unsigned int g_MouseCursorSceneHash = Hash("CURSOR");  // 0x00BE0034
 
 namespace
 {
@@ -154,7 +152,7 @@ void cTouchMenuHelper::Start()
 	if (m_pPad != 0)
 	{
 		// the pad's touch area is the whole screen (1000 x 1000)
-		m_pPad->SetTransform(0.0f, 0.0f, 1000.0f, 1000.0f, 0);
+		m_pPad->SetTransform(0.0f, 0.0f, static_cast<float>(kTouchRange), static_cast<float>(kTouchRange), 0);
 		SlInput::ms_uMasterPowerMask |= SlInput::kPower_Touch;
 		SlInput::RefreshPower();
 	}
@@ -175,10 +173,9 @@ void cTouchMenuHelper::Stop(bool powerDown)
 		SlInput::ms_uMasterPowerMask &= ~SlInput::kPower_Touch;
 		SlInput::RefreshPower();
 	}
-	SlSingleTouchTracker* const tracker = m_pTracker;
-	if (tracker != 0)
+	if (m_pTracker != 0)
 	{
-		tracker->Reset();
+		m_pTracker->Reset();
 	}
 	m_pAreas = 0;
 }
@@ -414,10 +411,6 @@ void cTouchMenuHelper::Update(bool force)
 	}
 	bool told = false;
 	TouchArea* everywhere = 0;
-	if (m_pAreas == 0)
-	{
-		return;
-	}
 	for (unsigned int i = 0; m_pAreas != 0 && i < m_pAreas->GetNumAreas(); ++i)
 	{
 		TouchArea* const area = m_pAreas->GetArea(i);
@@ -553,8 +546,7 @@ void cMouseCursor::PlayCursorAnim(int anim)
 	const unsigned int mode = cursor.m_anims[anim].m_mode;
 	if (start != 0 && end != 0)
 	{
-		SceneManager* const playScenes = ToolSceneManager();
-		playScenes->PlayObjectAnimByHash(cursor.m_object, start, start, end, PLAYBACK_LINEAR, mode != 1 ? 1 : -1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(cursor.m_object, start, start, end, PLAYBACK_LINEAR, mode != 1 ? 1 : -1, true);
 	}
 }
 
@@ -628,7 +620,7 @@ void cMouseMenuHelper::Stop()
 {
 	m_pAreas = 0;
 	m_pListener = 0;
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->SetCursor(::cMouseCursor::kCursor_Pointer, ::cMouseCursor::kPriority_Default);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->SetCursor(cMouseCursor::kCursor_Pointer, cMouseCursor::kPriority_Default);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->Hide();
 	m_hovering = 0;
 }
@@ -854,7 +846,7 @@ cMouseMenuHelper::~cMouseMenuHelper()
 {
 }
 
-// (an empty destructor: the area arrays' vector destructors call it)
+// (an empty destructor)
 TouchArea::~TouchArea()
 {
 }
@@ -935,17 +927,17 @@ void cMouseMenuHelper::Update(unsigned int force)
 	{
 		if (m_hovering != 0)
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->SetCursor(::cMouseCursor::kCursor_Hand, ::cMouseCursor::kPriority_Hover);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->SetCursor(cMouseCursor::kCursor_Hand, cMouseCursor::kPriority_Hover);
 		}
 		else
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->SetCursor(::cMouseCursor::kCursor_Pointer, ::cMouseCursor::kPriority_Default);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseCursor->SetCursor(cMouseCursor::kCursor_Pointer, cMouseCursor::kPriority_Default);
 		}
 	}
 	m_lastHeld = m_pMouse->GetChannelHeld(kMouseChannel);
 }
 
-// TouchArea::IsPointInside: an area with its own edges (option 0x40000000) takes the point through its first
+// an area with its own edges (option 0x40000000) takes the point through its first
 // transform and tests it against them; otherwise the area is its scene object, whose top-left and bottom-right
 // corners go through the scene's screen transform, and the object itself says whether the transformed point is on
 // it. The point's place across and down the area is written when asked for.
@@ -967,7 +959,7 @@ int TouchArea::IsPointInside(float x, float y, float* across, float* down)
 		}
 		return m_rect.m_left <= areaX && areaX <= m_rect.m_right && m_rect.m_top <= areaY && areaY <= m_rect.m_bottom;
 	}
-	const CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(m_rect.m_objectHash);
+	const CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(m_rect.m_objectHash);
 	if (object == 0)
 	{
 		return 0;
@@ -1055,12 +1047,11 @@ void cTouchAreaList::AddAreas(char* format, unsigned int firstId, unsigned int f
 {
 	char name[256];
 	const int numberOffset = static_cast<int>(firstNumber - firstId);
-	unsigned int added = 1;
 	for (unsigned int i = 0; i < count; ++i)
 	{
-		sprintf_s(name, 0x100, format, numberOffset + firstId);
+		sprintf_s(name, sizeof(name), format, numberOffset + firstId);
 		const unsigned int hash = Hash(name);
-		added &= AddArea(hash, firstId, static_cast<unsigned int>(kind), flags) ? 1 : 0;
+		AddArea(hash, firstId, static_cast<unsigned int>(kind), flags);
 		++firstId;
 	}
 }

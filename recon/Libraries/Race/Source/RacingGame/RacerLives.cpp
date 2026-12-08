@@ -10,36 +10,32 @@
 #include "WeaponObject_Rocket.h"
 #include "Libraries/Race/Source/World.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuickRand32.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlQuickRand32.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WeaponType.h"
-#include <math.h>
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-// The "lives" of a racer in the battle modes: the racer, the immunity time after losing a life, "enabled", the heart
-// models shown over the vehicle (pointers every 8 bytes, counted), the heart display timer, "panic enabled" and the
-// panic level used for the driver's animation. The lives themselves are a byte of the racer's race stats.
-// SeNode_OnFlagsChanged is the descriptive name used elsewhere in this reconstruction for the node flags.
-// Lives. The racer's stats hold the lives left and the team; the time of the status shown on losing a life, and the
-// time of taking damage. A hit by a team mate only counts when team damage is on; otherwise the shooter hears event
-// 0x0E362F4A (-1 friendly, 0 a hit, not for replay racers). A counted hit is sent on as racer event 0x100 (only by the
-// host online) with the attacker (the weapon's owner, else its racer). Losing the last life eliminates the racer
-// (event 0x80 when the modes do not eliminate or for kinds 7 / 9; else racer event 0x40 when a mode's word is set,
-// 0x20 otherwise).
+// The lives of a racer in the battle modes, kept in the racer's race stats. A hit by a team mate is not counted
+// when team damage is off; a locally controlled shooter then hears kEvent_Hit with -1 for it, and with 0 for
+// any other hit. A counted hit is sent on as eRacerEvent_LoseLife with the attacker (the weapon's last owner, else
+// its racer), by the host only in a network game. Losing the last life eliminates the racer: eRacerEvent_Eliminated
+// when the racer is AI or the modes do not eliminate, otherwise eRacerEvent_Ghost, or eRacerEvent_GhostHittable
+// when a mode is ghost hittable.
 
 namespace
 {
@@ -55,7 +51,7 @@ namespace
 	};
 }
 
-static unsigned int k_HEART_HASH = SlStringIdHash<80>::Calc("assets/default/gamemodes/scenes/heart_full_entity.mb:se_entity_heart_full.model", kFnvOffsetBasis);                                                // 0x00C4C108  the heart model
+static unsigned int k_HEART_HASH = SlStringIdHash<80>::Calc("assets/default/gamemodes/scenes/heart_full_entity.mb:se_entity_heart_full.model", kFnvOffsetBasis);  // 0x00C4C108  the heart model
 
 void RacerLives::Damage(float, WeaponObject* weapon, int attacker)
 {
@@ -98,13 +94,13 @@ void RacerLives::Damage(float, WeaponObject* weapon, int attacker)
 		{
 			return;
 		}
-		m_pRacer->SendNetMessage_RacerEvent(::eRacerEvent_LoseLife, attacker);
+		m_pRacer->SendNetMessage_RacerEvent(eRacerEvent_LoseLife, attacker);
 	}
 }
 
 void RacerLives::UpdatePanicStatus()
 {
-	static WeaponObject* incomingWeapons[8];                             // 0x00C4C09C
+	static WeaponObject* incomingWeapons[8];  // 0x00C4C09C
 	// on the last life the driver is always nervous
 	float panic = m_pRacer->m_pRacerStats->m_lives == 1 ? 0.8f : 0.0f;
 	m_panic = panic;
@@ -137,7 +133,7 @@ void RacerLives::UpdatePanicStatus()
 		}
 	}
 
-	// 1 at or below the near distance, 0 at or beyond the far one (mixed float/double literals as compiled)
+	// panic is 1 at 50 units from the nearest threat or closer, and falls to 0 at 150 units or beyond
 	const float closest = static_cast<float>(sqrt(closestSq));
 	float t = 0.0f;
 	if (closest > 150.0f)
@@ -175,10 +171,14 @@ void RacerLives::UpdatePanicStatus()
 		}
 
 		const SlSimdMath::SlVector4 d = SlSimdMath::SlVec(myPosition) - other->GetPhysPosition();
-		if (static_cast<float>(acos(SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(myHeading)).X() < -1.0f ? -1.0f : (SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(myHeading)).X() > 1.0f ? 1.0f : SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(myHeading)).X()))) < kThirtyDegrees)
+		if (static_cast<float>(acos(SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(myHeading)).X() < -1.0f ? -1.0f
+			: (SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(myHeading)).X() > 1.0f ? 1.0f
+			: SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(myHeading)).X()))) < kThirtyDegrees)
 		{
 			const SlSimdMath::SlVec otherHeading = SlSimdMath::SlVec(*static_cast<const SlSimdMath::SlVector4*>(other->GetPhysHeading()));
-			if (static_cast<float>(acos(SlSimdMath::Dot3(otherHeading, SlSimdMath::SlVec(myHeading)).X() < -1.0f ? -1.0f : (SlSimdMath::Dot3(otherHeading, SlSimdMath::SlVec(myHeading)).X() > 1.0f ? 1.0f : SlSimdMath::Dot3(otherHeading, SlSimdMath::SlVec(myHeading)).X()))) < kThirtyDegrees)
+			if (static_cast<float>(acos(SlSimdMath::Dot3(otherHeading, SlSimdMath::SlVec(myHeading)).X() < -1.0f ? -1.0f
+				: (SlSimdMath::Dot3(otherHeading, SlSimdMath::SlVec(myHeading)).X() > 1.0f ? 1.0f
+				: SlSimdMath::Dot3(otherHeading, SlSimdMath::SlVec(myHeading)).X()))) < kThirtyDegrees)
 			{
 				const float distanceSq = SlSimdMath::Dot3(SlSimdMath::SlVec(d), SlSimdMath::SlVec(d)).X();
 				if (distanceSq < closestSq)
@@ -268,8 +268,7 @@ void RacerLives::RemoveAllHearts()
 	}
 }
 
-// No racer and no hearts yet; it takes damage, the hearts are drawn at full size over every kind
-// of vehicle and the hearts ride 0.8 up the racer's up axis.
+// The defaults: no racer and no hearts yet, damage taken, the hearts riding 0.8 up the racer's up axis.
 RacerLives::RacerLives()
 {
 	m_pRacer = 0;
@@ -355,11 +354,8 @@ void RacerLives::HeartBeat::Update(float dt, float panic)
 	}
 }
 
-// InitialiseService: the height of each vehicle's collision (when it is a group shape: the top of its local box), the
-// hearts instanced under the racer's node where they are missing, every heart beat reset and all hearts hidden.
-// The hearts circle over the vehicle: each one scaled by its beat, half its size down, below the collision top of the
-// current kind of vehicle (+0.4), around a ring of radius 0.2 turned by the wobble, all carried up the racer's up axis
-// by m_heartsRise. They blink (at the 0.1 s flash rate) while the life-loss status or the heart timer runs.
+// Reads the height of each vehicle's collision (for a group shape, the top of its local box), instances the hearts
+// under the racer's node where they are missing, resets every heart beat and hides all hearts.
 void RacerLives::InitialiseService()
 {
 	if (m_pRacer == 0)
@@ -416,6 +412,9 @@ void RacerLives::InitialiseService()
 	RemoveAllHearts();
 }
 
+// The hearts circle over the vehicle: each one scaled by its beat, half its size down, below the collision top of the
+// current kind of vehicle (+0.4), around a ring of radius 0.2 turned by the wobble, all carried up the racer's up axis
+// by m_heartsRise. They blink (at the 0.1 s flash rate) while the life-loss status or the heart timer runs.
 void RacerLives::UpdateTransform()
 {
 	using namespace SlSimdMath;
@@ -429,15 +428,15 @@ void RacerLives::UpdateTransform()
 		return;
 	}
 	float height = m_carHeight;
-	if (m_pRacer->m_driveMode == ::eDriveMode_Boat)
+	if (m_pRacer->m_driveMode == eDriveMode_Boat)
 	{
 		height = m_boatHeight;
 	}
-	if (m_pRacer->m_driveMode == ::eDriveMode_Plane)
+	if (m_pRacer->m_driveMode == eDriveMode_Plane)
 	{
 		height = m_planeHeight;
 	}
-	const unsigned int blinking = m_pRacer->m_statusController.m_activeStatusMask & ::status_Immune;
+	const unsigned int blinking = m_pRacer->m_statusController.m_activeStatusMask & status_Immune;
 	unsigned int count = m_numHearts;
 	if (count >= lives)
 	{
@@ -463,7 +462,7 @@ void RacerLives::UpdateTransform()
 		SlVec(SlVec(world.r3) + SlVec::Splat(m_heartsRise) * SlVec(static_cast<SeInstanceTransformNode*>(m_pRacer->GetNode().Get())->m_local.row[1])).Store(&world.r3.X());
 
 		SeInstanceTransformNode* const heart = static_cast<SeInstanceTransformNode*>(m_hearts[i].Get());
-		// each row through the carrying matrix, summed (w + y) + (x + z) as compiled
+		// each row through the carrying matrix, summed (w + y) + (x + z)
 		const SlVec m0(world.r0), m1(world.r1), m2(world.r2), m3(world.r3);
 		heart->m_local.row[0] = (SplatW(r0) * m3 + SplatY(r0) * m1) + (SplatX(r0) * m0 + SplatZ(r0) * m2);
 		heart->m_local.row[1] = (SplatW(r1) * m3 + SplatY(r1) * m1) + (SplatX(r1) * m0 + SplatZ(r1) * m2);
@@ -534,7 +533,7 @@ void RacerLives::OnNetMessage_LoseLife()
 	}
 	if (m_lifeLossTime > 0.0f)
 	{
-		m_pRacer->m_statusController.SetStatus(::status_Immune, m_lifeLossTime);
+		m_pRacer->m_statusController.SetStatus(status_Immune, m_lifeLossTime);
 	}
 	if (--stats->m_lives == 0)
 	{
@@ -544,16 +543,16 @@ void RacerLives::OnNetMessage_LoseLife()
 		const int control = racer->m_control;
 		if (control == EControlType_AI || control == EControlType_RemoteAI || !eliminates)
 		{
-			RaceHandler::RaceEventInterface(racer->m_index, ::eRacerEvent_Eliminated, 0, 0);
+			RaceHandler::RaceEventInterface(racer->m_index, eRacerEvent_Eliminated, 0, 0);
 		}
 		else if (!((RaceHandler::m_pGameType != 0 && RaceHandler::m_pGameType->m_ghostHittable != 0) ||
 				(RaceHandler::m_pGameSecondaryType != 0 && RaceHandler::m_pGameSecondaryType->m_ghostHittable != 0)))
 		{
-			racer->OnNetMessage_RacerEvent(::eRacerEvent_Ghost, -1);
+			racer->OnNetMessage_RacerEvent(eRacerEvent_Ghost, -1);
 		}
 		else
 		{
-			racer->OnNetMessage_RacerEvent(::eRacerEvent_GhostHittable, -1);
+			racer->OnNetMessage_RacerEvent(eRacerEvent_GhostHittable, -1);
 		}
 	}
 	ShowHearts(stats->m_lives);

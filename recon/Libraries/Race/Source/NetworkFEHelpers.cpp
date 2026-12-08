@@ -1,13 +1,13 @@
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "GameDatabase.h"
 #include "PartyManager.h"
 #include "RaceNetPlay.h"
 #include "RaceNetworkManager.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SuMTRand.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetCharacter.h"
 #include "Libraries/SumoNet/SumoNet/NetEvents.h"
@@ -22,7 +22,6 @@
 #include "Libraries/SumoNet/SumoNet/SumoNetNotifications.h"
 #include "Libraries/SumoNet/SumoNet/NetPlay.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetTime.h"
-#include <vector>
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
@@ -31,16 +30,12 @@
 #include "RankedMatchSort.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetVoiceManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/GameStatePostResultsOnline.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "GameStatePostResultsOnline.h"
+#include "VehicleAudioTweaks.h"
+#include <vector>
 
-// The front end's view of the online match: thin wrappers over SumoNet's NetMatch (the
-// g_NetManager's current match) that answer "nothing" while there is no match or it is in an
-// error state.
-// The function names come from the matched symbol list (same order of functions, same behaviour).
-// NetManager::GetMatch and NetMatch's error code getter are read directly here.
-// ENetGameType is only forward declared (as a class) in the generated headers, so the game type
-// is passed as unsigned int.
+// The front end's view of the online match: thin wrappers over SumoNet's NetMatch (the g_NetManager's current match)
+// that answer "nothing" while there is no match or it is in an error state.
 
 namespace
 {
@@ -52,10 +47,7 @@ namespace
 
 // players, characters, votes and the lobby
 
-	// kept: the match when there is one and it is not in an error state. No copy on either platform (in line
-	// everywhere), but a site that tests the error again calls IsError twice on both, the second test of a
-	// function that already made it (Network_GetVote). SumoNet::NetManager::GetMatch
-	// is out of line, the same code as other getters.
+	// the match when there is one and it is not in an error state
 	SumoNet::NetMatch* GetUsableMatch()
 	{
 		SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
@@ -64,6 +56,82 @@ namespace
 			return 0;
 		}
 		return match;
+	}
+
+	// the peers the lobby lists: those in the lobby, and while a round runs those playing it
+	bool LobbyIncludePeer(SumoNet::NetMatchPeer* peer)
+	{
+		if (peer == 0)
+		{
+			return false;
+		}
+		if (peer->GetStatus() == SumoNet::NetMatchPeer::kStatus_Waiting)
+		{
+			return true;
+		}
+		if (Network_IsGameStarted() && peer->GetStatus() == SumoNet::NetMatchPeer::kStatus_Playing)
+		{
+			return true;
+		}
+		return false;
+	}
+
+	// the peer of the lobby's 'index'th player; 'index' becomes the player's index in the peer
+	SumoNet::NetMatchPeer* GetPeerFromLobbyIndex(unsigned int& index)
+	{
+		SumoNet::NetMatch* const match = GetUsableMatch();
+		if (match == 0)
+		{
+			return 0;
+		}
+		for (int i = 0; i < match->GetNumPeers(); ++i)
+		{
+			SumoNet::NetMatchPeer* const peer = match->GetPeer(i);
+			if (peer != 0 && LobbyIncludePeer(peer))
+			{
+				if (static_cast<int>(index) < peer->GetNumPlayers())
+				{
+					return peer;
+				}
+				index -= peer->GetNumPlayers();
+			}
+		}
+		return 0;
+	}
+
+	// The characters a network game offers: those with a network id that are no downloadable kind, not
+	// the Mii or the avatar, and available in the front end on this platform.
+	void Network_GetAllCharacters(std::vector<RacerInfo*>& characters)
+	{
+		const unsigned int mii = Hash("mii");
+		const unsigned int avatar = Hash("avatar");
+		for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
+		{
+			RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
+			if (racer != 0 && racer->m_networkId >= 0 && racer->m_dlcPack == 0 && racer->m_hash != mii && racer->m_hash != avatar
+				&& racer->m_availableInFrontEnd && racer->m_availableOnPc)
+			{
+				characters.push_back(racer);
+			}
+		}
+	}
+
+	// the match draws its characters from those.
+	void SetCharacterRoster(unsigned int maxComs)
+	{
+		SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
+		SumoNet::NetCharacter roster[64];
+		memset(roster, 0, sizeof(roster));
+		std::vector<RacerInfo*> characters;
+		Network_GetAllCharacters(characters);
+		unsigned int count = 0;
+		for (unsigned int i = 0; i < characters.size(); ++i)
+		{
+			roster[i].SetPlayerId(characters[i]->m_networkId);
+			++count;
+		}
+		match->SetCharRoster(roster, count, -1);
+		match->SetRosterMaxComs(maxComs);
 	}
 }
 
@@ -97,21 +165,13 @@ void Network_AddLocals(SumoNet::NetLocals& locals, unsigned char mask, bool lan)
 bool Network_IsJoinedGame()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
-	if (match != 0 && match->IsRunning())
-	{
-		return true;
-	}
-	return false;
+	return match != 0 && match->IsRunning();
 }
 
 bool Network_IsNetworkGame()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
-	if (match != 0 && match->IsInitialised())
-	{
-		return true;
-	}
-	return false;
+	return match != 0 && match->IsInitialised();
 }
 
 bool Network_IsError()
@@ -206,15 +266,15 @@ unsigned int Network_GetMatchmakingGameIndex()
 {
 	SumoNet::NetMatch* const match = GetUsableMatch();
 	const unsigned int type = match != 0 ? match->GetOptionsState()->GetMatchMode() : NetGameType_None;
-	unsigned int index = ::cASNProfile::kMatchmaking_Race;
+	unsigned int index = cASNProfile::kMatchmaking_Race;
 	switch (type)
 	{
 	case NetGameType_Race:
-		return ::cASNProfile::kMatchmaking_Race;
+		return cASNProfile::kMatchmaking_Race;
 	case NetGameType_Battle:
-		return ::cASNProfile::kMatchmaking_Battle;
+		return cASNProfile::kMatchmaking_Battle;
 	case NetGameType_LuckyDip:
-		return ::cASNProfile::kMatchmaking_LuckyDip;
+		return cASNProfile::kMatchmaking_LuckyDip;
 	}
 	return index;
 }
@@ -267,7 +327,7 @@ void Network_StartGameSearch(bool lan, unsigned char mask, const SumoNet::NetMat
 		kFilter_Any = 1,
 		kFilter_Options = 0x100,
 		kFilter_CountClear = 0xFFFC0700,
-		kFilter_Count = 0x400
+		kFilter_Count = 1024
 	};
 	SumoNet::NetMatchFilters filters;
 	SumoNet::NetLocals locals;
@@ -301,15 +361,10 @@ void Network_StartGameSearch(bool lan, unsigned char mask, const SumoNet::NetMat
 
 // The match search: done when there is no search or it is not searching; the matches found
 // sorted by the ranked weighting; their number; and the match idle (none busy or running).
-
 bool Network_IsNotSearching()
 {
 	const SumoNet::NetMatchSearch* const search = SumoNet::g_NetManager.GetMatchSearch();
-	if (search == 0 || !search->IsSearching())
-	{
-		return true;
-	}
-	return false;
+	return search == 0 || !search->IsSearching();
 }
 
 void Network_SortMatchesFound()
@@ -330,11 +385,7 @@ int Network_GetFoundNum()
 bool Network_IsMatchIdle()
 {
 	const SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
-	if (match != 0 && !match->IsBusy() && !match->IsRunning())
-	{
-		return true;
-	}
-	return false;
+	return match != 0 && !match->IsBusy() && !match->IsRunning();
 }
 
 // the peers in the round (only the playing ones once it started)
@@ -445,11 +496,7 @@ bool Network_IsRacerRanked(int index)
 			player = match->GetPlayer(id);
 		}
 	}
-	if (player != 0)
-	{
-		return true;
-	}
-	return false;
+	return player != 0;
 }
 
 bool Network_AmIHost()
@@ -462,7 +509,7 @@ bool Network_AmIHost()
 	return false;
 }
 
-// a client in a working match calls a match function that is empty on the PC, so nothing happens
+// a client in a working match calls a match function that is empty, so nothing happens
 void Network_ClientMatchNotify()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
@@ -964,7 +1011,7 @@ void Network_ShowFriendsUI()
 	SumoPlatform::GetInstance()->ShowUI(SumoPlatform::kUI_Friends, 0, 0);
 }
 
-// the platform overlay's invite page; the pad is not used on PC
+// the platform overlay's invite page; the pad is not used
 void Network_ShowInviteUI(unsigned int)
 {
 	SumoPlatform::GetInstance()->ShowUI(SumoPlatform::kUI_Invite, 0, 0);
@@ -1037,50 +1084,6 @@ int Network_GetRaceProgress()
 		}
 	}
 	return 0;
-}
-
-namespace
-{
-	// the peers the lobby lists: those in the lobby, and while a round runs those playing it
-	bool LobbyIncludePeer(SumoNet::NetMatchPeer* peer)
-	{
-		if (peer == 0)
-		{
-			return false;
-		}
-		if (peer->GetStatus() == SumoNet::NetMatchPeer::kStatus_Waiting)
-		{
-			return true;
-		}
-		if (Network_IsGameStarted() && peer->GetStatus() == SumoNet::NetMatchPeer::kStatus_Playing)
-		{
-			return true;
-		}
-		return false;
-	}
-
-	// the peer of the lobby's 'index'th player; 'index' becomes the player's index in the peer
-	SumoNet::NetMatchPeer* GetPeerFromLobbyIndex(unsigned int& index)
-	{
-		SumoNet::NetMatch* const match = GetUsableMatch();
-		if (match == 0)
-		{
-			return 0;
-		}
-		for (int i = 0; i < match->GetNumPeers(); ++i)
-		{
-			SumoNet::NetMatchPeer* const peer = match->GetPeer(i);
-			if (peer != 0 && LobbyIncludePeer(peer))
-			{
-				if (static_cast<int>(index) < peer->GetNumPlayers())
-				{
-					return peer;
-				}
-				index -= peer->GetNumPlayers();
-			}
-		}
-		return 0;
-	}
 }
 
 // the local pad of the lobby's 'index'th player, or -1 when it is not on this machine
@@ -1266,7 +1269,6 @@ unsigned char Network_GetGridPos(unsigned int index)
 }
 
 // The lobby's mute button: asks and changes the voice manager's mute state of a listed player.
-
 int Network_LobbyIsMuted(unsigned int index)
 {
 	SumoNet::NetMatchPeer* const peer = GetPeerFromLobbyIndex(index);
@@ -1369,8 +1371,7 @@ void Network_StartGameCountDown(unsigned int seconds)
 	}
 }
 
-// the voice chat asks whether a pad has just pressed or keeps its talk button (bit 0x200 of the
-// device's focus channel record)
+// the voice chat asks whether a pad has just pressed or keeps its right thumb button
 bool Network_IsTalkButtonDown(int pad)
 {
 	const int count = g_pInputDevices != 0 ? static_cast<int>(g_pInputDevices->size()) : 0;
@@ -1391,46 +1392,6 @@ bool Network_IsTalkButtonDown(int pad)
 void Network_InstallMatchCallbacks()
 {
 	SumoNet::g_NetManager.GetVoiceManager()->m_steamVoice.SetTalkCallbacks(&Network_IsPushToTalkOn, &Network_IsTalkButtonDown);
-}
-
-// The characters a network game offers: those with a network id that are no downloadable kind, not
-// the Mii or the avatar, and available in the front end on this platform.
-namespace
-{
-	// kept: an anonymous-namespace function of the original
-	void Network_GetAllCharacters(std::vector<RacerInfo*>& characters)
-	{
-		const unsigned int mii = Hash("mii");
-		const unsigned int avatar = Hash("avatar");
-		for (unsigned int i = 0; i < GameDatabase::m_uNumRacers; ++i)
-		{
-			RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
-			if (racer != 0 && racer->m_networkId >= 0 && racer->m_dlcPack == 0 && racer->m_hash != mii && racer->m_hash != avatar
-				&& racer->m_availableInFrontEnd && racer->m_availableOnPc)
-			{
-				characters.push_back(racer);
-			}
-		}
-	}
-
-	// the match draws its characters from those.
-	// kept: an anonymous-namespace function of the original
-	void SetCharacterRoster(unsigned int maxComs)
-	{
-		SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
-		SumoNet::NetCharacter roster[0x40];
-		memset(roster, 0, sizeof(roster));
-		std::vector<RacerInfo*> characters;
-		Network_GetAllCharacters(characters);
-		unsigned int count = 0;
-		for (unsigned int i = 0; i < characters.size(); ++i)
-		{
-			roster[i].SetPlayerId(characters[i]->m_networkId);
-			++count;
-		}
-		match->SetCharRoster(roster, count, -1);
-		match->SetRosterMaxComs(maxComs);
-	}
 }
 
 // The locals of the pads asked for host a new match: the options from the arguments (not ranked,

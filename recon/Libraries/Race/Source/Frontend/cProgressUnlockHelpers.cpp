@@ -1,10 +1,7 @@
-#include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
-
+#include "cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/CharacterXPInfo.h"
-
 #include "Libraries/Race/Source/Experience.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
-
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameManager.h"
@@ -13,26 +10,20 @@
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "Libraries/Race/Source/Race_GameType_HotLap.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/RacingGame/ScoringMoveService.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
-#include <stdio.h>
 #include "FeUnlock.h"
 #include "cASNProfile.h"
-
 #include "cGrandPrixSelect.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/GrandPrixTournament.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "WTBaseNodeInfo.h"
-#include <vector>
 #include "cCharacterSelectMulti.h"
 #include "cPartyPlayChooseNetType.h"
 #include "Libraries/Race/Source/GameInfo.h"
@@ -46,34 +37,31 @@
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/eDifficultyClass.h"
-#include "Libraries/Race/Source/Frontend/GPEventInfo.h"
+#include "GPEventInfo.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <vector>
 
-// Progress and unlock bookkeeping between the game and the front end. Things unlocked by the last
-// event are queued for the front end's "unlocked" pop-ups: records of 0xC bytes (kind hash, value,
-// extra), a list of pointers to them, and a read index.
-// Records of the data base are read raw.
-// GetGPTrophyCoinType returns a rank 0..12 for the best trophy of a grand prix (four difficulty words of
-// the record, 0 gold .. 2 bronze). The g_Unlock* names are descriptive; FeSetter is the matched symbol
-// of the list's count.
-// The XP of a race. A finishing position is worth the XP of the data base record "POS_<n>"
-// (GetPositionXPInfo); the bonus record (GetBonusXPInfo) adds per difficulty the XP of the grand prix,
-// single race and party play (front end modes 3, 6 and 1), the online XP (mode 5, where the positions
-// count from POS_11 for the last of the racers) and, in time attack (mode 4), the XP for beating the
-// track's four target times (mirrored; the racer's time is the game type's time, 0x14 bytes a racer).
-// The in-game XP is the racer's total trick score. All of it together is capped by the front end's maximum
-// (the exposed globals).
-// The goal text, the chapter trophy's coin, the party scores, the experience and its mods, and the
-// unlocks that follow a grand prix or a world tour event (a node's five links: a hash each, an extra
+// Progress and unlock bookkeeping between the game and the front end. Things unlocked by the last event are queued for
+// the front end's "unlocked" pop-ups: records of 0xC bytes (kind hash, value, extra), a list of pointers to them, and a
+// read index. GetGPTrophyCoinType returns a rank 0..12 for the best trophy of a grand prix (four difficulty words of
+// the record, 0 gold .. 2 bronze). The g_Unlock* names are descriptive; FeSetter is the matched symbol of the list's
+// count. The XP of a race. A finishing position is worth the XP of the data base record "POS_<n>" (GetPositionXPInfo);
+// the bonus record (GetBonusXPInfo) adds per difficulty the XP of the grand prix, single race and party play (front end
+// modes 3, 6 and 1), the online XP (mode 5, where the positions count from POS_11 for the last of the racers) and, in
+// time attack (mode 4), the XP for beating the track's four target times (mirrored; the racer's time is the game type's
+// time, 0x14 bytes a racer). The in-game XP is the racer's total trick score. All of it together is capped by the front
+// end's maximum (the exposed globals). The goal text, the chapter trophy's coin, the party scores, the experience and
+// its mods, and the unlocks that follow a grand prix or a world tour event (a node's five links: a hash each, an extra
 // word ("MIRRORED" for a mirror track, the mod of "MOD_SPECIAL") and the stars they need).
 
-FeUnlock* g_UnlockList[80];                  // 0x00C4E090
-FeUnlock g_UnlockRecords[40];                // 0x00C4E1D0
-unsigned int g_UnlockNumRecords;                                             // 0x00C4E3B0
-unsigned int g_Unlock_C4E3B4;                                                // 0x00C4E3B4
-unsigned int g_UnlockReadIndex;                                              // 0x00C4E3B8
-unsigned int g_InGameUnlockCount;                                            // 0x00C4E3BC
-unsigned int g_FeSetter;                                                     // 0x00C4E3C0
+FeUnlock* g_UnlockList[80];  // 0x00C4E090
+FeUnlock g_UnlockRecords[40];  // 0x00C4E1D0
+unsigned int g_UnlockNumRecords;  // 0x00C4E3B0
+unsigned int g_Unlock_C4E3B4;  // 0x00C4E3B4
+unsigned int g_UnlockReadIndex;  // 0x00C4E3B8
+unsigned int g_InGameUnlockCount;  // 0x00C4E3BC
+unsigned int g_FeSetter;  // 0x00C4E3C0
 
 namespace
 {
@@ -103,13 +91,13 @@ int cProgressUnlockHelpers::GetWorldTourXpPointsEarned(unsigned int)
 	{
 		switch (static_cast<int>(g_ASNProfile->m_difficulty))
 		{
-		case ::kClass_C:
+		case kClass_C:
 			return GameDatabase::GetBonusXPInfo()->m_bonusXP[4];
-		case ::kClass_B:
+		case kClass_B:
 			return GameDatabase::GetBonusXPInfo()->m_bonusXP[5];
-		case ::kClass_A:
+		case kClass_A:
 			return GameDatabase::GetBonusXPInfo()->m_bonusXP[6];
-		case ::kClass_AllStar:
+		case kClass_AllStar:
 			return GameDatabase::GetBonusXPInfo()->m_bonusXP[7];
 		}
 	}
@@ -132,17 +120,18 @@ int cProgressUnlockHelpers::GetGrandPrixSingleRacePartyPlayXpPointsEarned(unsign
 	}
 	switch (static_cast<int>(g_ASNProfile->m_difficulty))
 	{
-	case ::kClass_C:
+	case kClass_C:
 		return GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonus_Difficulty[0]] + position->m_positionBonus;
-	case ::kClass_B:
+	case kClass_B:
 		return GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonus_Difficulty[1]] + position->m_positionBonus;
-	case ::kClass_A:
+	case kClass_A:
 		return GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonus_Difficulty[2]] + position->m_positionBonus;
-	case ::kClass_AllStar:
+	case kClass_AllStar:
 		return GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonus_Difficulty[3]] + position->m_positionBonus;
 	}
 	return 0;
 }
+
 int cProgressUnlockHelpers::GetOnlineXpPointsEarned(unsigned int racer)
 {
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online)
@@ -158,8 +147,7 @@ int cProgressUnlockHelpers::GetOnlineXpPointsEarned(unsigned int racer)
 	return 0;
 }
 
-// the medal is the best of the four target times the racer beat (the bonus record is fetched
-// once more before the medal is looked at, as the PC code does)
+// the medal is the best of the four target times the racer beat
 int cProgressUnlockHelpers::GetTimeAttackXpPointsEarned(unsigned int racer)
 {
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode != eFrontEndMode_TimeAttack)
@@ -218,11 +206,11 @@ int cProgressUnlockHelpers::GetWorldTourPrimaryGoalValue(unsigned int difficulty
 	}
 	switch (difficulty)
 	{
-	case ::kClass_B:
+	case kClass_B:
 		return event->m_targetScoreB;
-	case ::kClass_A:
+	case kClass_A:
 		return event->m_targetScoreA;
-	case ::kClass_AllStar:
+	case kClass_AllStar:
 		return event->m_targetScoreAS;
 	default:
 		return event->m_targetScoreC;
@@ -242,11 +230,11 @@ char* cProgressUnlockHelpers::GetWorldTourPrimaryGoalString(unsigned int difficu
 	}
 	switch (difficulty)
 	{
-	case ::kClass_B:
+	case kClass_B:
 		return const_cast<char*>(event->m_targetTimeB);
-	case ::kClass_A:
+	case kClass_A:
 		return const_cast<char*>(event->m_targetTimeA);
-	case ::kClass_AllStar:
+	case kClass_AllStar:
 		return const_cast<char*>(event->m_targetTimeAS);
 	default:
 		return const_cast<char*>(event->m_targetTimeC);
@@ -272,15 +260,15 @@ char* cProgressUnlockHelpers::GetWorldTourPrimaryGoalText(unsigned int difficult
 	if (useText)
 	{
 		text = GetWorldTourPrimaryGoalString(difficulty);
-		scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	}
 	else
 	{
 		number = static_cast<unsigned int>(GetWorldTourPrimaryGoalValue(difficulty));
-		scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	}
-	// the front end fetched before the goal text (0x007FCAE5)
-	::cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
+	// the front end fetched before the goal text
+	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
 	char* const parsed = frontEnd->GoalParse(
 		scenes->GetTextString(Hash("GOAL_TEXT"), static_cast<unsigned int>(info->m_hDGoal)), useText, number, text);
 	if (parsed == 0)
@@ -601,19 +589,19 @@ void cProgressUnlockHelpers::UpdateOnlineStats()
 		const int position = RaceHandler::GetFinalPositionForRacer(i);
 		if (position == 0)
 		{
-			if (RaceHandler::GetFinishReason(i) == ::eFinishReason_Finished)
+			if (RaceHandler::GetFinishReason(i) == eFinishReason_Finished)
 			{
-				++g_ASNProfile->m_matchmakingStats[list][::cASNProfile::kOnlineStats_Wins];
+				++g_ASNProfile->m_matchmakingStats[list][cASNProfile::kOnlineStats_Wins];
 			}
 		}
 		else if (position >= 3)
 		{
 			break;
 		}
-		++g_ASNProfile->m_matchmakingStats[list][::cASNProfile::kOnlineStats_TopThree];
+		++g_ASNProfile->m_matchmakingStats[list][cASNProfile::kOnlineStats_TopThree];
 		break;
 	}
-	++g_ASNProfile->m_matchmakingStats[list][::cASNProfile::kOnlineStats_Games];
+	++g_ASNProfile->m_matchmakingStats[list][cASNProfile::kOnlineStats_Games];
 }
 
 // party play: each human's points for the finish (10 for the winner down to 1, then none), on
@@ -645,7 +633,8 @@ void cProgressUnlockHelpers::UpdatePartyPlayStats()
 	}
 	for (unsigned int racer = 0; racer < racers; ++racer)
 	{
-		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+			g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -656,7 +645,7 @@ void cProgressUnlockHelpers::UpdatePartyPlayStats()
 	}
 }
 
-// the racer's total trick score (a copy of its experience is reset first, as the PC code does)
+// the racer's total trick score
 int cProgressUnlockHelpers::GetInGameXpPointsEarned(unsigned int racer)
 {
 	Racer* const car = (RaceHandler::m_ppCar != 0 && static_cast<int>(racer) >= 0 && static_cast<int>(racer) < RaceHandler::m_iNumCarsInRace)
@@ -683,7 +672,7 @@ unsigned int cProgressUnlockHelpers::GetAllXpEarned(unsigned int racer)
 	total += GetOnlineXpPointsEarned(racer);
 	total += GetTimeAttackXpPointsEarned(racer);
 	total += GetInGameXpPointsEarned(racer);
-	const unsigned int maximum = static_cast<unsigned int>(::stFrontEndExposedGlobals::GetInstance()->m_fMaxEarnedXP);
+	const unsigned int maximum = static_cast<unsigned int>(stFrontEndExposedGlobals::GetInstance()->m_fMaxEarnedXP);
 	return total < maximum ? total : maximum;
 }
 
@@ -742,7 +731,7 @@ bool cProgressUnlockHelpers::UnlockSpecialMod(unsigned int mod, bool queuePopup,
 		RacerInfo* const racer = GameDatabase::GetRacerFromIndex(i);
 		if ((racer->m_dlcPack == 0 || racer->m_hash == Hash("alexkidd")) && racer->m_superMod == mod)
 		{
-			if ((racer->m_unlockedMods & 0x40) == 0)
+			if ((racer->m_unlockedMods & RacerInfo::kMod_Super) == 0)
 			{
 				// the AGES mod completing every character's set earns a sticker
 				if (mod == Hash("AGES") && RaceHandler::m_ppCar != 0 && static_cast<int>(i) >= 0 &&
@@ -754,7 +743,7 @@ bool cProgressUnlockHelpers::UnlockSpecialMod(unsigned int mod, bool queuePopup,
 				}
 				if (!testOnly)
 				{
-					racer->m_unlockedMods |= 0x40;
+					racer->m_unlockedMods |= RacerInfo::kMod_Super;
 				}
 				unlockedAny = true;
 			}
@@ -811,7 +800,8 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 	for (unsigned int racer = 0; racer < racers; ++racer)
 	{
 		const RacerInfo* const info = g_GameConfig.m_pRacerInfo[racer];
-		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+			g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -822,7 +812,7 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 		{
 			continue;
 		}
-		if (*selectedMod != 0 && RaceHandler::GetFinishReason(static_cast<int>(racer)) == 1 &&
+		if (*selectedMod != 0 && RaceHandler::GetFinishReason(static_cast<int>(racer)) == eFinishReason_Finished &&
 			RaceHandler::GetFinalPositionForRacer(static_cast<int>(racer)) == 0 && RaceHandler::GetCar(static_cast<int>(racer)) != 0 &&
 			RaceHandler::GetCar(static_cast<int>(racer))->m_pUser != 0)
 		{
@@ -835,12 +825,13 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 	{
 		thresholds[level] = static_cast<unsigned int>(GameDatabase::GetCharacterXPInfoByIndex(level + 1)->m_xp);
 	}
-	const unsigned int modBits[kModLevels] = { 2, 4, 8, 0x10, 0x20 };
+	const unsigned int modBits[kModLevels] = { RacerInfo::kMod_Challenge, RacerInfo::kMod_LevelUp1, RacerInfo::kMod_LevelUp2, RacerInfo::kMod_LevelUp3, RacerInfo::kMod_LevelUp4 };
 	for (unsigned int racer = 0; racer < racers; ++racer)
 	{
 		const RacerInfo* const info = g_GameConfig.m_pRacerInfo[racer];
 		const unsigned int index = GameDatabase::GetRacerIndex(info);
-		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+		if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+			g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 		{
 			continue;
 		}
@@ -866,16 +857,17 @@ void cProgressUnlockHelpers::AddXPPointsEarned()
 		}
 	}
 }
+
 void cProgressUnlockHelpers::SetCurrentGPPlayed()
 {
 	const unsigned int selected = cGrandPrixSelect::m_uiSelectedGP;
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	gps[selected]->m_played = true;
 }
 
 bool cProgressUnlockHelpers::UnlockGameMode(unsigned int mode, bool queuePopup, bool testOnly)
 {
-	const ::std::vector<EventInfo* > modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
+	const std::vector<EventInfo*> modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
 	const unsigned int count = modes.size();
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -893,8 +885,7 @@ bool cProgressUnlockHelpers::UnlockGameMode(unsigned int mode, bool queuePopup, 
 		}
 		if (queuePopup)
 		{
-			const unsigned int value = modes[i]->m_nameHash;
-			AddToUnlock(0, Hash("GAME_MODE"), value, 0);
+			AddToUnlock(0, Hash("GAME_MODE"), modes[i]->m_nameHash, 0);
 		}
 		return true;
 	}
@@ -903,7 +894,7 @@ bool cProgressUnlockHelpers::UnlockGameMode(unsigned int mode, bool queuePopup, 
 
 bool cProgressUnlockHelpers::UnlockCharacter(unsigned int character, bool queuePopup, bool testOnly)
 {
-	const ::std::vector<RacerInfo* > racers = FeGameDatabaseHelpers::GetAllCharacters(false, false);
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetAllCharacters(false, false);
 	const unsigned int count = racers.size();
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -921,8 +912,7 @@ bool cProgressUnlockHelpers::UnlockCharacter(unsigned int character, bool queueP
 		}
 		if (queuePopup)
 		{
-			const unsigned int value = racers[i]->m_hash;
-			AddToUnlock(1, Hash("CHARACTER"), value, 0);
+			AddToUnlock(1, Hash("CHARACTER"), racers[i]->m_hash, 0);
 		}
 		return true;
 	}
@@ -931,7 +921,7 @@ bool cProgressUnlockHelpers::UnlockCharacter(unsigned int character, bool queueP
 
 bool cProgressUnlockHelpers::UnlockTrack(unsigned int track, bool mirror, bool queuePopup, bool testOnly)
 {
-	const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllTracks();
+	const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllTracks();
 	const unsigned int count = tracks.size();
 	for (unsigned int i = 0; i < count; ++i)
 	{
@@ -951,8 +941,7 @@ bool cProgressUnlockHelpers::UnlockTrack(unsigned int track, bool mirror, bool q
 			}
 			if (queuePopup)
 			{
-				const unsigned int value = tracks[i]->m_nameHash;
-				AddToUnlock(0, Hash("MIRROR_TRACK"), value, 0);
+				AddToUnlock(0, Hash("MIRROR_TRACK"), tracks[i]->m_nameHash, 0);
 			}
 			return true;
 		}
@@ -968,8 +957,7 @@ bool cProgressUnlockHelpers::UnlockTrack(unsigned int track, bool mirror, bool q
 			}
 			if (queuePopup)
 			{
-				const unsigned int value = tracks[i]->m_nameHash;
-				AddToUnlock(0, Hash("TRACK"), value, 0);
+				AddToUnlock(0, Hash("TRACK"), tracks[i]->m_nameHash, 0);
 			}
 			return true;
 		}
@@ -1010,7 +998,7 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 	{
 		return;
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	if (GrandPrixTournament::m_CurrentRound != 4)
 	{
 		return;
@@ -1021,7 +1009,8 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 		for (int position = 0; position < g_GameConfig.m_numCars; ++position)
 		{
 			const unsigned int racer = GrandPrixTournament::GetRacerInPosition(static_cast<unsigned int>(position));
-			if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+			if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+				g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 			{
 				continue;
 			}
@@ -1068,7 +1057,8 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 		for (int position = 0; position < g_GameConfig.m_numCars; ++position)
 		{
 			const unsigned int racer = GrandPrixTournament::GetRacerInPosition(static_cast<unsigned int>(position));
-			if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
+			if (g_GameConfig.m_driverTypes[racer] == EControlType_AI || g_GameConfig.m_driverTypes[racer] == EControlType_RemoteAI ||
+				g_GameConfig.m_driverTypes[racer] == EControlType_Remote)
 			{
 				continue;
 			}
@@ -1099,11 +1089,10 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 bool cProgressUnlockHelpers::CheckWTUnlock(unsigned int link, unsigned int index, WTChapterInfo* chapterInfo, WTBaseNodeInfo node,
 	bool queuePopup, bool testOnly)
 {
-	WTChapterInfo* const chapter = chapterInfo;
-	const ::std::vector<WTChapterInfo* > chapters = FeGameDatabaseHelpers::GetAllWTChapters();
-	const ::std::vector<EventInfo* > modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
-	const ::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetAllCharacters(false, false);
-	const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllTracks();
+	const std::vector<WTChapterInfo*> chapters = FeGameDatabaseHelpers::GetAllWTChapters();
+	const std::vector<EventInfo*> modes = FeGameDatabaseHelpers::GetAllAvailableGameModes();
+	const std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAllCharacters(false, false);
+	const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllTracks();
 	for (unsigned int i = 0; i < chapters.size(); ++i)
 	{
 		WTChapterInfo* const other = chapters[i];
@@ -1126,9 +1115,9 @@ bool cProgressUnlockHelpers::CheckWTUnlock(unsigned int link, unsigned int index
 		}
 		return true;
 	}
-	for (unsigned int i = 0; i < chapter->m_numNodes; ++i)
+	for (unsigned int i = 0; i < chapterInfo->m_numNodes; ++i)
 	{
-		WTBaseNodeInfo* const other = &chapter->m_nodes[i];
+		WTBaseNodeInfo* const other = &chapterInfo->m_nodes[i];
 		if (other->m_nameHash != link || other->m_unlocked != 0)
 		{
 			continue;
@@ -1206,14 +1195,14 @@ bool cProgressUnlockHelpers::UnlockNextWorldTourItems(bool force, bool ignoreSta
 		}
 		if (testOnly)
 		{
-			if (CheckWTUnlock(hash, link, static_cast<WTChapterInfo*>(chapter), node, false, testOnly))
+			if (CheckWTUnlock(hash, link, chapter, node, false, testOnly))
 			{
 				return true;
 			}
 		}
 		else
 		{
-			CheckWTUnlock(hash, link, static_cast<WTChapterInfo*>(chapter), node, true, false);
+			CheckWTUnlock(hash, link, chapter, node, true, false);
 		}
 	}
 	return false;
@@ -1245,7 +1234,7 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 		{
 			return false;
 		}
-		if (CheckWTUnlock(hash, link, static_cast<WTChapterInfo*>(chapter), node, false, true))
+		if (CheckWTUnlock(hash, link, chapter, node, false, true))
 		{
 			return false;
 		}
@@ -1255,9 +1244,9 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 
 // The queued unlocks of one kind, in order: the front end's (world tour events, grand prix
 // chapters, characters) or the in-game ones (tracks and mirror tracks, game modes).
-::std::vector<FeUnlock* > cProgressUnlockHelpers::GetUnlockedWTEvents()
+std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedWTEvents()
 {
-	::std::vector<FeUnlock* > unlocks;
+	std::vector<FeUnlock*> unlocks;
 	for (unsigned int i = 0; i < g_FeSetter; ++i)
 	{
 		if (g_UnlockList[i]->m_kind == Hash("WT_EVENT"))
@@ -1268,9 +1257,9 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 	return unlocks;
 }
 
-::std::vector<FeUnlock* > cProgressUnlockHelpers::GetUnlockedGPChapters()
+std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGPChapters()
 {
-	::std::vector<FeUnlock* > unlocks;
+	std::vector<FeUnlock*> unlocks;
 	for (unsigned int i = 0; i < g_FeSetter; ++i)
 	{
 		if (g_UnlockList[i]->m_kind == Hash("GP_CHAPTER"))
@@ -1281,9 +1270,9 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 	return unlocks;
 }
 
-::std::vector<FeUnlock* > cProgressUnlockHelpers::GetUnlockedTracks()
+std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedTracks()
 {
-	::std::vector<FeUnlock* > unlocks;
+	std::vector<FeUnlock*> unlocks;
 	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
 	{
 		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("TRACK") || g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("MIRROR_TRACK"))
@@ -1294,9 +1283,9 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 	return unlocks;
 }
 
-::std::vector<FeUnlock* > cProgressUnlockHelpers::GetUnlockedGameModes()
+std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGameModes()
 {
-	::std::vector<FeUnlock* > unlocks;
+	std::vector<FeUnlock*> unlocks;
 	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
 	{
 		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("GAME_MODE"))
@@ -1307,9 +1296,9 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 	return unlocks;
 }
 
-::std::vector<FeUnlock* > cProgressUnlockHelpers::GetUnlockedCharacters()
+std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedCharacters()
 {
-	::std::vector<FeUnlock* > unlocks;
+	std::vector<FeUnlock*> unlocks;
 	for (unsigned int i = 0; i < g_FeSetter; ++i)
 	{
 		if (g_UnlockList[i]->m_kind == Hash("CHARACTER"))

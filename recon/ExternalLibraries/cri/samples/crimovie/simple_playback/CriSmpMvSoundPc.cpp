@@ -1,4 +1,3 @@
-// beside it in the image (decomp/_unsorted/sub_004D0000.cpp).
 // The CRI Movie sample sound output for the PC: an XAudio2 source voice fed by a thread.
 //
 // Names other than the class's are descriptive guesses, as
@@ -15,22 +14,22 @@ class _criheap_struct;
 
 extern "C"
 {
-	LONG g_criSmpMvSoundPc_Users;                                   // 0x00E9A9AC
-	IXAudio2* g_criSmpMvSoundPc_XAudio2;                            // 0x00E9A9B0
-	IXAudio2MasteringVoice* g_criSmpMvSoundPc_MasteringVoice;       // 0x00E9A9B4
-	_criheap_struct* g_criSmpMv_Heap;                             // 0x00E99918
+	LONG g_criSmpMvSoundPc_Users;  // 0x00E9A9AC
+	IXAudio2* g_criSmpMvSoundPc_XAudio2;  // 0x00E9A9B0
+	IXAudio2MasteringVoice* g_criSmpMvSoundPc_MasteringVoice;  // 0x00E9A9B4
+	_criheap_struct* g_criSmpMv_Heap;  // 0x00E99918
 	// the planes interleaved in the speaker order (front left / right, center, LFE, back left / right)
-	int g_criSmpMvSoundPc_ChannelMap[6] = { 0, 1, 4, 5, 2, 3 };                      // 0x00BC35E0
-	LONG g_criSmpMvSound_DeviceUsers;                               // 0x00E9A9B8
-	IXAudio2* g_criSmpMvSound_DeviceXAudio2;                        // 0x00E9A9BC
-	IXAudio2MasteringVoice* g_criSmpMvSound_DeviceVoice;            // 0x00E9A9C0
-	XAUDIO2_VOICE_DETAILS g_criSmpMvSound_DeviceDetails;            // 0x00E9A9C4
+	int g_criSmpMvSoundPc_ChannelMap[6] = { 0, 1, 4, 5, 2, 3 };  // 0x00BC35E0
+	LONG g_criSmpMvSound_DeviceUsers;  // 0x00E9A9B8
+	IXAudio2* g_criSmpMvSound_DeviceXAudio2;  // 0x00E9A9BC
+	IXAudio2MasteringVoice* g_criSmpMvSound_DeviceVoice;  // 0x00E9A9C0
+	XAUDIO2_VOICE_DETAILS g_criSmpMvSound_DeviceDetails;  // 0x00E9A9C4
 }
 
 unsigned int criSmpMvSoundPc_GetSamples(CriSmpMvSoundPc* self, float** planes);
+void criSmpMvSoundPc_Finalize();
 
-// an XAudio2 object, initialised: XAudio2.h's XAudio2Create(xaudio2, 0, XAUDIO2_DEFAULT_PROCESSOR), kept out of
-// line with its arguments folded in (the ids are its __uuidof copies, 0x00AB3D18 / 0x00AB3D28)
+// an XAudio2 object, created with CoCreateInstance and initialised; it is returned only when both succeed
 long criSmpMvSoundPc_CreateXAudio2(IXAudio2** xaudio2)
 {
 	IXAudio2* created;
@@ -66,7 +65,6 @@ int criSmpMvSoundPc_Initialize()
 {
 	if (InterlockedIncrement(&g_criSmpMvSoundPc_Users) == 1)
 	{
-		void criSmpMvSoundPc_Finalize();
 		if (FAILED(criSmpMvSoundPc_CreateXAudio2(&g_criSmpMvSoundPc_XAudio2)))
 		{
 			criSmpMvSoundPc_Finalize();
@@ -414,13 +412,13 @@ void criSmpMvSound_FinalizeDevice()
 	}
 }
 
-// 0x0045FC10 (folded on PC with the other "return 0" functions): the output takes 32-bit float PCM
+// 0x0045FC10: the output takes 32-bit float PCM
 int CriSmpMvSoundPc::GetPcmFormat()
 {
 	return kPcmFormat_Float32;
 }
 
-// 0x0079C370 (folded on PC with the other empty functions): the 16-bit PCM source is never used
+// 0x0079C370: the 16-bit PCM source is never used
 void CriSmpMvSoundPc::SetCallbackGetSint16PcmData(void*, void*)
 {
 }

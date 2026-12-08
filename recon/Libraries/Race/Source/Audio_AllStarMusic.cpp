@@ -1,5 +1,5 @@
 
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "AudioGameSyncs.h"
 #include "VehicleAudioInfo.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
@@ -7,21 +7,19 @@
 #include "ServiceList.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "World.h"
-
 #include "RacerAllStarPower.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/Audio_AllStarMusic.h"
-#include "Libraries/Race/Source/Audio_DynamicSoundBank.h"
+#include "Audio_AllStarMusic.h"
+#include "Audio_DynamicSoundBank.h"
 #include "GameDatabase.h"
-
 #include "SlCore/Common/SlStringT.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "ServiceHash.h"
+#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
+#include "VehicleAudioTweaks.h"
 #include <float.h>
 #include <math.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
@@ -34,7 +32,7 @@ namespace
 	};
 }
 
-float g_AudioAllStarMusic_DefaultTakeOverDistance = 500.0f;           // 0x00AB43D0
+float g_AudioAllStarMusic_DefaultTakeOverDistance = 500.0f;  // 0x00AB43D0
 
 // a bank that belongs to no racer and is not loaded
 AllStarSoundBank::AllStarSoundBank()
@@ -78,7 +76,7 @@ void AllStarSoundBanks::Reset()
 }
 
 // For each active racer whose car has racer info: its bank (the one at the racer's index) is
-// loaded while status 0x40 of the car is active and unloaded when it is not, if the bank belongs
+// loaded while the car's AllStar status is active and unloaded when it is not, if the bank belongs
 // to the car's racer info. The check runs ten times per racer, always on the same bank.
 void AllStarSoundBanks::Update()
 {
@@ -99,7 +97,7 @@ void AllStarSoundBanks::Update()
 			AllStarSoundBank& bank = m_banks[i];
 			if (bank.m_pRacerInfo == RaceHandler::GetCar(i)->m_pRacerInfo)
 			{
-				const int loaded = RaceHandler::GetCar(i)->m_statusController.m_activeStatusMask & 0x40;
+				const int loaded = RaceHandler::GetCar(i)->m_statusController.m_activeStatusMask & status_AllStar;
 				if (loaded != bank.m_loaded)
 				{
 					if (loaded != 0)
@@ -151,10 +149,10 @@ void AudioAllStarMusic::RequestStop(Racer* racer)
 		SlAudio_Wwise::SetState(AudioGameSyncs::GetGameState(AudioState_AllStarMusic_Character), none);
 		switch (leading->m_driveMode)
 		{
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_Plane);
 			break;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_Boat);
 			break;
 		default:
@@ -292,7 +290,6 @@ void AudioAllStarMusic::Update()
 		}
 		if (m_pMusicRacer != 0)
 		{
-			// The empty function called here is left out; its name is unknown.
 			return;
 		}
 		Racer* nearest = 0;
@@ -300,7 +297,7 @@ void AudioAllStarMusic::Update()
 		for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 		{
 			Racer* const other = RaceHandler::GetCar(i);
-			if ((other->m_statusController.m_activeStatusMask & 0x40) != 0)
+			if ((other->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 			{
 				float distance = RaceHandler::GetDistanceBetweenRacers(leader->m_index, other->m_index);
 				distance = distance > 0.0f ? distance : -distance;
@@ -337,7 +334,7 @@ void AudioAllStarMusic::Update()
 	{
 		RaceHandler::m_pWorld->m_pAudioManager->SetMusicState(AudioState_ALLSTAR);
 		const TrackInfo* const track = g_GameConfig.m_pTrack;
-		const OutputRouting routing = RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, 0x13);
+		const OutputRouting routing = RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, 19);
 		int seek = 0;
 		if (m_pMusicRacer->m_control == EControlType_AI || m_pMusicRacer->m_control == EControlType_RemoteAI ||
 			m_pMusicRacer->m_control == EControlType_Remote)

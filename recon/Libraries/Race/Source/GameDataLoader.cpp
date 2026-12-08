@@ -11,26 +11,24 @@
 #include "GameDatabase.h"
 #include "GameInfo.h"
 #include "Libraries/Navigation/Common/Source/NavUtils.h"
-
 #include "ResourceList.h"
 #include "ResourceManager.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlFile/Common/SlFile.h"
-
 #include "VehicleAudioInfo.h"
 #include "GameEventTypeHashes.h"
 #include "sGameFile.h"
-#include <string.h>
 #include "ResourceName.h"
-#include <list>
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "GameModeInformation.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Race_GameType_HotLap.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
+#include <list>
 #include <new>
 #include <stdlib.h>
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/Race_GameType_HotLap.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // the race user interface scenes every race loads
 sGameFile g_GameDataLoader_GameResourceTable[6] =
@@ -41,7 +39,7 @@ sGameFile g_GameDataLoader_GameResourceTable[6] =
 	{ ::eResourceType_SumoTool, "ui\\frontend\\hud_elements\\hud_elements" },
 	{ ::eResourceType_SumoTool, "ui\\frontend\\ScoringMovesText\\ScoringMovesText" },
 	{ ::eResourceType_None, "" },
-};    // 0x00B78EC0
+};  // 0x00B78EC0
 // the audio banks every race loads
 sGameFile g_GameDataLoader_AudioResourceTable[5] =
 {
@@ -50,36 +48,36 @@ sGameFile g_GameDataLoader_AudioResourceTable[5] =
 	{ ::eResourceType_SoundBank, "ASN_Global_Vehicles.bnk" },
 	{ ::eResourceType_SoundBank, "AS_Global.bnk" },
 	{ ::eResourceType_None, "" },
-};    // 0x00B78FB0
+};  // 0x00B78FB0
 // the weapon assets (when their folders exist)
 sGameFile g_GameDataLoader_WeaponResourceTable[3] =
 {
 	{ ::eResourceType_SumoEngine, "weapons\\weapons" },
 	{ ::eResourceType_SumoEngine, "genericfx\\genericfx" },
 	{ ::eResourceType_None, "" },
-};    // 0x00B79078
-ResourceList GameDataLoader::s_GameResources;            // 0x00BD6DF8
-ResourceList GameDataLoader::s_CarResources;             // 0x00BD6DFC
-ResourceList GameDataLoader::s_TrackResources;           // 0x00BD6E00
-ResourceList GameDataLoader::s_CharacterIconResources;   // 0x00BD6E04
-ResourceList GameDataLoader::s_AudioResources;           // 0x00BD6E08
-ResourceList GameDataLoader::s_NavResources;             // 0x00BD6E0C
+};  // 0x00B79078
+ResourceList GameDataLoader::s_GameResources;  // 0x00BD6DF8
+ResourceList GameDataLoader::s_CarResources;  // 0x00BD6DFC
+ResourceList GameDataLoader::s_TrackResources;  // 0x00BD6E00
+ResourceList GameDataLoader::s_CharacterIconResources;  // 0x00BD6E04
+ResourceList GameDataLoader::s_AudioResources;  // 0x00BD6E08
+ResourceList GameDataLoader::s_NavResources;  // 0x00BD6E0C
 // the loaders that gather their resources once the level's own are in (DynamicGameLoader.inl)
-std::list<DynamicGameLoader*> GameDataLoader::m_GatherDynamicResourceList;           // 0x00BD6E10
-ResourceList GameDataLoader::s_DynamicResources;         // 0x00BD6E1C
-ResourceList GameDataLoader::s_DynamicUIResources;       // 0x00BD6E20
-SlStringT<char> GameDataLoader::m_TrackPath;             // 0x00BD6E24
-SlStringT<char> GameDataLoader::m_GameModePath;              // 0x00BD6E44
-SlStringT<char> GameDataLoader::m_NavData;               // 0x00BD6E64
-ResourceName GameDataLoader::m_carPath[100][4];     // 0x00BD6E88
-int GameDataLoader::m_bLoadingDynamicResources;                                       // 0x00BD6DB0
-int GameDataLoader::m_bUsingFinalLevels;                                          // 0x00BD6DB4
+std::list<DynamicGameLoader*> GameDataLoader::m_GatherDynamicResourceList;  // 0x00BD6E10
+ResourceList GameDataLoader::s_DynamicResources;  // 0x00BD6E1C
+ResourceList GameDataLoader::s_DynamicUIResources;  // 0x00BD6E20
+SlStringT<char> GameDataLoader::m_TrackPath;  // 0x00BD6E24
+SlStringT<char> GameDataLoader::m_GameModePath;  // 0x00BD6E44
+SlStringT<char> GameDataLoader::m_NavData;  // 0x00BD6E64
+ResourceName GameDataLoader::m_carPath[100][4];  // 0x00BD6E88
+int GameDataLoader::m_bLoadingDynamicResources;  // 0x00BD6DB0
+int GameDataLoader::m_bUsingFinalLevels;  // 0x00BD6DB4
 
-ResourceName GameDataLoader::m_animPath[100][4];    // 0x00BDA088
+ResourceName GameDataLoader::m_animPath[100][4];  // 0x00BDA088
 
-ResourceName GameDataLoader::m_DriverPath[100];         // 0x00BDD288
+ResourceName GameDataLoader::m_DriverPath[100];  // 0x00BDD288
 
-ResourceName GameDataLoader::m_transformEffectPath[100];       // 0x00BDDF08
+ResourceName GameDataLoader::m_transformEffectPath[100];  // 0x00BDDF08
 
 namespace
 {
@@ -114,7 +112,7 @@ void GameDataLoader::LoadTransformEffect(RacerInfo* racer, int index)
 		SlStringT<char>& name = m_transformEffectPath[index].name;
 		name = "GenericFx\\";
 		name += racer->m_pTransformEffect;
-		s_CarResources.AddResource(name, ::eResourceType_SumoEngine, false);
+		s_CarResources.AddResource(name, eResourceType_SumoEngine, false);
 	}
 }
 
@@ -151,12 +149,12 @@ void GameDataLoader::UnloadGameResources()
 	Reset();
 }
 
-void GameDataLoader::AddDynamicResource(const char* name, ::eResourceType type)
+void GameDataLoader::AddDynamicResource(const char* name, eResourceType type)
 {
 	s_DynamicResources.AddResource(SlStringT<char>(name), type, false);
 }
 
-void GameDataLoader::AddDynamicUIResource(const char* name, ::eResourceType type)
+void GameDataLoader::AddDynamicUIResource(const char* name, eResourceType type)
 {
 	s_DynamicUIResources.AddResource(SlStringT<char>(name), type, false);
 }
@@ -169,7 +167,7 @@ void GameDataLoader::CreateVehicleAudioSet(RacerInfo*, int, const char* bank)
 	}
 	SlStringT<char> file(bank);
 	file += ".bnk";
-	s_AudioResources.AddResource(file, ::eResourceType_SoundBank, false);
+	s_AudioResources.AddResource(file, eResourceType_SoundBank, false);
 }
 
 // a local racer gets the full engine set, a remote / computer one the light one
@@ -178,7 +176,8 @@ void GameDataLoader::LoadVehicleAudio(RacerInfo* racer, int index)
 	const CharacterVOInfo* const voice = GameDatabase::GetCharacterVO(racer->m_hash);
 	const VehicleAudioInfo* const audio = GameDatabase::GetVehicleAudio(racer->m_hash);
 	int local = 1;
-	if (g_GameConfig.m_driverTypes[index] == EControlType_AI || g_GameConfig.m_driverTypes[index] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[index] == EControlType_Remote)
+	if (g_GameConfig.m_driverTypes[index] == EControlType_AI || g_GameConfig.m_driverTypes[index] == EControlType_RemoteAI ||
+		g_GameConfig.m_driverTypes[index] == EControlType_Remote)
 	{
 		local = 0;
 	}
@@ -263,7 +262,7 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 	}
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
 	{
-		s_TrackResources.AddResource(m_TrackPath, ::eResourceType_SumoEngine, false);
+		s_TrackResources.AddResource(m_TrackPath, eResourceType_SumoEngine, false);
 	}
 
 	SlStringT<char> trackBank(track->m_pSoundBank);
@@ -325,7 +324,7 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 		modeFile += ".Spc";
 		if (ResourceManager::FileExists(modeFile))
 		{
-			s_TrackResources.AddResource(m_GameModePath, ::eResourceType_SumoEngine, false);
+			s_TrackResources.AddResource(m_GameModePath, eResourceType_SumoEngine, false);
 		}
 	}
 
@@ -357,7 +356,7 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 		assetsFile += ".Spc";
 		if (ResourceManager::FileExists(assetsFile))
 		{
-			s_TrackResources.AddResource(m_GameModePath, ::eResourceType_SumoEngine, false);
+			s_TrackResources.AddResource(m_GameModePath, eResourceType_SumoEngine, false);
 		}
 	}
 }
@@ -387,7 +386,7 @@ void GameDataLoader::LoadCharacterFromOneFile(int index, RacerInfo* racer, bool 
 		MakeCharacterFilename(SlStringT<char>("characters\\"), racer, file);
 	}
 	m_DriverPath[index].name = file;
-	s_CarResources.AddResource(file, ::eResourceType_SumoEngine, false);
+	s_CarResources.AddResource(file, eResourceType_SumoEngine, false);
 	LoadVehicleAudio(racer, index);
 	LoadTransformEffect(racer, index);
 }
@@ -421,13 +420,13 @@ int GameDataLoader::IsLoadingFinished()
 }
 
 // adds every entry of a resource table until a zero type (to the game resources when no list is given)
-void GameDataLoader::AddGameResources(::sGameFile* table, ResourceList* list)
+void GameDataLoader::AddGameResources(sGameFile* table, ResourceList* list)
 {
 	if (list == 0)
 	{
 		list = &s_GameResources;
 	}
-	for (unsigned int i = 0; table[i].m_type != ::eResourceType_None; ++i)
+	for (unsigned int i = 0; table[i].m_type != eResourceType_None; ++i)
 	{
 		list->AddResource(table[i].m_name.m_text, table[i].m_type, false);
 	}
@@ -452,11 +451,13 @@ void GameDataLoader::LoadGameResources()
 	{
 		if (g_GameConfig.m_pRacerInfo[i]->m_hash == Hash("avatar"))
 		{
-			if (!(g_GameConfig.m_driverTypes[i] == EControlType_AI || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[i] == EControlType_Remote))
+			if (!(g_GameConfig.m_driverTypes[i] == EControlType_AI || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
+				g_GameConfig.m_driverTypes[i] == EControlType_Remote))
 			{
 				localAvatar = true;
 			}
-			else if (g_GameConfig.m_driverTypes[i] == EControlType_Remote || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI || g_GameConfig.m_driverTypes[i] == EControlType_AI)
+			else if (g_GameConfig.m_driverTypes[i] == EControlType_Remote || g_GameConfig.m_driverTypes[i] == EControlType_RemoteAI ||
+				g_GameConfig.m_driverTypes[i] == EControlType_AI)
 			{
 				remoteAvatar = true;
 			}

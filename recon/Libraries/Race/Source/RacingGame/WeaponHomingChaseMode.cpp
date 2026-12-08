@@ -3,18 +3,17 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponHomingChaseMode.h"
 #include "WeaponObject.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
 #include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 
@@ -24,7 +23,7 @@ namespace
 	const double kPerHour = 0.00027777778f;
 }
 
-extern const SlSimdMath::SlVector4 g_SlVector4_ZAxis(0.0f, 0.0f, 1.0f, 0.0f);                    // 0x00AA27B0 (0, 0, 1, 0)
+extern const SlSimdMath::SlVector4 g_SlVector4_ZAxis(0.0f, 0.0f, 1.0f, 0.0f);  // 0x00AA27B0 (0, 0, 1, 0)
 
 // The default tuning, before the XML is read.
 WeaponSetupChaseMode::WeaponSetupChaseMode()
@@ -47,12 +46,9 @@ WeaponSetupChaseMode::WeaponSetupChaseMode()
 	m_targetFOVMaxDistance = 10.0f;
 }
 
-// The homing weapons' chase mode: WeaponSetupChaseMode::Serialise saves the tuning under
-// a caller supplied prefix ("<Prefix>_ChaseActivationRange", "..._ChaseTargetSpeedMod", the speed,
-// acceleration, yaw turn and turn deceleration values, ...); the runtime part follows below.
-// The generated classes have no member names for these
-// values, so they are reached by offset (At); the XML names are the original strings.
-
+// The homing weapons' chase mode: WeaponSetupChaseMode::Serialise saves the tuning under a caller supplied prefix
+// ("<Prefix>_ChaseActivationRange", "..._ChaseTargetSpeedMod", the speed, acceleration, yaw turn and turn deceleration
+// values, ...); the runtime part follows below.
 void WeaponSetupChaseMode::Serialise(char* name, SlXMLAttribute* parent, unsigned int flags)
 {
 	char key[256];
@@ -90,7 +86,7 @@ void WeaponSetupChaseMode::Serialise(char* name, SlXMLAttribute* parent, unsigne
 	SlXML::AccessF32(parent, key, &m_targetFOVMaxDistance, flags, 0.0f, 100.0f, 0.0001f);
 }
 
-// the field of view test starts again (a member, no PC copy)
+// the field of view test starts again
 void WeaponHomingChaseMode::ResetFOVTest()
 {
 	m_seenInFOV = 0;
@@ -119,7 +115,7 @@ SlSimdMath::SlVector4 WeaponHomingChaseMode::CalcTurnBraking(float dt)
 		fade = _mm_sub_ps(one, _mm_div_ps(activeTime, maxTime));
 	}
 	const float scale = static_cast<float>(-(_mm_cvtss_f32(braking) * static_cast<double>(kMphToMetresPerSecond) * kPerHour * dt));
-	return SlSimdMath::SlVec(_mm_mul_ps(_mm_set_ss(scale), fade));
+	return SlVec(_mm_mul_ps(_mm_set_ss(scale), fade));
 }
 
 // a point in the weapon's space is in view when it is not beyond the view distance (z) and lies
@@ -194,7 +190,7 @@ void WeaponHomingChaseMode::UpdateVelocity(float dt)
 	const SlVec accelerate(_mm_set_ss(static_cast<float>(m_setup.m_accn * static_cast<double>(kMphToMetresPerSecond) * kPerHour * dt)));
 	const SlVec decelerate(_mm_set_ss(static_cast<float>(-(m_setup.m_dccn * static_cast<double>(kMphToMetresPerSecond) * kPerHour * dt))));
 	const SlVec speedMod(_mm_set_ss(m_setup.m_targetSpeedMod));
-	(SplatX(speedMod) * SlSimdMath::SlVec(m_pTarget->GetLinVelocity())).Store(m_targetStep);
+	(SplatX(speedMod) * SlVec(m_pTarget->GetLinVelocity())).Store(m_targetStep);
 	(SlVec::Splat(dt) * SlVec(m_targetStep)).Store(m_targetStep);
 	const SlVec targetSpeed = Sqrt(LengthSq3(SlVec(m_targetStep)));
 	const SlVec speed = Sqrt(LengthSq3(SlVec(m_velocity)));
@@ -209,7 +205,7 @@ void WeaponHomingChaseMode::UpdateVelocity(float dt)
 	SlVec newSpeed = speed;
 	if (m_turnBraking != 0)
 	{
-		newSpeed = SlSimdMath::SlVec(CalcTurnBraking(dt)) + speed;
+		newSpeed = SlVec(CalcTurnBraking(dt)) + speed;
 	}
 	else
 	{
@@ -378,7 +374,7 @@ void WeaponHomingChaseMode::UpdateActiveState(float dt, unsigned int& lost)
 	UpdateSteering(dt);
 }
 
-// the chase starts once the target is within the activation range ahead (CalcDistToTarget); a target
+// the chase starts once the target is within the activation range ahead; a target
 // behind the weapon that was never seen is dropped
 void WeaponHomingChaseMode::UpdateActivation(float, unsigned int& lost)
 {

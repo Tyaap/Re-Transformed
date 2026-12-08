@@ -1,12 +1,9 @@
 // The world tour warp gate: when it finishes, the selected chapter moves on (or back) and the
 // event selection opens on the first open node of the next chapter (or on the forward warp gate
 // of the previous one).
-//
-// Members are read raw.
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "cWarpGate.h"
 #include "cWorldTourSelectEvent.h"
-
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "cWorldTourChapterSelect.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
@@ -48,7 +45,7 @@ void cWarpGate::Finish()
 			}
 		}
 	}
-	::cWorldTourSelectEvent* const events = new ::cWorldTourSelectEvent();
+	cWorldTourSelectEvent* const events = new cWorldTourSelectEvent();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cWorldTourSelectEvent", events, 3);
 }
 

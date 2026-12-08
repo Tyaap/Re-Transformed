@@ -1,7 +1,7 @@
 #pragma once
 // The rankings of a ranked match: the local players read from the boards, then the table of teams
 // kept for writing them back. No RTTI.
-#include "Libraries/SumoNet/SumoNet/NetBoardsReadLocals.h"
+#include "NetBoardsReadLocals.h"
 #include "Player.h"
 #include "NetLocals.h"
 #include "NetMatch.h"
@@ -30,10 +30,10 @@ public:
 	// a team (0x140 bytes) of one player
 	struct Team
 	{
-		unsigned short m_unknown0;  // +0x00
-		short m_place;  // +0x02 its index in the order table
-		unsigned int m_unknown4;  // +0x04
-		SumoNet::NetBoardsRankingsWrite::Player m_players[1];  // +0x08
+		unsigned short m_unknown0; // +0x00
+		short m_place; // +0x02 its index in the order table
+		unsigned int m_unknown4; // +0x04
+		SumoNet::NetBoardsRankingsWrite::Player m_players[1]; // +0x08
 	};
 
 	NetBoardsRankings();  // 0x004791D0
@@ -52,18 +52,18 @@ public:
 		m_state = 0;
 	}
 
-	int m_state;  // +0x00
-	SumoNet::NetMatch* m_pMatch;  // +0x04
-	NetBoardsRankingsData* m_pData;  // +0x08
-	int m_mode;  // +0x0C 1 once started (the only mode)
-	int m_readIndex;  // +0x10
-	int m_unknown14;  // +0x14
-	SumoNet::NetLocals m_locals;  // +0x18
-	SumoNet::NetBoardsReadLocals m_readUser;  // +0x120
-	Team m_teams[10];  // +0x220
-	unsigned char m_orderFinished;  // +0xEA0
-	unsigned char m_unknownEA1[7];  // +0xEA1
-	unsigned int m_orderFlags;  // +0xEA8
-	unsigned char m_order[10];  // +0xEAC team indices, best first
-	unsigned char m_unknownEB6[2];  // +0xEB6
+	int m_state; // +0x00
+	SumoNet::NetMatch* m_pMatch; // +0x04
+	NetBoardsRankingsData* m_pData; // +0x08
+	int m_mode; // +0x0C 1 once started (the only mode)
+	int m_readIndex; // +0x10
+	int m_unknown14; // +0x14
+	SumoNet::NetLocals m_locals; // +0x18
+	SumoNet::NetBoardsReadLocals m_readUser; // +0x120
+	Team m_teams[10]; // +0x220
+	unsigned char m_orderFinished; // +0xEA0
+	unsigned char m_unknownEA1[7]; // +0xEA1
+	unsigned int m_orderFlags; // +0xEA8
+	unsigned char m_order[10]; // +0xEAC team indices, best first
+	unsigned char m_unknownEB6[2]; // +0xEB6
 };

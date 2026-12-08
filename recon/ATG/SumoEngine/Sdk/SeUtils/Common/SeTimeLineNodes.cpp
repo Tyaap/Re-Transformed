@@ -1,38 +1,29 @@
-#include <new>
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimation.h"
+#include "SlAnimation/Common/SlAnimation.h"
 #include "TimeLineEventMessage.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-
-#include "SeUtils/Common/SeTimeLineNodes.h"
+#include "SeTimeLineNodes.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeTimeLineManager.h"
 #include "SeDefinitionTimelineNode.h"
-#include "SeUtils/Common/SeTimeLineFlowControlEvents.h"
+#include "SeTimeLineFlowControlEvents.h"
+#include <new>
 
-// A timeline event: whether it fired, its window (activation and duration), the timeline it
-// follows (the nearest timeline among its ancestors) and its clock. A node counts as one of the
-// event's ancestors when it is found walking up the parents (a node flagged 0x01000000 has the
-// empty parent) before reaching a timeline node.
-//
-// The walk up the parents uses plain pointers where the
-// PC holds counted references (the counts change and change back).
-
+// a timeline event's default window: it starts at 0 and lasts 1, until its instance takes the definition's window (OnInstance)
 SeDefinitionTimeLineEventBaseNode::SeDefinitionTimeLineEventBaseNode()
 {
 	m_activation = 0.0f;
@@ -265,7 +256,7 @@ int SeInstanceTimeLineEventNodeBase::RecipientIsAncestor(SeNodeBase* recipient)
 	{
 		return 1;
 	}
-	for (SePtr<SeGraphNode > node(GetParent()); node.Get() != 0; node = node->GetParent())
+	for (SePtr<SeGraphNode> node(GetParent()); node.Get() != 0; node = node->GetParent())
 	{
 		if (node.Get()->DerivesFrom(SeInstanceTimelineNode::m_SE_RTTI) != 0)
 		{
@@ -279,7 +270,7 @@ int SeInstanceTimeLineEventNodeBase::RecipientIsAncestor(SeNodeBase* recipient)
 	return 0;
 }
 
-// the event is no longer hidden from the update (flag 0x2; in the editor the saved flags too)
+// the event is hidden from rendering (its EnableRender flag cleared), then its window is set up
 void SeInstanceTimeLineEventNode::OnInstance()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
@@ -288,7 +279,6 @@ void SeInstanceTimeLineEventNode::OnInstance()
 
 // SeInstanceTimeLineEventNode::OnScheduledForDeletion: the event lets go of its
 // three nodes before the instance's own handling.
-
 int SeInstanceTimeLineEventNode::OnScheduledForDeletion()
 {
 	m_startNode = static_cast<SeNodeBase*>(0);
@@ -318,8 +308,8 @@ int SeInstanceTimeLineEventNode::OnReset()
 void SeInstanceTimeLineEventNode::OnEventStart()
 {
 	SeDefinitionTimeLineEventNode* const definition = static_cast<SeDefinitionTimeLineEventNode*>(GetDefinition().Get());
-	SePtr<SeNodeBase > self(this);
-	SePtr<SeNodeBase > destination(definition->m_startMessage.m_destinationNode);
+	SePtr<SeNodeBase> self(this);
+	SePtr<SeNodeBase> destination(definition->m_startMessage.m_destinationNode);
 	if (m_startNode.Get() != 0)
 	{
 		destination = m_startNode;
@@ -330,8 +320,8 @@ void SeInstanceTimeLineEventNode::OnEventStart()
 void SeInstanceTimeLineEventNode::OnEventEnd()
 {
 	SeDefinitionTimeLineEventNode* const definition = static_cast<SeDefinitionTimeLineEventNode*>(GetDefinition().Get());
-	SePtr<SeNodeBase > self(this);
-	SePtr<SeNodeBase > destination(definition->m_endMessage.m_destinationNode);
+	SePtr<SeNodeBase> self(this);
+	SePtr<SeNodeBase> destination(definition->m_endMessage.m_destinationNode);
 	if (m_endNode.Get() != 0)
 	{
 		destination = m_endNode;
@@ -355,14 +345,14 @@ int SeInstanceTimeLineEventNode::OnPostLoadResolve()
 	return SeInstanceNode::OnPostLoadResolve() & resolved;
 }
 
-// A timeline's update. Under an animation stream it follows the stream: its time, or, while the
-// stream plays, the length of the stream's animation. Otherwise, until its end time (none when 0)
-// it advances by the time step in the running modes (time mode low bits 0, 3, 4, 5), held at the
-// stop time once past it; at the end it hides when asked and the running modes go back to 0.
-
+// A timeline's update. Under an animation stream it follows the stream: its time, or, once the stream has reached its end,
+// the length of the stream's animation. Otherwise, until its end time (none when 0) it advances by the time step in the
+// time frame modes kTimeFrame_Local, kTimeFrame_ParentPlusLocal, kTimeFrame_GlobalPlusLocal and
+// kTimeFrame_GlobalPlusParentPlusLocal, held at the stop time once past it; at the end it hides when asked and, in those
+// modes, its time goes back to 0.
 void SeInstanceTimelineNode::OnUpdate()
 {
-	const SePtr<SeGraphNode > parent(GetParent());
+	const SePtr<SeGraphNode> parent(GetParent());
 	SeGraphNode* const node = parent.Get();
 	float time;
 	if (node->DerivesFrom(SeInstanceAnimationStreamNode::m_SE_RTTI) != 0)
@@ -393,7 +383,8 @@ void SeInstanceTimelineNode::OnUpdate()
 				ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
 			const unsigned int mode = m_sgFlags & 0xF;
-			if (mode != SeInstanceNode::kTimeFrame_Local && mode != SeInstanceNode::kTimeFrame_ParentPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusParentPlusLocal)
+			if (mode != SeInstanceNode::kTimeFrame_Local && mode != SeInstanceNode::kTimeFrame_ParentPlusLocal &&
+				mode != SeInstanceNode::kTimeFrame_GlobalPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusParentPlusLocal)
 			{
 				return;
 			}
@@ -402,7 +393,8 @@ void SeInstanceTimelineNode::OnUpdate()
 		else
 		{
 			const unsigned int mode = m_sgFlags & 0xF;
-			if (mode != SeInstanceNode::kTimeFrame_Local && mode != SeInstanceNode::kTimeFrame_ParentPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusParentPlusLocal)
+			if (mode != SeInstanceNode::kTimeFrame_Local && mode != SeInstanceNode::kTimeFrame_ParentPlusLocal &&
+				mode != SeInstanceNode::kTimeFrame_GlobalPlusLocal && mode != SeInstanceNode::kTimeFrame_GlobalPlusParentPlusLocal)
 			{
 				return;
 			}
@@ -417,7 +409,7 @@ void SeInstanceTimelineNode::OnUpdate()
 	m_time = time;
 }
 
-// SeInstanceTimelineNode::OnTrigger: the time line restarts (OnReset) and switches on (flag 1).
+// the time line restarts (OnReset) and is switched on.
 void SeInstanceTimelineNode::OnTrigger()
 {
 	OnReset();
@@ -572,7 +564,7 @@ int SeInstanceTimeLineEventNodeBase::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
-// slot 84: empty (folded on PC with the other empty notifications, 0x0082AA10)
+// empty, 0x0082AA10
 void SeInstanceTimeLineEventNode::OnFirstUpdate()
 {
 }
@@ -598,7 +590,7 @@ void SeInstanceTimeLineEventNodeBase::OnUpdate()
 			return;
 		}
 	}
-	if (!(!(m_timeline->m_endTime <= 0.0f)))
+	if (m_timeline->m_endTime <= 0.0f)
 	{
 		return;
 	}
@@ -678,9 +670,9 @@ bool SeInstanceTimeLineEventNode::HasEndRecipient()
 	return m_endNode.Get() != 0;
 }
 
-SePtr<SeInstanceNode > SeDefinitionTimelineNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionTimelineNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceTimelineNode>(this, name);
@@ -691,7 +683,7 @@ SePtr<SeInstanceNode > SeDefinitionTimelineNode::Instance(const char* name, SeIn
 	}
 	SeInstanceNode* const node = instance.Get();
 	InstanceDataAndHeirarchy(node, parent, flags);
-	const SePtr<SeGraphNode > above = node->GetParent();
+	const SePtr<SeGraphNode> above = node->GetParent();
 	const bool underStream = above.Get() != 0 && above->DerivesFrom(SeInstanceAnimationStreamNode::m_SE_RTTI) != 0;
 	if (underStream)
 	{
@@ -702,7 +694,7 @@ SePtr<SeInstanceNode > SeDefinitionTimelineNode::Instance(const char* name, SeIn
 		node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
 	node->m_editFlags = node->m_nodeFlags;
-	return SePtr<SeInstanceNode >(node);
+	return SePtr<SeInstanceNode>(node);
 }
 
 void SeInstanceTimelineNode::OnInit()
@@ -736,7 +728,7 @@ int SeInstanceTimelineNode::OnReset()
 	m_length = 0.0f;
 	m_time = 0.0f;
 	SeGraphNode::OnReset();
-	Se_TPointerArray<SeGraphNode > events;
+	Se_TPointerArray<SeGraphNode> events;
 	SeGraphNodeFindVisitor visitor = { &events };
 	SeGraphNode* const first = m_pFirstChild;
 	if (first != 0)
@@ -751,7 +743,7 @@ int SeInstanceTimelineNode::OnReset()
 	return 1;
 }
 
-// slot 75: a timeline has no bounds
+// a timeline has no bounds
 int SeInstanceTimelineNode::GetBoundingBox(SlAABB&)
 {
 	return 0;

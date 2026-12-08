@@ -2,28 +2,27 @@
 // its "ActiveStart" / "ActiveIdle" / "ActiveEnd" time lines as racers come within its radii, and
 // after an explosion (state 6) waits for the object's spawn time before it starts over.
 #include "CameoBehaviourAnimatedHazard.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
+#include "CameoObject.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Message.h"
-#include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeUtils/Common/SeSpline.h"
 #include "SeCore/Common/SeNodeBase.h"
-
 #include "RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlCore/Common/SlColourf.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SeInstanceEntityNode;
@@ -34,13 +33,13 @@ namespace
 	const float kExplosionLeadScale = 0.25f;
 }
 
-unsigned int g_IdleHash_2 = Hash("Idle");                                           // 0x00C50DB8 "Idle"
-unsigned int g_ActiveStartHash = Hash("ActiveStart");                                      // 0x00C50DBC "ActiveStart"
-unsigned int g_ActiveIdleHash_2 = Hash("ActiveIdle");                                     // 0x00C50DC0 "ActiveIdle"
-unsigned int g_ActiveEndHash_2 = Hash("ActiveEnd");                                      // 0x00C50DC4 "ActiveEnd"
-unsigned int g_CameoBehaviourAnimatedHazard_ExplosionTimeLine = Hash("Hit");              // 0x00C50DC8 "Hit"
-unsigned int g_MoveHash_2 = Hash("Move");                                           // 0x00C50DCC "Move"
-unsigned int g_ActiveMoveHash_2 = Hash("ActiveMove");                                          // 0x00C50DD0
+unsigned int g_IdleHash_2 = Hash("Idle");  // 0x00C50DB8 "Idle"
+unsigned int g_ActiveStartHash = Hash("ActiveStart");  // 0x00C50DBC "ActiveStart"
+unsigned int g_ActiveIdleHash_2 = Hash("ActiveIdle");  // 0x00C50DC0 "ActiveIdle"
+unsigned int g_ActiveEndHash_2 = Hash("ActiveEnd");  // 0x00C50DC4 "ActiveEnd"
+unsigned int g_CameoBehaviourAnimatedHazard_ExplosionTimeLine = Hash("Hit");  // 0x00C50DC8 "Hit"
+unsigned int g_MoveHash_2 = Hash("Move");  // 0x00C50DCC "Move"
+unsigned int g_ActiveMoveHash_2 = Hash("ActiveMove");  // 0x00C50DD0
 
 void CameoBehaviourAnimatedHazard::Reset()
 {
@@ -54,7 +53,7 @@ void CameoBehaviourAnimatedHazard::UpdateVisibility(SeInstanceEntityNode*, SlCol
 	colour = m_colour;
 }
 
-// UpdateFade: the fade timer runs down and the colour moves from its start to its end colour.
+// the fade timer runs down and the colour moves from its start to its end colour.
 void CameoBehaviourAnimatedHazard::UpdateFade()
 {
 	if (m_fadeTime > 0.0f)
@@ -75,9 +74,8 @@ void CameoBehaviourAnimatedHazard::UpdateFade()
 	}
 }
 
-// Moving the hazard along its spline: its cameo object takes the position with
-// the hazard's arc lengths. Without an object the answer is 1; with one the PC returns whatever
-// the object's call left (it returns nothing), here also 1.
+// Moving the hazard along its spline: its cameo object takes the position with the hazard's arc
+// lengths, and the value it returns is the result. Without an object the result is 1.
 float CameoBehaviourAnimatedHazard::SetSplinePostion(float position, unsigned int spline)
 {
 	CameoObjectInstanceNode* const object = m_object.Get();
@@ -94,7 +92,7 @@ void CameoBehaviourAnimatedHazard::OnExit()
 	m_arcLengths.Clear();
 }
 
-// UpdateBlink: a blinking object is shown and hidden in turn, every 0.1 seconds.
+// a blinking object is shown and hidden in turn, every 0.1 seconds.
 void CameoBehaviourAnimatedHazard::UpdateBlink()
 {
 	if (m_blinking != 0)
@@ -125,7 +123,7 @@ CameoBehaviourAnimatedHazard::~CameoBehaviourAnimatedHazard()
 {
 }
 
-// OnEnter: the base enters, the movement starts over and, with the object's spline, its arc
+// the base enters, the movement starts over and, with the object's spline, its arc
 // lengths are cached and the speed and start position taken, the hazard put at its spline
 // position. The frame becomes the identity, the object is shown and the timers cleared.
 void CameoBehaviourAnimatedHazard::OnEnter()
@@ -156,10 +154,10 @@ void CameoBehaviourAnimatedHazard::OnEnter()
 	m_shown = 1;
 }
 
-// TriggerExplosion: when the "Hit" time line does not play and the object fades, the object starts
+// when the "Hit" time line does not play and the object fades, the object starts
 // blinking once; otherwise the hazard goes to its exploded state (the time left on the spline, for
-// an object that moves along one, added to its wait) and every trigger restarts with flags 2 and 4
-// cleared.
+// an object with flag 2 that moves along one, is added to its wait) and every trigger is reset
+// with its render and update flags set.
 void CameoBehaviourAnimatedHazard::TriggerExplosion(SlSimdMath::SlMatrix4&)
 {
 	if (PlayTimeLine(g_CameoBehaviourAnimatedHazard_ExplosionTimeLine, 0, -1.0f) == 0 && m_object->m_pFader != 0)
@@ -189,7 +187,7 @@ void CameoBehaviourAnimatedHazard::TriggerExplosion(SlSimdMath::SlMatrix4&)
 	}
 }
 
-// UpdateSplinePosition: the hazard advances along its spline at its speed - or, for an object that
+// the hazard advances along its spline at its speed - or, for an object that
 // follows the race leader (flag 8), at that racer's speed, no slower than the object's minimum. At
 // the end of an open spline an object with flag 1 explodes and starts over.
 void CameoBehaviourAnimatedHazard::UpdateSplinePosition()
@@ -236,7 +234,7 @@ void CameoBehaviourAnimatedHazard::UpdateSplinePosition()
 	}
 }
 
-// TriggerExplosionWithRacer: a racer going faster than 10 m/s moves the explosion ahead of
+// a racer going faster than 10 m/s moves the explosion ahead of
 // itself, a quarter of its speed along its direction of travel.
 void CameoBehaviourAnimatedHazard::TriggerExplosionWithRacer(Racer* racer, SlSimdMath::SlMatrix4& transform)
 {
@@ -249,27 +247,26 @@ void CameoBehaviourAnimatedHazard::TriggerExplosionWithRacer(Racer* racer, SlSim
 		if (lead > kExplosionLeadSpeed)
 		{
 			lead = lead * kExplosionLeadScale;
-			velocity = Normalise3(SlSimdMath::SlVec(velocity));
+			velocity = Normalise3(SlVec(velocity));
 			(SlVec(position) + SlVec::Splat(lead) * SlVec(velocity)).Store(transform.row[3]);
 		}
 	}
 	TriggerExplosion(transform);
 }
 
-// CheckForCollisionWithRacer: the first collision phantom that a racer is inside (or any when
-// forced) sets the hazard off - with that racer (or the one given), who may earn the "Zui Quan"
-// sticker in an online game of mode 1, or on its own when nobody is inside. Untouched phantoms let
-// a blinking object show again. Returns the racer hit.
+// the first collision phantom that a racer is inside (or any when forced) sets the hazard off - with that racer (or
+// the one given), who may earn the "Zui Quan" sticker in an online game of mode 1, or on its own when nobody is
+// inside. Untouched phantoms let a blinking object show again. Returns the racer hit.
 Racer* CameoBehaviourAnimatedHazard::CheckForCollisionWithRacer(int force, Racer* racer)
 {
 	SlSimdMath::SlMatrix4 transform;
 	SlSimdMath::CopyMatrix(transform, m_object->m_world);
 	for (unsigned int i = 0; i < m_phantoms.GetSize(); ++i)
 	{
-		const TriggerPhantomInstanceNode* const phantom = i < m_phantoms.GetSize() ? m_phantoms[i] : 0;
+		TriggerPhantomInstanceNode* const phantom = i < m_phantoms.GetSize() ? m_phantoms[i] : 0;
 		if (phantom->m_racerHitMask != 0 || force != 0)
 		{
-			const int index = TriggerPhantomInstanceNode_GetFirstRacerIndexInMask(phantom);
+			const int index = phantom->GetCollidedRacer();
 			if (index == -1)
 			{
 				if (racer == 0)
@@ -306,7 +303,7 @@ Racer* CameoBehaviourAnimatedHazard::CheckForCollisionWithRacer(int force, Racer
 	return 0;
 }
 
-// OnUpdate: see the states above. A racer within the activate radius but outside the deactivate one
+// see the states above. A racer within the activate radius but outside the deactivate one
 // wakes the hazard up; leaving calms it down again. Time lines that do not exist are skipped.
 void CameoBehaviourAnimatedHazard::OnUpdate()
 {

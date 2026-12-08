@@ -1,4 +1,4 @@
-// The mini map manager: while it is set up its map object (an object with its own vtable) is updated each frame. Each viewer (a mask
+// The mini map manager: while it is set up its map object is updated each frame. Each viewer (a mask
 // per viewer) chooses which racers it shows on its map. The map runs while its scene is active.
 #include "MiniMapManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -6,43 +6,40 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeRender/Common/SePrimManager.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
 #include "SlCore/Common/SlColour.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "InstanceNode.h"
 #include "Libraries/Race/Source/RacingGame/MiniMapCamera.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SeRender/Common/SeMaterial.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "GameConfig.h"
-
 #include "HUDSetup.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeRender/Common/SeWindowNodeCreationParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "MiniMapSetupRecord.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "GameDatabase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-namespace MiniMap {
+namespace MiniMap
+{
 	void MiniMapManager::Update(float dt)
 	{
 		if (m_running != 0)
 		{
-			MiniMap::MiniMapCamera* const camera = &m_camera;
-			camera->Update(dt);
+			m_camera.Update(dt);
 		}
 	}
 
@@ -75,38 +72,35 @@ namespace MiniMap {
 		return m_instanceNode.Get() != 0 && m_instanceNode->m_ready != 0;
 	}
 
-// The map's callback record takes the given id and is registered with the scene
-// manager's SumoTool callbacks.
-
+	// The map's callback record takes the given id and is registered with the scene
+	// manager's SumoTool callbacks.
 	void MiniMapManager::SetSumoToolCallback(unsigned int id)
 	{
 		m_callback.m_key = id;
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->AddToolCallback(&m_callback);
 	}
 
-// The map's callback leaves the scene manager's callbacks (by its key) and is marked unregistered
-//.
-
+	// The map's callback leaves the scene manager's callbacks and is marked inactive.
 	void SumoToolCallback::RemoveCallback()
 	{
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RemoveToolCallback(this);
 		m_active = 0;
 	}
 
-	SePtr<SeDefinitionMaterialNode > MiniMapManager::GetMaterial() const
+	SePtr<SeDefinitionMaterialNode> MiniMapManager::GetMaterial() const
 	{
 		return m_material;
 	}
 
-// The map's quad, in the material the manager holds: the tool's four vertices with their positions
-// out of 1000 and their colour in bytes.
+	// The map's quad, in the material the manager holds: the tool's four vertices with their positions
+	// out of 1000 and their colour in bytes.
 	bool SumoToolCallback::RenderObject(unsigned int, const CCallbackObject*, const PosData* vertices)
 	{
 		if (m_active == 0)
 		{
 			return true;
 		}
-		const SePtr<SeDefinitionMaterialNode > material = SePtr<SeDefinitionMaterialNode >(RaceHandler::m_pWorld->m_pMiniMapManager->GetMaterial().Get());
+		const SePtr<SeDefinitionMaterialNode> material = SePtr<SeDefinitionMaterialNode>(RaceHandler::m_pWorld->m_pMiniMapManager->GetMaterial().Get());
 		if (material.Get() == 0)
 		{
 			return true;
@@ -137,12 +131,12 @@ namespace MiniMap {
 		return true;
 	}
 
-// Nothing but its members to let go.
+	// Nothing but its members to let go.
 	MiniMapManager::~MiniMapManager()
 	{
 	}
 
-// Not running, no nodes, the markers cleared; every racer shown to every viewer.
+	// Not running, no nodes, the markers cleared; every racer shown to every viewer.
 	MiniMapManager::MiniMapManager()
 		: m_running(0)
 	{
@@ -160,13 +154,13 @@ namespace MiniMap {
 }
 
 // the mini map's target and viewport sizes (set by Create from the setup's viewport size)
-MiniMapWindowParams MiniMap::MiniMapManager::m_windowParams;               // 0x00BDF050
+MiniMapWindowParams MiniMap::MiniMapManager::m_windowParams;  // 0x00BDF050
 
 namespace MiniMap
 {
-// Back to the state before Create: the markers cleared, the instance node out of the graph, the
-// scene off the window and the window no longer active, the camera's resources gone and every node
-// let go. The tool callback goes whether or not the map was running.
+	// Back to the state before Create: the markers cleared, the instance node out of the graph, the
+	// scene off the window and the window no longer active, the camera's resources gone and every node
+	// let go. The tool callback goes whether or not the map was running.
 	void MiniMapManager::Destroy()
 	{
 		if (m_running != 0)
@@ -196,10 +190,10 @@ namespace MiniMap
 		m_callback.RemoveCallback();
 	}
 
-// The map for the first local racer (the last car looked at when there is none), once: every racer
-// shown, the finale flag from the track, then the square map texture at the setup's viewport size,
-// a full screen "MiniMapWindow" window drawing the "MiniMapScene" scene, the instance node in the
-// scene, the window active, the material on the texture and the camera following the racer.
+	// The map for the first local racer (the last car looked at when there is none), once: every racer
+	// shown, the finale flag from the track, then the square map texture at the setup's viewport size,
+	// a full screen "MiniMapWindow" window drawing the "MiniMapScene" scene, the instance node in the
+	// scene, the window active, the material on the texture and the camera following the racer.
 	void MiniMapManager::Create()
 	{
 		for (int i = 0; i < 5; ++i)
@@ -267,8 +261,8 @@ namespace MiniMap
 		window.m_unknown5C = 1;
 		window.m_enableRenderDebug = 0;
 		window.m_useRectAspect = 1;
-		window.m_unknown6C = 1;
-		window.m_unknown70 = 1;
+		window.m_clearDepth = 1;
+		window.m_clearStencil = 1;
 		window.m_deferred = 0;
 		window.m_useToneMapping = 0;
 		window.m_renderMask = 0x100;

@@ -1,7 +1,7 @@
 #include "Race_GameTypeDestruction.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class RacePosition;
 class SlXMLAttribute;
@@ -37,7 +37,7 @@ int Race_GameTypeDestruction::EnableGameNodes(unsigned int enable)
 // 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeDestruction::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 // 0x0078FAD0 folded on PC with Race_GameTypeCheckpointChallenge::Init
@@ -49,11 +49,11 @@ void Race_GameTypeDestruction::Init()
 // 0x007984F0 folded on PC with Race_GameTypeCheckpointChallenge::UpdateCurrentPositions
 void Race_GameTypeDestruction::UpdateCurrentPositions(RacePosition* positions)
 {
-	this->::Race_GameTypeBase::UpdateCurrentPositions(positions);
+	Race_GameTypeBase::UpdateCurrentPositions(positions);
 }
 
 // 0x007A9BC0 folded on PC with Race_GameTypeDeRez::OnNetMessage_RaceModeEvent
 void Race_GameTypeDestruction::OnNetMessage_RaceModeEvent(int racer, int event, int value, int extra)
 {
-	this->::Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, value, extra);
+	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, value, extra);
 }

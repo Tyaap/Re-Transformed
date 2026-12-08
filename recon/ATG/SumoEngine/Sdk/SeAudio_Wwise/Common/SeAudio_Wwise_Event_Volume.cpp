@@ -1,34 +1,33 @@
 
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Attributes.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
+#include "SeAudio_Wwise_Attributes.h"
+#include "SeAudio_Wwise_Environment_Node.h"
 #include "SeAudio_WwiseManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <math.h>
-#include <new>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeAudio_Wwise_Event_Node.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
+#include <new>
 
 namespace
 {
 	// how far (in any axis) a new position has to be from the old one to count as a move
-	const SlSimdConst::Vec4 kMoveTolerance = { { 0.1f, 0.1f, 0.1f, 0.1f } };   // 0x009C43F0
+	const SlSimdConst::Vec4 kMoveTolerance = { { 0.1f, 0.1f, 0.1f, 0.1f } };  // 0x009C43F0
 
 	// the box's half bounds negated (w cleared) for its lower corner
-	const SlSimdConst::Vec4 kNegateXYZ = { { -1.0f, -1.0f, -1.0f, 0.0f } };   // 0x009C4410
+	const SlSimdConst::Vec4 kNegateXYZ = { { -1.0f, -1.0f, -1.0f, 0.0f } };  // 0x009C4410
 }
 
 int SeAudio_Wwise_Event_Volume_InstanceNode::OnReset()
@@ -41,9 +40,9 @@ SeAudio_Wwise_Event_Volume_InstanceNode::SeAudio_Wwise_Event_Volume_InstanceNode
 {
 	m_minimumDistanceFromListener = 5e+04f;
 	m_radius = 1e+01f;
-	SlSimdMath::SlVec(_mm_setr_ps(10.0f, 10.0f, 10.0f, 0.0f)).Store(m_halfBounds);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, -10.0f, 0.0f, 0.0f)).Store(m_endPoint1);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, 10.0f, 0.0f, 0.0f)).Store(m_endPoint2);
+	SlSimdMath::SlVec(10.0f, 10.0f, 10.0f, 0.0f).Store(m_halfBounds);
+	SlSimdMath::SlVec(0.0f, -10.0f, 0.0f, 0.0f).Store(m_endPoint1);
+	SlSimdMath::SlVec(0.0f, 10.0f, 0.0f, 0.0f).Store(m_endPoint2);
 	m_shape = 0;
 	m_pad0 = 0;
 	m_moved = 0;
@@ -80,14 +79,14 @@ void SeAudio_Wwise_Event_Volume_InstanceNode::OnUpdate()
 	SlVector4 listener = SlVec(cZero);
 	if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
-		const Se_TPointerArray<SeInstanceNode >* const instances = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_pListenerDefinition->GetInstances();
+		const Se_TPointerArray<SeInstanceNode>* const instances = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_pListenerDefinition->GetInstances();
 		const unsigned int count = instances->GetSize();
 		for (unsigned int i = 0; i < count; ++i)
 		{
 			const SeInstanceTransformNode* const node = static_cast<const SeInstanceTransformNode*>(i < count ? instances->m_ppItems[i] : 0);
 			if (node != 0)
 			{
-				listener = SlSimdMath::SlVec(listener) + node->m_world.row[3];
+				listener = SlVec(listener) + node->m_world.row[3];
 			}
 		}
 		const float listeners = static_cast<float>(count);
@@ -97,7 +96,7 @@ void SeAudio_Wwise_Event_Volume_InstanceNode::OnUpdate()
 		listener.W() /= listeners;
 	}
 	const SlVec centre(m_world.row[3]);
-	const float distanceSq = LengthSq3(centre - SlSimdMath::SlVec(listener)).X();
+	const float distanceSq = LengthSq3(centre - SlVec(listener)).X();
 	if (m_minimumDistanceFromListener * m_minimumDistanceFromListener - distanceSq > 0.0f)
 	{
 		switch (m_shape)
@@ -155,7 +154,7 @@ void SeAudio_Wwise_Event_Volume_InstanceNode::OnUpdate()
 				SetNewPosition(SlVector4(start));
 				break;
 			}
-			const float t = Dot3(SlSimdMath::SlVec(listener) - start, line).X() / lengthSq;
+			const float t = Dot3(SlVec(listener) - start, line).X() / lengthSq;
 			if (t < 0.0f)
 			{
 				SetNewPosition(SlVector4(start));
@@ -207,8 +206,7 @@ int SeAudio_Wwise_Event_Volume_InstanceNode::OnCreatedObjectFromFile()
 	return 1;
 }
 
-// the node's flag 0x2000 cleared (with the change notified, and the edit copy updated in edit
-// mode) before the event node is created
+// clears the no-update-callback flag before the event node is created
 int SeAudio_Wwise_Event_Volume_InstanceNode::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
@@ -237,7 +235,7 @@ void SeAudio_Wwise_Event_Volume_InstanceNode::UpdatePosition(unsigned int force)
 }
 
 // a volume made from the definition, its position taken from its first world matrix, an environment
-// object (0x48 bytes) made, and the volume subscribed to the environments when the definition asks.
+// object made, and the volume subscribed to the environments when the definition asks.
 SePtr<SeInstanceNode> SeAudio_Wwise_Event_Volume_DefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
 	SePtr<SeAudio_Wwise_Event_Volume_InstanceNode> instance;

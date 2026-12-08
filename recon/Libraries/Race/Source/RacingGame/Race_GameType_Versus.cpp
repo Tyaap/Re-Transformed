@@ -6,9 +6,8 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
+#include "Race_GameType_Versus.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
@@ -17,7 +16,6 @@
 #include "Libraries/Race/Source/ServiceList.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/StateBase.h"
-
 #include "Libraries/Race/Source/StateMachine.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Track.h"
@@ -26,7 +24,6 @@
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "Libraries/Race/Source/WTEventInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/World.h"
 #include "cFrontEndManager.h"
@@ -34,27 +31,23 @@
 #include "Libraries/Race/Source/HUDInstance.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/MiniMapManager.h"
 #include "RacePosition.h"
 #include "RacerMarkerService.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <stdio.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include <math.h>
 #include "GameCamera.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include <stdlib.h>
-#include <new>
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "Libraries/Race/Source/DisplayListNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "Libraries/Race/Source/GameDatabase.h"
@@ -62,37 +55,41 @@
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
-#include <string.h>
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "Libraries/Race/Source/GenHashTable_HUDHashes.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "eRaceModeEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <math.h>
+#include <stdlib.h>
+#include <new>
+#include <string.h>
 
 namespace HUD { class Minimap_Item; }
 
-float g_Versus_OvertakeScoreTime = 2.0f;                              // 0x00B88508
-float g_Versus_RacerTimerStart = 10.0f;                               // 0x00B8850C
-float g_Versus_RoundTime = 30.0f;                                     // 0x00B88510
-unsigned int g_Versus_RoundLimit = 6;                                 // 0x00B88514  VersusRoundLimit
-float g_Versus_StartDistance[5] = { 10.0f, 20.0f, 30.0f, 40.0f, 50.0f };             // 0x00B88518  StartDistance_RoundN
-float g_Versus_StartSpeed[5] = { 70.0f, 70.0f, 70.0f, 70.0f, 70.0f };                // 0x00B88540  RoundN_StartSpeed
-float g_Versus_RoundIntroWaitTime = 3.0f;                             // 0x00B88568  Round_intro_wait_time
-float g_Versus_RoundWarpWaitTime = 2.0f;                              // 0x00B8856C  Round_warp_wait_time
-float g_Versus_OvertakeScoreDistance = 50.0f;                         // 0x00B88574
+float g_Versus_OvertakeScoreTime = 2.0f;  // 0x00B88508
+float g_Versus_RacerTimerStart = 10.0f;  // 0x00B8850C
+float g_Versus_RoundTime = 30.0f;  // 0x00B88510
+unsigned int g_Versus_RoundLimit = 6;  // 0x00B88514  VersusRoundLimit
+float g_Versus_StartDistance[5] = { 10.0f, 20.0f, 30.0f, 40.0f, 50.0f };  // 0x00B88518  StartDistance_RoundN
+float g_Versus_StartSpeed[5] = { 70.0f, 70.0f, 70.0f, 70.0f, 70.0f };  // 0x00B88540  RoundN_StartSpeed
+float g_Versus_RoundIntroWaitTime = 3.0f;  // 0x00B88568  Round_intro_wait_time
+float g_Versus_RoundWarpWaitTime = 2.0f;  // 0x00B8856C  Round_warp_wait_time
+float g_Versus_OvertakeScoreDistance = 50.0f;  // 0x00B88574
 extern const char* g_Race_GameTypeVersus_overlayPackage = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"; // 0x00B8857C  "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"
-extern const char* g_Versus_OverlayPrefix = "VERSUS_OVERLAY_SCREENS\\";     // 0x00B88580  "VERSUS_OVERLAY_SCREENS\\"
-float g_Versus_AIClassMultiplier = 1.0f;            // 0x00B88584  (1.0)
-static float RoundWinnerWaitTime = 3.0f;                                 // 0x00B88570
-static unsigned int AnnounceRoundAnimHash;                                        // 0x00C4A088
-float g_Versus_RoundDuration[5];             // 0x00C4A010  Round_N_duration
-int g_Versus_RoundNumberAI[5];               // 0x00C4A038  Round_N_number_AI
-int g_Versus_RoundAIProfile[5];              // 0x00C4A060  Round_N_AIProfile
+extern const char* g_Versus_OverlayPrefix = "VERSUS_OVERLAY_SCREENS\\";  // 0x00B88580  "VERSUS_OVERLAY_SCREENS\\"
+float g_Versus_AIClassMultiplier = 1.0f;  // 0x00B88584  (1.0)
+static float RoundWinnerWaitTime = 3.0f;  // 0x00B88570
+static unsigned int AnnounceRoundAnimHash;  // 0x00C4A088
+float g_Versus_RoundDuration[5];  // 0x00C4A010  Round_N_duration
+int g_Versus_RoundNumberAI[5];  // 0x00C4A038  Round_N_number_AI
+int g_Versus_RoundAIProfile[5];  // 0x00C4A060  Round_N_AIProfile
 
 namespace
 {
@@ -126,15 +123,13 @@ namespace
 
 	const unsigned int kMaxAnnounced = 5;
 
-	const unsigned int kSpawnAlignment = 0x10;
+	const unsigned int kSpawnAlignment = 16;
 	const unsigned int kNoRacer = 0xFFFFFFFF;
 
-	const unsigned int kMaxGates = 0x40;
+	const unsigned int kMaxGates = 64;
 	const float kGateCrossing = 0.5f;
 	const double kGateRadiusSquared = 900.0;
 	const double kPathSteps = 100.0;
-
-	const unsigned int kCamera_Intro = 0xB;
 
 	// one racer's place in the round: the round it was knocked out in (0 still racing) and its distance
 	struct VersusPosition
@@ -150,7 +145,38 @@ namespace
 	const double kSlotSpacing = 2.0;
 	const double kStartSpeedBoost = 1.1f;
 	const double kMinStartSpeed = 50.0;
-	const float kMphToMetresF = 0.44707575f;
+
+	// racers still in first, by distance (furthest first); the knocked out ones after them, latest first (the qsort callback)
+	int __cdecl CompareVersusPositions(const void* left, const void* right)
+	{
+		const VersusPosition* const a = static_cast<const VersusPosition*>(left);
+		const VersusPosition* const b = static_cast<const VersusPosition*>(right);
+		if (a->m_eliminated != 0)
+		{
+			if (b->m_eliminated == 0)
+			{
+				return 1;
+			}
+			if (b->m_eliminated > a->m_eliminated)
+			{
+				return 1;
+			}
+			return b->m_eliminated < a->m_eliminated ? -1 : 0;
+		}
+		if (b->m_eliminated != 0)
+		{
+			return -1;
+		}
+		if (b->m_distance > a->m_distance)
+		{
+			return 1;
+		}
+		if (b->m_distance < a->m_distance)
+		{
+			return -1;
+		}
+		return 0;
+	}
 }
 
 // The round flow: the winner's picture, the round announcement (the round racer and the players
@@ -164,7 +190,7 @@ unsigned int g_Versus_PlayerCountImages[6] =
 	Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_3"),
 	Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_4"),
 	Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_5")
-};    // 0x00C4A0C8
+};  // 0x00C4A0C8
 unsigned int g_Versus_PlayerImages[5][5] =
 {
 	{ Hash("VERSUS_OVERLAY_SCREENS\\BOTTON_IMAGE_1"), 0, 0, 0, 0 },
@@ -172,7 +198,7 @@ unsigned int g_Versus_PlayerImages[5][5] =
 	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_3_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_3_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_3_P3"), 0, 0 },
 	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P3"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_4_P4"), 0 },
 	{ Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P1"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P2"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P3"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P4"), Hash("VERSUS_OVERLAY_SCREENS\\TOP_IMAGE_5_P5") }
-};                                                              // 0x00C4A158  the players' pictures, per player count (row 0 = 1 player)
+};  // 0x00C4A158  the players' pictures, per player count (row 0 = 1 player)
 unsigned int g_Versus_RoundNameTexts[6] =
 {
 	0,
@@ -181,7 +207,7 @@ unsigned int g_Versus_RoundNameTexts[6] =
 	Hash("VERSUS_OVERLAY_SCREENS\\HEADER_3"),
 	Hash("VERSUS_OVERLAY_SCREENS\\HEADER_4"),
 	Hash("VERSUS_OVERLAY_SCREENS\\HEADER_5")
-};                                                              // 0x00C4A140  the round name's text object, per player count
+};  // 0x00C4A140  the round name's text object, per player count
 unsigned int g_Versus_RoundNames[5] =
 {
 	Hash("ROUND_1"),
@@ -189,11 +215,9 @@ unsigned int g_Versus_RoundNames[5] =
 	Hash("ROUND_3"),
 	Hash("ROUND_4"),
 	Hash("ROUND_5")
-};      // 0x00C4A1BC
+};  // 0x00C4A1BC
 
 static const char* SetupSpreadsheet = "GameData\\Versus_Tuning.dat"; // 0x00B88578  "GameData\\Versus_Tuning.dat"
-
-struct _RTL_CRITICAL_SECTION;
 
 void Race_GameTypeVersus::SerialiseModeXmlData(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -275,49 +299,13 @@ void Race_GameTypeVersus::PopulateSetup(ExcelData* data, const char* sheet, unsi
 	g_Versus_StartSpeed[4] = column->GetFloat("Round5_StartSpeed", 0.0f);
 }
 
-namespace
-{
-	// racers still in first, by distance (furthest first); the knocked out ones after them, latest first (the qsort callback)
-	// kept: the qsort callback, a real function of the original
-	int __cdecl CompareVersusPositions(const void* left, const void* right)
-	{
-		const VersusPosition* const a = static_cast<const VersusPosition*>(left);
-		const VersusPosition* const b = static_cast<const VersusPosition*>(right);
-		if (a->m_eliminated != 0)
-		{
-			if (b->m_eliminated == 0)
-			{
-				return 1;
-			}
-			if (b->m_eliminated > a->m_eliminated)
-			{
-				return 1;
-			}
-			return b->m_eliminated < a->m_eliminated ? -1 : 0;
-		}
-		if (b->m_eliminated != 0)
-		{
-			return -1;
-		}
-		if (b->m_distance > a->m_distance)
-		{
-			return 1;
-		}
-		if (b->m_distance < a->m_distance)
-		{
-			return -1;
-		}
-		return 0;
-	}
-}
-
 void Race_GameTypeVersus::GetFinishedReason(unsigned int racerIndex, unsigned int& reason)
 {
 	const Racer* const racer = RaceHandler::GetCar(static_cast<int>(racerIndex));
 	if (racer != 0)
 	{
 		// 1 finished, 3 eliminated
-		reason = ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) | 0x2000000) >> 0x19;
+		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | 0x2000000) >> 25;
 	}
 }
 
@@ -344,7 +332,7 @@ unsigned int Race_GameTypeVersus::Succeeded(int racerIndex)
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
 	if (racer != 0)
 	{
-		return (racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0;
+		return (racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0;
 	}
 	return 0;
 }
@@ -360,15 +348,15 @@ void Race_GameTypeVersus::StartRoundInterval()
 		if (!racer->IsUnderAiControl())
 		{
 			const int mode = racer->m_driveMode;
-			if (mode == ::eDriveMode_Plane)
+			if (mode == eDriveMode_Plane)
 			{
 				racer->m_stateMachine.ReqGoto(StateID_BehaviourAIVersusPlaneStart);
 			}
-			else if (mode == ::eDriveMode_Boat)
+			else if (mode == eDriveMode_Boat)
 			{
 				racer->m_stateMachine.ReqGoto(StateID_BehaviourAIVersusBoatStart);
 			}
-			else if (mode == ::eDriveMode_Car)
+			else if (mode == eDriveMode_Car)
 			{
 				racer->m_stateMachine.ReqGoto(StateID_BehaviourAIVersusCarStart);
 			}
@@ -377,8 +365,8 @@ void Race_GameTypeVersus::StartRoundInterval()
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_LETTERBOX_SHOW, racer->m_view, 0, 0);
 			}
 		}
-		racer->m_statusController.SetStatus(::status_Shield, kStatusForever);
-		racer->m_statusController.SetStatus(::status_GameModeFlag, kStatusForever);
+		racer->m_statusController.SetStatus(status_Shield, kStatusForever);
+		racer->m_statusController.SetStatus(status_GameModeFlag, kStatusForever);
 	}
 }
 
@@ -397,7 +385,7 @@ void Race_GameTypeVersus::EndRoundInterval()
 			const int view = static_cast<int>(racer->m_view);
 			if (view != -1)
 			{
-				if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0)
+				if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0)
 				{
 					RaceHandler::m_pWorld->m_pHUDManager->m_instances[view]->ShowElements(0xFFFFFFFF);
 				}
@@ -417,7 +405,7 @@ void Race_GameTypeVersus::EndRoundInterval()
 			}
 		}
 
-		racer->m_statusController.ClearStatus(::status_GameModeFlag);
+		racer->m_statusController.ClearStatus(status_GameModeFlag);
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_NAME_TAGS_RESET, racer->m_view, 0, 0);
 	}
 	m_tutorialShown = 1;
@@ -425,10 +413,10 @@ void Race_GameTypeVersus::EndRoundInterval()
 
 void Race_GameTypeVersus::StartGoAnim()
 {
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("COUNTDOWN")) == 0)
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("COUNTDOWN")) == 0)
 	{
 		const unsigned int renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("COUNTDOWN"), true, renderList);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("COUNTDOWN"), true, renderList);
 		if (g_GameConfig.m_secondaryScreenUser >= 0)
 		{
 			SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(1, renderList);
@@ -462,41 +450,30 @@ void Race_GameTypeVersus::StartWinnerAnim(unsigned int winner)
 
 void Race_GameTypeVersus::KillWinnerAnim()
 {
-	{
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\RESULT"), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
-	}
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\RESULT"), Hash("KEYFRAME_0"), Hash("KEYFRAME_0"), PLAYBACK_LINEAR, true);
 
 	// the five round markers, each written out
-	{
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\1"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
-	}
-	{
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\2"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
-	}
-	{
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\3"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
-	}
-	{
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\4"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
-	}
-	{
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\5"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
-	}
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\1"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\2"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\3"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\4"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("VERSUS_OVERLAY_SCREENS\\5"), Hash("ANIM_IN_START"), Hash("ANIM_IN_START"), PLAYBACK_LINEAR, true);
 }
+
 void Race_GameTypeVersus::ShowSplitLetterBox()
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(Hash("HUD_VERSUS_OVERLAY\\LETTERBOX"), true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash("HUD_VERSUS_OVERLAY\\LETTERBOX"), true);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("HUD_VERSUS_OVERLAY\\LETTERBOX"), HUDHash_ANIM_START, HUDHash_ANIM_END, PLAYBACK_LINEAR, true);
 }
 
 void Race_GameTypeVersus::HideHUD()
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(Hash("VERSUS_OVERLAY_SCREENS"));
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(Hash("VERSUS_OVERLAY_SCREENS"));
 }
 
 void Race_GameTypeVersus::ShowHUD()
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowScene(Hash("VERSUS_OVERLAY_SCREENS"));
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowScene(Hash("VERSUS_OVERLAY_SCREENS"));
 }
 
 void Race_GameTypeVersus::ShowRoundTimer()
@@ -504,7 +481,7 @@ void Race_GameTypeVersus::ShowRoundTimer()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		const Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0 &&
+		if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
 			racer->m_view != Racer::kNoView && !racer->IsUnderAiControl())
 		{
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SHOW, racer->m_view, 0, 0);
@@ -645,7 +622,7 @@ void Race_GameTypeVersus::ShowRoundCount()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		const Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0 &&
+		if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
 			racer->m_view != Racer::kNoView && !racer->IsUnderAiControl())
 		{
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_VERSUS_SCORE_SHOW, racer->m_view, 0, 0);
@@ -670,7 +647,7 @@ void Race_GameTypeVersus::UpdateRoundCount()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		const Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0 &&
+		if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0 &&
 			racer->m_view != Racer::kNoView && !racer->IsUnderAiControl())
 		{
 			const HUD::MsgParam params[2] = { HUD::MsgParam(static_cast<int>(m_round)), HUD::MsgParam(static_cast<int>(g_Versus_RoundLimit)) };
@@ -702,7 +679,7 @@ void Race_GameTypeVersus::UpdateGameOverCheck()
 	{
 		return;
 	}
-	SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+	SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 }
 
 int Race_GameTypeVersus::GetLeadingLacer()
@@ -776,20 +753,20 @@ float Race_GameTypeVersus::GetVehicleClassMul(Racer* racer, float multiplier)
 	return scale * multiplier;
 }
 
-bool Race_GameTypeVersus::SetAIControl(Racer* racer, ::eDriveMode mode, bool)
+bool Race_GameTypeVersus::SetAIControl(Racer* racer, eDriveMode mode, bool)
 {
 	if (m_state != kState_Start)
 	{
 		const int driveMode = static_cast<int>(mode);
-		if (driveMode == ::eDriveMode_Plane)
+		if (driveMode == eDriveMode_Plane)
 		{
 			racer->m_stateMachine.ReqGoto(StateID_BehaviourAIVersusPlane);
 		}
-		else if (driveMode == ::eDriveMode_Boat)
+		else if (driveMode == eDriveMode_Boat)
 		{
 			racer->m_stateMachine.ReqGoto(StateID_BehaviourAIVersusBoat);
 		}
-		else if (driveMode == ::eDriveMode_Car)
+		else if (driveMode == eDriveMode_Car)
 		{
 			racer->m_stateMachine.ReqGoto(StateID_BehaviourAIVersusCar);
 		}
@@ -818,7 +795,7 @@ void Race_GameTypeVersus::InitVersusRacers()
 		{
 			found[count] = i;
 			++count;
-			VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+			VehicleModel* const model = racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 			if (model != 0)
 			{
 				SlSimdMath::SlMatrix4 identity;
@@ -831,7 +808,7 @@ void Race_GameTypeVersus::InitVersusRacers()
 				racer->ResetAtTransform(parked, identity, 1, 1, 0, 0);
 				model->Disable(1, 1);
 			}
-			racer->m_statusController.SetStatus(::status_Ghost, kStatusForever);
+			racer->m_statusController.SetStatus(status_Ghost, kStatusForever);
 		}
 	}
 	for (unsigned int round = 0; round < 10; ++round)
@@ -844,14 +821,14 @@ void Race_GameTypeVersus::InitVersusRacers()
 void Race_GameTypeVersus::EnableVersusRacerVisible(unsigned int round)
 {
 	Racer* const racer = RaceHandler::GetCar(static_cast<int>(m_roundRacers[round]));
-	VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+	VehicleModel* const model = racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 	if (model != 0)
 	{
 		model->Enable(0, 1);
 	}
 	const GenHashTable_AnimationHashes reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_AggressiveRevenge);
 	racer->RequestRacerReaction(reaction, 0.0f, 1);
-	SeInstanceNode* const entity = racer->GetEntity(::eVehicleType_Current);
+	SeInstanceNode* const entity = racer->GetEntity(eVehicleType_Current);
 	GameEffectParticleSystem* const effect = new (kSpawnAlignment) GameEffectParticleSystem();
 	effect->OnInstance(entity, "SeDefinitionParticleSystem_V_SPAWN_01", 0, 1);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(effect);
@@ -890,7 +867,7 @@ void Race_GameTypeVersus::SetIntroCamera()
 		return;
 	}
 	GameCamera* const camera = versus->m_pGameCamera;
-	camera->SwitchTo(kCamera_Intro);
+	camera->SwitchTo(GameCamera::kCamera_Versus);
 	camera->Reset();
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
@@ -971,7 +948,7 @@ void Race_GameTypeVersus::EliminateRacer(unsigned int racerIndex)
 
 	HideRoundTimer(static_cast<int>(racerIndex));
 	HideRoundCount(static_cast<int>(racerIndex));
-	PlayerEliminated(racerIndex, ::eFinishReason_Eliminated);
+	PlayerEliminated(racerIndex, eFinishReason_Eliminated);
 }
 
 void Race_GameTypeVersus::SetWinner(unsigned int racerIndex)
@@ -990,11 +967,11 @@ void Race_GameTypeVersus::StartNextRound(unsigned int winner)
 
 	// the beaten opponent disappears
 	Racer* const opponent = RaceHandler::GetCar(static_cast<int>(m_roundRacers[m_round]));
-	VehicleModel* const model = opponent->GetVehicleModel(static_cast<::eVehicleTypes>(opponent->GetVehicleModelType()));
+	VehicleModel* const model = opponent->GetVehicleModel(static_cast<eVehicleTypes>(opponent->GetVehicleModelType()));
 	if (model != 0)
 	{
 		model->Disable(1, 1);
-		opponent->m_statusController.SetStatus(::status_Ghost, kStatusForever);
+		opponent->m_statusController.SetStatus(status_Ghost, kStatusForever);
 	}
 
 	++m_round;
@@ -1030,6 +1007,7 @@ int Race_GameTypeVersus::IsRacerImmuneInGamMode(unsigned int attacker, unsigned 
 	}
 	return 0;
 }
+
 void Race_GameTypeVersus::ResetState()
 {
 	m_roundStart = RaceHandler::m_RaceTime.m_fTime;
@@ -1065,8 +1043,8 @@ void Race_GameTypeVersus::ResetState()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		racer->m_statusController.ClearStatus(::status_Shield);
-		racer->m_statusController.ClearStatus(::status_Eliminated);
+		racer->m_statusController.ClearStatus(status_Shield);
+		racer->m_statusController.ClearStatus(status_Eliminated);
 		if (racer->m_view != Racer::kNoView)
 		{
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_LETTERBOX_HIDE_NOW, racer->m_view, 0, 0);
@@ -1168,7 +1146,7 @@ void Race_GameTypeVersus::UpdateWaitWarp(float deltaTime)
 // the start state: at the start line the first round (once) and the announcement
 void Race_GameTypeVersus::UpdateStart(float)
 {
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		if (m_trackCurrent == 0)
 		{
@@ -1231,10 +1209,9 @@ float Race_GameTypeVersus::GetNormalisedTrackDist(Racer* racer, float reference)
 	return difference;
 }
 
-// 0x0076A780: forwards to Race_GameTypeVersus::InitVersusRacers (0x007698E0)
 void Race_GameTypeVersus::OnPostResetEverything()
 {
-	this->::Race_GameTypeVersus::InitVersusRacers();
+	Race_GameTypeVersus::InitVersusRacers();
 }
 
 int Race_GameTypeVersus::GetJumboMapNumRacers()
@@ -1245,13 +1222,13 @@ int Race_GameTypeVersus::GetJumboMapNumRacers()
 // 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeVersus::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 void Race_GameTypeVersus::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_Race_GameTypeVersus_overlayPackage), ::eResourceType_SumoTool, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_Race_GameTypeVersus_overlayPackage), eResourceType_SumoTool, false);
 	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>("Versus.bnk"), ::eResourceType_SoundBank, false);
 }
 
@@ -1358,7 +1335,7 @@ void Race_GameTypeVersus::OnNetMessage_RaceModeEvent(int racerIndex, int event, 
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		Completed(racerIndex);
 		break;
 	case kModeEvent_NextRound:
@@ -1429,7 +1406,7 @@ void Race_GameTypeVersus::UpdateRoundTimer()
 			{
 				continue;
 			}
-			if ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+			if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 			{
 				ahead = 1000.0f;
 			}
@@ -1480,7 +1457,7 @@ unsigned char Race_GameTypeVersus::EliminateLastRacer()
 		if (m_round >= g_Versus_RoundLimit - 1)
 		{
 			SlDebugPrintfNoLevel("Adding Racer %u finisher. EliminateLastRacer().\n", static_cast<unsigned int>(leader->m_index));
-			RaceHandler::AddFinisher(leader->m_index, ::eFinishReason_Finished);
+			RaceHandler::AddFinisher(leader->m_index, eFinishReason_Finished);
 			m_finished = 1;
 		}
 		else
@@ -1519,7 +1496,7 @@ unsigned char Race_GameTypeVersus::EliminateLastRacer()
 		else if (m_round >= g_Versus_RoundLimit - 1)
 		{
 			SlDebugPrintfNoLevel("Adding Racer %u finisher. EliminateLastRacer().\n", static_cast<unsigned int>(racer->m_index));
-			RaceHandler::AddFinisher(racer->m_index, ::eFinishReason_Finished);
+			RaceHandler::AddFinisher(racer->m_index, eFinishReason_Finished);
 		}
 	}
 	return static_cast<unsigned char>(m_round < g_Versus_RoundLimit - 1 ? won : 0);
@@ -1568,7 +1545,7 @@ bool Race_GameTypeVersus::TriggerNextRound()
 		{
 			++m_round;
 		}
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 	m_state = kState_Over;
 	return 0;
@@ -1646,11 +1623,11 @@ void Race_GameTypeVersus::UpdateRacing(float dt)
 			continue;
 		}
 		const int view = static_cast<int>(racer->m_view);
-		if (view >= 0 && (racer->m_statusController.m_activeStatusMask & ::status_Eliminated) != 0)
+		if (view >= 0 && (racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 		{
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_ELIMINATED_SHOW, static_cast<unsigned int>(view), 0, 0);
 		}
-		racer->m_statusController.ClearStatus(::status_Shield);
+		racer->m_statusController.ClearStatus(status_Shield);
 	}
 }
 
@@ -1661,7 +1638,7 @@ void Race_GameTypeVersus::ResetHumanTrackPositions()
 		return;
 	}
 	const unsigned int leaderIndex = static_cast<unsigned int>(GetLeadingLacer());
-	Se_TPointerArray<SeManagedNode > locators;
+	Se_TPointerArray<SeManagedNode> locators;
 	SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTagPrefix("VersusRoundLocator", locators);
 	const unsigned int count = locators.GetSize();
 
@@ -1740,10 +1717,10 @@ void Race_GameTypeVersus::ResetHumanTrackPositions()
 			{
 				speed = static_cast<float>(kMinStartSpeed);
 			}
-			const float metres = speed * kMphToMetresF;
+			const float metres = speed * kMphToMetresPerSecond;
 			const SlSimdMath::SlVector4 velocity = SlSimdMath::SlVec(transform.row[2]) * SlSimdMath::SplatX(SlSimdMath::SlVec(_mm_load_ss(&metres)));
 			racer->SetLinVelocity(velocity);
-			racer->ForceVehicleTransform(static_cast<::eDriveMode>(water != 0 ? 2 : 0), 0);
+			racer->ForceVehicleTransform(static_cast<eDriveMode>(water != 0 ? 2 : 0), 0);
 			++slot;
 		}
 	}
@@ -1779,21 +1756,20 @@ Race_GameTypeVersus::~Race_GameTypeVersus()
 	}
 	m_nodeRef = 0;
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(0, 0xFFFFFFFF);
-	SePtr<HUD::DisplayListNode >& displayList = m_pDisplayList;
-	if (displayList.Get() != 0)
+	if (m_pDisplayList.Get() != 0)
 	{
-		displayList->RemoveDisplayList();
-		displayList = 0;
+		m_pDisplayList->RemoveDisplayList();
+		m_pDisplayList = 0;
 	}
 }
 
-::eDriveMode Race_GameTypeVersus::HandlePreRoundEvents(unsigned int leaderIndex, unsigned int racerIndex, float distance)
+eDriveMode Race_GameTypeVersus::HandlePreRoundEvents(unsigned int leaderIndex, unsigned int racerIndex, float distance)
 {
 	const Racer* const leader = RaceHandler::GetCar(static_cast<int>(leaderIndex));
 	const Racer* const racer = RaceHandler::GetCar(static_cast<int>(racerIndex));
 	if (leader == 0 || racer == 0)
 	{
-		return ::eDriveMode_Car;
+		return eDriveMode_Car;
 	}
 	// the transform gates
 	SeManagerBase* const manager = TriggerPhantomManager::ms_pSE_RTTI_SINGLETON;
@@ -1817,15 +1793,15 @@ Race_GameTypeVersus::~Race_GameTypeVersus()
 				const unsigned int event = phantom->m_messageHashes[group * 4 + slot];
 				if (event == HASH_TransformPlane)
 				{
-					gateModes[count] = ::eDriveMode_Plane;
+					gateModes[count] = eDriveMode_Plane;
 				}
 				else if (event == HASH_TransformBoat)
 				{
-					gateModes[count] = ::eDriveMode_Boat;
+					gateModes[count] = eDriveMode_Boat;
 				}
 				else if (event == HASH_TransformCar)
 				{
-					gateModes[count] = ::eDriveMode_Car;
+					gateModes[count] = eDriveMode_Car;
 				}
 				else
 				{
@@ -1859,7 +1835,7 @@ Race_GameTypeVersus::~Race_GameTypeVersus()
 		}
 		previous = position;
 	}
-	return static_cast<::eDriveMode>(mode);
+	return static_cast<eDriveMode>(mode);
 }
 
 void Race_GameTypeVersus::EnableVersusRacer(unsigned int round)
@@ -1874,14 +1850,14 @@ void Race_GameTypeVersus::EnableVersusRacer(unsigned int round)
 	_mm_store_ss(&speed, SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(velocity))).m);
 	const unsigned int racerIndex = m_roundRacers[round];
 	Racer* const racer = RaceHandler::GetCar(static_cast<int>(racerIndex));
-	const ::eDriveMode mode = HandlePreRoundEvents(static_cast<unsigned int>(leaderIndex), racerIndex, g_Versus_StartDistance[m_round]);
+	const eDriveMode mode = HandlePreRoundEvents(static_cast<unsigned int>(leaderIndex), racerIndex, g_Versus_StartDistance[m_round]);
 	racer->ForceVehicleTransform(mode, 0);
-	racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
-	racer->m_statusController.ClearStatus(::status_Ghost);
+	racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
+	racer->m_statusController.ClearStatus(status_Ghost);
 	SetAIControl(racer, mode, true);
 	racer->ResetAtTransform(position, start, 1, 1, 0, 0);
 	SlSimdMath::SlVector4 velocityOut;
-	// the start speed is clamped to the leader's speed, which is the same value (the compare is kept after ResetAtTransform)
+	// the start speed is the leader's speed
 	float startSpeed = speed;
 	if (startSpeed > speed)
 	{
@@ -1890,13 +1866,14 @@ void Race_GameTypeVersus::EnableVersusRacer(unsigned int round)
 	(SlSimdMath::SlVec::Splat(startSpeed) * SlSimdMath::SlVec(start.row[2])).Store(velocityOut);
 	racer->SetLinVelocity(velocityOut);
 	racer->m_pRacerStats->SetCurrentLap(leader->m_pRacerStats->m_currentLap, 1);
-	VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+	VehicleModel* const model = racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 	if (model != 0)
 	{
 		model->Enable(1, 0);
 		model->Disable(0, 1);
 	}
 }
+
 void Race_GameTypeVersus::UpdateAnounceRound(float deltaTime)
 {
 	if (m_stateTimer > 0.0f)
@@ -1924,10 +1901,9 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 		{
 			SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->SetCloneRenderList(1, renderList);
 		}
-		SePtr<HUD::DisplayListNode >& displayList = m_pDisplayList;
-		displayList = SeCreateNode<HUD::DisplayListNode>();
-		displayList->CreateDisplayList("versusoverlay", 0, 1);
-		const unsigned int overlayList = displayList->m_renderList;
+		m_pDisplayList = SeCreateNode<HUD::DisplayListNode>();
+		m_pDisplayList->CreateDisplayList("versusoverlay", 0, 1);
+		const unsigned int overlayList = m_pDisplayList->m_renderList;
 		ToolSceneManager()->CreateScene(Hash("HUD_VERSUS_OVERLAY"), true, overlayList);
 	}
 	if (m_roundInterval != 0)
@@ -1936,7 +1912,7 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 		{
 			const Racer* const racer = RaceHandler::GetCar(i);
 			if (racer != 0 && racer->m_view != Racer::kNoView &&
-				(racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0)
+				(racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0)
 			{
 				RaceHandler::m_pWorld->m_pHUDManager->m_instances[static_cast<int>(racer->m_view)]->HideElements(0xFFFFFFFF);
 			}
@@ -1953,7 +1929,7 @@ void Race_GameTypeVersus::ModeUpdate(float dt)
 	}
 	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(2);
 	RaceHandler::m_pWorld->m_pHUDManager->HideHudElements(8);
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		UpdateRoundTimer();
 	}

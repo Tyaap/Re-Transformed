@@ -1,8 +1,7 @@
 #pragma once
-// The values of the render state fields. Guessed: every name (no original names on PC or Wii U); the values are
-// Known from SlRenderStateManager_Platform::SetState: the compare functions, stencil operations and fill modes are
-// the D3D values less one, the blend factors and operations go through g_RenderStateTableA / B. Factors 10-15
-// have no D3D9 meaning (the table gives zero / one / source colour) and are left out.
+// The values of the render state fields (SlRenderStateManager_Platform::SetState): the compare functions, stencil
+// operations and fill modes are the D3D values less one, the blend factors and operations go through
+// g_RenderStateTableA / B. Factors 10-15 have no D3D9 meaning and are left out. Guessed: every name.
 
 // ALPHAFUNC / ZFUNC / STENCILFUNC (D3DCMP - 1)
 enum SlCompareFunc
@@ -63,7 +62,7 @@ enum SlFillMode
 	SlFillMode_Solid = 2
 };
 
-// Hand-written: the first word of a render state block (SlRenderState's values, masks and second values) as
+// The first word of a render state block (SlRenderState's values, masks and second values) as
 // the particle system's blend setup writes it (SeInstanceParticleSystemNode::SetRenderStateBlend): the colour
 // blend in bits 0-14, the separate alpha blend in bits 15-25. The single-bit setters elsewhere (bits 4-7,
 // bits 8-11, bits 27-29) touch the same word. Guessed: every name. The factor values written look like the
@@ -82,7 +81,7 @@ struct SlRenderStateBlendBits
 };
 
 // The four words of a render state block with every state SlRenderStateManager_Platform
-// applies from them (0x0044xxxx, recon/ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlRenderState_Platform.cpp):
+// applies from them:
 // word 0 the blend, depth, cull and alpha test enables, word 1 the alpha reference and the
 // compare functions (D3DCMP - 1), the colour write masks and the fill mode, words 2 and 3 the stencil states. The cull mode is
 // D3DCULL_NONE unless m_cullEnable is set, then counter-clockwise when m_cullCounterClockwise is.

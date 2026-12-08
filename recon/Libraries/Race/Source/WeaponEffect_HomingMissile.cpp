@@ -1,10 +1,10 @@
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "WeaponEffectSetup.h"
 #include "WeaponEffect_HomingMissile.h"
 #include "World.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -15,7 +15,7 @@ namespace
 void WeaponEffect_HomingMissile::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_HomingMissile;
+	m_statusMask = status_HomingMissile;
 }
 
 // The class overrides UpdateService; the override only forwards to the base.
@@ -36,7 +36,7 @@ void WeaponEffect_HomingMissile::EffectEnabled()
 		WeaponEffect_Base::EffectEnabled();
 
 		Racer* const racer = m_pRacer;
-		if (racer->m_driveMode == ::eDriveMode_Boat)
+		if (racer->m_driveMode == eDriveMode_Boat)
 		{
 			RaceHandler::m_pWorld->m_pEffectsManager
 				->TriggerScreenSplash(racer, false, true);

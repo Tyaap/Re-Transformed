@@ -1,26 +1,25 @@
 #include "CameraApprovalViewerSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlInput/Common/SlPadChannelState.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/RacingGame/GameStateViewer.h"
+#include "GameStateViewer.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-float g_approvalViewerYaw = -0.13f;           // 0x00BA7894
-float g_approvalViewerPitch = 0.28f;         // 0x00BA7954
-float g_approvalViewerZoom = -7.5f;          // 0x00BA79C0
-float g_approvalViewerPanUp = 0.6f;         // 0x00BA79C4
-float g_approvalViewerPanSide = 1.26f;       // 0x00BA79C8
-float CameraApprovalViewerSubject::m_fRoll;      // 0x00C540F8
+float g_approvalViewerYaw = -0.13f;  // 0x00BA7894
+float g_approvalViewerPitch = 0.28f;  // 0x00BA7954
+float g_approvalViewerZoom = -7.5f;  // 0x00BA79C0
+float g_approvalViewerPanUp = 0.6f;  // 0x00BA79C4
+float g_approvalViewerPanSide = 1.26f;  // 0x00BA79C8
+float CameraApprovalViewerSubject::m_fRoll;  // 0x00C540F8
 
 namespace
 {
@@ -34,13 +33,6 @@ namespace
 		kAnalog_RightTrigger = 16
 	};
 }
-// Update: the first pad steers the viewer camera. Its left stick X turns it (the yaw kept in
-// (-pi, pi], following the viewer's turntable while that runs), the left stick Y tilts it
-// (clamped pitch); with the pan button enabled and button 14 held the right stick pans the view
-// (both clamped to the pan range), otherwise, with zoom enabled, the right stick Y zooms (clamped
-// unless "nozoomlimits" is on the command line). The triggers roll it. Stick values inside the
-// dead zone are ignored. The transform is the racer's position (identity without a racer), turned
-// by yaw then pitch (and roll when enabled), moved by the pan and zoom along its own axes.
 
 void SlCameraSubject::ResetFrameVars()
 {
@@ -63,7 +55,7 @@ void SlCameraSubject::ClearState()
 	m_boostAmount = 0;
 	SlVec(g_SlVector4_Zero).Store(m_impulse);
 	SlVec(g_SlVector4_Zero).Store(m_vectorF0);
-	SlVec(_mm_setr_ps(1.0f, 1.0f, 1.0f, 0.0f)).Store(m_size);
+	SlVec(1.0f, 1.0f, 1.0f, 0.0f).Store(m_size);
 	m_sideHit = 0;
 	SlVec(g_SlVector4_Zero).Store(m_lookBackTarget);
 	m_brake = 0.0f;
@@ -111,6 +103,13 @@ CameraApprovalViewerSubject::CameraApprovalViewerSubject(Racer* racer)
 	m_pRacer = racer;
 }
 
+// Update: the first pad steers the viewer camera. Its right stick X turns it (the yaw kept in
+// (-pi, pi], following the viewer's turntable while that runs), the right stick Y tilts it
+// (clamped pitch); with the pan button enabled and the right trigger held, the left stick pans the view
+// (both clamped to the pan range), otherwise, with zoom enabled, the left stick Y zooms (clamped
+// unless "nozoomlimits" is on the command line). The triggers roll it. Stick values inside the
+// dead zone are ignored. The transform is the racer's position (identity without a racer), turned
+// by yaw then pitch (and roll when enabled), moved by the pan and zoom along its own axes.
 void CameraApprovalViewerSubject::Update(float dt)
 {
 	m_twist = 0;
@@ -251,10 +250,9 @@ void CameraApprovalViewerSubject::Update(float dt)
 	SetW(SlVec(m_transform.row[3]), SlVec(cOne)).Store(m_transform.row[3]);
 }
 
-// 0x004BE700: forwards to SlCameraSubject::ClearState (0x004BE710)
 void SlCameraSubject::Reset()
 {
-	this->::SlCameraSubject::ClearState();
+	SlCameraSubject::ClearState();
 }
 
 void SlCameraSubject::Update(float)

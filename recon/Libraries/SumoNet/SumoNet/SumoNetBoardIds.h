@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. The leaderboards' ids by table and column, the columns of each table in an array of
+// The leaderboards' ids by table and column, the columns of each table in an array of
 // their own: the SumoNet board readers and writers each have a copy. A file's table points at its copy:
 // const unsigned int *const table[3] = {s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2};
 // Guessed: the names and what a table stands for.

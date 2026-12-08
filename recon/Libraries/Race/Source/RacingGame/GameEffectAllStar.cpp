@@ -1,29 +1,26 @@
 #include "Libraries/Race/Source/AllStarSetup.h"
 #include "CameraEffectNode.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "GameEffectAllStar.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "CameraApprovalViewerSubject.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include <intrin.h>
-#include <math.h>
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "CameraManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Race/Source/ManagedParticleSystem.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "SeRender/Common/SeWindow.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeParticle/Common/SeParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "GameCamera.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
@@ -34,33 +31,63 @@
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SlModel/Common/SlModel.h"
-#include <string.h>
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeParticle/Common/SeParticleManager.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <intrin.h>
+#include <math.h>
+#include <string.h>
 
 // The all star camera effect (m_cameraEffect of the game effect) is a node: when it has its model,
-// starting it shows it (node flag 2), marks it active, restarts its blend and sets its target and
+// starting it shows it (the enable render flag), marks it active, restarts its blend and sets its target and
 // strength to 1; stopping it at once hides it and clears them, otherwise only the target goes to 0
 // so that it fades out. A game effect's duration is m_duration.
 
 namespace
 {
-	typedef SePtr<SeInstanceParticleSystemNode > SystemPtr;
+	typedef SePtr<SeInstanceParticleSystemNode> SystemPtr;
 
 	const unsigned int kNumMaterialBuffers = 8;
+
+	// places a particle system and hands it the colours (each optional)
+	void UpdateParticleSystem(SystemPtr system, const SlSimdMath::SlMatrix4& matrix, const SlColourf<0, 1, 2, 3>* colourMul, const SlColourf<0, 1, 2, 3>* colourAdd)
+	{
+		SeInstanceParticleSystemNode* const node = system.Get();
+		if (node == 0)
+		{
+			return;
+		}
+		node->m_local = matrix;
+		node->LocalMatrixChanged();
+		node->OnUpdateWorldTransform();
+		if (colourMul != 0)
+		{
+			node->m_colourMul.X() = (*colourMul)[0];
+			node->m_colourMul.Y() = (*colourMul)[1];
+			node->m_colourMul.Z() = (*colourMul)[2];
+			node->m_colourMul.W() = (*colourMul)[3];
+		}
+		if (colourAdd != 0)
+		{
+			node->m_colourAdd.X() = (*colourAdd)[0];
+			node->m_colourAdd.Y() = (*colourAdd)[1];
+			node->m_colourAdd.Z() = (*colourAdd)[2];
+			node->m_colourAdd.W() = (*colourAdd)[3];
+		}
+	}
 }
 
-const char* g_AllStarCameraEffect_sceneName = "assets/default/weapons/scenes/asm_speedlines_entity.mb:se_entity_asm_speed.model";   // 0x00B6626C the camera effect's scene
-// the particle systems' name hashes (FNV-1, set by dynamic initializers; the first exit copy is unused)
-unsigned int g_ASMExitAsmPSHash = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);    // 0x00BC7E90
-unsigned int g_ASMTriggerPSHash = SlStringIdHash<15>::Calc("ASM_trigger_PS", kFnvOffsetBasis);     // 0x00BC7E94 the trigger system
-unsigned int g_ASMConstantPSHash = SlStringIdHash<16>::Calc("ASM_constant_PS", kFnvOffsetBasis);   // 0x00BC7E98 the vehicle system
+const char* g_AllStarCameraEffect_sceneName = "assets/default/weapons/scenes/asm_speedlines_entity.mb:se_entity_asm_speed.model";  // 0x00B6626C the camera effect's scene
+// the particle systems' name hashes
+unsigned int g_ASMExitAsmPSHash = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);  // 0x00BC7E90
+unsigned int g_ASMTriggerPSHash = SlStringIdHash<15>::Calc("ASM_trigger_PS", kFnvOffsetBasis);  // 0x00BC7E94 the trigger system
+unsigned int g_ASMConstantPSHash = SlStringIdHash<16>::Calc("ASM_constant_PS", kFnvOffsetBasis);  // 0x00BC7E98 the vehicle system
 unsigned int g_ASMExitAsmPSHash_2 = SlStringIdHash<16>::Calc("ASM_exit_asm_PS", kFnvOffsetBasis);  // 0x00BC7E9C the exit system
 
 SE_RTTI* AllStarFX::CameraEffectNode::GetSE_RTTI() const
@@ -140,12 +167,12 @@ void AllStarFX::CameraEffectNode::StopEffect(unsigned int fadeOut)
 }
 
 // every member back to its start: no effect root, model or material, not active, white multiplier,
-// no offset, the speed range from the tunables (0x00BCFAF8 / 0x00BCFAFC)
+// no offset, the speed range from the tunables
 void AllStarFX::CameraEffectNode::Reset()
 {
 	m_effectRoot = 0;
 	m_model = 0;
-	m_material = SlResPtr<SlMaterial2 >();
+	m_material = SlResPtr<SlMaterial2>();
 	m_active = 0;
 	m_pRacer = 0;
 	m_colourMul = SlColourf<0, 1, 2, 3>(1.0f, 1.0f, 1.0f, 1.0f);
@@ -166,42 +193,6 @@ AllStarFX::CameraEffectNode::CameraEffectNode()
 	Reset();
 }
 
-namespace
-{
-	// places a particle system and hands it the colours (each optional)
-	// kept: a function of the original's anonymous namespace
-	void UpdateParticleSystem(SystemPtr system, const SlSimdMath::SlMatrix4& matrix, const SlColourf<0, 1, 2, 3>* colourMul, const SlColourf<0, 1, 2, 3>* colourAdd)
-	{
-		SeInstanceParticleSystemNode* const node = system.Get();
-		if (node == 0)
-		{
-			return;
-		}
-		node->m_local = matrix;
-		node->m_bLocalChanged = 1;
-		node->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-		}
-		node->OnUpdateWorldTransform();
-		if (colourMul != 0)
-		{
-			node->m_colourMul.X() = (*colourMul)[0];
-			node->m_colourMul.Y() = (*colourMul)[1];
-			node->m_colourMul.Z() = (*colourMul)[2];
-			node->m_colourMul.W() = (*colourMul)[3];
-		}
-		if (colourAdd != 0)
-		{
-			node->m_colourAdd.X() = (*colourAdd)[0];
-			node->m_colourAdd.Y() = (*colourAdd)[1];
-			node->m_colourAdd.Z() = (*colourAdd)[2];
-			node->m_colourAdd.W() = (*colourAdd)[3];
-		}
-	}
-}
-
 // hides the effect model on the other players' windows
 void AllStarFX::CameraEffectNode::InitForViewport()
 {
@@ -209,7 +200,7 @@ void AllStarFX::CameraEffectNode::InitForViewport()
 	{
 		return;
 	}
-	SePtr<SeGraphNode > model(m_model);
+	SePtr<SeGraphNode> model(m_model);
 	RacerHelpers::REC_DisableOnWindows(model, m_pRacer, 1);
 }
 
@@ -230,12 +221,7 @@ void AllStarFX::CameraEffectNode::UpdatePostIntegrate(float)
 	up.Store(m_local.row[1]);
 	forward.Store(m_local.row[2]);
 	position.Store(m_local.row[3]);
-	m_bLocalChanged = 1;
-	SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-	}
+	LocalMatrixChanged();
 }
 
 void GameEffectAllStar::PlayTransformEffect()
@@ -455,8 +441,7 @@ void AllStarCameraEffect_SetMaterialVector(SlRenderContext& context, SlResPtr<Sl
 		SlConstantBuffer* buffer;
 		if (member.m_buffer < kNumMaterialBuffers && (buffer = material->m_pConstantBuffers[member.m_buffer]) != 0)
 		{
-			buffer->m_locked = 1;
-			constants = reinterpret_cast<char*>(buffer->m_platform.Lock(context));
+			constants = reinterpret_cast<char*>(buffer->Lock(context));
 		}
 		else
 		{
@@ -472,7 +457,7 @@ void AllStarCameraEffect_SetMaterialVector(SlRenderContext& context, SlResPtr<Sl
 		}
 		if (member.m_buffer < kNumMaterialBuffers && material->m_pConstantBuffers[member.m_buffer] != 0)
 		{
-			material->m_pConstantBuffers[member.m_buffer]->m_locked = 0;
+			material->m_pConstantBuffers[member.m_buffer]->Unlock();
 		}
 	}
 }
@@ -499,7 +484,7 @@ void AllStarFX::CameraEffectNode::FindMaterial(SlRenderContext& context, void*)
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > entities;
+	Se_TPointerArray<SeGraphNode> entities;
 	SeGraphNodeFindVisitor visitor = { &entities };
 	m_model->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < entities.GetSize(); ++i)
@@ -651,14 +636,13 @@ void AllStarFX::CameraEffectNode::UpdateEffect(float dt)
 	{
 		return;
 	}
-	Racer* const racer = m_pRacer;
-	SePtr<SeWindowNode > viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
-	const GameCamera* const camera = racer->m_pGameCamera;
+	SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(m_pRacer).Get());
+	const GameCamera* const camera = m_pRacer->m_pGameCamera;
 	const int mode = static_cast<int>(camera->m_type);
 	const SlCameraSubject* const setting = camera->m_pCameras[mode]->m_pSubject;
-	if (viewport->m_pCamera == camera->m_pCameraNode && static_cast<int>(camera->m_type) == 3 &&
-		setting->m_twist == 0.0f && setting->m_twistTan == 0.0f && !racer->IsInTeleportState(0) &&
-		RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (viewport->m_pCamera == camera->m_pCameraNode && static_cast<int>(camera->m_type) == GameCamera::kCamera_AllStar &&
+		setting->m_twist == 0.0f && setting->m_twistTan == 0.0f && !m_pRacer->IsInTeleportState(0) &&
+		RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
 	}
@@ -690,7 +674,7 @@ void AllStarFX::CameraEffectNode::UpdateEffect(float dt)
 			m_blend = m_target;
 		}
 	}
-	float mph = static_cast<float>(racer->GetVehicleSpeedMps() * 2.2367573f);
+	float mph = static_cast<float>(m_pRacer->GetVehicleSpeedMps() * kMetresPerSecondToMph);
 	const float low = m_minSpeed;
 	const float high = m_maxSpeed;
 	if (mph < low)

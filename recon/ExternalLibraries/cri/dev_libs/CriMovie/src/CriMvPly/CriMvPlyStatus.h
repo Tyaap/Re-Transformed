@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. The movie player handle's status (CriMvPlayer::m_state, criMvPly_GetStatus).
+// The movie player handle's status (CriMvPlayer::m_state, criMvPly_GetStatus).
 // The names: CRI Movie 2.68 (the type and the enumerators); the game's values agree with it (CriMvEasyPlayer::GetStatus).
 enum CriMvPlyStatus
 {

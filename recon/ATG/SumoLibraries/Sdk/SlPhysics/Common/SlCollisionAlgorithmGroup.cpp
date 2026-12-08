@@ -1,8 +1,8 @@
 // A group against another shape: the group's object goes first, then each child the other shape's
 // flags accept (both ways) is handed, with the other shape, to the table's algorithm for the pair.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCollShapeClasses.h"
+#include "SlCollisionPhantomClasses.h"
 
 void SlCollisionAlgorithmGroup::ProcessCollision(const SlCollisionAlgorithmData& data) const
 {
@@ -43,7 +43,7 @@ void SlCollisionAlgorithmGroup::ProcessCollision(const SlCollisionAlgorithmData&
 			(shape->m_collisionFlags & other->m_collisionType) != 0)
 		{
 			const SlCollisionAlgorithm* const algorithm =
-				child.m_pTable->m_table[other->m_shapeType + shape->m_shapeType * ::kSlCollisionAlgorithm_Kinds];
+				child.m_pTable->m_table[other->m_shapeType + shape->m_shapeType * kSlCollisionAlgorithm_Kinds];
 			if (algorithm != 0)
 			{
 				algorithm->ProcessCollision(child);

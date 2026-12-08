@@ -4,7 +4,7 @@
 class WeaponQueuedLaunch
 {
 public:
-    float m_timer; // +0x0
-    float m_interval; // +0x4
-    WeaponLaunchProperties m_props; // +0x10
+	float m_timer; // +0x0
+	float m_interval; // +0x4
+	WeaponLaunchProperties m_props; // +0x10
 };

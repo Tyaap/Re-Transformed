@@ -1,9 +1,9 @@
 #pragma once
-// Hand-written. The fruit machine awards (GameDatabase::m_pFruitMachineAwardsInfo m_nameHash, the
+// The fruit machine awards (GameDatabase::m_pFruitMachineAwardsInfo m_nameHash, the
 // FruitMachineAwards table of the game data): the game Hash (SumoHash) of each award name. The names are
 // strings of the game data (GameData), not of the image.
 //
-// Known: the values and the names. Assumed: the enum and enumerator spelling.
+// Guessed: the enum and enumerator spelling.
 enum GenHashTable_FruitMachineAwards
 {
 	FM_ACCELERATIONUPGRADE = 0xD39FCFB6,

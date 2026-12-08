@@ -3,18 +3,15 @@
 //
 // GetOnlineName copies the record's online name unless the output is
 // that string itself; it returns 2 without a record, otherwise 0.
-//
-// Identifiers that are not from the matched symbols
-// (m_pImpl, the SumoUser_Platform members and their meanings) are descriptive guesses.
 #include "SumoUser.h"
 #include "SumoUser_Platform.h"
 #include "SumoUserInfoCache.h"
-#include <stddef.h>
 #include "SumoAchievementData.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SumoPlatform.h"
 #include "SumoPlatform.inl"
-#include "Libraries/SumoPlatform/Common/SumoFriendList.h"
+#include "SumoFriendList.h"
+#include <stddef.h>
 
 int SumoUser::IsOnline()
 {

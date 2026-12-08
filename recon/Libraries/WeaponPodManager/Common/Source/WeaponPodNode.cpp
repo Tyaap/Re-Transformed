@@ -1,41 +1,36 @@
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "PickupBehaviour_AllStarMedal.h"
-#include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
+#include "WeaponPodNode.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Libraries/Race/Source/NetCollisionManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "ItemAllocationTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeParticle/Common/SeParticleCloner.h"
 #include "WeaponPodManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include <string.h>
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeEntity.h"
-#include <new>
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/AllStarCoinManager.h"
-
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Race/Source/MessageManager.h"
 #include "PickupBehaviour.h"
@@ -46,26 +41,27 @@
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "Libraries/Race/Source/World.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include <math.h>
+#include "SlCore/Common/SlColourStatic.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <new>
+#include <math.h>
 
 class SeMenu;
 
@@ -131,21 +127,19 @@ void WeaponPodInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 
 void WeaponPodDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("Box_Width", SeDataType(7, 0, 0x7FFFFFFF), &m_boxWidth, 1, -1, -1, 0);
-	attributes->AddChild("Box_Height", SeDataType(7, 0, 0x7FFFFFFF), &m_boxHeight, 1, -1, -1, 0);
-	attributes->AddChild("Box_Depth", SeDataType(7, 0, 0x7FFFFFFF), &m_boxDepth, 1, -1, -1, 0);
-	attributes->AddChild("Model_Offset", SeDataType(16, 0, 0x7FFFFFFF), &m_modelOffset, 1, -1, -1, 0);
-	attributes->AddChild("RespawnTime", SeDataType(7, 0, 0x7FFFFFFF), &m_respawnTime, 1, -1, -1, 0);
-	attributes->AddChild("SendChildMessages", SeDataType(5, 0, 0x7FFFFFFF), &m_sendChildMessages, 1, -1, -1, 0);
+	attributes->AddChild("Box_Width", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_boxWidth, 1, -1, -1, 0);
+	attributes->AddChild("Box_Height", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_boxHeight, 1, -1, -1, 0);
+	attributes->AddChild("Box_Depth", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_boxDepth, 1, -1, -1, 0);
+	attributes->AddChild("Model_Offset", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_modelOffset, 1, -1, -1, 0);
+	attributes->AddChild("RespawnTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_respawnTime, 1, -1, -1, 0);
+	attributes->AddChild("SendChildMessages", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_sendChildMessages, 1, -1, -1, 0);
 }
 
 // The pod's state. Members: its node flags (bit 1 collectable), its type hash, it is a super weapon
 // pod, its state (0 off, 1 waiting, 2 attracted), the phantom box's half size, the box shape, the respawn
 // time, the phantom, respawning, its racing line tracker (its segment), the racer attracting it, the
 // pickup behaviour.
-// Not verified against the running game. They are written as the console build members. The world update
-// only shows or hides the pod outside the network game (SeApp) or with GameManager's field set. The k*
-// names are descriptive.
+// The world update only shows or hides the pod outside the network game (SeApp) or with GameManager's field set.
 
 namespace
 {
@@ -352,9 +346,9 @@ WeaponPodDefinitionNode::~WeaponPodDefinitionNode()
 {
 }
 
-SePtr<SeInstanceNode > WeaponPodDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> WeaponPodDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<WeaponPodInstanceNode>(this, name);
@@ -365,8 +359,8 @@ SePtr<SeInstanceNode > WeaponPodDefinitionNode::Instance(const char* name, SeIns
 		instance = SeCreateNode<WeaponPodInstanceNode>(this, ownName,
 			m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void WeaponPodInstanceNode::BeginAttract(Racer* racer)
@@ -386,12 +380,7 @@ void WeaponPodInstanceNode::UpdateAttract(const SlSimdMath::SlMatrix4& matrix)
 		return;
 	}
 	SlSimdMath::CopyMatrix(m_local, matrix);
-	m_bLocalChanged = 1;
-	SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-	}
+	LocalMatrixChanged();
 }
 
 void WeaponPodInstanceNode::EndAttract()
@@ -403,7 +392,7 @@ void WeaponPodInstanceNode::EndAttract()
 	}
 }
 
-// the weapon name table again (each file including the table has its copy; ItemAllocation's is 0x00A610D0)
+// the weapon name table
 extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
 	{ "Empty", 0x10ACFFAB, -1, 1 },
 	{ "DefaultRandom", 0xD85CDC48u, -1, 1 },
@@ -455,12 +444,10 @@ extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
 	{ "AllStarMedal", 0x54D8412F, -1, 1 },
 	{ "Pursuit", 0xA4335CA9u, 39, 2 },
 	{ "Time", 0x6012F6BA, 37, 1 }
-};    // 0x00A613F0
+};  // 0x00A613F0
 
 // Reset: no respawn timer (-1), full size, no attracted racer or pick-up callback, the pick-up
-// mask 0x3F, waiting (state 0), and hidden when the world update may change it. Deletion: the
-// phantom leaves its collision world (waiting until the world lets go of it) and is deleted; the
-// light column particles leave the graph.
+// mask 0x3F, off (state 0), and hidden when the world update may change it.
 int WeaponPodInstanceNode::OnReset()
 {
 	m_respawnTime = -1.0f;
@@ -478,6 +465,8 @@ int WeaponPodInstanceNode::OnReset()
 	return 1;
 }
 
+// Deletion: the phantom leaves its collision world (waiting until the world lets go of it) and is deleted; the
+// light column particles leave the graph.
 int WeaponPodInstanceNode::OnScheduledForDeletion()
 {
 	SlCollisionPhantom* const phantom = m_pPhantom;
@@ -491,7 +480,6 @@ int WeaponPodInstanceNode::OnScheduledForDeletion()
 		delete m_pPhantom;
 		m_pPhantom = 0;
 	}
-	// (otherwise) The empty function called here is left out; its name is unknown.
 	SeInstanceTransformNode* const column = m_lightColumn.Get();
 	if (column != 0)
 	{
@@ -504,15 +492,15 @@ int WeaponPodInstanceNode::OnScheduledForDeletion()
 
 void WeaponPodInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("PodColourRed", SeDataType(7, 0, 0x7FFFFFFF), &m_podColourRed, 1, -1, -1, 0);
-	attributes->AddChild("PodColourGreen", SeDataType(7, 0, 0x7FFFFFFF), &m_podColourGreen, 1, -1, -1, 0);
-	attributes->AddChild("PodColourBlue", SeDataType(7, 0, 0x7FFFFFFF), &m_podColourBlue, 1, -1, -1, 0);
-	SeAttribute* const child4 = attributes->AddChild("MessageHash", SeDataType(1286, 0, 0x7FFFFFFF), &m_typeHash, 1, -1, -1, 0);
+	attributes->AddChild("PodColourRed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_podColourRed, 1, -1, -1, 0);
+	attributes->AddChild("PodColourGreen", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_podColourGreen, 1, -1, -1, 0);
+	attributes->AddChild("PodColourBlue", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_podColourBlue, 1, -1, -1, 0);
+	SeAttribute* const messageHash = attributes->AddChild("MessageHash", SeDataType(0x506, 0, 0x7FFFFFFF), &m_typeHash, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 50; ++i)
 	{
-		child4->AddEnumValue(g_WeaponPodNode_weaponNames[i].m_name, static_cast<int>(g_WeaponPodNode_weaponNames[i].m_hash));
+		messageHash->AddEnumValue(g_WeaponPodNode_weaponNames[i].m_name, static_cast<int>(g_WeaponPodNode_weaponNames[i].m_hash));
 	}
-	attributes->AddChild("AllocationCount", SeDataType(6, 0, 0x7FFFFFFF), &m_superPod, 1, -1, -1, 0);
+	attributes->AddChild("AllocationCount", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_superPod, 1, -1, -1, 0);
 }
 
 // a 1.3 m wide and high, 0.75 m deep box that respawns after three seconds, its model 0.4 m up
@@ -573,7 +561,7 @@ int WeaponPodInstanceNode::OnPostLoadResolve()
 	}
 	if (m_typeHash == HASH_WeaponPod_Attack || m_typeHash == HASH_WeaponPod_Defence)
 	{
-		m_typeHash = 0xD85CDC48;
+		m_typeHash = HASH_WeaponPod_DefaultRandom;
 	}
 	const unsigned int allocationCount = m_superPod;
 	if (allocationCount > 10 && allocationCount != 0)
@@ -596,9 +584,8 @@ int WeaponPodInstanceNode::OnPostLoadResolve()
 // (its virtual function), by the pod manager's particle cloner; answers whether there is one now.
 int WeaponPodInstanceNode::CreateLightColumnParticles()
 {
-	SePtr<SeInstanceTransformNode >& column = m_lightColumn;
 	PickupBehaviour* const behaviour = m_pBehaviour;
-	if (column.Get() != 0 || behaviour == 0)
+	if (m_lightColumn.Get() != 0 || behaviour == 0)
 	{
 		return 0;
 	}
@@ -607,14 +594,13 @@ int WeaponPodInstanceNode::CreateLightColumnParticles()
 	{
 		return 0;
 	}
-	cloner->Instance(behaviour->GetHighlightParticleHash(), column, static_cast<SeInstanceNode*>(this));
-	return column.Get() != 0;
+	cloner->Instance(behaviour->GetHighlightParticleHash(), m_lightColumn, static_cast<SeInstanceNode*>(this));
+	return m_lightColumn.Get() != 0;
 }
 
 // A body touched the pod: when it is a racer's that may pick the pod up, a pod that is not
 // waiting or attracted forgets its hit; otherwise the attract target is
 // dropped and, unless the pod's pickup callback refuses, the racer collects it.
-
 void WeaponPodInstanceNode::ResolveCollision(const SlBody* body)
 {
 	if (body == 0)
@@ -649,10 +635,10 @@ void WeaponPodInstanceNode::ResolveCollision(const SlBody* body)
 // whether any of the model's animation streams is playing
 int WeaponPodInstanceNode::IsAnimationPlaying()
 {
-	SePtr<SeGraphNode > model;
+	SePtr<SeGraphNode> model;
 	if (m_pFirstChild != 0 && m_pFirstChild->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) && (model = m_pFirstChild.Get(), model.Get() != 0))
 	{
-		const SePtr<SeNodeBase > animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		const SePtr<SeNodeBase> animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 		if (animator.Get() != 0)
 		{
 			for (const SeGraphNode* stream = static_cast<const SeGraphNode*>(animator.Get())->m_pFirstChild; stream != 0; stream = stream->m_pNextSibling)
@@ -669,10 +655,10 @@ int WeaponPodInstanceNode::IsAnimationPlaying()
 
 void WeaponPodInstanceNode::PlayAnimation(const char* tag, unsigned int value)
 {
-	SePtr<SeGraphNode > model;
+	SePtr<SeGraphNode> model;
 	if (m_pFirstChild != 0 && m_pFirstChild->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) && (model = m_pFirstChild.Get(), model.Get() != 0))
 	{
-		const SePtr<SeNodeBase > animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		const SePtr<SeNodeBase> animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 		if (animator.Get() != 0)
 		{
 			for (SeGraphNode* node = static_cast<const SeGraphNode*>(animator.Get())->m_pFirstChild; node != 0;
@@ -705,10 +691,10 @@ void WeaponPodInstanceNode::PlayAnimation(const char* tag, unsigned int value)
 
 void WeaponPodInstanceNode::StopAnimations()
 {
-	SePtr<SeGraphNode > model;
+	SePtr<SeGraphNode> model;
 	if (m_pFirstChild != 0 && m_pFirstChild->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) && (model = m_pFirstChild.Get(), model.Get() != 0))
 	{
-		const SePtr<SeNodeBase > animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
+		const SePtr<SeNodeBase> animator = model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI);
 		if (animator.Get() != 0)
 		{
 			for (SeGraphNode* node = static_cast<const SeGraphNode*>(animator.Get())->m_pFirstChild; node != 0;
@@ -728,9 +714,7 @@ void WeaponPodInstanceNode::StopAnimations()
 // The pod is picked up: the pickup behaviour gives the racer its reward (told
 // whether the pod has an allocation count) and the pod's pickup callback runs; an
 // All-Star coin stops its animations and disables itself, any other pod plays the behaviour's hit
-// animation; the light column loses its visible flag (2) and the pod goes to
-// its collected state (3).
-
+// animation; the light column stops rendering and the pod goes to its collected state.
 void WeaponPodInstanceNode::OnPickedUp(Racer* racer, unsigned __int64 time)
 {
 	PickupBehaviour* const behaviour = m_pBehaviour;
@@ -777,8 +761,7 @@ int WeaponPodInstanceNode::OnCreatedObjectFromFile()
 	m_lightColumn = 0;
 	OnReset();
 	new (&m_listener) WeaponPodCollisionListener();
-	SlCollisionPhantom* const phantom = new SlCollisionPhantom();
-	m_pPhantom = phantom;
+	m_pPhantom = new SlCollisionPhantom();
 	OnCreate();
 	return 1;
 }
@@ -795,14 +778,13 @@ WeaponPodInstanceNode::WeaponPodInstanceNode()
 	m_respawnTime = -1.0f;
 	m_activateDelay = 1.0f;
 	m_respawning = 1;
-	m_navObjectType = ::eNavObjectType_None;
+	m_navObjectType = eNavObjectType_None;
 	m_podColourRed = 0.0f;
 	m_podColourGreen = 0.0f;
 	m_podColourBlue = 0.0f;
 	m_unknown16C = 0;
 	new (&m_listener) WeaponPodCollisionListener();
-	SlCollisionPhantom* const phantom = new (0x10) SlCollisionPhantom();
-	m_pPhantom = phantom;
+	m_pPhantom = new (16) SlCollisionPhantom();
 	m_pickupMask = kPickupMask_All;
 }
 
@@ -823,8 +805,7 @@ void WeaponPodInstanceNode::InitialisePickupBehaviour()
 	}
 	if (m_typeHash == kAllStarCoinHash)
 	{
-		PickupBehaviour* const medal = new PickupBehaviour_AllStarMedal(this);
-		m_pBehaviour = medal;
+		m_pBehaviour = new PickupBehaviour_AllStarMedal(this);
 		m_respawnDelay = AllStarCoinManager::m_setup.m_staticCoinRespawnTime;
 		return;
 	}
@@ -846,13 +827,13 @@ void WeaponPodInstanceNode::OnCollision(Racer& racer)
 {
 	enum
 	{
-		kWeapon_None = 0x15
+		kWeapon_None = 21
 	};
 	if (racer.IsRemotePlayer())
 	{
 		return;
 	}
-	if ((racer.m_statusController.m_activeStatusMask & ::status_Ghost) != 0)
+	if ((racer.m_statusController.m_activeStatusMask & status_Ghost) != 0)
 	{
 		return;
 	}
@@ -869,7 +850,7 @@ void WeaponPodInstanceNode::OnCollision(Racer& racer)
 		chosen = m_superPod;
 	}
 	RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendNetMessage_WeaponPodRacerCollision(&m_listener, &racer, weapon, chosen);
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType != eRaceType_Arena)
 	{
 		::MessageManager::Send(MSG_HIT_WEAPONPOD, 0, &RaceHandler::m_RaceDirector.m_weaponManagers[racer.m_index], 0, 1);
 	}
@@ -877,11 +858,11 @@ void WeaponPodInstanceNode::OnCollision(Racer& racer)
 	{
 		return;
 	}
-	if (!RaceHandler::GetIsFinished(racer.m_index) && (racer.m_statusController.m_activeStatusMask & ::status_Ghost) == 0 && racer.m_pUser != 0)
+	if (!RaceHandler::GetIsFinished(racer.m_index) && (racer.m_statusController.m_activeStatusMask & status_Ghost) == 0 && racer.m_pUser != 0)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer.m_pUser, "Item Hog", 1, 0);
 	}
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena || inventory->GetWeaponInSlot(0) == kWeapon_None)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena || inventory->GetWeaponInSlot(0) == kWeapon_None)
 	{
 		return;
 	}
@@ -902,30 +883,30 @@ void WeaponPodInstanceNode::OnCollision(Racer& racer)
 	int tutorial;
 	switch (weapon)
 	{
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 		tutorial = 9;
 		break;
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON:
 		tutorial = 6;
 		break;
-	case ::kWPN_FLIPPY:
+	case kWPN_FLIPPY:
 		tutorial = 8;
 		break;
-	case ::kWPN_BOOST:
+	case kWPN_BOOST:
 		tutorial = 4;
 		break;
-	case ::kWPN_SHIELD:
+	case kWPN_SHIELD:
 		tutorial = 10;
 		break;
-	case ::kWPN_MINE:
-		tutorial = 0xB;
+	case kWPN_MINE:
+		tutorial = 11;
 		break;
-	case ::kWPN_FIREWORK:
-		tutorial = 0xC;
+	case kWPN_FIREWORK:
+		tutorial = 12;
 		break;
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		tutorial = 5;
 		break;
 	case KWPN_RC_HOMING_MISSILE:
@@ -944,19 +925,20 @@ void WeaponPodInstanceNode::OnCollision(Racer& racer)
 // draw the pod's entity.
 int WeaponPodInstanceNode::CanRacerPickMeUp(Racer* racer)
 {
-	if ((racer->m_statusController.m_activeStatusMask & 0x6000000) != 0)
+	if ((racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0)
 	{
 		return 0;
 	}
-	SePtr<SeWindowNode > window;
-	if (RaceHandler::m_pWorld != 0)
+	SePtr<SeWindowNode> window;
+	if (RaceHandler::m_pWorld == 0)
 	{
-		window = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer);
+		return 1;
 	}
-	const SePtr<SeGraphNode > entity = SeGraphNode_FindFirstEntityChild(this);
+	window = RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer);
+	const SePtr<SeGraphNode> entity = SeGraphNode_FindFirstEntityChild(this);
 	if (window.Get() != 0 && entity.Get() != 0)
 	{
-		const SlSceneRef<SlSceneObject > data = entity.Get()->GetSlSceneObject();
+		const SlSceneRef<SlSceneObject> data = entity.Get()->GetSlSceneObject();
 		const SlSceneEntity* const sceneEntity = static_cast<SlSceneEntity*>(data.Get());
 		const unsigned int mask = sceneEntity != 0 ? sceneEntity->m_drawFlags & 0x3F : 0x3F;
 		return (window.Get()->m_renderMask & mask) != 0;
@@ -964,23 +946,22 @@ int WeaponPodInstanceNode::CanRacerPickMeUp(Racer* racer)
 	// the tracker's segment type against the racer's drive mode: every answer is yes
 	if (m_pTracker != 0)
 	{
-		const int segment = m_pTracker->m_navObjectInfo.m_type;
 		switch (racer->m_driveMode)
 		{
-		case ::eDriveMode_Plane:
-			if (segment == 4)
+		case eDriveMode_Plane:
+			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_RoadPod)
 			{
 				return 1;
 			}
 			// fall through
-		case ::eDriveMode_Boat:
-			if (segment == 3)
+		case eDriveMode_Boat:
+			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_TunnelPod)
 			{
 				return 1;
 			}
 			// fall through
-		case ::eDriveMode_Car:
-			if (segment == 2)
+		case eDriveMode_Car:
+			if (m_pTracker->m_navObjectInfo.m_type == eNavObjectType_Pod)
 			{
 				return 1;
 			}
@@ -990,7 +971,7 @@ int WeaponPodInstanceNode::CanRacerPickMeUp(Racer* racer)
 	return 1;
 }
 
-unsigned short g_WeaponPod_NetCollisionKey;                                 // 0x00EC1BE4 (never written: 0)
+unsigned short g_WeaponPod_NetCollisionKey;  // 0x00EC1BE4 (never written: 0)
 
 int WeaponPodInstanceNode::OnCreate()
 {
@@ -1012,8 +993,8 @@ int WeaponPodInstanceNode::OnCreate()
 		return 0;
 	}
 	m_pPhantom->m_debugColour = SlColourStatic<SlColourRGBA>::MAGENTA.m_packed;
-	memcpy(m_pPhantom->m_name, "Weapon Pod Collision", 0x14);
-	m_pPhantom->m_name[0x14] = 0;
+	memcpy(m_pPhantom->m_name, "Weapon Pod Collision", 20);
+	m_pPhantom->m_name[20] = 0;
 	m_pPhantom->SetShape(m_pBox);
 	m_listener.m_pPod = this;
 	m_pPhantom->SetCollisionListener(&m_listener);
@@ -1034,12 +1015,11 @@ int WeaponPodInstanceNode::OnCreate()
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.AddCollidablePhantom(
 			NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_POD, &m_listener, 0, 0, g_WeaponPod_NetCollisionKey, m_uid);
 	}
-	NavRacingLineTracker* const tracker = new (0x10) NavRacingLineTracker();
-	m_pTracker = tracker;
+	m_pTracker = new (16) NavRacingLineTracker();
 	return 1;
 }
 
-// OnUpdate: once the pod's activation delay has run out (outside the tools or while racing, the
+// once the pod's activation delay has run out (outside the tools or while racing, the
 // node loaded and defined). Off: when its respawn time is up (or was never started) it comes back
 // (its pickup's first animation played, its light column hidden, its phantom placed, enabled);
 // until then the respawn timer runs. Waiting: its phantom is checked. Collected: when its
@@ -1050,7 +1030,8 @@ int WeaponPodInstanceNode::OnCreate()
 void WeaponPodInstanceNode::OnUpdate()
 {
 	const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
-	if (!(SeApp::ms_pSingleton->m_settings.m_toolMode == 0 || static_cast<int>(GameManager::ms_pSE_RTTI_SINGLETON->m_racingFlags) != 0) || (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 || m_pDefinition == 0)
+	if (!(SeApp::ms_pSingleton->m_settings.m_toolMode == 0 || static_cast<int>(GameManager::ms_pSE_RTTI_SINGLETON->m_racingFlags) != 0) ||
+		(m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0 || m_pDefinition == 0)
 	{
 		return;
 	}
@@ -1093,12 +1074,7 @@ void WeaponPodInstanceNode::OnUpdate()
 			{
 				m_bInheritTransforms = 1;
 				SlSimdMath::CopyMatrix(m_local, m_initialMatrix);
-				m_bLocalChanged = 1;
-				SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-				}
+				LocalMatrixChanged();
 			}
 		}
 		UpdateRespawnTimer(frameTime);
@@ -1113,47 +1089,47 @@ void WeaponPodInstanceNode::OnUpdate()
 	{
 		tracker->UpdatePosition(m_world.row[3], 0);
 		tracker = m_pTracker;
-		m_navObjectType = ::eNavObjectType_Pod;
+		m_navObjectType = eNavObjectType_Pod;
 		if (tracker->m_location.m_pLine != 0)
 		{
 			if ((tracker->m_location.m_pLink->m_pFrom->m_lineFlags & kWaypointFlag_Road) != 0)
 			{
-				m_navObjectType = ::eNavObjectType_RoadPod;
+				m_navObjectType = eNavObjectType_RoadPod;
 			}
 			else if (((tracker->m_location.m_pLine != 0 ? tracker->m_location.m_pLink : 0)->m_pFrom->m_lineFlags & kWaypointFlag_Tunnel) != 0)
 			{
-				m_navObjectType = ::eNavObjectType_TunnelPod;
+				m_navObjectType = eNavObjectType_TunnelPod;
 			}
 		}
 		unsigned int infoFlags = 0x114;
-		if (m_navObjectType == ::eNavObjectType_TunnelPod || m_navObjectType == ::eNavObjectType_Pod)
+		if (m_navObjectType == eNavObjectType_TunnelPod || m_navObjectType == eNavObjectType_Pod)
 		{
 			const float distance = fabs(tracker->m_location.GetDistanceFromSurface());
 			if (distance > 30.0)
 			{
-				m_navObjectType = ::eNavObjectType_None;
+				m_navObjectType = eNavObjectType_None;
 				infoFlags = 0x102;
 			}
 		}
-		m_pTracker->m_navObjectInfo.Setup(static_cast<::eNavObjectType>(m_navObjectType), 0.5f, 0.0f, 150.0f, infoFlags, -25.0f);
-		if (m_navObjectType == ::eNavObjectType_RoadPod)
+		m_pTracker->m_navObjectInfo.Setup(static_cast<eNavObjectType>(m_navObjectType), 0.5f, 0.0f, 150.0f, infoFlags, -25.0f);
+		if (m_navObjectType == eNavObjectType_RoadPod)
 		{
 			m_pTracker->m_navObjectInfo.m_flags = infoFlags | 0x2000;
 		}
-		else if (m_navObjectType != ::eNavObjectType_None)
+		else if (m_navObjectType != eNavObjectType_None)
 		{
 			m_pTracker->m_navObjectInfo.m_flags = infoFlags | 0x1000;
 		}
 	}
 	tracker = m_pTracker;
-	if (tracker->m_location.m_pLine == 0 || m_navObjectType == ::eNavObjectType_None)
+	if (tracker->m_location.m_pLine == 0 || m_navObjectType == eNavObjectType_None)
 	{
 		return;
 	}
 	if (m_state != WeaponPodState_Waiting)
 	{
 		tracker->m_navObjectInfo.m_flags |= NavObjectInfo::kFlag_Inactive;
-		m_pTracker->m_navObjectInfo.m_type = ::eNavObjectType_None;
+		m_pTracker->m_navObjectInfo.m_type = eNavObjectType_None;
 		return;
 	}
 	tracker->m_navObjectInfo.m_type = m_navObjectType;

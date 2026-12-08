@@ -2,16 +2,14 @@
 // destroyed at exit), the "clearsteamcloud" / "clearachievements" switches empty the Steam cloud
 // files (and the second also clears every achievement and stores the stats), and "internalid
 // <text>" keeps up to 15 characters of an id.
-#include "Game/PcDx9/RaceApp_Platform.h"
+#include "RaceApp_Platform.h"
 #include "Game/Common/RaceApp.h"
 #include "SeCore/Common/SeApp.h"
 #include "steam_api.h"
+#include "PcControllerSetup.h"
 #include <string.h>
 
-#include "PcControllerSetup.h"
-
-// (a function-local static; its guard)
-char g_RaceApp_InternalId[16];                                               // 0x00E99908
+char g_RaceApp_InternalId[16];  // 0x00E99908
 
 int RaceApp::OpenApplication_Platform()
 {
@@ -42,7 +40,7 @@ int RaceApp::OpenApplication_Platform()
 	const SeAppCmdLineArg* const internalId = SeApp::ms_pSingleton->FindCommandLineArg("internalid");
 	if (internalId != 0 && internalId->GetValueCount() != 0)
 	{
-		strncpy(g_RaceApp_InternalId, internalId->GetValue(0).AsChar(), 0xF);
+		strncpy(g_RaceApp_InternalId, internalId->GetValue(0).AsChar(), 15);
 	}
 	return 1;
 }

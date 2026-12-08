@@ -1,4 +1,4 @@
-#include "Libraries/Race/Source/RacingGame/GameStateViewer.h"
+#include "GameStateViewer.h"
 #include "Libraries/Race/Source/Animator.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "Libraries/Race/Source/Driver.h"
@@ -11,7 +11,6 @@
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <string.h>
 #include "Libraries/Race/Source/World.h"
 #include "AnimList.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -22,14 +21,13 @@
 #include "Libraries/Race/Source/AnimSequenceManager.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "Track.h"
 #include "Libraries/Water/Common/WaterManager.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlPadChannelState.h"
 #include "SlInput/Common/SlKeyboardRecord.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
@@ -39,17 +37,18 @@
 #include "GameCamera.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include <math.h>
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/TextHashes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <math.h>
 
 namespace
 {
-	const int kNumLists = 0x80;
+	const int kNumLists = 128;
 
 	// Guessed: the names.
 	enum
@@ -84,7 +83,7 @@ struct ViewerTooltipSettings
 	unsigned int m_text;
 };
 
-int g_iViewEndSequenceFor = -1;                                           // 0x00BA173C
+int g_iViewEndSequenceFor = -1;  // 0x00BA173C
 
 ViewerMenuRow g_ViewerMenuRows[9] = {
 	{ 0xD2961A52u, 0x7A5BA880, 0 },
@@ -96,7 +95,7 @@ ViewerMenuRow g_ViewerMenuRows[9] = {
 	{ 0xBBC39227u, 0x87D540D, 0 },
 	{ 0xB9DAF41Cu, 0x5E271B4C, 0 },
 	{ 0xF4DFC185u, 0x8670F0D3u, 0 }
-};                                   // 0x00BA1868
+};  // 0x00BA1868
 ViewerTooltipObjects g_ViewerTooltipObjects[6] = {
 	{ 0x665E642B, 0x33AB2970, 0xEA25F11Eu },
 	{ 0x933B4F30u, 0x45A7C380, 0x70229B72 },
@@ -104,7 +103,7 @@ ViewerTooltipObjects g_ViewerTooltipObjects[6] = {
 	{ 0xCF4E6F64u, 0x86A98987u, 0x41D7937F },
 	{ 0x472F6BFB, 0x77460C89, 0x286B768E },
 	{ 0xFDA97ABDu, 0xF513BA21u, 0xFC2E0403u }
-};                      // 0x00A2E120
+};  // 0x00A2E120
 ViewerTooltipSettings g_ViewerTooltipSettings[6] = {
 	{ 1,{ 0, 0, 0 }, 0xA2DF74CEu, 0x9756E2A5u },
 	{ 1,{ 0, 0, 0 }, 0xFF2BC750u, 0xB117E52Eu },
@@ -112,18 +111,16 @@ ViewerTooltipSettings g_ViewerTooltipSettings[6] = {
 	{ 1,{ 0, 0, 0 }, 0xB20EB64Au, 0xBBB9A874u },    // "Btn_360A.tga"
 	{ 1,{ 0, 0, 0 }, 0xCFC53CD3u, 0x94691E3Du },
 	{ 1,{ 0, 0, 0 }, 0x5A5CAB43, 0x1997FA7F }
-};                    // 0x00A2E168
+};  // 0x00A2E168
 
-int g_AnimViewMode;                                                          // 0x00C51900
+int g_AnimViewMode;  // 0x00C51900
 
-float g_ViewerTurntableTime;                                                 // 0x00C518F8
-unsigned int g_ViewerToggle;                                                 // 0x00C518FC
-unsigned int g_ViewerTrackHidden;                                            // 0x00C518F4
+float g_ViewerTurntableTime;  // 0x00C518F8
+unsigned int g_ViewerToggle;  // 0x00C518FC
+unsigned int g_ViewerTrackHidden;  // 0x00C518F4
 unsigned int g_ViewerVehicleNames[4] = { HASH_VEHICLE_CAR, HASH_VEHICLE_PLANE, HASH_VEHICLE_BOAT, 0 }; // 0x00A2E1B0
 // OnExit frees the animation lists, closes the viewer's second screen scene, deletes the debug
-// text generators of the nine menu rows and ends the race with the normal ten racers. SetupTooltips shows the
-// six tool tips of the second screen (the tip, its icon and its text; settings: shown, icon texture, text) or rewinds the tool tip group when the
-// tips are off.
+// text generators of the nine menu rows and ends the race with the normal ten racers.
 void GameState_Viewer::OnExit()
 {
 	for (int i = 0; i < kNumLists; ++i)
@@ -178,9 +175,9 @@ void GameState_Viewer::HideCars()
 		}
 		for (int type = 0; type < 4; ++type)
 		{
-			if (RaceHandler::GetCar(i)->GetVehicleModel(static_cast<::eVehicleTypes>(type)) != 0)
+			if (RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type)) != 0)
 			{
-				RaceHandler::GetCar(i)->GetVehicleModel(static_cast<::eVehicleTypes>(type))->Disable(0, 1);
+				RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type))->Disable(0, 1);
 			}
 		}
 	}
@@ -197,24 +194,26 @@ void GameState_Viewer::ShowCars()
 		{
 			continue;
 		}
-		for (int type = 0; type < 0x80; ++type)
+		for (int type = 0; type < 128; ++type)
 		{
-			VehicleModel* const model = RaceHandler::GetCar(i)->GetVehicleModel(static_cast<::eVehicleTypes>(type));
+			VehicleModel* const model = RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type));
 			if (type == shownType)
 			{
 				if (model != 0)
 				{
-					RaceHandler::GetCar(i)->GetVehicleModel(static_cast<::eVehicleTypes>(type))->Enable(0, 1);
+					RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type))->Enable(0, 1);
 				}
 			}
 			else if (model != 0)
 			{
-				RaceHandler::GetCar(i)->GetVehicleModel(static_cast<::eVehicleTypes>(type))->Disable(0, 1);
+				RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(type))->Disable(0, 1);
 			}
 		}
 	}
 }
 
+// shows the six tool tips of the second screen (the tip, its icon and its text; settings: shown,
+// icon texture, text) or rewinds the tool tip group when the tips are off.
 void GameState_Viewer::SetupTooltips()
 {
 	if (m_tooltipsOn == 0)
@@ -246,7 +245,7 @@ bool GameState_Viewer::AnimExists(GenHashTable_AnimationHashes hash, const char*
 	{
 		return 0;
 	}
-	const ::sAnimStateInfo* const defs = RaceHandler::m_pWorld->m_pAnimationManager->GetAnimDefs(set[0], set[1]);
+	const sAnimStateInfo* const defs = RaceHandler::m_pWorld->m_pAnimationManager->GetAnimDefs(set[0], set[1]);
 	const AnimStateDef* const table = defs != 0 ? defs->m_pStates : 0;
 	if (table == 0)
 	{
@@ -407,7 +406,7 @@ void GameState_Viewer::CreateAnimList()
 		{
 			continue;
 		}
-		const ::sAnimStateInfo* const defs = RaceHandler::m_pWorld->m_pAnimationManager->GetAnimDefs(sets[i * 2], sets[i * 2 + 1]);
+		const sAnimStateInfo* const defs = RaceHandler::m_pWorld->m_pAnimationManager->GetAnimDefs(sets[i * 2], sets[i * 2 + 1]);
 		const AnimStateDef* const table = defs != 0 ? defs->m_pStates : 0;
 		if (table == 0)
 		{
@@ -499,10 +498,12 @@ void GameState_Viewer::OnUpdate()
 	SlInputDevice* const keyboard = count != 0 ? (*g_pKeyboardDevices)[0] : 0;
 	if (count != 0 && keyboard != 0)
 	{
-		if ((keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[::kSlKey_LeftControl] != 0 || keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[::kSlKey_RightControl] != 0) && keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_released[::kSlKey_H] != 0)
+		if ((keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[kSlKey_LeftControl] != 0 ||
+			keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[kSlKey_RightControl] != 0) &&
+			keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_released[kSlKey_H] != 0)
 		{
 			// the HUD layer
-			SePtr<SeNodeBase > hud(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node);
+			SePtr<SeNodeBase> hud(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->m_node);
 			if ((hud->m_nodeFlags & SeNodeBaseFlag_EnableRender) == 0)
 			{
 				hud->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender, 0);
@@ -514,7 +515,9 @@ void GameState_Viewer::OnUpdate()
 		}
 		if (m_crowdTimer == 0)
 		{
-			if ((keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[::kSlKey_LeftControl] != 0 || keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[::kSlKey_RightControl] != 0) && keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_released[::kSlKey_I] != 0)
+			if ((keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[kSlKey_LeftControl] != 0 ||
+				keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_down[kSlKey_RightControl] != 0) &&
+				keyboard->m_pKeyboardRecords[keyboard->GetCleanedFocusChannelRead(kKeyChannel)].m_released[kSlKey_I] != 0)
 			{
 				if (RaceHandler::m_iNumActiveRacers <= 10)
 				{
@@ -528,11 +531,11 @@ void GameState_Viewer::OnUpdate()
 						static const int s_vehicles[4] = { 0, 2, 1, 3 };
 						for (int v = 0; v < 4; ++v)
 						{
-							SeNodeBase* const node = RaceHandler::GetCar(i)->GetVehicleModel(static_cast<::eVehicleTypes>(s_vehicles[v]))->m_pEntity.Get();
+							SeNodeBase* const node = RaceHandler::GetCar(i)->GetVehicleModel(static_cast<eVehicleTypes>(s_vehicles[v]))->m_pEntity.Get();
 							node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender);
 						}
 					}
-					m_crowdTimer = 0x10;
+					m_crowdTimer = 16;
 					CreateAnimList();
 				}
 			}
@@ -555,7 +558,7 @@ void GameState_Viewer::OnUpdate()
 // its grid slot (flipped round when the toggle is set) and the root is reset to the identity.
 void GameState_Viewer::UpdateVehiclePositions()
 {
-	static float m_fTravel = 0.0f;                                         // 0x00C519AC
+	static float m_fTravel = 0.0f;  // 0x00C519AC
 	using namespace SlSimdMath;
 	Racer* const racer = RaceHandler::GetCar(m_selectedRacer);
 	Track* const track = RaceHandler::m_pTrack;
@@ -639,7 +642,8 @@ void GameState_Viewer::UpdateVehiclePositions()
 
 void GameState_Viewer::SetTrackDisplay(int display)
 {
-	// the car: the track hidden; the boat: shown with the water's flag 2 set; any other (-1 none, the plane): shown
+	// the car: the track shown and the water's flag 2 cleared; the boat: the track hidden and the water's flag 2 set;
+	// any other (-1 none, the plane): the track hidden and the flag cleared
 	switch (display)
 	{
 	case -1:
@@ -647,11 +651,11 @@ void GameState_Viewer::SetTrackDisplay(int display)
 		RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug);
 		WaterManager::ms_pSE_RTTI_SINGLETON->ClearWaterNodeFlags(2);
 		break;
-	case ::eVehicleType_Car:
+	case eVehicleType_Car:
 		RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug, 0);
 		WaterManager::ms_pSE_RTTI_SINGLETON->ClearWaterNodeFlags(2);
 		break;
-	case ::eVehicleType_Boat:
+	case eVehicleType_Boat:
 		RaceHandler::m_pTrack->GetRootNode()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableRenderDebug);
 		WaterManager::ms_pSE_RTTI_SINGLETON->SetWaterNodeFlags(2);
 		break;
@@ -660,13 +664,13 @@ void GameState_Viewer::SetTrackDisplay(int display)
 
 void GameState_Viewer::UpdateDebugRaceControls()
 {
-	static float time = 0.0f;                                              // 0x00C519B0
+	static float time = 0.0f;  // 0x00C519B0
 	const unsigned int padCount = static_cast<unsigned int>(g_pInputDevices->size());
 	SlInputDevice* const pad = padCount != 0 ? g_pInputDevices->front() : 0;
 	Racer* racer = RaceHandler::GetCar(m_selectedRacer);
 
 	// the turntable demo
-	if (!(!(g_ViewerTurntableTime > 0.0f)))
+	if (g_ViewerTurntableTime > 0.0f)
 	{
 		g_ViewerTurntableTime = g_ViewerTurntableTime + SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		const int next = racer->GetVehicleModelType() + 1;
@@ -677,7 +681,7 @@ void GameState_Viewer::UpdateDebugRaceControls()
 			{
 				if (RaceHandler::GetCar(i)->GetVehicleModelType() != type)
 				{
-					RaceHandler::GetCar(i)->AnimViewerSwitchVehicle(static_cast<::eVehicleTypes>(type));
+					RaceHandler::GetCar(i)->AnimViewerSwitchVehicle(static_cast<eVehicleTypes>(type));
 				}
 			}
 		}
@@ -726,7 +730,7 @@ void GameState_Viewer::UpdateDebugRaceControls()
 			for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 			{
 				SlDebugPrintfNoLevel("Adding Racer %u finisher. UpdateDebugRaceControls().\n", i);
-				RaceHandler::AddFinisher(i, ::eFinishReason_Finished);
+				RaceHandler::AddFinisher(i, eFinishReason_Finished);
 			}
 			g_AnimSequence.OnEnter();
 			g_AnimViewMode = 1;
@@ -802,7 +806,8 @@ void GameState_Viewer::UpdateDebugRaceControls()
 		}
 		if (1 < m_displayedRacers)
 		{
-			if ((pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(kKeyChannel)].m_pressed & SlGamepadButton_DPadRight) != 0 && ++m_selectedRacer == RaceHandler::m_iNumActiveRacers)
+			if ((pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(kKeyChannel)].m_pressed & SlGamepadButton_DPadRight) != 0 &&
+				++m_selectedRacer == RaceHandler::m_iNumActiveRacers)
 			{
 				m_selectedRacer = 0;
 			}
@@ -842,7 +847,7 @@ void GameState_Viewer::UpdateDebugRaceControls()
 			{
 				if (RaceHandler::GetCar(i)->GetVehicleModelType() != type)
 				{
-					RaceHandler::GetCar(i)->AnimViewerSwitchVehicle(static_cast<::eVehicleTypes>(type));
+					RaceHandler::GetCar(i)->AnimViewerSwitchVehicle(static_cast<eVehicleTypes>(type));
 				}
 			}
 			if (g_ViewerTrackHidden != 0)
@@ -891,7 +896,7 @@ void GameState_Viewer::UpdateDebugRaceControls()
 				for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 				{
 					SlDebugPrintfNoLevel("Adding Racer %u finisher. UpdateDebugRaceControls().\n", i);
-					RaceHandler::AddFinisher(i, ::eFinishReason_Finished);
+					RaceHandler::AddFinisher(i, eFinishReason_Finished);
 				}
 				g_AnimSequence.OnEnter();
 			}
@@ -980,7 +985,7 @@ void GameState_Viewer::OnEnter()
 	}
 	for (int row = 0; row < 9; ++row)
 	{
-		CStringGenerator* const text = new CSizedStringGen(0x80);
+		CStringGenerator* const text = new CSizedStringGen(128);
 		const unsigned int object = g_ViewerMenuRows[row].m_text;
 		g_ViewerMenuRows[row].m_generator = text;
 		ToolSceneManager()->ChangeTextObjectString(object, text);

@@ -2,23 +2,20 @@
 // straight to SlAudio_Wwise::SetState / SetSwitch / SetRTPCValue / ResolveDialogueEvent, which
 // take unsigned int ids), returning 0 for an index past the end of the table.
 //
-// The four tables are this file's statics GameSyncs, GameStates, Dialogue and uRTCPS (the original's
-// names), each id worked out from its Wwise name at start-up.
-//
-// The k*Count constants and the parameter names are descriptive.
+// The four tables are this file's statics GameSyncs, GameStates, Dialogue and uRTCPS, each id worked out from its Wwise name at start-up.
 #include "SlMemory/Common/SlMemory.h"
 #include "AudioGameSyncs.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 
 namespace
 {
-	const int kGameSyncCount = 0x4B;
-	const int kGameStateCount = 0x24;
-	const int kDialogueArgCount = 0x53;
-	const int kRTCPCount = 0x3A;
+	const int kGameSyncCount = 75;
+	const int kGameStateCount = 36;
+	const int kDialogueArgCount = 83;
+	const int kRTCPCount = 58;
 }
 
-static unsigned int GameSyncs[75] =
+static unsigned int GameSyncs[kGameSyncCount] =
 {
 	SlAudio_Wwise::GetIDFromString("AOE_Surfaces"),
 	SlAudio_Wwise::GetIDFromString("Air"),
@@ -95,8 +92,8 @@ static unsigned int GameSyncs[75] =
 	SlAudio_Wwise::GetIDFromString("CalmWater"),
 	SlAudio_Wwise::GetIDFromString("Rapids"),
 	SlAudio_Wwise::GetIDFromString("Underwater")
-};      // 0x00BD0FF8
-static unsigned int GameStates[36] =
+};  // 0x00BD0FF8
+static unsigned int GameStates[kGameStateCount] =
 {
 	SlAudio_Wwise::GetIDFromString("Ambience2D"),
 	SlAudio_Wwise::GetIDFromString("Exterior_1"),
@@ -134,8 +131,8 @@ static unsigned int GameStates[36] =
 	SlAudio_Wwise::GetIDFromString("Results"),
 	SlAudio_Wwise::GetIDFromString("Credits"),
 	SlAudio_Wwise::GetIDFromString("FruitMachine")
-};      // 0x00BD1128
-static unsigned int Dialogue[83] =
+};  // 0x00BD1128
+static unsigned int Dialogue[kDialogueArgCount] =
 {
 	SlAudio_Wwise::GetIDFromString("AN_Attract"),
 	SlAudio_Wwise::GetIDFromString("Attract"),
@@ -220,8 +217,8 @@ static unsigned int Dialogue[83] =
 	SlAudio_Wwise::GetIDFromString("Track_Panzer"),
 	SlAudio_Wwise::GetIDFromString("Female"),
 	SlAudio_Wwise::GetIDFromString("Male")
-};      // 0x00BD11B8
-static unsigned int uRTCPS[58] =
+};  // 0x00BD11B8
+static unsigned int uRTCPS[kRTCPCount] =
 {
 	SlAudio_Wwise::GetIDFromString("CarEngineRPM"),
 	SlAudio_Wwise::GetIDFromString("CarEngineLoad"),
@@ -281,7 +278,7 @@ static unsigned int uRTCPS[58] =
 	SlAudio_Wwise::GetIDFromString("zMix_Audience"),
 	SlAudio_Wwise::GetIDFromString("MonkeyBallRollSpeed"),
 	SlAudio_Wwise::GetIDFromString("Trigger_Position_Gamepad")
-};      // 0x00BD1308
+};  // 0x00BD1308
 
 unsigned int AudioGameSyncs::GetGameSync(int gameSync)
 {

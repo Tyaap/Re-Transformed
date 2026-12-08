@@ -4,20 +4,19 @@
 // (the alignment and a flag, the distance back to the real start, the size, and a tag: the FNV
 // hash of "SL_SimpleMemoryLayer"), so a free can find the start again. A lock (a critical
 // section made on first use) guards them.
-#include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-
+#include "SlSimpleMemoryLayer.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlMutex.h"
 #include <new>
 #include <stdlib.h>
 
 // the global allocation hooks (the layer's own allocator until something else is set)
-Sl_SML::SlGlobalMallocFn Sl_SML::SlGlobalMalloc = &Sl_malloc;              // 0x00B51FC0
-Sl_SML::SlGlobalFreeFn Sl_SML::SlGlobalFree = &Sl_free;                    // 0x00B51FC4
-SlMutex* Sl_SML::ms_pMutex;                                               // 0x00BC6AD0
-int malloc_count;                                                // 0x00BC6AD4 (SlGlobalMalloc calls)
-SlInterlockedS32 Sl_SML::ms_bCreated;                                     // 0x00BC6AD8
+Sl_SML::SlGlobalMallocFn Sl_SML::SlGlobalMalloc = &Sl_malloc;  // 0x00B51FC0
+Sl_SML::SlGlobalFreeFn Sl_SML::SlGlobalFree = &Sl_free;  // 0x00B51FC4
+SlMutex* Sl_SML::ms_pMutex;  // 0x00BC6AD0
+int malloc_count;  // 0x00BC6AD4 (SlGlobalMalloc calls)
+SlInterlockedS32 Sl_SML::ms_bCreated;  // 0x00BC6AD8
 
 // the header in front of the layer's own blocks
 struct Sl_SML_Header
@@ -122,7 +121,7 @@ void* Sl_malloc(unsigned int size, unsigned int alignment, unsigned int flags, i
 	}
 	SlMutex* const lock = Sl_SML::ms_pMutex;
 	const SlMutexLock scoped(*lock);
-	const unsigned int total = size + 0x10 + alignment;
+	const unsigned int total = size + sizeof(Sl_SML_Header) + alignment;
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
@@ -134,7 +133,7 @@ void* Sl_malloc(unsigned int size, unsigned int alignment, unsigned int flags, i
 		const unsigned int align = alignment != 0 ? alignment : 1;
 		block = reinterpret_cast<char*>((reinterpret_cast<unsigned int>(raw) + align + 0xF) & ~(align - 1));
 		Sl_SML_Header* const header = reinterpret_cast<Sl_SML_Header*>(block) - 1;
-		header->size = total - alignment - 0x10;
+		header->size = total - alignment - sizeof(Sl_SML_Header);
 		header->alignment = (alignment & 0xFFFF) * 2 | (flags & 1);
 		header->tag = Sl_SML_Header::GetExpectedSignature();
 		header->offset = static_cast<unsigned int>(block - raw);
@@ -161,7 +160,6 @@ void Sl_free(void* memory, int flags)
 	{
 		block = block - header->offset;
 	}
-	// (otherwise, a failed check) The empty function called here is left out; its name is unknown.
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();

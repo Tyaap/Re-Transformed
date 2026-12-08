@@ -2,11 +2,12 @@
 
 namespace SumoNet { class NetMatchPeer; }
 
-namespace SumoNet {
+namespace SumoNet
+{
 class NetMigrateAck
 {
 public:
-    SumoNet::NetMatchPeer * m_pPeer; // +0x0
-    bool m_accepted; // +0x4
+	SumoNet::NetMatchPeer* m_pPeer; // +0x0
+	bool m_accepted; // +0x4
 };
 }

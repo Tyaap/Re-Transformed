@@ -1,54 +1,51 @@
 #include "SeDefinitionSceneNode.h"
-#include "SeSceneGraph/Common/SeScene.h"
-
+#include "SeScene.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "SeSceneGraph/Common/SeTransform.h"
+#include "SeTransform.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeMessageManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SePostFx/Common/SeDOFNode.h"
-
 #include "SeCore/Common/SeAttribute.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SeDefinitionNode.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlSceneManager/Common/SlSceneDOFTask.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
+// the members set to their defaults.
 // The manager's root is the default scene, a node the engine keeps.
 
-SeSceneManager* SeSceneManager::ms_pSE_RTTI_SINGLETON;            // 0x00E9A37C
+SeSceneManager* SeSceneManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A37C
 
-// 0x005768C0 folded into RaceApp_FrontEndManager::OnOpen on PC (vtable slot 59; the class's own override)
+// 0x005768C0
 int SeSceneManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 
-// 0x00654060 folded into ScreenSplashManager::DeleteSplashObject on PC (vtable slot 62; the class's own override)
+// 0x00654060
 void SeSceneManager::OnDeleteObjects()
 {
 	m_root = static_cast<SeGraphNode*>(0);
 }
 
-// 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 63; the class's own override)
+// 0x0075B850
 void SeSceneManager::OnClose()
 {
 }
 
-// 0x0052C8F0 folded into SeDOFTargetDefinitionNode::Instance on PC (identical code)
-SePtr<SeInstanceNode > SeDefinitionSceneNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+// 0x0052C8F0
+SePtr<SeInstanceNode> SeDefinitionSceneNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceSceneNode>(this, name);
@@ -58,8 +55,8 @@ SePtr<SeInstanceNode > SeDefinitionSceneNode::Instance(const char* name, SeInsta
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeInstanceSceneNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 SeDefinitionSceneNode::SeDefinitionSceneNode()
@@ -176,10 +173,9 @@ SeSceneManager::~SeSceneManager()
 
 int SeSceneManager::OnCreateObjects()
 {
-	SePtr<SeGraphNode>& root = m_root;
-	root = SeCreateNode<SeInstanceSceneNode>();
-	root->SetUidName("DefaultScene", 1);
-	SeNodeBase* const scene = root.Get();
+	m_root = SeCreateNode<SeInstanceSceneNode>();
+	m_root->SetUidName("DefaultScene", 1);
+	SeNodeBase* const scene = m_root.Get();
 	scene->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 	return 1;
 }

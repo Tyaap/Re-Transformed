@@ -1,43 +1,30 @@
-#include "ExternalLibraries/cri/dev_libs/CriMovie/src/CriMvEasy/crimv_common.h"
+#include "crimv_common.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriError/CriError.h"
 #include "ExternalLibraries/cri/dev_libs/CriMovie/src/CriMvPly/CriMvPlayer.h"
 #include "CriMvEasyFileReaderMem.h"
-#include "ExternalLibraries/cri/dev_libs/CriMovie/src/CriMvEasy/crimveasy_player.h"
-#include "ExternalLibraries/cri/dev_libs/CriMovie/src/CriMvEasy/CriMvFileReaderInterface.h"
+#include "crimveasy_player.h"
+#include "CriMvFileReaderInterface.h"
 #include <string.h>
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
-
-// Every name not from the matched symbols is a descriptive
-// guess, as are all the parameter lists of the unnamed functions.
-//
-// The members (the object is 0x560 bytes; its 8-byte alignment puts the first member at +0x8):
-//   +0x008 the CRI movie player handle      +0x00C the heap
-//   +0x010 the streaming parameters are the caller's (+0x014, 0x280 bytes; +0x060 the audio
-//          track played, the tracks +0x064.. 16 bytes each: rate, channels, ..)
-//   +0x2D8 the file reader in use, +0x3D8 the caller's, +0x3DC the memory reader
-//   +0x2DC the sound output, +0x50C the sub-audio output, +0x2E0 the system timer
-//   +0x310 the time / +0x318 its unit, +0x320 the read position, +0x328 the file size
-//   +0x3EC the file name (0x100 bytes), +0x518 / +0x51C the data-request callback,
-//   +0x538 / +0x53C the cue-point callback, +0x554 the modules are stopped, +0x558 an error
 
 extern "C"
 {
 	int criMvEasyPlayer_CompareFrameTime(CriMvEasyPlayer* self, const CriMvPlayerFrameInfo* frame, unsigned __int64 time, unsigned __int64 timeUnit, void* user);
 
-	const char* g_crimveasy_VersionString;                          // 0x00C57EB8
-	unsigned int g_crimveasy_PlayerCount;                           // 0x00C57E58
+	const char* g_crimveasy_VersionString;  // 0x00C57EB8
+	unsigned int g_crimveasy_PlayerCount;  // 0x00C57E58
 }
 
 #define ERR(e) ((e).m_code)
 
 namespace
 {
-	const double kFrameTime = 0.033366698771715164;                        // 0x00A5B618
+	const double kFrameTime = 0.033366698771715164;  // 0x00A5B618
 }
 
-// the function asked whether a frame is due (+0x520), and its argument (+0x524)
-void CriMvEasyPlayer::SetCompareFrameTimeCallback(CriMvCompareFrameTimeCallback callback, void* user, CriError& err)   // (an out-of-line call in the original)
+// sets the callback that asks whether a frame is due, with its user object
+void CriMvEasyPlayer::SetCompareFrameTimeCallback(CriMvCompareFrameTimeCallback callback, void* user, CriError& err)
 {
 	err.m_code = 0;
 	cbfunc_compare_ftime = callback;
@@ -134,7 +121,7 @@ int criMvEasyPlayer_CompareFrameTime(CriMvEasyPlayer* self, const CriMvPlayerFra
 int CriMvEasyPlayer::IsNextFrameOnTime(CriError& err)
 {
 	err.m_code = 0;
-	if (pause_flag == 1 || req_start_modules == 1 || static_cast<unsigned int>(criMvPly_GetStatus(mvply)) <= 4)
+	if (pause_flag == 1 || req_start_modules == 1 || static_cast<unsigned int>(criMvPly_GetStatus(mvply)) <= static_cast<unsigned int>(CRIMVPLY_STATUS_WAIT_PLAYING))
 	{
 		return 0;
 	}
@@ -209,8 +196,8 @@ void CriMvEasyPlayer::Destroy(CriError& err)
 	delete this;
 }
 
-// the movie player's status as the easy player's: preparing (1), ready (3), playing (4, 5),
-// ended (6); stopping keeps the status before it (+0x2E8); an error (+0x558) is 7
+// the movie player's status as the easy player's: preparing (1), ready (3), playing (4, 5), ended (6); stopping keeps
+// the status before it; an error is 7
 int CriMvEasyPlayer::GetStatus(CriError& err)
 {
 	ERR(err) = 0;
@@ -242,8 +229,7 @@ int CriMvEasyPlayer::GetStatus(CriError& err)
 	}
 }
 
-// the samples the main audio can give now: those of its track, at most those of the center
-// voice (+0x508) while both are playing
+// the samples the main audio can give now: those of its track, at most those of the center voice while both are playing
 unsigned int crimveasy_GetPlayableSamples(CriMvEasyPlayer* self)
 {
 	const int idle = crimvply_AudioReset0(self->mvply);
@@ -276,7 +262,7 @@ int crimveasy_FillMainInt16(CriMvEasyPlayer* self, unsigned int channels, void**
 	{
 		return 0;
 	}
-	// the output buffers less the center channel (+0x500) when the track's channels are not the output's
+	// the output buffers less the center channel when the track's channels are not the output's
 	void* out[8];
 	for (unsigned int i = 0; i < 8; ++i)
 	{
@@ -354,7 +340,7 @@ int crimveasy_FillMainFloat(CriMvEasyPlayer* self, unsigned int channels, void**
 	{
 		return 0;
 	}
-	// the output buffers less the center channel (+0x500) when the track's channels are not the output's
+	// the output buffers less the center channel when the track's channels are not the output's
 	void* out[8];
 	for (unsigned int i = 0; i < 8; ++i)
 	{
@@ -412,7 +398,7 @@ int crimveasy_FillMainFloat(CriMvEasyPlayer* self, unsigned int channels, void**
 	return result;
 }
 
-// the sub audio's (+0x514) float samples into the sub-audio output's buffers
+// the sub audio's float samples into the sub-audio output's buffers
 int crimveasy_FillSubFloat(CriMvEasyPlayer* self, unsigned int channels, void** buffers, unsigned int samples)
 {
 	if (self != 0 && self->if_subaudio != 0 && self->attached_subaudio_track != -1)
@@ -440,7 +426,7 @@ int crimveasy_FillSubFloat(CriMvEasyPlayer* self, unsigned int channels, void** 
 	return 0;
 }
 
-// as crimveasy_FillSubFloat, 16-bit (it checks the main output, as the original does)
+// as crimveasy_FillSubFloat, 16-bit (it checks the main output)
 int crimveasy_FillSubInt16(CriMvEasyPlayer* self, unsigned int channels, void** buffers, unsigned int samples)
 {
 	if (self != 0 && self->sndout != 0 && self->stmprm.track_play_audio != -1)
@@ -468,8 +454,8 @@ int crimveasy_FillSubInt16(CriMvEasyPlayer* self, unsigned int channels, void** 
 	return 0;
 }
 
-// the seek to the frame asked (+0x528): from the position given (+0x530) or the one the seek
-// tables of the video (+0xBC0) and the alpha (+0xBCC) give, the reader moved there
+// the seek to the frame asked: from the position given or the one the seek tables of the video and the alpha give, the
+// reader moved there
 void CriMvEasyPlayer::crimveasy_SetSeekInfo()
 {
 	CriMvPlayer* player = mvply;
@@ -552,7 +538,7 @@ void CriMvEasyPlayer::startModules()
 	}
 }
 
-// the modules stopped, once (+0x554)
+// the modules stopped, once
 void CriMvEasyPlayer::setNormalErrorStatus()
 {
 	if (req_stop_modules != 1)
@@ -682,8 +668,8 @@ void CriMvEasyPlayer::GetTime(unsigned __int64& time, unsigned __int64& unit, Cr
 	}
 }
 
-// the movie's streaming parameters once its header is read, with the buffering time (+0x378,
-// else the default) and the loop flag (+0x2F8); no audio track without a sound output
+// the movie's streaming parameters once its header is read, with the buffering time (else the default) and the loop
+// flag; no audio track without a sound output
 int CriMvEasyPlayer::GetMovieInfo(CriMvStreamingParameters& params, CriError& err)
 {
 	ERR(err) = 0;
@@ -712,7 +698,7 @@ int CriMvEasyPlayer::GetMovieInfo(CriMvStreamingParameters& params, CriError& er
 	return 0;
 }
 
-// at the end of the file, back to its start when looping (+0x308), counted (+0x4F8)
+// at the end of the file, back to its start when looping, counted
 void CriMvEasyPlayer::executeLoopServer()
 {
 	if (loop_flag != 0 && input_mode == 1)
@@ -741,7 +727,7 @@ int CriMvEasyPlayer::isEndReadFile()
 	return result;
 }
 
-// a center voice track (+0x504) of one channel beside the main track, with the channel there
+// a center voice track of one channel beside the main track, with the channel there
 int CriMvEasyPlayer::isAvailableCenterVoice()
 {
 	const int track = usr_voice_track;
@@ -752,7 +738,7 @@ int CriMvEasyPlayer::isAvailableCenterVoice()
 	return 0;
 }
 
-// a sub-audio track (+0x510) present beside the main track, with an output for it
+// a sub-audio track present beside the main track, with an output for it
 int CriMvEasyPlayer::isAvailableSubAudio()
 {
 	if (if_subaudio != 0)
@@ -786,8 +772,7 @@ int CriMvEasyPlayer::attachSubAudioHandle()
 	return result;
 }
 
-// the cue points (0x28 bytes each) from the frame sought to the time now, each handed to the
-// callback (+0x538) once
+// the cue points from the frame sought to the time now, each handed to the callback once
 void CriMvEasyPlayer::executeCuePointServer()
 {
 	CriMvCuePointInfo* const info = &mvply->m_cuePointInfo;
@@ -838,9 +823,9 @@ void CriMvEasyPlayer::crimveasy_occurWarning(void* object, const char* message, 
 void CriMvEasyPlayer::crimveasy_copyToGlobalErrMsg(const char* message, const char* detail)
 {
 	const unsigned int length = strlen(message);
-	memset(CriMv::ErrorMessage, 0, 0x100);
-	strcpy_s(CriMv::ErrorMessage, 0x100, message);
-	strncat_s(CriMv::ErrorMessage, 0x100, detail, 0xFF - length);
+	memset(CriMv::ErrorMessage, 0, sizeof(CriMv::ErrorMessage));
+	strcpy_s(CriMv::ErrorMessage, sizeof(CriMv::ErrorMessage), message);
+	strncat_s(CriMv::ErrorMessage, sizeof(CriMv::ErrorMessage), detail, 0xFF - length);
 }
 
 // the easy player's defaults: the sound output as the master timer, no file, no tracks
@@ -864,7 +849,7 @@ void CriMvEasyPlayer::initializeHandleParameters()
 	terminate_flag = 0;
 	req_stop_modules = 0;
 	is_ready_next_data = 0;
-	memset(file_name, 0, 0x100);
+	memset(file_name, 0, sizeof(file_name));
 	user_buffering_sec = 0.0f;
 	dataptr = 0;
 	datasize = 0;
@@ -1097,7 +1082,7 @@ void CriMvEasyPlayer::SetFile(const char* path, CriError& err)
 		{
 			length = 0xFF;
 		}
-		memset(file_name, 0, 0x100);
+		memset(file_name, 0, sizeof(file_name));
 		memcpy(file_name, path, length);
 		dataptr = 0;
 		datasize = 0;
@@ -1110,8 +1095,7 @@ void CriMvEasyPlayer::SetFile(const char* path, CriError& err)
 	exe_read = 0;
 }
 
-// the times cleared, the movie data asked for (+0x518) when none was set, the file opened and
-// the decoding started
+// the times cleared, the movie data asked for when none was set, the file opened and the decoding started
 void CriMvEasyPlayer::startInputAndDecoding()
 {
 	terminate_flag = 0;
@@ -1120,7 +1104,7 @@ void CriMvEasyPlayer::startInputAndDecoding()
 	time_count = 0;
 	time_unit.m_low = 1;
 	time_unit.m_high = 0;
-	memset(sbtinfo, 0, 0x38);
+	memset(sbtinfo, 0, sizeof(sbtinfo));
 	sbt_start_msec = 0;
 	sbt_end_msec = 0;
 	if (is_ready_next_data == 0)
@@ -1239,8 +1223,8 @@ void CriMvEasyPlayer::supplyDataFromStreamer()
 	}
 }
 
-// at the end of the file (not looping): the next movie asked for (+0x518); one set is opened
-// once this file is closed, else the player is told the input ended
+// at the end of the file (not looping): the next movie asked for; one set is opened once this file is closed, else the
+// player is told the input ended
 void CriMvEasyPlayer::executeReadEndServer()
 {
 	if (change_file_mode != 1 && input_mode == 1)
@@ -1265,7 +1249,7 @@ void CriMvEasyPlayer::executeReadEndServer()
 	}
 }
 
-// the file closed when asked (+0x3E4 4), then waited for
+// the file closed when asked (4), then waited for
 void CriMvEasyPlayer::executeFileCloseServer()
 {
 	if (freader != 0)
@@ -1305,8 +1289,8 @@ void CriMvEasyPlayer::executeFileCloseServer()
 	}
 }
 
-// the reader chosen (+0x3D4: the caller's or the memory reader), the file opened and waited
-// for; once open its size is taken and the reader rewound
+// the reader chosen (the caller's or the memory reader), the file opened and waited for; once open its size is taken
+// and the reader rewound
 void CriMvEasyPlayer::executeFileOpenServer()
 {
 	if (input_src == 1)
@@ -1363,7 +1347,7 @@ CriMvEasyPlayer::~CriMvEasyPlayer()
 {
 }
 
-// an easy player (0x560 bytes from the heap given) over a new movie player, with the caller's
+// an easy player from the heap given, over a new movie player, with the caller's
 // reader, sound output and system timer and a memory reader of its own
 CriMvEasyPlayer* crimveasy_Create(_criheap_struct* heap, CriMvFileReaderInterface* reader, CriMvSystemTimerInterface* timer, CriMvSoundInterface* sound, CriError& err)
 {
@@ -1568,7 +1552,7 @@ void CriMvEasyPlayer::executeUpdate(CriError& err)
 	const int status = criMvPly_GetStatus(mvply);
 	switch (status)
 	{
-	case 2:
+	case CRIMVPLY_STATUS_WAIT_PREP:
 		if (req_decode_header_flag == 1)
 		{
 			break;
@@ -1582,7 +1566,7 @@ void CriMvEasyPlayer::executeUpdate(CriError& err)
 		crimveasy_SetSeekInfo();
 		crimvply_IncrementStateLocked(mvply);
 		break;
-	case 4:
+	case CRIMVPLY_STATUS_WAIT_PLAYING:
 		if (req_prepare_flag == 1)
 		{
 			break;
@@ -1590,8 +1574,8 @@ void CriMvEasyPlayer::executeUpdate(CriError& err)
 		req_start_modules = 1;
 		crimvply_IncrementStateLocked(mvply);
 		break;
-	case 6:
-	case 9:
+	case CRIMVPLY_STATUS_WAIT_PLAYEND:
+	case CRIMVPLY_STATUS_WAIT_STOP:
 		setNormalErrorStatus();
 		if (closeFileIfOpening() == 0 || isCompleteStopModules() != 1)
 		{

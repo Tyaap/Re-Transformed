@@ -1,11 +1,11 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMatrix4.h"
 #include "SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlSimd.h"
+#include "SlVector4.h"
+#include "SlMatrix4Helpers.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
+#include <math.h>
 
 // the thread's stack over the given matrices: empty (the current matrix the first one, the
 // identity)
@@ -70,7 +70,7 @@ void SlSimdMath::SlMatrixStack::Translate(float x, float y, float z)
 }
 
 // the current matrix becomes the given one times it (rows: x * row0 + z * row2 + (y * row1 +
-// w * row3), in the PC code's SSE order)
+// w * row3))
 void SlSimdMath::SlMatrixStack::MultiMatrix(const SlSimdMath::SlMatrix4& matrix)
 {
 	using namespace SlSimdMath;
@@ -91,10 +91,10 @@ void SlSimdMath::SlMatrixStack::MultiMatrix(const SlSimdMath::SlMatrix4& matrix)
 	const __m128 v3 = SlVec(matrix.row[3]).m;
 	const __m128 r3 = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(v3, v3, 0x55), t1), _mm_mul_ps(_mm_shuffle_ps(v3, v3, 0xFF), t3)),
 		_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(v3, v3, 0x00), t0), _mm_mul_ps(_mm_shuffle_ps(v3, v3, 0xAA), t2)));
-	SlSimdMath::SlVec(r0).Store(top.row[0]);
-	SlSimdMath::SlVec(r1).Store(top.row[1]);
-	SlSimdMath::SlVec(r2).Store(top.row[2]);
-	SlSimdMath::SlVec(r3).Store(top.row[3]);
+	SlVec(r0).Store(top.row[0]);
+	SlVec(r1).Store(top.row[1]);
+	SlVec(r2).Store(top.row[2]);
+	SlVec(r3).Store(top.row[3]);
 }
 
 void SlSimdMath::SlMatrixStack::PushUnitMatrix()
@@ -131,9 +131,9 @@ void SlSimdMath::SlMatrixStack::Scale(float x, float y, float z)
 {
 	using namespace SlSimdMath;
 	SlMatrix4R m;
-	SlSimdMath::SlVec(_mm_setr_ps(x, 0.0f, 0.0f, 0.0f)).Store(m.row[0]);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, y, 0.0f, 0.0f)).Store(m.row[1]);
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, z, 0.0f)).Store(m.row[2]);
+	SlVec(x, 0.0f, 0.0f, 0.0f).Store(m.row[0]);
+	SlVec(0.0f, y, 0.0f, 0.0f).Store(m.row[1]);
+	SlVec(0.0f, 0.0f, z, 0.0f).Store(m.row[2]);
 	SlVec(g_SlVector4_WAxis).Store(m.row[3]);
 	MultiMatrix(m.AsMatrix4());
 }
@@ -199,7 +199,8 @@ void SlSimdMath::SlMatrixStack::OrthoRH(float left, float right, float bottom, f
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(static_cast<float>(w * 2.0)), zero), _mm_unpacklo_ps(zero, zero))).Store(m.row[0]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, zero), _mm_unpacklo_ps(_mm_set_ss(static_cast<float>(h * 2.0)), zero))).Store(m.row[1]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, _mm_set_ss(1.0f / (zNear - zFar))), _mm_unpacklo_ps(zero, zero))).Store(m.row[2]);
-	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(-((left + right) * w)), _mm_set_ss(zNear / (zNear - zFar))), _mm_unpacklo_ps(_mm_set_ss(-(h * (top + bottom))), _mm_set_ss(1.0f)))).Store(m.row[3]);
+	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(-((left + right) * w)), _mm_set_ss(zNear / (zNear - zFar))),
+		_mm_unpacklo_ps(_mm_set_ss(-(h * (top + bottom))), _mm_set_ss(1.0f)))).Store(m.row[3]);
 }
 
 void SlSimdMath::SlMatrixStack::OrthoLH(float left, float right, float bottom, float top, float zNear, float zFar)
@@ -211,7 +212,8 @@ void SlSimdMath::SlMatrixStack::OrthoLH(float left, float right, float bottom, f
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(static_cast<float>(w * 2.0)), zero), _mm_unpacklo_ps(zero, zero))).Store(m.row[0]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, zero), _mm_unpacklo_ps(_mm_set_ss(static_cast<float>(h * 2.0)), zero))).Store(m.row[1]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, _mm_set_ss(1.0f / (zFar - zNear))), _mm_unpacklo_ps(zero, zero))).Store(m.row[2]);
-	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(-((left + right) * w)), _mm_set_ss(zNear / (zNear - zFar))), _mm_unpacklo_ps(_mm_set_ss(-((bottom + top) * h)), _mm_set_ss(1.0f)))).Store(m.row[3]);
+	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(-((left + right) * w)), _mm_set_ss(zNear / (zNear - zFar))),
+		_mm_unpacklo_ps(_mm_set_ss(-((bottom + top) * h)), _mm_set_ss(1.0f)))).Store(m.row[3]);
 }
 
 void SlSimdMath::SlMatrixStack::FrustumRH(float left, float right, float bottom, float top, float zNear, float zFar)
@@ -222,7 +224,8 @@ void SlSimdMath::SlMatrixStack::FrustumRH(float left, float right, float bottom,
 	const __m128 zero = _mm_set_ss(0.0f);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(w * (zNear + zNear)), zero), _mm_unpacklo_ps(zero, zero))).Store(m.row[0]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, zero), _mm_unpacklo_ps(_mm_set_ss(h * (zNear + zNear)), zero))).Store(m.row[1]);
-	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss((left + right) * w), _mm_set_ss(zFar / (zNear - zFar))), _mm_unpacklo_ps(_mm_set_ss((top + bottom) * h), _mm_set_ss(-1.0f)))).Store(m.row[2]);
+	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss((left + right) * w), _mm_set_ss(zFar / (zNear - zFar))),
+		_mm_unpacklo_ps(_mm_set_ss((top + bottom) * h), _mm_set_ss(-1.0f)))).Store(m.row[2]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, _mm_set_ss((zNear * zFar) / (zNear - zFar))), _mm_unpacklo_ps(zero, zero))).Store(m.row[3]);
 }
 
@@ -234,7 +237,8 @@ void SlSimdMath::SlMatrixStack::FrustumLH(float left, float right, float bottom,
 	const __m128 zero = _mm_set_ss(0.0f);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss(w * (zNear + zNear)), zero), _mm_unpacklo_ps(zero, zero))).Store(m.row[0]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, zero), _mm_unpacklo_ps(_mm_set_ss(h * (zNear + zNear)), zero))).Store(m.row[1]);
-	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss((left + right) * w), _mm_set_ss(zFar / (zFar - zNear))), _mm_unpacklo_ps(_mm_set_ss((top + bottom) * h), _mm_set_ss(1.0f)))).Store(m.row[2]);
+	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(_mm_set_ss((left + right) * w), _mm_set_ss(zFar / (zFar - zNear))),
+		_mm_unpacklo_ps(_mm_set_ss((top + bottom) * h), _mm_set_ss(1.0f)))).Store(m.row[2]);
 	SlSimdMath::SlVec(_mm_unpacklo_ps(_mm_unpacklo_ps(zero, _mm_set_ss(-((zNear * zFar) / (zFar - zNear)))), _mm_unpacklo_ps(zero, zero))).Store(m.row[3]);
 }
 
@@ -262,7 +266,7 @@ void SlSimdMath::SlMatrixStack::PerspectiveRH(float fovY, float aspect, float zN
 void SlSimdMath::SlMatrixStack::LookAtRH(const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target, const SlSimdMath::SlVector4& up)
 {
 	using namespace SlSimdMath;
-	SlSimdMath::SlMatrix4& m = *g_tlsThreadLocalStorage.m_pMatrixStackTop;
+	SlMatrix4& m = *g_tlsThreadLocalStorage.m_pMatrixStackTop;
 	// each row is stored, then read back to be normalised in place
 	ClearW(SlVec(eye) - target).Store(m.row[2]);
 	Normalise3(SlVec(m.row[2])).Store(m.row[2]);
@@ -300,7 +304,7 @@ void SlSimdMath::SlMatrixStack::LookAtRH(const SlSimdMath::SlVector4& eye, const
 void SlSimdMath::SlMatrixStack::LookAtLH(const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target, const SlSimdMath::SlVector4& up)
 {
 	using namespace SlSimdMath;
-	SlSimdMath::SlMatrix4& m = *g_tlsThreadLocalStorage.m_pMatrixStackTop;
+	SlMatrix4& m = *g_tlsThreadLocalStorage.m_pMatrixStackTop;
 	// each row is stored, then read back to be normalised in place
 	ClearW(SlVec(target) - eye).Store(m.row[2]);
 	Normalise3(SlVec(m.row[2])).Store(m.row[2]);
@@ -338,7 +342,7 @@ void SlSimdMath::SlMatrixStack::LookAtLH(const SlSimdMath::SlVector4& eye, const
 void SlSimdMath::SlMatrixStack::LookAt(const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target, const SlSimdMath::SlVector4& up)
 {
 	using namespace SlSimdMath;
-	SlSimdMath::SlMatrix4& m = *g_tlsThreadLocalStorage.m_pMatrixStackTop;
+	SlMatrix4& m = *g_tlsThreadLocalStorage.m_pMatrixStackTop;
 	// each row is stored, then read back to be normalised in place
 	ClearW(SlVec(target) - eye).Store(m.row[2]);
 	Normalise3(SlVec(m.row[2])).Store(m.row[2]);
@@ -356,4 +360,4 @@ __m128i g_SlSimd_LaneMasks[4] =
 	_mm_setr_epi32(0, -1, 0, 0),
 	_mm_setr_epi32(0, 0, -1, 0),
 	_mm_setr_epi32(0, 0, 0, -1)
-};    // 0x00EBEE90
+};  // 0x00EBEE90

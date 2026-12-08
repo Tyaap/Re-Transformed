@@ -157,24 +157,22 @@ void SlFileDirectory::AddFile(SlFileSystemEntry* file)
 // the files and subdirectories (recursively) deleted, then the lists and the entry
 SlFileDirectory::~SlFileDirectory()
 {
-	EntryVector& files = m_files;
-	for (unsigned int i = 0; i < files.size(); ++i)
+	for (unsigned int i = 0; i < m_files.size(); ++i)
 	{
-		if (files.at(i) != 0)
+		if (m_files.at(i) != 0)
 		{
-			files.at(i)->~SlFileSystemEntry();
-			operator delete(files.at(i));
+			m_files.at(i)->~SlFileSystemEntry();
+			operator delete(m_files.at(i));
 		}
 	}
-	files.clear();
-	DirectoryVector& directories = m_directories;
-	for (unsigned int i = 0; i < directories.size(); ++i)
+	m_files.clear();
+	for (unsigned int i = 0; i < m_directories.size(); ++i)
 	{
-		if (directories.at(i) != 0)
+		if (m_directories.at(i) != 0)
 		{
-			directories.at(i)->~SlFileDirectory();
-			operator delete(directories.at(i));
+			m_directories.at(i)->~SlFileDirectory();
+			operator delete(m_directories.at(i));
 		}
 	}
-	directories.clear();
+	m_directories.clear();
 }

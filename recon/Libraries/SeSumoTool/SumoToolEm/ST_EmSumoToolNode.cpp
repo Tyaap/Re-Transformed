@@ -6,21 +6,19 @@
 // The g_Fader_* names are descriptive.
 #include "EmSumoToolNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
+#include "ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "SeRender/Common/SePrimManager.h"
-
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlCore/Common/SlColour.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterial.h"
+#include "SeRender/Common/SeMaterial.h"
 
 // a colour as r, g, b, a bytes
 union FaderColour
@@ -29,12 +27,13 @@ union FaderColour
 	unsigned char m_bytes[4];
 };
 
-FaderColour g_Fader_current[2];            // 0x00EC1F58
-FaderColour g_Fader_target[2];             // 0x00EC1F60
-unsigned int g_Fader_start[2];               // 0x00EC1F68
-int g_Fader_active[2];                       // 0x00E9A974
-float g_Fader_length[2];                     // 0x00E9A97C
-float g_Fader_elapsed[2];                    // 0x00E9A984
+FaderColour g_Fader_current[2];  // 0x00EC1F58
+FaderColour g_Fader_target[2];  // 0x00EC1F60
+unsigned int g_Fader_start[2];  // 0x00EC1F68
+int g_Fader_active[2];  // 0x00E9A974
+float g_Fader_length[2];  // 0x00E9A97C
+float g_Fader_elapsed[2];  // 0x00E9A984
+bool g_EmSumoToolNode_chunksRegistered;  // 0x00EEC470
 
 int EmSumoToolNode::HaveGlobalsBeenLoaded() const
 {
@@ -42,7 +41,7 @@ int EmSumoToolNode::HaveGlobalsBeenLoaded() const
 }
 
 void EmSumoToolNode::FadeScreen(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, float time,
-	::eFaderOptions fader)
+	eFaderOptions fader)
 {
 	g_Fader_length[fader] = time;
 	g_Fader_start[fader] = g_Fader_current[fader].m_value;
@@ -70,6 +69,7 @@ int EmSumoToolNode::IsFadeActive()
 	}
 	return 1;
 }
+
 // SetCurrentFadeState snaps a fader to a colour: no fade running, current = start = target.
 void EmSumoToolNode::SetCurrentFadeState(unsigned int colour, unsigned int fader)
 {
@@ -90,17 +90,16 @@ class QuickLookupLoader;
 class ST_CustomTextureLoader;
 template <typename T> void SiffLoader_RegisterChunkHandler(unsigned int id);    // SiffLoader.cpp
 void RenderRect(float left, float top, float right, float bottom, unsigned int colour);  // 0x0049DB20
-bool g_EmSumoToolNode_chunksRegistered;                              // 0x00EEC470
 
 EmSumoToolNode::EmSumoToolNode()
 {
 	m_unknown98 = 0.0f;
 	m_renders = 1;
 	m_globalsLoaded = 0;
-	SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	const SlTexture* const window = SeWindowManager::ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get();
-	const float width = static_cast<float>(window != 0 ? window->m_width : 0x500);
-	const float height = static_cast<float>(window != 0 ? window->m_height : 0x2D0);
+	const float width = static_cast<float>(window != 0 ? window->m_width : 1280);
+	const float height = static_cast<float>(window != 0 ? window->m_height : 720);
 	SmoToolRenderList& list = scenes->m_defaultLists;
 	list.m_isOverlay = true;
 	list.m_viewWidth = width;
@@ -176,7 +175,7 @@ void EmSumoToolNode::OnUpdate()
 	{
 		frames = time > 0.0f ? time * 60.0f : 0.0f;
 	}
-	const SceneManager* const scenes = static_cast<const SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 	for (CObjectEntry::ActiveListNode* node = scenes->m_activeList.m_pHead; node != 0; )
 	{
 		CObjectEntry::ActiveListNode* const next = node->m_pNext;
@@ -188,8 +187,6 @@ void EmSumoToolNode::OnUpdate()
 
 void EmSumoToolNode::UpdateFader(float time)
 {
-	float zero = 0.0f;
-	float one = 1.0f;
 	for (int i = 0; i < 2; ++i)
 	{
 		if (g_Fader_active[i] == 0)
@@ -207,8 +204,7 @@ void EmSumoToolNode::UpdateFader(float time)
 			elapsed = g_Fader_elapsed[i] + time;
 		}
 		g_Fader_elapsed[i] = elapsed;
-		const float ratio = g_Fader_elapsed[i] / g_Fader_length[i];
-		const float t = zero > ratio ? zero : (ratio > one ? one : ratio);
+		const float t = g_Fader_elapsed[i] / g_Fader_length[i] < 0.0f ? 0.0f : (g_Fader_elapsed[i] / g_Fader_length[i] > 1.0f ? 1.0f : g_Fader_elapsed[i] / g_Fader_length[i]);
 		g_Fader_current[i].m_value = g_Fader_start[i];
 		SlColour_Lerp(g_Fader_current[i].m_bytes, g_Fader_target[i].m_bytes, t);
 	}
@@ -253,7 +249,7 @@ int EmSumoToolNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
-void EmSumoToolNode::RenderFader(::eFaderOptions fader)
+void EmSumoToolNode::RenderFader(eFaderOptions fader)
 {
 	if (g_Fader_current[fader].m_bytes[3] != 0)
 	{
@@ -272,8 +268,8 @@ void EmSumoToolNode::OnRender()
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[1].m_value);
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderBGScenes();
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->RenderScenes();
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderBGScenes();
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderScenes();
 	if (g_Fader_current[0].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[0].m_value);

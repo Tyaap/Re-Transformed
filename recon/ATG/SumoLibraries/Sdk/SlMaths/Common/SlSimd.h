@@ -1,8 +1,6 @@
 #pragma once
-// Hand-written. The SSE side of SlSimdMath, as the vector code uses it.
-// Vectors are computed in SSE registers, and the vector type is a 16-byte aligned class. In the reconstruction
-// SlSimdMath::SlVector4 / SlMatrix4 stay plain float storage (alignment 4) because the class layouts
-// embed them at their offsets, and an aligned type would move them. So the computing type is separate:
+// The SSE side of SlSimdMath, as the vector code uses it.
+// Vectors are computed in SSE registers; SlSimdMath::SlVector4 / SlMatrix4 are plain float storage.
 // SlVec  - one __m128 (a vector class in a register), 16-byte aligned, safe as a local; built from / stored
 // to SlVector4 storage with aligned moves, so that storage must be 16-byte aligned, as every vector is
 // (objects are allocated 16-byte aligned). Conversion to an SlVector4 value (operator SlVector4) stores unaligned, as a
@@ -15,20 +13,20 @@
 // Normalise3/4  InvLength of Dot3/Dot4 splatted (shufps 0) times the vector, w included
 // Cross3        a.yzx * b.zxy - a.zxy * b.yzx  (shufps 0xC9 / 0xD2), w = a.w * b.w - a.w * b.w
 // Transform     x, y, z, w splatted (shufps 0x00/0x55/0xAA/0xFF) times the rows, added
+#include "SlVector4.h"
+#include "SlMatrix4.h"
+#include "SlSimdFloat.h"
 #include <xmmintrin.h>
 #include <emmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
 
 namespace SlSimdMath { class SlMatrix4R; }
 namespace SlSimdMath { class SlSimdFloat; }
 namespace SlSimdMath { class SlVector4; }
 
-// The executable's shared mask constants (canonical recon names; one name per address across recon/).
-extern SlSimdMath::SlMatrix4 g_SlMatrix4_Identity;                      // 0x00BC13B0 (the shared identity)
-extern __declspec(align(16)) unsigned int g_SlVector4_SignMask[4];                                     // 0x00BC1B30
-extern __m128i g_SlSimd_LaneMasks[4];                                              // 0x00EBEE90  all ones in the x, y, z, w lane
+// The shared mask constants.
+extern SlSimdMath::SlMatrix4 g_SlMatrix4_Identity;  // 0x00BC13B0 (the shared identity)
+extern __declspec(align(16)) unsigned int g_SlVector4_SignMask[4];  // 0x00BC1B30
+extern __m128i g_SlSimd_LaneMasks[4];  // 0x00EBEE90  all ones in the x, y, z, w lane
 
 // a 16-byte aligned float[4] for file-level constant tables (the math constants are SlSimdMath::c* below)
 namespace SlSimdConst
@@ -41,13 +39,9 @@ namespace SlSimdConst
 
 namespace SlSimdMath
 {
-	// The engine's math header defines its unit vectors as namespace-level static constants (the Wii U build's
-	// SlSimdMath::c00 / c01 / c10 / cOne, one copy per object file that uses one) and the code names them where it uses
-	// them, SlVec(cOne): read from memory at each use, and only the used ones placed in an object's .rdata (the original
-	// has (-1, -1, -1, -1) three times, (0.5, ...) twice; an inline accessor naming them would put all ten in every
-	// object; the helpers that name them are in SlMatrix4Helpers.h, included by their users). cOne matched symbol; the
-	// other names Guessed.
-	// in the original's order (its per-object groups: Zero One X Y Z W, then MinusOne Half Two; cEpsilon's place unknown)
+	// The unit vectors are namespace-level constants, read from memory at each use; only the used ones are placed in an
+	// object's .rdata. The helpers that name them are in SlMatrix4Helpers.h, included by their users. cOne matched symbol;
+	// the other names guessed.
 	static const __m128 cZero = { 0.0f, 0.0f, 0.0f, 0.0f };
 	static const __m128 cOne = { 1.0f, 1.0f, 1.0f, 1.0f };
 	static const __m128 cXAxis = { 1.0f, 0.0f, 0.0f, 0.0f };
@@ -75,14 +69,12 @@ namespace SlSimdMath
 		inline explicit SlVec(const float* p) : m(_mm_load_ps(p)) {}
 		inline SlVec(float x, float y, float z, float w) : m(_mm_setr_ps(x, y, z, w)) {}
 
-		// a float to all lanes: movss + shufps 0 (xorps first when it is in a register), as the
-		// original splats run-time and float-constant scalars; a 16-byte vector constant (one movaps
-		// from memory) is SlVec(a, a, a, a) instead
+		// a float to all lanes; a 16-byte vector constant is SlVec(a, a, a, a) instead
 		inline static SlVec Splat(float f) { const __m128 t = _mm_set_ss(f); return _mm_shuffle_ps(t, t, 0x00); }
 		inline static SlVec Zero() { return _mm_setzero_ps(); }
-		// a float in lane 0, the others 0 (movss).
+		// a float in lane 0, the others 0.
 		inline static SlVec Scalar(float f) { return _mm_set_ss(f); }
-		// storage not known to be 16-aligned (vertex streams and the like): movups.
+		// storage not known to be 16-aligned (vertex streams and the like).
 		inline static SlVec LoadUnaligned(const SlVector4& v) { return _mm_loadu_ps(&v.X()); }
 		inline static SlVec LoadUnaligned(const float* p) { return _mm_loadu_ps(p); }
 
@@ -93,7 +85,7 @@ namespace SlSimdMath
 		inline void StoreUnaligned(SlVector4& v) const { _mm_storeu_ps(&v.X(), m); }
 		inline void StoreUnaligned(float* p) const { _mm_storeu_ps(p, m); }
 		inline void Store(SlRow4& r) const;
-		// the value as an SlVector4 (the original's vector holds an __m128: movaps)
+		// the value as an SlVector4
 		inline operator SlVector4() const
 		{
 			SlVector4 v;
@@ -101,8 +93,13 @@ namespace SlSimdMath
 			return v;
 		}
 
-		// the low lane through a float in memory (movss store).
-		inline float X() const { float f; _mm_store_ss(&f, m); return f; }
+		// the low lane through a float in memory.
+		inline float X() const
+		{
+			float f;
+			_mm_store_ss(&f, m);
+			return f;
+		}
 		inline float Y() const { return _mm_cvtss_f32(_mm_shuffle_ps(m, m, 0x55)); }
 		inline float Z() const { return _mm_cvtss_f32(_mm_shuffle_ps(m, m, 0xAA)); }
 		inline float W() const { return _mm_cvtss_f32(_mm_shuffle_ps(m, m, 0xFF)); }
@@ -114,7 +111,7 @@ namespace SlSimdMath
 		inline SlVec operator/(const SlVec& o) const { return _mm_div_ps(m, o.m); }
 		inline SlVec operator*(float f) const { return _mm_mul_ps(Splat(f).m, m); }
 		inline SlVec operator-() const { return _mm_sub_ps(_mm_setzero_ps(), m); }
-		// with storage operands (the load happens at the operation, as in the original)
+		// with storage operands (the load happens at the operation)
 		inline SlVec operator+(const SlVector4& o) const { return _mm_add_ps(m, _mm_load_ps(&o.X())); }
 		inline SlVec operator-(const SlVector4& o) const { return _mm_sub_ps(m, _mm_load_ps(&o.X())); }
 		inline SlVec operator*(const SlVector4& o) const { return _mm_mul_ps(m, _mm_load_ps(&o.X())); }
@@ -162,17 +159,17 @@ namespace SlSimdMath
 	inline SlVec Abs(const SlVec& a) { return _mm_andnot_ps(SignMask().m, a.m); }
 	inline SlVec ClearW(const SlVec& a) { return _mm_andnot_ps(WMask().m, a.m); }
 
-	// v with its w taken from w's w lane (unpckhps + shufps 0xC4), e.g. SetW(position, (0, 0, 0, 1))
+	// v with its w taken from w's w lane, e.g. SetW(position, (0, 0, 0, 1))
 	inline SlVec SetW(const SlVec& v, const SlVec& w)
 	{
 		const __m128 t = _mm_unpackhi_ps(v.m, w.m);
 		return _mm_shuffle_ps(v.m, t, 0xC4);
 	}
 
-	// (y, y, z, w): v with its x replaced by its y (shufps 0xE5)
+	// (y, y, z, w): v with its x replaced by its y
 	inline SlVec CopyYToX(const SlVec& v) { return _mm_shuffle_ps(v.m, v.m, 0xE5); }
 
-	// v with its y taken from y's y lane (unpcklps + shufps 0xEC)
+	// v with its y taken from y's y lane
 	inline SlVec SetY(const SlVec& v, const SlVec& y)
 	{
 		const __m128 t = _mm_unpacklo_ps(v.m, y.m);
@@ -189,7 +186,7 @@ namespace SlSimdMath
 		return _mm_add_ss(p, t);
 	}
 	inline SlVec LengthSq3(const SlVec& a) { return Dot3(a, a); }
-	// 1 / a, all lanes: rcpps refined by one Newton step, (r + r) - (a * r) * r
+	// 1 / a, all lanes: an estimate refined by one Newton step, (r + r) - (a * r) * r
 	inline SlVec Recip(const SlVec& a)
 	{
 		const __m128 r = _mm_rcp_ps(a.m);
@@ -206,14 +203,14 @@ namespace SlSimdMath
 		return _mm_add_ss(z, t);
 	}
 
-	// Dot3 splatted to every lane (shufps 0).
+	// Dot3 splatted to every lane.
 	inline SlVec Dot3Splat(const SlVec& a, const SlVec& b)
 	{
 		const SlVec d = Dot3(a, b);
 		return _mm_shuffle_ps(d.m, d.m, 0x00);
 	}
 
-	// every lane of a below b (cmpltps + movmskps == 0xF).
+	// every lane of a below b.
 	inline bool AllLess(const SlVec& a, const SlVec& b) { return _mm_movemask_ps(_mm_cmplt_ps(a.m, b.m)) == 0xF; }
 
 	// the four-lane sum in every lane
@@ -224,7 +221,7 @@ namespace SlSimdMath
 		return _mm_add_ps(_mm_shuffle_ps(t, t, 0xB1), t);
 	}
 
-	// 1 / sqrt(lane 0) by rsqrtss and one Newton step, 0 when lane 0 < 1e-20 (lane 0 only)
+	// 1 / sqrt(lane 0) by an estimate and one Newton step, 0 when lane 0 < 1e-20 (lane 0 only)
 	inline SlVec InvLength(const SlVec& lengthSq)
 	{
 		const __m128 r = _mm_rsqrt_ss(lengthSq.m);
@@ -269,7 +266,7 @@ namespace SlSimdMath
 		return _mm_sub_ps(_mm_mul_ps(ayzx, bzxy), _mm_mul_ps(azxy, byzx));
 	}
 
-	// a vector from four splatted scalars (lane 0 of each is used): (x, x, y, y) and (z, z, w, w) shuffled together (shufps 0, 0, 0x88).
+	// a vector from four splatted scalars (lane 0 of each is used): (x, x, y, y) and (z, z, w, w) shuffled together.
 	inline SlVec Make4(const SlVec& x, const SlVec& y, const SlVec& z, const SlVec& w)
 	{
 		return _mm_shuffle_ps(_mm_shuffle_ps(x.m, y.m, 0x00), _mm_shuffle_ps(z.m, w.m, 0x00), 0x88);
@@ -284,8 +281,11 @@ namespace SlSimdMath
 	// a vector's lanes as an SlSimdFloat (lane 0 the value).
 	inline SlSimdFloat& AsSimdFloat(SlVector4& v) { return *reinterpret_cast<SlSimdFloat*>(&v); }
 
-	// An SlSimdFloat argument built in place: (f, 0, 0, 0) in an aligned temporary; SlSimdFloat itself stays a plain aggregate for the reconstructed code that initialises one by braces.
-	inline const SlSimdFloat& SimdFloatArg(const SlVector4& temp) { return *reinterpret_cast<const SlSimdFloat*>(&temp); }
+	// An SlSimdFloat argument built in place: (f, 0, 0, 0) in an aligned temporary.
+	inline const SlSimdFloat& SimdFloatArg(const SlVector4& temp)
+	{
+		return *reinterpret_cast<const SlSimdFloat*>(&temp);
+	}
 	inline SlVector4 SimdFloat(float f) { return SlVec(_mm_load_ss(&f)); }
 
 	// A local matrix on the stack: 16-byte aligned, four named rows rather than an array.
@@ -320,7 +320,7 @@ namespace SlSimdMath
 		SlRow4 row[4];
 
 		inline SlMatrix4R() {}
-		// four aligned row moves, not a loop over the rows (0x0041E180)
+		// four aligned row moves, not a loop over the rows
 		inline SlMatrix4R(const SlMatrix4R& o)
 		{
 			_mm_store_ps(&row[0].x, _mm_load_ps(&o.row[0].x));
@@ -361,7 +361,7 @@ namespace SlSimdMath
 			r[3] = d;
 		}
 
-		// the identity read from the executable's constant rows, as most locals start (defined in SlMatrix4Helpers.h)
+		// the identity read from the constant rows, as most locals start (defined in SlMatrix4Helpers.h)
 		static SlMat IdentityRows();
 		inline static SlMat Identity()
 		{
@@ -405,7 +405,7 @@ namespace SlSimdMath
 		const __m128 y = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0x55), m.r[1].m);
 		const __m128 z = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0xAA), m.r[2].m);
 		const __m128 w = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0xFF), m.r[3].m);
-		return _mm_add_ps(_mm_add_ps(z, x), _mm_add_ps(y, w));   // (z + x) + (y + w), the PC order
+		return _mm_add_ps(_mm_add_ps(z, x), _mm_add_ps(y, w));   // (z + x) + (y + w)
 	}
 
 	// v (x, y, z) through the first three rows (a direction)
@@ -452,7 +452,7 @@ namespace SlSimdMath
 		return _mm_add_ps(_mm_add_ps(x, y), z);
 	}
 
-	// the same with the rows read from storage (mulps with memory operands)
+	// the same with the rows read from storage
 	inline SlVec TransformNormal(const SlVec& v, const SlMatrix4& m)
 	{
 		const __m128 x = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0x00), _mm_load_ps(&m.row[0].X()));
@@ -466,7 +466,7 @@ namespace SlSimdMath
 		const __m128 y = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0x55), _mm_load_ps(&m.row[1].X()));
 		const __m128 z = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0xAA), _mm_load_ps(&m.row[2].X()));
 		const __m128 w = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0xFF), _mm_load_ps(&m.row[3].X()));
-		return _mm_add_ps(_mm_add_ps(z, x), _mm_add_ps(y, w));   // (z + x) + (y + w), the PC order
+		return _mm_add_ps(_mm_add_ps(z, x), _mm_add_ps(y, w));   // (z + x) + (y + w)
 	}
 
 	// a matrix copied row by row (one load/store pair per row)
@@ -488,7 +488,7 @@ namespace SlSimdMath
 	}
 
 	// v taken into the frame of a stored matrix's rotation: the four rows transposed in registers,
-	// (y * t1 + x * t0) + z * t2, v's w kept (no SlMat temporaries, so no /GS cookie)
+	// (y * t1 + x * t0) + z * t2, v's w kept
 	inline SlVec InverseRotate(const SlVec& v, const SlMatrix4& m)
 	{
 		__m128 t0 = _mm_load_ps(&m.row[0].X());
@@ -536,7 +536,7 @@ namespace SlSimdMath
 		return SetW(SlVec(_mm_add_ps(_mm_add_ps(x, y), z)), p);
 	}
 
-	// TransformPoint with the rows read from storage (memory operands)
+	// TransformPoint with the rows read from storage
 	inline SlVec TransformPoint(const SlVec& v, const SlMatrix4& m)
 	{
 		const __m128 y = _mm_mul_ps(_mm_shuffle_ps(v.m, v.m, 0x55), _mm_load_ps(&m.row[1].X()));
@@ -551,7 +551,7 @@ namespace SlSimdMath
 		return SlMat(Transform(a.r[0], b), Transform(a.r[1], b), Transform(a.r[2], b), Transform(a.r[3], b));
 	}
 
-	// Transform with v read from storage once per lane (the original reloads the row for each splat)
+	// Transform with v read from storage
 	inline SlVec TransformStored(const SlVector4& v, const SlMat& m)
 	{
 		const __m128 x = _mm_mul_ps(_mm_shuffle_ps(_mm_load_ps(&v.X()), _mm_load_ps(&v.X()), 0x00), m.r[0].m);
@@ -573,7 +573,7 @@ namespace SlSimdMath
 		return SlMat(Transform(SlVec(a.row[0]), b), Transform(SlVec(a.row[1]), b), Transform(SlVec(a.row[2]), b), Transform(SlVec(a.row[3]), b));
 	}
 
-	// a * b (b in storage: its rows are memory operands)
+	// a * b (b in storage)
 	inline SlMat Multiply(const SlMat& a, const SlMatrix4& b)
 	{
 		return SlMat(Transform(a.r[0], b), Transform(a.r[1], b), Transform(a.r[2], b), Transform(a.r[3], b));

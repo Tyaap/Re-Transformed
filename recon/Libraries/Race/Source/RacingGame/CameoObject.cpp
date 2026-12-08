@@ -1,48 +1,45 @@
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
+#include "CameoObject.h"
 #include "CameoBehaviourBase.h"
-
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-
 #include "Libraries/Race/Source/StateMachine.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlCore/Common/SlColourf.h"
-#include <math.h>
 #include "Libraries/Race/Source/CameoObjectManager.h"
 #include "SeUtils/Common/SeSpline.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include <float.h>
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <float.h>
 
 class SeInstanceEntityNode;
 class SeMenu;
 
 // A cameo object runs a state machine of behaviours (its current behaviour is a member of it). The behaviour
 // table (eight entries of name, behaviour type and state id) maps a behaviour type to the state the machine
-// is asked to go to. The objects it drops are kept in a list and are taken out of the scene graph
-// (RemoveFromGraph, with 1) when cleaned up; stopping the game also restores one field from another and
-// sets a flag to 2. A transform node keeps its animator in a member.
+// is asked to go to. The drop items are kept in a list and removed from the scene graph when cleaned up;
+// stopping the game also restores the flags to their initial value and sets the game state to stopped.
 struct CameoBehaviourEntry
 {
 	const char* m_name;
@@ -58,7 +55,7 @@ CameoBehaviourEntry g_CameoBehaviours[8] = {
 	{ "AttackerFollowTrack", CameoObjectInstanceNode::Behaviour_AttackerFollowTrack, StateID_CameoBehaviourAttackerFollowTrack },
 	{ "AttackStatic", CameoObjectInstanceNode::Behaviour_AttackStatic, StateID_CameoBehaviourAttackerStatic },
 	{ "Flagman", CameoObjectInstanceNode::Behaviour_Flagman, StateID_CameoBehaviourFlagman }
-};              // 0x00B62AF8 (descriptive name)
+};  // 0x00B62AF8
 
 namespace
 {
@@ -73,23 +70,14 @@ namespace
 
 	const unsigned int kAlignFlag_SplineFrame = 0x40;
 
-	const unsigned int kCameo_MaxDropItems = 0x20;
+	const unsigned int kCameo_MaxDropItems = 32;
 }
 
-// AlignToDir / AlignCameoToSpline: the rotation rows of a matrix facing along a direction:
+// AlignToDir: the rotation rows of a matrix facing along a direction:
 // forward (row 2) the normalised direction, side (row 0) up x forward and up (row 1) forward x
 // side, both normalised; when the direction is (within 1e-7) parallel to the up vector the
 // fallback up is used, and when either cross product is too short (squared length 1e-5) the
-// rows are the identity's. The translation row is not touched. The two have the same code; the
-// normalisations are the SIMD ones.
-// SetSplinePosition places the cameo on its spline at a distance: only the position
-// when not aligning; otherwise either the spline frame (flag 0x40 of its flags; also into the
-// initial transform in edit mode) or a frame turned to the spline tangent with the
-// world up (0, 1, 0) (fallback (1, 0, 0)). Each change marks the transform (bit 2, and the node dirty bit).
-// OnReset stops the sounds of the object audio, goes back to the start behaviour, notes the current
-// behaviour in the shared state, restores its flags and resets the transform. OnUpdate (while not disabled,
-// 0x4000, and the cameo manager runs) initialises the object in state 0 and updates the state machine
-// in state 1. OnGameStart creates the drop items and goes to state 0.
+// rows are the identity's. The translation row is not touched.
 void AlignToDir(const SlSimdMath::SlVector4& direction, const SlSimdMath::SlVector4& up, const SlSimdMath::SlVector4& fallback, SlSimdMath::SlMatrix4& out)
 {
 	using namespace SlSimdMath;
@@ -177,7 +165,7 @@ void CameoObjectInstanceNode::AlignCameoToSpline(const SlSimdMath::SlVector4& di
 	SlVec(g_SlVector4_ZAxis).Store(out.row[2]);
 }
 
-// the fader forwards to its callback (with the same two arguments) when it has one
+// the fader forwards to its behaviour (with the same two arguments) when it has one
 void CameoFader::UpdateVisibility(SeInstanceEntityNode* entity, SlColourf<0, 1, 2, 3>& colour)
 {
 	if (m_pBehaviour != 0)
@@ -334,11 +322,9 @@ SePtr<SeNodeBase> CameoObjectInstanceNode::GetDropItem(unsigned int index)
 	return SePtr<SeNodeBase>();
 }
 
-// PlayAnimation: every animation of the cameo (the count, the stream nodes)
-// stops (its loop count and weight cleared), then the given stream gets the blend time
-// and full weight and the loop count and is triggered (OnTrigger). By index:
-// the stream of that index (none past the end), when the cameo has an animator.
-
+// PlayAnimation: every animation of the cameo stops (its loop count and weight cleared), then the
+// given stream gets the blend time and full weight, its loop count, and is triggered (OnTrigger).
+// A null stream only stops the others.
 SeInstanceAnimationStreamNode* CameoObjectInstanceNode::PlayAnimation(SeInstanceAnimationStreamNode* stream, unsigned int loops, float blendTime)
 {
 	for (unsigned int i = 0; i != m_animations.GetSize(); ++i)
@@ -359,6 +345,7 @@ SeInstanceAnimationStreamNode* CameoObjectInstanceNode::PlayAnimation(SeInstance
 	return stream;
 }
 
+// By index: the stream of that index (none past the end), when the cameo has an animator.
 SeInstanceAnimationStreamNode* CameoObjectInstanceNode::PlayAnimation(unsigned int index, unsigned int loops, float blendTime)
 {
 	const unsigned int count = m_animations.GetSize();
@@ -387,16 +374,11 @@ float CameoObjectInstanceNode::SetSplinePosition(float distance, unsigned int al
 				SlMatrix4 frame;
 				spline->GetSplineFrame(distance, frame, frameData);
 				CopyMatrix(m_local, frame);
-				m_bLocalChanged = 1;
-				SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					CopyMatrix(m_initialMatrix, m_local);
-				}
+				LocalMatrixChanged();
 				return 1.0f;
 			}
 			SlVector4 tangent;
-			const SlVec position(SlSimdMath::SlVec(spline->GetSplinePos(distance, &tangent)));
+			const SlVec position(SlVec(spline->GetSplinePos(distance, &tangent)));
 			SignalDirty();
 			m_bLocalChanged = 1;
 			AlignCameoToSpline(tangent, g_SlVector4_YAxis, g_SlVector4_XAxis, m_local);
@@ -504,7 +486,7 @@ int CameoObjectInstanceNode::ResolveLinks()
 	int resolved = 1;
 	if (m_spline.Get() == 0 && m_splineUid != 0)
 	{
-		m_spline = SePtr<SeInstanceSplineNode >(SeApp::ms_pSingleton->FindNodeByUid(m_splineUid, 1, 1));
+		m_spline = SePtr<SeInstanceSplineNode>(SeApp::ms_pSingleton->FindNodeByUid(m_splineUid, 1, 1));
 		if (m_spline.Get() == 0)
 		{
 			resolved = 0;
@@ -513,7 +495,7 @@ int CameoObjectInstanceNode::ResolveLinks()
 	if (m_dropMesh.Get() == 0 && m_dropMeshUid != 0)
 	{
 		m_dropMesh =
-			SePtr<SeDefinitionNode >(SeApp::ms_pSingleton->FindNodeByUid(m_dropMeshUid, 1, 1));
+			SePtr<SeDefinitionNode>(SeApp::ms_pSingleton->FindNodeByUid(m_dropMeshUid, 1, 1));
 	}
 	return resolved;
 }
@@ -561,11 +543,11 @@ void CameoObjectInstanceNode::CreateDropItems()
 	{
 		return;
 	}
-	for (int count = 0x20; count != 0; --count)
+	for (int count = kCameo_MaxDropItems; count != 0; --count)
 	{
-		const SePtr<SeNodeBase > root = SePtr<SeNodeBase >(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode());
+		const SePtr<SeNodeBase> root = SePtr<SeNodeBase>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode());
 		SeDefinitionNode* const definition = m_dropDefinition.Get();
-		const SePtr<SeNodeBase > item = SePtr<SeNodeBase >(
+		const SePtr<SeNodeBase> item = SePtr<SeNodeBase>(
 			definition->Instance(0, static_cast<SeInstanceNode*>(root.Get()), 1));
 		SeDefinitionNode* const mesh = m_dropMesh.Get();
 		mesh->Instance(0, static_cast<SeInstanceNode*>(item.Get()), 1);
@@ -581,21 +563,21 @@ void CameoObjectInstanceNode::FindAudioEvent()
 {
 	if (m_audio.Get() == 0)
 	{
-		m_audio = SePtr<SeAudio_Wwise_Event_InstanceNode >(
+		m_audio = SePtr<SeAudio_Wwise_Event_InstanceNode>(
 			FindFirstDecendantInternalThatDeriveFrom(SeAudio_Wwise_Event_InstanceNode::m_SE_RTTI));
 	}
 }
 
 void CameoObjectInstanceNode::Init()
 {
-	m_animator = SePtr<SeNodeBase >(FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+	m_animator = SePtr<SeNodeBase>(FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	SeGraphNode* const animator = static_cast<SeGraphNode*>(m_animator.Get());
 	if (animator == 0)
 	{
 		return;
 	}
 	{
-		Se_TPointerArray<SeGraphNode > streams;
+		Se_TPointerArray<SeGraphNode> streams;
 		SeGraphNodeFindVisitor visitor = { &streams };
 		animator->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, visitor, 0);
 		for (unsigned int i = 0; i < streams.GetSize(); ++i)
@@ -603,7 +585,7 @@ void CameoObjectInstanceNode::Init()
 			SeGraphNode* const stream = streams[i];
 			int isChild;
 			{
-				const SePtr<SeNodeBase > owner(m_animator.Get());
+				const SePtr<SeNodeBase> owner(m_animator.Get());
 				isChild = stream->GetParent().Get() == owner.Get();
 			}
 			if (isChild != 0)
@@ -615,8 +597,7 @@ void CameoObjectInstanceNode::Init()
 	FindAudioEvent();
 	if (m_pStateMachine == 0)
 	{
-		StateMachine* const machine = new StateMachine();
-		m_pStateMachine = machine;
+		m_pStateMachine = new StateMachine();
 		if (m_pStateMachine != 0)
 		{
 			m_pStateMachine->m_pOwnerObject = this;
@@ -635,9 +616,9 @@ void CameoObjectInstanceNode::Init()
 	}
 }
 
-SePtr<SeInstanceNode > CameoObjectDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> CameoObjectDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<CameoObjectInstanceNode>(this, name);
@@ -648,7 +629,7 @@ SePtr<SeInstanceNode > CameoObjectDefinitionNode::Instance(const char* name, SeI
 		instance = SeCreateNode<CameoObjectInstanceNode>(this, ownName, m_uid);
 	}
 	CameoObjectDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void CameoObjectInstanceNode::OnUpdate()
@@ -689,25 +670,25 @@ SeOnGameResult CameoObjectInstanceNode::OnGameStart(unsigned int)
 
 void CameoObjectInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("Type", SeDataType(1285, 0, 0x7FFFFFFF), &m_initialBehaviour, 1, -1, -1, 0);
+	SeAttribute* const type = attributes->AddChild("Type", SeDataType(0x505, 0, 0x7FFFFFFF), &m_initialBehaviour, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 8; ++i)
 	{
-		child1->AddEnumValue(g_CameoBehaviours[i].m_name, static_cast<int>(g_CameoBehaviours[i].m_type));
+		type->AddEnumValue(g_CameoBehaviours[i].m_name, static_cast<int>(g_CameoBehaviours[i].m_type));
 	}
-	attributes->AddChild("ActivateRadius", SeDataType(7, 0, 0x7FFFFFFF), &m_activateRadius, 1, -1, -1, 0);
-	attributes->AddChild("DeActivateRadius", SeDataType(7, 0, 0x7FFFFFFF), &m_deActivateRadius, 1, -1, -1, 0);
+	attributes->AddChild("ActivateRadius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_activateRadius, 1, -1, -1, 0);
+	attributes->AddChild("DeActivateRadius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_deActivateRadius, 1, -1, -1, 0);
 	attributes->AddChild("Spline", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_spline, 1, -1, -1, 0);
 	attributes->AddChild("SplineHash", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_splineUid, 1, -1, -1, 0);
-	attributes->AddChild("SplineSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_splineSpeed, 1, -1, -1, 0);
-	attributes->AddChild("MinSplineSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_minSplineSpeed, 1, -1, -1, 0);
+	attributes->AddChild("SplineSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_splineSpeed, 1, -1, -1, 0);
+	attributes->AddChild("MinSplineSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_minSplineSpeed, 1, -1, -1, 0);
 	attributes->AddChild("DropMeshEntity", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_dropMesh, 1, -1, -1, 0);
 	attributes->AddChild("DropMeshHash", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_dropMeshUid, 1, -1, -1, 0);
-	SeAttribute* const child10 = attributes->AddChild("SplineStartPos", SeDataType(2055, 0, 0x7FFFFFFF), &m_splineStartPos, 1, -1, -1, 0);
-	child10->m_type.m_fMin = 0.0f;
-	child10->m_type.m_fMax = 1.0f;
-	attributes->AddChild("SpawnTime", SeDataType(7, 0, 0x7FFFFFFF), &m_spawnTime, 1, -1, -1, 0);
+	SeAttribute* const splineStartPos = attributes->AddChild("SplineStartPos", SeDataType(0x807, 0, 0x7FFFFFFF), &m_splineStartPos, 1, -1, -1, 0);
+	splineStartPos->m_type.m_fMin = 0.0f;
+	splineStartPos->m_type.m_fMax = 1.0f;
+	attributes->AddChild("SpawnTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_spawnTime, 1, -1, -1, 0);
 	attributes->AddChild("m_uCameoFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_cameoFlags, 1, -1, -1, 0);
-	attributes->AddChild("BehaviourFlags", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("BehaviourFlags", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("RespawnAtEndOfSpline", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_cameoFlags, 1, 0, -1, 0);
 	attributes->AddChild("AddRemainingTimeToSpawn", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_cameoFlags, 1, 1, -1, 0);
 	attributes->AddChild("NeverRespawn", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_cameoFlags, 1, 2, -1, 0);
@@ -717,8 +698,8 @@ void CameoObjectInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMe
 	attributes->AddChild("UseSplineRollValue", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_cameoFlags, 1, 6, -1, 0);
 	attributes->AddChild("AttackActive", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_cameoFlags, 1, 7, -1, 0);
 	attributes->AddChild("m_uInitialCameoFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_initialCameoFlags, 1, -1, -1, 0);
-	attributes->AddChild("Debug", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child24 = attributes->AddChild("DebugSplinePos", SeDataType(0x10807, 0, 0x7FFFFFFF), &m_debugSplinePos, 1, -1, -1, 0);
-	child24->m_type.m_fMin = 0.0f;
-	child24->m_type.m_fMax = 1.0f;
+	attributes->AddChild("Debug", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const debugSplinePos = attributes->AddChild("DebugSplinePos", SeDataType(0x10807, 0, 0x7FFFFFFF), &m_debugSplinePos, 1, -1, -1, 0);
+	debugSplinePos->m_type.m_fMin = 0.0f;
+	debugSplinePos->m_type.m_fMax = 1.0f;
 }

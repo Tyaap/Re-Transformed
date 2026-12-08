@@ -1,27 +1,23 @@
-// The state that holds the race at the start line until every machine is ready. OnEnter starts a network "turn"
-// of 5000 and puts a "waiting for players" message on every racer's HUD; OnUpdate waits until the turn is running
-// (or the network failed), distributes the AI racers, asks each racer's HUD whether it is ready (message 0x7E fills
-// in a value) and, once all are, goes on to state 8. Without a network game it goes straight to state 6.
-// m_bWaitingShown (m_bWaitingShown) is set when the waiting message was shown; m_bAwaitingReady (m_bAwaitingReady)
-// is set once the turn has started; m_uReady (m_uReady) receives the answer of the readiness message.
-// Identifiers that are not from the matched symbols are descriptive guesses: the g_* stand-in declarations, the
-// kMsg_* ids (the names of the HUD messages are not known), kStateID_*, kRacer_*, the three member names (m_uReady,
-// m_bAwaitingReady, m_bWaitingShown; named in w31.overrides.csv) and all locals. The racer's state word and id
-// and the clock manager's word are read raw.
+// The state that holds the race at the start line until every machine is ready. OnEnter starts a network "turn" of 5000
+// and puts a "waiting for players" message on every racer's HUD; OnUpdate waits until the turn is running (or the
+// network failed), distributes the AI racers, asks each racer's HUD whether it is ready (message 0x7E fills in a value)
+// and, once all are, clears the wait; the next update goes on to ShowCountdown (state 8). Without a network
+// game it goes straight to ShowInstructions (state 6). m_bWaitingShown is set when the waiting message was shown,
+// m_bAwaitingReady once the turn has started, and m_uReady receives the answer of the readiness message.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "GameState_SyncNetwork.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "RaceNetworkManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "World.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "Libraries/SumoNet/SumoNet/NetPlay.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -37,9 +33,9 @@ GameState_SyncNetwork::GameState_SyncNetwork()
 
 void GameState_SyncNetwork::OnExit()
 {
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("INLINE3_TRACK_INTRO")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("INLINE3_TRACK_INTRO")))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("INLINE3_TRACK_INTRO"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("INLINE3_TRACK_INTRO"));
 	}
 }
 

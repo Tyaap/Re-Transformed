@@ -1,9 +1,9 @@
 
-#include "SeAnimation/Common/SeAnimationStreamNode.h"
+#include "SeAnimationStreamNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -11,13 +11,11 @@
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "SeAnimation/Common/SeAnimationNodes.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeAnimationNodes.h"
 #include "SeGraphNodeFlagForUpdate.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeAnimationManager.h"
-
-// Stopping an animation stream clears its playing state and its time.
 
 SeInstanceAnimationStreamNode::SeInstanceAnimationStreamNode()
 {
@@ -80,18 +78,18 @@ int SeInstanceAnimationStreamNode::OnReset()
 // 0x0044C020 folded on PC with SeInstanceEntityNode::OnDelete
 void SeInstanceAnimationStreamNode::OnDelete()
 {
-	this->::SeInstanceNode::OnDelete();
+	SeInstanceNode::OnDelete();
 }
 
+// Stopping an animation stream clears its playing state and its time.
 void SeInstanceAnimationStreamNode::Stop()
 {
 	m_playing = PlayType_NotPlaying;
 	m_time = 0.0f;
 }
 
-// Takes over what the definition says, and waits (node flag 0x2000) unless it is under an animator.
+// Takes over what the definition says, and waits (its update callback is off) unless it is under an animator.
 // A hidden node or one without a definition only waits.
-
 int SeInstanceAnimationStreamNode::Initialise()
 {
 	const unsigned int flags = m_nodeFlags;
@@ -126,7 +124,7 @@ int SeInstanceAnimationStreamNode::Initialise()
 	return 1;
 }
 
-// SeInstanceAnimationStreamNode::OnRemovedFromGraph: the stream waits again.
+// the stream waits again.
 void SeInstanceAnimationStreamNode::OnRemovedFromGraph()
 {
 	ModifyNodeBaseFlags(SeNodeBaseFlag_NoUpdateCallback, 0);
@@ -180,8 +178,7 @@ void SeDefinitionAnimationStreamNode::SetMetaFileSerialise(unsigned int serialis
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// The definition lets its animation (counted) go, then the definition node's part.
-// the stream's animation goes when the node is deleted
+// The definition lets its animation go, then the definition node's part.
 int SeDefinitionAnimationStreamNode::OnScheduledForDeletion()
 {
 	m_animation = SlResPtr<SlAnimation>();
@@ -201,7 +198,7 @@ SePtr<SeInstanceNode> SeDefinitionAnimationStreamNode::Instance(const char* name
 	return SePtr<SeInstanceNode>(instance.Get());
 }
 
-// Resolving after a load: the instance resolves; a stream that was hidden (0x2000000) before and no
+// Resolving after a load: the instance resolves; a stream that was unresolved before and no
 // longer is starts again (Initialise), and its graph is told to update.
 int SeInstanceAnimationStreamNode::OnPostLoadResolve()
 {
@@ -277,8 +274,7 @@ void SeInstanceAnimationStreamNode::OnUpdate()
 	m_time = time;
 }
 
-// Play: the stream plays the animation: the node is active, visible and updating (flags
-// 1, 2, 4) and no longer stopped (0x200).
+// the stream plays the animation: the node is enabled, rendered and updating, and no longer paused.
 void SeInstanceAnimationStreamNode::Play(SeInstanceAnimationStreamNode::PlayType type)
 {
 	m_playing = type;
@@ -292,7 +288,7 @@ void SeInstanceAnimationStreamNode::OnTrigger()
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, SeNodeBaseFlag_Paused);
 }
 
-// stopped: not playing, the node's three low flags cleared
+// stopped: not playing, the node's enabled, render and update flags cleared
 void SeInstanceAnimationStreamNode::OnStopTrigger()
 {
 	m_playing = PlayType_NotPlaying;

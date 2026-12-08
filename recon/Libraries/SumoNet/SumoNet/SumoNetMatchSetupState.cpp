@@ -1,12 +1,5 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_playerIds, m_characters, the k* constants, IsInitialised, CharacterValue,
-// NetCharacter::Read (named by this file's request), parameter and
-// local names. The array bounds 10 and 1 come from the loop limits in IsPlayer; which of the two
-// indices is the peer/slot and which the local user is inferred from those limits only.
-// What the four property numbers mean is described by what ReadProperty does with each.
-// The original has NetInPacket::Read(int), NetInPacket::ReadBool(), NetOutPacket::WriteBool(bool),
-// the NetId and NetCharacter accessors, NetId::Write, NetCharacter::Write and NetCharacter::Read;
-// they are written as calls or as the local helpers below.
+// The match setup state: the player ids and characters per slot and local user, their packet form and the property
+// changes sent to the host manager.
 #include "SlMemory/Common/SlMemory.h"
 #include "HostManager.h"
 #include "SumoNetCharacter.h"
@@ -31,7 +24,7 @@ namespace SumoNet
 		const int kPlayerIdBits = 16;
 
 		// NetCharacter keeps "initialised" in bit 0 and the value in bits 1-7 (see
-		// SumoNetCharacter.cpp). The console build has NetCharacter::IsInitialised; the test is spelled out here.
+		// SumoNetCharacter.cpp).
 		inline bool IsInitialised(const NetCharacter& character)
 		{
 			return (character.m_data & 1) != 0;
@@ -214,7 +207,7 @@ namespace SumoNet
 		return checksum;
 	}
 
-// whether one of a peer's players plays in the setup (the setup state in ECX and the peer in EAX on the PC)
+	// whether one of a peer's players plays in the setup
 	bool NetMatchSetupState::IsPeerPlayerPresent(const SumoNet::NetMatchPeer* peer) const
 	{
 		const int count = peer->m_numPlayers;
@@ -240,8 +233,8 @@ namespace SumoNet
 		if (!same)
 		{
 			NetSizedOutPacket<256> packet;
-			packet.Write(slot, 4);
-			packet.Write(localUser, 1);
+			packet.Write(slot, kSlotBits);
+			packet.Write(localUser, kLocalUserBits);
 			character.Write(&packet);
 			RaceNetDebugPrintf("Match Setup State Changed: Set Character %d, %d\n", slot, localUser);
 			m_pHostManager->StateChanged(kSlot, kProperty_SetCharacter, &packet);
@@ -259,8 +252,8 @@ namespace SumoNet
 		if (changed)
 		{
 			NetSizedOutPacket<256> packet;
-			packet.Write(slot, 4);
-			packet.Write(localUser, 1);
+			packet.Write(slot, kSlotBits);
+			packet.Write(localUser, kLocalUserBits);
 			id.Write(&packet);
 			character.Write(&packet);
 			RaceNetDebugPrintf("Match Setup State Changed: Set Human Player %d, %d\n", slot, localUser);
@@ -279,8 +272,8 @@ namespace SumoNet
 		if (!same)
 		{
 			NetSizedOutPacket<256> packet;
-			packet.Write(slot, 4);
-			packet.Write(localUser, 1);
+			packet.Write(slot, kSlotBits);
+			packet.Write(localUser, kLocalUserBits);
 			character.Write(&packet);
 			RaceNetDebugPrintf("Match Setup State Changed: Set Com Player %d, %d\n", slot, localUser);
 			m_pHostManager->StateChanged(kSlot, kProperty_SetComPlayer, &packet);

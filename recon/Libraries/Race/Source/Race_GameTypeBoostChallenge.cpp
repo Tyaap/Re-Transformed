@@ -1,34 +1,32 @@
 #include "WTEventInfo.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "Libraries/Race/Source/Race_GameTypeBoostChallenge.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "Race_GameTypeBoostChallenge.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "ServiceList.h"
 #include "SlPhysics/Common/SlXML.h"
-#include "Libraries/Race/Source/StatusEffect.h"
+#include "StatusEffect.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "GenHashTableAnimationHashes.h"
 #include "HUDManager.h"
-#include "Libraries/Race/Source/HUDObject_MiniMap.h"
+#include "HUDObject_MiniMap.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "GameConfig.h"
-#include <stdlib.h>
 #include "ResourceList.h"
 #include "ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
@@ -36,22 +34,20 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "GameDatabase.h"
 #include "SeSceneGraph/Common/SeFolder.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SeRender/Common/SeEntity.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <math.h>
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
 #include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
@@ -59,7 +55,7 @@
 #include "StateMachine.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "User.h"
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "VehicleModel.h"
 #include "HUDInstance.h"
 #include "MiniMapManager.h"
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
@@ -69,22 +65,24 @@
 #include "CSizedStringGen.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "CSizedStringGen.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "ServiceHash.h"
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdlib.h>
+#include <math.h>
 
 float g_BoostChallenge_CheckpointTimes[10] = {
 	15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f,
 	15.0f, 15.0f
 };  // 0x00B8B7A8
-unsigned int g_BoostChallenge_num_laps = 4;                           // 0x00B8B7D0  Race_GameTypeBoostChallenge::num_laps
-static unsigned int EnableCollision = 1;                    // 0x00B8B7D4
+unsigned int g_BoostChallenge_num_laps = 4;  // 0x00B8B7D0  Race_GameTypeBoostChallenge::num_laps
+static unsigned int EnableCollision = 1;  // 0x00B8B7D4
 
 namespace
 {
@@ -117,12 +115,9 @@ namespace
 }
 
 static const char* SetupSpreadsheet = "GameData\\BoostChallenge_Tuning.dat"; // 0x00B8B7D8  "GameData\\BoostChallenge_Tuning.dat"
-extern const char* g_BoostChallenge_SoundBank = "BoostChallenge.bnk";                              // 0x00B8B7DC  "BoostChallenge.bnk"
+extern const char* g_BoostChallenge_SoundBank = "BoostChallenge.bnk";  // 0x00B8B7DC  "BoostChallenge.bnk"
 
-// Each of the 12 players' score records (0x40 bytes each) is cleared (its flag set),
-// and the three score scales that end each record's slot get the first boost's scale.
-// __stdcall: the original pops its argument (ret 4)
-float __stdcall BoostChallenge_GetScoreScale(unsigned int index);          // 0x007A7230
+float __stdcall BoostChallenge_GetScoreScale(unsigned int index);  // 0x007A7230
 
 // the order of two sort records (the drift challenge sorts the same records): the finished come
 // first, the lower time first; among the rest the flagged come first, the lower best first;
@@ -226,7 +221,7 @@ void Race_GameTypeBoostChallenge::ResetRacers()
 {
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
-		RaceHandler::GetCar(i)->m_statusController.ClearStatus(::status_Eliminated);
+		RaceHandler::GetCar(i)->m_statusController.ClearStatus(status_Eliminated);
 		if (RaceHandler::m_pWorld->m_pCameraManager->m_numViewsInUse > 1 && RaceHandler::GetCar(i)->m_view != Racer::kNoView)
 		{
 			HUD::MsgParam layout(2);
@@ -262,7 +257,7 @@ unsigned int Race_GameTypeBoostChallenge::UpdateMiniMapIcons(HUD::Minimap_Item* 
 	return count;
 }
 
-// EnableGameNodes: the base switches the mode's nodes; when they were switched on the mode
+// the base switches the mode's nodes; when they were switched on the mode
 // notes that it has to set itself up.
 int Race_GameTypeBoostChallenge::EnableGameNodes(unsigned int enable)
 {
@@ -305,7 +300,7 @@ void Race_GameTypeBoostChallenge::GiftBoost(unsigned int racerIndex)
 		RaceHandler::GetCar(racerIndex)->m_services.GetService(ServiceHash_INVENTORY));
 	if (inventory != 0)
 	{
-		inventory->AddWeapon(::kWPN_BOOST, 0, 0, 0, 0);
+		inventory->AddWeapon(kWPN_BOOST, 0, 0, 0, 0);
 	}
 }
 
@@ -348,7 +343,7 @@ void Race_GameTypeBoostChallenge::UpdateLaps()
 
 		if (record->m_gatesPassed >= g_BoostChallenge_num_laps && (!Network_IsNetworkGame() || Network_AmIHost()))
 		{
-			SendNetMessage_RaceModeEvent(i, ::eRaceModeEvent_Finished, i, 0);
+			SendNetMessage_RaceModeEvent(i, eRaceModeEvent_Finished, i, 0);
 		}
 	}
 }
@@ -445,7 +440,7 @@ unsigned int Race_GameTypeBoostChallenge::Succeeded(int racerIndex)
 	if (racer != 0)
 	{
 		// not eliminated
-		return (racer->m_statusController.m_activeStatusMask & ::status_Eliminated) == 0;
+		return (racer->m_statusController.m_activeStatusMask & status_Eliminated) == 0;
 	}
 	return 0;
 }
@@ -484,7 +479,7 @@ void Race_GameTypeBoostChallenge::UpdateGameOverCheck()
 				anyoneFinished = 1;
 			}
 		}
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, anyoneFinished, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, anyoneFinished, 0);
 		m_gameOverSent = 1;
 	}
 }
@@ -559,7 +554,7 @@ void Race_GameTypeBoostChallenge::EliminatePlayer(unsigned int racerIndex)
 {
 	m_records[racerIndex].m_eliminated = 1;
 	m_records[racerIndex].m_eliminatedTime = RaceHandler::m_RaceTime.m_fTime;
-	PlayerEliminated(racerIndex, ::eFinishReason_TimeOver);
+	PlayerEliminated(racerIndex, eFinishReason_TimeOver);
 	GenHashTable_AnimationHashes reaction;
 	reaction = HASH_React_FinishLast;
 	RaceHandler::GetCar(static_cast<int>(racerIndex))->RequestRacerReaction(reaction, 0.0f, 1);
@@ -576,7 +571,7 @@ void Race_GameTypeBoostChallenge::RacerFinished(unsigned int racerIndex)
 	if (m_records[racerIndex].m_finished == 0)
 	{
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. RacerFinished().\n", racerIndex);
-		RaceHandler::AddFinisher(static_cast<int>(racerIndex), ::eFinishReason_Finished);
+		RaceHandler::AddFinisher(static_cast<int>(racerIndex), eFinishReason_Finished);
 	}
 	m_records[racerIndex].m_lap = static_cast<unsigned int>(racer->m_pRacerStats->m_currentLap);
 	m_records[racerIndex].m_finished = 1;
@@ -585,7 +580,7 @@ void Race_GameTypeBoostChallenge::RacerFinished(unsigned int racerIndex)
 
 void Race_GameTypeBoostChallenge::UpdateTime()
 {
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing || m_gameOverSent != 0)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing || m_gameOverSent != 0)
 	{
 		return;
 	}
@@ -637,8 +632,8 @@ void Race_GameTypeBoostChallenge::UpdateTime()
 				RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_SOUND_TIMER_TIME_UP, 0, 0, 0);
 				record.m_timeLeft = 0.0f;
 				SlDebugPrintfNoLevel("Adding Racer %u finisher. UpdateTime().\n", i);
-				RaceHandler::AddFinisher(i, ::eFinishReason_TimeOver);
-				SendNetMessage_RaceModeEvent(i, ::eRaceModeEvent_Eliminated, 0, 0);
+				RaceHandler::AddFinisher(i, eFinishReason_TimeOver);
+				SendNetMessage_RaceModeEvent(i, eRaceModeEvent_Eliminated, 0, 0);
 			}
 		}
 		else if (record.m_boosting == 0)
@@ -740,12 +735,11 @@ Race_GameTypeBoostChallenge::~Race_GameTypeBoostChallenge()
 void Race_GameTypeBoostChallenge::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
-	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_BoostChallenge_SoundBank), ::eResourceType_SoundBank, false);
+	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_BoostChallenge_SoundBank), eResourceType_SoundBank, false);
 }
 
 // SetupLoadInit reads the world tour event's sheet (else "BoostChallenge_1_Tuning") for the
 // event's difficulty and clears the scores.
-
 void Race_GameTypeBoostChallenge::SetupLoadInit()
 {
 	ExcelData excel;
@@ -776,7 +770,7 @@ void Race_GameTypeBoostChallenge::ResetState()
 	m_nodesEnabled = 0;
 	m_unknown430 = 0;
 	m_markerCount = 0;
-	m_aliveMarker = 0x4D2;
+	m_aliveMarker = 1234;
 	ResetScores();
 	m_unknown42C = 0;
 	m_gameOverSent = 0;
@@ -786,7 +780,6 @@ void Race_GameTypeBoostChallenge::ResetState()
 
 // A gate counts once a lap. Passing one cheers the racer, adds the gate's time (the later gates give
 // less, the tenth table entry on) to the timer, and lights the checkpoint effect on the car.
-
 void Race_GameTypeBoostChallenge::PassTimeGate(unsigned int racerIndex, unsigned int gate)
 {
 	const float kEffectTime = 2.0f;
@@ -813,8 +806,8 @@ void Race_GameTypeBoostChallenge::PassTimeGate(unsigned int racerIndex, unsigned
 	m_records[racerIndex].m_timeLeft = timer;
 	m_records[racerIndex].m_previousTime = timer;
 	m_records[racerIndex].m_timeGiven = timer;
-	SeInstanceTransformNode* const entity = racer->GetEntity(::eVehicleType_Current);
-	GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
+	SeInstanceTransformNode* const entity = racer->GetEntity(eVehicleType_Current);
+	GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
 	effect->OnInstance(entity, "SeDefinitionParticleSystem_CHECKPOINT_01", 0, 1);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(effect);
 	effect->Start(0.0f);
@@ -829,7 +822,7 @@ void Race_GameTypeBoostChallenge::OnNetMessage_RaceModeEvent(int racerIndex, int
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		if (value != 0)
 		{
 			m_succeeded = 1;
@@ -839,20 +832,19 @@ void Race_GameTypeBoostChallenge::OnNetMessage_RaceModeEvent(int racerIndex, int
 	case kModeEvent_GatePassed:
 		PassTimeGate(static_cast<unsigned int>(racerIndex), static_cast<unsigned int>(value));
 		break;
-	case ::eRaceModeEvent_Eliminated:
+	case eRaceModeEvent_Eliminated:
 		EliminatePlayer(static_cast<unsigned int>(racerIndex));
 		break;
-	case ::eRaceModeEvent_Finished:
+	case eRaceModeEvent_Finished:
 		RacerFinished(static_cast<unsigned int>(racerIndex));
 		break;
 	}
 	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racerIndex, event, value, extra);
 }
 
-// 0x007A8620: forwards to Race_GameTypeBoostChallenge::ResetState (0x007A82A0)
 void Race_GameTypeBoostChallenge::Init()
 {
-	this->::Race_GameTypeBoostChallenge::ResetState();
+	Race_GameTypeBoostChallenge::ResetState();
 }
 
 // 0x007686C0 folded into Race_GameTypeVersus::GetFinishedReason on PC (identical code)
@@ -862,7 +854,7 @@ void Race_GameTypeBoostChallenge::GetFinishedReason(unsigned int racerIndex, uns
 	if (racer != 0)
 	{
 		// 1 finished, 3 eliminated
-		reason = ((racer->m_statusController.m_activeStatusMask & ::status_Eliminated) | 0x2000000) >> 0x19;
+		reason = ((racer->m_statusController.m_activeStatusMask & status_Eliminated) | 0x2000000) >> 25;
 	}
 }
 
@@ -900,8 +892,8 @@ void Race_GameTypeBoostChallenge::SetupMapMarkers()
 	}
 }
 
-// SetGhostMode: a ghost racer's three bodies stop colliding with racers (the two collision types
-// 0x10 and 0x80) and its vehicle is drawn half transparent. Off puts both back.
+// a ghost racer's three bodies stop colliding with racers and weapons (kGhostCollisionTypes)
+// and its vehicle is drawn half transparent. Off puts both back.
 void Race_GameTypeBoostChallenge::SetGhostMode(unsigned int ghost)
 {
 	const int count = RaceHandler::m_iNumActiveRacers;
@@ -912,7 +904,7 @@ void Race_GameTypeBoostChallenge::SetGhostMode(unsigned int ghost)
 		{
 			continue;
 		}
-		unsigned int flags = racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+		unsigned int flags = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 		if (ghost != 0)
 		{
 			flags &= ~kGhostCollisionTypes;
@@ -921,8 +913,8 @@ void Race_GameTypeBoostChallenge::SetGhostMode(unsigned int ghost)
 		{
 			flags |= kGhostCollisionTypes;
 		}
-		racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		flags = racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+		racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		flags = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 		if (ghost != 0)
 		{
 			flags &= ~kGhostCollisionTypes;
@@ -931,8 +923,8 @@ void Race_GameTypeBoostChallenge::SetGhostMode(unsigned int ghost)
 		{
 			flags |= kGhostCollisionTypes;
 		}
-		racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		flags = racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+		racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		flags = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 		if (ghost != 0)
 		{
 			flags &= ~kGhostCollisionTypes;
@@ -941,8 +933,8 @@ void Race_GameTypeBoostChallenge::SetGhostMode(unsigned int ghost)
 		{
 			flags |= kGhostCollisionTypes;
 		}
-		racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		SeInstanceTransformNode* const entity = racer->GetEntity(::eVehicleType_Current);
+		racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		SeInstanceTransformNode* const entity = racer->GetEntity(eVehicleType_Current);
 		if (ghost == 0)
 		{
 			SePtr<SeGraphNode> node(entity);
@@ -975,7 +967,7 @@ void Race_GameTypeBoostChallenge::ModeUpdate(float)
 		m_setUp = 1;
 	}
 
-	if (m_gameOverSent == 0 && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (m_gameOverSent == 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		UpdateTime();
 		UpdateLaps();

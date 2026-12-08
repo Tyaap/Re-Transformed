@@ -1,24 +1,20 @@
 #pragma once
-// The records of a cTouchAreaList (PC layout; the original build names TouchAreaRect and
-// cTouchMenuArea::AreaType only). Names other than TouchAreaRect are descriptive.
-#include <math.h>
-
-// what an area is hit-tested against: an object hash (the scene object whose bounds are used) or
-// three floats of a shape (0x10 bytes, copied whole)
+// The records of a cTouchAreaList (PC layout).
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffTransform.h"
-#include "Libraries/Race/Source/Frontend/TouchMenuAreaType.h"
+#include "TouchMenuAreaType.h"
+#include <math.h>
 
 class TouchAreaRect
 {
 public:
 	union
 	{
-		unsigned int m_objectHash;  // +0x0 the object whose bounds the area takes
-		float m_left;               // +0x0 or its edges
+		unsigned int m_objectHash; // +0x0 the object whose bounds the area takes
+		float m_left; // +0x0 or its edges
 	};
-	float m_right;                  // +0x4
-	float m_top;                    // +0x8
-	float m_bottom;                 // +0xC
+	float m_right; // +0x4
+	float m_top; // +0x8
+	float m_bottom; // +0xC
 };
 
 // a 2x3 transform with its rotation angle (0x2C bytes)
@@ -65,20 +61,20 @@ public:
 		kFlag_Group = 0x80000000
 	};
 
-	TouchAreaRect m_rect;           // +0x0
-	unsigned int m_kind;            // +0x10 cTouchMenuArea::AreaType
-	unsigned int m_flags;           // +0x14 the top three bits are options (0x40000000, 0x20000000), the rest the touch state
-	unsigned int m_id;              // +0x18
+	TouchAreaRect m_rect; // +0x0
+	unsigned int m_kind; // +0x10 cTouchMenuArea::AreaType
+	unsigned int m_flags; // +0x14 the top three bits are options (0x80000000, 0x40000000, 0x20000000), the rest the touch state
+	unsigned int m_id; // +0x18
 	TouchAreaTransform m_transformA; // +0x1C
 	TouchAreaTransform m_transformB; // +0x48
 
-	TouchArea();                                                    // 0x00747ED0
-	TouchArea(unsigned int objectHash, unsigned int id, unsigned int kind, unsigned int flags);   // 0x00747D70
+	TouchArea();  // 0x00747ED0
+	TouchArea(unsigned int objectHash, unsigned int id, unsigned int kind, unsigned int flags);  // 0x00747D70
 	TouchArea(const TouchAreaRect& rect, const TouchAreaTransform& transformA, const TouchAreaTransform& transformB, unsigned int id,
-		unsigned int kind, unsigned int flags);               // 0x00747E10
-	~TouchArea();                                                   // 0x0075B850 (folded, empty)
+		unsigned int kind, unsigned int flags);  // 0x00747E10
+	~TouchArea();  // 0x0075B850 (folded, empty)
 	// whether a screen point is on the area, and where across it (0..1 from the left / top edge)
-	int IsPointInside(float x, float y, float* across, float* down);   // 0x00747AB0 (descriptive)
+	int IsPointInside(float x, float y, float* across, float* down);  // 0x00747AB0 (descriptive)
 
 	enum
 	{

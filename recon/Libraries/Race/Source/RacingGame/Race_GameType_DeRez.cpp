@@ -1,51 +1,48 @@
 
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_DeRez.h"
+#include "Race_GameType_DeRez.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "cFrontEndManager.h"
 #include "RacePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include <math.h>
-#include <string.h>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "GameStringHashes.h"
-
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Race_GameTypeBase.h"
 #include "Track.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Race_GameTypeTrackBase.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
 
 class SlXMLAttribute;
 
-// The saved tuning values of this file's setup classes (the XML names are the original strings).
-// The generated classes have no member names for these values; the XML names are the original strings.
+// The saved tuning values of this file.
 
-static float startDelay = 4.0f;                           // 0x00B8B080
-static float minSpeed = 0.5f;                           // 0x00B8B084
-static float maxSpeed = 1.5f;                           // 0x00B8B088
-static float accelerationTime = 3600.0f;                        // 0x00B8B08C
-static float mineTime = 5.0f;                           // 0x00B8B090
-float g_Race_GameTypeDeRez_00B8B094 = 80.0f;                          // 0x00B8B094
-float g_Race_GameTypeDeRez_00B8B0E0 = 1.0f;                           // 0x00B8B0E0  (1, the sway phase step)
-float g_Race_GameTypeDeRez_00B8B0E4 = 4.0f;                           // 0x00B8B0E4  (4, the mine spacing)
-unsigned int g_Race_GameTypeDeRez_folderLaps = 3;   // 0x00B8B0E8 the laps with a folder of objects
-static unsigned int DerezTotalMines = 8;                       // 0x00B8B098
-static float mineTimeInterval = 10.0f;    // 0x00B8B09C
+static float startDelay = 4.0f;  // 0x00B8B080
+static float minSpeed = 0.5f;  // 0x00B8B084
+static float maxSpeed = 1.5f;  // 0x00B8B088
+static float accelerationTime = 3600.0f;  // 0x00B8B08C
+static float mineTime = 5.0f;  // 0x00B8B090
+float g_Race_GameTypeDeRez_MinesDistance = 80.0f;  // 0x00B8B094
+float g_Race_GameTypeDeRez_SwayStep = 1.0f;  // 0x00B8B0E0  the sway phase step
+float g_Race_GameTypeDeRez_MineSpacing = 4.0f;  // 0x00B8B0E4  the mine spacing
+unsigned int g_Race_GameTypeDeRez_folderLaps = 3;  // 0x00B8B0E8 the laps with a folder of objects
+static unsigned int DerezTotalMines = 8;  // 0x00B8B098
+static float mineTimeInterval = 10.0f;  // 0x00B8B09C
 
 namespace
 {
@@ -56,7 +53,7 @@ namespace
 	const float kLine_LookAhead = 10.5f;
 	const float kLine_Ease = 0.1f;
 
-	const unsigned int kNumMines = 0x40;
+	const unsigned int kNumMines = 64;
 	const int kEvent_HitTrackObject = static_cast<int>(HASH_TargetSmash);
 	const float kMine_DropHeight = 100.0f;
 	const float kMine_DropHeightStep = 10.0f;
@@ -71,7 +68,6 @@ namespace
 // (random seed) and falls into place from 100 m (+10 m a mine of the wave) above. Each frame a live mine moves at
 // most 3 m towards its place; at the end of its life it blows up (the crate explosion) and goes away (1000 m up,
 // hidden).
-
 void Race_GameTypeDeRez::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags)
 {
 	if (parent != 0)
@@ -81,7 +77,7 @@ void Race_GameTypeDeRez::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned 
 		SlXML::AccessF32(parent, "maxSpeed", &maxSpeed, flags, 0.01f, 10.0f, 0.01f);
 		SlXML::AccessF32(parent, "accelerationTime", &accelerationTime, flags, 1.0f, 1000.0f, 1.0f);
 		SlXML::AccessU32(parent, "DerezTotalMines", &DerezTotalMines, flags, 1, 100);
-		SlXML::AccessF32(parent, "MinesDistance", &g_Race_GameTypeDeRez_00B8B094, flags, 10.0f, 600.0f, 1.0f);
+		SlXML::AccessF32(parent, "MinesDistance", &g_Race_GameTypeDeRez_MinesDistance, flags, 10.0f, 600.0f, 1.0f);
 		SlXML::AccessF32(parent, "mineTime", &mineTime, flags, 1.0f, 600.0f, 1.0f);
 		SlXML::AccessF32(parent, "mineTimeInterval", &mineTimeInterval, flags, 1.0f, 600.0f, 1.0f);
 	}
@@ -114,7 +110,7 @@ int Race_GameTypeDeRez::EnableGameNodes(unsigned int enable)
 	return 1;
 }
 
-// (the PC build only measures the racer against the line: the elimination itself is gone)
+// Only measures the racer against the line: the elimination itself is gone.
 void Race_GameTypeDeRez::CheckRacerElimination(unsigned int index)
 {
 	Racer* const racer = RaceHandler::GetCar(static_cast<int>(index));
@@ -128,7 +124,7 @@ void Race_GameTypeDeRez::CheckRacerElimination(unsigned int index)
 		using namespace SlSimdMath;
 		const SlVec offset = SlVec(racer->GetPhysPosition()) - SlVec(m_line.m_position);
 		const float distanceSq = LengthSq3(offset).X();
-		if (distanceSq < 1600.0)
+		if (distanceSq < kHitRadiusSquared)
 		{
 			// the racer's speed along the line is worked out and not used
 			const float along = Dot3(SlVec(m_line.m_velocity), offset).X();
@@ -200,8 +196,7 @@ void Race_GameTypeDeRez::CheckObjectCollision()
 	}
 }
 
-// A wall's or a mine's trigger gets its collision phantom; the kind of the phantom is returned.
-
+// A wall's or a mine's trigger gets its collision phantom; the phantom's definition hash is returned.
 unsigned int Race_GameTypeDeRez::AddPhantomForType(GameTypeRace_Trigger* triggers, int index, const char* name)
 {
 	unsigned int definition = 0;
@@ -222,9 +217,9 @@ unsigned int Race_GameTypeDeRez::AddPhantomForType(GameTypeRace_Trigger* trigger
 
 void DeRezLine::Reset()
 {
-	m_lookAhead = 0x14;
+	m_lookAhead = 20;
 	m_targetWaypoint = static_cast<unsigned int>(-10);
-	m_navObjectInfo.Setup(::eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
+	m_navObjectInfo.Setup(eNavObjectType_Racer, 1.5f, -5.0f, 300.0f, 0x441, 0.0f);
 	m_speed = minSpeed;
 	m_velocity = g_SlVector4_Zero;
 	m_fadeTime = 0.0f;
@@ -248,10 +243,8 @@ void DeRezLine::Move(float dt)
 	m_trackWidth = location.GetTrackWidth();
 
 	using namespace SlSimdMath;
-	SlVector4& position = m_position;
-	SlVector4& velocity = m_velocity;
-	const SlVec v(velocity);
-	SlVec way = SlVec(middle) - position;
+	const SlVec v(m_velocity);
+	SlVec way = SlVec(middle) - m_position;
 	if (Dot3(v, way).X() < 0.0f)
 	{
 		way = v;
@@ -267,10 +260,10 @@ void DeRezLine::Move(float dt)
 		}
 	}
 	const SlVector4 target = Normalise3(way) * SlVec::Splat(speed);
-	velocity.X() = velocity.X() + (target.X() - velocity.X()) * kLine_Ease;
-	velocity.Y() = velocity.Y() + (target.Y() - velocity.Y()) * kLine_Ease;
-	velocity.Z() = velocity.Z() + (target.Z() - velocity.Z()) * kLine_Ease;
-	(SlVec(velocity) + position).Store(position);
+	m_velocity.X() = m_velocity.X() + (target.X() - m_velocity.X()) * kLine_Ease;
+	m_velocity.Y() = m_velocity.Y() + (target.Y() - m_velocity.Y()) * kLine_Ease;
+	m_velocity.Z() = m_velocity.Z() + (target.Z() - m_velocity.Z()) * kLine_Ease;
+	(SlVec(m_velocity) + m_position).Store(m_position);
 	m_position.W() = 1.0f;
 	UpdatePosition(m_position, 0);
 }
@@ -306,8 +299,8 @@ Race_GameTypeDeRez::Race_GameTypeDeRez()
 	static_cast<Race_GameTypeBase*>(this)->Reset();
 }
 
-// RaceEventInterface: a racer hitting track object N (0xC17A3014) blows the object up, sends mine N away and marks the
-// object shown; hitting mine N (0x68982E18) blows the mine up and hides it, then marks it live again (both as compiled).
+// a racer hitting track object N blows the object up, sends mine N away and marks the object shown; hitting mine N
+// blows the mine up and hides it, then marks it live again.
 void Race_GameTypeDeRez::RaceEventInterface(int racer, int event, int index, void*)
 {
 	if (RaceHandler::GetCar(racer) == 0)
@@ -320,7 +313,7 @@ void Race_GameTypeDeRez::RaceEventInterface(int racer, int event, int index, voi
 		{
 			InstanceParticles(const_cast<char*>(kExplosion), m_objects[index].m_matrix, 0);
 		}
-		SlSimdMath::SlVec(_mm_setr_ps(0.0f, 1000.0f, 0.0f, 0.0f)).Store(m_mines[index].m_matrix.row[3]);
+		SlSimdMath::SlVec(0.0f, 1000.0f, 0.0f, 0.0f).Store(m_mines[index].m_matrix.row[3]);
 		m_mines[index].SetObjectMatrix(m_mines[index].m_matrix);
 		m_objects[index].m_playState |= 1;
 	}
@@ -406,7 +399,7 @@ void Race_GameTypeDeRez::TriggerMineWave(float dt)
 	{
 		SlSimdMath::SlVector4 position = SlSimdMath::SlVec(racer->GetPhysPosition());
 		NavRacingLineLocation location;
-		if (!Race_GameTypeTrackBase::GetTrackBeyondRacer(leader, g_Race_GameTypeDeRez_00B8B094 + ahead, location, position))
+		if (!Race_GameTypeTrackBase::GetTrackBeyondRacer(leader, g_Race_GameTypeDeRez_MinesDistance + ahead, location, position))
 		{
 			continue;
 		}
@@ -422,8 +415,8 @@ void Race_GameTypeDeRez::TriggerMineWave(float dt)
 		position.Y() = position.Y() + 1.0f;
 		SlSimdMath::SlMatrix4A matrix = GetTrackIntersect(position, up, cross, dir);
 		TriggerMine(i, matrix.AsMatrix4());
-		ahead = g_Race_GameTypeDeRez_00B8B0E4 + ahead;
-		m_swayPhase = m_swayPhase + g_Race_GameTypeDeRez_00B8B0E0;
+		ahead = g_Race_GameTypeDeRez_MineSpacing + ahead;
+		m_swayPhase = m_swayPhase + g_Race_GameTypeDeRez_SwayStep;
 	}
 }
 
@@ -448,23 +441,23 @@ SeDefinitionNode* Race_GameTypeDeRez::FindObjectDefinition(const char* name)
 }
 
 // Every locator in a lap's folder places one object, its tag naming the definition. The folder itself gets shown.
-void Race_GameTypeDeRez::SetupTrackObjectsByLap(SePtr<SeInstanceNode > folder, unsigned int lap)
+void Race_GameTypeDeRez::SetupTrackObjectsByLap(SePtr<SeInstanceNode> folder, unsigned int lap)
 {
 	if (folder.Get() == 0)
 	{
 		return;
 	}
 	folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
-	SePtr<SeGraphNode > child = folder->m_pFirstChild;
+	SePtr<SeGraphNode> child = folder->m_pFirstChild;
 	while (child.Get() != 0)
 	{
-		if (child->IsA(SeInstanceLocatorNode::m_SE_RTTI) && m_numObjects < 0x100)
+		if (child->IsA(SeInstanceLocatorNode::m_SE_RTTI) && m_numObjects < 256)
 		{
 			SeInstanceTransformNode* const locator = static_cast<SeInstanceTransformNode*>(child.Get());
 			const char* const tag = child->GetTag();
-			SeInstanceNode* const root = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+			SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 			GameTypeRace_Trigger& object = m_objects[m_numObjects];
-			const SePtr<SeInstanceNode > instance = FindObjectDefinition(tag)->Instance(0, root, 0);
+			const SePtr<SeInstanceNode> instance = FindObjectDefinition(tag)->Instance(0, root, 0);
 			object.m_node = instance;
 			if (object.m_node.Get() != 0)
 			{
@@ -502,7 +495,7 @@ int Race_GameTypeDeRez::SetupTrackObjectsByFolder(char* name)
 // 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeDeRez::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 // 0x0078FAD0 folded on PC with Race_GameTypeCheckpointChallenge::Init
@@ -514,12 +507,12 @@ void Race_GameTypeDeRez::Init()
 // 0x007984F0 folded on PC with Race_GameTypeCheckpointChallenge::UpdateCurrentPositions
 void Race_GameTypeDeRez::UpdateCurrentPositions(RacePosition* positions)
 {
-	this->::Race_GameTypeBase::UpdateCurrentPositions(positions);
+	Race_GameTypeBase::UpdateCurrentPositions(positions);
 }
 
 void Race_GameTypeDeRez::UpdateTrackObstacles(float dt)
 {
-	static float speed = 3.0f;                                              // 0x00B8B0EC
+	static float speed = 3.0f;  // 0x00B8B0EC
 	using namespace SlSimdMath;
 	TriggerMineWave(dt);
 	for (unsigned int i = 0; i < kNumMines; ++i)
@@ -554,7 +547,7 @@ void Race_GameTypeDeRez::UpdateTrackObstacles(float dt)
 		{
 			mine.m_playState &= ~1;
 			InstanceParticles(const_cast<char*>(kExplosion), mine.m_matrix, 0);
-			SlSimdMath::SlVec(_mm_setr_ps(0.0f, 1000.0f, 0.0f, 0.0f)).Store(mine.m_matrix.row[3]);
+			SlVec(0.0f, 1000.0f, 0.0f, 0.0f).Store(mine.m_matrix.row[3]);
 			mine.SetObjectMatrix(mine.m_matrix);
 			SeNodeBase* const shown = mine.m_node.Get();
 			if (shown != 0)
@@ -576,7 +569,7 @@ void Race_GameTypeDeRez::SetupMines()
 	for (unsigned int i = 0; i < kNumMines; ++i)
 	{
 		GameTypeRace_Trigger& mine = m_mines[i];
-		mine.m_node = definition->Instance(0, static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get()), 0);
+		mine.m_node = definition->Instance(0, RaceHandler::m_pTrack->m_pRoot.Get(), 0);
 		if (mine.m_node.Get() != 0)
 		{
 			AddPhantomForType(m_mines, i, "Derez_Mine");
@@ -588,9 +581,6 @@ void Race_GameTypeDeRez::SetupMines()
 		}
 	}
 }
-
-// The de-rez mode: the track base, its racing line tracker, three values set to 0, 0.5 and 0, its 0x100 triggers and 0x40
-// more (0x560 bytes each) made in place, then it resets.
 
 DeRezLine::DeRezLine()
 {
@@ -611,15 +601,14 @@ void Race_GameTypeDeRez::ModeUpdate(float dt)
 	{
 		ramp = 1.0f;
 	}
-	float& speed = m_line.m_speed;
-	speed = ramp * (maxSpeed - minSpeed) * dt + speed;
-	if (maxSpeed < speed)
+	m_line.m_speed = ramp * (maxSpeed - minSpeed) * dt + m_line.m_speed;
+	if (maxSpeed < m_line.m_speed)
 	{
-		speed = maxSpeed;
+		m_line.m_speed = maxSpeed;
 	}
-	if (speed < minSpeed)
+	if (m_line.m_speed < minSpeed)
 	{
-		speed = minSpeed;
+		m_line.m_speed = minSpeed;
 	}
 	if (m_nodesOn != 0 && m_objectsReady == 0)
 	{
@@ -630,7 +619,7 @@ void Race_GameTypeDeRez::ModeUpdate(float dt)
 			m_objectsReady = 1;
 		}
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		UpdateDeRezLine(dt);
 		UpdateTrackObjects();
@@ -638,8 +627,7 @@ void Race_GameTypeDeRez::ModeUpdate(float dt)
 	}
 }
 
-// 0x007A9BC0: forwards to Race_GameTypeBase::OnNetMessage_RaceModeEvent (0x0071D650)
 void Race_GameTypeDeRez::OnNetMessage_RaceModeEvent(int racer, int event, int value, int extra)
 {
-	this->::Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, value, extra);
+	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, value, extra);
 }

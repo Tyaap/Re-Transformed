@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. A value sent as its bytes: the network methods put a body's matrix or an
+// A value sent as its bytes: the network methods put a body's matrix or an
 // uncompressed position into a packet with NetOutPacket::WriteBytes and take it back with
 // NetInPacket::ReadBytes. These name that one byte view of the object.
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"

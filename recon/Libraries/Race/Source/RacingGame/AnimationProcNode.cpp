@@ -4,19 +4,18 @@
 #include "AnimationProcNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
 #include "Libraries/Race/Source/RacerAnimParams.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternion.h"
+#include "SlMaths/Common/SlQuaternion.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// Update: the part's spin speed eases (at most 0.1 a step, by pi times the frame time) towards
+// the part's spin speed eases (at most 0.1 a step, by pi times the frame time) towards
 // half its input (the racer's throttle, or its speed over 200) kept within 0.05..0.5. A part on a
 // transform node turns the node's local matrix by the speed about its axis (x, y or z); a part on
 // a bone advances its phase (60 times the speed a second), wrapped at a full turn.
@@ -95,12 +94,7 @@ void AnimationProcNode::Update()
 	SlVec row2;
 	QuaternionRows(rotation, row0, row1, row2);
 	Multiply(SlMat(row0, row1, row2, SlVec(cWAxis)), node->m_local).Store(node->m_local);
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 }
 
 // A part starts and ends without its nodes and bone; Init gives it a random phase within half a turn.

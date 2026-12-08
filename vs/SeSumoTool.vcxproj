@@ -125,9 +125,5 @@
     <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\ST_EmTextureManager.h" />
     <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoToolEm\SumoToolFile.h" />
   </ItemGroup>
-  <ItemGroup>
-    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_ActiveListNode.inl" />
-    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_RenderListNode.inl" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

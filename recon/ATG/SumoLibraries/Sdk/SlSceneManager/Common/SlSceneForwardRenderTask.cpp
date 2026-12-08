@@ -1,12 +1,12 @@
 #include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlDisplay.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlLight.h"
+#include "SlRender/Common/SlLight.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlSceneForwardRenderTask.h"
-#include "SlSceneManager/Common/SlSceneLight.h"
+#include "SlSceneLight.h"
 #include "SlSceneManager.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
@@ -14,15 +14,15 @@
 #include "SlSceneManager.inl"
 #include "SlSceneSortList.h"
 #include "SlSceneSphereTree.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
-#include <new>
 #include "SlSceneTask.h"
 #include "SlCore/Common/SlDebug.h"
+#include <new>
 
 // A scene task named "ForwardRender": the visible models drawn with the lights on the task's light
-// mask. Not verified against the running game.
+// mask.
 
 SlSceneForwardRenderTask::SlSceneForwardRenderTask()
 {
@@ -62,7 +62,7 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 	m_pSceneManager = manager;
 	if (manager->SetCullMatrix(&context.m_vpFrustum))
 	{
-		manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, static_cast<SlSceneSphereTreeCallback*>(this));
+		manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, this);
 	}
 	manager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, 0);
 	SlSceneSortList* const list = manager->m_pSortList;
@@ -70,7 +70,7 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 	{
 		if (list->m_capacity <= list->m_count)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 0x9A);
+			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 154);
 			SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_overflow + list->m_capacity);
 		}
 		list->m_platform.Sort();
@@ -110,9 +110,9 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 		if (m_sampler6Texture.Get() != 0)
 		{
 			SlSamplerState state;
-			state.SetMinFilter(2);
-			state.SetMagFilter(2);
-			state.SetMipFilter(2);
+			state.SetMinFilter(SlTextureFilter_Linear);
+			state.SetMagFilter(SlTextureFilter_Linear);
+			state.SetMipFilter(SlTextureFilter_Linear);
 			state.SetDepthCompare(1);
 			SlRenderer_SetSamplerTexture(context, 6, &state, &m_sampler6Texture);
 		}
@@ -134,7 +134,7 @@ void SlSceneForwardRenderTask::Process(SlRenderContext& context, SlSceneManager*
 	SlDisplay::EndScene(context, 0);
 }
 
-// Init: draws into the given colour target (flags 3) and depth target with the models of the mask
+// draws into the given colour target (flags 3) and depth target with the models of the mask
 // 0x1C, gather flags 1, blending off and the colour, depth and stencil state bits as the forward
 // render-all task sets them, nothing cleared, and the viewport and scissor over the colour texture.
 void SlSceneForwardRenderTask::Init(SlRenderContext&, const SlResPtr<SlTexture>& colour, const SlResPtr<SlTexture>& depth)

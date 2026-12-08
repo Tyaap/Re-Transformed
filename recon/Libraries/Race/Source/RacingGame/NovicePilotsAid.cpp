@@ -1,16 +1,14 @@
 #include "NovicePilotsAid.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlPhysics/Common/SlXML.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include <math.h>
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/User.h"
 #include "BehaviourAIPlaneTrack.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -19,59 +17,58 @@
 #include "GameEffectsManager.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <malloc.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Water/Common/Water13Simulation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
+#include <malloc.h>
 
 class SlXMLAttribute;
 
 // The novice pilot's aid tuning (the "NovicePilotsAid" group): the saved XML values are listed in
 // order below.
-//
-// The XML names are the original strings.
 
-float NovicePilotsAid::ms_fDeadZoneLat = 0.2f;    // 0x00B90C74
-float NovicePilotsAid::ms_fLiveZoneLat = 0.5f;    // 0x00B90D34
-float NovicePilotsAid::ms_fLiveZoneLatMax = 40.0f;                             // 0x00B90DA0
-float NovicePilotsAid::ms_fDeadZoneVert = 0.1f;                              // 0x00B90DA4
-float NovicePilotsAid::ms_fLiveZoneVert = 0.4f;                              // 0x00B90DA8
-float NovicePilotsAid::ms_fLiveZoneVertMax = 3.0f;                              // 0x00B90DAC
-float NovicePilotsAid::ms_fFlightBoundsMaxDelta = 0.02f;                             // 0x00B90DB0
-float NovicePilotsAid::ms_fInputMaxIncDelta = 0.05f;                             // 0x00B90DB4
-float NovicePilotsAid::ms_fInputMaxDecDelta = 0.1f;                              // 0x00B90DB8
-float NovicePilotsAid::ms_fTurnScaleLatMin = 0.5f;                              // 0x00B90DBC
-float NovicePilotsAid::ms_fTurnScaleLatMax = 1.5f;                              // 0x00B90DC0
-float NovicePilotsAid::ms_fTurnScaleVertMin = 1.0f;                              // 0x00B90DC4
-float NovicePilotsAid::ms_fTurnScaleVertMax = 2.5f;                              // 0x00B90DC8
-float NovicePilotsAid::ms_fSmallControlThresh = 0.15f;                             // 0x00B90DCC
-unsigned int NovicePilotsAid::ms_bSquaredInputScaling = 1;                          // 0x00B90DD0
-float NovicePilotsAid::ms_fMaxSlowdownAccel = 3.0f;                              // 0x00B90DD4
-float NovicePilotsAid::ms_fAidForMaxSlowdown = 3.0f;                              // 0x00B90DD8
-float NovicePilotsAid::ms_fSpeedLossShape = 2.0f;                              // 0x00B90DDC
-float NovicePilotsAid::ms_fDriftAbortAlignment = 0.5f;                              // 0x00B90DE0
-float NovicePilotsAid::ms_fDriftAbortMinDistScale = 0.5f;                              // 0x00B90DE4
-float NovicePilotsAid::ms_fDriftAbortMaxDistScale = 1.5f;                              // 0x00B90DE8
-float NovicePilotsAid::ms_fDistanceBetweenMarkers = 7.5f;                              // 0x00B90DEC
-float NovicePilotsAid::ms_fDebugTriLength = 3.0f;                              // 0x00B90DF0
-float NovicePilotsAid::ms_fDebugTriWidth = 1.25f;                             // 0x00B90DF4
-unsigned int NovicePilotsAid::ms_uNumDebugMarkers = 0x20;                       // 0x00B90DF8
-unsigned int NovicePilotsAid::ms_bForceEnable;                                     // 0x00C4C760
-unsigned int NovicePilotsAid::ms_bForceEnableLine;                                     // 0x00C4C764
-unsigned int NovicePilotsAid::ms_bMovingMarkers;                                     // 0x00C4C768
-unsigned int NovicePilotsAid::ms_bDrawDebugTris;                                     // 0x00C4C76C
+float NovicePilotsAid::ms_fDeadZoneLat = 0.2f;  // 0x00B90C74
+float NovicePilotsAid::ms_fLiveZoneLat = 0.5f;  // 0x00B90D34
+float NovicePilotsAid::ms_fLiveZoneLatMax = 40.0f;  // 0x00B90DA0
+float NovicePilotsAid::ms_fDeadZoneVert = 0.1f;  // 0x00B90DA4
+float NovicePilotsAid::ms_fLiveZoneVert = 0.4f;  // 0x00B90DA8
+float NovicePilotsAid::ms_fLiveZoneVertMax = 3.0f;  // 0x00B90DAC
+float NovicePilotsAid::ms_fFlightBoundsMaxDelta = 0.02f;  // 0x00B90DB0
+float NovicePilotsAid::ms_fInputMaxIncDelta = 0.05f;  // 0x00B90DB4
+float NovicePilotsAid::ms_fInputMaxDecDelta = 0.1f;  // 0x00B90DB8
+float NovicePilotsAid::ms_fTurnScaleLatMin = 0.5f;  // 0x00B90DBC
+float NovicePilotsAid::ms_fTurnScaleLatMax = 1.5f;  // 0x00B90DC0
+float NovicePilotsAid::ms_fTurnScaleVertMin = 1.0f;  // 0x00B90DC4
+float NovicePilotsAid::ms_fTurnScaleVertMax = 2.5f;  // 0x00B90DC8
+float NovicePilotsAid::ms_fSmallControlThresh = 0.15f;  // 0x00B90DCC
+unsigned int NovicePilotsAid::ms_bSquaredInputScaling = 1;  // 0x00B90DD0
+float NovicePilotsAid::ms_fMaxSlowdownAccel = 3.0f;  // 0x00B90DD4
+float NovicePilotsAid::ms_fAidForMaxSlowdown = 3.0f;  // 0x00B90DD8
+float NovicePilotsAid::ms_fSpeedLossShape = 2.0f;  // 0x00B90DDC
+float NovicePilotsAid::ms_fDriftAbortAlignment = 0.5f;  // 0x00B90DE0
+float NovicePilotsAid::ms_fDriftAbortMinDistScale = 0.5f;  // 0x00B90DE4
+float NovicePilotsAid::ms_fDriftAbortMaxDistScale = 1.5f;  // 0x00B90DE8
+float NovicePilotsAid::ms_fDistanceBetweenMarkers = 7.5f;  // 0x00B90DEC
+float NovicePilotsAid::ms_fDebugTriLength = 3.0f;  // 0x00B90DF0
+float NovicePilotsAid::ms_fDebugTriWidth = 1.25f;  // 0x00B90DF4
+unsigned int NovicePilotsAid::ms_uNumDebugMarkers = 32;  // 0x00B90DF8
+unsigned int NovicePilotsAid::ms_bForceEnable;  // 0x00C4C760
+unsigned int NovicePilotsAid::ms_bForceEnableLine;  // 0x00C4C764
+unsigned int NovicePilotsAid::ms_bMovingMarkers;  // 0x00C4C768
+unsigned int NovicePilotsAid::ms_bDrawDebugTris;  // 0x00C4C76C
 
 namespace
 {
 	const float kUnsetSize = -1.0f;
 
-	const unsigned int kNumMarkers = 0x20;
+	const unsigned int kNumMarkers = 32;
 
 	const int kMarkerCount = 32;
 
@@ -87,12 +84,12 @@ namespace
 	};
 }
 
-// The debug line: a triangle for each marker, pointing along the up axis of the segment's first
-// waypoint, drawn by a debug drawer the game never creates (the pointer stays null on PC).
+// The debug line: a triangle for each marker, pointing along the up axis of the segment's first waypoint, drawn by a
+// debug drawer the game never creates.
 
-NovicePilotsAidDebugDrawer* g_NovicePilotsAid_DebugDrawer;   // 0x00E9A990
+NovicePilotsAidDebugDrawer* g_NovicePilotsAid_DebugDrawer;  // 0x00E9A990
 
-unsigned int g_NovicePilotsAid_useRouteMarkers;                     // 0x00C4C814  Guessed: the name.
+unsigned int g_NovicePilotsAid_useRouteMarkers;  // 0x00C4C814  Guessed: the name.
 
 // How far along the segment `direction` (from `start`, normalised in place; `length` its length)
 // `point` lies: `along` is the projection, kept negative behind the start and 0 past
@@ -220,7 +217,7 @@ void NovicePilotsAid::Serialise(SlXMLAttribute* parent, unsigned int flags)
 NovicePilotsAid::~NovicePilotsAid()
 {
 	GameEffectAnimation** effect = m_pMarkers;
-	int count = 0x20;
+	int count = kMarkerCount;
 	do
 	{
 		if (*effect != 0)
@@ -237,8 +234,8 @@ NovicePilotsAid::~NovicePilotsAid()
 void NovicePilotsAid::CalculateSteeringPoint(SlSimdMath::SlVector4& origin, SlSimdMath::SlVector4& from, SlSimdMath::SlVector4& to,
 	unsigned int segment, SlSimdMath::SlVector4& point, SlSimdMath::SlVector4& offset)
 {
-	static float s_fSteerTargetTime = 2.0f;                                 // 0x00B90E38
-	const SlSimdMath::SlVec velocity(m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_velocity.m_linear);
+	static float s_fSteerTargetTime = 2.0f;  // 0x00B90E38
+	const SlSimdMath::SlVec velocity(m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear);
 	float lookAhead = s_fSteerTargetTime * SlSimdMath::Sqrt(SlSimdMath::Dot3(velocity, velocity)).X();
 	if (15.0 > lookAhead)
 	{
@@ -403,7 +400,6 @@ void NovicePilotsAid::CalculateAid(SlSimdMath::SlVector4& driftTarget, SlSimdMat
 // by the rest); input against the correction (the pitch flipped unless the racer's control inversion is negative) takes full
 // control back. ApplySlowdown brakes the plane along its forward axis by 3 times its mass times the correction strength
 // (corrections and lost control squared over 3, at most 1) raised to a tuned value.
-
 void NovicePilotsAid::ApplyAid(float pitch, float roll, float& pitchInput, float& rollInput)
 {
 	Racer* const racer = m_pRacer;
@@ -442,7 +438,7 @@ void NovicePilotsAid::ApplyAid(float pitch, float roll, float& pitchInput, float
 
 void NovicePilotsAid::ApplySlowdown()
 {
-	SlBody* const body = m_pRacer->m_models[::eVehicleType_Plane].m_pBody;
+	SlBody* const body = m_pRacer->m_models[eVehicleType_Plane].m_pBody;
 	const float pitchLost = 1.0f - m_latWeight;
 	const float rollLost = 1.0f - m_vertWeight;
 	const float aidPitch = m_steer;
@@ -478,7 +474,7 @@ void NovicePilotsAid::GenerateEvenlySpacedMarkers(SlSimdMath::SlVector4* positio
 			float length;
 			start = segments[segment].m_position;
 			(SlVec(segments[next].m_position) - SlVec(segments[segment].m_position)).Store(direction);
-			position = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+			position = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
 			CalculateDistanceThroughSegment(direction, position, start, along, length);
 		}
 	}
@@ -580,7 +576,7 @@ void NovicePilotsAid::RenderDebug()
 			return;
 		}
 	}
-	if (m_pRacer->m_driveMode != ::eDriveMode_Plane)
+	if (m_pRacer->m_driveMode != eDriveMode_Plane)
 	{
 		return;
 	}
@@ -627,9 +623,9 @@ void NovicePilotsAid::Reset()
 	m_segmentDistance = 0.0f;
 	m_markerPhase = 0.0f;
 	m_nextMarkerPhase = 0.0f;
-	m_latSize = -1.0f;
-	m_downSize = -1.0f;
-	m_upSize = -1.0f;
+	m_latSize = kUnsetSize;
+	m_downSize = kUnsetSize;
+	m_upSize = kUnsetSize;
 	DisableMarkers();
 }
 
@@ -667,7 +663,7 @@ void NovicePilotsAid::UpdateMarkers()
 		ms_bForceEnable != 0 || m_requested != 0 || ms_bForceEnableLine != 0)
 	{
 		const Racer* const owner = m_pRacer;
-		if (owner != 0 && m_pRoute != 0 && ms_bDrawDebugTris == 0 && owner->m_driveMode == ::eDriveMode_Plane)
+		if (owner != 0 && m_pRoute != 0 && ms_bDrawDebugTris == 0 && owner->m_driveMode == eDriveMode_Plane)
 		{
 			// both scratch arrays on the stack, 16-aligned by hand
 			SlSimdMath::SlVector4* const positions = reinterpret_cast<SlSimdMath::SlVector4*>(
@@ -698,7 +694,7 @@ void NovicePilotsAid::Init(Racer* racer)
 		{
 			continue;
 		}
-		GameEffectAnimation* const marker = new (0x10) GameEffectAnimation();
+		GameEffectAnimation* const marker = new (16) GameEffectAnimation();
 		if (marker != 0)
 		{
 			RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(marker);
@@ -725,7 +721,7 @@ void NovicePilotsAid::Update(float& pitchInput, float& rollInput)
 	{
 		return;
 	}
-	if (m_pRacer->GetDriveMode(1) != ::eDriveMode_Plane)
+	if (m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 	{
 		Reset();
 		return;
@@ -760,7 +756,7 @@ void NovicePilotsAid::Update(float& pitchInput, float& rollInput)
 		}
 		Siff::NavData::NavWaypoint* const from = m_pRoute->m_pSegments[segment].m_pLink->m_pFrom;
 		Siff::NavData::NavWaypoint* const to = m_pRoute->m_pSegments[next].m_pLink->m_pFrom;
-		const SlMatrix4& body = m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform;
+		const SlMatrix4& body = m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform;
 		const SlVec fromPosition(from->m_position);
 		const SlVec toPosition(to->m_position);
 		SlVector4 direction;
@@ -780,10 +776,10 @@ void NovicePilotsAid::Update(float& pitchInput, float& rollInput)
 		SlVector4 steerPoint;
 		SlVector4 steerOffset;
 		CalculateSteeringPoint(position, closest, to->m_position, next, steerPoint, steerOffset);
-		const float alignment = Dot3(up, SlSimdMath::SlVec(forward)).X();
-		const float above = Dot3(SlSimdMath::SlVec(toPilot), up).X();
-		const float beside = Dot3(SlSimdMath::SlVec(toPilot), side).X();
-		const float upSign = above * Dot3(SlSimdMath::SlVec(forward), SlSimdMath::SlVec(direction)).X() < 0.0f ? -1.0f : 1.0f;
+		const float alignment = Dot3(up, SlVec(forward)).X();
+		const float above = Dot3(SlVec(toPilot), up).X();
+		const float beside = Dot3(SlVec(toPilot), side).X();
+		const float upSign = above * Dot3(SlVec(forward), SlVec(direction)).X() < 0.0f ? -1.0f : 1.0f;
 		const float sideSign = beside < 0.0f ? -1.0f : 1.0f;
 		const SlVec aboveVector = up * SlVec::Splat(above);
 		const SlVec besideVector = side * SlVec::Splat(beside);

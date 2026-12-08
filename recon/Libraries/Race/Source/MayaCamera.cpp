@@ -1,10 +1,8 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_pBaseCamera, m_fov, kMaxFarPlane, the parameter names
-// and locals. The SeInstanceCameraNode fields used here are the ones its attribute table
-// registers as "VerticalFov", "NearPlane" and "FarPlane".
+// The SeInstanceCameraNode fields used here are the ones its attribute table registers as "VerticalFov", "NearPlane"
+// and "FarPlane".
 #include "MayaCamera.h"
 #include "SeRender/Common/SeCamera.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {

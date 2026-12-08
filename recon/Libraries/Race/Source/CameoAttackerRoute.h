@@ -15,8 +15,8 @@ struct AttackerRoute
 		m_pLocator = 0;
 	}
 
-	SeInstanceTransformNode* m_pBegin;        // +0x00 "Begin<i>"
-	SeInstanceTransformNode* m_pEnd;          // +0x04 "End<i>"
+	SeInstanceTransformNode* m_pBegin; // +0x00 "Begin<i>"
+	SeInstanceTransformNode* m_pEnd; // +0x04 "End<i>"
 	SeInstanceAnimatorLocatorNode* m_pLocator;// +0x08 "Attack<i>"
 	__declspec(align(16)) NavRacingLineTracker m_tracker; // +0x10
 };

@@ -3,5 +3,5 @@
 class SlSceneRttiEnsureVTableAtZeroOffset
 {
 public:
-    virtual ~SlSceneRttiEnsureVTableAtZeroOffset() {} // 0x0044C170
+	virtual ~SlSceneRttiEnsureVTableAtZeroOffset() {} // 0x0044C170
 };

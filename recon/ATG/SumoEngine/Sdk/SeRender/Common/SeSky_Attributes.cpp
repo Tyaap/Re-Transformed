@@ -1,30 +1,28 @@
-#include "SeRender/Common/SeSky.h"
+#include "SeSky.h"
 #include "SeSkyManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "SeRender/Common/SeEntity.h"
-
+#include "SeEntity.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlSceneManager/Common/SlSceneModel.h"
-#include "SeRender/Common/SeWindow.h"
+#include "SeWindow.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlModel/Common/SlModel.h"
 #include "SeEntitySceneSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlModel/Common/SlModelResource.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlModel/Common/SlModelResource.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SeCore/Common/SeRTTI.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 
 class SeMenu;
 
-SeSkyManager* SeSkyManager::ms_pSE_RTTI_SINGLETON;                // 0x00E9A398
+SeSkyManager* SeSkyManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A398
 
 // 0x0079C370 folded into SeBaseClass::OnSeCallback on PC (vtable slot 2; the class's own override)
 void SeInstanceSkyNode::OnRegisterAttributes(SeAttribute*, SeMenu*)

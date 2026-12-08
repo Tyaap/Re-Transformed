@@ -1,8 +1,8 @@
 #pragma once
-// Hand-written. The audio swoosh trigger hashes (trigger phantom messages; GameAudioManager maps each to its
+// The audio swoosh trigger hashes (trigger phantom messages; GameAudioManager maps each to its
 // swoosh kind): each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
-// Known: names, values. Assumed: enumerators, the enum unnamed.
+// Guessed: enumerators, the enum unnamed.
 enum
 {
 	HASH_AudioSwoosh_SmallObject_Center = 0x00EBC012,

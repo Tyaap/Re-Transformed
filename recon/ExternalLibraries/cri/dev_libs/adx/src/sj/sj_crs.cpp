@@ -1,10 +1,10 @@
-// Parameter lists are descriptive guesses.
 
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <windows.h>
+
 extern "C"
 {
-	CRITICAL_SECTION* g_sjcrs_Lock;                                             // 0x00DFD3B8
+	CRITICAL_SECTION* g_sjcrs_Lock;  // 0x00DFD3B8
 }
 
 extern "C"
@@ -47,9 +47,9 @@ extern "C"
 
 extern "C"
 {
-	int g_sjcrs_InitCount;                                          // 0x00DFD3C4
-	unsigned int g_sjcrs_Owner;                                     // 0x00DFD3BC
-	unsigned char g_sjcrs_LockWork[0x1C];                           // 0x00DFD39C
+	int g_sjcrs_InitCount;  // 0x00DFD3C4
+	unsigned int g_sjcrs_Owner;  // 0x00DFD3BC
+	unsigned char g_sjcrs_LockWork[0x1C];  // 0x00DFD39C
 }
 
 extern "C"
@@ -61,7 +61,7 @@ extern "C"
 		if (g_sjcrs_InitCount == 1)
 		{
 			g_sjcrs_Owner = 0;
-			g_sjcrs_Lock = CRICRS_Create(g_sjcrs_LockWork, 0x1C);
+			g_sjcrs_Lock = CRICRS_Create(g_sjcrs_LockWork, sizeof(g_sjcrs_LockWork));
 			if (g_sjcrs_Lock == 0)
 			{
 				CRIERR_CallErr("E2006101804 : Failed to create critical section.");

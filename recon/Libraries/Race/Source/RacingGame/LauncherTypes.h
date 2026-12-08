@@ -1,6 +1,5 @@
 #pragma once
-// Types.h: include (WeaponLauncherManager::CreateLauncherType takes it by value)
-// Hand-written. The kind of a weapon launcher: the values are CreateLauncherType's, each named after the launcher
+// The kind of a weapon launcher: the values are CreateLauncherType's, each named after the launcher
 // class it makes (guessed names; the type name is the original's).
 enum LauncherTypes
 {

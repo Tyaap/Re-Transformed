@@ -11,27 +11,26 @@
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "ManagedParticleSystem.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Libraries/Water/Common/WaterManager.h"
-
 #include "Libraries/Water/Common/WaterTrailTypes.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include <new>
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlRenderAllocator.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 namespace
 {
@@ -67,13 +66,13 @@ void GameEffectBoat::Update(float dt)
 	m_splashes[0].Update(dt);
 	m_splashes[1].Update(dt);
 	m_trail.Update(dt);
-	if (m_pRacer->m_driveMode != ::eDriveMode_Boat)
+	if (m_pRacer->m_driveMode != eDriveMode_Boat)
 	{
 		m_airTime = 0.0f;
 	}
 	else
 	{
-		const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const boat = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 		if (boat != 0)
 		{
 			if (m_pWaterTrail != 0)
@@ -184,11 +183,11 @@ void GameEffectBoat::ToggleBoatEffects(unsigned int on)
 		{
 			m_pDriftSpray->Stop();
 		}
-		::WaterTrail* const trail = m_pWaterTrail;
+		WaterTrail* const trail = m_pWaterTrail;
 		if (trail != 0)
 		{
 			trail->m_emitting = false;
-			QueueClassWaterTask(WaterManager::ms_pSE_RTTI_SINGLETON, trail, &::WaterTrail::EndSegment);
+			QueueClassWaterTask(WaterManager::ms_pSE_RTTI_SINGLETON, trail, &WaterTrail::EndSegment);
 		}
 		if (m_pRipples[0] != 0)
 		{
@@ -298,7 +297,7 @@ void GameEffectBoat::Init(Racer* racer)
 		m_airTime = 0.0f;
 		return;
 	}
-	SeInstanceTransformNode* const boat = racer->m_models[::eVehicleType_Boat].m_pEntity.Get();
+	SeInstanceTransformNode* const boat = racer->m_models[eVehicleType_Boat].m_pEntity.Get();
 	if (boat == 0)
 	{
 		return;
@@ -308,7 +307,7 @@ void GameEffectBoat::Init(Racer* racer)
 
 	if (m_pSpray == 0)
 	{
-		m_pSpray = new (0x10) GameEffectBoatWaterJet();
+		m_pSpray = new (16) GameEffectBoatWaterJet();
 		m_pSpray->OnInstance(boat, "EmDefVParticleSystem_Spray02", 0, 1);
 		m_pSpray->SetNode(0, m_sprayNodes[0].Get());
 		m_pSpray->SetNode(1, m_sprayNodes[1].Get());
@@ -321,7 +320,7 @@ void GameEffectBoat::Init(Racer* racer)
 	if (m_pExhaust == 0)
 	{
 		const SePtr<SeInstanceTransformNode > exhaust(static_cast<SeInstanceTransformNode*>(boat->FindChildWithTag("Exhaust_01").Get()));
-		m_pExhaust = new (0x10) GameEffectBoatWaterJet();
+		m_pExhaust = new (16) GameEffectBoatWaterJet();
 		m_pExhaust->OnInstance(boat, "EmDefParticleSystem_BoatExhaust01", 0, 1);
 		m_pExhaust->SetNode(0, exhaust.Get());
 		m_pExhaust->m_pRacer = m_pRacer;
@@ -330,7 +329,7 @@ void GameEffectBoat::Init(Racer* racer)
 	}
 	if (m_pDriftSpray == 0)
 	{
-		m_pDriftSpray = new (0x10) GameEffectBoatWaterDriftSpray();
+		m_pDriftSpray = new (16) GameEffectBoatWaterDriftSpray();
 		m_pDriftSpray->OnInstance(boat, "SeDefinitionParticleSystem_BoatDrift_WATER", 0, 1);
 		m_pDriftSpray->SetAnchor(0, m_sprayNodes[0].Get());
 		m_pDriftSpray->SetAnchor(1, m_sprayNodes[1].Get());
@@ -341,7 +340,7 @@ void GameEffectBoat::Init(Racer* racer)
 	}
 	if (m_pWaterTrail == 0)
 	{
-		void* const memory = g_SlRenderAllocator.Alloc(sizeof(::WaterTrail), 0x10);
+		void* const memory = g_SlRenderAllocator.Alloc(sizeof(WaterTrail), 16);
 		m_pWaterTrail = new (memory) WaterTrail(0);
 	}
 	for (int i = 0; i < 2; ++i)
@@ -349,7 +348,7 @@ void GameEffectBoat::Init(Racer* racer)
 		if (m_pRipples[i] == 0)
 		{
 			SeInstanceNode* const parent = RaceHandler::m_pTrack->m_pEffectsNode.Get();
-			GameEffectParticleSystem* const ripple = new (0x10) GameEffectParticleSystem();
+			GameEffectParticleSystem* const ripple = new (16) GameEffectParticleSystem();
 			m_pRipples[i] = ripple;
 			ripple->OnInstance(parent, "SeDefinitionParticleSystem_WaterRipples_01", 0, 1);
 			m_pRipples[i]->m_pRacer = m_pRacer;
@@ -366,14 +365,14 @@ void GameEffectBoat::Init(Racer* racer)
 			SlStringIdHash<82>::Calc("assets/default/genericfx/scenes/watersplash_entity.mb:se_entity_watersplash.model", kFnvOffsetBasis)).Get();
 		if (definition != 0)
 		{
-			m_pSplashEntity = SePtr<SeInstanceEntityNode >(static_cast<SeInstanceEntityNode*>(
-				definition->Instance(0, m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get(), 1).Get()));
+			m_pSplashEntity = SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(
+				definition->Instance(0, m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get(), 1).Get()));
 			m_pSplashEntity.Get()->m_bInheritTransforms = 1;
 		}
 		m_splashes[0].Initialise(m_pRacer, SlStringIdHash<42>::Calc("SeDefinitionParticleSystem_LargeSplash_02", kFnvOffsetBasis), kSplashScale, kSplashLife,
-			still, still, m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get());
+			still, still, m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get());
 		m_splashes[1].Initialise(m_pRacer, SlStringIdHash<43>::Calc("SeDefinitionParticleSystemNode_WaterSplash", kFnvOffsetBasis), kSplashScale,
-			kSplashLife, still, still, m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get());
+			kSplashLife, still, still, m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get());
 	}
 	if (m_smallSplashes[0].m_pSystem.Get() == 0 && m_smallSplashes[1].m_pSystem.Get() == 0)
 	{
@@ -381,19 +380,19 @@ void GameEffectBoat::Init(Racer* racer)
 			SlStringIdHash<92>::Calc("assets/default/genericfx/scenes/watersplashsmall_entity.mb:se_entity_watersplashsmall.model", kFnvOffsetBasis)).Get();
 		if (definition != 0)
 		{
-			m_pSmallSplashEntity = SePtr<SeInstanceEntityNode >(static_cast<SeInstanceEntityNode*>(
-				definition->Instance(0, m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get(), 1).Get()));
+			m_pSmallSplashEntity = SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(
+				definition->Instance(0, m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get(), 1).Get()));
 			m_pSmallSplashEntity.Get()->m_bInheritTransforms = 1;
 		}
 		m_smallSplashes[0].Initialise(m_pRacer, SlStringIdHash<48>::Calc("SeDefinitionParticleSystem_LargeSplash_02_Small", kFnvOffsetBasis), kSplashScale, kSplashLife,
-			still, still, m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get());
+			still, still, m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get());
 		m_smallSplashes[1].Initialise(m_pRacer, SlStringIdHash<48>::Calc("SeDefinitionParticleSystemNode_WaterSplashSmall", kFnvOffsetBasis), kSplashScale, kSplashLife,
-			still, still, m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get());
+			still, still, m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get());
 	}
 	if (m_trail.m_pSystem.Get() == 0)
 	{
 		m_trail.Initialise(m_pRacer, SlStringIdHash<42>::Calc("SeDefinitionParticleSystemNode_WaterTrail", kFnvOffsetBasis), kSplashScale, kSplashLife, still, still,
-			m_pRacer->m_models[::eVehicleType_Boat].m_pEntity.Get());
+			m_pRacer->m_models[eVehicleType_Boat].m_pEntity.Get());
 	}
 	m_initialised = 1;
 }

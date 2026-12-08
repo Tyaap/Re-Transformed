@@ -1,4 +1,4 @@
-// The remote-control listener has no connection on PC: every member is a stub.
+// The remote-control listener has no connection: every member is a stub.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRcListener.h"
 

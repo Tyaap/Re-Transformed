@@ -1,16 +1,13 @@
-// The functions of WeaponEffect_UFO whose bodies are listed under other files.
-// Identifiers that are not from the matched symbols are descriptive guesses: m_effectWasEnabled, the k* constants,
-// BaseByte, BaseVector, and the meanings given to the WeaponEffect_Base fields.
+// WeaponEffect_UFO's functions, with the base class's Reset.
 #include "SlMemory/Common/SlMemory.h"
 #include "WeaponEffect_UFO.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
 
-// It is listed under WeaponEffect_UFO, but it is the WeaponEffect_Base entry, and the UFO constructor and the UFO override
-// both call it as the base version. The 16 bytes are loaded from an all-zero constant.
+// the base reset: the effect's flags and state cleared, its direction zeroed
 void WeaponEffect_Base::Reset()
 {
 	m_effectEnabled = 0;
@@ -47,7 +44,7 @@ void WeaponEffect_UFO::UpdateEffect(float dt)
 void WeaponEffect_UFO::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_UFO;
+	m_statusMask = status_UFO;
 }
 
 // a forward to the base implementation
@@ -62,9 +59,7 @@ WeaponEffect_UFO::WeaponEffect_UFO()
 	Reset();
 }
 
-// 0x008B7990 is the compiler-generated deleting destructor: it sets this class's vtable, calls the
-// WeaponEffect_Base destructor and, if bit 0 of its argument is set, frees the object
-// through the global allocator. Nothing in it comes from a hand-written body.
+// 0x008B7990
 WeaponEffect_UFO::~WeaponEffect_UFO()
 {
 }

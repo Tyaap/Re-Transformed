@@ -18,23 +18,23 @@
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/WeaponFx_functions.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/Race/Source/WeaponFx.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "WeaponFxClasses.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include <float.h>
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <float.h>
 
-// The launcher part of an All-Star move that owns its visual effects: the racer and four generic weapon effects (0x194
-// bytes each). When the character's All-Star setup says so the driver model is hidden while the move runs.
+// The launcher part of an All-Star move that owns its visual effects: the racer and four generic weapon effects.
+// When the character's All-Star setup says so the driver model is hidden while the move runs.
 // The effects follow the racer: its body frame, or (when the All-Star setup's track oriented parameters are set) a frame
 // from the plane body's side / up / forward rows at its position rolled about its forward axis by a lagged roll (the
 // roll models' own roll, up to two model nodes, and their count). The roll goes towards the maximum (degrees) times the
@@ -49,24 +49,99 @@ namespace
 	const float kExpireTime = 2.0f;
 	const float kNotExpiring = -1.0f;
 
-// Whether the racer is the Sega bot, by its character's name hash.
-
 	// the plane body's frame at the racer's position
-	// kept: a function of the original's anonymous namespace
 	void GetAircraftTransform(const Racer& racer, SlSimdMath::SlMatrix4& out)
 	{
-		out.row[0] = static_cast<const SlAeroplane*>(racer.m_models[::eVehicleType_Plane].m_pBody)->m_sideAxis;
-		out.row[1] = static_cast<const SlAeroplane*>(racer.m_models[::eVehicleType_Plane].m_pBody)->m_yawAxis;
-		out.row[2] = static_cast<const SlAeroplane*>(racer.m_models[::eVehicleType_Plane].m_pBody)->m_rollAxis;
+		out.row[0] = static_cast<const SlAeroplane*>(racer.m_models[eVehicleType_Plane].m_pBody)->m_sideAxis;
+		out.row[1] = static_cast<const SlAeroplane*>(racer.m_models[eVehicleType_Plane].m_pBody)->m_yawAxis;
+		out.row[2] = static_cast<const SlAeroplane*>(racer.m_models[eVehicleType_Plane].m_pBody)->m_rollAxis;
 		out.row[3] = const_cast<Racer&>(racer).GetPhysPosition();
 	}
 
-	// the racer is Segabot (its function static segabot)
-	// kept: a function of the original's anonymous namespace
+	// whether the racer is the Sega bot, by its character's name hash.
 	bool IsSegabot(const Racer& racer)
 	{
 		static const unsigned int segabot = Hash("segabot");
 		return racer.m_pRacerInfo->m_hash == segabot;
+	}
+
+	// the roll eased towards the plane's track roll
+	void LerpRoll(const Racer& racer, float maxRoll, float rate, float exponent, float dt, float& roll)
+	{
+		const SlAeroplane* const plane = static_cast<const SlAeroplane*>(racer.m_models[eVehicleType_Plane].m_pBody);
+		const float sign = plane->m_trackRoll < 0.0f ? -1.0f : 1.0f;
+		float amount = static_cast<float>(fabsf(plane->m_trackRoll) / static_cast<double>(kHalfPi));
+		if (amount < 0.0f)
+		{
+			amount = 0.0f;
+		}
+		else if (amount > 1.0f)
+		{
+			amount = 1.0f;
+		}
+		const float target = static_cast<float>(powf(amount, exponent) * sign * (maxRoll * static_cast<double>(kDegreesToRadians)));
+		const float step = static_cast<float>(rate * static_cast<double>(kDegreesToRadians) * dt);
+		if (roll < target)
+		{
+			roll = roll + step;
+			if (target < roll)
+			{
+				roll = target;
+			}
+		}
+		else if (target < roll)
+		{
+			roll = roll - step;
+			if (roll < target)
+			{
+				roll = target;
+			}
+		}
+	}
+
+	// The first two children of the model's first child, when both are entities, and where they sit
+	int FindSegabotWingmen(SePtr<SeInstanceTransformNode> model, SePtr<SeInstanceTransformNode>* nodes, SlSimdMath::SlVector4* positions)
+	{
+		using namespace SlSimdMath;
+		int found = 0;
+		if (model != 0 && model->m_pFirstChild != 0 && nodes != 0)
+		{
+			const SePtr<SeGraphNode> first = model->m_pFirstChild->m_pFirstChild;
+			if (first != 0 && first->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI))
+			{
+				const SePtr<SeGraphNode> second = first->m_pNextSibling;
+				if (second != 0 && second->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI))
+				{
+					SeInstanceTransformNode* const firstEntity = static_cast<SeInstanceTransformNode*>(first.Get());
+					SeInstanceTransformNode* const secondEntity = static_cast<SeInstanceTransformNode*>(second.Get());
+					nodes[0] = SePtr<SeInstanceTransformNode>(firstEntity);
+					nodes[1] = SePtr<SeInstanceTransformNode>(secondEntity);
+					ClearW(SlVec(firstEntity->m_local.row[3])).Store(positions[0]);
+					ClearW(SlVec(secondEntity->m_local.row[3])).Store(positions[1]);
+					found = 1;
+				}
+			}
+		}
+		return found;
+	}
+
+	// Up to maxNodes scene nodes of the effect's model assets
+	int FindModels(GenericWeaponEffect& effect, SePtr<SeInstanceTransformNode>* nodes, unsigned int maxNodes)
+	{
+		int found = 0;
+		if (effect.m_hasModel != 0)
+		{
+			for (unsigned int i = 0; i < effect.m_numAssets && found != maxNodes; ++i)
+			{
+				const GenericWeaponEffectSlot& slot = effect.m_slots[i];
+				if (slot.m_pSetup != 0 && slot.m_pSetup->m_type == WeaponFx::AssetType_Model && slot.GetSceneNode() != 0)
+				{
+					nodes[found] = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(slot.GetSceneNode().Get()));
+					++found;
+				}
+			}
+		}
+		return found;
 	}
 }
 
@@ -135,43 +210,6 @@ void WeaponLauncherAllStarEffects::DestroyEffects()
 	}
 }
 
-namespace
-{
-	// the roll eased towards the plane's track roll
-	// kept: a function of the original's anonymous namespace
-	void LerpRoll(const Racer& racer, float maxRoll, float rate, float exponent, float dt, float& roll)
-	{
-		const SlAeroplane* const plane = static_cast<const SlAeroplane*>(racer.m_models[::eVehicleType_Plane].m_pBody);
-		const float sign = plane->m_trackRoll < 0.0f ? -1.0f : 1.0f;
-		float amount = static_cast<float>(fabsf(plane->m_trackRoll) / static_cast<double>(kHalfPi));
-		if (amount < 0.0f)
-		{
-			amount = 0.0f;
-		}
-		else if (amount > 1.0f)
-		{
-			amount = 1.0f;
-		}
-		const float target = static_cast<float>(powf(amount, exponent) * sign * (maxRoll * static_cast<double>(kDegreesToRadians)));
-		const float step = static_cast<float>(rate * static_cast<double>(kDegreesToRadians) * dt);
-		if (roll < target)
-		{
-			roll = roll + step;
-			if (target < roll)
-			{
-				roll = target;
-			}
-		}
-		else if (target < roll)
-		{
-			roll = roll - step;
-			if (roll < target)
-			{
-				roll = target;
-			}
-		}
-	}
-}
 void WeaponFx::GetTrackOrientedTransform(const Racer& racer, const AllStarGenericFxSetupParams& params, float dt, float& roll, SlSimdMath::SlMatrix4& out)
 {
 	LerpRoll(racer, params.m_maxRoll, params.m_rollRate, params.m_rollRatePow, dt, roll);
@@ -214,56 +252,6 @@ void WeaponLauncherAllStarEffects::OnCreate()
 	}
 }
 
-namespace
-{
-	// The first two children of the model's first child, when both are entities, and where they sit
-	// kept: a function of the original's anonymous namespace
-	int FindSegabotWingmen(SePtr<SeInstanceTransformNode> model, SePtr<SeInstanceTransformNode>* nodes, SlSimdMath::SlVector4* positions)
-	{
-		using namespace SlSimdMath;
-		int found = 0;
-		if (model != 0 && model->m_pFirstChild != 0 && nodes != 0)
-		{
-			const SePtr<SeGraphNode> first = model->m_pFirstChild->m_pFirstChild;
-			if (first != 0 && first->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI))
-			{
-				const SePtr<SeGraphNode> second = first->m_pNextSibling;
-				if (second != 0 && second->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI))
-				{
-					SeInstanceTransformNode* const firstEntity = static_cast<SeInstanceTransformNode*>(first.Get());
-					SeInstanceTransformNode* const secondEntity = static_cast<SeInstanceTransformNode*>(second.Get());
-					nodes[0] = SePtr<SeInstanceTransformNode>(firstEntity);
-					nodes[1] = SePtr<SeInstanceTransformNode>(secondEntity);
-					ClearW(SlVec(firstEntity->m_local.row[3])).Store(positions[0]);
-					ClearW(SlVec(secondEntity->m_local.row[3])).Store(positions[1]);
-					found = 1;
-				}
-			}
-		}
-		return found;
-	}
-
-	// Up to maxNodes scene nodes of the effect's model assets
-	// kept: a function of the original's anonymous namespace
-	int FindModels(GenericWeaponEffect& effect, SePtr<SeInstanceTransformNode>* nodes, unsigned int maxNodes)
-	{
-		int found = 0;
-		if (effect.m_hasModel != 0)
-		{
-			for (unsigned int i = 0; i < effect.m_numAssets && found != maxNodes; ++i)
-			{
-				const GenericWeaponEffectSlot& slot = effect.m_slots[i];
-				if (slot.m_pSetup != 0 && slot.m_pSetup->m_type == WeaponFx::AssetType_Model && slot.GetSceneNode() != 0)
-				{
-					nodes[found] = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(slot.GetSceneNode().Get()));
-					++found;
-				}
-			}
-		}
-		return found;
-	}
-}
-
 WeaponLauncherAllStarEffects::WeaponLauncherAllStarEffects()
 {
 	m_pRacer = 0;
@@ -296,7 +284,7 @@ void WeaponLauncherAllStarEffects::OnAllocate()
 	const float kForever = FLT_MAX;
 	const SePtr<SeInstanceNode> root(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
 	SeInstanceNode* entities[2];
-	entities[0] = m_pRacer->GetVehicleModel(::eVehicleType_Plane)->m_pEntity.Get();
+	entities[0] = m_pRacer->GetVehicleModel(eVehicleType_Plane)->m_pEntity.Get();
 	entities[1] = m_pRacer->m_isAlternateVersion != 0 ? m_pRacer->m_pDriver->GetAltDriverModel() : m_pRacer->m_pDriver->GetDriverModel();
 	unsigned int entityIds[2];
 	entityIds[0] = WeaponFx::FxVehicleEntityId;
@@ -315,6 +303,7 @@ void WeaponLauncherAllStarEffects::OnAllocate()
 		}
 	}
 }
+
 void WeaponLauncherAllStarEffects::UpdateModels(float dt, SlSimdMath::SlMatrix4& out)
 {
 	Racer* const racer = m_pRacer;
@@ -332,12 +321,7 @@ void WeaponLauncherAllStarEffects::UpdateModels(float dt, SlSimdMath::SlMatrix4&
 		if (node != 0)
 		{
 			rows.Store(node->m_local);
-			node->m_bLocalChanged = 1;
-			node->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-			}
+			node->LocalMatrixChanged();
 		}
 	}
 	GetAircraftTransform(*m_pRacer, out);
@@ -362,7 +346,7 @@ void WeaponLauncherAllStarEffects::OnReload()
 	const int control = m_pRacer->m_control;
 	if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 	{
-		// the output for the racer's controller (category 3; returns 0 on PC).
+		// the output for the racer's controller.
 		const unsigned int listener = RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(
 			static_cast<EControlTypes>(control), 3);
 		GameAudioManager* const audio = RaceHandler::m_pWorld->m_pAudioManager;
@@ -437,7 +421,7 @@ void WeaponLauncherAllStarEffects::Update(float dt)
 	m_allocateEffect.Update(matrix);
 	m_reloadEffect.Update(m_pRacer->GetPhysicsBody()->m_shapeTransform);
 	m_expireEffect.Update(matrix);
-	if (m_countdown != -1.0f)
+	if (m_countdown != kNotExpiring)
 	{
 		const float left = m_countdown - dt;
 		m_countdown = left;

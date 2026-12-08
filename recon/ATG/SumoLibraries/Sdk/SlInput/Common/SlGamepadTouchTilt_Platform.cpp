@@ -11,13 +11,21 @@
 #include "SlInputDevice.h"
 #include "SlGamepadTouchTilt_Platform.h"
 #include "SlTiltSensorClasses.h"
-#include "SlInput/Common/SlTiltSensor_Platform.h"
+#include "SlTiltSensor_Platform.h"
 #include "SlTouchPad_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInputDevices.h"
 
 unsigned int g_SlGamepadTouchTilt_ButtonPairs[20] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x10, 0x20, 0x20, 0x40, 0x40, 0x80, 0x80, 0x100, 0x400, 0x200, 0x800 }; // 0x00B14AA8
-unsigned int g_SlGamepadTouchTilt_AnalogPairs[12] = { 0, 0x16, 1, 0x17, 2, 0x18, 3, 0x12, 4, 0x13, 5, 0x14 }; // 0x00B14AF8
-unsigned int g_SlGamepadTouchTilt_AnalogMappings[24] = { 0x16, SlInputAnalogMapping::kShape_Direct, 0, 0, 0x17, SlInputAnalogMapping::kShape_Direct, 0, 0, 0x18, SlInputAnalogMapping::kShape_Direct, 0, 0, 0x12, SlInputAnalogMapping::kShape_Direct, 0, 0, 0x13, SlInputAnalogMapping::kShape_Direct, 0, 0, 0x14, SlInputAnalogMapping::kShape_Direct, 0, 0 }; // 0x00B14B28
+unsigned int g_SlGamepadTouchTilt_AnalogPairs[12] = { 0, 22, 1, 23, 2, 24, 3, 18, 4, 19, 5, 20 }; // 0x00B14AF8
+unsigned int g_SlGamepadTouchTilt_AnalogMappings[24] =
+{
+	0x16, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0x17, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0x18, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0x12, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0x13, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0x14, SlInputAnalogMapping::kShape_Direct, 0, 0,
+}; // 0x00B14B28
 
 SlGamepadTouchTilt_Platform::SlGamepadTouchTilt_Platform()
 {
@@ -48,7 +56,7 @@ void SlGamepadTouchTilt_Platform::Update()
 	SlGamepad::Update();
 }
 
-// the tilt calibration (empty on PC: the shared empty function, when there is a reader)
+// the tilt calibration
 void SlGamepadTouchTilt_Platform::CalibrateTilt()
 {
 	if (m_pTiltReader != 0)
@@ -77,7 +85,7 @@ void SlGamepadTouchTilt_Platform::ProcessState()
 
 void SlGamepadTouchTilt_Platform::SetDefaultRemapTable()
 {
-	SlInputDevice::SetChannelMappings(0xA, g_SlGamepadTouchTilt_ButtonPairs, 6, g_SlGamepadTouchTilt_AnalogPairs);
+	SlInputDevice::SetChannelMappings(10, g_SlGamepadTouchTilt_ButtonPairs, 6, g_SlGamepadTouchTilt_AnalogPairs);
 	SlInputDevice::SetButtonMappings(6, g_SlGamepadTouchTilt_AnalogMappings);
 }
 

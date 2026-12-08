@@ -1,7 +1,6 @@
-// Two boxes: the PC hands them to the table's convex pair algorithm (GJK) rather than a box test
-// of its own.
+// Box against box: the table's convex against convex algorithm (GJK) does the work.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 
 SlCollisionAlgorithmBoxBox::SlCollisionAlgorithmBoxBox()
 {

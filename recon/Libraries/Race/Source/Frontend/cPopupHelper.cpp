@@ -4,7 +4,6 @@
 // listener and the mouse listener (the menus the input is forwarded to as selection changes and progress).
 // HasPopupAnimFinished returns SceneManager::IsObjectAnimFinished's result (a bool: PopUpManager's
 // callers test it).
-// Members are read raw.
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SlInput/Common/SlGamepad.h"
@@ -15,34 +14,33 @@
 #include "cMouseMenuHelper.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-#include "Libraries/Race/Source/Frontend/cPopupHelper.h"
+#include "cPopupHelper.h"
 #include "Libraries/Race/Source/PopupHelper_functions.h"
-
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <stdlib.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace PopupHelper
 {
-	char scenebuffer[0x1E];                                   // 0x00BE057C
-	char objectbuffer[100];                                   // 0x00BE0518
-	int m_uNumOptions;                                        // 0x00BE059C (signed: compared with jle)
-	bool m_binfosave;                                         // 0x00BE0510
-	::cTouchMenuHelper m_TouchMenuHelper;                     // 0x00BE05E8  only constructed and destroyed
-	::cMouseMenuHelper m_MouseMenuHelper;                     // 0x00BE05FC  (PC only: no original name)
-	::cTouchAreaList m_TouchAreas;                            // 0x00BE0620  (PC only: no original name)
-	PopupTouch m_PopupTouch;                                  // 0x00B7D230
+	char scenebuffer[30];  // 0x00BE057C
+	char objectbuffer[100];  // 0x00BE0518
+	int m_uNumOptions;  // 0x00BE059C
+	bool m_binfosave;  // 0x00BE0510
+	cTouchMenuHelper m_TouchMenuHelper;  // 0x00BE05E8  only constructed and destroyed
+	cMouseMenuHelper m_MouseMenuHelper;  // 0x00BE05FC
+	cTouchAreaList m_TouchAreas;  // 0x00BE0620
+	PopupTouch m_PopupTouch;  // 0x00B7D230
 
 	void PopupTouch::Setup()
 	{
 		m_TouchAreas.Clear();
 		char name[100];
-		sprintf_s(name, 100, "%s\\%s", scenebuffer, "OBJECT_%d_BOX");
+		sprintf_s(name, sizeof(name), "%s\\%s", scenebuffer, "OBJECT_%d_BOX");
 		m_TouchAreas
 			.AddAreas(name, PopupHelper::kArea_Options, 1, ::cTouchMenuArea::AreaType_Touch, m_uNumOptions, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		m_MouseMenuHelper.m_pListener = this;
@@ -55,7 +53,6 @@ namespace PopupHelper
 
 	void PopupTouch::Update()
 	{
-		// (pushes the integer 1: the parameter is probably a bool rather than the float of the declaration)
 		m_MouseMenuHelper.Update(1);
 		m_touchHelper.Update(true);
 	}
@@ -76,7 +73,7 @@ namespace PopupHelper
 		}
 	}
 
-// the pointer over an area, and a click, go to the mouse listener
+	// the pointer over an area, and a click, go to the mouse listener
 	void PopupTouch::MouseMenu_AreaRollOver(unsigned int area)
 	{
 		if (m_pMouseListener != 0)
@@ -128,23 +125,24 @@ namespace PopupHelper
 
 	void KillLoadSaveIconScene()
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("SAVING_ICON"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("SAVING_ICON"));
 	}
 
 	void PlayOffPopup()
 	{
-		char name[52];
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_BlueBoxClose, OutputRouting_Main);
+		char name[50];
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_BlueBoxClose, OutputRouting_Main);
 		if (m_uNumOptions > 1)
 		{
-			sprintf_s(name, 0x32, "%s\\OPTIONS_HILIGHT_BOX", scenebuffer);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(name), true);
+			sprintf_s(name, sizeof(name), "%s\\OPTIONS_HILIGHT_BOX", scenebuffer);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(name), true);
 		}
 		// played backwards: from the end of the "on" animation to its start
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash(objectbuffer), Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash(objectbuffer), Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 		if (m_binfosave)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("POP_UP_SAVINIG_ICON\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("POP_UP_SAVINIG_ICON\\MAINGROUP"),
+				Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, false);
 		}
 		m_PopupTouch.m_touchHelper.Stop(true);
 		m_TouchAreas.ResetAreaStates();
@@ -153,31 +151,31 @@ namespace PopupHelper
 
 	void KillPopupScene()
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash(scenebuffer));
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("POP_UP_SAVINIG_ICON"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash(scenebuffer));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("POP_UP_SAVINIG_ICON"));
 	}
 
 	bool HasPopupAnimFinished()
 	{
-		return static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash(objectbuffer));
+		return EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash(objectbuffer));
 	}
 
-// moves the highlighter from option 'from' to option 'to' (0-based)
+	// moves the highlighter from option 'from' to option 'to' (0-based)
 	void PlayHighlighterChange(unsigned int to, unsigned int from)
 	{
-		char start[52];
-		char end[52];
-		char object[52];
-		sprintf_s(start, 0x32, "OPTION_%d_TO_%d_ANIM_START", from + 1, to + 1);
-		sprintf_s(end, 0x32, "OPTION_%d_TO_%d_ANIM_END", from + 1, to + 1);
-		sprintf_s(object, 0x32, "%s\\OPTIONS", scenebuffer);
+		char start[50];
+		char end[50];
+		char object[50];
+		sprintf_s(start, sizeof(start), "OPTION_%d_TO_%d_ANIM_START", from + 1, to + 1);
+		sprintf_s(end, sizeof(end), "OPTION_%d_TO_%d_ANIM_END", from + 1, to + 1);
+		sprintf_s(object, sizeof(object), "%s\\OPTIONS", scenebuffer);
 		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		const unsigned int endHash = Hash(end);
 		const unsigned int startHash = Hash(start);
 		scenes->PlayObjectAnimByHash(Hash(object), startHash, endHash, PLAYBACK_LINEAR, true);
 	}
 
-// moves the popup highlighter one option from 'from' towards 'to'
+	// moves the popup highlighter one option from 'from' towards 'to'
 	void StepHighlighter(unsigned int to, unsigned int from)
 	{
 		if (from == to)
@@ -222,39 +220,39 @@ namespace PopupHelper
 		m_touchHelper.Start();
 	}
 
-// The buttons of the prompt on the right, for the pad answering the popup.
+	// The buttons of the prompt on the right, for the pad answering the popup.
 	void ReMapPromptButton(SlGamepad* gamepad)
 	{
-		char name[0x40];
-		sprintf_s(name, 0x32, "%s\\BUTTON_TEXT_RHS", scenebuffer);
+		char name[64];
+		sprintf_s(name, 50, "%s\\BUTTON_TEXT_RHS", scenebuffer);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTextObjButtons(Hash(name), 0, gamepad, 0, false);
 	}
 
-// header / body: text hashes; numOptions: 0 (no buttons) to 3; options: the option text hashes;
-// rhsText: the right-hand button text (0 = keep); textFlags: passed to every text change;
-// sceneFlags: passed to CreateScene; pad: whose buttons the prompts show
+	// header / body: text hashes; numOptions: 0 (no buttons) to 3; options: the option text hashes;
+	// rhsText: the right-hand button text (0 = keep); textFlags: passed to every text change;
+	// sceneFlags: passed to CreateScene; pad: whose buttons the prompts show
 	void PlayOnPopup(unsigned int header, unsigned int body, int numOptions, unsigned int, unsigned int* options, unsigned int rhsText,
 		unsigned int textFlags, unsigned int sceneFlags, SlGamepad* pad)
 	{
-		char name[52];
+		char name[50];
 		m_binfosave = false;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_BlueBoxOpen, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_BlueBoxOpen, OutputRouting_Main);
 		m_uNumOptions = numOptions;
-		sprintf_s(scenebuffer, 0x1E, "3_OPTION");
-		sprintf_s(objectbuffer, 100, "%s\\POP_UP_3_OP", scenebuffer);
+		sprintf_s(scenebuffer, sizeof(scenebuffer), "3_OPTION");
+		sprintf_s(objectbuffer, sizeof(objectbuffer), "%s\\POP_UP_3_OP", scenebuffer);
 		switch (numOptions)
 		{
 		case 0:
-			sprintf_s(scenebuffer, 0x1E, "SMALL");
-			sprintf_s(objectbuffer, 100, "%s\\POP_UP_SMALL", scenebuffer);
+			sprintf_s(scenebuffer, sizeof(scenebuffer), "SMALL");
+			sprintf_s(objectbuffer, sizeof(objectbuffer), "%s\\POP_UP_SMALL", scenebuffer);
 			break;
 		case 1:
-			sprintf_s(scenebuffer, 0x1E, "1_OPTION");
-			sprintf_s(objectbuffer, 100, "%s\\POP_UP_1_OP", scenebuffer);
+			sprintf_s(scenebuffer, sizeof(scenebuffer), "1_OPTION");
+			sprintf_s(objectbuffer, sizeof(objectbuffer), "%s\\POP_UP_1_OP", scenebuffer);
 			break;
 		case 2:
-			sprintf_s(scenebuffer, 0x1E, "2_OPTION");
-			sprintf_s(objectbuffer, 100, "%s\\POP_UP_2_OP", scenebuffer);
+			sprintf_s(scenebuffer, sizeof(scenebuffer), "2_OPTION");
+			sprintf_s(objectbuffer, sizeof(objectbuffer), "%s\\POP_UP_2_OP", scenebuffer);
 			break;
 		}
 
@@ -264,8 +262,8 @@ namespace PopupHelper
 		}
 		if (m_uNumOptions > 1)
 		{
-			char highlight[52];
-			sprintf_s(highlight, 0x32, "%s\\OPTIONS_HILIGHT_BOX", scenebuffer);
+			char highlight[50];
+			sprintf_s(highlight, sizeof(highlight), "%s\\OPTIONS_HILIGHT_BOX", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(highlight), true);
 		}
 		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("SMALL\\POP_UP_SMALL")))
@@ -276,57 +274,57 @@ namespace PopupHelper
 			scenes->PlayObjectAnimByHash(Hash("SMALL\\POP_UP_SMALL"), start, end, PLAYBACK_LINEAR, true);
 		}
 
-		sprintf_s(name, 0x32, "%s\\HEADER", scenebuffer);
+		sprintf_s(name, sizeof(name), "%s\\HEADER", scenebuffer);
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), header, textFlags);
-		sprintf_s(name, 0x32, "%s\\MAIN_BODY_TEXT", scenebuffer);
+		sprintf_s(name, sizeof(name), "%s\\MAIN_BODY_TEXT", scenebuffer);
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), body, textFlags);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTextObjButtons(Hash(name), 0, pad, 0, false);
 		if (numOptions <= 0)
 		{
-			sprintf_s(name, 0x32, "%s\\BUTTON_TEXT_LHS", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_TEXT_LHS", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 0x32, "%s\\BUTTON_TEXT_RHS", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_TEXT_RHS", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 0x32, "%s\\ACCEPT_BUTTON", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\ACCEPT_BUTTON", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 0x32, "%s\\BACK_BUTTON", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\BACK_BUTTON", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(name), true);
 		}
 		else if (rhsText != 0)
 		{
-			sprintf_s(name, 0x32, "%s\\BUTTON_TEXT_RHS", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\BUTTON_TEXT_RHS", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), rhsText, textFlags);
 		}
 
 		switch (m_uNumOptions)
 		{
 		case 1:
-			sprintf_s(name, 0x32, "%s\\OPTION_1_TEXT", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\OPTION_1_TEXT", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), options[0], textFlags);
 			break;
 		case 2:
-			sprintf_s(name, 0x32, "%s\\OPTION_1_TEXT", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\OPTION_1_TEXT", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), options[0], textFlags);
-			sprintf_s(name, 0x32, "%s\\OPTION_2_TEXT", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\OPTION_2_TEXT", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), options[1], textFlags);
 			break;
 		case 3:
-			sprintf_s(name, 0x32, "%s\\OPTION_1_TEXT", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\OPTION_1_TEXT", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), options[0], textFlags);
-			sprintf_s(name, 0x32, "%s\\OPTION_2_TEXT", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\OPTION_2_TEXT", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), options[1], textFlags);
-			sprintf_s(name, 0x32, "%s\\OPTION_3_TEXT", scenebuffer);
+			sprintf_s(name, sizeof(name), "%s\\OPTION_3_TEXT", scenebuffer);
 			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(name), options[2], textFlags);
 			break;
 		}
 
-		sprintf_s(name, 0x32, "%s\\ACCEPT_BUTTON", scenebuffer);
+		sprintf_s(name, sizeof(name), "%s\\ACCEPT_BUTTON", scenebuffer);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTexureObjButton(Hash(name), 'A', pad, 0, false);
-		sprintf_s(name, 0x32, "%s\\BACK_BUTTON", scenebuffer);
+		sprintf_s(name, sizeof(name), "%s\\BACK_BUTTON", scenebuffer);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTexureObjButton(Hash(name), 'B', pad, 0, false);
-		sprintf_s(name, 0x32, "%s\\BUTTON_TEXT_RHS", scenebuffer);
+		sprintf_s(name, sizeof(name), "%s\\BUTTON_TEXT_RHS", scenebuffer);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTextObjButtons(Hash(name), 0, pad, 0, false);
-		sprintf_s(name, 0x32, "%s\\BUTTON_TEXT_LHS", scenebuffer);
+		sprintf_s(name, sizeof(name), "%s\\BUTTON_TEXT_LHS", scenebuffer);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->RemapTextObjButtons(Hash(name), 0, pad, 0, false);
 		{
 			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();

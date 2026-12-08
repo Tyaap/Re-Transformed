@@ -1,22 +1,14 @@
-// Beginning a frame only records the frame's first argument; the flag is not used
-// on the PC.
-//
-// The static's name is descriptive.
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmRenderer.h"
+#include "ST_EmRenderer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SiffRenderer.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
-#include <xmmintrin.h>
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-
-#include <map>
+#include "ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffChunkHandler.h"
 #include "Libraries/Race/Source/SiffLoaderClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SiffRendererEmMaterialData.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlRuntimePrim/Common/SlRuntimePrim.h"
-
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialBinding.h"
 #include "SlRender/Common/SlRenderState.h"
@@ -27,7 +19,7 @@
 #include "Libraries/Water/Common/WaterShaderUtils.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/GouraudObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/GroupObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffKeyFrame.h"
@@ -37,10 +29,9 @@
 #include "SeRender/Common/SePrimManager.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlVertexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
 #include "ST_EmTexture.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
-
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SiffFont.h"
 #include "SlCore/Common/SlColour.h"
@@ -49,28 +40,32 @@
 #include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/TextObject.h"
 #include "Libraries/Water/Common/Water13Simulation.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterial.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SeRender/Common/SeMaterial.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <xmmintrin.h>
+#include <map>
 #include <float.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
 
 namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 
+// Beginning a frame only records its number; the bool argument is not used.
 void SiffRenderer::BeginFrame(unsigned int frame, bool)
 {
 	g_SceneManager.m_currentListId = frame;
 }
 
+// a counter nothing in the PC build uses
+SlInterlockedS32 g_unknown00EC1F54;  // 0x00EC1F54
+SlColour<0, 1, 2, 3> g_SiffRendererEm_TextColour;  // 0x00EECB64 (RenderKeyframeText's finalColour)
 // The quad's corner texture coordinates ((0,0), (1,0), (1,1), (0,1), as 16-byte vectors).
-// a counter nothing in the PC build uses (its initializer comes just before this file's own)
-SlInterlockedS32 g_unknown00EC1F54;                             // 0x00EC1F54
 __m128 g_SiffRendererEm_QuadCorners[4] =
 {
 	_mm_setr_ps(0.0f, 0.0f, 0.0f, 0.0f),
 	_mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f),
 	_mm_setr_ps(1.0f, 1.0f, 0.0f, 0.0f),
 	_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)
-};    // 0x00EC1F70
+};  // 0x00EC1F70
 
 // The tool renderer's start (from EmSumoToolManager::OnPostManagersInitialised): the renderer the
 // tool manager holds takes the default depth of each of its 15 material slots (four 0,
@@ -113,14 +108,12 @@ SiffRendererEm::SiffRendererEm()
 	SlSimdMath::StoreIdentity(m_transform);
 }
 
-// The renderer's materials made on the render thread (queued by Initialise_Materials): for each
-// kind (0 = Gouraud with the PosCol declaration and sesimple.material, 1 = textured with PosColTex
-// and sesimpletex.material) the 15 slots get the base material instanced with their states.
-// Slots 0-3 blend without depth (0, 1 additive, 2 with blend op 1, 3 opaque), 4-11 test and write
-// depth (6/10 blended, 7/11 opaque, 4/8 depth only, 5/9 depth only with alpha test for the
-// textured kind), 12-14 blend with the depth test greater-equal and no depth writes. The renderer
-// comes as a copy of its pointer in the task's data. The PC passes the declaration in EDX and the
-// kind in ESI.
+// The renderer's materials made on the render thread (queued by Initialise_Materials): for each kind (0 = Gouraud with
+// the PosCol declaration and sesimple.material, 1 = textured with PosColTex and sesimpletex.material) the 15 slots get
+// the base material instanced with their states. Slots 0-3 blend without depth (0, 1 additive, 2 with blend op 1, 3
+// opaque), 4-11 test and write depth (6/10 blended, 7/11 opaque, 4/8 depth only, 5/9 depth only with alpha test for the
+// textured kind), 12-14 blend with the depth test greater-equal and no depth writes. The renderer comes as a copy of
+// its pointer in the task's data.
 void SiffRendererEm::InitMaterials_OnCreateRuntimeMaterialTask_AllInOneGo_OnePrimType(SlRenderContext& context, int kind, unsigned int materialHash,
 	SlVertexDeclaration* declaration, void* data)
 {
@@ -211,9 +204,9 @@ void SiffRendererEm::InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo(SlRen
 void SiffRendererEmMaterialData::CreateMaterial(SlRenderContext& context) const
 {
 	SlSamplerState sampler;
-	sampler.SetMagFilter(2);
-	sampler.SetMinFilter(2);
-	sampler.SetMipFilter(2);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
 	sampler.SetMaxAnisotropy(0);
 
 	SlRenderState state;
@@ -316,16 +309,16 @@ __declspec(align(16)) struct SiffRenderQuad
 	{
 	}
 
-	float m_u[4];                               // +0x00
-	float m_v[4];                               // +0x10
-	float m_originX;                            // +0x20
-	float m_originY;                            // +0x24
-	int m_style;                                // +0x28
-	float m_depth;                              // +0x2C
-	const CScissorObject* m_pScissor;         // +0x30
-	const CKeyFrameEntry* m_pKeyFrames;       // +0x34 its width and height size the quad
-	const ST_EmTextureEntry* m_pTexture;      // +0x38 none for plain colour
-	SlColour<0, 1, 2, 3> m_colours[4];      // +0x3C
+	float m_u[4]; // +0x00
+	float m_v[4]; // +0x10
+	float m_originX; // +0x20
+	float m_originY; // +0x24
+	int m_style; // +0x28
+	float m_depth; // +0x2C
+	const CScissorObject* m_pScissor; // +0x30
+	const CKeyFrameEntry* m_pKeyFrames; // +0x34 its width and height size the quad
+	const ST_EmTextureEntry* m_pTexture; // +0x38 none for plain colour
+	SlColour<0, 1, 2, 3> m_colours[4]; // +0x3C
 };
 
 namespace
@@ -360,8 +353,10 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 		const float perHeight = 1.0f / (corners[3][1] - corners[0][1]);
 		for (int corner = 3; corner >= 0; --corner)
 		{
-			const float x = corners[corner][0] < quad.m_pScissor->m_clipLeft ? quad.m_pScissor->m_clipLeft : (corners[corner][0] > quad.m_pScissor->m_clipRight ? quad.m_pScissor->m_clipRight : corners[corner][0]);
-			const float y = corners[corner][1] < quad.m_pScissor->m_clipTop ? quad.m_pScissor->m_clipTop : (corners[corner][1] > quad.m_pScissor->m_clipBottom ? quad.m_pScissor->m_clipBottom : corners[corner][1]);
+			const float x = corners[corner][0] < quad.m_pScissor->m_clipLeft ? quad.m_pScissor->m_clipLeft
+				: (corners[corner][0] > quad.m_pScissor->m_clipRight ? quad.m_pScissor->m_clipRight : corners[corner][0]);
+			const float y = corners[corner][1] < quad.m_pScissor->m_clipTop ? quad.m_pScissor->m_clipTop
+				: (corners[corner][1] > quad.m_pScissor->m_clipBottom ? quad.m_pScissor->m_clipBottom : corners[corner][1]);
 			if (corners[corner][0] != x || corners[corner][1] != y)
 			{
 				g_SiffRendererEm_QuadCorners[corner].m128_f32[0] = (x - corners[0][0]) * perWidth;
@@ -408,7 +403,7 @@ void SiffRendererEm_DrawQuad(SiffRendererEm* renderer, const CObjectEntry& objec
 		return;
 	}
 	SlPrimPacket_PosColTex packet;
-	// the texture is a temporary of the test: released once, after the whole condition (PC 0x0049E79F)
+	// the texture is a temporary of the test: released once, after the whole condition (PC)
 	if (SePrimManager::ms_pSE_RTTI_SINGLETON->GetPosColTexBuffer(renderer->m_materials[quad.m_style][1].Get(), SlPrimitiveType_TriangleList, 6, 4, packet, 1,
 		SiffRendererEm_SetQuadTexture, quad.m_pTexture->m_pPackage->m_texture->GetTexture().Get()) == 0 || packet.m_pVertices == 0)
 	{
@@ -547,20 +542,18 @@ void SiffRendererEm_DrawGouraud(SiffRendererEm* renderer, const Siff::KeyFrame::
 	SiffRendererEm_DrawQuad(renderer, object, s_quad);
 }
 
-SlColour<0, 1, 2, 3> g_SiffRendererEm_TextColour;                         // 0x00EECB64 (RenderKeyframeText's finalColour)
-
 void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int, SiffRendererEm* renderer, const unsigned short* string,
 	const CTextObject* object)
 {
 	float minY = FLT_MAX;
 	float minX = FLT_MAX;
-	float maxY = 1.1754944e-38f;
-	float maxX = 1.1754944e-38f;
+	float maxY = FLT_MIN;
+	float maxX = FLT_MIN;
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetTextureManager();
 	const Siff::Font::FontData* const font = text->m_pFont;
 	float y = -text->m_originY;
 	const CSceneEntry* const scene = object->m_pScene;
-	unsigned short wrapped[0x1000];
+	unsigned short wrapped[4096];
 	if (font != 0 && string != 0)
 	{
 		if (*string == 0)
@@ -599,7 +592,7 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 		}
 		const float scaleX = font->m_scaleX * fit;
 		const float scaleY = font->m_scaleY;
-		do
+		while (string != 0)
 		{
 			if (*string == 0)
 			{
@@ -644,8 +637,10 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 						kerning = static_cast<float>(FontData_GetKerning(font, string[0], string[-1])) * scaleX;
 					}
 					const float left = kerning + x + static_cast<float>(glyph->m_bearingX) * scaleX;
-					const float right = left + static_cast<float>(glyph->m_quadWidth) * scaleX;
-					const float bottom = top + static_cast<float>(glyph->m_quadHeight) * scaleY;
+					const float quadWidth = static_cast<float>(glyph->m_quadWidth) * scaleX;
+					const float quadHeight = static_cast<float>(glyph->m_quadHeight) * scaleY;
+					const float right = left + quadWidth;
+					const float bottom = top + quadHeight;
 					const float u0 = glyph->m_u0;
 					const float u1 = glyph->m_u1;
 					const float v0 = glyph->m_v0;
@@ -689,33 +684,35 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 					}
 					if (got != 0)
 					{
-						SlPrimVertex_PosColTex* const vertices = packet.m_pVertices;
-						vertices[0].m_texCoord[0] = u0;
-						vertices[0].m_texCoord[1] = v0;
-						vertices[1].m_texCoord[0] = u1;
-						vertices[1].m_texCoord[1] = v0;
-						vertices[2].m_texCoord[0] = u1;
-						vertices[2].m_texCoord[1] = v1;
-						vertices[3].m_texCoord[0] = u0;
-						vertices[3].m_texCoord[1] = v1;
+						packet.m_pVertices[0].m_texCoord[0] = u0;
+						packet.m_pVertices[0].m_texCoord[1] = v0;
+						packet.m_pVertices[1].m_texCoord[0] = u1;
+						packet.m_pVertices[1].m_texCoord[1] = v0;
+						packet.m_pVertices[2].m_texCoord[0] = u1;
+						packet.m_pVertices[2].m_texCoord[1] = v1;
+						packet.m_pVertices[3].m_texCoord[0] = u0;
+						packet.m_pVertices[3].m_texCoord[1] = v1;
 						for (int corner = 3; corner >= 0; --corner)
 						{
-							SlPrimVertex_PosColTex& vertex = vertices[corner];
-							vertex.m_position[0] = static_cast<float>(corners[corner][0] * kPositionScale);
-							vertex.m_position[1] = static_cast<float>(corners[corner][1] * kPositionScale);
-							vertex.m_position[2] = 0.0f;
-							vertex.m_colour = g_SiffRendererEm_TextColour.m_packed;
+							packet.m_pVertices[corner].m_position[0] = static_cast<float>(corners[corner][0] * kPositionScale);
+							packet.m_pVertices[corner].m_position[1] = static_cast<float>(corners[corner][1] * kPositionScale);
+							packet.m_pVertices[corner].m_position[2] = 0.0f;
+							packet.m_pVertices[corner].m_colour = g_SiffRendererEm_TextColour.m_packed;
 							const CScissorObject* const target = static_cast<const CScissorObject*>(text->m_pTarget);
 							if (target != 0)
 							{
-								const float cx = corners[corner][0] < target->m_clipLeft ? target->m_clipLeft : (corners[corner][0] > target->m_clipRight ? target->m_clipRight : corners[corner][0]);
-								const float cy = corners[corner][1] < target->m_clipTop ? target->m_clipTop : (corners[corner][1] > target->m_clipBottom ? target->m_clipBottom : corners[corner][1]);
+								const float cx = corners[corner][0] < target->m_clipLeft ? target->m_clipLeft
+									: (corners[corner][0] > target->m_clipRight ? target->m_clipRight : corners[corner][0]);
+								const float cy = corners[corner][1] < target->m_clipTop ? target->m_clipTop
+									: (corners[corner][1] > target->m_clipBottom ? target->m_clipBottom : corners[corner][1]);
 								if (corners[corner][0] != cx || corners[corner][1] != cy)
 								{
-									vertex.m_texCoord[0] = (cx - corners[0][0]) * perWidth * uRange + vertices[0].m_texCoord[0];
-									vertex.m_texCoord[1] = (cy - corners[0][1]) * perHeight * vRange + vertices[0].m_texCoord[1];
-									vertex.m_position[0] = static_cast<float>(cx * kPositionScale);
-									vertex.m_position[1] = static_cast<float>(cy * kPositionScale);
+									const float u = (cx - corners[0][0]) * perWidth;
+									packet.m_pVertices[corner].m_texCoord[0] = u * uRange + packet.m_pVertices[0].m_texCoord[0];
+									const float v = (cy - corners[0][1]) * perHeight;
+									packet.m_pVertices[corner].m_texCoord[1] = v * vRange + packet.m_pVertices[0].m_texCoord[1];
+									packet.m_pVertices[corner].m_position[0] = static_cast<float>(cx * kPositionScale);
+									packet.m_pVertices[corner].m_position[1] = static_cast<float>(cy * kPositionScale);
 								}
 							}
 						}
@@ -734,7 +731,7 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 				++string;
 			}
 			y = static_cast<float>(font->m_lineHeight) * scaleY + y;
-		} while (string != 0);
+		}
 		if (!(maxX < 0.0f || 1.0 < minX || maxY < 0.0f || 1.0 < minY))
 		{
 			const_cast<CTextObject*>(object)->m_onScreen = 1;
@@ -747,8 +744,8 @@ void __fastcall SiffRendererEm_RenderString(Siff::Object::TextObject* text, int,
 void __fastcall SiffRendererEm_RenderKeyframeText(const Siff::KeyFrame::KeyFrameData* frame, const CTextObject* object, SiffRendererEm* renderer,
 	const CGroupObject* group, CStringGenerator* generator, Siff::Object::TextObject* text)
 {
-	unsigned char generated[0x1000];
-	unsigned short wide[0x1000];
+	unsigned char generated[4096];
+	unsigned short wide[4096];
 	const CScissorObject* const target = static_cast<const CScissorObject*>(text->m_pTarget);
 	if (target != 0 && target->m_clipValid == 0)
 	{

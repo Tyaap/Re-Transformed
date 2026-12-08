@@ -1,8 +1,7 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). The SumoTool sorted list: an intrusive doubly linked list
-// of nodes (head, tail, count), kept in the order its hook gives. The hook is a type with the
-// node's links and the order: GetNext / GetPrevious and InOrder(first, second), true when first may
-// stay in front of second.
+// The SumoTool sorted list: an intrusive doubly linked list of nodes (head, tail, count), kept in the order its hook
+// gives. The hook is a type with the node's links and the order: GetNext / GetPrevious and InOrder(first, second),
+// true when first may stay in front of second.
 
 template <class T, class Hook>
 class SumoSortList

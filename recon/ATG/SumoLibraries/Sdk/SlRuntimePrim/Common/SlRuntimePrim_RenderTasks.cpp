@@ -4,24 +4,21 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlMaterial2.h"
-
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRuntimePrim.h"
-#include "SlRuntimePrim/Common/SlRuntimePrim_RenderTasks.h"
+#include "SlRuntimePrim_RenderTasks.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlPrimitive.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include "SlRuntimePrimStreams.h"
+#include "SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlVertexElement.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
 
-// A pool of runtime primitives (SlPrimitivePool): the list is made by Initialise
-// (a std::vector<SlRtPrimitive*>); the first word is
-// only ever set here. SlRuntimePrimRenderBuffer builds two (its constructor passes this
-// constructor to __vec_new).
+// A pool of runtime primitives (SlPrimitivePool): Initialise makes the list, a std::vector<SlRtPrimitive*>.
+// SlRuntimePrimRenderBuffer has two pools.
 SlPrimitivePool::SlPrimitivePool()
 {
 	m_current = -1;
@@ -109,7 +106,7 @@ void SlRuntimePrimRenderBuffer::cb_RT_Unlock(SlRenderContext& context)
 	}
 }
 
-// A vertex stream and an index stream, locked for a frame's writing.
+// Releases the vertex and index streams.
 SlRuntimePrimStreamPair::~SlRuntimePrimStreamPair()
 {
 	m_indexStream.Reset();
@@ -204,7 +201,7 @@ void SlRuntimePrimRenderBuffer::cb_ReadComplete(SlRenderContext& context)
 // the pool starts with count primitives
 void SlPrimitivePool::Initialise(unsigned int count)
 {
-	m_pPrimitives = new ::std::vector<SlRtPrimitive*>;
+	m_pPrimitives = new std::vector<SlRtPrimitive*>;
 	m_pPrimitives->resize(count);
 	for (unsigned int i = 0; i != count; ++i)
 	{
@@ -277,14 +274,14 @@ void SlRuntimePrim::Init_RT_Task(SlRenderContext& context, void*)
 	ms_pvtxDeclaration_PosCol = SlVertexDeclaration_Create();
 	SlVertexElement* elements = ms_pvtxDeclaration_PosCol->SetNumElements(context, 2);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position, 0);
-	elements[1].Set(0, 0xC, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour, 0);
+	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour, 0);
 	ms_pvtxDeclaration_PosCol->Create(context);
 
 	ms_pvtxDeclaration_PosColTex = SlVertexDeclaration_Create();
 	elements = ms_pvtxDeclaration_PosColTex->SetNumElements(context, 3);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position, 0);
-	elements[1].Set(0, 0xC, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour, 0);
-	elements[2].Set(0, 0x10, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord, 0);
+	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour, 0);
+	elements[2].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord, 0);
 	ms_pvtxDeclaration_PosColTex->Create(context);
 
 	ms_BufferChain.Init(context, ms_uiMaxFramesToBuffer, 0, SlThBlockingBitDoler::kMode_Default);

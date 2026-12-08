@@ -1,11 +1,10 @@
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "SeInputManager_Platform.h"
+#include "SlInput/PcDx9/SlInput_Platform.h"
 #include <windows.h>
 
 class SeInputManager;
-
-extern HWND g_SlInput_Platform_window;  // 0x00B14838
 
 SeInputManager_Platform::SeInputManager_Platform(SeInputManager* owner)
 	: m_pOwner(owner)

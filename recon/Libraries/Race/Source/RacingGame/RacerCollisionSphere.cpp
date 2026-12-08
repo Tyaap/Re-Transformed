@@ -2,11 +2,11 @@
 #include "Race_GameTypeBase.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionSphere.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include <string.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
 
 void RacerCollisionSphere::UpdateService(float deltaTime)
 {
@@ -49,7 +49,7 @@ void RacerCollisionSphere::UpdateService(float deltaTime)
 
 		const float distance = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(other->GetPhysPosition()) - SlSimdMath::SlVec(position))).X();
 
-		if ((m_pRacer->m_statusController.m_activeStatusMask & ::status_Immune) == 0 && (other->m_statusController.m_activeStatusMask & ::status_Immune) == 0)
+		if ((m_pRacer->m_statusController.m_activeStatusMask & status_Immune) == 0 && (other->m_statusController.m_activeStatusMask & status_Immune) == 0)
 		{
 			if (distance <= m_fRadius && m_bTouching[i] == 0)
 			{
@@ -107,7 +107,6 @@ void RacerCollisionSphere::Disable()
 }
 
 // The constructor: no service node or racer, not enabled, a radius of 3, nobody touching.
-
 RacerCollisionSphere::RacerCollisionSphere()
 {
 	m_pRacer = 0;

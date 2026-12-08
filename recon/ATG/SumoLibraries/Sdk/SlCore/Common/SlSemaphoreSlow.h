@@ -1,8 +1,6 @@
 #pragma once
-// Hand-written: SlSemaphoreSlow as the PC
-// build lays it out: a count of free units and its maximum in user space, falling back on a kernel
-// semaphore (made on first use) only when a waiter has to block. Not verified against the running
-// game.
+// A counting semaphore: a count of free units and its maximum in user space, falling back on a
+// kernel semaphore (made on first use) only when a waiter has to block.
 #include "SlRender/Common/SlInterlocked.h"
 
 class SlSemaphoreSlow
@@ -50,8 +48,7 @@ public:
 		}
 	}
 
-	// a unit given back (none past the maximum); a waiter blocked on the kernel semaphore is
-	// woken (out of line in the particle system's file, 0x00524C70)
+	// a unit given back (none past the maximum); a waiter blocked on the kernel semaphore is woken
 	void Signal()
 	{
 		const long max = m_max;
@@ -70,7 +67,7 @@ public:
 		}
 	}
 
-	long volatile m_count;                  // +0x00 free units (negative: that many waiters)
-	long m_max;                             // +0x04 the units when all are free
-	void* m_hSemaphore;                     // +0x08 the kernel semaphore (-1 none yet)
+	long volatile m_count; // +0x00 free units (negative: that many waiters)
+	long m_max; // +0x04 the units when all are free
+	void* m_hSemaphore; // +0x08 the kernel semaphore (-1 none yet)
 };

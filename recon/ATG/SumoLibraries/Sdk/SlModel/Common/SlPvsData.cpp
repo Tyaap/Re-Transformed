@@ -1,9 +1,9 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPvsData.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 
-SlPvsData* g_SeVisibilityData;                                        // 0x00E9A468
+SlPvsData* g_SeVisibilityData;  // 0x00E9A468
 
 int SlPvsData::GetPvsVolume(const SlSimdMath::SlVector4& point) const
 {
@@ -48,14 +48,14 @@ int SlPvsData::GetPvsVolume(const SlSimdMath::SlVector4& point) const
 	for (unsigned int i = 0; i < static_cast<unsigned int>(count); ++i)
 	{
 		const int volume = volumes[i];
-		const SlSimdMath::SlMatrix4& m = m_pVolumeTransforms[volume];
+		const SlMatrix4& m = m_pVolumeTransforms[volume];
 		const SlVec local = SlVec(m.row[1]) * y + x * SlVec(m.row[0]) + (SlVec(m.row[2]) * z + SlVec(m.row[3]));
 		if ((MoveMask(And(CmpLe(low, local), CmpLt(local, SlVec(cHalf)))) & 7) == 7)
 		{
 			const SlVec extent = SplatY(diagonal) * SlVec(m.row[1]) + SplatX(diagonal) * SlVec(m.row[0]) + SplatZ(diagonal) * SlVec(m.row[2]);
 			SlVector4 size;
 			size = LengthSq3(extent);
-			if (SlSimdMath::SlVec(size).X() > SlSimdMath::SlVec(largest).X())
+			if (SlVec(size).X() > SlVec(largest).X())
 			{
 				best = volume;
 				largest = size;

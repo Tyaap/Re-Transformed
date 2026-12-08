@@ -1,10 +1,10 @@
 #pragma once
-#include "Libraries/Race/Source/ServiceHash.h"
-// Hand-written. A racer status (StatusController::SetStatus / ClearStatus / GetTimeLeft; a set of bits).
-// The weapon bits are named by the weapon effect WeaponObject::GetWeaponEffectHash returns for
-// them (the Hash of "EFFECT_<name>", reversed; ServiceHash.h). 0x20 and the bits 0x8000000 / 0x10000000 / 0x80000000
-// have no name yet; 0x4000, 0x8000000, 0x20000000 and 0x40000000 are Guessed: (from their users).
-// Known: the values; the weapon names (the effect hashes). Assumed: the other names (from their users).
+#include "ServiceHash.h"
+
+// A racer status (StatusController::SetStatus / ClearStatus / GetTimeLeft; a set of bits). The weapon bits are named by
+// the weapon effect WeaponObject::GetWeaponEffectHash returns for them (the Hash of "EFFECT_<name>", reversed;
+// ServiceHash.h). 0x20, 0x10000000 and 0x80000000 have no name yet; 0x4000, 0x8000000, 0x20000000
+// and 0x40000000 are Guessed: (from their users). Guessed: the other names (from their users).
 enum status_type
 {
 	status_None = 0x00000000,

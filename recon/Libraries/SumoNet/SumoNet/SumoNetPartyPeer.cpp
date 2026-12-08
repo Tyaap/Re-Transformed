@@ -1,5 +1,4 @@
-// A party peer's destruction: its four players (m_players, NetPartyPlayer, destroyed with __vec_delete)
-// and its coalesce packet (the two packets are reset). The idle and heartbeat
+// A party peer: its status, its players and the packet it gathers. The idle and heartbeat
 // times are the net clock (SumoNet::GetNetTime: milliseconds since g_SumoNet_StartTime).
 // The member names are descriptive.
 #include "SlMemory/Common/SlMemory.h"
@@ -8,9 +7,9 @@
 #include "NetPartyPeer.h"
 #include "SumoNetSizedOutPacket.h"
 #include "SumoNetTime.h"
+#include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include <string.h>
 #include <windows.h>
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
 
 SumoNet::NetPartyPeer::NetPartyPeer()
 {
@@ -58,8 +57,8 @@ void SumoNet::NetPartyPeer::SetupLocals(const SumoNet::NetLocals& locals)
 	{
 		const SumoNet::NetLocalPlayer& local = locals.m_players[i];
 		const char* const name = (local.m_flags & SumoNet::NetLocalPlayer::kFlag_Guest) != 0 ? local.m_data.m_guestName : local.m_data.m_name;
-		strncpy_s(m_players[i].m_name, 0x20, name, 0x20);
-		m_players[i].m_name[0x1F] = 0;
+		strncpy_s(m_players[i].m_name, 32, name, 32);
+		m_players[i].m_name[31] = 0;
 	}
 }
 
@@ -74,7 +73,7 @@ void SumoNet::NetPartyPeer::FlushPackets()
 	SumoNet::NetParty* const party = SumoNet::g_NetManager.m_pParty;
 	party->m_socket.Send(m_addr, m_outPacket.m_buffer, m_outPacket.m_payload.GetByteSize() + SumoNet::NetOutCoalescePacket::HEADER_BYTES);
 	const int bytes = (m_outPacket.GetPayloadBitSize() + 7) / 8 - m_outPacket.GetVoiceByteSize();
-	party->m_flowControl.m_credit -= bytes * 8 + 0xE0;
+	party->m_flowControl.m_credit -= bytes * 8 + 224;
 	m_outPacket.Reset();
 }
 
@@ -97,7 +96,7 @@ void SumoNet::NetPartyPeer::SetStatus(int status)
 // tells whoever listens that this peer's status changed: data type 0, then the status
 void SumoNet::NetPartyPeer::StatusChanged()
 {
-	SumoNet::NetSizedOutPacket<0x100> packet;
+	SumoNet::NetSizedOutPacket<256> packet;
 	if (m_pDataChangedCallback != 0 && m_pDataChangedData != 0)
 	{
 		WritePeerData(kPeerData_Status, packet);
@@ -112,7 +111,7 @@ void SumoNet::NetPartyPeer::SendPing()
 	if (now - m_lastPingTime > 200)
 	{
 		RaceNetDebugPrintf("Sending ping...\n");
-		SumoNet::NetSizedOutPacket<0x100> packet;
+		SumoNet::NetSizedOutPacket<256> packet;
 		SendPacket(7, packet);
 		m_lastPingTime = now;
 	}
@@ -143,20 +142,20 @@ void SumoNet::NetPartyPeer::WritePeerData(EPeerDataType type, SumoNet::NetOutPac
 void SumoNet::NetPartyPeer::ReadPeerData(SumoNet::NetInPacket& packet)
 {
 	const int type = packet.Read(2);
-	if (type == 0 || type == 3)
+	if (type == kPeerData_Status || type == kPeerData_All)
 	{
 		m_active = packet.Read(3);
 	}
-	if (type == 1 || type == 3)
+	if (type == kPeerData_NumPlayers || type == kPeerData_All)
 	{
 		m_numPlayers = packet.Read(2);
 	}
-	if (type == 2 || type == 3)
+	if (type == kPeerData_Players || type == kPeerData_All)
 	{
 		for (unsigned int i = 0; i < m_numPlayers; ++i)
 		{
-			packet.PeekString(m_players[i].m_name, 0x20);
-			packet.DiscardBits(0x100);
+			packet.PeekString(m_players[i].m_name, 32);
+			packet.DiscardBits(256);
 		}
 	}
 }

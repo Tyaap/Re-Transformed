@@ -1,21 +1,12 @@
-// The call the pseudo-C shows as DriftBoostService::Reset is really a Racer
-// member that forwards to BoostService::RequestBoost; it is renamed Racer::RequestBoost in
-// this workspace's manual request file.
-//
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_pWeaponObject, m_boostsRemaining, m_timer, m_isBoosting, m_pSetup,
-// g_pBoostSystemSetup, the k* constants, the helpers in the anonymous namespace and all locals.
-#include "Libraries/Race/Source/BoostSetup.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/StatusEffect.h"
+#include "BoostSetup.h"
+#include "Racer.h"
+#include "StatusEffect.h"
 #include "Libraries/Race/Source/RacingGame/WeaponHelpers.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "WeaponObject_Boost.h"
 #include "WeaponSetupManager.h"
-#include "Libraries/Race/Source/BoostService.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// 0x00BD036C: the BoostSystemSetup that GameDatabase allocates (0x294 bytes) and frees
+#include "BoostService.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -38,7 +29,7 @@ void WeaponObject_Boost::StartBoost()
 
 	m_timer = levelData != 0 ? levelData->m_duration : kDefaultBoostTime;
 
-	m_pWeaponObject->m_pOwnerRacer->m_statusController.SetStatus(::status_WeaponBoost, kStatusForever);
+	m_pWeaponObject->m_pOwnerRacer->m_statusController.SetStatus(status_WeaponBoost, kStatusForever);
 	m_pWeaponObject->m_pOwnerRacer->RequestBoost(BoostType_PickUp, 0xFFFFFFFF, -1.0f, 1, 1.0f);
 
 	--m_boostsRemaining;
@@ -49,14 +40,14 @@ void WeaponObject_Boost::StopBoost()
 {
 	if (m_pWeaponObject != 0 && m_pWeaponObject->m_pOwnerRacer != 0)
 	{
-		m_pWeaponObject->m_pOwnerRacer->m_statusController.ClearStatus(::status_WeaponBoost);
+		m_pWeaponObject->m_pOwnerRacer->m_statusController.ClearStatus(status_WeaponBoost);
 
-		m_pWeaponObject->PlaySound(::kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+		m_pWeaponObject->PlaySound(kStop_ActiveLoop, AudioNodesType_Weapon, 0, 1);
 
 		const int control = m_pWeaponObject->m_pOwnerRacer->m_control;
 		if (control != EControlType_AI && control != EControlType_RemoteAI && control != EControlType_Remote)
 		{
-			m_pWeaponObject->PlaySound(::kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
+			m_pWeaponObject->PlaySound(kPlay_FadeAway, AudioNodesType_Weapon, 0, 1);
 		}
 
 		if (m_boostsRemaining > 0)

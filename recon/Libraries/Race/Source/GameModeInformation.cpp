@@ -1,39 +1,36 @@
 // Small queries about the current game: the front end's selected mode mapped to the game mode enum, the
 // event type bit of the current event (looked up by the event's name hash), whether the grand prix has run
 // its last round, and whether the world tour event was passed (asked of the game type, with -1).
-// These are free functions (no class in the symbols), declared in GameModeInformation.h. The event name
-// hashes are those of event names whose strings are not known; g_pCurrentEvent is the pointer (first word:
-// the event's name hash).
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/TrackHashes.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "GrandPrixTournament.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 int GetGameMode()
 {
 	switch (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode)
 	{
-	case ::eFrontEndMode_SingleRace:
-		return ::eGameMode_SingleRace;
-	case ::eFrontEndMode_WorldTour:
-		return ::eGameMode_WorldTour;
-	case ::eFrontEndMode_GrandPrix:
-		return ::eGameMode_GrandPrix;
-	case ::eFrontEndMode_TimeAttack:
-		return ::eGameMode_TimeAttack;
-	case ::eFrontEndMode_Online:
-		return ::eGameMode_Online;
-	case ::eFrontEndMode_PartyPlay:
-		return ::eGameMode_PartyPlay;
+	case eFrontEndMode_SingleRace:
+		return eGameMode_SingleRace;
+	case eFrontEndMode_WorldTour:
+		return eGameMode_WorldTour;
+	case eFrontEndMode_GrandPrix:
+		return eGameMode_GrandPrix;
+	case eFrontEndMode_TimeAttack:
+		return eGameMode_TimeAttack;
+	case eFrontEndMode_Online:
+		return eGameMode_Online;
+	case eFrontEndMode_PartyPlay:
+		return eGameMode_PartyPlay;
 	default:
-		return ::eGameMode_None;
+		return eGameMode_None;
 	}
 }
 

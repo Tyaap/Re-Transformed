@@ -1,8 +1,8 @@
 // The Catmull-Rom spline point at t between p1 and p2: the weights of the four points are
 // a(t - 1), 1 - b, a + b and -at, with a = t(1 - t) / 2 and b = t^2 + 3at.
-#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SplineCatmullRom.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 
 void SplineCatmullRom(SlSimdMath::SlVector4* out, const SlSimdMath::SlVector4& p0, const SlSimdMath::SlVector4& p1,
 	const SlSimdMath::SlVector4& p2, const SlSimdMath::SlVector4& p3, float t)

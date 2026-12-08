@@ -13,7 +13,7 @@ SeParticleManager_Platform::~SeParticleManager_Platform()
 {
 }
 
-// the PC platform part has nothing to open (the call reaches the shared empty function 0x0075B850)
+// the PC platform part has nothing to open
 void SeParticleManager_Platform::OnOpen()
 {
 }

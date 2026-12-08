@@ -4,32 +4,28 @@
 #include "GameInfo.h"
 #include "GrandPrixTournament.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
-
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "User.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "VehicleAudioTweaks.h"
 #include <stdlib.h>
 #include <string.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The grand prix tournament table: 20 round records of 0x114 bytes, each with twelve
-// racer ids (12 = none), finish states, times (-1.0 = none), "secondary goal" bytes, the round
-// track's name hash and short name (0x40 chars), the round standings and one track word; plus
-// the racer count, the round count, the current round and the points
-// awarded per position (twelve bytes, copied from the game's record).
-// RoundRecord and its members (GrandPrixTournamentTypes.h) are
-// descriptive. The game config's event gives the racer and round counts, the game (Round1) and the
-// track ids.
+// The grand prix tournament table: 20 round records of 0x114 bytes, each with twelve racer ids (12 = none), finish
+// states, times (-1.0 = none), "secondary goal" bytes, the round track's name hash and short name (0x40 chars), the
+// round standings and one track word; plus the racer count, the round count, the current round and the points awarded
+// per position (twelve bytes, copied from the game's record). The game config's event gives the racer and round counts,
+// the game (Round1) and the track ids.
 
 const int kMaxRacers = 12;
 const int kMaxRounds = 20;
 const unsigned int kNoRacer = 12;
 
-RoundRecord GrandPrixTournament::m_Rounds[kMaxRounds];    // 0x00BD5538
-unsigned int GrandPrixTournament::m_NumRacers;                                // 0x00BD5530
-unsigned int GrandPrixTournament::m_NumRounds;                                // 0x00BD5534
-unsigned int GrandPrixTournament::m_CurrentRound;                           // 0x00BD6AC8
+RoundRecord GrandPrixTournament::m_Rounds[kMaxRounds];  // 0x00BD5538
+unsigned int GrandPrixTournament::m_NumRacers;  // 0x00BD5530
+unsigned int GrandPrixTournament::m_NumRounds;  // 0x00BD5534
+unsigned int GrandPrixTournament::m_CurrentRound;  // 0x00BD6AC8
 // the points per finishing position (the game record's place points replace them on Init)
 unsigned char GrandPrixTournament::m_PlaceScores[kMaxRacers] = { 8, 7, 6, 5, 4, 3, 2, 1 };  // 0x00B786C4
 

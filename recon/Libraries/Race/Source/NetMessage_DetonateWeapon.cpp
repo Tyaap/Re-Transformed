@@ -1,14 +1,9 @@
-// The destructor calls the non-deleting ~NetMessage, which only stores the
-// SumoNet::NetMessage vtable.
-// m_detonated is a 32-bit value that travels as one bit ("is it 1?"); its meaning is not known
-// from this file, so it keeps its offset name.
-// Identifiers that are not from the matched symbols
-// (the k* constant) are descriptive guesses.
+// m_detonated is sent as one bit: whether it is 1.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_DetonateWeapon.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 
 NetMessage_DetonateWeapon::NetMessage_DetonateWeapon()
 	: NetMessage_GenericCollidable(RaceNetMessageFactory::kMessage_DetonateWeapon)

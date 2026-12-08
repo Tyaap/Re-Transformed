@@ -6,32 +6,28 @@
 // tags ('<?..>' and '<!..>' skipped), nested elements and text values; "<name/>" adds nothing.
 // Attributes and arrays come from SlPhysicsAllocator; arrays start at
 // 32 entries and double.
-//
-// Member names are descriptive (the matched symbols name the
-// functions only). Functions with register arguments on the PC are written as ordinary members or
-// functions; that differs by design.
-#include "SlPhysics/Common/SlXml.h"
+#include "SlXml.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCoreDataCurve.h"
 #include "SlXMLAttribute.h"
 #include "SlXMLFileLoader.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SlXMLFileSaver.h"
+#include "SlCore/Common/SlDebug.h"
 #include <malloc.h>
 #include <new>
 #include <stdio.h>
 #include <string.h>
-#include "SlCore/Common/SlDebug.h"
 
 class SlRcListener;
 namespace SlSimdMath { class SlVector4; }
 
 namespace
 {
-	char g_valueBuffer[0x100];                                                              // 0x00E98ED8
+	char g_valueBuffer[256];  // 0x00E98ED8
 
 	// a curve value "yscale,xmin,xmax,sample,sample,..."
-	// kept: a function of the original.
 	void ReadCurve(SlXMLAttribute* attribute, SlCoreDataCurve* curve)
 	{
 		if (attribute->m_value.GetLength() == 0)
@@ -216,8 +212,7 @@ bool Deserialise(SlXMLAttribute* parent, const char* name, SlSimdMath::SlVector4
 	{
 		if (attribute->m_value.GetLength() > 0)
 		{
-			float* const xyzw = reinterpret_cast<float*>(data);
-			sscanf_s(attribute->m_value.AsChar(), "%f %f %f %f", &xyzw[0], &xyzw[1], &xyzw[2], &xyzw[3]);
+			sscanf_s(attribute->m_value.AsChar(), "%f %f %f %f", &data->X(), &data->Y(), &data->Z(), &data->W());
 		}
 		attribute->m_type = SlXMLAttributeType_Vector;
 		attribute->m_min = minimum;
@@ -243,7 +238,7 @@ void SlXMLFileSaver::WriteString(const char* text)
 
 void SaveString(SlXMLFileSaver& saver, void* data)
 {
-	saver.WriteString(static_cast<const SlStringT<char> *>(data)->AsChar());
+	saver.WriteString(static_cast<const SlStringT<char>*>(data)->AsChar());
 }
 
 // the savers write one number as its text
@@ -319,7 +314,6 @@ SlXMLAttribute::~SlXMLAttribute()
 	}
 }
 
-// empty in the final build (callers reach the shared empty body 0x0079C370)
 void SlXMLAttribute::UnexposeVariables(SlRcListener*, unsigned int)
 {
 }
@@ -444,6 +438,7 @@ SlXMLAttribute* SlXMLAttribute::FindChildRecurse(const SlStringT<char>& name)
 	}
 	return 0;
 }
+
 // Walks the children: those with children of their own are walked in turn, a leaf of an unknown
 // type is reported.
 void SlXMLAttribute::ExposeChildren(SlRcListener* listener, void*, void* callback, void* context)

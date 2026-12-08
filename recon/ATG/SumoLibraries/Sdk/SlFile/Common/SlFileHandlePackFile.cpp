@@ -62,8 +62,7 @@ SlFileDevice SlFileHandlePackFile::GetDevice() const
 	return device;
 }
 
-// writes are not supported; the body answers 1 (the same code as other "return 1" two-argument
-// members).
+// writes are not supported
 unsigned int SlFileHandlePackFile::FileThread_Write(const void*, unsigned int)
 {
 	return kResult_Failed;

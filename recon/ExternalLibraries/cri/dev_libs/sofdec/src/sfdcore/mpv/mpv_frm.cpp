@@ -1,9 +1,8 @@
 // CRI MPV: a picture decoded into a frame.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
-void mpvlib_SetTargetPicture(MpvDecoder* dec);    // 0x00910750
+
+void mpvlib_SetTargetPicture(MpvDecoder* dec);  // 0x00910750
 
 extern "C"
 {

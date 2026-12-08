@@ -1,14 +1,13 @@
 // An audio node of the weapons' pool: the audio node, the weapon it plays for, and orphaned (its
 // weapon has gone). The game audio manager is the world's.
-// The PC code copies the node pointers passed by value; here they are SePtr temporaries.
 #include "AudioFixedPoolItem.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
 #include "World.h"
-#include "Libraries/Race/Source/AudioOcclusionTypes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "AudioOcclusionTypes.h"
+#include "VehicleAudioTweaks.h"
 
 class WeaponObject;
 

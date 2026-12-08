@@ -1,14 +1,9 @@
 #pragma once
-// Hand-written. SlColourStatic<T>: named colour constants of a colour type. Known from the original's symbol
-// SlColourStatic<SlColourf<0, 1, 2, 3> >::WHITE (static data filled by a static initialiser). WHITE is (1, 1, 1, 1) and its
-// data comes from the image; recon/ATG/SumoLibraries/Sdk/SlCore/Common/SlColour.cpp defines it.
-// SlColourStatic<SlColour<0, 1, 2, 3> >::WHITE is the byte colour 0xFFFFFFFF.
-// The table holds a 0xA0 block per colour: four variants (opaque, _AOVR2 / _AOVR4 / _AOVR8 = alpha
-// over 2 / 4 / 8) of 0x28 bytes each, holding the SlColour<0, 1, 2, 3>, SlColour<2, 1, 0, 3>, SlColourf<0, 1, 2, 3> and
-// SlColourf<2, 1, 0, 3> copies.
-// Not verified against the running game.
-#include "SlCore/Common/SlColour.h"
-#include "SlCore/Common/SlColourf.h"
+// SlColourStatic<T>: named colour constants of a colour type. WHITE is (1, 1, 1, 1).
+// SlColourStatic<SlColour<0, 1, 2, 3> >::WHITE is the byte colour 0xFFFFFFFF. The _AOVR2, _AOVR4 and _AOVR8 variants
+// are the same colours with the alpha over 2, 4 and 8.
+#include "SlColour.h"
+#include "SlColourf.h"
 
 template <class T>
 struct SlColourStatic

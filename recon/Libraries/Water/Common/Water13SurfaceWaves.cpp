@@ -1,7 +1,7 @@
 // The surface waves: four waves over the whole water.
-#include "Libraries/Water/Common/Water13SurfaceWaves.h"
+#include "Water13SurfaceWaves.h"
 #include "ClassWaterCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
@@ -10,26 +10,26 @@
 #include "Water13SplashTypes.h"
 #include "WaterManager.h"
 #include "SlSceneManager/Common/SlSceneManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdTrig.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdTrig.h"
 #include "Water13CircularSplash.h"
 #include "Water13Quad.h"
 #include "Water13TidalWave.h"
 #include "WaterSceneTaskGuard.h"
 #include "WaterSceneThread.h"
 #include "WaterWaveTypes.h"
-#include <math.h>
-#include <new>
 #include "Water13SplashDefinition.h"
 #include "Libraries/Race/Source/WaveGen.h"
+#include <math.h>
+#include <new>
 
 unsigned int Water13SurfaceWaves::Splash::GetClassUid() const
 {
 	return SlStringIdHash<20>::Calc("Water13SurfaceWaves", kFnvOffsetBasis);
 }
 
-// every kind of splash hands out its render data the same way (one copy of the code, 0x0046BB30)
+// every kind of splash hands out its render data the same way
 const void* Water13SurfaceWaves::Splash::GetRenderData() const
 {
 	return &m_renderData;
@@ -171,13 +171,15 @@ void Water13SurfaceWaves::Splash::OnUpdateDefinition(const Water13SurfaceWaves::
 bool Water13SurfaceWaves::Splash::PreIntergrate(const SlSimdMath::SlVector4& step, const SlSimdMath::SlVector4& inverseStep)
 {
 	typedef SlSimdMath::SlVec Vec;
-	const Vec time = SlSimdMath::SplatX(Vec(m_time)) + Vec(step) * SlSimdMath::SlVec(g_SlVector4_XAxis);
-	SlSimdMath::Xor(SlSimdMath::And(SlSimdMath::Xor(SlSimdMath::Swizzle<0xC4>(Vec(inverseStep)), SlSimdMath::Swizzle<0xC4>(time)), Vec(kWaveLaneMasks[4].m_floats)), SlSimdMath::Swizzle<0xC4>(time)).Store(m_time);
+	SlSimdMath::SplatX(Vec(m_time)).Store(m_time);
+	(Vec(step) * SlSimdMath::SlVec(g_SlVector4_XAxis) + Vec(m_time)).Store(m_time);
+	const Vec time(m_time);
+	SlSimdMath::Xor(SlSimdMath::And(SlSimdMath::Xor(SlSimdMath::Swizzle<0xC4>(Vec(inverseStep)), SlSimdMath::Swizzle<0xC4>(time)),
+		Vec(kWaveLaneMasks[4].m_floats)), SlSimdMath::Swizzle<0xC4>(time)).Store(m_time);
 	if (SlSimdMath::MoveMask(SlSimdMath::CmpLt(Vec::Zero(), Vec(m_blendTimers))) != 0)
 	{
-		const Vec timers = Vec(m_blendTimers) - Vec(m_blendRate) * step;
-		timers.Store(m_blendTimers);
-		const Vec left = timers - SlSimdMath::SlVec(g_SlVector4_One);
+		(Vec(m_blendTimers) - Vec(m_blendRate) * step).Store(m_blendTimers);
+		const Vec left = Vec(m_blendTimers) - SlSimdMath::SlVec(g_SlVector4_One);
 		// a lane whose timer is still over one keeps its old wave
 		const Vec waiting = SlSimdMath::CmpLt(Vec::Zero(), left);
 		SlSimdMath::Xor(SlSimdMath::And(SlSimdMath::Xor(Vec(m_directionCos), Vec(m_targetDirectionCos)), waiting), Vec(m_targetDirectionCos)).Store(m_directionCos);
@@ -193,11 +195,12 @@ bool Water13SurfaceWaves::Splash::PreIntergrate(const SlSimdMath::SlVector4& ste
 		(SlSimdMath::Min(SlSimdMath::SlVec(g_SlVector4_One), SlSimdMath::Abs(left)) * m_amplitude).Store(m_renderData);
 		UpdateWaveConstants();
 	}
-	(SlSimdMath::SplatX(Vec(m_time)) * m_phaseSpeed).Store(m_phase);
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(0x30));
+	SlSimdMath::SplatX(Vec(m_time)).Store(m_phase);
+	(Vec(m_phaseSpeed) * m_phase).Store(m_phase);
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
 	SurfaceWavesUpdateTask* const task = new (header + 1) SurfaceWavesUpdateTask(this);
-	header->m_dataOffset = 0x10;
-	header->m_size = 0x30;
+	header->m_dataOffset = 16;
+	header->m_size = 48;
 	Vec(m_phase).Store(task->m_phase);
 	return true;
 }

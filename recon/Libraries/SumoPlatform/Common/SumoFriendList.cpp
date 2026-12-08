@@ -1,4 +1,4 @@
-#include "Libraries/SumoPlatform/Common/SumoFriendList.h"
+#include "SumoFriendList.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoFriendRecord.h"
 #include "steam_api.h"
@@ -18,7 +18,7 @@ int SumoFriendList::Repopulate()
 	return 0;
 }
 
-SumoFriendRecord::SumoFriendRecord() : m_id("NOT_SET", 0x80), m_name("NOT_SET", 0x200), m_isOnline(0), m_unknown54(0)
+SumoFriendRecord::SumoFriendRecord() : m_id("NOT_SET", 128), m_name("NOT_SET", 512), m_isOnline(0), m_unknown54(0)
 {
 }
 
@@ -39,7 +39,7 @@ int SumoFriendRecord_AllocateArray(SumoFriendRecord** records)
 
 // Reading the list: up to 100 of the player's Steam friends go into the records, and the list
 // points at them.
-int SumoFriendList_ReadSteamFriends(SumoFriendRecord** records, ::std::vector<void*>& friends)
+int SumoFriendList_ReadSteamFriends(SumoFriendRecord** records, std::vector<void*>& friends)
 {
 	int count = SteamFriends()->GetFriendCount(k_EFriendFlagImmediate);
 	if (count > 100)
@@ -61,8 +61,7 @@ int SumoFriendList_ReadSteamFriends(SumoFriendRecord** records, ::std::vector<vo
 		SumoFriendRecord* const record = &(*records)[i];
 		record->m_id = SteamFriends()->GetFriendPersonaName(id);
 		record->m_isOnline = online;
-		void* const entry = record;
-		friends.push_back(entry);
+		friends.push_back(record);
 	}
 	return 0;
 }

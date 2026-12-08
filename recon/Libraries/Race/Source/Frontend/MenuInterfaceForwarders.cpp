@@ -1,33 +1,24 @@
-// Bodies from decomp/_unknown_file/*, mostly across many classes.
-// A front-end scene is a touch menu first (ITouchMenu) and a mouse menu second (IMouseMenu); the mouse
-// menu's notifications go to the matching touch menu ones. The same code serves every class laid out
-// that way (game states with their own interface share these bodies).
-// The IMouseMenu slots have no recovered names (MouseMenu_AreaPressed .. MouseMenu_Progress); the
-// pairing follows the forwarders.
+// A front-end scene is a touch menu first (ITouchMenu) and a mouse menu second (IMouseMenu); the mouse menu's
+// notifications go to the matching touch menu ones. The same code serves every class laid out that way (game states
+// with their own interface share these bodies).
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/CStringGenerator.h"
-
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/StateMachine.h"
-
-#include "Libraries/Race/Source/Frontend/MenuInterfaceForwarders.h"
-
+#include "MenuInterfaceForwarders.h"
 #include "Libraries/Race/Source/GameStateShowRewardEarned.h"
-
 #include "Libraries/Race/Source/PauseMenu.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "Libraries/Race/Source/RacingGame/c3dManager.h"
 #include "cCharacterSelectMulti.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "cFrontEndScene.h"
-
 #include "cGrandPrixDiffSelect.h"
 #include "cGrandPrixSelect.h"
 #include "cLicence.h"
@@ -37,7 +28,7 @@
 #include "cSingleRaceTrackSelect.h"
 #include "cTouchAreaList.h"
 #include "cWorldTourEventDetailsAndDiffSelect.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SlMemory/Common/SlMemory.h"
 
 void cFruitMachineCallback::MouseMenu_AreaClicked(unsigned int area)
@@ -47,7 +38,6 @@ void cFruitMachineCallback::MouseMenu_AreaClicked(unsigned int area)
 
 // The same forwarders in the classes that override them (each class still has its own override):
 // a click is the touch release, a roll-over over a difficulty is the touch press.
-
 void cFrontEndScene::MouseMenu_AreaClicked(unsigned int area)
 {
 	TouchMenu_AreaReleased(area);

@@ -1,23 +1,23 @@
 // The weapon effect database (classes in Libraries/Race/Source/RacingGame/WeaponFxClasses.h): WeaponFX.dat is a
 // spreadsheet file; every worksheet becomes a definition group keyed by its name's hash, every
 // column of a worksheet one asset of the definition of the column's context. The standard library
-// bodies (std::map / std::vector of the classes, MSVC 2010) are instantiated here, as in the
-// original object. GetDefinitionGroupForRacer / GetFirstAssetHashInContext look up the group a
+// bodies (std::map / std::vector of the classes, MSVC 2010) are instantiated here.
+// GetDefinitionGroupForRacer / GetFirstAssetHashInContext look up the group a
 // racer's RacerInfo names for a definition type (RC vehicle, all-star, warp, pursuit).
-#include "Libraries/Race/Source/WeaponFxDatabase.h"
+#include "WeaponFxDatabase.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "Racer.h"
+#include "GameConfig.h"
 #include "ResourceList.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "VehicleAudioTweaks.h"
 #include "WeaponFx.h"
 #include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
+#include "SlCore/Common/SlDebug.h"
 #include <new>
 #include <stdlib.h>
-#include "SlCore/Common/SlDebug.h"
 
 template class std::map<unsigned int, WeaponFx::FxAssetRef>;
 template class std::map<unsigned int, WeaponFx::FxDefinitionGroup>;
@@ -25,7 +25,7 @@ template class std::vector<WeaponFx::FxAsset>;
 template class std::vector<WeaponFx::FxDefinition>;
 
 // The resource name (a static string of this file) and the database.
-SlStringT<char> g_WeaponFx_resourceName("GameData\\WeaponFX.dat");          // 0x00C4CCAC
+SlStringT<char> g_WeaponFx_resourceName("GameData\\WeaponFX.dat");  // 0x00C4CCAC
 
 void WeaponFx::WeaponFxDatabase::SetupSpreadsheets(ResourceList& resources)
 {
@@ -210,7 +210,7 @@ void WeaponFx::WeaponFxDatabase::SetupDatabase()
 	}
 }
 
-// the weapon effects resource added to a list (ret 4: __stdcall)
+// the weapon effects resource added to a list
 void __stdcall WeaponFx_AddResources(ResourceList* list)
 {
 	list->AddResource(g_WeaponFx_resourceName);

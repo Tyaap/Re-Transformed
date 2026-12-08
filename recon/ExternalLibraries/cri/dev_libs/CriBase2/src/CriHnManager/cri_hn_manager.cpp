@@ -3,8 +3,6 @@
 // Every name is a descriptive guess, as are the
 // parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
-#include <math.h>
-#include <mmintrin.h>
 #include <string.h>
 
 // the version banner, kept as data (no code reads it). Name Guessed
@@ -12,7 +10,7 @@ extern "C" const char g_criHn_BuildString[] = "\nCRI Handle Manager/PCx86 Ver.0.
 
 extern "C"
 {
-	CriHnManager* g_criHn_Manager;                                  // 0x00CDC420
+	CriHnManager* g_criHn_Manager;  // 0x00CDC420
 }
 
 extern "C"

@@ -1,12 +1,9 @@
 #pragma once
-// Hand-written: one element of a vertex declaration (SlVertexDeclaration +0x10, m_numElements of
-// them), 8 bytes: the stream, the offset in the vertex, the type (SlVertexElementType, its size from the table
-// 0x00A621B0), the number of them and the usage (SlVertexElementUsage). Known from
-// SlVertexDeclaration::GetStreamStride and the code that fills declarations: the PC
-// code stores each element as two words, which Set keeps (the halves packed from the fields).
+// One element of a vertex declaration (m_numElements of them in the declaration), 8 bytes: the stream,
+// the offset in the vertex, the type (SlVertexElementType), the number of them and the usage
+// (SlVertexElementUsage), kept as the two words that Set fills from the fields.
 //
 // Guessed: the names.
-// Not verified against the running game.
 
 // Guessed: the names, from the D3D tables the PC declaration maps them through (D3DDECLTYPE by type * 4 + count,
 // D3DDECLUSAGE by usage; usage 10 is TEXCOORD again).
@@ -37,7 +34,7 @@ enum SlVertexElementUsage
 
 struct SlVertexElement
 {
-	// the element written as the two words the PC code stores
+	// the element written as its two words
 	void Set(unsigned int stream, unsigned int offset, unsigned int type, unsigned int count, unsigned int usage, unsigned int usageIndex = 0)
 	{
 		m_words[0] = stream | offset << 16;
@@ -48,18 +45,18 @@ struct SlVertexElement
 	{
 		struct
 		{
-			unsigned char m_stream;     // +0x0
-			unsigned char m_pad1;   // +0x1
-			unsigned short m_offset;    // +0x2
-			unsigned char m_type;       // +0x4
-			unsigned char m_count;      // +0x5
+			unsigned char m_stream; // +0x0
+			unsigned char m_pad1; // +0x1
+			unsigned short m_offset; // +0x2
+			unsigned char m_type; // +0x4
+			unsigned char m_count; // +0x5
 			union
 			{
-				unsigned short m_usageAndIndex;     // +0x6 both bytes at once
+				unsigned short m_usageAndIndex; // +0x6 both bytes at once
 				struct
 				{
-					unsigned char m_usage;          // +0x6
-					unsigned char m_usageIndex;     // +0x7
+					unsigned char m_usage; // +0x6
+					unsigned char m_usageIndex; // +0x7
 				};
 			};
 		};

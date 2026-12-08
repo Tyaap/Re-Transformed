@@ -1,16 +1,16 @@
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "CameraApprovalViewerSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "VersusCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -76,7 +76,7 @@ void VersusCamera::CheckCamerPos(SlSimdMath::SlVector4& position, SlSimdMath::Sl
 	}
 	else
 	{
-		reached = SlSimdMath::SlVec(end);
+		reached = SlVec(end);
 	}
 	reached = reached - Normalise3(reached - lookAt) * SlVec::Splat(2.0f);
 	const SlVector4 probe = SetW(reached, SlVec(cOne));

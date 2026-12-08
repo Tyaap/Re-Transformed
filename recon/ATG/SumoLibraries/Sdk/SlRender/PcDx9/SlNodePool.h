@@ -1,11 +1,7 @@
 #pragma once
-// Hand-written: a fixed pool of equal-sized nodes carved out of one block, and the STL allocator
-// that takes a container's nodes from it (the render device's listener map; the scene task list,
-// SlSceneTaskList.h, keeps its own copy of the same pool layout).
-// Known (SlRenderer::Init, the map's _Erase and the render device teardown
-// in SlRenderer::RenderTaskShutdown): the pool's seven words; a node is taken from the
-// free list (the in-use count and its peak raised) and given back to its front (the count lowered);
-// an empty pool hands out null. Assumed: every name.
+// A fixed pool of equal-sized nodes carved out of one block, and the STL allocator that takes a container's nodes from
+// it (the render device's listener map; the scene task list, SlSceneTaskList.h, keeps its own copy). An empty pool hands
+// out null. Guessed: every name.
 #include <new>
 #include <stddef.h>
 
@@ -17,13 +13,13 @@ struct SlNodePoolLink
 
 struct SlNodePool
 {
-	unsigned int m_nodeSize;        // +0x0
-	unsigned int m_capacity;        // +0x4
-	unsigned int m_used;            // +0x8
-	unsigned int m_peak;            // +0xC
-	SlNodePoolLink* m_pFree;        // +0x10
-	SlNodePoolLink* m_pBegin;       // +0x14
-	SlNodePoolLink* m_pEnd;         // +0x18
+	unsigned int m_nodeSize; // +0x0
+	unsigned int m_capacity; // +0x4
+	unsigned int m_used; // +0x8
+	unsigned int m_peak; // +0xC
+	SlNodePoolLink* m_pFree; // +0x10
+	SlNodePoolLink* m_pBegin; // +0x14
+	SlNodePoolLink* m_pEnd; // +0x18
 
 	// the pool over a block of capacity nodes of nodeSize bytes, every node free
 	void Init(void* block, unsigned int nodeSize, unsigned int capacity)
@@ -117,6 +113,13 @@ public:
 };
 
 template <class T, class U>
-inline bool operator==(const SlNodePoolAllocator<T>& a, const SlNodePoolAllocator<U>& b) { return a.m_pPool == b.m_pPool; }
+inline bool operator==(const SlNodePoolAllocator<T>& a, const SlNodePoolAllocator<U>& b)
+{
+	return a.m_pPool == b.m_pPool;
+}
+
 template <class T, class U>
-inline bool operator!=(const SlNodePoolAllocator<T>& a, const SlNodePoolAllocator<U>& b) { return a.m_pPool != b.m_pPool; }
+inline bool operator!=(const SlNodePoolAllocator<T>& a, const SlNodePoolAllocator<U>& b)
+{
+	return a.m_pPool != b.m_pPool;
+}

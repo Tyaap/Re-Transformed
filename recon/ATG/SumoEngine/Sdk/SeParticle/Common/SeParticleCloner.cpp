@@ -2,22 +2,21 @@
 // behind a reference node: every clone is an instance of that reference.
 //
 // Guessed: the reason for the height.
-#include "SeParticle/Common/SeParticleReference_Attributes.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
+#include "SeParticleReference_Attributes.h"
+#include "SeParticleSystem_Attributes.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "SeParticle/Common/SeParticleSystem.h"
+#include "SeParticleSystem.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeParticleCloner.h"
 #include "SeParticleManager.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include <xmmintrin.h>
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
 
 void SeParticleCloner::Clear()
 {

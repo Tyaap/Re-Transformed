@@ -1,8 +1,7 @@
 #include "MotionFXRumble.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-
 #include "Libraries/Race/Source/RacingGame/Message.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "User.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
@@ -13,21 +12,16 @@
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // The rumble events are kept in rows of 21 per event kind.
-
 int MotionFXRumble::GetEventId(int event, int kind)
 {
 	return kind * 21 + event;
 }
 
-// PostRumbleEvent plays the rumble event (row of the kind, 21 a row) on the rumble controller
-// while enabled, unless it is already playing. OnMsg: message 0x29 (the pad
-// settings changed) disables the rumble when the message says so, else enables it when
-// the racer has a user with rumble on.
-
-void MotionFXRumble::PostRumbleEvent(::kRumbleType type, int kind)
+// Plays the rumble event of the kind on the rumble controller while enabled, unless it is already playing.
+void MotionFXRumble::PostRumbleEvent(kRumbleType type, int kind)
 {
 	if (m_control.Get() == 0 || m_enabled == 0)
 	{

@@ -1,8 +1,7 @@
 #include "ArenaObject.inl"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "CameraBase.inl"
 #include "CharacterHashes.h"
-
 #include "CameraManager.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeBillyHatchet.h"
@@ -13,35 +12,29 @@
 #include "Libraries/Race/Source/HUDOverlay.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <new>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "GameCamera.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include <string.h>
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include <stdio.h>
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "RacerNavMarker.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/StateMachine.h"
 #include "Libraries/Race/Source/VehicleScalingService.h"
-
 #include "RacerMarkerService.h"
 #include "Libraries/Race/Source/GameEffect.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Race_GameTypeBase.h"
@@ -58,27 +51,24 @@
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include <math.h>
-
 #include "SeRender/Common/SeCamera.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include "Libraries/Race/Source/RacingGame/Race_GameTypeCaptureChao.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "Race_GameTypeCaptureChao.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeRender/Common/SeEntity.h"
 #include "WarningIndicatorService.h"
@@ -88,8 +78,12 @@
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <string.h>
+#include <stdio.h>
+#include <math.h>
 
 class SlBodyTimeStep;
 namespace HUD { class Minimap_Item; }
@@ -99,7 +93,7 @@ namespace
 	const int kPointsPerPlace = 10;
 
 	const int kNumBallRacers = 5;
-	const unsigned int kBallAlignment = 0x10;
+	const unsigned int kBallAlignment = 16;
 
 	const unsigned int kBallChannel = 10;
 
@@ -107,8 +101,8 @@ namespace
 	const float kRevivedMessageTime = 2.0f;
 
 	const unsigned int kNumTables = 5;
-	const int kVoice_Captured = 0x46;
-	const unsigned int kVoiceId_Captured = 0x226;
+	const int kVoice_Captured = 70;
+	const unsigned int kVoiceId_Captured = 550;
 	const float kStunTime = 2.0f;
 	const float kCrushedMessageTime = 2.0f;
 
@@ -129,23 +123,16 @@ namespace
 }
 
 static const char* SetupSpreadsheet = "GameData\\BillyHatcher_Tuning.dat"; // 0x00B8AC7C  "GameData\\BillyHatcher_Tuning.dat"
-extern const char* g_BillyHatchet_BallEntityPath = "assets/default/gamemodes/scenes/monkeyball_red_entity.mb:se_entity_monkeyball_red.model";                                   // 0x00B8AC74
-extern const char* g_BillyHatchet_BananaEntityPath = "assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model";                         // 0x00B8AC78 ("assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model")
-extern const char* g_BillyHatchet_SoundBank = "MonkeyBall.bnk";             // 0x00B8AC80  "MonkeyBall.bnk"
-
-// CaptureRacer (once the capture delay has passed the mode time, for a racer not yet out): the racer goes
-// non-solid, reacts (React_FailedStunt) and shouts (voice 0x46 / 0x226), the announcer calls the character's
-// name (from a table of 33 pairs), it is stunned (status 0x80, 2 s), squashed (scale 1, 0.5, 1), its nav marker
-// points at itself and it is disabled; a capture effect (0x9715AB19) plays on its node. It is out; the ball
-// grows; its counters in the five per-racer tables (0x14 bytes a table) are cleared; every viewport shows
-// "MB_CRUSHED" with its name and, when one chaser is left, that chaser scores HASH_Score_MonkeyballLastmanstanding.
+extern const char* g_BillyHatchet_BallEntityPath = "assets/default/gamemodes/scenes/monkeyball_red_entity.mb:se_entity_monkeyball_red.model";  // 0x00B8AC74
+extern const char* g_BillyHatchet_BananaEntityPath = "assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model";  // 0x00B8AC78 ("assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model")
+extern const char* g_BillyHatchet_SoundBank = "MonkeyBall.bnk";  // 0x00B8AC80  "MonkeyBall.bnk"
 
 struct BillyHatchetShout
 {
 	unsigned int m_character;
 	unsigned int m_shout;
 };
-BillyHatchetShout g_BillyHatchet_CaptureShouts[0x21] = {
+BillyHatchetShout g_BillyHatchet_CaptureShouts[33] = {
 	{ HASH_segabot, 0x7F53118 },
 	{ HASH_aiai, HASH_aiai_Crushed },
 	{ HASH_alexkidd, 0xCE91F065u },
@@ -179,9 +166,9 @@ BillyHatchetShout g_BillyHatchet_CaptureShouts[0x21] = {
 	{ Hash("summer"), Hash("summer_Crushed") },
 	{ Hash("yogscast"), Hash("yogscast_Crushed") },
 	{ Hash("dragon"), Hash("dragon_Crushed") }
-};                // 0x00B8ACA0
+};  // 0x00B8ACA0
 
-extern const SlSimdMath::SlVector4 g_SlVector4_ZeroPoint(0.0f, 0.0f, 0.0f, 1.0f);   // 0x00A219D0  (0, 0, 0, 1)
+extern const SlSimdMath::SlVector4 g_SlVector4_ZeroPoint(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00A219D0  (0, 0, 0, 1)
 
 BallPhysics::~BallPhysics()
 {
@@ -281,15 +268,15 @@ void Race_GameTypeBillyHatchet::SetGameOver()
 		const int racer = RaceHandler::m_pRacePositions[i].m_racer;
 		RaceHandler::GetCar(racer)->m_pRacerStats->m_finishTime = static_cast<float>(points);
 		SlDebugPrintfNoLevel("Adding Racer %u finisher. SetGameOver().\n", racer);
-		RaceHandler::AddFinisher(RaceHandler::m_pRacePositions[i].m_racer, ::eFinishReason_Finished);
+		RaceHandler::AddFinisher(RaceHandler::m_pRacePositions[i].m_racer, eFinishReason_Finished);
 		points += kPointsPerPlace;
 	}
 	RaceHandler::m_bDontEstimateTimes = 1;
 	m_clock = 0.0f;
-	SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+	SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 }
 
-// SetupCamera: the ball's camera becomes the first player's view's game camera, unless it is
+// the ball's camera becomes the first player's view's game camera, unless it is
 // attached to a viewport already.
 void Race_GameTypeBillyHatchet::SetupCamera(CameraBase* camera)
 {
@@ -314,7 +301,7 @@ void Race_GameTypeBillyHatchet::OnNetMessage_RaceModeEvent(int racer, int event,
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 	{
 		int enabled = 0;
 		Racer* last = 0;
@@ -338,12 +325,12 @@ void Race_GameTypeBillyHatchet::OnNetMessage_RaceModeEvent(int racer, int event,
 		HUD::HUDOverlay::GetInstance()->Destroy();
 	}
 	break;
-	case ::eRaceModeEvent_Mode1:
-	case ::eRaceModeEvent_Mode2:
-	case ::eRaceModeEvent_Mode3:
-	case ::eRaceModeEvent_Mode4:
-	case ::eRaceModeEvent_Mode5:
-	case ::eRaceModeEvent_Mode6:
+	case eRaceModeEvent_Mode1:
+	case eRaceModeEvent_Mode2:
+	case eRaceModeEvent_Mode3:
+	case eRaceModeEvent_Mode4:
+	case eRaceModeEvent_Mode5:
+	case eRaceModeEvent_Mode6:
 		return;
 	default:
 		break;
@@ -432,7 +419,7 @@ int Race_GameTypeBillyHatchet::HasBallWon()
 // the ball's physics body, from the physics allocator
 BallPhysics* CreateBallPhysics()
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0x300, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(BallPhysics), 16);
 	return new (memory) BallPhysics();
 }
 
@@ -447,8 +434,8 @@ void Ball::StartRespot()
 	const int view = first == 0 ? 0 : static_cast<int>(first->m_view);
 	const HUD::DisplayListNode* const window = RaceHandler::m_pWorld->m_pHUDManager->m_instances[view]->m_displayList.Get();
 	const unsigned int layer = window == 0 ? 0 : window->m_renderList;
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(kScene_HUDOverlay, true, layer);
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(kScene_HUDOverlay, true, layer);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 		->PlayObjectAnimByHash(kScene_Overlay, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 	GameAudioManager* const audio = RaceHandler::m_pWorld->m_pAudioManager;
 	audio->Play2DSound(static_cast<unsigned int>(SlAudio_Wwise::GetIDFromString("Play_ASN_Shutter")), 0, 0);
@@ -480,7 +467,7 @@ void Ball::Respot()
 			effect->Restart();
 		}
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 		->PlayObjectAnimByHash(kScene_Overlay, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
 }
 
@@ -517,11 +504,11 @@ void Ball::UpdateCamera(float dt)
 	else
 	{
 		step = (step + anchor) - SlVec(m_pCamera->m_position);
-		LengthSq3(step);                                                    // computed and unused, as compiled
+		LengthSq3(step);                                                    // computed and unused
 		step = step * SlVec::Splat(dt * 9.0f);
 	}
 	const SlVec behind = anchor - SlVec(m_pCamera->m_lookAt);
-	const double kFollowScale = 1.1f;                                   // widened float literal, squared in double
+	const double kFollowScale = 1.1f;
 	float follow = static_cast<float>(LengthSq3(behind).X() / (kFollowScale * kFollowScale));
 	if (follow > 0.01f)
 	{
@@ -625,9 +612,8 @@ void Race_GameTypeBillyHatchet::HUDUpdate(float dt, unsigned int)
 	HUD::HUDOverlay::GetInstance()->Update(dt);
 }
 
-// The egg body's collision sphere: set to the radius, or first made (from the physics allocator,
-// collision group 0x10, mask 0x1816) and put in a shape group (the same group and mask, given 0.3 and 1)
-// that becomes the body's shape (SetShape).
+// The ball's collision sphere: set to the radius, or first made (from the physics allocator) and put in
+// a shape group that becomes the body's shape (SetShape).
 
 void BallPhysics::SetBall(float radius)  // 0x0079D130
 {
@@ -637,12 +623,12 @@ void BallPhysics::SetBall(float radius)  // 0x0079D130
 		sphere->m_radius = radius;
 		return;
 	}
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0xE0, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeSphere), 16);
 	sphere = new (memory) SlCollShapeSphere();
 	sphere->m_radius = radius;
 	sphere->m_collisionType = CollisionTypes_Racer;
 	sphere->m_collisionFlags = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_PursuitVehicle | CollisionTypes_Trigger;
-	void* const groupMemory = SlPhysicsAllocator::ms_pAllocateFunc(0x120, 0x10);
+	void* const groupMemory = SlPhysicsAllocator::ms_pAllocateFunc(288, 16);
 	SlCollShapeGroup* const group = new (groupMemory) SlCollShapeGroup();
 	if (group == 0)
 	{
@@ -663,7 +649,6 @@ void BallPhysics::SetBall(float radius)  // 0x0079D130
 // The ball's body: made visible to the broad phase, added to the physics world as a dynamic
 // body at (0, 1, 0), at rest and asleep in state 3, with mass 100, its bounce values (0.8 /
 // 0.25), radius 4 and the name "Ball".
-
 void BallPhysics::InitBall()
 {
 	if ((m_stateFlags & kState_Active) == 0)
@@ -673,7 +658,8 @@ void BallPhysics::InitBall()
 	}
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->AddDynamicBody(this);
 	SlSimdMath::SlMatrix4 matrix;
-	SlSimdMath::SlMat(SlSimdMath::SlVec(SlSimdMath::cXAxis), SlSimdMath::SlVec(SlSimdMath::cYAxis), SlSimdMath::SlVec(SlSimdMath::cZAxis), SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 1.0f)).Store(matrix);
+	SlSimdMath::SlMat(SlSimdMath::SlVec(SlSimdMath::cXAxis), SlSimdMath::SlVec(SlSimdMath::cYAxis), SlSimdMath::SlVec(SlSimdMath::cZAxis),
+		SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 1.0f)).Store(matrix);
 	SetWorldTransformInternal(matrix, 1);
 	SlSimdMath::CopyMatrix(m_previousTransform, m_bodyTransform);
 	ResetConstraints();
@@ -717,7 +703,7 @@ void Race_GameTypeBillyHatchet::StartSetupLoad()
 {
 	Race_GameTypeBase::m_GameModeResourcesReload.AddResource(SlStringT<char>(SetupSpreadsheet));
 	Race_GameTypeBase::m_GameModeResources.AddResource(SlStringT<char>(g_BillyHatchet_SoundBank),
-		::eResourceType_SoundBank, false);
+		eResourceType_SoundBank, false);
 }
 
 // SetupLoadInit reads the "BillyHatcher_Events" sheet of the tuning file: four columns, one per event (0x34
@@ -780,7 +766,7 @@ void Race_GameTypeBillyHatchet::DestroyArena()
 	}
 }
 
-// the ball's camera: a new camera node (0.05 to 10000 m) at the origin looking straight down
+// the ball's camera: at the origin, up along y, looking straight down
 BallCamera::BallCamera()
 {
 	using namespace SlSimdMath;
@@ -802,7 +788,7 @@ void BallCamera::Update(float)
 	node->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_pCameraNode.Get()->m_initialMatrix, m_pCameraNode.Get()->m_local);
+		CopyMatrix(m_pCameraNode.Get()->m_initialMatrix, m_pCameraNode.Get()->m_local);
 	}
 	m_pCameraNode->m_fov = 45.0f;
 	m_pCameraNode->m_nearPlane = 1.0f;
@@ -816,7 +802,7 @@ void Ball::Reset(const SlSimdMath::SlVector4& position)
 	using namespace SlSimdMath;
 	if (m_pCamera == 0)
 	{
-		m_pCamera = new (0x10) BallCamera();
+		m_pCamera = new (16) BallCamera();
 	}
 	const float start = -9.0f;
 	m_baseRoll = start;
@@ -897,7 +883,7 @@ Ball::~Ball()
 	// the node (m_pNode) releases itself
 }
 
-// Move (with its node, body and camera): a pending respot counts down; outside racing (situation 4) the body is
+// a pending respot counts down; outside racing (situation 4) the body is
 // frozen (flag 4 of its flags) and the input ignored. The input pushes the egg in the camera's frame flattened
 // against the ground normal: forward and sideways impulses, forty times the frame time and scaled by the body's
 // value, at its centre. The body's orientation is kept as a quaternion; the flat direction it last moved in
@@ -922,7 +908,7 @@ void Ball::Move(float dt, float forward, float sideways)
 			m_respotTimer = 0.0f;
 		}
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		body->m_stateFlags &= ~SlBody::kState_Static;
 	}
@@ -952,12 +938,12 @@ void Ball::Move(float dt, float forward, float sideways)
 	// the body's orientation as a quaternion
 	BallPhysics* const moving = m_pBody;
 	{
-		SlSimdMath::SlVector4 q;
+		SlVector4 q;
 		{
 			const float m00 = moving->m_shapeTransform.row[0].X(), m01 = moving->m_shapeTransform.row[0].Y(), m02 = moving->m_shapeTransform.row[0].Z();
 			const float m10 = moving->m_shapeTransform.row[1].X(), m11 = moving->m_shapeTransform.row[1].Y(), m12 = moving->m_shapeTransform.row[1].Z();
 			const float m20 = moving->m_shapeTransform.row[2].X(), m21 = moving->m_shapeTransform.row[2].Y(), m22 = moving->m_shapeTransform.row[2].Z();
-			const float trace = m22 + m00 + m11;
+			const float trace = m11 + m00 + m22;
 			if (trace > 0.0f)
 			{
 				const float root = sqrtf(trace + 1.0f);
@@ -999,11 +985,10 @@ void Ball::Move(float dt, float forward, float sideways)
 	}
 
 	// the flat direction moved in since the last frame bends the egg's up towards it
-	SlVector4& last = m_respotPosition;
 	const SlVec position(moving->m_shapeTransform.row[3]);
-	SlVector4 moved = SlVec(last) - position;
+	SlVector4 moved = SlVec(m_respotPosition) - position;
 	moved.Y() = 0.0f;
-	position.Store(last);
+	position.Store(m_respotPosition);
 	const SlVec direction = Normalise3(SlVec(moved));
 	if (LengthSq3(direction).X() > 0.01f)
 	{
@@ -1025,19 +1010,18 @@ void Ball::Move(float dt, float forward, float sideways)
 	}
 
 	// the node takes the body's matrix, scaled
-	SlMatrix4& matrix = m_matrix;
-	CopyMatrix(matrix, m_pBody->m_worldTransform);
+	CopyMatrix(m_matrix, m_pBody->m_worldTransform);
 	for (int i = 0; i < 3; ++i)
 	{
-		(SlVec::Splat(m_size * m_scale) * matrix.row[i]).Store(matrix.row[i]);
+		(SlVec::Splat(m_size * m_scale) * m_matrix.row[i]).Store(m_matrix.row[i]);
 	}
 	SeInstanceTransformNode* const target = m_pNode.Get();
-	SlSimdMath::CopyMatrix(target->m_local, matrix);
+	CopyMatrix(target->m_local, m_matrix);
 	target->m_bLocalChanged = 1;
 	target->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_pNode.Get()->m_initialMatrix, m_pNode.Get()->m_local);
+		CopyMatrix(m_pNode.Get()->m_initialMatrix, m_pNode.Get()->m_local);
 	}
 
 	// the first car rides with the egg
@@ -1054,8 +1038,8 @@ void Ball::Move(float dt, float forward, float sideways)
 	Cross3(up, flat).Store(transform.row[0]);
 	up.Store(transform.row[1]);
 	flat.Store(transform.row[2]);
-	SlVec(matrix.row[3]).Store(transform.row[3]);
-	RaceHandler::m_ppCar[0]->ResetAtTransform(last, transform.AsMatrix4(), 0, 0, 0, 0);
+	SlVec(m_matrix.row[3]).Store(transform.row[3]);
+	RaceHandler::m_ppCar[0]->ResetAtTransform(m_respotPosition, transform.AsMatrix4(), 0, 0, 0, 0);
 }
 
 // The arena goes, the HUD overlay is destroyed and freed, and every racer the mode disabled is back.
@@ -1098,14 +1082,13 @@ void Race_GameTypeBillyHatchet::Init()
 // a node is shown (node flag 1) with no respawn time left. The player's tilt (tilt or alternative
 // control) and inverted flight are kept for the end of the mode, and the player's viewport told
 // (0x89). The HUD overlay is created when missing and set up; the games start on the next update.
-
 void Race_GameTypeBillyHatchet::Reset()
 {
 	Race_GameTypeBase::Reset();
 	m_unknown1AA14 = -1;
 	m_unknown1AA18 = -1;
 	m_isActive = 0;
-	for (int i = 0; i < 5; ++i)
+	for (int i = 0; i < kNumBallRacers; ++i)
 	{
 		m_scores[i] = 0;
 		m_out[i] = 0;
@@ -1162,10 +1145,9 @@ void Race_GameTypeBillyHatchet::StartGame(int index)
 	Racer* racer = RaceHandler::GetCar(index);
 	if (racer != 0)
 	{
-		// the collision getter is called for the read and again for the write
-		SlBody* const body = racer->m_models[::eVehicleType_Car].m_pBody;
+		SlBody* const body = racer->m_models[eVehicleType_Car].m_pBody;
 		const unsigned int flags = body->GetAsPhysicsBody()->m_pShape->m_collisionFlags | CollisionTypes_Racer;
-		racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
 		racer->m_bumped = 0;
 		VehicleScalingService* const scaling = static_cast<VehicleScalingService*>(racer->m_services.GetService(ServiceHash_VEHICLESCALINGSERVICE));
 		if (scaling != 0)
@@ -1192,7 +1174,7 @@ void Race_GameTypeBillyHatchet::StartGame(int index)
 	if (racer != 0)
 	{
 		position = racer->GetPhysPosition();
-		VehicleModel* const model = racer->GetVehicleModel(static_cast<::eVehicleTypes>(racer->GetVehicleModelType()));
+		VehicleModel* const model = racer->GetVehicleModel(static_cast<eVehicleTypes>(racer->GetVehicleModelType()));
 		if (model != 0)
 		{
 			model->Disable(1, 1);
@@ -1201,10 +1183,10 @@ void Race_GameTypeBillyHatchet::StartGame(int index)
 	const SeManagerBase* const manager = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0)
 	{
-		Se_TPointerArray<SeManagedNode > found;
+		Se_TPointerArray<SeManagedNode> found;
 		if (manager->FindInstancesByTag("Vehicle_spawn1", found) != 0 && found.GetSize() != 0)
 		{
-			const SePtr<SeInstanceTransformNode > node(static_cast<SeInstanceTransformNode*>(found[0]));
+			const SePtr<SeInstanceTransformNode> node(static_cast<SeInstanceTransformNode*>(found[0]));
 			position = node->m_world.row[3];
 		}
 	}
@@ -1280,12 +1262,7 @@ void Ball::CreateEntities(Race_GameTypeBase*)
 	matrix.Store(node->m_world);
 	node->SignalDirty();
 	matrix.Store(m_pNode.Get()->m_local);
-	m_pNode.Get()->m_bLocalChanged = 1;
-	m_pNode.Get()->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(m_pNode.Get()->m_initialMatrix, m_pNode.Get()->m_local);
-	}
+	m_pNode.Get()->LocalMatrixChanged();
 }
 
 Race_GameTypeBillyHatchet::Race_GameTypeBillyHatchet()
@@ -1302,7 +1279,7 @@ Race_GameTypeBillyHatchet::Race_GameTypeBillyHatchet()
 // A banana for each arena slot: the banana entity instanced under the scene root, the slot's old
 // object destroyed, the new one made at the tagged node's position half a unit up, its model
 // scaled by 1.25; then the ball's entities.
-void Race_GameTypeBillyHatchet::CreateEntities(Se_TPointerArray<SeManagedNode >& nodes)
+void Race_GameTypeBillyHatchet::CreateEntities(Se_TPointerArray<SeManagedNode>& nodes)
 {
 	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_BillyHatchet_BananaEntityPath).Get();
 	if (definition != 0)
@@ -1354,19 +1331,19 @@ int Race_GameTypeBillyHatchet::EnableGameNodes(unsigned int enable)
 	if (enable != 0 && m_bananasCreated == 0)
 	{
 		m_bananasCreated = 1;
-		Se_TPointerArray<SeManagedNode > found;
+		Se_TPointerArray<SeManagedNode> found;
 		m_numArenaObjects = 0;
 		const SeManagerBase* const manager = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 		if (manager != 0)
 		{
-			char tag[0x10];
+			char tag[16];
 			sprintf_s(tag, sizeof(tag), "banana");
 			if (manager->FindInstancesByTag(tag, found) != 0)
 			{
 				m_numArenaObjects = found.GetSize();
-				if (static_cast<int>(found.GetSize()) > 0x100)
+				if (static_cast<int>(found.GetSize()) > 256)
 				{
-					m_numArenaObjects = 0x100;
+					m_numArenaObjects = 256;
 				}
 			}
 		}
@@ -1379,7 +1356,7 @@ int Race_GameTypeBillyHatchet::EnableGameNodes(unsigned int enable)
 void Race_GameTypeBillyHatchet::SetBallScale()
 {
 	int outCount = 0;
-	for (int i = 0; i < 5; ++i)
+	for (int i = 0; i < kNumBallRacers; ++i)
 	{
 		if (m_out[i] != 0)
 		{
@@ -1403,7 +1380,7 @@ void Race_GameTypeBillyHatchet::SetBallScale()
 		const SlStringT<char> sound("Play_Ball_Grows");
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);
 	}
-	Se_TPointerArray<SeGraphNode > streams;
+	Se_TPointerArray<SeGraphNode> streams;
 	SeGraphNode* const model = m_pBall->m_pNode.Get();
 	if (model != 0)
 	{
@@ -1412,7 +1389,7 @@ void Race_GameTypeBillyHatchet::SetBallScale()
 	}
 	for (unsigned int i = 0; i < streams.GetSize(); ++i)
 	{
-		const SePtr<SeInstanceAnimationStreamNode > stream(static_cast<SeInstanceAnimationStreamNode*>(streams[i]));
+		const SePtr<SeInstanceAnimationStreamNode> stream(static_cast<SeInstanceAnimationStreamNode*>(streams[i]));
 		if (i == kGrowStream)
 		{
 			stream->m_speed = 1.0f;
@@ -1441,9 +1418,8 @@ void Race_GameTypeBillyHatchet::ResurrectRacer(unsigned int index)
 	{
 		return;
 	}
-	// the collision getter is called for the read and again for the write
-	SlBody* const body = racer->m_models[::eVehicleType_Car].m_pBody;
-	racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags =
+	SlBody* const body = racer->m_models[eVehicleType_Car].m_pBody;
+	racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags =
 		body->GetAsPhysicsBody()->m_pShape->m_collisionFlags | CollisionTypes_Racer;
 	racer->m_stateMachine.ReqGoto(StateID_BehaviourHuman);
 	racer->SetEnabled(1);
@@ -1464,17 +1440,23 @@ void Race_GameTypeBillyHatchet::ResurrectRacer(unsigned int index)
 	}
 	for (unsigned int viewport = 0; viewport < kNumViewports; ++viewport)
 	{
-		const RacerInfo* const user = racer->m_pRacerInfo;
+		const RacerInfo* const racerInfo = racer->m_pRacerInfo;
 		m_reviveTime[index][viewport] = 0.0f;
-		SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		const char* const format = scenes->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("MB_REVIVED"));
-		char text[0x80];
-		sprintf_s(text, sizeof(text), format, user->m_pDisplayName);
+		char text[128];
+		sprintf_s(text, sizeof(text), format, racerInfo->m_pDisplayName);
 		Race_GameTypeBase::ShowMessageText(text, kRevivedMessageTime, static_cast<int>(viewport), 0, 0, 1);
 	}
 	SetBallScale();
 }
 
+// the racer goes
+// non-solid, reacts (React_FailedStunt) and shouts (voice 0x46 / 0x226), the announcer calls the character's
+// name (from a table of 33 pairs), it is stunned (status 0x80, 2 s), squashed (scale 1, 0.5, 1), its nav marker
+// points at itself and it is disabled; a capture effect (0x9715AB19) plays on its node. It is out; the ball
+// grows; its counters in the five per-racer tables (0x14 bytes a table) are cleared; every viewport shows
+// "MB_CRUSHED" with its name and, when one chaser is left, that chaser scores HASH_Score_MonkeyballLastmanstanding.
 void Race_GameTypeBillyHatchet::CaptureRacer(unsigned int index)
 {
 	if (m_modeTime < m_captureDelay || m_out[index] != 0)
@@ -1485,18 +1467,18 @@ void Race_GameTypeBillyHatchet::CaptureRacer(unsigned int index)
 	Racer* const racer = RaceHandler::GetCar(static_cast<int>(index));
 	if (racer != 0)
 	{
-		const unsigned int flags = racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
-		racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
-		const RacerInfo* const user = racer->m_pRacerInfo;
-		if (user != 0)
+		const unsigned int flags = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags & ~CollisionTypes_Racer;
+		racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
+		const RacerInfo* const racerInfo = racer->m_pRacerInfo;
+		if (racerInfo != 0)
 		{
-			name = user->m_pDisplayName;
+			name = racerInfo->m_pDisplayName;
 		}
 		GenHashTable_AnimationHashes reaction;
 		reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_FailedStunt);
 		racer->RequestRacerReaction(reaction, 0.0f, 1);
-		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(racer, kVoice_Captured, kVoiceId_Captured, 0x80, 2000);
-		for (int i = 0; i < 0x21; ++i)
+		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(racer, kVoice_Captured, kVoiceId_Captured, 128, 2000);
+		for (int i = 0; i < 33; ++i)
 		{
 			if (g_BillyHatchet_CaptureShouts[i].m_character == racer->m_pRacerInfo->m_hash)
 			{
@@ -1507,7 +1489,7 @@ void Race_GameTypeBillyHatchet::CaptureRacer(unsigned int index)
 				break;
 			}
 		}
-		racer->m_statusController.SetStatus(::status_SpinOut, kStunTime);
+		racer->m_statusController.SetStatus(status_SpinOut, kStunTime);
 		VehicleScalingService* const scaling = static_cast<VehicleScalingService*>(racer->m_services.GetService(ServiceHash_VEHICLESCALINGSERVICE));
 		if (scaling != 0)
 		{
@@ -1555,9 +1537,9 @@ void Race_GameTypeBillyHatchet::CaptureRacer(unsigned int index)
 			{
 				continue;
 			}
-			SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			const char* const format = scenes->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("MB_CRUSHED"));
-			char text[0x80];
+			char text[128];
 			sprintf_s(text, sizeof(text), format, name);
 			Race_GameTypeBase::ShowMessageText(text, kCrushedMessageTime, i, 0, 0, 1);
 		}
@@ -1623,7 +1605,7 @@ void Ball::OnAddResult(const SlCollisionResultInfo& result)
 	}
 }
 
-// ModeUpdate: the pending starts are made; the mode time runs (held one second past the capture
+// the pending starts are made; the mode time runs (held one second past the capture
 // delay). While the clock runs it counts down; at zero, or with no free racer left (the player
 // scores the "all caught" message first), the game is over. Each picked banana counts down to its
 // respawn and is shown again; each shown one spins (3 to 3.5 turns a second by its index) and a free
@@ -1638,7 +1620,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 	using namespace SlSimdMath;
 	if (m_startPending != 0)
 	{
-		for (int i = 0; i < 5; ++i)
+		for (int i = 0; i < kNumBallRacers; ++i)
 		{
 			StartGame(i);
 		}
@@ -1702,20 +1684,20 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 			continue;
 		}
 		SlMatrix4A spun;
-		SlSimdMath::CopyMatrix(spun.AsMatrix4(), static_cast<SeInstanceTransformNode*>(arena.GetNode().Get())->m_world);
+		CopyMatrix(spun.AsMatrix4(), static_cast<SeInstanceTransformNode*>(arena.GetNode().Get())->m_world);
 		SlMatrix4_PreRotateY(&spun.AsMatrix4(), (static_cast<float>(obj % 6) * 0.1f + 3.0f) * dt);
 		{
 			const SePtr<SeNodeBase> object = arena.GetNode();
 			SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(object.Get());
-			SlSimdMath::CopyMatrix(node->m_local, spun.AsMatrix4());
+			CopyMatrix(node->m_local, spun.AsMatrix4());
 			node->m_bLocalChanged = 1;
 			node->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
+				CopyMatrix(node->m_initialMatrix, node->m_local);
 			}
 		}
-		for (int i = 0; i < 5; ++i)
+		for (int i = 0; i < kNumBallRacers; ++i)
 		{
 			if (i == 0 || m_out[i] != 0)
 			{
@@ -1745,7 +1727,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 				GameEffect* const effect = RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(GameEffectHash_PICKUP_01);
 				if (effect != 0)
 				{
-					effect->Reparent(racer->GetEntity(::eVehicleType_Current));
+					effect->Reparent(racer->GetEntity(eVehicleType_Current));
 					effect->Restart();
 				}
 				if (m_scores[i] >= m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_targetScore)
@@ -1809,7 +1791,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 		int started = 0;
 		int lost = 0;
 		int near = 0;
-		for (int j = 0; j < 5; ++j)
+		for (int j = 0; j < kNumBallRacers; ++j)
 		{
 			Racer* const other = RaceHandler::GetCar(j);
 			if (other == 0 || i == j || j == 0 || m_out[j] != 0)
@@ -1837,7 +1819,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 					GenHashTable_AnimationHashes reaction;
 					reaction = static_cast<GenHashTable_AnimationHashes>(HASH_React_SuccessfulStunt_Lvl_2);
 					other->RequestRacerReaction(reaction, 0.0f, 1);
-					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(other, 0x47, 0x226, 0x80, 2000);
+					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(other, 71, 550, 128, 2000);
 					m_scores[j] += m_events[(g_GameConfig.m_aiDifficulty >= 3 ? 0 : g_GameConfig.m_aiDifficulty)].m_reviveBonus;
 					break;
 				}
@@ -1866,7 +1848,7 @@ void Race_GameTypeBillyHatchet::ModeUpdate(float dt)
 	{
 		player->m_bumped = 0;
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		HUDUpdate(dt, 0);
 	}

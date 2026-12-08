@@ -1,20 +1,19 @@
-#include "SlPhysics/Common/Shared/SlCarDamage.h"
+#include "SlCarDamage.h"
 #include "CarPhysics.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
 #include "SlPhysics/Common/Car/SlCarSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysicsArray.h"
-
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SlMaths/Common/SlSimdLength3.h"
 #include <math.h>
 #include <new>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdLength3.h"
 
 // the body leaves the physics manager and is destroyed and freed
 CarDamage::~CarDamage()
@@ -118,16 +117,16 @@ void CarDamage::SetBreakWheelAxle(eCarWheel wheel, unsigned int breakAxle, float
 	}
 	else
 	{
-		const float camber = damage.m_camber;
+		const float restoredCamber = damage.m_camber;
 		damage.m_restoreAxle = 0;
 		CarWheel* carWheel = m_pCar->m_pWheels[wheel];
-		carWheel->m_camber = camber;
+		carWheel->m_camber = restoredCamber;
 		carWheel->m_cosCamber = cosf(carWheel->m_camber);
 		carWheel->m_sinCamber = sinf(carWheel->m_camber);
-		const float toe = damage.m_toe;
+		const float restoredToe = damage.m_toe;
 		carWheel = m_pCar->m_pWheels[wheel];
-		carWheel->m_toeAngle = toe;
-		carWheel->m_angle = toe + carWheel->m_steerAngle;
+		carWheel->m_toeAngle = restoredToe;
+		carWheel->m_angle = restoredToe + carWheel->m_steerAngle;
 	}
 }
 
@@ -168,14 +167,13 @@ void CarDamage::Reset()
 }
 
 // the body a detached wheel flies off as: a body that overrides nothing.
-// Its vtable is SlBody's own (the name is descriptive).
 class CarWheelDamageBody : public SlBody
 {
 };
 
 SlBody* CarDamage_CreateWheelBody()
 {
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0x2F0, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(752, 16);
 	if (memory == 0)
 	{
 		return 0;
@@ -197,7 +195,7 @@ CarDamage::CarDamage(CarPhysics& car)
 	}
 	m_pBody = CarDamage_CreateWheelBody();
 	SlCollShapeCylinder* shape = 0;
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0xE0, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeCylinder), 16);
 	if (memory != 0)
 	{
 		shape = new (memory) SlCollShapeCylinder();

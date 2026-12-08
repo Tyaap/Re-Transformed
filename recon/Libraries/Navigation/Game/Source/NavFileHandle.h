@@ -10,6 +10,6 @@ struct NavFileHandle
 
 	void* m_data;
 	unsigned int m_size;
-	void* m_pLinkData;          // +0x8, passed to each handler's Link
+	void* m_pLinkData; // +0x8, passed to each handler's Link
 	unsigned int m_readSize;
 };

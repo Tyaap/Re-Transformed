@@ -1,6 +1,3 @@
-// Identifiers that are not from the matched symbols
-// (NotifyDLCCallbacks, the m_* members, the k* constants, locals, parameter
-// names) are descriptive guesses.
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoDLCObject_Platform.h"
 

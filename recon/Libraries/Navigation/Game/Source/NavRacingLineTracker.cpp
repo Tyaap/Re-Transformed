@@ -2,22 +2,19 @@
 #include "NavRacingLineLocation.h"
 #include "NavRacingLineTracker.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "NavSpatialGroup.h"
-
-#include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
+#include "Navigation.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "CheckForBestParams.h"
+#include "SePhysics/Common/SePhysicsManager.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
 #include <float.h>
 #include <math.h>
-#include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Navigation/Common/Source/SplineCatmullRom.h"
 
-NavRacingLineTracker* NavRacingLineTracker::ms_pGlobalList;     // 0x00E9AA08
-int NavRacingLineTracker::ms_iTrackers;                                   // 0x00E9AA0C
+NavRacingLineTracker* NavRacingLineTracker::ms_pGlobalList;  // 0x00E9AA08
+int NavRacingLineTracker::ms_iTrackers;  // 0x00E9AA0C
 
 NavRacingLineTracker::NavRacingLineTracker()
 {
@@ -42,7 +39,7 @@ NavRacingLineTracker::NavRacingLineTracker()
 	m_frameMovement = g_SlVector4_Zero;
 	m_heightLimit = 10.0f;
 	m_lastPosition = g_SlVector4_Zero;
-	m_lookAhead = 0x14;
+	m_lookAhead = 20;
 	m_lastUpdateTick = 0;
 	m_targetWaypoint = 0xFFFFFFFF;
 	m_canRespot = 0;
@@ -336,7 +333,6 @@ void NavRacingLineTracker::SelectShortestRacingLineFromCurrentLink(unsigned int 
 // Track distances to another tracker: each side's track distance is taken from its current
 // location, else its last valid one, else 0, and the navigation wraps the
 // difference into half a lap. The metres overload measures to the other tracker's location.
-
 float NavRacingLineTracker::GetTrackDistTo(const NavRacingLineTracker* other) const
 {
 	const float to = other->GetTrackDist();
@@ -385,8 +381,8 @@ void NavRacingLineTracker::ClearRespot()
 	m_respotSet = 0;
 }
 
-// The defaults of a racing line query (FindRacingLineParams is only forward declared): no position, up (0, 1, 0), any surface (-1, flags 0) twice, no distance
-// limits (FLT_MAX twice), four candidates.
+// The defaults of a racing line query (FindRacingLineParams is only forward declared): no position, up (0, 1, 0), any
+// surface (-1, flags 0) twice, no distance limits (FLT_MAX twice), four candidates.
 void FindRacingLineParams_Init(void* params)
 {
 	float* const f = static_cast<float*>(params);
@@ -412,7 +408,7 @@ void FindRacingLineParams_Init(void* params)
 	u[18] = 0;
 }
 
-// GetWorldPos: the tracked position when the tracker is on a racing line, else the last
+// the tracked position when the tracker is on a racing line, else the last
 // location's position when it has one, else zero.
 SlSimdMath::SlVector4 NavRacingLineTracker::GetWorldPos() const
 {
@@ -429,7 +425,7 @@ SlSimdMath::SlVector4 NavRacingLineTracker::GetWorldPos() const
 	return zero;
 }
 
-// EstimateTimeToLanding: the location's estimate when the tracker follows a racing line; 0 otherwise.
+// the location's estimate when the tracker follows a racing line; 0 otherwise.
 float NavRacingLineTracker::EstimateTimeToLanding(const SlSimdMath::SlVector4& velocity, const SlSimdMath::SlVector4& gravity, float time) const
 {
 	if (m_location.m_pLine == 0)
@@ -439,7 +435,7 @@ float NavRacingLineTracker::EstimateTimeToLanding(const SlSimdMath::SlVector4& v
 	return m_location.EstimateTimeToLanding(velocity, gravity, time);
 }
 
-// GetCurrentWaypointLink: the link under the tracker while it is on a racing line.
+// the link under the tracker while it is on a racing line.
 Siff::NavData::NavWaypointLink* NavRacingLineTracker::GetCurrentWaypointLink() const
 {
 	if (m_location.m_pLine == 0)
@@ -450,7 +446,7 @@ Siff::NavData::NavWaypointLink* NavRacingLineTracker::GetCurrentWaypointLink() c
 }
 
 const unsigned int kNavRandom_DefaultSeed = 5489;                            // the twister's usual seed
-unsigned int g_NavRandom_Index;                                                       // 0x00E9A300
+unsigned int g_NavRandom_Index;  // 0x00E9A300
 
 unsigned int NavRandom_Next()  // 0x004E17F0
 {
@@ -461,7 +457,7 @@ unsigned int NavRandom_Next()  // 0x004E17F0
 	unsigned int value = g_NavRandom_State[g_NavRandom_Index] ^ (g_NavRandom_State[g_NavRandom_Index] >> 11);
 	value ^= (value & 0xFF3A58AD) << 7;
 	value ^= (value & 0xFFFFDF8C) << 15;
-	if (++g_NavRandom_Index >= 0x270)
+	if (++g_NavRandom_Index >= 624)
 	{
 		g_NavRandom_Index = 0;
 		NavRandom_Refill();
@@ -479,14 +475,14 @@ void NavRacingLineTracker::PickRandomRacingLineFromCurrentWaypoint(unsigned int 
 	const int lines = static_cast<int>(link->m_numLines);
 	int candidates[128];
 	unsigned int count = 0;
-	const Siff::NavData::NavRacingLineRef* line = link->m_pLines;
-	for (int i = 0; i != lines; ++i, ++line)
+	const Siff::NavData::NavRacingLineRef* entry = link->m_pLines;
+	for (int i = 0; i != lines; ++i, ++entry)
 	{
-		if (0x80 <= count)
+		if (128 <= count)
 		{
 			break;
 		}
-		const unsigned int flags = line->m_pLine->m_flags;
+		const unsigned int flags = entry->m_pLine->m_flags;
 		if ((wanted & flags) != 0 && (unwanted & flags) == 0)
 		{
 			candidates[count++] = i;
@@ -510,7 +506,6 @@ void NavRacingLineTracker::PickRandomRacingLineFromCurrentWaypoint(unsigned int 
 // The smooth (or safe) racing line point on a location's segment: a Catmull-Rom spline through
 // the previous, this, the next and the one after segments' points (an open line stops at its
 // ends).
-
 SlSimdMath::SlVector4 NavRacingLineTracker::GetSmoothPointOnRacingLine(const NavRacingLineLocation& location, unsigned int segment, float t) const
 {
 	const Siff::NavData::NavRacingLine* const line = location.m_pLine;
@@ -539,12 +534,10 @@ SlSimdMath::SlVector4 NavRacingLineTracker::GetSmoothPointOnSafeRacingLine(const
 	return point;
 }
 
-// GetPointDownRacingLine: the point that far along the racing line (backwards for a negative
-// distance) from the tracker's place (another tracker's when given). The point is the smooth (or,
-// when asked, the safe) racing line point there; with a location it is placed there (line,
-// segment, link, across offset) and the location's point returned. Without a line the location
-// is cleared and the point is zero.
-
+// the point that far along the racing line (backwards for a negative distance) from the tracker's place (another
+// tracker's when given). The point is the smooth (or, when asked, the safe) racing line point there; with a location
+// it is placed there (line, segment, link, across offset) and the location's point returned. Without a line the
+// location is cleared and the point is zero.
 SlSimdMath::SlVector4 NavRacingLineTracker::GetPointDownRacingLine(float distance, NavRacingLineLocation* location, float* offset, NavRacingLineTracker* other, int safe) const
 {
 	const bool backwards = distance < 0.0f;
@@ -866,9 +859,9 @@ int NavRacingLineTracker::GetRespotPosition(SlSimdMath::SlVector4* position, SlS
 	return 1;
 }
 
-int NavRacingLineTracker::ms_iRandomSearchRequests;                    // 0x00E9AA10
-int NavRacingLineTracker::ms_iRandomSearchRequestMax;                  // 0x00E9AA14
-int NavRacingLineTracker::ms_iRandomSearchRequestRecentPeak;           // 0x00E9AA18
+int NavRacingLineTracker::ms_iRandomSearchRequests;  // 0x00E9AA10
+int NavRacingLineTracker::ms_iRandomSearchRequestMax;  // 0x00E9AA14
+int NavRacingLineTracker::ms_iRandomSearchRequestRecentPeak;  // 0x00E9AA18
 
 // the searches this update; the recent peak starts again every 120th update
 void NavRacingLineTracker::ClearRandomSearchRequestCount()
@@ -880,15 +873,13 @@ void NavRacingLineTracker::ClearRandomSearchRequestCount()
 	}
 }
 
-// PickRandomSafeRacingLine: the tracker re-placed on a racing line near the query's position. Every
-// line the tracker and the query allow (and the query does not exclude) is searched for the segment
-// nearest the position (only segments within the given track distance, when one is given); its
-// location is noted as the nearest fallback (other than the current line), and kept as a candidate
-// when the position lies across the track, near enough (under 400) and within the height limits.
-// The current line is preferred as a fallback; of the other candidates the one alone, the shortest
-// or longest line (options bits 0 and 1) or a random one is taken. Returns 1 when placed on a
-// candidate, 2 on the nearest fallback, 0 when nothing was found (the location cleared); searches
-// are counted (at most 99999 before the counter is reset).
+// the tracker re-placed on a racing line near the query's position. Every line the tracker and the query allow (and
+// the query does not exclude) is searched for the segment nearest the position (only segments within the given track
+// distance, when one is given); its location is noted as the nearest fallback (other than the current line), and kept
+// as a candidate when the position lies across the track, near enough (under 400) and within the height limits. The
+// current line is preferred as a fallback; of the other candidates the one alone, the shortest or longest line
+// (options bits 0 and 1) or a random one is taken. Returns 1 when placed on a candidate, 2 on the nearest fallback, 0
+// when nothing was found (the location cleared); searches are counted (at most 99999 before the counter is reset).
 int NavRacingLineTracker::PickRandomSafeRacingLine(FindRacingLineParams& params)
 {
 	const Siff::NavData::Navigation* const navigation = Siff::NavData::Navigation::s_pNavigation;
@@ -1032,11 +1023,11 @@ int NavRacingLineTracker::PickRandomSafeRacingLine(FindRacingLineParams& params)
 	return 0;
 }
 
-// UpdatePositionInternal: the location moved to the new position. A fixed racing line not yet
+// the location moved to the new position. A fixed racing line not yet
 // taken is put in place (at its given segment, kept when one is given; searched without limit
 // when no look-ahead is wanted). Off the track's width a random safe line is picked again every
 // m_randomPickInterval updates (on phase m_randomPickPhase). With a line the location follows it
-// (without a search limit nor waypoint target when moving fast enough (over 10) and the caller does
+// (without a search limit when moving fast enough (over 10) and the caller does
 // not force it); without one, the first safe line found is taken.
 void NavRacingLineTracker::UpdatePositionInternal(const SlSimdMath::SlVector4& position, unsigned int force)
 {
@@ -1076,7 +1067,7 @@ void NavRacingLineTracker::UpdatePositionInternal(const SlSimdMath::SlVector4& p
 	PickRandomSafeRacingLine(params);
 }
 
-// UpdatePosition: the tick noted; while physics runs the frame's movement is measured, and a tracker
+// the tick noted; while physics runs the frame's movement is measured, and a tracker
 // still on the same racing line that has not moved is not searched again. The waypoint link and
 // spatial group memberships follow the location; a location on the track (no height limits) is
 // kept as the last good one; then the respot position and the ignore flags are updated.

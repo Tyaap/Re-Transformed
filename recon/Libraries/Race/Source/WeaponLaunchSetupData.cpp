@@ -1,5 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/Vector3f.h"
+#include "Vector3f.h"
 #include "WeaponLaunchSetupData.h"
 #include "WeaponLaunchData.h"
 #include "SlPhysics/Common/SlXML.h"
@@ -11,11 +11,6 @@ namespace
 {
 	const int kMaxCount = 3;
 }
-
-// Serialising: the setup's group holds the three records as "X1", "X2" and "X3"; each record
-// writes a gap named after itself, then "<name>_LaunchAngle" (0..90, step 1) and
-// "<name>_LaunchOffsetX" (0..5, step 0.01) unless it is a single shot record's mirror (the last
-// argument set for the first record), and "<name>_LaunchElevation" (-90..90, step 1).
 
 Vector3f::Vector3f()
 {
@@ -86,6 +81,9 @@ void WeaponLaunchData::Serialise(SlXMLAttribute* group, unsigned int flags, cons
 	SlXML::AccessF32(group, label.AsChar(), &m_launchElevation, flags, -90.0f, 90.0f, 1.0f);
 }
 
+// The setup's group holds the three records as "X1", "X2" and "X3". Each record writes a gap named after itself, then
+// "<name>_LaunchAngle" (0..90, step 1) and "<name>_LaunchOffsetX" (0..5, step 0.01) unless it is the first record, and
+// "<name>_LaunchElevation" (-90..90, step 1).
 void WeaponLaunchSetupData::Serialise(SlXMLAttribute* parent, unsigned int flags, const char* name)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, name, flags, 1);

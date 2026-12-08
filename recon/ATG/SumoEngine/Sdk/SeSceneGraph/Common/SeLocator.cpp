@@ -1,20 +1,17 @@
-#include "SeSceneGraph/Common/SeLocator.h"
-
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeLocator.h"
+#include "SeLocatorManager.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "SeSceneGraph/Common/SeTransform.h"
-
+#include "SeTransform.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 
-SeLocatorManager* SeLocatorManager::ms_pSE_RTTI_SINGLETON;                                                  // 0x00E9A378
+SeLocatorManager* SeLocatorManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A378
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-
+// the members set to their defaults.
 SeLocatorManager::SeLocatorManager()
 {
 }

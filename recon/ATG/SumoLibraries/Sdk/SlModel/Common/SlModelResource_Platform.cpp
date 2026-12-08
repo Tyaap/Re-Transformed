@@ -1,12 +1,10 @@
-// A loaded stream's buffer pointer holds its data; registering makes the static (managed pool)
-// Direct3D buffer from that data, and every part counts as live. A stream outside the managed
-// pool would need its device listener. Names per the original's symbols; not verified against the
-// running game.
+// A loaded stream's buffer pointer holds its data; registering makes the static (managed pool) Direct3D buffer from
+// that data, and every part counts as live. A stream outside the managed pool would need its device listener.
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/PcDx9/SlVertexDeclaration_Platform.h"
 #include "SlRender/Common/SlVertexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlModel/Common/SlModelResource.h"
+#include "SlModelResource.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlRender/Common/SlResourceCounter.h"
 #include <d3d9.h>

@@ -1,11 +1,9 @@
 #pragma once
-// Hand-written: the description of a lens flare, kept by the definition node and copied to
+// The description of a lens flare, kept by the definition node and copied to
 // each window's render task.
-// Names: the editor attribute names the definition node registers (SeDefinitionLensFlareNode::OnRegisterAttributes:
-// "Flare%02i_Pos", "ColourMul", ...); m_textureHash and the unused words are not attributes.
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <xmmintrin.h>
 
 namespace SlSimdMath { class SlVector4; }
@@ -14,7 +12,7 @@ namespace SlSimdMath { class SlVector4; }
 
 struct SlLensFlareElement
 {
-	// the values of a new flare (everything else is cleared)
+	// the default values of a new flare
 	void SetDefaults(const __m128& wholeTexture)
 	{
 		const __m128 white = SlSimdMath::SlVec(g_SlVector4_One).m;
@@ -53,7 +51,7 @@ struct SlLensFlareElement
 
 	union
 	{
-		__m128 m_uvs;          // +0x00 texture rectangle
+		__m128 m_uvs; // +0x00 texture rectangle
 		struct
 		{
 			float m_u;
@@ -62,18 +60,18 @@ struct SlLensFlareElement
 			float m_vSize;
 		};
 	};
-	__m128 m_colour;            // +0x10 rgba
-	float m_pos;     // +0x20 along the line through the screen centre
-	float m_scaleMinX;           // +0x24
-	float m_scaleMaxX;           // +0x28
-	float m_scaleMinY;     // +0x2C
-	float m_scaleMaxY;     // +0x30
-	float m_alphaMin;           // +0x34
-	float m_alphaMax;           // +0x38
-	float m_aspectRatio;          // +0x3C
+	__m128 m_colour; // +0x10 rgba
+	float m_pos; // +0x20 along the line through the screen centre
+	float m_scaleMinX; // +0x24
+	float m_scaleMaxX; // +0x28
+	float m_scaleMinY; // +0x2C
+	float m_scaleMaxY; // +0x30
+	float m_alphaMin; // +0x34
+	float m_alphaMax; // +0x38
+	float m_aspectRatio; // +0x3C
 	union
 	{
-		unsigned int m_flags;   // +0x40
+		unsigned int m_flags; // +0x40
 		struct
 		{
 			unsigned int m_noRotation : 1;  // no rotation towards the centre
@@ -82,25 +80,25 @@ struct SlLensFlareElement
 			unsigned int m_flagsRest : 29;
 		};
 	};
-	float m_glintScale;      // +0x44
-	float m_glintOffset;       // +0x48
-	unsigned int m_debugFill4C;    // +0x4C 0xBAADF00D
+	float m_glintScale; // +0x44
+	float m_glintOffset; // +0x48
+	unsigned int m_debugFill4C; // +0x4C 0xBAADF00D
 };
 
 class SlLensFlareState
 {
 public:
-	SlLensFlareState();                                     // 0x00530E80
-	void Copy(const SlLensFlareState& other);               // 0x00530F30
+	SlLensFlareState();  // 0x00530E80
+	void Copy(const SlLensFlareState& other);  // 0x00530F30
 
-	SlLensFlareElement m_elements[16];  // +0x000
-	__m128 m_colourMul;                    // +0x500
-	unsigned int m_textureHash;         // +0x510
-	float m_brightnessMul;                  // +0x514
-	int m_stretchAspect;                // +0x518
-	float m_aspectRatio;                       // +0x51C
-	float m_maxLightBrightness;              // +0x520
-	float m_scaleMul;                      // +0x524
-	unsigned int m_debugFill528;           // +0x528 0xBAADF00D
-	unsigned int m_debugFill52C;           // +0x52C 0xBAADF00D
+	SlLensFlareElement m_elements[16]; // +0x000
+	__m128 m_colourMul; // +0x500
+	unsigned int m_textureHash; // +0x510
+	float m_brightnessMul; // +0x514
+	int m_stretchAspect; // +0x518
+	float m_aspectRatio; // +0x51C
+	float m_maxLightBrightness; // +0x520
+	float m_scaleMul; // +0x524
+	unsigned int m_debugFill528; // +0x528 0xBAADF00D
+	unsigned int m_debugFill52C; // +0x52C 0xBAADF00D
 };

@@ -3,7 +3,6 @@
 // surface (land mines, water mines, air mines): fire delay, mine radius and collision
 // offsets, bee model scale and speed, fly away / avoid tuning and the time-to-hit and row
 // distances of each mine, all saved as "<Surface>_<Name>".
-// The XML names are the original strings.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponSetup_1stPlaceAttack.h"

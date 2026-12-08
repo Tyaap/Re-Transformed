@@ -4,14 +4,13 @@
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlCameraComponentCommonClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
-#include <math.h>
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
 
 void SlCameraComponentImpactInstance::UpdateImpactShake(const SlCameraComponentCommon& common, const SlSimdMath::SlMatrix4& matrix, SlSimdMath::SlVector4& position,
 	const SlCameraComponentImpactDef& def)
@@ -42,7 +41,7 @@ void SlCameraComponentImpactInstance::UpdateImpactShake(const SlCameraComponentC
 	const float* const velocity = &common.m_pSubject->m_shake.X();
 	const float speedMph = static_cast<float>(Sqrt(LengthSq3(SlVec(velocity))).X() * static_cast<double>(kMetresPerSecondToMph));
 	float shake = 0.0f;
-	bool kicked = false;
+	int kicked = 0;
 	if (def.m_fImpactMinSpringSpeed < speedMph)
 	{
 		if (m_active == 0)
@@ -63,7 +62,7 @@ void SlCameraComponentImpactInstance::UpdateImpactShake(const SlCameraComponentC
 			{
 				kick = m_spring.m_speed;
 			}
-			kicked = true;
+			kicked = 1;
 			m_spring.m_speed = kick;
 			m_active = 1;
 			m_kickTime = 1.0f;
@@ -79,8 +78,7 @@ void SlCameraComponentImpactInstance::UpdateImpactShake(const SlCameraComponentC
 		m_spring.m_speed = 0.0f;
 		m_spring.m_offset = 0.0f;
 	}
-	const float dt = common.m_dt;
-	float kickTime = m_kickTime - dt;
+	float kickTime = m_kickTime - common.m_dt;
 	m_kickTime = kickTime;
 	if (kickTime < 0.0f)
 	{
@@ -90,9 +88,9 @@ void SlCameraComponentImpactInstance::UpdateImpactShake(const SlCameraComponentC
 	const bool pushing = m_spring.m_speed > 0.0f;
 	m_spring.m_stiffness = pushing ? def.m_fImpactStiffnessIn : def.m_fImpactStiffnessOut;
 	m_spring.m_damping = pushing ? def.m_fImpactDampingIn : def.m_fImpactDampingOut;
-	m_spring.Update(dt, 0.0f);
+	m_spring.Update(common.m_dt, 0.0f);
 	(InverseRotate(SlVec(m_direction), SlMat(matrix)) * SlVec::Splat(m_spring.m_offset) + SlVec(position)).Store(position);
-	if (kicked)
+	if (kicked != 0)
 	{
 		TriggerImpactShake(common, def, shake);
 	}
@@ -131,8 +129,7 @@ void SlCameraComponentImpactInstance::UpdateShake(const SlCameraComponentCommon&
 			m_shakeAmplitude = 0.0f;
 		}
 	}
-	SlSimdMath::SlMatrix4& shakeMatrix = m_shakeMatrix;
-	SlSimdMath::SlMat::IdentityRows().Store(shakeMatrix);
+	SlSimdMath::SlMat::IdentityRows().Store(m_shakeMatrix);
 	if (!(m_shakeAmplitude > 0.0f))
 	{
 		return;
@@ -141,7 +138,7 @@ void SlCameraComponentImpactInstance::UpdateShake(const SlCameraComponentCommon&
 	float pitch = 0.0f;
 	float roll = 0.0f;
 	m_shakeNoise.Update(def.m_shakePerlin, def.m_fShakeRate, m_shakeFade * m_shakeAmplitude, yaw, pitch, roll);
-	SlMatrix_RotateLocalY(yaw, shakeMatrix);
-	SlMatrix_RotateLocalX(pitch, shakeMatrix);
-	SlMatrix_RotateLocalZ(roll, shakeMatrix);
+	SlMatrix_RotateLocalY(yaw, m_shakeMatrix);
+	SlMatrix_RotateLocalX(pitch, m_shakeMatrix);
+	SlMatrix_RotateLocalZ(roll, m_shakeMatrix);
 }

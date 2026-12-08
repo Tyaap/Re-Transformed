@@ -1,16 +1,13 @@
 #pragma once
-// Hand-written: the mapping tables of an input device (SlInputDevice). A channel pair maps raw
-// button bits or a raw analog value onto the device's own (SlInputDevice::SetChannelMappings,
-// +0x1D4 buttons, +0x268 analogs); an analog mapping shapes one analog channel
-// (SlInputDevice::SetButtonMappings, at +0x36C; SlGamepad::UpdateState applies them).
-// The platform tables hand both in as words, the dead zone as float bits.
-// Guessed: the names (from how SlGamepad::UpdateState uses the entries). Not verified against
-// the running game.
+// The mapping tables of an input device (SlInputDevice). A channel pair maps raw button bits or a raw analog value onto
+// the device's own (SlInputDevice::SetChannelMappings); an analog mapping shapes one
+// analog channel (SlInputDevice::SetButtonMappings; SlGamepad::UpdateState applies them). The platform tables hand
+// both in as words, the dead zone as float bits. Guessed: the names (from how SlGamepad::UpdateState uses the entries).
 
 struct SlInputChannelPair
 {
-	unsigned int m_from;    // +0x0 the raw bits / raw analog index
-	unsigned int m_to;      // +0x4 the device's bits / analog channel
+	unsigned int m_from; // +0x0 the raw bits / raw analog index
+	unsigned int m_to; // +0x4 the device's bits / analog channel
 };
 
 struct SlInputAnalogMapping
@@ -35,12 +32,12 @@ struct SlInputAnalogMapping
 		kShape_Button = 12
 	};
 
-	unsigned int m_channel;         // +0x0 the analog channel shaped
-	unsigned int m_kind;            // +0x4 kShape_
+	unsigned int m_channel; // +0x0 the analog channel shaped
+	unsigned int m_kind; // +0x4 kShape_
 	union
 	{
-		float m_deadZone;           // +0x8
+		float m_deadZone; // +0x8
 		unsigned int m_deadZoneBits;
 	};
-	unsigned int m_otherChannel;    // +0xC the second axis of a round dead zone (Round / RoundNegate), else 0xFFFFFFFF
+	unsigned int m_otherChannel; // +0xC the second axis of a round dead zone (Round / RoundNegate), else 0xFFFFFFFF
 };

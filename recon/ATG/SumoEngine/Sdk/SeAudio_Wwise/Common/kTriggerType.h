@@ -1,6 +1,5 @@
 #pragma once
-// Hand-written. When an audio event definition plays its event (SeAudio_Wwise_Event_DefinitionNode
-// +0xFC, the "TriggerType" attribute). Names and values from g_SeAudio_TriggerTypeNames 0x00AF0010.
+// When an audio event definition plays its event (the "TriggerType" attribute of SeAudio_Wwise_Event_DefinitionNode).
 enum kTriggerType
 {
 	kTriggerType_None = 0,

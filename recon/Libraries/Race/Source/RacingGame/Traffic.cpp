@@ -1,33 +1,30 @@
 #include "GameEffectParticleSystem.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "GameEffectsManager.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
-
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Track.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/TrackManager.h"
 #include "Traffic.h"
-
 #include "Libraries/Race/Source/World.h"
 #include "RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "TrackHashes.h"
 #include "SeUtils/Common/SeSpline.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/GameManager.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -36,21 +33,21 @@
 #include "GameAudioManager.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-
+#include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_RingRace.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "CameoObject.h"
+#include "Race_GameType_RingRace.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SeInstanceParticleSystemNode;
 
@@ -135,10 +132,9 @@ float Traffic::GetTrackDistEX(float distance)
 	return fromStart;
 }
 
-// Blowing up: the node is marked exploded (0x20) and the timer starts (1 s, 1.5 s with the big
-// explosion effect 0x7F68A24C instead of the coloured one); the link to the paired vehicle is
-// broken; with the small explosion (0xD53E17AB) the particles are tinted by the kind (yellow for
-// 1, cyan for 2, green otherwise).
+// Blowing up: the node stops updating and the timer starts (1 s; 1.5 s on a spline car, which
+// plays the traffic collision effect instead); the link to the paired vehicle is broken; otherwise
+// the impact particles are tinted by the kind (yellow for weaver, cyan for blocker, green otherwise).
 void Traffic::Explode(unsigned int withEffect)
 {
 	TriggerPhantomInstanceNode* const node = m_node.Get();
@@ -189,7 +185,6 @@ void Traffic::Explode(unsigned int withEffect)
 
 // A traffic car starts empty: no nodes, no spline, standing at the origin, its nav object set up
 // for the racing line.
-
 Traffic::Traffic()
 {
 	m_sway = 0.0f;
@@ -209,7 +204,7 @@ Traffic::Traffic()
 	m_justSpawned = 0;
 	SlSimdMath::SlMat::Identity().Store(m_frame);
 	m_explodeTimer = 0.0f;
-	m_tracker.m_navObjectInfo.Setup(::eNavObjectType_Racer, 3.0f, 10.0f, 200.0f, 0x441, 50.0f);
+	m_tracker.m_navObjectInfo.Setup(eNavObjectType_Racer, 3.0f, 10.0f, 200.0f, 0x441, 50.0f);
 }
 
 // The nodes leave the graph and are let go, the ray leaves its collision world.
@@ -246,12 +241,12 @@ void Traffic::SpawnSpline(int model, float height, float speed, float along, SeI
 	identity.Store(m_frame);
 	m_frame.row[3] = position;
 	TriggerPhantomInstanceNode* const node = m_node.Get();
-	SlSimdMath::CopyMatrix(node->m_local, m_frame);
+	CopyMatrix(node->m_local, m_frame);
 	node->m_bLocalChanged = 1;
 	node->SignalDirty();
 	if (SeNodeBase::ms_SystemIsInEditMode != 0)
 	{
-		SlSimdMath::CopyMatrix(m_node.Get()->m_initialMatrix, m_node.Get()->m_local);
+		CopyMatrix(m_node.Get()->m_initialMatrix, m_node.Get()->m_local);
 	}
 	m_node.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 
@@ -305,7 +300,7 @@ void Traffic::SpawnSpline(int model, float height, float speed, float along, SeI
 	}
 	if (definition != 0)
 	{
-		m_model = SePtr<SeInstanceNode >(static_cast<SeInstanceNode*>(definition->Instance(0, m_node.Get(), 1).Get()));
+		m_model = SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(definition->Instance(0, m_node.Get(), 1).Get()));
 		if (m_model.Get() != 0)
 		{
 			SlMatrix4 transform;
@@ -324,22 +319,15 @@ void Traffic::SpawnSpline(int model, float height, float speed, float along, SeI
 			{
 				SlMatrix_RotateLocalY(kOutRunTurn, transform);
 			}
-			SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(m_model.Get())->m_local, transform);
-			static_cast<SeInstanceTransformNode*>(m_model.Get())->m_bLocalChanged = 1;
-			static_cast<SeInstanceTransformNode*>(m_model.Get())->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(m_model.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(m_model.Get())->m_local);
-			}
-			StartAnim(SePtr<SeInstanceEntityNode >(static_cast<SeInstanceEntityNode*>(m_model.Get())));
+			static_cast<SeInstanceTransformNode*>(m_model.Get())->SetLocalMatrix(transform);
+			StartAnim(SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(m_model.Get())));
 		}
 	}
 	m_active = 1;
 	m_enginePlaying = 0;
 }
 
-// 0x0073C740 (thiscall): switching a vehicle on or off (off breaks its link and stops the engine);
-// the node is shown accordingly
+// Switches a vehicle on or off (off breaks its link and stops the engine); the node is shown accordingly
 void Traffic::SetActive(unsigned int active)
 {
 	Traffic* const traffic = this;
@@ -364,8 +352,8 @@ void Traffic::SetActive(unsigned int active)
 	}
 }
 
-// UpdatePhantom: while exploding the car spins about its up axis (a full turn over the timer) and
-// the timer runs down 1.5 a second, the model node blinking six times a second (flag 2);
+// while exploding the car spins about its up axis (a full turn over the timer) and
+// the timer runs down 1.5 a second, the model node blinking six times a second;
 // when it runs out the car leaves the road and is shown unexploded. Otherwise a racer touching the
 // phantom blows it up: a racer hitting it (event 0xDDB7903D with the kind), or one running into it
 // (event 0x041469DD; it counts as passed and no longer flags the linked pair, which unlinks once no
@@ -416,7 +404,7 @@ void Traffic::UpdatePhantom(float dt)
 			}
 			else
 			{
-				const int racer = TriggerPhantomInstanceNode_GetFirstRacerIndexInMask(m_node.Get());
+				const int racer = m_node->GetCollidedRacer();
 				RaceHandler::RaceEventInterface(racer, 0x041469DD, 0, 0);
 				const unsigned int bit = 1u << racer;
 				m_passedMask |= bit;
@@ -433,12 +421,12 @@ void Traffic::UpdatePhantom(float dt)
 			}
 		}
 		TriggerPhantomInstanceNode* const node = m_node.Get();
-		SlSimdMath::CopyMatrix(node->m_local, m_frame);
+		CopyMatrix(node->m_local, m_frame);
 		node->m_bLocalChanged = 1;
 		node->SignalDirty();
 		if (SeNodeBase::ms_SystemIsInEditMode != 0)
 		{
-			SlSimdMath::CopyMatrix(m_node.Get()->m_initialMatrix, m_node.Get()->m_local);
+			CopyMatrix(m_node.Get()->m_initialMatrix, m_node.Get()->m_local);
 		}
 	}
 	m_pEngine->UpdatePosition(1);
@@ -447,15 +435,14 @@ void Traffic::UpdatePhantom(float dt)
 void Traffic::Init(unsigned int definitionHash, unsigned int visible)
 {
 	const SePtr<SeDefinitionNode> definition(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->FindDefinition(definitionHash).Get());
-	SePtr<TriggerPhantomInstanceNode>& node = m_node;
 	if (definition.Get() != 0)
 	{
-		node = SePtr<TriggerPhantomInstanceNode>(static_cast<TriggerPhantomInstanceNode*>(definition->Instance(0, 0, 0).Get()));
-		if (node.Get() != 0)
+		m_node = SePtr<TriggerPhantomInstanceNode>(static_cast<TriggerPhantomInstanceNode*>(definition->Instance(0, 0, 0).Get()));
+		if (m_node.Get() != 0)
 		{
-			const SePtr<SeGraphNode> child(node.Get());
+			const SePtr<SeGraphNode> child(m_node.Get());
 			static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->AddChildTail(child);
-			TriggerPhantomInstanceNode* const self = node.Get();
+			TriggerPhantomInstanceNode* const self = m_node.Get();
 			if (visible == 0)
 			{
 				self->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
@@ -474,7 +461,7 @@ void Traffic::Init(unsigned int definitionHash, unsigned int visible)
 		event->m_environmental = 1;
 		event->m_simultaneousPlay = 1;
 		sound = static_cast<SeAudio_Wwise_Event_InstanceNode*>(
-			static_cast<SeDefinitionNode*>(event)->Instance(0, node.Get(), 1).Get());
+			static_cast<SeDefinitionNode*>(event)->Instance(0, m_node.Get(), 1).Get());
 		static_cast<SeNodeBase*>(sound)->OnUpdate();
 		if (RaceHandler::m_pWorld != 0)
 		{
@@ -486,7 +473,7 @@ void Traffic::Init(unsigned int definitionHash, unsigned int visible)
 void Traffic::UpdateSpline(float dt, unsigned int snapToGround)
 {
 	TriggerPhantomInstanceNode* const node = m_node.Get();
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		if (m_justSpawned != 0)
 		{
@@ -571,8 +558,8 @@ void Traffic::ResetVisibility()
 
 // A vehicle that drives the racing lines (the overtake game mode's traffic): its old model goes,
 // the civilian car, taxi or police car is made in its place (a quarter unit up), and it starts at
-// the lead racer (or at the vehicle it follows) on a random safe racing line of kind 0x10, away
-// from kinds 0xA8 (then only 0x80, then any line), the given distance down the line in its middle.
+// the lead racer (or at the vehicle it follows) on a random safe car racing line (first avoiding
+// planes, boats and disabled lines, then only disabled ones, then any line), the given distance down the line in its middle.
 // Its lap is the leader's, one more when it starts behind the leader; the taxi sways from the
 // given phase; it is active, shown, quiet and waits 5 to 15 seconds.
 void Traffic::Spawn(int model, float height, float speed, float ahead, Traffic* follow, float rate, int wave)
@@ -596,18 +583,18 @@ void Traffic::Spawn(int model, float height, float speed, float ahead, Traffic* 
 	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(names[model]).Get();
 	if (definition != 0)
 	{
-		m_model = SePtr<SeInstanceNode >(static_cast<SeInstanceNode*>(definition->Instance(0, m_node.Get(), 1).Get()));
+		m_model = SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(definition->Instance(0, m_node.Get(), 1).Get()));
 		if (m_model.Get() != 0)
 		{
 			SlMatrix4 transform;
 			SlMat::Identity().Store(transform);
 			SlVec(0.0f, 0.25f, 0.0f, 1.0f).Store(transform.row[3]);
-			SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(m_model.Get())->m_local, transform);
+			CopyMatrix(static_cast<SeInstanceTransformNode*>(m_model.Get())->m_local, transform);
 			static_cast<SeInstanceTransformNode*>(m_model.Get())->m_bLocalChanged = 1;
 			static_cast<SeInstanceTransformNode*>(m_model.Get())->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(static_cast<SeInstanceTransformNode*>(m_model.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(m_model.Get())->m_local);
+				CopyMatrix(static_cast<SeInstanceTransformNode*>(m_model.Get())->m_initialMatrix, static_cast<SeInstanceTransformNode*>(m_model.Get())->m_local);
 			}
 		}
 	}
@@ -633,7 +620,8 @@ void Traffic::Spawn(int model, float height, float speed, float ahead, Traffic* 
 	FindRacingLineParams params;
 	params.m_position = start;
 	params.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat | Siff::NavData::NavRacingLine::eLineFlag_Disabled;
-	params.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat | Siff::NavData::NavRacingLine::eLineFlag_Disabled;
+	params.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Boat |
+		Siff::NavData::NavRacingLine::eLineFlag_Disabled;
 	m_flaggedMask = (1 << RaceHandler::m_iNumActiveRacers) - 1;
 	params.m_lineMask = Siff::NavData::NavRacingLine::eLineFlag_Car;
 	params.m_lineMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Car;
@@ -690,9 +678,8 @@ void Traffic::Update(float dt)
 	NavRacingLineTracker* const tracker = &m_tracker;
 	const float before = GetTrackDistEX(tracker->GetTrackDist());
 	const SlSimdMath::SlVec oldPosition(m_frame.row[3]);
-	const SlSimdMath::SlVector4& here = m_tracker.m_location.m_position;
 	SlSimdMath::SlVector4 at;
-	at = here;
+	at = m_tracker.m_location.m_position;
 	const SlSimdMath::SlVec oldDirection(m_frame.row[2]);
 	const SlSimdMath::SlVec oldUp(m_frame.row[1]);
 	NavRacingLineLocation location;
@@ -701,7 +688,8 @@ void Traffic::Update(float dt)
 	SlSimdMath::SlVector4 up;
 	{
 		const float step = m_speed * dt;
-		const SlSimdMath::SlVec dir = SlSimdMath::Normalise3(SlSimdMath::SetW(SlSimdMath::SlVec(location.GetPointOnCrossSection(0.5f, 0)), SlSimdMath::SlVec(SlSimdMath::cOne)) - SlSimdMath::SlVec(at));
+		const SlSimdMath::SlVec dir = SlSimdMath::Normalise3(SlSimdMath::SetW(SlSimdMath::SlVec(location.GetPointOnCrossSection(0.5f, 0)),
+			SlSimdMath::SlVec(SlSimdMath::cOne)) - SlSimdMath::SlVec(at));
 		(SlSimdMath::SlVec::Splat(step) * dir + SlSimdMath::SlVec(at)).Store(at);
 		tracker->UpdatePosition(at, 0);
 	}
@@ -785,7 +773,7 @@ void Traffic::Update(float dt)
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* const racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & 0x4000000) != 0)
+		if ((racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0)
 		{
 			continue;
 		}
@@ -815,7 +803,7 @@ void Traffic::Update(float dt)
 			point = racer->GetPhysPosition();
 			SlSimdMath::SlVector4 gap;
 			(SlSimdMath::SlVec(TemporaryMathHelpers::GetClosestPointOnLineSegment(point, a, b)) - SlSimdMath::SlVec(point)).Store(gap);
-			const SlSimdMath::SlMatrix4& frame = racer->GetEntity(::eVehicleType_Current)->m_world;
+			const SlSimdMath::SlMatrix4& frame = racer->GetEntity(eVehicleType_Current)->m_world;
 			// the gap in the vehicle's frame, its height counted at a twentieth
 			SlSimdMath::TransformNormal(SlSimdMath::SlVec(gap), SlSimdMath::Inverse(SlSimdMath::SlMat(frame))).Store(gap);
 			gap.Y() *= 0.05f;
@@ -849,7 +837,7 @@ void Traffic::Update(float dt)
 	do
 	{
 		racer = RaceHandler::GetCar(RaceHandler::m_pRacePositions[last].m_racer);
-	} while ((racer->m_statusController.m_activeStatusMask & 0x4000000) != 0 && --last >= 0);
+	} while ((racer->m_statusController.m_activeStatusMask & status_Eliminated) != 0 && --last >= 0);
 	if (m_link <= 0 && m_pLinked != 0)
 	{
 		return;

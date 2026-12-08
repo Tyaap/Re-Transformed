@@ -1,20 +1,19 @@
 #include "NetCompressedVector.h"
 #include "RacerCompressedPosition.h"
-#include <new>
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include <math.h>
-#include <stdio.h>
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
+#include "NetworkLogFileEvent.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
+#include <stdio.h>
 
 void RacerCompressedPosition::Initialise()
 {
@@ -22,18 +21,18 @@ void RacerCompressedPosition::Initialise()
 	m_relative = 0;
 }
 
-int RacerCompressedPosition::ms_trackSetup;                                 // 0x00C40080
-int RacerCompressedPosition::ms_allowRelative;                              // 0x00C4007C
+int RacerCompressedPosition::ms_trackSetup;  // 0x00C40080
+int RacerCompressedPosition::ms_allowRelative;  // 0x00C4007C
 // the box absolute positions are sent in: the default box (a point at the origin) until OnTrackSetup
-__declspec(align(16)) SlAABB_CE RacerCompressedPosition::ms_absoluteBox;                       // 0x00C400D0
-unsigned int RacerCompressedPosition::ms_absoluteBitsZ;                     // 0x00C40070
-unsigned int RacerCompressedPosition::ms_absoluteBitsY;                     // 0x00C40074
-unsigned int RacerCompressedPosition::ms_absoluteBitsX;                     // 0x00C40078
+__declspec(align(16)) SlAABB_CE RacerCompressedPosition::ms_absoluteBox;  // 0x00C400D0
+unsigned int RacerCompressedPosition::ms_absoluteBitsZ;  // 0x00C40070
+unsigned int RacerCompressedPosition::ms_absoluteBitsY;  // 0x00C40074
+unsigned int RacerCompressedPosition::ms_absoluteBitsX;  // 0x00C40078
 
 namespace
 {
-	const unsigned int kWaypointBits = 0xB;
-	const unsigned int kMaxWaypoint = 0x7FF;
+	const unsigned int kWaypointBits = 11;
+	const unsigned int kMaxWaypoint = 2047;
 	const float kRelativeRange = 50.0f;
 }
 
@@ -63,13 +62,12 @@ int RacerCompressedPosition::GetPacketSize() const
 }
 
 RacerCompressedPosition::RacerCompressedPosition(unsigned int relativeAllowed)
-	: m_relativeAllowed(relativeAllowed), m_relative(0), m_relativeVector(-kRelativeRange, kRelativeRange, 0xD)
+	: m_relativeAllowed(relativeAllowed), m_relative(0), m_relativeVector(-kRelativeRange, kRelativeRange, 13)
 {
 	m_relativeVector.Initialise();
 	m_relative = 0;
 }
 
-// the destructor (the deleting one, and the body): both packed vectors go
 RacerCompressedPosition::~RacerCompressedPosition()
 {
 }
@@ -183,7 +181,7 @@ void RacerCompressedPosition::OnTrackSetup(Track* track)
 {
 	const float kDefaultHalfExtent = 1000.0f;
 	const float kMargin = 400.0f;
-	const unsigned int kRelativeBits = 0x32;
+	const unsigned int kRelativeBits = 50;
 	const float kPrecision = 0.015f;
 
 	SlSimdMath::SlVector4 centre = SlSimdMath::SlVec(g_SlVector4_Zero);
@@ -199,17 +197,17 @@ void RacerCompressedPosition::OnTrackSetup(Track* track)
 	else if (SeLocatorManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
 		const SeManagerBase* const manager = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
-		Se_TPointerArray<SeManagedNode > found;
-		char tag[0x100];
+		Se_TPointerArray<SeManagedNode> found;
+		char tag[256];
 		sprintf_s(tag, sizeof(tag), "BottomLeft");
 		if (manager->FindInstancesByTag(tag, found) != 0)
 		{
-			const SePtr<SeInstanceTransformNode > bottomLeft(static_cast<SeInstanceTransformNode*>(found[0]));
+			const SePtr<SeInstanceTransformNode> bottomLeft(static_cast<SeInstanceTransformNode*>(found[0]));
 			sprintf_s(tag, sizeof(tag), "TopRight");
 			if (manager->FindInstancesByTag(tag, found) != 0)
 			{
 				const SlSimdMath::SlVector4 cornerA = SlSimdMath::SlVec(bottomLeft->m_world.row[3]);
-				const SePtr<SeInstanceTransformNode > topRight(static_cast<SeInstanceTransformNode*>(found[0]));
+				const SePtr<SeInstanceTransformNode> topRight(static_cast<SeInstanceTransformNode*>(found[0]));
 				const SlSimdMath::SlVector4 cornerB = SlSimdMath::SlVec(topRight->m_world.row[3]);
 				// the corners in plan, any way round; the height is not bounded by them
 				SlSimdMath::SlVector4 lo = SlSimdMath::SlVec(g_SlVector4_Zero);

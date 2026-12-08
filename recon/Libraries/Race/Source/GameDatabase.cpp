@@ -1,64 +1,44 @@
 #include "WTEventInfo.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "CharacterAnimationData.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "Libraries/Race/Source/AIProfile.h"
-#include "Libraries/Race/Source/AudioStates.h"
-
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "AIProfile.h"
+#include "AudioStates.h"
 #include "AnimationManager.h"
-
 #include "SlPhysics/Common/Boat/BoatSetup.h"
-
 #include "SlPhysics/Common/Car/SlCarSetup.h"
-
 #include "CharacterXPInfo.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
-
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
-
 #include "Libraries/Race/Source/RacingGame/GameCameraChase.h"
 #include "Libraries/Race/Source/RacingGame/eDriveMode.h"
-
 #include "GameInfo.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "GameState_ShowCountdown.h"
-
 #include "PositionXPInfo.h"
-
-#include "Libraries/Race/Source/GameConfig.h"
-
+#include "GameConfig.h"
 #include "RacerParams.h"
-
 #include "ResourceList.h"
 #include "ResourceManager.h"
-
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneSetup.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
-
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlPhysics/Common/SlXMLFileLoader.h"
-
 #include "VehicleAudioInfo.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "GameDatabaseRecords.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
-#include <new>
-#include <stdio.h>
-#include <string.h>
-#include <vector>
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "RacerPhysicsOverrides.h"
-
 #include "HUDSetup.h"
-#include "Libraries/Race/Source/BoostSetup.h"
+#include "BoostSetup.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
 #include "WeaponManager.h"
@@ -72,31 +52,30 @@
 #include "SlFile/Common/SlFileDevice.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/WeaponFxDatabase.h"
+#include "WeaponFxDatabase.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
-#include "Libraries/Race/Source/BoostService.h"
-#include <float.h>
+#include "BoostService.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
+#include <vector>
+#include <float.h>
 
-class half;
-
-// The game's static data base, filled from the spreadsheets ("ExcelData" workbooks) at start up: tracks,
-// racers, events, game modes, XP tables, audio tables and so on. Each table is an array of fixed size
-// records whose first word is the hash of the row's name; the Get* functions are linear searches by that
-// hash. The Setup*Data functions that take a column fill one record from one spreadsheet column (the
-// function map files them under GameDatabase although "this" is the record).
-// Record sizes: track 0x164, racer 0x360, event 0xB4, game 0x68, racer mods 0x20, position XP 8, weapon
-// audio 0x54, rumble 0x58, vehicle audio 0x20C, character VO 0x78, All-Star weapon audio 0x60, reaction
-// animations 0x43C, engine config 0xEC.
-// Names of statics without a matched symbol are descriptive. The record fillers are members of their
+// The game's static data base, filled from the spreadsheets ("ExcelData" workbooks) at start up: tracks, racers,
+// events, game modes, XP tables, audio tables and so on. Each table is an array of fixed size records whose first
+// word is the hash of the row's name; the Get* functions are linear searches by that hash. The Setup*Data functions
+// that take a column fill one record from one spreadsheet column. Record sizes: track 0x164, racer 0x360, event 0xB4,
+// game 0x68, racer mods 0x20, position XP 8, weapon audio 0x54, rumble 0x58, vehicle audio 0x20C, character VO 0x78,
+// All-Star weapon audio 0x60, reaction animations 0x43C, engine config 0xEC. The record fillers are members of their
 // record classes here (BonusXPInfo, GameCompleteInfo, RacerModsInfo, GPInfo::PopulateEvent,
-// WTChapterInfo::PopulateNode, AllStarWeaponAudioInfo, RumbleInfo, CharacterVOInfo). Assumed: those
-// record class and member names (from the column names), GPEventInfo::m_loadCleared (a byte only cleared
-// on load). A string cell is read with Column::GetInt, which returns the cell's pointer.
-// SetupWorldTourChapterData reads "IntCriteria1" five times.
+// WTChapterInfo::PopulateNode, AllStarWeaponAudioInfo, RumbleInfo, CharacterVOInfo). Guessed: those record class and
+// member names (from the column names), GPEventInfo::m_loadCleared (a byte only cleared on load). A string cell is
+// read with Column::GetInt, which returns the cell's pointer. SetupWorldTourChapterData reads "IntCriteria1" five
+// times.
 
-extern const char* g_WeaponAudioTypeNames[0x2F] = {
+extern const char* g_WeaponAudioTypeNames[47] = {
 	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
 	"kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN",
 	"kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET", "kWPN_NON_HOMING_ROCKET_ALT", "kWPN_ARENA_NON_HOMING_ROCKET",
@@ -109,7 +88,7 @@ extern const char* g_WeaponAudioTypeNames[0x2F] = {
 	"KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT",
 	"kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET",
 	"kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE"
-};          // 0x00B69C68  "kWPN_ROCKET" ...
+};  // 0x00B69C68  "kWPN_ROCKET" ...
 
 extern const char* g_AllStarWeaponAudioEvents[20] = {
 	"kPlay_Appear", "kStop_Appear", "kPlay_ActiveLoop", "kStop_ActiveLoop",
@@ -117,101 +96,100 @@ extern const char* g_AllStarWeaponAudioEvents[20] = {
 	"kPlay_Extra_1", "kStop_Extra_1", "kPlay_Extra_2", "kStop_Extra_2",
 	"kPlay_Extra_3", "kStop_Extra_3", "kPlay_Extra_4", "kStop_Extra_4",
 	"kPlay_WiiUWC_1", "kStop_WiiUWC_1", "kPlay_WiiUWC_2", "kStop_WiiUWC_2"
-};          // 0x00B69DE8  "kPlay_Appear" ...
+};  // 0x00B69DE8  "kPlay_Appear" ...
 extern const char* g_GameDatabase_racerXmlFiles[5] = {
 	"GameData\\cars.zml", "GameData\\boats.zml", "GameData\\planes.zml", "GameData\\HoverPlane.zml",
 	"GameData\\cameras.zml"
-};        // 0x00B69EA8 cars, boats, planes, HoverPlane, cameras
+};  // 0x00B69EA8 cars, boats, planes, HoverPlane, cameras
 extern const char* g_GameDatabase_racerParamsFile = "GameData\\RacerParams.zml"; // 0x00B69EBC "GameData\\RacerParams.zml"
 unsigned char g_GameDatabase_zatKey[16] = { 255, 18, 52, 86, 120, 154, 188, 222, 187, 172, 157, 142, 127, 96, 81, 66 }; // 0x00B69EC0
 
-TrackInfo* GameDatabase::m_pTrackData;                                          // 0x00BD026C
-unsigned int GameDatabase::m_uNumTracks;                                    // 0x00BD0358
-RacerInfo* GameDatabase::m_pRacerInfo;                                          // 0x00BD0268
-unsigned int GameDatabase::m_uNumRacers;                                    // 0x00BD0318
-EventInfo* GameDatabase::m_pEventData;                                        // 0x00BD0270
-unsigned int GameDatabase::m_uNumEvents;                                    // 0x00BD035C
-GameInfo* GameDatabase::m_pGameData;                                           // 0x00BD0174
-unsigned int GameDatabase::m_uNumGames;                                     // 0x00BD0360
-RacerModsInfo* GameDatabase::m_pRacerModsInfo;                            // 0x00BD0170
-unsigned int GameDatabase::m_uNumRacerMods;                                 // 0x00BD031C
-PositionXPInfo* GameDatabase::m_pPositionXPInfo;                          // 0x00BD016C
-unsigned int GameDatabase::m_uNumPositionXPs;                                // 0x00BD0324
-GameCompleteInfo* GameDatabase::m_pGameCompleteInfo;                      // 0x00BD0160
-CharacterXPInfo* GameDatabase::m_pCharacterXPInfo;                        // 0x00BD0164
-BonusXPInfo* GameDatabase::m_pBonusXPInfo;                                // 0x00BD0168
+TrackInfo* GameDatabase::m_pTrackData;  // 0x00BD026C
+unsigned int GameDatabase::m_uNumTracks;  // 0x00BD0358
+RacerInfo* GameDatabase::m_pRacerInfo;  // 0x00BD0268
+unsigned int GameDatabase::m_uNumRacers;  // 0x00BD0318
+EventInfo* GameDatabase::m_pEventData;  // 0x00BD0270
+unsigned int GameDatabase::m_uNumEvents;  // 0x00BD035C
+GameInfo* GameDatabase::m_pGameData;  // 0x00BD0174
+unsigned int GameDatabase::m_uNumGames;  // 0x00BD0360
+RacerModsInfo* GameDatabase::m_pRacerModsInfo;  // 0x00BD0170
+unsigned int GameDatabase::m_uNumRacerMods;  // 0x00BD031C
+PositionXPInfo* GameDatabase::m_pPositionXPInfo;  // 0x00BD016C
+unsigned int GameDatabase::m_uNumPositionXPs;  // 0x00BD0324
+GameCompleteInfo* GameDatabase::m_pGameCompleteInfo;  // 0x00BD0160
+CharacterXPInfo* GameDatabase::m_pCharacterXPInfo;  // 0x00BD0164
+BonusXPInfo* GameDatabase::m_pBonusXPInfo;  // 0x00BD0168
 
-ExcelData GameDatabase::m_AIProfileExcelData;                    // 0x00BD03D0
-ExcelData GameDatabase::m_RacerExcelData;                        // 0x00BD03E0
-ExcelData GameDatabase::m_RacerModsExcelData;                     // 0x00BD03F0
-ExcelData GameDatabase::m_PositionXPExcelData;                    // 0x00BD0400
-ExcelData GameDatabase::m_GameCompleteExcelData;                  // 0x00BD0410
-ExcelData GameDatabase::m_GPExcelData[12];                         // 0x00BD0420 (each constructed at start-up)
-ExcelData GameDatabase::m_WTChapterExcelData[8];                   // 0x00BD04E0 (each constructed at start-up)
+ExcelData GameDatabase::m_AIProfileExcelData;  // 0x00BD03D0
+ExcelData GameDatabase::m_RacerExcelData;  // 0x00BD03E0
+ExcelData GameDatabase::m_RacerModsExcelData;  // 0x00BD03F0
+ExcelData GameDatabase::m_PositionXPExcelData;  // 0x00BD0400
+ExcelData GameDatabase::m_GameCompleteExcelData;  // 0x00BD0410
+ExcelData GameDatabase::m_GPExcelData[12];  // 0x00BD0420 (each constructed at start-up)
+ExcelData GameDatabase::m_WTChapterExcelData[8];  // 0x00BD04E0 (each constructed at start-up)
 
-unsigned int GameDatabase::m_uNumWTChapters;                                // 0x00BD032C
-unsigned int GameDatabase::m_uNumGPS;                                       // 0x00BD0330
-void* GameDatabase::m_pRacerDatFile;                                            // 0x00BD027C (Racers.zat)
-void* GameDatabase::m_pRacerModsDatFile;                                         // 0x00BD0280
-void* GameDatabase::m_pPositionXPDatFile;                                        // 0x00BD0284
-void* GameDatabase::m_pGameCompleteDatFile;                                      // 0x00BD0288
-void* GameDatabase::m_pWTChapterDatFile[8];                        // 0x00BD01B8
-void* GameDatabase::m_pGPDatFile[12];                              // 0x00BD0188
-void* GameDatabase::m_pWTEventsDatFile;                                          // 0x00BD0184
-void* GameDatabase::m_pPPEventsDatFile;                                          // 0x00BD0180
-void* GameDatabase::m_pOPEventsDatFile;                                          // 0x00BD017C
-void* GameDatabase::m_pFruitMachineAwardsDatFile;                                // 0x00BD0178
-void* GameDatabase::m_VersusGameModeSetupFile;                                      // 0x00BD02E4
-void* GameDatabase::m_pStickersDatFile;                                          // 0x00BD02B4
-void* GameDatabase::m_pTutorialDatFile;                                          // 0x00BD02B8
-void* GameDatabase::m_pAudioDatFile;                                             // 0x00BD028C
-void* GameDatabase::m_pAnnouncerDatFile;                                         // 0x00BD0290
-void* GameDatabase::m_pTrackDatFile;                                            // 0x00BD0294
-void* GameDatabase::m_pModesDatFile;                                         // 0x00BD0298
-void* GameDatabase::m_pGoldenAxeDatFile;                                   // 0x00BD02A0
-void* GameDatabase::m_pAnimParamsDataFile;                                         // 0x00BD02AC
-void* GameDatabase::m_pAIProfileDatFile;                                        // 0x00BD0278
-void* GameDatabase::m_pPodAllocFile;                               // 0x00BD02B0 (WeaponPodAllocation.zat)
-void* GameDatabase::m_pFrontendDataFile;                                           // 0x00BD02D4
-void* GameDatabase::m_pWeaponXMLFile;                                      // 0x00BD02A4
-void* GameDatabase::m_pWeaponEffectXMLFile;                                      // 0x00BD02A8
-void* GameDatabase::m_pEffectXmlFile;                                      // 0x00BD02BC
-void* GameDatabase::m_pScoringSystemFile;                                      // 0x00BD02CC
-void* GameDatabase::m_boostSetupFile;                                         // 0x00BD02E8
-void* GameDatabase::m_GameModesSetupFile;                                      // 0x00BD02DC
-void* GameDatabase::m_HUDSetupFile;                                           // 0x00BD02F0
-void* GameDatabase::m_WeaponPodSetupFile;                                          // 0x00BD02F8
-void* GameDatabase::m_WeaponPodManagerSetupFile;                                   // 0x00BD0300
-void* GameDatabase::m_RacerSlowdownSetupFile;                                      // 0x00BD0308
-void* GameDatabase::m_VehicleScalingSetupFile;                                     // 0x00BD0310
-ExcelData GameDatabase::m_WTEventsExcelData;                      // 0x00BD0560
-ExcelData GameDatabase::m_PPEventsExcelData;                      // 0x00BD0570
-ExcelData GameDatabase::m_OPEventsExcelData;                      // 0x00BD0580
-ExcelData GameDatabase::m_FruitMachineAwardsExcelData;            // 0x00BD0590
-ExcelData GameDatabase::m_AudioDatExcelData;                         // 0x00BD05A0
-ExcelData GameDatabase::m_TrackExcelData;                         // 0x00BD05B0
-ExcelData GameDatabase::m_ModesExcelData;                          // 0x00BD05C0
-ExcelData GameDatabase::m_PursuitExcelData;                      // 0x00BD05D0
-ExcelData GameDatabase::m_GoldenAxeExcelData;                     // 0x00BD05E0
-ExcelData GameDatabase::m_TutorialExcelData;                      // 0x00BD05F0
-ExcelData GameDatabase::m_AnnouncerExcelData;                     // 0x00BD0600
-ExcelData GameDatabase::m_PodAllocationExcelData;           // 0x00BD0610
-ExcelData GameDatabase::m_AnimParamsExcelData;                     // 0x00BD0620
-ExcelData GameDatabase::m_StickersExcelData;                      // 0x00BD0630
-ExcelData GameDatabase::m_VersusExcelData;                        // 0x00BD0640
+unsigned int GameDatabase::m_uNumWTChapters;  // 0x00BD032C
+unsigned int GameDatabase::m_uNumGPS;  // 0x00BD0330
+void* GameDatabase::m_pRacerDatFile;  // 0x00BD027C (Racers.zat)
+void* GameDatabase::m_pRacerModsDatFile;  // 0x00BD0280
+void* GameDatabase::m_pPositionXPDatFile;  // 0x00BD0284
+void* GameDatabase::m_pGameCompleteDatFile;  // 0x00BD0288
+void* GameDatabase::m_pWTChapterDatFile[8];  // 0x00BD01B8
+void* GameDatabase::m_pGPDatFile[12];  // 0x00BD0188
+void* GameDatabase::m_pWTEventsDatFile;  // 0x00BD0184
+void* GameDatabase::m_pPPEventsDatFile;  // 0x00BD0180
+void* GameDatabase::m_pOPEventsDatFile;  // 0x00BD017C
+void* GameDatabase::m_pFruitMachineAwardsDatFile;  // 0x00BD0178
+void* GameDatabase::m_VersusGameModeSetupFile;  // 0x00BD02E4
+void* GameDatabase::m_pStickersDatFile;  // 0x00BD02B4
+void* GameDatabase::m_pTutorialDatFile;  // 0x00BD02B8
+void* GameDatabase::m_pAudioDatFile;  // 0x00BD028C
+void* GameDatabase::m_pAnnouncerDatFile;  // 0x00BD0290
+void* GameDatabase::m_pTrackDatFile;  // 0x00BD0294
+void* GameDatabase::m_pModesDatFile;  // 0x00BD0298
+void* GameDatabase::m_pGoldenAxeDatFile;  // 0x00BD02A0
+void* GameDatabase::m_pAnimParamsDataFile;  // 0x00BD02AC
+void* GameDatabase::m_pAIProfileDatFile;  // 0x00BD0278
+void* GameDatabase::m_pPodAllocFile;  // 0x00BD02B0 (WeaponPodAllocation.zat)
+void* GameDatabase::m_pFrontendDataFile;  // 0x00BD02D4
+void* GameDatabase::m_pWeaponXMLFile;  // 0x00BD02A4
+void* GameDatabase::m_pWeaponEffectXMLFile;  // 0x00BD02A8
+void* GameDatabase::m_pEffectXmlFile;  // 0x00BD02BC
+void* GameDatabase::m_pScoringSystemFile;  // 0x00BD02CC
+void* GameDatabase::m_boostSetupFile;  // 0x00BD02E8
+void* GameDatabase::m_GameModesSetupFile;  // 0x00BD02DC
+void* GameDatabase::m_HUDSetupFile;  // 0x00BD02F0
+void* GameDatabase::m_WeaponPodSetupFile;  // 0x00BD02F8
+void* GameDatabase::m_WeaponPodManagerSetupFile;  // 0x00BD0300
+void* GameDatabase::m_RacerSlowdownSetupFile;  // 0x00BD0308
+void* GameDatabase::m_VehicleScalingSetupFile;  // 0x00BD0310
+ExcelData GameDatabase::m_WTEventsExcelData;  // 0x00BD0560
+ExcelData GameDatabase::m_PPEventsExcelData;  // 0x00BD0570
+ExcelData GameDatabase::m_OPEventsExcelData;  // 0x00BD0580
+ExcelData GameDatabase::m_FruitMachineAwardsExcelData;  // 0x00BD0590
+ExcelData GameDatabase::m_AudioDatExcelData;  // 0x00BD05A0
+ExcelData GameDatabase::m_TrackExcelData;  // 0x00BD05B0
+ExcelData GameDatabase::m_ModesExcelData;  // 0x00BD05C0
+ExcelData GameDatabase::m_PursuitExcelData;  // 0x00BD05D0
+ExcelData GameDatabase::m_GoldenAxeExcelData;  // 0x00BD05E0
+ExcelData GameDatabase::m_TutorialExcelData;  // 0x00BD05F0
+ExcelData GameDatabase::m_AnnouncerExcelData;  // 0x00BD0600
+ExcelData GameDatabase::m_PodAllocationExcelData;  // 0x00BD0610
+ExcelData GameDatabase::m_AnimParamsExcelData;  // 0x00BD0620
+ExcelData GameDatabase::m_StickersExcelData;  // 0x00BD0630
+ExcelData GameDatabase::m_VersusExcelData;  // 0x00BD0640
 // Small look-ups. A name is a valid XML name when every character is a letter (from 'A' to 'z'), a digit,
 // '-', '_' or '.'. The events are found by the hash of their name (0xB4 bytes each), the groups (16 bytes
 // each, in GameDatabase::m_GroupData) and the announcer lines (0x1C bytes each) by their first word; the
 // all-star weapon audio entries are 0x60 bytes.
-std::vector<DatabaseGroup> GameDatabase::m_GroupData;                  // 0x00BD0650
-// the audio tables (std::vector statics; their zeroed storage is in .bss, so the dynamic
-// initializers only register the destructors)
-std::vector<VehicleAudioInfo> GameDatabase::m_VehicleAudioData;          // 0x00BD0660
-std::vector<WeaponAudioInfo> GameDatabase::m_WeaponAudioData;            // 0x00BD0670
+std::vector<DatabaseGroup> GameDatabase::m_GroupData;  // 0x00BD0650
+// the audio tables
+std::vector<VehicleAudioInfo> GameDatabase::m_VehicleAudioData;  // 0x00BD0660
+std::vector<WeaponAudioInfo> GameDatabase::m_WeaponAudioData;  // 0x00BD0670
 std::vector<AllStarWeaponAudioInfo> GameDatabase::m_AllStarWeaponAudio;  // 0x00BD0680
-std::vector<RumbleInfo> GameDatabase::m_RumbleData;                      // 0x00BD0690
-std::vector<AudioEngCfgInfo> GameDatabase::m_AudioEngCfgData;            // 0x00BD06A0
-std::vector<CharacterVOInfo> GameDatabase::m_CharacterVOData;            // 0x00BD06B0
+std::vector<RumbleInfo> GameDatabase::m_RumbleData;  // 0x00BD0690
+std::vector<AudioEngCfgInfo> GameDatabase::m_AudioEngCfgData;  // 0x00BD06A0
+std::vector<CharacterVOInfo> GameDatabase::m_CharacterVOData;  // 0x00BD06B0
 WeaponFx::WeaponFxDatabase* GameDatabase::m_weaponFxDatabase;  // 0x00BD0380
 std::vector<CharacterReactionAnims> GameDatabase::m_CharacterReactAnims; // 0x00BD06C0
 
@@ -252,82 +230,81 @@ namespace
 	}
 }
 
-std::vector<AnnouncerShout> GameDatabase::m_AnnouncerDatabase;         // 0x00BD06D0
+std::vector<AnnouncerShout> GameDatabase::m_AnnouncerDatabase;  // 0x00BD06D0
 
 // The audio tables kept in std::vectors (the begin / end pairs above are their first two words):
 // each loader allocates a temporary array of records, fills one per spreadsheet column, appends
 // it to the vector (push_back, with its reallocation) and frees the array.
 
-// Record populates of the smaller sheets (each fills the record ECX points at from one column)
-// and their loaders.
-StickerInfo* GameDatabase::m_pStickerInfo;                                        // 0x00BD01D8
-unsigned int GameDatabase::m_uNumStickers;                                  // 0x00BD0320
-unsigned int GameDatabase::m_uNumCharacterXPs;                              // 0x00BD0328
-unsigned int GameDatabase::m_uNumOPRaceEvents;                              // 0x00BD033C
-unsigned int GameDatabase::m_uNumOPSingleRaceEventsNonMirrored;             // 0x00BD0340
-unsigned int GameDatabase::m_uNumOPArenaEvents;                             // 0x00BD0344
-unsigned int GameDatabase::m_uNumOPLuckyEvents;                             // 0x00BD0348
-unsigned int GameDatabase::m_uNumOPLuckySingleRaceNonMirrored;              // 0x00BD034C
-PPEventInfo* GameDatabase::m_pOPRaceEventsInfo;                                       // 0x00BD01EC
-PPEventInfo* GameDatabase::m_pOPArenaEventsInfo;                                      // 0x00BD01E8
-PPEventInfo* GameDatabase::m_pOPLuckyEventsInfo;                                      // 0x00BD01E4
-unsigned int GameDatabase::m_uNumFruitMachineChallenges;                    // 0x00BD0354
-FruitMachineChallengeInfo* GameDatabase::m_pFruitMachineChallengesInfo;                         // 0x00BD01DC
-GPInfo* GameDatabase::m_pGPInfo[12];                        // 0x00BD0218
+// Record populates of the smaller sheets and their loaders.
+StickerInfo* GameDatabase::m_pStickerInfo;  // 0x00BD01D8
+unsigned int GameDatabase::m_uNumStickers;  // 0x00BD0320
+unsigned int GameDatabase::m_uNumCharacterXPs;  // 0x00BD0328
+unsigned int GameDatabase::m_uNumOPRaceEvents;  // 0x00BD033C
+unsigned int GameDatabase::m_uNumOPSingleRaceEventsNonMirrored;  // 0x00BD0340
+unsigned int GameDatabase::m_uNumOPArenaEvents;  // 0x00BD0344
+unsigned int GameDatabase::m_uNumOPLuckyEvents;  // 0x00BD0348
+unsigned int GameDatabase::m_uNumOPLuckySingleRaceNonMirrored;  // 0x00BD034C
+PPEventInfo* GameDatabase::m_pOPRaceEventsInfo;  // 0x00BD01EC
+PPEventInfo* GameDatabase::m_pOPArenaEventsInfo;  // 0x00BD01E8
+PPEventInfo* GameDatabase::m_pOPLuckyEventsInfo;  // 0x00BD01E4
+unsigned int GameDatabase::m_uNumFruitMachineChallenges;  // 0x00BD0354
+FruitMachineChallengeInfo* GameDatabase::m_pFruitMachineChallengesInfo;  // 0x00BD01DC
+GPInfo* GameDatabase::m_pGPInfo[12];  // 0x00BD0218
 
 // World Tour: the events (WTEvents sheet), then per chapter workbook its info record (0x11E8
 // bytes), its nodes ("Chapter<n>", SetupWorldTourChapterData), its grid ("Chapter<n>Grid") and its
 // node links (the "Chapter<n>" sheet again).
-unsigned int GameDatabase::m_uNumWTEvents;                                  // 0x00BD0334
+unsigned int GameDatabase::m_uNumWTEvents;  // 0x00BD0334
 
-WTChapterInfo* GameDatabase::m_pWTChapterInfo[8];                    // 0x00BD01F8
+WTChapterInfo* GameDatabase::m_pWTChapterInfo[8];  // 0x00BD01F8
 
 // The racer data: the Racers sheet, the racer parameters and the vehicle / camera XML files.
 // Two shared blocks are allocated first (16-byte aligned): the default cameras (0x11A0 bytes) and the
 // default vehicle setups with the stat curves (0x1C70 bytes).
 // Every RacerInfo record gets its own override block (0x1B0 bytes) that points at both. The block and member
 // names are descriptive guesses.
-CharacterAnimationData* GameDatabase::m_pCharacterAnimationData;          // 0x00BD0158
+CharacterAnimationData* GameDatabase::m_pCharacterAnimationData;  // 0x00BD0158
 
 RacerVehicleSetups* GameDatabase::m_pVehicleSetups;  // 0x00BD0384
-RacerCameraSetups* GameDatabase::m_pCameraSetups;    // 0x00BD0388
+RacerCameraSetups* GameDatabase::m_pCameraSetups;  // 0x00BD0388
 
-int GameDatabase::m_CurrentState;                                              // 0x00BD0274
-ResourceList GameDatabase::m_GameDatabaseResources;             // 0x00BD06E0
-unsigned int GameDatabase::m_weaponXMLFileSize;                            // 0x00BD02C4
-unsigned int GameDatabase::m_weaponEffectXMLFileSize;                            // 0x00BD02C8
-unsigned int GameDatabase::m_scoringSystemFileSize;                            // 0x00BD02D0
-unsigned int GameDatabase::m_frontEndXMLFileSize;                                 // 0x00BD02D8
-unsigned int GameDatabase::m_GameModesSetupFileSize;                            // 0x00BD02E0
-unsigned int GameDatabase::m_boostSetupFileSize;                               // 0x00BD02EC
-unsigned int GameDatabase::m_HUDSetupFileSize;                                 // 0x00BD02F4
-unsigned int GameDatabase::m_WeaponPodSetupFileSize;                                // 0x00BD02FC
-unsigned int GameDatabase::m_WeaponPodManagerSetupFileSize;                         // 0x00BD0304
-unsigned int GameDatabase::m_RacerSlowdownSetupFileSize;                            // 0x00BD030C
-unsigned int GameDatabase::m_VehicleScalingSetupFileSize;                           // 0x00BD0314
+int GameDatabase::m_CurrentState;  // 0x00BD0274
+ResourceList GameDatabase::m_GameDatabaseResources;  // 0x00BD06E0
+unsigned int GameDatabase::m_weaponXMLFileSize;  // 0x00BD02C4
+unsigned int GameDatabase::m_weaponEffectXMLFileSize;  // 0x00BD02C8
+unsigned int GameDatabase::m_scoringSystemFileSize;  // 0x00BD02D0
+unsigned int GameDatabase::m_frontEndXMLFileSize;  // 0x00BD02D8
+unsigned int GameDatabase::m_GameModesSetupFileSize;  // 0x00BD02E0
+unsigned int GameDatabase::m_boostSetupFileSize;  // 0x00BD02EC
+unsigned int GameDatabase::m_HUDSetupFileSize;  // 0x00BD02F4
+unsigned int GameDatabase::m_WeaponPodSetupFileSize;  // 0x00BD02FC
+unsigned int GameDatabase::m_WeaponPodManagerSetupFileSize;  // 0x00BD0304
+unsigned int GameDatabase::m_RacerSlowdownSetupFileSize;  // 0x00BD030C
+unsigned int GameDatabase::m_VehicleScalingSetupFileSize;  // 0x00BD0314
 
-void GameDatabase_LoadCharacterAnimationData();                                    // 0x006DA740
+void GameDatabase_LoadCharacterAnimationData();  // 0x006DA740
 
-::stFrontEndExposedGlobals* GameDatabase::m_frontendSystemData;      // 0x00BD0364
+stFrontEndExposedGlobals* GameDatabase::m_frontendSystemData;  // 0x00BD0364
 
-ResourceList GameDatabase::m_VersusGameModeResources;               // 0x00BD06E4
-ResourceList GameDatabase::m_AnimationDatabaseResources;              // 0x00BD06E8 (the animation spreadsheets)
+ResourceList GameDatabase::m_VersusGameModeResources;  // 0x00BD06E4
+ResourceList GameDatabase::m_AnimationDatabaseResources;  // 0x00BD06E8 (the animation spreadsheets)
 
 VersusCharacterInfo* GameDatabase::m_pVersusCharacters[6];  // 0x00BD024C
 
 ScoringSystemSetup* GameDatabase::m_scoringSystemData;  // 0x00BD0368
 
-unsigned int GameDatabase::m_bDLC3Available;                                // 0x00BD0378  (DLC kind 3)
-unsigned int GameDatabase::m_bDLC4Available;                                // 0x00BD037C  (DLC kind 4)
+unsigned int GameDatabase::m_bDLC3Available;  // 0x00BD0378  (DLC kind 3)
+unsigned int GameDatabase::m_bDLC4Available;  // 0x00BD037C  (DLC kind 4)
 
-FruitMachineAwardInfo* GameDatabase::m_pFruitMachineAwardsInfo;                             // 0x00BD01E0  records of 0x28 bytes, name first
-HUDSetup* GameDatabase::m_HUDSetup;                                            // 0x00BD0370  GameDatabase::m_HUDSetup
-PPEventInfo* GameDatabase::m_pPPEventsInfo;                                       // 0x00BD01F0
-RacerParams* GameDatabase::m_pRacerParams;                                        // 0x00BD0264
-WTEventInfo* GameDatabase::m_pWTEventsInfo;                                       // 0x00BD01F4 (0x7C bytes per event)
-unsigned int GameDatabase::m_bMetalSonicAndOutrunDLCAvailable;              // 0x00BD0374
-unsigned int GameDatabase::m_uNumFruitMachineAwards;                        // 0x00BD0350
-unsigned int GameDatabase::m_uNumPPEvents;                                  // 0x00BD0338
+FruitMachineAwardInfo* GameDatabase::m_pFruitMachineAwardsInfo;  // 0x00BD01E0  records of 0x28 bytes, name first
+HUDSetup* GameDatabase::m_HUDSetup;  // 0x00BD0370  GameDatabase::m_HUDSetup
+PPEventInfo* GameDatabase::m_pPPEventsInfo;  // 0x00BD01F0
+RacerParams* GameDatabase::m_pRacerParams;  // 0x00BD0264
+WTEventInfo* GameDatabase::m_pWTEventsInfo;  // 0x00BD01F4 (0x7C bytes per event)
+unsigned int GameDatabase::m_bMetalSonicAndOutrunDLCAvailable;  // 0x00BD0374
+unsigned int GameDatabase::m_uNumFruitMachineAwards;  // 0x00BD0350
+unsigned int GameDatabase::m_uNumPPEvents;  // 0x00BD0338
 
 void DatabaseGroup::Populate(Column* column, const char* prefix)
 {
@@ -341,7 +318,7 @@ void DatabaseGroup::Populate(Column* column, const char* prefix)
 	m_pMembers = 0;
 
 	const unsigned int none = Hash("(none)");
-	char name[0x100];
+	char name[256];
 	for (unsigned int i = 0; i < column->m_cellCount; ++i)
 	{
 		sprintf(name, "%s%d", prefix, i);
@@ -400,6 +377,7 @@ void StickerInfo::Populate(Column* column)
 	sprintf_s(text, sizeof(text), "AWARD_%d_DESC", m_order);
 	m_awardDescHash = Hash(text);
 }
+
 void BonusXPInfo::Populate(Column* column)
 {
 	if (column == 0)
@@ -796,10 +774,10 @@ void WTChapterInfo::PopulateLinks(Column* column, unsigned int node)
 	names[5] = "DownLinkType";
 	names[6] = "LeftLinkType";
 	names[7] = "RightLinkType";
-	char text[32];
+	char text[30];
 	for (unsigned int link = 0; link < 8; ++link)
 	{
-		sprintf_s(text, 0x1E, "%s", names[link]);
+		sprintf_s(text, sizeof(text), "%s", names[link]);
 		const WTBaseNodeInfo* otherNode = m_nodes;
 		for (unsigned int other = 0; other < m_numNodes; ++other)
 		{
@@ -826,7 +804,7 @@ void WeaponAudioInfo::Populate(Column* column)
 	{
 		return;
 	}
-	for (int type = 0; type < 0x2F; ++type)
+	for (int type = 0; type < 47; ++type)
 	{
 		if (column->m_nameHash == Hash(g_WeaponAudioTypeNames[type]))
 		{
@@ -903,7 +881,7 @@ void CharacterVOInfo::Populate(Column* column)
 	names[6] = "kOvertakeReaction";
 	names[7] = "kNoReaction";
 	names[8] = 0;
-	memset(&names[9], 0, 0x48);
+	memset(&names[9], 0, 72);
 	for (int i = 0; i < 27; ++i)
 	{
 		m_reactions[i] = 0;
@@ -922,7 +900,6 @@ void CharacterVOInfo::Populate(Column* column)
 // The racer XML blocks serialised by SetupRacerData: per character camera values, per vehicle physics
 // overrides and the stat curves (Racer_Stat-Multiple: a multiplier by stat level). The class names are
 // descriptive guesses.
-
 void RacerCameraDelta::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXML::AccessF32(parent, "BaseElevationDelta", &m_baseElevationDelta, flags, -0.5f, 0.5f, 0.01f);
@@ -1028,22 +1005,22 @@ void RacerCarStatCurves::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, "Speed", flags, 0);
 	SlXML::AccessCurve(group, "SpeedMul-Racer_Stat-Multiple", &m_speedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group2 = SlXML::AccessAttribute(parent, "Accel", flags, 0);
-	SlXML::AccessCurve(group2, "TorqueMul-Racer_Stat-Multiple", &m_torqueMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group2, "FwdFrictionMul-Racer_Stat-Multiple", &m_fwdFrictionMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group2, "AerodynamicAccelMul-Racer_Stat-Multiple", &m_aerodynamicAccelMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group2, "Slowdown-Racer_Stat-Multiple", &m_slowdown, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group3 = SlXML::AccessAttribute(parent, "Handling", flags, 0);
-	SlXML::AccessCurve(group3, "SideFrictionMul-Racer_Stat-Multiple", &m_sideFrictionMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "AftertouchMul-Racer_Stat-Multiple", &m_aftertouchMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "RestoreSpeed-Racer_Stat-Multiple", &m_restoreSpeed, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "SteerSpeed-Racer_Stat-Multiple", &m_steerSpeed, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group4 = SlXML::AccessAttribute(parent, "Drift", flags, 0);
-	SlXML::AccessCurve(group4, "DriftMul-Racer_Stat-Multiple", &m_driftMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group4, "EnterTimeMul-Racer_Stat-Multiple", &m_enterTimeMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group4, "StickSpeedMul-Racer_Stat-Multiple", &m_stickSpeedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group5 = SlXML::AccessAttribute(parent, "Boost", flags, 0);
-	SlXML::AccessCurve(group5, "m_BoostMul-Racer_Stat-Multiple", &m_boostMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const accel = SlXML::AccessAttribute(parent, "Accel", flags, 0);
+	SlXML::AccessCurve(accel, "TorqueMul-Racer_Stat-Multiple", &m_torqueMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(accel, "FwdFrictionMul-Racer_Stat-Multiple", &m_fwdFrictionMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(accel, "AerodynamicAccelMul-Racer_Stat-Multiple", &m_aerodynamicAccelMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(accel, "Slowdown-Racer_Stat-Multiple", &m_slowdown, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const handling = SlXML::AccessAttribute(parent, "Handling", flags, 0);
+	SlXML::AccessCurve(handling, "SideFrictionMul-Racer_Stat-Multiple", &m_sideFrictionMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "AftertouchMul-Racer_Stat-Multiple", &m_aftertouchMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "RestoreSpeed-Racer_Stat-Multiple", &m_restoreSpeed, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "SteerSpeed-Racer_Stat-Multiple", &m_steerSpeed, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const drift = SlXML::AccessAttribute(parent, "Drift", flags, 0);
+	SlXML::AccessCurve(drift, "DriftMul-Racer_Stat-Multiple", &m_driftMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(drift, "EnterTimeMul-Racer_Stat-Multiple", &m_enterTimeMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(drift, "StickSpeedMul-Racer_Stat-Multiple", &m_stickSpeedMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const boost = SlXML::AccessAttribute(parent, "Boost", flags, 0);
+	SlXML::AccessCurve(boost, "m_BoostMul-Racer_Stat-Multiple", &m_boostMul, flags, 0.0f, 2.0f, 0.01f);
 }
 
 // every curve starts flat at 1.0 over the stat range 1..6
@@ -1080,21 +1057,21 @@ void RacerBoatStatCurves::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, "Speed", flags, 0);
 	SlXML::AccessCurve(group, "SpeedMul-Racer_Stat-Multiple", &m_speedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group2 = SlXML::AccessAttribute(parent, "Accel", flags, 0);
-	SlXML::AccessCurve(group2, "DragPowerMul-Racer_Stat-Multiple", &m_dragPowerMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group2, "Slowdown-Racer_Stat-Multiple", &m_slowdown, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group3 = SlXML::AccessAttribute(parent, "Handling", flags, 0);
-	SlXML::AccessCurve(group3, "TurnAngleMul-Racer_Stat-Multiple", &m_turnAngleMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "SteerSpeedMul-Racer_Stat-Multiple", &m_steerSpeedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "YawAngAccelRateMul-Racer_Stat-Multiple", &m_yawAngAccelRateMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "YawMaxAngVelMul-Racer_Stat-Multiple", &m_yawMaxAngVelMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "DownForceMul-Racer_Stat-Multiple", &m_downForceMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group4 = SlXML::AccessAttribute(parent, "Drift", flags, 0);
-	SlXML::AccessCurve(group4, "DriftMul-Racer_Stat-Multiple", &m_driftMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group4, "EnterTimeMul-Racer_Stat-Multiple", &m_enterTimeMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group4, "StickSpeedMul-Racer_Stat-Multiple", &m_stickSpeedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group5 = SlXML::AccessAttribute(parent, "Boost", flags, 0);
-	SlXML::AccessCurve(group5, "m_BoostMul-Racer_Stat-Multiple", &m_boostMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const accel = SlXML::AccessAttribute(parent, "Accel", flags, 0);
+	SlXML::AccessCurve(accel, "DragPowerMul-Racer_Stat-Multiple", &m_dragPowerMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(accel, "Slowdown-Racer_Stat-Multiple", &m_slowdown, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const handling = SlXML::AccessAttribute(parent, "Handling", flags, 0);
+	SlXML::AccessCurve(handling, "TurnAngleMul-Racer_Stat-Multiple", &m_turnAngleMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "SteerSpeedMul-Racer_Stat-Multiple", &m_steerSpeedMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "YawAngAccelRateMul-Racer_Stat-Multiple", &m_yawAngAccelRateMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "YawMaxAngVelMul-Racer_Stat-Multiple", &m_yawMaxAngVelMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "DownForceMul-Racer_Stat-Multiple", &m_downForceMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const drift = SlXML::AccessAttribute(parent, "Drift", flags, 0);
+	SlXML::AccessCurve(drift, "DriftMul-Racer_Stat-Multiple", &m_driftMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(drift, "EnterTimeMul-Racer_Stat-Multiple", &m_enterTimeMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(drift, "StickSpeedMul-Racer_Stat-Multiple", &m_stickSpeedMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const boost = SlXML::AccessAttribute(parent, "Boost", flags, 0);
+	SlXML::AccessCurve(boost, "m_BoostMul-Racer_Stat-Multiple", &m_boostMul, flags, 0.0f, 2.0f, 0.01f);
 }
 
 // every curve starts flat at 1.0 over the stat range 1..6
@@ -1131,21 +1108,21 @@ void RacerPlaneStatCurves::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, "Speed", flags, 0);
 	SlXML::AccessCurve(group, "SpeedMul-Racer_Stat-Multiple", &m_speedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group2 = SlXML::AccessAttribute(parent, "Accel", flags, 0);
-	SlXML::AccessCurve(group2, "ThrustMul-Racer_Stat-Multiple", &m_thrustMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group2, "GravityMul-Racer_Stat-Multiple", &m_gravityMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group2, "Slowdown-Racer_Stat-Multiple", &m_slowdown, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group3 = SlXML::AccessAttribute(parent, "Handling", flags, 0);
-	SlXML::AccessCurve(group3, "RudderSpeedMul-Racer_Stat-Multiple", &m_rudderSpeedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "ElevatorSpeedMul-Racer_Stat-Multiple", &m_elevatorSpeedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "YawRateMul-Racer_Stat-Multiple", &m_yawRateMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group3, "PitchRateMul-Racer_Stat-Multiple", &m_pitchRateMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group4 = SlXML::AccessAttribute(parent, "Drift", flags, 0);
-	SlXML::AccessCurve(group4, "DriftMul-Racer_Stat-Multiple", &m_driftMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group4, "EnterTimeMul-Racer_Stat-Multiple", &m_enterTimeMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXML::AccessCurve(group4, "StickSpeedMul-Racer_Stat-Multiple", &m_stickSpeedMul, flags, 0.0f, 2.0f, 0.01f);
-	SlXMLAttribute* const group5 = SlXML::AccessAttribute(parent, "Boost", flags, 0);
-	SlXML::AccessCurve(group5, "m_BoostMul-Racer_Stat-Multiple", &m_boostMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const accel = SlXML::AccessAttribute(parent, "Accel", flags, 0);
+	SlXML::AccessCurve(accel, "ThrustMul-Racer_Stat-Multiple", &m_thrustMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(accel, "GravityMul-Racer_Stat-Multiple", &m_gravityMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(accel, "Slowdown-Racer_Stat-Multiple", &m_slowdown, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const handling = SlXML::AccessAttribute(parent, "Handling", flags, 0);
+	SlXML::AccessCurve(handling, "RudderSpeedMul-Racer_Stat-Multiple", &m_rudderSpeedMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "ElevatorSpeedMul-Racer_Stat-Multiple", &m_elevatorSpeedMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "YawRateMul-Racer_Stat-Multiple", &m_yawRateMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(handling, "PitchRateMul-Racer_Stat-Multiple", &m_pitchRateMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const drift = SlXML::AccessAttribute(parent, "Drift", flags, 0);
+	SlXML::AccessCurve(drift, "DriftMul-Racer_Stat-Multiple", &m_driftMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(drift, "EnterTimeMul-Racer_Stat-Multiple", &m_enterTimeMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXML::AccessCurve(drift, "StickSpeedMul-Racer_Stat-Multiple", &m_stickSpeedMul, flags, 0.0f, 2.0f, 0.01f);
+	SlXMLAttribute* const boost = SlXML::AccessAttribute(parent, "Boost", flags, 0);
+	SlXML::AccessCurve(boost, "m_BoostMul-Racer_Stat-Multiple", &m_boostMul, flags, 0.0f, 2.0f, 0.01f);
 }
 
 void PlaneHandlingMultipliers::Serialise(SlXMLAttribute* parent, unsigned int flags, unsigned int normalPlane)
@@ -1508,8 +1485,8 @@ void GameDatabase::SetupVersusData()
 	do
 	{
 		++number;
-		char name[0x40];
-		sprintf_s(name, 0x40, "Versus_%d_Tuning", number);
+		char name[64];
+		sprintf_s(name, sizeof(name), "Versus_%d_Tuning", number);
 		Worksheet* const sheet = m_VersusExcelData.GetWorksheet(name);
 		if (sheet != 0)
 		{
@@ -1574,7 +1551,7 @@ BonusXPInfo* GameDatabase::GetBonusXPInfo()
 
 CharacterXPInfo* GameDatabase::GetCharacterXPInfoByIndex(unsigned int index)
 {
-	return (&GameDatabase::m_pCharacterXPInfo[index]);
+	return &m_pCharacterXPInfo[index];
 }
 
 RacerModsInfo* GameDatabase::GetRacerModsInfo(unsigned int hash)
@@ -1834,9 +1811,9 @@ unsigned int RacerInfo::GetMiniMapIcon(int mode)
 {
 	switch (mode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		return static_cast<unsigned int>(m_miniMapIconPlane);
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		return static_cast<unsigned int>(m_miniMapIconBoat);
 	default:
 		return static_cast<unsigned int>(m_miniMapIconCar);
@@ -1970,7 +1947,7 @@ CharacterAnimationData::CharacterAnimationData()
 {
 }
 
-// 0x006DA740: the character animation spreadsheet loads from
+// the character animation spreadsheet loads from
 // the first resource of the animation resource list.
 void GameDatabase_LoadCharacterAnimationData()
 {
@@ -1996,11 +1973,11 @@ void GameDatabase::SetupScoringSystemData()
 	}
 }
 
-// SetupFrontEndData: the front end's exposed globals (a function-local static) read their statics
+// the front end's exposed globals (a function-local static) read their statics
 // from the "FrontEnd" element of the front end XML.
 void GameDatabase::SetupFrontEndData()
 {
-	m_frontendSystemData = ::stFrontEndExposedGlobals::GetInstance();
+	m_frontendSystemData = stFrontEndExposedGlobals::GetInstance();
 	SlXMLFileLoader loader(static_cast<const unsigned char*>(m_pFrontendDataFile), m_frontEndXMLFileSize);
 	if (loader.m_roots.m_count != 0)
 	{
@@ -2090,9 +2067,7 @@ VehicleAudioInfo* GameDatabase::GetVehicleAudio(unsigned int hash)
 	return 0;
 }
 
-// A character's reaction animations from its database column: a comma separated list of up to ten
-// animation names under each reaction's name, kept as hashes. "(unknown)" (the default) is none.
-
+// the group with this name hash, or 0 when there is none
 DatabaseGroup* GameDatabase_GetGroupData(int hash)
 {
 	for (unsigned int i = 0; i < GameDatabase::m_GroupData.size(); ++i)
@@ -2468,7 +2443,7 @@ void WTChapterInfo::PopulateGrid(Column* column, unsigned int node)
 	unsigned int* code = m_nodes[node].m_gridCodes;
 	for (unsigned int i = 0; i < 5; ++i)
 	{
-		sprintf_s(text, 0x1E, "%s", names[i]);
+		sprintf_s(text, sizeof(text), "%s", names[i]);
 		*code = 999;
 		const char* const cell = column->GetString(text, "");
 		if (cell != 0)
@@ -2490,7 +2465,7 @@ void WTChapterInfo::PopulateGrid(Column* column, unsigned int node)
 				++digit;
 			}
 			unsigned int value = 0;
-			while (*digit != 0 && static_cast<unsigned char>(*digit - '0') <= 0x9)
+			while (*digit != 0 && static_cast<unsigned char>(*digit - '0') <= 9)
 			{
 				value = *digit - '0' + value * 10;
 				++digit;
@@ -2518,7 +2493,7 @@ void AudioEngCfgInfo::Populate(Column* column)
 	if (numGears != 0)
 	{
 		char text[28];
-		::iSEngAuSimConfig::Gear* gear = m_config.m_gears;
+		iSEngAuSimConfig::Gear* gear = m_config.m_gears;
 		unsigned int i = 1;
 		bool more;
 		do
@@ -2562,7 +2537,8 @@ void AudioEngCfgInfo::Populate(Column* column)
 	m_config.m_blatLerpUp = column->GetFloat("BlatLerpUp", 0.0f);
 	m_config.m_blatMaxPercent = column->GetFloat("BlatMaxPercent", 0.0f);
 }
-// SetupGameSpreadSheets: the raw data of each loaded file and the workbook made from it
+
+// the raw data of each loaded file and the workbook made from it
 void GameDatabase::SetupGameSpreadSheets()
 {
 	ResourceData* resource = m_GameDatabaseResources.GetResource(SlStringT<char>("GameData\\Racers.zat"));
@@ -2581,12 +2557,12 @@ void GameDatabase::SetupGameSpreadSheets()
 	for (unsigned int i = 1; i < kMaxNumberedFiles; ++i)
 	{
 		char name[50];
-		sprintf_s(name, 0x32, "GameData\\WTChapter%d.dat", i);
+		sprintf_s(name, sizeof(name), "GameData\\WTChapter%d.dat", i);
 		if (ResourceManager::FileExists(SlStringT<char>(name)))
 		{
 			m_pWTChapterDatFile[numChapters++] = m_GameDatabaseResources.GetResourceData(SlStringT<char>(name));
 		}
-		sprintf_s(name, 0x32, "GameData\\GP_%d.dat", i);
+		sprintf_s(name, sizeof(name), "GameData\\GP_%d.dat", i);
 		if (ResourceManager::FileExists(SlStringT<char>(name)))
 		{
 			m_pGPDatFile[numGPs++] = m_GameDatabaseResources.GetResourceData(SlStringT<char>(name));
@@ -2660,6 +2636,7 @@ void GameDatabase::SetupGameSpreadSheets()
 	AIProfileManager::Init();
 	m_weaponFxDatabase->SetupSpreadsheets(m_GameDatabaseResources);
 }
+
 // The character animation data is made, and its spreadsheet queued if the file is there.
 void GameDatabase::LoadAnimationSpreadsheets()
 {
@@ -2689,7 +2666,7 @@ void GameDatabase::SetupWorldTourChapterData()
 	}
 	for (unsigned int chapter = 0; chapter < m_uNumWTChapters; ++chapter)
 	{
-		sprintf_s(text, 0x32, "Chapter%dInfo", chapter + 1);
+		sprintf_s(text, sizeof(text), "Chapter%dInfo", chapter + 1);
 		Worksheet* const info = m_WTChapterExcelData[chapter].GetWorksheet(text);
 		WTChapterInfo* const record = new WTChapterInfo;
 		if (record != 0)
@@ -2701,7 +2678,7 @@ void GameDatabase::SetupWorldTourChapterData()
 	}
 	for (unsigned int chapter = 0; chapter < m_uNumWTChapters; ++chapter)
 	{
-		sprintf_s(text, 0x32, "Chapter%d", chapter + 1);
+		sprintf_s(text, sizeof(text), "Chapter%d", chapter + 1);
 		sheet = m_WTChapterExcelData[chapter].GetWorksheet(text);
 		const unsigned int count = sheet->m_columnCount;
 		for (unsigned int node = 0; node < count; ++node)
@@ -2711,7 +2688,7 @@ void GameDatabase::SetupWorldTourChapterData()
 	}
 	for (unsigned int chapter = 0; chapter < m_uNumWTChapters; ++chapter)
 	{
-		sprintf_s(text, 0x32, "Chapter%dGrid", chapter + 1);
+		sprintf_s(text, sizeof(text), "Chapter%dGrid", chapter + 1);
 		sheet = m_WTChapterExcelData[chapter].GetWorksheet(text);
 		const unsigned int count = sheet->m_columnCount;
 		for (unsigned int node = 0; node < count; ++node)
@@ -2721,7 +2698,7 @@ void GameDatabase::SetupWorldTourChapterData()
 	}
 	for (unsigned int chapter = 0; chapter < m_uNumWTChapters; ++chapter)
 	{
-		sprintf_s(text, 0x32, "Chapter%d", chapter + 1);
+		sprintf_s(text, sizeof(text), "Chapter%d", chapter + 1);
 		sheet = m_WTChapterExcelData[chapter].GetWorksheet(text);
 		const unsigned int count = sheet->m_columnCount;
 		for (unsigned int node = 0; node < count; ++node)
@@ -2745,9 +2722,9 @@ RacerVehicleSetups::RacerVehicleSetups()
 {
 }
 
-// SetupXMLData parses a loaded XML setup: when the file has a root, the root's child of the given
-// name is handed to the parser (with 1); otherwise, or without that child, a "Failed to load \"%s\"
-// setup" message is made (and dropped: the PC build prints nothing). The last callback is unused.
+// SetupXMLData parses a loaded XML setup: when the file has a root, the root's child of the given name is handed to the
+// parser (with 1); otherwise, or without that child, a "Failed to load \"%s\" setup" message is made. The last callback
+// is unused.
 void GameDatabase::SetupXMLData(void* data, unsigned int size, const char* name, void (*parse)(SlXMLAttribute*, unsigned int), void (*)(void*))
 {
 	SlXMLFileLoader loader(static_cast<const unsigned char*>(data), size);
@@ -2788,8 +2765,8 @@ RacerInfo* GameDatabase::FindRacerByDirectoryName(const char* directory)
 
 void GameDatabase::SetupRacerData()
 {
-	m_pCameraSetups = new (0x10) RacerCameraSetups;
-	m_pVehicleSetups = new (0x10) RacerVehicleSetups;
+	m_pCameraSetups = new (16) RacerCameraSetups;
+	m_pVehicleSetups = new (16) RacerVehicleSetups;
 
 	Worksheet* const sheet = m_RacerExcelData.GetWorksheet("Racers");
 	m_uNumRacers = sheet->m_columnCount;
@@ -2797,7 +2774,7 @@ void GameDatabase::SetupRacerData()
 	for (unsigned int i = 0; i < m_uNumRacers; ++i)
 	{
 		m_pRacerInfo[i].Populate(sheet->GetColumnByIndex(i));
-		m_pRacerInfo[i].m_pSetupOverrides = new (0x10) RacerSetupOverrides;
+		m_pRacerInfo[i].m_pSetupOverrides = new (16) RacerSetupOverrides;
 		m_pRacerInfo[i].m_pSetupOverrides->m_pVehicleSetups = m_pVehicleSetups;
 		m_pRacerInfo[i].m_pSetupOverrides->m_pCameraSetups = m_pCameraSetups;
 		if (m_pCharacterAnimationData != 0)
@@ -2936,6 +2913,8 @@ void GameDatabase::SetupRacerData()
 	}
 }
 
+// A character's reaction animations from its database column: a comma separated list of up to ten
+// animation names under each reaction's name, kept as hashes. "(unknown)" (the default) is none.
 void CharacterReactionAnims::Populate(Column* column)
 {
 	const int kMaxAnimsPerReaction = 10;
@@ -3446,7 +3425,7 @@ void GameDatabase::SetupDatabases()
 	WeaponManager::Serialise();
 }
 
-// LoadGameDatabases: allocates the HUD setup (0x340 bytes), the boost system setup (0x294) and the
+// allocates the HUD setup (0x340 bytes), the boost system setup (0x294) and the
 // weapon effect database (0x30) when missing, queues every game data file on the game data
 // resource list (the spreadsheets, the world tour chapters 1..29 and grand prix files that exist,
 // the XML setups, the racer parameters and the five vehicle setups, the weapon effects' own
@@ -3465,15 +3444,15 @@ void GameDatabase::LoadGameDatabases()
 	m_GameDatabaseResources.AddResource(SlStringT<char>("GameData\\RacerMods.dat"));
 	m_GameDatabaseResources.AddResource(SlStringT<char>("GameData\\PositionXP.dat"));
 	m_GameDatabaseResources.AddResource(SlStringT<char>("GameData\\GameComplete.dat"));
-	char path[0x32];
-	for (unsigned int i = 1; i < 30; ++i)
+	char path[50];
+	for (unsigned int i = 1; i < kMaxNumberedFiles; ++i)
 	{
-		sprintf_s(path, 0x32, "GameData\\WTChapter%d.dat", i);
+		sprintf_s(path, sizeof(path), "GameData\\WTChapter%d.dat", i);
 		if (ResourceManager::FileExists(SlStringT<char>(path)))
 		{
 			m_GameDatabaseResources.AddResource(SlStringT<char>(path));
 		}
-		sprintf_s(path, 0x32, "GameData\\GP_%d.dat", i);
+		sprintf_s(path, sizeof(path), "GameData\\GP_%d.dat", i);
 		if (ResourceManager::FileExists(SlStringT<char>(path)))
 		{
 			m_GameDatabaseResources.AddResource(SlStringT<char>(path));
@@ -3520,8 +3499,8 @@ void GameDatabase::LoadGameDatabases()
 	m_VersusGameModeResources.StartLoadResources();
 }
 
-// Guessed: LoadEncryptedResource (UpdateLoading loads its twelve .zml files with it; the original's name is
-// unknown): the resource's size is kept and its data decrypted in place.
+// Guessed: LoadEncryptedResource (UpdateLoading loads its twelve .zml files with it): the resource's size is kept
+// and its data decrypted in place.
 static inline void LoadEncryptedResource(const char* name, unsigned int& size)
 {
 	ResourceData* const resource = GameDatabase::m_GameDatabaseResources.GetResource(SlStringT<char>(name));
@@ -3532,7 +3511,7 @@ static inline void LoadEncryptedResource(const char* name, unsigned int& size)
 	}
 }
 
-// UpdateLoading: the game data loading steps: 1 queues the files; 2 waits for the game data and versus
+// the game data loading steps: 1 queues the files; 2 waits for the game data and versus
 // lists, sets up the spreadsheets and animation spreadsheets and decrypts the XML setups in place, keeping
 // their sizes (the visual effects size overwrites the weapon effects one); 3 waits for the animation list,
 // loads the character animation data and the databases and lets the three lists release their file handles.
@@ -3585,7 +3564,7 @@ bool GameDatabase::UpdateLoading()
 	return m_CurrentState == kLoadState_Loaded;
 }
 
-// CleanUp: the weapon effect and animation resources are unloaded, loading starts over and the AI
+// the weapon effect and animation resources are unloaded, loading starts over and the AI
 // profiles shut down; the vehicle collision response and the HUD setup are freed as they are (no
 // destructor), the boost setup, the character animation spreadsheet and the weapon effect
 // database are destroyed and freed, so are the versus records; the tables read from the

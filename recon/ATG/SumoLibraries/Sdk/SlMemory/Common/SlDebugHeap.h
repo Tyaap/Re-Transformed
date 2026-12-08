@@ -1,26 +1,23 @@
 #pragma once
-// Hand-written. The debug heap (SlMemory/Common/SlDebugHeap.h, the original's symbols SlDebugHeap<SlMutex>::
-// AddAllocation / RemoveAllocation / RegisterMemoryManager / Validate): every tracked block is a
-// node of a height-balanced binary tree keyed by the block's address, the nodes come from a fixed
-// pool through a free list (linked through the right link), all under one mutex.
-// what AddAllocation writes into a node
-// (block, size, sequence number, the heap's name, a 16-entry call stack) and the out-of-memory
-// callback at +0x1270. Assumed: the pool of 36 nodes filling +0x70..+0x1270 (nothing here touches
-// it), the member names. Not verified against the running game.
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+// The debug heap (SlMemory/Common/SlDebugHeap.h): every tracked block is a node of a height-balanced binary tree
+// keyed by the block's address, the nodes come from a fixed pool through a free list (linked through the right link),
+// all under one mutex. what AddAllocation writes into a node (block, size, sequence number, the heap's name, a 16-entry
+// call stack) and the out-of-memory callback. Guessed: the pool of 36 nodes filling +0x70..+0x1270 (nothing here
+// touches it), the member names.
+#include "SlCore/Common/SlMutex.h"
 
 // a tracked block
 struct SlDebugHeapNode
 {
-	unsigned int m_key;                     // +0x00 the block's address
-	unsigned int m_size;                    // +0x04
-	unsigned int m_sequence;                // +0x08 the heap's allocation counter at the time
-	char m_heapName[0x24];                  // +0x0C copied from the debug heap (0x23 characters)
-	void* m_callStack[16];                  // +0x30 return addresses, zero-terminated when shorter
-	int m_height;                           // +0x70 0 for a leaf
-	SlDebugHeapNode* m_pLeft;               // +0x74
-	SlDebugHeapNode* m_pRight;              // +0x78 (the free list's link too)
-	SlDebugHeapNode* m_pParent;             // +0x7C
+	unsigned int m_key; // +0x00 the block's address
+	unsigned int m_size; // +0x04
+	unsigned int m_sequence; // +0x08 the heap's allocation counter at the time
+	char m_heapName[36]; // +0x0C copied from the debug heap (0x23 characters)
+	void* m_callStack[16]; // +0x30 return addresses, zero-terminated when shorter
+	int m_height; // +0x70 0 for a leaf
+	SlDebugHeapNode* m_pLeft; // +0x74
+	SlDebugHeapNode* m_pRight; // +0x78 (the free list's link too)
+	SlDebugHeapNode* m_pParent; // +0x7C
 };
 
 template <class TMutex>
@@ -53,14 +50,14 @@ public:
 	}
 
 	void AddAllocation(const void* memory, unsigned int size, bool fromHigh);  // 0x00503560
-	void RemoveAllocation(const void* memory);                                 // 0x0050DAA0
+	void RemoveAllocation(const void* memory);  // 0x0050DAA0
 
 	// the tree
-	bool Insert(SlDebugHeapNode* node);                                         // 0x00503250
-	bool Remove(SlDebugHeapNode* node);                                         // 0x0050D3B0
-	void BalanceNodes(SlDebugHeapNode* node);                                      // 0x00503030
-	SlDebugHeapNode* RotateLR(SlDebugHeapNode** link);                   // 0x00502C60
-	SlDebugHeapNode* RotateRL(SlDebugHeapNode** link);                   // 0x00502D20
+	bool Insert(SlDebugHeapNode* node);  // 0x00503250
+	bool Remove(SlDebugHeapNode* node);  // 0x0050D3B0
+	void BalanceNodes(SlDebugHeapNode* node);  // 0x00503030
+	SlDebugHeapNode* RotateLR(SlDebugHeapNode** link);  // 0x00502C60
+	SlDebugHeapNode* RotateRL(SlDebugHeapNode** link);  // 0x00502D20
 
 	// the node's height from its children's; the left height less the right one
 	int GetBalance(SlDebugHeapNode* node)
@@ -135,14 +132,14 @@ public:
 		return top;
 	}
 
-	SlDebugHeapNode* m_pRoot;               // +0x00
-	SlDebugHeapNode* m_pFree;               // +0x04
-	TMutex m_mutex;                         // +0x08
-	unsigned int m_sequence;                // +0x24 counts the allocations added
-	unsigned int m_allocCount;               // +0x28
-	char m_name[0x24];                      // +0x2C
-	const void* m_apManagers[8];            // +0x50
-	SlDebugHeapNode m_nodes[36];            // +0x70 (assumed: the pool)
+	SlDebugHeapNode* m_pRoot; // +0x00
+	SlDebugHeapNode* m_pFree; // +0x04
+	TMutex m_mutex; // +0x08
+	unsigned int m_sequence; // +0x24 counts the allocations added
+	unsigned int m_allocCount; // +0x28
+	char m_name[36]; // +0x2C
+	const void* m_apManagers[8]; // +0x50
+	SlDebugHeapNode m_nodes[36]; // +0x70 (assumed: the pool)
 	void (*m_pOutOfMemory)(unsigned int size); // +0x1270 called when a block of this size could not be had
 };
 
@@ -151,10 +148,10 @@ public:
 #include <string.h>
 #include "SlCore/Common/SlDebug.h"
 
-int SlGetCallStack(void** addresses, int count, int skip);                // 0x00605BA0 (SlCallStack.cpp)
+int SlGetCallStack(void** addresses, int count, int skip);  // 0x00605BA0 (SlCallStack.cpp)
 
-extern bool gFastRun;                                                      // 0x00E9A466 (no tracking at all while set)
-extern int g_SlDebugHeap_ExhaustedReported;                                // 0x00BC3E18
+extern bool gFastRun;  // 0x00E9A466 (no tracking at all while set)
+extern int g_SlDebugHeap_ExhaustedReported;  // 0x00BC3E18
 
 // the subtree at the link turned twice: the left child's right child on top, the left child to
 // its left, the old top to its right; the new top
@@ -342,7 +339,7 @@ void SlDebugHeap<TMutex>::AddAllocation(const void* memory, unsigned int size, b
 			node->m_pRight = 0;
 			node->m_key = reinterpret_cast<unsigned int>(memory);
 			node->m_sequence = m_sequence;
-			strncpy(node->m_heapName, m_name, 0x23);
+			strncpy(node->m_heapName, m_name, 35);
 			++m_sequence;
 			const int depth = SlGetCallStack(node->m_callStack, 16, 1);
 			if (depth < 16)
@@ -360,7 +357,7 @@ void SlDebugHeap<TMutex>::AddAllocation(const void* memory, unsigned int size, b
 		if (g_SlDebugHeap_ExhaustedReported == 0)
 		{
 			g_SlDebugHeap_ExhaustedReported = 1;
-			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlMemory/Common/SlDebugHeap.h", 0xF6);
+			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlMemory/Common/SlDebugHeap.h", 246);
 			SlDebugPrintfNoLevel("-EW: SlDebugHeap: Debug Heap is Exhausted.");
 		}
 	}

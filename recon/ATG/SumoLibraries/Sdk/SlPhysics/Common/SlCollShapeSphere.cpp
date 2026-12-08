@@ -1,14 +1,10 @@
-// SlCollShapeSphere.cpp: split from SlCollShape.cpp (the Wii U object SlCollShapeSphere holds these functions).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include <string.h>
+#include "SlMaths/Common/SlSimd.h"
 
 // Spheres (radius 1 by default)
-
 SlCollShapeSphere::SlCollShapeSphere()
 {
 	m_radius = 1.0f;
@@ -46,5 +42,5 @@ void SlCollShapeSphere::GetLocalSupporVert(const SlSimdMath::SlVector4& directio
 		vertex = SlVec::Splat(m_radius) * SlVec(vertex);
 		return;
 	}
-	vertex = SlSimdMath::SlVec(m_radius, 0.0f, 0.0f, 0.0f);
+	vertex = SlVec(m_radius, 0.0f, 0.0f, 0.0f);
 }

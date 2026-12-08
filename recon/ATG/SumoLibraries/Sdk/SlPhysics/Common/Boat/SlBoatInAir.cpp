@@ -3,21 +3,18 @@
 // is counted while in it and kept as its last time on leaving it. In the air (or after a collision)
 // the player steers the boat's spin about the water's frame: yaw by the steering, pitch towards an
 // angle set by the pitch input, roll back upright.
-//
-// Calling conventions: whole-program optimisation passes the part (or the vectors) in registers;
-// written as ordinary members (differs by design).
-#include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-#include "SlPhysics/Common/Boat/SlBoatWaterTest.h"
+#include "SlBoatBuoyancy.h"
+#include "SlBoatWaterTest.h"
 #include "SlPhysics/Common/Shared/BoatDrift.h"
-#include "SlPhysics/Common/Boat/SlBoatInAir.h"
-#include "SlPhysics/Common/Boat/SlBoatSetup.h"
+#include "SlBoatInAir.h"
+#include "SlBoatSetup.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "BoatDrag.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
 
 using namespace SlSimdMath;
 
@@ -135,7 +132,9 @@ void BoatInAir::ApplyDragAndDownforce()
 		const SlVec across = SlVec::Splat(-rising) * up + velocity;
 		const SlVec lengthSq = Dot3(across, across);
 		float speed = (lengthSq * InvLength(lengthSq)).X();
-		speed = -setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond > speed ? -setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond : (setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond < speed ? setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond : speed);
+		speed = -setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond > speed ? -setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond
+			: (setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond < speed
+			? setup->m_mFAirDownForceMaxSpeed * kMphToMetresPerSecond : speed);
 		const float coefficient = setup->m_mFAirDownForceCoeffDown;
 		float pullDown = 0.0f;
 		if (rising > 0.0f)
@@ -303,7 +302,8 @@ void BoatInAir::UpdateAftertouchYaw(float dt, const SlSimdMath::SlMatrix4&, SlSi
 	const SlVec velocity(boat->m_velocity.m_linear);
 	const SlVec flat = velocity - Dot3Splat(velocity, up) * up;
 	const float speed = Sqrt(Dot3(flat, flat)).X();
-	const float maxAngle = static_cast<float>(setup->m_pControls->m_maxTurnAngle.GetValue(static_cast<float>(speed * static_cast<double>(kMetresPerSecondToMph))) * static_cast<double>(kDegreesToRadians));
+	const float maxAngle = static_cast<float>(setup->m_pControls->m_maxTurnAngle.GetValue(static_cast<float>(speed *
+		static_cast<double>(kMetresPerSecondToMph))) * static_cast<double>(kDegreesToRadians));
 	const float slip = boat->m_slipAngle;
 	if (maxAngle < slip || slip < -maxAngle)
 	{

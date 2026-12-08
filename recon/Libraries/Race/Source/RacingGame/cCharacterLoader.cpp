@@ -10,9 +10,9 @@
 #include "Libraries/Race/Source/SoftResetManager.h"
 #include "cCharacterLoader.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "cFrontEndManager.h"
 #include "c3dManager.h"
@@ -21,57 +21,55 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeRender/Common/SeEntity.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeWindowManager.inl"
-
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The front-end character loader: the character model (m_character) and its resources (the file name m_fileName), the car base model
-// (m_base) with its resources, the idle / intro / outro animation streams and a window node (m_window; its render mask is used by the
-// setup functions when m_secondary is set). The character asked for (m_wanted, loaded m_loaded; "Random" and "Locked" show a white or
-// holographic question mark, any other one the racer's "<name>_fe" model) and the display slot (m_extraA) plus one more word
-// (m_extraB). Loading keeps the soft reset polling off. The zoom animates from one view to another (state 7, m_zoomFrom -> m_zoomTo,
-// timer m_zoomTimer, scale m_zoomScaleA from B to C); the views of the five display slots are run-time vectors (0x10 bytes apart per
-// slot, each with its own dynamic initializer) with three rotation angles each (0xC bytes per slot).
-// Assumed: the names of the views, of the rotation angles and of m_window. The first angle is returned but not used by Update; the
-// second turns about z, the third about x.
+// The front-end character loader: the character model (m_character) and its resources (the file name m_fileName), the
+// car base model (m_base) with its resources, the idle / intro / outro animation streams and a window node (m_window;
+// its render mask is used by the setup functions when m_secondary is set). The character asked for (m_wanted, loaded
+// m_loaded; "Random" and "Locked" show a white or holographic question mark, any other one the racer's "<name>_fe"
+// model) and the display slot (m_extraA) plus one more word (m_extraB). Loading keeps the soft reset polling off. The
+// zoom animates from one view to another (state 7, m_zoomFrom -> m_zoomTo, timer m_zoomTimer, scale m_zoomScaleA from B
+// to C); the views of the five display slots are run-time vectors with three rotation angles each (0xC bytes per slot).
+// Guessed: the names of the views, of the rotation angles and of m_window. The first angle is returned but not used by
+// Update; the second turns about z, the third about x.
 
-int g_cCharacterLoader_LoadsPending;                                         // 0x00C56950
+int g_cCharacterLoader_LoadsPending;  // 0x00C56950
 
 namespace
 {
 	// the three rotation angles of a display slot's view, in degrees
 	struct ViewRotation
 	{
-		float m_angleY;                                                     // +0x0 (not used)
-		float m_angleZ;                                                     // +0x4
-		float m_angleX;                                                     // +0x8
+		float m_angleY; // +0x0 (not used)
+		float m_angleZ; // +0x4
+		float m_angleX; // +0x8
 	};
 
 	const float kZoomTime = 0.25f;
 }
 
 // the views: the default (slot 0, and where a zoom in starts), the zoomed-in one, slots 1 .. 4
-static const SlSimdMath::SlVec s_defaultView(2.0f, 0.2f, -8.0f, 1.0f);    // 0x00C569A0
-static const SlSimdMath::SlVec s_zoomedView(2.0f, -0.6f, -8.0f, 1.0f);    // 0x00C569B0
-static const SlSimdMath::SlVec s_slot1View(-4.4f, 1.2f, -13.0f, 1.0f);    // 0x00C569C0
-static const SlSimdMath::SlVec s_slot2View(4.4f, 1.2f, -13.0f, 1.0f);     // 0x00C569D0
-static const SlSimdMath::SlVec s_slot3View(-4.4f, -1.7f, -13.0f, 1.0f);   // 0x00C569E0
-static const SlSimdMath::SlVec s_slot4View(4.4f, -1.7f, -13.0f, 1.0f);    // 0x00C569F0
+static const SlSimdMath::SlVec s_defaultView(2.0f, 0.2f, -8.0f, 1.0f);  // 0x00C569A0
+static const SlSimdMath::SlVec s_zoomedView(2.0f, -0.6f, -8.0f, 1.0f);  // 0x00C569B0
+static const SlSimdMath::SlVec s_slot1View(-4.4f, 1.2f, -13.0f, 1.0f);  // 0x00C569C0
+static const SlSimdMath::SlVec s_slot2View(4.4f, 1.2f, -13.0f, 1.0f);  // 0x00C569D0
+static const SlSimdMath::SlVec s_slot3View(-4.4f, -1.7f, -13.0f, 1.0f);  // 0x00C569E0
+static const SlSimdMath::SlVec s_slot4View(4.4f, -1.7f, -13.0f, 1.0f);  // 0x00C569F0
 
 static ViewRotation s_viewRotations[5] = {
 	{ -45.0f, 4.0f, 15.0f },
@@ -79,7 +77,7 @@ static ViewRotation s_viewRotations[5] = {
 	{ -40.0f, 4.4f, 15.0f },
 	{ -15.0f, -2.0f, 4.0f },
 	{ -45.0f, 4.0f, 4.0f },
-};    // 0x00BB3150
+};  // 0x00BB3150
 
 void cCharacterLoader::TriggerZoomIn()
 {
@@ -180,21 +178,20 @@ void cCharacterLoader::PerformLoad()
 		return;
 	}
 	m_characterResources.UnloadResources();
-	SlStringT<char>& file = m_fileName;
 	if (m_loaded == Hash("Random"))
 	{
-		file = "FeCharacters\\QuestionMarkWhite\\QuestionMarkWhite";
+		m_fileName = "FeCharacters\\QuestionMarkWhite\\QuestionMarkWhite";
 	}
 	else if (m_loaded == Hash("Locked"))
 	{
-		file = "FeCharacters\\QuestionMarkHolo\\QuestionMarkHolo";
+		m_fileName = "FeCharacters\\QuestionMarkHolo\\QuestionMarkHolo";
 	}
 	else
 	{
 		const char* const name = GameDatabase::GetRacer(m_loaded)->m_pName;
-		file.Sprintf("FeCharacters\\%s_fe\\%s_fe", name, name);
+		m_fileName.Sprintf("FeCharacters\\%s_fe\\%s_fe", name, name);
 	}
-	m_characterResources.AddResource(file, ::eResourceType_SumoEngine, false);
+	m_characterResources.AddResource(m_fileName, eResourceType_SumoEngine, false);
 	m_loading = 1;
 	if (g_cCharacterLoader_LoadsPending == 0)
 	{
@@ -338,7 +335,6 @@ SePtr<SeDefinitionNode> cCharacterLoader::FindDefByTag(SeProject* project, const
 
 // The car base loaded: instanced under the scene root, hidden, kept out of the main window's and the
 // loader's window's render masks, with its three animation streams stopped at full weight.
-
 void cCharacterLoader::SetupBaseWhenLoaded()
 {
 	const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
@@ -362,7 +358,7 @@ void cCharacterLoader::SetupBaseWhenLoaded()
 	m_base->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableRender);
 	unsigned int mask;
 	{
-		const SePtr<SeWindowNode > mainNode = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeWindowNode> mainNode = SeWindowManager::GetDefaultWindow();
 		mask = mainNode.Get()->m_renderMask;
 	}
 	if (m_window != 0)
@@ -492,7 +488,6 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 					}
 					if (stream.Get() != 0)
 					{
-						// the instance kept as the stream (the original 0x008C8772 copies it: AddRef, the returned one released)
 						const SePtr<SeInstanceAnimationStreamNode> animStream(stream.Get()->Instance(0, static_cast<SeInstanceNode*>(carAnimator.Get()), 1));
 						if (animStream != 0)
 						{
@@ -543,7 +538,6 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 							const SePtr<SeDefinitionNode> stream(FindDefByTag(project, anim.AsChar()).Get());
 							if (stream.Get() != 0)
 							{
-								// the instance kept as the stream (the original 0x008C8772 copies it: AddRef, the returned one released)
 								const SePtr<SeInstanceAnimationStreamNode> animStream(stream.Get()->Instance(0, static_cast<SeInstanceNode*>(animator.Get()), 1));
 								if (animStream != 0)
 								{
@@ -561,7 +555,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 		}
 		if (m_character != 0)
 		{
-			Se_TPointerArray<SeGraphNode > entities;
+			Se_TPointerArray<SeGraphNode> entities;
 			SeGraphNodeFindVisitor visitor = { &entities };
 			m_character->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 			for (unsigned int i = 0; i < entities.GetSize(); ++i)
@@ -582,13 +576,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 	SlSimdMath::SlMatrix4 matrix;
 	SlSimdMath::SlMat::Identity().Store(matrix);
 	SlMatrix_RotateLocalY(angleY * kDegreesToRadians, matrix);
-	SlSimdMath::CopyMatrix(m_character->m_local, matrix);
-	m_character->m_bLocalChanged = 1;
-	m_character->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(m_character->m_initialMatrix, m_character->m_local);
-	}
+	m_character->SetLocalMatrix(matrix);
 	m_character->SignalDirty();
 	m_character->OnUpdatedWorldMatrix();
 	unsigned int clear;
@@ -596,7 +584,7 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 	if (m_secondary && m_window != 0)
 	{
 		clear = m_window->m_renderMask;
-		const SePtr<SeWindowNode > mainNode = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeWindowNode> mainNode = SeWindowManager::GetDefaultWindow();
 		set = mainNode.Get()->m_renderMask;
 	}
 	else
@@ -605,13 +593,13 @@ void cCharacterLoader::SetupCharacterWhenLoaded()
 		{
 			set = m_window->m_renderMask;
 		}
-		const SePtr<SeWindowNode > mainNode = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeWindowNode> mainNode = SeWindowManager::GetDefaultWindow();
 		clear = mainNode.Get()->m_renderMask;
 	}
 	m_base->ModifyRenderMask(clear, set, 1);
 }
 
-// Update: the loader's steps (m_state): 1 waits for the base resources, sets them up and goes on
+// the loader's steps (m_state): 1 waits for the base resources, sets them up and goes on
 // to 5 (when it has a base model); 2 waits for the character, then places the base in front of the
 // front end camera (the slot's view position and angles: turned about z then x, put at the
 // position, then taken into the camera's space by the inverse of its view matrix), shows it, sets

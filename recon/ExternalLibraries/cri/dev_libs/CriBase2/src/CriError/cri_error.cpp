@@ -1,19 +1,15 @@
-// error core and two string helpers beside them in the image (decomp/_unsorted/sub_008F0000.cpp).
-//
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <string.h>
 
 extern "C"
 {
-	const char* g_criErr_VersionString;                             // 0x00C57D38
-	CriErrCallback g_criErr_Callback;                               // 0x00C57D3C
-	int g_criErr_IgnoreWarnings;                                    // 0x00C57D40
-	int g_criErr_Errors;                                            // 0x00C57D44
-	int g_criErr_Warnings;                                          // 0x00C57D48
-	char g_criErr_Message[0x100];                                   // 0x00C57C38
-	const char* g_criBase_VersionString;                            // 0x00C57EC8
+	const char* g_criErr_VersionString;  // 0x00C57D38
+	CriErrCallback g_criErr_Callback;  // 0x00C57D3C
+	int g_criErr_IgnoreWarnings;  // 0x00C57D40
+	int g_criErr_Errors;  // 0x00C57D44
+	int g_criErr_Warnings;  // 0x00C57D48
+	char g_criErr_Message[0x100];  // 0x00C57C38
+	const char* g_criBase_VersionString;  // 0x00C57EC8
 
 	struct CriErrName
 	{
@@ -28,7 +24,7 @@ extern "C"
 		{ -4, "Thread-unsafe function has been executed in parallel." },
 		{ -5, "Function not implemented." },
 		{ 0, 0 }
-	};                              // 0x00A5B380
+	};  // 0x00A5B380
 
 	void criBaseVersion_ImplantVersionInformation();
 	char* criCrw_Strcpy(char* to, unsigned int size, const char* from);
@@ -89,9 +85,9 @@ extern "C"
 				break;
 			}
 		}
-		criCrw_Strcpy(g_criErr_Message, 0x100, code);
-		criCrw_Strcat(g_criErr_Message, 0x100, ":");
-		criCrw_Strcat(g_criErr_Message, 0x100, name);
+		criCrw_Strcpy(g_criErr_Message, sizeof(g_criErr_Message), code);
+		criCrw_Strcat(g_criErr_Message, sizeof(g_criErr_Message), ":");
+		criCrw_Strcat(g_criErr_Message, sizeof(g_criErr_Message), name);
 		criErr_NotifyAll(level, g_criErr_Message, 0, 0, 0);
 	}
 

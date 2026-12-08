@@ -21,7 +21,7 @@ void StatDriftTotal_Params::SetValueFromEditor(void* in)
 
 namespace
 {
-	const unsigned int kDriftTotalValueSize = 0xC;  // the three words +0x54..+0x5C
+	const unsigned int kDriftTotalValueSize = 12;  // the three words of the value
 }
 
 // 0x004EFE90 folded into StatTimer_Params::Write on PC (identical code)
@@ -42,7 +42,7 @@ void StatDriftTotal_Params::Write(unsigned char*& buffer, unsigned int& size)
 // 0x004EFEE0 folded into StatTimer_Params::GetStatSize on PC (identical code)
 int StatDriftTotal_Params::GetStatSize()
 {
-	return static_cast<int>(m_nameLength) + 0x20;
+	return static_cast<int>(m_nameLength) + 32;
 }
 
 // 0x004EBD40 folded into StatTimer_Params::SetData on PC (identical code)
@@ -54,8 +54,7 @@ void StatDriftTotal_Params::SetData(void* data)
 	m_total = value[2];
 }
 
-// own body: the size of the value GetValue / SetValueFromEditor copy (the same code as
-// StatTimer_Params::GetValueSize).
+// its own body: the size of the value GetValue and SetValueFromEditor copy, one 32-bit word.
 unsigned int StatDriftTotal_Params::GetValueSize()
 {
 	return 4;

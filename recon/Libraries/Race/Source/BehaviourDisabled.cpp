@@ -1,10 +1,8 @@
 #include "BehaviourDisabled.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// 0x00AA26E0
+#include "Racer.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -16,10 +14,9 @@ BehaviourDisabled::BehaviourDisabled()
 	BehaviourBase::Reset();
 }
 
-// 0x00830FB0: forwards to BehaviourBase::OnEnter (0x0088D6D0)
 void BehaviourDisabled::OnEnter()
 {
-	this->::BehaviourBase::OnEnter();
+	BehaviourBase::OnEnter();
 }
 
 void BehaviourDisabled::UpdateControls()
@@ -54,10 +51,9 @@ void BehaviourDisabled::UpdateControls()
 	}
 }
 
-// 0x0083A100 folded on PC with BehaviourAIBoatBase::OnUpdate
 void BehaviourDisabled::OnUpdate()
 {
-	this->::BehaviourBase::OnUpdate();
+	BehaviourBase::OnUpdate();
 }
 
 BehaviourDisabled::~BehaviourDisabled()

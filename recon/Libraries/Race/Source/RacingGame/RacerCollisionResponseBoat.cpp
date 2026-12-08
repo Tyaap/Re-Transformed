@@ -1,29 +1,28 @@
 #include "RacerCollisionResponseBoat.h"
 #include "Libraries/Race/Source/RacerParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Boat/BoatSetup.h"
-
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "RacerCollisionResponseVehicleVehicle.h"
 #include "Libraries/Race/Source/RacerCollisionResponseBase.h"
 #include "RacerCollisionResponseBoatAvoid.h"
 #include "RacerCollisionResponseSlideWall.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 // The boat collision response is response type 2.
-
 int RacerCollisionResponseBoat::GetType() const
 {
 	return 2;
@@ -62,9 +61,9 @@ void RacerCollisionResponseBoat::Update(float dt, SlBody* body)
 	m_avoid.Update(dt, static_cast<BoatPhysics*>(body));
 }
 
-// OnPostSolve (a boat body, collision class 0x20, enabled): the body slides along walls; its description has the reference
-// point (when its flag is set, else the default), half the smaller of the extents of its bounds, and the handling values of
-// its boat controls; the wall response parameters are the racer parameters' wall block.
+// the body slides along walls; its description has the reference point (when its flag is set, else the default), half
+// the smaller of the extents of its bounds, and the handling values of its boat controls; the wall response
+// parameters are the racer parameters' wall block.
 void RacerCollisionResponseBoat::OnPostSolve(SlCollisionResult*, SlBody* body, const SlBodyTimeStep& step)
 {
 	if ((body->m_userFlags & kBodyUser_Boat) == 0 || (body->m_stateFlags & SlBody::kState_Active) == 0)
@@ -102,7 +101,6 @@ void RacerCollisionResponseBoat::OnPostSolve(SlCollisionResult*, SlBody* body, c
 // impulse would do to the angular velocity, in the body's frame, is held to a limit that falls from
 // 1 at rest to m_boatJumpMaxAngImpulse at m_boatJumpMaxSpeedForMaxAngReactionMph. The point's last
 // two impulse scales take the factor, it shows orange in debug and its material is remembered.
-
 void RacerCollisionResponseBoat::LimitJumpReaction(SlCollisionPoint* point, SlBody* body, const SlBodyTimeStep& step)
 {
 	using namespace SlSimdMath;
@@ -129,7 +127,7 @@ void RacerCollisionResponseBoat::LimitJumpReaction(SlCollisionPoint* point, SlBo
 	SlVector4 local;
 	InverseRotate(SlVec(angular), body->m_shapeTransform).Store(local);
 	const float speed = _mm_cvtss_f32(Sqrt(LengthSq3(SlVec(body->m_velocity.m_linear))).m);
-	const float ratio = SlUnitRatio(speed * 2.2367573f, 0.0f, params->m_collision.m_boatJumpMaxSpeedForMaxAngReactionMph);
+	const float ratio = SlUnitRatio(speed * kMetresPerSecondToMph, 0.0f, params->m_collision.m_boatJumpMaxSpeedForMaxAngReactionMph);
 	const float limit = (1.0f - ratio) + ratio * params->m_collision.m_boatJumpMaxAngImpulse;
 	float scale = 1.0f;
 	const float x = fabsf(local.X());
@@ -158,7 +156,6 @@ void RacerCollisionResponseBoat::LimitJumpReaction(SlCollisionPoint* point, SlBo
 // The boat hears of each contact, the slide wall iterates, and each point with an impulse scale
 // goes through the vehicle-vehicle part; left alone, the jump limit applies unless the point has
 // the boat itself as its user tag, and a stunt ends at a point whose material says so.
-
 void RacerCollisionResponseBoat::Process(SlCollisionResult* result, SlBody* body, const SlBodyTimeStep& step)
 {
 	if ((body->m_userFlags & kBodyUser_Boat) == 0 || (body->m_stateFlags & SlBody::kState_Active) == 0)

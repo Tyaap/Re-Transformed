@@ -1,5 +1,3 @@
-// Identifiers that are not from the matched symbols are descriptive guesses: m_value, Stat_BaseParams::WriteHeader, the
-// locals and the k* constants.
 #include "SlMemory/Common/SlMemory.h"
 #include "StatSimple_Params.h"
 
@@ -10,7 +8,7 @@ namespace
 
 	// GetStatSize: bytes written by WriteHeader before the name (4 x 4) plus the value-size
 	// word and the value itself; m_nameLength (the name length, a Stat_BaseParams member) is added
-	const int kFixedStatSize = 0x18;
+	const int kFixedStatSize = 24;
 }
 
 void StatSimple_Params::Write(unsigned char*& buffer, unsigned int& size)
@@ -52,9 +50,8 @@ void StatSimple_Params::SetData(void* data)
 	m_value = *static_cast<const unsigned int*>(data);
 }
 
-// own body: the size of the value GetValue / SetValueFromEditor copy (the same code as
-// StatTimer_Params::GetValueSize).
+// the size of the value GetValue and SetValueFromEditor copy.
 unsigned int StatSimple_Params::GetValueSize()
 {
-	return 4;
+	return kValueSize;
 }

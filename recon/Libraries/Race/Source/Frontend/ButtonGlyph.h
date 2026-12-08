@@ -1,6 +1,6 @@
 #pragma once
 
-// Hand-written: one row of the button bar's button mapping tables (0x0C bytes; a row with a zero first
+// One row of the button bar's button mapping tables (0x0C bytes; a row with a zero first
 // byte ends a table). GetButtonMappingTable picks the table of a pad kind: touch, Xbox 360 pad,
 // keyboard, touch-tilt.
 struct ButtonGlyph

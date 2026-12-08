@@ -1,14 +1,10 @@
-// The destructor lives in NetMessage_RaceModeEvent.cpp in decomp/; it is not part of this file's function list.
-// Identifiers that are not from the matched symbols are descriptive guesses: m_racerId, m_navLineIndex, m_pCollidable, the k* constants,
-// RaceNetworkManager::ms_pSE_RTTI_SINGLETON and all locals.
-// The constructor's parameter is RaceNetMessageFactory::EMessageType (the matched symbols).
 #include "NetCollisionManager.h"
 #include "NetMessage_ChangeNavLine.h"
 #include "RaceNetworkManager.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "WeaponFx.h"
 
 NetMessage_ChangeNavLine::NetMessage_ChangeNavLine(RaceNetMessageFactory::EMessageType messageType)
 	: SumoNet::NetMessage(static_cast<unsigned char>(messageType))
@@ -67,7 +63,6 @@ void NetMessage_ChangeNavLine::SetNavLineIndex(int navLineIndex)
 	m_navLineIndex = navLineIndex;
 }
 
-// the getters are called out of line (each is a shared, folded field getter in the PC build)
 int NetMessage_ChangeNavLine::GetNavLineIndex()
 {
 	return m_navLineIndex;

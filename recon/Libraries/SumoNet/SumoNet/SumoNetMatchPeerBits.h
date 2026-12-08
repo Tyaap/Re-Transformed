@@ -1,8 +1,5 @@
 #pragma once
-// SumoNet::NetMatchPeer's flag byte (+0x2BF8; hand-written, the generator includes this header for
-// the class). The PC code reads and writes the bits as bool bit-fields (mov al, [x]; shr al, n;
-// and al, 1 and the xor / and / xor merge on the stores), and Reset clears the four with one
-// `and 0xF0`. Bit order from the PC masks (SumoNetMatchPeer.cpp); the names are descriptive.
+// The flags of SumoNet::NetMatchPeer, one bool bit-field each.
 
 namespace SumoNet
 {

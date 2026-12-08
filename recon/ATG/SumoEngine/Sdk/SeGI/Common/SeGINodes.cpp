@@ -4,29 +4,26 @@
 #include "SeGIManager.h"
 #include "SeGiDefinitionCameraVolume.h"
 #include "SeGiDefinitionVolume.h"
-#include "SeGI/Common/SeGINodes.h"
-
+#include "SeGINodes.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SlInput/Common/SlKeyboard.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlGI/Common/SlGIDeferredShadingTask.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlAABB_MinMax.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlMaths/Common/SlAABB_MinMax.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlSoftwareHalf.h"
 #include "SlRender/Common/SlTexture.inl"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlRender/Common/SlTexture.h"
 #include <math.h>
 #include <xmmintrin.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "SlRender/Common/SlTexture.h"
 
 // The volume that follows the camera: three textures it fills with lighting on the render thread.
 //
@@ -38,11 +35,11 @@ namespace
 	// active window's deferred GI shading task, the window counted
 	__declspec(align(16)) struct GiShadingData
 	{
-		SlSimdMath::SlVector4 m_diffuse;      // +0x00 colour times intensity; w 0 when only GI is shown
-		SlSimdMath::SlVector4 m_specular;     // +0x10 colour times intensity; w the power
-		SlAABB_MinMax m_bounds;               // +0x20
-		unsigned int m_enable;                  // +0x40
-		SeWindowNode* m_pWindow;              // +0x44 (one reference, dropped by the task)
+		SlSimdMath::SlVector4 m_diffuse; // +0x00 colour times intensity; w 0 when only GI is shown
+		SlSimdMath::SlVector4 m_specular; // +0x10 colour times intensity; w the power
+		SlAABB_MinMax m_bounds; // +0x20
+		unsigned int m_enable; // +0x40
+		SeWindowNode* m_pWindow; // +0x44 (one reference, dropped by the task)
 	};
 }
 
@@ -118,7 +115,7 @@ void SeGiDefinitionCameraVolume::SetMetaFileSerialise(unsigned int serialise)  /
 }
 
 // Converts four floats into the four halfs of one 64-bit texel of a locked volume texture.
-void SeGi_FloatsToHalfs(const float* values, ::half* texel)
+void SeGi_FloatsToHalfs(const float* values, half* texel)
 {
 	texel[0] = values[0];
 	texel[1] = values[1];
@@ -139,8 +136,7 @@ int SeGiInstanceVolume::OnScheduledForDeletion()
 	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
 
-// The grid cell of a world position (-1 outside the volume), and the eight cells around it with the
-// position's fraction between them (false outside, or when a corner is past the cells).
+// The grid cell of a world position (-1 outside the volume).
 int SeGiInstanceVolume::WorldPositionToGridIndex(const SlSimdMath::SlVector4& position) const
 {
 	const __m128 point = SlSimdMath::SlVec(position).m;
@@ -151,7 +147,7 @@ int SeGiInstanceVolume::WorldPositionToGridIndex(const SlSimdMath::SlVector4& po
 		return -1;
 	}
 	SlSimdMath::SlVector4 offset;
-	SlSimdMath::SlVec(_mm_sub_ps(point, SlSimdMath::SlVec(m_boundsMin).m)).Store(offset);   // aligned (movaps)
+	SlSimdMath::SlVec(_mm_sub_ps(point, SlSimdMath::SlVec(m_boundsMin).m)).Store(offset);
 	const unsigned int cellsX = static_cast<unsigned int>(m_gridWidth / m_cellSize) + 1;
 	const unsigned int cellsZ = static_cast<unsigned int>(m_gridDepth / m_cellSize) + 1;
 	const unsigned int x = static_cast<unsigned int>(static_cast<float>(floor(offset.X() / m_cellSize)));
@@ -164,6 +160,8 @@ int SeGiInstanceVolume::WorldPositionToGridIndex(const SlSimdMath::SlVector4& po
 	return -1;
 }
 
+// The eight corner cells around a world position, with the position's fraction between them in
+// corners.m_fraction; false outside the volume or when a corner is past the cells.
 bool SeGiInstanceVolume::InterpolationSamplesFromWorldPosition(const SlSimdMath::SlVector4& position, InterpolationIndexResult& corners) const
 {
 	const __m128 point = SlSimdMath::SlVec(position).m;
@@ -267,7 +265,7 @@ SeGiInstanceVolume::~SeGiInstanceVolume()
 
 SeGiInstanceCameraVolume::SeGiInstanceCameraVolume()
 	: m_width(1024.0f), m_height(1024.0f), m_depth(1024.0f), m_snappedWidth(1024.0f), m_snappedHeight(1024.0f),
-	m_snappedDepth(1024.0f), m_metersPerVoxel(0x40), m_voxelsX(0x10), m_voxelsY(0x10), m_voxelsZ(0x10),
+	m_snappedDepth(1024.0f), m_metersPerVoxel(64), m_voxelsX(16), m_voxelsY(16), m_voxelsZ(16),
 	m_boundsMin(SlSimdMath::SlVec(1e7f, 1e7f, 1e7f, 1e7f)), m_boundsMax(SlSimdMath::SlVec(-1e7f, -1e7f, -1e7f, -1e7f)),
 	m_worldMin(SlSimdMath::SlVec(1e7f, 1e7f, 1e7f, 1e7f)), m_worldMax(SlSimdMath::SlVec(-1e7f, -1e7f, -1e7f, -1e7f)),
 	m_snappedPosition(SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 0.0f)),
@@ -278,7 +276,7 @@ SeGiInstanceCameraVolume::SeGiInstanceCameraVolume()
 	m_giSpecularColourMul = SlColourf<0, 1, 2, 3>(1.0f, 1.0f, 1.0f, 1.0f);
 	m_showGiOnly = 0;
 	m_lastVolumeCount = 0;
-	m_unknown18C = 0x0BADF00D;
+	m_pad18C = 0x0BADF00D;
 }
 
 SE_RTTI* SeGiInstanceCameraVolume::GetSE_RTTI() const  // 0x00512E00
@@ -380,7 +378,7 @@ void SeGiInstanceCameraVolume::CreateTexturesTask(SlRenderContext& context, void
 	params.m_height = m_voxelsY;
 	params.m_depth = m_voxelsZ;
 	params.m_arraySize = 1;
-	params.m_format = 0xE;
+	params.m_format = 14;
 	SlResPtr<SlTexture> positions = SlTexture_Create();
 	positions->Create(context, params);
 	SlResPtr<SlTexture> second = SlTexture_Create();
@@ -409,13 +407,13 @@ void SeGiInstanceCameraVolume::CreateTexturesTask(SlRenderContext& context, void
 				const float fz = static_cast<float>(z) / lastZ;
 				__declspec(align(16)) float position[4];
 				_mm_store_ps(position, _mm_set_ps(0.0f, fz, fy, static_cast<float>(x) / lastX));
-				SeGi_FloatsToHalfs(position, reinterpret_cast< ::half*>(positionsLock.m_pBits + positionsLock.m_pitch * y + x * 8));
+				SeGi_FloatsToHalfs(position, reinterpret_cast< half*>(positionsLock.m_pBits + positionsLock.m_pitch * y + x * 8));
 				__declspec(align(16)) float secondValue[4];
 				_mm_store_ps(secondValue, _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f));
-				SeGi_FloatsToHalfs(secondValue, reinterpret_cast< ::half*>(secondLock.m_pBits + secondLock.m_pitch * y + x * 8));
+				SeGi_FloatsToHalfs(secondValue, reinterpret_cast< half*>(secondLock.m_pBits + secondLock.m_pitch * y + x * 8));
 				__declspec(align(16)) float thirdValue[4];
 				_mm_store_ps(thirdValue, _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f));
-				SeGi_FloatsToHalfs(thirdValue, reinterpret_cast< ::half*>(thirdLock.m_pBits + thirdLock.m_pitch * y + x * 8));
+				SeGi_FloatsToHalfs(thirdValue, reinterpret_cast< half*>(thirdLock.m_pBits + thirdLock.m_pitch * y + x * 8));
 			}
 		}
 		positions->m_platform.Unlock(context, &positionsLock, 0, z);
@@ -463,7 +461,7 @@ void SeGiInstanceCameraVolume::ResizeTexturesTask(SlRenderContext& context, void
 	params.m_arraySize = 1;
 	params.m_renderTarget = 0;
 	params.m_cubeMap = 0;
-	params.m_format = 0xE;
+	params.m_format = 14;
 	SlResPtr<SlTexture> positions = SlTexture_Create();
 	positions->Create(context, params);
 	SlResPtr<SlTexture> second = SlTexture_Create();
@@ -528,7 +526,7 @@ void SeGiInstanceCameraVolume::UpdateTexturesTask(SlRenderContext& context, void
 	{
 		return;
 	}
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGINodes.cpp", 0x426);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGINodes.cpp", 1062);
 	const char* name = GetName();
 	SlDebugPrintf(SlDebugLevel_Info, "Updated SeGiInstanceCameraVolume: %s ...", name);
 	ResizeTexturesTask(context, data);
@@ -585,7 +583,7 @@ void SeGiInstanceCameraVolume::UpdateTexturesTask(SlRenderContext& context, void
 		second->m_platform.Unlock(context, &secondLock, 0, k);
 		third->m_platform.Unlock(context, &thirdLock, 0, k);
 	}
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGINodes.cpp", 0x49A);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeGINodes.cpp", 1178);
 	name = GetName();
 	SlDebugPrintf(SlDebugLevel_Info, "Updated SeGiInstanceCameraVolume: %s <Done>", name);
 }
@@ -617,7 +615,6 @@ void SeGiInstanceCameraVolume::OnRender()
 		GetTexture(0).Get() != 0 && GetTexture(0)->GetTexture().Get() != 0)
 	{
 		const SlSceneRef<SlSceneDeferredGIShadingTask> task = window->GetDeferredGiTask();
-		// The empty function called here is left out; its name is unknown.
 		if (task.IsNull())
 		{
 			return;
@@ -684,7 +681,7 @@ void SeGiInstanceCameraVolume::OnUpdate()
 		if (keyboards.size() > 0)
 		{
 			const SlKeyboard* const keyboard = static_cast<const SlKeyboard*>(keyboards[0]);
-			if (keyboard != 0 && keyboard->GetKeyPressed(10, ::kSlKey_Space) != 0)
+			if (keyboard != 0 && keyboard->GetKeyPressed(10, kSlKey_Space) != 0)
 			{
 				refresh = true;
 			}

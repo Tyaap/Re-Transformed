@@ -1,22 +1,19 @@
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
 //
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files). Members are reached by offset (AttrAt).
-#include "SeCore/Common/SeRTTI.h"
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
+#include "SeRTTI.h"
 #include "SeAttribute.h"
-#include "SeCore/Common/SeMessageManager.h"
+#include "SeMessageManager.h"
 #include "SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 
 class SeMenu;
 
-// OnCreatedObjectFromFile: a node loaded from a file creates its objects (OnCreateObjects) and, if it takes
+// a node loaded from a file creates its objects (OnCreateObjects) and, if it takes
 // part in the update (flag 0x8000), is marked dirty.
-
 int SeNodeBase::OnCreatedObjectFromFile()
 {
 	OnCreateObjects();
@@ -43,7 +40,7 @@ void SeNodeBase::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	attributes->AddChild("DisableThisUpdate", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_nodeFlags, 1, 5, -1, 0);
 	attributes->AddChild("NeedsToBeResolved", SeDataType(0x50305, 0, 0x7FFFFFFF), &m_nodeFlags, 1, 28, -1, 0);
 	SeMessageBase message;
-	attributes->AddChild("Forced Test Trigger Messages", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Forced Test Trigger Messages", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	message.m_group = 1;
 	message.m_id = SeMessageId_Trigger;
 	message.m_kind = SeMessageKind_Node;

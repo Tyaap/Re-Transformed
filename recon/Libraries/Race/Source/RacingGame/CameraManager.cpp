@@ -1,33 +1,30 @@
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "CameraManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "GameStringHashes.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/RacerEffects.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "SePostFx/Common/SeToneMappingRefNode_Attributes.h"
-#include <math.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeApp.h"
 #include "GameCamera.h"
 #include "SeRender/Common/SeCamera.h"
-
 #include "Libraries/Race/Source/MayaCamera.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "cFrontEndManager.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SePostFx/Common/SeToneMappingRefNode.h"
 #include "SePostFx/Common/SePostFxManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
@@ -43,11 +40,12 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/World.h"
 #include "GameAudioManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererStatics.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -65,13 +63,12 @@ namespace
 }
 
 // the split screen windows' size and the right / lower windows' origin (a 5 by 8 gap between them)
-float g_CameraManager_splitWidth = 497.5f;                                  // 0x00B68D5C
-float g_CameraManager_splitHeight = 496.0f;                                 // 0x00B68D60
-float g_CameraManager_splitRight = 502.5f;                                  // 0x00B68D64
-float g_CameraManager_splitLower = 504.0f;                                  // 0x00B68D68
+float g_CameraManager_splitWidth = 497.5f;  // 0x00B68D5C
+float g_CameraManager_splitHeight = 496.0f;  // 0x00B68D60
+float g_CameraManager_splitRight = 502.5f;  // 0x00B68D64
+float g_CameraManager_splitLower = 504.0f;  // 0x00B68D68
 
-// the windows' origin and the window of a view that is not there: never written, so the linked
-// build reads them as constants (the names are guesses)
+// the windows' origin and the window of a view that is not there: never written (the names are guesses)
 static float s_viewportOrigin = 0.0f;
 static SeWindowRect s_viewportUnused = { 0.0f, 0.0f, 0.0f, 0.0f };
 
@@ -86,10 +83,9 @@ SeWindowRect g_CameraManager_viewportRects[4][4] = {
 	 { g_CameraManager_splitRight, s_viewportOrigin, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
 	 { s_viewportOrigin, g_CameraManager_splitLower, g_CameraManager_splitWidth, g_CameraManager_splitHeight },
 	 { g_CameraManager_splitRight, g_CameraManager_splitLower, g_CameraManager_splitWidth, g_CameraManager_splitHeight } }
-};           // 0x00B68D70 [views - 1][view]
+};  // 0x00B68D70 [views - 1][view]
 
 // Whether the camera manager runs is the post process viewports word.
-
 int CameraManager::IsRunning()
 {
 	return static_cast<int>(m_postProcessViewports);
@@ -199,7 +195,7 @@ Racer* CameraManager::GetRacerForViewport(const SeWindowNode* window)
 			continue;
 		}
 		const int view = static_cast<int>(racer->m_view);
-		if (view != -1 && view < 6 && m_viewportWindows[view].Get() == window)
+		if (view != -1 && view < kNumWindows && m_viewportWindows[view].Get() == window)
 		{
 			return racer;
 		}
@@ -296,24 +292,26 @@ CameraManager::CameraManager()
 	m_isFullScreen = 1;
 }
 
-SePtr<SeWindowNode > CameraManager::GetViewportForRacer(const Racer* racer)
+SePtr<SeWindowNode> CameraManager::GetViewportForRacer(const Racer* racer)
 {
 	if (racer != 0)
 	{
 		const int view = static_cast<int>(racer->m_view);
 		if (view >= 0 && view < m_numViewsInUse)
 		{
-			return SePtr<SeWindowNode >(m_viewportWindows[view].Get());
+			return SePtr<SeWindowNode>(m_viewportWindows[view].Get());
 		}
 	}
-	return SePtr<SeWindowNode >();
+	return SePtr<SeWindowNode>();
 }
 
 // Whether the window renders the scene.
 bool __stdcall CameraManager_WindowHasScene(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene)
 {
 	bool found = false;
-	for (SeSceneGraphCache_v25::SceneList::const_iterator it = (window->m_pRenderScenes != 0 ? *window->m_pRenderScenes : window->m_scenes).begin(); it != (window->m_pRenderScenes != 0 ? *window->m_pRenderScenes : window->m_scenes).end(); ++it)
+	for (SeSceneGraphCache_v25::SceneList::const_iterator it =
+		(window->m_pRenderScenes != 0 ? *window->m_pRenderScenes : window->m_scenes).begin(); it != (window->m_pRenderScenes != 0
+		? *window->m_pRenderScenes : window->m_scenes).end(); ++it)
 	{
 		if (it->Get() == scene.Get())
 		{
@@ -327,7 +325,6 @@ bool __stdcall CameraManager_WindowHasScene(SePtr<SeWindowNode> window, SePtr<Se
 // A Maya (cutscene) camera for a view (a negative view is the full-screen one, 5): the view's Maya
 // camera follows the camera node with the field of view, the target and the flags given, and the
 // view's window looks through that node.
-
 void CameraManager::SetMayaCameraForViewport(int view, SeInstanceCameraNode* camera, float fov, SeInstanceTransformNode* target, unsigned int flags)
 {
 	if (view < 0)
@@ -348,7 +345,7 @@ void CameraManager::SetMayaCameraForViewport(int view, SeInstanceCameraNode* cam
 	}
 	if (m_viewportWindows[view].Get() != 0)
 	{
-		m_viewportWindows[view].Get()->SetCamera(SePtr<SeInstanceCameraNode >(camera));
+		m_viewportWindows[view].Get()->SetCamera(SePtr<SeInstanceCameraNode>(camera));
 	}
 }
 
@@ -368,14 +365,14 @@ void CameraManager::ResetViewportToDefaultCamera(int view)
 		}
 		if (m_viewportWindows[view].Get() != 0)
 		{
-			m_viewportWindows[view].Get()->SetCamera(SePtr<SeInstanceCameraNode >(node));
+			m_viewportWindows[view].Get()->SetCamera(SePtr<SeInstanceCameraNode>(node));
 		}
 		return;
 	}
 	SeWindowNode* const window = m_viewportWindows[kFullScreenView].Get();
 	if (window != 0)
 	{
-		const SePtr<SeInstanceCameraNode > camera(m_pDefaultCamera);
+		const SePtr<SeInstanceCameraNode> camera(m_pDefaultCamera);
 		window->m_pCamera = camera;
 	}
 }
@@ -390,7 +387,7 @@ void CameraManager::SetDefaultGameCameraForViewport(int view, CameraBase* camera
 	m_gameCameras[view] = camera;
 	if (m_viewportWindows[view].Get() != 0)
 	{
-		const SePtr<SeInstanceCameraNode > node(camera->m_pCameraNode.Get());
+		const SePtr<SeInstanceCameraNode> node(camera->m_pCameraNode.Get());
 		m_viewportWindows[view].Get()->m_pCamera = node;
 	}
 }
@@ -404,15 +401,15 @@ void CameraManager::SetFullscreenCameraToGameCamera(int view)
 	const CameraBase* const camera = m_gameCameras[view];
 	if (camera != 0)
 	{
-		m_viewportWindows[kFullScreenView]->m_pCamera = SePtr<SeInstanceCameraNode >(camera->m_pCameraNode.Get());
+		m_viewportWindows[kFullScreenView]->m_pCamera = SePtr<SeInstanceCameraNode>(camera->m_pCameraNode.Get());
 	}
 	else
 	{
-		m_viewportWindows[kFullScreenView]->m_pCamera = SePtr<SeInstanceCameraNode >(m_pDefaultCamera);
+		m_viewportWindows[kFullScreenView]->m_pCamera = SePtr<SeInstanceCameraNode>(m_pDefaultCamera);
 	}
 }
 
-// the viewport's window hidden (in line on the PC)
+// the viewport's window hidden
 void CameraManager::DisableViewport(unsigned int view)
 {
 	if (view < static_cast<unsigned int>(kNumViews) && m_viewportWindows[view].Get() != 0)
@@ -423,10 +420,9 @@ void CameraManager::DisableViewport(unsigned int view)
 
 // Each view with a window gets a tone mapping node when asked to (the one already there, else a new
 // one under the scene root); the others have none.
-
 void CameraManager::CreatePostProcessNodes(int create)
 {
-	for (int view = 0; view < 5; ++view)
+	for (int view = 0; view < kNumViews; ++view)
 	{
 		m_toneMapping[view] = 0;
 		if (create != 1 || m_viewportWindows[view].Get() == 0)
@@ -453,7 +449,7 @@ void CameraManager::CreatePostProcessNodes(int create)
 		{
 			continue;
 		}
-		const SePtr<SeDefinitionNode > definition(SeCreateNode<SeToneMappingRefDefinitionNode>());
+		const SePtr<SeDefinitionNode> definition(SeCreateNode<SeToneMappingRefDefinitionNode>());
 		if (definition.Get() == 0)
 		{
 			return;
@@ -499,10 +495,10 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 			params.m_extraRenderMask = 0x1000 << (i + 1);
 			params.m_hasShadowQuality = 1;
 			params.m_shadowQuality = numViews <= 2;
-			params.m_shadowSize = numViews <= 2 ? 0x400 : 0x200;
+			params.m_shadowSize = numViews <= 2 ? 1024 : 512;
 			params.m_unknown5C = 1;
-			params.m_unknown6C = 1;
-			params.m_unknown70 = 1;
+			params.m_clearDepth = 1;
+			params.m_clearStencil = 1;
 			params.m_notWidescreen = g_SlDisplay_isWidescreen != 1;
 			params.m_clearAll = 0;
 			m_viewportWindows[i] = SeWindowNode::Create(params);
@@ -521,14 +517,14 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		const int hasDof = g_SlDisplay_isWidescreen != 1;
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->AddRenderList(m_renderList, 1000.0f, 1000.0f, false, hasDof == 1);
-		const SePtr<SumoToolRenderNode > overlay(SeCreateNode<SumoToolRenderNode>());
+		const SePtr<SumoToolRenderNode> overlay(SeCreateNode<SumoToolRenderNode>());
 		overlay->SetRenderList(m_renderList);
-		m_renderScene->AddChildTail(SePtr<SeGraphNode >(overlay.Get()));
+		m_renderScene->AddChildTail(SePtr<SeGraphNode>(overlay.Get()));
 	}
 
 	{
-		const SePtr<SeWindowNode >& mainNode = SeWindowManager::GetDefaultWindow();
-		const SePtr<SeWindowNode > main(mainNode.Get());
+		const SePtr<SeWindowNode>& mainNode = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeWindowNode> main(mainNode.Get());
 		SeWindowManager::RemoveActiveWindow(main);
 		SeWindowManager::AddActiveWindow(main);
 	}
@@ -545,13 +541,13 @@ void CameraManager::CreateViewports(int numViews, unsigned int secondScreen)
 		params.m_backgroundColour = SlColourStatic<SlColourfRGBA>::BLUE;
 		params.m_clearAll = 0;
 		params.m_shadowQuality = numViews == 1;
-		params.m_shadowSize = numViews != 1 ? 0x200 : 0x400;
+		params.m_shadowSize = numViews != 1 ? 512 : 1024;
 		params.m_pCamera = m_pDefaultCamera;
 		params.m_renderMask = 1 << (m_numViewsInUse + 1);
 		params.m_extraRenderMask = 0x1000 << (m_numViewsInUse + 1);
 		params.m_pName = "Private Viewport";
-		params.m_unknown6C = 1;
-		params.m_unknown70 = 1;
+		params.m_clearDepth = 1;
+		params.m_clearStencil = 1;
 		params.m_unknown5C = 1;
 		params.m_platform0C = 1;
 		params.m_hasShadowQuality = 1;
@@ -572,8 +568,8 @@ void CameraManager::SetPostProcessFullScreen()
 	{
 		return;
 	}
-	const SePtr<SeWindowNode > mainNode(SeWindowManager::GetDefaultWindow().Get());
-	const SePtr<SeNodeBase > rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
+	const SePtr<SeWindowNode> mainNode(SeWindowManager::GetDefaultWindow().Get());
+	const SePtr<SeNodeBase> rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 	SeWindowNode* const window = mainNode.Get();
 	SeInstanceSceneNode* const root = static_cast<SeInstanceSceneNode*>(rootNode.Get());
 	const bool hasRenderScene = CameraManager_WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
@@ -595,8 +591,8 @@ void CameraManager::SetPostProcessFullScreen()
 void CameraManager::SetPostProcessViewports()
 {
 	m_postProcessViewports = 1;
-	const SePtr<SeWindowNode > mainNode(SeWindowManager::GetDefaultWindow().Get());
-	const SePtr<SeNodeBase > rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
+	const SePtr<SeWindowNode> mainNode(SeWindowManager::GetDefaultWindow().Get());
+	const SePtr<SeNodeBase> rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 	SeWindowNode* const window = mainNode.Get();
 	SeInstanceSceneNode* const root = static_cast<SeInstanceSceneNode*>(rootNode.Get());
 	const bool hasRenderScene = CameraManager_WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
@@ -665,7 +661,7 @@ CameraManager::~CameraManager()
 		{
 			if (view != 0)
 			{
-				const SePtr<SeAudio_Wwise_Listener_InstanceNode > listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(view).Get()));
+				const SePtr<SeAudio_Wwise_Listener_InstanceNode> listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(view).Get()));
 				if (listener.Get() != 0)
 				{
 					listener->SetAttachedNode(0);
@@ -682,10 +678,10 @@ CameraManager::~CameraManager()
 		}
 		m_mayaCameras[view] = 0;
 	}
-	const SePtr<SeAudio_Wwise_Listener_InstanceNode > listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(0).Get()));
+	const SePtr<SeAudio_Wwise_Listener_InstanceNode> listener(static_cast<SeAudio_Wwise_Listener_InstanceNode*>(SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetListener(0).Get()));
 	if (listener.Get() != 0)
 	{
-		const SePtr<SeWindowNode > main(SeWindowManager::GetDefaultWindow().Get());
+		const SePtr<SeWindowNode> main(SeWindowManager::GetDefaultWindow().Get());
 		listener->SetAttachedNode(main.Get());
 	}
 	if (m_renderScene.Get() != 0)

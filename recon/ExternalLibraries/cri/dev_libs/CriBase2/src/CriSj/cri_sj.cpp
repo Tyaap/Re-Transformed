@@ -1,11 +1,10 @@
-// Parameter lists are descriptive guesses.
-//
 // A joint's interface: destroy, reset, get, unget and put a chunk, the total size of a lane.
 
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
+
 extern "C"
 {
-	const char* g_criSj_VersionString;                              // 0x00CDA4A8
+	const char* g_criSj_VersionString;  // 0x00CDA4A8
 }
 
 extern "C"

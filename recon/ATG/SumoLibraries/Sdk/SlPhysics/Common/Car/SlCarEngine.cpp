@@ -4,7 +4,7 @@
 // torque is cut); the throttle, lifted by the idle throttle, picks between them. The rev limiter
 // cuts the throttle for 0.07 s whenever the engine passes 98.5% of its top speed.
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
+#include "SlCarSetup.h"
 #include "CarEngine.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 
@@ -52,9 +52,8 @@ float CarEngine::GetMaxTorque(float rpm) const
 	return m_pSetup->m_torqueCurve.GetValue(rpm) * scale;
 }
 
-// The engine's rev limiter fraction: how much of the
-// engine's maximum torque (the setup's torque curve at its maximum revs, times the throttle,
-// none with the clutch out) is left after the friction torque at those revs.
+// The idle throttle: the part of the engine's torque at idle revs (the torque curve, none while
+// the torque is cut) that is left over the friction torque at those revs.
 void CarEngine::CalculateIdleThrottle()
 {
 	const float maximum = GetMaxTorque(m_pSetup->m_mFEngineIdleRPM);

@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. A pad rumble event: MotionFXRumble::PostRumbleEvent plays event `strength * 21 + type`
+// A pad rumble event: MotionFXRumble::PostRumbleEvent plays event `strength * 21 + type`
 // of the rumble controller, whose events are the RumbleInfo record columns read in this order
 // (RumbleInfo::Populate). Names and values from those column names.
 enum kRumbleType

@@ -6,25 +6,25 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeAnimation/Common/SeAnimationManager.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "GameManager.h"
+#include "SlCore/Common/SlDebug.h"
+#include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <emmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
-	const int kMaxStreams = 0x20;
+	const int kMaxStreams = 32;
 }
 
 void GameEffectAnimation::StopAllAnimation()
@@ -75,7 +75,7 @@ void GameEffectAnimation::StopAnimation()
 	}
 }
 
-// stops what is playing and starts the given stream (no PC copy: in line in PlayAnimation and PlayNextAnimation)
+// stops what is playing and starts the given stream
 void GameEffectAnimation::PlayAnimationInternal(unsigned int index)
 {
 	if (static_cast<int>(index) == m_current)
@@ -129,7 +129,7 @@ int GameEffectAnimation::PlayNextAnimation()
 	return next;
 }
 
-// Destroy: with a root, every stream stops and is let go, then the root leaves the graph; the
+// with a root, every stream stops and is let go, then the root leaves the graph; the
 // animator and the root are let go.
 void GameEffectAnimation::Destroy()
 {
@@ -271,13 +271,13 @@ void GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
 	}
 }
 
-SePtr<SeNodeBase > GameEffectAnimation::GetAnimInstanceForStreamID(int index)
+SePtr<SeNodeBase> GameEffectAnimation::GetAnimInstanceForStreamID(int index)
 {
 	if (static_cast<unsigned int>(index) < m_streamCount)
 	{
-		return SePtr<SeNodeBase >(m_streams[index].Get());
+		return SePtr<SeNodeBase>(m_streams[index].Get());
 	}
-	return SePtr<SeNodeBase >();
+	return SePtr<SeNodeBase>();
 }
 
 void GameEffectAnimation::SetParent(SeGraphNode* parent)
@@ -314,7 +314,7 @@ void GameEffectAnimation::Instance(unsigned int uid, SeGraphNode* parent)
 	m_pAnimator = SePtr<SeGraphNode>(m_pRoot->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 	if (m_pAnimator == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameEffectAnimation.cpp", 0x9F);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameEffectAnimation.cpp", 159);
 		SlDebugPrintf(SlDebugLevel_Error, "GameEffectAnimation::Instance: Couldn't find AnimatorInstance");
 	}
 }

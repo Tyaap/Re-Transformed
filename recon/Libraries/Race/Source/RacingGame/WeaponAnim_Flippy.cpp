@@ -5,18 +5,18 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "WeaponObject.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "GameEffectsManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
@@ -30,10 +30,10 @@ namespace
 	};
 }
 
-unsigned int g_SeEntityRootFlippyModelHash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy.model");                             // 0x00C55714
-unsigned int g_WeaponiconOnAnimHash_2 = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_on.anim");                                  // 0x00C55718
-unsigned int g_WeaponiconIdleAnimHash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_idle.anim");                                  // 0x00C5571C
-unsigned int g_WeaponiconOffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_off.anim");                                 // 0x00C55720
+unsigned int g_SeEntityRootFlippyModelHash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy.model");  // 0x00C55714
+unsigned int g_WeaponiconOnAnimHash_2 = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_on.anim");  // 0x00C55718
+unsigned int g_WeaponiconIdleAnimHash = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_idle.anim");  // 0x00C5571C
+unsigned int g_WeaponiconOffAnimHash_2 = FnvHashString("assets/default/weapons/scenes/flippy_entity.mb:se_entity_root_flippy|se_animator_flippy|se_anim_stream_flippy|weaponicon_off.anim");  // 0x00C55720
 
 WeaponAnim_Flippy::WeaponAnim_Flippy()
 {
@@ -66,7 +66,7 @@ GameEffectAnimation* WeaponAnim_Flippy::CreateAnimEffect(WeaponObject* weapon)
 	{
 		return animation;
 	}
-	animation = new (0x10) GameEffectAnimation();
+	animation = new (16) GameEffectAnimation();
 	if (animation == 0)
 	{
 		return animation;
@@ -77,8 +77,8 @@ GameEffectAnimation* WeaponAnim_Flippy::CreateAnimEffect(WeaponObject* weapon)
 	animation->AddAnimation(g_WeaponiconOffAnimHash_2, 0);
 	if (animation->m_pRoot != 0)
 	{
-		const SePtr<SeInstanceNode > parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
-		parent->AddChildTail(SePtr<SeGraphNode >(animation->m_pRoot.Get()));
+		const SePtr<SeInstanceNode> parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
+		parent->AddChildTail(SePtr<SeGraphNode>(animation->m_pRoot.Get()));
 		SlSimdMath::SlMatrix4A transformRows;
 		SlSimdMath::SlMat::IdentityRows().Store(transformRows);
 		SlSimdMath::SlMatrix4& transform = transformRows.AsMatrix4();
@@ -86,12 +86,10 @@ GameEffectAnimation* WeaponAnim_Flippy::CreateAnimEffect(WeaponObject* weapon)
 			SlSimdMath::SlSimdFloat(weapon->GetModelScale()),
 			SlSimdMath::SlSimdFloat(weapon->GetModelScale()));
 		transform.row[3] = weapon->m_position;
-		{
-			SeInstanceTransformNode* const root = animation->m_pRoot;
-			root->SignalDirty();
-			root->m_bLocalChanged = 1;
-			SlSimdMath::CopyMatrix(root->m_local, transform);
-		}
+		SeInstanceTransformNode* const root = animation->m_pRoot;
+		root->SignalDirty();
+		root->m_bLocalChanged = 1;
+		SlSimdMath::CopyMatrix(root->m_local, transform);
 		m_pParticles = static_cast<GameEffectParticleSystem*>(
 			RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(GameEffectHash_FlippySmoke_01));
 		if (m_pParticles != 0)
@@ -102,8 +100,7 @@ GameEffectAnimation* WeaponAnim_Flippy::CreateAnimEffect(WeaponObject* weapon)
 			}
 			m_pParticles->Restart();
 			m_pParticles->Start(0.0f);
-			const float life = weapon->m_age;
-			m_pParticles->SetDuration(life);
+			m_pParticles->SetDuration(weapon->m_age);
 		}
 	}
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(animation);
@@ -126,22 +123,14 @@ void WeaponAnim_Flippy::UpdateAnimTransform(GameEffectAnimation* animation, Weap
 		SlSimdMath::SlSimdFloat(weapon->GetModelScale()),
 		SlSimdMath::SlSimdFloat(weapon->GetModelScale()));
 	const SlSimdMath::SlMatrix4& scaled = scaledRows.AsMatrix4();
-	{
-		SeInstanceTransformNode* const root = animation->m_pRoot;
-		root->SignalDirty();
-		root->m_bLocalChanged = 1;
-		SlSimdMath::CopyMatrix(root->m_local, scaled);
-	}
+	SeInstanceTransformNode* const root = animation->m_pRoot;
+	root->SignalDirty();
+	root->m_bLocalChanged = 1;
+	SlSimdMath::CopyMatrix(root->m_local, scaled);
 	GameEffectParticleSystem* const particles = m_pParticles;
 	if (particles != 0)
 	{
 		SeInstanceParticleSystemNode* const system = particles->GetSystem()->Get();
-		SlSimdMath::CopyMatrix(system->m_local, scaled);
-		system->m_bLocalChanged = 1;
-		system->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(system->m_initialMatrix, system->m_local);
-		}
+		system->SetLocalMatrix(scaled);
 	}
 }

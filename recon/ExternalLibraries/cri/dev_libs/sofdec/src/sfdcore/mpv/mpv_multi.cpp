@@ -1,13 +1,7 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists.
-//
-// A multi-decoder (0x4D80 bytes, 32 in a static pool): in use, the decoder's slice interface
-// (+0x4: decode a slice, make a context, release it), its threads' affinity (+0x8; 0x5A5A5A5A
-// until set), aborted (+0xC), the next slice to decode (+0x80), the slices (+0x100 the limit,
-// +0x104 the count; 0x80 bytes each from +0x280: the offset, then the results +0x294 ..), two
-// copies of the picture's joint (+0x180 the one scanned, +0x200 the one the workers copy).
-// The workers (3, 0x80 bytes each): a delegate thread, the call running on it, its processor,
-// the delegate's work.
+// A multi-decoder, one of a pool of 32: in use, the decoder's slice interface (decode a slice, make a context, release it),
+// its threads' affinity, aborted, the next slice to decode, the slices (the limit, the count, and the offset and results of
+// each), two copies of the picture's joint (the one scanned, the one the workers copy). The workers (3): each a delegate
+// thread, the call running on it, its processor, the delegate's work.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <string.h>
@@ -21,15 +15,15 @@ extern "C"
 		MpvDecoder* m_context;
 	};
 
-	MpvMultiWorker* g_mpvmulti_Workers;                             // 0x00E98668
-	int g_mpvmulti_NumWorkers;                                      // 0x00E9866C
-	MpvMulti* g_mpvmulti_Pool;                                      // 0x00E98670
-	CRITICAL_SECTION* g_mpvmulti_Lock;                                          // 0x00E98674
-	int g_mpvmulti_InitCount;                                       // 0x00E98678
-	unsigned char g_mpvmulti_LockWork[0x1C];                        // 0x00DFD3C8
-	int g_mpvmulti_Threads;                                         // 0x00DFD3E4
-	unsigned char g_mpvmulti_WorkerWork[0x180 + 0x80];              // 0x00DFD3E8 the workers, at its first 128-byte boundary
-	unsigned char g_mpvmulti_PoolWork[0x9B000 + 0x80];              // 0x00DFD5E8 the pool, likewise
+	MpvMultiWorker* g_mpvmulti_Workers;  // 0x00E98668
+	int g_mpvmulti_NumWorkers;  // 0x00E9866C
+	MpvMulti* g_mpvmulti_Pool;  // 0x00E98670
+	CRITICAL_SECTION* g_mpvmulti_Lock;  // 0x00E98674
+	int g_mpvmulti_InitCount;  // 0x00E98678
+	unsigned char g_mpvmulti_LockWork[0x1C];  // 0x00DFD3C8
+	int g_mpvmulti_Threads;  // 0x00DFD3E4
+	unsigned char g_mpvmulti_WorkerWork[0x180 + 0x80];  // 0x00DFD3E8 the workers, at its first 128-byte boundary
+	unsigned char g_mpvmulti_PoolWork[0x9B000 + 0x80];  // 0x00DFD5E8 the pool, likewise
 
 	void mpvmulti_DecServer(void* work);
 }
@@ -152,8 +146,7 @@ extern "C"
 		return 1;
 	}
 
-	// the gaps between the list's ranges (count +0x100; 0x80 bytes each, the start and end at
-	// +0x29C / +0x2A0) up to the last given are sent to the target (the list's object +0x4, slot 3)
+	// the gaps between the list's task ranges, and the gap up to the last slice given, are sent to the target
 	void mpvmulti_ConcealTaskGap(int last, MpvDecoder* target, const MpvMulti* list)
 	{
 		if (list->m_aborted != 0)

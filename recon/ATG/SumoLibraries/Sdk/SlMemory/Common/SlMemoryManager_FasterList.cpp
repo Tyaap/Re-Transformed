@@ -1,26 +1,26 @@
-#include "SlMemory/Common/SlMemory.h"
+#include "SlMemory.h"
 #include "SlMemoryManager_FasterList.h"
-#include <string.h>
 #include "SlMemoryManagerBase.h"
+#include <string.h>
 #include <windows.h>
 
 // the debug heap's skip switch (SlDebugHeap.h): no tracking at all while set. Its owner: this object
-// (beside its ValidateError statics); nothing writes it on the PC.
-bool gFastRun;                                                              // 0x00E9A466
+// (beside its ValidateError statics).
+bool gFastRun;  // 0x00E9A466
 
 namespace
 {
 	const unsigned int kGuardBegin = 0x7B474154;        // "TAG{"
 	const unsigned int kGuardEnd = 0x5441477D;          // "}GAT"
 	const unsigned int kDebugFill = 0xDE;
-	const unsigned int kFirstChunk = 0x20;
+	const unsigned int kFirstChunk = 32;
 
 	typedef SlMemoryChunk Chunk;
 
 	const unsigned int kStateFree = 0x80000000;
 	const unsigned int kStateHigh = 0x00800000;
 	const unsigned int kNumberMask = 0x007FFFFF;
-	const unsigned int kSmallest = 0x20;
+	const unsigned int kSmallest = 32;
 	const unsigned int kAllocFill = 0xCD;
 	const unsigned int kFreeFill = 0xFE;
 
@@ -87,7 +87,7 @@ bool SlMemoryManager_FasterList::FullSanityCheck() const
 	return CheckIntegrity(this);
 }
 
-unsigned int SlMemoryManagerBase::m_sAllocTime;                             // 0x00E98EC8
+unsigned int SlMemoryManagerBase::m_sAllocTime;  // 0x00E98EC8
 
 // from the bottom: the first free chunk (lowest address) that is big enough
 void* SlMemoryManager_FasterList::AllocLow(unsigned int size)
@@ -117,13 +117,13 @@ void* SlMemoryManager_FasterList::AllocLow(unsigned int size)
 		Chunk* const rest = Chunk::At(data + size);
 		rest->m_uGuardBegin = kGuardBegin;
 		rest->m_pNext = chunk->m_pNext;
-		chunk->m_pNext->m_pPrevious = rest;
+		rest->m_pNext->m_pPrevious = rest;
 		rest->m_pPrevious = chunk;
 		rest->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNext = rest;
-		chunk->m_pNextFree->m_pPreviousFree = rest;
+		rest->m_pNextFree->m_pPreviousFree = rest;
 		rest->m_pPreviousFree = chunk->m_pPreviousFree;
-		chunk->m_pPreviousFree->m_pNextFree = rest;
+		rest->m_pPreviousFree->m_pNextFree = rest;
 		rest->m_uSize = chunk->m_uSize - size - sizeof(Chunk);
 		rest->m_uState = kStateFree;
 		rest->m_uGuardEnd = kGuardEnd;
@@ -170,7 +170,7 @@ void* SlMemoryManager_FasterList::AlignLow(unsigned int size, unsigned int align
 			--m_uFreeBlocks;
 			Chunk* const placed = Chunk::OfData(aligned);
 			placed->m_uGuardBegin = kGuardBegin;
-			if (gap < 0x40)
+			if (gap < 64)
 			{
 				placed->m_pPrevious = chunk->m_pPrevious;
 				placed->m_pPrevious->m_pNext = placed;
@@ -220,13 +220,13 @@ void* SlMemoryManager_FasterList::AlignLow(unsigned int size, unsigned int align
 		Chunk* const rest = Chunk::At(data + size);
 		rest->m_uGuardBegin = kGuardBegin;
 		rest->m_pNext = chunk->m_pNext;
-		chunk->m_pNext->m_pPrevious = rest;
+		rest->m_pNext->m_pPrevious = rest;
 		rest->m_pPrevious = chunk;
 		rest->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNext = rest;
-		chunk->m_pNextFree->m_pPreviousFree = rest;
+		rest->m_pNextFree->m_pPreviousFree = rest;
 		rest->m_pPreviousFree = chunk->m_pPreviousFree;
-		chunk->m_pPreviousFree->m_pNextFree = rest;
+		rest->m_pPreviousFree->m_pNextFree = rest;
 		rest->m_uSize = chunk->m_uSize - size - sizeof(Chunk);
 		rest->m_uState = kStateFree;
 		rest->m_uGuardEnd = kGuardEnd;
@@ -328,7 +328,7 @@ void* SlMemoryManager_FasterList::AlignHigh(unsigned int size, unsigned int alig
 			--m_uFreeBlocks;
 			Chunk* const placed = Chunk::OfData(aligned);
 			placed->m_uGuardBegin = kGuardBegin;
-			if (gap < 0x40)
+			if (gap < 64)
 			{
 				placed->m_pPrevious = chunk->m_pPrevious;
 				placed->m_pPrevious->m_pNext = placed;
@@ -378,13 +378,13 @@ void* SlMemoryManager_FasterList::AlignHigh(unsigned int size, unsigned int alig
 		Chunk* const rest = Chunk::At(data + size);
 		rest->m_uGuardBegin = kGuardBegin;
 		rest->m_pNext = chunk->m_pNext;
-		chunk->m_pNext->m_pPrevious = rest;
+		rest->m_pNext->m_pPrevious = rest;
 		rest->m_pPrevious = chunk;
 		rest->m_pNextFree = chunk->m_pNextFree;
 		chunk->m_pNext = rest;
-		chunk->m_pNextFree->m_pPreviousFree = rest;
+		rest->m_pNextFree->m_pPreviousFree = rest;
 		rest->m_pPreviousFree = chunk->m_pPreviousFree;
-		chunk->m_pPreviousFree->m_pNextFree = rest;
+		rest->m_pPreviousFree->m_pNextFree = rest;
 		rest->m_uSize = chunk->m_uSize - size - sizeof(Chunk);
 		rest->m_uState = kStateFree;
 		rest->m_uGuardEnd = kGuardEnd;
@@ -536,7 +536,8 @@ bool SlMemoryManager_FasterList::CheckIntegrity(const SlMemoryManager_FasterList
 				return ValidateError();
 			}
 		}
-		else if (next < block || block->Data() + blockSize - 2 * sizeof(Chunk) < next->Data() - sizeof(Chunk) || next < chunk || static_cast<unsigned int>(next->Data() - chunk->Data()) != chunk->m_uSize + sizeof(Chunk))
+		else if (next < block || block->Data() + blockSize - 2 * sizeof(Chunk) < next->Data() - sizeof(Chunk) || next < chunk ||
+			static_cast<unsigned int>(next->Data() - chunk->Data()) != chunk->m_uSize + sizeof(Chunk))
 		{
 			return ValidateError();
 		}
@@ -614,7 +615,9 @@ bool SlMemoryManager_FasterList::CheckIntegrity(const SlMemoryManager_FasterList
 		chunk = next;
 		nextFree = following;
 	}
-	if (before == self->m_sentinel.m_pPrevious && nextFree == sentinel && self->m_sentinel.m_pPreviousFree == lastFree && at->Data() - blockSize == block->Data() && usedCount == self->m_uUsedBlocks && self->m_uFreeBlocks == freeCount && usedBytes == self->m_uUsedBytes && freeBytes == self->m_uFreeBytes)
+	if (before == self->m_sentinel.m_pPrevious && nextFree == sentinel && self->m_sentinel.m_pPreviousFree == lastFree &&
+		at->Data() - blockSize == block->Data() && usedCount == self->m_uUsedBlocks && self->m_uFreeBlocks == freeCount &&
+		usedBytes == self->m_uUsedBytes && freeBytes == self->m_uFreeBytes)
 	{
 		return true;
 	}

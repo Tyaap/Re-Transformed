@@ -1,13 +1,13 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "ObjectEntry.h"
+#include "SceneEntry.h"
 #include "CStringGenerator.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextureObject.h"
+#include "TextObject.h"
+#include "TextureObject.h"
 #include "Libraries/Race/Source/CurrentKeyFrameState.h"
 #include "ObjectManager.h"
 #include "SceneManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/QUEUE_ID.h"
+#include "SiffLoader.h"
+#include "QUEUE_ID.h"
 
 // a created scene only counts one more user; otherwise it is created in the given viewport
 bool SceneManager::CreateScene(unsigned int hash, bool active, unsigned int viewport)
@@ -150,7 +150,7 @@ bool SceneManager::IsObjectVisible(unsigned int hash)
 	return object->m_shown;
 }
 
-// the object's keyframe state (CObjectEntry::GetKeyFrameState, inlined)
+// the object's keyframe state (CObjectEntry::GetKeyFrameState)
 CurrentKeyFrameState* SceneManager::GetObjectState(unsigned int hash)
 {
 	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
@@ -243,7 +243,7 @@ unsigned int SceneManager::GetOverrideType(unsigned int hash)
 	return static_cast<unsigned int>(g_object_manager.GetOverrideType(hash));
 }
 
-// a string of the scene's text (CSceneEntry::GetTextString, inlined)
+// a string of the scene's text (CSceneEntry::GetTextString)
 char* SceneManager::GetTextString(unsigned int scene, unsigned int hash)
 {
 	const CSceneEntry* const entry = m_scenes.Find(scene);
@@ -296,7 +296,6 @@ bool SceneManager::ShowScene(unsigned int hash)
 
 // Rendering a render list: a layer is sorted first when it changed, then each entry renders. The
 // scene manager's default list is skipped while rendering is off; the extra lists are in a tree.
-
 void SceneManager::RenderList(unsigned int id, bool layer0, bool layer1)
 {
 	SmoToolRenderList* const list = m_renderLists.Find(id);
@@ -364,8 +363,7 @@ void SceneManager::RemoveRenderList(unsigned int id)
 }
 
 // A scene library's scenes become scene entries (from the SumoTool allocator) in the tree. The
-// tree is searched for the hash first and the result is not used; the insert clears the entry's links first.
-// When the constructor throws, the entry goes back through CSceneEntry::operator delete.
+// tree is searched for the hash first and the result is not used.
 void SceneManager::RegisterSceneLibrary(const char* library, SiffLoadSet* loadSet)
 {
 	const Siff::Object::SceneLibrary* const scenes = reinterpret_cast<const Siff::Object::SceneLibrary*>(library);

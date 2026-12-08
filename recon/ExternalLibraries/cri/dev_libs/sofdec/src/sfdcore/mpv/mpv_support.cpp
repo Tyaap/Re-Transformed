@@ -1,23 +1,17 @@
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
-#include <math.h>
-#include <mmintrin.h>
 #include <string.h>
 #include <windows.h>
-#include <xmmintrin.h>
 
-// The decoder handle keeps its multi-decoder (+0x16BC, created with the thread count +0x1444).
-//
-// Some helpers take their handle in EAX or ESI; they are
-// written with ordinary arguments.
+// The decoder handle keeps its multi-decoder (created with the thread count).
 
 class half;
 
 extern "C"
 {
-	extern const MpvBlockDecodeFn* g_mpvbdec_Tables[];                                 // 0x00EECD80
-	extern const MpvBlockDecodeFn g_mpvbdec_TableA[3];                                  // 0x00A5F060
-	extern const MpvBlockDecodeFn g_mpvbdec_TableB[3];                                  // 0x00A5F06C
+	extern const MpvBlockDecodeFn* g_mpvbdec_Tables[];  // 0x00EECD80
+	extern const MpvBlockDecodeFn g_mpvbdec_TableA[3];  // 0x00A5F060
+	extern const MpvBlockDecodeFn g_mpvbdec_TableB[3];  // 0x00A5F06C
 }
 
 extern "C"

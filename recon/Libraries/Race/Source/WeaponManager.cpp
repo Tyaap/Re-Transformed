@@ -8,7 +8,7 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "RaceNetMessageFactory.h"
 #include "RaceNetworkManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/WeaponHelpers.h"
 #include "WeaponManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
@@ -33,32 +33,30 @@
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_Shield.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
-
-#include <stdio.h>
 #include "NetMessage_LaunchWeapon.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "Libraries/Race/Source/RacingGame/AllStarCoinManager.h"
 #include "NetMessage_GenericCollidable.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_Blast.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_1stPlaceAttack.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "SuMTRand.h"
 #include "Libraries/StatManager/Common/Source/StatManager.h"
 #include "Libraries/StatManager/Common/Source/StatSimple.h"
 #include "User.h"
-
 #include "Libraries/Race/Source/RacingGame/ShieldManager.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "NetworkFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "NetworkLogFileEvent.h"
+#include "ServiceHash.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
 
 namespace Siff { namespace NavData { class NavRacingLine; }}
 
@@ -68,13 +66,12 @@ namespace
 {
 	typedef WeaponFixedPoolItem<WeaponObject> PoolEntry;
 
-	const unsigned int kNumRocketTypes = 0x14;
-	// GetMineSetup / GetBlastSetup return the surface's setup untyped
+	const unsigned int kNumRocketTypes = 20;
 
 	const int kNoTarget = 10;
 
 	const unsigned int kAllWeaponTypes = kWPN_MAX_TYPES;
-	const unsigned int kNoMoreWeapons = 0x20;
+	const unsigned int kNoMoreWeapons = 32;
 
 	const unsigned int kLaunchFlag_Network = 4;
 	const unsigned int kNumLaunches = 10;
@@ -82,12 +79,21 @@ namespace
 	const unsigned int kRacerFlags_NoWeapons = 0x0A000000;
 }
 
-// Telling the other players a weapon has (or has not) gone off: the race network manager's message
-// factory makes message 0x1E (detonate weapon), which gets the weapon's network object (found by the
-// weapon's collision listener in the weapon list of the network collision manager; the message keeps it),
-// the flag, and the sender (Send(message, 0)) sends it.
-
-extern const char* g_WeaponTypeNames[48] = { "kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE", "kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN", "kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET", "kWPN_NON_HOMING_ROCKET_ALT", "kWPN_ARENA_NON_HOMING_ROCKET", "kWPN_WATER_ICE_CANNON", "kWPN_WATER_ICE_CANNON_ALT", "kWPN_AIR_ICE_CANNON", "kWPN_ENEMY_LASER", "kWPN_ROCKET_ALLSTAR", "kWPN_FLIPPY", "kWPN_FLIPPY_ALT", "kWPN_AIR_ICE_CANNON_ALT", "KWPN_MAX_ROCKET_VARIENTS", "kWPN_ALLSTAR", "kWPN_BOOST", "kWPN_SHIELD", "kWPN_MINE", "kWPN_MINE_ALLSTAR", "kWPN_FIREWORK", "kWPN_WATER_WAVEPUSH", "kWPN_STARPOWERBOOST", "kWPN_SHOWBOAT", "kWPN_BLAST", "kWPN_BLAST_ALLSTAR", "kWPN_WARP", "kWPN_CHARGELASER", "KWPN_1ST_PLACE_ATTACK", "kWPN_NON_HOMING_STICKY", "KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT", "kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET", "kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE", "weapons\\weapons" }; // 0x00B69318 (descriptive name)
+extern const char* g_WeaponTypeNames[48] =
+{
+	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
+	"kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN",
+	"kWPN_AIR_HOMINGBOLT", "kWPN_NON_HOMING_ROCKET", "kWPN_NON_HOMING_ROCKET_ALT", "kWPN_ARENA_NON_HOMING_ROCKET",
+	"kWPN_WATER_ICE_CANNON", "kWPN_WATER_ICE_CANNON_ALT", "kWPN_AIR_ICE_CANNON", "kWPN_ENEMY_LASER",
+	"kWPN_ROCKET_ALLSTAR", "kWPN_FLIPPY", "kWPN_FLIPPY_ALT", "kWPN_AIR_ICE_CANNON_ALT",
+	"KWPN_MAX_ROCKET_VARIENTS", "kWPN_ALLSTAR", "kWPN_BOOST", "kWPN_SHIELD",
+	"kWPN_MINE", "kWPN_MINE_ALLSTAR", "kWPN_FIREWORK", "kWPN_WATER_WAVEPUSH",
+	"kWPN_STARPOWERBOOST", "kWPN_SHOWBOAT", "kWPN_BLAST", "kWPN_BLAST_ALLSTAR",
+	"kWPN_WARP", "kWPN_CHARGELASER", "KWPN_1ST_PLACE_ATTACK", "kWPN_NON_HOMING_STICKY",
+	"KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT",
+	"kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET",
+	"kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE", "weapons\\weapons",
+}; // 0x00B69318 (descriptive name)
 // the weapon setups' names by WeaponType, this file's own copy (WeaponSetupManager has g_WeaponSetupTypeNames)
 static const char* s_WeaponManager_WeaponSetupNames[47] =
 {
@@ -99,24 +105,20 @@ static const char* s_WeaponManager_WeaponSetupNames[47] =
 	"Blast", "AllStarBlast", "Warp", "ChargeLaser", "FirstPlaceAttack", "NonHomingSticky",
 	"RCHomingMissile", "Time", "SuperGlove", "Pursuit", "", "Bomb_Explosion",
 	"Rocket_Explosion", "Non_Homing_Rocket_Explosion", "Mine_Explosion", "AllStarRocketExplosion", "AllStarMineExplosion"
-};    // 0x00B693D8 (descriptive name)
+};  // 0x00B693D8 (descriptive name)
 
-static int stopped;                                                 // 0x00BCF944 ("stopped", a static of the file)
+static int stopped;  // 0x00BCF944 ("stopped", a static of the file)
 
-// WeaponFixedPool<WeaponObject>::GetNextInUseObject is the shield's "can this weapon be absorbed"
-// test: not the types 3, 0x10, 0x15, 0x19, 0x1F, 0x20, 0x22 and 0x2C, type 0x1E only from another racer.
+unsigned int g_NetCollisionManager_SessionKey;  // 0x00BCF988
 
-unsigned int g_NetCollisionManager_SessionKey;                               // 0x00BCF988
+float g_WeaponManager_DefaultReloadTime[3] = { 0.0f, 0.001f, 0.0f };  // 0x00B69494  per drive mode (car, plane, boat)
 
-float g_WeaponManager_DefaultReloadTime[3] = { 0.0f, 0.001f, 0.0f };                          // 0x00B69494  per drive mode (car, plane, boat)
+float WeaponManager::m_fPushAndHoldTriggerTime = 0.5f;  // 0x00B69518
 
-float WeaponManager::m_fPushAndHoldTriggerTime = 0.5f;           // 0x00B69518
-
-// the two unique weapons (one per owner, extended instead of fired again): defined here in the
-// original, among the WeaponObject type tests
+// the two unique weapons (one per owner, extended instead of fired again)
 int WeaponManager::IsUniqueWeapon(unsigned int type)
 {
-	if (type != ::kWPN_SHIELD && type != ::kWPN_SUPER_GLOVE)
+	if (type != kWPN_SHIELD && type != kWPN_SUPER_GLOVE)
 	{
 		return 0;
 	}
@@ -127,7 +129,7 @@ void WeaponManager::CreateSetupManager()
 {
 	if (m_weaponSetupManager == 0)
 	{
-		m_weaponSetupManager = new (0x10) WeaponSetupManager();
+		m_weaponSetupManager = new (16) WeaponSetupManager();
 	}
 }
 
@@ -151,16 +153,16 @@ bool WeaponManager::ShieldCanCollectWeapon(int type, unsigned int fromOwner)
 {
 	switch (type)
 	{
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_ALLSTAR:
-	case ::kWPN_MINE_ALLSTAR:
-	case ::kWPN_BLAST_ALLSTAR:
-	case ::kWPN_WARP:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_ALLSTAR:
+	case kWPN_MINE_ALLSTAR:
+	case kWPN_BLAST_ALLSTAR:
+	case kWPN_WARP:
 	case KWPN_1ST_PLACE_ATTACK:
-	case ::kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_PUFFERFISH:
 		return false;
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		return fromOwner == 0;
 	default:
 		return true;
@@ -200,7 +202,7 @@ int WeaponManager::GetMaxConcurrentShotsForWeapon(WeaponType weapon, const Racer
 	{
 		return WeaponHelpers::GetWeaponSetupManager()->GetBlastSetup(weapon, WeaponHelpers::GetSurfaceTypeFromDriveMode(racer), racer)->m_maxConcurrentShots;
 	}
-	if (type != KWPN_RC_HOMING_MISSILE && type != ::kWPN_BOOST)
+	if (type != KWPN_RC_HOMING_MISSILE && type != kWPN_BOOST)
 	{
 		return 1;
 	}
@@ -243,7 +245,7 @@ void WeaponManager::LaunchEX(WeaponLaunchProperties* launch)
 	}
 	RaceNetworkManager* const manager = RaceNetworkManager::ms_pSE_RTTI_SINGLETON;
 	SumoNet::NetMessageManager* const sender = manager->m_pMessageManager;
-	const bool network = (launch->m_flags & 4) != 0 || launch->m_pRacer != 0;
+	const bool network = (launch->m_flags & kLaunchFlag_Network) != 0 || launch->m_pRacer != 0;
 	if (manager->m_pMessageFactory == 0 || sender == 0 || !network)
 	{
 		return;
@@ -329,9 +331,9 @@ void WeaponManager::NotifyWeaponTypeOfEvadeMessage(WeaponObject* weapon, Racer* 
 	}
 	switch (weapon->m_type)
 	{
-	case ::kWPN_ROCKET:
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_FLIPPY:
+	case kWPN_ROCKET:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_FLIPPY:
 		weapon->m_pRocket->OnRacerEvade(racer, destroyed, award);
 		break;
 	case KWPN_RC_HOMING_MISSILE:
@@ -383,7 +385,7 @@ void WeaponManager::OnNetMessage_DetonateWeapon(NetMessage_DetonateWeapon* messa
 		return;
 	}
 	WeaponObject* const weapon = static_cast<WeaponObjectCollision*>(listener)->m_pWeapon;
-	if (weapon != 0 && weapon->m_type == ::kWPN_BLAST)
+	if (weapon != 0 && weapon->m_type == kWPN_BLAST)
 	{
 		weapon->m_pBlast->OnDetonateRequest(message->m_detonated);
 	}
@@ -455,7 +457,7 @@ void WeaponManager::SendNetMessage_WeaponChangeTarget(WeaponObject* weapon, Race
 	{
 		return;
 	}
-	::NetMessage_RacerCollision* const message = static_cast<::NetMessage_RacerCollision*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_WeaponChangeTarget));
+	NetMessage_RacerCollision* const message = static_cast<NetMessage_RacerCollision*>(factory->CreateMessage(RaceNetMessageFactory::kMessage_WeaponChangeTarget));
 	if (message == 0)
 	{
 		return;
@@ -465,7 +467,7 @@ void WeaponManager::SendNetMessage_WeaponChangeTarget(WeaponObject* weapon, Race
 	sender->SendMessage(message, 0);
 }
 
-void WeaponManager::OnNetMessage_WeaponChangeTarget(::NetMessage_RacerCollision* message)
+void WeaponManager::OnNetMessage_WeaponChangeTarget(NetMessage_RacerCollision* message)
 {
 	int racerId;
 	NetCollidable::NetCollidableObject* collidable = 0;
@@ -473,7 +475,7 @@ void WeaponManager::OnNetMessage_WeaponChangeTarget(::NetMessage_RacerCollision*
 
 	// ids of 10 and above mean "no target"
 	Racer* target = 0;
-	if (racerId < 10)
+	if (racerId < kNoTarget)
 	{
 		if (RaceHandler::m_ppCar != 0 && racerId >= 0 && racerId < RaceHandler::m_iNumCarsInRace)
 		{
@@ -500,8 +502,8 @@ void WeaponManager::OnNetMessage_WeaponChangeTarget(::NetMessage_RacerCollision*
 		return;
 	}
 
-	RaceNetDebugPrintf("Changing weapon target to racer %d...\n", target == 0 ? 10 : target->m_index);
-	if (WeaponObject::IsTypeRocket(weapon->m_type) != 0 || weapon->m_type == ::kWPN_1ST_PLACE_ATTACK_PROJECTILE)
+	RaceNetDebugPrintf("Changing weapon target to racer %d...\n", target == 0 ? kNoTarget : target->m_index);
+	if (WeaponObject::IsTypeRocket(weapon->m_type) != 0 || weapon->m_type == kWPN_1ST_PLACE_ATTACK_PROJECTILE)
 	{
 		weapon->m_pRocket->OnChangeTarget(target);
 	}
@@ -515,31 +517,31 @@ int WeaponManager::GetWeaponDefaultDirection(WeaponType weapon, WeaponSurfaceTyp
 	const unsigned int type = static_cast<unsigned int>(weapon);
 	switch (type)
 	{
-	case ::kWPN_ROCKET:
-	case ::kWPN_ARENA_ROCKET:
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-	case ::kWPN_TORPEDO:
-	case ::kWPN_ARENA_TORPEDO:
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_ARENA_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_FLIPPY:
+	case kWPN_ROCKET:
+	case kWPN_ARENA_ROCKET:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_TORPEDO:
+	case kWPN_ARENA_TORPEDO:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_FLIPPY:
 		backwards = WeaponHelpers::GetWeaponSetupManager()->GetRocketSetup(type, racer)->m_defaultFireFWD;
 		return 1;
-	case ::kWPN_ROCKET_ALT:
-	case ::kWPN_TORPEDO_ALT:
-	case ::kWPN_NON_HOMING_ROCKET_ALT:
-	case ::kWPN_WATER_ICE_CANNON_ALT:
-	case ::kWPN_FLIPPY_ALT:
-	case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET_ALT:
+	case kWPN_TORPEDO_ALT:
+	case kWPN_NON_HOMING_ROCKET_ALT:
+	case kWPN_WATER_ICE_CANNON_ALT:
+	case kWPN_FLIPPY_ALT:
+	case kWPN_AIR_ICE_CANNON_ALT:
 		backwards = WeaponHelpers::GetWeaponSetupManager()->GetRocketSetup(type, racer)->m_defaultFireFWD ^ 1;
 		break;
-	case ::kWPN_MINE:
-	case ::kWPN_MINE_ALLSTAR:
-	case ::kWPN_FIREWORK:
-	case ::kWPN_PURSUIT:
+	case kWPN_MINE:
+	case kWPN_MINE_ALLSTAR:
+	case kWPN_FIREWORK:
+	case kWPN_PURSUIT:
 		backwards = m_weaponSetupManager->GetMineSetup(weapon, surface, racer)->m_defaultAsForwardStick;
 		return 1;
 	case KWPN_RC_HOMING_MISSILE:
@@ -554,10 +556,10 @@ const WeaponAutoAimSetup* WeaponManager::GetAimAssistSetupPtr(WeaponType type, c
 {
 	switch (type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-	case ::kWPN_TORPEDO: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_MACHINEGUN: case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON: case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_TORPEDO: case kWPN_ARENA_TORPEDO: case kWPN_AIR_MACHINEGUN: case kWPN_NON_HOMING_ROCKET:
+	case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY:
 		return &WeaponHelpers::GetWeaponSetupManager()->GetRocketSetup(type, owner)->m_autoAim;
 	case KWPN_RC_HOMING_MISSILE:
 	{
@@ -568,7 +570,7 @@ const WeaponAutoAimSetup* WeaponManager::GetAimAssistSetupPtr(WeaponType type, c
 		}
 		break;
 	}
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 	{
 		const WeaponSurfaceTypes surface = WeaponHelpers::GetSurfaceTypeFromDriveMode(owner);
 		return &WeaponHelpers::GetWeaponSetupManager()->GetMineSetup(type, surface, owner)->m_autoAim;
@@ -581,20 +583,20 @@ int WeaponManager::GetMainWeaponTypeForAlt(int type)
 {
 	switch (type)
 	{
-	case ::kWPN_ROCKET_ALT:
-		return 0;
-	case ::kWPN_TORPEDO_ALT:
-		return 4;
-	case ::kWPN_NON_HOMING_ROCKET_ALT:
-		return 9;
-	case ::kWPN_WATER_ICE_CANNON_ALT:
-		return 0xC;
-	case ::kWPN_FLIPPY_ALT:
-		return 0x11;
-	case ::kWPN_AIR_ICE_CANNON_ALT:
-		return 0xE;
+	case kWPN_ROCKET_ALT:
+		return kWPN_ROCKET;
+	case kWPN_TORPEDO_ALT:
+		return kWPN_TORPEDO;
+	case kWPN_NON_HOMING_ROCKET_ALT:
+		return kWPN_NON_HOMING_ROCKET;
+	case kWPN_WATER_ICE_CANNON_ALT:
+		return kWPN_WATER_ICE_CANNON;
+	case kWPN_FLIPPY_ALT:
+		return kWPN_FLIPPY;
+	case kWPN_AIR_ICE_CANNON_ALT:
+		return kWPN_AIR_ICE_CANNON;
 	case KWPN_1ST_PLACE_ATTACK:
-		return 3;
+		return kWPN_1ST_PLACE_ATTACK_PROJECTILE;
 	default:
 		return type;
 	}
@@ -604,19 +606,19 @@ int WeaponManager::GetAltWeaponTypeFromMainType(WeaponType type)
 {
 	switch (type)
 	{
-	case ::kWPN_ROCKET:
-	case ::kWPN_ARENA_ROCKET:
-		return 1;
-	case ::kWPN_TORPEDO:
-		return 5;
-	case ::kWPN_NON_HOMING_ROCKET:
-		return 10;
-	case ::kWPN_WATER_ICE_CANNON:
-		return 0xD;
-	case ::kWPN_AIR_ICE_CANNON:
-		return 0x13;
-	case ::kWPN_FLIPPY:
-		return 0x12;
+	case kWPN_ROCKET:
+	case kWPN_ARENA_ROCKET:
+		return kWPN_ROCKET_ALT;
+	case kWPN_TORPEDO:
+		return kWPN_TORPEDO_ALT;
+	case kWPN_NON_HOMING_ROCKET:
+		return kWPN_NON_HOMING_ROCKET_ALT;
+	case kWPN_WATER_ICE_CANNON:
+		return kWPN_WATER_ICE_CANNON_ALT;
+	case kWPN_AIR_ICE_CANNON:
+		return kWPN_AIR_ICE_CANNON_ALT;
+	case kWPN_FLIPPY:
+		return kWPN_FLIPPY_ALT;
 	default:
 		return static_cast<int>(type);
 	}
@@ -655,14 +657,10 @@ WeaponObject* WeaponManager::CreateWeaponObject(WeaponType type)
 	return weapon;
 }
 
-// ShieldHit: each live unique weapon (a shield, its life above 1 s) the hit racer owns takes the hit
+// each live unique weapon (a shield, its life above 1 s) the hit racer owns takes the hit
 // at the point: an absorbable weapon from an attacker goes into the racer's inventory as its main
 // type, the shield is told (a shield that gives way is left with a second of life) and either
 // absorbs it (the racer notes the attacker) or the owner scores the shield block (HASH_Score_TechnicalBlocked).
-// OnPostIntegrate (while the manager runs): the launcher manager updates; the ten queued multi-shot
-// launches (0xC0 bytes each: the timer -0x10 and interval -0xC, the racer, the shots left, and
-// flag 4 (network)) fire their due shots (a network launch on the host or offline, a local one for
-// local racers) until done; then every live weapon updates and those out of time are ended.
 void WeaponManager::ShieldHit(Racer* racer, int type, const SlSimdMath::SlVector4& point, Racer* attacker)
 {
 	if (racer == 0)
@@ -747,7 +745,7 @@ void WeaponManager::GetClosestWeaponsTargetedAtPlayer(Racer* racer, WeaponObject
 		WeaponObject* const weapon = static_cast<WeaponObject*>(object);
 		const int type = weapon->m_type;
 		const Racer* target;
-		if (type == ::kWPN_ROCKET || type == ::kWPN_TORPEDO || type == ::kWPN_FLIPPY || type == ::kWPN_ROCKET_ALLSTAR)
+		if (type == kWPN_ROCKET || type == kWPN_TORPEDO || type == kWPN_FLIPPY || type == kWPN_ROCKET_ALLSTAR)
 		{
 			target = weapon->m_pRocket->m_pTarget;
 		}
@@ -866,7 +864,7 @@ WeaponObject* WeaponManager::GetFirstActiveWeapon(unsigned int& index)
 			return entries[i].m_pObject;
 		}
 	}
-	index = 0x20;
+	index = kNoMoreWeapons;
 	return 0;
 }
 
@@ -950,7 +948,6 @@ void WeaponManager::KillAllWeapons()
 }
 
 // Every first place attack in play looks at its racing lines again.
-
 void WeaponManager::RecheckFirstPlaceAttackLines()
 {
 	unsigned int index = 0;
@@ -972,7 +969,7 @@ void WeaponManager::Reset()
 {
 	RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.ForceNetworkHandled(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, 1);
 	RaceHandler::m_pWorld->m_pAudioManager->ResetWeaponAudioPool();
-	for (int pass = 0x20; pass != 0; --pass)
+	for (int pass = 32; pass != 0; --pass)
 	{
 		unsigned int index = 0;
 		FixedPoolObjectBase<WeaponObject>* object = 0;
@@ -982,13 +979,13 @@ void WeaponManager::Reset()
 			m_pool.Free(weapon, 1);
 		}
 	}
-	for (int i = 0; i < 10; ++i)
+	for (int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		m_remoteFiring[i].m_active = 0;
 	}
 	m_launchers.Reset();
 	m_forceReload = 0;
-	for (int i = 0; i < 10; ++i)
+	for (int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		m_fireworkCounts[i] = 0;
 	}
@@ -1084,7 +1081,7 @@ void WeaponManager::Update(float dt)
 		{
 			continue;
 		}
-		if (RaceHandler::m_eRaceType != ::eRaceType_Arena && m_forceReload == 0)
+		if (RaceHandler::m_eRaceType != eRaceType_Arena && m_forceReload == 0)
 		{
 			continue;
 		}
@@ -1115,7 +1112,7 @@ void WeaponManager::Update(float dt)
 			(racer->m_statusController.m_activeStatusMask & kRacerFlags_NoWeapons) == 0)
 		{
 			timer = reloadTime;
-			if (racer->m_driveMode == ::eDriveMode_Plane)
+			if (racer->m_driveMode == eDriveMode_Plane)
 			{
 				inventory->AddWeapon(kWPN_AIR_MACHINEGUN, 1, 0, 1, 0);
 			}
@@ -1152,7 +1149,7 @@ int WeaponManager::AttemptExtendWeapon(Racer* owner, unsigned int type)
 		{
 			return 0;
 		}
-		weapon = FindExistingWeapon(owner, type != ::kWPN_SHIELD ? ::kWPN_SHIELD : ::kWPN_SUPER_GLOVE);
+		weapon = FindExistingWeapon(owner, type != kWPN_SHIELD ? kWPN_SHIELD : kWPN_SUPER_GLOVE);
 		if (weapon == 0)
 		{
 			return 0;
@@ -1167,7 +1164,7 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 	{
 		return 0;
 	}
-	const bool local = (props->m_flags & 4) == 0;
+	const bool local = (props->m_flags & kLaunchFlag_Network) == 0;
 	for (int i = 0; i < m_pool.m_poolCount; ++i)
 	{
 		const PoolEntry& slot = m_pool.m_pSlots[i];
@@ -1178,7 +1175,7 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 		const int type = props->m_type;
 		Racer* const owner = props->m_pRacer;
 		WeaponObject* existing = 0;
-		if (type == ::kWPN_AIR_MACHINEGUN && owner != 0 && (existing = FindExistingWeapon(owner, 7)) != 0)
+		if (type == kWPN_AIR_MACHINEGUN && owner != 0 && (existing = FindExistingWeapon(owner, kWPN_AIR_MACHINEGUN)) != 0)
 		{
 			existing->Init(props);
 		}
@@ -1196,10 +1193,10 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 						.AddCollidablePhantom(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, &weapon->m_collision,
 							ownerId, g_WeaponTypeNames[weapon->m_type], g_NetCollisionManager_SessionKey, 0);
 				}
-				if (0x28 < weapon->m_type && weapon->m_type < 0x2F)
+				if (40 < weapon->m_type && weapon->m_type < 47)
 				{
 					weapon->m_pLastOwner = props->m_pRacer;
-					weapon->PlaySound(::kPlay_PerformAction, AudioNodesType_Weapon, 0, 1);
+					weapon->PlaySound(kPlay_PerformAction, AudioNodesType_Weapon, 0, 1);
 				}
 				const WeaponObjectCallback callback = m_pLaunchCallback;
 				if (callback != 0)
@@ -1210,8 +1207,8 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 		}
 		if (local)
 		{
-			char text[0x100];
-			sprintf_s(text, 0x100, "OwnerID = %d, MSN = %d\n", props->m_pRacer->m_index, props->m_launcher);
+			char text[256];
+			sprintf_s(text, sizeof(text), "OwnerID = %d, MSN = %d\n", props->m_pRacer->m_index, props->m_launcher);
 			SlDebugPrintfNoLevel(text);
 		}
 		if (props->m_launcher == 1)
@@ -1224,8 +1221,7 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 	return 0;
 }
 
-// WeaponLaunchProperties::operator=: the member-wise copy (written out because the vectors here are unaligned in a packed layout,
-// which would copy the padding too).
+// WeaponLaunchProperties::operator=: the member-wise copy.
 WeaponLaunchProperties& WeaponLaunchProperties::operator=(const WeaponLaunchProperties& other)
 {
 	m_type = other.m_type;
@@ -1269,9 +1265,7 @@ void WeaponManager::DestroyWeapon(WeaponObject* weapon, Racer* racer)
 
 // A weapon whose time is up: a weapon flagged to go quietly is destroyed here at once;
 // otherwise the first local racer it hit before is told as its destroyer, or else (for a local
-// owner, or with no owner on the host or offline) it is destroyed with no destroyer. Message 2
-// (destroy weapon) carries the weapon's network object and the destroyer; the debug line splits
-// the object's UID into its index and owner (low four bits).
+// owner, or with no owner on the host or offline) it is destroyed with no destroyer.
 void WeaponManager::WeaponTimeUp(WeaponObject* weapon)
 {
 	if (weapon == 0)
@@ -1322,7 +1316,7 @@ void WeaponManager::PlayWeaponAllocationAnnouncerShout(WeaponType weapon, unsign
 	{
 		switch (type)
 		{
-		case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+		case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 			if (0.8f > RandGame.genrand_f32(0.0f, 1.0f))
 			{
 				Announcer::PlayAnnouncerShout(HASH_Weapon_Swarm, 1, viewport, 2000);
@@ -1330,55 +1324,55 @@ void WeaponManager::PlayWeaponAllocationAnnouncerShout(WeaponType weapon, unsign
 			}
 			Announcer::PlayAnnouncerShout(HASH_SkyTigers, 1, viewport, 2000);
 			return;
-		case ::kWPN_NON_HOMING_ROCKET:
-		case ::kWPN_NON_HOMING_ROCKET_ALT:
-		case ::kWPN_ARENA_NON_HOMING_ROCKET:
-		case ::kWPN_WATER_ICE_CANNON:
-		case ::kWPN_WATER_ICE_CANNON_ALT:
-		case ::kWPN_AIR_ICE_CANNON:
-		case ::kWPN_AIR_ICE_CANNON_ALT:
+		case kWPN_NON_HOMING_ROCKET:
+		case kWPN_NON_HOMING_ROCKET_ALT:
+		case kWPN_ARENA_NON_HOMING_ROCKET:
+		case kWPN_WATER_ICE_CANNON:
+		case kWPN_WATER_ICE_CANNON_ALT:
+		case kWPN_AIR_ICE_CANNON:
+		case kWPN_AIR_ICE_CANNON_ALT:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_Ice, 1, viewport, 2000);
 			return;
-		case ::kWPN_FLIPPY:
-		case ::kWPN_FLIPPY_ALT:
+		case kWPN_FLIPPY:
+		case kWPN_FLIPPY_ALT:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_Twister, 1, viewport, 2000);
 			return;
-		case ::kWPN_ALLSTAR:
+		case kWPN_ALLSTAR:
 			return;
-		case ::kWPN_BOOST:
+		case kWPN_BOOST:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_Boost, 1, viewport, 2000);
 			return;
-		case ::kWPN_SHIELD:
+		case kWPN_SHIELD:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_Glove, 1, viewport, 2000);
 			return;
-		case ::kWPN_MINE:
+		case kWPN_MINE:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_Blowfish, 1, viewport, 2000);
 			return;
-		case ::kWPN_FIREWORK:
+		case kWPN_FIREWORK:
 			Announcer::PlayAnnouncerShout(HASH_HUD_Firework, 1, viewport, 2000);
 			return;
-		case ::kWPN_BLAST:
+		case kWPN_BLAST:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_HotRod, 1, viewport, 2000);
 			return;
-		case ::kWPN_WARP:
+		case kWPN_WARP:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_UFO, 1, viewport, 2000);
 			return;
 		case KWPN_RC_HOMING_MISSILE:
 			Announcer::PlayAnnouncerShout(HASH_Weapon_Drone, 1, viewport, 2000);
 			return;
-		case ::kWPN_SUPER_GLOVE:
+		case kWPN_SUPER_GLOVE:
 			Announcer::PlayAnnouncerShout(HASH_HUD_SuperGlove, 1, viewport, 2000);
 			return;
-		case ::kWPN_PURSUIT:
+		case kWPN_PURSUIT:
 			Announcer::PlayAnnouncerShout(HASH_Ammo, 1, viewport, 2000);
 			return;
 		default:
 			SlDebugPrintfNoLevel("Failed to play weapon allocation announcer shout for weapon \"%s\", ID=%u.\n",
-				type < 0x2F ? s_WeaponManager_WeaponSetupNames[type] : "UNKNOWN", type);
+				type < 47 ? s_WeaponManager_WeaponSetupNames[type] : "UNKNOWN", type);
 			return;
 		}
 	}
-	if (type != ::kWPN_PURSUIT)
+	if (type != kWPN_PURSUIT)
 	{
 		Announcer::PlayAnnouncerShout(HASH_Weapon_SuperPickUp, 1, viewport, 2000);
 		return;
@@ -1386,6 +1380,9 @@ void WeaponManager::PlayWeaponAllocationAnnouncerShout(WeaponType weapon, unsign
 	Announcer::PlayAnnouncerShout(HASH_Ammo, 1, viewport, 2000);
 }
 
+// The launcher manager updates; the queued multi-shot launches fire their due shots (a network launch
+// on the host or offline, a local one for local racers) until done; then every live weapon updates
+// and those out of time are ended.
 void WeaponManager::OnPostIntegrate(float dt)
 {
 	if (m_running == 0)
@@ -1453,7 +1450,7 @@ int WeaponManager::OnNetMessage_LaunchWeapon(NetMessage_LaunchWeapon* message)
 {
 	WeaponLaunchProperties props;
 	message->GetParameters(&props);
-	if (props.m_type < 0x2F)
+	if (props.m_type < 47)
 	{
 		if (props.m_pRacer != 0 || ((props.m_flags >> 2) & 1) != 0)
 		{
@@ -1522,7 +1519,7 @@ void WeaponManager::DestroySetupManager()
 void WeaponManager::Init()
 {
 	m_unknown7A0 = 1;
-	for (int i = 0; i < 10; ++i)
+	for (int i = 0; i < kNumLaunches; ++i)
 	{
 		m_launchQueue[i].m_timer = 0.0f;
 		m_launchQueue[i].m_interval = 0.0f;
@@ -1531,7 +1528,7 @@ void WeaponManager::Init()
 	m_unknown10 = -1.5f;
 	m_unknownC = 0.3f;
 	m_unknown4 = 2.5f;
-	for (int i = 0; i < 10; ++i)
+	for (int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		m_remoteFiring[i].m_active = 0;
 	}
@@ -1544,7 +1541,7 @@ void WeaponManager::Init()
 }
 
 WeaponManager::WeaponManager()
-	: m_pool(0x20)
+	: m_pool(32)
 {
 	m_unknown7A0 = 0;
 	m_activeCount = 0;
@@ -1553,7 +1550,7 @@ WeaponManager::WeaponManager()
 	m_pLaunchCallback = 0;
 	m_pDestroyCallback = 0;
 	m_forceReload = 0;
-	for (int i = 0; i < 10; ++i)
+	for (int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		m_fireworkCounts[i] = 0;
 	}
@@ -1566,9 +1563,9 @@ void WeaponManager::Create(unsigned int restart)
 	if (restart == 0)
 	{
 		m_launchers.CreateLaunchers();
-		for (int i = 0x20; i != 0; --i)
+		for (int i = 32; i != 0; --i)
 		{
-			WeaponObject* const object = new (0x10) WeaponObject();
+			WeaponObject* const object = new (16) WeaponObject();
 			if (object != 0)
 			{
 				m_pool.Add(object);

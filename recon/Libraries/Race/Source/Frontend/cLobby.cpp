@@ -2,13 +2,12 @@
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/Race/Source/CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeApp.h"
-
 #include "Libraries/Race/Source/RacingGame/c3dManager.h"
 #include "cASNProfile.h"
 #include "cButtonBar.h"
@@ -24,20 +23,13 @@
 #include "cStartGame.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-
 #include "Libraries/Race/Source/PopupHelper_functions.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
-#include <vector>
 #include "Libraries/Race/Source/ToolSceneManager.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
 #include "cPartyPlayChooseNetType.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include <new>
-#include <stdarg.h>
-#include <stdio.h>
-#include <string.h>
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/TextObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include "SeRender/Common/SeWindow.h"
@@ -52,14 +44,19 @@
 #include "Libraries/Race/Source/eDifficultyClass.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <vector>
+#include <new>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
 
-unsigned int cLobby::m_uiSelectedPos;                                       // 0x00C51A00
-bool cLobby::m_bFromLobby;                                                  // 0x00C51A04
-PPEventInfo* cLobby::m_PartyPlayEvent;                                             // 0x00C519F8
-TrackInfo* g_PartyPlaySelectedTrack;                                     // 0x00C519FC  the chosen track record
-unsigned int g_LobbyRecentTracks[3];                                 // 0x00C51A0C  the tracks of the last vote (not offered again)
+unsigned int cLobby::m_uiSelectedPos;  // 0x00C51A00
+bool cLobby::m_bFromLobby;  // 0x00C51A04
+PPEventInfo* cLobby::m_PartyPlayEvent;  // 0x00C519F8
+TrackInfo* g_PartyPlaySelectedTrack;  // 0x00C519FC  the chosen track record
+unsigned int g_LobbyRecentTracks[3];  // 0x00C51A0C  the tracks of the last vote (not offered again)
 // the events of the play list last confirmed
-::std::vector<PPEventInfo* > cLobby::m_MatchMakingPlayList;            // 0x00C51A58
+std::vector<PPEventInfo*> cLobby::m_MatchMakingPlayList;  // 0x00C51A58
 
 namespace
 {
@@ -85,21 +82,21 @@ namespace
 		kPostStep_Closing = 1
 	};
 
-	const unsigned int kTextSize = 0x100;
+	const unsigned int kTextSize = 256;
 	const int kMaxGlyphs = 8;
 
-	// an event record
-	const unsigned int kNoSticker = 0xC9;
-	const unsigned int kLastSticker = 0x78;
+	// the sticker ids: none, and the last one
+	const unsigned int kNoSticker = 201;
+	const unsigned int kLastSticker = 120;
 }
 
-bool cLobby::m_bBeenToCharSelect;                                           // 0x00C51A05
+bool cLobby::m_bBeenToCharSelect;  // 0x00C51A05
 
 // the quit popup's answer (shared with cLobbyVote)
 void cLobby_NotOnlineCallback(void* data, int answer)
 {
-	::cFrontEndScene* const scene = static_cast<::cFrontEndScene*>(data);
-	if (scene == 0 || scene->m_updateStep != ::cFrontEndScene::kStep_PopUp)
+	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
+	if (scene == 0 || scene->m_updateStep != cFrontEndScene::kStep_PopUp)
 	{
 		return;
 	}
@@ -109,7 +106,7 @@ void cLobby_NotOnlineCallback(void* data, int answer)
 		return;
 	}
 	scene->NextState();
-	static_cast<::cLobby*>(scene)->m_quit = 1;   // (cLobbyVote has m_quit at the same offset)
+	static_cast<cLobby*>(scene)->m_quit = 1;
 }
 
 cLobby::cLobby()
@@ -122,8 +119,8 @@ cLobby::cLobby()
 	for (unsigned int row = 0; row <RaceHandler::kMaxRacers; ++row)
 	{
 		m_sorted[row] = row;
-		m_gamertagTexts[row] = new CSizedStringGen(0x32);
-		m_scoreTexts[row] = new CSizedStringGen(0x32);
+		m_gamertagTexts[row] = new CSizedStringGen(50);
+		m_scoreTexts[row] = new CSizedStringGen(50);
 	}
 	m_pLobbyText = new CSizedStringGen(kTextSize);
 	m_playlistPicked = 0;
@@ -148,7 +145,7 @@ void cLobby::ChangeLobbyText(unsigned int count, ...)
 	char part[256];
 	unsigned int length = 0;
 	m_glyphCount = 0;
-	char* const text = &m_text;
+	char* const text = m_text;
 	text[0] = 0;
 	ToolSceneManager()->ShowObject(Hash("LOBBYNEW\\BUTTON_GROUP"), true);
 	va_list args;
@@ -165,14 +162,14 @@ void cLobby::ChangeLobbyText(unsigned int count, ...)
 		const char* const label = scenes->GetTextString(Hash("LOBBYNEW"), hash);
 		if (label != 0)
 		{
-			sprintf_s(part, 0x100, "%s%s ", glyph, label);
+			sprintf_s(part, sizeof(part), "%s%s ", glyph, label);
 			sprintf_s(text + length, kTextSize - length, "%s%s ", glyph, label);
 			length += static_cast<unsigned int>(strlen(part));
 			++m_glyphCount;
 		}
 	}
 	va_end(args);
-	::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	bar->ReplaceText(reinterpret_cast<unsigned char*>(m_pLobbyText->m_pBuffer), reinterpret_cast<const unsigned char*>(text), 0, 0, 0, false);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LOBBYNEW\\TOP_BUTTON"), m_pLobbyText);
 	for (int i = 0; i < kMaxGlyphs; ++i)
@@ -202,7 +199,7 @@ void cLobby::TouchMenu_AreaReleased(unsigned int id)
 	{
 		if (!ToolSceneManager()->IsSceneCreated(Hash("LOBBY_SEARCHING")))
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Y);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Y);
 		}
 	}
 }
@@ -233,7 +230,9 @@ void cLobby::PostUpdate()
 		PlaySound(kSound_LargePaneOff, OutputRouting_Main);
 		m_postUpdateStep = kPostStep_Closing;
 	}
-	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
+	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		if (ToolSceneManager()->IsObjectAnimFinished(Hash("LOBBYNEW\\MAINGROUP")))
 		{
@@ -300,15 +299,15 @@ void cLobby::HidePlayersDetails(unsigned int row)
 {
 	char object[50];
 	const unsigned int number = row + 1;
-	sprintf_s(object, 0x32, "LOBBYNEW\\CHAR_PIC_%d", number);
+	sprintf_s(object, sizeof(object), "LOBBYNEW\\CHAR_PIC_%d", number);
 	ToolSceneManager()->HideObject(Hash(object), true);
-	sprintf_s(object, 0x32, "LOBBYNEW\\STICKERSGROUP_%d", number);
+	sprintf_s(object, sizeof(object), "LOBBYNEW\\STICKERSGROUP_%d", number);
 	ToolSceneManager()->HideObject(Hash(object), true);
-	sprintf_s(object, 0x32, "LOBBYNEW\\GAMERTAG_%d", number);
+	sprintf_s(object, sizeof(object), "LOBBYNEW\\GAMERTAG_%d", number);
 	ToolSceneManager()->HideObject(Hash(object), true);
-	sprintf_s(object, 0x32, "LOBBYNEW\\SCORE_RANK_%d", number);
+	sprintf_s(object, sizeof(object), "LOBBYNEW\\SCORE_RANK_%d", number);
 	ToolSceneManager()->HideObject(Hash(object), true);
-	sprintf_s(object, 0x32, "LOBBYNEW\\MUTED_GROUP_%d", number);
+	sprintf_s(object, sizeof(object), "LOBBYNEW\\MUTED_GROUP_%d", number);
 	ToolSceneManager()->HideObject(Hash(object), true);
 }
 
@@ -331,11 +330,11 @@ void cLobby::HandleSelectingPlayers(unsigned int direction)
 	{
 		if (m_uiSelectedPos != 9)
 		{
-			sprintf_s(start, 0x32, "%d_TO_%d_ANIM_START", m_uiSelectedPos + 1, m_uiSelectedPos + 2);
+			sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_START", m_uiSelectedPos + 1, m_uiSelectedPos + 2);
 		}
 		else
 		{
-			sprintf_s(start, 0x32, "%d_TO_%d_ANIM_END", 9, 10);
+			sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_END", 9, 10);
 		}
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOBBYNEW\\PLAYERGROUP"), Hash(start), Hash(start), PLAYBACK_LINEAR, true);
 		return;
@@ -346,8 +345,8 @@ void cLobby::HandleSelectingPlayers(unsigned int direction)
 		{
 			return;
 		}
-		sprintf_s(start, 0x32, "%d_TO_%d_ANIM_START", m_uiSelectedPos + 1, m_uiSelectedPos + 2);
-		sprintf_s(end, 0x32, "%d_TO_%d_ANIM_END", m_uiSelectedPos + 1, m_uiSelectedPos + 2);
+		sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_START", m_uiSelectedPos + 1, m_uiSelectedPos + 2);
+		sprintf_s(end, sizeof(end), "%d_TO_%d_ANIM_END", m_uiSelectedPos + 1, m_uiSelectedPos + 2);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOBBYNEW\\PLAYERGROUP"), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 		++m_uiSelectedPos;
 	}
@@ -357,8 +356,8 @@ void cLobby::HandleSelectingPlayers(unsigned int direction)
 		{
 			return;
 		}
-		sprintf_s(start, 0x32, "%d_TO_%d_ANIM_START", m_uiSelectedPos + 1, m_uiSelectedPos);
-		sprintf_s(end, 0x32, "%d_TO_%d_ANIM_END", m_uiSelectedPos + 1, m_uiSelectedPos);
+		sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_START", m_uiSelectedPos + 1, m_uiSelectedPos);
+		sprintf_s(end, sizeof(end), "%d_TO_%d_ANIM_END", m_uiSelectedPos + 1, m_uiSelectedPos);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOBBYNEW\\PLAYERGROUP"), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 		--m_uiSelectedPos;
 	}
@@ -374,11 +373,11 @@ void cLobby::ClearData()
 
 void cLobby::Finish()
 {
-	::cFrontEndScene* scene;
+	cFrontEndScene* scene;
 	const char* name;
 	if (m_toMainMenu)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(::cNetwork::kNetworkState_Idle);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(cNetwork::kNetworkState_Idle);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayNavigationZoomAnimation(false);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->EnableIslandCamera(false);
 		Network_Reset(false);
@@ -387,28 +386,28 @@ void cLobby::Finish()
 		{
 			ToolSceneManager()->KillScene(Hash("VOICE"));
 		}
-		scene = static_cast<::cFrontEndScene*>(new ::cMainMenuScene());
+		scene = static_cast<cFrontEndScene*>(new cMainMenuScene());
 		name = "cMainMenuScene";
 	}
 	else if (m_quit || (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_networkErrorShown && !cPartyPlayChooseNetType::m_bIsLocal))
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->PlayNavigationZoomAnimation(false);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->EnableIslandCamera(false);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(::cNetwork::kNetworkState_Idle);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(cNetwork::kNetworkState_Idle);
 		Network_Reset(false);
 		m_bFromLobby = false;
 		if (ToolSceneManager()->IsSceneCreated(Hash("VOICE")))
 		{
 			ToolSceneManager()->KillScene(Hash("VOICE"));
 		}
-		scene = static_cast<::cFrontEndScene*>(new ::cMainMenuScene());
+		scene = static_cast<cFrontEndScene*>(new cMainMenuScene());
 		name = "cMainMenuScene";
 	}
 	else if (m_toCharacterSelect)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_waitingShown = 0;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_votingWaitShown = 0;
-		scene = static_cast<::cFrontEndScene*>(new ::cCharacterSelectMulti());
+		scene = static_cast<cFrontEndScene*>(new cCharacterSelectMulti());
 		name = "cCharacterSelectMulti";
 	}
 	else if (m_toModeSelect)
@@ -418,12 +417,12 @@ void cLobby::Finish()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_waitingShown = 0;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_votingWaitShown = 0;
 		m_bFromLobby = false;
-		scene = static_cast<::cFrontEndScene*>(new (kMemAlloc) ::cPartyPlayGameModeSelect());
+		scene = static_cast<cFrontEndScene*>(new (kMemAlloc) cPartyPlayGameModeSelect());
 		name = "cPartyPlayGameModeSelect";
 	}
 	else
 	{
-		scene = static_cast<::cFrontEndScene*>(new (kMemAlloc) ::cStartGame());
+		scene = static_cast<cFrontEndScene*>(new (kMemAlloc) cStartGame());
 		name = "cStartGame";
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene(name, scene, 3);
@@ -434,13 +433,14 @@ void cLobby::Finish()
 void cLobby::SortOutButtonBar()
 {
 	const unsigned int invite = Hash("INVITE");
-	::cButtonBar* bar;
+	cButtonBar* bar;
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay)
 	{
 		if (cPartyPlayChooseNetType::m_bIsLocal)
 		{
 			ChangeLobbyText(2, "{L}", Hash("OPTIONS"), "{G}", Hash("START"));
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{A}", Hash("CHARACTER"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{A}", Hash("CHARACTER"),
+				"{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 			return;
 		}
 		if (!Network_IsJoinedGame())
@@ -481,7 +481,8 @@ void cLobby::SortOutButtonBar()
 			{
 				ChangeLobbyText(1, "{R}", invite);
 			}
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{B}", Hash("BACK"), "{Y}",
+				Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
 			return;
 		}
 		else
@@ -523,7 +524,8 @@ void cLobby::SortOutButtonBar()
 				{
 					ChangeLobbyText(1, "{R}", invite);
 				}
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{B}", Hash("BACK"),
+					"{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
 				return;
 			}
 		}
@@ -565,7 +567,7 @@ void cLobby::PreUpdate()
 			if (!Network_IsJoinedGame())
 			{
 				Network_Init();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(::cNetwork::kNetworkState_Start);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pNetwork->SetNetworkState(cNetwork::kNetworkState_Start);
 			}
 			else if (Network_AmIHost() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay)
 			{
@@ -594,8 +596,10 @@ void cLobby::PreUpdate()
 		HideAllPlayersDetails();
 		ToolSceneManager()->HideObject(Hash("LOBBYNEW\\MATCHMAKING_GROUP"), true);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\BAR_%d"), 0, 1, ::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\MUTED_%d"), 0x10, 1, ::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\BAR_%d"), 0, 1,
+			::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\MUTED_%d"), 0x10, 1,
+			::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -606,11 +610,13 @@ void cLobby::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->ShowFriendsListPrompt(true);
 		PlaySound(kSound_LargePaneOn, OutputRouting_Main);
-		memset(&m_text, 0, kTextSize);
-		memset(&m_measuredText, 0, kTextSize);
+		memset(m_text, 0, kTextSize);
+		memset(m_measuredText, 0, kTextSize);
 		m_preUpdateStep = kPreStep_Opening;
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		if (ToolSceneManager()->IsObjectAnimFinished(Hash("LOBBYNEW\\MAINGROUP")))
 		{
@@ -632,20 +638,21 @@ void cLobby::PreUpdate()
 // object's position by the pixel widths of its text up to each glyph (in thousandths of the screen width).
 void cLobby::UpdateLobbyTextAreas()
 {
-	char* const text = &m_text;
-	char* const measured = &m_measuredText;
+	char* const text = m_text;
+	char* const measured = m_measuredText;
 	if (_stricmp(text, measured) == 0)
 	{
 		return;
 	}
 	strcpy(measured, text);
 	int widths[kMaxGlyphs] = { 0 };
-	::cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
-	areas->Clear();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\BAR_%d"), 0, 1, ::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\MUTED_%d"), 0x10, 1, ::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	::cTouchAreaList* const pointerAreas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
-	pointerAreas->AddArea(Hash("LOBBY_SEARCHING\\LOBBY_SEARCHING_BUTTONTEXT_POINTER"), ::cFrontEndManager::Button_Cancel, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\BAR_%d"), 0, 1,
+		::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("LOBBYNEW\\MUTED_%d"), 0x10, 1,
+		::cTouchMenuArea::AreaType_Touch, RaceHandler::kMaxRacers, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("LOBBY_SEARCHING\\LOBBY_SEARCHING_BUTTONTEXT_POINTER"),
+		::cFrontEndManager::Button_Cancel, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -658,11 +665,11 @@ void cLobby::UpdateLobbyTextAreas()
 		unsigned int screenWidth;
 		if (SeWindowManager::ms_pActiveWindow != 0)
 		{
-			screenWidth = frame != 0 ? frame->m_width : 0x500;
+			screenWidth = frame != 0 ? frame->m_width : 1280;
 		}
 		else
 		{
-			screenWidth = frame != 0 ? frame->m_width : 0x500;
+			screenWidth = frame != 0 ? frame->m_width : 1280;
 		}
 		const float pixelWidth = static_cast<float>(screenWidth);
 		unsigned int measuredWidth = 0;
@@ -700,7 +707,8 @@ void cLobby::UpdateLobbyTextAreas()
 			rect.m_right = rect.m_right * matrix[0] + rect.m_bottom * matrix[1] + matrix[2];
 			rect.m_bottom = bottom;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(rect, static_cast<const TouchAreaTransform&>(transform),
-				static_cast<const TouchAreaTransform&>(scene->m_transforms[3]), m_glyphButtons[i], 3, TouchArea::kFlag_OwnEdges | TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+				static_cast<const TouchAreaTransform&>(scene->m_transforms[3]), m_glyphButtons[i], 3,
+					TouchArea::kFlag_OwnEdges | TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 			position.x = left;
 		}
 	}
@@ -785,12 +793,8 @@ void cLobby::OverrideInfo()
 	ToolSceneManager()->ChangeTextObjectString(Hash("LOBBYNEW\\SUB_HEADER"), Hash(header));
 	if (track != 0)
 	{
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int table = Hash("BUTTON_BAR");
-			const unsigned int name = Hash(track->m_pSumoToolRefString);
-			scenes->ChangeTextObjectString(Hash("LOBBYNEW\\1_HEADER_TITLE"), name, table);
-		}
+		ToolSceneManager()->ChangeTextObjectString(Hash("LOBBYNEW\\1_HEADER_TITLE"),
+			Hash(track->m_pSumoToolRefString), Hash("BUTTON_BAR"));
 		ToolSceneManager()->SetNewTexture(Hash("LOBBYNEW\\TRACK_PIC"), static_cast<unsigned int>(track->m_trackLobbyImageHash));
 		ToolSceneManager()->SetNewTexture(Hash("LOBBYNEW\\IP_LOGO"), static_cast<unsigned int>(track->m_trackLogoImageHash));
 		if (mirrored)
@@ -870,16 +874,16 @@ void cLobby::OverrideInfo()
 			const char* medal;
 			switch (difficulty)
 			{
-			case ::kClass_C:
+			case kClass_C:
 				medal = "Medal_Generic_Bronze.tga";
 				break;
-			case ::kClass_B:
+			case kClass_B:
 				medal = "Medal_Generic_Silver.tga";
 				break;
-			case ::kClass_A:
+			case kClass_A:
 				medal = "Medal_Generic_Gold.tga";
 				break;
-			case ::kClass_AllStar:
+			case kClass_AllStar:
 				medal = "Medal_Generic_AllStar.tga";
 				break;
 			default:
@@ -912,22 +916,20 @@ void cLobby::OverridePlayers()
 	for (unsigned int row = 0; row < count; ++row)
 	{
 		const unsigned int number = row + 1;
-		sprintf_s(object, 0x32, "LOBBYNEW\\%d", number);
+		sprintf_s(object, sizeof(object), "LOBBYNEW\\%d", number);
 		ToolSceneManager()->ShowObject(Hash(object), true);
 		if (!cPartyPlayChooseNetType::m_bIsLocal)
 		{
 			// a player in a running game is dimmed
 			if (Network_LobbyIsInGame(GetSortedPlayerId(row)))
 			{
-				SceneManager* const scenes = ToolSceneManager();
-				scenes->SetOverrideType(Hash(object), OverrideType_Colour);
+				ToolSceneManager()->SetOverrideType(Hash(object), OverrideType_Colour);
 				SceneManager* const stateScenes = ToolSceneManager();
 				stateScenes->GetObjectState(Hash(object))->m_alpha = 0x80;
 			}
 			else
 			{
-				SceneManager* const scenes = ToolSceneManager();
-				scenes->SetOverrideType(Hash(object), OverrideType_Colour);
+				ToolSceneManager()->SetOverrideType(Hash(object), OverrideType_Colour);
 				SceneManager* const stateScenes = ToolSceneManager();
 				stateScenes->GetObjectState(Hash(object))->m_alpha = 0xFF;
 			}
@@ -942,8 +944,8 @@ void cLobby::OverridePlayers()
 			name = static_cast<const char*>(
 				PartyManager::GetMemberName(GetSortedPlayerId(PartyManager::GetPadIndexByCount(row))));
 		}
-		strcpy_s(m_gamertagTexts[row]->m_pBuffer, 0x32, name);
-		sprintf_s(object, 0x32, "LOBBYNEW\\GAMERTAG_%d", number);
+		strcpy_s(m_gamertagTexts[row]->m_pBuffer, 50, name);
+		sprintf_s(object, sizeof(object), "LOBBYNEW\\GAMERTAG_%d", number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), m_gamertagTexts[row]);
 
 		// the stickers: the master player's from the profile, other local players none
@@ -987,8 +989,8 @@ void cLobby::OverridePlayers()
 		}
 		for (unsigned int i = 0; i < 3; ++i)
 		{
-			sprintf_s(object, 0x32, "LOBBYNEW\\%dSTICKERS_%02d", number, i + 1);
-			sprintf_s(texture, 0x32, "PH_%d.tga", stickers[i] + 1);
+			sprintf_s(object, sizeof(object), "LOBBYNEW\\%dSTICKERS_%02d", number, i + 1);
+			sprintf_s(texture, sizeof(texture), "PH_%d.tga", stickers[i] + 1);
 			if (stickers[i] <= static_cast<int>(kLastSticker))
 			{
 				ToolSceneManager()->SetNewTexture(Hash(object), Hash(texture), Hash("STICKERSIMAGES"));
@@ -1000,7 +1002,7 @@ void cLobby::OverridePlayers()
 		}
 
 		// the score: matchmaking shows the rating (at least 1000), party play the session's points
-		sprintf_s(object, 0x32, "LOBBYNEW\\SCORE_RANK_%d", number);
+		sprintf_s(object, sizeof(object), "LOBBYNEW\\SCORE_RANK_%d", number);
 		unsigned int score = 0;
 		if (!cPartyPlayChooseNetType::m_bIsLocal && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online)
 		{
@@ -1027,16 +1029,16 @@ void cLobby::OverridePlayers()
 		{
 			if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_PartyPlay)
 			{
-				sprintf_s(m_scoreTexts[row]->m_pBuffer, 0x32, "0");
+				sprintf_s(m_scoreTexts[row]->m_pBuffer, 50, "0");
 			}
 			else
 			{
-				sprintf_s(m_scoreTexts[row]->m_pBuffer, 0x32, "-");
+				sprintf_s(m_scoreTexts[row]->m_pBuffer, 50, "-");
 			}
 		}
 		else
 		{
-			sprintf_s(m_scoreTexts[row]->m_pBuffer, 0x32, "%d", score);
+			sprintf_s(m_scoreTexts[row]->m_pBuffer, 50, "%d", score);
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), m_scoreTexts[row]);
 
@@ -1046,18 +1048,15 @@ void cLobby::OverridePlayers()
 			const int character = Network_LobbyGetCharacter(GetSortedPlayerId(row));
 			if (character < 0)
 			{
-				sprintf_s(object, 0x32, "LOBBYNEW\\CHAR_PIC_%d", number);
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int scene = Hash("MENUSCENE");
-				const unsigned int picture = Hash("Random_IconSmall.tga");
-				scenes->SetNewTexture(Hash(object), picture, scene);
+				sprintf_s(object, sizeof(object), "LOBBYNEW\\CHAR_PIC_%d", number);
+				ToolSceneManager()->SetNewTexture(Hash(object), Hash("Random_IconSmall.tga"), Hash("MENUSCENE"));
 			}
 			else
 			{
 				const RacerInfo* const racer = GameDatabase::GetRacerFromNetworkID(character);
 				if (racer != 0)
 				{
-					sprintf_s(object, 0x32, "LOBBYNEW\\CHAR_PIC_%d", number);
+					sprintf_s(object, sizeof(object), "LOBBYNEW\\CHAR_PIC_%d", number);
 					ToolSceneManager()->SetNewTexture(Hash(object), static_cast<unsigned int>(racer->m_charSelectIconHash), Hash("MENUSCENE"));
 				}
 			}
@@ -1066,20 +1065,17 @@ void cLobby::OverridePlayers()
 		{
 			if (PartyManager::GetMemberCharacter(GetSortedPlayerId(PartyManager::GetPadIndexByCount(row))) == -1)
 			{
-				sprintf_s(object, 0x32, "LOBBYNEW\\CHAR_PIC_%d", number);
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int scene = Hash("MENUSCENE");
-				const unsigned int picture = Hash("Random_IconSmall.tga");
-				scenes->SetNewTexture(Hash(object), picture, scene);
+				sprintf_s(object, sizeof(object), "LOBBYNEW\\CHAR_PIC_%d", number);
+				ToolSceneManager()->SetNewTexture(Hash(object), Hash("Random_IconSmall.tga"), Hash("MENUSCENE"));
 			}
 			else
 			{
-				const ::std::vector<RacerInfo* > characters = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
+				const std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetPlayerUseableUnlockedCharacters(true);
 				const RacerInfo* const racer = characters[PartyManager::GetMemberCharacter(
 					GetSortedPlayerId(PartyManager::GetPadIndexByCount(row)))];
 				if (racer != 0)
 				{
-					sprintf_s(object, 0x32, "LOBBYNEW\\CHAR_PIC_%d", number);
+					sprintf_s(object, sizeof(object), "LOBBYNEW\\CHAR_PIC_%d", number);
 					ToolSceneManager()->SetNewTexture(Hash(object), static_cast<unsigned int>(racer->m_charSelectIconHash), Hash("MENUSCENE"));
 				}
 			}
@@ -1092,26 +1088,22 @@ void cLobby::OverridePlayers()
 			{
 				if (Network_LobbyIsMuted(GetSortedPlayerId(row)) == 1)
 				{
-					sprintf_s(object, 0x32, "LOBBYNEW\\MUTED_%d", number);
-					SceneManager* const keyScenes = ToolSceneManager();
-					keyScenes->SetToKeyframe(Hash(object), Hash("MUTED"), true);
-					sprintf_s(object, 0x32, "LOBBYNEW\\NOT_MUTED_%d", number);
-					SceneManager* const keyScenes2 = ToolSceneManager();
-					keyScenes2->SetToKeyframe(Hash(object), Hash("MUTED"), true);
+					sprintf_s(object, sizeof(object), "LOBBYNEW\\MUTED_%d", number);
+					ToolSceneManager()->SetToKeyframe(Hash(object), Hash("MUTED"), true);
+					sprintf_s(object, sizeof(object), "LOBBYNEW\\NOT_MUTED_%d", number);
+					ToolSceneManager()->SetToKeyframe(Hash(object), Hash("MUTED"), true);
 				}
 				else
 				{
-					sprintf_s(object, 0x32, "LOBBYNEW\\MUTED_%d", number);
-					SceneManager* const keyScenes = ToolSceneManager();
-					keyScenes->SetToKeyframe(Hash(object), Hash("NOT_MUTED"), true);
-					sprintf_s(object, 0x32, "LOBBYNEW\\NOT_MUTED_%d", number);
-					SceneManager* const keyScenes2 = ToolSceneManager();
-					keyScenes2->SetToKeyframe(Hash(object), Hash("NOT_MUTED"), true);
+					sprintf_s(object, sizeof(object), "LOBBYNEW\\MUTED_%d", number);
+					ToolSceneManager()->SetToKeyframe(Hash(object), Hash("NOT_MUTED"), true);
+					sprintf_s(object, sizeof(object), "LOBBYNEW\\NOT_MUTED_%d", number);
+					ToolSceneManager()->SetToKeyframe(Hash(object), Hash("NOT_MUTED"), true);
 				}
 			}
 			else
 			{
-				sprintf_s(object, 0x32, "LOBBYNEW\\MUTED_GROUP_%d", number);
+				sprintf_s(object, sizeof(object), "LOBBYNEW\\MUTED_GROUP_%d", number);
 				ToolSceneManager()->HideObject(Hash(object), true);
 			}
 		}
@@ -1126,34 +1118,34 @@ void cLobby::OverridePlayers()
 void cLobby::GenerateNextPlayListIndexes()
 {
 	const unsigned int list = Network_GetMatchmakingGameIndex();
-	const ::std::vector<PPEventInfo* > events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(list);
+	const std::vector<PPEventInfo*> events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(list);
 	const unsigned int total = static_cast<unsigned int>(FeGameDatabaseHelpers::GetAllMatchMakingEvents(list).size());
 	++g_PartyPlayGameModeSelect_customEventCounter;
 	unsigned int first = 0;
 	unsigned int end = total;
-	::stFrontEndExposedGlobals* const globals = ::stFrontEndExposedGlobals::GetInstance();
+	stFrontEndExposedGlobals* const globals = stFrontEndExposedGlobals::GetInstance();
 	if (g_PartyPlayGameModeSelect_customEventCounter == static_cast<int>(globals->m_customEventTrigger))
 	{
 		switch (list)
 		{
-		case ::cASNProfile::kMatchmaking_Race:
+		case cASNProfile::kMatchmaking_Race:
 			first = GameDatabase::m_uNumOPSingleRaceEventsNonMirrored;
 			break;
-		case ::cASNProfile::kMatchmaking_LuckyDip:
+		case cASNProfile::kMatchmaking_LuckyDip:
 			first = GameDatabase::m_uNumOPLuckySingleRaceNonMirrored;
 			break;
 		}
 		g_PartyPlayGameModeSelect_customEventCounter = 0;
 	}
-	else if (list == ::cASNProfile::kMatchmaking_Race)
+	else if (list == cASNProfile::kMatchmaking_Race)
 	{
 		end = GameDatabase::m_uNumOPSingleRaceEventsNonMirrored;
 	}
-	else if (list == ::cASNProfile::kMatchmaking_LuckyDip)
+	else if (list == cASNProfile::kMatchmaking_LuckyDip)
 	{
 		end = GameDatabase::m_uNumOPLuckySingleRaceNonMirrored;
 	}
-	const bool avoidRecent = list == ::cASNProfile::kMatchmaking_Race || list == ::cASNProfile::kMatchmaking_LuckyDip;
+	const bool avoidRecent = list == cASNProfile::kMatchmaking_Race || list == cASNProfile::kMatchmaking_LuckyDip;
 	const unsigned int range = end - first;
 	// (the events are indexed from the list's start while searching)
 	const unsigned int* const recent = g_LobbyRecentTracks;
@@ -1214,10 +1206,10 @@ void cLobby::Update()
 {
 	if (!cPartyPlayChooseNetType::m_bIsLocal)
 	{
-		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true) != ::cFrontEndManager::kNetFlow_Continue)
+		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true) != cFrontEndManager::kNetFlow_Continue)
 		{
 			// the network failed
-			if (m_updateStep == ::cFrontEndScene::kStep_PopUp)
+			if (m_updateStep == cFrontEndScene::kStep_PopUp)
 			{
 				PopUpManager::ms_pSE_RTTI_SINGLETON->PostCloseRequest(Hash(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT"));
 			}
@@ -1261,7 +1253,8 @@ void cLobby::Update()
 				{
 					ChangeLobbyText(3, "{R}", invite, "{L}", Hash("OPTIONS"), "{G}", Hash("START"));
 				}
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 4, false, "{A}", Hash("CHARACTER"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 4, false, "{A}",
+					Hash("CHARACTER"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
 			}
 		}
 		if (!cPartyPlayChooseNetType::m_bIsLocal && Network_IsJoinedGame() && !Network_AmIHost())
@@ -1277,7 +1270,8 @@ void cLobby::Update()
 				{
 					ChangeLobbyText(1, "{R}", invite);
 				}
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 3, false, "{B}", Hash("BACK"),
+					"{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
 			}
 			else
 			{
@@ -1289,7 +1283,8 @@ void cLobby::Update()
 				{
 					ChangeLobbyText(1, "{R}", invite);
 				}
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 4, false, "{A}", Hash("CHARACTER"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), 0, true, 4, false, "{A}",
+					Hash("CHARACTER"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), "{D}", Hash("MUTE"), 0);
 			}
 		}
 	}
@@ -1304,7 +1299,7 @@ void cLobby::Update()
 		return;
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if (buttons & ::cFrontEndManager::Button_Start)
+	if (buttons & cFrontEndManager::Button_Start)
 	{
 		// {G}: start the game
 		if (SeApp::ms_pSingleton->FindCommandLineArg("netmanualstart") != 0)
@@ -1329,7 +1324,7 @@ void cLobby::Update()
 		NextState();
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Y)
+	if (buttons & cFrontEndManager::Button_Y)
 	{
 		// {Y}: the highlighted player's licence
 		if (cPartyPlayChooseNetType::m_bIsLocal)
@@ -1339,9 +1334,9 @@ void cLobby::Update()
 				return;
 			}
 			PlaySound(kSound_Select, OutputRouting_Main);
-			::cLicence::SetLicenceType(false, GetSortedPlayerId(m_uiSelectedPos));
-			::cLicence* const licence = new (kMemAlloc) ::cLicence();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+			cLicence::SetLicenceType(false, GetSortedPlayerId(m_uiSelectedPos));
+			cLicence* const licence = new (kMemAlloc) cLicence();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			return;
 		}
 		if (!Network_IsJoinedGame() || static_cast<unsigned int>(Network_LobbyGetNumPlayers()) <= m_uiSelectedPos)
@@ -1351,37 +1346,38 @@ void cLobby::Update()
 		PlaySound(kSound_Select, OutputRouting_Main);
 		if (Network_LobbyIsLocal(GetSortedPlayerId(m_uiSelectedPos)))
 		{
-			::cLicence::SetLicenceType(false, GetSortedPlayerId(m_uiSelectedPos));
-			::cLicence* const licence = new (kMemAlloc) ::cLicence();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+			cLicence::SetLicenceType(false, GetSortedPlayerId(m_uiSelectedPos));
+			cLicence* const licence = new (kMemAlloc) cLicence();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 		}
 		else
 		{
-			::cLicence::SetLicenceType(true, GetSortedPlayerId(m_uiSelectedPos));
-			::cLicence* const licence = new (kMemAlloc) ::cLicence();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+			cLicence::SetLicenceType(true, GetSortedPlayerId(m_uiSelectedPos));
+			cLicence* const licence = new (kMemAlloc) cLicence();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 		}
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Up)
+	if (buttons & cFrontEndManager::Button_Up)
 	{
 		HandleSelectingPlayers(2);
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Down)
+	if (buttons & cFrontEndManager::Button_Down)
 	{
 		HandleSelectingPlayers(4);
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Cancel)
+	if (buttons & cFrontEndManager::Button_Cancel)
 	{
 		PlaySound(kSound_Back, OutputRouting_Main);
-		const char* const popup = !cPartyPlayChooseNetType::m_bIsLocal && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT";
+		const char* const popup = !cPartyPlayChooseNetType::m_bIsLocal &&
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode == eFrontEndMode_Online ? "kMATCHMAKINGPOPUPQUIT" : "kPARTYPOPUPQUIT";
 		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash(popup), cLobby_NotOnlineCallback, this, -1, 0, 0, -1, 0);
-		m_updateStep = ::cFrontEndScene::kStep_PopUp;
+		m_updateStep = cFrontEndScene::kStep_PopUp;
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_LeftThumb)
+	if (buttons & cFrontEndManager::Button_LeftThumb)
 	{
 		// {D}: mute the highlighted online player
 		if (Network_IsJoinedGame())
@@ -1391,7 +1387,7 @@ void cLobby::Update()
 		}
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_RightShoulder)
+	if (buttons & cFrontEndManager::Button_RightShoulder)
 	{
 		// {R}: invite
 		if (!cPartyPlayChooseNetType::m_bIsLocal && Network_IsJoinedGame())
@@ -1400,7 +1396,7 @@ void cLobby::Update()
 		}
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Accept)
+	if (buttons & cFrontEndManager::Button_Accept)
 	{
 		// {A}: the character select (not while the game runs without this player)
 		if (!cPartyPlayChooseNetType::m_bIsLocal && ((!Network_AmIInGame() && Network_IsGameStarted()) || !Network_IsJoinedGame()))
@@ -1413,7 +1409,7 @@ void cLobby::Update()
 	}
 	else
 	{
-		if ((buttons & ::cFrontEndManager::Button_LeftShoulder) == 0)
+		if ((buttons & cFrontEndManager::Button_LeftShoulder) == 0)
 		{
 			return;
 		}

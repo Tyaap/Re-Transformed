@@ -6,21 +6,19 @@
 // and the steering scaled down with the speed (the setup's maximum steer at speed) unless that is
 // turned off. Flag 1 (the flags or the one-step flags, cleared each step) takes the targets at once.
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-#include "SlPhysics/Common/Car/SlCarControls.h"
-#include "SlPhysics/Common/Car/CarControlsUpdateParams.h"
+#include "SlCarSetup.h"
+#include "SlCarControls.h"
+#include "CarControlsUpdateParams.h"
 #include "SlPhysics/Common/Shared/ePlatformControlType.h"
-
+#include "SlMaths/Common/SlMathUtils.h"
 #include <math.h>
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-
-// the rates: the inverse of the setup's speeds
 CarControls::~CarControls()
 {
 	m_pSetup = 0;
 }
 
+// the rates: the inverse of the setup's speeds
 void CarControls::UpdateSetup()
 {
 	const CarControlSetup* const setup = m_pSetup;
@@ -30,7 +28,7 @@ void CarControls::UpdateSetup()
 	m_pedalRate = fabsf(1.0f / setup->m_mFPedalSpeed);
 }
 
-void CarControls::UpdateControls(float dt, const CarControlsUpdateParams& params, ::ePlatformControlType controlType)
+void CarControls::UpdateControls(float dt, const CarControlsUpdateParams& params, ePlatformControlType controlType)
 {
 	m_steerScale = 1.0f;
 	const unsigned int flags = m_flags | m_stepFlags;

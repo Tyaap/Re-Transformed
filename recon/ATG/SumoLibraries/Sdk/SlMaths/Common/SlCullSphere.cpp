@@ -1,5 +1,5 @@
 #include "SlCullSphere.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlSimd.h"
 #include <math.h>
 
 using namespace SlSimdMath;

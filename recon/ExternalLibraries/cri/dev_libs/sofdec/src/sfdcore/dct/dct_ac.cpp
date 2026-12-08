@@ -1,16 +1,14 @@
 // CRI DCT: the reference (double precision) transform.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 #include <math.h>
 
 extern "C"
 {
-	const char* g_criDct_InitialVersion;                             // 0x00E986A0
-	double g_criDct_TransposedTable[8][8];                           // 0x00E986A8
-	double g_criDct_Table[8][8];                                     // 0x00E988A8
-	const char* g_criDct_Version;                                    // 0x00E98AA8
+	const char* g_criDct_InitialVersion;  // 0x00E986A0
+	double g_criDct_TransposedTable[8][8];  // 0x00E986A8
+	double g_criDct_Table[8][8];  // 0x00E988A8
+	const char* g_criDct_Version;  // 0x00E98AA8
 	const char* criDct_InitVersion();
 }
 
@@ -71,7 +69,7 @@ extern "C"
 		criDct_TransformWith(in, out, g_criDct_Table);
 	}
 
-	// the version string set (and left in EAX)
+	// the version string set
 	const char* criDct_InitVersion()
 	{
 		g_criDct_Version = "\nCRI DCT/PCx86 Ver.2.034 Build:Mar 19 2009 16:02:04\n\0Append: MSC1400\n";

@@ -1,6 +1,6 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlThBlockingBitDoler.h"
-#include "SlCore/Common/SlCore.h"
+#include "SlCore.h"
 
 extern "C" long __cdecl _InterlockedOr(long volatile* destination, long value);
 #pragma intrinsic(_InterlockedOr)
@@ -24,7 +24,6 @@ namespace
 // waiter, the trying ring just counts) until the next bit is not released yet. The counted ring
 // moves its release cursor, lowers the claims in flight and raises the count; the trying mask
 // sets the bit again.
-
 int SlThBlockingBitDoler::ClaimBit()
 {
 	switch (m_mode)
@@ -220,7 +219,7 @@ void SlThBlockingBitDoler::Init(int count, EMode mode)
 	{
 	case kMode_Default:
 		InterlockedExchange(&m_freeMask, ((1 << count) * 2 - 1) | 1);
-		m_countLimit = 0x21;
+		m_countLimit = 33;
 		InterlockedExchange(&m_count, 0);
 		if (m_hSemaphore == reinterpret_cast<void*>(-1))
 		{
@@ -232,7 +231,7 @@ void SlThBlockingBitDoler::Init(int count, EMode mode)
 	case kMode_RingCounted:
 		InterlockedExchange(&m_cursor, 0);
 		InterlockedExchange(&m_releaseCursor, 0);
-		if (mode == 1)
+		if (mode == kMode_Ring)
 		{
 			InterlockedExchange(&m_freeMask, -1);
 		}

@@ -1,21 +1,20 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticleContainer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SePointerArray.h"
+#include "SlParticleSystem.h"
+#include "SlParticleEmitter.h"
+#include "SlParticleAffectorClasses.h"
+#include "SlParticleStyle.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlParticleContainerTypes.h"
+#include "SlParticleAllocator.h"
+#include "SlCore/Common/SlDebug.h"
+#include "SlParticle.h"
 #include <windows.h>
 #include <string.h>
 #include <new>
 #include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
-#include "SlParticle/Common/SlParticleSystem.h"
-#include "SlParticle/Common/SlParticleEmitter.h"
-#include "SlParticleAffectorClasses.h"
-
-#include "SlParticleStyle.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleContainerTypes.h"
-#include "SlParticleAllocator.h"
-#include "SlCore/Common/SlDebug.h"
-#include "SlParticle/Common/SlParticle.h"
 
 namespace
 {
@@ -53,7 +52,7 @@ void SlParticleContainer::AllocateBuffers()
 	{
 		return;
 	}
-	SlSimdMath::SlVector4* memory = static_cast<SlSimdMath::SlVector4*>(g_SlParticleAllocator.m_pAllocLow(m_buffers[0].m_capacity * m_streams * 0x20, 0x10));
+	SlSimdMath::SlVector4* memory = static_cast<SlSimdMath::SlVector4*>(g_SlParticleAllocator.m_pAllocLow(m_buffers[0].m_capacity * m_streams * 32, 16));
 	if (memory == 0)
 	{
 		for (unsigned int buffer = 0; buffer < 2; ++buffer)
@@ -114,7 +113,6 @@ int SlParticleContainer::Tick()
 	return result;
 }
 
-// room for another grow step of spawn events (the old ones kept)
 // the spawn-event array's inline members (only this file uses them)
 inline void SlParticleSpawnEventArray::SetData(SlParticleSpawnEvent* data)
 {
@@ -142,7 +140,7 @@ inline void SlParticleSpawnEventArray::Reserve(unsigned int count)
 	if (m_capacity < count)
 	{
 		Free();
-		SetData(static_cast<SlParticleSpawnEvent*>(g_SlParticleAllocator.m_pAllocLow(count * sizeof(SlParticleSpawnEvent), 0x10)));
+		SetData(static_cast<SlParticleSpawnEvent*>(g_SlParticleAllocator.m_pAllocLow(count * sizeof(SlParticleSpawnEvent), 16)));
 		if (m_pData != 0)
 		{
 			m_capacity = count;
@@ -151,13 +149,14 @@ inline void SlParticleSpawnEventArray::Reserve(unsigned int count)
 	}
 }
 
+// room for another grow step of spawn events (the old ones kept)
 int SlParticleSpawnEventArray::Add_grow()
 {
 	if (m_step == 0)
 	{
 		return 0;
 	}
-	SlParticleSpawnEvent* const events = static_cast<SlParticleSpawnEvent*>(g_SlParticleAllocator.m_pAllocLow((m_capacity + m_step) * sizeof(SlParticleSpawnEvent), 0x10));
+	SlParticleSpawnEvent* const events = static_cast<SlParticleSpawnEvent*>(g_SlParticleAllocator.m_pAllocLow((m_capacity + m_step) * sizeof(SlParticleSpawnEvent), 16));
 	if (events == 0)
 	{
 		return 0;
@@ -200,12 +199,12 @@ SlParticleContainer::SlParticleContainer()
 	m_dt = 0.0f;
 	m_spawned = 0;
 	m_updateFuncIndex = 1;
-	m_unknown160[0] = kFill;
-	m_unknown160[1] = kFill;
-	m_unknown160[2] = kFill;
-	m_unknown160[3] = kFill;
-	m_unknown154 = kFill;
-	m_unknown158 = kFill;
+	m_pad160[0] = kFill;
+	m_pad160[1] = kFill;
+	m_pad160[2] = kFill;
+	m_pad160[3] = kFill;
+	m_pad154 = kFill;
+	m_pad158 = kFill;
 }
 
 // a spawn event from an emitter (dropped, with a warning, when the events are full; they grow
@@ -233,11 +232,10 @@ void SlParticleContainer::AddSpawnEvent(unsigned int count, SlInstanceParticleEm
 	event.m_previousPosition = previousWorld.row[3];
 	event.m_pContainer = this;
 	event.m_first = -1;
-	SlParticleSpawnEventArray& events = m_events;
 	unsigned int& used = m_events.m_used;
 	if (used >= m_events.m_capacity)
 	{
-		events.Add_grow();
+		m_events.Add_grow();
 	}
 	if (used < m_events.m_capacity)
 	{
@@ -310,7 +308,7 @@ void SlParticleContainer::Init(SlInstanceParticleSystem* system, SlParticleStyle
 		}
 		m_affectors.m_uCount = 0;
 		m_affectors.m_uCapacity = 0;
-		m_affectors.m_ppData = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(8 * 4, 0x10));
+		m_affectors.m_ppData = static_cast<void**>(g_SlParticleAllocator.m_pAllocLow(8 * 4, 16));
 		if (m_affectors.m_ppData != 0)
 		{
 			memset(m_affectors.m_ppData, 0, 8 * 4);
@@ -326,5 +324,5 @@ void SlParticleContainer::Init(SlInstanceParticleSystem* system, SlParticleStyle
 void SlParticleContainer_Sprite::Init(SlInstanceParticleSystem* system, SlParticleStyle* style, unsigned int count)
 {
 	SlParticleContainer::Init(system, style, count);
-	static_cast<SlParticleContainer*>(this)->InitBuffers(kStreamCount, count);
+	InitBuffers(kStreamCount, count);
 }

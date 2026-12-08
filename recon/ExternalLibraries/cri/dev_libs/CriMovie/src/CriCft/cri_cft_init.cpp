@@ -10,44 +10,44 @@
 
 extern "C"
 {
-	int g_cft_Sse2 = -1;                                                 // 0x00BBE9E8
-	int g_cft_Sse = -1;                                                  // 0x00BBE9EC
-	int g_cft_Mmx = -1;                                                  // 0x00BBE9F0
-	int g_cft_Rgb555Y[0x100];                                       // 0x00CE7210
-	int g_cft_Rgb555CrR[0x100];                                     // 0x00CE7610
-	int g_cft_Rgb555CrG[0x100];                                     // 0x00CDD610
-	int g_cft_Rgb555CbG[0x100];                                     // 0x00CDDA10
-	int g_cft_Rgb555CbB[0x100];                                     // 0x00CE0E10
-	unsigned int g_cft_Rgb555R[0x300];                              // 0x00CDCA10
-	unsigned int g_cft_Rgb555G[0x300];                              // 0x00CE7A10
-	unsigned int g_cft_Rgb555B[0x300];                              // 0x00CE8610
-	unsigned int g_cft_Rgb555DitherR[4][0x300];                     // 0x00CE4210
-	unsigned int g_cft_Rgb555DitherG[4][0x300];                     // 0x00CDDE10
-	unsigned int g_cft_Rgb555DitherB[4][0x300];                     // 0x00CE1210
-	int g_cft_Rgb565Y[0x100];                                       // 0x00CF3A10
-	int g_cft_Rgb565CrR[0x100];                                     // 0x00CF3E10
-	int g_cft_Rgb565CrG[0x100];                                     // 0x00CE9E10
-	int g_cft_Rgb565CbG[0x100];                                     // 0x00CEA210
-	int g_cft_Rgb565CbB[0x100];                                     // 0x00CED610
-	unsigned int g_cft_Rgb565R[0x300];                              // 0x00CE9210
-	unsigned int g_cft_Rgb565G[0x300];                              // 0x00CF4210
-	unsigned int g_cft_Rgb565B[0x300];                              // 0x00CF4E10
-	unsigned int g_cft_Rgb565DitherR[4][0x300];                     // 0x00CF0A10
-	unsigned int g_cft_Rgb565DitherG[4][0x300];                     // 0x00CEA610
-	unsigned int g_cft_Rgb565DitherB[4][0x300];                     // 0x00CEDA10
-	int g_cft_Rgb565Ready;                                          // 0x00CF5A10
-	int g_cft_ArgbY[0x100];                                         // 0x00CF6618
-	int g_cft_ArgbCrR[0x100];                                       // 0x00CF5A18
-	int g_cft_ArgbCrG[0x100];                                       // 0x00CF6218
-	int g_cft_ArgbCbG[0x100];                                       // 0x00CF6A18
-	int g_cft_ArgbCbB[0x100];                                       // 0x00CF5E18
-	int g_cft_ArgbLow[0x100];                                       // 0x00CF6E18
-	int g_cft_ArgbMid[0x100];                                       // 0x00CF7218
-	int g_cft_ArgbHigh[0x100];                                      // 0x00CF7618
-	short g_cft_GreenTable[0x100][0x100];                           // 0x00FBCE80
-	int g_cft_RedTable[0x100][0x100];                               // 0x00EECE20
-	unsigned char g_cft_BlueTable[0x100][0x100];                    // 0x00F2CE40
-	unsigned short g_cft_GreenClip[0x100][0x400];                   // 0x00F3CE60
+	int g_cft_Sse2 = -1;  // 0x00BBE9E8
+	int g_cft_Sse = -1;  // 0x00BBE9EC
+	int g_cft_Mmx = -1;  // 0x00BBE9F0
+	int g_cft_Rgb555Y[0x100];  // 0x00CE7210
+	int g_cft_Rgb555CrR[0x100];  // 0x00CE7610
+	int g_cft_Rgb555CrG[0x100];  // 0x00CDD610
+	int g_cft_Rgb555CbG[0x100];  // 0x00CDDA10
+	int g_cft_Rgb555CbB[0x100];  // 0x00CE0E10
+	unsigned int g_cft_Rgb555R[0x300];  // 0x00CDCA10
+	unsigned int g_cft_Rgb555G[0x300];  // 0x00CE7A10
+	unsigned int g_cft_Rgb555B[0x300];  // 0x00CE8610
+	unsigned int g_cft_Rgb555DitherR[4][0x300];  // 0x00CE4210
+	unsigned int g_cft_Rgb555DitherG[4][0x300];  // 0x00CDDE10
+	unsigned int g_cft_Rgb555DitherB[4][0x300];  // 0x00CE1210
+	int g_cft_Rgb565Y[0x100];  // 0x00CF3A10
+	int g_cft_Rgb565CrR[0x100];  // 0x00CF3E10
+	int g_cft_Rgb565CrG[0x100];  // 0x00CE9E10
+	int g_cft_Rgb565CbG[0x100];  // 0x00CEA210
+	int g_cft_Rgb565CbB[0x100];  // 0x00CED610
+	unsigned int g_cft_Rgb565R[0x300];  // 0x00CE9210
+	unsigned int g_cft_Rgb565G[0x300];  // 0x00CF4210
+	unsigned int g_cft_Rgb565B[0x300];  // 0x00CF4E10
+	unsigned int g_cft_Rgb565DitherR[4][0x300];  // 0x00CF0A10
+	unsigned int g_cft_Rgb565DitherG[4][0x300];  // 0x00CEA610
+	unsigned int g_cft_Rgb565DitherB[4][0x300];  // 0x00CEDA10
+	int g_cft_Rgb565Ready;  // 0x00CF5A10
+	int g_cft_ArgbY[0x100];  // 0x00CF6618
+	int g_cft_ArgbCrR[0x100];  // 0x00CF5A18
+	int g_cft_ArgbCrG[0x100];  // 0x00CF6218
+	int g_cft_ArgbCbG[0x100];  // 0x00CF6A18
+	int g_cft_ArgbCbB[0x100];  // 0x00CF5E18
+	int g_cft_ArgbLow[0x100];  // 0x00CF6E18
+	int g_cft_ArgbMid[0x100];  // 0x00CF7218
+	int g_cft_ArgbHigh[0x100];  // 0x00CF7618
+	short g_cft_GreenTable[0x100][0x100];  // 0x00FBCE80
+	int g_cft_RedTable[0x100][0x100];  // 0x00EECE20
+	unsigned char g_cft_BlueTable[0x100][0x100];  // 0x00F2CE40
+	unsigned short g_cft_GreenClip[0x100][0x400];  // 0x00F3CE60
 }
 
 extern "C"

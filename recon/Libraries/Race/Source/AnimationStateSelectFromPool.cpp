@@ -1,23 +1,19 @@
-// Selector mode 1. SelectAnimToPlay builds the list of reaction animations the character has for the
-// reaction number in the owner (clamped to 0..27; each reaction has up to ten non-zero
-// hashes in the character's table of 0x28 byte records) and chooses one by the owner's random
-// number modulo the count; if that is the animation chosen last time and there is
-// more than one it takes the next index after m_lastRandomIndex instead.
-// The owner fields (reaction, random, character record, its character hash) are read raw. The last chosen animation is
+// Selector mode 1. SelectAnimToPlay builds the list of reaction animations the character has for the reaction number in
+// the owner (clamped to 0..27; each reaction has up to ten non-zero hashes in the character's table of 0x28 byte
+// records) and chooses one by the owner's random number modulo the count; if that is the animation chosen last time and
+// there is more than one it takes the next index after m_lastRandomIndex instead. The last chosen animation is
 // m_lastAnimHash.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; a local stand-in of that size (one 32-bit hash) is given here, as in AnimationStateSquash.cpp.
 #include "AnimationStateSelectReactionFromPool.h"
-
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerAnimParams.h"
-#include "Libraries/Race/Source/GameConfig.h"
+#include "GameConfig.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
-	const int kMaxReaction = 0x1B;
+	const int kMaxReaction = 27;
 	const unsigned int kAnimsPerReaction = 10;
 }
 

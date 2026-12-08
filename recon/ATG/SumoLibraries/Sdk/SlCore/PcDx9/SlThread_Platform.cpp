@@ -1,9 +1,8 @@
 // Sumo core library (SlCore/SlThread_Platform.cpp).
 //
-// A thread (SlThread_Platform, SlCore/PcDx9/SlThread_Platform.h: its handle, -1 once closed, and
-// its exit code). Waiting
-// (a timeout in ms, negative for ever) closes the handle once the thread has ended; the exit
-// code, or -1 while the thread still runs.
+// A thread (SlThread_Platform, SlCore/PcDx9/SlThread_Platform.h: its handle, -1 once closed, and its exit code).
+// Waiting (a timeout in ms, negative for ever) closes the handle once the thread has ended; the exit code, or -1
+// while the thread still runs.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlThread_Platform.h"

@@ -1,4 +1,4 @@
-// Small helpers, written here as free functions with the object as an argument.
+// Small helpers of the SumoNet classes.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetCallback.h"
 #include "NetEvents.h"
@@ -10,7 +10,7 @@
 #include "NetPlay.h"
 #include "SumoNetVoiceSteam.h"
 
-// a message class's type (shared by many message vtables)
+// a message class's type
 int SumoNet_GetMessageType9()
 {
 	return 9;

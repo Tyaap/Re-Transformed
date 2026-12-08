@@ -1,24 +1,18 @@
 #pragma once
-// Hand-written. The blocks a particle style is made of, shared by the library style (SlParticleStyle) and the
-// editor node that fills it (SeDefinitionParticleStyleNode).
-// Known from the PC binary:
-// - SlParticleStyleBasics (0x50) is the first block of both SlParticleStyle and the node. Both constructors
-// build it the same way (scale and colour one, no randomness, a lifetime of one, no flags, the fill
-// 0xADADADAD); the node's UpdateStyle copies it with the assignment, which copies the three flag bits and
-// the rest of the flags word one by one and then the word itself (the members of an anonymous union);
-// - SlParticleStyleParams (0x70): constructor and assignment (the same pattern for the flag bits: three
-// single bits, three 8-bit fields, two bits, three unused bits); the editor attributes name the bits
-// (SeParticleStyle_Attributes.cpp) and the emitter reads the tile grid from bits 11 and 19;
-// - SeParticleStyleRenderParams (0x60, in the node): constructor; the texture resource the node resolved,
-// then the render settings the editor attributes name; the library style points at it;
-// - SeParticleNodeRef (0x2C, in the node): a node the style uses, its name hash and its name; setting it to a
-// node takes the node's name and FNV-1 hash ("NoName" for an unnamed node); the last 8 bytes are never touched.
+// The blocks a particle style is made of, shared by the library style (SlParticleStyle) and the editor node that fills it
+// (SeDefinitionParticleStyleNode):
+// - SlParticleStyleBasics, the first block of both; the node's UpdateStyle copies it;
+// - SlParticleStyleParams: the editor attributes name the flag bits (SeParticleStyle_Attributes.cpp), and the emitter
+// reads the tile grid from them;
+// - SeParticleStyleRenderParams (in the node): the texture resource the node resolved, then the render settings; the
+// library style points at it;
+// - SeParticleNodeRef (in the node): a node the style uses, its name hash and its name ("NoName" for an unnamed node).
 // Guessed: the names of the four block types and of the unknown members.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SeWeakPtr.h"
+#include "SlCore/Common/SeWeakPtr.h"
+#include <xmmintrin.h>
 
 namespace SlSimdMath { class SlVector4; }
 
@@ -39,17 +33,17 @@ public:
 		SlSimdMath::SlVec(zero).Store(m_scaleRandom);
 		SlSimdMath::SlVec(one).Store(m_colour);
 		SlSimdMath::SlVec(zero).Store(m_colourRandom);
-		m_unknown4C = 0xADADADAD;
+		m_pad4C = 0xADADADAD;
 	}
 	SlParticleStyleBasics& operator=(const SlParticleStyleBasics& other);  // 0x005235E0
 
-	SlSimdMath::SlVector4 m_scale;            // +0x0
-	SlSimdMath::SlVector4 m_scaleRandom;      // +0x10
-	SlSimdMath::SlVector4 m_colour;           // +0x20
-	SlSimdMath::SlVector4 m_colourRandom;     // +0x30
-	float m_lifetime;                           // +0x40
-	float m_lifetimeRandom;                     // +0x44
-	union                                       // +0x48
+	SlSimdMath::SlVector4 m_scale; // +0x0
+	SlSimdMath::SlVector4 m_scaleRandom; // +0x10
+	SlSimdMath::SlVector4 m_colour; // +0x20
+	SlSimdMath::SlVector4 m_colourRandom; // +0x30
+	float m_lifetime; // +0x40
+	float m_lifetimeRandom; // +0x44
+	union  // +0x48
 	{
 		struct
 		{
@@ -60,7 +54,7 @@ public:
 		};
 		unsigned int m_lockFlags;
 	};
-	unsigned int m_unknown4C;                  // +0x4C
+	unsigned int m_pad4C; // +0x4C
 };
 
 // m_uvMode values; enumerator names from the UVMode attribute enum strings (SeParticleStyle_Attributes),
@@ -132,26 +126,26 @@ enum SlParticleMaterialMode
 class SlParticleStyleParams
 {
 public:
-	SlParticleStyleParams();                                                // 0x005232E0
+	SlParticleStyleParams();  // 0x005232E0
 	SlParticleStyleParams& operator=(const SlParticleStyleParams& other);  // 0x00523660
 
-	SlSimdMath::SlVector4 m_uvTilesRect;      // +0x0
-	int m_uvMode;                               // +0x10
-	float m_tileAnimStart;                      // +0x14
-	float m_tileAnimDuration;                   // +0x18
-	int m_alphaMode;                            // +0x1C
-	float m_alphaFadeStart;                     // +0x20
-	float m_alphaFadeDuration;                  // +0x24
-	float m_alphaFadeValA;                      // +0x28
-	float m_alphaFadeValB;                      // +0x2C
-	int m_scaleMode;                            // +0x30
-	float m_scaleFadeStart;                     // +0x34
-	float m_scaleFadeDuration;                  // +0x38
-	float m_scaleFadeValA;                      // +0x3C
-	float m_scaleFadeValB;                      // +0x40
-	float m_acceleration;                       // +0x44
-	float m_scalePerSecond;                     // +0x48
-	union                                       // +0x4C
+	SlSimdMath::SlVector4 m_uvTilesRect; // +0x0
+	int m_uvMode; // +0x10
+	float m_tileAnimStart; // +0x14
+	float m_tileAnimDuration; // +0x18
+	int m_alphaMode; // +0x1C
+	float m_alphaFadeStart; // +0x20
+	float m_alphaFadeDuration; // +0x24
+	float m_alphaFadeValA; // +0x28
+	float m_alphaFadeValB; // +0x2C
+	int m_scaleMode; // +0x30
+	float m_scaleFadeStart; // +0x34
+	float m_scaleFadeDuration; // +0x38
+	float m_scaleFadeValA; // +0x3C
+	float m_scaleFadeValB; // +0x40
+	float m_acceleration; // +0x44
+	float m_scalePerSecond; // +0x48
+	union  // +0x4C
 	{
 		struct
 		{
@@ -167,23 +161,23 @@ public:
 		};
 		unsigned int m_flags;
 	};
-	float m_alphaNoiseBase;                     // +0x50
-	float m_alphaNoiseRange;                    // +0x54
-	float m_alphaNoiseSpeed;                    // +0x58
-	float m_scaleNoiseBase;                     // +0x5C
-	float m_scaleNoiseRange;                    // +0x60
-	float m_scaleNoiseSpeed;                    // +0x64
-	float m_rotOffsetX;                         // +0x68
-	float m_rotOffsetY;                         // +0x6C
+	float m_alphaNoiseBase; // +0x50
+	float m_alphaNoiseRange; // +0x54
+	float m_alphaNoiseSpeed; // +0x58
+	float m_scaleNoiseBase; // +0x5C
+	float m_scaleNoiseRange; // +0x60
+	float m_scaleNoiseSpeed; // +0x64
+	float m_rotOffsetX; // +0x68
+	float m_rotOffsetY; // +0x6C
 };
 
 class SeParticleStyleRenderParams
 {
 public:
-	SeParticleStyleRenderParams();              // 0x00523790
+	SeParticleStyleRenderParams();  // 0x00523790
 
-	SeWeakPtr<SlTexture > m_texture;       // +0x0
-	union                                       // +0x8 (the bits the editor attributes name)
+	SeWeakPtr<SlTexture> m_texture; // +0x0
+	union  // +0x8 (the bits the editor attributes name)
 	{
 		unsigned int m_userDataFlags;
 		struct
@@ -204,28 +198,28 @@ public:
 			unsigned int m_reservedBits : 2;
 		} m_userData;
 	};
-	float m_velStretchMax;                      // +0xC
-	SlSimdMath::SlVector4 m_colourAdd;        // +0x10
-	SlSimdMath::SlVector4 m_colourMul;        // +0x20
-	float m_screenRGBScX;                       // +0x30
-	float m_screenRGBScY;                       // +0x34
-	float m_softParticlesOffset;                // +0x38
-	float m_softParticlesMultiply;              // +0x3C
-	float m_clipNearStart;                      // +0x40
-	float m_clipNearDist;                       // +0x44
-	float m_clipFarStart;                       // +0x48
-	float m_clipFarDist;                        // +0x4C
-	float m_particleRefractionMul;              // +0x50
-	float m_lightAmbientMul;                    // +0x54
-	float m_lightMul;                           // +0x58
-	float m_maxClipSize;                        // +0x5C
+	float m_velStretchMax; // +0xC
+	SlSimdMath::SlVector4 m_colourAdd; // +0x10
+	SlSimdMath::SlVector4 m_colourMul; // +0x20
+	float m_screenRGBScX; // +0x30
+	float m_screenRGBScY; // +0x34
+	float m_softParticlesOffset; // +0x38
+	float m_softParticlesMultiply; // +0x3C
+	float m_clipNearStart; // +0x40
+	float m_clipNearDist; // +0x44
+	float m_clipFarStart; // +0x48
+	float m_clipFarDist; // +0x4C
+	float m_particleRefractionMul; // +0x50
+	float m_lightAmbientMul; // +0x54
+	float m_lightMul; // +0x58
+	float m_maxClipSize; // +0x5C
 };
 
 class SeParticleNodeRef
 {
 public:
 	SeParticleNodeRef() : m_hash(0) {}
-	void Set(SeDefinitionNode* node);         // 0x00523800
+	void Set(SeDefinitionNode* node);  // 0x00523800
 
 	// the node, its name hash and its name dropped (the node's constructor and loading)
 	void Reset()
@@ -244,7 +238,7 @@ public:
 		}
 	}
 
-	SeWeakPtr<SeDefinitionNode > m_node;   // +0x0
-	unsigned int m_hash;                        // +0x8
-	SlStringT<char> m_name;                   // +0xC
+	SeWeakPtr<SeDefinitionNode> m_node; // +0x0
+	unsigned int m_hash; // +0x8
+	SlStringT<char> m_name; // +0xC
 };

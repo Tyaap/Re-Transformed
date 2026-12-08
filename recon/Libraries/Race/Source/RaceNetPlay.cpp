@@ -1,7 +1,7 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "RaceNetPlay.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "RacerNetworkService.h"
 #include "ServiceList.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
@@ -12,19 +12,17 @@
 #include "Libraries/SumoNet/SumoNet/NetPlay.h"
 #include "SuMTRand.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetSizedOutPacket.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "NetworkFEHelpers.h"
+#include "NetworkLogFileEvent.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
 	const unsigned int kMaxPacketsPerTurn = 2;
 }
 
-void RaceNetPlay_OnPacket(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);   // 0x0070ED00
-
-// The host asks every other connected player for their results (packet kind 1).
+void RaceNetPlay_OnPacket(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);  // 0x0070ED00
 
 RaceNetPlay::RaceNetPlay(int a, int b, int localIndex) : SumoNet::NetPlay(a, b)
 {
@@ -220,7 +218,7 @@ void RaceNetPlay::SendHostMyResults()
 	}
 	if (!match->IsHost())
 	{
-		match->ReliableSend(match->GetHostPeer()->GetId(), packet, m_localIndex, 0x14, 0, 0);
+		match->ReliableSend(match->GetHostPeer()->GetId(), packet, m_localIndex, 20, 0, 0);
 	}
 }
 
@@ -240,7 +238,7 @@ void RaceNetPlay_OnPacket(int, SumoNet::NetInPacket& packet, void*, void* contex
 	}
 	if (match->IsHost() && kind == 0)
 	{
-		for (unsigned int i = 0; i < 10; ++i)
+		for (unsigned int i = 0; i < RaceHandler::kMaxRacers; ++i)
 		{
 			if (packet.ReadBool())
 			{
@@ -262,6 +260,7 @@ void RaceNetPlay_OnPacket(int, SumoNet::NetInPacket& packet, void*, void* contex
 	}
 }
 
+// The host asks every other connected player for their results (packet kind 1).
 void RaceNetPlay::RequestResults()
 {
 	SumoNet::NetMatch* const match = SumoNet::g_NetManager.GetMatch();
@@ -278,7 +277,7 @@ void RaceNetPlay::RequestResults()
 		SumoNet::NetMatchPeer* const peer = match->GetPeer(*id);
 		if (peer != 0 && peer != match->GetMyPeer() && peer->GetStatus() == SumoNet::NetMatchPeer::kStatus_Playing)
 		{
-			match->ReliableSend(*id, packet, m_localIndex, 0x14, 0, 0);
+			match->ReliableSend(*id, packet, m_localIndex, 20, 0, 0);
 		}
 	}
 }
@@ -304,7 +303,7 @@ void RaceNetPlay::SendSyncResults()
 		SumoNet::NetMatchPeer* const peer = match->GetPeer(*id);
 		if (peer != 0 && peer != match->GetMyPeer() && peer->GetStatus() == SumoNet::NetMatchPeer::kStatus_Playing)
 		{
-			match->ReliableSend(*id, packet, m_localIndex, 0x14, 0, 0);
+			match->ReliableSend(*id, packet, m_localIndex, 20, 0, 0);
 		}
 	}
 	m_turnFlags.m_resultsSynced = 1;
@@ -327,7 +326,7 @@ void RaceNetPlay::Init(SumoNet::NetMatch* match)
 	}
 	match->RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, m_localIndex, RaceNetPlay_OnPacket, this);
 	float* time = m_raceTimes;
-	for (unsigned int i = 0; i < 10; ++i)
+	for (unsigned int i = 0; i < RaceHandler::kMaxRacers; ++i)
 	{
 		*time = -1.0f;
 		m_gridPositions[i] = static_cast<unsigned char>(i);

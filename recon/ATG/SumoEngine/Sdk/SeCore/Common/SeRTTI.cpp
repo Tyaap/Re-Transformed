@@ -1,15 +1,13 @@
-#include "SeCore/Common/SeRTTI.h"
-
+#include "SeRTTI.h"
 #include "SeApp.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeAttribute.h"
-
 #include "SeNodeBase.h"
 #include "SeManagerBase.h"
+#include "SeNodeRelease.h"
+#include "SeTArray.h"
 #include <windows.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
 
 // The run-time type records form a list (the first one, each pointing at the next) and each has an index. The
 // application keeps a derivation bit table (one row of 0x140 bits per class): a class derives from another when the bit
@@ -17,7 +15,7 @@
 // A class with a resource handler registers it with the resource database under its resource type (whose low four
 // bits are flags).
 
-SE_RTTI* SE_RTTI::ms_pFirstRTTI = 0;                                   // 0x00BC3D28 (descriptive name)
+SE_RTTI* SE_RTTI::ms_pFirstRTTI = 0;  // 0x00BC3D28 (descriptive name)
 
 namespace
 {
@@ -30,7 +28,7 @@ namespace
 	};
 }
 
-int g_RttiSlRegisterHandler_count = 0;                                    // 0x00BC3D30 (descriptive name)
+int g_RttiSlRegisterHandler_count = 0;  // 0x00BC3D30 (descriptive name)
 
 int SE_RTTI::IsA(const SE_RTTI& other) const
 {
@@ -131,7 +129,6 @@ void SE_RTTI::Construct(const char* name, const SE_RTTI* parent, SeClassId id, S
 // owning array deletes them).
 SE_RTTI::~SE_RTTI()
 {
-	// The empty function called here is left out; its name is unknown.
 }
 
 int SE_RTTI::DerivesFrom(const char* name) const
@@ -146,7 +143,7 @@ int SE_RTTI::DerivesFrom(const char* name) const
 	return 0;
 }
 
-// RttiSlRegisterHandler: the resource handler every class registers (through its RttiSlRegisterHandler<T>
+// the resource handler every class registers (through its RttiSlRegisterHandler<T>
 // instance, Libraries/Race/Source/SeRttiTemplates.h, which adds the class size and record). The resource
 // gets the class's object vtable; when the object's type size is the class size, the object registers
 // with its owner first if it asks to, each record from the class up to the root (skipping SeInstanceNode's,
@@ -198,9 +195,10 @@ unsigned int RttiSlRegisterHandler(void* resource, unsigned int, void*, unsigned
 	return all;
 }
 
-// Close (from Shutdown): empties the attribute root (its two strings and its owned children), then drops
-// the class's object: a singleton is released unless the record is closed already (its closed flag = 1)
-// or keeps it (its keep flag); a temporary object is unnamed, told and deleted. The manager slot is cleared.
+// empties the attribute root (its two strings and its owned children), then drops
+// the class's object. A singleton is released unless the record keeps it (its keep flag, which
+// returns at once) or its name is a duplicate (then it is only forgotten). A temporary object is
+// unnamed, told and deleted; the manager slot is then cleared.
 void SE_RTTI::Close()
 {
 	SlStringT<char>::IntDeleteAll(m_attributes.m_pickerType);
@@ -243,7 +241,7 @@ void SE_RTTI::Close()
 	m_pName = 0;
 }
 
-// Init: a class's run-time information learns its attributes from an object of the class: one made by the create
+// a class's run-time information learns its attributes from an object of the class: one made by the create
 // function (the base's when a base is given) for kinds 0 and 2 (thrown away afterwards), or for kind 1 (singletons) the
 // singleton itself: the base's, or a new one named after the class, counted and created, kept and stored in the class's
 // singleton slot. The class remembers the object's vtable, sets up its attribute root for the object and has the object
@@ -280,7 +278,6 @@ void SE_RTTI::Init(const SE_RTTI* base)
 		{
 			*m_ppManager = static_cast<SeManagerBase*>(object);
 		}
-		// (with no manager pointer) The empty function called here is left out; its name is unknown.
 		temporary = false;
 		break;
 	}
@@ -337,7 +334,7 @@ SE_RTTI::SE_RTTI(const char* name, const SE_RTTI* parent, SeClassId id, SeManage
 	Construct(name, parent, id, ppManager, size, unknown, description, kKind_Singleton, create, placementCreate, registerHandler, onCreateObjectFromFile);
 }
 
-// RegisterNodes: a class with an id adds its record to its manager's list.
+// a class with an id adds its record to its manager's list.
 void SE_RTTI::RegisterNodes()
 {
 	if (m_classId == 0xFFFFFFFF || m_ppManager == 0 || *m_ppManager == 0)

@@ -1,8 +1,3 @@
-// on a heap beside it in the image.
-//
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists.
-//
 // A joint made on a heap has the heap 8 bytes before it, and its interface's destroy entry set to
 // criSj_DestroyByHeap.
 

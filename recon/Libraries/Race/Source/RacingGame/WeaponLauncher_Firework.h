@@ -4,5 +4,5 @@
 class WeaponLauncher_Firework : public WeaponLauncher_Mine
 {
 public:
-    WeaponLauncher_Firework();  // 0x006F9BC0
+	WeaponLauncher_Firework();  // 0x006F9BC0
 };

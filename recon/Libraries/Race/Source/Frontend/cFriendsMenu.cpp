@@ -8,11 +8,7 @@
 // board's size, the highlighted row (1 based, 0 none), the filter shown, the filter {Y} switches to, a read in flight, the
 // lost connection popup posted, the size of the friends board (-1 not read), the mouse menu helper, the touch menu helper,
 // the area list, and the single-touch tracker.
-// The two embedded helpers are built by the constructors the headers call: cTouchMenuHelper::cTouchMenuHelper (used here
-// for the mouse helper) and cMouseMenuHelper::cMouseMenuHelper (the touch helper); the names of those two constructors
-// look swapped, and the code below calls them in the same way.
 #include "cFriendsMenu.h"
-
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "cButtonBar.h"
 #include "cTouchMenuHelper.h"
@@ -22,7 +18,7 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
@@ -32,39 +28,38 @@
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-
+#include "Libraries/Race/Source/GameConfig.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
+#include "Libraries/Race/Source/SceneHelper.h"
+#include "cTimeAttackSelect.h"
+#include "Libraries/Race/Source/RaceNetworkManager.h"
+#include "Libraries/Race/Source/eDifficultyClass.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <float.h>
 #include <new>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
-#include "Libraries/Race/Source/GameConfig.h"
-
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/Frontend/cTimeAttackSelect.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/eDifficultyClass.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 bool cFriendsMenu::m_bTriggeredFriends;                                     // cFriendsMenu::m_bTriggeredFriends
 
-unsigned int cFriendsMenu::m_uLeaderboardMode;                              // 0x00BE03A4
-unsigned int cFriendsMenu::m_uLeaderboardID;                                // 0x00BE03A8
+unsigned int cFriendsMenu::m_uLeaderboardMode;  // 0x00BE03A4
+unsigned int cFriendsMenu::m_uLeaderboardID;  // 0x00BE03A8
 // by mode: "LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP" (the matchmaking
 // boards' names), then the subtitle text objects of modes 3..5
 extern const char* g_LeaderboardNames[6] = {
 	"LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP", "FRIENDSMENU\\GP_MAINSUB_TITLE_TEXT",
 	"FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT", "FRIENDSMENU\\MAINSUB_TITLE_TEXT"
-};                             // 0x00B7CD90
-extern const char* g_LeaderboardSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS" };                         // 0x00B7CDA8  "LEADERBOARD_SUBTITLE_TOP", ..._ME, ..._FRIENDS
+};  // 0x00B7CD90
+extern const char* g_LeaderboardSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS" };  // 0x00B7CDA8  "LEADERBOARD_SUBTITLE_TOP", ..._ME, ..._FRIENDS
 extern const char* g_LeaderboardOnlineSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS_ONLINE" }; // 0x00B7CDB4  ..._TOP, ..._ME, ..._FRIENDS_ONLINE
-extern const char* g_LeaderboardToggles[3] = { "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS" };                           // 0x00B7CDC0  "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS"
+extern const char* g_LeaderboardToggles[3] = { "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS" };  // 0x00B7CDC0  "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS"
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: the next filter's leaderboard read started, waiting for it (back to the start for an empty filter), the scene created and its parts on, waiting for them.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: the next filter's leaderboard read started, waiting for it
+	// (back to the start for an empty filter), the scene created and its parts on, waiting for them.
 	enum
 	{
 		kPreStep_Read = 0,
@@ -81,9 +76,9 @@ namespace
 	};
 
 	const unsigned int kRows = 10;
-	const unsigned int kTextSize = 0x32;
+	const unsigned int kTextSize = 50;
 	const unsigned int kSubtitleSize = 100;
-	const int kMirrorBoardOffset = 0x15;
+	const int kMirrorBoardOffset = 21;
 
 	enum
 	{
@@ -105,8 +100,8 @@ void cFriendsMenu::ChangeSelection(unsigned int row)
 		return;
 	}
 	const unsigned int from = row > selection ? row - 1 : row + 1;
-	sprintf_s(start, 0x20, "%d_TO_%d_ANIM_START", from, row);
-	sprintf_s(end, 0x20, "%d_TO_%d_ANIM_END", from, row);
+	sprintf_s(start, sizeof(start), "%d_TO_%d_ANIM_START", from, row);
+	sprintf_s(end, sizeof(end), "%d_TO_%d_ANIM_END", from, row);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("FRIENDSMENU\\FRIENDSLIST"), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("FRIENDSMENU\\GP_LIST"), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("FRIENDSMENU\\TIME_LIST"), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
@@ -118,10 +113,7 @@ void cFriendsMenu::PostUpdate()
 	if (m_postUpdateStep == kPostStep_Close)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int off = Hash("OFF");
-		const unsigned int on = Hash("ON");
-		scenes->PlayObjectAnimByHash(Hash("FRIENDSMENU\\MAINGROUP"), on, off, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("FRIENDSMENU\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		m_touchHelper.Stop(false);
 		m_areas.ResetAreaStates();
 		m_mouseHelper.Stop();
@@ -176,11 +168,11 @@ void cFriendsMenu::SetCursor()
 	{
 		if (m_selection == kRows)
 		{
-			sprintf_s(keyframe, 0x40, "9_TO_10_ANIM_END");
+			sprintf_s(keyframe, sizeof(keyframe), "9_TO_10_ANIM_END");
 		}
 		else
 		{
-			sprintf_s(keyframe, 0x40, "%d_TO_%d_ANIM_START", m_selection, m_selection + 1);
+			sprintf_s(keyframe, sizeof(keyframe), "%d_TO_%d_ANIM_START", m_selection, m_selection + 1);
 		}
 		ToolSceneManager()->SetToKeyframe(Hash("FRIENDSMENU\\GP_LIST"), Hash(keyframe), true);
 		ToolSceneManager()->SetToKeyframe(Hash("FRIENDSMENU\\TIME_LIST"), Hash(keyframe), true);
@@ -213,21 +205,21 @@ void cFriendsMenu::ClearSlots(int first)
 	{
 		const int number = row + 1;
 		sprintf_s(m_posTexts[row]->m_pBuffer, kTextSize, "%s", "");
-		sprintf_s(position, 0x40, "FRIENDSMENU\\%sPOS_TEXT_%d", prefix, number);
+		sprintf_s(position, sizeof(position), "FRIENDSMENU\\%sPOS_TEXT_%d", prefix, number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(position), m_posTexts[row]);
-		sprintf_s(gamertag, 0x40, "FRIENDSMENU\\%sGAMERTAG_%d", prefix, number);
+		sprintf_s(gamertag, sizeof(gamertag), "FRIENDSMENU\\%sGAMERTAG_%d", prefix, number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(gamertag), m_posTexts[row]);
-		sprintf_s(column, 0x40, "FRIENDSMENU\\%s%s_%d", prefix, columnName, number);
+		sprintf_s(column, sizeof(column), "FRIENDSMENU\\%s%s_%d", prefix, columnName, number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(column), m_posTexts[row]);
-		sprintf_s(icon, 0x40, "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);
+		sprintf_s(icon, sizeof(icon), "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);
 		ToolSceneManager()->HideObject(Hash(icon), true);
-		sprintf_s(difficulty, 0x40, "FRIENDSMENU\\%sDIFFICULTY_%d", prefix, number);
+		sprintf_s(difficulty, sizeof(difficulty), "FRIENDSMENU\\%sDIFFICULTY_%d", prefix, number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(difficulty), m_posTexts[row]);
-		sprintf_s(wins, 0x40, "FRIENDSMENU\\WINS_%d", number);
+		sprintf_s(wins, sizeof(wins), "FRIENDSMENU\\WINS_%d", number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(wins), m_posTexts[row]);
-		sprintf_s(losses, 0x40, "FRIENDSMENU\\LOSSES_%d", number);
+		sprintf_s(losses, sizeof(losses), "FRIENDSMENU\\LOSSES_%d", number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(losses), m_posTexts[row]);
-		sprintf_s(ghost, 0x40, "FRIENDSMENU\\GHOST_%d", number);
+		sprintf_s(ghost, sizeof(ghost), "FRIENDSMENU\\GHOST_%d", number);
 		ToolSceneManager()->HideObject(Hash(ghost), true);
 	}
 }
@@ -245,13 +237,13 @@ void cFriendsMenu::OverrideInfo()
 	for (int record = 0; record < count; ++record)
 	{
 		const int number = record + 1;
-		sprintf_s(position, 0x40, "FRIENDSMENU\\%sPOS_TEXT_%d", prefix, number);
+		sprintf_s(position, sizeof(position), "FRIENDSMENU\\%sPOS_TEXT_%d", prefix, number);
 		sprintf_s(m_posTexts[record]->m_pBuffer, kTextSize, "%d", Leaderboards_GetRank(m_filter, record));
 		ToolSceneManager()->ChangeTextObjectString(Hash(position), m_posTexts[record]);
-		sprintf_s(gamertag, 0x40, "FRIENDSMENU\\%sGAMERTAG_%d", prefix, number);
+		sprintf_s(gamertag, 64, "FRIENDSMENU\\%sGAMERTAG_%d", prefix, number);
 		sprintf_s(m_gamertagTexts[record]->m_pBuffer, kTextSize, "%s", Leaderboards_GetName(m_filter, record));
 		ToolSceneManager()->ChangeTextObjectString(Hash(gamertag), m_gamertagTexts[record]);
-		sprintf_s(column, 0x40, "FRIENDSMENU\\%s%s_%d", prefix, m_column, number);
+		sprintf_s(column, sizeof(column), "FRIENDSMENU\\%s%s_%d", prefix, m_column, number);
 		CSizedStringGen* const score = m_scoreTexts[record];
 		switch (m_uLeaderboardMode)
 		{
@@ -261,33 +253,31 @@ void cFriendsMenu::OverrideInfo()
 			sprintf_s(score->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(time, false, false));
 			ToolSceneManager()->ChangeTextObjectString(Hash(column), score);
 			const unsigned int character = Leaderboards_GetCharacter(m_filter, record);
-			sprintf_s(icon, 0x40, "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);
+			sprintf_s(icon, sizeof(icon), "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);
 			ToolSceneManager()->SetNewTexture(Hash(icon),
 				character == 0 ? Hash("HalfUnlocked_Normal.tga") : GameDatabase::GetRacerFromNetworkID(static_cast<int>(character) - 1)->m_charSelectIconHash,
 				Hash("MENUSCENE"));
 			ToolSceneManager()->ShowObject(Hash(icon), true);
-			sprintf_s(difficulty, 0x40, "FRIENDSMENU\\%sDIFFICULTY_%d", prefix, number);
+			sprintf_s(difficulty, sizeof(difficulty), "FRIENDSMENU\\%sDIFFICULTY_%d", prefix, number);
 			const char* level = 0;
 			switch (Leaderboards_GetDifficulty(m_filter, record))
 			{
-			case ::kClass_C:
+			case kClass_C:
 				level = "GP_EASY";
 				break;
-			case ::kClass_B:
+			case kClass_B:
 				level = "GP_MEDIUM";
 				break;
-			case ::kClass_A:
+			case kClass_A:
 				level = "GP_HARD";
 				break;
-			case ::kClass_AllStar:
+			case kClass_AllStar:
 				level = "GP_EXPERT";
 				break;
 			}
 			if (level != 0)
 			{
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int text = Hash(level);
-				scenes->ChangeTextObjectString(Hash(difficulty), text);
+				ToolSceneManager()->ChangeTextObjectString(Hash(difficulty), Hash(level));
 			}
 			break;
 		}
@@ -296,19 +286,18 @@ void cFriendsMenu::OverrideInfo()
 			const float time = static_cast<float>(static_cast<double>(static_cast<__int64>(Leaderboards_GetScore(m_filter, record))) / 1000.0f);
 			sprintf_s(score->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(time, false, true));
 			const unsigned int character = Leaderboards_GetCharacter(m_filter, record);
-			sprintf_s(difficulty, 0x40, "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);
+			sprintf_s(difficulty, sizeof(difficulty), "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);
 			ToolSceneManager()->SetNewTexture(Hash(difficulty),
 				character == 0 ? Hash("HalfUnlocked_Normal.tga") : GameDatabase::GetRacerFromNetworkID(static_cast<int>(character) - 1)->m_charSelectIconHash,
 				Hash("MENUSCENE"));
 			ToolSceneManager()->ShowObject(Hash(difficulty), true);
-			sprintf_s(icon, 0x40, "FRIENDSMENU\\GHOST_%d", number);
+			sprintf_s(icon, sizeof(icon), "FRIENDSMENU\\GHOST_%d", number);
 			if (Leaderboards_HasAttachment(m_filter, record))
 			{
 				const unsigned int on = Hash("ON");
 				const unsigned int start = Hash("ON");
 				const unsigned int from = Hash("ON");
-				SceneManager* const playScenes = ToolSceneManager();
-				playScenes->PlayObjectAnimByHash(Hash(icon), from, start, on, PLAYBACK_LINEAR, -1, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash(icon), from, start, on, PLAYBACK_LINEAR, -1, true);
 				ToolSceneManager()->ShowObject(Hash(icon), true);
 			}
 			else
@@ -318,15 +307,17 @@ void cFriendsMenu::OverrideInfo()
 			break;
 		}
 		case LeaderboardMode_Matchmaking:
+		{
 			sprintf_s(score->m_pBuffer, kTextSize, "%lld", Leaderboards_GetScoreMatchmaking(m_filter, record));
-			sprintf_s(icon, 0x40, "FRIENDSMENU\\WINS_%d", number);
+			sprintf_s(icon, sizeof(icon), "FRIENDSMENU\\WINS_%d", number);
 			sprintf_s(m_winsTexts[record]->m_pBuffer, kTextSize, "%d", Leaderboards_GetWins(m_filter, record));
 			ToolSceneManager()->ChangeTextObjectString(Hash(icon), m_winsTexts[record]);
-			sprintf_s(difficulty, 0x40, "FRIENDSMENU\\LOSSES_%d", number);
+			sprintf_s(difficulty, sizeof(difficulty), "FRIENDSMENU\\LOSSES_%d", number);
 			const unsigned int played = Leaderboards_GetPlayed(m_filter, record);
 			sprintf_s(m_lossesTexts[record]->m_pBuffer, kTextSize, "%d", played - Leaderboards_GetWins(m_filter, record));
 			ToolSceneManager()->ChangeTextObjectString(Hash(difficulty), m_lossesTexts[record]);
 			break;
+		}
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(column), score);
 	}
@@ -348,8 +339,8 @@ void cFriendsMenu::OverrideInfo()
 		{
 			place = static_cast<float>(start) / static_cast<float>(size);
 		}
-		SceneManager* const sceneManager = ToolSceneManager();
-		sceneManager->SetObjectKeyframeByHash(Hash("FRIENDSMENU\\SLIDERBOX"), Hash("ANIM_START"), Hash("ANIM_END"), place, true);
+		ToolSceneManager()->SetObjectKeyframeByHash(Hash("FRIENDSMENU\\SLIDERBOX"), Hash("ANIM_START"),
+			Hash("ANIM_END"), place, true);
 	}
 }
 
@@ -380,7 +371,7 @@ void cFriendsMenu::SetNextFilterButton()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("FRIENDSMENU"), 0, true, 1, false, "{B}", Hash("BACK"), 0);
 		return;
 	}
-	::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+	cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 	const unsigned int toggle = Hash(g_LeaderboardToggles[next]);
 	bar->SetText(Hash("FRIENDSMENU"), 0, true, 2, false, "{B}", Hash("BACK"), "{Y}", toggle, 0);
 }
@@ -389,7 +380,7 @@ void cFriendsMenu::SetNextFilterButton()
 // normal ones
 int cFriendsMenu::GetGPNameHash(int board)
 {
-	const int track = board >= 0x15 ? board - kMirrorBoardOffset : board;   // a new value (0x0074ED49 add eax, -0x15)
+	const int track = board >= 21 ? board - kMirrorBoardOffset : board;
 	for (unsigned int i = 0; i < GameDatabase::m_uNumTracks; ++i)
 	{
 		const TrackInfo* const info = GameDatabase::GetTrackFromIndex(i);
@@ -422,10 +413,10 @@ cFriendsMenu::~cFriendsMenu()
 }
 
 // the network-lost popup's close callback: leave the screen
-void cFriendsMenu_OnNetworkLostClosed(void* data, int)                 // 0x0074EED0
+void cFriendsMenu_OnNetworkLostClosed(void* data, int)  // 0x0074EED0
 {
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
-	::cFriendsMenu* const menu = static_cast<::cFriendsMenu*>(data);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
+	cFriendsMenu* const menu = static_cast<cFriendsMenu*>(data);
 	menu->m_goBack = 1;
 	menu->NextState();
 }
@@ -446,10 +437,8 @@ void cFriendsMenu::TouchMenu_AreaPressed(unsigned int id)
 		switch (index)
 		{
 		case 0:
-		{
 			PageUp();
 			break;
-		}
 		case 1:
 		{
 			PageDown();
@@ -483,18 +472,18 @@ cFriendsMenu::cFriendsMenu()
 	m_friendsSize = -1;
 }
 
-// the hash of the 'index'th grand prix (its first word)
+// the name hash of the 'index'th grand prix
 int cFriendsMenu::GetGPHash(int index)
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	return gps[index]->m_nameHash;
 }
 
 // the hash of the track on the (0 based) board, mirror boards folded onto the normal ones
 int cFriendsMenu::GetTrackHash(int board)
 {
-	const int track = board >= 0x15 ? board - kMirrorBoardOffset : board;   // a new value (0x0074ED49 add eax, -0x15)
-	const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllTracks();
+	const int track = board >= 21 ? board - kMirrorBoardOffset : board;
+	const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllTracks();
 	return tracks[track]->m_nameHash;
 }
 
@@ -511,7 +500,7 @@ void cFriendsMenu::UpdateProfileRank()
 		return;
 	}
 	const unsigned int track = static_cast<unsigned int>(GetTrackHash(static_cast<int>(m_uLeaderboardID)));
-	const bool mirrored = m_uLeaderboardID >= 0x15;
+	const bool mirrored = m_uLeaderboardID >= 21;
 	unsigned int stored = 0xFFFFFFFF;
 	g_ASNProfile->ReadGhostLeaderboardRank(track, stored, mirrored);
 	const unsigned int rank = Leaderboards_GetRank(m_filter, mine);
@@ -531,20 +520,18 @@ void cFriendsMenu::SetNextFilter()
 		switch (m_uLeaderboardMode)
 		{
 		case LeaderboardMode_GrandPrix:
-		{
 			if (FeGameDatabaseHelpers::GetGpBestTimeByIndex(m_uLeaderboardID) == FLT_MAX)
 			{
 				++m_nextFilter;
 			}
 			break;
-		}
 		case LeaderboardMode_TimeAttack:
 		{
 			if (g_ASNProfile != 0)
 			{
 				const unsigned int track = static_cast<unsigned int>(GetTrackHash(static_cast<int>(m_uLeaderboardID)));
 				unsigned int rank = 0xFFFFFFFF;
-				g_ASNProfile->ReadGhostLeaderboardRank(track, rank, m_uLeaderboardID >= 0x15);
+				g_ASNProfile->ReadGhostLeaderboardRank(track, rank, m_uLeaderboardID >= 21);
 				if (rank == 0xFFFFFFFF)
 				{
 					++m_nextFilter;
@@ -554,7 +541,7 @@ void cFriendsMenu::SetNextFilter()
 		}
 		case LeaderboardMode_Matchmaking:
 		{
-			const int rating = g_ASNProfile->m_matchmakingStats[m_uLeaderboardID][::cASNProfile::kOnlineStats_Rating];
+			const int rating = g_ASNProfile->m_matchmakingStats[m_uLeaderboardID][cASNProfile::kOnlineStats_Rating];
 			if (rating == -1 || rating == 0)
 			{
 				m_nextFilter = kFilter_Friends;
@@ -590,34 +577,31 @@ void cFriendsMenu::SetSubtitle()
 	{
 		SceneManager* const scenes = ToolSceneManager();
 		const unsigned int text = static_cast<unsigned int>(GetGPHash(static_cast<int>(m_uLeaderboardID)));
-		strcpy_s(subtitle, 0x100, scenes->GetTextString(Hash("ALT_TRACK_SELECT"), text));
+		strcpy_s(subtitle, sizeof(subtitle), scenes->GetTextString(Hash("ALT_TRACK_SELECT"), text));
 		break;
 	}
 	case LeaderboardMode_TimeAttack:
 	{
 		SceneManager* const scenes = ToolSceneManager();
 		const unsigned int text = static_cast<unsigned int>(GetGPNameHash(static_cast<int>(m_uLeaderboardID)));
-		strcpy_s(subtitle, 0x100, scenes->GetTextString(Hash("BUTTON_BAR"), text));
+		strcpy_s(subtitle, sizeof(subtitle), scenes->GetTextString(Hash("BUTTON_BAR"), text));
 		break;
 	}
 	case LeaderboardMode_Matchmaking:
-	{
 		// the board's own name is shown elsewhere; only the filter
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int text = Hash(g_LeaderboardOnlineSubtitles[m_filter]);
-		scenes->ChangeTextObjectString(Hash(g_LeaderboardNames[m_uLeaderboardMode]), text);
+		ToolSceneManager()->ChangeTextObjectString(Hash(g_LeaderboardNames[m_uLeaderboardMode]),
+			Hash(g_LeaderboardOnlineSubtitles[m_filter]));
 		return;
-	}
 	default:
 	{
 		subtitle[0] = 0;
 		break;
 	}
 	}
-	strcat_s(subtitle, 0x100, " - ");
+	strcat_s(subtitle, sizeof(subtitle), " - ");
 	SceneManager* const scenes = ToolSceneManager();
 	const unsigned int filterText = Hash(g_LeaderboardSubtitles[m_filter]);
-	strcat_s(subtitle, 0x100, scenes->GetTextString(Hash("FRIENDSMENU"), filterText));
+	strcat_s(subtitle, sizeof(subtitle), scenes->GetTextString(Hash("FRIENDSMENU"), filterText));
 	strcpy_s(m_pSubtitle->m_pBuffer, kSubtitleSize, subtitle);
 	ToolSceneManager()->ChangeTextObjectString(Hash(g_LeaderboardNames[m_uLeaderboardMode]), m_pSubtitle);
 }
@@ -695,22 +679,14 @@ void cFriendsMenu::PreUpdate()
 	}
 	if (step == kPreStep_Create)
 	{
-		// the manager fetched ahead of the arguments each time (0x0074F8E6 / 0x0074F911)
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->CreateScene(Hash("FRIENDSMENU"), true, 0);
-		}
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->PlayObjectAnimByHash(Hash("FRIENDSMENU\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
-		}
+		ToolSceneManager()->CreateScene(Hash("FRIENDSMENU"), true, 0);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("FRIENDSMENU\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 		SetSubtitle();
 		switch (m_uLeaderboardMode)
 		{
 		case LeaderboardMode_GrandPrix:
-		{
-			sprintf_s(m_prefix, 0x20, "GP_");
-			sprintf_s(m_column, 0x20, "TIME");
+			sprintf_s(m_prefix, sizeof(m_prefix), "GP_");
+			sprintf_s(m_column, sizeof(m_column), "TIME");
 			::GetSceneManager()->ShowObject(Hash("FRIENDSMENU\\GRAND_PRIX"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\TIME_ATTACK"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\FRIENDSLIST"), true);
@@ -721,11 +697,10 @@ void cFriendsMenu::PreUpdate()
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\MAINSUB_TITLE_TEXT"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT"), true);
 			break;
-		}
 		case LeaderboardMode_TimeAttack:
 		{
-			sprintf_s(m_prefix, 0x20, "TIME_");
-			sprintf_s(m_column, 0x20, "TIME_COUNTER");
+			sprintf_s(m_prefix, sizeof(m_prefix), "TIME_");
+			sprintf_s(m_column, sizeof(m_column), "TIME_COUNTER");
 			::GetSceneManager()->ShowObject(Hash("FRIENDSMENU\\TIME_ATTACK"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\GRAND_PRIX"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\FRIENDSLIST"), true);
@@ -738,9 +713,8 @@ void cFriendsMenu::PreUpdate()
 			break;
 		}
 		case LeaderboardMode_Matchmaking:
-		{
-			sprintf_s(m_prefix, 0x20, "");
-			sprintf_s(m_column, 0x20, "RANK");
+			sprintf_s(m_prefix, sizeof(m_prefix), "");
+			sprintf_s(m_column, sizeof(m_column), "RANK");
 			::GetSceneManager()->ShowObject(Hash("FRIENDSMENU\\FRIENDSLIST"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\GRAND_PRIX"), true);
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\TIME_ATTACK"), true);
@@ -753,11 +727,10 @@ void cFriendsMenu::PreUpdate()
 			::GetSceneManager()->HideObject(Hash("FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT"), true);
 			break;
 		}
-		}
 		SetCursor();
 		OverrideInfo();
 
-		::cTouchAreaList* const areas = &m_areas;
+		cTouchAreaList* const areas = &m_areas;
 		areas->Clear();
 		areas->AddAreas(const_cast<char*>("FRIENDSMENU\\POS_BOX_%d"), 1, 1,
 			::cTouchMenuArea::AreaType_Touch, 10, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
@@ -767,15 +740,13 @@ void cFriendsMenu::PreUpdate()
 		m_mouseHelper.m_pListener = this;
 		m_mouseHelper.m_pAreas = areas;
 		m_mouseHelper.SetDefaultMouse();
-		::cTouchMenuHelper* const touch = &m_touchHelper;
+		cTouchMenuHelper* const touch = &m_touchHelper;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->m_pAreas = areas;
 		touch->m_pTracker = &m_tracker;
-		{
-			::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
-			bar->SetText(Hash("FRIENDSMENU"), 0, false, 1, true, "{B}", Hash("BACK"), 0);
-		}
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		bar->SetText(Hash("FRIENDSMENU"), 0, false, 1, true, "{B}", Hash("BACK"), 0);
 		SetNextFilter();
 		SetNextFilterButton();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, areas);
@@ -793,7 +764,7 @@ void cFriendsMenu::PreUpdate()
 
 void cFriendsMenu::Update()
 {
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true) != ::cFrontEndManager::kNetFlow_Continue)
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true) != cFrontEndManager::kNetFlow_Continue)
 	{
 		NextState();
 		return;
@@ -816,7 +787,7 @@ void cFriendsMenu::Update()
 		popups->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), cFriendsMenu_OnNetworkLostClosed, this, -1, 0, 0, -1, 0);
 		m_lostShown = true;
 	}
-	if (buttons & ::cFrontEndManager::Button_Cancel)
+	if (buttons & cFrontEndManager::Button_Cancel)
 	{
 		PlaySound(kSound_Back, OutputRouting_Main);
 		m_goBack = 1;
@@ -825,7 +796,7 @@ void cFriendsMenu::Update()
 	if (!m_reading)
 	{
 		unsigned int row = m_selection;
-		if ((buttons & ::cFrontEndManager::Button_Up) && row != 0)
+		if ((buttons & cFrontEndManager::Button_Up) && row != 0)
 		{
 			if (row > 1)
 			{
@@ -843,7 +814,7 @@ void cFriendsMenu::Update()
 			playScenes->PlayObjectAnimByHash(arrow, from, off, on, PLAYBACK_LINEAR, -1, true);
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
-		if ((buttons & ::cFrontEndManager::Button_Down) && m_selection != 0)
+		if ((buttons & cFrontEndManager::Button_Down) && m_selection != 0)
 		{
 			unsigned int last = static_cast<unsigned int>(Leaderboards_GetNumRecords(m_filter));
 			if (last < kRows)
@@ -874,17 +845,17 @@ void cFriendsMenu::Update()
 		{
 			ChangeSelection(row);
 		}
-		if ((buttons & ::cFrontEndManager::Button_Left) && m_selection != 0)
+		if ((buttons & cFrontEndManager::Button_Left) && m_selection != 0)
 		{
 			PageUp();
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
-		if ((buttons & ::cFrontEndManager::Button_Right) && m_selection != 0)
+		if ((buttons & cFrontEndManager::Button_Right) && m_selection != 0)
 		{
 			PageDown();
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
-		if ((buttons & ::cFrontEndManager::Button_Y) && ChangeFilter())
+		if ((buttons & cFrontEndManager::Button_Y) && ChangeFilter())
 		{
 			ClearSlots(0);
 			const unsigned int offFrame = Hash("ANIM_OFF_START");

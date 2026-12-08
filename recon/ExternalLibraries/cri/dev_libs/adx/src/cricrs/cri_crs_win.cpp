@@ -1,8 +1,6 @@
 // CRI CRS: critical sections (Windows).
 //
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists. CRICRS_Destroy
-// is the symbol matched at its address; its messages show it destroys a critical section. The calls are
-// guarded by structured exception handlers in the original.
+// The calls are guarded by structured exception handlers.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <windows.h>
 

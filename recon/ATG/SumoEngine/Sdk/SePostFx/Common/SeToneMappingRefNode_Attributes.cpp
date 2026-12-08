@@ -1,12 +1,8 @@
-// The run-time class information accessors of the node classes above: GetManager returns the manager the
-// class' SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below. The g_<Class>_RTTI names are descriptive.
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeRender/Common/SeTexture.h"
-#include "SePostFx/Common/SeToneMappingRefNode.h"
-#include "SePostFx/Common/SeToneMappingRefNode_Attributes.h"
+#include "SeToneMappingRefNode.h"
+#include "SeToneMappingRefNode_Attributes.h"
 
 class SeMenu;
 
@@ -78,80 +74,79 @@ void SeToneMappingRefDefinitionNode::OnRegisterAttributes(SeAttribute* attribute
 void SeToneMappingRefInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";
-	attributes->AddChild("ToneMapping", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("Filmic_ToneMapping", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child3 = attributes->AddChild("Shoulder_Strength", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_curve[0], 1, -1, -1, 0);
-	child3->m_type.m_fMin = 0.0011f;
-	SeAttribute* const child4 = attributes->AddChild("Linear_Strength", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_curve[1], 1, -1, -1, 0);
-	child4->m_type.m_fMin = 0.0001f;
-	SeAttribute* const child5 = attributes->AddChild("Linear_Angle", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_curve[2], 1, -1, -1, 0);
-	child5->m_type.m_fMin = 0.001f;
-	SeAttribute* const child6 = attributes->AddChild("Toe_Strength", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_curve[3], 1, -1, -1, 0);
-	child6->m_type.m_fMin = 0.001f;
-	SeAttribute* const child7 = attributes->AddChild("Toe_Numerator", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_toe[0], 1, -1, -1, 0);
-	child7->m_type.m_fMin = 0.0001f;
-	SeAttribute* const child8 = attributes->AddChild("Toe_Denominator", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_toe[1], 1, -1, -1, 0);
-	child8->m_type.m_fMin = 0.0001f;
-	SeAttribute* const child9 = attributes->AddChild("LinearWhitePointValue", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_toe[2], 1, -1, -1, 0);
-	child9->m_type.m_fMin = 0.0001f;
-	attributes->AddChild("ExposureMul", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_toe[3], 1, -1, -1, 0);
-	attributes->AddChild("Maximum_Exposure", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_filter[1], 1, -1, -1, 0);
-	attributes->AddChild("Minimum_Exposure", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_filter[0], 1, -1, -1, 0);
-	attributes->AddChild("AdaptSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_adaptSpeed, 1, -1, -1, 0);
-	attributes->AddChild("Bloom", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child15 = attributes->AddChild("Bloom_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_bloomScale, 1, -1, -1, 0);
-	child15->m_type.m_fMin = 0.0f;
-	SeAttribute* const child16 = attributes->AddChild("Bloom_Offset", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_bloomOffset, 1, -1, -1, 0);
-	child16->m_type.m_fMin = 0.0f;
-	SeAttribute* const child17 = attributes->AddChild("Bloom_Threshold", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_bloomThreshold, 1, -1, -1, 0);
-	child17->m_type.m_fMin = 0.0f;
-	SeAttribute* const child18 = attributes->AddChild("Bloom_Show_Only", SeDataType(775, 0, 0x7FFFFFFF), &m_params.m_filter[2], 1, -1, -1, 0);
-	child18->m_type.m_fMin = 0.0f;
-	attributes->AddChild("Colour_Grading", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("ColourGradingTexture", SeDataType(2582, 0, 0x7FFFFFFF), &m_params.m_colourGradingTexture, 1, -1, -1, 0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
-	SeAttribute* const child21 = attributes->AddChild("ColourGrading", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_colourGrading[3], 1, -1, -1, 0);
-	child21->m_type.m_fMin = 0.0f;
-	attributes->AddChild("Feature_Control", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child23 = attributes->AddChild("ExposureKeyValue", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_grade[1], 1, -1, -1, 0);
-	child23->m_type.m_fMin = 0.0f;
-	SeAttribute* const child24 = attributes->AddChild("VITAToneMappingValue", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_grade[2], 1, -1, -1, 0);
-	child24->m_type.m_fMin = 0.0f;
-	SeAttribute* const child25 = attributes->AddChild("ColourBalance", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_colourBalance[3], 1, -1, -1, 0);
-	child25->m_type.m_fMin = 0.0f;
-	attributes->AddChild("Motion_Blur", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("Motion_Blur_Enabled", SeDataType(5, 0, 0x7FFFFFFF), &m_params.m_motionBlurEnabled, 1, -1, -1, 0);
-	attributes->AddChild("Motion_Blur_GameUpdate", SeDataType(5, 0, 0x7FFFFFFF), &m_params.m_motionBlurGameUpdate, 1, -1, -1, 0);
-	attributes->AddChild("Motion_Blur_Blend", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_motionBlur[0], 1, -1, -1, 0);
-	attributes->AddChild("Motion_Blur_Range", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_motionBlur[1], 1, -1, -1, 0);
-	attributes->AddChild("Starting_blend_distance", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_motionBlur[2], 1, -1, -1, 0);
-	attributes->AddChild("SSAO", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const child33 = attributes->AddChild("Enabled", SeDataType(775, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[0], 1, -1, -1, 0);
-	child33->m_type.m_fMin = 0.0f;
-	SeAttribute* const child34 = attributes->AddChild("Blur_enabled", SeDataType(775, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[1], 1, -1, -1, 0);
-	child34->m_type.m_fMin = 0.0f;
-	SeAttribute* const child35 = attributes->AddChild("Post_blur_gauss_enabled", SeDataType(775, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[3], 1, -1, -1, 0);
-	child35->m_type.m_fMin = 0.0f;
-	SeAttribute* const child36 = attributes->AddChild("Show_only", SeDataType(775, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[2], 1, -1, -1, 0);
-	child36->m_type.m_fMin = 0.0f;
-	attributes->AddChild("TintColour", SeDataType(17, 0, 0x7FFFFFFF), &m_params.m_ssao.m_tintColour, 1, -1, -1, 0);
-	attributes->AddChild("Radius_1", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_ssao.m_radius1, 1, -1, -1, 0);
-	attributes->AddChild("Falloff_Mul_1", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_ssao.m_falloffMul1, 1, -1, -1, 0);
-	attributes->AddChild("Radius_2", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_ssao.m_radius2, 1, -1, -1, 0);
-	attributes->AddChild("Falloff_Mul_2", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_ssao.m_falloffMul2, 1, -1, -1, 0);
-	attributes->AddChild("Range", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_ssao.m_range, 1, -1, -1, 0);
+	attributes->AddChild("ToneMapping", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Filmic_ToneMapping", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const shoulderStrength = attributes->AddChild("Shoulder_Strength", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_curve[0], 1, -1, -1, 0);
+	shoulderStrength->m_type.m_fMin = 0.0011f;
+	SeAttribute* const linearStrength = attributes->AddChild("Linear_Strength", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_curve[1], 1, -1, -1, 0);
+	linearStrength->m_type.m_fMin = 0.0001f;
+	SeAttribute* const linearAngle = attributes->AddChild("Linear_Angle", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_curve[2], 1, -1, -1, 0);
+	linearAngle->m_type.m_fMin = 0.001f;
+	SeAttribute* const toeStrength = attributes->AddChild("Toe_Strength", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_curve[3], 1, -1, -1, 0);
+	toeStrength->m_type.m_fMin = 0.001f;
+	SeAttribute* const toeNumerator = attributes->AddChild("Toe_Numerator", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_toe[0], 1, -1, -1, 0);
+	toeNumerator->m_type.m_fMin = 0.0001f;
+	SeAttribute* const toeDenominator = attributes->AddChild("Toe_Denominator", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_toe[1], 1, -1, -1, 0);
+	toeDenominator->m_type.m_fMin = 0.0001f;
+	SeAttribute* const linearWhitePoint = attributes->AddChild("LinearWhitePointValue", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_toe[2], 1, -1, -1, 0);
+	linearWhitePoint->m_type.m_fMin = 0.0001f;
+	attributes->AddChild("ExposureMul", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_toe[3], 1, -1, -1, 0);
+	attributes->AddChild("Maximum_Exposure", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_filter[1], 1, -1, -1, 0);
+	attributes->AddChild("Minimum_Exposure", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_filter[0], 1, -1, -1, 0);
+	attributes->AddChild("AdaptSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_adaptSpeed, 1, -1, -1, 0);
+	attributes->AddChild("Bloom", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const bloomScale = attributes->AddChild("Bloom_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_bloomScale, 1, -1, -1, 0);
+	bloomScale->m_type.m_fMin = 0.0f;
+	SeAttribute* const bloomOffset = attributes->AddChild("Bloom_Offset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_bloomOffset, 1, -1, -1, 0);
+	bloomOffset->m_type.m_fMin = 0.0f;
+	SeAttribute* const bloomThreshold = attributes->AddChild("Bloom_Threshold", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_bloomThreshold, 1, -1, -1, 0);
+	bloomThreshold->m_type.m_fMin = 0.0f;
+	SeAttribute* const bloomShowOnly = attributes->AddChild("Bloom_Show_Only", SeDataType(0x307, 0, 0x7FFFFFFF), &m_params.m_filter[2], 1, -1, -1, 0);
+	bloomShowOnly->m_type.m_fMin = 0.0f;
+	attributes->AddChild("Colour_Grading", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("ColourGradingTexture", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_params.m_colourGradingTexture, 1, -1, -1,
+		0)->AddPickerType(SeDefinitionTextureNode::m_SE_RTTI.m_pName);
+	SeAttribute* const colourGrading = attributes->AddChild("ColourGrading", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_colourGrading[3], 1, -1, -1, 0);
+	colourGrading->m_type.m_fMin = 0.0f;
+	attributes->AddChild("Feature_Control", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const exposureKeyValue = attributes->AddChild("ExposureKeyValue", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_grade[1], 1, -1, -1, 0);
+	exposureKeyValue->m_type.m_fMin = 0.0f;
+	SeAttribute* const vitaToneMappingValue = attributes->AddChild("VITAToneMappingValue", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_grade[2], 1, -1, -1, 0);
+	vitaToneMappingValue->m_type.m_fMin = 0.0f;
+	SeAttribute* const colourBalance = attributes->AddChild("ColourBalance", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_colourBalance[3], 1, -1, -1, 0);
+	colourBalance->m_type.m_fMin = 0.0f;
+	attributes->AddChild("Motion_Blur", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Motion_Blur_Enabled", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_params.m_motionBlurEnabled, 1, -1, -1, 0);
+	attributes->AddChild("Motion_Blur_GameUpdate", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_params.m_motionBlurGameUpdate, 1, -1, -1, 0);
+	attributes->AddChild("Motion_Blur_Blend", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_motionBlur[0], 1, -1, -1, 0);
+	attributes->AddChild("Motion_Blur_Range", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_motionBlur[1], 1, -1, -1, 0);
+	attributes->AddChild("Starting_blend_distance", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_motionBlur[2], 1, -1, -1, 0);
+	attributes->AddChild("SSAO", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	SeAttribute* const ssaoEnabled = attributes->AddChild("Enabled", SeDataType(0x307, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[0], 1, -1, -1, 0);
+	ssaoEnabled->m_type.m_fMin = 0.0f;
+	SeAttribute* const ssaoBlurEnabled = attributes->AddChild("Blur_enabled", SeDataType(0x307, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[1], 1, -1, -1, 0);
+	ssaoBlurEnabled->m_type.m_fMin = 0.0f;
+	SeAttribute* const ssaoPostBlurGaussEnabled = attributes->AddChild("Post_blur_gauss_enabled", SeDataType(0x307, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[3], 1, -1, -1, 0);
+	ssaoPostBlurGaussEnabled->m_type.m_fMin = 0.0f;
+	SeAttribute* const ssaoShowOnly = attributes->AddChild("Show_only", SeDataType(0x307, 0, 0x7FFFFFFF), &m_params.m_ssaoSwitches[2], 1, -1, -1, 0);
+	ssaoShowOnly->m_type.m_fMin = 0.0f;
+	attributes->AddChild("TintColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_params.m_ssao.m_tintColour, 1, -1, -1, 0);
+	attributes->AddChild("Radius_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_ssao.m_radius1, 1, -1, -1, 0);
+	attributes->AddChild("Falloff_Mul_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_ssao.m_falloffMul1, 1, -1, -1, 0);
+	attributes->AddChild("Radius_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_ssao.m_radius2, 1, -1, -1, 0);
+	attributes->AddChild("Falloff_Mul_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_ssao.m_falloffMul2, 1, -1, -1, 0);
+	attributes->AddChild("Range", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_ssao.m_range, 1, -1, -1, 0);
 }
 
-// The reference node's parameter block (0x128 bytes, by word) constructed at its defaults: key 0.5, exposure
-// 1, bright pass 50 / 1, two more (1/4.1, 3.5), a 1/30 frame time and adaptation rate 2, motion blur off but
-// scaled, the filmic curve (0.22, 0.3, 0.1, 0.2, 0.01, 0.3, white 11.2, 1), the filter (3, 20), the grading
-// (1, 0.2, 0.25, 2.2) and the second grading (four 1s, four 0s), the luminance (four 1s), the motion blur (2,
-// 0.2, 0.1, 0; scales 1), the SSAO settings (0.3, 4, 0.3, 4, 0.2, 12000, 1.45, ...) and strengths (none); two
-// words are filled with 0x0BADF00D.
-float g_SlSharedFloat_0_3 = 0.3f;     // 0x00BC3190 (0.3)
+float g_SlSharedFloat_0_3 = 0.3f;  // 0x00BC3190 (0.3)
 
+// The parameter block at its defaults: key 0.5, exposure 1, bright pass 50 / 1, two more (1/4.1, 3.5), a 1/30 frame
+// time and adaptation rate 2, motion blur off but scaled, the filmic curve (0.22, 0.3, 0.1, 0.2, 0.01, 0.3, white
+// 11.2, 1), the filter (3, 20), the grading (1, 0.2, 0.25, 2.2) and the second grading (four 1s, four 0s), the
+// luminance (four 1s), the motion blur (2, 0.2, 0.1, 0; scales 1), the SSAO settings (0.3, 4, 0.3, 4, 0.2, 12000,
+// 1.45, ...) and strengths (none); two words are filled with 0x0BADF00D.
 SeToneMappingRefParams::SeToneMappingRefParams()
 {
-	const float third = g_SlSharedFloat_0_3;
 	m_middleGrey = 0.5f;
 	m_bloomScale = 1.0f;
 	m_bloomOffset = 50.0f;
@@ -162,13 +157,12 @@ SeToneMappingRefParams::SeToneMappingRefParams()
 	m_motionBlurEnabled = 0;
 	m_motionBlurGameUpdate = 1;
 	m_adaptSpeed = 2.0f;
-	// the grading texture pointers start empty: their constructors clear them
 	m_curve[0] = 0.22f;
-	m_curve[1] = third;
+	m_curve[1] = g_SlSharedFloat_0_3;
 	m_curve[2] = 0.1f;
 	m_curve[3] = 0.2f;
 	m_toe[0] = 0.01f;
-	m_toe[1] = third;
+	m_toe[1] = g_SlSharedFloat_0_3;
 	m_toe[2] = 11.2f;
 	m_toe[3] = 1.0f;
 	m_filter[0] = 3.0f;
@@ -200,10 +194,10 @@ SeToneMappingRefParams::SeToneMappingRefParams()
 	{
 		m_motionBlurScale[i] = 1.0f;
 	}
-	m_ssao.m_radius1 = third;
+	m_ssao.m_radius1 = g_SlSharedFloat_0_3;
 	m_ssao.m_falloffMul1 = 4.0f;
 	m_ssao.m_falloffMul2 = 4.0f;
-	m_ssao.m_radius2 = third;
+	m_ssao.m_radius2 = g_SlSharedFloat_0_3;
 	m_ssao.m_nearDistance = 0.2f;
 	m_ssao.m_farDistance = 12000.0f;
 	m_ssao.m_unknown18[0] = 0.0f;

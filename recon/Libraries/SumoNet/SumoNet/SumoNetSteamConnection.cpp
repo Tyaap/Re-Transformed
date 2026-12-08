@@ -3,9 +3,6 @@
 // 1 logging on, 2 connected, 3 failed, 0 off) logs on anonymously, keeps the users it has
 // authorised and those it is checking, and checks each client's ticket. Messages are one byte of
 // type followed by the message's own data, sent reliably over Steam P2P.
-//
-// Several functions take their object in a register;
-// they are written as ordinary members.
 #include "SlMemory/Common/SlMemory.h"
 #include "BitPacker.h"
 #include "NetInPacket.h"
@@ -23,12 +20,12 @@
 #include "SumoNetTime.h"
 #include "steam_api.h"
 #include "steam_gameserver.h"
+#include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include "SlCore/Common/SlMemoryFunctions.h"
 #include <list>
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "SlCore/Common/SlMemoryFunctions.h"
 
 class CSteamID;
 struct GSPolicyResponse_t;
@@ -54,7 +51,7 @@ namespace
 		kMessage_ClientBeginAuth = 1
 	};
 
-	const unsigned int kMaxMessageSize = 0x100;
+	const unsigned int kMaxMessageSize = 256;
 	const int kMaxPlayers = 10;
 
 	// a message into a packet: its type byte, then its own data; its size in bytes
@@ -166,11 +163,7 @@ bool SumoNet::NetSteamClient::IsAuthorised() const
 
 bool SumoNet::NetSteamClient::IsFailed() const
 {
-	if (m_state == StateType_Failed || m_state == StateType_Refused)
-	{
-		return true;
-	}
-	return false;
+	return m_state == StateType_Failed || m_state == StateType_Refused;
 }
 
 // the ticket cancelled, the server told and the P2P session closed
@@ -224,10 +217,10 @@ void SumoNet::NetSteamClient::OnP2PSessionConnectFail(P2PSessionConnectFail_t* f
 void SumoNet::NetSteamClient::OnServerDetails(SumoNet::NetInPacket& packet)
 {
 	SumoNet::NetSteamServerDetails details;
+	SumoNet::NetSteamClientBeginAuth beginAuth;
 	details.Read(packet);
 	m_serverId = details.m_serverId;
 	m_ownerId = details.m_ownerId;
-	SumoNet::NetSteamClientBeginAuth beginAuth;
 	unsigned char ticket[sizeof(beginAuth.m_ticket)];
 	uint32 ticketSize;
 	m_ticket = SteamUser()->GetAuthSessionTicket(ticket, sizeof(ticket), &ticketSize);
@@ -237,7 +230,7 @@ void SumoNet::NetSteamClient::OnServerDetails(SumoNet::NetInPacket& packet)
 	SteamNetworking()->GetP2PSessionState(CSteamID(m_serverId), &session);
 	m_serverIP = session.m_nRemoteIP;
 	m_serverPort = session.m_nRemotePort;
-	char connect[0x80];
+	char connect[128];
 	_snprintf(connect, sizeof(connect), "+connect %d:%d", session.m_nRemoteIP, static_cast<unsigned int>(session.m_nRemotePort));
 	SteamFriends()->SetRichPresence("connect", connect);
 	if (!SendToServer(beginAuth))
@@ -276,7 +269,7 @@ SumoNet::NetSteamServer::~NetSteamServer()
 void SumoNet::NetSteamServer::Init(SumoNet::NetMatch* match)
 {
 	m_pMatch = match;
-	if (!SteamGameServer_Init(0, 0x223E, 0x6987, 0x6988, eServerModeAuthenticationAndSecure, "6.0.0.0"))
+	if (!SteamGameServer_Init(0, 8766, 27015, 27016, eServerModeAuthenticationAndSecure, "6.0.0.0"))
 	{
 		m_state = StateType_Failed;
 		return;
@@ -479,7 +472,7 @@ void SumoNet::NetSteamServer::OnClientConnect(unsigned long long user)
 void SumoNet::NetSteamServer::OnClientBeginAuth(SumoNet::NetInPacket& packet, unsigned long long user)
 {
 	SumoNet::NetSteamClientBeginAuth beginAuth;
-	const int length = packet.Read(0x10);
+	const int length = packet.Read(16);
 	beginAuth.m_ticketLength = length;
 	packet.ReadBytes(beginAuth.m_ticket, length);
 	const EBeginAuthSessionResult result = SteamGameServer()->BeginAuthSession(beginAuth.m_ticket, beginAuth.m_ticketLength, CSteamID(user));

@@ -1,6 +1,6 @@
-// Parameter lists are descriptive guesses.
 
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
+
 extern "C"
 {
 	void criUtfRtv_DeleteIndexTableForFastSearch(CriUtfRtv* utf, unsigned int table)

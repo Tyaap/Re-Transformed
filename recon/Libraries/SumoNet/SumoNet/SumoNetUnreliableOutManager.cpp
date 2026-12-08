@@ -3,7 +3,7 @@
 // dropped, and a late one is reported once (low priority after 100 ms, medium after 10 ms,
 // high at once).
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetHelpers.h"
+#include "SumoNetHelpers.h"
 #include "SumoNetPacketManagerClasses.h"
 #include "SumoNetTime.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"

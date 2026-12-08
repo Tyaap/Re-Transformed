@@ -1,16 +1,16 @@
 
 #include "SlMemory/Common/SlMemory.h"
 #include "CarGearbox.h"
-
-#include <math.h>
 #include "SlPhysics/Common/Camera/SlCarDriveLineComponent.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {
 	const int kGear_Neutral = -1;
 }
 
-// the setup pointer cleared (the PC build folds the deleting destructor with ~CarEngine)
+// the setup pointer cleared
 CarGearbox::~CarGearbox()
 {
 	m_pSetup = 0;
@@ -73,7 +73,6 @@ void CarGearbox::ChangeGearToAutoClutch(int gear, float time)
 	}
 }
 
-// every part of the drive line reset, all final ratios 1:1, first gear (inline), the clutch idle
 // What each gear's ratio makes of the engine's speeds: the rotations below which a change down
 // follows goes by the ratio of the gear beneath (none for reverse and first), the top rotations by
 // its own. The ratios are per radian a second and the speeds per minute.
@@ -97,6 +96,7 @@ void CarGearbox::UpdateSetup(float topRpm)
 	}
 }
 
+// every part of the drive line reset, all final ratios 1:1, first gear, the clutch idle
 void CarGearbox::Reset()
 {
 	m_maxRotations = kUnlimited;
@@ -206,9 +206,8 @@ void CarGearbox::CalcAutomaticGears(float speed, float target, float scale)
 	{
 		return;
 	}
-	const CarDrivelineSetup* const setup = m_pSetup;
-	const float rpm = static_cast<float>(m_velocity * static_cast<double>(9.549296f)) * m_ratio;
-	if (setup->m_mFShiftUpRPM < rpm)
+	const float rpm = static_cast<float>(m_velocity * static_cast<double>(kRadPerSecToRpm)) * m_ratio;
+	if (m_pSetup->m_mFShiftUpRPM < rpm)
 	{
 		if (target > static_cast<double>(0.1f))
 		{
@@ -236,7 +235,7 @@ void CarGearbox::CalcAutomaticGears(float speed, float target, float scale)
 	}
 	if (lower != gear)
 	{
-		ChangeGearToAutoClutch(lower, setup->m_mFClutchTimer);
+		ChangeGearToAutoClutch(lower, m_pSetup->m_mFClutchTimer);
 	}
 }
 

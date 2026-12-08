@@ -2,25 +2,24 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "Libraries/Race/Source/DriftZone.h"
+#include "DriftZone.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SeParticle/Common/SeParticleReference.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlModel/Common/SlModelLibrary.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlRender/Common/SlSampler.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
@@ -28,13 +27,13 @@
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
-#include "Libraries/Race/Source/World.h"
+#include "World.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlRender/Common/SlPrimitiveType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
 
@@ -54,7 +53,7 @@ namespace
 	};
 }
 
-unsigned char g_DriftZone_AlphaTest = 1;                              // 0x00B62E6A
+unsigned char g_DriftZone_AlphaTest = 1;  // 0x00B62E6A
 
 SeDefinitionNodeDriftZone::SeDefinitionNodeDriftZone()
 {
@@ -82,7 +81,7 @@ void SeInstanceNodeDriftZone::Render()
 // 0x0069E110 folded on PC with ASNDefinitionScreenFadeNode::OnDelete
 void SeDefinitionNodeDriftZone::OnDelete()
 {
-	this->::SeDefinitionNode::OnDelete();
+	SeDefinitionNode::OnDelete();
 }
 
 // Shared by the nodes whose OnCreate only defers to the base: the base's "return 1" body.
@@ -205,7 +204,7 @@ void SeInstanceNodeDriftZone::OnAddToSceneManagerTask(SlRenderContext&, void*)
 	SeSceneManagerTask* const entity = m_sceneTask.Get();
 	SlSimdMath::SlVec(_mm_set_ps(1000.0f, 0.0f, 0.0f, 0.0f)).Store(entity->m_boundingSphere);
 	entity->UpdateCullSphere();
-	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity >(m_sceneTask.Get()));
+	SeWindowManager::ms_pSceneManager->AddEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
 	m_graphFlags |= kZoneFlag_InScene;
 }
 
@@ -215,13 +214,13 @@ void SeInstanceNodeDriftZone::OnRemoveFromSceneManagerTask(SlRenderContext&, voi
 	{
 		return;
 	}
-	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity >(m_sceneTask.Get()));
+	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(m_sceneTask.Get()));
 	m_graphFlags &= ~kZoneFlag_InScene;
 }
 
 int SeInstanceNodeDriftZone::OnCreateObjects()
 {
-	m_sceneTask = SlSceneRef<SeSceneManagerTask >(SeSceneManagerTask::Create().Get());
+	m_sceneTask = SlSceneRef<SeSceneManagerTask>(SeSceneManagerTask::Create().Get());
 	m_sceneTask.Get()->m_pNode = this;
 	m_sceneTask.Get()->SetLayerMask(0x4000003F);
 	m_sceneTask.Get()->SetWindowMask(0x10000FFF);
@@ -295,9 +294,9 @@ SeManagerBase* SeInstanceNodeDriftZone::GetManager() const
 }
 
 // The drift zone's scene object, counted.
-SlSceneRef<SlSceneObject > SeInstanceNodeDriftZone::GetSlSceneObject()
+SlSceneRef<SlSceneObject> SeInstanceNodeDriftZone::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_sceneTask);
+	return SlSceneRef<SlSceneObject>(m_sceneTask);
 }
 
 void SeInstanceNodeDriftZone::OnUpdatedWorldMatrix()
@@ -327,9 +326,9 @@ void SeInstanceNodeDriftZone::OnScheduledForDeletionTask(SlRenderContext&, void*
 	m_pTexture.Reset();
 }
 
-SePtr<SeInstanceNode > SeDefinitionNodeDriftZone::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionNodeDriftZone::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceNodeDriftZone>(this, name);
@@ -339,9 +338,9 @@ SePtr<SeInstanceNode > SeDefinitionNodeDriftZone::Instance(const char* name, SeI
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeInstanceNodeDriftZone>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
+	InstanceDataAndHeirarchy(instance, parent, flags);
 	SeDefinitionTransformNode::InstanceData(static_cast<SeInstanceTransformNode*>(instance.Get()));
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void SeInstanceNodeDriftZone::FindTex()
@@ -377,10 +376,9 @@ int SeInstanceNodeDriftZone::OnScheduledForDeletion()
 	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
 
-// 0x00666F50: forwards to SeInstanceNodeDriftZone::FindTex (0x00666DB0)
 void SeInstanceNodeDriftZone::Init()
 {
-	this->::SeInstanceNodeDriftZone::FindTex();
+	SeInstanceNodeDriftZone::FindTex();
 }
 
 // One batch of the strip: the material the definition names (else "simpletex.material" with the
@@ -402,17 +400,13 @@ void SeInstanceNodeDriftZone::RenderTask1(SlRenderContext& context)
 			SlStringIdHash<19>::Calc("simpletex.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1).Get();
 		if (material == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\DriftZone.cpp", 0x188);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\DriftZone.cpp", 392);
 			SlDebugPrintf(SlDebugLevel_Error, "SeInstanceParticleSystemNode::Draw() No material to draw with");
 			return;
 		}
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		float* const data = buffer != 0 ? buffer->Lock(context) : 0;
+		float* const data = material->LockConstants(context, 0);
 		SlMatrix4_StoreTransposed(data, context.m_viewProjection);
-		if (material->m_pConstantBuffers[0] != 0)
-		{
-			material->m_pConstantBuffers[0]->m_locked = 0;
-		}
+		material->UnlockConstants(0);
 	}
 
 	if (m_pTexture.Get() != 0)

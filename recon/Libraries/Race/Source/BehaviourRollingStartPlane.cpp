@@ -1,22 +1,19 @@
-// Identifiers that are not from the matched symbols (the k*
-// constants, the helper functions, the g_RaceHandler_* spellings, local names) are descriptive
-// guesses. The fields are named after what this file does with them; anything called "Unknown"
-// is not understood.
+// The fields are named after what this file does with them; anything called "Unknown" is not understood.
 #include "BehaviourRollingStartPlane.h"
 #include "BoostStart.h"
 #include "MessageManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace Siff { namespace NavData { class NavRacingLine; }}
 
@@ -61,7 +58,6 @@ void BehaviourRollingStartPlane::OnEnter()
 		Siff::NavData::NavRacingLine* const racingLine = startInfo->m_tracker.m_location.m_pLine;
 		if (racingLine != 0)
 		{
-			// put the tracker on that line for one position update, then release it again
 			m_pTracker->SetFixedRacingLine(racingLine, 0xFFFFFFFF, 0);
 			m_pTracker
 				->UpdatePosition(m_pRacer->GetPhysPosition(), 0);
@@ -80,7 +76,7 @@ void BehaviourRollingStartPlane::OnUpdate()
 
 void BehaviourRollingStartPlane::UpdateSpeed()
 {
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Countdown)
 	{
 		FixMaxSpeedMps(m_rollSpeed, m_firstSpeedFix);
 		m_firstSpeedFix = 0;
@@ -116,7 +112,7 @@ void BehaviourRollingStartPlane::OnExit()
 
 	BehaviourAIPlaneBase::OnExit();
 
-	SlBody* const body = m_pRacer->m_models[::eVehicleType_Plane].m_pBody;
+	SlBody* const body = m_pRacer->m_models[eVehicleType_Plane].m_pBody;
 	if (!body->IsDynamic())
 	{
 		body->m_stateFlags &= ~SlBody::kState_Static;
@@ -144,9 +140,9 @@ void BehaviourRollingStartPlane::UpdateControls()
 		return;
 	}
 
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Countdown)
 	{
-		if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+		if (RaceHandler::m_eRaceType == eRaceType_Arena)
 		{
 			// no steering in this race type: only the throttle is driven
 			UpdateSpeed();
@@ -157,16 +153,16 @@ void BehaviourRollingStartPlane::UpdateControls()
 			// skips BehaviourAIPlaneTrack::UpdateControls
 			BehaviourAIPlaneBase::UpdateControls();
 		}
-		m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_stateFlags &= ~SlBody::kState_Static;
+		m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_stateFlags &= ~SlBody::kState_Static;
 	}
 	else
 	{
 		// hold the plane still until the race starts
 		ZeroControls();
-		m_pRacer->m_models[::eVehicleType_Plane].m_pBody->ClearForces();
+		m_pRacer->m_models[eVehicleType_Plane].m_pBody->ClearForces();
 		const SlSimdMath::SlVector4 zero = SlSimdMath::SlVec::Splat(0.0f);
 		m_pRacer->SetLinVelocity(zero);
-		m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_stateFlags |= SlBody::kState_Static;
+		m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_stateFlags |= SlBody::kState_Static;
 	}
 
 	BoostStart* const boostStart = m_pBoostStart;

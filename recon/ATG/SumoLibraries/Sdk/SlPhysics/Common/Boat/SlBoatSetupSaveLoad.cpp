@@ -1,22 +1,13 @@
 // The boat physics setup saved to the XML (drift, nitro, outboard motor, in-air, controls, buoyancy,
 // poke, general, water test, viscosity and the top level boat setup); each function saves one group
 // of tuning values with its range and step.
-//
-// Differs by design: these setup serialisers take the
-// parent attribute in EAX and the flags in ESI (or the object in a stack slot) -- a link time
-// calling convention that cannot be written in source -- so they are written as ordinary member
-// functions of (parent, flags). The XML names, ranges and steps are from the code.
 #include "SlMemory/Common/SlMemory.h"
 #include "BoatBuoyancySetup.h"
 #include "BoatControlsSetup.h"
-#include "SlPhysics/Common/Boat/SlBoatSetup.h"
-
-#include "SlPhysics/Common/Boat/SlBoatSetupSaveLoad.h"
-
+#include "SlBoatSetup.h"
+#include "SlBoatSetupSaveLoad.h"
 #include "BoatSetup.h"
-
 #include "SlPhysics/Common/Shared/SlArcadeDriftBase.h"
-
 #include "SlPhysics/Common/SlXML.h"
 #include <stdio.h>
 
@@ -218,7 +209,7 @@ void BoatViscositySetup::SerialiseSetup(SlXMLAttribute* parent, const char* name
 	SlXML::AccessF32(group, "m_fBuoyancyMul", &m_mFBuoyancyMul, flags, 0.1f, 5.0f, 0.01f);
 }
 
-// The motor poke and three hull pokes (each opened by an inlined AccessGap "Hull_Poke_<n>").
+// The motor poke and three hull pokes (each opened by an AccessGap "Hull_Poke_<n>").
 void BoatPokeSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, "Poke", flags, 1);

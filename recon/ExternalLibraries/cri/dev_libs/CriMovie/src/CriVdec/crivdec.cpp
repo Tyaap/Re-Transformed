@@ -1,8 +1,7 @@
 // criVdec forwards each call to the function at its slot of the interface set by
-// criVdec_SetInterface (0x00FF02A8; criVmpv's table 0x00BBCF60), doing nothing when the slot is
-// empty. The forwarders and the slots are named after the CRI criVdec API; each slot's criVmpv
-// function does what the name says (crivmpv_lib.cpp). The alpha
-// channel's table (0x00BBCFC0) has its own layout (CriVdecAlphaInterface, crimvply_amng.cpp).
+// criVdec_SetInterface, doing nothing when the slot is empty. The forwarders and the slots are named
+// after the CRI criVdec API; each slot's criVmpv function does what the name says (crivmpv_lib.cpp).
+// The alpha channel's table has its own layout (CriVdecAlphaInterface, crimvply_amng.cpp).
 
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 
@@ -10,11 +9,11 @@ extern "C"
 {
 	void criUsfDmx_Finalize();
 
-	const char* g_criVdec_VersionString;                             // 0x00CDA4A0
-	const CriVdecInterface* g_criVdec_Interface;                     // 0x00FF02A8
-	extern CriMvPlyLibWork g_criMvPly_Work;                          // 0x00FF02C0
-	int g_criUsfDmx_InitCount;                                       // 0x00CDA49C
-	const char* g_criUsfDmx_VersionString;                          // 0x00CDA498
+	const char* g_criVdec_VersionString;  // 0x00CDA4A0
+	const CriVdecInterface* g_criVdec_Interface;  // 0x00FF02A8
+	extern CriMvPlyLibWork g_criMvPly_Work;  // 0x00FF02C0
+	int g_criUsfDmx_InitCount;  // 0x00CDA49C
+	const char* g_criUsfDmx_VersionString;  // 0x00CDA498
 }
 
 extern "C"

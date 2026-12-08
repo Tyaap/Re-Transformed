@@ -1,14 +1,12 @@
 
 #include "NetClipOutFile.h"
-
 #include "NetLocals.h"
 #include "SumoNetBoardsSteam.h"
 #include "SlFile/Common/SlHeapAllocator.h"
-#include <new>
-// A SumoTool memory release (not a block freed as an array). Nothing references it. The name is descriptive.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetLocalPlayer.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <new>
 
 namespace
 {
@@ -107,11 +105,7 @@ bool NetClipOutFile::IsBusy() const
 
 bool NetClipOutFile::HasFailed() const
 {
-	if (m_state == StateType_Failed)
-	{
-		return true;
-	}
-	return false;
+	return m_state == StateType_Failed;
 }
 
 // every local's uploader started on the board (each finds the board first)
@@ -154,7 +148,7 @@ void NetClipOutFile::Write(const unsigned int* boardId)
 	}
 }
 
-// the uploads finished: the copy freed (the clip in EAX)
+// the uploads finished: the copy freed
 void NetClipOutFile::FinishWrite()
 {
 	if (!AreUploadsBusy())
@@ -165,7 +159,7 @@ void NetClipOutFile::FinishWrite()
 	}
 }
 
-// an uploader still busy; a failed one fails the clip (the clip in EDI)
+// an uploader still busy; a failed one fails the clip
 bool NetClipOutFile::AreUploadsBusy()
 {
 	bool busy = false;
@@ -185,7 +179,6 @@ bool NetClipOutFile::AreUploadsBusy()
 	return busy;
 }
 
-// (the clip in EDI)
 void NetClipOutFile::FreeBuffers()
 {
 	if (m_pClip != 0)
@@ -341,20 +334,12 @@ bool NetClipInFile::IsBusy() const
 
 bool NetClipInFile::HasFailed() const
 {
-	if (m_state == StateType_Failed)
-	{
-		return true;
-	}
-	return false;
+	return m_state == StateType_Failed;
 }
 
 bool NetClipInFile::IsDone() const
 {
-	if (m_state != StateType_Failed && m_state == StateType_Done)
-	{
-		return true;
-	}
-	return false;
+	return m_state != StateType_Failed && m_state == StateType_Done;
 }
 
 // the bytes downloaded, none until done
@@ -368,7 +353,7 @@ unsigned int NetClipInFile::GetSize() const
 	return 0;
 }
 
-// the UGC file asked for (the handle in EAX, the download in EDI)
+// the UGC file asked for
 void SumoNet::NetClipInFile::Start(const unsigned long long* handle, void* buffer, unsigned int size)
 {
 	if (*handle != k_UGCHandleInvalid && SteamRemoteStorage() != 0)
@@ -403,6 +388,7 @@ void SumoNet::NetClipInFile::OnDownloaded(RemoteStorageDownloadUGCResult_t* resu
 	m_flags = (m_flags & ~kDownload_Busy) | kDownload_Failed;
 }
 
+// A SumoTool memory release (not a block freed as an array).
 void SumoToolFree(void* memory)
 {
 	SumoToolGlobalFree(memory, 0);

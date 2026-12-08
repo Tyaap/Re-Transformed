@@ -1,6 +1,4 @@
-// Local names are descriptive guesses; the 2.68 library's
-// table _mpvabdec_funcs_general names the functions. The six functions are generated from one
-// template: the _General ones store short coefficients, the _Fsri
+// The six functions share one template: the _General ones store short coefficients, the _Fsri
 // ones float coefficients already multiplied by the decoder's scale for the position (the inverse
 // transform's prescale).
 //
@@ -8,7 +6,7 @@
 // bits, scaled by 8) is added to the predictor and becomes coefficient 0 (the Dc11 forms read an
 // 11-bit precision difference, unscaled, and have no D picture check). Unless the picture is a
 // D picture (type 4) the AC codes follow, decoded a byte at a time: a byte holding whole short
-// codes stores their coefficients directly (the case labels are generated from MPEG-1 table B.14),
+// codes stores their coefficients directly (the case labels follow MPEG-1 table B.14),
 // longer codes go through the decoder's code tables, and the escape code carries a 6-bit run and
 // an 8 or 16-bit level. A coefficient is (matrix * level * 2 * quantiser) >> 4, made odd towards
 // zero. A position past the 64th or a zero level marks the decoder's error. The last scan
@@ -18,10 +16,7 @@
 // its coefficients are (matrix * (level * 2 + 1) * quantiser) >> 4.
 
 #include "CriMpvDecoder.h"
-
 #include <string.h>
-
-class half;
 
 namespace
 {
@@ -35,55 +30,55 @@ namespace
 
 // consumes count bits of the reader (current, next, used, data)
 #define MPVABDEC_SKIP(count)              \
-    do                                    \
-    {                                     \
-        used += (count);                  \
-        if (used < 32)                    \
-        {                                 \
-            current <<= (count);          \
-        }                                 \
-        else                              \
-        {                                 \
-            used -= 32;                   \
-            current = next.word << used;  \
-            next.bytes[0] = data[3];      \
-            next.bytes[1] = data[2];      \
-            next.bytes[2] = data[1];      \
-            next.bytes[3] = data[0];      \
-            data += 4;                    \
-        }                                 \
-    } while (0)
+	do                                    \
+	{                                     \
+		used += (count);                  \
+		if (used < 32)                    \
+		{                                 \
+			current <<= (count);          \
+		}                                 \
+		else                              \
+		{                                 \
+			used -= 32;                   \
+			current = next.word << used;  \
+			next.bytes[0] = data[3];      \
+			next.bytes[1] = data[2];      \
+			next.bytes[2] = data[1];      \
+			next.bytes[3] = data[0];      \
+			data += 4;                    \
+		}                                 \
+	} while (0)
 
 // stores the coefficient of level (negated when negative) at the current scan position
 // (MPVABDEC_FACTOR and MPVABDEC_PUT are defined around each function)
 #define MPVABDEC_STORE(level, negative)                                                                                 \
-    do                                                                                                                  \
-    {                                                                                                                   \
-        const int index = static_cast<signed char>(*pos);                                                               \
-        state->m_lastIndex = index;                                                                                     \
-        int coefficient = static_cast<int>(state->m_matrix[index] * MPVABDEC_FACTOR(level) * state->m_quantiser) >> 4;          \
-        if (coefficient != 0)                                                                                           \
-        {                                                                                                               \
-            coefficient = (coefficient - 1) | 1;                                                                        \
-        }                                                                                                               \
-        if (negative)                                                                                                   \
-        {                                                                                                               \
-            coefficient = -coefficient;                                                                                 \
-        }                                                                                                               \
-        MPVABDEC_PUT(index, coefficient);                                                                              \
-    } while (0)
+	do                                                                                                                  \
+	{                                                                                                                   \
+		const int index = static_cast<signed char>(*pos);                                                               \
+		state->m_lastIndex = index;                                                                                     \
+		int coefficient = static_cast<int>(state->m_matrix[index] * MPVABDEC_FACTOR(level) * state->m_quantiser) >> 4;          \
+		if (coefficient != 0)                                                                                           \
+		{                                                                                                               \
+			coefficient = (coefficient - 1) | 1;                                                                        \
+		}                                                                                                               \
+		if (negative)                                                                                                   \
+		{                                                                                                               \
+			coefficient = -coefficient;                                                                                 \
+		}                                                                                                               \
+		MPVABDEC_PUT(index, coefficient);                                                                              \
+	} while (0)
 
 // a short code's coefficient: run zeros skipped, then level
 #define MPVABDEC_COEF(run, level, negative)       \
-    do                                            \
-    {                                             \
-        pos += (run) + 1;                         \
-        if (pos >= dec->m_zigzag + 0x40)          \
-        {                                         \
-            goto error;                           \
-        }                                         \
-        MPVABDEC_STORE(level, negative);          \
-    } while (0)
+	do                                            \
+	{                                             \
+		pos += (run) + 1;                         \
+		if (pos >= dec->m_zigzag + 0x40)          \
+		{                                         \
+			goto error;                           \
+		}                                         \
+		MPVABDEC_STORE(level, negative);          \
+	} while (0)
 
 #define MPVABDEC_FACTOR(level) ((level) * 2)
 #define MPVABDEC_PUT(index, coefficient) state->m_block[index] = static_cast<short>(coefficient)
@@ -4828,17 +4823,17 @@ done:
 #undef MPVABDEC_SKIP
 
 // the block decoders of each coefficient form: intra, intra with an 11-bit DC, non-intra
-// (mpv_small.cpp MPVBDEC_StartFrame picks one through g_mpvbdec_Tables)
+// (mpv_bdec.cpp MPVBDEC_StartFrame picks one through g_mpvbdec_Tables)
 extern "C"
 {
-	extern const MpvBlockDecodeFn g_mpvbdec_TableA[3] = {                       // 0x00A5F060
+	extern const MpvBlockDecodeFn g_mpvbdec_TableA[3] = {  // 0x00A5F060
 		mpvabdec_IntraBlock_General, mpvabdec_IntraBlockDc11_General, mpvabdec_NintraBlock_General
 	};
-	extern const MpvBlockDecodeFn g_mpvbdec_TableB[3] = {                       // 0x00A5F06C
+	extern const MpvBlockDecodeFn g_mpvbdec_TableB[3] = {  // 0x00A5F06C
 		mpvabdec_IntraBlock_Fsri, mpvabdec_IntraBlockDc11_Fsri, mpvabdec_NintraBlock_Fsri
 	};
 
 	// the library version (nothing reads it)
-	extern const char* const g_smv_VersionString =                               // 0x00A5F0A8
+	extern const char* const g_smv_VersionString =  // 0x00A5F0A8
 		"\nSVM/PCx86 Ver.1.67 Build:Mar 19 2009 16:00:53\n";                       // 0x00A5F078
 }

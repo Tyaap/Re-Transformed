@@ -1,8 +1,7 @@
 #pragma once
-// Hand-written: the original's ISlRenderEventCallback, kept
-// by the renderer in singly linked lists, one per event (SlRenderer::ms_pEventCallbacks). The second
-// callback is called with the render context and the callback itself. Assumed: the name
-// of the link. Not verified against the running game.
+// The original's ISlRenderEventCallback, kept by the renderer in singly linked lists, one per event
+// (SlRenderer::ms_pEventCallbacks). The second callback is called with the render context and the callback itself.
+// Guessed: the name of the link.
 
 class SlRenderContext;
 
@@ -12,7 +11,7 @@ public:
 	virtual ~ISlRenderEventCallback() {}
 	virtual void ExecuteRenderEvent(SlRenderContext& context, void* data) = 0;
 
-	ISlRenderEventCallback* m_pNext;        // +0x04
+	ISlRenderEventCallback* m_pNext; // +0x04
 };
 
 // SlRenderer::SlRenderEvent (the values' names are descriptive): the lists of

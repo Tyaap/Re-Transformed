@@ -1,16 +1,15 @@
-#include "Libraries/Race/Source/DriftZoneMarker.h"
-
+#include "DriftZoneMarker.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "DriftZoneMarkerManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
 
@@ -74,9 +73,7 @@ int DriftZoneInstanceNode::OnCreate()
 	return 1;
 }
 
-// The drift zone instance's node pointer is dropped on deletion (the base OnDelete is not
-// called) and when the node is destroyed; it is resolved once its base is.
-
+// Resolved once the base is.
 int DriftZoneInstanceNode::OnPostLoadResolve()
 {
 	return SeInstanceTransformNode::OnPostLoadResolve() != 0;
@@ -101,6 +98,7 @@ int DriftZoneInstanceNode::OnReset()
 	return SeGraphNode::OnReset();
 }
 
+// The node pointer is dropped on deletion; the base OnDelete is not called.
 void DriftZoneInstanceNode::OnDelete()
 {
 	m_pZoneNode = static_cast<SeNodeBase*>(0);
@@ -108,11 +106,11 @@ void DriftZoneInstanceNode::OnDelete()
 
 void DriftZoneInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("LaneWidth", SeDataType(7, 0, 0x7FFFFFFF), &m_laneWidth, 1, -1, -1, 0);
-	attributes->AddChild("NumLanes", SeDataType(6, 0, 0x7FFFFFFF), &m_numLanes, 1, -1, -1, 0);
-	attributes->AddChild("Lane1Colour", SeDataType(6, 0, 0x7FFFFFFF), &m_lane1Colour, 1, -1, -1, 0);
-	attributes->AddChild("Lane2Colour", SeDataType(6, 0, 0x7FFFFFFF), &m_lane2Colour, 1, -1, -1, 0);
-	attributes->AddChild("Lane3Colour", SeDataType(6, 0, 0x7FFFFFFF), &m_lane3Colour, 1, -1, -1, 0);
+	attributes->AddChild("LaneWidth", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_laneWidth, 1, -1, -1, 0);
+	attributes->AddChild("NumLanes", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_numLanes, 1, -1, -1, 0);
+	attributes->AddChild("Lane1Colour", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_lane1Colour, 1, -1, -1, 0);
+	attributes->AddChild("Lane2Colour", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_lane2Colour, 1, -1, -1, 0);
+	attributes->AddChild("Lane3Colour", SeDataType(kDataType_Int, 0, 0x7FFFFFFF), &m_lane3Colour, 1, -1, -1, 0);
 	attributes->AddChild("EndLink", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_pZoneNode, 1, -1, -1, 0);
 	attributes->AddChild("EndLinkHash", SeDataType(0x8040006, 0, 0x7FFFFFFF), &m_endLinkHash, 1, -1, -1, 0);
 	attributes->AddChild("SplineHash", SeDataType(0x60006, 0, 0x7FFFFFFF), &m_splineHash, 1, -1, -1, 0);
@@ -165,20 +163,19 @@ SeManagerBase* DriftZoneInstanceNode::GetManager() const
 	return 0;
 }
 
-SePtr<SeInstanceNode > DriftZoneDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> DriftZoneDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<DriftZoneInstanceNode>(this, name);
 	}
 	else
 	{
-		const char* ownName = GetName();
-		instance = SeCreateNode<DriftZoneInstanceNode>(this, ownName, m_uid);
+		instance = SeCreateNode<DriftZoneInstanceNode>(this, GetName(), m_uid);
 	}
 	DriftZoneDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 DriftZoneInstanceNode::~DriftZoneInstanceNode()

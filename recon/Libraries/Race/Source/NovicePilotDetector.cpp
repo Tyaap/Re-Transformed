@@ -1,28 +1,26 @@
 #include "NovicePilotDetector.h"
-
 #include "SlPhysics/Common/SlXML.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "PauseHandler.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "User.h"
 #include "ServiceList.h"
-
 #include "GameConfig.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 class SlXMLAttribute;
 
-NovicePilotDetectorSetup NovicePilotDetectorSetup::m_defaultSetup = { 60.0f, 20.0f, 50.0f, 50.0f };    // 0x00BB047C
+NovicePilotDetectorSetup NovicePilotDetectorSetup::m_defaultSetup = { 60.0f, 20.0f, 50.0f, 50.0f };  // 0x00BB047C
 
 // state 0: waits for the racer to fly
 void NovicePilotDetector::WaitForPlane(float)
 {
 	NovicePilotDetector* const detector = this;
-	if (detector->m_pRacer->GetDriveMode(1) != ::eDriveMode_Plane)
+	if (detector->m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 	{
 		return;
 	}
@@ -169,7 +167,8 @@ void NovicePilotDetector::UpdateState_ChooseFlightAssist(float)
 				return;
 			}
 			m_assistAsked = 1;
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_HARD"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistInfo, this, m_pRacer->m_control, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_HARD"),
+				NovicePilotDetectorFuncs::OnDisplayedFlightAssistInfo, this, m_pRacer->m_control, 0, 0, -1, 0);
 			GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.StartPause(m_pRacer->m_index, 0, 0);
 			return;
 		}
@@ -194,26 +193,32 @@ void NovicePilotDetector::UpdateState_ChooseFlightAssist(float)
 	m_assistAsked = 1;
 	if (RaceHandler::GetNumLocalHumanRacers() == 1)
 	{
-		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
+		PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE"),
+			NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
 	}
 	else
 	{
 		switch (m_pRacer->m_view)
 		{
 		case 0:
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P1"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P1"),
+				NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
 			break;
 		case 1:
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P2"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P2"),
+				NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
 			break;
 		case 2:
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P3"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P3"),
+				NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
 			break;
 		case 3:
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P4"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P4"),
+				NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
 			break;
 		case 4:
-			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P5"), NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
+			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kFLIGHT_ASSIST_ENABLE_P5"),
+				NovicePilotDetectorFuncs::OnDisplayedFlightAssistChoice, this, m_pRacer->m_control, 0, 0, -1, 0);
 			break;
 		}
 	}
@@ -352,7 +357,7 @@ void NovicePilotDetector::UpdateService(float dt)
 		return;
 	}
 	const State state = m_state;
-	if ((state == 1 || state == 3) && m_pRacer->GetDriveMode(1) != ::eDriveMode_Plane)
+	if ((state == State_DetectingInvertY || state == State_DetectingFlightAssist) && m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 	{
 		SwitchState(State_Inactive);
 	}

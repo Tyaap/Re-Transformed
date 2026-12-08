@@ -1,11 +1,10 @@
 // Race_GameTypeFree: the free mode (no laps; the places are the distances along the track).
-// The Race_GameTypeBase defaults among RaceHandler's code are inline in Race_GameTypeBase.h.
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Race_GameTypeFree.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Race_GameTypeFree.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // the places are the racers' distances along the track
 void Race_GameTypeFree::UpdateCurrentPositions(RacePosition* positions)

@@ -1,19 +1,19 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "SlResourceDatabase/Common/SlResourceDatabase.h"
+#include "SlResourceDatabase.h"
 #include "SlResourceDatabaseTables.h"
-#include <windows.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include <map>
+#include "SlCore/Common/SlMutex.h"
 #include "SlCore/Common/SlStringT.h"
-#include <string.h>
 #include "SlRender/Common/SlResourceCounter.h"
 #include "SlRender/Common/SlTexture.h"
-#include <new>
 #include "SlAnimation/Common/SlEngineInitParams.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "SlFile/Common/SlFile.h"
+#include <windows.h>
+#include <map>
+#include <string.h>
+#include <new>
 
 // The resource database guards its tables with one critical section. Resources are
 // kept by {name hash, type} (m_pDatabase, a std::multimap whose entries count how many of the
@@ -21,20 +21,18 @@
 // handlers (m_pRegisterHandlers / m_pUnregisterHandlers) are told about its data. Sync handlers
 // (told when resources change) are kept in a list (linked through m_pNext) and added
 // once (m_registered).
-// PrintResources and GetResourceInto are descriptive names;
-// the rest are the original's names.
 // Start-up: the allocators the libraries are given replace the defaults, the entry and handler
 // tables are made, and the engine's resource types are named. A type is its name's FNV hash, down
 // 4 bits; SlModel and SlAnim are written as the numbers.
 
-SlMutex SlResourceDatabase::m_tMutex;                      // 0x00BC68F8 SlResourceDatabase::m_tMutex
-SlResourceSyncHandler* SlResourceDatabase::ms_pSyncHandlers;      // 0x00BC68F0 SlResourceDatabase::ms_pSyncHandlers
+SlMutex SlResourceDatabase::m_tMutex;  // 0x00BC68F8 SlResourceDatabase::m_tMutex
+SlResourceSyncHandler* SlResourceDatabase::ms_pSyncHandlers;  // 0x00BC68F0 SlResourceDatabase::ms_pSyncHandlers
 
-SlResourceEntryTable* SlResourceDatabase::m_pDatabase;                    // 0x00BC68E0
-SlResourceHandlerTable* SlResourceDatabase::m_pUnregisterHandlers;        // 0x00BC68E4
-SlResourceHandlerTable* SlResourceDatabase::m_pRegisterHandlers;          // 0x00BC68E8
+SlResourceEntryTable* SlResourceDatabase::m_pDatabase;  // 0x00BC68E0
+SlResourceHandlerTable* SlResourceDatabase::m_pUnregisterHandlers;  // 0x00BC68E4
+SlResourceHandlerTable* SlResourceDatabase::m_pRegisterHandlers;  // 0x00BC68E8
 
-// the resource names by key (a debug table; its find is instantiated at 0x00626960)
+// the resource names by key (a debug table)
 struct SlResourceNameEntry
 {
 	SlResourceNameEntry(const char* text) : name(text)
@@ -45,18 +43,16 @@ struct SlResourceNameEntry
 	{
 	}
 
-	SlStringT<char> name;  // the whole entry: the map node's _Isnil (_Linsert).
+	SlStringT<char> name;
 };
 typedef std::map<unsigned int, SlResourceNameEntry> SlResourceNameMap;
-SlResourceNameMap* g_SlResource_Names;                                      // 0x00BC68F4
+SlResourceNameMap* g_SlResource_Names;  // 0x00BC68F4
 
-SlResourceCounter* g_SlResourceCounterList;                                // 0x00BC6914  the counters, last made first
+SlResourceCounter* g_SlResourceCounterList;  // 0x00BC6914  the counters, last made first
 
-// A resource file's first buffer is a run of chunks: a chunk's header and data, then its relocations
-// as a chunk of their own, then the next. The file version must be the one this build reads.
 class SlRenderContext;
 
-unsigned int g_SlResourceDatabase_TextureType;                       // 0x00BC68EC
+unsigned int g_SlResourceDatabase_TextureType;  // 0x00BC68EC
 
 namespace
 {
@@ -78,25 +74,27 @@ namespace
 		kReloc_ResourceOffset = 3
 	};
 
+	// A resource file's first buffer is a run of chunks: a chunk's header and data, then its relocations
+	// as a chunk of their own, then the next. The file version must be the one this build reads.
 	struct SlResourceChunk
 	{
-		unsigned int m_type;            // +0x00
-		unsigned int m_version;         // +0x04
-		unsigned int m_size;            // +0x08 to the next chunk
-		unsigned int m_dataSize;        // +0x0C
-		unsigned int m_secondOffset;    // +0x10 how far into the second buffer the chunk goes
-		unsigned int m_secondSize;      // +0x14
-		unsigned int m_unknown18;       // +0x18
-		unsigned int m_isResource;      // +0x1C its data starts with a resource header
-		unsigned int m_data[1];         // +0x20 (a relocations chunk: the count, then the entries)
+		unsigned int m_type; // +0x00
+		unsigned int m_version; // +0x04
+		unsigned int m_size; // +0x08 to the next chunk
+		unsigned int m_dataSize; // +0x0C
+		unsigned int m_secondOffset; // +0x10 how far into the second buffer the chunk goes
+		unsigned int m_secondSize; // +0x14
+		unsigned int m_unknown18; // +0x18
+		unsigned int m_isResource; // +0x1C its data starts with a resource header
+		unsigned int m_data[1]; // +0x20 (a relocations chunk: the count, then the entries)
 	};
 }
 
-void SlResource_AddName(unsigned int key, const char* name);         // 0x00627CF0
+void SlResource_AddName(unsigned int key, const char* name);  // 0x00627CF0
 
 #define SL_NAME_RESOURCE_TYPE(type, name)                                       \
-    SlResource_AddName((type), (name));                                         \
-    SlDebugPrintfNoLevel("(Debug) SlResourceDatabase Type %08x : %s\n", (type), (name))
+	SlResource_AddName((type), (name));                                         \
+	SlDebugPrintfNoLevel("(Debug) SlResourceDatabase Type %08x : %s\n", (type), (name))
 #define SL_NAME_RESOURCE(name) SL_NAME_RESOURCE_TYPE(SlStringIdHash<sizeof(name)>::Calc(name, kFnvOffsetBasis) >> 4, name)
 
 // the resource (not counted) stored through the pointer, which is returned
@@ -111,8 +109,8 @@ SlResourceDatabaseInitParams::SlResourceDatabaseInitParams()
 {
 	m_pCpuAllocator = 0;
 	m_pGpuAllocator = 0;
-	m_entryTableSize = 0x800;
-	m_handlerTableSize = 0x100;
+	m_entryTableSize = 2048;
+	m_handlerTableSize = 256;
 }
 
 // a reference dropped; the last one hands the object to OnLastRelease
@@ -263,7 +261,6 @@ void SlResourceDatabase::SetReady(SlResourceHeader* header, unsigned int type)
 	SlResourceDatabase::m_tMutex.Unlock();
 }
 
-// any local player (their indices and the count) whose slot (0xEC04 bytes
 // a resource's name from the names table, or "Name not found"
 const char* SlResource_GetName(unsigned int key)
 {
@@ -414,11 +411,11 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 		{
 			if (chunk->m_version != Sl_File_Version)
 			{
-				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 0x133);
+				SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 307);
 				SlDebugPrintf(SlDebugLevel_Info, "File Version Expected:%d Found: %d", Sl_File_Version, chunk->m_version);
 				if (chunk->m_version != Sl_File_Version)
 				{
-					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 0x138);
+					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 312);
 					SlDebugPrintf(SlDebugLevel_Error, "Problem: ChunkId:0x%x FileVersion is invalid, Expected:%d found :%d.  Solution: Please reconvert this asset. <RegisterData File Rejected>",
 						chunk->m_type, Sl_File_Version, chunk->m_version);
 					if (sync != 0)
@@ -461,7 +458,8 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 								*cell = reinterpret_cast<unsigned int>(resource);
 								if (resource == 0)
 								{
-									SlDebugPrintf(SlDebugLevel_Warning, "Failed to find resource id:%08x type: %08x ( %s )\n", nameHash, flags >> 4, SlResource_GetName(flags >> 4));
+									SlDebugPrintf(SlDebugLevel_Warning, "Failed to find resource id:%08x type: %08x ( %s )\n", nameHash,
+										flags >> 4, SlResource_GetName(flags >> 4));
 								}
 								else
 								{
@@ -482,7 +480,8 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 								{
 									*cell = 0;
 									cell[1] = 0;
-									SlDebugPrintf(SlDebugLevel_Warning, "Failed to find resource id:%08x type: %08x ( %s )\n", nameHash, flags >> 4, SlResource_GetName(flags >> 4));
+									SlDebugPrintf(SlDebugLevel_Warning, "Failed to find resource id:%08x type: %08x ( %s )\n", nameHash,
+										flags >> 4, SlResource_GetName(flags >> 4));
 								}
 								else
 								{
@@ -504,7 +503,7 @@ int SlResourceDatabase_RegisterData(void* data, unsigned int size, void* second,
 					if (chunk->m_version != Sl_File_Version)
 					{
 						SlResourceDatabase::m_tMutex.Unlock();
-						SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 0x200);
+						SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlResourceDatabase.cpp", 512);
 						SlDebugPrintf(SlDebugLevel_Error, "Problem: Embedded ChunkId:0x%x FileVersion is invalid, Expected:%d found :%d.  Solution: Please reconvert this asset. <RegisterData File Rejected>",
 							chunk->m_type, Sl_File_Version, chunk->m_version);
 						if (sync != 0 && InterlockedDecrement(&sync->m_refCount) == 0)
@@ -614,9 +613,9 @@ void SlResourceDatabase::Init(const SlResourceDatabaseInitParams& params)
 	{
 		SlResourceAllocator::ms_tGpuAllocator = *params.m_pGpuAllocator;
 	}
-	m_pDatabase = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(0x38, 0x10)) SlResourceEntryTable(params.m_entryTableSize);
-	m_pRegisterHandlers = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(0x38, 0x10)) SlResourceHandlerTable(params.m_handlerTableSize);
-	m_pUnregisterHandlers = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(0x38, 0x10)) SlResourceHandlerTable(params.m_handlerTableSize);
+	m_pDatabase = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(sizeof(SlResourceEntryTable), 16)) SlResourceEntryTable(params.m_entryTableSize);
+	m_pRegisterHandlers = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(sizeof(SlResourceHandlerTable), 16)) SlResourceHandlerTable(params.m_handlerTableSize);
+	m_pUnregisterHandlers = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(sizeof(SlResourceHandlerTable), 16)) SlResourceHandlerTable(params.m_handlerTableSize);
 	SlDebugPrintfNoLevel("\n");
 	SL_NAME_RESOURCE_TYPE(0x31912CA, "SlModel");
 	SL_NAME_RESOURCE("SlModelResource");
@@ -657,13 +656,13 @@ void SlResource_ReportAllocated()
 	SlDebugPrintfNoLevel("Resources still allocated:\n");
 	for (counter = g_SlResourceCounterList; counter != 0; counter = counter->m_next)
 	{
-		char name[0x100];
+		char name[256];
 		strcpy_s(name, sizeof(name), counter->m_name);
 		unsigned int length = strlen(name);
-		if (static_cast<int>(length) < 0x14)
+		if (static_cast<int>(length) < 20)
 		{
-			memset(name + length, ' ', 0x14 - length);
-			length += 0x14 - length;
+			memset(name + length, ' ', 20 - length);
+			length += 20 - length;
 		}
 		name[length] = 0;
 		SlDebugPrintfNoLevel("%s: %d\n", name, InterlockedExchangeAdd(&counter->m_count, 0));

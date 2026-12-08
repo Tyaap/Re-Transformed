@@ -1,19 +1,17 @@
 // CRI M2V: the motion compensation prediction blocks (MMX / SSE: put or average, whole or half pel, 8 or 16 wide) and their selection.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 
 extern "C"
 {
-	extern MpvMcBlockFn g_mpvmc_TableMmx[16];                                       // 0x00A5D8B0
-	extern MpvMcBlockFn g_mpvmc_TableSse[16];                                       // 0x00A5D8F0
+	extern MpvMcBlockFn g_mpvmc_TableMmx[16];  // 0x00A5D8B0
+	extern MpvMcBlockFn g_mpvmc_TableSse[16];  // 0x00A5D8F0
 	// the MMX constants of the hand-written blocks: the rounding of a four-pel sum (+2 per word), the low
 	// bit cleared from every byte (before a halving shift) and one per byte
-	extern const unsigned __int64 g_mpvmc_RoundWords2;   // 0x00A5D930
-	extern const unsigned __int64 g_mpvmc_BytesFE;       // 0x00A5D938
-	extern const unsigned __int64 g_mpvmc_Bytes01;       // 0x00A5D940
-	MpvMcBlockFn* g_mpvmc_Table;                                           // 0x00FDF908
+	extern const unsigned __int64 g_mpvmc_RoundWords2;  // 0x00A5D930
+	extern const unsigned __int64 g_mpvmc_BytesFE;  // 0x00A5D938
+	extern const unsigned __int64 g_mpvmc_Bytes01;  // 0x00A5D940
+	MpvMcBlockFn* g_mpvmc_Table;  // 0x00FDF908
 }
 
 extern "C"
@@ -804,8 +802,7 @@ L1:
 		}
 	}
 
-	// The whole-pixel copies and averages of 16 wide blocks (this, h0v0_w16_a0 / a1 _sse) and the SSE 8
-	// wide average (h0v0_w08_a1_sse).
+	// The whole-pixel average of a 16 wide block (MMX).
 	void m2vaprd_Func_h0v0_w16_a1_mmx(const unsigned char* source, unsigned char* target, int lineOffset, int stride, int rows)
 	{
 		if (rows == 16)
@@ -3200,7 +3197,7 @@ extern "C"
 		&m2vaprd_Func_h0v0_w16_a0_sse, &mpvmc_mmx_PutV16, &m2vaprd_Func_h1v0_w16_a0_mmx, &m2vaprd_Func_h1v1_w16_a0_mmx,
 		&m2vaprd_Func_h0v0_w08_a1_mmx, &mpvmc_mmx_AvgV8, &m2vaprd_Func_h1v0_w08_a1_mmx, &m2vaprd_Func_h1v1_w08_a1_mmx,
 		&m2vaprd_Func_h0v0_w16_a1_mmx, &m2vaprd_Func_h0v1_w16_a1_mmx, &m2vaprd_Func_h1v0_w16_a1_mmx, &m2vaprd_Func_h1v1_w16_a1_mmx
-	};    // 0x00A5D8B0
+	};  // 0x00A5D8B0
 
 	MpvMcBlockFn g_mpvmc_TableSse[16] =
 	{
@@ -3208,9 +3205,9 @@ extern "C"
 		&m2vaprd_Func_h0v0_w16_a0_sse, &mpvmc_sse_PutV16, &m2vaprd_Func_h1v0_w16_a0_sse, &mpvmc_sse_PutHV16,
 		&m2vaprd_Func_h0v0_w08_a1_sse, &mpvmc_sse_AvgV8, &m2vaprd_Func_h1v0_w08_a1_sse, &mpvmc_sse_AvgHV8,
 		&m2vaprd_Func_h0v0_w16_a1_sse, &mpvmc_sse_AvgV16, &m2vaprd_Func_h1v0_w16_a1_sse, &mpvmc_sse_AvgHV16
-	};    // 0x00A5D8F0
+	};  // 0x00A5D8F0
 
-	const unsigned __int64 g_mpvmc_RoundWords2 = 0x0002000200020002;   // 0x00A5D930
-	const unsigned __int64 g_mpvmc_BytesFE = 0xFEFEFEFEFEFEFEFE;       // 0x00A5D938
-	const unsigned __int64 g_mpvmc_Bytes01 = 0x0101010101010101;       // 0x00A5D940
+	const unsigned __int64 g_mpvmc_RoundWords2 = 0x0002000200020002;  // 0x00A5D930
+	const unsigned __int64 g_mpvmc_BytesFE = 0xFEFEFEFEFEFEFEFE;  // 0x00A5D938
+	const unsigned __int64 g_mpvmc_Bytes01 = 0x0101010101010101;  // 0x00A5D940
 }  // extern "C"

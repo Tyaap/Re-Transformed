@@ -6,5 +6,5 @@ class SlRenderContext;
 class WaterRenderHelper_Platform
 {
 public:
-    static void RenderTriangleList(SlRenderContext&, unsigned int, SlIndexStream*);  // 0x004EC310
+	static void RenderTriangleList(SlRenderContext&, unsigned int, SlIndexStream*);  // 0x004EC310
 };

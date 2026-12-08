@@ -4,10 +4,10 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMatchPeer.h"
 #include "SumoNetPacketManagerClasses.h"
+#include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include <malloc.h>
 #include <new>
 #include <string.h>
-#include "Libraries/Race/Source/NetworkLogFileEvent.h"
 
 namespace SumoNet
 {
@@ -60,10 +60,9 @@ namespace SumoNet
 		own.m_ordered = ordered;
 		own.m_fragmented = fragmented;
 		const int count = m_peers.GetCount();
-		NetSortedPool<Peer, MAX_PEERS>& peers = m_peers;
 		for (int i = 0; i < count; ++i)
 		{
-			Peer& peer = peers[i];
+			Peer& peer = m_peers[i];
 			if (type == DeliveryType_Reliable)
 			{
 				peer.NetReliableInManager::InitChannel(channel, ordered, fragmented);
@@ -84,10 +83,9 @@ namespace SumoNet
 		own.m_callback = callback;
 		own.m_pData = data;
 		const int count = m_peers.GetCount();
-		NetSortedPool<Peer, MAX_PEERS>& peers = m_peers;
 		for (int i = 0; i < count; ++i)
 		{
-			Peer& peer = peers[i];
+			Peer& peer = m_peers[i];
 			if (type == DeliveryType_Reliable)
 			{
 				peer.NetReliableInManager::RegisterCallback(channel, callback, data);
@@ -180,10 +178,9 @@ namespace SumoNet
 		NetPacketCallback onAck, void* ackData)
 	{
 		const int count = m_peers.GetCount();
-		NetSortedPool<Peer, MAX_PEERS>& peers = m_peers;
 		for (int i = 0; i < count; ++i)
 		{
-			NetReliableOutManager* const out = &peers[i];
+			NetReliableOutManager* const out = &m_peers[i];
 			out->Send(&packet, channel, priority, onAck, ackData);
 		}
 	}

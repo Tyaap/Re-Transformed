@@ -5,15 +5,15 @@ class SlRenderContext;
 class SlModelRegistration
 {
 public:
-    static void Init(SlRenderContext&);  // 0x00426350
-    static unsigned int RegisterModel(void*, unsigned int, void*, unsigned int, void*);  // 0x00426400
-    static void RegisterModel(SlRenderContext&, void*);  // 0x00426490
-    static unsigned int UnRegisterModel(void*, unsigned int, void*, unsigned int, void*);  // 0x004264F0
-    static void UnRegisterModel(SlRenderContext&, void*);  // 0x00426530
-    static unsigned int RegisterModelResource(void*, unsigned int, void*, unsigned int, void*);  // 0x00426550
-    static void RegisterModelResource(SlRenderContext&, void*);  // 0x004265C0
-    static unsigned int UnRegisterModelResource(void*, unsigned int, void*, unsigned int, void*);  // 0x00426610
-    static void UnRegisterModelResource(SlRenderContext&, void*);  // 0x00426650
-    static unsigned int RegisterPvsData(void*, unsigned int, void*, unsigned int, void*);  // 0x00426660
-    static unsigned int UnRegisterPvsData(void*, unsigned int, void*, unsigned int, void*);  // 0x00426690
+	static void Init(SlRenderContext&);  // 0x00426350
+	static unsigned int RegisterModel(void*, unsigned int, void*, unsigned int, void*);  // 0x00426400
+	static void RegisterModel(SlRenderContext&, void*);  // 0x00426490
+	static unsigned int UnRegisterModel(void*, unsigned int, void*, unsigned int, void*);  // 0x004264F0
+	static void UnRegisterModel(SlRenderContext&, void*);  // 0x00426530
+	static unsigned int RegisterModelResource(void*, unsigned int, void*, unsigned int, void*);  // 0x00426550
+	static void RegisterModelResource(SlRenderContext&, void*);  // 0x004265C0
+	static unsigned int UnRegisterModelResource(void*, unsigned int, void*, unsigned int, void*);  // 0x00426610
+	static void UnRegisterModelResource(SlRenderContext&, void*);  // 0x00426650
+	static unsigned int RegisterPvsData(void*, unsigned int, void*, unsigned int, void*);  // 0x00426660
+	static unsigned int UnRegisterPvsData(void*, unsigned int, void*, unsigned int, void*);  // 0x00426690
 };

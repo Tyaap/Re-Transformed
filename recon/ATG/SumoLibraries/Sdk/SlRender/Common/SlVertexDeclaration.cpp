@@ -3,19 +3,18 @@
 // SlRender_Alloc, SlRenderAllocator::Delete, SlVertexDeclaration_Create, the g_*Count counters,
 // all m_* field names and the locals. The reference returned by the create
 // function is most likely a smart-pointer class in the original; it is a plain pointer here.
-#include "SlRender/Common/SlVertexDeclaration.h"
+#include "SlVertexDeclaration.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include <d3d9.h>
-#include <new>
-
 #include "SlInterlocked.h"
-
 #include "SlConstantBuffer.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRenderAllocator.h"
 #include "SlResourceCounter.h"
-SlInterlockedS32 g_SlTexturePool_Count;         // 0x00EBEF14  live SlRender allocations
+#include <d3d9.h>
+#include <new>
+
+SlInterlockedS32 g_SlTexturePool_Count;  // 0x00EBEF14  live SlRender allocations
 extern const unsigned int g_SlVertexElementTypeSize[9] = { 1, 2, 1, 2, 2, 4, 4, 1, 1 }; // 0x00A621B0
 
 SlVertexDeclaration::SlVertexDeclaration()
@@ -35,12 +34,10 @@ SlVertexDeclaration::~SlVertexDeclaration()
 	{
 		g_SlRenderAllocator.Free(m_pElements);
 	}
-
-	// m_platform's destructor releases the Direct3D declaration
 }
 
-template void SlRenderAllocator::Delete<SlVertexDeclaration>(SlVertexDeclaration* object);   // 0x004259E0
-template void SlRenderAllocator::Delete<SlConstantBuffer>(SlConstantBuffer* object);         // 0x00421630
+template void SlRenderAllocator::Delete<SlVertexDeclaration>(SlVertexDeclaration* object);  // 0x004259E0
+template void SlRenderAllocator::Delete<SlConstantBuffer>(SlConstantBuffer* object);  // 0x00421630
 
 void* SlRender_Alloc(unsigned int size, unsigned int alignment)
 {
@@ -53,14 +50,14 @@ void* SlRender_Alloc(unsigned int size, unsigned int alignment)
 	return memory;
 }
 
-void SlTexturePool_Free(void* texture);                                     // 0x00440BC0
+void SlTexturePool_Free(void* texture);  // 0x00440BC0
 
 // the render library's allocator until SlRenderer::Init installs the game's
-SlRenderAllocator g_SlRenderAllocator = { SlRender_Alloc, SlRender_Alloc, SlTexturePool_Free };   // 0x00BC1B58
+SlRenderAllocator g_SlRenderAllocator = { SlRender_Alloc, SlRender_Alloc, SlTexturePool_Free };  // 0x00BC1B58
 
 SlResPtr<SlVertexDeclaration> SlVertexDeclaration_Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlVertexDeclaration), 0x10);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlVertexDeclaration), 16);
 	return SlResPtr<SlVertexDeclaration>(new (memory) SlVertexDeclaration());
 }
 
@@ -80,7 +77,7 @@ void SlTexturePool_Free(void* texture)
 SlVertexElement* SlVertexDeclaration::SetNumElements(SlRenderContext&, unsigned int count)
 {
 	m_numElements = count;
-	m_pElements = static_cast<SlVertexElement*>(g_SlRenderAllocator.Alloc(count * sizeof(SlVertexElement), 0x10));
+	m_pElements = static_cast<SlVertexElement*>(g_SlRenderAllocator.Alloc(count * sizeof(SlVertexElement), 16));
 	return m_pElements;
 }
 

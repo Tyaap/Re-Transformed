@@ -2,7 +2,7 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
@@ -22,23 +22,20 @@
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
 #include "Libraries/Race/Source/CurrentKeyFrameState.h"
-
 #include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include "SlInput/Common/SlInputDevice.h"
-
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include <new>
-#include <stdio.h>
-#include <vector>
+#include "SlCore/Common/MemAllocNew.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <vector>
 
-unsigned int cLobbyVote::m_uiSelectedPos[5];                         // 0x00C52C98  each pad's highlighted option
+unsigned int cLobbyVote::m_uiSelectedPos[5];  // 0x00C52C98  each pad's highlighted option
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -70,8 +67,8 @@ namespace
 // the quit popup's answer: stay, or leave for the main menu
 void cLobbyVote_NotOnlineCallback(void* data, int answer)
 {
-	::cLobbyVote* const vote = static_cast<::cLobbyVote*>(data);
-	if (vote == 0 || vote->m_updateStep != ::cFrontEndScene::kStep_PopUp)
+	cLobbyVote* const vote = static_cast<cLobbyVote*>(data);
+	if (vote == 0 || vote->m_updateStep != cFrontEndScene::kStep_PopUp)
 	{
 		return;
 	}
@@ -115,7 +112,9 @@ void cLobbyVote::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
 		m_postUpdateStep = kPostStep_Closing;
 	}
-	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
+	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TRACK_VOTE\\MAINGROUP")))
 		{
@@ -144,7 +143,7 @@ void cLobbyVote::Setup3dScene()
 	{
 		const PPEventInfo* const event = m_events[Network_GetGameVoteOption(option)];
 		const unsigned int asset = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetByLocation(event->m_track);
-		if (asset != ::c3dManager::kNoAsset)
+		if (asset != c3dManager::kNoAsset)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAsset(gLocators[option], asset);
 		}
@@ -157,7 +156,7 @@ void cLobbyVote::UpdateVotes()
 	char object[50];
 	for (unsigned int option = 0; option < kOptions; ++option)
 	{
-		sprintf_s(object, 0x32, "TRACK_VOTE\\VOTE_NUMBER_%d", option + 1);
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\VOTE_NUMBER_%d", option + 1);
 		sprintf_s(m_countTexts[option]->m_pBuffer, 5, "%d", Network_GetVote(option));
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), m_countTexts[option]);
 		unsigned int icons = 0;
@@ -168,7 +167,7 @@ void cLobbyVote::UpdateVotes()
 				continue;
 			}
 			++icons;
-			sprintf_s(object, 0x32, "TRACK_VOTE\\OPTION_%d_ICON_%d", option + 1, icons);
+			sprintf_s(object, sizeof(object), "TRACK_VOTE\\OPTION_%d_ICON_%d", option + 1, icons);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(object), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
 			ToolSceneManager()->ShowObject(Hash(object), true);
 			CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(Hash(object));
@@ -205,7 +204,7 @@ void cLobbyVote::UpdateVotes()
 		while (icons < kMaxPlayers)
 		{
 			++icons;
-			sprintf_s(object, 0x32, "TRACK_VOTE\\OPTION_%d_ICON_%d", option + 1, icons);
+			sprintf_s(object, sizeof(object), "TRACK_VOTE\\OPTION_%d_ICON_%d", option + 1, icons);
 			ToolSceneManager()->HideObject(Hash(object), true);
 		}
 	}
@@ -273,17 +272,12 @@ void cLobbyVote::OverrideInfo()
 				break;
 			}
 		}
-		sprintf_s(object, 0x32, "TRACK_VOTE\\%d_TRACK_TITLE", option + 1);
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\%d_TRACK_TITLE", option + 1);
 		const TrackInfo* const track = GameDatabase::GetTrack(event->m_track);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int table = Hash("BUTTON_BAR");
-			const unsigned int name = Hash(track->m_pSumoToolRefString);
-			scenes->ChangeTextObjectString(Hash(object), name, table);
-		}
-		sprintf_s(object, 0x32, "TRACK_VOTE\\%d_EVENT_TITLE", option + 1);
+		ToolSceneManager()->ChangeTextObjectString(Hash(object), Hash(track->m_pSumoToolRefString), Hash("BUTTON_BAR"));
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\%d_EVENT_TITLE", option + 1);
 		ToolSceneManager()->ChangeTextObjectString(Hash(object), playlists[mode]);
-		sprintf_s(object, 0x32, "TRACK_VOTE\\%d_ICON", option + 1);
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\%d_ICON", option + 1);
 		ToolSceneManager()->SetNewTexture(Hash(object), icons[mode]);
 	}
 	UpdateVotes();
@@ -310,22 +304,22 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 	const unsigned int members = PartyManager::CountMemberNum();
 	for (unsigned int i = 1; i < 6; ++i)
 	{
-		sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P1_%d_POS", i);
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P1_%d_POS", i);
 		ToolSceneManager()->HideObject(Hash(object), true);
 	}
 	for (unsigned int i = 1; i < 3; ++i)
 	{
-		sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P2_%d_POS", i);
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P2_%d_POS", i);
 		ToolSceneManager()->HideObject(Hash(object), true);
 	}
 	for (unsigned int i = 3; i < 6; ++i)
 	{
-		sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P%d_POS", i);
+		sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P%d_POS", i);
 		ToolSceneManager()->HideObject(Hash(object), true);
 	}
 
 	// for every pad, the pads of the other players highlighting the same option
-	::std::vector<unsigned int> sharing[kMaxPlayers];
+	std::vector<unsigned int> sharing[kMaxPlayers];
 	for (unsigned int a = 0; a < members; ++a)
 	{
 		for (unsigned int b = 0; b < members; ++b)
@@ -351,17 +345,17 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 	for (unsigned int member = 0; member < members; ++member)
 	{
 		const unsigned int pad = PartyManager::GetPadIndexByCount(member);
-		const ::std::vector<unsigned int>& others = sharing[pad];
+		const std::vector<unsigned int>& others = sharing[pad];
 		CurrentKeyFrameState* state;
 		char* const position = m_positionNames[pad];
 		char* const highlighter = m_highlighterNames[pad];
 		if (others.size() == 0)
 		{
-			sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P1_%d_POS", pad + 1);
+			sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P1_%d_POS", pad + 1);
 			sprintf_s(position, sizeof(m_positionNames[0]), "%s", object);
 			sprintf_s(highlighter, sizeof(m_positionNames[0]), "TRACK_VOTE\\HILITE_P1_%d", pad + 1);
 			ToolSceneManager()->ShowObject(Hash(object), true);
-			sprintf_s(colour, 100, "TRACK_VOTE\\HILITE_1P_%d", pad + 1);
+			sprintf_s(colour, sizeof(colour), "TRACK_VOTE\\HILITE_1P_%d", pad + 1);
 			ToolSceneManager()->SetOverrideType(Hash(colour), OverrideType_Colour);
 			state = ToolSceneManager()->GetObjectState(Hash(colour));
 			state->m_red = red[pad];
@@ -369,7 +363,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 			state->m_blue = blue[pad];
 			if (animate)
 			{
-				sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+				sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(position), Hash(key), Hash(key), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(highlighter), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			}
@@ -378,7 +372,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 		{
 			if (!shown2First)
 			{
-				sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P2_1_POS");
+				sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P2_1_POS");
 				sprintf_s(position, sizeof(m_positionNames[0]), "%s", object);
 				sprintf_s(highlighter, sizeof(m_positionNames[0]), "TRACK_VOTE\\\\HILITE_P2_1");
 				ToolSceneManager()->ShowObject(Hash(object), true);
@@ -394,7 +388,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 				state->m_blue = blue[others[0]];
 				if (animate)
 				{
-					sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+					sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(position), Hash(key), Hash(key), PLAYBACK_LINEAR, false);
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(highlighter), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				}
@@ -403,7 +397,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 			}
 			else if (!shown2Second && m_uiSelectedPos[pad] != firstPairOption)
 			{
-				sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P2_2_POS");
+				sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P2_2_POS");
 				sprintf_s(position, sizeof(m_positionNames[0]), "%s", object);
 				sprintf_s(highlighter, sizeof(m_positionNames[0]), "TRACK_VOTE\\\\HILITE_P2_2");
 				ToolSceneManager()->ShowObject(Hash(object), true);
@@ -419,7 +413,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 				state->m_blue = blue[others[0]];
 				if (animate)
 				{
-					sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+					sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(position), Hash(key), Hash(key), PLAYBACK_LINEAR, false);
 					ToolSceneManager()->PlayObjectAnimByHash(Hash(highlighter), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				}
@@ -428,7 +422,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 		}
 		if (others.size() == 2 && !shown3)
 		{
-			sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P3_POS");
+			sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P3_POS");
 			sprintf_s(position, sizeof(m_positionNames[0]), "%s", object);
 			sprintf_s(highlighter, sizeof(m_positionNames[0]), "TRACK_VOTE\\HILITE_P3");
 			ToolSceneManager()->ShowObject(Hash(object), true);
@@ -450,7 +444,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 			shown3 = true;
 			if (animate)
 			{
-				sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+				sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(position), Hash(key), Hash(key), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(highlighter), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			}
@@ -459,7 +453,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 		// original does)
 		if (sharing[member].size() == 3 && !shown4)
 		{
-			sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P4_POS");
+			sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P4_POS");
 			sprintf_s(position, sizeof(m_positionNames[0]), "%s", object);
 			sprintf_s(highlighter, sizeof(m_positionNames[0]), "TRACK_VOTE\\HILITE_P4");
 			ToolSceneManager()->ShowObject(Hash(object), true);
@@ -486,14 +480,14 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 			shown4 = true;
 			if (animate)
 			{
-				sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+				sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(position), Hash(key), Hash(key), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(highlighter), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			}
 		}
 		if (sharing[member].size() == 4 && !shown5)
 		{
-			sprintf_s(object, 100, "TRACK_VOTE\\HILITE_P5_POS");
+			sprintf_s(object, sizeof(object), "TRACK_VOTE\\HILITE_P5_POS");
 			sprintf_s(position, sizeof(m_positionNames[0]), "%s", object);
 			sprintf_s(highlighter, sizeof(m_positionNames[0]), "TRACK_VOTE\\HILITE_P5");
 			ToolSceneManager()->ShowObject(Hash(object), true);
@@ -525,7 +519,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 			shown5 = true;
 			if (animate)
 			{
-				sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+				sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(position), Hash(key), Hash(key), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(highlighter), Hash("SELECT_RIGHT_END"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			}
@@ -533,7 +527,7 @@ void cLobbyVote::SortOutHighlighters(bool animate)
 	}
 }
 
-// moves a pad's highlight (8 left, 0x10 right, both wrapping; 0 just shows it)
+// moves a pad's highlight one option left or right, wrapping round; direction 0 just shows it
 void cLobbyVote::Navigate(unsigned int direction, unsigned int pad)
 {
 	char key[50];
@@ -544,17 +538,17 @@ void cLobbyVote::Navigate(unsigned int direction, unsigned int pad)
 		unsigned int highlighted = m_uiSelectedPos[pad];
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			highlighted = highlighted == 0 ? 2 : highlighted - 1;
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			highlighted = highlighted == 2 ? 0 : highlighted + 1;
 			break;
 		}
 		m_uiSelectedPos[pad] = highlighted;
 	}
 	SortOutHighlighters(true);
-	sprintf_s(key, 0x32, "POS_%d", m_uiSelectedPos[pad] + 1);
+	sprintf_s(key, sizeof(key), "POS_%d", m_uiSelectedPos[pad] + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash(m_positionNames[pad]), Hash(key), Hash(key), PLAYBACK_LINEAR, false);
 	if (direction == 0)
 	{
@@ -564,10 +558,10 @@ void cLobbyVote::Navigate(unsigned int direction, unsigned int pad)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(m_highlighterNames[pad]), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(m_highlighterNames[pad]), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
@@ -575,8 +569,8 @@ void cLobbyVote::Navigate(unsigned int direction, unsigned int pad)
 	}
 	for (unsigned int i = 0; i < kOptions; ++i)
 	{
-		sprintf_s(option, 0x32, "TRACK_VOTE\\OPTION%d", i + 1);
-		sprintf_s(flare, 0x32, "TRACK_VOTE\\FLARE_%d", i + 1);
+		sprintf_s(option, 50, "TRACK_VOTE\\OPTION%d", i + 1);
+		sprintf_s(flare, sizeof(flare), "TRACK_VOTE\\FLARE_%d", i + 1);
 		if (i != m_uiSelectedPos[pad])
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(option), Hash("NO_HILITE"), Hash("NO_HILITE"), PLAYBACK_LINEAR, true);
@@ -585,11 +579,11 @@ void cLobbyVote::Navigate(unsigned int direction, unsigned int pad)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(option), Hash("SELECT_LEFT_END"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 		}
-		else if (direction == ::cFrontEndManager::Button_Left)
+		else if (direction == cFrontEndManager::Button_Left)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(option), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 		}
-		else if (direction == ::cFrontEndManager::Button_Right)
+		else if (direction == cFrontEndManager::Button_Right)
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(option), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 		}
@@ -662,9 +656,12 @@ void cLobbyVote::PreUpdate()
 		}
 		OverrideInfo();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TRACK_VOTE\\SPEC_1"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TRACK_VOTE\\SPEC_2"), 1, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TRACK_VOTE\\SPEC_3"), 2, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TRACK_VOTE\\SPEC_1"), 0, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TRACK_VOTE\\SPEC_2"), 1, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("TRACK_VOTE\\SPEC_3"), 2, ::cTouchMenuArea::AreaType_Touch,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -675,7 +672,9 @@ void cLobbyVote::PreUpdate()
 		Setup3dScene();
 		m_preUpdateStep = kPreStep_Opening;
 	}
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TRACK_VOTE\\MAINGROUP")))
 		{
@@ -689,8 +688,8 @@ void cLobbyVote::PreUpdate()
 
 void cLobbyVote::Update()
 {
-	const int flow = cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(m_voting != 0 ? ::cFrontEndManager::kNetMode_Voting : ::cFrontEndManager::kNetMode_Vote, true);
-	if (m_voting == 0 && flow != ::cFrontEndManager::kNetFlow_Lost)
+	const int flow = cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(m_voting != 0 ? cFrontEndManager::kNetMode_Voting : cFrontEndManager::kNetMode_Vote, true);
+	if (m_voting == 0 && flow != cFrontEndManager::kNetFlow_Lost)
 	{
 		// the host starts the vote once everyone is in
 		if (Network_IsLobbyReady())
@@ -705,10 +704,10 @@ void cLobbyVote::Update()
 			}
 		}
 	}
-	else if (flow != ::cFrontEndManager::kNetFlow_Continue)
+	else if (flow != cFrontEndManager::kNetFlow_Continue)
 	{
 		// the vote is over (or the network failed): the winning event is played
-		if (!m_networkFailed && flow == ::cFrontEndManager::kNetFlow_Lost)
+		if (!m_networkFailed && flow == cFrontEndManager::kNetFlow_Lost)
 		{
 			m_networkFailed = 1;
 		}
@@ -731,7 +730,7 @@ void cLobbyVote::Update()
 			list = 2;
 			break;
 		}
-		const ::std::vector<PPEventInfo* > events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(list);
+		const std::vector<PPEventInfo*> events = FeGameDatabaseHelpers::GetAllMatchMakingEvents(list);
 		const PPEventInfo* const event = events[option];
 		const TrackInfo* const track = GameDatabase::GetTrack(event->m_track);
 		if (track != 0)
@@ -739,7 +738,7 @@ void cLobbyVote::Update()
 			const unsigned int shout = !event->m_mirrored ? track->m_announcerNameHash : track->m_announcerNameMirrorHash;
 			Announcer::PlayAnnouncerShout(shout, 0, 0, 2000);
 		}
-		if (m_updateStep == ::cFrontEndScene::kStep_PopUp)
+		if (m_updateStep == cFrontEndScene::kStep_PopUp)
 		{
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostCloseRequest(Hash("kMATCHMAKINGPOPUPQUIT"));
 		}
@@ -761,7 +760,7 @@ void cLobbyVote::Update()
 		{
 			const unsigned int pad = PartyManager::GetPadIndexByCount(member);
 			const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(pad);
-			if (buttons & ::cFrontEndManager::Button_Accept)
+			if (buttons & cFrontEndManager::Button_Accept)
 			{
 				if (static_cast<int>(m_uiSelectedPos[pad]) != m_votes[pad])
 				{
@@ -773,28 +772,28 @@ void cLobbyVote::Update()
 					PlaySound(kSound_Select, OutputRouting_Main);
 				}
 			}
-			else if (buttons & ::cFrontEndManager::Button_Right)
+			else if (buttons & cFrontEndManager::Button_Right)
 			{
-				Navigate(::cFrontEndManager::Button_Right, pad);
+				Navigate(cFrontEndManager::Button_Right, pad);
 			}
-			else if (buttons & ::cFrontEndManager::Button_Left)
+			else if (buttons & cFrontEndManager::Button_Left)
 			{
-				Navigate(::cFrontEndManager::Button_Left, pad);
+				Navigate(cFrontEndManager::Button_Left, pad);
 			}
-			else if (buttons & ::cFrontEndManager::Button_Cancel)
+			else if (buttons & cFrontEndManager::Button_Cancel)
 			{
 				if (pad == cFrontEndManager::m_MasterPlayerDevice)
 				{
 					PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kMATCHMAKINGPOPUPQUIT"), cLobbyVote_NotOnlineCallback, this, -1, 0, 0, -1, 0);
-					m_updateStep = ::cFrontEndScene::kStep_PopUp;
+					m_updateStep = cFrontEndScene::kStep_PopUp;
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Y) && pad == cFrontEndManager::m_MasterPlayerDevice)
+			else if ((buttons & cFrontEndManager::Button_Y) && pad == cFrontEndManager::m_MasterPlayerDevice)
 			{
 				PlaySound(kSound_Select, OutputRouting_Main);
-				::cLicence::SetLicenceType(false, 0);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cLicence::SetLicenceType(false, 0);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 		}
 	}

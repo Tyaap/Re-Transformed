@@ -7,7 +7,7 @@
 
 namespace
 {
-	const unsigned int kWindowSize = 0x4000;
+	const unsigned int kWindowSize = 16384;
 }
 
 // zlib's allocation hooks: the decompressor's allocator at its alignment
@@ -29,23 +29,22 @@ SlDecompressor_Deflate::SlDecompressor_Deflate()
 
 // Ending an inflate: cut short (0x16) or not finished (state 2) with the whole limit out (0x14)
 // fail; a running inflate is ended (0x15 when that fails first).
-
 int SlDecompressor_Deflate::End(bool cutShort)
 {
 	int result = 0;
 	if (cutShort)
 	{
-		result = 0x16;
+		result = 22;
 	}
 	else if (m_state != kState_Done || m_written != m_limit)
 	{
-		result = 0x14;
+		result = 20;
 	}
 	if (m_state != kState_Idle)
 	{
 		if (inflateEnd(&m_stream) != Z_OK && result == 0)
 		{
-			result = 0x15;
+			result = 21;
 		}
 		m_state = kState_Idle;
 	}
@@ -95,7 +94,7 @@ int SlDecompressor_Deflate::Begin()
 		if (m_pWindow == 0)
 		{
 			m_state = kState_Failed;
-			return 0xE9;
+			return 233;
 		}
 	}
 	const int error = inflateInit(&m_stream);
@@ -113,7 +112,7 @@ int SlDecompressor_Deflate::Begin()
 	if (error != Z_OK)
 	{
 		m_state = kState_Failed;
-		return 0xB;
+		return 11;
 	}
 	m_written = 0;
 	m_state = kState_Running;
@@ -125,7 +124,7 @@ int SlDecompressor_Deflate::ProcessInput(const unsigned char* input, unsigned in
 	if (m_state != kState_Running)
 	{
 		m_state = kState_Failed;
-		return 0xC;
+		return 12;
 	}
 	m_stream.next_in = const_cast<Bytef*>(input);
 	m_stream.avail_in = size;
@@ -156,19 +155,19 @@ int SlDecompressor_Deflate::ProcessInput(const unsigned char* input, unsigned in
 						if (m_singlePiece != 0)
 						{
 							m_state = kState_Failed;
-							return 0xE6;
+							return 230;
 						}
 						if (m_pFlush == 0)
 						{
 							m_state = kState_Failed;
-							return 0xF;
+							return 15;
 						}
 						m_written += m_fill;
 						const int error = m_pFlush(m_pContext, this, m_bufferSize, m_limit <= m_written);
 						if (m_bufferSize == 0)
 						{
 							m_state = kState_Failed;
-							return error == 0 ? 0xE7 : error;
+							return error == 0 ? 231 : error;
 						}
 						if (error != 0)
 						{
@@ -210,7 +209,7 @@ int SlDecompressor_Deflate::ProcessInput(const unsigned char* input, unsigned in
 						if (m_pFlush == 0)
 						{
 							m_state = kState_Failed;
-							return 0xF;
+							return 15;
 						}
 						m_written += produced;
 						const int error = m_pFlush(m_pContext, this, produced, m_limit <= m_written);
@@ -230,7 +229,7 @@ int SlDecompressor_Deflate::ProcessInput(const unsigned char* input, unsigned in
 						if (m_limit <= m_written)
 						{
 							m_state = kState_Failed;
-							return 0x10;
+							return 16;
 						}
 						m_written += produced;
 						if (m_pFlush != 0)
@@ -258,7 +257,7 @@ int SlDecompressor_Deflate::ProcessInput(const unsigned char* input, unsigned in
 		}
 		if (status != Z_OK)
 		{
-			return 0x13;
+			return 19;
 		}
 		if (m_stream.avail_in == 0)
 		{
@@ -268,7 +267,7 @@ int SlDecompressor_Deflate::ProcessInput(const unsigned char* input, unsigned in
 			}
 			if (++idleRounds >= 3)
 			{
-				return 0x12;
+				return 18;
 			}
 		}
 	}

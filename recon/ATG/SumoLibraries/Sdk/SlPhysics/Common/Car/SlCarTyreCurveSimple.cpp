@@ -1,8 +1,7 @@
 // The simple curve: the tyre setup's slip ratio and slip angle curves (of the slips' sizes, signed
 // like them) times the load, and the same at the peak slips; no aligning torque.
 #include "CarTyreFriction.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-
+#include "SlCarSetup.h"
 #include <math.h>
 
 CarTyreCurveSimple::~CarTyreCurveSimple()

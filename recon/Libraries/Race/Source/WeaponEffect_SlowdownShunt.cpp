@@ -1,13 +1,13 @@
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "WeaponEffect_SlowdownShunt.h"
 #include "WeaponEffect_SpinOut.h"
 #include "WeaponEffect_UFO.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 void WeaponEffect_SlowdownShunt::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_SlowdownShunt;
+	m_statusMask = status_SlowdownShunt;
 }
 
 WeaponEffect_SlowdownShunt::WeaponEffect_SlowdownShunt()
@@ -21,8 +21,7 @@ WeaponEffect_SlowdownShunt::~WeaponEffect_SlowdownShunt()
 {
 }
 
-// The update is shared with other effects (a base update, then the flag is set when the effect has been enabled). It is
-// the same body as WeaponEffect_UFO::UpdateEffect.
+// Runs the base update, then records that the effect has been enabled.
 void WeaponEffect_SlowdownShunt::UpdateEffect(float deltaTime)
 {
 	WeaponEffect_Base::UpdateEffect(deltaTime);

@@ -1,10 +1,6 @@
 #pragma once
-// Hand-written. The flag word of the cube map renderer definitions (of SeDefinitionCubeMapRendererNode and
-// SeDefinitionDynamicCubeMapRendererNode).
-// Known from the PC binary: the attribute table edits the low byte as "CubeMapFormat" (an SlTexture format), bit 8
-// "ContinuousUpdate", bit 9 "ForceWorldAligned", bits 10..11 "CycleType" (6x1, 3x2, 2x3, 1x6 renders) and bit 12
-// "ForwardRender"; the render tasks read the same bits.
-// Guessed: the type and member names.
+// The flag word of the cube map renderer definitions (of SeDefinitionCubeMapRendererNode and
+// SeDefinitionDynamicCubeMapRendererNode). Guessed: the type and member names.
 struct SeCubeMapRendererFlags
 {
 	unsigned int m_format : 8;              // texture format (SlTextureCreationParams::m_format)

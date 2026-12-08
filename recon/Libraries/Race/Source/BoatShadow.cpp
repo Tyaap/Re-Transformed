@@ -2,9 +2,9 @@
 // thread: the game side only queues the tasks. Update samples the water under the four corners
 // of the quad; the shadow fades with the depth of the water there, and the render thread gets
 // the corners and the sphere around them.
-#include "Libraries/Race/Source/BoatShadow.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "BoatShadow.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "Racer.h"
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/PcDx9/SlIndexStream_Platform.h"
 #include "SlModel/Common/SlModelLibrary.h"
@@ -18,24 +18,22 @@
 #include "SlRender/PcDx9/SlVertexDeclaration_Platform.h"
 #include "SlRender/PcDx9/SlVertexStream_Platform.h"
 #include "Libraries/Water/PcDx9/WaterRenderHelper_Platform.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlModel/Common/SlModel.h"
 #include "SlRender/Common/SlRenderAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
+#include "SlRender/Common/SlRenderCommand.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlSceneManager/Common/SlSceneSortList.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
-#include <new>
-#include <stdio.h>
-#include <string.h>
-
+#include "SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlVertexElement.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SlRender/Common/SlMaterial2.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
 
 namespace
 {
@@ -45,17 +43,17 @@ namespace
 	// one vertex of the quad
 	struct BoatShadowVertex
 	{
-		float m_x, m_y, m_z, m_w;   // 0x18-byte vertex: the position is four plain floats (copied by fld / fstp)
+		float m_x, m_y, m_z, m_w;   // the position is four plain floats
 		float m_u;
 		float m_v;
 	};
 }
 
 // The resources every shadow shares.
-int g_BoatShadow_StaticDataCount;                                           // 0x00C54F10
-SlResPtr<SlVertexDeclaration> BoatShadowRenderable::sm_pVertexDeclaration;          // 0x00C54F54
-SlResPtr<SlIndexStream> BoatShadowRenderable::sm_pIndexStream;                      // 0x00C54F58
-SlResPtr<SlMaterial2> g_BoatShadow_SharedMaterial;                     // 0x00C54F5C
+int g_BoatShadow_StaticDataCount;  // 0x00C54F10
+SlResPtr<SlVertexDeclaration> BoatShadowRenderable::sm_pVertexDeclaration;  // 0x00C54F54
+SlResPtr<SlIndexStream> BoatShadowRenderable::sm_pIndexStream;  // 0x00C54F58
+SlResPtr<SlMaterial2> g_BoatShadow_SharedMaterial;  // 0x00C54F5C
 
 void BoatShadowRenderable::UpdateVertices(SlRenderContext& context, const SlSimdMath::SlVector4* corners)
 {
@@ -64,7 +62,7 @@ void BoatShadowRenderable::UpdateVertices(SlRenderContext& context, const SlSimd
 	SlVertexStreamLockResult lock;
 	lock.stride = stream->m_stride;
 	lock.data = 0;
-	stream->m_platform.Lock(context, 0, 0x60, &lock);
+	stream->m_platform.Lock(context, 0, 96, &lock);
 	BoatShadowVertex* const vertices = static_cast<BoatShadowVertex*>(lock.data);
 	if (vertices != 0)
 	{
@@ -109,8 +107,7 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	SlRenderStateManager::PushState(context, *state, 1);
 	m_material->Set(context, 0, 0);
 	BoatShadowRenderable::sm_pVertexDeclaration->m_platform.Set(context);
-	const int buffer = m_buffer;
-	m_streams[buffer]->m_platform.Set(context, 0, BoatShadowRenderable::sm_pVertexDeclaration, 0);
+	m_streams[m_buffer]->m_platform.Set(context, 0, BoatShadowRenderable::sm_pVertexDeclaration, 0);
 	BoatShadowRenderable::sm_pIndexStream->m_platform.Set(context);
 	WaterRenderHelper_Platform::RenderTriangleList(context, BoatShadowRenderable::sm_pIndexStream->m_indexCount, BoatShadowRenderable::sm_pIndexStream.Get());
 	m_material->Unset(context);
@@ -162,7 +159,7 @@ void WaterSceneObject<T>::GatherRenderables(SlRenderContext&, unsigned int layer
 	}
 	SlSceneSortEntry* const entry = list->Add();
 	entry->m_depthKey = static_cast<float>(pass == 0 ? 1000010.0 : 999990.0);
-	entry->m_key[1] = m_layer + 0x80;
+	entry->m_key[1] = m_layer + 128;
 	entry->m_pEntity = this;
 	entry->m_data = 0;
 }
@@ -170,7 +167,7 @@ void WaterSceneObject<T>::GatherRenderables(SlRenderContext&, unsigned int layer
 template <class T>
 SlSceneRef<WaterSceneObject<T> > WaterSceneObject<T>::Create()
 {
-	return SlSceneRef<WaterSceneObject<T> >(new (g_SlSceneAllocator.m_pAllocLow(0xE0, 0x10)) WaterSceneObject<T>());
+	return SlSceneRef<WaterSceneObject<T> >(new (g_SlSceneAllocator.m_pAllocLow(224, 16)) WaterSceneObject<T>());
 }
 
 template <class T>
@@ -351,7 +348,7 @@ void BoatShadowRenderable::OnCreateStaticData(SlRenderContext& context, void*)
 		SlIndexStreamLockResult lock;
 		lock.indexSize = BoatShadowRenderable::sm_pIndexStream->m_indexSize;
 		lock.data = 0;
-		BoatShadowRenderable::sm_pIndexStream->m_platform.Lock(context, 0, 0xC, &lock);
+		BoatShadowRenderable::sm_pIndexStream->m_platform.Lock(context, 0, 12, &lock);
 		unsigned short* const indices = static_cast<unsigned short*>(lock.data);
 		indices[0] = 0;
 		indices[1] = 1;
@@ -366,7 +363,7 @@ void BoatShadowRenderable::OnCreateStaticData(SlRenderContext& context, void*)
 
 SlResPtr<BoatShadowRenderable> BoatShadowRenderable::Allocate()
 {
-	return SlResPtr<BoatShadowRenderable>(new (g_SlRenderAllocator.Alloc(0x50, 0x10)) BoatShadowRenderable());
+	return SlResPtr<BoatShadowRenderable>(new (g_SlRenderAllocator.Alloc(sizeof(BoatShadowRenderable), 16)) BoatShadowRenderable());
 }
 
 BoatShadow::~BoatShadow()
@@ -439,7 +436,7 @@ void BoatShadowRenderable::Create(SlRenderContext& context, const SlResPtr<SlMod
 		{
 			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 0xFF);
 			SlDebugPrintf(SlDebugLevel_Error, "BoatShadowRenderable::Create - Failed to find shadow texture in:\n");
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 0x100);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 256);
 			SlDebugPrintf(SlDebugLevel_Error, "\t%s", model->m_pName);
 		}
 	}
@@ -463,14 +460,14 @@ void BoatShadow::OnCreate(SlRenderContext& context, void* payload)
 {
 	using SlSimdMath::SlVec;
 	const char* const name = static_cast<const char*>(payload);
-	char path[0x400];
-	sprintf_s(path, 0x400, "assets/default/characters/%s/scenes/%s_boat_shadow.mb:se_entity_%s_boat_shadow.model", name, name, name);
+	char path[1024];
+	sprintf_s(path, sizeof(path), "assets/default/characters/%s/scenes/%s_boat_shadow.mb:se_entity_%s_boat_shadow.model", name, name, name);
 	const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(FnvHashString(path), 0x31912CA, 1);
 	if (model.Get() == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 0x1F6);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 502);
 		SlDebugPrintf(SlDebugLevel_Error, "BoatShadow::OnCreate - Failed to find shadow model:\n");
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 0x1F7);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 503);
 		SlDebugPrintf(SlDebugLevel_Error, "\t%s", path);
 		const SlVec first = SlSimdMath::SlVec(g_SlVector4_ZAxis) - SlSimdMath::SlVec(g_SlVector4_XAxis);
 		const SlVec second = SlSimdMath::SlVec(g_SlVector4_ZAxis) + SlSimdMath::SlVec(g_SlVector4_XAxis);

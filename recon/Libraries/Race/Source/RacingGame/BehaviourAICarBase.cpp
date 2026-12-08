@@ -1,18 +1,15 @@
 #include "BehaviourAICarBase.h"
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <float.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <float.h>
 
 class Message;
 
-// Identifiers that are not from the matched symbols (the k*
-// constants, local names) are descriptive guesses. The racer's car physics is
-// the body of its car model (Racer::m_models[0]).
+// The racer's car physics is the body of its car model (Racer::m_models[0]).
 
 namespace
 {
@@ -43,11 +40,9 @@ void BehaviourAICarBase::UpdateSpeed()
 	m_throttle = 1.0f;
 }
 
-// 0x00838480: forwards to BehaviourAIBase::OnMsg (0x0088D940); the boat and plane bases' are the
-// same code
 void BehaviourAICarBase::OnMsg(Message* message)
 {
-	this->::BehaviourAIBase::OnMsg(message);
+	BehaviourAIBase::OnMsg(message);
 }
 
 BehaviourAICarBase::BehaviourAICarBase()
@@ -57,8 +52,6 @@ BehaviourAICarBase::BehaviourAICarBase()
 
 BehaviourAICarBase::~BehaviourAICarBase()
 {
-	// Inside a destructor this binds statically; nothing between BehaviourBase and this class
-	// overrides Reset, so BehaviourBase::Reset is called directly.
 	Reset();
 }
 
@@ -69,11 +62,11 @@ void BehaviourAICarBase::OnEnter()
 	m_throttle = 1.0f;
 	m_brake = 0.0f;
 	m_speedLimit = kLargestFloat;
-	m_pCarControls = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls;
+	m_pCarControls = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls;
 
 	SlSimdMath::SlVec::Zero().Store(m_targetPoint);
 
-	static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_playerControlled = 0;
+	static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_playerControlled = 0;
 
 	m_steeringAngle = 0.0f;
 	m_steering = 0.0f;
@@ -84,7 +77,7 @@ void BehaviourAICarBase::OnExit()
 	Racer* const racer = m_pRacer;
 	if (racer != 0)
 	{
-		CarPhysics* const car = static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody);
+		CarPhysics* const car = static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody);
 		if (car != 0)
 		{
 			CarArcadeDrift* const drift = car->m_pArcadeDrift;
@@ -125,7 +118,7 @@ void BehaviourAICarBase::UpdateControls()
 void BehaviourAICarBase::UpdateSteering()
 {
 	using namespace SlSimdMath;
-	const CarPhysics* const body = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+	const CarPhysics* const body = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	float steering = 0.0f;
 	const SlVec up(body->m_worldTransform.row[1]);
 	const SlVec toTarget = SlVec(m_targetPoint) - SlVec(body->m_worldTransform.row[3]);
@@ -153,5 +146,5 @@ void BehaviourAICarBase::UpdateSteeringTarget()
 // 0x0083A100 folded on PC with BehaviourAIBoatBase::OnUpdate
 void BehaviourAICarBase::OnUpdate()
 {
-	this->::BehaviourBase::OnUpdate();
+	BehaviourBase::OnUpdate();
 }

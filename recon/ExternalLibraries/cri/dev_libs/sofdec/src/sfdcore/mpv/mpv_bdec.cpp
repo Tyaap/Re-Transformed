@@ -1,14 +1,12 @@
 // CRI MPV: the block decoder.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 #include <string.h>
 
 extern "C"
 {
-	void DCT_FsriInitScanTbl(const signed char* coefficients, unsigned char* positions);   // 0x009109D0
-	extern const unsigned int g_mpvbdec_CodeMasks[8] = { 0x7FFFFFFFu, 0x1FFF3FFFu, 0x7FF0FFFu, 0x1FF03FFu, 0x7F00FFu, 0x1F003Fu, 0x7000Fu, 0x10003u };                       // 0x00A5E968
+	void DCT_FsriInitScanTbl(const signed char* coefficients, unsigned char* positions);  // 0x009109D0
+	extern const unsigned int g_mpvbdec_CodeMasks[8] = { 0x7FFFFFFFu, 0x1FFF3FFFu, 0x7FF0FFFu, 0x1FF03FFu, 0x7F00FFu, 0x1F003Fu, 0x7000Fu, 0x10003u };  // 0x00A5E968
 	// The scan orders the block decoder uses: each table is one of the two standard orders passed through the
 	// block position map, and its companion the inverse.
 	extern const signed char g_mpvbdec_ZigzagScan[0x40] = {
@@ -20,7 +18,7 @@ extern "C"
 		29, 22, 15, 23, 30, 37, 44, 51,
 		58, 59, 52, 45, 38, 31, 39, 46,
 		53, 60, 61, 54, 47, 55, 62, 63
-	};                    // 0x00A5E988
+	};  // 0x00A5E988
 	extern const signed char g_mpvbdec_AlternateScan[0x40] = {
 		8, 16, 19, 22, 26, 27, 29, 34,
 		16, 16, 22, 24, 27, 29, 34, 37,
@@ -30,18 +28,18 @@ extern "C"
 		26, 27, 29, 32, 35, 40, 48, 58,
 		26, 27, 29, 34, 38, 46, 56, 69,
 		27, 29, 35, 38, 46, 56, 69, 83
-	};                 // 0x00A5E9C8
+	};  // 0x00A5E9C8
 	extern const unsigned char g_mpvbdec_CodeLengths[0x20] =
 	{
 		5, 4, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1,
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	};    // 0x00A5EA08
-	extern const unsigned char* g_mpvhdec_ZigzagTables[];                   // 0x00EECD90
-	extern const unsigned char* g_mpvhdec_IntraMatrices[];                  // 0x00EECDA0
+	};  // 0x00A5EA08
+	extern const unsigned char* g_mpvhdec_ZigzagTables[];  // 0x00EECD90
+	extern const unsigned char* g_mpvhdec_IntraMatrices[];  // 0x00EECDA0
 
-	const MpvBlockDecodeFn* g_mpvbdec_Tables[3];                                // 0x00EECD80
-	unsigned char g_mpvbdec_InverseZigzag[0x40];                     // 0x00DFD318
-	unsigned char g_mpvbdec_InverseAlternate[0x40];                  // 0x00DFD358
+	const MpvBlockDecodeFn* g_mpvbdec_Tables[3];  // 0x00EECD80
+	unsigned char g_mpvbdec_InverseZigzag[0x40];  // 0x00DFD318
+	unsigned char g_mpvbdec_InverseAlternate[0x40];  // 0x00DFD358
 
 	// the block decoder's tables for the picture's coding
 	void MPVBDEC_StartFrame(MpvDecoder* dec)
@@ -90,7 +88,7 @@ extern "C"
 	// table from before its first code: the index keeps the code's leading bits)
 	void mpvbdec_SetupIxa(MpvSharedWork* shared)
 	{
-		UTY_MemcpyDword(shared->m_dcCodeMasks, g_mpvbdec_CodeMasks, 8);
+		UTY_MemcpyDword(shared->m_dcCodeMasks, g_mpvbdec_CodeMasks, sizeof(g_mpvbdec_CodeMasks) / sizeof(unsigned int));
 		memcpy(shared->m_codeLengths, g_mpvbdec_CodeLengths, sizeof(g_mpvbdec_CodeLengths));
 		shared->m_vlcSteps[0].m_table = g_mpvvlc_Pointers.codes11 - 8;
 		shared->m_vlcSteps[0].m_shift = 0x15;

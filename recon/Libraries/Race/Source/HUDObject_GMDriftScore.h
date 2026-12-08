@@ -2,22 +2,23 @@
 #include "CSizedStringGen.h"
 #include "HUDObject.h"
 
-namespace HUD {
+namespace HUD
+{
 class HUDObject_GMDriftScore : public HUD::HUDObject
 {
 public:
-    virtual ~HUDObject_GMDriftScore(); // 0x00717620
-    virtual void Reset() override; // 0x007174A0
-    virtual void Update(float) override; // 0x007176E0
-    virtual void StartTransition(unsigned int) {} // 0x0068CB30
+	virtual ~HUDObject_GMDriftScore(); // 0x00717620
+	virtual void Reset() override; // 0x007174A0
+	virtual void Update(float) override; // 0x007176E0
+	virtual void StartTransition(unsigned int) {} // 0x0068CB30
 
-    void SetScore(float, int);  // 0x007174D0
-    void SetTimer(float, float);  // 0x00717510
-    HUDObject_GMDriftScore(unsigned int);  // 0x00717530
+	void SetScore(float, int);  // 0x007174D0
+	void SetTimer(float, float);  // 0x00717510
+	HUDObject_GMDriftScore(unsigned int);  // 0x00717530
 
-    float m_score; // +0x2C
-    unsigned int m_scoreId; // +0x30
-    float m_fadeTime; // +0x34
-    CSizedStringGen m_text; // +0x38
+	float m_score; // +0x2C
+	unsigned int m_scoreId; // +0x30
+	float m_fadeTime; // +0x34
+	CSizedStringGen m_text; // +0x38
 };
 }

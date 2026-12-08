@@ -1,20 +1,16 @@
-// The fill behaviour of a water body: the physics flow velocity (x, z), the fill level and its target,
-// the fill slope, fill rate and delay, drain rate and delay, the full level offset, the time, the flags
-// (1 always filled, 2 use the flow speed) and the version. Fill aims at the full level (drain rate *
-// drain delay + offset), Empty (unless always filled) at the empty level (minus fill rate * fill delay);
-// when asked to, both jump there at once. TimeStep moves the level towards the target by the fill rate
-// (rising) or the drain rate (falling). These members are written as ordinary members, RegisterAttributes
-// among them. The attribute table writes the float range of the attributes it adds directly. Members are
-// read raw.
+// The fill behaviour of a water body: the physics flow velocity (x, z), the fill level and its target, the fill slope,
+// fill rate and delay, drain rate and delay, the full level offset, the time, the flags (1 always filled, 2 use the
+// flow speed) and the version. Fill aims at the full level (drain rate * drain delay + offset), Empty (unless always
+// filled) at the empty level (minus fill rate * fill delay); when asked to, both jump there at once. TimeStep moves the
+// level towards the target by the fill rate (rising) or the drain rate (falling).
 #include "SeCore/Common/SeAttribute.h"
-
 #include "Water13SimulationProperties.h"
-#include <new>
 #include "ClassWaterCallback.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "Water13Renderable.h"
 #include "WaterManager.h"
 #include "Water13FillTask.h"
+#include <new>
 
 class SeMenu;
 
@@ -69,13 +65,13 @@ namespace
 void Water13SimulationProperties::RegisterAttributes(SeAttribute* parent, SeMenu*)
 {
 	parent->AddChild("Always_Filled", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 0, 0xFFFFFFFF, 0);
-	SetSteps(parent->AddChild("Fill_Slope", SeDataType(0x7, 0, 0x7FFFFFFF), &m_fillSlope, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, 0.1f, 10000.0f);
-	SetSteps(parent->AddChild("Fill_Rate", SeDataType(0x7, 0, 0x7FFFFFFF), &m_fillRate, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("Fill_Delay", SeDataType(0x7, 0, 0x7FFFFFFF), &m_fillDelay, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("Drain_Rate", SeDataType(0x7, 0, 0x7FFFFFFF), &m_drainRate, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("Drain_Delay", SeDataType(0x7, 0, 0x7FFFFFFF), &m_drainDelay, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("PhysicsVelocityX", SeDataType(0x7, 0, 0x7FFFFFFF), &m_physicsVelocityX, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, -10000.0f, 10000.0f);
-	SetSteps(parent->AddChild("PhysicsVelocityZ", SeDataType(0x7, 0, 0x7FFFFFFF), &m_physicsVelocityZ, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, -10000.0f, 10000.0f);
+	SetSteps(parent->AddChild("Fill_Slope", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillSlope, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, 0.1f, 10000.0f);
+	SetSteps(parent->AddChild("Fill_Rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillRate, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
+	SetSteps(parent->AddChild("Fill_Delay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillDelay, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
+	SetSteps(parent->AddChild("Drain_Rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_drainRate, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
+	SetSteps(parent->AddChild("Drain_Delay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_drainDelay, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
+	SetSteps(parent->AddChild("PhysicsVelocityX", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_physicsVelocityX, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, -10000.0f, 10000.0f);
+	SetSteps(parent->AddChild("PhysicsVelocityZ", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_physicsVelocityZ, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, -10000.0f, 10000.0f);
 	parent->AddChild("Use_Flow_Speed", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 1, 0xFFFFFFFF, 0);
 	parent->AddChild("FlagSerialise", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_flags, 1, -1, 0xFFFFFFFF, 0);
 	parent->AddChild("Version", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_placedStage, 1, -1, 0xFFFFFFFF, 0);
@@ -133,10 +129,9 @@ void Water13SimulationProperties::Empty(bool immediately)
 	}
 }
 
-// The renderable hears about the fill on the render thread: a water task (from the water
-// manager) calls its UpdateFill with the debug flags, the inverse fill slope and the top of the
-// fill (level plus slope). Setting the renderable sends it the fill at once. The properties
-// arrive in ESI (UpdateRenderableFill) or EAX (SetRenderable) on the PC.
+// The renderable hears about the fill on the render thread: a water task (from the water manager) calls its UpdateFill
+// with the debug flags, the inverse fill slope and the top of the fill (level plus slope). Setting the renderable sends
+// it the fill at once.
 void Water13SimulationProperties::UpdateRenderableFill()
 {
 	Water13Renderable* const renderable = m_renderable.Get();
@@ -144,10 +139,10 @@ void Water13SimulationProperties::UpdateRenderableFill()
 	{
 		return;
 	}
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(0x30));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
 	RenderableFillTask* const task = new (header + 1) RenderableFillTask(renderable);
-	header->m_dataOffset = 0x10;
-	header->m_size = 0x30;
+	header->m_dataOffset = 16;
+	header->m_size = 48;
 	task->m_fill.m_debugFlags = m_debugFlags;
 	task->m_fill.m_invSlope = 1.0f / m_fillSlope;
 	task->m_fill.m_top = m_level + m_fillSlope;
@@ -168,7 +163,7 @@ void Water13SimulationProperties::SetMaxFillValue(float value)
 	const float trough = 0.0f - m_fillDelay * m_fillRate;
 	m_target = trough;
 	m_level = trough;
-	if ((m_flags & 1) != 0)
+	if ((m_flags & kFlag_AlwaysFilled) != 0)
 	{
 		Fill(true);
 	}

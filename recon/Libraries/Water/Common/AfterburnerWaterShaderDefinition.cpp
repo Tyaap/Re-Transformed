@@ -1,13 +1,10 @@
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
 //
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files). Members are reached by offset (AttrAt).
-#include "Libraries/Water/Common/AfterburnerWaterShaderDefinition.h"
-
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
+#include "AfterburnerWaterShaderDefinition.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "WaterShaderUtils.h"
@@ -17,17 +14,17 @@
 #include "SeRender/Common/SeTexture.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlTexture.h"
-#include <math.h>
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "WaterManager.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Water/Common/ShaderDefinitionBase.h"
-#include "Libraries/Water/Common/WaterShaderData.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "ShaderDefinitionBase.h"
+#include "WaterShaderData.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
+#include <math.h>
 
 class SeMenu;
 
@@ -38,34 +35,34 @@ void AfterburnerWaterShaderDefinitionNode::OnRegisterAttributes(SeAttribute* att
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFoamTexture", &m_uiFoamTexture);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFoamMapping", &m_uiFoamMapping);
 	{
-		SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(16, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0);
+		SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0);
 		child->m_type.m_fStep = 0.1f;
 		child->m_type.m_fScale = 1.0f;
 		child->m_type.m_fMin = -1000.0f;
 		child->m_type.m_fMax = 1000.0f;
 	}
-	attributes->AddChild("Shallow_Colour", SeDataType(17, 0, 0x7FFFFFFF), &m_shallowColour, 1, -1, -1, 0);
-	attributes->AddChild("Deep_Colour", SeDataType(17, 0, 0x7FFFFFFF), &m_deepColour, 1, -1, -1, 0);
-	attributes->AddChild("FlowSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_flowSpeed, 1, -1, -1, 0);
-	attributes->AddChild("Normal_U_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_normalUScale, 1, -1, -1, 0);
-	attributes->AddChild("Normal_V_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_normalVScale, 1, -1, -1, 0);
-	attributes->AddChild("Normal_Z_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_normalZScale, 1, -1, -1, 0);
-	attributes->AddChild("Normal_U_Speed", SeDataType(7, 0, 0x7FFFFFFF), &m_normalUSpeed, 1, -1, -1, 0);
-	attributes->AddChild("Normal_V_Speed", SeDataType(7, 0, 0x7FFFFFFF), &m_normalVSpeed, 1, -1, -1, 0);
-	attributes->AddChild("Foam_U_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_foamUScale, 1, -1, -1, 0);
-	attributes->AddChild("Foam_V_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_foamVScale, 1, -1, -1, 0);
-	attributes->AddChild("Foam_Speed", SeDataType(7, 0, 0x7FFFFFFF), &m_foamSpeed, 1, -1, -1, 0);
-	attributes->AddChild("Foam_Brightness", SeDataType(7, 0, 0x7FFFFFFF), &m_foamBrightness, 1, -1, -1, 0);
-	attributes->AddChild("Sparkle_Colour", SeDataType(17, 0, 0x7FFFFFFF), &m_sparkleColour, 1, -1, -1, 0);
+	attributes->AddChild("Shallow_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_shallowColour, 1, -1, -1, 0);
+	attributes->AddChild("Deep_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_deepColour, 1, -1, -1, 0);
+	attributes->AddChild("FlowSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_flowSpeed, 1, -1, -1, 0);
+	attributes->AddChild("Normal_U_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_normalUScale, 1, -1, -1, 0);
+	attributes->AddChild("Normal_V_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_normalVScale, 1, -1, -1, 0);
+	attributes->AddChild("Normal_Z_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_normalZScale, 1, -1, -1, 0);
+	attributes->AddChild("Normal_U_Speed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_normalUSpeed, 1, -1, -1, 0);
+	attributes->AddChild("Normal_V_Speed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_normalVSpeed, 1, -1, -1, 0);
+	attributes->AddChild("Foam_U_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_foamUScale, 1, -1, -1, 0);
+	attributes->AddChild("Foam_V_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_foamVScale, 1, -1, -1, 0);
+	attributes->AddChild("Foam_Speed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_foamSpeed, 1, -1, -1, 0);
+	attributes->AddChild("Foam_Brightness", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_foamBrightness, 1, -1, -1, 0);
+	attributes->AddChild("Sparkle_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_sparkleColour, 1, -1, -1, 0);
 	{
-		SeAttribute* const child = attributes->AddChild("Sparkle_Normal_Scale", SeDataType(7, 0, 0x7FFFFFFF), &m_sparkleNormalScale, 1, -1, -1, 0);
+		SeAttribute* const child = attributes->AddChild("Sparkle_Normal_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sparkleNormalScale, 1, -1, -1, 0);
 		child->m_type.m_fStep = 0.01f;
 		child->m_type.m_fScale = 0.1f;
 		child->m_type.m_fMin = -100.0f;
 		child->m_type.m_fMax = 100.0f;
 	}
 	{
-		SeAttribute* const child = attributes->AddChild("Sparkle_Power", SeDataType(7, 0, 0x7FFFFFFF), &m_sparklePower, 1, -1, -1, 0);
+		SeAttribute* const child = attributes->AddChild("Sparkle_Power", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sparklePower, 1, -1, -1, 0);
 		child->m_type.m_fStep = 1.0f;
 		child->m_type.m_fScale = 10.0f;
 		child->m_type.m_fMin = 0.0001f;
@@ -108,12 +105,11 @@ void AfterburnerWaterShaderDefinitionNode::OnScheduledForDeletionTask(SlRenderCo
 
 void AfterburnerWaterShaderDefinitionNode::OnCreateTask(SlRenderContext& context, void*)
 {
-	SlResPtr<SlMaterial2>& material = m_pMaterial;
-	if (material.Get() == 0)
+	if (m_pMaterial.Get() == 0)
 	{
 		return;
 	}
-	float* const c = WaterUtils_BeginConstants(material.Get());
+	float* const c = WaterUtils_BeginConstants(m_pMaterial.Get());
 	c[8] = m_fresnel[0];
 	c[9] = m_fresnel[1];
 	c[10] = m_fresnel[2];
@@ -144,20 +140,19 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateTask(SlRenderContext& context
 	c[28] = deep.X();
 	c[29] = deep.Y();
 	c[30] = deep.Z();
-	SePtr<SeDefinitionTextureNode>& mapping = m_pFoamMapping;
-	if (mapping.Get() != 0)
+	if (m_pFoamMapping.Get() != 0)
 	{
-		const SlResPtr<SlTexture> texture = mapping->GetTexture();
+		const SlResPtr<SlTexture> texture = m_pFoamMapping->GetTexture();
 		if (texture.Get() != 0)
 		{
 			WaterUtils_WriteTextureSize(c, texture.Get());
 		}
 	}
-	WaterUtils_SetMaterialTexture(m_pCubeEnv, context, material, 3);
-	WaterUtils_SetMaterialTexture(m_pNormal, context, material, 2);
-	WaterUtils_SetMaterialTexture(m_pFoamTexture, context, material, 5);
-	WaterUtils_SetMaterialTexture(mapping, context, material, 4);
-	WaterUtils_EndConstants(material.Get());
+	WaterUtils_SetMaterialTexture(m_pCubeEnv, context, m_pMaterial, 3);
+	WaterUtils_SetMaterialTexture(m_pNormal, context, m_pMaterial, 2);
+	WaterUtils_SetMaterialTexture(m_pFoamTexture, context, m_pMaterial, 5);
+	WaterUtils_SetMaterialTexture(m_pFoamMapping, context, m_pMaterial, 4);
+	WaterUtils_EndConstants(m_pMaterial.Get());
 }
 
 void AfterburnerWaterShaderDefinitionNode::SetColourShader(SlRenderContext& context)
@@ -175,12 +170,12 @@ void AfterburnerWaterShaderDefinitionNode::SetColourShader(SlRenderContext& cont
 	WaterUtils_SetViewTexture(context, m_pMaterial.Get(), 0, depth, width, height);
 	float* const c = WaterUtils_BeginPixelConstants(m_pMaterial.Get());
 	const float time = m_flowSpeed * WaterUtils_MaterialTime()[0];
-	const float phase = static_cast<float>(fmod(static_cast<double>(time), 0.5));
+	const float phase = fmodf(time, 0.5f);
 	c[0] = phase;
 	c[1] = phase + 0.5f;
 	c[2] = fabsf(0.5f - phase) + fabsf(0.5f - phase);
-	double whole;
-	c[3] = static_cast<float>(modf(static_cast<double>(m_foamSpeed * time), &whole)) - 0.5f;
+	float whole;
+	c[3] = modff(m_foamSpeed * time, &whole) - 0.5f;
 	c[4] = 0.5f;
 	c[5] = -0.5f;
 	c[6] = 0.5f / width + 0.5f;
@@ -201,9 +196,8 @@ void AfterburnerWaterShaderDefinitionNode::SetColourShader(SlRenderContext& cont
 	m_pMaterial.Get()->Set(context, 1, 0);
 }
 
-// A shader definition's texture node attribute (the compiled template takes the name in EDI):
-// added under the attributes as a node reference (data type 0x08040005, any value), saved (1),
-// with no range or message.
+// A shader definition's texture node attribute: added under the attributes as a node reference (data type 0x08040005,
+// any value), saved (1), with no range or message.
 void WaterUtils_RegisterNodeAttribute(SeAttribute* attributes, const char* name, void* node)
 {
 	const SlStringT<char> label(name);
@@ -212,7 +206,7 @@ void WaterUtils_RegisterNodeAttribute(SeAttribute* attributes, const char* name,
 
 AfterburnerWaterShaderDefinitionNode::AfterburnerWaterShaderDefinitionNode()
 {
-	// the five colours / factors stored whole from their constants (movaps on the PC)
+	// the five colours and factors, each stored whole from its constant
 	SlSimdMath::SlVec(1.0f, 1.0f, 1.0f, 1.0f).Store(m_sparkleColour);
 	SlSimdMath::SlVec(0.2f, 0.2f, 1.0f, 0.2f).Store(m_shallowColour);
 	SlSimdMath::SlVec(0.2f, 0.2f, 1.0f, 1.0f).Store(m_deepColour);
@@ -240,41 +234,42 @@ AfterburnerWaterShaderDefinitionNode::~AfterburnerWaterShaderDefinitionNode()
 {
 }
 
-SlResPtr<SlMaterial2> g_AfterburnerWaterShader_Material;   // 0x00EC0034
+SlResPtr<SlMaterial2> g_AfterburnerWaterShader_Material;  // 0x00EC0034
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.
 void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)
 {
-	SlResourceDatabase_RegisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize, g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
-	g_AfterburnerWaterShader_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("afterburnerwatershader.material")>::Calc("afterburnerwatershader.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	SlResourceDatabase_RegisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize,
+		g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
+	g_AfterburnerWaterShader_Material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<sizeof("afterburnerwatershader.material")>::Calc("afterburnerwatershader.material", kFnvOffsetBasis), SlStringIdHash<sizeof("SlMaterial2")>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	SlRenderState state;
 	WaterUtils_SetPassStates(state, g_AfterburnerWaterShader_Material);
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetMinFilter(1);
-		change.SetMagFilter(1);
-		change.SetMipFilter(1);
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetMinFilter(SlTextureFilter_Point);
+		change.SetMagFilter(SlTextureFilter_Point);
+		change.SetMipFilter(SlTextureFilter_Point);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[0], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetMinFilter(1);
-		change.SetMagFilter(1);
-		change.SetMipFilter(1);
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetMinFilter(SlTextureFilter_Point);
+		change.SetMagFilter(SlTextureFilter_Point);
+		change.SetMipFilter(SlTextureFilter_Point);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[1], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetAddressU(0);
-		change.SetAddressV(0);
+		change.SetAddressU(SlTextureAddress_Wrap);
+		change.SetAddressV(SlTextureAddress_Wrap);
 		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[2], change);
 	}
 	{
@@ -284,18 +279,18 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 	}
 	{
 		SlSamplerState change;
-		change.SetAddressU(0);
-		change.SetAddressV(0);
+		change.SetAddressU(SlTextureAddress_Wrap);
+		change.SetAddressV(SlTextureAddress_Wrap);
 		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[5], change);
 	}
 	{
 		SlSamplerState change;
 		change.SetSrgb(0);
-		change.SetMinFilter(2);
-		change.SetMagFilter(2);
-		change.SetMipFilter(2);
-		change.SetAddressU(2);
-		change.SetAddressV(2);
+		change.SetMinFilter(SlTextureFilter_Linear);
+		change.SetMagFilter(SlTextureFilter_Linear);
+		change.SetMipFilter(SlTextureFilter_Linear);
+		change.SetAddressU(SlTextureAddress_Clamp);
+		change.SetAddressV(SlTextureAddress_Clamp);
 		WaterUtils_ApplySampler(g_AfterburnerWaterShader_Material->m_samplers[4], change);
 	}
 }
@@ -303,7 +298,8 @@ void AfterburnerWaterShaderDefinitionNode::OnCreateStaticData(SlRenderContext& c
 void AfterburnerWaterShaderDefinitionNode::OnDestroyStaticData(SlRenderContext& context, void*)
 {
 	g_AfterburnerWaterShader_Material = SlResPtr<SlMaterial2>();
-	SlResourceDatabase_UnregisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize, g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
+	SlResourceDatabase_UnregisterData(g_AfterburnerWaterShader_StaticData, g_AfterburnerWaterShader_StaticDataSize,
+		g_AfterburnerWaterShader_StaticData2, g_AfterburnerWaterShader_StaticData2Size, &context, 0);
 }
 
 SE_RTTI* AfterburnerWaterShaderDefinitionNode::GetSE_RTTI() const  // 0x00458180

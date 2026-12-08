@@ -1,29 +1,25 @@
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "Libraries/Race/Source/GameEffectSlipstream.h"
+#include "GameEffectSlipstream.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SlRender/Common/SlRenderer.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include <math.h>
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-
-#include <intrin.h>
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlRender/Common/SlTexture.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialBinding.h"
@@ -31,38 +27,37 @@
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
-#include "Libraries/Race/Source/World.h"
+#include "World.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Race/Source/DriftZone.h"
-
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "DriftZone.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SeParticle/Common/SeParticleReference.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlRender/Common/SlPrimitiveType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <intrin.h>
 
 class SeMenu;
 
-// The slipstream node's switch, respot and scene tasks: the world matrix, started, in the scene,
-// the point counts, the start time, 20 point records of 0xB0 bytes (two floats cleared on
-// respot), two vectors, the material. Assumed: the names of the members cleared on Init / Start
-// and of the point records' two floats.
+// The slipstream node's switch, respot and scene tasks: the world matrix, started, in the scene, the point counts, the
+// start time, 20 point records of 0xB0 bytes (two floats cleared on respot), two vectors, the material. Guessed: the
+// names of the members cleared on Init / Start and of the point records' two floats.
 //
 // The scene tasks are queued with SlRenderer::QueueTask, which takes the address of
 // the member function.
 namespace
 {
-	const unsigned int kStream_WorldMatrixSize = 0x40;
+	const unsigned int kStream_WorldMatrixSize = 64;
 	const unsigned int kStream_NumPoints = 20;
 
-	// the speed (squared) below which the car's forward axis is used, and the profile's narrowing
-	// (float limits compared and multiplied as doubles)
+	// the speed (squared) below which the car's forward axis is used, and the scale of the profile's narrowing
 	const double kSlipstreamMinSpeedSq = 0.0001f;
 	const double kSlipstreamProfileScale = 0.9f;
 
@@ -77,13 +72,7 @@ namespace
 	};
 }
 
-unsigned char g_Slipstream_AlphaTest = 1;                             // 0x00B641B7
-
-// The cross-section of a new trail point: the profile points (their x scaled by the width,
-// m_vectorC.x, and 0.9) are placed around the racer's car in a frame that faces along its
-// velocity (its forward axis when it barely moves) with the car's up axis. The profile is first
-// widened so that its widest point, seen in that frame, is as wide as it is in the car's own
-// frame; then each point is stored, moved to the car's position, as the point's vertex.
+unsigned char g_Slipstream_AlphaTest = 1;  // 0x00B641B7
 
 SeDefinitionNodeSlipstream::SeDefinitionNodeSlipstream()
 {
@@ -108,7 +97,7 @@ void SeInstanceNodeSlipstream::Render()
 {
 }
 
-// the render thread sync point (empty: folded into 0x0079C370)
+// the render thread sync point (empty)
 void SeDefinitionNodeSlipstream::OnCreateTask(SlRenderContext&, void*)
 {
 }
@@ -198,9 +187,9 @@ void SeInstanceNodeSlipstream::CopyPointsToDrawBuffer()
 		const float& newest = m_points[index].m_textureV;
 		const float whole = newest - static_cast<float>(fmod(newest, 1.0f));
 		unsigned int remaining = m_pointsUsed;
-		if (remaining >= 20)
+		if (remaining >= kStream_NumPoints)
 		{
-			remaining = 20;
+			remaining = kStream_NumPoints;
 		}
 		unsigned int visible = 0;
 		SlSimdMath::SlVec previous = SlSimdMath::SlVec::Zero();
@@ -345,24 +334,29 @@ SlSimdMath::SlVector4 SeInstanceNodeSlipstream::GetRacerPosition() const
 {
 	SlSimdMath::SlVector4 position;
 	SlSimdMath::SlVec(SlSimdMath::cZero).Store(position);
-	if (m_pRacer != 0 && m_pRacer->GetEntity(::eVehicleType_Current) != 0)
+	if (m_pRacer != 0 && m_pRacer->GetEntity(eVehicleType_Current) != 0)
 	{
-		position = m_pRacer->GetEntity(::eVehicleType_Current)->m_world.row[3];
+		position = m_pRacer->GetEntity(eVehicleType_Current)->m_world.row[3];
 	}
 	return position;
 }
 
+// The cross-section of a new trail point: the profile points (their x scaled by the width,
+// m_vectorC.x, and 0.9) are placed around the racer's car in a frame that faces along its
+// velocity (its forward axis when it barely moves) with the car's up axis. The profile is first
+// widened so that its widest point, seen in that frame, is as wide as it is in the car's own
+// frame; then each point is stored, moved to the car's position, as the point's vertex.
 void SeInstanceNodeSlipstream::GeneratePoints(unsigned int index)
 {
 	using namespace SlSimdMath;
-	if (m_pRacer == 0 || m_pRacer->GetEntity(::eVehicleType_Current) == 0)
+	if (m_pRacer == 0 || m_pRacer->GetEntity(eVehicleType_Current) == 0)
 	{
 		return;
 	}
-	SlVec velocity = SlSimdMath::SlVec(m_pRacer->GetLinVelocity());
-	const SlSimdMath::SlMatrix4& world = m_pRacer->GetEntity(::eVehicleType_Current)->m_world;
+	SlVec velocity = SlVec(m_pRacer->GetLinVelocity());
+	const SlMatrix4& world = m_pRacer->GetEntity(eVehicleType_Current)->m_world;
 	// the car's rotation (no translation) and its position
-	const SlMat car(world.row[0], world.row[1], world.row[2], SlSimdMath::SlVec(g_SlVector4_Origin));
+	const SlMat car(world.row[0], world.row[1], world.row[2], SlVec(g_SlVector4_Origin));
 	const SlVec position = SlVec(world.row[3]);
 	if (LengthSq3(velocity).X() < kSlipstreamMinSpeedSq)
 	{
@@ -371,11 +365,11 @@ void SeInstanceNodeSlipstream::GeneratePoints(unsigned int index)
 	const SlVec forward = Normalise3(velocity);
 	const SlVec up = car.r[1];
 	const SlVec side = Normalise3(Cross3(forward, up));
-	const SlMat frame(side, up, forward, SlSimdMath::SlVec(g_SlVector4_Origin));
+	const SlMat frame(side, up, forward, SlVec(g_SlVector4_Origin));
 
 	// the frame's inverse: the cofactor rows over the determinant (a refined reciprocal),
 	// transposed, and its translation moved back through them
-	SlSimdMath::SlMatrix4 inverse;
+	SlMatrix4 inverse;
 	{
 		const SlVec c0 = Cross3(frame.r[1], frame.r[2]);
 		const SlVec c1 = Cross3(frame.r[2], frame.r[0]);
@@ -405,7 +399,7 @@ void SeInstanceNodeSlipstream::GeneratePoints(unsigned int index)
 	float widestInFrame = 0.0f;
 	for (unsigned int i = 0; i < m_vertsPerPoint; ++i)
 	{
-		SlSimdMath::SlVector4 point;
+		SlVector4 point;
 		point = m_profilePoints[i];
 		point.X() = static_cast<float>(point.X() * m_vectorC.X() * kSlipstreamProfileScale);
 		const float width = fabsf(point.X());
@@ -424,7 +418,7 @@ void SeInstanceNodeSlipstream::GeneratePoints(unsigned int index)
 
 	for (unsigned int i = 0; i < m_vertsPerPoint; ++i)
 	{
-		SlSimdMath::SlVector4 point;
+		SlVector4 point;
 		point = m_profilePoints[i];
 		const float x = static_cast<float>(point.X() * m_vectorC.X() * kSlipstreamProfileScale);
 		point.X() = x * widen;
@@ -474,7 +468,7 @@ void SeInstanceNodeSlipstream::AddVertPair(int index, SlSimdMath::SlVector4&, Sl
 	const unsigned char alphaByte = static_cast<unsigned char>(alpha * 256.0f);
 	const unsigned char nextAlphaByte = static_cast<unsigned char>(nextAlpha * 256.0f);
 	const float step = 1.0f / (static_cast<float>(m_vertsPerPoint) - 1.0f);
-	if (m_vertCount >= (0xC9 - m_vertsPerPoint) * 2)
+	if (m_vertCount >= (201 - m_vertsPerPoint) * 2)
 	{
 		return;
 	}
@@ -532,7 +526,6 @@ void SeInstanceNodeSlipstream::AddVertPair(int index, SlSimdMath::SlVector4&, Sl
 
 // Not yet in the scene: the effect's entity gets a bounding sphere big enough never to be culled
 // and goes in on the render thread.
-
 void SeInstanceNodeSlipstream::OnAddToSceneManagerTask(SlRenderContext&, void*)
 {
 	if ((m_graphFlags & 2) == 0)
@@ -560,17 +553,16 @@ void SeInstanceNodeSlipstream::OnRemoveFromSceneManagerTask(SlRenderContext&, vo
 	}
 }
 
-// GenerateVerts: a vertex pair for each point waiting to be drawn, at most twenty a call (a lone
+// a vertex pair for each point waiting to be drawn, at most twenty a call (a lone
 // waiting point makes none), and only while the window being drawn has a camera; the points are
-// used up either way. The PC build lets AddVertPair find its own arrays, so the three passed in
-// go unused.
+// used up either way.
 void SeInstanceNodeSlipstream::GenerateVerts(SlRenderContext& context, SlSimdMath::SlVector4*, SlColour<0, 1, 2, 3>*, SlSimdMath::SlVector4*)
 {
 	unsigned int count = m_pendingPoints;
 	m_vertCount = 0;
-	if (count > 20)
+	if (count > kStream_NumPoints)
 	{
-		count = 20;
+		count = kStream_NumPoints;
 	}
 	else if (count < 2)
 	{
@@ -615,7 +607,6 @@ SeInstanceNodeSlipstream::~SeInstanceNodeSlipstream()
 // A new slipstream: no racer, no points or vertices, nothing timed yet (fade delay 0.5), both
 // vectors zero, the third (1.44, 1.44, 1, 0), the packed colour 0x7FFFFFFF, no texture, material
 // or buffers.
-
 SeInstanceNodeSlipstream::SeInstanceNodeSlipstream()
 {
 	m_pointCount = 0;
@@ -680,9 +671,9 @@ SeManagerBase* SeInstanceNodeSlipstream::GetManager() const
 }
 
 // the scene object, referenced
-SlSceneRef<SlSceneObject > SeInstanceNodeSlipstream::GetSlSceneObject()
+SlSceneRef<SlSceneObject> SeInstanceNodeSlipstream::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_sceneTask.Get());
+	return SlSceneRef<SlSceneObject>(m_sceneTask.Get());
 }
 
 void SeInstanceNodeSlipstream::OnUpdatedWorldMatrix()
@@ -718,9 +709,9 @@ void SeInstanceNodeSlipstream::OnScheduledForDeletionTask(SlRenderContext&, void
 	m_pMaterial.Reset();
 }
 
-SePtr<SeInstanceNode > SeDefinitionNodeSlipstream::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionNodeSlipstream::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceNodeSlipstream>(this, name);
@@ -730,9 +721,9 @@ SePtr<SeInstanceNode > SeDefinitionNodeSlipstream::Instance(const char* name, Se
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeInstanceNodeSlipstream>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
+	InstanceDataAndHeirarchy(instance, parent, flags);
 	static_cast<SeDefinitionTransformNode*>(this)->InstanceData(static_cast<SeInstanceTransformNode*>(instance.Get()));
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // the trail's texture comes from the resource database by name
@@ -849,17 +840,13 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 			SlStringIdHash<19>::Calc("simpletex.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1).Get();
 		if (material == 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameEffectSlipstream.cpp", 0x3C1);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\GameEffectSlipstream.cpp", 961);
 			SlDebugPrintf(SlDebugLevel_Error, "SeInstanceParticleSystemNode::Draw() No material to draw with");
 			return;
 		}
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		float* const data = buffer != 0 ? buffer->Lock(context) : 0;
+		float* const data = material->LockConstants(context, 0);
 		SlMatrix4_StoreTransposed(data, context.m_viewProjection);
-		if (material->m_pConstantBuffers[0] != 0)
-		{
-			material->m_pConstantBuffers[0]->m_locked = 0;
-		}
+		material->UnlockConstants(0);
 	}
 
 	if (m_texture.Get() != 0)
@@ -932,7 +919,7 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 	}
 }
 
-// RenderTask: nothing unless a point of the buffer being drawn is visible; then the points go out
+// nothing unless a point of the buffer being drawn is visible; then the points go out
 // twenty at a time, each batch with at least two quads drawn
 void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 {
@@ -952,9 +939,8 @@ void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 	}
 }
 
-// OnSceneManager_Task: the slipstream's points are in world space, so it renders with an
+// the slipstream's points are in world space, so it renders with an
 // identity world matrix.
-
 void SeInstanceNodeSlipstream::OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4&, unsigned int)
 {
 	SlSimdMath::SlMatrix4 identity;

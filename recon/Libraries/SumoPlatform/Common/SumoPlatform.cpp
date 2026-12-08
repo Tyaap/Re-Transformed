@@ -1,7 +1,6 @@
 // The platform layer is a singleton made on first use (0x32C bytes from the global allocator).
-#include <windows.h>
 #include "SumoPlatform.inl"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlSemaphoreSlow.h"
+#include "SlCore/Common/SlSemaphoreSlow.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include "Libraries/Race/Source/SumoPlatformPlatform.h"
 #include "AchievementSystemPlatform.h"
@@ -9,14 +8,15 @@
 #include "steam_api.h"
 #include "SumoUser.h"
 #include "SumoUser_Platform.h"
-#include "Libraries/SumoPlatform/Common/SumoPlatformSupport.h"
+#include "SumoPlatformSupport.h"
+#include <windows.h>
 
 // the platform thread: its running flag, the semaphore it signals on leaving, and the thread
-int SumoPlatform::m_bIsRunning;   // 0x00E9A96C
-int g_SumoPlatform_threadSuspended;   // 0x00E9A970
-SlSemaphoreSlow SumoPlatform::ms_EndThreadSemaphore;   // 0x00EC1B94 the platform thread waits on it for work
-int g_bExitGameRequestReceived;                                            // 0x00BC3E24 (set while the game quits)
-SlThread_Platform SumoPlatform::ms_UpdateThread;   // 0x00BC1C04 runs SumoPlatform_ThreadMain (statically initialised)
+int SumoPlatform::m_bIsRunning;  // 0x00E9A96C
+int g_SumoPlatform_threadSuspended;  // 0x00E9A970
+SlSemaphoreSlow SumoPlatform::ms_EndThreadSemaphore;  // 0x00EC1B94 the platform thread waits on it for work
+int g_bExitGameRequestReceived;  // 0x00BC3E24 (set while the game quits)
+SlThread_Platform SumoPlatform::ms_UpdateThread;  // 0x00BC1C04 runs SumoPlatform_ThreadMain (statically initialised)
 
 SumoPlatform::SumoPlatform()
 	: m_unknown2E0(0)
@@ -56,7 +56,7 @@ int SumoPlatform::PreInit(SumoPlatformPreInitData& data)
 	}
 	m_preInitData = data;
 	int result = 3;
-	if (data.m_useSteam == true)    // cmp byte, 1: compared with true, not tested
+	if (data.m_useSteam == true)
 	{
 		const bool initialised = SteamAPI_Init();
 		platform->m_steamInitialised = initialised;

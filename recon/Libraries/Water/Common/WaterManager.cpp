@@ -1,23 +1,22 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Water/Common/Water13Node.h"
+#include "Water13Node.h"
 #include "WaterManager.h"
 #include "WaterRegistration.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WaterFloaterData.h"
-
-#include "Libraries/Water/Common/AfterburnerWaterShaderDefinition.h"
-#include "Libraries/Water/Common/LavaShader1Definition.h"
+#include "AfterburnerWaterShaderDefinition.h"
+#include "LavaShader1Definition.h"
 #include "Water13Renderable.h"
 #include "Water13Simulation.h"
-#include "Libraries/Water/Common/WaterShader2Definition.h"
-#include "Libraries/Water/Common/WaterShader3Definition.h"
-#include "Libraries/Water/Common/WaterShader4Definition.h"
+#include "WaterShader2Definition.h"
+#include "WaterShader3Definition.h"
+#include "WaterShader4Definition.h"
 #include "WaterTrailTypes.h"
-#include "Libraries/Water/Common/WaterTrailDefinition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "WaterTrailDefinition.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SimulationVisitor.h"
@@ -30,18 +29,17 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "WaterSceneThread.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <string.h>
-#include <vector>
 #include "SeRender/Common/SeWindow.h"
-
-#include <new>
 #include "SeCore/Common/SePtr.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "SimulationGroupVisitor.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
-#include "Libraries/Water/Common/WaterSceneTaskHD.h"
-#include "Libraries/Water/Common/WaterTrail.h"
+#include "WaterSceneTaskHD.h"
+#include "WaterTrail.h"
+#include <string.h>
+#include <vector>
+#include <new>
 #include <windows.h>
 
 class SeMenu;
@@ -85,7 +83,7 @@ void WaterManager::ToggleAllWater()
 void WaterManager::OnCreateStaticData(SlRenderContext& context, void* data)
 {
 	Water13Renderable::OnCreateStaticData(context, data);
-	::WaterTrail::OnCreateStaticData(context, data);
+	WaterTrail::OnCreateStaticData(context, data);
 	WaterShader2DefinitionNode::OnCreateStaticData(context, data);
 	WaterShader3DefinitionNode::OnCreateStaticData(context, data);
 	WaterShader4DefinitionNode::OnCreateStaticData(context, data);
@@ -105,7 +103,7 @@ void WaterManager::OnPreIntergrate(float dt)
 		splat.Store(step);
 		(splat + SlSimdMath::SlVec(m_time)).Store(m_time);
 		m_simulationLock.Lock();
-		for (std::vector< ::Water13Simulation*>::const_iterator it = m_simulations.begin(); it != m_simulations.end(); ++it)
+		for (std::vector< Water13Simulation*>::const_iterator it = m_simulations.begin(); it != m_simulations.end(); ++it)
 		{
 			(*it)->PreIntergrate(step, dt);
 		}
@@ -115,21 +113,18 @@ void WaterManager::OnPreIntergrate(float dt)
 
 namespace
 {
-	typedef std::vector< ::Water13Simulation*> SimulationVector;
+	typedef std::vector< Water13Simulation*> SimulationVector;
 }
 
-// Floaters: a doubly linked list (each 0x40 bytes: the initialised flag, the next and the previous).
-// New floaters go to the front. Both functions, FreeFloater among them, use the singleton.
-// EmptyAllWater mirrors FillAllWater. Set / ClearWaterNodeFlags change the flag word of every
-// instance, telling the node system of the change (in edit mode the word after it follows without
-// bit 3).
+// Floaters are a doubly linked list from m_pFloaters; a new one goes to the front. The global allocator (found on first use)
+// makes and frees them.
 WaterFloaterData* WaterManager::AllocFloater()
 {
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	WaterFloaterData* const floater = static_cast<WaterFloaterData*>(g_pGlobalAllocator->Alloc(sizeof(WaterFloaterData), 0x10, 0, 1));
+	WaterFloaterData* const floater = static_cast<WaterFloaterData*>(g_pGlobalAllocator->Alloc(sizeof(WaterFloaterData), 16, 0, 1));
 	if (floater != 0)
 	{
 		if (m_pFloaters != 0)
@@ -182,10 +177,9 @@ void WaterManager::EmptyAllWater(bool immediately)
 	const SeManagedNodeMap::const_iterator end = m_pInstances->end();
 	for (SeManagedNodeMap::const_iterator node = m_pInstances->begin(); node != end; ++node)
 	{
-		SeNodeBase* const instance = node->second;
-		if (instance->DerivesFrom(Water13InstanceNode::m_SE_RTTI) != 0)
+		if (node->second->DerivesFrom(Water13InstanceNode::m_SE_RTTI) != 0)
 		{
-			static_cast<Water13InstanceNode*>(instance)->Empty(immediately);
+			static_cast<Water13InstanceNode*>(node->second)->Empty(immediately);
 		}
 	}
 	--m_instanceWalks;
@@ -227,7 +221,7 @@ bool WaterManager::GetWaterProperties(const SlSimdMath::SlVector4& point, const 
 	Water13Visitors::WaterPropertiesQuadVisitor quad;
 	Water13Visitors::SimulationVisitor visitor(point, range, properties, &quad, mask);
 	m_simulationLock.Lock();
-	for (std::vector< ::Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
+	for (std::vector< Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
 	{
 		if (visitor.VisitSimulation(*simulation) != 0)
 		{
@@ -249,7 +243,7 @@ void WaterManager::Splash(const SlSimdMath::SlVector4& point, const Water13Circu
 	Water13Visitors::SimulationCoordinateQuadVisitor quad;
 	Water13Visitors::SimulationVisitor visitor(point, SlSimdMath::SimdFloatArg(range), 0, &quad, mask);
 	m_simulationLock.Lock();
-	for (std::vector< ::Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
+	for (std::vector< Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
 	{
 		if (visitor.VisitSimulation(*simulation) != 0)
 		{
@@ -265,7 +259,7 @@ void WaterManager::Splash(const SlSimdMath::SlVector4& point, const Water13Tidal
 	Water13Visitors::SimulationCoordinateQuadVisitor quad;
 	Water13Visitors::SimulationVisitor visitor(point, SlSimdMath::SimdFloatArg(range), 0, &quad, mask);
 	m_simulationLock.Lock();
-	for (std::vector< ::Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
+	for (std::vector< Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
 	{
 		if (visitor.VisitSimulation(*simulation) != 0)
 		{
@@ -275,18 +269,18 @@ void WaterManager::Splash(const SlSimdMath::SlVector4& point, const Water13Tidal
 	m_simulationLock.Unlock();
 }
 
-template class ClassWaterCallback< ::WaterTrail>;
+template class ClassWaterCallback< WaterTrail>;
 
-void WaterManager::AddTrail(::WaterTrail* trail)
+void WaterManager::AddTrail(WaterTrail* trail)
 {
 	trail->m_pNext = m_pTrails;
 	m_pTrails = trail;
 }
 
-void WaterManager::RemoveTrail(::WaterTrail* trail)
+void WaterManager::RemoveTrail(WaterTrail* trail)
 {
-	::WaterTrail* previous = 0;
-	for (::WaterTrail* current = m_pTrails; current != 0; current = current->m_pNext)
+	WaterTrail* previous = 0;
+	for (WaterTrail* current = m_pTrails; current != 0; current = current->m_pNext)
 	{
 		if (current == trail)
 		{
@@ -334,7 +328,7 @@ void WaterManager::OnPostManagersInitialised()
 	WaterSceneTask_SetSettings(&params);
 }
 
-bool g_WaterManager_bAddDefaultWindow = true;                               // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
+bool g_WaterManager_bAddDefaultWindow = true;  // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
 
 // a water task that calls a function with its data
 class StaticWaterCallback : public IWaterCallback
@@ -369,10 +363,9 @@ namespace
 		unsigned int m_reserved[2];
 	};
 
-	// kept: a static task after its header (a layout type, not a helper): the callback in a 0x10-byte slot, then the task's data
+	// a static task after its header: the callback in a 0x10-byte slot, then the task's data
 	struct StaticTaskSlot
 	{
-		// kept: the layout type's constructor
 		explicit StaticTaskSlot(StaticWaterCallback::Function function) : m_callback(function)
 		{
 		}
@@ -382,8 +375,7 @@ namespace
 		char m_data[1];
 	};
 
-	// kept: a real function of the original (queued): the render thread's water time moved on
-	// by the task's time vector
+	// the render thread's water time moved on by the task's time vector
 	void AddRenderTime(void* task)
 	{
 		g_Water_RenderTime = SlSimdMath::SlVec(*static_cast<const SlSimdMath::SlVector4*>(task)) + g_Water_RenderTime;
@@ -397,7 +389,7 @@ namespace
 }
 
 // the simulations' vector members, reserve and push_back among them
-template class std::vector< ::Water13Simulation*>;
+template class std::vector< Water13Simulation*>;
 
 // End of the update: the render thread may run what was written. Taking the instance lock once
 // waits out a walk of the instances; the writer then moves to the other buffer, once it is free.
@@ -415,7 +407,7 @@ void WaterManager::OnPostUpdate()
 		--m_bufferFreeDelay;
 		WaterTaskBuffer& buffer = m_taskBuffers[m_taskWrite];
 		SlGlobalFree(buffer.m_data, 0);
-		buffer.m_data = static_cast<char*>(SlGlobalMalloc(buffer.m_capacity, 0x20, 0, 1));
+		buffer.m_data = static_cast<char*>(SlGlobalMalloc(buffer.m_capacity, 32, 0, 1));
 	}
 }
 
@@ -428,8 +420,8 @@ void WaterManager::OnPostUpdate()
 WaterTaskBuffer::WaterTaskBuffer()
 {
 	m_size = 0;
-	m_capacity = 0x2000;
-	m_data = static_cast<char*>(SlGlobalMalloc(0x2000, 0x20, 0, 1));
+	m_capacity = 8192;
+	m_data = static_cast<char*>(SlGlobalMalloc(8192, 32, 0, 1));
 }
 
 // Room for eight simulations; the two task semaphores wait for OnOpen.
@@ -457,7 +449,7 @@ void* WaterManager::AllocTask(unsigned int size)
 	if (buffer.m_size + size > buffer.m_capacity)
 	{
 		buffer.m_capacity = (buffer.m_size + size + 0x41F) & ~0x1Fu;
-		char* const grown = static_cast<char*>(SlGlobalMalloc(buffer.m_capacity, 0x20, 0, 1));
+		char* const grown = static_cast<char*>(SlGlobalMalloc(buffer.m_capacity, 32, 0, 1));
 		memcpy(grown, buffer.m_data, buffer.m_size);
 		SlGlobalFree(buffer.m_data, 0);
 		buffer.m_data = grown;
@@ -476,7 +468,7 @@ void WaterManager::OnDestroyStaticData(SlRenderContext& context, void* data)
 	WaterShader4DefinitionNode::OnDestroyStaticData(context, data);
 	WaterShader3DefinitionNode::OnDestroyStaticData(context, data);
 	WaterShader2DefinitionNode::OnDestroyStaticData(context, data);
-	::WaterTrail::OnDestroyStaticData(context, data);
+	WaterTrail::OnDestroyStaticData(context, data);
 	Water13Renderable::OnDestroyStaticData(context, data);
 }
 
@@ -484,14 +476,13 @@ void WaterManager::OnDestroyStaticData(SlRenderContext& context, void* data)
 int WaterManager::OnReset()
 {
 	const int result = SeManagerBase::OnReset();
-	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(0x20));
+	TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(32));
 	new (header + 1) StaticTaskSlot(ClearRenderTime);
-	header->m_dataOffset = 0x10;
-	header->m_size = 0x20;
-	SlSimdMath::SlVector4& zeroed = m_time;
+	header->m_dataOffset = 16;
+	header->m_size = 32;
 	for (int i = 0; i < 4; ++i)
 	{
-		zeroed[i] = 0.0f;
+		m_time[i] = 0.0f;
 	}
 	return result;
 }
@@ -503,7 +494,7 @@ void WaterManager::OnUpdate()
 {
 	if (g_WaterManager_bAddDefaultWindow && SeWindowManager::GetDefaultWindow().Get() != 0)
 	{
-		const SePtr<SeWindowNode > window = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeWindowNode> window = SeWindowManager::GetDefaultWindow();
 		WaterSceneTask::AddWindow(window);
 		g_WaterManager_bAddDefaultWindow = false;
 	}
@@ -513,40 +504,39 @@ void WaterManager::OnUpdate()
 	{
 		return;
 	}
-	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(0x30));
+	TaskHeader* const stepHeader = static_cast<TaskHeader*>(AllocTask(48));
 	StaticTaskSlot* const slot = new (stepHeader + 1) StaticTaskSlot(AddRenderTime);
-	stepHeader->m_dataOffset = 0x10;
-	stepHeader->m_size = 0x30;
+	stepHeader->m_dataOffset = 16;
+	stepHeader->m_size = 48;
 	SlSimdMath::SlVec(m_time).Store(reinterpret_cast<float*>(slot->m_data));
-	for (::WaterTrail* trail = m_pTrails; trail != 0; trail = trail->m_pNext)
+	for (WaterTrail* trail = m_pTrails; trail != 0; trail = trail->m_pNext)
 	{
-		TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(0x20));
-		new (header + 1) ClassWaterCallback< ::WaterTrail>(trail, &::WaterTrail::OnUpdate);
-		header->m_dataOffset = 0x10;
-		header->m_size = 0x20;
+		TaskHeader* const header = static_cast<TaskHeader*>(AllocTask(32));
+		new (header + 1) ClassWaterCallback< WaterTrail>(trail, &WaterTrail::OnUpdate);
+		header->m_dataOffset = 16;
+		header->m_size = 32;
 	}
 	zero.Store(m_time);
 }
 
 // a simulation added once, under the simulation lock
-void WaterManager::AddSimulation(::Water13Simulation* simulation)
+void WaterManager::AddSimulation(Water13Simulation* simulation)
 {
 	m_simulationLock.Lock();
-	SimulationVector& simulations = m_simulations;
-	SimulationVector::iterator it = simulations.begin();
-	while (it != simulations.end() && *it != simulation)
+	SimulationVector::iterator it = m_simulations.begin();
+	while (it != m_simulations.end() && *it != simulation)
 	{
 		++it;
 	}
-	if (it == simulations.end())
+	if (it == m_simulations.end())
 	{
-		simulations.push_back(simulation);
+		m_simulations.push_back(simulation);
 	}
 	m_simulationLock.Unlock();
 }
 
 // a simulation taken out: the floaters on it forget it, and it leaves the vector
-void WaterManager::RemoveSimulation(::Water13Simulation* simulation)
+void WaterManager::RemoveSimulation(Water13Simulation* simulation)
 {
 	m_simulationLock.Lock();
 	for (WaterFloaterData* floater = m_pFloaters; floater != 0; floater = floater->m_pNext)
@@ -556,15 +546,14 @@ void WaterManager::RemoveSimulation(::Water13Simulation* simulation)
 			floater->m_pSimulation = 0;
 		}
 	}
-	SimulationVector& simulations = m_simulations;
-	SimulationVector::iterator it = simulations.begin();
-	while (it != simulations.end() && *it != simulation)
+	SimulationVector::iterator it = m_simulations.begin();
+	while (it != m_simulations.end() && *it != simulation)
 	{
 		++it;
 	}
-	if (it != simulations.end())
+	if (it != m_simulations.end())
 	{
-		simulations.erase(it);
+		m_simulations.erase(it);
 	}
 	m_simulationLock.Unlock();
 }
@@ -581,7 +570,7 @@ void WaterManager::ExecuteWaterTasks()
 	{
 		const TaskHeader* const header = reinterpret_cast<const TaskHeader*>(task);
 		void* const data = (header->m_size & kTaskSize_External) != 0 ? header->m_pData
-			: task + header->m_dataOffset + 0x10;
+			: task + header->m_dataOffset + 16;
 		reinterpret_cast<IWaterCallback*>(const_cast<TaskHeader*>(header + 1))->ExecuteTask(data);
 	}
 	buffer.m_size = 0;
@@ -589,7 +578,7 @@ void WaterManager::ExecuteWaterTasks()
 	m_tasksFree.Signal();
 }
 
-WaterManager* WaterManager::ms_pSE_RTTI_SINGLETON;                // 0x00E9A3F8
+WaterManager* WaterManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F8
 
 // The water properties at several points (`count` of them): a simulation group visitor (with a
 // water properties quad visitor) visits the simulations under their lock until one is done.
@@ -599,7 +588,7 @@ void WaterManager::GetWaterProperties(const SlSimdMath::SlVector4* points, const
 	Water13Visitors::WaterPropertiesQuadVisitor quad;
 	Water13Visitors::SimulationGroupVisitor visitor(points, ranges, properties, count, quad, mask);
 	m_simulationLock.Lock();
-	for (std::vector< ::Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
+	for (std::vector< Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
 	{
 		if (visitor.VisitSimulation(*simulation) != 0)
 		{
@@ -615,7 +604,7 @@ void WaterManager::InitialiseFloater(const SlSimdMath::SlVector4& point, WaterFl
 	Water13Visitors::SimulationCoordinateQuadVisitor quad;
 	Water13Visitors::SimulationVisitor visitor(point, range, 0, &quad, mask);
 	m_simulationLock.Lock();
-	for (std::vector< ::Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
+	for (std::vector< Water13Simulation*>::const_iterator simulation = m_simulations.begin(); simulation != m_simulations.end(); ++simulation)
 	{
 		if (visitor.VisitSimulation(*simulation) == 0)
 		{
@@ -671,7 +660,7 @@ void WaterManager::OnRegisterAttributes(SeAttribute*, SeMenu*)  // 0x00454A80
 	m_SE_RTTI.m_pszCategory = "Water";
 }
 
-// a pointer vector's new element made from a value (the slot in EAX, the value in ECX on the PC)
+// a pointer vector's new element made from a value
 void PointerVector_ConstructElement(void** slot, void* const* value)
 {
 	if (slot != 0)

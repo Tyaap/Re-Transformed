@@ -2,26 +2,24 @@
 // its speaker volumes and whether it feeds the audio and the motion pipelines; listener 0 always
 // feeds the audio. Its position is its world matrix's translation.
 #include "SeCore/Common/SeRTTI.h"
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
-
+#include "SeAudio_Wwise_Listener_Node.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeCamera.h"
-
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/SpeakerVolumes.h"
-#include <new>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlAudio_Wwise/Common/SpeakerVolumes.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeAudio_WwiseManager.h"
+#include <new>
 
 void SeAudio_Wwise_Listener_InstanceNode::SetAttachedNode(SeWindowNode* window)
 {
@@ -53,10 +51,7 @@ void SeAudio_Wwise_Listener_InstanceNode::SetSpatialized(int spatialized)
 	SlAudio_Wwise::SetListenerSpatialization(m_listenerIndex, spatialized != 0, 0);
 }
 
-// Every render a listener takes the followed window camera's place (for a camera with flag 0x8,
-// a frame looking down the camera's -z) as Wwise's listener and as its own local matrix (and the
-// editor's initial matrix).
-
+// Copies the speaker volumes into the listener and sets its spatialization with them.
 void SeAudio_Wwise_Listener_InstanceNode::SetSpeakerVolumes(const SpeakerVolumes& volumes)
 {
 	SpeakerVolumes* const own = &m_speakerVolumes;
@@ -186,8 +181,7 @@ void SeAudio_Wwise_Listener_DefinitionNode::OnUpdate()
 {
 }
 
-// made: not hidden (flag 0x100), node flag 0x2000 cleared, flags 1, 2 and 4 set, the local matrix
-// not yet dirty (transform flag bit 0); then the base part
+// made enabled, rendered and updated, with both callbacks on and no transform inheritance.
 int SeAudio_Wwise_Listener_InstanceNode::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
@@ -197,6 +191,8 @@ int SeAudio_Wwise_Listener_InstanceNode::OnCreate()
 	return 1;
 }
 
+// Every render the listener takes the followed window camera's place (a frame looking down the
+// camera's -z when the camera is left-handed) as Wwise's listener and as its own local matrix.
 void SeAudio_Wwise_Listener_InstanceNode::OnRender()
 {
 	const SeWindowNode* const window = m_pAttached;
@@ -221,23 +217,13 @@ void SeAudio_Wwise_Listener_InstanceNode::OnRender()
 		frame.row[3] = world.row[3];
 		SlAudio_Wwise::SetListenersPosition(frame, m_listenerIndex);
 		SlSimdMath::CopyMatrix(m_local, frame);
-		m_bLocalChanged = 1;
-		SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-		}
+		LocalMatrixChanged();
 	}
 	else
 	{
 		SlAudio_Wwise::SetListenersPosition(world, m_listenerIndex);
 		SlSimdMath::CopyMatrix(m_local, world);
-		m_bLocalChanged = 1;
-		SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
-		}
+		LocalMatrixChanged();
 	}
 }
 

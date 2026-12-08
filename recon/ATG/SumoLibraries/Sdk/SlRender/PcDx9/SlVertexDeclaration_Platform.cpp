@@ -2,22 +2,21 @@
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlVertexDeclaration_Platform.h"
 #include "SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
+#include "SlRender/Common/SlVertexElement.h"
+#include "SlRender/Common/SlThreadScratch.h"
 #include <d3d9.h>
 
-#include "SlRender/Common/SlThreadScratch.h"
-
 extern const unsigned int g_SlVertexDeclaration_D3DDeclType[37] = {
-	1u, 0x11u, 0x11u, 0x11u, 5u, 0x11u, 6u, 0x11u,
-	7u, 0x11u, 0x11u, 0x11u, 8u, 0x11u, 9u, 0x11u,
-	0xAu, 0x11u, 0xFu, 0x11u, 0x10u, 0u, 1u, 2u,
-	3u, 0xEu, 0x11u, 0x11u, 0x11u, 0x11u, 0x11u, 0x11u,
-	0x11u, 0x11u, 0x11u, 0x11u, 0x11u
-};     // 0x00A6207C (by type * 4 + count)
+	1u, 17u, 17u, 17u, 5u, 17u, 6u, 17u,
+	7u, 17u, 17u, 17u, 8u, 17u, 9u, 17u,
+	10u, 17u, 15u, 17u, 16u, 0u, 1u, 2u,
+	3u, 14u, 17u, 17u, 17u, 17u, 17u, 17u,
+	17u, 17u, 17u, 17u, 17u
+};  // 0x00A6207C (by type * 4 + count)
 extern const unsigned int g_SlVertexDeclaration_D3DDeclUsage[11] = {
-	0u, 3u, 0xAu, 5u, 6u, 7u, 1u, 2u,
-	4u, 0xBu, 5u
-};    // 0x00A62030 (by usage)
+	0u, 3u, 10u, 5u, 6u, 7u, 1u, 2u,
+	4u, 11u, 5u
+};  // 0x00A62030 (by usage)
 
 SlVertexDeclaration_Platform::~SlVertexDeclaration_Platform()
 {
@@ -36,7 +35,7 @@ void SlVertexDeclaration_Platform::Set(SlRenderContext& context)
 void __stdcall SlVertexDeclaration_Platform::Create(SlRenderContext& context)
 {
 	D3DVERTEXELEMENT9* const elements = static_cast<D3DVERTEXELEMENT9*>(
-		SlThreadScratch_Alloc((m_pOwner->m_numElements + 1) * sizeof(D3DVERTEXELEMENT9), 0x10));
+		SlThreadScratch_Alloc((m_pOwner->m_numElements + 1) * sizeof(D3DVERTEXELEMENT9), 16));
 	const SlVertexElement* const source = m_pOwner->m_pElements;
 	unsigned int i;
 	for (i = 0; i < m_pOwner->m_numElements; ++i)

@@ -1,23 +1,21 @@
 #include "AnimationControllerStream.h"
 #include "AnimationState.h"
-
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "GenHashTableAnimationHashes.h"
-#include <string.h>
-#include <vector>
 #include "AnimStateCallback.h"
-#include <new>
 #include "SlCore/Common/SlStringT.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimation.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
+#include "SlAnimation/Common/SlAnimation.h"
 #include "AnimStateInfo.h"
 #include "SeAnimation/Common/SeAnimationManager.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SlCore/Common/SlDebug.h"
+#include <string.h>
+#include <vector>
+#include <new>
 
 // The state on a node: its animator node (the node itself or its first animator descendant), the
 // animation parameters and priority; then one stream per info (the list ends at a null name) on
@@ -134,7 +132,7 @@ AnimationState::AnimationState(GenHashTable_AnimationHashes hash, char* name)
 	: m_pName(name),
 	m_hash(hash),
 	m_priority(1),
-	m_10(0),
+	m_queueExit(0),
 	m_numStreams(0),
 	m_pParams(0),
 	m_pAnimator(0),
@@ -232,9 +230,9 @@ void AnimationState::Create(Animator* animator, SeInstanceTransformNode* node, A
 				const unsigned short skeletonJoints = skeleton->m_pHeader != 0 ? skeleton->m_pHeader->m_jointCount : 0;
 				if (animationJoints != skeletonJoints)
 				{
-					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimationState.cpp", 0xEF);
+					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimationState.cpp", 239);
 					SlDebugPrintf(SlDebugLevel_Warning, "The animaiton has a different number of joints to the skeleton suggesting that the skeleton file used to export is wrong, check skeleton attribute in maya/dae file!!");
-					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimationState.cpp", 0xF0);
+					SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\AnimationState.cpp", 240);
 					const char* const skeletonName = animatorDefinition->GetName();
 					const char* const animationName = definition->GetName();
 					SlDebugPrintf(SlDebugLevel_Warning, "Animation %s doesnt match skeleton %s", animationName, skeletonName);
@@ -248,7 +246,7 @@ void AnimationState::Create(Animator* animator, SeInstanceTransformNode* node, A
 			continue;
 		}
 
-		AnimationControllerStream* const stream = new (0x10) AnimationControllerStream;
+		AnimationControllerStream* const stream = new (16) AnimationControllerStream;
 		if (stream == 0)
 		{
 			SlDebugPrintf(SlDebugLevel_Error, "--> Unable to create AnimationControllerStream for (%s)", info.m_animName);
@@ -294,7 +292,7 @@ AnimationState::~AnimationState()
 			delete m_streamList[i];
 		}
 	}
-	::std::vector<AnimationControllerStream*> none;
+	std::vector<AnimationControllerStream*> none;
 	none.swap(m_streamList);
 	m_pAnimatorNode = static_cast<SeInstanceAnimatorNode*>(0);
 	m_pNode = static_cast<SeInstanceTransformNode*>(0);

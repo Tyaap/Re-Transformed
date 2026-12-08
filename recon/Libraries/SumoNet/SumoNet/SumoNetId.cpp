@@ -1,6 +1,4 @@
-// Identifiers that are not from the matched symbols
-// (m_uData, the k* masks, locals, parameter names) are descriptive guesses. The id word is
-// (peer number << 3) | user number.
+// The id word is (peer number << 3) | user number.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetId.h"
 #include "NetInPacket.h"

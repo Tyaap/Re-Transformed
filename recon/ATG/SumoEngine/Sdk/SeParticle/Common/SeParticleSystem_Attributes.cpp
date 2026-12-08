@@ -1,19 +1,17 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SeParticleManager.h"
 #include "SlParticle/Common/SlParticleSystem.h"
-#include "SeParticle/Common/SeParticleReference.h"
+#include "SeParticleReference.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
-
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
-#include "SeParticle/Common/SeParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeParticleSystem_Attributes.h"
+#include "SeParticleSystem.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 
 class SeMenu;
 
@@ -22,9 +20,8 @@ void SeDefinitionParticleSystemNode::SetMetaFileSerialise(unsigned int serialise
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// a loaded particle system makes its system (unless node flag 0x2000000 says not, or there is no
-// definition) and syncs its flags; a draw layer word (low 12 bits) still at the old default 1
-// becomes 0x3F
+// a loaded particle system with a definition makes its system and syncs its flags; a draw layer word
+// (low 12 bits) still at the old default 1 becomes 0x3F
 int SeInstanceParticleSystemNode::OnCreatedObjectFromFile()
 {
 	if (GetDefinitionPtr() != 0)
@@ -38,39 +35,37 @@ int SeInstanceParticleSystemNode::OnCreatedObjectFromFile()
 	}
 	return 1;
 }
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
-//
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files).
 
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
+//
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
 void SeDefinitionParticleSystemNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_metaFileSerialise = 1;
 	attributes->AddChild("SystemFlagsBitField", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_flags, 1, -1, -1, 0);
 	attributes->AddChild("WorldSpace", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 0, -1, 0);
-	attributes->AddChild("MaxClipSize", SeDataType(7, 0, 0x7FFFFFFF), &m_maxClipSize, 1, -1, -1, 0);
+	attributes->AddChild("MaxClipSize", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_maxClipSize, 1, -1, -1, 0);
 	attributes->AddChild("MaxClipSizeDisabled", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 1, -1, 0);
 	attributes->AddChild("ForceOpaquePass", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 6, -1, 0);
-	SeAttribute* const child6 = attributes->AddChild("DrawOrder", SeDataType(0x10006, 0, 0x7FFFFFFF), &m_flags, 4, 2, -1, 0);
-	child6->m_type.m_iMin = -4;
-	child6->m_type.m_iMax = 4;
+	SeAttribute* const drawOrder = attributes->AddChild("DrawOrder", SeDataType(0x10006, 0, 0x7FFFFFFF), &m_flags, 4, 2, -1, 0);
+	drawOrder->m_type.m_iMin = -4;
+	drawOrder->m_type.m_iMax = 4;
 }
 
 void SeInstanceParticleSystemNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("Colour_Add", SeDataType(16, 0, 0x7FFFFFFF), &m_colourAdd, 1, -1, -1, 0);
-	attributes->AddChild("Colour_Mul", SeDataType(16, 0, 0x7FFFFFFF), &m_colourMul, 1, -1, -1, 0);
+	attributes->AddChild("Colour_Add", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_colourAdd, 1, -1, -1, 0);
+	attributes->AddChild("Colour_Mul", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_colourMul, 1, -1, -1, 0);
 	attributes->AddChild("RenderGroup0", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_layer, 1, 0, -1, 0);
 	attributes->AddChild("RenderGroup1", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_layer, 1, 1, -1, 0);
 	attributes->AddChild("RenderGroup2", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_layer, 1, 2, -1, 0);
 	attributes->AddChild("RenderGroup3", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_layer, 1, 3, -1, 0);
-	SeAttribute* const child7 = attributes->AddChild("DrawOrderOverride", SeDataType(0x10006, 0, 0x7FFFFFFF), &m_layer, 4, 12, -1, 0);
-	child7->m_type.m_iMin = -4;
-	child7->m_type.m_iMax = 4;
+	SeAttribute* const drawOrderOverride = attributes->AddChild("DrawOrderOverride", SeDataType(0x10006, 0, 0x7FFFFFFF), &m_layer, 4, 12, -1, 0);
+	drawOrderOverride->m_type.m_iMin = -4;
+	drawOrderOverride->m_type.m_iMax = 4;
 	attributes->AddChild("SystemFlags", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_layer, 1, -1, -1, 0);
 }
 
@@ -140,12 +135,12 @@ void SeInstanceParticleSystemNode::OnTrigger()
 	}
 }
 
-SlSceneRef<SlSceneObject > SeInstanceParticleSystemNode::GetSlSceneObject()
+SlSceneRef<SlSceneObject> SeInstanceParticleSystemNode::GetSlSceneObject()
 {
 	return m_sceneTask;
 }
 
-// 0x0065AC90 folded on PC with SurfaceWaveSwapInstanceNode::OnCreatedObjectFromFile
+// 0x0065AC90
 int SeDefinitionParticleSystemNode::OnCreatedObjectFromFile()
 {
 	OnCreate();

@@ -1,39 +1,36 @@
 // An environment object (one per audio game object) keeps the environment values to send to Wwise,
 // the values last sent, its Wwise game object and its node. An environment instance keeps its
 // patrons: the nodes it gives values to, each with its environment object.
-#include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
+#include "SeAudio_Wwise_Environment_Node.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeAudio_WwiseManager.h"
-
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeAudio_WwiseEnvironmentTypes.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRTTI.h"
+#include "SeCore/Common/SeManagerBase.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "SeCore/Common/SeRTTI.h"
-#include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
 
 // an environment loaded from a file gets its patron list when it has none, then is created
 int SeAudio_Wwise_Environment_InstanceNode::OnCreatedObjectFromFile()
 {
 	if (m_pPatrons == 0)
 	{
-		SeAudio_WwiseEnvironmentPatrons* const patrons = new SeAudio_WwiseEnvironmentPatrons();
-		m_pPatrons = patrons;
+		m_pPatrons = new SeAudio_WwiseEnvironmentPatrons();
 	}
 	OnCreate();
 	return 1;
@@ -95,11 +92,6 @@ unsigned int SeAudio_Wwise_Environment_InstanceNode::GetMetaFileSerialise() cons
 	return m_SE_RTTI.m_metaFileSerialise;
 }
 
-// An environment joins the audio manager's environments when made, with flag 0x2000 cleared, and
-// leaves them when deleted, its patron list freed. Each update (with a named definition) looks up
-// the environment's Wwise id again in the editor (or when it has none), finds the listeners'
-// effect (UpdateListeners) and, while that is above 0, gives the patrons their values; the first
-// update at 0 sets every patron's value to 0 (StopProcessing) once.
 void SeAudio_Wwise_Environment_InstanceNode::SetMetaFileSerialise(unsigned int serialise)
 {
 	m_SE_RTTI.m_metaFileSerialise = serialise;
@@ -199,10 +191,10 @@ SeOnGameResult SeAudio_Wwise_Environment_InstanceNode::OnGameStart(unsigned int 
 	return result;
 }
 
-// 0x0044C020 folded on PC with SeInstanceEntityNode::OnDelete
+// 0x0044C020
 void SeAudio_Wwise_Environment_InstanceNode::OnDelete()
 {
-	this->::SeInstanceNode::OnDelete();
+	SeInstanceNode::OnDelete();
 }
 
 // The environment definition: its name and the volume RTPC id.
@@ -235,8 +227,7 @@ int SeAudio_Wwise_Environment_InstanceNode::OnPostLoadResolve()
 {
 	if (m_pPatrons == 0)
 	{
-		SeAudio_WwiseEnvironmentPatrons* const patrons = new SeAudio_WwiseEnvironmentPatrons();
-		m_pPatrons = patrons;
+		m_pPatrons = new SeAudio_WwiseEnvironmentPatrons();
 	}
 	return SeInstanceTransformNode::OnPostLoadResolve();
 }
@@ -388,8 +379,7 @@ void SeAudio_Wwise_Environment_InstanceNode::RemovePatron(SeInstanceTransformNod
 	patrons.RemoveAtSwap(i);
 }
 
-// the environment's mean effect over every listener, then (unused on the PC) the strongest
-// environment of the definition
+// the environment's mean effect over every listener, then the strongest environment of the definition
 void SeAudio_Wwise_Environment_InstanceNode::UpdateListeners()
 {
 	SeAudio_Wwise_Environment_DefinitionNode* const definition =
@@ -405,7 +395,7 @@ void SeAudio_Wwise_Environment_InstanceNode::UpdateListeners()
 		return;
 	}
 	SeDefinitionNode* const listeners = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_pListenerDefinition;
-	const Se_TPointerArray<SeInstanceNode >* const instances = listeners->GetInstances();
+	const Se_TPointerArray<SeInstanceNode>* const instances = listeners->GetInstances();
 	const unsigned int count = instances->GetSize();
 	float total = 0.0f;
 	for (unsigned int i = 0; i < count; ++i)
@@ -419,7 +409,7 @@ void SeAudio_Wwise_Environment_InstanceNode::UpdateListeners()
 	}
 	m_value = total == 0.0f || count == 0 ? 0.0f : total / static_cast<float>(count);
 	float strongest = 0.0f;
-	const Se_TPointerArray<SeInstanceNode >* const environments = definition->GetInstances();
+	const Se_TPointerArray<SeInstanceNode>* const environments = definition->GetInstances();
 	for (unsigned int i = 0; i < environments->GetSize(); ++i)
 	{
 		const SePtr<SeAudio_Wwise_Environment_InstanceNode> held = definition->GetInstance(i);
@@ -529,7 +519,7 @@ int SeAudio_Wwise_Environment_InstanceNode::OnScheduledForDeletion()
 	SeAudio_WwiseManager* const manager = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;
 	if (manager != 0)
 	{
-		Se_TPointerArray<SeAudio_Wwise_Environment_InstanceNode >& environments = manager->m_environments;
+		Se_TPointerArray<SeAudio_Wwise_Environment_InstanceNode>& environments = manager->m_environments;
 		if (environments.GetSize() == 0 || environments.m_ppItems != 0)
 		{
 			for (unsigned int i = 0; i < environments.GetSize(); ++i)

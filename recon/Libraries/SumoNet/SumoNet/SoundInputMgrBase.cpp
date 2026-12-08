@@ -1,15 +1,14 @@
 #include "SlFile/Common/SlFile.h"
 #include "SlFile/Common/SlFileHandle.h"
-#include "Libraries/SumoNet/SumoNet/SoundInput.h"
-
-#include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
-#include "Libraries/SumoNet/SumoNet/SoundInputMgrBase.h"
+#include "SoundInput.h"
+#include "SoundInputMgr.h"
+#include "SoundInputMgrBase.h"
 #include "SlFile/Common/SlFileJobList.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"
+#include "SlAudio_Wwise/Common/WwiseSdk.h"
 #include <AK/Plugin/AkAudioInputSourceFactory.h>
 
-SoundInput* SoundInputMgrBase_FindDevice(const SoundInputMgrBase* manager, int id);   // 0x0048B2D0 (the id in EDI)
+SoundInput* SoundInputMgrBase_FindDevice(const SoundInputMgrBase* manager, int id);  // 0x0048B2D0
 
 namespace
 {
@@ -23,9 +22,7 @@ namespace
 		}
 	}
 
-	// the plug-in asks for samples: none given yet; with no input the buffer fails
-	// (AK_Fail)
-	// kept: the plug-in callback, a real function of the original
+	// the plug-in asks for samples: none given yet; with no input the buffer fails (AK_Fail)
 	void ExecuteCallback(AkPlayingID playingId, AkAudioBuffer* buffer)
 	{
 		buffer->uValidFrames = 0;
@@ -40,7 +37,7 @@ namespace
 	}
 }
 
-// the input registered for the playing id (in EDI), else the first registered one
+// the input registered for the playing id, else the first registered one
 SoundInput* SoundInputMgrBase_FindDevice(const SoundInputMgrBase* manager, int id)
 {
 	for (int i = 0; i < 4; ++i)

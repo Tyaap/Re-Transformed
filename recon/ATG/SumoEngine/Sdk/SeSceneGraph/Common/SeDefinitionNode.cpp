@@ -3,30 +3,27 @@
 #include "SeDefinitionNode.h"
 #include "SeGraphNode.h"
 #include "SeCore/Common/SeMessageManager.h"
-#include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeScene.h"
+#include "SeSceneGraphCache.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data type
-// (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the
-// bit to edit (fifth argument, -1 for whole values).
-// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data,
-// AddEnumValue / AddPickerType (unnamed helpers named in the request files). Members are reached by offset
-// (AttrAt).
-// The definition's instances: a pointer array (Se_TPointerArray: count, capacity, flags with the grow step in the
-// low half, bit 0x10000: the array owns the instances, 0x20000: the storage is not owned; items). Instancing
-// copies the definition's flags (bit 0x800 first, marking a node flagged 0x8000 in the dirty bitmap at its
-// index; then everything but the bits 0x4A180 and the instance's own low three), its tag, adds the instance
-// under the parent and, when asked, instances the child definitions (first child, next sibling) under it; the
-// scene root's instance listeners are told, and a node flagged 0x10000000 is finished. The synchronise message
-// (kind 4, id 0x12) instances every child definition that has no instances of its own under each instance,
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values). Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than
+// name, type and data, AddEnumValue / AddPickerType. The definition's instances: a pointer array (Se_TPointerArray:
+// count, capacity, flags with the grow step in the low half, bit 0x10000: the array owns the instances, 0x20000: the
+// storage is not owned; items). Instancing copies the definition's flags (bit 0x800 first, marking a node flagged
+// 0x8000 in the dirty bitmap at its index; then everything but the bits 0x4A180 and the instance's own low three), its
+// tag, adds the instance under the parent and, when asked, instances the child definitions (first child, next sibling)
+// under it; the scene root's instance listeners are told, and a node flagged 0x10000000 is finished. The synchronise
+// message (kind 4, id 0x12) instances every child definition that has no instances of its own under each instance,
 // logging what it does.
 
 class SeMenu;
@@ -34,25 +31,22 @@ class SeMenu;
 namespace
 {
 	const char kBanner[] = "**********************************************************************************************************************************************************************";
-
-	typedef Se_TPointerArray<SeInstanceNode > InstanceArray;
 }
 
-const Se_TPointerArray<SeInstanceNode >* SeDefinitionNode::GetInstances() const
+const Se_TPointerArray<SeInstanceNode>* SeDefinitionNode::GetInstances() const
 {
 	return &m_instances;
 }
 
 void SeDefinitionNode::OnDelete()
 {
-	InstanceArray& array = m_instances;
-	if (array.m_ppItems != 0 && (array.m_flags & 0x20000) == 0)
+	if (m_instances.m_ppItems != 0 && (m_instances.m_flags & 0x20000) == 0)
 	{
-		delete[] array.m_ppItems;
-		array.m_ppItems = 0;
+		delete[] m_instances.m_ppItems;
+		m_instances.m_ppItems = 0;
 	}
-	array.m_count = 0;
-	array.m_capacity = 0;
+	m_instances.m_count = 0;
+	m_instances.m_capacity = 0;
 	SeGraphNode::OnDelete();
 }
 
@@ -93,32 +87,31 @@ SeDefinitionNode::~SeDefinitionNode()
 
 void SeDefinitionNode::AddInstance(SeInstanceNode* instance)
 {
-	InstanceArray& array = m_instances;
-	array.Add(instance);
+	m_instances.Add(instance);
 }
 
 // the base version only reports that the derived definition must instance itself
-SePtr<SeInstanceNode > SeDefinitionNode::Instance(const char*, SeInstanceNode*, unsigned int)
+SePtr<SeInstanceNode> SeDefinitionNode::Instance(const char*, SeInstanceNode*, unsigned int)
 {
-	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeDefinitionNode.cpp", 0xF0);
+	SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeDefinitionNode.cpp", 240);
 	const char* const name = GetName();
 	const SE_RTTI* const rtti = GetSE_RTTIPtr();
 	SlDebugPrintf(SlDebugLevel_Error, "Error: SeDefinitionNode::Instance not declared for Type(%s) def node, You must Instance through the derived Def Node Instance Function DefName:%s",
 		rtti->m_pName, name);
-	return SePtr<SeInstanceNode >();
+	return SePtr<SeInstanceNode>();
 }
 
 void SeDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	attributes->AddChild("m_uiInstanceCount", SeDataType(0x50005, 0, 0x7FFFFFFF), &m_instances.m_count, 1, -1, -1, 0);
-	attributes->AddChild("Des<->Instance Synchronise", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("Des<->Instance Synchronise", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	{
-		SeMessageBase message3;
-		message3.m_value = 0;
-		message3.m_kind = SeMessageKind_Node;
-		message3.m_id = SeMessageId_SynchroniseInstances;
-		message3.m_group = 1;
-		attributes->AddChild("Synchronise Instances", SeDataType(0x10400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message3);
+		SeMessageBase message;
+		message.m_value = 0;
+		message.m_kind = SeMessageKind_Node;
+		message.m_id = SeMessageId_SynchroniseInstances;
+		message.m_group = 1;
+		attributes->AddChild("Synchronise Instances", SeDataType(0x10400, 0, 0x7FFFFFFF), 0, -1, -1, -1, &message);
 	}
 }
 
@@ -128,7 +121,7 @@ void SeDefinitionNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInst
 	{
 		return;
 	}
-	SeNodeBase* const node = static_cast<SeNodeBase*>(instance);
+	SeNodeBase* const node = instance;
 	const unsigned int own = instance->m_nodeFlags;
 	const unsigned int changed = (own ^ m_nodeFlags) & SeNodeBaseFlag_Suspended;
 	if (changed != 0)
@@ -141,7 +134,8 @@ void SeDefinitionNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInst
 		}
 	}
 	AddInstance(instance);
-	const unsigned int inherited = m_nodeFlags & ~(SeNodeBaseFlag_FromFile | SeNodeBaseFlag_NoRenderCallback | SeNodeBaseFlag_NoUpdateCallback | SeNodeBaseFlag_InGraph | SeNodeBaseFlag_System);
+	const unsigned int inherited = m_nodeFlags & ~(SeNodeBaseFlag_FromFile | SeNodeBaseFlag_NoRenderCallback |
+		SeNodeBaseFlag_NoUpdateCallback | SeNodeBaseFlag_InGraph | SeNodeBaseFlag_System);
 	node->ModifyNodeBaseFlags(inherited, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate);
 	instance->m_graphFlags &= ~1u;
 	instance->m_editFlags = inherited;
@@ -151,14 +145,14 @@ void SeDefinitionNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInst
 	}
 	if (parent != 0)
 	{
-		parent->AddChildTail(SePtr<SeGraphNode >(instance));
+		parent->AddChildTail(SePtr<SeGraphNode>(instance));
 	}
 	SeGraphNode* child = m_pFirstChild;
 	if (child != 0 && flags != 0)
 	{
 		do
 		{
-			SePtr<SeInstanceNode > made(static_cast<SeDefinitionNode*>(child)->Instance(0, instance, 1).Get());
+			SePtr<SeInstanceNode> made(static_cast<SeDefinitionNode*>(child)->Instance(0, instance, 1).Get());
 			child = child->m_pNextSibling;
 			if (made.Get() != 0 && made->m_refCount.Get() == 1)
 			{
@@ -169,7 +163,7 @@ void SeDefinitionNode::InstanceDataAndHeirarchy(SeInstanceNode* instance, SeInst
 	}
 	for (unsigned int i = 0; i < SeSceneManager::ms_pSE_RTTI_SINGLETON->m_listeners.GetSize(); ++i)
 	{
-		SeSceneManager::ms_pSE_RTTI_SINGLETON->m_listeners[i]->OnInstance(SePtr<SeInstanceNode >(instance));
+		SeSceneManager::ms_pSE_RTTI_SINGLETON->m_listeners[i]->OnInstance(SePtr<SeInstanceNode>(instance));
 	}
 	node->FinishInstance();
 }
@@ -186,7 +180,7 @@ void SeDefinitionNode::OnMessage(SeMessageBase* message)
 		return;
 	}
 	// a definition's children are definitions
-	SePtr<SeDefinitionNode > child(static_cast<SeDefinitionNode*>(m_pFirstChild.Get()));
+	SePtr<SeDefinitionNode> child(static_cast<SeDefinitionNode*>(m_pFirstChild.Get()));
 	SlDebugPrintf(SlDebugLevel_Info, kBanner);
 	SlDebugPrintf(SlDebugLevel_Info, "<start>SeDefinitionNode::OnMessage Synchronise called on Node :%s", GetName());
 	SlDebugPrintf(SlDebugLevel_Info, kBanner);
@@ -197,7 +191,7 @@ void SeDefinitionNode::OnMessage(SeMessageBase* message)
 		{
 			for (unsigned int i = 0; i < m_instances.GetSize(); ++i)
 			{
-				SePtr<SeInstanceNode > made(static_cast<SeDefinitionNode*>(child.Get())->Instance(0, m_instances[i], 1).Get());
+				SePtr<SeInstanceNode> made(child.Get()->Instance(0, m_instances[i], 1).Get());
 				if (made.Get() == 0)
 				{
 					SlDebugPrintf(SlDebugLevel_Info, "SeDefinitionNode::OnMessage failed to instance Node :%s ", child.Get()->GetName());
@@ -205,11 +199,12 @@ void SeDefinitionNode::OnMessage(SeMessageBase* message)
 				else
 				{
 					const SeGraphNode* const parent = made->GetParent().Get();
-					SlDebugPrintf(SlDebugLevel_Info, "SeDefinitionNode::OnMessage Instanced Node :%s New Node:%s Parent:%s", child.Get()->GetName(), made.Get()->GetName(), parent->GetName());
+					SlDebugPrintf(SlDebugLevel_Info, "SeDefinitionNode::OnMessage Instanced Node :%s New Node:%s Parent:%s",
+						child.Get()->GetName(), made.Get()->GetName(), parent->GetName());
 				}
 			}
 		}
-		child = SePtr<SeDefinitionNode >(static_cast<SeDefinitionNode*>(child->m_pNextSibling.Get()));
+		child = SePtr<SeDefinitionNode>(static_cast<SeDefinitionNode*>(child->m_pNextSibling.Get()));
 	}
 	SlDebugPrintf(SlDebugLevel_Info, kBanner);
 	SlDebugPrintf(SlDebugLevel_Info, "<done>SeDefinitionNode::OnMessage Synchronise Done");
@@ -221,7 +216,7 @@ int SeDefinitionNode::OnCreatedObjectFromFile()
 	return 1;
 }
 
-SePtr<SeInstanceNode > SeDefinitionNode::GetInstance(unsigned int index) const
+SePtr<SeInstanceNode> SeDefinitionNode::GetInstance(unsigned int index) const
 {
-	return SePtr<SeInstanceNode >(m_instances[index]);
+	return SePtr<SeInstanceNode>(m_instances[index]);
 }

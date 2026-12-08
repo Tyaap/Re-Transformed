@@ -1,10 +1,9 @@
 // The shield weapon's tuning (WeaponSetup_Shield): duration, number of shields, minimum shield
 // time, model scales per surface, the end timings and the scale modifiers; and the boost
 // weapon's multi shot delay (WeaponSetup_Boost, saved in a "Boost" group).
-// The XML names are the original strings. m_multiShotDelay is a descriptive name.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
-#include "Libraries/Race/Source/WeaponSetup.h"
+#include "WeaponSetup.h"
 
 class SlXMLAttribute;
 

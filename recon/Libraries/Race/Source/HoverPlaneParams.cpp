@@ -1,9 +1,6 @@
-// Saves/loads the "HoverPlaneResponse" tuning: the surface ray lengths, the normal blending, the hover force settings, the elevator
-// settings, the roll preserving values and two flags.
-// Layout (0x54 bytes, floats unless noted): render debug (bool), ray lengths and offset, hover forces, elevators, two flags (bool),
-// roll preserve, normal blend lerps, respot time / distance. The class has no generated members, so the values are reached by
-// offset (Float/Flag); the "Misc" gap name is a string.
-#include "Libraries/Race/Source/HoverPlaneParams.h"
+// Saves/loads the "HoverPlaneResponse" tuning: the surface ray lengths, the normal blending, the hover force settings,
+// the elevator settings, the roll preserving values and two flags.
+#include "HoverPlaneParams.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionResponsePlaneHover.h"

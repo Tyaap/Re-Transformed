@@ -1,8 +1,6 @@
-// Saves/loads the "AssistedJump" tuning values (six floats and the jump time out), each with its
-// allowed range and step, into the globals the jump assist reads.
-// The g_JumpAssist_* names are descriptive (the globals have
-// no symbols); the XML names are the original strings. The range/step constants are taken from the
-// call arguments.
+// Saves/loads the "AssistedJump" tuning values (six floats and the jump time out), each with its allowed range and
+// step, into the statics the jump assist reads. The XML names are the original strings. The range/step constants
+// are taken from the call arguments.
 #include "SlPhysics/Common/Car/CarAerodynamics.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "JumpAssist.h"
@@ -10,21 +8,19 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "NavTrackMarker.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 class SlXMLAttribute;
 
-float JumpAssist::ms_fJumpTimeOut = 0.5f;              // 0x00B90EFC
-float JumpAssist::ms_fMaxSpeedLoss = 0.15f;             // 0x00B90FBC
-float JumpAssist::ms_fMinGravityScale = 0.8f;                            // 0x00B91028
-float JumpAssist::ms_fMaxGravityScale = 2.0f;                            // 0x00B9102C
-float JumpAssist::ms_fGravityIncreaseDeadzone = 0.1f;                    // 0x00B91030
-float JumpAssist::ms_fGravityIncreaseScale = 0.5f;     // 0x00B91034
+float JumpAssist::ms_fJumpTimeOut = 0.5f;  // 0x00B90EFC
+float JumpAssist::ms_fMaxSpeedLoss = 0.15f;  // 0x00B90FBC
+float JumpAssist::ms_fMinGravityScale = 0.8f;  // 0x00B91028
+float JumpAssist::ms_fMaxGravityScale = 2.0f;  // 0x00B9102C
+float JumpAssist::ms_fGravityIncreaseDeadzone = 0.1f;  // 0x00B91030
+float JumpAssist::ms_fGravityIncreaseScale = 0.5f;  // 0x00B91034
 
 // The racer's assist: no jump in progress, no timers.
 JumpAssist::JumpAssist(Racer* racer)
@@ -101,8 +97,8 @@ JumpAssist::~JumpAssist()
 void JumpAssist::UpdateGravityScale(const SlSimdMath::SlVector4& offset, const SlSimdMath::SlVector4& target, unsigned int* pFailed)
 {
 	using namespace SlSimdMath;
-	const SlSimdMath::SlVector4 position(SlVec(m_pRacer->GetPhysPosition()));
-	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+	const SlVector4 position(SlVec(m_pRacer->GetPhysPosition()));
+	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	const float worldGravity = car->m_pManager != 0 ? car->m_pManager->m_gravityScale : 1.0f;
 	const float gravity = car->m_inverseMassScale * -9.81f * worldGravity;
 	const float inverseMass = car->m_inverseMass;
@@ -173,7 +169,7 @@ void JumpAssist::ProcessJump(float dt)
 	}
 	if (Dot3(direction, SlVec(offset)).X() < 0.0f || failed != 0)
 	{
-		static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_inverseMassScale = 1.0f;
+		static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_inverseMassScale = 1.0f;
 		m_pMarker = 0;
 		m_assisting = 0;
 	}
@@ -183,7 +179,7 @@ void JumpAssist::ProcessJump(float dt)
 // looks for one.
 void JumpAssist::Update(float dt)
 {
-	if (m_pRacer->m_driveMode != ::eDriveMode_Car)
+	if (m_pRacer->m_driveMode != eDriveMode_Car)
 	{
 		return;
 	}

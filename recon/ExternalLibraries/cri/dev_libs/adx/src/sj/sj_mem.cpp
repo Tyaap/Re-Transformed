@@ -1,10 +1,5 @@
-// Parameter lists and every local name are descriptive
-// guesses. The internal functions take the joint (and some arguments) in registers in the
-// original (whole-program optimisation); here they are ordinary parameters.
-//
-// A memory joint (0x24 bytes, 0x60 in a static pool): its interface, in use, its UUID, the data
-// left on lane 1 (+0xC), the read position (+0x10), the memory (+0x14), its size (+0x18), the
-// error callback (+0x1C / +0x20). Lane 0 holds nothing.
+// A memory joint (0x24 bytes, 0x60 in a static pool): its interface, in use, its UUID, the data left on lane 1, the
+// read position, the memory, its size, the error callback. Lane 0 holds nothing.
 
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriSj.h"
@@ -12,17 +7,17 @@
 
 extern "C"
 {
-	int g_sjmem_InitCount;                                          // 0x00CDC21C
+	int g_sjmem_InitCount;  // 0x00CDC21C
 	void SJMEM_Error(void* object, int code);
 	void sjmem_Init();
 	void sjmem_Finish();
 
-	SjMem g_sjmem_Pool[0x60];                                       // 0x00FED120
-	extern SJ_IF g_sjmem_Interface;                                  // 0x00BBD100
+	SjMem g_sjmem_Pool[0x60];  // 0x00FED120
+	extern SJ_IF g_sjmem_Interface;  // 0x00BBD100
 	extern const unsigned char g_sjmem_Uuid[0x10] =
 	{
 		0x41, 0xEE, 0x9E, 0xDD, 0x79, 0x16, 0xD2, 0x11, 0x93, 0x6C, 0x00, 0x60, 0x08, 0x94, 0x48, 0xBC,
-	};    // 0x00A5D0A4
+	};  // 0x00A5D0A4
 
 	void sjmem_Reset(SjMem* sj);
 }
@@ -48,7 +43,7 @@ extern "C"
 	{
 		if (--g_sjmem_InitCount == 0)
 		{
-			memset(g_sjmem_Pool, 0, 0xD80);
+			memset(g_sjmem_Pool, 0, sizeof(g_sjmem_Pool));
 		}
 	}
 
@@ -439,5 +434,5 @@ extern "C"
 		&SJMEM_GetNumData,
 		&SJMEM_IsGetChunk,
 		&SJMEM_EntryErrFunc
-	};    // 0x00BBD100
+	};  // 0x00BBD100
 }  // extern "C"

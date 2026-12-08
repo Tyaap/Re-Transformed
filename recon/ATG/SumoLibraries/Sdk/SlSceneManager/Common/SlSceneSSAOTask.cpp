@@ -4,10 +4,8 @@
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlTexture.inl"
-#include <math.h>
-#include <stdlib.h>
 #include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlMaterial2.h"
@@ -20,13 +18,14 @@
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
-
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
-#include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
+#include "SlSceneDeferredShadingTask.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <math.h>
+#include <stdlib.h>
 
 // The screen space ambient occlusion task's targets: the work targets m_occlusion /
 // m_occlusionSpare (half size, format 0xB, made together) and m_linearDepth (half size, format
@@ -44,10 +43,10 @@ namespace
 	typedef SlResPtr<SlMaterialBinding> SsaoBindingPtr;
 }
 
-int SlSceneSSAOTask::s_bMultiViewportLowQualityEnabled;                       // 0x00BC6A78
+int SlSceneSSAOTask::s_bMultiViewportLowQualityEnabled;  // 0x00BC6A78
 
-float g_SlSceneSSAOTask_Cos45;                                               // 0x00BC6A84 (a function's static)
-unsigned int g_SlSceneSSAOTask_Cos45Guard;                                   // 0x00BC6A88
+float g_SlSceneSSAOTask_Cos45;  // 0x00BC6A84 (a function's static)
+unsigned int g_SlSceneSSAOTask_Cos45Guard;  // 0x00BC6A88
 
 // the nine samples of a 3x3 box filter around a texel (offsets and equal weights of 0.1111, not quite 1 / 9)
 void SlSceneSSAOTask::GetSampleOffsetsBox3x3(unsigned int width, unsigned int height, float* out)
@@ -71,7 +70,6 @@ SlSceneSSAOTask::SlSceneSSAOTask() : m_postBlurGaussEnabled(0)
 	SlStringT<char>::IntAssign(m_name, "SSAO", SlStringT<char>::IntGetLength("SSAO"));
 }
 
-// The destructor: the members release their resources.
 int SlSceneSSAOTask::Id() const  // 0x0063E560
 {
 	return ClassId();
@@ -79,7 +77,7 @@ int SlSceneSSAOTask::Id() const  // 0x0063E560
 
 int SlSceneSSAOTask::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(SlSceneSSAOTask::Id()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneSSAOTask::Id()) || id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 void SlSceneSSAOTask::ReleaseRenderTargetsForResize()
@@ -104,7 +102,7 @@ void SlSceneSSAOTask::CreateWorkTargets(SlRenderContext& context, const TextureP
 	{
 		creation[i].m_width = width;
 		creation[i].m_height = height;
-		creation[i].m_format = 0xB;
+		creation[i].m_format = 11;
 	}
 	TexturePtr made[4];
 	SlSceneTaskHelper_Platform::CreateRenderTargets(context, 2, creation, made, 0);
@@ -135,7 +133,7 @@ void SlSceneSSAOTask::SetTargets(SlRenderContext& context, const TexturePtr& sou
 	CreateWorkTargets(context, source);
 }
 
-// a random number between two bounds (in line at every PC site)
+// a random number between two bounds
 float rand_FloatRange(float low, float high)
 {
 	return rand() / 32767.0f * (high - low) + low;
@@ -276,39 +274,39 @@ void SlSceneSSAOTask::Composite(SlRenderContext& context, const TexturePtr& occl
 	material->SetTexture(context, 1, &m_extra);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 0, sampler);
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 1, sampler);
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(2);
-		sampler.SetMagFilter(2);
-		sampler.SetMipFilter(1);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Linear);
+		sampler.SetMagFilter(SlTextureFilter_Linear);
+		sampler.SetMipFilter(SlTextureFilter_Point);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 2, sampler);
 	}
 	material->SetTexture(context, 2, &occlusion);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 3, sampler);
 	}
 	material->SetTexture(context, 3, &m_depth);
@@ -317,37 +315,22 @@ void SlSceneSSAOTask::Composite(SlRenderContext& context, const TexturePtr& occl
 	const float tanX = tanf(camera->m_fovY * 0.5f);
 	const float cameraFar = camera->m_far;
 	const float range = cameraFar - camera->m_near;
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = material->LockConstants(context, 0);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x24 + i] = m_settings.m_tintColour[i];
+		constants[36 + i] = m_settings.m_tintColour[i];
 	}
-	constants[0x4C] = cameraFar / range;
-	constants[0x4D] = (-camera->m_near * cameraFar) / range;
-	constants[0x4E] = tanY;
-	constants[0x4F] = tanX;
+	constants[76] = cameraFar / range;
+	constants[77] = (-camera->m_near * cameraFar) / range;
+	constants[78] = tanY;
+	constants[79] = tanX;
 	bool heightFog = false;
 	if (context.m_groundFog.Z() > 1e-06f)
 	{
 		heightFog = true;
-		SlSimdMath::Transpose(SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_viewProjection))).Store(constants + 0x58);
-		// The empty function called here is left out; its name is unknown.
+		SlSimdMath::Transpose(SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_viewProjection))).Store(constants + 88);
 	}
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	material->UnlockConstants(0);
 	material->Set(context, final == 0 ? 8 : (heightFog ? 7 : 6), 0);
 	{
 		SlRenderState state;
@@ -389,29 +372,29 @@ void SlSceneSSAOTask::RenderOcclusion(SlRenderContext& context, const TexturePtr
 	SlMaterial2* const material = m_material.Get();
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 0, sampler);
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(0);
-		sampler.SetAddressV(0);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Wrap);
+		sampler.SetAddressV(SlTextureAddress_Wrap);
 		material->SetSamplerState(context, 1, sampler);
 	}
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 2, sampler);
 	}
 	material->SetTexture(context, 0, &depth);
@@ -449,42 +432,28 @@ void SlSceneSSAOTask::RenderOcclusion(SlRenderContext& context, const TexturePtr
 	kernel[5][3] = farScale;
 	kernel[6][3] = farScale;
 	kernel[7][3] = farScale;
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = material->LockConstants(context, 0);
 	for (int i = 0; i < 4; ++i)
 	{
-		constants[0x50 + i] = nearScale;
-		constants[0x54 + i] = farScale;
+		constants[80 + i] = nearScale;
+		constants[84 + i] = farScale;
 	}
 	// the projection as it is, then its inverse
 	const SlSimdMath::SlMat projection(context.m_projection);
 	projection.Store(constants + 4);
-	SlSimdMath::Inverse(projection).Store(constants + 0x14);
-	constants[0x28] = static_cast<float>(linearDepth.Get()->m_width) / static_cast<float>(m_noise.Get()->m_width);
-	constants[0x29] = static_cast<float>(linearDepth.Get()->m_height) / static_cast<float>(m_noise.Get()->m_height);
-	constants[0x2A] = 0.0f;
-	constants[0x2B] = 0.0f;
+	SlSimdMath::Inverse(projection).Store(constants + 20);
+	constants[40] = static_cast<float>(linearDepth.Get()->m_width) / static_cast<float>(m_noise.Get()->m_width);
+	constants[41] = static_cast<float>(linearDepth.Get()->m_height) / static_cast<float>(m_noise.Get()->m_height);
+	constants[42] = 0.0f;
+	constants[43] = 0.0f;
 	for (int i = 0; i < 8; ++i)
 	{
 		for (int c4 = 0; c4 < 4; ++c4)
 		{
-			constants[0x2C + i * 4 + c4] = kernel[i][c4];
+			constants[44 + i * 4 + c4] = kernel[i][c4];
 		}
 	}
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	material->UnlockConstants(0);
 	material->Set(context, 3, 0);
 	{
 		SlRenderState state;
@@ -524,29 +493,15 @@ void SlSceneSSAOTask::RenderLinearDepth(SlRenderContext& context, const TextureP
 	material->SetTexture(context, 0, &m_depth);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_projection)).Store(constants + 0x14);
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	float* constants = material->LockConstants(context, 0);
+	SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_projection)).Store(constants + 20);
+	material->UnlockConstants(0);
 	material->Set(context, 2, 0);
 	{
 		SlRenderState state;
@@ -586,30 +541,16 @@ void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, c
 	material->SetTexture(context, 0, &source);
 	{
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(0);
-		sampler.SetAddressU(2);
-		sampler.SetAddressV(2);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_None);
+		sampler.SetAddressU(SlTextureAddress_Clamp);
+		sampler.SetAddressV(SlTextureAddress_Clamp);
 		material->SetSamplerState(context, 0, sampler);
 	}
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	GetSampleOffsetsBox3x3(source.Get()->m_width, source.Get()->m_height, constants + 0x10);
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	float* constants = material->LockConstants(context, 0);
+	GetSampleOffsetsBox3x3(source.Get()->m_width, source.Get()->m_height, constants + 16);
+	material->UnlockConstants(0);
 	SlRenderState state;
 	state.m_bits.m_depthEnable = 0;
 	state.m_bits2.m_depthEnable = 0;
@@ -623,7 +564,7 @@ void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, c
 	state.m_bits.m_cullCounterClockwise = 1;
 	state.m_bits2.m_cullCounterClockwise = 0;
 	state.m_masks[0] |= 0x10000000;
-	material->Set(context, 0xC, 0);
+	material->Set(context, 12, 0);
 	SlRenderStateManager::PushState(context, state, 1);
 	DrawFullScreenQuad(context, target, 0);
 	SlRenderStateManager::PopState(context, 1);
@@ -701,7 +642,8 @@ void SlSceneSSAOTask::Init(SlRenderContext& context, const TexturePtr& source, c
 		m_downscaleMaterial = SlMaterial2_Allocate();
 		SlMaterial2* const material = m_downscaleMaterial.Get();
 		{
-			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<19>::Calc("downscale.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<19>::Calc("downscale.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			material->Instance(context, found);
 		}
 		const SsaoBindingPtr binding = SlMaterialBinding_Create();
@@ -724,7 +666,8 @@ void SlSceneSSAOTask::Init(SlRenderContext& context, const TexturePtr& source, c
 		SlMaterial2* const material = m_material.Get();
 		if (SlRenderer_IsDeferredShading() != 0)
 		{
-			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<16>::Calc("mrssao.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+			const SsaoMaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<16>::Calc("mrssao.material",
+				kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 			material->Instance(context, found);
 		}
 		else

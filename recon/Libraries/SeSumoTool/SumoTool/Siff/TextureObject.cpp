@@ -1,8 +1,8 @@
 // A texture object of a SumoTool scene reads its file record: its layer and its image's shape,
 // whose width and height give the object's size.
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextureObject.h"
+#include "TextureObject.h"
 #include "ObjectManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmTextureManager.h"
 #include "SiffObjectTransform.h"
@@ -90,8 +90,7 @@ bool CTextureObject::SetNewTexture(unsigned int id)
 	return 1;
 }
 
-// SetNewTexture from a given scene's textures (SceneManager::SetNewTexture with a scene; the PC
-// version takes the scene in EDI and the texture in ESI). false for an unknown texture.
+// SetNewTexture from a given scene's textures. false for an unknown texture.
 bool CTextureObject::SetNewTexture(unsigned int id, const SiffLoadSet* scene)
 {
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetRenderer();
@@ -113,10 +112,6 @@ bool CTextureObject::SetNewTexture(unsigned int id, const SiffLoadSet* scene)
 	return true;
 }
 
-// GetCornerVerts / IsPointInsideObject: the object's quad from its texture data (its image's
-// width and height less the pivot), each corner put through the object's 2D transform
-// (x' = a x + b y + tx, y' = c x + d y + ty). The point is inside when it is on the same side of
-// all four edges.
 namespace
 {
 	struct Corner
@@ -126,6 +121,10 @@ namespace
 	};
 }
 
+// GetCornerVerts / IsPointInsideObject: the object's quad from its texture data (its image's
+// width and height less the pivot), each corner put through the object's 2D transform
+// (x' = a x + b y + tx, y' = c x + d y + ty). The point is inside when it is on the same side of
+// all four edges.
 bool CTextureObject::GetCornerVerts(float* corners) const
 {
 	const Siff::Object::TextureObject* const data = static_cast<const Siff::Object::TextureObject*>(GetData());
@@ -182,7 +181,6 @@ bool CTextureObject::IsPointInsideObject(float x, float y) const
 }
 
 // Drawn when it and its group are shown and it can be seen.
-
 bool CTextureObject::Render()
 {
 	const CObjectEntry* const parent = m_pParentObject;
@@ -207,7 +205,7 @@ bool CTextureObject::Render()
 	return true;
 }
 
-// UpdateRenderProperties: the screen transform at the record's origin, then the on-screen test of its box.
+// the screen transform at the record's origin, then the on-screen test of its box.
 void CTextureObject::UpdateRenderProperties()
 {
 	const Siff::Object::TextureObject* const data = static_cast<const Siff::Object::TextureObject*>(GetData());
@@ -221,7 +219,7 @@ void CTextureObject::UpdateRenderProperties()
 
 int CTextureObject::GetObjectSize()
 {
-	return 0x13C;
+	return sizeof(CTextureObject);
 }
 
 const void* CTextureObject::GetData() const

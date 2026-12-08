@@ -1,9 +1,7 @@
-#include "SlSceneManager/Common/SlScenePostObject.h"
+#include "SlScenePostObject.h"
 #include "SlSceneManager.h"
-#include "SlSceneCamera.h"
-#include <new>
 #include "SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneRef.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -11,11 +9,9 @@
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlSceneAllocator.h"
+#include <new>
 
-// Class ids of the render / scene tasks: allocated on first use from the global counter
-// into a function-local static (a guard bit and the id). Is compares an id with
-// the class's own and then with its base's (inlined).
-
+// Id returns the class id. Is matches an id against this class's own id, then against the camera's.
 int SlScenePostObject::Id() const
 {
 	return SlScenePostObject::ClassId();
@@ -27,18 +23,17 @@ int SlScenePostObject::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // a new post object (drawn, without a material yet) in a counted reference
 SlSceneRef<SlScenePostObject> SlScenePostObject_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0x18, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlScenePostObject), 16);
 	SlScenePostObject* const object = new (memory) SlScenePostObject();
 	return SlSceneRef<SlScenePostObject>(object);
 }
 
-// the material dropped (vtable slot 0 is the deleting form)
 SlScenePostObject::~SlScenePostObject()
 {
 }

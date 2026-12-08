@@ -1,11 +1,11 @@
 
-#include "SeResource/Common/SeResource.h"
+#include "SeResource.h"
 #include "SlDecompress/Common/SlDecompBufferSet.h"
 #include "SeBinaryFileJob.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlRender/Common/SlRenderAllocator.h"
 #include "SlDecompress/Common/SlDecompressAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererStatics.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -13,35 +13,29 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 
-// A binary file's load job (SeBinaryFileJob.h) runs on the render thread: registering hands both
-// blocks to the resource database with the file as the owner and queues the "done" step, which
-// marks the job and wakes the request waiting for it; unregistering takes the blocks back out and
-// queues the two final steps.
-// Deleting a binary file clears its name and destroys its load job.
-// the files are not listed in the manager list, and their node names are file names
-// Deleting a file: its nodes are told first, then the ones nobody else holds are released. The
-// file can go when none is left.
-
+// Deleting a file clears its name.
 void SeFile::OnDelete()
 {
 	static_cast<SeNodeBase*>(this)->SetUidName(0, 1);
 }
 
-// the job is registered and the request waiting for it is woken
 // wakes the request waiting for the file's resources to be registered
 void SeResourceHandle::SignalRegistered()
 {
 	m_registered.Signal();
 }
 
+// A binary file's load job (SeBinaryFileJob.h) runs on the render thread: registering hands both
+// blocks to the resource database with the file as the owner and queues the "done" step, which
+// marks the job and wakes the request waiting for it; unregistering takes the blocks back out and
+// queues the two final steps.
 void SeBinaryFile::RegisterResourcesRenderTask(SlRenderContext& context, void* data)
 {
 	SeBinaryFileJob* const job = static_cast<SeBinaryFileJob*>(data);
@@ -51,7 +45,6 @@ void SeBinaryFile::RegisterResourcesRenderTask(SlRenderContext& context, void* d
 	SeNodeBase::SetOwnerFile(0);
 	const char* const result = job->m_result != 0 ? "Failed" : "Ok";
 	SlDebugPrintf(SlDebugLevel_Info, "SeBinaryFile::RegisterResourcesRenderTask Gpu Is Registering Data for file: %s ... <Done><%s>", job->m_pHandle->m_fileName.AsChar(), result);
-	// The empty function called here is left out; its name is unknown.
 	SlRenderer::AddRenderTask(&job->m_doneRegister, job);
 }
 
@@ -124,6 +117,7 @@ SeBinaryFileJob::~SeBinaryFileJob()
 	m_pGpuData = 0;
 }
 
+// Deleting a file: its nodes are told first, then the ones nobody else holds are released. The file can go when none is left.
 int SeFile::OnScheduledForDeletion()
 {
 	int held = 0;
@@ -153,7 +147,7 @@ int SeFile::OnScheduledForDeletion()
 			}
 			node->OnScheduledForDeletion();
 			SeDefinitionNode* const definition = static_cast<SeDefinitionNode*>(node);
-			const Se_TPointerArray<SeInstanceNode >* const instances = definition->GetInstances();
+			const Se_TPointerArray<SeInstanceNode>* const instances = definition->GetInstances();
 			for (int k = static_cast<int>(instances->GetSize()) - 1; k >= 0; --k)
 			{
 				SeInstanceNode* const instance = instances->m_ppItems[k];
@@ -199,10 +193,10 @@ int SeFile::OnScheduledForDeletion()
 		m_definitions.Destroy();
 		return result & 1;
 	}
-	// (while any are held) The empty function called here is left out; its name is unknown.
 	return (held == 0) & result;
 }
 
+// Deleting a binary file clears its name and destroys its load job.
 void SeBinaryFile::OnDelete()
 {
 	SetUidName(0, 1);
@@ -240,7 +234,7 @@ int SeBinaryFile::OnScheduledForDeletion()
 	return state == SeBinaryFileJobState_Unregistered ? result : 0;
 }
 
-// nothing is left to do on PC (folded, 0x0082AA10)
+// nothing is left to do.
 void SeBinaryFile::DestroyBinfileResourcesRenderTask(SlRenderContext&, void*)
 {
 }
@@ -283,7 +277,6 @@ void SeFile::SetMetaFileSerialise(unsigned int serialise)  // 0x00564280
 
 // A node joins the file's definitions or instances: its index there. Anything else is not kept,
 // and what comes back is its reference count.
-
 int SeFile::Register(SeNodeBase* node, unsigned int)
 {
 	unsigned int classId = SeDefinitionNode::m_SE_RTTI.m_classId;

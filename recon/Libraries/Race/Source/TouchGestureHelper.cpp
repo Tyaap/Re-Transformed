@@ -1,13 +1,12 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/SecondaryScreenManager.h"
+#include "SecondaryScreenManager.h"
 #include "cMovingAvg.h"
-
 #include <math.h>
 
 namespace
 {
 	const unsigned char kTrackState_Tracking = 4;       // below this the finger is not tracked
-	const double kSwipeEndSpeedFactor = 0.5;            // 0x00AB4248
+	const double kSwipeEndSpeedFactor = 0.5;  // 0x00AB4248
 }
 
 // Adds a sample to the window (the oldest one drops out when it is full) and updates the average.

@@ -1,15 +1,13 @@
-// SlCollShapeGroup.cpp: split from SlCollShape.cpp (the Wii U object SlCollShapeGroup holds these functions).
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlCollShapeClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include <math.h>
 #include <string.h>
 
 // Groups: the children (each with its transform in the group and its own sweep and prune object)
 // and the group's bounds, as corners and as a local box.
-
 SlCollShapeGroup::SlCollShapeGroup()
 {
 	m_localAABB.m_centre = SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1.0f);
@@ -72,7 +70,7 @@ void SlCollShapeGroup::AddShape(const SlSimdMath::SlMatrix4& transform, SlCollSh
 	}
 	const unsigned int slot = AddChildSlot(m_children);
 	m_children[slot].m_pShape = shape;
-	SlSimdMath::CopyMatrix(m_children[slot].m_transform, transform);
+	CopyMatrix(m_children[slot].m_transform, transform);
 	SetW(SlVec(m_children[slot].m_transform.row[3]), SlVec(g_SlVector4_One)).Store(m_children[slot].m_transform.row[3]);
 	m_children[slot].m_pShape->UpdateAABB(transform);
 	m_children[slot].m_sapHandle = kNoSAPHandle;
@@ -93,7 +91,7 @@ void SlCollShapeGroup::AddShape(const SlSimdMath::SlMatrix4& transform, SlCollSh
 	}
 	SlVector4& localCentre = m_localAABB.m_centre;
 	localCentre = SlVec(m_boundsMax) + SlVec(m_boundsMin);
-	localCentre = SlSimdMath::SlVec(localCentre) * SlVec(cHalf);
+	localCentre = SlVec(localCentre) * SlVec(cHalf);
 	m_localAABB.m_extent = SlVec(m_boundsMax) - SlVec(m_boundsMin);
 	m_localAABB.m_extent = SlVec(cHalf) * SlVec(m_localAABB.m_extent);
 }
@@ -127,9 +125,9 @@ void SlCollShapeGroup::GetLocalInertia(float mass, SlSimdMath::SlVector4& inerti
 	using namespace SlSimdMath;
 	const float twelfth = mass / 12.0f;
 	const SlVec size = SlVec::Splat(2.0f) * SlVec(m_localAABB.m_extent);
-	SlSimdMath::SlVector4 side;
+	SlVector4 side;
 	side = size * size;
-	inertia = SlSimdMath::SlVec(twelfth * (side.Y() + side.Z()), twelfth * (side.X() + side.Z()), twelfth * (side.Y() + side.X()), 0.0f);
+	inertia = SlVec(twelfth * (side.Y() + side.Z()), twelfth * (side.X() + side.Z()), twelfth * (side.Y() + side.X()), 0.0f);
 }
 
 void SlCollShapeGroup::UpdateSAP(SlCollisionSweepAndPrune& sap)

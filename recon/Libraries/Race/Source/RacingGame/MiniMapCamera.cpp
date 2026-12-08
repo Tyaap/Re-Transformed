@@ -1,22 +1,18 @@
 #include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
-
+#include "CameraApprovalViewerSubject.h"
 #include "MiniMapCamera.h"
 #include "MiniMap_functions.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/InstanceNode.h"
 #include "Libraries/Race/Source/MiniMapManager.h"
 #include "Libraries/Race/Source/MiniMapManager.inl"
 #include "MiniMapTrackGen_Full.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "RaceHandler.h"
-#include <new>
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Race/Source/HUDSetup.h"
@@ -29,6 +25,8 @@
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
 
 namespace MiniMap
 {
@@ -72,13 +70,12 @@ namespace MiniMap
 		SlVec(-((left + right) * invWidth), -(invHeight * (top + bottom)), nearPlane / (nearPlane - farPlane), 1.0f).Store(matrix.row[3]);
 	}
 
-	// a right-handed look-at view matrix (likeliest name: it sits between these helpers and the camera that
-	// uses it)
+	// a right-handed look-at view matrix
 	void LookAtMatrix(SlSimdMath::SlMatrix4& out, const SlSimdMath::SlVector4& eye, const SlSimdMath::SlVector4& target,
 		const SlSimdMath::SlVector4& up)
 	{
 		using namespace SlSimdMath;
-		SlSimdMath::SlMatrix4& m = out;
+		SlMatrix4& m = out;
 		// each row is stored, then read back to be normalised in place
 		ClearW(SlVec(eye) - target).Store(m.row[2]);
 		Normalise3(SlVec(m.row[2])).Store(m.row[2]);
@@ -159,7 +156,7 @@ namespace MiniMap
 			SetSubject(m_subjects[m_pRacer->m_driveMode], true);
 		}
 		BuildProjMatrix();
-		::SlCameraBase::Update(dt);
+		SlCameraBase::Update(dt);
 	}
 
 	MiniMapCamera::~MiniMapCamera()
@@ -178,11 +175,11 @@ namespace MiniMap
 		m_subjects[2] = 0;
 	}
 
-// the axis along which the track is longer (x wins only if it is strictly longer than z)
+	// the axis along which the track is longer (x wins only if it is strictly longer than z)
 	void MiniMapCamera::GetLongestMapAxis(SlSimdMath::SlVector4& axis) const
 	{
 		using namespace SlSimdMath;
-		const SePtr<MiniMap::InstanceNode > node = RaceHandler::m_pWorld->m_pMiniMapManager->GetInstanceNode();
+		const SePtr<MiniMap::InstanceNode> node = RaceHandler::m_pWorld->m_pMiniMapManager->GetInstanceNode();
 		if (node.Get() != 0 && node.Get()->m_pTrackGen != 0)
 		{
 			const MiniMap::MiniMapTrackGen_Full* const track = node.Get()->m_pTrackGen;
@@ -197,18 +194,18 @@ namespace MiniMap
 		SlVec(0.0f, 0.0f, 1.0f, 1.0f).Store(axis);
 	}
 
-// The racer to follow: a subject for each of its vehicles, the game type's camera in a game mode that has one (or
-// the HUD's), and the subject of the vehicle it is in.
+	// The racer to follow: a subject for each of its vehicles, the game type's camera in a game mode that has one (or
+	// the HUD's), and the subject of the vehicle it is in.
 	void MiniMapCamera::SetRacer(Racer* racer)
 	{
 		m_pRacer = racer;
-		void* const carMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraCarSubject), 0x10);
-		m_subjects[0] = new (carMemory) SlCameraCarSubject(*static_cast<CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody));
-		void* const boatMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraBoatSubject), 0x10);
-		m_subjects[2] = new (boatMemory) SlCameraBoatSubject(*static_cast<BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody));
-		void* const planeMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraAeroplaneSubject), 0x10);
-		m_subjects[1] = new (planeMemory) SlCameraAeroplaneSubject(*static_cast<SlAeroplane*>(racer->m_models[::eVehicleType_Plane].m_pBody));
-		if (RaceHandler::m_eRaceType == ::eRaceType_Arena && RaceHandler::m_pGameType != 0)
+		void* const carMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraCarSubject), 16);
+		m_subjects[0] = new (carMemory) SlCameraCarSubject(*static_cast<CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody));
+		void* const boatMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraBoatSubject), 16);
+		m_subjects[2] = new (boatMemory) SlCameraBoatSubject(*static_cast<BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody));
+		void* const planeMemory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCameraAeroplaneSubject), 16);
+		m_subjects[1] = new (planeMemory) SlCameraAeroplaneSubject(*static_cast<SlAeroplane*>(racer->m_models[eVehicleType_Plane].m_pBody));
+		if (RaceHandler::m_eRaceType == eRaceType_Arena && RaceHandler::m_pGameType != 0)
 		{
 			m_pSetup = RaceHandler::m_pGameType->SetupMiniMapCam();
 		}
@@ -222,12 +219,11 @@ namespace MiniMap
 		}
 	}
 
-// The view each frame (with a racer, its subject and a setup): the setup's eye offset moved by the
-// track's mini map offsets. Not following the racer: the eye and
-// target are the setup's points and up is the track's longer axis. Following its position: both
-// move with the subject, up is the longer axis or, planar, eases (twice dt) towards the track
-// direction flattened onto the ground. Following its rotation too: the offsets are taken along
-// the track's up, side and direction and up is the direction. Then the look-at matrix.
+	// The view each frame (with a racer, its subject and a setup): the setup's eye offset moved by the track's mini map
+	// offsets. Not following the racer: the eye and target are the setup's points and up is the track's longer axis.
+	// Following its position: both move with the subject, up is the longer axis or, planar, eases (twice dt) towards the
+	// track direction flattened onto the ground. Following its rotation too: the offsets are taken along the track's up,
+	// side and direction and up is the direction. Then the look-at matrix.
 	void MiniMapCamera::OnUpdate(float dt)
 	{
 		using namespace SlSimdMath;

@@ -2,33 +2,31 @@
 #include "Libraries/Race/Source/Driver.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacingGame/RacerReactions.h"
+#include "RacerReactions.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
 #include "RacePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SmsMsgParam.h"
-#include <string.h>
-#include <math.h>
 #include "SeRender/Common/SeCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/GameManager.h"
-#include <float.h>
-
 #include "SlCore/Common/SlCore.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GameStringHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <math.h>
+#include <float.h>
 
 class Message;
 
-// Queues and plays the driver's reaction animations (looking back, celebrating, taunting ...).
-// Up to eight pending reactions (0x10 bytes each): the reaction's definition, a word, flags (1 ready, 2 "has a delay phase") and a timer.
-// The service flags (1 the driver's animator is free), the racer, and the parameter and state hash of the reaction to play next
-// are kept on the service.
-// PlayNextReaction always drops the first entry of the queue, as the code does.
+// Queues and plays the driver's reaction animations (looking back, celebrating, taunting ...). Up to eight pending
+// reactions (0x10 bytes each): the reaction's definition, a word, flags (1 ready, 2 "has a delay phase") and a timer.
+// The service flags (1 the driver's animator is free), the racer, and the parameter and state hash of the reaction to
+// play next are kept on the service. PlayNextReaction always drops the first entry of the queue.
 
 namespace
 {
@@ -37,9 +35,9 @@ namespace
 	// Guessed: kType_Overtake / kType_None (the types past the plain reaction animations)
 	enum
 	{
-		kType_Overtake = 0x18,
-		kType_Taunt = 0x19,
-		kType_None = 0x1A
+		kType_Overtake = 24,
+		kType_Taunt = 25,
+		kType_None = 26
 	};
 }
 
@@ -156,7 +154,7 @@ void RacerReactionService::UpdateReactionStack(float deltaTime)
 // overtake scoring messages; every 3 s it may taunt, the chance halving when it does and growing by half when it does not (at
 // least 0.01).
 
-int g_NumReactionDefinitions = 30;                                        // 0x00B8E544
+int g_NumReactionDefinitions = 30;  // 0x00B8E544
 ReactionDefinition g_ReactionDefinitions[30] = {
 	{ HASH_React_FailedStunt, 0, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_React_SuccessfulStunt_Lvl_2, 1, 0, 0.8f, 2.5f, 1.0f },
@@ -181,14 +179,14 @@ ReactionDefinition g_ReactionDefinitions[30] = {
 	{ HASH_React_WeaponHitMe, 20, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_React_OwnWeaponHitMe, 21, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_React_GenericScoringMove, 22, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_Reaction_OvertakeLeft, kType_Overtake, 924004796, 0.35f, 0.5f, 0.45f },
-	{ HASH_Reaction_OvertakeRight, kType_Overtake, 1159757443, 0.35f, 0.5f, 0.45f },
+	{ HASH_Reaction_OvertakeLeft, kType_Overtake, HASH_Anim_Overtake_Left, 0.35f, 0.5f, 0.45f },
+	{ HASH_Reaction_OvertakeRight, kType_Overtake, HASH_Anim_Overtake_Right, 0.35f, 0.5f, 0.45f },
 	{ HASH_Reaction_Fidget, kType_Taunt, 0, 0.25f, 0.25f, 0.25f },
 	{ HASH_Reaction_Sad, 12, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_Reaction_HappyBig, 22, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_Reaction_Happy, 22, 0, 0.8f, 2.5f, 1.0f },
 	{ HASH_Reaction_GetReadyCheer, 23, 0, 1.0f, 2.5f, 1.0f }
-};                          // 0x00B8E668
+};  // 0x00B8E668
 
 void RacerReactionService::Reset()
 {
@@ -270,7 +268,6 @@ bool RacerReactionService::RequestReaction(GenHashTable_AnimationHashes animatio
 		}
 		if (found != 0xFFFF)
 		{
-			// The empty function called here (a failed check) is left out; its name is unknown.
 			return 1;
 		}
 	}
@@ -333,8 +330,7 @@ void RacerReactionService::MonitorReactionTriggers(float dt)
 	m_tauntTimer = timer;
 	if (timer < 0.0f)
 	{
-		const GenHashTable_AnimationHashes taunt = HASH_Reaction_Fidget;
-		if (RequestReaction(taunt, 0, 0.0f, 0))
+		if (RequestReaction(HASH_Reaction_Fidget, 0, 0.0f, 0))
 		{
 			m_tauntChance = m_tauntChance * 0.5f;
 		}
@@ -350,8 +346,7 @@ void RacerReactionService::MonitorReactionTriggers(float dt)
 	}
 }
 
-// The reaction service's destructor: its two nodes are let go by themselves (the eight reactions need nothing).
-
+// Nothing to set up or release for a pending reaction.
 RacerPendingReaction::RacerPendingReaction()
 {
 }
@@ -378,8 +373,7 @@ void RacerReactionService::InitialiseService()
 
 // The nearest other racer's car the driver's head can see, not the given one: the search range is the
 // first caller's for good. (The last parameter is not used.)
-
-SeInstanceTransformNode* RacerReactionService::FindHeadTrackTarget(SePtr<SeInstanceTransformNode > current, float rangeSq, float)
+SeInstanceTransformNode* RacerReactionService::FindHeadTrackTarget(SePtr<SeInstanceTransformNode> current, float rangeSq, float)
 {
 	Racer* const self = m_pRacer;
 	const int index = self->m_index;
@@ -392,7 +386,7 @@ SeInstanceTransformNode* RacerReactionService::FindHeadTrackTarget(SePtr<SeInsta
 	{
 		return 0;
 	}
-	SeInstanceTransformNode* const own = self->GetEntity(::eVehicleType_Current);
+	SeInstanceTransformNode* const own = self->GetEntity(eVehicleType_Current);
 	if (own == 0)
 	{
 		return 0;
@@ -410,7 +404,7 @@ SeInstanceTransformNode* RacerReactionService::FindHeadTrackTarget(SePtr<SeInsta
 		{
 			continue;
 		}
-		SeInstanceTransformNode* const entity = racer->GetEntity(::eVehicleType_Current);
+		SeInstanceTransformNode* const entity = racer->GetEntity(eVehicleType_Current);
 		if (entity == 0 || entity == own || entity == current.Get())
 		{
 			continue;
@@ -458,7 +452,7 @@ void RacerReactionService::UpdateHeadTracking(float dt)
 	}
 	if (m_headTrackTimer == 0.0f)
 	{
-		SePtr<SeInstanceTransformNode > found;
+		SePtr<SeInstanceTransformNode> found;
 		found = FindHeadTrackTarget(m_headTarget, 10000.0f, 100.0f);
 		if (found.Get() != 0)
 		{
@@ -521,7 +515,7 @@ void RacerReactionService::UpdateService(float dt)
 	{
 		return;
 	}
-	Driver* const driver = static_cast<Driver*>(RaceHandler::m_ppDrivers[index]);
+	Driver* const driver = RaceHandler::m_ppDrivers[index];
 	if (driver == 0)
 	{
 		return;

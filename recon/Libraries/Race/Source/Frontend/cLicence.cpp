@@ -11,8 +11,8 @@
 // characters, stars, stickers, grand prix won, mods, staff ghosts, favourite character picture, time
 // played, and the characters / stickers / mods / ghosts there are). The constructor allocates a zeroed
 // block for it, replaced (never freed) by the network's copy when it arrives.
-// The embedded helpers are built by the constructors the headers call: cTouchMenuHelper::cTouchMenuHelper
-// (the mouse helper) and cMouseMenuHelper::cMouseMenuHelper (the touch helper), as in cFriendsMenu.
+// The embedded helpers are built by the constructors the headers call: cMouseMenuHelper::cMouseMenuHelper
+// (the mouse helper) and cTouchMenuHelper::cTouchMenuHelper (the touch helper).
 #include "cLicence.h"
 #include "cLicenceStickerGrid.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
@@ -25,9 +25,8 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
-
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/UserManager.h"
 #include "Libraries/Race/Source/PartyManager.h"
@@ -37,21 +36,20 @@
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
-#include <new>
-#include <stdio.h>
-#include <string.h>
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <string.h>
 
 bool cLicence::m_bTriggeredLicence;                                         // cLicence::m_bTriggeredLicence
 
-bool cLicence::m_bIsNetworkEntry;                                           // 0x00BE0459
-unsigned int cLicence::m_uiIndex;                                           // 0x00BE045C
-bool g_cLicence_bNoLicence = true;                                          // 0x00BA4AC0  cleared while a licence screen exists
+bool cLicence::m_bIsNetworkEntry;  // 0x00BE0459
+unsigned int cLicence::m_uiIndex;  // 0x00BE045C
+bool g_cLicence_bNoLicence = true;  // 0x00BA4AC0  cleared while a licence screen exists
 
 namespace
 {
@@ -99,7 +97,7 @@ namespace
 	const unsigned int kCompletion_FirstThreshold = 14;   // five weights: B, A, S, star, three stars
 
 	const unsigned int kNumDlcStickers = 20;
-	const unsigned int kTextSize = 0x32;
+	const unsigned int kTextSize = 50;
 	const float kUnknownValue = -1.0f;
 }
 
@@ -112,18 +110,12 @@ void cLicence::PostUpdate()
 			if (!m_openStickers)
 			{
 				// the background stays for the sticker grid
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int off = Hash("OFF");
-				const unsigned int on = Hash("ON");
-				scenes->PlayObjectAnimByHash(Hash("LICENCEBKG\\BKG"), on, off, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("LICENCEBKG\\BKG"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
 			}
 			m_touchHelper.Stop(false);
 			m_areas.ResetAreaStates();
 			m_mouseHelper.Stop();
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int off = Hash("OFF");
-			const unsigned int on = Hash("ON");
-			scenes->PlayObjectAnimByHash(Hash("LICENCE\\MAINGROUP"), on, off, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("LICENCE\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
 		}
 		m_postUpdateStep = kPostStep_Closing;
 	}
@@ -258,8 +250,9 @@ void cLicence::OverrideData()
 			const unsigned int sticker = g_ASNProfile->m_stickers[i];
 			char object[52];
 			char texture[52];
+			GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
 			// the DLC stickers are always awarded
-			if ((sticker < kNumStickers && GameManager::ms_pSE_RTTI_SINGLETON->IsStickerAwardedByIndex(GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), sticker) != 0)
+			if ((sticker < kNumStickers && game->IsStickerAwardedByIndex(game->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice), sticker) != 0)
 				|| sticker - kNumStickers <= kNumDlcStickers - 1)
 			{
 				sprintf_s(object, kTextSize, "LICENCE\\STICKER_PANNEL_%d", i + 1);
@@ -301,51 +294,50 @@ void cLicence::OverrideData()
 	// the rear
 	if (!m_bIsNetworkEntry)
 	{
-			strcpy_s(m_texts[kText_Name]->m_pBuffer, kTextSize, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAMER_TAG_REAR"), m_texts[kText_Name]);
-			FeGameDatabaseHelpers::GetGameCompletePercentageString(m_texts[kText_Completion]->m_pBuffer, kUnknownValue);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAME_COMPLETE_INFO"), m_texts[kText_Completion]);
-			FeGameDatabaseHelpers::GetStarsEarnedString(m_texts[kText_Stars]->m_pBuffer, 99);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STARS_EARNED_INFO"), m_texts[kText_Stars]);
-			FeGameDatabaseHelpers::GetNumCharactersUnlockedString(m_texts[kText_Characters]->m_pBuffer, 99, 0);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\CHARACTER_INFO"), m_texts[kText_Characters]);
-			::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
-			int awarded = GameManager::ms_pSE_RTTI_SINGLETON->CountAwardedStickers(user);
-			int total;
-			if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0)
-			{
-				total = kNumStickers;
-			}
-			else
-			{
-				total = kNumStickers + kNumDlcStickers;
-				awarded += kNumDlcStickers;
-			}
-			sprintf_s(m_texts[kText_Stickers]->m_pBuffer, kTextSize, "%d/%d", awarded, total);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STICKERS_INFO"), m_texts[kText_Stickers]);
-			FeGameDatabaseHelpers::GetNumGpsWonString(m_texts[kText_GrandPrix]->m_pBuffer);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GP_INFO"), m_texts[kText_GrandPrix]);
-			FeGameDatabaseHelpers::GetModsWonString(m_texts[kText_Mods]->m_pBuffer);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\MODS_EARNED_INFO"), m_texts[kText_Mods]);
-			FeGameDatabaseHelpers::GetStaffGhostsBeatenString(m_texts[kText_Ghosts]->m_pBuffer, 99, 0);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STAFF_GHOSTS_BEATEN_INFO"), m_texts[kText_Ghosts]);
-			FeGameDatabaseHelpers::GetTimePlayedString(m_texts[kText_TimePlayed]->m_pBuffer, kUnknownValue);
-			ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\TIME_PLAYED_INFO"), m_texts[kText_TimePlayed]);
-			unsigned int favourite = static_cast<unsigned int>(FeGameDatabaseHelpers::GetFavouriteCharacterHash());
-			SceneManager* scenes = ToolSceneManager();
-			if (favourite != 0)
-			{
-				scenes->ShowObject(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO"), true);
-				ToolSceneManager()->SetNewTexture(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO"), favourite, Hash("MENUSCENE"));
-			}
-			else
-			{
-				scenes->HideObject(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO"), true);
-			}
+		strcpy_s(m_texts[kText_Name]->m_pBuffer, kTextSize, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAMER_TAG_REAR"), m_texts[kText_Name]);
+		FeGameDatabaseHelpers::GetGameCompletePercentageString(m_texts[kText_Completion]->m_pBuffer, kUnknownValue);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAME_COMPLETE_INFO"), m_texts[kText_Completion]);
+		FeGameDatabaseHelpers::GetStarsEarnedString(m_texts[kText_Stars]->m_pBuffer, 99);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STARS_EARNED_INFO"), m_texts[kText_Stars]);
+		FeGameDatabaseHelpers::GetNumCharactersUnlockedString(m_texts[kText_Characters]->m_pBuffer, 99, 0);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\CHARACTER_INFO"), m_texts[kText_Characters]);
+		::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);
+		int awarded = GameManager::ms_pSE_RTTI_SINGLETON->CountAwardedStickers(user);
+		int total;
+		if (GameDatabase::m_bMetalSonicAndOutrunDLCAvailable == 0)
+		{
+			total = kNumStickers;
+		}
+		else
+		{
+			total = kNumStickers + kNumDlcStickers;
+			awarded += kNumDlcStickers;
+		}
+		sprintf_s(m_texts[kText_Stickers]->m_pBuffer, kTextSize, "%d/%d", awarded, total);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STICKERS_INFO"), m_texts[kText_Stickers]);
+		FeGameDatabaseHelpers::GetNumGpsWonString(m_texts[kText_GrandPrix]->m_pBuffer);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GP_INFO"), m_texts[kText_GrandPrix]);
+		FeGameDatabaseHelpers::GetModsWonString(m_texts[kText_Mods]->m_pBuffer);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\MODS_EARNED_INFO"), m_texts[kText_Mods]);
+		FeGameDatabaseHelpers::GetStaffGhostsBeatenString(m_texts[kText_Ghosts]->m_pBuffer, 99, 0);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STAFF_GHOSTS_BEATEN_INFO"), m_texts[kText_Ghosts]);
+		FeGameDatabaseHelpers::GetTimePlayedString(m_texts[kText_TimePlayed]->m_pBuffer, kUnknownValue);
+		ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\TIME_PLAYED_INFO"), m_texts[kText_TimePlayed]);
+		unsigned int favourite = static_cast<unsigned int>(FeGameDatabaseHelpers::GetFavouriteCharacterHash());
+		SceneManager* scenes = ToolSceneManager();
+		if (favourite != 0)
+		{
+			scenes->ShowObject(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO"), true);
+			ToolSceneManager()->SetNewTexture(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO"), favourite, Hash("MENUSCENE"));
+		}
+		else
+		{
+			scenes->HideObject(Hash("LICENCE\\FAVEOURITE_CHARACTER_INFO"), true);
+		}
 		return;
 	}
-	const FeLicenceInfo* const other = m_pOpponent;
-	if (other == 0)
+	if (m_pOpponent == 0)
 	{
 		return;
 	}
@@ -392,23 +384,23 @@ void cLicence::OverrideData()
 		}
 	strcpy_s(m_texts[kText_OtherName]->m_pBuffer, kTextSize, Network_LobbyGetName(m_uiIndex));
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAMER_TAG_REAR_VERSUS_P2"), m_texts[kText_OtherName]);
-	FeGameDatabaseHelpers::GetGameCompletePercentageString(m_texts[kText_OtherCompletion]->m_pBuffer, other->m_complete);
+	FeGameDatabaseHelpers::GetGameCompletePercentageString(m_texts[kText_OtherCompletion]->m_pBuffer, m_pOpponent->m_complete);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GAME_COMPLETE_INFO_P2"), m_texts[kText_OtherCompletion]);
-	FeGameDatabaseHelpers::GetStarsEarnedString(m_texts[kText_OtherStars]->m_pBuffer, other->m_stars);
+	FeGameDatabaseHelpers::GetStarsEarnedString(m_texts[kText_OtherStars]->m_pBuffer, m_pOpponent->m_stars);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STARS_EARNED_INFO_P2"), m_texts[kText_OtherStars]);
-	FeGameDatabaseHelpers::GetNumCharactersUnlockedString(m_texts[kText_OtherCharacters]->m_pBuffer, other->m_charactersUnlocked, other->m_numCharacters);
+	FeGameDatabaseHelpers::GetNumCharactersUnlockedString(m_texts[kText_OtherCharacters]->m_pBuffer, m_pOpponent->m_charactersUnlocked, m_pOpponent->m_numCharacters);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\CHARACTER_INFO_P2"), m_texts[kText_OtherCharacters]);
-	sprintf_s(m_texts[kText_OtherStickers]->m_pBuffer, kTextSize, "%d/%d", other->m_stickersAwarded, other->m_maxStickers);
+	sprintf_s(m_texts[kText_OtherStickers]->m_pBuffer, kTextSize, "%d/%d", m_pOpponent->m_stickersAwarded, m_pOpponent->m_maxStickers);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STICKERS_INFO_P2"), m_texts[kText_OtherStickers]);
-	sprintf_s(m_texts[kText_OtherGrandPrix]->m_pBuffer, kTextSize, "%d/%d", other->m_gpsWon, FeGameDatabaseHelpers::GetMaxGpsWon());
+	sprintf_s(m_texts[kText_OtherGrandPrix]->m_pBuffer, kTextSize, "%d/%d", m_pOpponent->m_gpsWon, FeGameDatabaseHelpers::GetMaxGpsWon());
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\GP_INFO_P2"), m_texts[kText_OtherGrandPrix]);
-	sprintf_s(m_texts[kText_OtherMods]->m_pBuffer, kTextSize, "%d/%d", other->m_modsWon, other->m_maxMods);
+	sprintf_s(m_texts[kText_OtherMods]->m_pBuffer, kTextSize, "%d/%d", m_pOpponent->m_modsWon, m_pOpponent->m_maxMods);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\MODS_EARNED_INFO_P2"), m_texts[kText_OtherMods]);
-	FeGameDatabaseHelpers::GetStaffGhostsBeatenString(m_texts[kText_OtherGhosts]->m_pBuffer, other->m_staffGhostsBeaten, other->m_maxStaffGhosts);
+	FeGameDatabaseHelpers::GetStaffGhostsBeatenString(m_texts[kText_OtherGhosts]->m_pBuffer, m_pOpponent->m_staffGhostsBeaten, m_pOpponent->m_maxStaffGhosts);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\STAFF_GHOSTS_BEATEN_INFO_P2"), m_texts[kText_OtherGhosts]);
-	FeGameDatabaseHelpers::GetTimePlayedString(m_texts[kText_OtherTimePlayed]->m_pBuffer, other->m_timePlayed);
+	FeGameDatabaseHelpers::GetTimePlayedString(m_texts[kText_OtherTimePlayed]->m_pBuffer, m_pOpponent->m_timePlayed);
 	ToolSceneManager()->ChangeTextObjectString(Hash("LICENCE\\TIME_PLAYED_INFO_P2"), m_texts[kText_OtherTimePlayed]);
-	favourite = other->m_favouriteCharacter;
+	favourite = m_pOpponent->m_favouriteCharacter;
 	scenes = ToolSceneManager();
 	if (favourite != 0)
 	{
@@ -500,7 +492,7 @@ cLicence::cLicence()
 void cLicence::Update()
 {
 	char object[52];
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(::cFrontEndManager::kNetMode_Lobby, true) != ::cFrontEndManager::kNetFlow_Continue || !m_bTriggeredLicence)
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->HandleNetworkFlow(cFrontEndManager::kNetMode_Lobby, true) != cFrontEndManager::kNetFlow_Continue || !m_bTriggeredLicence)
 	{
 		NextState();
 		return;
@@ -534,16 +526,19 @@ void cLicence::Update()
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LICENCE\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 		SetupLicenceView(true);
 		Announcer::PlayAnnouncerShout(HASH_License, 0, 0, 2000);
-		::cTouchAreaList* const areas = &m_areas;
+		cTouchAreaList* const areas = &m_areas;
 		areas->Clear();
-		areas->AddArea(Hash("LICENCE\\ARROW_POINTER_LEFT"), ::cFrontEndManager::Button_Left, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("LICENCE\\ARROW_POINTER_RIGHT"), ::cFrontEndManager::Button_Right, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("LICENCE\\BUTTON_POINTER_RIGHT"), ::cFrontEndManager::Button_Cancel, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("LICENCE\\ARROW_POINTER_LEFT"), ::cFrontEndManager::Button_Left, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("LICENCE\\ARROW_POINTER_RIGHT"), ::cFrontEndManager::Button_Right, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("LICENCE\\BUTTON_POINTER_RIGHT"), ::cFrontEndManager::Button_Cancel, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		areas->AddArea(Hash("LICENCE\\BUTTON_POINTER_LEFT"), ::cFrontEndManager::Button_Y, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		m_mouseHelper.m_pListener = this;
 		m_mouseHelper.m_pAreas = areas;
 		m_mouseHelper.SetDefaultMouse();
-		::cTouchMenuHelper* const touch = &m_touchHelper;
+		cTouchMenuHelper* const touch = &m_touchHelper;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->m_pTracker = &m_tracker;
@@ -595,14 +590,14 @@ void cLicence::Update()
 		return;
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if (buttons & ::cFrontEndManager::Button_Cancel)
+	if (buttons & cFrontEndManager::Button_Cancel)
 	{
 		PlaySound(kSound_Back, OutputRouting_Main);
 		m_goBack = 1;
 		NextState();
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Right)
+	if (buttons & cFrontEndManager::Button_Right)
 	{
 		if (GetSceneManager()->IsObjectAnimFinished(Hash("LICENCE\\LICENCE_FRONT")) != 0 && m_front)
 		{
@@ -615,7 +610,7 @@ void cLicence::Update()
 		}
 		return;
 	}
-	if (buttons & ::cFrontEndManager::Button_Left)
+	if (buttons & cFrontEndManager::Button_Left)
 	{
 		sprintf_s(object, kTextSize, m_bIsNetworkEntry ? "LICENCE\\LICENCE_VERSUS" : "LICENCE\\LICENCE_REAR");
 		if (GetSceneManager()->IsObjectAnimFinished(Hash(object)) != 0 && !m_front)
@@ -629,7 +624,7 @@ void cLicence::Update()
 		}
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Y) == 0 || m_bIsNetworkEntry)
+	if ((buttons & cFrontEndManager::Button_Y) == 0 || m_bIsNetworkEntry)
 	{
 		return;
 	}

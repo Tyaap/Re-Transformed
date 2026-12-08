@@ -1,11 +1,6 @@
 // Quantises a float in [min, max] into `bits` bits (rounded to nearest, clamped) and back.
 // Values at or below the minimum compress to 0.
-//
-// The generated header (SumoNet_functions.h) declares both
-// with a void return, which is not what the code returns (an integer in EAX and a float on the
-// FPU stack), so this file declares them itself with the real return types and does not include
-// that header. The parameter names are descriptive.
-#include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
+#include "SumoNetFloatCompress.h"
 
 namespace SumoNet
 {

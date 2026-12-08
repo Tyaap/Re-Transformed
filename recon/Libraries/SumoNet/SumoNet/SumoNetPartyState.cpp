@@ -3,7 +3,7 @@
 // in 2 bits, then per player the 8 address bytes, the id and (by the loop) the host block; property
 // packets add (0), remove (1) or set the host (2). The two callbacks (with their data words) hear
 // about added and removed players.
-// kPlayer_* and the callback names are descriptive.
+// The callback names are descriptive.
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoNetAddr.h"
 #include "NetInPacket.h"
@@ -23,23 +23,6 @@ namespace SumoNet
 	{
 		const int kCountBits = 2;
 		const int kByteBits = 8;
-
-		void ReadAddress(NetAddr& address, NetInPacket& packet)
-		{
-			address.Read(&packet);
-		}
-
-		void ReadHost(NetPartyState* state, NetInPacket& packet)
-		{
-			state->m_hasMatch = packet.Read(1) != 0;
-			if (state->m_hasMatch)
-			{
-				for (int i = 0; i < 8; ++i)
-				{
-					state->m_matchId.m_bytes[i] = static_cast<unsigned char>(packet.Read(kByteBits));
-				}
-			}
-		}
 	}
 
 	// nothing to release (the players are destroyed with the vector destructor).
@@ -117,11 +100,15 @@ namespace SumoNet
 		for (int count = packet.Read(kCountBits); count != 0; --count)
 		{
 			NetAddr address;
-			ReadAddress(address, packet);
+			address.Read(&packet);
 			int id = packet.Read(kByteBits);
 			AddPlayerToParty(address, id);
 			m_onPlayerAdded(address, id, m_onPlayerAddedData);
-			ReadHost(this, packet);
+			m_hasMatch = packet.Read(1) != 0;
+			if (m_hasMatch)
+			{
+				packet.ReadBytes(m_matchId.m_bytes, 8);
+			}
 		}
 	}
 
@@ -134,7 +121,7 @@ namespace SumoNet
 		{
 			NetAddr address;
 			address.m_valid = 0;
-			ReadAddress(address, packet);
+			address.Read(&packet);
 			int id = packet.Read(kByteBits);
 			AddPlayerToParty(address, id);
 			m_onPlayerAdded(address, id, m_onPlayerAddedData);
@@ -148,10 +135,12 @@ namespace SumoNet
 			break;
 		}
 		case kProperty_Match:
-		{
-			ReadHost(this, packet);
+			m_hasMatch = packet.Read(1) != 0;
+			if (m_hasMatch)
+			{
+				packet.ReadBytes(m_matchId.m_bytes, 8);
+			}
 			break;
-		}
 		}
 	}
 
@@ -170,10 +159,7 @@ namespace SumoNet
 	void NetAddr::Read(NetInPacket* packet)
 	{
 		m_valid = 1;
-		for (int i = 0; i < 8; ++i)
-		{
-			m_id.m_bytes[i] = static_cast<unsigned char>(packet->Read(kByteBits));
-		}
+		packet->ReadBytes(m_id.m_bytes, sizeof(m_id.m_bytes));
 	}
 
 	// both valid and the same id

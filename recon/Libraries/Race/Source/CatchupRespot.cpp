@@ -1,31 +1,29 @@
-#include "Libraries/Race/Source/CatchupRespot.h"
-
+#include "CatchupRespot.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "GameEventTypeHashes.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "Racer.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "SuMTRand.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
 #include "GameInfo.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
 
@@ -66,7 +64,7 @@ void DistanceRespotDefinitionNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// 0x0065AC90 folded on PC with SurfaceWaveSwapInstanceNode::OnCreatedObjectFromFile
+// 0x0065AC90
 int CatchupRespotInstanceNode::OnCreatedObjectFromFile()
 {
 	OnCreate();
@@ -287,7 +285,7 @@ void DistanceRespotInstanceNode::RespotRacer(Racer* racer)
 			}
 		}
 	}
-	racer->RequestRespot(RespotReason_OutOfBounds, ::eDriveMode_Any, 0xFFFFFFFF);
+	racer->RequestRespot(RespotReason_OutOfBounds, eDriveMode_Any, 0xFFFFFFFF);
 	racer->m_respotBlend = 1.0f;
 	SlSimdMath::SlVec(position).Store(&racer->m_respotPosition.X());
 	SlSimdMath::SlVec(a).Store(&racer->m_respotAxisA.X());
@@ -297,8 +295,8 @@ void DistanceRespotInstanceNode::RespotRacer(Racer* racer)
 
 void DistanceRespotInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("Respot_Radius", SeDataType(5, 0, 0x7FFFFFFF), &m_radius, 1, -1, -1, 0);
-	child1->m_type.m_iMax = 10000;
+	SeAttribute* const respotRadius = attributes->AddChild("Respot_Radius", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_radius, 1, -1, -1, 0);
+	respotRadius->m_type.m_iMax = 10000;
 }
 
 // The catch-up instance constructor starts hidden (flag 1).
@@ -306,7 +304,7 @@ CatchupRespotInstanceNode::CatchupRespotInstanceNode()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	m_lap = 0;
-	m_driveMode = ::eDriveMode_Car;
+	m_driveMode = eDriveMode_Car;
 }
 
 int CatchupRespotInstanceNode::OnCreate()
@@ -326,23 +324,24 @@ void CatchupRespotInstanceNode::OnUpdate()
 {
 	const GameInfo* const game = RaceHandler::m_pCurrentGame;
 	if ((game == 0 || (game->m_mode != HASH_HotLapWT && game->m_mode != HASH_HotLap && game->m_mode != HASH_Versus))
-		&& RaceHandler::m_pWorld != 0 && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+		&& RaceHandler::m_pWorld != 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		NavRacingLineTracker tracker;
 		unsigned int lines;
 		switch (m_driveMode)
 		{
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			lines = Siff::NavData::NavRacingLine::eLineFlag_Plane;
 			break;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			lines = Siff::NavData::NavRacingLine::eLineFlag_Boat;
 			break;
 		default:
 			lines = Siff::NavData::NavRacingLine::eLineFlag_Car;
 			break;
 		}
-		unsigned int otherLines = ~lines & (Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Car | Siff::NavData::NavRacingLine::eLineFlag_Boat);
+		unsigned int otherLines = ~lines & (Siff::NavData::NavRacingLine::eLineFlag_Plane | Siff::NavData::NavRacingLine::eLineFlag_Car |
+			Siff::NavData::NavRacingLine::eLineFlag_Boat);
 		SlSimdMath::SlVector4 position;
 		SlSimdMath::SlVec(m_world.row[3]).Store(&position.X());
 		FindRacingLineParams params;
@@ -441,10 +440,9 @@ int CatchupRespotInstanceNode::OnReset()
 
 // DistanceRespotInstanceNode::OnUpdate: during the race (situation 4) every racer further from
 // the node than its radius is respotted.
-
 void DistanceRespotInstanceNode::OnUpdate()
 {
-	if (RaceHandler::m_pWorld == 0 || RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+	if (RaceHandler::m_pWorld == 0 || RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		return;
 	}
@@ -461,9 +459,9 @@ void DistanceRespotInstanceNode::OnUpdate()
 	}
 }
 
-SePtr<SeInstanceNode > CatchupRespotDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> CatchupRespotDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<CatchupRespotInstanceNode>(this, name);
@@ -474,12 +472,12 @@ SePtr<SeInstanceNode > CatchupRespotDefinitionNode::Instance(const char* name, S
 		instance = SeCreateNode<CatchupRespotInstanceNode>(this, ownName, m_uid);
 	}
 	CatchupRespotDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
-SePtr<SeInstanceNode > DistanceRespotDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> DistanceRespotDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<DistanceRespotInstanceNode>(this, name);
@@ -490,18 +488,18 @@ SePtr<SeInstanceNode > DistanceRespotDefinitionNode::Instance(const char* name, 
 		instance = SeCreateNode<DistanceRespotInstanceNode>(this, ownName, m_uid);
 	}
 	DistanceRespotDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void CatchupRespotInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("Lap", SeDataType(1285, 0, 0x7FFFFFFF), &m_lap, 1, -1, -1, 0);
-	child1->AddEnumValue("Lap 1", 0);
-	child1->AddEnumValue("Lap 2", 1);
-	child1->AddEnumValue("Lap 3", 2);
-	child1->AddEnumValue("Lap 4", 3);
-	SeAttribute* const child2 = attributes->AddChild("DriveMode", SeDataType(1285, 0, 0x7FFFFFFF), &m_driveMode, 1, -1, -1, 0);
-	child2->AddEnumValue("Car", 0);
-	child2->AddEnumValue("Boat", 2);
-	child2->AddEnumValue("Plane", 1);
+	SeAttribute* const lap = attributes->AddChild("Lap", SeDataType(0x505, 0, 0x7FFFFFFF), &m_lap, 1, -1, -1, 0);
+	lap->AddEnumValue("Lap 1", 0);
+	lap->AddEnumValue("Lap 2", 1);
+	lap->AddEnumValue("Lap 3", 2);
+	lap->AddEnumValue("Lap 4", 3);
+	SeAttribute* const driveMode = attributes->AddChild("DriveMode", SeDataType(0x505, 0, 0x7FFFFFFF), &m_driveMode, 1, -1, -1, 0);
+	driveMode->AddEnumValue("Car", 0);
+	driveMode->AddEnumValue("Boat", 2);
+	driveMode->AddEnumValue("Plane", 1);
 }

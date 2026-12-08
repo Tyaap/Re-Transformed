@@ -1,14 +1,12 @@
-#include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleSystem.h"
+#include "SeParticleSystem.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlParticle_Platform.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
+#include "SeParticleSystem_Attributes.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SeParticleManager.h"
 #include "SeCore/Common/SeApp.h"
-
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlModel/Common/SlModelLibrary.h"
@@ -19,23 +17,21 @@
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlParticle/Common/SlParticleContainer.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleContainerTypes.h"
+#include "SlParticle/Common/SlParticleContainerTypes.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeParticleVertex.h"
 #include "SlMaths/Common/SlSoftwareHalf.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlCore/Common/SlColour.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlAABBCE.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlAABBCE.h"
 #include "SlMaths/Common/SlCullSphere.h"
-#include <xmmintrin.h>
 #include "SeCore/Common/SePtr.h"
-#include "SeParticle/Common/SeParticleReference.h"
-
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleStyleTypes.h"
+#include "SeParticleReference.h"
+#include "SlParticle/Common/SlParticleStyleTypes.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -46,11 +42,12 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlParticle/Common/SlParticle.h"
+#include <xmmintrin.h>
 
 class SeDefinitionParticleStyleNode;
 
@@ -64,33 +61,33 @@ namespace
 
 	struct ParticleMaterialConstants
 	{
-		float m_clipNearStart;                  // +0x00
-		float m_clipNearDist;                   // +0x04
-		float m_clipFarStart;                   // +0x08
-		float m_clipFarDist;                    // +0x0C
-		float m_nearPlane;                      // +0x10
-		float m_farPlane;                       // +0x14
-		float m_depthScale;                     // +0x18
-		float m_depthBias;                      // +0x1C
+		float m_clipNearStart; // +0x00
+		float m_clipNearDist; // +0x04
+		float m_clipFarStart; // +0x08
+		float m_clipFarDist; // +0x0C
+		float m_nearPlane; // +0x10
+		float m_farPlane; // +0x14
+		float m_depthScale; // +0x18
+		float m_depthBias; // +0x1C
 		SlSimdMath::SlVector4 m_cameraOffset; // +0x20 w: the alpha reference
-		SlSimdMath::SlVector4 m_colourAdd;    // +0x30
-		SlSimdMath::SlVector4 m_colourMul;    // +0x40
-		float m_modeA;                          // +0x50 by material mode: screen scale or soft particle offset
-		float m_modeB;                          // +0x54
-		float m_aspect;                         // +0x58
-		float m_velStretchMax;                  // +0x5C
-		float m_screenScaleX;                   // +0x60
-		float m_screenScaleY;                   // +0x64
-		float m_screenOffsetX;                  // +0x68
-		float m_screenOffsetY;                  // +0x6C
-		float m_tonemappingOff;                 // +0x70
-		float m_flags;                          // +0x74
-		float m_pixelShadow;                    // +0x78
-		float m_refractionMul;                  // +0x7C
-		float m_lightAmbientMul;                // +0x80
-		float m_lightMul;                       // +0x84
-		float m_maxClipSize;                    // +0x88
-		float m_clipSizeEnabled;                // +0x8C
+		SlSimdMath::SlVector4 m_colourAdd; // +0x30
+		SlSimdMath::SlVector4 m_colourMul; // +0x40
+		float m_modeA; // +0x50 by material mode: screen scale or soft particle offset
+		float m_modeB; // +0x54
+		float m_aspect; // +0x58
+		float m_velStretchMax; // +0x5C
+		float m_screenScaleX; // +0x60
+		float m_screenScaleY; // +0x64
+		float m_screenOffsetX; // +0x68
+		float m_screenOffsetY; // +0x6C
+		float m_tonemappingOff; // +0x70
+		float m_flags; // +0x74
+		float m_pixelShadow; // +0x78
+		float m_refractionMul; // +0x7C
+		float m_lightAmbientMul; // +0x80
+		float m_lightMul; // +0x84
+		float m_maxClipSize; // +0x88
+		float m_clipSizeEnabled; // +0x8C
 	};
 }
 
@@ -122,9 +119,8 @@ SeDefinitionParticleSystemNode::SeDefinitionParticleSystemNode()
 // the definition is created; 0 when there is no memory.
 int SeDefinitionParticleSystemNode::OnCreate()
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(0x60, 0x10);
-	SlDefinitionParticleSystem* const system = new (memory) SlDefinitionParticleSystem();
-	m_pSystem = system;
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlDefinitionParticleSystem), 16);
+	m_pSystem = new (memory) SlDefinitionParticleSystem();
 	if (m_pSystem == 0)
 	{
 		return 0;
@@ -137,7 +133,7 @@ void SeInstanceParticleSystemNode::OnUpdate()
 {
 	if ((m_nodeFlags & (SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved)) != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 0x13B);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 315);
 		const char* name = GetName();
 		SlDebugPrintf(SlDebugLevel_Warning, "SeInstanceParticleSystemNode::OnUpdate() Attempted to update Node in Bas State (%s)", name);
 		return;
@@ -152,7 +148,7 @@ void SeInstanceParticleSystemNode::OnEndUpdate()
 {
 	if ((m_nodeFlags & (SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved)) != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 0x14E);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 334);
 		const char* name = GetName();
 		SlDebugPrintf(SlDebugLevel_Warning, "SeInstanceParticleSystemNode::OnEndUpdate() Attempted to update Node in Bad State (%s)", name);
 		return;
@@ -204,8 +200,7 @@ void SeInstanceParticleSystemNode::OnActivateRender()
 }
 
 // The particle system instance: resetting the node has the particle manager reset the system too; rendering
-// runs the node's OnRender. (Making the system and following the node's flags are in SeParticleSystem.cpp,
-// where OnPostLoadResolve has them written out.)
+// runs the node's OnRender.
 int SeInstanceParticleSystemNode::OnReset()
 {
 	const int result = SeInstanceTransformNode::OnReset();
@@ -315,7 +310,7 @@ void SeParticleDrawInfoArray::Reserve(unsigned int capacity)
 		return;
 	}
 	Free();
-	SeParticleSystemDrawInfo* const items = static_cast<SeParticleSystemDrawInfo*>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(SeParticleSystemDrawInfo), 0x10));
+	SeParticleSystemDrawInfo* const items = static_cast<SeParticleSystemDrawInfo*>(g_SlParticleAllocator.m_pAllocLow(capacity * sizeof(SeParticleSystemDrawInfo), 16));
 	m_pItems = items;
 	if (m_pItems != 0)
 	{
@@ -326,7 +321,6 @@ void SeParticleDrawInfoArray::Reserve(unsigned int capacity)
 
 // One billboard corner: the particle's position, its colour, the texture coordinate, the corner's
 // offset (x and y as halves), the particle's velocity (halves) and the corner's index.
-
 void SeParticleVertex::Set(float x, float y, float z, const unsigned int& colour, unsigned short u, unsigned short v,
 	const SlSimdMath::SlVector4& corner, unsigned short velocityX, unsigned short velocityY,
 	unsigned short velocityZ, unsigned short cornerIndex)
@@ -338,8 +332,8 @@ void SeParticleVertex::Set(float x, float y, float z, const unsigned int& colour
 	m_uv[0] = u;
 	m_uv[1] = v;
 	const SlSimdMath::SlVector4 offset(corner);
-	m_corner[0] = ::half(offset.X()).m_bits;
-	m_corner[1] = ::half(offset.Y()).m_bits;
+	m_corner[0] = half(offset.X()).m_bits;
+	m_corner[1] = half(offset.Y()).m_bits;
 	m_velocity[0] = velocityX;
 	m_velocity[1] = velocityY;
 	m_velocity[2] = velocityZ;
@@ -347,7 +341,6 @@ void SeParticleVertex::Set(float x, float y, float z, const unsigned int& colour
 }
 
 // The particle system's scene task class (its id from the shared counter on first use).
-
 int SeParticleSystemSceneTask::Id() const
 {
 	return SeParticleSystemSceneTask::ClassId();
@@ -367,7 +360,7 @@ void SeDefinitionParticleSystemNode::OnDelete()
 	if (m_pSystem != 0)
 	{
 		m_pSystem->Shutdown();
-		// read once for the destructor and the free (Wii U 0x020D7544 holds it in a register)
+		// read once for the destructor and the free
 		SlDefinitionParticleSystem* const system = m_pSystem;
 		if (system != 0)
 		{
@@ -379,7 +372,7 @@ void SeDefinitionParticleSystemNode::OnDelete()
 	SeDefinitionNode::OnDelete();
 }
 
-// The node's system instance is made from its definition's system once the node is not hidden.
+// The node's system instance is made from its definition's system.
 void SeInstanceParticleSystemNode::CreateSystemInstance()
 {
 	if (m_pSystem != 0 || GetDefinitionPtr() == 0)
@@ -411,7 +404,6 @@ int SeInstanceParticleSystemNode::OnPostLoadResolve()
 // live in world space, taken back through the inverse of the task's orthonormalised matrix), the bounding
 // sphere around them, and (when given) the task's matrix orthonormalised from the new world matrix; then the
 // task's cull sphere is updated. Empty bounds give a zero box.
-
 void SeInstanceParticleSystemNode::SetAABB(SlRenderContext&, SeSceneManagerTask* task, const SlAABB_MinMax& bounds, SlSimdMath::SlMatrix4* matrix)
 {
 	using namespace SlSimdMath;
@@ -451,7 +443,9 @@ void SeInstanceParticleSystemNode::SetAABB(SlRenderContext&, SeSceneManagerTask*
 			inverse.r2.W() = 0.0f;
 			Xor((SplatX(position) * column0 + SplatY(position) * column1 + SplatZ(position) * column2) * invDet, SignMask()).Store(inverse.r3);
 			inverse.r3.W() = 1.0f;
-			box.Set((SplatY(centre) * inverse.r1 + SplatX(centre) * inverse.r0) + (SplatW(centre) * inverse.r3 + SplatZ(centre) * inverse.r2), (SplatY(extent) * inverse.r1 + SplatX(extent) * inverse.r0) + SplatZ(extent) * inverse.r2);
+			box.Set((SplatY(centre) * inverse.r1 + SplatX(centre) * inverse.r0) +
+				(SplatW(centre) * inverse.r3 + SplatZ(centre) * inverse.r2),
+				(SplatY(extent) * inverse.r1 + SplatX(extent) * inverse.r0) + SplatZ(extent) * inverse.r2);
 		}
 		else
 		{
@@ -461,7 +455,6 @@ void SeInstanceParticleSystemNode::SetAABB(SlRenderContext&, SeSceneManagerTask*
 	}
 	else
 	{
-		// The empty function called here is left out; its name is unknown.
 		const SlVec zero = SlVec(cZero);
 		box.Set(zero, zero);
 	}
@@ -510,7 +503,7 @@ void SeInstanceParticleSystemNode::OnRemoveFromSceneManagerTask(SlRenderContext&
 	{
 		return;
 	}
-	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity >(task));
+	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(task));
 	m_sceneTask->m_pNode = 0;
 	m_graphFlags &= ~2u;
 }
@@ -542,17 +535,17 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 	{
 		return;
 	}
-	// the two vectors have the (empty) vector constructor; their guard bits (bits 0 and 1) are set after the
-	// camera test.
-	static SlSimdMath::SlVector4 s_lastColourMul;                        // 0x00BC4020
-	static SlSimdMath::SlVector4 s_lastColourAdd;                        // 0x00BC4030
-	static unsigned int s_lastFlags;                                        // 0x00BC4040
-	static SeParticleStyleRenderParams* s_lastParams;                     // 0x00BC4044
-	static SlMaterial2* s_lastMaterial;                                   // 0x00BC4048
-	static SeInstanceCameraNode* s_lastCamera;                            // 0x00BC404C
+	static SlSimdMath::SlVector4 s_lastColourMul;  // 0x00BC4020
+	static SlSimdMath::SlVector4 s_lastColourAdd;  // 0x00BC4030
+	static unsigned int s_lastFlags;  // 0x00BC4040
+	static SeParticleStyleRenderParams* s_lastParams;  // 0x00BC4044
+	static SlMaterial2* s_lastMaterial;  // 0x00BC4048
+	static SeInstanceCameraNode* s_lastCamera;  // 0x00BC404C
 	if (camera == s_lastCamera && material == s_lastMaterial && renderParams == s_lastParams)
 	{
-		if (s_lastFlags == flags && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourAdd).m, SlSimdMath::SlVec(s_lastColourAdd).m)) == 0xF && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourMul).m, SlSimdMath::SlVec(s_lastColourMul).m)) == 0xF)
+		if (s_lastFlags == flags && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourAdd).m,
+			SlSimdMath::SlVec(s_lastColourAdd).m)) == 0xF && _mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(colourMul).m,
+			SlSimdMath::SlVec(s_lastColourMul).m)) == 0xF)
 		{
 			return;
 		}
@@ -604,7 +597,8 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 			maxClipSize = renderParams->m_maxClipSize;
 		}
 		data->m_maxClipSize = maxClipSize;
-		const bool clipSizeOff = (definition != 0 && (definition->m_flags & 2) != 0) || renderParams->m_userData.m_maxClipSizeDisabled != 0 || SeParticleManager::ms_pSE_RTTI_SINGLETON->m_paramsFlag != 0;
+		const bool clipSizeOff = (definition != 0 && (definition->m_flags & 2) != 0) ||
+			renderParams->m_userData.m_maxClipSizeDisabled != 0 || SeParticleManager::ms_pSE_RTTI_SINGLETON->m_paramsFlag != 0;
 		data->m_clipSizeEnabled = clipSizeOff ? 0.0f : 1.0f;
 
 		data->m_colourAdd = SlSimdMath::SlVector4(SlSimdMath::SlVec(renderParams->m_colourAdd) + SlSimdMath::SlVec(colourAdd));
@@ -619,8 +613,8 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 		case SlParticleMaterialMode_ScreenRGB:
 		{
 			const SlTexture* const target = SeWindowManager::ms_pSE_RTTI_SINGLETON->m_pFrameTarget.Get();
-			const unsigned int width = target != 0 ? target->m_width : 0x500;
-			const unsigned int height = target != 0 ? target->m_height : 0x2D0;
+			const unsigned int width = target != 0 ? target->m_width : 1280;
+			const unsigned int height = target != 0 ? target->m_height : 720;
 			data->m_modeA = renderParams->m_screenRGBScX;
 			data->m_modeB = renderParams->m_screenRGBScY;
 			data->m_aspect = renderParams->m_userData.m_screenRGBAspect != 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
@@ -655,10 +649,7 @@ void SeInstanceParticleSystemNode::SetMaterialConstants(SlRenderContext& context
 			data->m_lightMul = renderParams->m_lightMul;
 		}
 	}
-	if (material->m_pConstantBuffers[1] != 0)
-	{
-		material->m_pConstantBuffers[1]->m_locked = 0;
-	}
+	material->UnlockConstants(1);
 }
 
 // render thread, after the node was scheduled for deletion: the draw infos' memory freed
@@ -701,10 +692,10 @@ SeInstanceParticleSystemNode::SeInstanceParticleSystemNode()
 
 SeInstanceParticleSystemNode::~SeInstanceParticleSystemNode()
 {
-	m_sceneTask = SlSceneRef<SeSceneManagerTask >();
+	m_sceneTask = SlSceneRef<SeSceneManagerTask>();
 }
 
-// created shown (flag 0x100 set) and not hidden from the system (0x2000 clear)
+// Modifies the node's base flags (NoRenderCallback, NoUpdateCallback), then runs the instance node's OnCreate.
 int SeInstanceParticleSystemNode::OnCreate()
 {
 	ModifyNodeBaseFlags(SeNodeBaseFlag_NoRenderCallback, 0);
@@ -747,15 +738,15 @@ void SeInstanceParticleSystemNode::OnDelete()
 		}
 		m_pSystem = 0;
 	}
-	m_sceneTask = SlSceneRef<SeSceneManagerTask >();
+	m_sceneTask = SlSceneRef<SeSceneManagerTask>();
 	SeInstanceNode::OnDelete();
 }
 
 // a new particle system scene task (0xE0 bytes from the scene allocator) handed back counted
-SlSceneRef<SeParticleSystemSceneTask > SeParticleSystemSceneTask::Create()
+SlSceneRef<SeParticleSystemSceneTask> SeParticleSystemSceneTask::Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0xE0, 0x10);
-	return SlSceneRef<SeParticleSystemSceneTask >(new (memory) SeParticleSystemSceneTask());
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SeParticleSystemSceneTask), 16);
+	return SlSceneRef<SeParticleSystemSceneTask>(new (memory) SeParticleSystemSceneTask());
 }
 
 SePtr<SeInstanceNode> SeDefinitionParticleSystemNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
@@ -856,7 +847,7 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 	drawInfo->m_technique = ((materialMode + family * 4) * 2) + lit;
 	if (forceOpaque != 0)
 	{
-		drawInfo->m_technique += 0x38;
+		drawInfo->m_technique += 56;
 	}
 
 	drawInfo->m_texture = SlResPtr<SlTexture>(userData->m_texture.Get());
@@ -909,13 +900,12 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 // shader only reports "Bad Shader or bad Material Technique" with the ranges; otherwise its
 // technique is set, the primitive drawn and the material unset. The textures are taken off the
 // material again afterwards.
-
 void SeInstanceParticleSystemNode::SubmitDraw(SlRenderContext& context, SlResPtr<SlPrimitive>& primitive, SlMaterial2* material, SeParticleSystemDrawInfo* info)
 {
 	primitive->SetDrawRange(info->m_baseVertex, 0, info->m_vertexCount, info->m_baseIndex, info->m_indexCount);
 	SlSamplerState sampler;
-	sampler.SetAddressU(0);
-	sampler.SetAddressV(0);
+	sampler.SetAddressU(SlTextureAddress_Wrap);
+	sampler.SetAddressV(SlTextureAddress_Wrap);
 	material->SetSamplerState(context, 0, sampler);
 	if (material->m_stateCount > 0)
 	{
@@ -993,7 +983,7 @@ void SeInstanceParticleSystemNode::OnRender()
 
 	if ((m_nodeFlags & (SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved)) != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 0x15E);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 350);
 		const char* name = GetName();
 		SlDebugPrintf(SlDebugLevel_Warning, "SeInstanceParticleSystemNode::OnRender() Attempted to draw Node in Bad State (%s)", name);
 		return;
@@ -1025,10 +1015,10 @@ void SeInstanceParticleSystemNode::OnRender()
 			update->m_forceOpaquePass =
 				definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & 0x40) != 0 ? 1 : 0;
 			update->m_hasMatrix = 0;
-			if (_mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(m_sceneTask->m_matrix.row[3]).m, SlSimdMath::SlVec(m_world.row[3]).m)) != 0xF)
+			if (_mm_movemask_ps(_mm_cmpeq_ps(SlVec(m_sceneTask->m_matrix.row[3]).m, SlVec(m_world.row[3]).m)) != 0xF)
 			{
 				update->m_hasMatrix = 1;
-				SlSimdMath::CopyMatrix(update->m_world, m_world);
+				CopyMatrix(update->m_world, m_world);
 			}
 			RenderCommand_Submit(update);
 		}
@@ -1135,13 +1125,13 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 	unsigned short* const indices = static_cast<unsigned short*>(indexLock.data);
 	if (vertices != 0 && indices != 0)
 	{
-		const SlSimdMath::SlVector4* const positions = buffer.m_streams[1];
-		const SlSimdMath::SlVector4* const velocities = buffer.m_streams[2];
-		const SlSimdMath::SlVector4* const colourMuls = buffer.m_streams[3];
-		const SlSimdMath::SlVector4* const colours = buffer.m_streams[4];
-		const SlSimdMath::SlVector4* const rects = buffer.m_streams[7];
-		const SlSimdMath::SlVector4* const sides = buffer.m_streams[8];
-		const SlSimdMath::SlVector4* const ups = buffer.m_streams[9];
+		const SlVector4* const positions = buffer.m_streams[1];
+		const SlVector4* const velocities = buffer.m_streams[2];
+		const SlVector4* const colourMuls = buffer.m_streams[3];
+		const SlVector4* const colours = buffer.m_streams[4];
+		const SlVector4* const rects = buffer.m_streams[7];
+		const SlVector4* const sides = buffer.m_streams[8];
+		const SlVector4* const ups = buffer.m_streams[9];
 		const SlVec scale255 = SlVec::Splat(255.0f);
 		if (buffer.m_count != count)
 		{
@@ -1170,10 +1160,10 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 			if (rotated != 0)
 			{
 				const SlVec offset = rotationX * side + rotationY * up;
-				corner0 = offset + SlSimdMath::SlVec(corner0);
-				corner1 = SlSimdMath::SlVec(corner1) + offset;
-				corner2 = SlSimdMath::SlVec(corner2) + offset;
-				corner3 = SlSimdMath::SlVec(corner3) + offset;
+				corner0 = offset + SlVec(corner0);
+				corner1 = SlVec(corner1) + offset;
+				corner2 = SlVec(corner2) + offset;
+				corner3 = SlVec(corner3) + offset;
 			}
 			const SlVector4 position = positions[i];
 			const unsigned short first = static_cast<unsigned short>(static_cast<unsigned short>(drawn) * 4);
@@ -1183,13 +1173,13 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 			const unsigned short fourth = static_cast<unsigned short>(first + 3);
 			const SlVector4 velocity = velocities[i];
 			const SlVector4 colourValue = colour;
-			const unsigned short velocityX = ::half(velocity.X()).m_bits;
-			const unsigned short velocityY = ::half(velocity.Y()).m_bits;
-			const unsigned short velocityZ = ::half(velocity.Z()).m_bits;
-			const unsigned short u0 = ::half(rect.X()).m_bits;
-			const unsigned short u1 = ::half(rect.Z() + rect.X()).m_bits;
-			const unsigned short v0 = ::half(rect.Y()).m_bits;
-			const unsigned short v1 = ::half(rect.W() + rect.Y()).m_bits;
+			const unsigned short velocityX = half(velocity.X()).m_bits;
+			const unsigned short velocityY = half(velocity.Y()).m_bits;
+			const unsigned short velocityZ = half(velocity.Z()).m_bits;
+			const unsigned short u0 = half(rect.X()).m_bits;
+			const unsigned short u1 = half(rect.Z() + rect.X()).m_bits;
+			const unsigned short v0 = half(rect.Y()).m_bits;
+			const unsigned short v1 = half(rect.W() + rect.Y()).m_bits;
 			SlColour<0, 1, 2, 3> rgba;
 			rgba.m_v[2] = static_cast<unsigned char>(static_cast<int>(colourValue.Z()));
 			rgba.m_v[3] = static_cast<unsigned char>(static_cast<int>(colourValue.W()));
@@ -1233,7 +1223,6 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 // manager's primitive for this frame (held counted) gets the container's vertices when the draw
 // info has none yet; with vertices the draw info is set up, the material's constants set and the
 // container submitted.
-
 void SeInstanceParticleSystemNode::DrawBillboards(SlRenderContext& context, SlParticleContainer* container, unsigned int flags, SeParticleSystemDrawInfo* drawInfo)
 {
 	if (container == 0 || drawInfo == 0 || GetDefinitionPtr() == 0)
@@ -1254,7 +1243,7 @@ void SeInstanceParticleSystemNode::DrawBillboards(SlRenderContext& context, SlPa
 	SlMaterial2* const material = manager->m_material.Get();
 	if (material == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 0x75D);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 1885);
 		SlDebugPrintf(SlDebugLevel_Error, "SeInstanceParticleSystemNode::Draw() No material to draw with");
 		return;
 	}
@@ -1281,7 +1270,6 @@ void SeInstanceParticleSystemNode::DrawBillboards(SlRenderContext& context, SlPa
 
 void SeInstanceParticleSystemNode::RenderSystem()
 {
-	// (on m_pSystem, when set) The empty function called here is left out; its name is unknown.
 	SeInstanceParticleSystemNode::OnRender();
 }
 
@@ -1296,15 +1284,14 @@ void SeInstanceParticleSystemNode::OnStyleVertexDeclChanged(SeDefinitionParticle
 	}
 }
 
-// Drawing the system: a node still waiting for its init only does that. A visible system (flag 2)
-// has the particle material's first constant buffer take the world-view and world-view-projection
-// matrices, then, holding the system's semaphore, draws the billboards of each container whose
-// read buffer (the one not being written) has particles, one draw info per container.
+// Drawing the system: nothing when the node's render is disabled or the system is not rendering. Otherwise
+// the particle material's first constant buffer takes the world-view and world-view-projection
+// matrices, then, holding the system's semaphore, the billboards of each container whose read buffer
+// (the one not being written) has particles are drawn, one draw info per container.
 void SeInstanceParticleSystemNode::Draw(SlRenderContext& context, unsigned int flags)
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_DisableThisRender) != 0)
 	{
-		// The empty function called here is left out; its name is unknown.
 		return;
 	}
 	if (m_pSystem == 0 || m_pSystem->m_bRendering == 0)
@@ -1315,16 +1302,12 @@ void SeInstanceParticleSystemNode::Draw(SlRenderContext& context, unsigned int f
 	if (material != 0 && material->m_pConstantBuffers[0] != 0)
 	{
 		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		buffer->m_locked = 1;
-		float* const data = buffer->m_platform.Lock(context);
+		float* const data = buffer->Lock(context);
 		if (data != 0)
 		{
 			SlMatrix4_StoreTransposed(data, context.m_worldView);
 			SlMatrix4_StoreTransposed(data + 16, context.m_worldViewProjection);
-			if (material->m_pConstantBuffers[0] != 0)
-			{
-				material->m_pConstantBuffers[0]->m_locked = 0;
-			}
+			material->UnlockConstants(0);
 		}
 	}
 	m_pSystem->m_semaphore.Wait();
@@ -1375,7 +1358,7 @@ void SeInstanceParticleSystemNode::OnSceneManager_Task(SlRenderContext& context,
 {
 	if ((m_nodeFlags & (SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved)) != 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 0x297);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleSystem.cpp", 663);
 		const char* name = GetName();
 		SlDebugPrintf(SlDebugLevel_Warning, "SeInstanceParticleSystemNode::OnSceneManager_Task() Attempted to draw Node in Bad State (%s)", name);
 		return;

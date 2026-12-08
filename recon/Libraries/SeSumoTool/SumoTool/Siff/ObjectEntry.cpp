@@ -1,5 +1,5 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
+#include "ObjectEntry.h"
+#include "SceneEntry.h"
 #include "SceneManager.h"
 #include "Libraries/Race/Source/SmoVector2.h"
 #include <string.h>
@@ -199,7 +199,6 @@ float CObjectEntry::GetZPosition()
 // list functions). An object draws in the render list of its list id: 0 is the default list, other
 // ids are looked up in the tree of render lists (nodes: left, right and the id; the node itself is the
 // list). A shown object is queued when it and all of its parents have frames (the shown flag).
-
 void CObjectEntry::CreateObject()
 {
 	// the render list of the id (0: the default one)
@@ -379,8 +378,7 @@ bool CObjectEntry::GetNormalisedDeltaValuesFromPosition(float& dx, float& dy, un
 	return 1;
 }
 
-// An entry leaves the active list and the render queue when it goes; an entry with frames that
-// is shown and not yet queued joins the render queue at its end (unsorted).
+// An entry leaves the active list and the render queue when it goes.
 CObjectEntry::~CObjectEntry()
 {
 	RemoveFromActiveList();

@@ -1,15 +1,10 @@
-// Identifiers that are not from the matched symbols
-// (ReadPrevious, StartRead, the m_* members, the k* constants, parameter and local names) are
-// descriptive guesses. The meaning of the state values is inferred only from StartRead
-// (not in this file), which sets 2 when it has asked Steam for the entries and 4
-// when it could not.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetBoardsReadRanks.h"
-#include <new>
 #include "SumoNetBoardsSteam.h"
 #include "NetLocals.h"
 #include "SumoNetBoardIds.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <new>
 
 namespace SumoNet
 {
@@ -42,12 +37,8 @@ namespace SumoNet
 
 	bool NetBoardsReadRanks::CanReadPrevious() const
 	{
-		if (m_eState != kState_Failed && m_eState > 0 && m_eState != kState_Finding &&
-			m_eState != kState_Reading && m_uRecordNum != 0 && m_iFirstRank != 0)
-		{
-			return true;
-		}
-		return false;
+		return m_eState != kState_Failed && m_eState > 0 && m_eState != kState_Finding &&
+			m_eState != kState_Reading && m_uRecordNum != 0 && m_iFirstRank != 0;
 	}
 
 	void NetBoardsReadRanks::ReadPrevious()
@@ -69,13 +60,9 @@ namespace SumoNet
 
 	bool NetBoardsReadRanks::CanReadNext() const
 	{
-		if (m_eState != kState_Failed && m_eState > 0 && m_eState != kState_Finding &&
+		return m_eState != kState_Failed && m_eState > 0 && m_eState != kState_Finding &&
 			m_eState != kState_Reading && m_uRecordNum != 0 &&
-			static_cast<unsigned int>(m_uPageSize + m_iFirstRank) < m_uTableSize)
-		{
-			return true;
-		}
-		return false;
+			static_cast<unsigned int>(m_uPageSize + m_iFirstRank) < m_uTableSize;
 	}
 
 	void NetBoardsReadRanks::ReadNext()
@@ -91,7 +78,7 @@ namespace SumoNet
 		StartRead();
 	}
 
-	// the local user's record among those read (a guess from the name, as for the friends reader)
+	// the local user's record among those read
 	bool NetBoardsReadRanks::GetLocalRecord(int& index) const
 	{
 		if (m_eState != kState_Failed && m_eState > 0 && m_eState != kState_Finding && m_eState != kState_Reading)
@@ -110,7 +97,7 @@ namespace SumoNet
 }
 
 // the leaderboard's id by table and column (its low byte)
-extern "C" const unsigned int* const g_NetBoardsReadRanks_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };   // 0x00A60400
+extern "C" const unsigned int* const g_NetBoardsReadRanks_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A60400
 
 namespace SumoNet
 {
@@ -134,7 +121,7 @@ namespace SumoNet
 			{
 				return;
 			}
-			memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, 0x10);
+			memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, sizeof(m_localUser.m_bytes));
 			m_table = table;
 			m_column = column;
 			m_boardId = static_cast<unsigned char>(g_NetBoardsReadRanks_BoardIds[table][column]);
@@ -163,7 +150,7 @@ namespace SumoNet
 			{
 				return;
 			}
-			memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, 0x10);
+			memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, sizeof(m_localUser.m_bytes));
 			m_table = table;
 			m_column = column;
 			m_boardId = static_cast<unsigned char>(g_NetBoardsReadRanks_BoardIds[table][column]);
@@ -197,11 +184,7 @@ namespace SumoNet
 
 	bool NetBoardsReadRanks::HasFailed() const
 	{
-		if (m_eState == kState_Failed)
-		{
-			return true;
-		}
-		return false;
+		return m_eState == kState_Failed;
 	}
 
 	void NetBoardsReadRanks::StartRead()
@@ -214,7 +197,7 @@ namespace SumoNet
 		m_eState = kState_Failed;
 	}
 
-	// the page's global rows from the first rank (the reader in EAX)
+	// the page's global rows from the first rank
 	bool NetBoardsReadRanks::RequestEntries()
 	{
 		if (SteamUserStats() != 0)

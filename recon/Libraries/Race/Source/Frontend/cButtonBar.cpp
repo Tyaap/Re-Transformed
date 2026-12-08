@@ -3,16 +3,12 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "SlInput/Common/SlGamepadVirtual_Platform.h"
 #include "cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
-#include <stdio.h>
-#include <string.h>
 #include "cPartyMenu.h"
-#include <stdarg.h>
 #include "Libraries/Race/Source/PartyManager.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "ButtonGlyph.h"
@@ -28,6 +24,9 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdarg.h>
 
 // the button bar scene's objects, hashed: one run per bar (the scene has one), indexed
 // bar * kBar_Stride + object (the constants' names are guesses, after the objects' names)
@@ -93,16 +92,16 @@ unsigned int g_ButtonBarObjects[] =
 	Hash("BUTTON_BAR\\BACK_BUTTON"),
 	Hash("BUTTON_BAR\\BACK_BUTTON_POINTER"),
 	Hash("BUTTON_BAR\\FRIENDS_POINTER")
-};    // 0x00BDF6CC
-unsigned int g_ButtonBar_buttonWidths[2][8];       // 0x00BDF558  the buttons' widths (1000 per scene width)
-unsigned int g_ButtonBar_replacedButtons[2][8];    // 0x00BDF598  the buttons of the glyphs ReplaceText put in
-int s_TextButtonStartPoints[2][8];            // 0x00BDF5D8  and their character positions
+};  // 0x00BDF6CC
+unsigned int g_ButtonBar_buttonWidths[2][8];  // 0x00BDF558  the buttons' widths (1000 per scene width)
+unsigned int g_ButtonBar_replacedButtons[2][8];  // 0x00BDF598  the buttons of the glyphs ReplaceText put in
+int s_TextButtonStartPoints[2][8];  // 0x00BDF5D8  and their character positions
 
-unsigned int g_ButtonBar_replacedCounts[2];                          // 0x00BDF618
+unsigned int g_ButtonBar_replacedCounts[2];  // 0x00BDF618
 
-unsigned int g_ButtonBar_defaultRenderList;                                  // 0x00BDF6C8
+unsigned int g_ButtonBar_defaultRenderList;  // 0x00BDF6C8
 
-static const ButtonGlyph* GetButtonMappingTable(SlGamepad* gamepad, unsigned int player, bool touch);   // 0x0073EB50 (the pad in eax)
+static const ButtonGlyph* GetButtonMappingTable(SlGamepad* gamepad, unsigned int player, bool touch);  // 0x0073EB50
 
 ButtonGlyph g_ButtonBar_KeyButtons[14] =
 {
@@ -120,7 +119,7 @@ ButtonGlyph g_ButtonBar_KeyButtons[14] =
 	{ 0x80800043, 0, 1 },
 	{ 0x80800050, 0, 1 },
 	{ 0, 0, 0 }
-};      // 0x00B7AD60
+};  // 0x00B7AD60
 ButtonGlyph g_ButtonBar_KeyboardButtons[14] =
 {
 	{ 0x8C80EF41u, Hash("UI_Button_PC_Return.tga"), ::cFrontEndManager::Button_Accept },
@@ -137,7 +136,7 @@ ButtonGlyph g_ButtonBar_KeyboardButtons[14] =
 	{ 0x80800043, 0, 1 },
 	{ 0x80800050, 0, 1 },
 	{ 0, 0, 0 }
-};      // 0x00B7AE08
+};  // 0x00B7AE08
 
 ButtonGlyph g_ButtonBar_TiltButtons[14] =
 {
@@ -155,7 +154,7 @@ ButtonGlyph g_ButtonBar_TiltButtons[14] =
 	{ 0xaf800043u, Hash("UI_Button_Touch.tga"), 0x1 },
 	{ 0xaf800050u, Hash("UI_Button_Touch.tga"), 0x1 },
 	{ 0x0u, 0, 0 }
-};      // 0x00B7AEB0
+};  // 0x00B7AEB0
 
 ButtonGlyph g_ButtonBar_PadButtons[15] = {
 	{ { 0x8080EF41u }, 0, 0 },
@@ -173,9 +172,9 @@ ButtonGlyph g_ButtonBar_PadButtons[15] = {
 	{ { 0x8A80EF33u }, 0, 0 },
 	{ { 0x8B80EF34u }, 0, 0 },
 	{ { 0xEF00 }, 0, 0 }
-};                                // 0x00B7ABD8  the touch table
+};  // 0x00B7ABD8  the touch table
 
-const ButtonGlyph* ButtonBar_GetButtonTable(bool pad);      // 0x0073E6C0
+const ButtonGlyph* ButtonBar_GetButtonTable(bool pad);  // 0x0073E6C0
 
 // The bar owns seven objects, each deleted through its virtual destructor.
 cButtonBar::~cButtonBar()
@@ -209,8 +208,8 @@ void cButtonBar::SetFriendsPromptFlash(bool flash)
 
 void cButtonBar::UpdateFriendsListFlash()
 {
-	static float fFlashTime = 0.6f;                                       // 0x00B7AF5C
-	static bool bOn = true;                                               // 0x00B7AF58
+	static float fFlashTime = 0.6f;  // 0x00B7AF5C
+	static bool bOn = true;  // 0x00B7AF58
 	if (!m_friendsFlash || m_friendsHidden != 0)
 	{
 		return;
@@ -249,14 +248,6 @@ void cButtonBar::SetHelpText(unsigned int text, unsigned int scene)
 	}
 }
 
-// The party member icons of the bar (the original's name UpdatePartyMemberGfx). With a party and the bar in
-// use (`reset` clears the icons' "off" state first): the party prompt starts looping, then each of
-// the five member icons plays ON for a member in the party, and otherwise once OFF (or loops when
-// that pad has sub pads). The master member's locked icon plays ON. Then by front end mode: the
-// party menu (4) shows NO ENTRY for the other members; mode 5 and online mode 6 show each other
-// member LOCKED when in the party, else NO ENTRY; both hide the party prompt. Local mode 6 with two
-// members shows the other member LOCKED. A full party (4) hides the party prompt.
-
 const ButtonGlyph* ButtonBar_GetButtonTable(bool pad)
 {
 	return pad ? g_ButtonBar_PadButtons : g_ButtonBar_KeyButtons;
@@ -287,6 +278,7 @@ void cButtonBar::Kill()
 	m_extraPrompt = 0;
 	m_friendsHidden = 0;
 }
+
 int cButtonBar::GetReplacedButtonPosition(int slot, int index)
 {
 	return s_TextButtonStartPoints[slot][index];
@@ -299,16 +291,15 @@ unsigned int cButtonBar::GetReplacedButton(int slot, int index)
 
 // The constructor: the bar's string generators (the last one short), the party prompt shown, no
 // buttons, gamepad or flash, the texts empty; the extra prompt is on with a touch screen.
-
 cButtonBar::cButtonBar()
 {
-	m_pGen1 = new CSizedStringGen(0x100);
-	m_pGen2 = new CSizedStringGen(0x100);
-	m_pGen3 = new CSizedStringGen(0x100);
-	m_pSavedGen1 = new CSizedStringGen(0x100);
-	m_pSavedGen2 = new CSizedStringGen(0x100);
-	m_pSavedGen3 = new CSizedStringGen(0x100);
-	m_pGen7 = new CSizedStringGen(0x40);
+	m_pGen1 = new CSizedStringGen(256);
+	m_pGen2 = new CSizedStringGen(256);
+	m_pGen3 = new CSizedStringGen(256);
+	m_pSavedGen1 = new CSizedStringGen(256);
+	m_pSavedGen2 = new CSizedStringGen(256);
+	m_pSavedGen3 = new CSizedStringGen(256);
+	m_pGen7 = new CSizedStringGen(64);
 	m_party = 1;
 	m_barMask = 0;
 	m_pGamepad = 0;
@@ -316,7 +307,7 @@ cButtonBar::cButtonBar()
 	m_friendsHidden = 0;
 	m_friendsFlash = false;
 	m_extraPrompt = 0;
-	m_extraButton = ::cFrontEndManager::Button_Cancel;
+	m_extraButton = cFrontEndManager::Button_Cancel;
 	m_text1[0] = 0;
 	m_text2[0] = 0;
 	m_text3[0] = 0;
@@ -374,10 +365,10 @@ const ButtonGlyph* GetButtonMappingTable(SlGamepad* gamepad, unsigned int, bool 
 
 // Each of a text line's buttons (their glyphs put in by ReplaceText) gets a touch area over its
 // stretch of the text, 45 units high against the line's position, and the two extra prompts one.
-
-void cButtonBar::SetupTouchAreas(::cTouchAreaList* areas, int line)
+void cButtonBar::SetupTouchAreas(cTouchAreaList* areas, int line)
 {
-	CTextObject* const text = static_cast<CTextObject*>(line == 0 ? ToolSceneManager()->GetSumoObject(g_ButtonBarObjects[kBar_LeftText]) : ToolSceneManager()->GetSumoObject(g_ButtonBarObjects[kBar_RightText]));
+	CTextObject* const text = static_cast<CTextObject*>(line == 0 ? ToolSceneManager()->GetSumoObject(g_ButtonBarObjects[kBar_LeftText])
+		: ToolSceneManager()->GetSumoObject(g_ButtonBarObjects[kBar_RightText]));
 	if (text != 0)
 	{
 		const float pixelWidth = text->m_pScene->m_pixelWidth;
@@ -417,7 +408,9 @@ void cButtonBar::SetupTouchAreas(::cTouchAreaList* areas, int line)
 				const float bottom = rect.m_right * matrix[3] + matrix[4] + matrix[5];
 				rect.m_right = rect.m_right * matrix[0] + matrix[1] + matrix[2];
 				rect.m_bottom = bottom;
-				areas->AddArea(rect, static_cast<const TouchAreaTransform&>(transform), static_cast<const TouchAreaTransform&>(scene->m_transforms[3]), g_ButtonBar_replacedButtons[line][i], 3, TouchArea::kFlag_OwnEdges | TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+				areas->AddArea(rect, static_cast<const TouchAreaTransform&>(transform),
+					static_cast<const TouchAreaTransform&>(scene->m_transforms[3]), g_ButtonBar_replacedButtons[line][i], 3,
+					TouchArea::kFlag_OwnEdges | TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 				position.x = right;
 			}
 		}
@@ -428,7 +421,8 @@ void cButtonBar::SetupTouchAreas(::cTouchAreaList* areas, int line)
 	}
 	if (m_friendsHidden == 0 && areas != 0)
 	{
-		areas->AddArea(g_ButtonBarObjects[kBar_FriendsPointer], ::cFrontEndManager::Button_X, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(g_ButtonBarObjects[kBar_FriendsPointer], cFrontEndManager::Button_X, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	}
 }
 
@@ -545,10 +539,10 @@ void cButtonBar::RemapTextObjButtons(unsigned int object, char* letters, SlGamep
 	{
 		return;
 	}
-	CSizedStringGen* const generator = new CSizedStringGen(0x100);
+	CSizedStringGen* const generator = new CSizedStringGen(256);
 	const char* const source = text->m_pRecord->m_pString;
 	const unsigned int length = static_cast<unsigned int>(strlen(source));
-	unsigned char remapped[0x100];
+	unsigned char remapped[256];
 	unsigned char* out = remapped;
 	unsigned int letterIndex = 0;
 	for (unsigned int i = 0; i <= length; ++i)
@@ -595,7 +589,7 @@ void cButtonBar::RemapTextObjButtons(unsigned int object, char* letters, SlGamep
 
 void cButtonBar::RemapTexureObjButton(unsigned int object, char letter, SlGamepad* gamepad, unsigned int player, bool touch)
 {
-	// the PC build ignores the pad given (the Wii U uses it when not null): the bar's pad, else the master member's
+	// the PC build ignores the pad given: the bar's pad, else the master member's
 	gamepad = m_pGamepad;
 	if (gamepad == 0)
 	{
@@ -643,7 +637,7 @@ void cButtonBar::RemapTexureObjButton(unsigned int object, char letter, SlGamepa
 	}
 }
 
-// RefreshButtonPrompts: the bar's three prompts (the texts from the source texts, buttons 0xFF, 0 and 1)
+// the bar's three prompts (the texts from the source texts, buttons 0xFF, 0 and 1)
 // are rebuilt for the bar's pad and button set (or the one given); a shown bar (flag 1 of its state word)
 // also refreshes the scene's prompt objects; without a given set the popup's prompts follow; and the
 // prompt texts of the licence, sticker grid, lobby, menu and leaderboard scenes are remapped.
@@ -680,6 +674,12 @@ void cButtonBar::RefreshButtonPrompts(unsigned int, unsigned int buttonSet)
 	RemapTextObjButtons(Hash("MINI_LEADERBOARD\\TOP_DYN"), 0, 0, 0, false);
 }
 
+// The party member icons of the bar. With a party and the bar in use (`reset` clears the icons' "off" state first):
+// the party prompt starts looping, then each of the five member icons plays ON for a member in the party, and
+// otherwise once OFF (or loops when that pad has sub pads). The master member's locked icon plays ON. Then by
+// front end mode: time attack shows NO ENTRY for the other members; online and non-local party play show each other
+// member LOCKED when in the party, else NO ENTRY, and both hide the party prompt. Local party play with two members
+// shows the other member LOCKED. A full party hides the party prompt.
 void cButtonBar::UpdatePartyMemberGfx(bool reset)
 {
 	if (PartyManager::IsInitialised())
@@ -912,7 +912,7 @@ void cButtonBar::TriggerOnOld()
 		}
 		else
 		{
-			strncpy_s(m_text1, 0x100, saved1, 0x100);
+			strncpy_s(m_text1, sizeof(m_text1), saved1, 256);
 			ReplaceText(reinterpret_cast<unsigned char*>(m_pGen1->m_pBuffer), reinterpret_cast<const unsigned char*>(m_text1), 0,
 				m_pGamepad, m_gamepadIndex, false);
 			ToolSceneManager()->ChangeTextObjectString(g_ButtonBarObjects[kBar_LeftText], m_pGen1);
@@ -924,7 +924,7 @@ void cButtonBar::TriggerOnOld()
 		}
 		else
 		{
-			strncpy_s(m_text3, 0x100, m_saved3, 0x100);
+			strncpy_s(m_text3, sizeof(m_text3), m_saved3, 256);
 			ReplaceText(reinterpret_cast<unsigned char*>(m_pGen3->m_pBuffer), reinterpret_cast<const unsigned char*>(m_text3), 1,
 				m_pGamepad, m_gamepadIndex, false);
 			ToolSceneManager()->ChangeTextObjectString(g_ButtonBarObjects[kBar_RightText], m_pGen3);
@@ -954,9 +954,9 @@ void cButtonBar::TriggerOnOld()
 		ToolSceneManager()->PlayObjectAnimByHash(g_ButtonBarObjects[kBar_ButtonGroup], Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 	}
 	UpdatePartyMemberGfx(false);
-	sprintf_s(m_pGen1->m_pBuffer, 0x100, "%s", m_pSavedGen1->m_pBuffer);
-	sprintf_s(m_pGen2->m_pBuffer, 0x100, "%s", m_pSavedGen2->m_pBuffer);
-	sprintf_s(m_pGen3->m_pBuffer, 0x100, "%s", m_pSavedGen3->m_pBuffer);
+	sprintf_s(m_pGen1->m_pBuffer, 256, "%s", m_pSavedGen1->m_pBuffer);
+	sprintf_s(m_pGen2->m_pBuffer, 256, "%s", m_pSavedGen2->m_pBuffer);
+	sprintf_s(m_pGen3->m_pBuffer, 256, "%s", m_pSavedGen3->m_pBuffer);
 	SetHelpText(m_savedHelp, m_savedHelpScene);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_waitingShown = 0;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_votingWaitShown = 0;
@@ -978,31 +978,30 @@ void cButtonBar::TriggerOff()
 	UpdatePartyMemberGfx(false);
 }
 
-// SetText: when asked to remember the current bar (the first byte), the three texts, generators,
-// help line and party flag are saved for TriggerOnOld. The new help line and scene
-// and party flag are stored; the variable arguments are a count of {prefix, text hash} pairs for
-// the first line (each appended as "<prefix><text> "; the second line gets a copy of it) and
-// then a count of pairs for the third line. The button glyphs are substituted in all three and
-// the extra prompt is shown when a glyph of button 0x40 was put in.
+// Sets the bar's three texts from the variable arguments. With remember, the current texts, generators, help line
+// and party flag are first saved for TriggerOnOld. The arguments are a count of {prefix, text hash} pairs for the
+// first line (each appended as "<prefix><text> "; the second line gets a copy of it), then a count of pairs for the
+// third line. The button glyphs are substituted in all three, and the extra prompt is shown when a glyph of the
+// cancel button was put in.
 void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, int count, bool remember, ...)
 {
 	m_remember = remember;
 	if (remember)
 	{
-		strncpy_s(m_saved1, 0x100, m_text1, 0x100);
-		strncpy_s(m_saved2, 0x100, m_text2, 0x100);
-		strncpy_s(m_saved3, 0x100, m_text3, 0x100);
+		strncpy_s(m_saved1, sizeof(m_saved1), m_text1, 256);
+		strncpy_s(m_saved2, sizeof(m_saved2), m_text2, 256);
+		strncpy_s(m_saved3, sizeof(m_saved3), m_text3, 256);
 		if (m_pGen1 != 0)
 		{
-			sprintf_s(m_pSavedGen1->m_pBuffer, 0x100, "%s", m_pGen1->m_pBuffer);
+			sprintf_s(m_pSavedGen1->m_pBuffer, 256, "%s", m_pGen1->m_pBuffer);
 		}
 		if (m_pGen2 != 0)
 		{
-			sprintf_s(m_pSavedGen2->m_pBuffer, 0x100, "%s", m_pGen2->m_pBuffer);
+			sprintf_s(m_pSavedGen2->m_pBuffer, 256, "%s", m_pGen2->m_pBuffer);
 		}
 		if (m_pGen3 != 0)
 		{
-			sprintf_s(m_pSavedGen3->m_pBuffer, 0x100, "%s", m_pGen3->m_pBuffer);
+			sprintf_s(m_pSavedGen3->m_pBuffer, 256, "%s", m_pGen3->m_pBuffer);
 		}
 		m_savedHelp = m_helpText;
 		m_savedHelpScene = m_helpScene;
@@ -1031,12 +1030,12 @@ void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, 
 		{
 			continue;
 		}
-		char piece[0x100];
-		sprintf_s(piece, 0x100, "%s%s ", prefix, text);
-		sprintf_s(m_text1 + length, 0x100 - length, "%s%s ", prefix, text);
+		char piece[256];
+		sprintf_s(piece, sizeof(piece), "%s%s ", prefix, text);
+		sprintf_s(m_text1 + length, 256 - length, "%s%s ", prefix, text);
 		length += static_cast<int>(strlen(piece));
 	}
-	strncpy_s(m_text2, 0x100, m_text1, 0x100);
+	strncpy_s(m_text2, sizeof(m_text2), m_text1, 256);
 	const int count3 = va_arg(args, int);
 	length = 0;
 	for (int i = 0; i < count3; ++i)
@@ -1052,9 +1051,9 @@ void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, 
 		{
 			continue;
 		}
-		char piece[0x100];
-		sprintf_s(piece, 0x100, "%s%s ", prefix, text);
-		sprintf_s(m_text3 + length, 0x100 - length, "%s%s ", prefix, text);
+		char piece[256];
+		sprintf_s(piece, sizeof(piece), "%s%s ", prefix, text);
+		sprintf_s(m_text3 + length, 256 - length, "%s%s ", prefix, text);
 		length += static_cast<int>(strlen(piece));
 	}
 	va_end(args);
@@ -1066,7 +1065,7 @@ void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, 
 	ReplaceText(reinterpret_cast<unsigned char*>(m_pGen3->m_pBuffer), reinterpret_cast<const unsigned char*>(m_text3), 1,
 		m_pGamepad, m_gamepadIndex, false);
 	SetHelpText(m_helpText, m_helpScene);
-	m_extraButton = ::cFrontEndManager::Button_Cancel;
+	m_extraButton = cFrontEndManager::Button_Cancel;
 	m_extraPrompt = 0;
 	if (g_pTouchScreenDevice == 0)
 	{
@@ -1076,7 +1075,7 @@ void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, 
 	{
 		for (unsigned int i = 0; i < g_ButtonBar_replacedCounts[line]; ++i)
 		{
-			if ((g_ButtonBar_replacedButtons[line][i] & ::cFrontEndManager::Button_Cancel) != 0)
+			if ((g_ButtonBar_replacedButtons[line][i] & cFrontEndManager::Button_Cancel) != 0)
 			{
 				m_extraPrompt = 1;
 				return;
@@ -1085,7 +1084,7 @@ void cButtonBar::SetText(unsigned int scene, unsigned int helpText, bool party, 
 	}
 }
 
-void cButtonBar::TriggerOn(bool refreshOnly, bool full, bool showBack, unsigned int barMask, unsigned int renderList, ::cTouchAreaList* areas)
+void cButtonBar::TriggerOn(bool refreshOnly, bool full, bool showBack, unsigned int barMask, unsigned int renderList, cTouchAreaList* areas)
 {
 	if (areas == 0)
 	{

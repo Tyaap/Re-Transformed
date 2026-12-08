@@ -6,8 +6,8 @@
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "Race_GameTypeItemCollect.h"
 #include "Race_GameTypeTargetSmash.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "ResourceList.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -19,39 +19,36 @@
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "TargetSmash_Target.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "GameConfig.h"
 #include "GameDatabase.h"
-#include <new>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "SeSceneGraph/Common/SeLocator.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "NetworkFEHelpers.h"
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/StatusEffect.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "StatusEffect.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 // The "target smash" (shooting range) mode: targets (0x90 bytes each, array, count) are placed along
 // the track; hitting one scores its value. A smashed target (its "active" word is zero) comes back
 // after a regeneration time (its timer). Mode events: 2 regenerate a target, 4 target smashed,
 // 0x800 racer finished.
-// The tuning's names follow the worksheet columns or are
-// descriptive.
 
 TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3 },{ 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
 
@@ -90,15 +87,9 @@ namespace
 	};
 }
 
-// Resetting the targets and the round timer (the time limit counting down, a 30 s warning),
-// switching the game nodes on, the mode events (1 completed, 2 regenerate, 4 smashed, 0x100 / 0x800
-// a racer out: Eliminated is the body shared with the item collect mode) and loading
-// the tuning file. The game nodes are on, completed, reset pending.
-static const char* SetupSpreadsheetTS = "GameData\\TargetSmash_Tuning.dat";    // 0x00B89468
+static const char* SetupSpreadsheetTS = "GameData\\TargetSmash_Tuning.dat";  // 0x00B89468
 
-// SetupLoadInit reads the tuning sheet the front end asks for (else the world tour event's sheet,
-// else "TargetSmash_1_Tuning") for the selected difficulty and resets the mode.
-
+// fills the setup from the column of the given difficulty: the time limit, the target score and the four target values.
 void Race_GameTypeTargetSmash::PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex)
 {
 	if (data == 0)
@@ -185,13 +176,13 @@ void Race_GameTypeTargetSmash::UpdateTargets()
 
 void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 {
-	static unsigned int oldboo = 0;  // 0x00C4A594 the mode last set
+	static unsigned int lastGhost = 0;  // 0x00C4A594 the mode last set
 	const unsigned int numRacers = RaceHandler::m_iNumActiveRacers;
-	if (ghost == oldboo)
+	if (ghost == lastGhost)
 	{
 		return;
 	}
-	oldboo = ghost;
+	lastGhost = ghost;
 
 	// the racers pass through each other: switch the vehicle to vehicle filter bits of all bodies
 	for (unsigned int i = 0; i < numRacers; ++i)
@@ -201,7 +192,7 @@ void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 			Racer* const racer = RaceHandler::m_ppCar[i];
 			if (racer != 0)
 			{
-				unsigned int filter = racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+				unsigned int filter = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 				if (ghost == 0)
 				{
 					filter |= 0x90;
@@ -210,8 +201,8 @@ void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 				{
 					filter &= 0xFFFFFF6F;
 				}
-				racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
-				filter = racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+				racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
+				filter = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 				if (ghost == 0)
 				{
 					filter |= 0x90;
@@ -220,8 +211,8 @@ void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 				{
 					filter &= 0xFFFFFF6F;
 				}
-				racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
-				filter = racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+				racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
+				filter = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 				if (ghost == 0)
 				{
 					filter |= 0x90;
@@ -230,7 +221,7 @@ void Race_GameTypeTargetSmash::SetGhostMode(unsigned int ghost)
 				{
 					filter &= 0xFFFFFF6F;
 				}
-				racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
+				racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 			}
 		}
 	}
@@ -249,14 +240,14 @@ void Race_GameTypeTargetSmash::RaceEventInterface(int racerIndex, int event, int
 	}
 	else if (event == HASH_FinishLine)
 	{
-		SendNetMessage_RaceModeEvent(racerIndex, ::eRaceModeEvent_Finished, param, 0);
+		SendNetMessage_RaceModeEvent(racerIndex, eRaceModeEvent_Finished, param, 0);
 	}
 }
 
-// TargetSmash: a racer hit a live target. It explodes (a muzzle flash for the types 11 and 12,
+// a racer hit a live target. It explodes (a muzzle flash for the types 11 and 12,
 // a crate explosion otherwise) and goes down; the finish target (type 999) tells everyone the
 // racer finished, any other scores its type's value (the value table, types
-// 0 .. 12) to the racer's stats unless the mode only counts hits.
+// 0 .. 12) to the racer's stats unless the mode has completed.
 void Race_GameTypeTargetSmash::TargetSmash(int racer, int target)
 {
 	TargetSmash_Target* const record = &m_pTargets[target];
@@ -276,7 +267,7 @@ void Race_GameTypeTargetSmash::TargetSmash(int racer, int target)
 	m_pTargets[target].Activate(0);
 	if (type == kType_Finish)
 	{
-		Race_GameTypeBase::SendNetMessage_RaceModeEvent(racer, ::eRaceModeEvent_Finished, 0, 0);
+		Race_GameTypeBase::SendNetMessage_RaceModeEvent(racer, eRaceModeEvent_Finished, 0, 0);
 		return;
 	}
 	const int* const values = m_Setup.m_targetValues;
@@ -296,7 +287,7 @@ void Race_GameTypeTargetSmash::OnNetMessage_RaceModeEvent(int racer, int event, 
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		m_completed = 1;
 		break;
 	case kModeEvent_Regenerate:
@@ -305,8 +296,8 @@ void Race_GameTypeTargetSmash::OnNetMessage_RaceModeEvent(int racer, int event, 
 	case kModeEvent_Smashed:
 		TargetSmash(racer, value);
 		break;
-	case ::eRaceModeEvent_Eliminated:
-	case ::eRaceModeEvent_Finished:
+	case eRaceModeEvent_Eliminated:
+	case eRaceModeEvent_Finished:
 		Eliminated(racer);
 		break;
 	default:
@@ -347,15 +338,13 @@ void Race_GameTypeTargetSmash::SetupLoadInit()
 }
 
 // The target smash mode: the arena base, then its six trigger phantom definitions (empty).
-
 Race_GameTypeTargetSmash::Race_GameTypeTargetSmash()
 {
 }
 
-// Init: six trigger phantom definitions (SePtrs) of the target sizes (width and
+// six trigger phantom definitions (SePtrs) of the target sizes (width and
 // height pairs: 1.5 x 2, 2 x 2, 2.5 x 2, 3 x 2, 3 x 2 and 20 x 20; depth 1, one shape), the
 // counters cleared and the mode reset.
-
 void Race_GameTypeTargetSmash::Init()
 {
 	float sizes[12];
@@ -377,7 +366,7 @@ void Race_GameTypeTargetSmash::Init()
 		m_phantomDefinitions[i]->m_widthRadius = sizes[i * 2];
 		m_phantomDefinitions[i]->m_height = sizes[i * 2 + 1];
 		m_phantomDefinitions[i]->m_depth = 1.0f;
-		m_phantomDefinitions[i]->m_shape = ::eTriggerPhantomShape_Box;
+		m_phantomDefinitions[i]->m_shape = eTriggerPhantomShape_Box;
 	}
 	m_targetsSetUp = 0;
 	m_numTargets = 0;
@@ -397,7 +386,6 @@ void Race_GameTypeTargetSmash::ResetActual()
 
 // The targets of a track folder: each child that is a folder is counted in turn, each locator is
 // one more target.
-
 void Race_GameTypeTargetSmash::CountTargets(SePtr<SeInstanceNode> folder)
 {
 	SeInstanceNode* const node = folder.Get();
@@ -423,7 +411,6 @@ void Race_GameTypeTargetSmash::CountTargets(SePtr<SeInstanceNode> folder)
 // locator whose first child is an entity is a target, its type named by the locator's tag
 // ("Move" in it makes the target move), its collision phantom picked by the type, its matrix and
 // start position taken from the entity. Pop-up heights: air targets 8, water targets 4, others 1.
-
 int Race_GameTypeTargetSmash::SetupTrackTargetsByLap(SePtr<SeInstanceNode> folder, unsigned int lap)
 {
 	SeInstanceNode* const node = folder.Get();
@@ -601,7 +588,7 @@ void Race_GameTypeTargetSmash::SetupTrackTargets()
 // 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeTargetSmash::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 // The same body as Race_GameTypeItemCollect::Eliminated.
@@ -612,8 +599,8 @@ void Race_GameTypeTargetSmash::Eliminated(int racerIndex)
 	{
 		racer = RaceHandler::m_ppCar[racerIndex];
 	}
-	racer->m_statusController.SetStatus(::status_Eliminated, kStatusForever);
-	racer->m_pGameCamera->SwitchTo(4);
+	racer->m_statusController.SetStatus(status_Eliminated, kStatusForever);
+	racer->m_pGameCamera->SwitchTo(GameCamera::kCamera_TrackSide);
 }
 
 void Race_GameTypeTargetSmash::ModeUpdate(float)
@@ -646,13 +633,12 @@ void Race_GameTypeTargetSmash::ReleaseSceneNodes()
 }
 
 // The target smash mode releases its scene nodes; the members and the base mode go after it.
-
 Race_GameTypeTargetSmash::~Race_GameTypeTargetSmash()
 {
 	ReleaseSceneNodes();
 }
 
-// UpdateCurrentPositions: the racers are ranked by their score: each takes its index and score,
+// the racers are ranked by their score: each takes its index and score,
 // the order is descending and the base ranks them.
 void Race_GameTypeTargetSmash::UpdateCurrentPositions(RacePosition* positions)
 {

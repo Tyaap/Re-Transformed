@@ -1,38 +1,35 @@
 #include "Libraries/Race/Source/ServiceFactory.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/WeaponPodManager/Common/Source/PickupBehaviour.h"
-
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
 #include "WeaponPodMagnet.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WeaponPodMagnetSetup.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "WeaponHelpers.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include <float.h>
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
+#include <float.h>
 
 class SlXMLAttribute;
 
@@ -52,7 +49,7 @@ WeaponPodMagnetSetup g_WeaponPodMagnetSetup_WeaponPods =
 	3.0f, 2.0f, 2.0f, 0.0f, 0.3f, 0.1f, 0.5f,
 	{ 0.0f, 0.4f, 0.5f },
 	0.5f
-};    // 0x00B6A118
+};  // 0x00B6A118
 
 // The All-Star coins' magnet setup ("AllStarCoins").
 WeaponPodMagnetSetup g_WeaponPodMagnetSetup_AllStarCoins =
@@ -62,7 +59,7 @@ WeaponPodMagnetSetup g_WeaponPodMagnetSetup_AllStarCoins =
 	3.0f, 2.0f, 2.0f, 0.0f, 0.3f, 0.1f, 0.5f,
 	{ 0.0f, 0.4f, 0.5f },
 	0.5f
-};    // 0x00B6A180
+};  // 0x00B6A180
 
 void PickupMagnet::SetServiceObject(void* racer)
 {
@@ -87,7 +84,7 @@ int PickupMagnet::IsEnabled(Racer* racer)
 		return 0;
 	}
 	const WeaponPodMagnetSetup::VehicleParams* const block = &m_pSetup->m_vehicles[drive];
-	if (block == 0 || block->m_enabled == 0 || (racer->m_statusController.m_activeStatusMask & 0x40) != 0)
+	if (block == 0 || block->m_enabled == 0 || (racer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		return 0;
 	}
@@ -152,7 +149,7 @@ void PickupMagnet::UpdateLateralAttraction(float)
 		return;
 	}
 	Racer* const racer = m_pRacer;
-	const float top = static_cast<float>(racer->m_topSpeed * 0.44707575f);
+	const float top = static_cast<float>(racer->m_topSpeed * kMphToMetresPerSecond);
 	const float t = SlUnitRatio(racer->GetVehicleSpeedMps(), kAttractSlowSpeed, top);
 	const float k = (1.0f - t) + t * (1.0f / setup->m_speedScale);
 	const float done = powf(m_attractTime - setup->m_attractTimeLat0 * k, setup->m_accelExpLat);
@@ -171,7 +168,7 @@ void PickupMagnet::UpdateLongitudinalAttraction(float)
 		return;
 	}
 	Racer* const racer = m_pRacer;
-	const float top = static_cast<float>(racer->m_topSpeed * 0.44707575f);
+	const float top = static_cast<float>(racer->m_topSpeed * kMphToMetresPerSecond);
 	const float t = SlUnitRatio(racer->GetVehicleSpeedMps(), kAttractSlowSpeed, top);
 	const float k = (1.0f - t) + t * (1.0f / setup->m_speedScale);
 	const float done = powf(m_attractTime - setup->m_attractTimeLong0 * k, setup->m_accelExpLong);
@@ -194,7 +191,6 @@ void PickupMagnet::UpdateLongitudinalAttraction(float)
 // The collision listener part. OnAddResult: while the magnet is active (its racer and its phantom) and not yet holding, a touched
 // pod (the user data of the result's object that is not the magnet's, flag 0x100 of the object) that can be attracted joins the
 // pods (at most 8) unless it is there. OnAddPoint keeps the contact's position (the same way round) and full strength.
-
 void PickupMagnet::OnAddResult(const SlCollisionResultInfo& info)
 {
 	if (m_pRacer == 0 || m_hasPhantom == 0 || m_state != kState_Search)
@@ -250,7 +246,7 @@ int WeaponPodMagnet::IsPodAttractable(const WeaponPodInstanceNode& pod, const Ra
 	// weapon pods only, not during an All-Star move, and only when the racer has room for the
 	// weapon (or holds one a super pick-up may replace)
 	int attractable = 0;
-	if (pod.m_state == WeaponPodState_Waiting && pod.IsAttractable() != 0 && pod.IsAllStarCoin() == 0 && (racer.m_statusController.m_activeStatusMask & 0x40) == 0)
+	if (pod.m_state == WeaponPodState_Waiting && pod.IsAttractable() != 0 && pod.IsAllStarCoin() == 0 && (racer.m_statusController.m_activeStatusMask & status_AllStar) == 0)
 	{
 		if (racer.IsArmed() == 0)
 		{
@@ -319,13 +315,12 @@ PickupMagnet::PickupMagnet(const void* setup)
 void PickupMagnet::UpdateServicePostIntegrate(float dt)
 {
 	using namespace SlSimdMath;
-	Racer* const racer = m_pRacer;
-	if (racer == 0 || m_hasPhantom == 0 || racer->m_driveMode > ::eDriveMode_Boat)
+	if (m_pRacer == 0 || m_hasPhantom == 0 || m_pRacer->m_driveMode > eDriveMode_Boat)
 	{
 		return;
 	}
-	const WeaponPodMagnetSetup::VehicleParams* const cone = &m_pSetup->m_vehicles[racer->m_driveMode];
-	if (cone == 0 || IsEnabled(racer) == 0)
+	const WeaponPodMagnetSetup::VehicleParams* const cone = &m_pSetup->m_vehicles[m_pRacer->m_driveMode];
+	if (cone == 0 || IsEnabled(m_pRacer) == 0)
 	{
 		return;
 	}
@@ -335,35 +330,35 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 	m_halfWidth = halfWidth;
 	const float halfLength = (cone->m_coneOffset + cone->m_coneHeight) * 0.5f;
 	SlCollShapeBox* const shape = m_pShape;
-	shape->SetHalfExtents(SlSimdMath::SlVector4(SlSimdMath::SlVec(halfWidth, halfWidth, halfLength, 0.0f)));
+	shape->SetHalfExtents(SlVector4(SlVec(halfWidth, halfWidth, halfLength, 0.0f)));
 
-	if (racer->GetPhysicsBody() != 0)
+	if (m_pRacer->GetPhysicsBody() != 0)
 	{
 		// the frame: heading (velocity, or the ideal fire direction in a drift) flattened on the track, side, up
-		if (racer->IsDrifting() != 0 && racer->GetDriveMode(1) != ::eDriveMode_Plane)
+		if (m_pRacer->IsDrifting() != 0 && m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 		{
-			m_frame.row[2] = WeaponHelpers::GetIdealFireDirection(*racer->GetPhysicsBody(), kDriftFireBlend);
+			m_frame.row[2] = WeaponHelpers::GetIdealFireDirection(*m_pRacer->GetPhysicsBody(), kDriftFireBlend);
 		}
 		else
 		{
-			m_frame.row[2] = racer->GetPhysicsBody()->m_velocity.m_linear;
+			m_frame.row[2] = m_pRacer->GetPhysicsBody()->m_velocity.m_linear;
 		}
 		SlVec up;
-		if (racer->GetDriveMode(1) != ::eDriveMode_Plane)
+		if (m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 		{
-			up = SlVec(*racer->GetTrackUp());
+			up = SlVec(*m_pRacer->GetTrackUp());
 			(SlVec(m_frame.row[2]) - Dot3Splat(up, SlVec(m_frame.row[2])) * up).Store(m_frame.row[2]);
 		}
 		else
 		{
-			up = SlVec(racer->GetPhysicsBody()->m_shapeTransform.row[1]);
+			up = SlVec(m_pRacer->GetPhysicsBody()->m_shapeTransform.row[1]);
 		}
 		Normalise3(SlVec(m_frame.row[2])).Store(m_frame.row[2]);
 		Cross3(up, SlVec(m_frame.row[2])).Store(m_frame.row[0]);
 		Normalise3(SlVec(m_frame.row[0])).Store(m_frame.row[0]);
 		Cross3(SlVec(m_frame.row[2]), SlVec(m_frame.row[0])).Store(m_frame.row[1]);
 		Normalise3(SlVec(m_frame.row[1])).Store(m_frame.row[1]);
-		m_frame.row[3] = racer->GetPhysicsBody()->m_shapeTransform.row[3];
+		m_frame.row[3] = m_pRacer->GetPhysicsBody()->m_shapeTransform.row[3];
 		(SlVec(m_frame.row[3]) + SlVec::Splat(1.0f) * SlVec(m_frame.row[1])).Store(m_frame.row[3]);
 	}
 	// the box sits half its length ahead
@@ -379,7 +374,7 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 	{
 	case kState_Search:
 	{
-		if (Racer_IsRemoteRacer(racer) != 0)
+		if (m_pRacer->IsRemotePlayer() != 0)
 		{
 			break;
 		}
@@ -392,13 +387,13 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 		{
 			m_phantom.InternalCheckPairs(1);
 		}
-		if (m_numCandidates == 0)
+		if (m_numCandidates <= 0)
 		{
 			break;
 		}
 		float nearest = FLT_MAX;
 		m_pPod = 0;
-		const SlVector4& position = racer->GetPhysPosition();
+		const SlVector4& position = m_pRacer->GetPhysPosition();
 		for (unsigned int i = 0; i < m_numCandidates; ++i)
 		{
 			WeaponPodInstanceNode* const pod = m_candidates[i];
@@ -442,31 +437,30 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 				m_podMatrix.row[3] = pod->m_world.row[3];
 			}
 		}
-		WeaponPodInstanceNode* const chosen = m_pPod;
-		if (chosen == 0 || chosen->CanRacerPickMeUp(racer) == 0)
+		if (m_pPod == 0 || m_pPod->CanRacerPickMeUp(m_pRacer) == 0)
 		{
 			break;
 		}
 		const SlVector4 lineEnd = SlVec(m_frame.row[2]) * kLineLength + SlVec(position);
 		WeaponHelpers::NearestPointToLine(m_podMatrix.row[3], position, lineEnd, m_target);
-		const SlCollShapeBox* const mesh = chosen->m_pBox;
+		const SlCollShapeBox* const mesh = m_pPod->m_pBox;
 		if (mesh != 0)
 		{
 			const float height = mesh->m_halfExtents.Y();
-			const int mode = racer->GetDriveMode(1);
+			const int mode = m_pRacer->GetDriveMode(1);
 			switch (mode)
 			{
-			case ::eDriveMode_Car:
+			case eDriveMode_Car:
 			{
-				const SlVector4 down = SlVec(*racer->GetTrackUp()) * -height;
-				if (racer->m_collisionRay.RayCast(m_target, down, CollisionTypes_World, 0, 1, 0.0f, 1) != 0)
+				const SlVector4 down = SlVec(*m_pRacer->GetTrackUp()) * -height;
+				if (m_pRacer->m_collisionRay.RayCast(m_target, down, CollisionTypes_World, 0, 1, 0.0f, 1) != 0)
 				{
-					const SlCollisionRayCastResult* const hit = racer->m_collisionRay.m_pResults;
+					const SlCollisionRayCastResult* const hit = m_pRacer->m_collisionRay.m_pResults;
 					m_target = SlVec(hit->m_normal) * height + SlVec(hit->m_point);
 				}
 				break;
 			}
-			case ::eDriveMode_Boat:
+			case eDriveMode_Boat:
 				WaterSurfaceProperties water(1);
 				SlVector4 depth(SlVec(height, 0.0f, 0.0f, 0.0f));
 				if (Racer::GetWaterProperties(m_target, *reinterpret_cast<const SlSimdFloat*>(&depth), water) != 0)
@@ -477,17 +471,16 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 			}
 		}
 		m_offset = SlVec(SlVector4(m_target)) - SlVec(SlVector4(m_podMatrix.row[3]));
-		chosen->BeginAttract(racer);
+		m_pPod->BeginAttract(m_pRacer);
 		m_attractTime = 0.0f;
 		m_state = kState_Attract;
-		chosen->UpdateAttract(m_podMatrix);
+		m_pPod->UpdateAttract(m_podMatrix);
 		break;
 	}
 	case kState_Attract:
 	{
-		WeaponPodInstanceNode* const pod = m_pPod;
 		bool behind = true;
-		if (pod != 0)
+		if (m_pPod != 0)
 		{
 			m_attractTime += dt;
 			UpdateLateralAttraction(dt);
@@ -503,14 +496,14 @@ void PickupMagnet::UpdateServicePostIntegrate(float dt)
 			(SlVec::Splat(scale) * SlVec(matrix.row[1])).Store(matrix.row[1]);
 			(SlVec::Splat(scale) * SlVec(matrix.row[2])).Store(matrix.row[2]);
 			SlVec(m_podPosition).Store(matrix.row[3]);
-			pod->UpdateAttract(matrix.AsMatrix4());
-			const SlVector4& position = racer->GetPhysPosition();
+			m_pPod->UpdateAttract(matrix.AsMatrix4());
+			const SlVector4& position = m_pRacer->GetPhysPosition();
 			const float ahead = Dot3(SlVec(m_podPosition) - SlVec(position), SlVec(m_frame.row[2])).X();
 			behind = !(ahead > 0.0f);
 		}
-		if (behind && racer->IsLocallyControlled() != 0)
+		if (behind && m_pRacer->IsLocallyControlled() != 0)
 		{
-			pod->EndAttract();
+			m_pPod->EndAttract();
 		}
 		const int podState = m_pPod->m_state;
 		if (podState == WeaponPodState_Off || podState == WeaponPodState_Collected)
@@ -540,7 +533,7 @@ void PickupMagnet::InitialiseService()
 {
 	if (m_hasPhantom == 0)
 	{
-		void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(0x100, 0x10);
+		void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(sizeof(SlCollShapeBox), 16);
 		SlCollShapeBox* const shape = new (memory) SlCollShapeBox();
 		m_pShape = shape;
 		if (shape != 0)
@@ -556,7 +549,7 @@ void PickupMagnet::InitialiseService()
 			phantom->SetCollisionFlags(CollisionTypes_Pickup);
 			if (m_pRacer != 0)
 			{
-				const SePtr<SeInstanceNode > shadow = m_pRacer->GetNode();
+				const SePtr<SeInstanceNode> shadow = m_pRacer->GetNode();
 				phantom->SetWorldTransform(static_cast<SeInstanceTransformNode*>(shadow.Get())->m_world);
 			}
 			SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Add(phantom);

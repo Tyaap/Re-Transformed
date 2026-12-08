@@ -7,7 +7,7 @@
 // A file the hook opens has the engine's file handle as its custom parameter (4 bytes), so the
 // file package layer above takes it for a packaged file (IsInPackage: a custom parameter size)
 // and never passes its Close on: the files stay open.
-#include "SlAudio_Wwise/Common/SlAudio_Wwise_AkIOHookAysnc.h"
+#include "SlAudio_Wwise_AkIOHookAysnc.h"
 #include "SlFile/Common/SlFileAsyncJob.h"
 #include "SlFile/Common/SlFile.h"
 #include "SlFile/Common/SlFileHandle.h"
@@ -15,18 +15,17 @@
 #include "SlFile/Common/SlFileDevice.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
-#include <new>
-#include <string.h>
-#include <windows.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlAudio_Wwise.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlCore/Common/SlString.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/SlAudio_Wwise_AkIOHookAysnc.h"
+#include <new>
+#include <string.h>
+#include <windows.h>
 
-AkMemPoolId SlAudio_Wwise_AkIOHookAysnc::m_poolID = AK_INVALID_POOL_ID;    // 0x00B0AFD4  SlAudio_Wwise_AkIOHookAysnc::m_poolID (AK_INVALID_POOL_ID)
-unsigned int SlAudio_Wwise_AkIOHookAysnc::m_uCurrentJobs;                      // 0x00BC4C24
-SlMutex SlAudio_Wwise_AkIOHookAysnc::ms_MemPoolLock;       // 0x00BC4C28  SlAudio_Wwise_AkIOHookAysnc::ms_MemPoolLock
+AkMemPoolId SlAudio_Wwise_AkIOHookAysnc::m_poolID = AK_INVALID_POOL_ID;  // 0x00B0AFD4  SlAudio_Wwise_AkIOHookAysnc::m_poolID (AK_INVALID_POOL_ID)
+unsigned int SlAudio_Wwise_AkIOHookAysnc::m_uCurrentJobs;  // 0x00BC4C24
+SlMutex SlAudio_Wwise_AkIOHookAysnc::ms_MemPoolLock;  // 0x00BC4C28  SlAudio_Wwise_AkIOHookAysnc::ms_MemPoolLock
 
 // a stream device of the deferred, lined-up kind on this hook; the hook becomes the location
 // resolver unless there is one; a pool of event handlers, one per concurrent transfer
@@ -55,7 +54,7 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::Init(const AkDeviceSettings& deviceSetting
 	AK::MemoryMgr::SetPoolName(SlAudio_Wwise_AkIOHookAysnc::m_poolID, L"Deferred I/O hook");
 	m_uMaxJobs = deviceSettings.uMaxConcurrentIO;
 	m_uMaxDeleteQueue = deviceSettings.uMaxConcurrentIO * 2;
-	m_ppDeleteQueue = new SlFileHandle * [m_uMaxDeleteQueue];  // the overflow-checked size of new[]
+	m_ppDeleteQueue = new SlFileHandle * [m_uMaxDeleteQueue];
 	memset(m_ppDeleteQueue, 0, m_uMaxDeleteQueue * sizeof(SlFileHandle*));
 	return AK_Success;
 }
@@ -76,7 +75,6 @@ void SlAudio_Wwise_AkIOHookAysnc::Term()
 
 // The deferred hook: each transfer is a seek and a read or write job of the file, the transfer
 // being the jobs' user data.
-
 AKRESULT SlAudio_Wwise_AkIOHookAysnc::Read(AkFileDesc& fileDesc, const AkIoHeuristics&, AkAsyncIOTransferInfo& transferInfo)
 {
 	SlFileHandle* const file = static_cast<SlFileHandle*>(fileDesc.pCustomParam);
@@ -126,7 +124,6 @@ AKRESULT SlAudio_Wwise_AkIOHookAysnc::Close(AkFileDesc& fileDesc)
 }
 
 // Event handlers and closed files.
-
 void SlAudio_Wwise_AkIOHookAysnc::AddToDeleteQueue(SlFileHandle* file)
 {
 	for (unsigned int i = 0; i < m_uMaxDeleteQueue; ++i)
@@ -220,7 +217,6 @@ void SlAudio_Wwise_AkIOHookAysnc::PurgeDeleteQueue()
 }
 
 // Set up and shut down.
-
 SlAudio_Wwise_AkIOHookAysnc::SlAudio_Wwise_AkIOHookAysnc()
 	: m_uMaxJobs(0), m_uMaxDeleteQueue(0), m_ppDeleteQueue(0), m_deviceID(AK_INVALID_DEVICE_ID)
 {

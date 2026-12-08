@@ -1,18 +1,17 @@
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacerMods.h"
+#include "Racer.h"
+#include "RacerMods.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "GameConfig.h"
 #include "GameInfo.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameType_Versus.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-
 #include "World.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/Frontend/cCharacterSelectMulti.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
-char g_RacerModService_EmptyTable = 0;                                   // 0x00BAF4F4
+char g_RacerModService_EmptyTable = 0;  // 0x00BAF4F4
 
 // whether any of the racer's stats differs from its setup
 int Racer::IsAnyStatModified()
@@ -37,7 +36,7 @@ void RacerModService::InitialiseService()
 
 void RacerModService::UpdateService(float)
 {
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		if (m_shown != 0)
 		{

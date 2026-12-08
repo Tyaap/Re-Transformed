@@ -1,15 +1,8 @@
-// The destructor belongs to another file; it is not defined here.
-// The four fields keep their offset names; only their wire formats are known from this file:
-// m_weaponType   ranged value 0..0x28
-// m_racer   ranged value 0..10 (the range racer ids use in the other messages)
-// m_firing  1 bit
-// m_count  8 bits
-// Identifiers that are not from the matched symbols (the k* constants) are descriptive guesses.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_ContinualFiring.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 
 namespace

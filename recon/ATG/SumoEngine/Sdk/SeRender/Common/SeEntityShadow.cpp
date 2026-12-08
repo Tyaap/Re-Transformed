@@ -1,24 +1,22 @@
-#include "SeRender/Common/SeEntityShadow.h"
+#include "SeEntityShadow.h"
 #include "SeEntityShadowManager.h"
-
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "SeRender/Common/SeEntity.h"
+#include "SeEntity.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeRTTI.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
+// the members set to their defaults.
 // An instance made from the definition (with the definition's name and a uid stamp when it has no
 // name of its own), filled in and given the definition's data.
 
 class SeMenu;
 
-SeEntityShadowManager* SeEntityShadowManager::ms_pSE_RTTI_SINGLETON;     // 0x00E9A39C
+SeEntityShadowManager* SeEntityShadowManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A39C
 
 SeEntityShadowManager::SeEntityShadowManager()
 {
@@ -33,12 +31,12 @@ void SeInstanceEntityShadowNode::OnAddedToGraph()
 	SeInstanceEntityNode::OnAddedToGraph();
 }
 
-// 0x0079C370 folded into SeBaseClass::OnSeCallback on PC (vtable slot 2; the class's own override)
+// 0x0079C370 (vtable slot 2)
 void SeInstanceEntityShadowNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// 0x0052CCC0 folded into SeNodeBase::IsANode on PC (vtable slot 44; the class's own override)
+// 0x0052CCC0 (vtable slot 44)
 int SeInstanceEntityShadowNode::OnCreatedObjectFromFile()
 {
 	return 1;

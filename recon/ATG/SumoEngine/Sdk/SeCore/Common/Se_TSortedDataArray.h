@@ -1,12 +1,11 @@
 #pragma once
-// Se_TSortedDataArray<T>: a Se_TDataArray with an index list that orders the elements (hand-written).
+// Se_TSortedDataArray<T>: a Se_TDataArray with an index list that orders the elements.
 // Sort fills the index list and bubble-sorts it with the elements' CompareLessThan (the original's
 // StackDlg::CompareLessThan and OcclusionSound::CompareLessThan: true when the earlier element must move
 // behind the later one); while sorted (flag bit 0) At and RemoveAt go through the index list.
 // Users: PopUpManager's dialog queue, AudioOcclusionManager's sounds (0x28 bytes each).
 // Guessed: the template's name and its member names (it is all inline; no symbol of its own).
-// Not verified against the running game.
-#include "SeCore/Common/Se_TDataArray.h"
+#include "Se_TDataArray.h"
 
 template <class T>
 class Se_TSortedDataArray : public Se_TDataArray<T>
@@ -85,8 +84,8 @@ public:
 		Sort();
 	}
 
-	unsigned int m_unknown18;        // +0x18
-	unsigned int m_unknown1C;        // +0x1C
-	unsigned int m_indexCapacity;    // +0x20
-	unsigned int* m_index;           // +0x24
+	unsigned int m_unknown18; // +0x18
+	unsigned int m_unknown1C; // +0x1C
+	unsigned int m_indexCapacity; // +0x20
+	unsigned int* m_index; // +0x24
 };

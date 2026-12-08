@@ -5,17 +5,15 @@
 // argument (padding with its last value) or with zeros, and then calls the virtual OnInitialise
 // (empty in the base class). When the allocation fails the curve falls back to the
 // built-in two sample default.
-// The constants 1.0 are what the arithmetic gives (the double is 0.0).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCoreDataCurve.h"
-
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 
-float g_SlCoreDataCurve_DefaultSamples[2];                                   // 0x00E9A8B0
+float g_SlCoreDataCurve_DefaultSamples[2];  // 0x00E9A8B0
 
 namespace
 {
-	const unsigned int kAlignment = 0x10;
+	const unsigned int kAlignment = 16;
 	const unsigned int kMinimumSamples = 2;
 }
 
@@ -153,6 +151,7 @@ void SlCoreDataCurve::Initialise(unsigned int count, const float* samples)
 
 	OnInitialise();
 }
+
 // the value at x: the sample pair below x (index clamped to the last pair) blended linearly, then
 // scaled by the Y scale; x is measured from m_fXMin and never negative
 float SlCoreDataCurve::GetValue(float x) const
@@ -213,9 +212,8 @@ float SlCoreDataCurve::GetSplineValue(float x) const
 	return value * m_fYScale;
 }
 
-// Room for `count` samples: a curve that failed, or is too small, takes a new array (the old one
-// freed unless it is the default); when the allocation fails the curve falls back to the default.
-// The count arrives in EAX and the curve in ESI on the PC.
+// Room for `count` samples: a curve that failed, or is too small, takes a new array (the old one freed unless it is the
+// default); when the allocation fails the curve falls back to the default.
 void SlCoreDataCurve::Reserve(unsigned int count)
 {
 	if (m_usingDefault == 0 && count <= m_capacity)
@@ -224,7 +222,6 @@ void SlCoreDataCurve::Reserve(unsigned int count)
 	}
 	m_capacity = count;
 	void* const samples = SlPhysicsAllocator::ms_pAllocateFunc(count * 4, kAlignment);
-	// a pass over the current samples whose body compiles to nothing (the bare loop is kept)
 	for (unsigned int i = 0; i < m_count; ++i)
 	{
 	}

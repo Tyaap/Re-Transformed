@@ -1149,12 +1149,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowResultsPartyPlay.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\GameState_ShowRewardEarned_PlayerGrowXP.inl">
-      <Filter>Source</Filter>
-    </None>
-    <None Include="..\recon\Libraries\Race\Source\GameState_ShowRewardEarned_stXPGrow.inl">
-      <Filter>Source</Filter>
-    </None>
     <ClInclude Include="..\recon\Libraries\Race\Source\GameState_ShowStandingsPartyPlay.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -2652,9 +2646,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\JumboMapInstance.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\JumboMapSceneTask_uv.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\JumpAssist.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -2955,12 +2946,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall_Input.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseSlideWall_Output.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerCollisionResponseVehicleVehicle.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -2985,9 +2970,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerHandOfGod.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerHoverSetup_ControlSchemeSetup.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerInputBlendSetup.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -2997,9 +2979,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\RacerLives.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\RacerLives_HeartBeat.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\RacerMarkerService.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -3090,9 +3069,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\ShieldRenderInfo.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\SinMovementController_SinMovementData.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\SkidSegmentState.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -3291,9 +3267,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnim_UFO.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAnimTransform.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponAutoAimSetup.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -3303,9 +3276,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\WeaponCamera_CameraOffset.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\WeaponEffect_Base.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
@@ -3492,9 +3462,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnetSetup.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\RacingGame\WeaponPodMagnetSetup_VehicleParams.inl">
-      <Filter>Source\RacingGame</Filter>
-    </None>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\WeaponSetup1stPlaceAttackTypes.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -3633,12 +3600,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\SecondaryScreenManager.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\Race\Source\SecondaryScreenManager_sTouchRegister.inl">
-      <Filter>Source</Filter>
-    </None>
-    <None Include="..\recon\Libraries\Race\Source\SecondaryScreenManager_TouchCallback.inl">
-      <Filter>Source</Filter>
-    </None>
     <ClInclude Include="..\recon\Libraries\Race\Source\ServiceBase.h">
       <Filter>Source</Filter>
     </ClInclude>

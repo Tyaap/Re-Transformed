@@ -1,15 +1,15 @@
 #pragma once
-#include "Libraries/SumoNet/SumoNet/SoundInputMgrBase.h"
+#include "SoundInputMgrBase.h"
 
 class SoundInputMgr : public SoundInputMgrBase
 {
 public:
-    virtual void SetVolume(float) override; // 0x00489110
-    virtual float GetVolume() override; // 0x00489140
+	virtual void SetVolume(float) override; // 0x00489110
+	virtual float GetVolume() override; // 0x00489140
 
-    SoundInputMgr();
+	SoundInputMgr();
 
-    static SoundInputMgr * Instance();  // 0x004890C0
+	static SoundInputMgr* Instance();  // 0x004890C0
 
-    float m_volume; // +0x28
+	float m_volume; // +0x28
 };

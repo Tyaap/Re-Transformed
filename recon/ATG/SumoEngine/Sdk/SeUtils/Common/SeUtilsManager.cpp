@@ -3,24 +3,23 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeUtilsManager.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlRender/Common/SlInterlocked.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlUtils/Common/SlUtilsAllocator.h"
+#include "SeCore/Common/SeRTTI.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 #include <new>
 #include <string.h>
-#include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 
-// The utilities manager (its singleton) hands out render callbacks: nodes queued in its
-// two counted arrays (m_frameCallbacks for one frame, m_callbacks until removed) get a message after the render traversal and after
-// the display lists are rendered. It registers itself with the window manager for both.
+// The utilities manager (its singleton) hands out render callbacks: nodes queued in its two counted arrays
+// (m_frameCallbacks for one frame, m_callbacks until removed) get a message after the render traversal and after the
+// display lists are rendered. It registers itself with the window manager for both.
 
-SeUtilsManager* SeUtilsManager::ms_pSE_RTTI_SINGLETON;                   // 0x00E9A3B4
+SeUtilsManager* SeUtilsManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B4
 
 // On opening, the utility library gets the engine's heap allocator (the scene graph cache's).
-
 int SeUtilsManager::OnOpen()
 {
 	SlUtilsAllocator::ms_tCpuAllocator = g_SeSceneGraphCacheHeapAllocator;

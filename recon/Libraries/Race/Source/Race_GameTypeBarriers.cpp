@@ -1,6 +1,5 @@
 #include "SeCore/Common/SePtrBase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -8,7 +7,7 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeBarriers.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeTrackBase.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeFolder.h"
 #include "SeCore/Common/SeManagerBase.h"
@@ -17,36 +16,32 @@
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include <new>
-
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "NetworkFEHelpers.h"
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 class SlXMLAttribute;
 
-// The generated classes have no member names for these
-// values, so they are reached by offset (At); the XML names are the original strings.
-
-static float BarrierHandicapTime = 0.3f;                        // 0x00B8BE98
-static float BarrierLife = 15.0f;                       // 0x00B8BE9C
-static float BarrierSeparationMin = 70.0f;                       // 0x00B8BEA0
-static float BarrierSeparationMax = 200.0f;                      // 0x00B8BEA4
-static float BarrierSpawnDistMin = 100.0f;                      // 0x00B8BEA8
-static float BarrierSpawnDistMax = 200.0f;    // 0x00B8BEAC
+static float BarrierHandicapTime = 0.3f;  // 0x00B8BE98
+static float BarrierLife = 15.0f;  // 0x00B8BE9C
+static float BarrierSeparationMin = 70.0f;  // 0x00B8BEA0
+static float BarrierSeparationMax = 200.0f;  // 0x00B8BEA4
+static float BarrierSpawnDistMin = 100.0f;  // 0x00B8BEA8
+static float BarrierSpawnDistMax = 200.0f;  // 0x00B8BEAC
 
 // The mode's bookkeeping: a player record per racer, 200 barrier objects (state: 1 free, 2 in use),
 // the elapsed time, whether the game nodes are on, the leader's track distance and a seed (1234).
@@ -58,7 +53,7 @@ static float BarrierSpawnDistMax = 200.0f;    // 0x00B8BEAC
 // game; mode event 1 is the base class's.
 
 static float BarrierSeparation = BarrierSeparationMax;  // 0x00C4BA04
-static float BarrierSpawnDist = BarrierSpawnDistMax;    // 0x00C4BA08
+static float BarrierSpawnDist = BarrierSpawnDistMax;  // 0x00C4BA08
 
 namespace
 {
@@ -76,9 +71,9 @@ namespace
 
 	const unsigned int kGameOverLap = 3;
 	const double kDifficultyTime = 180.0;
-	const int kSeed = 0x4D2;
+	const int kSeed = 1234;
 
-	const unsigned int kExplosionAlignment = 0x10;
+	const unsigned int kExplosionAlignment = 16;
 	const float kExplosionTime = 2.0f;
 
 	const double kBehindLimit = -100.0;
@@ -96,9 +91,7 @@ namespace
 // A row of barriers across the track: one in the middle and pairs either side every 4.1 units out
 // to half the track's width, leaving one random gap (from the seed; the middle is
 // never the gap when the row has more than three places). The location's vectors are fetched in
-// the order up, direction, side and width; here they are GetPointOnCrossSection,
-// GetTrackDir, GetTrackUp and GetTrackSide (the width).
-
+// the order up, direction and side; the width is read with GetTrackWidth.
 void Race_GameTypeBarriers::SerialiseModeXmlSheet(SlXMLAttribute* parent, unsigned int flags)
 {
 	if (parent != 0)
@@ -192,7 +185,7 @@ void Race_GameTypeBarriers::Adjustdifficulty()
 	BarrierSpawnDist = BarrierSpawnDistMin + (BarrierSpawnDistMax - BarrierSpawnDistMin) * remaining;
 }
 
-// AllocBarrier (for InstanceBarrier): the first free barrier of the 200 is taken; 0
+// the first free barrier of the 200 is taken; 0
 // when all are in use.
 void* Race_GameTypeBarriers::AllocBarrier()
 {
@@ -221,7 +214,7 @@ void Race_GameTypeBarriers::UpdateGameOverCheck()
 	}
 	if (static_cast<unsigned int>(GetLeaderCurrentLap()) >= kGameOverLap || !racing)
 	{
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -241,15 +234,14 @@ void Race_GameTypeBarriers::RaceEventInterface(int racer, int event, int value, 
 	}
 }
 
-// a trigger hit: tell everyone the mode is completed (inlined on the PC)
+// a trigger hit: tell everyone the mode is completed
 void Race_GameTypeBarriers::TriggerCollision(int racer, int value)
 {
-	SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+	SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 }
 
-// Starting over: every barrier record and barrier object lets go of its nodes (the SePtr releases
-// are inlined), the gates and nodes are off again, two counters are cleared, then the mode resets
-// (through the virtual Reset).
+// Starting over: every barrier record and barrier object lets go of its nodes, the gates and nodes are off again, two
+// counters are cleared, then the mode resets (through the virtual Reset).
 void Race_GameTypeBarriers::Init()
 {
 	m_gatesSetUp = 0;
@@ -281,7 +273,7 @@ bool Race_GameTypeBarriers::CreateBarrierObjects()
 	{
 		return false;
 	}
-	SeInstanceNode* const root = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 	if (root == 0)
 	{
 		return false;
@@ -365,7 +357,7 @@ void Race_GameTypeBarriers::BarrierCollision(int racerId, int instanceId)
 	{
 		return;
 	}
-	SeInstanceNode* const root = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 	GameEffectParticleSystem* const effect = new (kMemAlloc, kExplosionAlignment) GameEffectParticleSystem();
 	effect->OnInstance(root, "SeDefinitionParticleSystem_Crate_A_EXP", 0, 1);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(effect);
@@ -375,11 +367,11 @@ void Race_GameTypeBarriers::BarrierCollision(int racerId, int instanceId)
 	effect->SetLocalMatrix(*effect->GetSystem(), 0xFFFFFFFF, m_gates[index].m_matrix);
 	ReleaseBarrier(index);
 	Racer* const racer = RaceHandler::GetCar(racerId);
-	if ((racer->m_statusController.m_activeStatusMask & ::status_Shield) == 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)
 	{
 		SlowdownSeverity severity;
 		severity.m_value = SlowdownSeverity::kSeverity_Medium;
-		WeaponObject::ApplyFullWeaponEffect(racer, ::status_SpinOut, severity);
+		WeaponObject::ApplyFullWeaponEffect(racer, status_SpinOut, severity);
 	}
 }
 
@@ -396,7 +388,7 @@ void Race_GameTypeBarriers::BarrierCollisionWeapon(int, int instanceId)
 	{
 		return;
 	}
-	SeInstanceNode* const root = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 	GameEffectParticleSystem* const effect = new (kMemAlloc, kExplosionAlignment) GameEffectParticleSystem();
 	effect->OnInstance(root, "SeDefinitionParticleSystem_Crate_A_EXP", 0, 1);
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(effect);
@@ -443,8 +435,8 @@ void Race_GameTypeBarriers::OnNetMessage_RaceModeEvent(int racer, int event, int
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
-		// guessed name: release-empty (its debug output stripped); the call keeps case 1 as its own label (f343)
+	case eRaceModeEvent_GameWon:
+		// guessed name: release-empty (its debug output stripped); the call keeps case 1 as its own label
 		DebugModeCompleted();
 		break;
 	case kModeEvent_RacerHit:
@@ -562,7 +554,6 @@ void Race_GameTypeBarriers::Reset()
 
 // A barrier in the first free gate, on the track where the ray meets it, four times as wide and high as the
 // cube it is made from. The pool's objects give the gate its node and its collision node; both are shown.
-
 void Race_GameTypeBarriers::InstanceBarrier(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& side, SlSimdMath::SlVector4& up, SlSimdMath::SlVector4& direction)
 {
 	SeDefinitionNode* const entity = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition("assets/default/track_furniture/scenes/primcube_entity.mb:se_entity_root_primcube.model").Get();
@@ -608,7 +599,7 @@ void Race_GameTypeBarriers::InstanceBarrier(SlSimdMath::SlVector4& position, SlS
 // 0x007A9BA0 folded on PC with Race_GameTypeGrandPrixRace::UpdateCurrentPositions
 void Race_GameTypeBarriers::UpdateCurrentPositions(RacePosition* positions)
 {
-	this->::Race_GameTypeRace::UpdateCurrentPositions(positions);
+	Race_GameTypeRace::UpdateCurrentPositions(positions);
 }
 
 void Race_GameTypeBarriers::SetupBarriers(SlSimdMath::SlVector4& position, NavRacingLineLocation& location)
@@ -661,7 +652,7 @@ void Race_GameTypeBarriers::UpdateBarriers()
 			CheckBarrierHitByWeapon(m_gates[i].m_pCollisionNode.Get());
 		}
 	}
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		return;
 	}

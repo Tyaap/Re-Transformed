@@ -14,13 +14,11 @@
 // The spectre (ghost) slot the hot lap game type races against (0xB4 bytes: time, character, rank, ghost
 // data, ..., name) and the friends' times (ten records of a float and an 0x80-byte name); both are named
 // here by guess.
-#include "Libraries/Race/Source/Frontend/cTimeAttackSelect.h"
-
+#include "cTimeAttackSelect.h"
 #include "GPEventInfo.h"
 #include "TimeAttackBoardCache.h"
 #include "SumoNetOnlineId.h"
 #include "HotLapGhostData.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
 #include "cCharacterSelectMulti.h"
 #include "cCareerMenu.h"
@@ -39,7 +37,7 @@
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
@@ -49,30 +47,30 @@
 #include "Libraries/SumoPlatform/Common/SumoFriendList.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
-#include <stdio.h>
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/LeaderboardFEHelpers.h"
 #include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/Frontend/cGrandPrixSelect.h"
+#include "cGrandPrixSelect.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/Race_GameType_HotLap.h"
-#include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
+#include "cFrontEndScene.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 
-TimeAttackBoardCache cTimeAttackSelect::m_SelectedLeaderboardCache;    // 0x00C52D60  a copy of the chosen board's cache
+TimeAttackBoardCache cTimeAttackSelect::m_SelectedLeaderboardCache;  // 0x00C52D60  a copy of the chosen board's cache
 
-unsigned int cTimeAttackSelect::m_uiSelectedTA;                             // 0x00C52D58
-unsigned int cTimeAttackSelect::m_uiSelectedTATrack;                        // 0x00C52D5C
-HotLapSpectre g_HotLapSpectre[1];                                        // 0x00C53080  the ghost the hot lap races
+unsigned int cTimeAttackSelect::m_uiSelectedTA;  // 0x00C52D58
+unsigned int cTimeAttackSelect::m_uiSelectedTATrack;  // 0x00C52D5C
+HotLapSpectre g_HotLapSpectre[1];  // 0x00C53080  the ghost the hot lap races
 unsigned int TimeAttackHelpHashes[2] =
 {
 	Hash("HIGHLIGHT_TIMEATTACK_OFFLINE"),
 	Hash("HIGHLIGHT_TIMEATTACK_ONLINE")
-};    // 0x00C53704  offline, online
+};  // 0x00C53704  offline, online
 
 namespace
 {
@@ -83,7 +81,8 @@ namespace
 		kPreStep_Opening = 1
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep: the chosen board's read finished, its ghost attachment fetched, its parts triggered off, waiting for them.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: the chosen board's read finished, its ghost attachment
+	// fetched, its parts triggered off, waiting for them.
 	enum
 	{
 		kPostStep_Board = 0,
@@ -94,9 +93,9 @@ namespace
 
 	const unsigned int kNumCaches = 50;
 	const unsigned int kRows = 5;
-	const unsigned int kTextSize = 0x32;
+	const unsigned int kTextSize = 50;
 
-	// a board cache
+	// the records kept per board cache
 	const int kMaxCachedRecords = 10;
 
 	enum
@@ -122,15 +121,15 @@ namespace
 		kBoard_Failed = 9
 	};
 
-	const unsigned int kGhostDataSize = 0x3000;
+	const unsigned int kGhostDataSize = 12288;
 
-	const int kMirrorBoardOffset = 0x15;
+	const int kMirrorBoardOffset = 21;
 }
 
 // whether a grand prix's track (or its mirrored version) is unlocked
 bool cTimeAttackSelect::IsTrackSelectable(unsigned int gp, unsigned int track)
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[gp];
 	const unsigned int index = track;
 	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
@@ -220,7 +219,7 @@ void cTimeAttackSelect::PopulateFriendTimesList()
 		g_online_friend_times[i].m_time = 0.0f;
 		memset(g_online_friend_times[i].m_name, 0, sizeof(g_online_friend_times[i].m_name));
 	}
-	// the list is read from the member for each call (0x00872663..0x008726C3)
+	// the list is read from the member for each call
 	const int count = Leaderboards_GetNumRecords(m_list);
 	if (count <= 0)
 	{
@@ -234,11 +233,10 @@ void cTimeAttackSelect::PopulateFriendTimesList()
 	for (int record = 0; record < ahead; ++record)
 	{
 		g_online_friend_times[record].m_time = static_cast<float>(static_cast<__int64>(Leaderboards_GetScore(m_list, record))) / 1000.0f;
-		strcpy_s(g_online_friend_times[record].m_name, 0x80, Leaderboards_GetName(m_list, record));
+		strcpy_s(g_online_friend_times[record].m_name, 128, Leaderboards_GetName(m_list, record));
 	}
 }
 
-// shows the cached board, or starts reading it
 // reads the friends' times of the highlighted board
 void cTimeAttackSelect::GetLeaderboardFriendTimes()
 {
@@ -267,7 +265,7 @@ void cTimeAttackSelect::SetupSpectreMetaData(int record)
 	spectre->m_character = (m_caches[m_selectedBoard].m_count != 0 && m_caches[m_selectedBoard].m_count != -1) ? m_caches[m_selectedBoard].m_characters[index] : 0;
 	spectre->m_rank = (m_caches[m_selectedBoard].m_count != 0 && m_caches[m_selectedBoard].m_count != -1) ? m_caches[m_selectedBoard].m_ranks[index] : 0;
 	spectre->m_racer = 0;
-	strcpy_s(spectre->m_name, 0x80, Leaderboards_GetName(m_list, index));
+	strcpy_s(spectre->m_name, 128, Leaderboards_GetName(m_list, index));
 	for (unsigned int i = 0; i < 8; ++i)
 	{
 		spectre->m_reserved[i] = 0;
@@ -279,7 +277,7 @@ void cTimeAttackSelect::SetupGhost()
 {
 	const void* const source = Leaderboards_GetAttachmentPtr();
 	const unsigned int size = Leaderboards_GetAttachmentSize();
-	// an array new (Alloc flag 1); SetupSpectreMetaData frees it with a scalar delete
+	// an array new; SetupSpectreMetaData frees it with a scalar delete
 	g_HotLapSpectre[m_ghostsLeft].m_pData = new char[kGhostDataSize];
 	memcpy(g_HotLapSpectre[m_ghostsLeft].m_pData, source, size);
 }
@@ -298,12 +296,12 @@ void cTimeAttackSelect::Finish()
 {
 	if (m_goBack == 0)
 	{
-		::cCharacterSelectMulti* const scene = new ::cCharacterSelectMulti();
+		cCharacterSelectMulti* const scene = new cCharacterSelectMulti();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cCharacterSelectMulti", scene, 3);
 		return;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_dlcTrackChosen = 0;
-	::cCareerMenu* const scene = new ::cCareerMenu();
+	cCareerMenu* const scene = new cCareerMenu();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cCareerMenu", scene, 3);
 }
 
@@ -330,21 +328,21 @@ void cTimeAttackSelect::ClearSlots(bool gpScene)
 	for (unsigned int row = 0; row < kRows; ++row)
 	{
 		const unsigned int number = row + 1;
-		sprintf_s(gamertag, 0x40, "%sGAMERTAG_%s_%d", prefix, "ON", number);
+		sprintf_s(gamertag, sizeof(gamertag), "%sGAMERTAG_%s_%d", prefix, "ON", number);
 		sprintf_s(m_gamertagTexts[row]->m_pBuffer, kTextSize, "");
 		ToolSceneManager()->ChangeTextObjectString(Hash(gamertag), m_gamertagTexts[row]);
-		sprintf_s(time, 0x40, "%sTIME_%s_%d", prefix, "ON", number);
+		sprintf_s(time, sizeof(time), "%sTIME_%s_%d", prefix, "ON", number);
 		sprintf_s(m_timeTexts[row]->m_pBuffer, kTextSize, "--:--:---");
 		ToolSceneManager()->ChangeTextObjectString(Hash(time), m_timeTexts[row]);
-		sprintf_s(split, 0x40, "%sSPLIT_TIME_%s_%d", prefix, "ON", number);
+		sprintf_s(split, sizeof(split), "%sSPLIT_TIME_%s_%d", prefix, "ON", number);
 		sprintf_s(m_splitTexts[row]->m_pBuffer, kTextSize, "--:---");
 		ToolSceneManager()->ChangeTextObjectString(Hash(split), m_splitTexts[row]);
-		sprintf_s(rank, 0x40, "%sRANK_%s_%d", prefix, "ON", number);
+		sprintf_s(rank, sizeof(rank), "%sRANK_%s_%d", prefix, "ON", number);
 		sprintf_s(m_rankTexts[row]->m_pBuffer, kTextSize, "-----");
 		ToolSceneManager()->ChangeTextObjectString(Hash(rank), m_rankTexts[row]);
-		sprintf_s(picture, 0x40, "%sCHAR_PIC_%s_%d", prefix, "ON", number);
+		sprintf_s(picture, sizeof(picture), "%sCHAR_PIC_%s_%d", prefix, "ON", number);
 		ToolSceneManager()->SetNewTexture(Hash(picture), Hash("HalfUnlocked_Normal.tga"), Hash("MENUSCENE"));
-		sprintf_s(arrow, 0x32, "%sARROW_%s_%d_STATE", prefix, "ON", number);
+		sprintf_s(arrow, 50, "%sARROW_%s_%d_STATE", prefix, "ON", number);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(arrow), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 	}
 }
@@ -380,7 +378,7 @@ void cTimeAttackSelect::UpdateProfileRank()
 	const TrackInfo* track;
 	if (m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		unsigned int index = tracks.size() - 1;
 		if (m_uiSelectedTATrack < index)
 		{
@@ -414,7 +412,7 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 	const char* const firstFormat = gpScene ? "ALT_GP_SELECT\\TRACK_FIRST_ICON_%d" : "ALT_TRACK_SELECT\\TRACK_FIRST_ICON_%d";
 	const char* const medalFormat = gpScene ? "ALT_GP_SELECT\\TRACK_PROGRESS_ICON_%d" : "ALT_TRACK_SELECT\\TRACK_PROGRESS_ICON_%d";
 	char name[50];
-	const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+	const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 	if (m_uiSelectedTA == kDlcGP)
 	{
 		const unsigned int cells = tracks.size() * 2;
@@ -422,26 +420,21 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 		{
 			if (cell - 1 >= cells)
 			{
-				sprintf_s(name, 0x32, gpScene ? "ALT_GP_SELECT\\TRACK_OPTION_%d" : "ALT_TRACK_SELECT\\TRACK_OPTION_%d", cell);
+				sprintf_s(name, sizeof(name), gpScene ? "ALT_GP_SELECT\\TRACK_OPTION_%d" : "ALT_TRACK_SELECT\\TRACK_OPTION_%d", cell);
 				ToolSceneManager()->HideObject(Hash(name), true);
 				continue;
 			}
 			TrackInfo* const track = tracks[(cell - 1) >> 1];
 			const bool mirrored = ((cell - 1) & 1) != 0;
-			sprintf_s(name, 0x32, titleFormat, cell);
-			{
-				SceneManager* const scenes = ToolSceneManager();
-				const unsigned int bar = Hash("BUTTON_BAR");
-				const unsigned int title = Hash(track->m_pSumoToolRefString);
-				scenes->ChangeTextObjectString(Hash(name), title, bar);
-			}
-			sprintf_s(name, 0x32, iconFormat, cell);
+			sprintf_s(name, sizeof(name), titleFormat, cell);
+			ToolSceneManager()->ChangeTextObjectString(Hash(name), Hash(track->m_pSumoToolRefString), Hash("BUTTON_BAR"));
+			sprintf_s(name, sizeof(name), iconFormat, cell);
 			ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(mirrored ? track->m_dLCTrackImageMirrorHash : track->m_trackImageHash));
 			ToolSceneManager()->ShowObject(Hash(name), true);
-			sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
+			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 			// (the DLC cells only look at the normal version's staff flag)
-			sprintf_s(name, 0x32, firstFormat, cell);
+			sprintf_s(name, sizeof(name), firstFormat, cell);
 			if (track->m_staffGhostsBeaten != 0)
 			{
 				ToolSceneManager()->SetNewTexture(Hash(name), Hash("Notification_Maxed.tga"));
@@ -456,7 +449,7 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 			{
 				ToolSceneManager()->HideObject(Hash(name), true);
 			}
-			sprintf_s(name, 0x32, medalFormat, cell);
+			sprintf_s(name, sizeof(name), medalFormat, cell);
 			switch (mirrored ? track->m_staffGhostLevelMirrored : track->m_staffGhostLevel)
 			{
 			case 0:
@@ -482,17 +475,14 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 		}
 		return;
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[m_uiSelectedTA];
 	for (unsigned int cell = 1; cell <= kTracksPerGP; ++cell)
 	{
-		sprintf_s(name, 0x32, titleFormat, cell);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int bar = Hash("BUTTON_BAR");
-			scenes->ChangeTextObjectString(Hash(name), static_cast<unsigned int>(cup->m_events[cell - 1].m_trackNameHash), bar);
-		}
-		sprintf_s(name, 0x32, iconFormat, cell);
+		sprintf_s(name, sizeof(name), titleFormat, cell);
+		ToolSceneManager()->ChangeTextObjectString(Hash(name),
+			static_cast<unsigned int>(cup->m_events[cell - 1].m_trackNameHash), Hash("BUTTON_BAR"));
+		sprintf_s(name, sizeof(name), iconFormat, cell);
 		ToolSceneManager()->SetNewTexture(Hash(name), static_cast<unsigned int>(cup->m_events[cell - 1].m_trackImageHash));
 		if (IsTrackSelectable(m_uiSelectedTA, cell - 1) == 0)
 		{
@@ -503,14 +493,14 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 			else
 			{
 				ToolSceneManager()->HideObject(Hash(name), true);
-				sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
+				sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 				ToolSceneManager()->ShowObject(Hash(name), true);
 			}
 		}
 		else if (gpScene)
 		{
 			ToolSceneManager()->ShowObject(Hash(name), true);
-			sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
+			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION_%d_LOCKED", cell);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 		if (static_cast<unsigned int>(cup->m_events[cell - 1].m_track) == Hash("seasidehill"))
@@ -523,7 +513,7 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 			continue;
 		}
 		const bool mirrored = cup->m_events[cell - 1].m_mirrored;
-		sprintf_s(name, 0x32, firstFormat, cell);
+		sprintf_s(name, sizeof(name), firstFormat, cell);
 		if ((mirrored ? track->m_staffGhostsBeatenMirrored : track->m_staffGhostsBeaten) != 0)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Notification_Maxed.tga"));
@@ -538,7 +528,7 @@ void cTimeAttackSelect::OverrideTrackTextures(bool gpScene)
 		{
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
-		sprintf_s(name, 0x32, medalFormat, cell);
+		sprintf_s(name, sizeof(name), medalFormat, cell);
 		switch (mirrored ? track->m_staffGhostLevelMirrored : track->m_staffGhostLevel)
 		{
 		case 0:
@@ -569,10 +559,10 @@ TrackInfo* cTimeAttackSelect::GetSelectedTrack()
 {
 	if (m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		return tracks[m_uiSelectedTATrack];
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[m_uiSelectedTA];
 	const unsigned int index = m_uiSelectedTATrack;
 	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
@@ -587,7 +577,7 @@ void cTimeAttackSelect::SetTrackNewToFalse()
 {
 	if (m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
 		if (track != 0)
 		{
@@ -605,7 +595,7 @@ void cTimeAttackSelect::SetTrackNewToFalse()
 		}
 		return;
 	}
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	GPInfo* const cup = gps[m_uiSelectedTA];
 	const unsigned int index = m_uiSelectedTATrack;
 	if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
@@ -654,7 +644,7 @@ void cTimeAttackSelect::HideAllGpStuff()
 		}
 		else if (count <= 9)
 		{
-			sprintf_s(name, 0x32, "Notification_%d.tga", count);
+			sprintf_s(name, sizeof(name), "Notification_%d.tga", count);
 			ToolSceneManager()->SetNewTexture(Hash("ALT_GP_SELECT\\FIRST_ICON11"), Hash(name));
 		}
 		else
@@ -664,7 +654,7 @@ void cTimeAttackSelect::HideAllGpStuff()
 	}
 	for (unsigned int gp = 0; gp < kNumGPs; ++gp)
 	{
-		sprintf_s(name, 0x32, "ALT_GP_SELECT\\FIRST_ICON%d", gp + 1);
+		sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\FIRST_ICON%d", gp + 1);
 		if (FeGameDatabaseHelpers::IsGPUnlockedByIndex(gp) && FeGameDatabaseHelpers::IsGPNewByIndex(gp) != 0)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(name), Hash("Notification_ExclamationMark.tga"));
@@ -676,7 +666,7 @@ void cTimeAttackSelect::HideAllGpStuff()
 		}
 		if (gp < 4)
 		{
-			sprintf_s(name, 0x32, "ALT_GP_SELECT\\TRACK_PROGRESS_ICON_%d", gp + 1);
+			sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\TRACK_PROGRESS_ICON_%d", gp + 1);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 	}
@@ -692,7 +682,7 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 	const TrackInfo* track;
 	if (m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		unsigned int index = tracks.size() - 1;
 		if (m_uiSelectedTATrack < index)
 		{
@@ -731,12 +721,12 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 	for (unsigned int row = 0; row < kRows; ++row)
 	{
 		const unsigned int number = row + 1;
-		sprintf_s(name, 0x32, "%sRANK_ON_%d", prefix, number);
+		sprintf_s(name, sizeof(name), "%sRANK_ON_%d", prefix, number);
 		sprintf_s(m_rankTexts[row]->m_pBuffer, kTextSize, "%d", number);
 		ToolSceneManager()->ChangeTextObjectString(Hash(name), m_rankTexts[row]);
 		if (static_cast<int>(row) == playerRow)
 		{
-			sprintf_s(name, 0x32, "%sCHAR_PIC_ON_%d", prefix, number);
+			sprintf_s(name, sizeof(name), "%sCHAR_PIC_ON_%d", prefix, number);
 			if (character == 0)
 			{
 				ToolSceneManager()->SetNewTexture(Hash(name), Hash("HalfUnlocked_Normal.tga"), Hash("MENUSCENE"));
@@ -745,7 +735,7 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 			{
 				ToolSceneManager()->SetNewTexture(Hash(name), characterPicture, Hash("MENUSCENE"));
 			}
-			sprintf_s(name, 0x32, "%sTIME_ON_%d", prefix, number);
+			sprintf_s(name, sizeof(name), "%sTIME_ON_%d", prefix, number);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTimeStringFromFloat(best, time, 1);
 			sprintf_s(m_timeTexts[row]->m_pBuffer, kTextSize, "%s", time);
 			if (best == kNoBestTime)
@@ -753,18 +743,18 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 				sprintf_s(m_timeTexts[row]->m_pBuffer, kTextSize, "--:--:---");
 			}
 			ToolSceneManager()->ChangeTextObjectString(Hash(name), m_timeTexts[row]);
-			sprintf_s(name, 0x32, "%sGAMERTAG_ON_%d", prefix, number);
+			sprintf_s(name, sizeof(name), "%sGAMERTAG_ON_%d", prefix, number);
 			strcpy_s(m_gamertagTexts[row]->m_pBuffer, kTextSize, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
 			ToolSceneManager()->ChangeTextObjectString(Hash(name), m_gamertagTexts[row]);
-			sprintf_s(name, 0x32, "%sSPLIT_TIME_ON_%d", prefix, number);
+			sprintf_s(name, sizeof(name), "%sSPLIT_TIME_ON_%d", prefix, number);
 			sprintf_s(m_splitTexts[row]->m_pBuffer, kTextSize, "");
 			ToolSceneManager()->ChangeTextObjectString(Hash(name), m_splitTexts[row]);
-			sprintf_s(name, 0x32, "%sARROW_ON_%d_STATE", prefix, number);
+			sprintf_s(name, sizeof(name), "%sARROW_ON_%d_STATE", prefix, number);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("USER"), Hash("USER"), PLAYBACK_LINEAR, true);
 			continue;
 		}
 		// the staff ghosts from the expert down
-		sprintf_s(name, 0x32, "%sCHAR_PIC_ON_%d", prefix, number);
+		sprintf_s(name, sizeof(name), "%sCHAR_PIC_ON_%d", prefix, number);
 		// (the normal version's character is looked up even when the mirrored one is shown)
 		const RacerInfo* racer = GameDatabase::GetRacer(static_cast<unsigned int>(track->m_staffChars[3 - staff]));
 		if (mirrored)
@@ -780,7 +770,7 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 		{
 			scenes->SetNewTexture(Hash(name), Hash("HalfUnlocked_Normal.tga"), Hash("MENUSCENE"));
 		}
-		sprintf_s(name, 0x32, "%sTIME_ON_%d", prefix, number);
+		sprintf_s(name, sizeof(name), "%sTIME_ON_%d", prefix, number);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTimeStringFromFloat(track->m_staffGhostTimes[3 - staff], time, 1);
 		if (mirrored)
 		{
@@ -789,14 +779,14 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 		sprintf_s(m_timeTexts[row]->m_pBuffer, kTextSize, "%s", time);
 		ToolSceneManager()->ChangeTextObjectString(Hash(name), m_timeTexts[row]);
 		// (the split always uses the normal version's staff time)
-		sprintf_s(split, 0x40, "%sSPLIT_TIME_ON_%d", prefix, number);
+		sprintf_s(split, sizeof(split), "%sSPLIT_TIME_ON_%d", prefix, number);
 		sprintf_s(m_splitTexts[row]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeOffsetMS(track->m_staffGhostTimes[3 - staff] - best));
 		if (best == kNoBestTime)
 		{
 			sprintf_s(m_splitTexts[row]->m_pBuffer, kTextSize, "");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(split), m_splitTexts[row]);
-		sprintf_s(name, 0x32, "%sGAMERTAG_ON_%d", prefix, number);
+		sprintf_s(name, sizeof(name), "%sGAMERTAG_ON_%d", prefix, number);
 		unsigned int title = Hash("STAFF_GHOST_EXPERT");
 		switch (staff)
 		{
@@ -810,12 +800,8 @@ void cTimeAttackSelect::OverrideInfoOffline(bool gpScene)
 			title = Hash("STAFF_GHOST_EASY");
 			break;
 		}
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int bar = Hash("BUTTON_BAR");
-			scenes->ChangeTextObjectString(Hash(name), title, bar);
-		}
-		sprintf_s(name, 0x32, "%sARROW_ON_%d_STATE", prefix, number);
+		ToolSceneManager()->ChangeTextObjectString(Hash(name), title, Hash("BUTTON_BAR"));
+		sprintf_s(name, sizeof(name), "%sARROW_ON_%d_STATE", prefix, number);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 		++staff;
 	}
@@ -858,7 +844,7 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 	const TrackInfo* track;
 	if (m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		unsigned int index = tracks.size() - 1;
 		if (m_uiSelectedTATrack < index)
 		{
@@ -918,49 +904,49 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 	char split[64];
 	char rank[64];
 	char picture[64];
-	char arrow[52];
+	char arrow[50];
 	for (int row = 0; row < rows; ++row)
 	{
 		const int number = row + 1;
 		const int record = first + row;
 		const bool valid = (cache->m_count != 0 && cache->m_count != -1);
-		sprintf_s(name, 0x40, "%sGAMERTAG_ON_%d", prefix, number);
+		sprintf_s(name, sizeof(name), "%sGAMERTAG_ON_%d", prefix, number);
 		sprintf_s(m_gamertagTexts[row]->m_pBuffer, kTextSize, "%s", valid ? cache->m_names[record] : 0);
 		ToolSceneManager()->ChangeTextObjectString(Hash(name), m_gamertagTexts[row]);
-		sprintf_s(time, 0x40, "%sTIME_ON_%d", prefix, number);
+		sprintf_s(time, sizeof(time), "%sTIME_ON_%d", prefix, number);
 		const unsigned int score = valid ? cache->m_scores[record] : 0;
 		const float seconds = static_cast<float>(score) / 1000.0f;
 		sprintf_s(m_timeTexts[row]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(seconds, false, true));
 		ToolSceneManager()->ChangeTextObjectString(Hash(time), m_timeTexts[row]);
-		sprintf_s(split, 0x40, "%sSPLIT_TIME_ON_%d", prefix, number);
+		sprintf_s(split, sizeof(split), "%sSPLIT_TIME_ON_%d", prefix, number);
 		sprintf_s(m_splitTexts[row]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeOffsetMS(seconds - best));
 		if (ghostTime == kNoBestTime)
 		{
 			sprintf_s(m_splitTexts[row]->m_pBuffer, kTextSize, "");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(split), m_splitTexts[row]);
-		sprintf_s(rank, 0x40, "%sRANK_ON_%d", prefix, number);
+		sprintf_s(rank, sizeof(rank), "%sRANK_ON_%d", prefix, number);
 		sprintf_s(m_rankTexts[row]->m_pBuffer, kTextSize, "%d", valid ? cache->m_ranks[record] : 0);
 		ToolSceneManager()->ChangeTextObjectString(Hash(rank), m_rankTexts[row]);
 		const unsigned int networkCharacter = valid ? cache->m_characters[record] : 0;
-		sprintf_s(picture, 0x40, "%sCHAR_PIC_ON_%d", prefix, number);
+		sprintf_s(picture, sizeof(picture), "%sCHAR_PIC_ON_%d", prefix, number);
 		if (networkCharacter != 0 && GameDatabase::GetRacerFromNetworkID(networkCharacter - 1) != 0)
 		{
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->SetNewTexture(Hash(picture), static_cast<unsigned int>(GameDatabase::GetRacerFromNetworkID(networkCharacter - 1)->m_charSelectIconHash), Hash("MENUSCENE"));
+			ToolSceneManager()->SetNewTexture(Hash(picture),
+				static_cast<unsigned int>(GameDatabase::GetRacerFromNetworkID(networkCharacter - 1)->m_charSelectIconHash), Hash("MENUSCENE"));
 		}
 		else
 		{
 			ToolSceneManager()->SetNewTexture(Hash(picture), Hash("HalfUnlocked_Normal.tga"), Hash("MENUSCENE"));
 		}
-		sprintf_s(arrow, 0x32, "%sARROW_ON_%d_STATE", prefix, number);
+		sprintf_s(arrow, sizeof(arrow), "%sARROW_ON_%d_STATE", prefix, number);
 		const unsigned int state = Hash(record == mine ? "USER" : "ERMOTE");
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(arrow), state, state, PLAYBACK_LINEAR, true);
 	}
 	if (m_staffBeaten == 0)
 	{
 		// the fourth row: the staff ghost of the player's level
-		sprintf_s(picture, 0x32, "%sCHAR_PIC_ON_%d", prefix, 4);
+		sprintf_s(picture, 50, "%sCHAR_PIC_ON_%d", prefix, 4);
 		const RacerInfo* racer = GameDatabase::GetRacer(static_cast<unsigned int>(track->m_staffChars[staffLevel]));
 		if (mirrored)
 		{
@@ -974,35 +960,30 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(picture), racer->m_charSelectIconHash);
 		}
-		sprintf_s(picture, 0x32, "%sTIME_ON_%d", prefix, 4);
+		sprintf_s(picture, 50, "%sTIME_ON_%d", prefix, 4);
 		const float staffTime = (mirrored ? track->m_staffGhostTimesMirrored[staffLevel] : track->m_staffGhostTimes[staffLevel]);
 		sprintf_s(m_timeTexts[3]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(staffTime, false, true));
 		ToolSceneManager()->ChangeTextObjectString(Hash(picture), m_timeTexts[3]);
-		sprintf_s(picture, 0x32, "%sGAMERTAG_ON_%d", prefix, 4);
-		sprintf_s(arrow, 0x40, "%sRANK_ON_%d", prefix, 4);
+		sprintf_s(picture, 50, "%sGAMERTAG_ON_%d", prefix, 4);
+		sprintf_s(arrow, 64, "%sRANK_ON_%d", prefix, 4);
 		sprintf_s(m_rankTexts[3]->m_pBuffer, kTextSize, "-");
 		ToolSceneManager()->ChangeTextObjectString(Hash(arrow), m_rankTexts[3]);
 		// (the split always uses the normal version's staff time)
-		sprintf_s(rank, 0x40, "%sSPLIT_TIME_ON_%d", prefix, 4);
+		sprintf_s(rank, sizeof(rank), "%sSPLIT_TIME_ON_%d", prefix, 4);
 		sprintf_s(m_splitTexts[3]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeOffsetMS(track->m_staffGhostTimes[staffLevel] - best));
 		if (ghostTime == kNoBestTime)
 		{
 			sprintf_s(m_splitTexts[3]->m_pBuffer, kTextSize, "");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(rank), m_splitTexts[3]);
-		{
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int bar = Hash("BUTTON_BAR");
-			const unsigned int title = Hash(staffLevelHash[staffLevel]);
-			scenes->ChangeTextObjectString(Hash(picture), title, bar);
-		}
-		sprintf_s(picture, 0x32, "%sARROW_ON_%d_STATE", prefix, 4);
+		ToolSceneManager()->ChangeTextObjectString(Hash(picture), Hash(staffLevelHash[staffLevel]), Hash("BUTTON_BAR"));
+		sprintf_s(picture, 50, "%sARROW_ON_%d_STATE", prefix, 4);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(picture), Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 	}
 	if (mine > 3 || mine < 0 || mine == rows)
 	{
 		// the fifth row: the player's own best
-		sprintf_s(picture, 0x32, "%sCHAR_PIC_ON_%d", prefix, 5);
+		sprintf_s(picture, 50, "%sCHAR_PIC_ON_%d", prefix, 5);
 		if (character == 0)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(picture), Hash("HalfUnlocked_Normal.tga"), Hash("MENUSCENE"));
@@ -1011,17 +992,17 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(picture), characterPicture, Hash("MENUSCENE"));
 		}
-		sprintf_s(picture, 0x32, "%sTIME_ON_%d", prefix, 5);
+		sprintf_s(picture, 50, "%sTIME_ON_%d", prefix, 5);
 		sprintf_s(m_timeTexts[4]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(ghostTime, false, true));
 		if (ghostTime == kNoBestTime)
 		{
 			sprintf_s(m_timeTexts[4]->m_pBuffer, kTextSize, "--:--:---");
 		}
 		ToolSceneManager()->ChangeTextObjectString(Hash(picture), m_timeTexts[4]);
-		sprintf_s(picture, 0x32, "%sGAMERTAG_ON_%d", prefix, 5);
+		sprintf_s(picture, 50, "%sGAMERTAG_ON_%d", prefix, 5);
 		strcpy_s(m_gamertagTexts[4]->m_pBuffer, kTextSize, PartyManager::GetMemberName(PartyManager::GetMasterMember()));
 		ToolSceneManager()->ChangeTextObjectString(Hash(picture), m_gamertagTexts[4]);
-		sprintf_s(split, 0x40, "%sSPLIT_TIME_ON_%d", prefix, 5);
+		sprintf_s(split, sizeof(split), "%sSPLIT_TIME_ON_%d", prefix, 5);
 		sprintf_s(m_splitTexts[4]->m_pBuffer, kTextSize, "%s", CreateStringFromTimeOffsetMS(ghostTime - best));
 		if (ghostTime == kNoBestTime)
 		{
@@ -1030,11 +1011,11 @@ void cTimeAttackSelect::OverrideInfoMixed(bool gpScene)
 		ToolSceneManager()->ChangeTextObjectString(Hash(split), m_splitTexts[4]);
 		if (profileRank != 0xFFFFFFFF && profileRank != 0)
 		{
-			sprintf_s(rank, 0x40, "%sRANK_ON_%d", prefix, 5);
+			sprintf_s(rank, sizeof(rank), "%sRANK_ON_%d", prefix, 5);
 			sprintf_s(m_rankTexts[4]->m_pBuffer, kTextSize, "%d", profileRank);
 			ToolSceneManager()->ChangeTextObjectString(Hash(rank), m_rankTexts[4]);
 		}
-		sprintf_s(picture, 0x32, "%sARROW_ON_%d_STATE", prefix, 5);
+		sprintf_s(picture, 50, "%sARROW_ON_%d_STATE", prefix, 5);
 		ToolSceneManager()->PlayObjectAnimByHash(Hash(picture), Hash("USER"), Hash("USER"), PLAYBACK_LINEAR, true);
 	}
 }
@@ -1050,10 +1031,11 @@ void cTimeAttackSelect::Setup3dScene()
 		return;
 	}
 	const unsigned int asset = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetByDisplayName(track->m_pDisplayName);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAssetsForNavigation(asset, ::c3dManager::kNoAsset);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAssetsForNavigation(asset, c3dManager::kNoAsset);
 	m_pShownTrack = track;
 }
 
+// shows the cached board, or starts reading it
 void cTimeAttackSelect::GetLeaderboard()
 {
 	if (m_caches[m_selectedBoard].m_count != -1)
@@ -1141,7 +1123,7 @@ void cTimeAttackSelect::LeaderboardUpdate()
 		spectre->m_character = Leaderboards_GetCharacter(m_list, m_ghostRecord);
 		spectre->m_rank = Leaderboards_GetRank(m_list, m_ghostRecord);
 		spectre->m_racer = 0;
-		strcpy_s(spectre->m_name, 0x80, Leaderboards_GetName(m_list, m_ghostRecord));
+		strcpy_s(spectre->m_name, 128, Leaderboards_GetName(m_list, m_ghostRecord));
 		return;
 	}
 	case kBoard_ReadingGhost:
@@ -1233,20 +1215,20 @@ void cTimeAttackSelect::LeaderboardUpdate()
 // of a grand prix's four tracks is beaten), then the highlighted grand prix's tracks
 void cTimeAttackSelect::OverrideTrophyTextures()
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	char object[50];
 	char texture[50];
 	for (unsigned int gp = 0; gp < 5; ++gp)
 	{
-		sprintf_s(object, 0x32, "ALT_GP_SELECT\\TROPHY%d", gp + 1);
-		sprintf_s(texture, 0x32, "Trophy_GP%d.tga", gp + 1);
+		sprintf_s(object, sizeof(object), "ALT_GP_SELECT\\TROPHY%d", gp + 1);
+		sprintf_s(texture, sizeof(texture), "Trophy_GP%d.tga", gp + 1);
 		ToolSceneManager()->SetNewTexture(Hash(object), Hash(texture));
 		if (IsGPSelectable(gp) == 0)
 		{
 			ToolSceneManager()->SetNewTexture(Hash(object), Hash("Trophy_Locked.tga"));
 		}
-		sprintf_s(object, 0x32, "ALT_GP_SELECT\\TROPHY%d", gp + 6);
-		sprintf_s(texture, 0x32, "Trophy_GP%d_Mirror.tga", gp + 1);
+		sprintf_s(object, sizeof(object), "ALT_GP_SELECT\\TROPHY%d", gp + 6);
+		sprintf_s(texture, sizeof(texture), "Trophy_GP%d_Mirror.tga", gp + 1);
 		ToolSceneManager()->SetNewTexture(Hash(object), Hash(texture));
 		if (IsGPSelectable(gp + 5) == 0)
 		{
@@ -1270,8 +1252,8 @@ void cTimeAttackSelect::OverrideTrophyTextures()
 				}
 			}
 		}
-		sprintf_s(object, 0x32, "ALT_GP_SELECT\\FIRST_ICON%d", gp + 1);
-		if (beaten[0] == 4)
+		sprintf_s(object, sizeof(object), "ALT_GP_SELECT\\FIRST_ICON%d", gp + 1);
+		if (beaten[0] == kTracksPerGP)
 		{
 			ToolSceneManager()->ShowObject(Hash(object), true);
 		}
@@ -1279,8 +1261,8 @@ void cTimeAttackSelect::OverrideTrophyTextures()
 		{
 			ToolSceneManager()->HideObject(Hash(object), true);
 		}
-		sprintf_s(object, 0x32, "ALT_GP_SELECT\\FIRST_ICON%d", gp + 6);
-		if (beaten[1] == 4)
+		sprintf_s(object, sizeof(object), "ALT_GP_SELECT\\FIRST_ICON%d", gp + 6);
+		if (beaten[1] == kTracksPerGP)
 		{
 			ToolSceneManager()->ShowObject(Hash(object), true);
 		}
@@ -1301,7 +1283,7 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			if (pos <= 4)
 			{
 				pos = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks().size() != 0 ? kDlcGP : pos + 5;
@@ -1311,7 +1293,7 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 				pos = pos == kDlcGP ? 7 : pos - 5;
 			}
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			if (pos <= 4)
 			{
 				pos += 5;
@@ -1325,14 +1307,14 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 				pos = pos != kDlcGP ? kDlcGP : 2;
 			}
 			break;
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			if (pos == kDlcGP)
 			{
 				return;
 			}
 			pos = pos == 0 ? 4 : (pos == 5 ? 9 : pos - 1);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			if (pos == kDlcGP)
 			{
 				return;
@@ -1342,7 +1324,7 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 		}
 		if (m_uiSelectedTA != kDlcGP)
 		{
-			const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+			const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 			GPInfo* const gp = gps[m_uiSelectedTA];
 			if (gp->m_new)
 			{
@@ -1352,7 +1334,7 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 	}
 	cTimeAttackSelect::m_uiSelectedTA = pos;
 	char name[50];
-	sprintf_s(name, 0x32, "POS_%d", pos + 1);
+	sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 	// the highlight animation of a direction, played on an object
 	if (direction == 0)
@@ -1363,16 +1345,16 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, false);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, false);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, false);
 			break;
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\HILITEGROUP"), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, false);
 			break;
 		}
@@ -1380,7 +1362,7 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 	const unsigned int cells = (FeGameDatabaseHelpers::GetAllUnlockedDLCTracks().size() != 0 ? kNumGPs + 1 : kNumGPs);
 	for (unsigned int option = 0; option < cells; ++option)
 	{
-		sprintf_s(name, 0x32, "ALT_GP_SELECT\\OPTION%d", option + 1);
+		sprintf_s(name, sizeof(name), "ALT_GP_SELECT\\OPTION%d", option + 1);
 		if (direction == 0)
 		{
 			if (option == m_uiSelectedTA)
@@ -1396,16 +1378,16 @@ void cTimeAttackSelect::Navigate(unsigned int direction)
 		{
 			switch (direction)
 			{
-			case ::cFrontEndManager::Button_Left:
+			case cFrontEndManager::Button_Left:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Right:
+			case cFrontEndManager::Button_Right:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Down:
+			case cFrontEndManager::Button_Down:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Up:
+			case cFrontEndManager::Button_Up:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 				break;
 			}
@@ -1433,28 +1415,28 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	unsigned int pos = m_uiSelectedTATrack;
 	switch (direction)
 	{
-	case ::cFrontEndManager::Button_Left:
+	case cFrontEndManager::Button_Left:
 		if (pos == 0 || pos == 2)
 		{
 			return false;
 		}
 		--pos;
 		break;
-	case ::cFrontEndManager::Button_Right:
+	case cFrontEndManager::Button_Right:
 		if (pos == 1 || pos == 3)
 		{
 			return false;
 		}
 		++pos;
 		break;
-	case ::cFrontEndManager::Button_Up:
+	case cFrontEndManager::Button_Up:
 		if (pos <= 1)
 		{
 			return false;
 		}
 		pos -= 2;
 		break;
-	case ::cFrontEndManager::Button_Down:
+	case cFrontEndManager::Button_Down:
 		if (pos > 1)
 		{
 			return false;
@@ -1472,7 +1454,7 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	}
 	cTimeAttackSelect::m_uiSelectedTATrack = pos;
 	char name[50];
-	sprintf_s(name, 0x32, "POS_%d", pos + 1);
+	sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 	// the highlight animation of a direction, played on an object
 	if (direction == 0)
@@ -1483,23 +1465,23 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("START_UP_START"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\HILITE_GROUP"), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
 	}
 	for (unsigned int option = 0; option < kTracksPerGP; ++option)
 	{
-		sprintf_s(name, 0x32, "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
+		sprintf_s(name, sizeof(name), "ALT_TRACK_SELECT\\TRACK_OPTION_%d", option + 1);
 		if (direction == 0)
 		{
 			if (option == m_uiSelectedTATrack)
@@ -1515,16 +1497,16 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 		{
 			switch (direction)
 			{
-			case ::cFrontEndManager::Button_Left:
+			case cFrontEndManager::Button_Left:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Right:
+			case cFrontEndManager::Button_Right:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Down:
+			case cFrontEndManager::Button_Down:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("START_UP_START"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Up:
+			case cFrontEndManager::Button_Up:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 				break;
 			}
@@ -1547,7 +1529,7 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	bool unlocked = false;
 	if (m_uiSelectedTA == kDlcGP)
 	{
-		const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+		const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 		const TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
 		const int board = track->m_networkId;
 		m_selectedBoard = board - 1;
@@ -1563,7 +1545,7 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	}
 	else
 	{
-		const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+		const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 		const GPInfo* const gp = gps[m_uiSelectedTA];
 		const TrackInfo* const track = gp != 0 ? GameDatabase::GetTrack(static_cast<unsigned int>(gp->m_events[m_uiSelectedTATrack].m_track)) : 0;
 		if (track != 0)
@@ -1590,7 +1572,7 @@ bool cTimeAttackSelect::NavigateTrack(unsigned int direction)
 	}
 	else
 	{
-		::cMiniLeaderboard::SetLeaderboard(LeaderboardMode_TimeAttack, m_selectedBoard, false);
+		cMiniLeaderboard::SetLeaderboard(LeaderboardMode_TimeAttack, m_selectedBoard, false);
 		if (!cMiniLeaderboard::m_bOn)
 		{
 			cMiniLeaderboard::m_bShow = true;
@@ -1639,15 +1621,18 @@ void cTimeAttackSelect::PreUpdate()
 			::cTouchMenuArea::AreaType_Touch, cells, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddAreas(const_cast<char*>("ALT_TRACK_SELECT\\TRACK_BACK_%d"), 0x100, 1,
 			::cTouchMenuArea::AreaType_Touch, 4, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("ALT_GP_SELECT\\MIDD_BACK"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"), ::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("ALT_GP_SELECT\\MIDD_BACK"),
+			::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("POINTER_AREA\\RIGHT_POINTER"),
+			::cFrontEndManager::Button_Accept, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		const unsigned int help = PartyManager::IsNetworkAvailableForMaster(false) ? TimeAttackHelpHashes[1] : TimeAttackHelpHashes[0];
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), help, true, 3, false, "{A}", Hash("SELECT"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("MENUSCENE"), help, true, 3, false, "{A}", Hash("SELECT"),
+			"{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		PlaySound(kSound_LargePaneOn, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Opening;
@@ -1659,8 +1644,8 @@ void cTimeAttackSelect::PreUpdate()
 			Announcer::PlayAnnouncerShout(HASH_Track_Select, 0, 0, 2000);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillTransitionScene();
-			::cMiniLeaderboard* const leaderboard = new (kMemAlloc) ::cMiniLeaderboard();
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMiniLeaderboard", leaderboard, 0x4B);
+			cMiniLeaderboard* const leaderboard = new (kMemAlloc) cMiniLeaderboard();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMiniLeaderboard", leaderboard, 75);
 			::cMiniLeaderboard::SetCallingScreen("cTimeAttackSelect");
 			NextState();
 		}
@@ -1685,7 +1670,7 @@ void cTimeAttackSelect::Update()
 	// the trophy grid
 	if (m_updateStep == kStep_Grid)
 	{
-		if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+		if ((buttons & cFrontEndManager::Button_Accept) != 0)
 		{
 			if (m_uiSelectedTA == kDlcGP || IsGPSelectable(m_uiSelectedTA) != 0)
 			{
@@ -1711,40 +1696,40 @@ void cTimeAttackSelect::Update()
 		else
 		{
 			bool resetIdle = true;
-			if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+			if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 			{
 				m_goBack = 1;
 				PlaySound(kSound_Back, OutputRouting_Main);
 				NextState();
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+			else if ((buttons & cFrontEndManager::Button_Right) != 0)
 			{
 				if (m_uiSelectedTA != kDlcGP)
 				{
-					Navigate(::cFrontEndManager::Button_Right);
+					Navigate(cFrontEndManager::Button_Right);
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+			else if ((buttons & cFrontEndManager::Button_Left) != 0)
 			{
 				if (m_uiSelectedTA != kDlcGP)
 				{
-					Navigate(::cFrontEndManager::Button_Left);
+					Navigate(cFrontEndManager::Button_Left);
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Up) != 0)
+			else if ((buttons & cFrontEndManager::Button_Up) != 0)
 			{
-				Navigate(::cFrontEndManager::Button_Up);
+				Navigate(cFrontEndManager::Button_Up);
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Down) != 0)
+			else if ((buttons & cFrontEndManager::Button_Down) != 0)
 			{
-				Navigate(::cFrontEndManager::Button_Down);
+				Navigate(cFrontEndManager::Button_Down);
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+			else if ((buttons & cFrontEndManager::Button_Y) != 0)
 			{
 				PlaySound(kSound_Select, OutputRouting_Main);
-				::cLicence::SetLicenceType(false, 0);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cLicence::SetLicenceType(false, 0);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 			else
 			{
@@ -1776,7 +1761,8 @@ void cTimeAttackSelect::Update()
 			OverrideTrackTextures(false);
 			HideAllTrackStuff();
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\MAINGROUP"), Hash("ON"), Hash("ON"), PLAYBACK_LINEAR, true);
-			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\TIME_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\TIME_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"),
+				Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 			ClearSlots(false);
 			NavigateTrack(0);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
@@ -1794,12 +1780,12 @@ void cTimeAttackSelect::Update()
 	// the track selection
 	if (m_updateStep == kStep_Tracks)
 	{
-		if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+		if ((buttons & cFrontEndManager::Button_Accept) != 0)
 		{
 			if (m_uiSelectedTA == kDlcGP)
 			{
 				SetTrackNewToFalse();
-				const ::std::vector<TrackInfo* > tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
+				const std::vector<TrackInfo*> tracks = FeGameDatabaseHelpers::GetAllUnlockedDLCTracks();
 				TrackInfo* const track = tracks[m_uiSelectedTATrack >> 1];
 				if ((m_uiSelectedTATrack & 1) != 0)
 				{
@@ -1821,7 +1807,7 @@ void cTimeAttackSelect::Update()
 			{
 				SetTrackNewToFalse();
 				PlaySound(kSound_Select, OutputRouting_Main);
-				const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+				const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 				GPInfo* const cup = gps[m_uiSelectedTA];
 				const unsigned int index = m_uiSelectedTATrack;
 				if (static_cast<unsigned int>(cup->m_events[index].m_track) == Hash("seasidehill"))
@@ -1842,7 +1828,7 @@ void cTimeAttackSelect::Update()
 		else
 		{
 			bool resetIdle = true;
-			if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+			if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 			{
 				// back to the trophy grid
 				SetTrackNewToFalse();
@@ -1856,7 +1842,8 @@ void cTimeAttackSelect::Update()
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\GP_SELECT_GROUP"), Hash("OFF_END"), Hash("OFF_START"), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_SELECT_GROUP"), Hash("OFF_END"), Hash("OFF_START"), PLAYBACK_LINEAR, true);
 				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TIME_ATTACK_STATS"), Hash("OFF_END"), Hash("OFF_START"), PLAYBACK_LINEAR, true);
-				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
+				ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_GP_SELECT\\TRACK_INFO_SWEEP"), Hash("LOOP_START"), Hash("LOOP_START"),
+					Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
 				OverrideInfoMixed(true);
 				MiniLeaderboard_Hide();
 				Navigate(0);
@@ -1864,43 +1851,43 @@ void cTimeAttackSelect::Update()
 				m_updateStep = kStep_ToGrid;
 			}
 			// moving right / down swings the islands forward, left / up back
-			else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+			else if ((buttons & cFrontEndManager::Button_Right) != 0)
 			{
-				const bool moved = NavigateTrack(::cFrontEndManager::Button_Right);
+				const bool moved = NavigateTrack(cFrontEndManager::Button_Right);
 				if (m_uiSelectedTA != kDlcGP && moved)
 				{
 					AttachIslands(true);
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+			else if ((buttons & cFrontEndManager::Button_Left) != 0)
 			{
-				const bool moved = NavigateTrack(::cFrontEndManager::Button_Left);
+				const bool moved = NavigateTrack(cFrontEndManager::Button_Left);
 				if (m_uiSelectedTA != kDlcGP && moved)
 				{
 					AttachIslands(false);
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Up) != 0)
+			else if ((buttons & cFrontEndManager::Button_Up) != 0)
 			{
-				const bool moved = NavigateTrack(::cFrontEndManager::Button_Up);
+				const bool moved = NavigateTrack(cFrontEndManager::Button_Up);
 				if (m_uiSelectedTA != kDlcGP && moved)
 				{
 					AttachIslands(false);
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Down) != 0)
+			else if ((buttons & cFrontEndManager::Button_Down) != 0)
 			{
-				const bool moved = NavigateTrack(::cFrontEndManager::Button_Down);
+				const bool moved = NavigateTrack(cFrontEndManager::Button_Down);
 				if (m_uiSelectedTA != kDlcGP && moved)
 				{
 					AttachIslands(true);
 				}
 			}
-			else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+			else if ((buttons & cFrontEndManager::Button_Y) != 0)
 			{
 				PlaySound(kSound_Select, OutputRouting_Main);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 			else
 			{
@@ -1957,7 +1944,7 @@ void cTimeAttackSelect::TouchMenu_AreaPressed(unsigned int area)
 		}
 		if (m_uiSelectedTA == index)
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 			return;
 		}
 		cTimeAttackSelect::m_uiSelectedTA = index;
@@ -1972,7 +1959,7 @@ void cTimeAttackSelect::TouchMenu_AreaPressed(unsigned int area)
 	{
 		if (m_uiSelectedTATrack == index)
 		{
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 			return;
 		}
 		const bool selectable = m_uiSelectedTA == kDlcGP ? index <FeGameDatabaseHelpers::GetAllUnlockedDLCTracks().size() * 2 : IsTrackSelectable(m_uiSelectedTA, index) != 0;
@@ -2032,26 +2019,26 @@ void cTimeAttackSelect::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 		PlaySound(kSound_LargePaneOff, OutputRouting_Main);
-		char* const group = &m_endGroup;
+		char* const group = m_endGroup;
 		if (m_goBack == 0)
 		{
-			sprintf_s(group, 0x32, "ALT_TRACK_SELECT\\MAINGROUP");
+			sprintf_s(group, sizeof(m_endGroup), "ALT_TRACK_SELECT\\MAINGROUP");
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("ALT_TRACK_SELECT\\MAINGROUP"), Hash("OFF_START"), Hash("OFF_END"), PLAYBACK_LINEAR, true);
 			NavigateTrack(0);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->StartTransition();
 		}
 		else
 		{
-			sprintf_s(group, 0x32, "ALT_GP_SELECT\\MAINGROUP");
+			sprintf_s(group, sizeof(m_endGroup), "ALT_GP_SELECT\\MAINGROUP");
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(group), Hash("BACK_START"), Hash("BACK_END"), PLAYBACK_LINEAR, false);
 			Navigate(0);
 		}
-		::cMiniLeaderboard::TriggerOff();
+		cMiniLeaderboard::TriggerOff();
 		m_postUpdateStep = kPostStep_Closing;
 	}
 	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished())
 	{
-		if (ToolSceneManager()->IsObjectAnimFinished(Hash(&m_endGroup)) && cMiniLeaderboard::m_bHasTriggeredOff &&
+		if (ToolSceneManager()->IsObjectAnimFinished(Hash(m_endGroup)) && cMiniLeaderboard::m_bHasTriggeredOff &&
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 		{
 			NextState();
@@ -2062,7 +2049,7 @@ void cTimeAttackSelect::PostUpdate()
 // whether any of a grand prix's tracks (or mirrored tracks) is unlocked
 bool cTimeAttackSelect::IsGPSelectable(unsigned int gp)
 {
-	const ::std::vector<GPInfo* > gps = FeGameDatabaseHelpers::GetAllGPs();
+	const std::vector<GPInfo*> gps = FeGameDatabaseHelpers::GetAllGPs();
 	const GPInfo* const cup = gps[gp];
 	for (unsigned int track = 0; track < kTracksPerGP; ++track)
 	{

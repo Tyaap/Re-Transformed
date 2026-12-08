@@ -1,33 +1,28 @@
 
 #include "RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_PursuitVehicle.h"
+#include "Race_GameType_PursuitVehicle.h"
 #include "Race_GameTypeTrackBase.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RaceHandler.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SePtrBase.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/NetMessage_LaunchWeapon.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
-
 #include "Libraries/Race/Source/RaceNetMessageFactory.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Track.h"
-
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
 #include "SeRender/Common/SeEntity.h"
 #include "Libraries/Race/Source/SuMTRand.h"
@@ -35,35 +30,32 @@
 #include "WeaponObject.h"
 #include "SlowdownSeverity.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Pursuit.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "Race_GameType_Pursuit.h"
+#include "GameStringHashes.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 // The hits a tank mine takes are a file static.
 // The static's name is descriptive.
-// TriggerMineWave (on the host): the tank (its vehicle, position) drops a mine on the track at the mine distance beyond it
-// (tunable): spread by mine number along the track's up axis by the track half width times 0.9 times (0.5 - 0.2 n),
-// lifted to the cross section point; it is fired from three cross section lengths beside the tank.
 
-static unsigned int mineHits;                                             // 0x00C54630
+static unsigned int mineHits;  // 0x00C54630
 
-extern int sDamage_Mine;                                            // 0x00B896C8
-float g_Pursuit_MineFuse = 5.0f;                                            // 0x00BA939C (5)
-unsigned int g_PursuitMine_Animation0 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_on.anim");                                       // 0x00C54678
-unsigned int g_PursuitMine_Animation1 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_idle.anim");                                       // 0x00C5467C
-unsigned int g_PursuitMine_Animation2 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_off.anim");                                       // 0x00C54680
-float g_Pursuit_MineDistance = -1.0f;                                        // 0x00BA94F4
+float g_Pursuit_MineFuse = 5.0f;  // 0x00BA939C (5)
+unsigned int g_PursuitMine_Animation0 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_on.anim");  // 0x00C54678
+unsigned int g_PursuitMine_Animation1 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_idle.anim");  // 0x00C5467C
+unsigned int g_PursuitMine_Animation2 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_off.anim");  // 0x00C54680
+float g_Pursuit_MineDistance = -1.0f;  // 0x00BA94F4
 
 namespace
 {
 	// a mine is a GameTypeRace_Trigger (m_mines): its play state's bit 0 is "live", its pool
 	// delay the state, m_timeLeft the fuse, m_target the hits it takes, m_strength the fall step
 	// and the drop matrix's translation the landing point
-	const unsigned int kNumMines = 0x10;
+	const unsigned int kNumMines = 16;
 	const unsigned int kMineFlag_Live = 1;
 }
 
@@ -98,6 +90,9 @@ void Race_GameTypePursuit::TriggerMineEX(SlSimdMath::SlVector4& from, SlSimdMath
 	}
 }
 
+// TriggerMineWave (on the host): the tank (its vehicle, position) drops a mine on the track at the mine distance beyond it
+// (tunable): spread by mine number along the track's up axis by the track half width times 0.9 times (0.5 - 0.2 n),
+// lifted to the cross section point; it is fired from three cross section lengths beside the tank.
 void Race_GameTypePursuit::TriggerMineWave(float, unsigned int index)
 {
 	if (Network_IsNetworkGame() && !Network_AmIHost())
@@ -132,13 +127,9 @@ void Race_GameTypePursuit::TriggerMineWave(float, unsigned int index)
 	TriggerMineEX(target, from);
 }
 
-// GetOrientationAtTrackPos: a frame on the leader's racing line segment nearest the position: the reversed segment
+// a frame on the leader's racing line segment nearest the position: the reversed segment
 // direction, the side (the reversed cross product of the segment's second node vector with it) and the up axis between
 // them, intersected with the track there.
-// The tank's mines: 16 of them, 0x560 bytes each: an animated trigger object (a GameEffectAnimation with its audio node,
-// its model and the phantom), the drop matrix, the landing point and the fall step, the flags (bit 0 live), the fuse and
-// the hits it takes. The racers' hit points (4 bytes each) and their mine immunity (0x1C bytes each) are kept as well; the
-// game over is kept as well. TriggerMineEX launches a mine across the network as a weapon (type 0x30).
 void Race_GameTypePursuit::GetOrientationAtTrackPos(SlSimdMath::SlVector4* position, SlSimdMath::SlMatrix4* out)
 {
 	using namespace SlSimdMath;
@@ -167,7 +158,7 @@ void Race_GameTypePursuit::MineCollisionRacer(int racerIndex, int index)
 		Racer* const racer = RaceHandler::GetCar(racerIndex);
 		if (!(m_racerRecords[racerIndex].m_timer > 0.0f))
 		{
-			if ((racer->m_statusController.m_activeStatusMask & ::status_Shield) == 0)
+			if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)
 			{
 				m_racerHealth[racerIndex] -= sDamage_Mine;
 				if (m_racerHealth[racerIndex] < 0)
@@ -179,12 +170,12 @@ void Race_GameTypePursuit::MineCollisionRacer(int racerIndex, int index)
 				if (m_racerHealth[racerIndex] == 0)
 				{
 					severity.m_value = SlowdownSeverity::kSeverity_Heavy;
-					WeaponObject::ApplyFullWeaponEffect(racer, ::status_SpinOut, severity);
+					WeaponObject::ApplyFullWeaponEffect(racer, status_SpinOut, severity);
 				}
 				else
 				{
 					severity.m_value = SlowdownSeverity::kSeverity_Medium;
-					WeaponObject::ApplyFullWeaponEffect(racer, ::status_HomingMissile, severity);
+					WeaponObject::ApplyFullWeaponEffect(racer, status_HomingMissile, severity);
 				}
 				SlowdownSeverity slowdown;
 				slowdown.m_value = GetWeaponSlowdownLevel(RoundInfo::pursuitAttack_Mine);
@@ -254,18 +245,17 @@ void Race_GameTypePursuit::UpdateMines(float dt)
 		}
 		GameEffectAnimation* const animation = &mine.m_animation;
 		animation->Update(dt);
-		float& fuse = mine.m_timeLeft;
 		if (m_vehicle.m_deathState == 0)
 		{
-			if (fuse > 0.0f)
+			if (mine.m_timeLeft > 0.0f)
 			{
-				fuse -= dt;
+				mine.m_timeLeft -= dt;
 				continue;
 			}
 		}
 		else
 		{
-			fuse = 0.0f;
+			mine.m_timeLeft = 0.0f;
 		}
 		mine.m_playState &= ~kMineFlag_Live;
 		InstanceParticles("SeDefinitionParticleSystem_PURSUIT_IMPACT_01", mine.m_matrix, &g_Pursuit_MineColour.X());
@@ -349,7 +339,7 @@ void Race_GameTypePursuit::InitMines()
 		GameTypeRace_Trigger& mine = m_mines[i];
 		GameEffectAnimation* const animation = &mine.m_animation;
 		static const unsigned int hash = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb.model");
-		animation->Instance(hash, static_cast<SeGraphNode*>(RaceHandler::m_pTrack->m_pRoot.Get()));
+		animation->Instance(hash, RaceHandler::m_pTrack->m_pRoot.Get());
 		mine.m_node = mine.m_animation.m_pRoot.Get();
 		animation->AddAnimation(g_PursuitMine_Animation0, 0);
 		animation->AddAnimation(g_PursuitMine_Animation1, 0);
@@ -390,7 +380,7 @@ void Race_GameTypePursuit::InitMines()
 
 void Race_GameTypePursuit::MineCollisionWeapon(int racerIndex, int mine)
 {
-	if (static_cast<unsigned int>(mine) >= 0x10 || mine < 0)
+	if (static_cast<unsigned int>(mine) >= kNumMines || mine < 0)
 	{
 		return;
 	}
@@ -411,7 +401,7 @@ void Race_GameTypePursuit::MineCollisionWeapon(int racerIndex, int mine)
 			racer->HandleScoringMessage(HASH_Score_PursuitBreakthrough, 0, 1);
 		}
 	}
-	const SePtr<SeNodeBase > node(m_mines[mine].m_node.Get());
+	const SePtr<SeNodeBase> node(m_mines[mine].m_node.Get());
 	if (node.Get() != 0 && m_mines[mine].m_visible != 0)
 	{
 		m_mines[mine].m_timeLeft = 0.001f;

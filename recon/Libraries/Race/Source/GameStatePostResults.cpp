@@ -7,17 +7,14 @@
 #include "GameState_PostResults.h"
 #include "PartyManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Race_GameType_HotLap.h"
-#include "Libraries/Race/Source/Racer.h"
-
+#include "Race_GameType_HotLap.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "PopupHelper_functions.h"
-#include <math.h>
-
 #include "NetBoardsUserData.h"
 #include "GameConfig.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "ServiceList.h"
 #include "Libraries/Race/Source/RacingGame/SpectreService.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
@@ -26,20 +23,19 @@
 #include "GameState_PostResultsOnline.h"
 #include "User.h"
 #include "UserManager.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "CarRaceStats.h"
+#include "GameManager.h"
 #include "Finisher.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cPartyPlayGameModeSelect.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "LeaderboardFEHelpers.h"
+#include "ServiceHash.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "RaceNetworkManager.h"
+#include "VehicleAudioTweaks.h"
 
 struct TimeTrialTrackFactor
 {
@@ -74,14 +70,20 @@ TimeTrialTrackFactor g_TimeTrialTrackFactors[25] =
 	{ 0, 0 },
 	{ 0, 0 },
 	{ 0, 0 }
-};      // 0x00C51828
+};  // 0x00C51828
 
 namespace
 {
 	const float kMaxTime = 300.0f;
 	const float kDefaultMinimum = 21.80175f;
 
-	const unsigned int kRecordingSize = 0x3000;
+	const unsigned int kRecordingSize = 12288;
+
+	// the popup's close callback (pushed by OnUpdate).
+	void OnUnableToPostClosed(void* data, int)
+	{
+		static_cast<GameState_PostResults*>(data)->m_stage = GameState_PostResults::kStage_Done;
+	}
 }
 
 GameState_PostResults::GameState_PostResults()
@@ -144,7 +146,7 @@ void GameState_PostResults::OnEnter()
 		int board = trackNumber - 1;
 		if (g_GameConfig.m_mirrored != 0)
 		{
-			board = trackNumber + 0x14;
+			board = trackNumber + 20;
 		}
 		SumoNet::NetBoards::UserData record;
 		record.m_values[0] = static_cast<unsigned int>(user->m_networkId + 1);
@@ -159,15 +161,6 @@ void GameState_PostResults::OnEnter()
 		return;
 	}
 	m_stage = kStage_NotPosted;
-}
-
-namespace
-{
-	// kept: the popup's close callback, a real function of the original (pushed by OnUpdate).
-	void OnUnableToPostClosed(void* data, int)
-	{
-		static_cast<GameState_PostResults*>(data)->m_stage = GameState_PostResults::kStage_Done;
-	}
 }
 
 // OnUpdate runs the posting stages: 1 polls the score write (timing out to 8 after the stored time; done
@@ -232,7 +225,7 @@ void GameState_PostResults::OnUpdate()
 		int board = RaceHandler::m_pTrack->m_pInfo->m_networkId - 1;
 		if (g_GameConfig.m_mirrored != 0)
 		{
-			board += 0x15;
+			board += 21;
 		}
 		if (g_pGlobalAllocator == 0)
 		{
@@ -288,7 +281,7 @@ void GameState_PostResults::OnUpdate()
 	}
 }
 
-// 0x00818520 folded into GameState_PostResultsOnline::OnExit on PC (identical code)
+// 0x00818520
 void GameState_PostResults::OnExit()
 {
 	::User* const user = GameManager::ms_pSE_RTTI_SINGLETON->m_pUserManager->GetOrAddUser(cFrontEndManager::m_MasterPlayerDevice);

@@ -11,10 +11,10 @@
 #include "NetManager.h"
 #include "NetMatch.h"
 #include "steam_api.h"
-#include <string.h>
 #include "SumoNetCoalescePacket.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
+#include "SumoNetSupport.h"
+#include <string.h>
 
 class CSteamID;
 
@@ -32,19 +32,19 @@ namespace SumoNet
 	{
 	}
 
-// Our players' names go to a peer that has just joined (message 3 on the party channel).
+	// Our players' names go to a peer that has just joined (message 3 on the party channel).
 	void NetParty::SendPeerData(const SumoNet::NetPartyPeer* to)
 	{
 		SumoNet::NetSizedOutPacket<256> packet;
 		m_pMyPeer->WritePeerData(SumoNet::NetPartyPeer::kPeerData_All, packet);
 		if (to != m_pMyPeer)
 		{
-			m_packetManager.ReliableSend(to, packet, 0x14, static_cast<SumoNet::NetReliable::PriorityType>(1), 0, 0);
+			m_packetManager.ReliableSend(to, packet, 20, static_cast<SumoNet::NetReliable::PriorityType>(1), 0, 0);
 		}
 	}
 
-// a peer with the address and id announced itself: the host only knows its own slots; anyone else
-// takes a new slot for an address which is neither the host's nor its own
+	// a peer with the address and id announced itself: the host only knows its own slots; anyone else
+	// takes a new slot for an address which is neither the host's nor its own
 	void NetParty::OnNewPeer(const SumoNet::NetAddr& addr, const int& id)
 	{
 		SumoNet::NetPartyPeer* peer;
@@ -84,12 +84,7 @@ namespace SumoNet
 			}
 			peer->m_addr = addr;
 			peer->m_id = id;
-			const bool changed = peer->m_active != SumoNet::NetPartyPeer::kStatus_Joined;
-			peer->m_active = SumoNet::NetPartyPeer::kStatus_Joined;
-			if (changed)
-			{
-				peer->StatusChanged();
-			}
+			peer->SetStatus(SumoNet::NetPartyPeer::kStatus_Joined);
 			m_packetManager.RegisterPeer(peer);
 			m_flowControl.RegisterPeer(peer);
 		}
@@ -100,7 +95,7 @@ namespace SumoNet
 		}
 	}
 
-// The host removes the party's player of every peer that has gone (state 3) and tells everybody.
+	// The host removes the party's player of every peer that has gone (state 3) and tells everybody.
 	void NetParty::UpdatePeers()
 	{
 		for (unsigned int i = 0; i < m_numPeers; ++i)
@@ -110,8 +105,8 @@ namespace SumoNet
 			{
 				continue;
 			}
-			SumoNet::NetPartyState& state = m_partyState;
 			unsigned int index = 0;
+			SumoNet::NetPartyState& state = m_partyState;
 			while (index < state.m_numPlayers && state.m_players[index].m_id != peer.m_id)
 			{
 				++index;
@@ -129,9 +124,9 @@ namespace SumoNet
 		}
 	}
 
-// A packet's sub-packets, in turn. Whoever it came from was heard just now; my own loopback's
-// reliable part is dropped. The host takes join requests from anyone and join completions from a
-// known peer; a client takes the join response; anyone answers pings from a known peer.
+	// A packet's sub-packets, in turn. Whoever it came from was heard just now; my own loopback's
+	// reliable part is dropped. The host takes join requests from anyone and join completions from a
+	// known peer; a client takes the join response; anyone answers pings from a known peer.
 	void NetParty::ReadPacket(SumoNet::NetInCoalescePacket& packet, const SumoNet::NetAddr& sender)
 	{
 		SumoNet::NetPartyPeer* peer = GetPeer(sender);
@@ -176,7 +171,7 @@ namespace SumoNet
 						peer->m_addr = sender;
 						m_flowControl.RegisterPeer(peer);
 					}
-					if (m_partyState.m_numPlayers != 4 && peer->m_id == -1)
+					if (m_partyState.m_numPlayers != SumoNet::NetPartyState::MAX_PLAYERS && peer->m_id == -1)
 					{
 						peer->m_id = ++m_nextPeerId;
 					}
@@ -195,8 +190,7 @@ namespace SumoNet
 					RaceNetDebugPrintf("NetParty: Got join complete.\n");
 					if (peer != 0 && peer->m_active == SumoNet::NetPartyPeer::kStatus_None)
 					{
-						peer->m_active = SumoNet::NetPartyPeer::kStatus_Joined;
-						peer->StatusChanged();
+						peer->SetStatus(SumoNet::NetPartyPeer::kStatus_Joined);
 						m_partyState.AddPlayer(peer->m_addr, peer->m_id);
 						m_hostManager.SyncStates(peer);
 					}
@@ -218,11 +212,11 @@ namespace SumoNet
 		}
 	}
 
-// Every packet waiting on the party's socket: its two parts (reliable data, then the rest of the
-// packet) split and handed on.
+	// Every packet waiting on the party's socket: its two parts (reliable data, then the rest of the
+	// packet) split and handed on.
 	void NetParty::ReadPackets()
 	{
-		unsigned char buffer[0x4B0];
+		unsigned char buffer[1200];
 		int size;
 		SumoNet::NetAddr sender;
 		while (m_socket.Receive(buffer, &size, &sender))
@@ -236,8 +230,8 @@ namespace SumoNet
 		}
 	}
 
-// A live party: while nothing has failed and our peer is in it, the packet callbacks and the socket;
-// otherwise the party has failed.
+	// A live party: while nothing has failed and our peer is in it, the packet callbacks and the socket;
+	// otherwise the party has failed.
 	void NetParty::Update()
 	{
 		const int state = m_state;
@@ -254,8 +248,8 @@ namespace SumoNet
 		m_state = StateType_Failed;
 	}
 
-// The party and the match: the host publishes the match it is searching with; a member with a published
-// match raises the invite event for it, once.
+	// The party and the match: the host publishes the match it is searching with; a member with a published
+	// match raises the invite event for it, once.
 	void NetParty::UpdatePartyMatch()
 	{
 		if (m_host == 0)
@@ -307,17 +301,16 @@ namespace
 
 namespace SumoNet
 {
-// The party set up: my peer with the locals and my data's callback. Offline that is all,
-// I am the host. Otherwise my Steam id, the socket, flow control, packet manager and channels, the
-// party state's callbacks and the host peer: the presence's host when joining, else me with the
-// first peer id. The host manager then syncs the party state, and a host adds itself as a player.
+	// The party set up: my peer with the locals and my data's callback. Offline that is all,
+	// I am the host. Otherwise my Steam id, the socket, flow control, packet manager and channels, the
+	// party state's callbacks and the host peer: the presence's host when joining, else me with the
+	// first peer id. The host manager then syncs the party state, and a host adds itself as a player.
 	void NetParty::Init(bool joining)
 	{
 		const bool offline = m_state == StateType_Offline;
 		m_pMyPeer = NewPeer(this, offline);
 		m_pMyPeer->SetupLocals(m_locals);
-		m_pMyPeer->m_pDataChangedCallback = &LocalPeerDataChangedCB;
-		m_pMyPeer->m_pDataChangedData = this;
+		m_pMyPeer->SetDataChangedCallback(&LocalPeerDataChangedCB, this);
 		m_pMyPeer->m_visible = true;
 		m_nextPeerId = -1;
 		if (offline)
@@ -336,13 +329,12 @@ namespace SumoNet
 
 		m_socket.m_channel = 0xBAAF;
 		m_socket.m_pOpen = &m_presence.m_flags;
-		m_flowControl.Init(0x3E80, 1, 5, 8, 0x400);
+		m_flowControl.Init(16000, 1, 5, 8, 1024);
 
-		SumoNet::NetPacketManager& packets = m_packetManager;
-		packets.Init(&PacketManagerSend, this, &PacketHeaderSize);
-		packets.InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, true, false);
-		packets.InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, false, false);
-		packets.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, &HeartBeatCB, this);
+		m_packetManager.Init(&PacketManagerSend, this, &PacketHeaderSize);
+		m_packetManager.InitChannel(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, true, false);
+		m_packetManager.InitChannel(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, false, false);
+		m_packetManager.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Unreliable, 1, &HeartBeatCB, this);
 
 		m_partyState.m_onPlayerAdded = &NewPeerCB;
 		m_partyState.m_onPlayerAddedData = this;
@@ -364,16 +356,11 @@ namespace SumoNet
 			m_pHostPeer = m_pMyPeer;
 			m_host = 1;
 			m_pMyPeer->m_id = id;
-			const int active = m_pMyPeer->m_active;
-			m_pMyPeer->m_active = SumoNet::NetPartyPeer::kStatus_InParty;
-			if (active != SumoNet::NetPartyPeer::kStatus_InParty)
-			{
-				m_pMyPeer->StatusChanged();
-			}
-			packets.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, &PeerDataCB, this);
+			m_pMyPeer->SetStatus(SumoNet::NetPartyPeer::kStatus_InParty);
+			m_packetManager.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, &PeerDataCB, this);
 		}
 
-		m_hostManager.Init(&packets, joining, m_pHostPeer);
+		m_hostManager.Init(&m_packetManager, joining, m_pHostPeer);
 		m_hostManager.SetStateSlot(SumoNet::NetPartyState::kSlot, &m_partyState);
 		m_hostManager.RegisterSyncStatesCallback(&PeerJoinSyncCB, this);
 		if (m_host != 0)
@@ -384,24 +371,23 @@ namespace SumoNet
 
 	void NetParty::PartyUpdate()
 	{
-		SumoNet::NetPacketFlowControl& flow = m_flowControl;
-		flow.Update();
+		m_flowControl.Update();
 		UpdatePeers();
-		for (SumoNet::NetPartyPeer* peer = static_cast<SumoNet::NetPartyPeer*>(flow.GetNextPeer()); peer != 0;
-			peer = static_cast<SumoNet::NetPartyPeer*>(flow.GetNextPeer()))
+		for (SumoNet::NetPartyPeer* peer = static_cast<SumoNet::NetPartyPeer*>(m_flowControl.GetNextPeer()); peer != 0;
+			peer = static_cast<SumoNet::NetPartyPeer*>(m_flowControl.GetNextPeer()))
 		{
 			if (m_host == 0)
 			{
 				if (peer == m_pHostPeer)
 				{
 					const int status = m_pMyPeer->GetStatus();
-					if (status == 0)
+					if (status == SumoNet::NetPartyPeer::kStatus_None)
 					{
 						RaceNetDebugPrintf("NetParty: Sending join request.\n");
 						SumoNet::NetSizedOutPacket<256> packet;
 						peer->SendPacket(1, packet);
 					}
-					else if (status == 1 && !m_hostManager.IsSynced())
+					else if (status == SumoNet::NetPartyPeer::kStatus_Joined && !m_hostManager.IsSynced())
 					{
 						RaceNetDebugPrintf("NetParty: Sending join complete.\n");
 						SumoNet::NetSizedOutPacket<256> packet;
@@ -420,12 +406,7 @@ namespace SumoNet
 				if (SumoNet::GetNetTime() - peer->m_idleTime >= 6000)
 				{
 					RaceNetDebugPrintf("Party peer timed out.\n");
-					const int old = peer->m_active;
-					peer->m_active = SumoNet::NetPartyPeer::kStatus_Gone;
-					if (old != SumoNet::NetPartyPeer::kStatus_Gone)
-					{
-						peer->StatusChanged();
-					}
+					peer->SetStatus(SumoNet::NetPartyPeer::kStatus_Gone);
 				}
 			}
 			if (peer->m_outPacket.m_payload.m_bitPos != 0)
@@ -438,7 +419,7 @@ namespace SumoNet
 				m_packetManager.UnreliableSend(peer, keepAlive, 1, SumoNet::NetUnreliable::PriorityType_Medium, 10);
 				peer->ResetHeartBeatTime();
 			}
-			const int allowed = flow.GetPacketByteSize(0x1C);
+			const int allowed = m_flowControl.GetPacketByteSize(28);
 			const unsigned int pending = peer->m_outPacket.m_payload.m_bitPos;
 			unsigned int written;
 			SumoNet::BitPacker::UnPackBits(&written, 16, peer->m_outPacket.m_header.m_pData, 0);
@@ -451,10 +432,10 @@ namespace SumoNet
 		}
 	}
 
-// The party's steps: set up, then its peers every frame. When I have joined (Joined,
-// my status 1) a peer not yet visible is pinged and with all of them visible the session starts;
-// my status 2 is running, and running keeps the match link. Without my peer, or with my peer lost,
-// the party has failed.
+	// The party's steps: set up, then its peers every frame. When I have joined (Joined,
+	// my status 1) a peer not yet visible is pinged and with all of them visible the session starts;
+	// my status 2 is running, and running keeps the match link. Without my peer, or with my peer lost,
+	// the party has failed.
 	void NetParty::UpdateState()
 	{
 		const int state = m_state;
@@ -501,8 +482,8 @@ namespace SumoNet
 		}
 	}
 
-// The party emptied: every peer slot reset, the socket closed, the packet manager's peers gone,
-// the host manager and the shared state as constructed, no peers and no host.
+	// The party emptied: every peer slot reset, the socket closed, the packet manager's peers gone,
+	// the host manager and the shared state as constructed, no peers and no host.
 	void NetParty::Reset()
 	{
 		for (int i = 0; i < 4; ++i)
@@ -546,8 +527,8 @@ namespace SumoNet
 		m_joinedPartyMatch = 0;
 	}
 
-// The host's answer to our join request (from a known peer): my peer, still waiting, joins (1), the
-// host peer becomes active (2) and its packets are handled; a repeated answer is dropped.
+	// The host's answer to our join request (from a known peer): my peer, still waiting, joins (1), the
+	// host peer becomes active (2) and its packets are handled; a repeated answer is dropped.
 	void NetParty::ReadPacket_JoinResponse(SumoNet::NetInPacket& packet, SumoNet::NetPartyPeer* peer)
 	{
 		if (peer == 0)
@@ -566,7 +547,7 @@ namespace SumoNet
 		}
 	}
 
-// A ping from a peer: answered with an empty packet of type 8.
+	// A ping from a peer: answered with an empty packet of type 8.
 	void NetParty::ReadPacket_Ping(SumoNet::NetPartyPeer* peer)
 	{
 		RaceNetDebugPrintf("Sending ping ack...\n");
@@ -574,31 +555,24 @@ namespace SumoNet
 		peer->SendPacket(8, packet);
 	}
 
-// in the party (the party in EDI): my peer active (2), packets of type 1 on channel 0 handled
+	// in the party: my peer active (2), packets of type 1 on channel 0 handled
 	void NetParty::InParty()
 	{
-		SumoNet::NetPartyPeer* const myPeer = m_pMyPeer;
-		const int previous = myPeer->m_active;
-		myPeer->m_active = SumoNet::NetPartyPeer::kStatus_InParty;
-		if (previous != SumoNet::NetPartyPeer::kStatus_InParty)
-		{
-			myPeer->StatusChanged();
-		}
+		m_pMyPeer->SetStatus(SumoNet::NetPartyPeer::kStatus_InParty);
 		m_packetManager.RegisterCallback(SumoNet::NetPacketManager::DeliveryType_Reliable, 1, &PeerDataCB, this);
 	}
 
-// a peer dropped: the flow control and the packet manager forget it, it is reset and stops being my
-// peer or the host
+	// a peer dropped: the flow control and the packet manager forget it, it is reset and stops being my
+	// peer or the host
 	void NetParty::RemovePeer(SumoNet::NetPartyPeer* player)
 	{
 		m_flowControl.UnregisterPeer(player);
 		RaceNetDebugPrintf("Removing Peer %08x (currently %d)\n", player, m_packetManager.m_peers.GetCount());
-		SumoNet::NetPacketManager& packets = m_packetManager;
 		const void* const key = player;
 		int index;
-		if (packets.m_peers.Find(key, index))
+		if (m_packetManager.m_peers.Find(key, index))
 		{
-			packets.m_peers.RemoveAt(index);
+			m_packetManager.m_peers.RemoveAt(index);
 		}
 		else
 		{
@@ -621,7 +595,7 @@ namespace SumoNet
 		static_cast<SumoNet::NetParty*>(data)->OnNewPeer(addr, id);
 	}
 
-// the peer with the id dropped (OnPeerDead)
+	// the peer with the id dropped (OnPeerDead)
 	void NetParty::PeerDeadCB(const int& id, void* data)
 	{
 		SumoNet::NetParty* const party = static_cast<SumoNet::NetParty*>(data);
@@ -636,7 +610,7 @@ namespace SumoNet
 		}
 	}
 
-// the peer with a valid address of the given Steam id (the address in EDI; the party in EAX)
+	// the peer with a valid address of the given Steam id
 	SumoNet::NetPartyPeer* NetParty::GetPeer(const SumoNet::NetAddr& addr)
 	{
 		for (unsigned int i = 0; i < m_numPeers; ++i)
@@ -650,7 +624,7 @@ namespace SumoNet
 		return 0;
 	}
 
-// the host synced the joining peer's states (OnPeerJoinSync)
+	// the host synced the joining peer's states (OnPeerJoinSync)
 	void NetParty::PeerJoinSyncCB(void* data)
 	{
 		static_cast<SumoNet::NetParty*>(data)->m_state = SumoNet::NetParty::StateType_Joined;
@@ -661,7 +635,7 @@ namespace SumoNet
 		static_cast<SumoNet::NetPartyPeer*>(data)->ReadPeerData(packet);
 	}
 
-// the packet manager's packets for a peer go into the peer's datagram (type 0)
+	// the packet manager's packets for a peer go into the peer's datagram (type 0)
 	void NetParty::PacketManagerSend(const SumoNet::NetOutPacket& packet, void* peer, void*)
 	{
 		SumoNet::NetPartyPeer* const partyPeer = static_cast<SumoNet::NetPartyPeer*>(peer);
@@ -673,7 +647,7 @@ namespace SumoNet
 		return SumoNet::NetOutCoalescePacket::GetPacketHeaderSize(bits);
 	}
 
-// my peer's data changed: sent to every peer on channel 1
+	// my peer's data changed: sent to every peer on channel 1
 	void NetParty::LocalPeerDataChangedCB(const SumoNet::NetOutPacket& packet, void* party)
 	{
 		static_cast<SumoNet::NetParty*>(party)->m_packetManager.BroadcastReliable(packet, 1, SumoNet::NetReliable::PriorityType_Default, 0, 0);

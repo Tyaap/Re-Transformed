@@ -1,32 +1,28 @@
-// A render state block is four packed words (the values) and, for a change, a mask of the same
-// shape. The frequency functions take the context, the block with the wanted values and the
-// mask of what changed; for every bit group that changed and whose decoded value differs from the
-// value cached in the context they store the new value and call IDirect3DDevice9::SetRenderState
-// with the D3D render state (the context caches each state's last value). SetState works out the
-// mask against the values last applied (four globals), or applies everything when its last argument
-// is non-zero.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: g_RenderStateTable* (the three lookup tables of D3D enum values: 16 entries, 8 and 4), g_AppliedState (four words), Apply and Bits.
-#include "SlRender/PcDx9/SlRenderState_Platform.h"
+// A render state block is four packed words (the values) and, for a change, a mask of the same shape. The frequency
+// functions take the context, the block with the wanted values and the mask of what changed; for every bit group that
+// changed and whose decoded value differs from the value cached in the context they store the new value and call
+// IDirect3DDevice9::SetRenderState with the D3D render state (the context caches each state's last value). SetState
+// works out the mask against the values last applied (four globals), or applies everything when its last argument is
+// non-zero.
+#include "SlRenderState_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRenderStateManager_Platform.h"
 #include "SlRenderContext.h"
+#include "SlRender/Common/SlRenderer.h"
 #include <d3d9.h>
 #include <windows.h>
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderer.h"
 
 // lookup tables of D3D enum values for the packed fields
 unsigned int g_RenderStateTableA[16] = {
-	1u, 2u, 3u, 4u, 5u, 6u, 9u, 0xAu,
+	1u, 2u, 3u, 4u, 5u, 6u, 9u, 10u,
 	7u, 8u, 1u, 1u, 2u, 3u, 1u, 0u
-};    // 0x00BC12D8
+};  // 0x00BC12D8
 // the blend operation field (3 bits) -> D3DBLENDOP; only 0..4 are used (5..7: no entry, 0)
-unsigned int g_RenderStateTableB[8] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT, 0u, 0u, 0u };     // 0x00BC0C1C
-unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };                   // 0x00BC1300
+unsigned int g_RenderStateTableB[8] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT, 0u, 0u, 0u };  // 0x00BC0C1C
+unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };  // 0x00BC1300
 
 namespace
 {
-	// kept: the same cached set is in line in SlRenderer_Platform, SlModel and SlDisplay_Platform (a shared inline).
 	// The value is cached in the context (its last value for each D3D render state) and set on the
 	// device (IDirect3DDevice9::SetRenderState) only when it is different
 	inline void Apply(SlRenderContext& context, D3DRENDERSTATETYPE state, unsigned int value)

@@ -7,7 +7,7 @@
 #include "Message.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "RaceHandler.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Knockout.h"
+#include "Race_GameType_Knockout.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerCollisionListener.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
@@ -19,7 +19,6 @@
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "Libraries/Race/Source/StatusEffect.h"
-
 #include "Libraries/Race/Source/User.h"
 #include "WarningIndicatorService.h"
 #include "WeaponLaunchProperties.h"
@@ -32,17 +31,12 @@
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "WeaponType.h"
-#include <float.h>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <string.h>
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
@@ -51,10 +45,13 @@
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GameStringHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// Guessed names: ScoringMoveQueue, PopFront,
+#include <float.h>
+#include <math.h>
+#include <new>
+#include <stdio.h>
+#include <string.h>
 
 // shows the move's name (and sticker) in the racer's HUD text.
 void ShowScoringMoveOnHud(Racer* racer, const ScoringMove* move);
@@ -64,17 +61,16 @@ namespace
 	const int kNumTallies = 10;
 	const int kNumScoringMoves = 178;
 	const unsigned int kResultsQueue = 3;
-	// a racer service (name unknown) listing the weapons heading for the racer
+	// racer status masks the scoring checks test
 	enum
 	{
 		kRacerFlags_40 = 0x40,
 		kRacerFlags_NoJumpScoring = 0x203C82,
-		// Racer status flags, animation and voice ids
 		kRacerFlags_NoHitScoring = 0x48,
 		kRacerFlags_Protected = 0x8
 	};
 
-	const int kVoice_Crash = 0x46;
+	const int kVoice_Crash = 70;
 }
 
 void ShowScoringMoveOnHud(Racer* racer, const ScoringMove* move)
@@ -85,13 +81,13 @@ void ShowScoringMoveOnHud(Racer* racer, const ScoringMove* move)
 	{
 		const unsigned int name = Hash(move->m_name);
 		const unsigned int table = Hash("SCORING_MOVES");
-		SceneManager* scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		sprintf_s(text, sizeof(text), "%s", scenes->GetTextString(table, name));
 		const unsigned int sticker = static_cast<unsigned int>(move->m_value);
 		if (sticker != 0)
 		{
 			const unsigned int stickers = Hash("STICKERS");
-			scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			sprintf_s(text, sizeof(text), "%s %s", text, scenes->GetTextString(stickers, sticker));
 		}
 		sprintf_s(shown, sizeof(shown), "%s", text);
@@ -198,10 +194,9 @@ void ScoringMoveService::Reset()
 	m_scores[2] = 0;
 }
 
-// 0x007C7660: forwards to ScoringMoveService::Reset (0x007C7470)
 void ScoringMoveService::InitialiseService()
 {
-	this->::ScoringMoveService::Reset();
+	ScoringMoveService::Reset();
 }
 
 void ScoringMoveService::Render()
@@ -212,7 +207,7 @@ void ScoringMoveService::SynchronisedUpdateService()
 {
 }
 
-// 0x00609E50 folded on PC with RacerAudio::SetServiceObject
+// 0x00609E50
 void ScoringMoveService::SetServiceObject(void* object)
 {
 	m_pRacer = static_cast<Racer*>(object);
@@ -229,7 +224,8 @@ void ScoringMoveService::HandleCrash()
 			++m_crashes[index];
 		}
 	}
-	if ((m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote) && Network_IsNetworkGame() && GetGameMode() == eGameMode_Online)
+	if ((m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI &&
+		m_pRacer->m_control != EControlType_Remote) && Network_IsNetworkGame() && GetGameMode() == eGameMode_Online)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pRacer->m_pUser, "Scrap Brain", 1, 0);
 	}
@@ -267,12 +263,14 @@ void ScoringMoveService::OnHitByWeapon(const WeaponObject& weapon, Racer* attack
 		m_lastWeaponId = -1;
 		m_lastWeaponTime = -1.0f;
 	}
-	m_pRacer->m_statusController.SetStatus(::status_RecentlyHit, 1.0f);
+	m_pRacer->m_statusController.SetStatus(status_RecentlyHit, 1.0f);
 }
 
 void ScoringMoveService::TriggerAudienceReaction(const ScoringMove& move)
 {
-	if (static_cast<int>(move.m_level) <= 0x3 && m_pRacer != 0 && (m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote) &&
+	if (static_cast<int>(move.m_level) <= 3 && m_pRacer != 0 &&
+		(m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI &&
+		m_pRacer->m_control != EControlType_Remote) &&
 		move.m_audienceEvent != GAMAE_None)
 	{
 		RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(static_cast<GAMAE>(move.m_audienceEvent), 0, 3000, false);
@@ -285,7 +283,8 @@ int ScoringMoveService::GetNumberOfHumanPlayers()
 	for (int i = 0; i < 10; ++i)
 	{
 		if (RaceHandler::m_ppCar != 0 && i >= 0 && i < RaceHandler::m_iNumCarsInRace &&
-			RaceHandler::m_ppCar[i] != 0 && (RaceHandler::m_ppCar[i]->m_control != EControlType_AI && RaceHandler::m_ppCar[i]->m_control != EControlType_RemoteAI && RaceHandler::m_ppCar[i]->m_control != EControlType_Remote))
+			RaceHandler::m_ppCar[i] != 0 && (RaceHandler::m_ppCar[i]->m_control != EControlType_AI &&
+				RaceHandler::m_ppCar[i]->m_control != EControlType_RemoteAI && RaceHandler::m_ppCar[i]->m_control != EControlType_Remote))
 		{
 			++count;
 		}
@@ -339,22 +338,22 @@ void ScoringMoveService::UpdateCrashMonitor(float dt)
 		}
 		return;
 	}
-	VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(m_pRacer->GetVehicleModelType()));
+	VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(m_pRacer->GetVehicleModelType()));
 	if (model == 0)
 	{
 		return;
 	}
-	const RacerCollisionListener* const physics = model->m_pListener;
-	if (physics == 0 || physics->m_vehicleHit != RacerCollisionListener::kHit_Surface)
+	const RacerCollisionListener* const listener = model->m_pListener;
+	if (listener == 0 || listener->m_vehicleHit != RacerCollisionListener::kHit_Surface)
 	{
 		return;
 	}
-	const int contacts = static_cast<int>(physics->m_shuntSeverity);
+	const int contacts = static_cast<int>(listener->m_shuntSeverity);
 	if (contacts >= 1)
 	{
 		if (!static_cast<char>(RaceHandler::GetIsFinished(m_pRacer->m_index)))
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, kVoice_Crash, 0, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, kVoice_Crash, 0, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Collision), 0.0f, 1);
 		HandleCrash();
@@ -367,17 +366,17 @@ void ScoringMoveService::UpdateCrashMonitor(float dt)
 	float threshold = FLT_MAX;
 	switch (m_pRacer->m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		threshold = ScoringMoveSetup::minCarScrapeDuration;
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		threshold = ScoringMoveSetup::minPlaneScrapeDuration;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		threshold = ScoringMoveSetup::minBoatScrapeDuration;
 		break;
 	}
-	if (physics->m_contactTime > threshold)
+	if (listener->m_contactTime > threshold)
 	{
 		HandleCrash();
 	}
@@ -402,17 +401,17 @@ void ScoringMoveService::PlayScoringMoveVO(int move)
 		{
 			if (static_cast<double>(RandGame.genrand_f32()) > 0.8f)
 			{
-				Announcer::PlayAnnouncerShout(HASH_Scoring_Level2, 1, 0x15E, 2000);
+				Announcer::PlayAnnouncerShout(HASH_Scoring_Level2, 1, 350, 2000);
 			}
 		}
 		else if (ScoringMoveSetup::scoringMoves[move].m_level == 2)
 		{
-			Announcer::PlayAnnouncerShout(HASH_Scoring_Level3, 1, 0x15E, 2000);
+			Announcer::PlayAnnouncerShout(HASH_Scoring_Level3, 1, 350, 2000);
 		}
 	}
 	else
 	{
-		Announcer::PlayAnnouncerShout(shout, 1, 0x15E, 2000);
+		Announcer::PlayAnnouncerShout(shout, 1, 350, 2000);
 	}
 }
 
@@ -461,7 +460,7 @@ void ScoringMoveService::AddScoringMove(ScoringMove::Move move, float scale, uns
 	}
 }
 
-// clears the jump state, then AddScoringMove(::ScoringMove::kMove_SOA_COLLECTOR, 1.0f, 0x1000, 0)
+// clears the jump state, then awards the SOA collector move
 void ScoringMoveService::DisableJump(unsigned int)
 {
 	m_hitChainCount = 0;
@@ -507,7 +506,6 @@ void ScoringMoveService::DisableJump(unsigned int)
 // An overtake of "overtaken" by the owner. Overtakes within maxTimeBetweenOvertakes of each other form a chain; the chain counts
 // overtakes made while boosting (boost type 2), while holding a drift and with racer flag 0x40 (a counter cycling 1..3), each
 // awarding its own moves. Then the plain overtake moves, the knockout back marker and reaching first, second or third place.
-// Every AddScoringMove call is inlined.
 void ScoringMoveService::HandleOvertake(Racer* overtaken)
 {
 	const bool boosting = m_pRacer->IsBoosting() &&
@@ -554,7 +552,7 @@ void ScoringMoveService::HandleOvertake(Racer* overtaken)
 	{
 		if (m_overtakeChain == 1 && RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x43, 0x96, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 67, 150, 128, 2000);
 		}
 		const unsigned int count = m_boostOvertakes;
 		if (count >= ScoringMoveSetup::minPlayersOvertakenWithBoost3)
@@ -603,12 +601,12 @@ void ScoringMoveService::HandleOvertake(Racer* overtaken)
 	{
 		if (m_leaderReached == 0)
 		{
-			if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+			if (RaceHandler::m_eRaceType != eRaceType_Arena)
 			{
 				AddScoringMove(ScoringMove::kMove_RACE_FIRSTPLACE, 1.0f, 0x2D, 0);
 				if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 				{
-					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x48, 0, 0x80, 2000);
+					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 72, 0, 128, 2000);
 				}
 				m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Gain1stPlace), 0.0f, 1);
 			}
@@ -642,14 +640,14 @@ void ScoringMoveService::HandleOvertake(Racer* overtaken)
 
 // The owner's weapon hit "victim": revenge on the last attacker, every fifth hit in a row, hits with racer flag 0x40, air hits,
 // rocket / mine hits that were not fired to the rear, reverse hits and then the moves of the weapon type (the switch), the team
-// modes and the victim's reaction. Every AddScoringMove call is inlined.
+// modes and the victim's reaction.
 void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim)
 {
 	const int type = weapon.m_type;
 	m_areaWeaponTimer = 0.0f;
 	bool reacted = false;
 	int victimReacted = 0;
-	m_pRacer->m_statusController.SetStatus(static_cast<::status_type>(0x20), 2.0f);
+	m_pRacer->m_statusController.SetStatus(static_cast<status_type>(32), 2.0f);
 	if (victim == m_pLastAttacker && ScoringMoveSetup::revengeMinTime <= m_hitTimer &&
 		m_hitTimer <= ScoringMoveSetup::revengeMaxTime)
 	{
@@ -657,7 +655,7 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 		AddScoringMove(ScoringMove::kMove_AGRESSIVE_REVENGE, 1.0f, 0, 0);
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x48, 200, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 72, 200, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_AggressiveRevenge), 0.0f, 1);
 		reacted = true;
@@ -673,7 +671,7 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 		AddScoringMove(ScoringMove::kMove_AGRESSIVE_FIVEINAROW, 1.0f, 0, 0);
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x48, 0x1C2, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 72, 450, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Aggressive5InaRow), 0.0f, 1);
 		reacted = true;
@@ -695,11 +693,11 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 		{
 			rear = weapon.m_pRocket->GetIsRearFiring();
 		}
-		else if (weapon.m_type == ::kWPN_MINE && weapon.m_pMine->m_dropped == 0)
+		else if (weapon.m_type == kWPN_MINE && weapon.m_pMine->m_dropped == 0)
 		{
 			rear = weapon.m_pMine->m_bounceCount;
 		}
-		else if (weapon.m_type == ::kWPN_FIREWORK && weapon.m_pMine1A->m_dropped == 0)
+		else if (weapon.m_type == kWPN_FIREWORK && weapon.m_pMine1A->m_dropped == 0)
 		{
 			rear = weapon.m_pMine1A->m_bounceCount;
 		}
@@ -721,7 +719,7 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 	{
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x47, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_GenericScoringMove), 0.0f, 1);
 	}
@@ -736,15 +734,15 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 
 	switch (type)
 	{
-	case ::kWPN_ROCKET:
-	case ::kWPN_ROCKET_ALT:
-	case ::kWPN_ARENA_ROCKET:
-	case ::kWPN_TORPEDO:
-	case ::kWPN_TORPEDO_ALT:
-	case ::kWPN_ARENA_TORPEDO:
-	case ::kWPN_AIR_HOMINGBOLT:
-	case ::kWPN_FLIPPY:
-	case ::kWPN_FLIPPY_ALT:
+	case kWPN_ROCKET:
+	case kWPN_ROCKET_ALT:
+	case kWPN_ARENA_ROCKET:
+	case kWPN_TORPEDO:
+	case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO:
+	case kWPN_AIR_HOMINGBOLT:
+	case kWPN_FLIPPY:
+	case kWPN_FLIPPY_ALT:
 	case KWPN_RC_HOMING_MISSILE:
 		if (weapon.IsFiringBackwards() == 0)
 		{
@@ -752,17 +750,17 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 		}
 		if (RaceHandler::GetIsFinished(victim->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(victim, 0x46, 0x4E2, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(victim, 70, 1250, 128, 2000);
 		}
 		victim->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_WeaponHitMe), 0.25f, 1);
 		victimReacted = 1;
 		break;
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_NON_HOMING_ROCKET_ALT:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_WATER_ICE_CANNON_ALT:
-	case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_NON_HOMING_ROCKET_ALT:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT:
+	case kWPN_AIR_ICE_CANNON:
+	case kWPN_AIR_ICE_CANNON_ALT:
 	{
 		// three hits in a row: the same racer three times, or three different racers
 		bool sameRacer = false;
@@ -821,9 +819,9 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 		}
 		break;
 	}
-	case ::kWPN_MINE:
-	case ::kWPN_BLAST:
-		if (weapon.IsFiringBackwards() != 0 || type == ::kWPN_BLAST)
+	case kWPN_MINE:
+	case kWPN_BLAST:
+		if (weapon.IsFiringBackwards() != 0 || type == kWPN_BLAST)
 		{
 			m_areaWeaponFlag = 1;
 			m_areaWeaponType = type;
@@ -835,7 +833,7 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 			AddScoringMove(ScoringMove::kMove_POWERUP_BOMB_FORWARD, 1.0f, 0, 0);
 		}
 		break;
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 	{
 		const SlSimdMath::SlVector4 offset = SlSimdMath::SlVec(m_pRacer->GetPhysPosition()) - SlSimdMath::SlVec(victim->GetPhysPosition());
 		if (weapon.IsFiringBackwards() == 0 && ScoringMoveSetup::minDistanceForLongshot <= SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(offset))).X())
@@ -852,9 +850,9 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 		}
 		break;
 	}
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		m_areaWeaponFlag = 1;
-		m_areaWeaponType = 0x20;
+		m_areaWeaponType = kWPN_WARP;
 		m_mostRacersHit = static_cast<unsigned char>(static_cast<unsigned int>(m_mostRacersHit) < static_cast<unsigned int>(weapon.m_numHitRacers)
 			? static_cast<unsigned int>(weapon.m_numHitRacers) : static_cast<unsigned int>(m_mostRacersHit));  // the most racers one weapon hit
 		break;
@@ -913,7 +911,7 @@ void ScoringMoveService::OnMyWeaponHit(const WeaponObject& weapon, Racer* victim
 	{
 		if (RaceHandler::GetIsFinished(victim->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(victim, 0x46, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(victim, 70, 550, 128, 2000);
 		}
 		victim->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_WeaponHitMe), 0.0f, 1);
 	}
@@ -956,7 +954,7 @@ void ScoringMoveService::HandleWeaponHitRacer(const WeaponObject& weapon, const 
 	}
 }
 
-// The move record (0xD8 bytes): the move, the score total it counts towards (0..2), the score, the text, the per racer tallies
+// The move record: the move, the score total it counts towards (0..2), the score, the text, the per racer tallies
 // (ten), the level (the queue; level 3 moves still count after the finish), enabled, the audience event, the announcer shout, a
 // value given by the caller, and a flag set when the shout depends on the level instead.
 ScoringMove::ScoringMove(int)
@@ -1103,10 +1101,10 @@ void ScoringMoveService::HandleStunt(unsigned int tricks, const unsigned int* co
 	m_stuntComboTimer = 0.0f;
 }
 
-// firing weapon 0x16 within maxTimeForOvertakeRecovery of the air time reset
+// firing a boost (kWPN_BOOST) within maxTimeForOvertakeRecovery of the air time reset
 void ScoringMoveService::HandleWeaponFire(const WeaponLaunchProperties& properties)
 {
-	if (properties.m_type == ::kWPN_BOOST && m_airTime <= ScoringMoveSetup::maxTimeForOvertakeRecovery)
+	if (properties.m_type == kWPN_BOOST && m_airTime <= ScoringMoveSetup::maxTimeForOvertakeRecovery)
 	{
 		AddScoringMove(ScoringMove::kMove_POWERUP_BOOST_RECOVERY, 1.0f, 0, 0);
 	}
@@ -1129,7 +1127,7 @@ ScoringMove ScoringMoveService::PopResultsMove()
 {
 	ScoringMove move(ScoringMove::kMove_None);
 	ScoringMoveQueue& queue = m_queues[kResultsQueue];
-	if (queue.m_uCount > 0)   // unsigned > 0 (0x007CC898 jbe)
+	if (queue.m_uCount > 0)
 	{
 		move = queue.Front();
 		queue.Pop();
@@ -1146,7 +1144,7 @@ ScoringMoveService::ScoringMoveService()
 
 // The service's messages: 7 the owner crossed the line (the first finish among human players, a photo finish with another
 // human), 0xD a lap completed (clean laps, the race's lap moves, the audience and the finish reactions) and 0xF a racer event
-// (1, 5, 6, 8 a respot, 2..4 a crash). Every AddScoringMove call is inlined.
+// (1, 5, 6, 8 a respot, 2..4 a crash).
 void ScoringMoveService::OnMsg(Message* message)
 {
 	if (message == 0)
@@ -1156,7 +1154,6 @@ void ScoringMoveService::OnMsg(Message* message)
 	switch (message->m_id)
 	{
 	case MSG_RACE_COMPLETED:
-	{
 		if (m_pRacer->IsUnderAiControl())
 		{
 			return;
@@ -1169,7 +1166,9 @@ void ScoringMoveService::OnMsg(Message* message)
 		for (int i = 0; static_cast<unsigned int>(i) < 10; ++i)
 		{
 			if (i != m_pRacer->m_index && RaceHandler::m_ppCar != 0 && i >= 0 &&
-				i < RaceHandler::m_iNumCarsInRace && RaceHandler::m_ppCar[i] != 0 && (RaceHandler::m_ppCar[i]->m_control != EControlType_AI && RaceHandler::m_ppCar[i]->m_control != EControlType_RemoteAI && RaceHandler::m_ppCar[i]->m_control != EControlType_Remote) &&
+				i < RaceHandler::m_iNumCarsInRace && RaceHandler::m_ppCar[i] != 0 &&
+					(RaceHandler::m_ppCar[i]->m_control != EControlType_AI && RaceHandler::m_ppCar[i]->m_control != EControlType_RemoteAI &&
+					RaceHandler::m_ppCar[i]->m_control != EControlType_Remote) &&
 				RaceHandler::GetIsFinished(i) != 0 &&
 				SlAbs(RaceHandler::GetDistanceBetweenRacers(i, m_pRacer->m_index)) <= ScoringMoveSetup::Coop::maxDistanceForStickTogether)
 			{
@@ -1178,7 +1177,6 @@ void ScoringMoveService::OnMsg(Message* message)
 			}
 		}
 		return;
-	}
 	case MSG_LAP_COMPLETE:
 	{
 		RacerStats* stats = m_pRacer->m_pRacerStats;
@@ -1239,7 +1237,8 @@ void ScoringMoveService::OnMsg(Message* message)
 				AddScoringMove(ScoringMove::kMove_ENDING_RINGRACE_FIRSTFINISH, 1.0f, 8, 0);
 			}
 		}
-		if ((m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote) && RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
+		if ((m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI &&
+			m_pRacer->m_control != EControlType_Remote) && RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
 			stats = m_pRacer->m_pRacerStats;
 			if (stats != 0)
@@ -1266,11 +1265,12 @@ void ScoringMoveService::OnMsg(Message* message)
 				RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlNewLapOther, 0, 2500, false);
 			}
 		}
-		if (!(m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI && m_pRacer->m_control != EControlType_Remote) || RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
+		if (!(m_pRacer->m_control != EControlType_AI && m_pRacer->m_control != EControlType_RemoteAI &&
+			m_pRacer->m_control != EControlType_Remote) || RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
 			return;
 		}
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_RaceFinishSplash, RaceHandler::m_pWorld->m_pAudioManager->Get2DOutputIndexFromRacer(m_pRacer, 7));
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_RaceFinishSplash, RaceHandler::m_pWorld->m_pAudioManager->Get2DOutputIndexFromRacer(m_pRacer, 7));
 		stats = m_pRacer->m_pRacerStats;
 		if (stats == 0)
 		{
@@ -1280,12 +1280,12 @@ void ScoringMoveService::OnMsg(Message* message)
 		if (position == 0)
 		{
 			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlRaceFin1st, 0, 2500, false);
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x45, 500, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 69, 500, 128, 2000);
 			m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Finish1st), 0.0f, 1);
 		}
 		else if (position == RaceHandler::m_iNumActiveRacers - 1)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x44, 500, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 68, 500, 128, 2000);
 			m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_FinishLast), 0.0f, 1);
 			RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_PlRaceFinLast, 0, 2500, false);
 		}
@@ -1315,7 +1315,7 @@ void ScoringMoveService::OnMsg(Message* message)
 				++m_respots[lap];
 				if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 				{
-					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x46, 0x2EE, 0x80, 2000);
+					RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 70, 750, 128, 2000);
 				}
 				m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Respot), 0.0f, 1);
 			}
@@ -1337,7 +1337,7 @@ void ScoringMoveService::OnMsg(Message* message)
 
 void ScoringMoveService::UpdateInFirstPlaceTimer(float dt)
 {
-	if (m_inFirstPlace == 0 || RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (m_inFirstPlace == 0 || RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		return;
 	}
@@ -1359,8 +1359,8 @@ void ScoringMoveService::UpdateInFirstPlaceTimer(float dt)
 	}
 }
 
-// while airborne in the race (situation 4, transform state 1) the jump's level rises with the
-// time in the air; on landing the level awards move 0x38, 0x39 or 0x3A (a level 3 jump without a
+// while airborne in the race (eRaceSituation_Racing, transform state 1) the jump's level rises with the
+// time in the air; on landing the level awards kMove_TECHNICAL_JUMP_1, _2 or _3 (a level 3 jump without a
 // stunt also gets a voice and a reaction). Nothing is timed during the cool-down after a crash.
 void ScoringMoveService::UpdateJumpTimer(float dt)
 {
@@ -1375,7 +1375,7 @@ void ScoringMoveService::UpdateJumpTimer(float dt)
 		m_comboMultiplier = 0.0f;
 		return;
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing && m_pRacer->GetTransformState() == 1)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing && m_pRacer->GetTransformState() == 1)
 	{
 		const float airTime = m_pRacer->GetTimeInAir();
 		if (airTime > 0.0f)
@@ -1413,7 +1413,7 @@ void ScoringMoveService::UpdateJumpTimer(float dt)
 		{
 			if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 			{
-				RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x47, 0x226, 0x80, 2000);
+				RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 			}
 			m_pRacer->RequestRacerReaction(static_cast<GenHashTable_AnimationHashes>(HASH_React_Jump_Lvl_3), 0.0f, 1);
 		}
@@ -1423,7 +1423,7 @@ void ScoringMoveService::UpdateJumpTimer(float dt)
 	m_lastHitTime = 0;
 }
 
-// the time spent boosting: move 0x5A at the second boost chain timer, else 0x59 at the first
+// the time spent boosting: kMove_BOOSTCHALLENGE_SUPERCHAIN at the second boost chain timer, else kMove_BOOSTCHALLENGE_CHAIN at the first
 void ScoringMoveService::UpdateBoostTimer(float dt)
 {
 	if (!m_pRacer->IsBoosting())
@@ -1446,7 +1446,7 @@ void ScoringMoveService::UpdateBoostTimer(float dt)
 	}
 }
 
-// move 0x4F once, when the racer's fruit machine challenge succeeds
+// kMove_CHALLENGE_COMPLETE once, when the racer's fruit machine challenge succeeds
 void ScoringMoveService::UpdateChallenges()
 {
 	if (m_challengeAwarded != 0)
@@ -1466,7 +1466,7 @@ void ScoringMoveService::UpdateChallenges()
 }
 
 // The scoring messages the racer receives (SMS: a message hash, its parameters and their count). Most award one move; the others
-// pass their parameters on to the Handle* functions. Every AddScoringMove call with a constant move is inlined.
+// pass their parameters on to the Handle* functions.
 void ScoringMoveService::HandleMessage(int message, const SMS::MsgParam* params, unsigned int count)
 {
 	switch (message)
@@ -1533,7 +1533,7 @@ void ScoringMoveService::HandleMessage(int message, const SMS::MsgParam* params,
 		AddScoringMove(ScoringMove::kMove_TECHNICAL_EVADED, 1.0f, 0, 0);
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x47, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(HASH_React_TechnicalEvade, 0.0f, 1);
 		if (m_pRacer->m_pUser != 0)
@@ -1615,7 +1615,7 @@ void ScoringMoveService::HandleMessage(int message, const SMS::MsgParam* params,
 		AddScoringMove(ScoringMove::kMove_TECHNICAL_CAUGHT_WEAPON, 1.0f, 0, 0);
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x47, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(HASH_React_WeaponCaught, 0.0f, 1);
 		m_revengeIndex = m_pRacer->m_lastAttacker;
@@ -1658,7 +1658,7 @@ void ScoringMoveService::HandleMessage(int message, const SMS::MsgParam* params,
 		AddScoringMove(ScoringMove::kMove_TECHNICAL_BLOCKED, 1.0f, 0, 0);
 		if (RaceHandler::GetIsFinished(m_pRacer->m_index) == 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x47, 0x226, 0x80, 2000);
+			RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 71, 550, 128, 2000);
 		}
 		m_pRacer->RequestRacerReaction(HASH_React_TechnicalBlock, 0.0f, 1);
 		if (m_pRacer->m_pUser != 0)
@@ -1958,7 +1958,7 @@ void ScoringMoveService::UpdateService(float dt)
 	{
 		const int type = m_areaWeaponType;
 		const unsigned int count = m_mostRacersHit;
-		if (type == 0x1E)
+		if (type == kWPN_BLAST)
 		{
 			if (count >= ScoringMoveSetup::minPlayersHitWithBlast3)
 			{
@@ -1973,14 +1973,14 @@ void ScoringMoveService::UpdateService(float dt)
 				AddScoringMove(ScoringMove::kMove_POWERUP_BLAST, 1.0f, 0, 0);
 			}
 		}
-		else if (type == 0x18)
+		else if (type == kWPN_MINE)
 		{
 			if (count >= ScoringMoveSetup::minPlayersHitWithBomb1)
 			{
 				AddScoringMove(ScoringMove::kMove_POWERUP_BOMB, 1.0f, 0, 0);
 			}
 		}
-		else if (type == 0x20 && count >= 3)
+		else if (type == kWPN_WARP && count >= 3)
 		{
 			AddScoringMove(ScoringMove::kMove_POWERUP_WARP_TRIPLE, 1.0f, 0, 0);
 		}
@@ -2004,7 +2004,6 @@ void ScoringMoveService::UpdateService(float dt)
 // and text (0x80 characters, cleared without one), level, enabled, the total it counts towards,
 // audience event, all-star value, announcer shout and whether the shout depends on the level; no
 // tallies or value yet, and the name's hash.
-
 ScoringMove::ScoringMove(int id, int score, const char* name, const char* text, int level, int enabled, int total,
 	int audienceEvent, unsigned int allStarValue, int shout, unsigned int shoutByLevel)
 {

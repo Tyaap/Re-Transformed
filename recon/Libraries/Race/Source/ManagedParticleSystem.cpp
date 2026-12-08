@@ -1,15 +1,14 @@
 #include "ManagedParticleSystem.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-
-#include "Libraries/Race/Source/Racer.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "Racer.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SeParticle/Common/SeParticleEmitter.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
 #include "SeParticle/Common/SeParticleManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "VehicleAudioTweaks.h"
 
 ManagedParticleSystem::ManagedParticleSystem()
 {
@@ -35,7 +34,7 @@ void ManagedParticleSystem::Shutdown()
 // its timer has run out: moved under the racer's entity first when asked and the entity changed, reset, activated, triggered and
 // timed. Its update switches it off once its time has started and, inside the fade time before the end, turns its emitters'
 // rate to 0.
-void ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode > system, unsigned int active)
+void ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode> system, unsigned int active)
 {
 	if (system.Get() != 0)
 	{
@@ -53,7 +52,7 @@ void ParticleSystemHelpers::SetActive(SePtr<SeInstanceParticleSystemNode > syste
 	}
 }
 
-void ParticleSystemHelpers::Trigger(SePtr<SeInstanceParticleSystemNode > system)
+void ParticleSystemHelpers::Trigger(SePtr<SeInstanceParticleSystemNode> system)
 {
 	if (system.Get() == 0)
 	{
@@ -78,12 +77,12 @@ void ParticleSystemHelpers::Trigger(SePtr<SeInstanceParticleSystemNode > system)
 		--pending.m_count;
 		SeGraphNode* const node = pending.m_nodes[pending.m_count];
 		node->OnTrigger();
-		if (node->m_pFirstChild != 0 && pending.m_count < 0x80)
+		if (node->m_pFirstChild != 0 && pending.m_count < 128)
 		{
 			pending.m_nodes[pending.m_count] = node->m_pFirstChild;
 			++pending.m_count;
 		}
-		if (node->m_pNextSibling != 0 && pending.m_count < 0x80)
+		if (node->m_pNextSibling != 0 && pending.m_count < 128)
 		{
 			pending.m_nodes[pending.m_count] = node->m_pNextSibling;
 			++pending.m_count;
@@ -95,11 +94,11 @@ void ManagedParticleSystem::Trigger(unsigned int attach)
 {
 	if (m_pSystem.Get() != 0 && m_timeLeft <= 0.0f)
 	{
-		SeInstanceTransformNode* const entity = m_pRacer->GetEntity(::eVehicleType_Current);
+		SeInstanceTransformNode* const entity = m_pRacer->GetEntity(eVehicleType_Current);
 		if (entity != m_pEntity && attach != 0)
 		{
 			m_pSystem.Get()->RemoveFromGraph(1);
-			const SePtr<SeGraphNode > child(m_pSystem);
+			const SePtr<SeGraphNode> child(m_pSystem);
 			entity->AddChildTail(child);
 			m_pEntity = entity;
 		}
@@ -124,15 +123,15 @@ void ManagedParticleSystem::Initialise(Racer* racer, unsigned int hash, float du
 	}
 	if (parent == 0)
 	{
-		parent = racer->GetEntity(::eVehicleType_Current);
+		parent = racer->GetEntity(eVehicleType_Current);
 	}
 	SeParticleManager* const manager = SeParticleManager::ms_pSE_RTTI_SINGLETON;
-	const SePtr<SeDefinitionParticleSystemNode > definition(manager->FindDefinition(hash));
+	const SePtr<SeDefinitionParticleSystemNode> definition(manager->FindDefinition(hash));
 	if (definition.Get() != 0)
 	{
 		SeDefinitionParticleSystemNode* const node = definition.Get();
-		const SePtr<SeInstanceParticleSystemNode > system(node->Instance(0, parent, 1));
-		SePtr<SeGraphNode > child(system->m_pFirstChild);
+		const SePtr<SeInstanceParticleSystemNode> system(node->Instance(0, parent, 1));
+		SePtr<SeGraphNode> child(system->m_pFirstChild);
 		while (child.Get() != 0)
 		{
 			if (child.Get()->DerivesFrom(SeInstanceParticleEmitterNode::m_SE_RTTI) != 0)
@@ -142,7 +141,7 @@ void ManagedParticleSystem::Initialise(Racer* racer, unsigned int hash, float du
 				emitter->m_bLocalChanged = 1;
 				emitter->m_local.row[3] = position;
 			}
-			child = SePtr<SeGraphNode >(child->m_pNextSibling);
+			child = SePtr<SeGraphNode>(child->m_pNextSibling);
 		}
 		m_pSystem = system;
 		m_duration = duration;

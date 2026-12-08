@@ -1,7 +1,3 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: SeNodeBase::m_SE_RTTI,
-// kOutputHandler_RaceApp and the parameter
-// names.
 #include "RaceApp.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/PcDx9/SeAppPlatform.h"
@@ -10,7 +6,6 @@
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include <stdio.h>
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "SlInput/Common/SlInput.h"
@@ -28,21 +23,22 @@
 #include "SeRender/Common/SeWindowManager.inl"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "SeCore/Common/SeBuildStamp.h"
+#include <stdio.h>
 
 class SlThreadCreationParams;
 
 namespace
 {
-	// the entry of SlThread::ms_pTweakCallback that PreExecute fills (0x00BC5934)
+	// the entry of SlThread::ms_pTweakCallback that PreExecute fills
 	const unsigned int kOutputHandler_RaceApp = 2;
 }
 
-// Empty on PC.
-void RaceApp::ThreadTweakFunc(SlThreadCreationParams& params, const char* name)       // 0x0075B850 folded
+// Empty.
+void RaceApp::ThreadTweakFunc(SlThreadCreationParams& params, const char* name)  // 0x0075B850 folded
 {
 }
 
-// the application: a 1280x720 screen, full screen (the PC build's two window flags clear)
+// the application: a 1280x720 screen, full screen
 RaceApp::RaceApp()
 {
 	m_settings.m_width = 1280;
@@ -55,7 +51,7 @@ RaceApp::~RaceApp()
 {
 }
 
-RaceApp g_RaceApp;                                                           // 0x00EA12E8
+RaceApp g_RaceApp;  // 0x00EA12E8
 
 void RaceApp::PreExecute()
 {

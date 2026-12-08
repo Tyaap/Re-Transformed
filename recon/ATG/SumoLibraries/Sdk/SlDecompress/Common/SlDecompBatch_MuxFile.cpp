@@ -1,20 +1,18 @@
-#include "ATG/SumoLibraries/Sdk/SlDecompress/Common/SlDecompBatchClasses.h"
+#include "SlDecompBatchClasses.h"
 #include "SlDecompBufferSet.h"
 #include "SlDecompress.h"
 #include "SlDecompressStream.h"
 #include "SlDemux.h"
-
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlDecompressAllocator.h"
+#include "SlCore/PcDx9/SlThreadGateBank_Platform.h"
+#include "SlCore/Common/SlMutex.h"
 #include <new>
 #include <windows.h>
 
 extern "C" long __cdecl _InterlockedOr(long volatile* destination, long value);
 #pragma intrinsic(_InterlockedOr)
-
-#include "SlDecompressAllocator.h"
-#include "SlCore/PcDx9/SlThreadGateBank_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
 
 namespace
 {
@@ -75,9 +73,6 @@ SlDecompBatch_MuxFile::~SlDecompBatch_MuxFile()
 	}
 }
 
-// Waiting for the batch: with no thread to wait on yet, a gate (an 8-byte event) is made and the
-// caller blocks on it until the batch has both finished bits (0x3F) set, then the gate goes. A
-// second waiter only polls every 100 ms.
 void SlDecompBatch_MuxFile_DeleteGate(SlThreadGateSlow* gate)
 {
 	gate->~SlThreadGateSlow();
@@ -88,6 +83,9 @@ void SlDecompBatch_MuxFile_DeleteGate(SlThreadGateSlow* gate)
 	g_pGlobalAllocator->Free(gate, 0);
 }
 
+// Waiting for the batch: with no thread to wait on yet, a gate (an 8-byte event) is made and the
+// caller blocks on it until the batch has both finished bits (0x3F) set, then the gate goes. A
+// second waiter only polls every 100 ms.
 void SlDecompBatch_MuxFile::Wait()
 {
 	if ((InterlockedExchangeAdd(&m_flags, 0) & 0x1F) == 0x1F)
@@ -151,10 +149,9 @@ int SlDecompBatch_MuxFile::Start(bool immediately, SlDecompBufferSet* set, const
 	InterlockedExchange(&m_decompError, 0);
 	InterlockedExchange(&m_streamError, 0);
 	m_started = immediately;
-	SlStringT<char>& ownName = m_name;
-	if (&ownName != &name)
+	if (&m_name != &name)
 	{
-		SlStringT<char>::IntAssign(ownName, name.m_pData, name.m_uLength);
+		SlStringT<char>::IntAssign(m_name, name.m_pData, name.m_uLength);
 	}
 	m_performInstall = performInstall;
 	m_device = device;
@@ -189,11 +186,11 @@ int SlDecompBatch_MuxFile::Batch_WarmUpInput(SlMutex* mutex)
 // with them; when that fails the error is kept and the event runs with the given bits
 int SlDecompBatch_MuxFile::InternalStart(int bits)
 {
-	// the demux: constructed and reset onto the buffer set (both inlined on the PC)
+	// the demux: constructed and reset onto the buffer set
 	m_pDemux = new SlDemux();
 	m_pDemux->Reset(m_pBufferSet, m_performInstall, m_ringSize);
 
-	void* const streamMemory = g_SlDecompressAllocator.m_pAllocHigh(0x38, 4);
+	void* const streamMemory = g_SlDecompressAllocator.m_pAllocHigh(56, 4);
 	m_pStream = new (streamMemory) SlDecompressStream();
 	m_pStream->m_pClient = this;
 	m_pStream->m_maxBlocks = m_ringSize;
@@ -290,7 +287,7 @@ void __stdcall SlDecompBatch_MuxFile::InstallProcessCompleted(SlDecompBatch_MuxF
 			if (install != 0)
 			{
 				InterlockedIncrement(&batch->m_pBufferSet->m_refCount);
-				int error = -0x66;
+				int error = -102;
 				if (InterlockedCompareExchange(&batch->m_pBufferSet->m_installing, 1, 0) == 0)
 				{
 					error = install(batch, batch->m_pBufferSet);
@@ -385,7 +382,7 @@ int __stdcall SlDecompBatch_MuxFile::Pick_FastThread(SlDecompBatch_MuxFile* batc
 // position moves to the decompressor's next fragment, and a record nobody needs any more is given
 // back too. Answers 0 when there is nothing to do while reading, 2 when nothing is ready, 1 after
 // an error, 4 after a step.
-int SlDecompBatch_MuxFile::Batch_DoWork(int thread, SlMutex* mutex)
+int SlDecompBatch_MuxFile::Batch_DoWork(int, SlMutex* mutex)
 {
 	while (InterlockedExchangeAdd(&m_blocksWaiting, 0) > 0)
 	{
@@ -463,7 +460,6 @@ int SlDecompBatch_MuxFile::Batch_DoWork(int thread, SlMutex* mutex)
 		mutex->Lock();
 		stream->Release();
 	}
-	(void)thread;
 	return error != 0 ? 1 : 4;
 }
 
@@ -526,9 +522,7 @@ int SlDecompBatch_MuxFile::StreamCallback(SlDecompressStream* stream, SlDecompre
 		return result;
 	}
 	case SlDecompressStreamClient::Reason_Failed:
-	{
 		return 0;
-	}
 	case SlDecompressStreamClient::Reason_Cancelled:
 	{
 		InterlockedIncrement(&m_refCount);

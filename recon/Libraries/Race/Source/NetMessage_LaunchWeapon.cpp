@@ -4,46 +4,42 @@
 #include "Libraries/Race/Source/RacingGame/WeaponLaunchProperties.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
+#include "NetVecCompress.h"
+#include "RaceNetMessageFactory.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/NetVecCompress.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The message that tells the other machines a weapon was launched: weapon type (0..54), surface
 // (0..3), the target racer (0..9) and the launcher (0..10), a flag, a compressed direction (24
 // bits), the launch position, the setup index (4 bits), the two ids that may be -1 (stored as
 // 10 / 0x37), a second direction and two vectors, the target position and further ids.
-//
-// The generated class has no member names for these
-// (raw reads by offset); the k* constants are the field bit widths and "none" markers.
 
 namespace
 {
-	const int kWeaponMax = 0x36;
+	const int kWeaponMax = 54;
 	const int kSurfaceMax = 3;
 	const int kTargetMax = 9;
 	const int kLauncherMax = 10;
 	const int kNone10 = 10;
-	const int kNone37 = 0x37;
+	const int kNone37 = 55;
 	// Guessed: the names.
 	enum
 	{
 		kBits_Flag = 1,
-		kBits_Direction = 0x18,
+		kBits_Direction = 24,
 		kBits_Setup = 4,
-		kBits_Large = 0x20,
+		kBits_Large = 32,
 		kBits_Id = 10
 	};
 
 	const unsigned int kPropsFlag_Network = 4;
 }
-// The message (id 1): no weapon, no ids (-1), the two compressed directions (+-20 in 9 bits and
-// +-80 in 10 bits), two compressed positions and ten as the second target
-//.
 
+// The default message: the ids 0, 1, 0 and 0, the two targets unset (-1), the vectors with their
+// ranges (+-20 in 9 bits and +-80 in 10 bits) and ten (none) as the other racer.
 NetMessage_LaunchWeapon::NetMessage_LaunchWeapon()
 	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_LaunchWeapon), m_type(0), m_surface(0), m_racer(0), m_alternate(0), m_position(0), m_flags(0),
 	m_targetIndex(-1), m_target(-1), m_vectorA(-20.0f, 20.0f, 9), m_vectorB(-80.0f, 80.0f, 10), m_targetPosition(0),

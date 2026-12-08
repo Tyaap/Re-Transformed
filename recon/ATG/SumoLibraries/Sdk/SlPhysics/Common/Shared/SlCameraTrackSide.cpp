@@ -5,25 +5,24 @@
 // (the collision's ray) and is not too close. The camera looks at the subject (lifted by the target
 // offset), its field of view keeps the subject's width (times the width multiplier) in view, and a
 // speed shake (the derived camera's intensity, fading by the falloff per second) rocks its matrix.
-// Differs by design: they are ordinary members here.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCameraComponentCollisionInstance.h"
 #include "SlCameraComponentCommonClass.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
 #include "SlCameraTrackSide.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {
 	const float kNoLimit = 3.4028235e+37f;
 	const float kNewShotTime = 0.01f;
 	const float kMinShake = 0.01f;
-	// the view's height over width (9 / 16) and radians to degrees, as the build's double constants
+	// the view's height over width (9 / 16)
 	const double kAspect = 1.0 / 1.7777778f;
 }
 
@@ -220,7 +219,7 @@ int SlCameraTrackSide::GetCanSeeTarget()
 		m_pCollision->m_rayCollisionMask) == 0;
 }
 
-// a shot is set up and there is hold time left on it
+// a shot is set up and its hold time has run out
 bool SlCameraTrackSide::IsHoldingShot() const
 {
 	return m_hasShot != 0 && m_hold <= 0.0f;

@@ -1,16 +1,15 @@
 #pragma once
-// Hand-written. The game's collision type bits. A shape, phantom or ray has its own type bit(s) in
-// m_collisionType (SetCollisionType, SetAllShapesCollisionType) and the types it collides with in
-// m_collisionFlags (SetCollisionFlags, WeaponObjectCollision::InitCollision); a ray cast takes the types it hits.
-// Known: the values and what sets / tests each one. Assumed: the names (after what sets the bit, World after
-// the ground rays that all hit it; Unknown where nothing tells).
+// The game's collision type bits. A shape, phantom or ray has its own type bit(s) in m_collisionType (SetCollisionType,
+// SetAllShapesCollisionType) and the types it collides with in m_collisionFlags (SetCollisionFlags,
+// WeaponObjectCollision::InitCollision); a ray cast takes the types it hits. Guessed: the names (after what sets the
+// bit, World after the ground rays that all hit it; Unknown where nothing tells).
 enum CollisionTypes
 {
 	CollisionTypes_World = 0x2,             // what every ground ray hits; Ball::OnAddResult ignores it
 	CollisionTypes_Unknown4 = 0x4,
 	CollisionTypes_Racer = 0x10,            // a racer's car setup; the chain ball and the Billy Hatchet ball
-	CollisionTypes_Unknown20 = 0x20,
-	CollisionTypes_Unknown40 = 0x40,
+	CollisionTypes_Boat = 0x20,             // no setter; every ray that hits a racer tests it
+	CollisionTypes_Plane = 0x40,            // the same
 	CollisionTypes_Weapon = 0x80,           // a weapon object's phantom (WeaponObjectCollision)
 	CollisionTypes_Pickup = 0x100,          // a weapon pod's phantom
 	CollisionTypes_Unknown200 = 0x200,

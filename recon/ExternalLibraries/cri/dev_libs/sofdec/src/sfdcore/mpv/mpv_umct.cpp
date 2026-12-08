@@ -1,6 +1,4 @@
 // CRI MPV: motion compensation and output of the MPEG-1 decoder's macroblocks (umct).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 
@@ -124,7 +122,7 @@ void mpvumct_PpicSkipMb(const int* position, const MpvPicture* target, const Mpv
 
 extern "C"
 {
-	// a block's position in the picture from its macroblock (+0xC column, +0xE row)
+	// a block's position in the picture from its macroblock's row and column
 	void mpvlib_GetBlockPosition(const MpvDecoder* handle, int* position, const MpvPicture* block)
 	{
 		const int row = handle->m_row;
@@ -133,7 +131,7 @@ extern "C"
 		position[1] = static_cast<int>(block->m_lumaStride) * row * 2 + column * 2;
 	}
 
-	// back some macroblocks (the handle in EAX), wrapping to earlier rows
+	// back some macroblocks, wrapping to earlier rows
 	void mpvlib_RewindMacroblocks(MpvDecoder* handle, int count)
 	{
 		handle->m_address += 1 - count;
@@ -145,7 +143,7 @@ extern "C"
 		}
 	}
 
-	// the next macroblock (the handle in EAX), wrapping to the next row
+	// the next macroblock, wrapping to the next row
 	void mpvlib_NextMacroblock(MpvDecoder* handle)
 	{
 		handle->m_column += 1;
@@ -181,7 +179,7 @@ namespace
 {
 	typedef void (*MpvMcPredictor)(MpvMcBlock* block);
 
-	const MpvMcPredictor kPredictors[4] =   // 0x00A5EB64
+	const MpvMcPredictor kPredictors[4] =  // 0x00A5EB64
 	{
 		mpvumct08_OneRef1p,
 		mpvumct08_OneRefH2,
@@ -191,9 +189,6 @@ namespace
 
 	const int kBlockBytes = 0x40;
 
-	// kept: the original addresses the output set through a pointer of its own (lea edi, [dec + 0x13A0], the
-	// second destination read back through it) at all three DcMb sites, the form of an inlined reference parameter
-	// (00913130 / 009131D0); 2.68 has no symbol for it, the PC build inlines it.
 	// the six blocks' destinations in the target picture at the macroblock position
 	void SetOutputDestinations(MpvOutputSet& outputs, const MpvPicture& target, const int* position)
 	{
@@ -292,8 +287,7 @@ extern "C"
 		}
 	}
 
-	// the macroblock function (+0x1574) run again from some macroblocks back up to the one the
-	// decoding had reached (+0x15D8); +0x15EC cleared (decoder function 3)
+	// the macroblock function run again from some macroblocks back up to the one the decoding had reached; the coded block pattern is cleared first
 	void mpvlib_RedoMacroblocks(MpvDecoder* handle, int count)
 	{
 		const MpvMacroblockFn function = handle->m_predictMacroblock[kMpvPredictCurrent];

@@ -1,4 +1,3 @@
-// Both only print a debug line. SlDebugPrintfNoLevel is the name the function map gives it.
 #include "SlMemory/Common/SlMemory.h"
 #include "GameState_Idle.h"
 #include "SlCore/Common/SlDebug.h"

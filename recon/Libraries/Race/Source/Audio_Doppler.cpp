@@ -1,20 +1,20 @@
 #include "DopplerCalcuator.h"
-#include "Libraries/Race/Source/Audio_Doppler.h"
+#include "Audio_Doppler.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Listener_Node.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "VehicleAudioTweaks.h"
 #include <math.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-unsigned int g_AudioDistanceMixing_Rtpc = SlAudio_Wwise::GetIDFromString("Doppler");                             // 0x00C4E7E8  DopplerCalcuator::m_uDopplerRTCP
-float g_Doppler_MinFactor = 0.05f;                                           // 0x00B977FC  0.05: smaller factors are taken as 0
+unsigned int g_AudioDistanceMixing_Rtpc = SlAudio_Wwise::GetIDFromString("Doppler");  // 0x00C4E7E8  DopplerCalcuator::m_uDopplerRTCP
+float g_Doppler_MinFactor = 0.05f;  // 0x00B977FC  0.05: smaller factors are taken as 0
 
 namespace
 {
@@ -24,7 +24,6 @@ namespace
 	const float kRtpcTolerance = 0.02f;
 }
 
-// (no address of its own: inlined everywhere)
 inline void DopplerSound::Reset()
 {
 	m_node = 0;
@@ -46,10 +45,10 @@ DopplerSound::DopplerSound(const DopplerSound& other)
 	m_lastRtpc = other.m_lastRtpc;
 }
 
-DopplerSound::DopplerSound(SePtr<SeNodeBase > node)
+DopplerSound::DopplerSound(SePtr<SeNodeBase> node)
 {
 	Reset();
-	m_node = SePtr<SeNodeBase >(node);
+	m_node = SePtr<SeNodeBase>(node);
 	m_current = 1.0f;
 	m_target = 1.0f;
 	m_lastRtpc = 0.0f;
@@ -69,7 +68,7 @@ void DopplerCalcuator::SetFrameSkip(int frames)
 void DopplerCalcuator::GetListenerPos(SlSimdMath::SlVector4* position)
 {
 	SeAudio_Wwise_Listener_InstanceNode* const listener = m_listener.Get();
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing && listener != 0)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing && listener != 0)
 	{
 		const unsigned int index = listener->GetListenerIndex();
 		for (int car = 0; car < kMaxCars; ++car)
@@ -182,7 +181,7 @@ void DopplerCalcuator::Update()
 		}
 		else
 		{
-			if (sound.m_current != sound.m_target)     // one step towards the target: the rising rate when it goes up
+			if (sound.m_current != sound.m_target)
 			{
 				const float rate = sound.m_target - sound.m_current > 0.0f ? m_riseRate : m_fallRate;
 				sound.m_current = sound.m_current + rate * (sound.m_target - sound.m_current);
@@ -209,13 +208,13 @@ DopplerSound::~DopplerSound()
 	Reset();
 }
 
-void DopplerCalcuator::SetListener(SePtr<SeAudio_Wwise_Listener_InstanceNode > listener)
+void DopplerCalcuator::SetListener(SePtr<SeAudio_Wwise_Listener_InstanceNode> listener)
 {
 	m_listener = listener;
 }
 
 // the sound of that node taken out (the last sound moves into its place)
-void DopplerCalcuator::Remove(SePtr<SeNodeBase > node)
+void DopplerCalcuator::Remove(SePtr<SeNodeBase> node)
 {
 	const DopplerSound removed(node);
 	const DopplerSound key(node);
@@ -241,7 +240,7 @@ void DopplerCalcuator::RemoveAll()
 }
 
 // a node's sound added (once): its RTPC reset and its distance from the listener measured
-void DopplerCalcuator::Add(SePtr<SeNodeBase > node)
+void DopplerCalcuator::Add(SePtr<SeNodeBase> node)
 {
 	DopplerSound sound(node);
 	unsigned int found = 0xFFFFFFFF;

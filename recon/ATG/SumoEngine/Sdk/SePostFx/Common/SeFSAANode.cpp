@@ -1,29 +1,22 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SePostFx/Common/SeFSAANode.h"
-
+#include "SeFSAANode.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SeApp.h"
-
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
 #include "SeFSAAParams.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include <new>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SePostFxManager.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
+#include <new>
 
 class SeMenu;
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager the
-// class' SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below. The g_<Class>_RTTI names are descriptive.
 
 SeManagerBase* SeFSAADefinitionNode::GetManager() const
 {
@@ -149,18 +142,17 @@ void SeFSAADefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*
 void SeFSAAInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";
-	attributes->AddChild("FSAA_Model", SeDataType(5, 0, 0x7FFFFFFF), &m_params.m_fSAAModel, 1, -1, -1, 0);
-	attributes->AddChild("FSAA_SharpnessId", SeDataType(5, 0, 0x7FFFFFFF), &m_params.m_fSAASharpnessId, 1, -1, -1, 0);
-	attributes->AddChild("FSAA_SharpnessScale", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fSAASharpnessScale, 1, -1, -1, 0);
+	attributes->AddChild("FSAA_Model", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_params.m_fSAAModel, 1, -1, -1, 0);
+	attributes->AddChild("FSAA_SharpnessId", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_params.m_fSAASharpnessId, 1, -1, -1, 0);
+	attributes->AddChild("FSAA_SharpnessScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fSAASharpnessScale, 1, -1, -1, 0);
 }
 
 // The node's parameters go to the render thread each frame: the task is
-// queued with SlRenderer::QueueTask, which takes the address of the member function.
+// queued with SlRenderer::AddRenderTask, which takes the address of the member function.
 // The first word of the parameters is the window drawn to: the active one.
 // The render thread's part: the window's tone mapping task takes the parameters (the FXAA
 // sharpness, the subpixel amount, the version) and FXAA is on when the node is and the application
 // allows it; the window is then forgotten.
-
 void SeFSAAInstanceNode::OnUpdateForSceneManagerTask(SlRenderContext&, void* data)
 {
 	SeFSAAParams* const params = static_cast<SeFSAAParams*>(data);
@@ -186,9 +178,9 @@ void SeFSAAInstanceNode::OnUpdateForSceneManagerTask(SlRenderContext&, void* dat
 
 // creates the instance node under the given name, or else under the definition's own name
 // ("NoName" when it has none) with its uid as the timestamp, and fills it in from the definition
-SePtr<SeInstanceNode > SeFSAADefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeFSAADefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeFSAAInstanceNode>(this, name);
@@ -199,7 +191,7 @@ SePtr<SeInstanceNode > SeFSAADefinitionNode::Instance(const char* name, SeInstan
 		instance = SeCreateNode<SeFSAAInstanceNode>(this, ownName, m_uid);
 	}
 	SeFSAADefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void SeFSAAInstanceNode::OnRender()

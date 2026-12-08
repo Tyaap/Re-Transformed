@@ -1,13 +1,11 @@
 #pragma once
-// Hand-written: the render command ring's block header and the call records placed after a payload
-// (SlRenderer.h's task templates write them, SlRenderer.cpp consumes them).
-// Known (SlRenderer::TaskQueueAlloc, QueueFunctionTask, AddRenderTask<T>, classCallbackCallback<T>::CallCall,
-// AllocRenderTask<T>): a block starts with four words, the data the command function is given, the command
-// function, the payload and the block size; the payload (when copied) follows the header, and a member call's
-// record follows the payload. Assumed: every name.
+// The render command ring's block header and the call records placed after a payload (SlRenderer.h's task templates
+// write them, SlRenderer.cpp consumes them): a block starts with the data the command function is given, the command
+// function, the payload and the block size; a copied payload follows the header, and a member call's record the payload.
+// Guessed: every name.
 
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "SlRender/Common/classCallbackCallback.h"
+#include "SlCore/Common/SlMutex.h"
+#include "classCallbackCallback.h"
 #include <new>
 
 class SlRenderer;
@@ -27,10 +25,10 @@ union SlRenderCommandFn
 
 struct SlRenderCommand
 {
-	void* m_pData;                  // +0x0 the third argument of the command function
+	void* m_pData; // +0x0 the third argument of the command function
 	SlRenderCommandFn m_function; // +0x4
-	void* m_pPayload;               // +0x8
-	unsigned int m_size;            // +0xC the block size (header included)
+	void* m_pPayload; // +0x8
+	unsigned int m_size; // +0xC the block size (header included)
 };
 
 // the payload area that follows a block's header
@@ -56,7 +54,7 @@ struct ISlRenderCallback
 // a member task whose payload is built in place (default-constructed in the block; the lock is held until
 // RenderCommand_Submit). Guessed name.
 template <class T, class Payload>
-Payload* SeQueueMemberRenderCommand(T* object, typename ::classCallbackCallback<T>::M member)
+Payload* SeQueueMemberRenderCommand(T* object, typename classCallbackCallback<T>::M member)
 {
 	Payload* const payload = static_cast<Payload*>(SlRenderer::AllocRenderTask(object, member, sizeof(Payload)));
 	new (payload) Payload();

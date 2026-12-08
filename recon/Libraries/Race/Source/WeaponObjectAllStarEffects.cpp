@@ -2,8 +2,8 @@
 #include "WeaponSetupManager.h"
 #include "WeaponSetup_AllStar.h"
 #include "WeaponFx_functions.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/GenericWeaponEffect.h"
 #include "WeaponObjectAllStarEffects.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
@@ -11,7 +11,7 @@
 #include "WeaponManager.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 #include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
 
 namespace WeaponFx { class FxDefinitionGroup; }
@@ -44,7 +44,7 @@ void WeaponObjectAllStarEffects::Destroy()
 }
 
 // this object file's copy of the WeaponFx main effect context
-unsigned int g_WeaponObjectAllStarEffects_FxContext = 0x217BE71Au;                 // 0x00B91D04
+unsigned int g_WeaponObjectAllStarEffects_FxContext = 0x217BE71Au;  // 0x00B91D04
 
 // The two effects made, no racer and no distance yet.
 WeaponObjectAllStarEffects::WeaponObjectAllStarEffects()

@@ -1,6 +1,6 @@
 
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Boat/BoatSetup.h"
 #include "Libraries/Race/Source/GameDatabase.h"
@@ -10,41 +10,39 @@
 #include "VehicleAudioBoat.h"
 #include "Libraries/Race/Source/VehicleAudioInfo.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlCore/Common/SlStringT.h"
-#include <math.h>
-
 #include "Libraries/Race/Source/World.h"
 #include "GameAudioManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "Libraries/Race/Source/AudioGameSyncs.h"
 #include "SlPhysics/Common/Boat/SlBoatInAir.h"
-
 #include "RacerCollisionListener.h"
 #include "RacerCollisionResponseBoat.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-
 #include "RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
-// The boat's engine sound: ResetVars clears its state (the splash flag starts set); the collision thresholds are soft
+// The boat's engine sound: ResetVars clears its state; the collision thresholds are soft
 // and hard; the speed ratio is the boat body's speed (the racer's model 2 body, its linear velocity) over the top speed,
 // at most 1.
 // Field names guessed.
 
-float g_VehicleAudioBoat_SlipRpm = 1500.0f;      // 0x00BA5F04
-float g_VehicleAudioBoat_SpeedParam = 100.0f;    // 0x00BA5F08
-float g_VehicleAudioBoat_TopSpeed = 40.0f;                            // 0x00BA5F0C
-int g_VehicleAudioBoat_SplashSamples = 4;                                // 0x00BA5F14
-float g_VehicleAudioBoat_SplashHard = 0.75f;                                 // 0x00BA5F18
-float g_VehicleAudioBoat_SplashMedium = 0.5f;                               // 0x00BA5F1C
-float g_VehicleAudioBoat_SplashSoft = 0.2f;                                 // 0x00BA5F20
-float g_VehicleAudioBoat_FullDepth = 0.85f;      // 0x00BA5F24
-float g_VehicleAudioBoat_SoftCollision = 3.2f;                        // 0x00BA5F2C
-float g_VehicleAudioBoat_HardCollision = 8.9f;                              // 0x00BA5F30
+float g_VehicleAudioBoat_SlipRpm = 1500.0f;  // 0x00BA5F04
+float g_VehicleAudioBoat_SpeedParam = 100.0f;  // 0x00BA5F08
+float g_VehicleAudioBoat_TopSpeed = 40.0f;  // 0x00BA5F0C
+int g_VehicleAudioBoat_SplashSamples = 4;  // 0x00BA5F14
+float g_VehicleAudioBoat_SplashHard = 0.75f;  // 0x00BA5F18
+float g_VehicleAudioBoat_SplashMedium = 0.5f;  // 0x00BA5F1C
+float g_VehicleAudioBoat_SplashSoft = 0.2f;  // 0x00BA5F20
+float g_VehicleAudioBoat_FullDepth = 0.85f;  // 0x00BA5F24
+float g_VehicleAudioBoat_SoftCollision = 3.2f;  // 0x00BA5F2C
+float g_VehicleAudioBoat_HardCollision = 8.9f;  // 0x00BA5F30
 
 // The boat's contact with the water, in boat mode. Going under (submerged 98%) or back up plays the 2D underwater
 // low-pass on/off sound (not with split-screen audio, nor while the racer's control is 7 or 9). Landing on the water
@@ -55,15 +53,15 @@ float g_VehicleAudioBoat_HardCollision = 8.9f;                              // 0
 // speed ratio (the full speed parameter under water) go to parameters 4 and 6. Coming out of a jump (in-air state 3)
 // sets the jump strength switch by the speed ratio and the jump surface's material, then plays event 0x16.
 
-SlStringT<char> g_SetLPFUnderwaterOnName("Set_LPF_Underwater_On");                          // 0x00C5383C
-SlStringT<char> g_SetLPFUnderwaterOffName("Set_LPF_Underwater_Off");                         // 0x00C5385C
+SlStringT<char> g_SetLPFUnderwaterOnName("Set_LPF_Underwater_On");  // 0x00C5383C
+SlStringT<char> g_SetLPFUnderwaterOffName("Set_LPF_Underwater_Off");  // 0x00C5385C
 // three character names (not read by this file; the name is a guess)
 unsigned int g_CharacterHashes[3] =
 {
 	Hash("amy"),
 	Hash("bdjoe"),
 	Hash("knuckles")
-};    // 0x00C5387C
+};  // 0x00C5387C
 
 namespace
 {
@@ -72,17 +70,17 @@ namespace
 	// Guessed: the names.
 	enum
 	{
-		kEvent_DriftStart = 0x10,
-		kEvent_DriftEnd = 0x11,
-		kEvent_Land = 0x12,
-		kEvent_TakeOff = 0x13,
-		kEvent_JumpLand = 0x16,
-		kEvent_Splash = 0x18
+		kEvent_DriftStart = 16,
+		kEvent_DriftEnd = 17,
+		kEvent_Land = 18,
+		kEvent_TakeOff = 19,
+		kEvent_JumpLand = 22,
+		kEvent_Splash = 24
 	};
 }
 
-// The boat audio's tuning (VehicleAudioBoat_Tweaks): twelve words, the third the top speed, the fifth a count, the last two the soft and hard collision thresholds.
-
+// The boat audio's tuning (VehicleAudioBoat_Tweaks): twelve words, the third the top speed, the fifth a count, the last two
+// the soft and hard collision thresholds.
 VehicleAudioBoat_Tweaks::VehicleAudioBoat_Tweaks()
 {
 	m_accountForSlip = 1500.0f;
@@ -133,7 +131,7 @@ float VehicleAudioBoat::GetCollisionThreshold(CollisionThresholds threshold)
 
 float VehicleAudioBoat::GetSpeedRatio()
 {
-	const SlBody* const body = m_pRacer->m_models[::eVehicleType_Boat].m_pBody;
+	const SlBody* const body = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
 	float speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(body->m_velocity.m_linear))).X();
 	if (!(speed < g_VehicleAudioBoat_TopSpeed))
 	{
@@ -144,19 +142,19 @@ float VehicleAudioBoat::GetSpeedRatio()
 
 void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 {
-	if (m_pRacer->m_driveMode != ::eDriveMode_Boat)
+	if (m_pRacer->m_driveMode != eDriveMode_Boat)
 	{
 		return;
 	}
 	SeAudio_Wwise_ParamControl_InstanceNode* const instance =
-		static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[1].Get())->GetInstanceFromData(0);
+		static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[1].Get())->GetInstanceFromData(0);
 	if (instance == 0)
 	{
 		return;
 	}
 
 	Racer* const racer = m_pRacer;
-	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody);
+	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody);
 	const bool onWater = boat->m_pInAir->m_airborneTime == 0.0f;
 	GameAudioManager* const audio = RaceHandler::m_pWorld->m_pAudioManager;
 	if (audio->m_splitScreenAudio == 0 && racer->m_control != EControlType_AI && racer->m_control != EControlType_RemoteAI)
@@ -185,7 +183,7 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 	}
 
 	float level = 0.0f;
-	const BoatPhysics* const hull = static_cast<const BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+	const BoatPhysics* const hull = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 	if (hull != 0)
 	{
 		const BoatBuoyancyTestCorners* const rearLeft = &hull->m_pBuoyancy->m_corners[2];
@@ -228,17 +226,17 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 			if (average > g_VehicleAudioBoat_SplashHard)
 			{
 				instance->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_WaterImpacts), AudioGameSyncs::GetGameSync(AudioSwitch_BigSplash));
-				m_pRacer->PostRumbleEvent(::kPlay_Rumble_Short_Lrg, 0);
+				m_pRacer->PostRumbleEvent(kPlay_Rumble_Short_Lrg, 0);
 			}
 			else if (average > g_VehicleAudioBoat_SplashMedium)
 			{
 				instance->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_WaterImpacts), AudioGameSyncs::GetGameSync(AudioSwitch_MediumSplash));
-				m_pRacer->PostRumbleEvent(::kPlay_Rumble_Short_Med, 0);
+				m_pRacer->PostRumbleEvent(kPlay_Rumble_Short_Med, 0);
 			}
 			else if (m_splashLevel > g_VehicleAudioBoat_SplashSoft)
 			{
 				instance->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_WaterImpacts), AudioGameSyncs::GetGameSync(AudioSwitch_SmallSplash));
-				m_pRacer->PostRumbleEvent(::kPlay_Rumble_Short_Sml, 0);
+				m_pRacer->PostRumbleEvent(kPlay_Rumble_Short_Sml, 0);
 			}
 		}
 		m_splashCount = 0;
@@ -260,7 +258,7 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 	}
 
 	float ratio = GetSpeedRatio();
-	const SlBody* const body = m_pRacer->m_models[::eVehicleType_Boat].m_pBody;
+	const SlBody* const body = m_pRacer->m_models[eVehicleType_Boat].m_pBody;
 	float speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(SlSimdMath::SlVec(body->m_velocity.m_linear))).X();
 	if (!(speed < g_VehicleAudioBoat_TopSpeed))
 	{
@@ -280,20 +278,20 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 	SetParam(instance, VehicleAudioParams_SurfaceContactVol);
 	m_wasOnWater = onWater;
 
-	if (m_wakeState == 0 && static_cast<const BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pInAir->m_state == BoatInAir::kState_Collision)
+	if (m_wakeState == 0 && static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pInAir->m_state == BoatInAir::kState_Collision)
 	{
 		int strength;
 		if (ratio <= 0.35f)
 		{
-			strength = 0xF;
+			strength = 15;
 		}
 		else if (ratio <= 0.65)
 		{
-			strength = 0xE;
+			strength = 14;
 		}
 		else
 		{
-			strength = 0xD;
+			strength = 13;
 		}
 		instance->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Force), AudioGameSyncs::GetGameSync(strength));
 		RacerCollisionListener* const listener = GetCollisionListener();
@@ -305,14 +303,14 @@ void VehicleAudioBoat::UpdateSurfaceContact(float dt)
 		}
 		instance->PlayEvent(kEvent_JumpLand, 1);
 	}
-	m_wakeState = static_cast<const BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pInAir->m_state == BoatInAir::kState_Collision;
+	m_wakeState = static_cast<const BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pInAir->m_state == BoatInAir::kState_Collision;
 }
 
 void VehicleAudioBoat::UpdateSuspension(float)
 {
 }
 
-VehicleAudioBoat::VehicleAudioBoat(Racer* racer, ::eVehicleTypes type) : ::VehicleAudioBase(racer, type), m_engineSim(0)
+VehicleAudioBoat::VehicleAudioBoat(Racer* racer, eVehicleTypes type) : VehicleAudioBase(racer, type), m_engineSim(0)
 {
 	const RacerInfo* const vehicle = racer->m_pRacerInfo;
 	if (vehicle != 0)
@@ -349,17 +347,18 @@ VehicleAudioBoat::VehicleAudioBoat(Racer* racer, ::eVehicleTypes type) : ::Vehic
 void VehicleAudioBoat::UpdateEngine(float dt)
 {
 	Racer* const racer = m_pRacer;
-	if (racer->m_driveMode != ::eDriveMode_Boat)
+	if (racer->m_driveMode != eDriveMode_Boat)
 	{
 		return;
 	}
-	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(racer->m_models[::eVehicleType_Boat].m_pBody);
+	const BoatPhysics* const boat = static_cast<const BoatPhysics*>(racer->m_models[eVehicleType_Boat].m_pBody);
 	const BoatOutboardMotor* const motor = boat->m_pMotor;
-	const float engineRpm = motor->m_engineSpeed * 9.549296f;
+	const float engineRpm = motor->m_engineSpeed * kRadPerSecToRpm;
 	const float motorRpm = engineRpm - motor->m_propSlip * g_VehicleAudioBoat_SlipRpm;
 
 	const BoatBuoyancy* const buoyancy = boat->m_pBuoyancy;
-	float depth = (buoyancy->m_corners[0].GetBottomDepth() + buoyancy->m_corners[1].GetBottomDepth() + buoyancy->m_corners[2].GetBottomDepth() + buoyancy->m_corners[3].GetBottomDepth()) * 0.25f;
+	float depth = (buoyancy->m_corners[0].GetBottomDepth() + buoyancy->m_corners[1].GetBottomDepth() +
+		buoyancy->m_corners[2].GetBottomDepth() + buoyancy->m_corners[3].GetBottomDepth()) * 0.25f;
 	if (depth < 0.0f)
 	{
 		depth = 0.0f;

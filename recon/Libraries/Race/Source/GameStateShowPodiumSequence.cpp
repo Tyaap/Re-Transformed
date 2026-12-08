@@ -1,10 +1,3 @@
-// The class has no constructor of its own: StateBase::Create (case 0xD) allocates 0x24 bytes and stores the
-// vtable and zeroes the members.
-// Note: OnEnter leaves the state at PodiumSequenceState_Leave (scene created) or PodiumSequenceState_LeaveNoScene, so the button-bar
-// states 0..2 of OnUpdate are not reached from the code of this class alone.
-// Identifiers that are not from the matched symbols are descriptive guesses: m_state, m_focus, the
-// kState_* / kStateID_* names, the k* constants, s_podiumSceneHelper, the g_* globals and all locals.
-// m_timer is a StateTimer; its duration is only ever set to 6.0f here; its meaning is not known.
 
 #include "GameState_ShowPodiumSequence.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -12,10 +5,10 @@
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SceneHelper.h"
+#include "VehicleAudioTweaks.h"
 
-CSceneHelper s_podiumSceneHelper;                              // 0x00C4F358  only used by this file
+CSceneHelper s_podiumSceneHelper;  // 0x00C4F358  only used by this file
 
 namespace
 {
@@ -26,9 +19,7 @@ void GameState_ShowPodiumSequence::OnEnter()
 {
 	CaptureFocus(m_focus);
 
-	m_timer.m_fLimit = kDisplayTime;
-	m_timer.m_fDuration = kDisplayTime;
-	m_timer.m_fElapsed = 0.0f;
+	m_timer.Start(kDisplayTime);
 	m_state = PodiumSequenceState_LeaveNoScene;
 
 	if (s_podiumSceneHelper.CreateScene("POST_RACE_STRINGS", true, 0))

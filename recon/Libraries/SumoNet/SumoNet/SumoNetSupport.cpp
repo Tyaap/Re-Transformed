@@ -1,9 +1,9 @@
 // Small helpers, written here as free functions with the object as an argument. The match setup state
 // flags its ten players (bit 0 present) and their human pads (a short each).
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
+#include "SumoNetSupport.h"
 #include "SumoNetBoardsRankings.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "BitPacker.h"
 #include "NetCallback.h"
 #include "NetId.h"
@@ -17,9 +17,6 @@
 #include "NetMatchState.h"
 #include "NetSteamServer.h"
 #include "SumoNetTime.h"
-#include <windows.h>
-#include <new>
-#include <string.h>
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "SumoNetCoalescePacket.h"
 #include "SumoNetVoicePeer.h"
@@ -32,7 +29,6 @@
 #include "NetPartyPeer.h"
 #include "NetTestBedCounters.h"
 #include "Libraries/Race/Source/SumoNetMatchSearch.h"
-#include <stdio.h>
 #include "NetQuickMatch.h"
 #include "SumoNetMatchId.h"
 #include "NetMatchesBlocked.h"
@@ -40,17 +36,22 @@
 #include "SumoNetPacketManagerClasses.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetMatchPeer.h"
+#include "SumoNetMatchPeer.h"
 #include "Game/PcDx9/RaceApp_Platform.h"
+#include <windows.h>
+#include <new>
+#include <string.h>
+#include <stdio.h>
 
 class CSteamID;
 struct LobbyDataUpdate_t;
 struct LobbyMatchList_t;
 namespace SumoNet { class NetPlay; }
 
-NetBoardsRankingsData g_SumoNet_RankingsData;                                       // 0x00EC0778
+NetBoardsRankingsData g_SumoNet_RankingsData;  // 0x00EC0778
+SumoPlatform* g_SumoPlatform_Instance;  // 0x00E9A968
 
-// a net error (the match in ESI, the message in EAX): state 5, and error 4 for a presence that was joining (7)
+// a net error: state 5, and error 4 for a presence that was refused (7)
 void SumoNetMatch_OnNetError(SumoNet::NetMatch* match, const char* message)
 {
 	RaceNetDebugPrintf("NetError: (%s)\n", message);
@@ -72,8 +73,8 @@ namespace SumoNet
 		}
 	}
 
-// a peer's data packet read; its voice set up again when it is new (status 1) or its player
-// count changed
+	// a peer's data packet read; its voice set up again when it is new (status 1) or its player
+	// count changed
 	void NetMatch::PeerDataCB(int, SumoNet::NetInPacket& packet, void* peerData, void*)
 	{
 		SumoNet::NetMatchPeer* const peer = static_cast<SumoNet::NetMatchPeer*>(peerData);
@@ -85,7 +86,7 @@ namespace SumoNet
 		}
 	}
 
-// my peer's data changed: sent to every peer on channel 1
+	// my peer's data changed: sent to every peer on channel 1
 	void NetMatch::LocalPeerDataChangedCB(const SumoNet::NetOutPacket& packet, void* match)
 	{
 		static_cast<SumoNet::NetMatch*>(match)->m_packetManager.BroadcastReliable(packet, 1, SumoNet::NetReliable::PriorityType_Default, 0, 0);
@@ -106,7 +107,7 @@ namespace SumoNet
 	}
 }
 
-// the same flags: bit 0 and the rest
+// equal when the initialised flags agree and the player ids are equal
 bool SumoNet::NetCharacter::operator==(const SumoNet::NetCharacter& other) const
 {
 	if (m_initialised == other.m_initialised)
@@ -116,7 +117,7 @@ bool SumoNet::NetCharacter::operator==(const SumoNet::NetCharacter& other) const
 	return false;
 }
 
-// the four local players (their characters reset) and no locals
+// no locals to start with
 namespace SumoNet
 {
 	NetLocals::NetLocals()
@@ -139,7 +140,7 @@ namespace SumoNet
 		return m_iVote - 1;
 	}
 
-// the players (ten, one local each) with a character
+	// the players (ten, one local each) with a character
 	int NetMatchSetupState::GetTotalPlayerNumber() const
 	{
 		int count = 0;
@@ -183,8 +184,14 @@ namespace SumoNet
 	}
 }
 
-char g_SumoNet_Base64Alphabet[64] = { 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 43, 47 }; // 0x00BC0618
-signed char g_SumoNet_Base64Values[0x100] = {
+char g_SumoNet_Base64Alphabet[64] =
+{
+	65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80,
+	81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 97, 98, 99, 100, 101, 102,
+	103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118,
+	119, 120, 121, 122, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 43, 47,
+}; // 0x00BC0618
+signed char g_SumoNet_Base64Values[256] = {
 	-1, -1, -1, -1, -1, -1, -1, -1,
 	-1, -1, -1, -1, -1, -1, -1, -1,
 	-1, -1, -1, -1, -1, -1, -1, -1,
@@ -217,11 +224,10 @@ signed char g_SumoNet_Base64Values[0x100] = {
 	-1, -1, -1, -1, -1, -1, -1, -1,
 	-1, -1, -1, -1, -1, -1, -1, -1,
 	-1, -1, -1, -1, -1, -1, -1, -1
-};                     // 0x00BC0658
-SumoPlatform* g_SumoPlatform_Instance;                                      // 0x00E9A968
+};  // 0x00BC0658
 
-// a voice peer (in EDI): a free channel when one of PEER's part user flags and one of the users'
-// own flags for PEER are both clear
+// a voice peer: a free channel when one of PEER's part user flags and one of the users' own flags for PEER are both
+// clear
 bool SumoNetVoice_HasFreeChannel(const SumoNet::NetVoicePeer* voice, int peer)
 {
 	const int count = voice->m_numUsers;
@@ -273,8 +279,7 @@ namespace SumoNet
 	}
 }
 
-// a received packet (SIZE bytes in EAX; this in ESI): the 16-bit length of the game data, the game data, then
-// the voice data
+// a received packet: the 16-bit length of the game data, the game data, then the voice data
 SumoNet::NetInCoalescePacket::NetInCoalescePacket(const unsigned char* data, int size) : SumoNet::NetInPacket(data, size, true)
 {
 	const int header = Read(16);
@@ -285,8 +290,8 @@ SumoNet::NetInCoalescePacket::NetInCoalescePacket(const unsigned char* data, int
 	m_voice.Init(data + 2 + header, voice, true);
 }
 
-// the next sub-packet (this in ESI): a 6 bit type, a 2 bit size class, the length in that class's bits
-// (plus the class's minimum), then the data, which the sub-packet covers
+// the next sub-packet: a 6 bit type, a 2 bit size class, the length in that class's bits (plus the class's minimum),
+// then the data, which the sub-packet covers
 bool SumoNet::NetInCoalescePacket::RemovePacket(int& type, SumoNet::NetInPacket& packet)
 {
 	if (GetBitsLeft() >= 8)
@@ -316,7 +321,7 @@ void SumoNet_UpdatePlatformOnline(SumoNet::NetManager* manager)
 	manager->m_platformOnline = g_SumoPlatform_Instance->m_pPlatform->m_online == 1;
 }
 
-// the data (LENGTH bytes in EAX) as base64 text, in memory from MemAlloc
+// the data as base64 text, in memory from MemAlloc
 char* SumoNet_Base64Encode(const unsigned char* data, unsigned int length)
 {
 	const int textLength = ((length + 2) / 3) * 4;
@@ -441,7 +446,7 @@ namespace SumoNet
 		return changed;
 	}
 
-// the reset event was handled (the linker folded the SlResPtr<T> default constructors, a null first word, into this)
+	// the reset event was handled
 	void NetEvents::ClearResetEvent()
 	{
 		m_resetEvent = 0;
@@ -472,8 +477,8 @@ namespace SumoNet
 		m_searchState = 0;
 	}
 
-// the lobby browser's progress: lobbies are read as they arrive, then the found matches' quality of
-// service follows their lobbies' data. State 4 is the end, a browser failure goes there at once.
+	// the lobby browser's progress: lobbies are read as they arrive, then the found matches' quality of
+	// service follows their lobbies' data. State 4 is the end, a browser failure goes there at once.
 	void NetMatchSearch::Update()
 	{
 		if (m_lobbyBrowser.m_state == SumoNet::NetSteamLobbyBrowser::State_Failed)
@@ -551,13 +556,13 @@ namespace SumoNet
 		}
 	}
 
-// a search state of 1 (searching)
+	// searching: past the idle state and before the lobbies are read
 	bool NetMatchSearch::IsSearching() const
 	{
 		return m_state > State_Idle && m_state < State_Reading;
 	}
 
-// (the quick match in ESI) its search reset and the match it was in left
+	//  resets the search and the match it was in (unless idle or done)
 	void NetQuickMatch::Reset()
 	{
 		m_search.Reset();
@@ -569,7 +574,7 @@ namespace SumoNet
 		m_state = StateType_Idle;
 	}
 
-// (the quick match in ESI) hosting ends when the match does (failed) or runs (done)
+	//  hosting ends when the match does (failed) or runs (done)
 	void NetQuickMatch::UpdateHosting()
 	{
 		if (m_pMatch->m_state == SumoNet::NetMatch::StateType_Idle)
@@ -591,7 +596,7 @@ namespace SumoNet
 		}
 	}
 
-// a lobby's data freed
+	// a lobby's data freed
 	inline void NetSteamLobbyBrowser::Lobby::FreeData()
 	{
 		if (m_pData != 0)
@@ -602,7 +607,7 @@ namespace SumoNet
 		}
 	}
 
-// (the browser in EDI) every listed lobby freed, the list itself kept
+	//  every listed lobby freed, the list itself kept
 	void NetSteamLobbyBrowser::FreeLobbies()
 	{
 		for (unsigned int i = 0; i < m_lobbies.size(); ++i)
@@ -612,20 +617,20 @@ namespace SumoNet
 		}
 	}
 
-// (the browser in ESI) no list yet; lobby data updates arrive at OnLobbyDataUpdate
+	//  no list yet; lobby data updates arrive at OnLobbyDataUpdate
 	NetSteamLobbyBrowser::NetSteamLobbyBrowser()
 		: m_dataUpdateCallback(this, &NetSteamLobbyBrowser::OnLobbyDataUpdate)
 	{
 		m_state = 0;
 	}
 
-// the listed lobbies freed (the Steam callbacks unregister themselves)
+	// the listed lobbies freed (the Steam callbacks unregister themselves)
 	NetSteamLobbyBrowser::~NetSteamLobbyBrowser()
 	{
 		FreeLobbies();
 	}
 
-// the lobbies of the match mode; the result arrives at OnLobbyMatchList (this in EAX)
+	// the lobbies of the match mode; the result arrives at OnLobbyMatchList
 	void NetSteamLobbyBrowser::RequestLobbies(const NetMatchOptionsState& options)
 	{
 		if (m_state == State_Requesting)
@@ -647,7 +652,7 @@ namespace SumoNet
 		m_matchListResult.Set(SteamMatchmaking()->RequestLobbyList(), this, &NetSteamLobbyBrowser::OnLobbyMatchList);
 	}
 
-// the one lobby of the match id, anywhere in the world (this in EAX)
+	// the one lobby of the match id, anywhere in the world
 	void NetSteamLobbyBrowser::RequestLobby(const NetMatchId& id)
 	{
 		if (m_state == State_Requesting)
@@ -660,14 +665,14 @@ namespace SumoNet
 		{
 			SteamMatchmaking()->AddRequestLobbyListStringFilter("internal", g_RaceApp_InternalId, k_ELobbyComparisonEqual);
 		}
-		char text[0x100];
+		char text[256];
 		_snprintf(text, sizeof(text), "%llu", id.m_lobbyId);
 		SteamMatchmaking()->AddRequestLobbyListStringFilter("lobbyid", text, k_ELobbyComparisonEqual);
 		SteamMatchmaking()->AddRequestLobbyListDistanceFilter(k_ELobbyDistanceFilterWorldwide);
 		m_matchListResult.Set(SteamMatchmaking()->RequestLobbyList(), this, &NetSteamLobbyBrowser::OnLobbyMatchList);
 	}
 
-// every lobby of the answer is listed; one without its data yet gets it at OnLobbyDataUpdate
+	// every lobby of the answer is listed; one without its data yet gets it at OnLobbyDataUpdate
 	void NetSteamLobbyBrowser::OnLobbyMatchList(LobbyMatchList_t* list, bool ioFailure)
 	{
 		m_lobbies.clear();
@@ -701,7 +706,7 @@ namespace SumoNet
 		m_state = State_Done;
 	}
 
-// a listed lobby's name and data have arrived
+	// a listed lobby's name and data have arrived
 	void NetSteamLobbyBrowser::OnLobbyDataUpdate(LobbyDataUpdate_t* update)
 	{
 		const unsigned int count = static_cast<unsigned int>(m_lobbies.size());
@@ -784,8 +789,7 @@ namespace SumoNet
 		m_socket1.Clear();
 	}
 
-// the quick match: a search, then the first match found is joined, else one is hosted (locals in
-// EAX, filters in EDX, this and the options on the stack)
+	// the quick match: a search, then the first match found is joined, else one is hosted
 	void NetQuickMatch::Init(const SumoNet::NetMatchFilters& filters, const SumoNet::NetMatchOptionsState& options,
 		const SumoNet::NetLocals& locals)
 	{
@@ -802,7 +806,6 @@ namespace SumoNet
 		m_state = StateType_Failed;
 	}
 
-// (the quick match in ESI)
 	void NetQuickMatch::UpdateSearching()
 	{
 		const int state = m_search.m_state;
@@ -833,7 +836,7 @@ namespace SumoNet
 		}
 	}
 
-// (the quick match in ESI) a join that failed turns into hosting
+	//  a join that failed turns into hosting
 	void NetQuickMatch::UpdateJoining()
 	{
 		if (m_pMatch->m_state == SumoNet::NetMatch::StateType_Idle)
@@ -878,8 +881,7 @@ int NetBoardsRankings_FindOldestRecord(const NetBoardsRankingsData* rankings)
 	return oldest;
 }
 
-// the rankings' record (the rankings in EDI) for a board (table and column) and user, its index
-// left in INDEX
+// the rankings' record for a board (table and column) and user, its index left in INDEX
 bool NetBoardsRankings_FindRecord(int* index, int table, int column, const NetBoardsUserId* user, const NetBoardsRankingsData* rankings)
 {
 	const int count = rankings->m_count;
@@ -895,7 +897,7 @@ bool NetBoardsRankings_FindRecord(int* index, int table, int column, const NetBo
 	return false;
 }
 
-// the id on the blocked list (the list in ESI, the id in EDI)
+// the id on the blocked list
 namespace SumoNet
 {
 	bool NetMatchesBlocked::IsBlocked(const SumoNet::NetMatchId& id) const
@@ -910,7 +912,7 @@ namespace SumoNet
 		return false;
 	}
 
-// the play the manager reports to
+	// the play the manager reports to
 	void NetManager::RegisterPlay(SumoNet::NetPlay* play)
 	{
 		m_pPlay = play;
@@ -934,7 +936,7 @@ void NetBoardsRankings_StoreRecord(NetBoardsRankingsData* rankings, int table, i
 	}
 	const unsigned int count = rankings->m_count;
 	int slot;
-	if (count == 0x20)
+	if (count == 32)
 	{
 		slot = NetBoardsRankings_FindOldestRecord(rankings);
 	}
@@ -988,7 +990,7 @@ namespace SumoNet
 			{
 				User& entry = m_users[user];
 				const unsigned short used = entry.m_numBytes;
-				if (used + size > 0x3FF)
+				if (used + size > 1023)
 				{
 					packet.DiscardBits(size * 8);
 					RaceNetDebugPrintf("NetVoicePeer::ReadVoice - warning no space for voice\n");
@@ -1044,13 +1046,13 @@ namespace SumoNet
 		}
 	}
 
-// 0x00484480 folded into SumoNet::NetMatch::IsInitialised on PC (identical code)
+// 0x00484480
 	bool NetEvents::IsResetEvent() const
 	{
 		return m_resetEvent != 0;
 	}
 
-// 0x00747D30 folded into cTouchAreaList::GetNumAreas on PC (identical code)
+// 0x00747D30
 	int NetEvents::GetResetEvent() const
 	{
 		return m_resetEvent;

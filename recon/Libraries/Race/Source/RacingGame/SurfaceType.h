@@ -1,9 +1,7 @@
 #pragma once
 // The surface types a wheel or ray finds under it (SlCarWheel::m_surfaceType, Racer::GetSurfaceType; the collision
-// material's second word). Hand-written. Known: the values and the Wwise switch each one sounds as
-// (VehicleAudioBase::GetAudioMaterialSwitch); the skid mark and tyre smoke tests agree (grass 1 / 2, snow 15,
-// mud and dirt 3 / 10 / 11, the hard surfaces 5 / 6 / 8). Guessed: the type name and the enumerator names (after
-// those switches; 0 has none and sounds as metal, 17 sounds as deep grass too). The fields stay unsigned int.
+// material's second word). Hand-written. Guessed: the type name and the enumerator names (after those switches; 0 has
+// none and sounds as metal, 17 sounds as deep grass too). The fields stay unsigned int.
 enum SurfaceType
 {
 	SurfaceType_Default = 0,

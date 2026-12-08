@@ -1,9 +1,8 @@
 // Forwards to the platform implementation.
 #include "Water13Renderable.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
-#include <xmmintrin.h>
 #include "ClassWaterCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
@@ -13,9 +12,9 @@
 #include "Water13SplashTypes.h"
 #include "WaterManager.h"
 #include "SlSceneManager/Common/SlSceneManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdTrig.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdTrig.h"
 #include "Water13CircularSplash.h"
 #include "Water13FillTask.h"
 #include "Water13Quad.h"
@@ -23,36 +22,35 @@
 #include "Water13TidalWave.h"
 #include "WaterSceneTaskGuard.h"
 #include "WaterSceneThread.h"
-#include <math.h>
-#include <new>
-#include "ATG/SumoEngine/Sdk/SeGI/Common/SeGiTypes.h"
+#include "SeGI/Common/SeGiTypes.h"
 #include "SeGI/Common/SeGIManager.h"
 #include "SeRender/Common/SeLight.h"
-
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlLight.h"
+#include "SlRender/Common/SlLight.h"
 #include "SlSceneManager/Common/SlSceneLight.h"
 #include "SlCore/Common/SlDebug.h"
+#include <xmmintrin.h>
+#include <math.h>
+#include <new>
 
 namespace
 {
-	const int kWaterRenderableVersion = 0xC;
+	const int kWaterRenderableVersion = 12;
 }
 
-// whether the renderable's data block is of the version this build reads (this in ESI)
+// whether the renderable's data block is of the version this build reads
 int Water13Renderable::CheckVersion() const
 {
 	if (m_version != kWaterRenderableVersion)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\Water13Renderable.cpp", 0x1E);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\Water13Renderable.cpp", 30);
 		SlDebugPrintf(SlDebugLevel_Fatal, "Incorrect water version %d should be %d.  Rebuild level or delete water from daecache.\n", m_version, kWaterRenderableVersion);
 		return 0;
 	}
 	return 1;
 }
 
-// the resource database's handlers for Water13Renderable (WaterRegistration::Create): registering
-// checks the version first; the render thread runs a task with no data of its own (the
-// external-data bit set, no address) calling the renderable member
+// the resource database's register handler for Water13Renderable: checks the version, then queues
+// OnRegister on the render thread
 unsigned int Water13Renderable::Register(void* data, unsigned int, void*, unsigned int, void*)
 {
 	Water13Renderable* const renderable = static_cast<Water13Renderable*>(data);
@@ -117,7 +115,7 @@ void Water13Renderable::AddSplash(Water13Splash* splash)
 	m_pSplash = splash;
 }
 
-// a splash that is not listed stays alive
+// removes the splash from the list and deletes it; a splash not in the list is left alone
 void Water13Renderable::RemoveSplash(Water13Splash* splash)
 {
 	Water13Splash* previous = 0;
@@ -167,7 +165,7 @@ void Water13Renderable::UpdateLighting(const SlSimdMath::SlMatrix4& world)
 		if (node != 0 && node->DerivesFrom(SeInstanceLightNode::m_SE_RTTI) != 0)
 		{
 			const SlSceneLight* const sceneLight = node->m_sceneLight.Get();
-			if (sceneLight != 0 && sceneLight->m_light.Get() != 0 && sceneLight->m_light.Get()->m_type == 1)
+			if (sceneLight != 0 && sceneLight->m_light.Get() != 0 && sceneLight->m_light.Get()->m_type == SlLightType_Ambient)
 			{
 				lights = lights + SlVec(&sceneLight->m_light.Get()->m_colour.X());
 			}

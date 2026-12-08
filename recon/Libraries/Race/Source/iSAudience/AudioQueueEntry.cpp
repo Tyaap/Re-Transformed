@@ -1,20 +1,19 @@
 
 #include "Libraries/Race/Source/AudioGameSyncs.h"
 #include "AudioQueueEntry.h"
-
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoLibraries/Sdk/SlAudio_Wwise/Common/WwiseSdk.h"  // AK_EndOfEvent
+#include "SlAudio_Wwise/Common/WwiseSdk.h"  // AK_EndOfEvent
 #include "SlCore/Common/SlStringT.h"
-#include <new>
-#include <stdio.h>
-#include <xmmintrin.h>
 #include "Libraries/Race/Source/DialogueArgs.h"
 #include "Libraries/Race/Source/RacingGame/eDriveMode.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <stdio.h>
+#include <xmmintrin.h>
 
 // The audience / announcer queue entries (see iSQueuePriTTL.cpp for the queue). An audio entry is
 // a queue entry and a Wwise callback object: its event name (an SlStringT), the game object it plays
@@ -26,10 +25,8 @@
 // sequence (the sequence's callbacks come to the entry) and keeps a debug text (printed when the
 // dialogue does not resolve); dialogue entries match by event and argument, and dying cancels the
 // callbacks. A character voice event (two words of the caller's, the line kind, the variant)
-// prefixes the argument with a dialogue switch of the game syncs: kind 0 / 1 / 2 -> 0x49 / 0x4B /
-// 0x4A; kind 3 -> 0x52 for variant 1, 0x51 for other variants, or no prefix for variant 0.
-// Not verified against the running game.
-
+// prefixes the argument with the kind's dialogue argument (car, plane or boat), or for any other kind a male voice
+// for the attract variant and a female one otherwise, or no prefix for variant 0.
 int AudioQueueEntry::Update(unsigned int elapsed)
 {
 	return iSQueueEntryPriTTL::Update(elapsed) != 0;
@@ -54,7 +51,7 @@ void AudioQueueEntry::MarkAsDead()
 void AudioQueueEntryDialogue::Trigger()
 {
 	iSQueueEntryPriTTL::Trigger();
-	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, 3, static_cast<SlAudio_WwiseCallBackObject*>(this));
+	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, 3, this);
 	m_sequence = sequence;
 	if (sequence == 0)
 	{
@@ -72,20 +69,16 @@ void AudioQueueEntryDialogue::Trigger()
 	SlAudio_Wwise::CloseDynamicSequence(m_sequence);
 }
 
-bool AudioQueueEntryDialogue::IsMatch(::iSQueueEntryPriTTL* other)
+bool AudioQueueEntryDialogue::IsMatch(iSQueueEntryPriTTL* other)
 {
 	const AudioQueueEntryDialogue* const dialogue = static_cast<const AudioQueueEntryDialogue*>(other);
-	if (other != 0 && dialogue->m_event == m_event
-		&& dialogue->m_argument == m_argument)
-	{
-		return true;
-	}
-	return false;
+	return other != 0 && dialogue->m_event == m_event
+		&& dialogue->m_argument == m_argument;
 }
 
 void AudioQueueEntryDialogue::MarkAsDead()
 {
-	SlAudio_Wwise::CancelEventCallBack(static_cast<SlAudio_WwiseCallBackObject*>(this));
+	SlAudio_Wwise::CancelEventCallBack(this);
 	m_playing = 0;
 	m_dead = 1;
 }
@@ -93,7 +86,7 @@ void AudioQueueEntryDialogue::MarkAsDead()
 void AudioCharacerVoiceEvent::Trigger()
 {
 	iSQueueEntryPriTTL::Trigger();
-	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, 3, static_cast<SlAudio_WwiseCallBackObject*>(this));
+	const unsigned int sequence = SlAudio_Wwise::OpenDynamicSequence(m_gameObject, 3, this);
 	m_sequence = sequence;
 	if (sequence == 0)
 	{
@@ -103,26 +96,26 @@ void AudioCharacerVoiceEvent::Trigger()
 	unsigned int arguments[2];
 	unsigned int* list = arguments;
 	unsigned int count = 2;
-	switch (m_kind)
+	switch (m_driveMode)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		arguments[0] = AudioGameSyncs::GetDialogueArg(DialogueArg_Car_2);
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		arguments[0] = AudioGameSyncs::GetDialogueArg(DialogueArg_Plane_2);
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		arguments[0] = AudioGameSyncs::GetDialogueArg(DialogueArg_Boat_2);
 		break;
-	case ::eDriveMode_Any:
-		if (m_variant == 0)
+	case eDriveMode_Any:
+		if (m_gender == VoiceGender_None)
 		{
 			list = &m_argument;
 			count = 1;
 		}
 		else
 		{
-			arguments[0] = AudioGameSyncs::GetDialogueArg(m_variant == DialogueArg_Attract ? DialogueArg_Male : DialogueArg_Female);
+			arguments[0] = AudioGameSyncs::GetDialogueArg(m_gender == VoiceGender_Male ? DialogueArg_Male : DialogueArg_Female);
 		}
 		break;
 	default:
@@ -140,9 +133,9 @@ void AudioCharacerVoiceEvent::Trigger()
 void AudioQueueEntry::Trigger()
 {
 	const bool audience = SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->m_2DObjects[1] == m_gameObject;
-	if (!audience || SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetNumPlayingOnChannel(1) < 0x3)
+	if (!audience || SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->GetNumPlayingOnChannel(1) < 3)
 	{
-		m_playingId = SlAudio_Wwise::PostEvent(m_name.AsChar(), m_gameObject, AK_EndOfEvent, static_cast<SlAudio_WwiseCallBackObject*>(this));
+		m_playingId = SlAudio_Wwise::PostEvent(m_name.AsChar(), m_gameObject, AK_EndOfEvent, this);
 		m_playing = 1;
 	}
 	iSQueueEntryPriTTL::Trigger();
@@ -184,7 +177,7 @@ AudioQueueEntry::AudioQueueEntry(SlStringT<char> name, unsigned int gameObject)
 	m_age = 0;
 	m_delay = 0;
 	m_playTime = 86400000;
-	m_priority = 0x80;
+	m_priority = 128;
 	m_triggered = 0;
 	m_dead = 0;
 	m_dropDuplicate = 0;
@@ -202,7 +195,7 @@ AudioQueueEntry::~AudioQueueEntry()
 	}
 }
 
-bool AudioQueueEntry::IsMatch(::iSQueueEntryPriTTL* other)
+bool AudioQueueEntry::IsMatch(iSQueueEntryPriTTL* other)
 {
 	if (other == 0)
 	{
@@ -228,20 +221,20 @@ AudioQueueEntryDialogue::~AudioQueueEntryDialogue()
 {
 	if (m_playing != 0)
 	{
-		SlAudio_Wwise::CancelEventCallBack(static_cast<SlAudio_WwiseCallBackObject*>(this));
+		SlAudio_Wwise::CancelEventCallBack(this);
 		m_playing = 0;
 		m_dead = 1;
 	}
 }
 
-AudioCharacerVoiceEvent::AudioCharacerVoiceEvent(unsigned int event, unsigned int argument, unsigned int gameObject, unsigned int word58,
-	unsigned int word5C, int kind, int variant)
+AudioCharacerVoiceEvent::AudioCharacerVoiceEvent(unsigned int event, unsigned int argument, unsigned int gameObject, unsigned int isHuman,
+	SeInstanceTransformNode* sound, eDriveMode driveMode, VoiceGender gender)
 	: AudioQueueEntryDialogue(event, argument, gameObject, 0)
 {
-	m_unknown58 = word58;
-	m_variant = static_cast<unsigned int>(variant);
-	m_unknown5C = word5C;
-	m_kind = kind;
+	m_isHuman = isHuman;
+	m_gender = gender;
+	m_pSound = sound;
+	m_driveMode = driveMode;
 }
 
 AudioCharacerVoiceEvent::~AudioCharacerVoiceEvent()

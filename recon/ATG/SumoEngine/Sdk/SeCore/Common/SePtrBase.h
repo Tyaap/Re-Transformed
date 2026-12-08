@@ -6,7 +6,7 @@ class SeNodeBase;
 class SePtrBase
 {
 public:
-    void Release();  // 0x006681C0
+	void Release();  // 0x006681C0
 
-    SeNodeBase * m_pNode; // +0x0
+	SeNodeBase* m_pNode; // +0x0
 };

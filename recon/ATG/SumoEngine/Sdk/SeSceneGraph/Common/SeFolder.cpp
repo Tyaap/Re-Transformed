@@ -1,21 +1,19 @@
 #include "SeDefinitionFolderNode.h"
-#include "SeSceneGraph/Common/SeFolder.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeFolder.h"
+#include "SeInstanceFolderNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "SeSceneGraph/Common/SeTransform.h"
+#include "SeTransform.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-// the manager's own folder, named "DefaultFolder" and marked as a system node (0x40000)
+// the members set to their defaults.
 
-SeManagerBase* SeFolderManager::ms_pSE_RTTI_SINGLETON;        // 0x00E9A374
+SeManagerBase* SeFolderManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A374
 
 SeDefinitionFolderNode::SeDefinitionFolderNode()
 {
@@ -122,12 +120,12 @@ void SeFolderManager::SetMetaFileSerialise(unsigned int serialise)  // 0x00568A2
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
+// The manager's own folder, named "DefaultFolder" and marked as a system node.
 int SeFolderManager::OnCreateObjects()
 {
-	SePtr<SeDefinitionFolderNode >& defaultFolder = m_pDefaultFolder;
-	defaultFolder = SeCreateNode<SeDefinitionFolderNode>();
-	defaultFolder->SetUidName("DefaultFolder", 1);
-	SeNodeBase* const folder = defaultFolder.Get();
+	m_pDefaultFolder = SeCreateNode<SeDefinitionFolderNode>();
+	m_pDefaultFolder->SetUidName("DefaultFolder", 1);
+	SeNodeBase* const folder = m_pDefaultFolder.Get();
 	folder->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 	return 1;
 }
@@ -153,19 +151,16 @@ SePtr<SeInstanceNode> SeDefinitionFolderNode::Instance(const char* name, SeInsta
 	return SePtr<SeInstanceNode>(instance.Get());
 }
 
-// 0x0052CCC0 folded into SeNodeBase::IsANode on PC (vtable slot 59; the class's own override)
 int SeFolderManager::OnOpen()
 {
 	return 1;
 }
 
-// 0x00654060 folded into ScreenSplashManager::DeleteSplashObject on PC (vtable slot 62; the class's own override)
 void SeFolderManager::OnDeleteObjects()
 {
 	m_pDefaultFolder = static_cast<SeDefinitionFolderNode*>(0);
 }
 
-// 0x0075B850 folded into SeNodeBase::OnInit on PC (vtable slot 63; the class's own override)
 void SeFolderManager::OnClose()
 {
 }

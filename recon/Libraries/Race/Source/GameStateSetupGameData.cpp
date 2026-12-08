@@ -4,26 +4,24 @@
 // game), the game world, then the weapon pods, the director's game (the configured one, or the track's
 // default for the difficulty (from the track info)), the director's start values and the next state (10
 // for the ApprovalsViewer event, 4 otherwise, with the pop-ups closed).
-// GameConfig is read by offset.
 #include "CameoObjectManager.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "GameConfig.h"
 #include "GameInfo.h"
 #include "GameState_SetupGameData.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "RaceDirector.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
 #include "TrackManager.h"
 #include "Libraries/Race/Source/RacingGame/WaterAmbience.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "World.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // GameState_SetupGameData::OnUpdate's steps, one a frame (Done: nothing left). Guessed: the names.
 enum
@@ -34,11 +32,11 @@ enum
 	kSetupStep_Done = 3
 };
 
-int g_GameState_SetupGameData_Step;                                          // 0x00C4F028
+int g_GameState_SetupGameData_Step;  // 0x00C4F028
 
 void GameState_SetupGameData::OnEnter()
 {
-	::WaterAmbienceManager* const water = RaceHandler::m_pWorld->m_pAudioManager->m_pWaterAmbience;
+	WaterAmbienceManager* const water = RaceHandler::m_pWorld->m_pAudioManager->m_pWaterAmbience;
 	water->Reset();
 	water->SetUpFromScene();
 	RaceHandler::m_pWorld->m_pAudioManager->AutoPlaceNodesForLevel();

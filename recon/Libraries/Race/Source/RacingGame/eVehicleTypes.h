@@ -1,10 +1,7 @@
 #pragma once
-// Hand-written. A racer's vehicle forms: the index of its vehicle models, drivers and entities
-// (Racer::GetVehicleModel / GetEntity, Driver::CreateDriverModel: the car, boat, plane and transform
-// animation files). Current asks Racer::GetEntity for the form in use (the transform
-// service's current form); any other value there gives the car.
-// Known: the values (Driver::Create passes the car, boat, plane and transform files with 0, 2, 1, 3;
-// the slip streams Slip_Car_/Slip_Boat_/Slip_Plane_ the models 0, 2, 1). Assumed: the enumerator
+// A racer's vehicle forms: the index of its vehicle models, drivers and entities (Racer::GetVehicleModel / GetEntity,
+// Driver::CreateDriverModel: the car, boat, plane and transform animation files). Current asks Racer::GetEntity for the
+// form in use (the transform service's current form); any other value there gives the car. Guessed: the enumerator
 // names.
 enum eVehicleTypes
 {
@@ -15,9 +12,8 @@ enum eVehicleTypes
 	eVehicleType_Current = 4,
 };
 
-// The race code's flags in a body's m_userFlags: which vehicle form's body it is (VehicleModel sets one when it
-// makes the body; each collision response tests its own) and the ball-and-chain links (BallOnChain).
-// Known: the values. Guessed: the names.
+// The race code's flags in a body's m_userFlags: which vehicle form's body it is (VehicleModel sets one when it makes
+// the body; each collision response tests its own) and the ball-and-chain links (BallOnChain). Guessed: the names.
 enum RacerBodyUserFlags
 {
 	kBodyUser_Car = 0x10,

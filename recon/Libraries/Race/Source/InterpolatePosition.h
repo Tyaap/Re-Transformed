@@ -1,14 +1,11 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). A network racer's position smoother (Libraries/Race/Source/NetworkInterpolatePosition.cpp),
-// held by NetworkMethodLinearNew: three interpolators (x, y, z) and the last sample, output and error.
+// A network racer's position smoother (Libraries/Race/Source/NetworkInterpolatePosition.cpp), held by
+// NetworkMethodLinearNew: three interpolators (x, y, z) and the last sample, output and error.
 // SumoNet::NetInterpolate<int, float> keeps a history of (time, value) samples (newest first) and a fitted polynomial
-// (SumoNet::Polynomial<int, float>: its degree and three coefficient arrays; it has a virtual destructor).
-// Known: the size (0xA0), the interpolators (0x1C bytes apart: the sample count, the samples, the polynomial with its degree
-// (-1 for none) and coefficient arrays), the last sample (PushBackPosition), the last time and output (GetPosition) and the error
-// (ConvergeError).
-// Assumed: the member names, the three unused words. Not verified against the running game.
+// (SumoNet::Polynomial<int, float>: its degree and three coefficient arrays; it has a virtual destructor). Guessed: the
+// member names, the three unused words.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 
 namespace SlSimdMath { class SlVector4; }
 
@@ -138,16 +135,16 @@ namespace SumoNet
 class InterpolatePosition
 {
 public:
-	InterpolatePosition();                              // 0x008D9EE0
-	~InterpolatePosition();                             // 0x008D9F80
-	void Reset();                                       // 0x008D9B60
-	SlSimdMath::SlVector4* ConvergeError(SlSimdMath::SlVector4* step, int time);            // 0x008D9C00
+	InterpolatePosition();  // 0x008D9EE0
+	~InterpolatePosition();  // 0x008D9F80
+	void Reset();  // 0x008D9B60
+	SlSimdMath::SlVector4* ConvergeError(SlSimdMath::SlVector4* step, int time);  // 0x008D9C00
 	SlSimdMath::SlVector4* GetPosition(SlSimdMath::SlVector4* out, int time, bool converge);  // 0x008D9F90
-	void PushBackPosition(unsigned int time, SlSimdMath::SlVector4& position);                // 0x008DA0A0
+	void PushBackPosition(unsigned int time, SlSimdMath::SlVector4& position);  // 0x008DA0A0
 
-	SumoNet::NetInterpolate<int, float> m_axes[3];    // +0x00 x, y, z
-	SlSimdMath::SlVector4 m_lastSample;               // +0x60
-	int m_lastTime;                                     // +0x70
-	SlSimdMath::SlVector4 m_lastOutput;               // +0x80
-	SlSimdMath::SlVector4 m_error;                    // +0x90
+	SumoNet::NetInterpolate<int, float> m_axes[3]; // +0x00 x, y, z
+	SlSimdMath::SlVector4 m_lastSample; // +0x60
+	int m_lastTime; // +0x70
+	SlSimdMath::SlVector4 m_lastOutput; // +0x80
+	SlSimdMath::SlVector4 m_error; // +0x90
 };

@@ -1,26 +1,17 @@
 // The car physics setup saved to the XML (in-air, controls, weight transfer, general, aerodynamics and
 // downforce, power slide, nitro and arcade drift); each function saves one group of tuning values
 // with its range and step.
-//
-// Differs by design: these setup serialisers take the
-// parent attribute in EAX and the flags in ESI (or the object in a stack slot) -- a link time
-// calling convention that cannot be written in source -- so they are written as ordinary member
-// functions of (parent, flags). The XML names, ranges and steps are from the code.
 #include "SlMemory/Common/SlMemory.h"
-
-#include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
-
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-
+#include "SlCarSetupSaveLoad.h"
+#include "SlCarSetup.h"
 #include "SlPhysics/Common/Shared/SlArcadeDriftBase.h"
-
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <stdio.h>
 #include <xmmintrin.h>
-#include "SlMaths/Common/SlMathsConstants.h"
 
 void CarInAirSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -187,10 +178,10 @@ void CarArcadeDriftConfig::SerialiseSetup(SlXMLAttribute* parent, unsigned int f
 }
 
 extern const char* g_CarTyreSetup_tyreNames[2] = { "FrontTyreSetup", "RearTyreSetup" }; // 0x00BC33DC  "FrontTyreSetup", "RearTyreSetup"
-extern const char* g_CarWheelSetup_wheelNames[4] = { "FLWheel", "FRWheel", "RLWheel", "RRWheel" };         // 0x00BC33E4  "FLWheel", ...
+extern const char* g_CarWheelSetup_wheelNames[4] = { "FLWheel", "FRWheel", "RLWheel", "RRWheel" };  // 0x00BC33E4  "FLWheel", ...
 extern const char* g_CarWheelSetup_suspensionNames[4] = { "FLSusp", "FRSusp", "RLSusp", "RRSusp" }; // 0x00BC33F4  "FLSusp", ...
 
-// One tyre's friction model (the PC body takes the tyre index in EAX and the object on the stack).
+// One tyre's friction model.
 void CarTyreSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, unsigned int tyre)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, g_CarTyreSetup_tyreNames[tyre], flags, 0);
@@ -222,15 +213,15 @@ void CarWheelSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, u
 	SlXML::AccessF32(group, "m_fRollingResistanceForce", &m_mFRollingResistanceForce, flags, 0.0f, 10000.0f, 0.1f);
 	SlXML::AccessF32(group, "m_fCamber", &m_mFCamber, flags, -kQuarterPi, kQuarterPi, 0.0017453292f);
 	SlXML::AccessF32(group, "m_fToe", &m_mFToe, flags, -kQuarterPi, kQuarterPi, 0.0017453292f);
-	SlXMLAttribute* const group2 = SlXML::AccessAttribute(parent, g_CarWheelSetup_suspensionNames[wheel], flags, 0);
-	SlXML::AccessF32(group2, "m_fMaxLength", &m_suspension.m_mFMaxLength, flags, 0.0f, 1.0f, 0.01f);
-	SlXML::AccessF32(group2, "m_fExtraGraphicalMoveInY", &m_suspension.m_mFExtraGraphicalMoveInY, flags, 0.0f, 1.0f, 0.01f);
-	SlXML::AccessF32(group2, "m_fSpringStrengthAtMax", &m_suspension.m_mFSpringStrengthAtMax, flags, 0.0f, 30000.0f, 100.0f);
-	SlXML::AccessF32(group2, "m_fSpringStrengthAtMin", &m_suspension.m_mFSpringStrengthAtMin, flags, 0.0f, 30000.0f, 100.0f);
-	SlXML::AccessF32(group2, "m_fSpringDamping", &m_suspension.m_mFSpringDamping, flags, 0.0f, 30000.0f, 100.0f);
-	SlXML::AccessVector(group2, "m_vHardPoint", &m_suspension.m_mVHardPoint, flags, -5.0f, 5.0f, 0.01f);
-	SlXML::AccessF32(group2, "m_fAntiRoll", &m_suspension.m_mFAntiRoll, flags, 0.0f, 1.0f, 0.01f);
-	SlXML::AccessF32(group2, "m_fAntiPitch", &m_suspension.m_mFAntiPitch, flags, 0.0f, 1.0f, 0.01f);
+	SlXMLAttribute* const suspensionGroup = SlXML::AccessAttribute(parent, g_CarWheelSetup_suspensionNames[wheel], flags, 0);
+	SlXML::AccessF32(suspensionGroup, "m_fMaxLength", &m_suspension.m_mFMaxLength, flags, 0.0f, 1.0f, 0.01f);
+	SlXML::AccessF32(suspensionGroup, "m_fExtraGraphicalMoveInY", &m_suspension.m_mFExtraGraphicalMoveInY, flags, 0.0f, 1.0f, 0.01f);
+	SlXML::AccessF32(suspensionGroup, "m_fSpringStrengthAtMax", &m_suspension.m_mFSpringStrengthAtMax, flags, 0.0f, 30000.0f, 100.0f);
+	SlXML::AccessF32(suspensionGroup, "m_fSpringStrengthAtMin", &m_suspension.m_mFSpringStrengthAtMin, flags, 0.0f, 30000.0f, 100.0f);
+	SlXML::AccessF32(suspensionGroup, "m_fSpringDamping", &m_suspension.m_mFSpringDamping, flags, 0.0f, 30000.0f, 100.0f);
+	SlXML::AccessVector(suspensionGroup, "m_vHardPoint", &m_suspension.m_mVHardPoint, flags, -5.0f, 5.0f, 0.01f);
+	SlXML::AccessF32(suspensionGroup, "m_fAntiRoll", &m_suspension.m_mFAntiRoll, flags, 0.0f, 1.0f, 0.01f);
+	SlXML::AccessF32(suspensionGroup, "m_fAntiPitch", &m_suspension.m_mFAntiPitch, flags, 0.0f, 1.0f, 0.01f);
 }
 
 CarWheelSetup& CarWheelSetup::operator=(const CarWheelSetup& other)

@@ -1,44 +1,39 @@
-#include "Libraries/Race/Source/SceneHelper.h"
+#include "SceneHelper.h"
 #include "CSizedStringGen.inl"
-
 #include "CSizedStringGen.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "GameDatabase.h"
 #include "GrandPrixTournament.h"
 #include "PartyManager.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "GameConfig.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SlInput/Common/SlInput.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "DisplayListNode.h"
 #include "TimeTrialPlayer.h"
 #include "ToolSceneManager.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "Finisher.h"
+#include "NetworkFEHelpers.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "Finisher.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
 #include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // CSceneHelper drives one SumoTool scene of the results and standings screens: it keeps the
 // scene name, the object it waits on, an optional display list and the
 // racer index of each row (ten rows). Objects are addressed as "<scene>\<object>" and the
 // per row ones as "<scene>\<prefix><row>" (rows count from 1, the last row is filled first).
-// The names of the functions come from the console build
-// symbols (CSceneHelper's members and the UI data functions, matched by behaviour); the member
-// names, the k* constants and the locals are descriptive guesses.
 
 namespace
 {
@@ -54,10 +49,28 @@ namespace
 		unsigned int points;
 		float time;
 	};
+
+	int __cdecl CompareStandings(const void* a, const void* b)
+	{
+		const StandingsEntry* const first = static_cast<const StandingsEntry*>(a);
+		const StandingsEntry* const second = static_cast<const StandingsEntry*>(b);
+		if (first->points > second->points)
+		{
+			return -1;
+		}
+		if (first->points < second->points)
+		{
+			return 1;
+		}
+		if (first->time < second->time)
+		{
+			return -1;
+		}
+		return first->time > second->time ? 1 : 0;
+	}
 }
 
 // RaceHandler::GetCar with the "no racer" index
-// kept: a static function of the original
 static Racer* GetRacer(int index)
 {
 	if (index == kNoRacer)
@@ -67,15 +80,15 @@ static Racer* GetRacer(int index)
 	return RaceHandler::GetCar(index);
 }
 
-// GetSceneManager: the SumoTool manager's scene manager
+// the SumoTool manager's scene manager
 SceneManager* GetSceneManager()
 {
-	return static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+	return EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 }
 
 const char* CreateStringFromTimeMS(float time, bool hideZeroMinutes, bool thousandths)
 {
-	static char szBuffer[256];                                              // 0x00C52070
+	static char szBuffer[256];  // 0x00C52070
 	bool negative = false;
 	if (time < 0.0f)
 	{
@@ -121,7 +134,7 @@ const char* CreateStringFromTimeMS(float time, bool hideZeroMinutes, bool thousa
 
 const char* CreateStringFromTimeOffsetMS(float time)
 {
-	static char szBuffer[256];                                              // 0x00C52170
+	static char szBuffer[256];  // 0x00C52170
 	bool negative = false;
 	if (time < 0.0f)
 	{
@@ -190,38 +203,15 @@ bool InputSkip(unsigned int device, unsigned int controllers, unsigned int playS
 		return false;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->UpdateControllers(controllers, true);
-	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(device) & ::cFrontEndManager::Button_Accept) == 0)
+	if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(device) & cFrontEndManager::Button_Accept) == 0)
 	{
 		return false;
 	}
 	if (playSound != 0)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	}
 	return true;
-}
-
-namespace
-{
-	// kept: the qsort callback, a real function of the original (0x00859740)
-	int __cdecl CompareStandings(const void* a, const void* b)
-	{
-		const StandingsEntry* const first = static_cast<const StandingsEntry*>(a);
-		const StandingsEntry* const second = static_cast<const StandingsEntry*>(b);
-		if (first->points > second->points)
-		{
-			return -1;
-		}
-		if (first->points < second->points)
-		{
-			return 1;
-		}
-		if (first->time < second->time)
-		{
-			return -1;
-		}
-		return first->time > second->time ? 1 : 0;
-	}
 }
 
 // orders the rows by grand prix points (then time) and records the round's standings
@@ -275,6 +265,7 @@ void CaptureFocus(unsigned int& focus)
 	}
 	PopUpManager::ms_pSE_RTTI_SINGLETON->SetReturnFocus(kFrontEndFocus);
 }
+
 void CSceneHelper::SetObjectColour(unsigned int object, const unsigned char* colour)
 {
 	ToolSceneManager()->SetOverrideType(object, OverrideType_Colour);
@@ -426,15 +417,13 @@ void CSceneHelper::SetRacerDelta(const char* prefix)
 		{
 			sprintf_s(name, sizeof(name), "%s\\%s%i", m_name.AsChar(), prefix, row);
 			const unsigned int object = Hash(name);
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->SetNewTexture(object, Hash("ResultIcon_DownArrow.tga"));
+			ToolSceneManager()->SetNewTexture(object, Hash("ResultIcon_DownArrow.tga"));
 		}
 		else
 		{
 			sprintf_s(name, sizeof(name), "%s\\%s%i", m_name.AsChar(), prefix, row);
 			const unsigned int object = Hash(name);
-			SceneManager* const scenes = ToolSceneManager();
-			scenes->SetNewTexture(object, Hash("ResultIcon_UpArrow.tga"));
+			ToolSceneManager()->SetNewTexture(object, Hash("ResultIcon_UpArrow.tga"));
 		}
 	}
 }
@@ -527,9 +516,7 @@ void CSceneHelper::SetRacerSticker(const char* prefix, int slot)
 		const int id = racer->m_index;
 		sprintf_s(name, sizeof(name), "%s\\%s%i", m_name.AsChar(), prefix, row);
 		const unsigned int object = Hash(name);
-		SceneManager* const scenes = ToolSceneManager();
-		const unsigned int images = Hash("STICKERSIMAGES");
-		scenes->SetNewTexture(object, Hash(GetProfileStickerForRacer(id, slot)), images);
+		ToolSceneManager()->SetNewTexture(object, Hash(GetProfileStickerForRacer(id, slot)), Hash("STICKERSIMAGES"));
 	}
 }
 
@@ -569,9 +556,7 @@ void CSceneHelper::SetRacerSecondaryGoalOutcomesAllRounds(const char* prefix)
 		{
 			sprintf_s(name, sizeof(name), "%s\\%s%i_BAR_%i", m_name.AsChar(), prefix, row, round + 1);
 			const int id = racer->m_index;
-			SceneManager* const sceneManager = ToolSceneManager();
-			const unsigned int texture = Hash(GetGrandPrixSecondaryGoalOutcomeIcon(id, round));
-			sceneManager->SetNewTexture(Hash(name), texture);
+			ToolSceneManager()->SetNewTexture(Hash(name), Hash(GetGrandPrixSecondaryGoalOutcomeIcon(id, round)));
 		}
 	}
 }
@@ -711,9 +696,7 @@ void CSceneHelper::PlayObjectAnim(const char* object, const char* startAnim, con
 	char name[256];
 	sprintf_s(name, sizeof(name), "%s\\%s", m_name.AsChar(), object);
 	const unsigned int hash = Hash(name);
-	SceneManager* const scenes = ToolSceneManager();
-	const unsigned int end = Hash(endAnim);
-	scenes->PlayObjectAnimByHash(hash, Hash(startAnim), end, playback, reset);
+	ToolSceneManager()->PlayObjectAnimByHash(hash, Hash(startAnim), Hash(endAnim), playback, reset);
 }
 
 void CSceneHelper::PlayObjectAnim(const char* object, const char* startAnim, const char* loopAnim, const char* endAnim,
@@ -722,10 +705,7 @@ void CSceneHelper::PlayObjectAnim(const char* object, const char* startAnim, con
 	char name[256];
 	sprintf_s(name, sizeof(name), "%s\\%s", m_name.AsChar(), object);
 	const unsigned int hash = Hash(name);
-	SceneManager* const playScenes = ToolSceneManager();
-	const unsigned int end = Hash(endAnim);
-	const unsigned int loop = Hash(loopAnim);
-	playScenes->PlayObjectAnimByHash(hash, Hash(startAnim), loop, end, playback, loops, reset);
+	ToolSceneManager()->PlayObjectAnimByHash(hash, Hash(startAnim), Hash(loopAnim), Hash(endAnim), playback, loops, reset);
 }
 
 void CSceneHelper::WaitObjectAnim(const char* object)
@@ -740,9 +720,7 @@ void CSceneHelper::SetObjectKeyframe(const char* object, const char* animation, 
 	char name[256];
 	sprintf_s(name, sizeof(name), "%s\\%s", m_name.AsChar(), object);
 	const unsigned int hash = Hash(name);
-	SceneManager* const scenes = ToolSceneManager();
-	const unsigned int frame = Hash(keyframe);
-	scenes->SetObjectKeyframeByHash(hash, Hash(animation), frame, time, hold);
+	ToolSceneManager()->SetObjectKeyframeByHash(hash, Hash(animation), Hash(keyframe), time, hold);
 }
 
 void CSceneHelper::ChangeObjectString(const char* object, unsigned int text)
@@ -789,6 +767,7 @@ void CSceneHelper::ChangeObjectStringToCharacterName(const char* object, int rac
 		ChangeObjectString(object, text);
 	}
 }
+
 void CSceneHelper::SetNewTexture(const char* object, const char* texture)
 {
 	char name[256];
@@ -802,9 +781,7 @@ void CSceneHelper::SetNewTexture(const char* object, const char* texture, const 
 	char name[256];
 	sprintf_s(name, sizeof(name), "%s\\%s", m_name.AsChar(), object);
 	const unsigned int hash = Hash(name);
-	SceneManager* const scenes = ToolSceneManager();
-	const unsigned int tableHash = Hash(table);
-	scenes->SetNewTexture(hash, Hash(texture), tableHash);
+	ToolSceneManager()->SetNewTexture(hash, Hash(texture), Hash(table));
 }
 
 void CSceneHelper::SetNewTexture(const char* object, unsigned int texture)
@@ -932,17 +909,13 @@ void CSceneHelper::SetTimeTrialLocalPosition(const char* format, unsigned int lo
 		{
 			sprintf_s(name, sizeof(name), "%s\\%s", m_name.AsChar(), object);
 			const unsigned int hash = Hash(name);
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int end = Hash("USER");
-			scenes->PlayObjectAnimByHash(hash, Hash("USER"), end, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(hash, Hash("USER"), Hash("USER"), PLAYBACK_LINEAR, true);
 		}
 		else
 		{
 			sprintf_s(name, sizeof(name), "%s\\%s", m_name.AsChar(), object);
 			const unsigned int hash = Hash(name);
-			SceneManager* const scenes = ToolSceneManager();
-			const unsigned int end = Hash("ERMOTE");
-			scenes->PlayObjectAnimByHash(hash, Hash("ERMOTE"), end, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(hash, Hash("ERMOTE"), Hash("ERMOTE"), PLAYBACK_LINEAR, true);
 		}
 	}
 }
@@ -964,15 +937,13 @@ void CSceneHelper::UnlockElement(const char* object)
 void CSceneHelper::Hide()
 {
 	const char* const name = m_name.AsChar();
-	SceneManager* const scenes = ToolSceneManager();
-	scenes->HideScene(Hash(name));
+	ToolSceneManager()->HideScene(Hash(name));
 }
 
 void CSceneHelper::Show()
 {
 	const char* const name = m_name.AsChar();
-	SceneManager* const scenes = ToolSceneManager();
-	scenes->ShowScene(Hash(name));
+	ToolSceneManager()->ShowScene(Hash(name));
 }
 
 void CSceneHelper::Release()
@@ -980,8 +951,7 @@ void CSceneHelper::Release()
 	if (m_name.m_pData != 0 && m_name.m_pData[0] != 0)
 	{
 		const char* const name = m_name.AsChar();
-		SceneManager* const scenes = ToolSceneManager();
-		scenes->KillScene(Hash(name));
+		ToolSceneManager()->KillScene(Hash(name));
 	}
 	m_name.Clear();
 	if (m_pDisplayList.Get() != 0)

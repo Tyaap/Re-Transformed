@@ -2,9 +2,9 @@
 // test reports the overlap; an update reports the penetration along the line between the centres
 // (from B to A), with the deepest point of each sphere along it.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 
 void SlCollisionAlgorithmSphereSphere::ProcessCollision(const SlCollisionAlgorithmData& data) const
 {

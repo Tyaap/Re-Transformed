@@ -1,22 +1,18 @@
-#include "Libraries/Race/Source/DynamicObject.h"
+#include "DynamicObject.h"
 #include "DynamicObjectManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 
 class SeMenu;
 
-DynamicObjectManager* DynamicObjectManager::ms_pSE_RTTI_SINGLETON;    // 0x00E9A3E8
-
-// The class's SE_RTTI block. Declared only; its initialiser is not part of this file's pseudo-C.
+DynamicObjectManager* DynamicObjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3E8
 
 namespace
 {
-	// Second argument of SeApp::AddCallback (SeApp::SeAppCallback in the console build; the enum has no
-	// definition here). The value 2 is what OnOpen passes; the meaning is inferred from this class
-	// overriding only OnPostUpdate.
+	// Second argument of SeApp::AddCallback: selects the post-update callback.
 	const int kSeAppCallback_PostUpdate = 2;
 }
 
@@ -74,7 +70,6 @@ SeManagerBase* DynamicObjectManager::GetManager() const
 	return 0;
 }
 
-// The destructor calls SeManagerBase::~SeManagerBase; the deleting form frees through the game's allocator.
 DynamicObjectManager::~DynamicObjectManager()
 {
 }
@@ -85,8 +80,8 @@ int DynamicObjectManager::OnOpen()
 	return 1;
 }
 
-// While enabled, calls OnPostUpdate on every registered instance whose flag word does not have 0x4000
-// set, holding the manager's instance lock.
+// While enabled, calls OnPostUpdate on every registered instance without SeNodeBaseFlag_ReadyForDeletion set,
+// holding the manager's instance lock.
 void DynamicObjectManager::OnPostUpdate()
 {
 	if (m_enabled != 0)
@@ -113,17 +108,17 @@ void DynamicObjectManager::Close()
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void DynamicObjectManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x0066F540 folded on PC with CameoObjectManager::OnReset
 int DynamicObjectManager::OnReset()
 {
-	return this->::SeManagerBase::OnReset();
+	return SeManagerBase::OnReset();
 }
 
 // 0x0066F550 folded on PC with CameoObjectManager::OnDump
 int DynamicObjectManager::OnDump()
 {
-	return this->::SeManagerBase::OnDump();
+	return SeManagerBase::OnDump();
 }

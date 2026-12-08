@@ -1,7 +1,7 @@
 #pragma once
-// Types.h: include (the field cFrontEndManager::m_mode stays int)
-// Hand-written. The front end's mode (cFrontEndManager +0xE4), the game's mode as the menus chose it; GetGameMode maps it to
-// eGameMode (1 -> SingleRace, 2 -> WorldTour, 3 -> GrandPrix, 4 -> TimeAttack, 5 -> Online, 6 -> PartyPlay). Guessed names.
+// The front end's mode (cFrontEndManager), the game's
+// mode as the menus chose it; GetGameMode maps it to eGameMode (1 -> SingleRace, 2 -> WorldTour, 3 -> GrandPrix, 4 ->
+// TimeAttack, 5 -> Online, 6 -> PartyPlay). Guessed names.
 enum eFrontEndMode
 {
 	eFrontEndMode_None = 0,

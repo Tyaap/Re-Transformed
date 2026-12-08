@@ -1,25 +1,25 @@
-// The manager keeps its objects in an AVL tree keyed by id (SumoAVLTree<unsigned int,
-// CToolTreeNode, CToolTreeNode::ToolTreeTreeHook>): each object entry is a CToolTreeNode.
-// The typed lookups find the
-// object and check its table entry's type tag: 'TEXT' for text objects, 'TXTR' for textures.
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextureObject.h"
+// The manager keeps its objects in an AVL tree keyed by id (SumoAVLTree<unsigned int, CToolTreeNode,
+// CToolTreeNode::ToolTreeTreeHook>): each object entry is a CToolTreeNode. The typed lookups find the object and
+// check its table entry's type tag: 'TEXT' for text objects, 'TXTR' for textures.
+#include "ObjectEntry.h"
+#include "TextObject.h"
+#include "TextureObject.h"
 #include "ObjectManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 #include "SiffKeyFrame.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
-#include <new>
-#include "Libraries/SeSumoTool/SumoTool/Siff/CallbackObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/GouraudObject.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/GroupObject.h"
+#include "SceneEntry.h"
+#include "CallbackObject.h"
+#include "GouraudObject.h"
+#include "GroupObject.h"
 #include "CMarkerObject.h"
 #include "CMessageBox.h"
 #include "CPointerAreaObject.h"
 #include "CScissorObject.h"
 #include "QuickLookupManager.h"
+#include <new>
 
-ObjectManager g_object_manager;                                           // 0x00EC1F2C
+ObjectManager g_object_manager;  // 0x00EC1F2C
+char* g_SumoToolObjectMemory;  // 0x00EC1F30
 
 namespace
 {
@@ -51,8 +51,7 @@ CTextureObject* ObjectManager::GetTextureObject(unsigned int id)
 	return static_cast<CTextureObject*>(object);
 }
 
-// the object with the id in the manager's tree; none when absent (the manager in EAX, the id in
-// EDX)
+// the object with the id in the manager's tree; none when absent
 CObjectEntry* ObjectManager::GetSmObject(unsigned int id)
 {
 	return static_cast<CObjectEntry*>(m_tree.Find(id));
@@ -81,8 +80,8 @@ bool ObjectManager::IsObjectActive(unsigned int id)
 }
 
 // Forwarded to the object with the id (nothing when it is not there): its frame between two key
-// frames, its override type and the override type it has. These read the tree of the one manager
-// (g_object_manager) rather than this: the build specialised them for their only caller object.
+// frames, its override type and the override type it has. These read the tree of g_object_manager
+// rather than this one.
 bool ObjectManager::SetObjectKeyframeByHash(unsigned int id, unsigned int first, unsigned int second, float position, bool update)
 {
 	CObjectEntry* const object = g_object_manager.GetSmObject(id);
@@ -125,7 +124,7 @@ unsigned int ObjectManager::GetObjectSize(unsigned int id, const SiffLoadSet* lo
 		if (entry->m_type == 0x504F5247) // 'GROP'
 		{
 			const Siff::Object::GroupObject* const group = static_cast<const Siff::Object::GroupObject*>(entry->m_pData);
-			size = 0x170;
+			size = 368;
 			for (unsigned int i = 0; i < group->m_childCount; ++i)
 			{
 				unsigned int child = GetObjectSize(group->m_childIds[i], loadSet);
@@ -137,11 +136,11 @@ unsigned int ObjectManager::GetObjectSize(unsigned int id, const SiffLoadSet* lo
 			}
 		}
 		const unsigned int type = entry->m_type;
-		if (type == 0x52545854) // 'TXTR'
+		if (type == kType_Texture)
 		{
 			size += 0x140;
 		}
-		if (type == 0x54584554) // 'TEXT'
+		if (type == kType_Text)
 		{
 			size += 0x150;
 		}
@@ -188,8 +187,6 @@ void CSceneEntry::CalculateObjectsSize()
 	m_objectsSize = total;
 }
 
-char* g_SumoToolObjectMemory;                                               // 0x00EC1F30
-
 // The objects of a scene are built one after the other in the memory the scene allocated (see
 // CSceneEntry::CreateScene): the next object starts at the cursor rounded up to 0x10. A group builds
 // its children during its constructor, so the cursor is read again after each constructor.
@@ -215,12 +212,12 @@ void ObjectManager::CreateObject(unsigned int id, const SiffLoadSet* loadSet, bo
 		object = ::new (memory) CGroupObject(entry);
 		g_SumoToolObjectMemory += sizeof(CGroupObject);
 	}
-	else if (type == 0x54584554) // 'TEXT'
+	else if (type == kType_Text)
 	{
 		object = ::new (memory) CTextObject(entry);
 		g_SumoToolObjectMemory += sizeof(CTextObject);
 	}
-	else if (type == 0x52545854) // 'TXTR'
+	else if (type == kType_Texture)
 	{
 		object = ::new (memory) CTextureObject(entry);
 		g_SumoToolObjectMemory += sizeof(CTextureObject);

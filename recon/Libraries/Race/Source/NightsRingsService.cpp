@@ -1,12 +1,10 @@
 // The service that counts the rings flown through in a Nights style flight: the node whose rings
-// are counted, the ids of the rings already flown through and their count (the original's NightsRing).
-//
-// The members are written by offset (the class has them
-// in padding); kFirstCounter and kCounterCount are readings of the offsets.
+// are counted, the ids of the rings already flown through and their count.
 #include "SlMemory/Common/SlMemory.h"
 #include "NightsRingsService.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-// the constructor: MessageReceiver's, then this class's vtable
+#include "VehicleAudioTweaks.h"
+
+// the constructor: MessageReceiver's
 NightsRingsService::NightsRingsService()
 {
 }

@@ -1,74 +1,66 @@
-#include "Libraries/Race/Source/RacingGame/Race_GameType_PursuitBarriers.h"
+#include "Race_GameType_PursuitBarriers.h"
 #include "Libraries/Race/Source/RaceEventHashes.h"
 #include "Libraries/Race/Source/RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "RaceHandler.h"
 #include "RacePosition.h"
 #include "Libraries/Race/Source/Racer.h"
-#include <math.h>
 #include "Libraries/Race/Source/Race_GameTypeBarriers.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/NetMessage_LaunchWeapon.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Race_GameTypeTrackBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlowdownSeverity.h"
 #include "WeaponObject.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Event_Node.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Track.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
-#include "Libraries/Race/Source/RacingGame/Race_GameType_Pursuit.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "Race_GameType_Pursuit.h"
+#include "GameStringHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 // The tank's barrier attack keeps its random offset and the hits a barrier takes in two file
 // statics.
 //
 // The statics' names are descriptive.
 
-static unsigned int RandBarrierOffset;                                  // 0x00C5468C
-static unsigned int BarrierHits;                                          // 0x00C54690
-static float BarrierWidth = 4.0f;                                            // 0x00BA95B4
+static unsigned int RandBarrierOffset;  // 0x00C5468C
+static unsigned int BarrierHits;  // 0x00C54690
+static float BarrierWidth = 4.0f;  // 0x00BA95B4
 
-// TriggerBarrierWave sets a row of barriers up at the centre of the track the barrier distance (tunable) down the
-// tank's racing line, when there is track there.
+float g_Pursuit_BarrierHeight = 4.0f;  // 0x00BA9674
+float g_Pursuit_BarrierLife = 15.0f;  // 0x00BA96F0
+float g_Pursuit_BarrierDistance = -2.0f;  // 0x00BA9710
 
-float g_Pursuit_BarrierHeight = 4.0f;                                           // 0x00BA9674
-float g_Pursuit_BarrierLife = 15.0f;                                             // 0x00BA96F0
-float g_Pursuit_BarrierDistance = -2.0f;                                     // 0x00BA9710
-
-extern int sDamage_Barrier;        // 0x00B896CC
-
-unsigned int g_WeaponOnAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_on.anim");                                       // 0x00C546D8
-unsigned int g_WeaponIdleAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_idle.anim");                                     // 0x00C546DC
-unsigned int g_WeaponOffAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_off.anim");                                      // 0x00C546E0
+unsigned int g_WeaponOnAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_on.anim");  // 0x00C546D8
+unsigned int g_WeaponIdleAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_idle.anim");  // 0x00C546DC
+unsigned int g_WeaponOffAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_off.anim");  // 0x00C546E0
 
 namespace
 {
-	const unsigned int kNumGates = 0x40;
+	const unsigned int kNumGates = 64;
 }
 
 void Race_GameTypePursuit::SetRandomOffsetBarrier(unsigned int offset)
@@ -81,7 +73,7 @@ void Race_GameTypePursuit::SetBarrierHits(unsigned int hits)
 	BarrierHits = hits;
 }
 
-// TriggerBarrierEX: one barrier launch at the point, sent to the network.
+// one barrier launch at the point, sent to the network.
 void Race_GameTypePursuit::TriggerBarrierEX(SlSimdMath::SlVector4& point)
 {
 	WeaponLaunchProperties props;
@@ -128,7 +120,7 @@ void Race_GameTypePursuit::CheckBarrierHitByWeapon(Barrier_Gate* gate)
 	}
 	if (racer->IsLocallyControlled() != 0)
 	{
-		RaceHandler::RaceEventInterface(racer->m_index, ::kRaceEvent_BarrierShot,
+		RaceHandler::RaceEventInterface(racer->m_index, kRaceEvent_BarrierShot,
 			phantom->m_linkUids[0], phantom);
 	}
 	racer->HandleScoringMessage(HASH_Score_PursuitBreakthrough, 0, 1);
@@ -163,11 +155,10 @@ void Race_GameTypePursuit::ReleaseGateEffectNodes()
 	}
 }
 
-// GetGapLocations: the gap of a barrier row from a track location -- the lane under the race leader (its racing line
+// the gap of a barrier row from a track location -- the lane under the race leader (its racing line
 // offset less 0.5, clamped to +-0.5, across the track width, in barrier widths plus one), jittered by up to the barrier
 // random offset (at most half the lanes; xorshift state), folded to a lane index (0, 1, -1, 2, -2 -> 0, 2, 1, 4, 3)
 // and clamped to the lanes; the other entries are cleared to -1.
-
 void Race_GameTypePursuit::GetGapLocations(NavRacingLineLocation& location, unsigned int* gaps, unsigned int count)
 {
 	for (unsigned int i = 0; i < count; ++i)
@@ -223,7 +214,7 @@ static bool ListContains(unsigned int* list, unsigned int value, unsigned int co
 	return false;
 }
 
-// SetupBarriers: a row of barriers across the track at a point -- the gap lanes picked (GetGapLocations over
+// a row of barriers across the track at a point -- the gap lanes picked (GetGapLocations over
 // 2 * side + 1 lanes), the centre barrier placed unless it is a gap, then pairs 5 m apart either side along the
 // location's track up vector (lanes 2k - 1 and 2k) each sent, unless a gap, as a barrier launch (the weapon type,
 // no owner) to the network (the message factory and sender of the network manager).
@@ -267,6 +258,8 @@ void Race_GameTypePursuit::SetupBarriers(SlSimdMath::SlVector4& point, NavRacing
 	}
 }
 
+// TriggerBarrierWave sets a row of barriers up at the centre of the track the barrier distance (tunable) down the
+// tank's racing line, when there is track there.
 void Race_GameTypePursuit::TriggerBarrierWave(float)
 {
 	NavRacingLineLocation location;
@@ -300,7 +293,7 @@ void Barrier_Gate::SetObjectMatrix(SlSimdMath::SlMatrix4& matrix)
 	node->m_local.row[3] = matrix.row[3];
 }
 
-// ReleaseBarrier: a barrier slot (0x2A0 bytes each) released -- marked free, its gate node hidden (flag 1), marked dirty,
+// a barrier slot (0x2A0 bytes each) released -- marked free, its gate node hidden (flag 1), marked dirty,
 // its transform flag 4 set and its position put back to the origin, its second node hidden, its live byte cleared and both
 // node pointers dropped.
 void Race_GameTypePursuit::ReleaseBarrier(int index)
@@ -342,12 +335,12 @@ void Race_GameTypePursuit::CreateBarrierObjects()
 	{
 		return;
 	}
-	SeGraphNode* const root = static_cast<SeGraphNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeGraphNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 	if (root == 0)
 	{
 		return;
 	}
-	for (unsigned int i = 0; i < 64; ++i)
+	for (unsigned int i = 0; i < kNumGates; ++i)
 	{
 		Barrier_Gate& gate = m_gates[i];
 		static const unsigned int hash = SlStringIdHash<79>::Calc("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier.model", kFnvOffsetBasis);
@@ -362,7 +355,7 @@ void Race_GameTypePursuit::CreateBarrierObjects()
 			SeAudio_Wwise_Event_DefinitionNode* const definition = SeCreateNode<SeAudio_Wwise_Event_DefinitionNode>();
 			definition->m_environmental = 1;
 			definition->m_simultaneousPlay = 1;
-			gate.m_pAudio = SePtr<SeAudio_Wwise_Event_InstanceNode >(static_cast<SeAudio_Wwise_Event_InstanceNode*>(
+			gate.m_pAudio = SePtr<SeAudio_Wwise_Event_InstanceNode>(static_cast<SeAudio_Wwise_Event_InstanceNode*>(
 				definition->Instance(0, static_cast<SeInstanceNode*>(gate.m_pEffectNode.Get()), 1).Get()));
 			gate.m_pAudio->OnUpdate();
 		}
@@ -397,7 +390,7 @@ void Race_GameTypePursuit::CreateBarrierObjects()
 // still immune it is hit (a shield takes the hit instead).
 void Race_GameTypePursuit::BarrierCollision(int racerIndex, int index)
 {
-	if (m_vehicle.m_deathState == 0 && static_cast<unsigned int>(index) < 0x40 && index >= 0)
+	if (m_vehicle.m_deathState == 0 && static_cast<unsigned int>(index) < kNumGates && index >= 0)
 	{
 		Barrier_Gate& gate = m_gates[index];
 		const SePtr<SeInstanceTransformNode> node(gate.m_pNode);
@@ -415,7 +408,7 @@ void Race_GameTypePursuit::BarrierCollision(int racerIndex, int index)
 			PursuitRacerRecord& record = m_racerRecords[racerIndex];
 			if (!(record.m_timer > 0.0f))
 			{
-				if ((racer->m_statusController.m_activeStatusMask & 8) == 0)
+				if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)
 				{
 					record.m_timer = 2.0f;
 					m_racerHealth[racerIndex] -= sDamage_Barrier;
@@ -432,7 +425,7 @@ void Race_GameTypePursuit::BarrierCollision(int racerIndex, int index)
 					{
 						severity.m_value = SlowdownSeverity::kSeverity_Medium;
 					}
-					WeaponObject::ApplyFullWeaponEffect(racer, ::status_SpinOut, severity);
+					WeaponObject::ApplyFullWeaponEffect(racer, status_SpinOut, severity);
 					SlowdownSeverity slowdown;
 					slowdown.m_value = GetWeaponSlowdownLevel(RoundInfo::pursuitAttack_Barrier);
 					ApplyRacerSlowdown(static_cast<unsigned int>(racerIndex), slowdown);
@@ -449,7 +442,7 @@ void Race_GameTypePursuit::BarrierCollision(int racerIndex, int index)
 
 void Race_GameTypePursuit::BarrierCollisionWeapon(int, int index)
 {
-	if (static_cast<unsigned int>(index) < 0x40 && index >= 0)
+	if (static_cast<unsigned int>(index) < kNumGates && index >= 0)
 	{
 		Barrier_Gate& gate = m_gates[index];
 		const SePtr<SeInstanceTransformNode> node(gate.m_pNode);
@@ -467,14 +460,14 @@ void Race_GameTypePursuit::BarrierCollisionWeapon(int, int index)
 	}
 }
 
-// AgeBarrier (racing, situation 4): an active barrier (0x2A0 bytes each: its sound, its scaled node, its shown node, its
+// an active barrier (0x2A0 bytes each: its sound, its scaled node, its shown node, its
 // matrix, active, the race time it went up and its life) is shown and keeps its matrix, its first three rows scaled down to
 // nothing over its last second; once its life is over (at once when the mode asks) it lands ("Play_Block_Land") and is
 // released.
 void Race_GameTypePursuit::AgeBarrier(unsigned int index)
 {
 	using namespace SlSimdMath;
-	if (RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 	{
 		return;
 	}
@@ -493,7 +486,7 @@ void Race_GameTypePursuit::AgeBarrier(unsigned int index)
 	}
 	gate.m_pNode.Get()->SignalDirty();
 	gate.m_pNode.Get()->m_bLocalChanged = 1;
-	MultiplyN(SlMatN(SlSimdMath::SlVec(scale, 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, scale, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, 0.0f, scale, 0.0f), SlVec(cWAxis)),
+	MultiplyN(SlMatN(SlVec(scale, 0.0f, 0.0f, 0.0f), SlVec(0.0f, scale, 0.0f, 0.0f), SlVec(0.0f, 0.0f, scale, 0.0f), SlVec(cWAxis)),
 		gate.m_matrix).Store(gate.m_pNode.Get()->m_local);
 	if (m_vehicle.m_deathState != 0)
 	{
@@ -529,7 +522,7 @@ void Race_GameTypePursuit::UpdateBarriers(float dt)
 	}
 }
 
-// InstanceBarrier: the first free gate (free state 1, taken: 2) goes up where the track meets the
+// the first free gate (free state 1, taken: 2) goes up where the track meets the
 // position, its rows the side, up and axis given: its effect node becomes its shown node (placed
 // at the gate's matrix), its collision node becomes a trigger phantom ("barriertriggerphantom")
 // raised to half the barrier height, both shown (the phantom active, flagged 8); its animation
@@ -539,7 +532,7 @@ void Race_GameTypePursuit::InstanceBarrier(SlSimdMath::SlVector4& position, SlSi
 	SlSimdMath::SlVector4& up, SlSimdMath::SlVector4& axis)
 {
 	using namespace SlSimdMath;
-	for (unsigned int i = 0; i < 64; ++i)
+	for (unsigned int i = 0; i < kNumGates; ++i)
 	{
 		if (m_gates[i].m_state != PoolObjectState_Free)
 		{

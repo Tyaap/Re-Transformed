@@ -1,26 +1,26 @@
 // The targeting service follows the racer's locator on the ground weapons and draws a box around
 // the racer it has picked. It keeps its owner twice: as the service object and in the locator.
 #include "CameraManager.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeRender/Common/SeCamera.h"
-#include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
+#include "ViewportOverlayNode.h"
 #include "SePhysics/Common/SePhysicsManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "TargetingSystem.h"
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponTargetLocator.h"
 #include "Libraries/Race/Source/World.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "ViewportOverlayNodeRenderTaskData.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/StatusEffect.h"
@@ -29,11 +29,10 @@
 namespace
 {
 	// the smallest box drawn around a target, in pixels of width
-	float s_minBoxWidth = 45.0f;                                         // 0x00BB0B34
+	float s_minBoxWidth = 45.0f;  // 0x00BB0B34
 }
 
-// InitialiseService finds the racer's inventory (0x936BFD9D in its service list) and resets the
-// target locator.
+// InitialiseService finds the racer's inventory in its service list and resets the target locator.
 void TargetingSystem::InitialiseService()
 {
 	if (m_pRacer == 0)
@@ -71,7 +70,7 @@ int TargetingSystem::IsBlockedBetween(const SlSimdMath::SlVector4& from, const S
 	const SlVector4 start = from;
 	const SlVec direction = SlVec(to) - SlVec(start);
 	SlVector4 rayDirection;
-	SlSimdMath::SlVec(direction.m).Store(rayDirection);
+	SlVec(direction.m).Store(rayDirection);
 	if (m_ray.RayCast(start, rayDirection, CollisionTypes_World, 0, 0, 0.0f, 0xFFFFFFFFu) != 0)
 	{
 		const SlVec hitDistance = SplatX(Sqrt(LengthSq3(SlVec(m_ray.m_pResults->m_point) - SlVec(from))));
@@ -91,13 +90,13 @@ bool TargetingSystem::ProjectBoxToWindow(SeWindowNode* window, const SlAABB_CE& 
 	SlVector4 flipX;
 	SlVector4 flipY;
 	SlVector4 flipZ;
-	SlSimdMath::SlVec(Xor(SlVec(g_SlVector4_XAxis), SignMask()).m).Store(flipX);
+	SlVec(Xor(SlVec(g_SlVector4_XAxis), SignMask()).m).Store(flipX);
 	flipX.Y() = 1.0f;
 	flipX.Z() = 1.0f;
-	SlSimdMath::SlVec(Xor(SlVec(g_SlVector4_YAxis), SignMask()).m).Store(flipY);
+	SlVec(Xor(SlVec(g_SlVector4_YAxis), SignMask()).m).Store(flipY);
 	flipY.X() = 1.0f;
 	flipY.Z() = 1.0f;
-	SlSimdMath::SlVec(Xor(SlVec(g_SlVector4_ZAxis), SignMask()).m).Store(flipZ);
+	SlVec(Xor(SlVec(g_SlVector4_ZAxis), SignMask()).m).Store(flipZ);
 	flipZ.X() = 1.0f;
 	flipZ.Y() = 1.0f;
 
@@ -108,14 +107,14 @@ bool TargetingSystem::ProjectBoxToWindow(SeWindowNode* window, const SlAABB_CE& 
 	const SlVec extentZ = extent * SlVec(flipZ);
 	const SlVec extentY = extent * SlVec(flipY);
 	SlVector4 corners[8];
-	SlSimdMath::SlVec((centre + extent).m).Store(corners[0]);
-	SlSimdMath::SlVec((centre + extentX).m).Store(corners[1]);
-	SlSimdMath::SlVec((centre + extentXZ).m).Store(corners[2]);
-	SlSimdMath::SlVec((centre + extentZ).m).Store(corners[3]);
-	SlSimdMath::SlVec((centre + extentY).m).Store(corners[4]);
-	SlSimdMath::SlVec((centre + extentX * SlVec(flipY)).m).Store(corners[5]);
-	SlSimdMath::SlVec((centre + extentXZ * SlVec(flipY)).m).Store(corners[6]);
-	SlSimdMath::SlVec((centre + extentZ * SlVec(flipY)).m).Store(corners[7]);
+	SlVec((centre + extent).m).Store(corners[0]);
+	SlVec((centre + extentX).m).Store(corners[1]);
+	SlVec((centre + extentXZ).m).Store(corners[2]);
+	SlVec((centre + extentZ).m).Store(corners[3]);
+	SlVec((centre + extentY).m).Store(corners[4]);
+	SlVec((centre + extentX * SlVec(flipY)).m).Store(corners[5]);
+	SlVec((centre + extentXZ * SlVec(flipY)).m).Store(corners[6]);
+	SlVec((centre + extentZ * SlVec(flipY)).m).Store(corners[7]);
 
 	float minX = 3.4028235e+37f;
 	float minY = 3.4028235e+37f;
@@ -184,29 +183,29 @@ int TargetingSystem::GetTargetBox(SeWindowNode* window, Racer* racer, SlSimdMath
 {
 	using namespace SlSimdMath;
 	SlAABB_CE box;
-	SlSimdMath::SlVec(SlVec(cWAxis).m).Store(box.m_centre);
-	SlSimdMath::SlVec(SlVec(cZero).m).Store(box.m_extent);
+	SlVec(SlVec(cWAxis).m).Store(box.m_centre);
+	SlVec(SlVec(cZero).m).Store(box.m_extent);
 	if (racer != 0)
 	{
 		SlVector4 from;
 		SlVector4 to;
-		SlSimdMath::SlVec(SlVec(window->m_pCamera->m_world.row[3]).m).Store(from);
-		SlSimdMath::SlVec(SlVec(racer->GetPhysPosition()).m).Store(to);
+		SlVec(SlVec(window->m_pCamera->m_world.row[3]).m).Store(from);
+		SlVec(SlVec(racer->GetPhysPosition()).m).Store(to);
 		if (IsBlockedBetween(from, to, distance) == 1)
 		{
 			m_boxVisible = 0;
 			return false;
 		}
 		const SlAABB_CE& bounds = racer->GetPhysicsBody()->m_pShape->m_aabb;
-		SlSimdMath::SlVec(SlVec(bounds.m_centre).m).Store(box.m_centre);
-		SlSimdMath::SlVec(SlVec(bounds.m_extent).m).Store(box.m_extent);
+		SlVec(SlVec(bounds.m_centre).m).Store(box.m_centre);
+		SlVec(SlVec(bounds.m_extent).m).Store(box.m_extent);
 	}
 	return ProjectBoxToWindow(window, box, minOut, maxOut);
 }
 
 TargetingSystem::~TargetingSystem()
 {
-	SePtr<SeInstanceViewportOverlayNode > overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
+	SePtr<SeInstanceViewportOverlayNode> overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
 	if (overlay.Get() != 0)
 	{
 		overlay->RemoveInstance(this);
@@ -222,14 +221,14 @@ void TargetingSystem::UpdateService(float dt)
 	{
 		return;
 	}
-	SePtr<SeInstanceViewportOverlayNode > overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
+	SePtr<SeInstanceViewportOverlayNode> overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
 	if (overlay.Get() != 0)
 	{
 		overlay->AddInstance(this, m_pRacer->m_view);
 	}
 
 	const int weapon = m_pInventory->GetWeaponInSlot(m_pInventory->m_selectedSlot[m_pInventory->m_context]);
-	if (weapon == ::kWPN_ROCKET || weapon == ::kWPN_ARENA_ROCKET || weapon == ::kWPN_TORPEDO)
+	if (weapon == kWPN_ROCKET || weapon == kWPN_ARENA_ROCKET || weapon == kWPN_TORPEDO)
 	{
 		m_locked = 0;
 		m_targetingAllowed = 1;
@@ -243,7 +242,7 @@ void TargetingSystem::UpdateService(float dt)
 	{
 		if (m_pTargetRacer != 0)
 		{
-			m_pTargetRacer->m_statusController.ClearStatus(::status_Targeted);
+			m_pTargetRacer->m_statusController.ClearStatus(status_Targeted);
 		}
 		return;
 	}
@@ -259,10 +258,10 @@ void TargetingSystem::UpdateService(float dt)
 	{
 		m_targetLocator.UpdateTargetLocator(dt);
 	}
-	m_pTargetRacer = m_targetLocator.m_pBestTarget != 0 ? m_targetLocator.m_pBestTarget->m_pRacer : 0;
+	m_pTargetRacer = m_targetLocator.m_reticules[0].m_pTarget != 0 ? m_targetLocator.m_reticules[0].m_pTarget->m_pRacer : 0;
 	if (m_pTargetRacer != 0)
 	{
-		m_pTargetRacer->m_statusController.SetStatus(::status_Targeted, kStatusForever);
+		m_pTargetRacer->m_statusController.SetStatus(status_Targeted, kStatusForever);
 	}
 }
 
@@ -293,7 +292,7 @@ void TargetingSystem::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 
 	const float minWidth = s_minBoxWidth;
 	const float minHeight = static_cast<float>(minWidth * 1.7777778f);
-	SlSimdMath::SlVec(((SlVec(boxMax) - SlVec(boxMin)) / SlVec::Splat(2.0f) + SlVec(boxMin)).m).Store(data->m_targeting.m_point);
+	SlVec(((SlVec(boxMax) - SlVec(boxMin)) / SlVec::Splat(2.0f) + SlVec(boxMin)).m).Store(data->m_targeting.m_point);
 
 	SlVector4 screen = SlVec(boxMin.X(), boxMax.Y(), 0.0f, 0.0f);
 	SlVector4 screen2 = SlVec(boxMax.X(), boxMin.Y(), 0.0f, 0.0f);

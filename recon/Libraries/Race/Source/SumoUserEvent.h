@@ -1,5 +1,5 @@
 #pragma once
-// SumoUserEvent (hand-written): what the platform passes to the user callbacks.
+// SumoUserEvent: what the platform passes to the user callbacks.
 class SumoUser;
 
 struct SumoUserEvent

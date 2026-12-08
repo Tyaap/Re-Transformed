@@ -1,6 +1,4 @@
 // CRI MPV: the coefficient decoder (the transform and block functions).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "CriApi.h"
 #include "CriMpvDecoder.h"
 
@@ -11,8 +9,8 @@ int MpvDecoder_DecodeInterBlocksToSlice(MpvDecoder* dec);
 
 extern "C"
 {
-	void mpvlib_Init();                                                     // 0x009110C0
-	void mpvlib_FillZigzagFloats(float* table);                             // 0x00910F90
+	void mpvlib_Init();  // 0x009110C0
+	void mpvlib_FillZigzagFloats(float* table);  // 0x00910F90
 	void mpvlib_TransformAllBlocks(MpvSliceState* slice);
 	void mpvlib_TransformAllBlocksDcOnly(MpvSliceState* slice);
 	void mpvlib_TransformCodedBlocksDcOnly(MpvSliceState* slice);
@@ -20,16 +18,16 @@ extern "C"
 	MpvBlocksFn g_mpvcdec_BlocksFuncTable[2] =
 	{
 		&MpvDecoder_DecodeIntraBlocks, &MpvDecoder_DecodeInterBlocks
-	};    // 0x00A5E958
+	};  // 0x00A5E958
 	MpvBlocksFn g_mpvcdec_BlocksFuncTable2[2] =
 	{
 		&MpvDecoder_DecodeIntraBlocksToSlice, &MpvDecoder_DecodeInterBlocksToSlice
-	};    // 0x00A5E960
+	};  // 0x00A5E960
 
-	const MpvBlocksFn* g_mpvcdec_BlocksFuncs[3];                         // 0x00DFD300
-	MpvBlockOutputFn g_mpvcdec_ThumbnailOutput;                                // 0x00DFD30C
-	MpvSharedWork* g_mpvcdec_Work;                                  // 0x00DFD310
-	MpvBlockOutputFn g_mpvcdec_FullOutput;                                     // 0x00DFD314
+	const MpvBlocksFn* g_mpvcdec_BlocksFuncs[3];  // 0x00DFD300
+	MpvBlockOutputFn g_mpvcdec_ThumbnailOutput;  // 0x00DFD30C
+	MpvSharedWork* g_mpvcdec_Work;  // 0x00DFD310
+	MpvBlockOutputFn g_mpvcdec_FullOutput;  // 0x00DFD314
 
 	void mpvcdec_SetBlocksFunc(MpvDecoder* dec, int mode)
 	{

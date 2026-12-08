@@ -1,29 +1,21 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_replayTime, g_GameConfig, the k* constants and every local.
 #include "GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/NetworkMethodLinearLeastSquares.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerNetReplayService.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace
 {
-	// Values of GameConfig::m_replayMode. GameStatePlayGame calls RaceNetReplay::StartRecording for 1 and
-	// RaceNetReplay::StartPlaying for 2.
-
 	// seconds taken off the replay clock by Rewind (RaceNetReplay::Rewind takes 10000 ms off its own)
 	const double kRewindSeconds = 10.0;
 
-	// Size and alignment passed to the allocator for the network method. The size is larger than
-	// the 0x184 the generated NetworkMethodLinearLeastSquares header has recovered, so that header's layout
-	// is incomplete; the base class allocates the same 0x250 with alignment 4.
+	// the size and alignment passed to the allocator for the network method
 	const unsigned int kNetworkMethodSize = 0x250;
-	const unsigned int kNetworkMethodAlignment = 0x10;
+	const unsigned int kNetworkMethodAlignment = 16;
 }
 
-// the constructor: RacerNetworkService's, then this class's vtable
 RacerNetReplayService::RacerNetReplayService()
 {
 }

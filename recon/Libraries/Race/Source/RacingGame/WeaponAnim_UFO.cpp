@@ -4,39 +4,38 @@
 #include "WeaponAnim_UFO.h"
 #include "GameEffectsManager.inl"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "WeaponHelpers.h"
 #include "Libraries/Race/Source/WeaponSetup_UFOAnim.h"
 #include "Libraries/Race/Source/World.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
+#include "GameEffectVapourTrail.h"
 #include "RaceHandler.h"
-#include <math.h>
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponObject.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/WeaponFx.h"
 #include "WeaponFxClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "Libraries/Race/Source/WeaponManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
 
 namespace
 {
@@ -72,9 +71,32 @@ namespace
 		kMove_Direct,
 		kMove_Leave
 	};
+
+	// the UFO effect group the racer uses (the warp definition type) is
+	// searched in its main context for the asset in the given column; a model or particle system
+	// asset gives its name's hash (0 when there is none).
+	unsigned int GetModelDefinitionUid(Racer* racer, unsigned int column)
+	{
+		const WeaponFx::FxDefinitionGroup* const group = WeaponFx::GetDefinitionGroupForRacer(*racer, WeaponFx::FxDefinitionType_Warp);
+		if (group == 0 || group->GetDefinition(WeaponFx::Context_Main) == 0)
+		{
+			return 0;
+		}
+		const WeaponFx::FxDefinition* const definition = group->GetDefinition(WeaponFx::Context_Main);
+		for (unsigned int i = 0; i < definition->m_assets.size(); ++i)
+		{
+			WeaponFx::FxAsset& asset = const_cast<WeaponFx::FxAsset&>(definition->m_assets[i]);
+			if (asset.m_column.GetHash() == column &&
+				(asset.m_type == WeaponFx::AssetType_Model || asset.m_type == WeaponFx::AssetType_ParticleSystem))
+			{
+				return asset.m_name.GetHash();
+			}
+		}
+		return 0;
+	}
 }
 
-// SetTarget: a new racer to chase is taken only while the UFO is still tracking (move state 0)
+// a new racer to chase is taken only while the UFO is still tracking (move state 0)
 void WeaponAnim_UFO::SetTarget(Racer* racer)
 {
 	if (racer != 0 && m_moveState == kMove_Track && m_pTargetRacer != racer)
@@ -83,7 +105,7 @@ void WeaponAnim_UFO::SetTarget(Racer* racer)
 	}
 }
 
-// MoveDirectToTarget: the UFO goes straight for its target (move state 2) and its trail restarts.
+// the UFO goes straight for its target (move state 2) and its trail restarts.
 void WeaponAnim_UFO::MoveDirectToTarget()
 {
 	m_moveState = kMove_Direct;
@@ -115,7 +137,7 @@ void WeaponAnim_UFO::UpdateRacingLineOffset(float step)
 	}
 }
 
-// CalcYDiffInTrackSpace: how far the second point lies above the first along the given up axis
+// how far the second point lies above the first along the given up axis
 // (the length of the difference times the cosine of its direction with the axis).
 float WeaponAnim_UFO::CalcYDiffInTrackSpace(const SlSimdMath::SlVector4& from, const SlSimdMath::SlVector4& to, const SlSimdMath::SlVector4& up)
 {
@@ -146,15 +168,14 @@ void WeaponAnim_UFO::UpdateOrientation()
 
 void WeaponAnim_UFO::UpdateNavTracker(float)
 {
-	NavRacingLineLocation& location = m_location;
-	location = m_pOwner->m_tracker.m_location;
-	location.LocalToWorldSurface();
+	m_location = m_pOwner->m_tracker.m_location;
+	m_location.LocalToWorldSurface();
 }
 
 void WeaponAnim_UFO::MoveToNewTarget()
 {
 	m_blend = 0.0f;
-	m_moveState = 0;
+	m_moveState = kMove_Track;
 	m_pTargetRacer = 0;
 	m_targetPassed = 0;
 }
@@ -191,7 +212,7 @@ void WeaponAnim_UFO::InitUFOMovement()
 	const SlVector4 across = SplatY(hover) * m_transform.row[1] + SplatX(hover) * m_transform.row[0];
 	const SlVector4& position = m_pRacer->GetPhysPosition();
 	m_lineOffset = 0.0f;
-	(SlSimdMath::SlVec(across) + SlSimdMath::SlVec(forward) + position).Store(m_position);
+	(SlVec(across) + SlVec(forward) + position).Store(m_position);
 	const WeaponObject* const owner = m_pOwner;
 	if (owner != 0)
 	{
@@ -322,10 +343,9 @@ void WeaponAnim_UFO::UpdateSteering(float dt)
 	SetW(Normalise3(toTarget), SlVec::Splat(0.0f)).Store(m_heading);
 }
 
-// AdjustVerticalPosition: in the frame of the track surface at the UFO's location, the
+// in the frame of the track surface at the UFO's location, the
 // height of the UFO above the given point less the setup's hover height is
 // corrected by the given rate over the frame, along the surface's up row.
-
 void WeaponAnim_UFO::AdjustVerticalPosition(float dt, float rate, const SlSimdMath::SlVector4& point)
 {
 	using namespace SlSimdMath;
@@ -367,9 +387,8 @@ void WeaponAnim_UFO::UpdateAnimStates(GameEffectAnimation* animation, float)
 	m_lastAnimState = m_animState;
 }
 
-// LimitSpeedToHitTargetPosition: the target point brought to the UFO's height
-// along the cross section's down axis at the UFO's location; when this frame's move would
-// pass it, the speed is cut to land on it (true).
+// the target point brought to the UFO's height along the cross section's down axis at the UFO's location; when this
+// frame's move would pass it, the speed is cut to land on it (true).
 int WeaponAnim_UFO::LimitSpeedToHitTargetPosition(float& speed, float dt)
 {
 	using namespace SlSimdMath;
@@ -380,7 +399,7 @@ int WeaponAnim_UFO::LimitSpeedToHitTargetPosition(float& speed, float dt)
 	const SlVec level = SlVec::Splat(rise) * SlVec(down) + SlVec(m_position);
 	const SlVec apart = SlVec(m_targetPosition) - level;
 	const float distance = Sqrt(Dot3(apart, apart)).X();
-	if (!(!(distance < speed * dt)))
+	if (distance < speed * dt)
 	{
 		speed = 1.0f / dt * distance;
 		return 1;
@@ -395,38 +414,10 @@ SlSimdMath::SlVector4 WeaponAnim_UFO::GetTargetSplinePoint()
 	{
 		ahead = m_pSetup->m_aheadDistance;
 	}
-	NavRacingLineLocation& location = m_targetLocation;
-	m_pOwner->m_tracker.GetPointDownRacingLine(ahead, &location, &m_lineOffset, 0, 0);
-	const SlSimdMath::SlVector4 point(location.LocalToWorldSurface()->m_position);
+	m_pOwner->m_tracker.GetPointDownRacingLine(ahead, &m_targetLocation, &m_lineOffset, 0, 0);
+	const SlSimdMath::SlVector4 point(m_targetLocation.LocalToWorldSurface()->m_position);
 	m_targetSplinePoint = point;
 	return point;
-}
-
-// GetModelDefinitionUid (file local): the UFO effect group the racer uses (definition type 2) is
-// searched in its main context for the asset in the given column; a model or particle system
-// asset gives its name's hash (0 when there is none).
-
-namespace
-{
-	unsigned int GetModelDefinitionUid(Racer* racer, unsigned int column)
-	{
-		const WeaponFx::FxDefinitionGroup* const group = WeaponFx::GetDefinitionGroupForRacer(*racer, WeaponFx::FxDefinitionType_Warp);
-		if (group == 0 || group->GetDefinition(WeaponFx::Context_Main) == 0)
-		{
-			return 0;
-		}
-		const WeaponFx::FxDefinition* const definition = group->GetDefinition(WeaponFx::Context_Main);
-		for (unsigned int i = 0; i < definition->m_assets.size(); ++i)
-		{
-			WeaponFx::FxAsset& asset = const_cast<WeaponFx::FxAsset&>(definition->m_assets[i]);
-			if (asset.m_column.GetHash() == column &&
-				(asset.m_type == WeaponFx::AssetType_Model || asset.m_type == WeaponFx::AssetType_ParticleSystem))
-			{
-				return asset.m_name.GetHash();
-			}
-		}
-		return 0;
-	}
 }
 
 void WeaponAnim_UFO::UpdateVelocity(float dt)
@@ -535,7 +526,7 @@ void WeaponAnim_UFO::Reset()
 	using namespace SlSimdMath;
 	m_acceleration = 10.0f;
 	SlVec::Splat(0.0f).Store(m_targetPosition);
-	SlVec(_mm_setr_ps(0.0f, 3.0f, 0.0f, 0.0f)).Store(m_hoverOffset);
+	SlVec(0.0f, 3.0f, 0.0f, 0.0f).Store(m_hoverOffset);
 	SlVec(g_SlVector4_Zero).Store(m_velocity);
 	SlVec(g_SlVector4_Zero).Store(m_position);
 	m_transform.row[0] = g_SlMatrix4_Identity.row[0];
@@ -546,7 +537,7 @@ void WeaponAnim_UFO::Reset()
 	m_climbRate = 0.0f;
 	m_targetPassed = 0;
 	m_wantedLineOffset = 0.0f;
-	m_moveState = 0;
+	m_moveState = kMove_Track;
 	m_beamTime = 0.0f;
 	m_leaving = 0;
 	m_mode = 1;
@@ -582,13 +573,13 @@ GameEffectAnimation* WeaponAnim_UFO::CreateAnim(unsigned int)
 		"assets/default/weapons/scenes/ufo_entity.mb:se_entity_root_ufo_01|se_animator_ufo_01|se_anim_stream_ufo_01|weapon_idle.anim", kFnvOffsetBasis);
 	static const unsigned int ufoAnim4 = SlStringIdHash<126>::Calc(
 		"assets/default/weapons/scenes/ufo_entity.mb:se_entity_root_ufo_01|se_animator_ufo_01|se_anim_stream_ufo_01|weapon_idle02.anim", kFnvOffsetBasis);
-	GameEffectAnimation* const animation = new (0x10) GameEffectAnimation();
+	GameEffectAnimation* const animation = new (16) GameEffectAnimation();
 	if (animation == 0)
 	{
 		return 0;
 	}
 	RaceHandler::m_pWorld->m_pEffectsManager->AddGameEffect(animation);
-	SePtr<SeGraphNode > parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
+	SePtr<SeGraphNode> parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
 	if (parent.Get() != 0)
 	{
 		animation->Instance(ufoModel, parent.Get());
@@ -708,8 +699,7 @@ void WeaponAnim_UFO::UpdatePosition(float dt)
 		node->m_world.row[row] = m_transform.row[row];
 	}
 	node->SignalDirty();
-	SeAudio_Wwise_ParamControl_InstanceNode* const updated = m_pOwner->m_pAudio;
-	updated->OnUpdateWorldTransform();
+	m_pOwner->m_pAudio->OnUpdateWorldTransform();
 }
 
 void WeaponAnim_UFO::UpdateModelTransform(GameEffectAnimation* animation, float dt)
@@ -772,11 +762,11 @@ WeaponAnim_UFO::WeaponAnim_UFO()
 	Reset();
 }
 
-// SetupVapourTrail: the trail is let go, then (in a race world) an instance of the game effects' vapour trail definition is made
+// the trail is let go, then (in a race world) an instance of the game effects' vapour trail definition is made
 // under the parent, attached to it at its origin and set up: half the given width, 0.25 at two places, the trail colour, the
 // fade time 5 s, the material and texture named, mode 2, and started.
 void WeaponAnim_UFO::SetupVapourTrail(SeInstanceTransformNode* parent, char* material, char* texture,
-	SePtr<SeInstanceNodeVapourTrail >& trail, float width)
+	SePtr<SeInstanceNodeVapourTrail>& trail, float width)
 {
 	using namespace SlSimdMath;
 	trail = 0;
@@ -784,13 +774,13 @@ void WeaponAnim_UFO::SetupVapourTrail(SeInstanceTransformNode* parent, char* mat
 	{
 		return;
 	}
-	const SePtr<SeNodeBase > definition(RaceHandler::m_pWorld->m_pEffectsManager->GetVapourTrailDefinition().Get());
+	const SePtr<SeNodeBase> definition(RaceHandler::m_pWorld->m_pEffectsManager->GetVapourTrailDefinition().Get());
 	SeNodeBase* const node = definition.Get();
 	if (node == 0)
 	{
 		return;
 	}
-	const SePtr<SeInstanceNodeVapourTrail > instanced(static_cast<SeDefinitionNode*>(node)->Instance(0, parent, 1));
+	const SePtr<SeInstanceNodeVapourTrail> instanced(static_cast<SeDefinitionNode*>(node)->Instance(0, parent, 1));
 	SeInstanceNodeVapourTrail* const created = instanced.Get();
 	if (created == 0)
 	{
@@ -816,7 +806,7 @@ GameEffectAnimation* WeaponAnim_UFO::CreateAnimEffect(Racer* racer, unsigned int
 	{
 		return 0;
 	}
-	// looked up once, as in the original (only the column is used here)
+	// looked up once (only the column is used here)
 	static const unsigned int ufoHash = SlStringIdHash<4>::Calc("UFO", kFnvOffsetBasis);   // the "UFO" asset column
 	static const unsigned int ufoLightsHash = SlStringIdHash<9>::Calc("UFOLight", kFnvOffsetBasis);
 	static const unsigned int ufoRingsHash = SlStringIdHash<9>::Calc("UFORings", kFnvOffsetBasis);
@@ -835,15 +825,15 @@ GameEffectAnimation* WeaponAnim_UFO::CreateAnimEffect(Racer* racer, unsigned int
 	SeInstanceTransformNode* const model = animation->m_pRoot;
 	const float life = m_pOwner->m_age * 2.0f;
 	WeaponHelpers::CreateParticleSystem(m_pTrailSystem, GameEffectHash_UFOCharge_01,
-		SePtr<SeInstanceNode >(model), life);
+		SePtr<SeInstanceNode>(model), life);
 	if (m_pTrailSystem != 0 && m_pTrailSystem->IsValid() != 0)
 	{
 		m_pTrailSystem->SetSystemActive(m_pTrailSystem->GetSystem()->Get(), false);
 	}
-	SeInstanceTransformNode* const model2 = animation->m_pRoot;
-	const float life2 = m_pOwner->m_age * 2.0f;
+	SeInstanceTransformNode* const beamModel = animation->m_pRoot;
+	const float beamLife = m_pOwner->m_age * 2.0f;
 	WeaponHelpers::CreateParticleSystem(m_pBeamSystem, GameEffectHash_UFOLight_01,
-		SePtr<SeInstanceNode >(model2), life2);
+		SePtr<SeInstanceNode>(beamModel), beamLife);
 	if (m_pBeamSystem != 0 && m_pBeamSystem->IsValid() != 0)
 	{
 		m_pBeamSystem->SetSystemActive(m_pBeamSystem->GetSystem()->Get(), false);
@@ -864,8 +854,7 @@ GameEffectAnimation* WeaponAnim_UFO::CreateAnimEffect(Racer* racer, unsigned int
 				m_pNode, kVapourTrailWidth);
 		}
 	}
-	SeInstanceTransformNode* const shown = animation->m_pRoot;
-	shown->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+	animation->m_pRoot->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	return animation;
 }
 

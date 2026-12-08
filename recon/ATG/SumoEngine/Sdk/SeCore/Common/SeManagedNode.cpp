@@ -1,20 +1,18 @@
 #include "SeManagedNode.h"
 #include "SeManagerBase.h"
-#include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeRTTI.h"
+#include "SeRttiTemplates.h"
 #include "SeNodeBase.h"
 #include "SlCore/Common/SlDebug.h"
 
 class SeMenu;
 
 // The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
-
+// the members set to their defaults.
 SeManagedNode::SeManagedNode()
 {
 }
 
-// The managed node's destructor has nothing of its own; the node's destructor follows.
 SeManagedNode::~SeManagedNode()
 {
 }
@@ -59,8 +57,7 @@ void SeManagedNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// RegisterNode: a node not yet resolved waits on the resolve list; the node is registered with its
-// manager unless it has none or is a template (flag 0x80000000).
+// a node not yet resolved waits on the resolve list; a node with a manager is registered with it unless it already is.
 int SeManagedNode::RegisterNode()
 {
 	if (OnPostLoadResolve() == 0)
@@ -76,8 +73,8 @@ int SeManagedNode::RegisterNode()
 	return 0;
 }
 
-// UnRegisterNode: a template node (flag 0x80000000) with a manager is taken off its manager's lists; any
-// other node reports that it has no manager.
+// a registered node with a manager is taken off its manager's lists; any other node reports
+// that it has no registered manager.
 int SeManagedNode::UnRegisterNode()
 {
 	if (GetManager() != 0 && (m_nodeFlags & SeNodeBaseFlag_Registered) != 0)

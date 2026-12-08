@@ -1,49 +1,47 @@
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeItemCollect.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "TargetSmash_Target.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeFolder.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "Race_GameTypeTargetSmash.h"
-
 #include "ResourceList.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "GameConfig.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "NetworkFEHelpers.h"
+#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/StatusEffect.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "StatusEffect.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
 
 class SlXMLAttribute;
 
@@ -68,7 +66,7 @@ TargetSmashDifficulty Race_GameTypeItemCollect::m_Setup[4] = {
 	{ 60.0f, 100, 0 }
 };  // 0x00B8B2E8
 
-// SerialiseModeXmlData: the target smash settings of each difficulty (0x0C bytes each: the target score,
+// the target smash settings of each difficulty (0x0C bytes each: the target score,
 // the time allowed 1 .. 10000 s and the ghost mode) under the tuning sheet's group ("ItemCollect" without
 // one), hardest first.
 void Race_GameTypeItemCollect::SerialiseModeXmlData(SlXMLAttribute* xml, unsigned int flags)
@@ -127,7 +125,7 @@ void Race_GameTypeItemCollect::UpdateGameOverCheck()
 	}
 	if (total >= m_pSetup->m_targetScore)
 	{
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -140,19 +138,19 @@ void Race_GameTypeItemCollect::Eliminated(int racerIndex)
 	{
 		racer = RaceHandler::m_ppCar[racerIndex];
 	}
-	racer->m_statusController.SetStatus(::status_Eliminated, kStatusForever);
-	racer->m_pGameCamera->SwitchTo(4);
+	racer->m_statusController.SetStatus(status_Eliminated, kStatusForever);
+	racer->m_pGameCamera->SwitchTo(GameCamera::kCamera_TrackSide);
 }
 
 void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 {
-	static unsigned int oldboo = 0;  // 0x00C4B694 the mode last set
+	static unsigned int lastGhost = 0;  // 0x00C4B694 the mode last set
 	const unsigned int numRacers = static_cast<unsigned int>(RaceHandler::m_iNumActiveRacers);
-	if (ghost == oldboo)
+	if (ghost == lastGhost)
 	{
 		return;
 	}
-	oldboo = ghost;
+	lastGhost = ghost;
 
 	// the racers pass through each other: switch the vehicle to vehicle filter bits of all bodies
 	for (unsigned int i = 0; i < numRacers; ++i)
@@ -163,7 +161,7 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 			if (racer != 0)
 			{
 				{
-					unsigned int filter = racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+					unsigned int filter = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 					if (ghost == 0)
 					{
 						filter |= 0x90;
@@ -172,10 +170,10 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 					{
 						filter &= 0xFFFFFF6F;
 					}
-					racer->m_models[::eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
+					racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				}
 				{
-					unsigned int filter = racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+					unsigned int filter = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 					if (ghost == 0)
 					{
 						filter |= 0x90;
@@ -184,10 +182,10 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 					{
 						filter &= 0xFFFFFF6F;
 					}
-					racer->m_models[::eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
+					racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				}
 				{
-					unsigned int filter = racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
+					unsigned int filter = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
 					if (ghost == 0)
 					{
 						filter |= 0x90;
@@ -196,7 +194,7 @@ void Race_GameTypeItemCollect::SetGhostMode(unsigned int ghost)
 					{
 						filter &= 0xFFFFFF6F;
 					}
-					racer->m_models[::eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
+					racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = filter;
 				}
 			}
 		}
@@ -224,13 +222,11 @@ void Race_GameTypeItemCollect::ModeUpdate(float)
 	// out of time
 	if (static_cast<char>(m_runState) == kGameTypeState_Running && m_over == 0 && m_time <= 0.0f)
 	{
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
-// The item collect mode's destructor: its scene nodes go, then its 200 items (0x90 bytes each,
-// destroyed last first) and its arena node.
-
+// releases the scene nodes: each of the 200 targets is destroyed in turn, then the phantom.
 void Race_GameTypeItemCollect::ReleaseSceneNodes()
 {
 	for (int i = 0; i < 200; ++i)
@@ -267,7 +263,7 @@ void Race_GameTypeItemCollect::Init()
 	m_phantom->m_widthRadius = 2.0f;
 	m_phantom->m_height = 2.0f;
 	m_phantom->m_depth = 1.0f;
-	m_phantom->m_shape = ::eTriggerPhantomShape_Box;
+	m_phantom->m_shape = eTriggerPhantomShape_Box;
 	for (unsigned int i = 0; i < 200; ++i)
 	{
 		m_targets[i].Init();
@@ -297,23 +293,22 @@ void Race_GameTypeItemCollect::OnNetMessage_RaceModeEvent(int racer, int event, 
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		m_over = 1;
 		break;
 	case kModeEvent_TargetHit:
 		TargetSmash(racer, data);
 		break;
-	case ::eRaceModeEvent_Finished:
+	case eRaceModeEvent_Finished:
 		Eliminated(racer);
 		break;
 	}
 	Race_GameTypeBase::OnNetMessage_RaceModeEvent(racer, event, data, extra);
 }
 
-// SpawnTargets: the node is flagged (1) and its children walked: folders are searched in turn, and every locator
+// the node is flagged (1) and its children walked: folders are searched in turn, and every locator
 // (while there is room for another target) gets a banana instanced under the track at its place, with the phantom's
 // collision. Locators named "...Move..." give a moving banana (speed 0.1).
-
 void Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
 {
 	if (node.Get() == 0)
@@ -335,7 +330,7 @@ void Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
 			{
 				speed = 0.1f;
 			}
-			SeInstanceNode* const track = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+			SeInstanceNode* const track = RaceHandler::m_pTrack->m_pRoot.Get();
 			SeDefinitionNode* const banana = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(
 				"assets/default/gamemodes/scenes/fruitbanana_entity.mb:se_entity_root_fruitbanana.model").Get();
 			m_targets[m_numTargets].m_pObjectNode = SePtr<SeInstanceTransformNode>(banana->Instance(0, track, 0));
@@ -369,7 +364,7 @@ Race_GameTypeItemCollect::Race_GameTypeItemCollect()
 	m_endMarker = 0x12345678;
 }
 
-// EnableGameNodes: after the base game nodes, enabling marks the mode on, and the first time the targets
+// after the base game nodes, enabling marks the mode on, and the first time the targets
 // are spawned from the "ItemCollect_InstanceData" folder.
 int Race_GameTypeItemCollect::EnableGameNodes(unsigned int enable)
 {
@@ -392,7 +387,7 @@ int Race_GameTypeItemCollect::EnableGameNodes(unsigned int enable)
 	return 1;
 }
 
-// 0x007A2F70 folded into Race_GameTypeTargetSmash::UpdateCurrentPositions on PC (identical code)
+// 0x007A2F70
 void Race_GameTypeItemCollect::UpdateCurrentPositions(RacePosition* positions)
 {
 	const int active = RaceHandler::m_iNumActiveRacers;

@@ -3,13 +3,12 @@
 // other (a slerp of their orientations) while the distance to the point looked at blends. The up
 // vector, the field of view and the clip planes blend linearly.
 #include "SlCameraBlenderClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlAeroplane.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 namespace
 {
@@ -22,7 +21,7 @@ namespace
 		const float m10 = matrix.row[1].X(), m11 = matrix.row[1].Y(), m12 = matrix.row[1].Z();
 		const float m20 = matrix.row[2].X(), m21 = matrix.row[2].Y(), m22 = matrix.row[2].Z();
 		float x, y, z, w;
-		const float trace = m22 + m11 + m00;
+		const float trace = m11 + m00 + m22;
 		if (trace > 0.0f)
 		{
 			const float root = sqrtf(trace + 1.0f);

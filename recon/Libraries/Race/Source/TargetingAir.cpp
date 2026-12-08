@@ -1,30 +1,23 @@
 #include "TargetingAir.h"
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/ViewportOverlayNode.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "ServiceList.h"
 #include "World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "HUDSetup.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/ViewportOverlayNodeRenderTaskData.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// The service adds itself (its ViewportOverlayNodeRenderable base) to the world's viewport overlay
-// node every update and records whether the current inventory slot holds weapon 7, the one that
-// targets in the air.
-//
-// Identifiers that are not from the matched symbols are
-// descriptive guesses.
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 void TargetingAir::InitialiseService()
 {
@@ -48,7 +41,7 @@ TargetingAir::TargetingAir()
 
 TargetingAir::~TargetingAir()
 {
-	SePtr<SeInstanceViewportOverlayNode > overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
+	SePtr<SeInstanceViewportOverlayNode> overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
 	if (overlay.Get() != 0)
 	{
 		overlay->RemoveInstance(this);
@@ -86,20 +79,23 @@ bool TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVec
 	return true;
 }
 
+// The service adds itself (its ViewportOverlayNodeRenderable base) to the world's viewport overlay
+// node every update and records whether the current inventory slot holds weapon 7, the one that
+// targets in the air.
 void TargetingAir::UpdateService(float)
 {
 	if (m_pRacer == 0 || m_pInventory == 0)
 	{
 		return;
 	}
-	SePtr<SeInstanceViewportOverlayNode > overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
+	SePtr<SeInstanceViewportOverlayNode> overlay(RaceHandler::m_pWorld->GetViewportOverlayNodeInstance().Get());
 	if (overlay.Get() != 0)
 	{
 		overlay->AddInstance(this, m_pRacer->m_view);
 	}
 	const Inventory* const inventory = m_pInventory;
 	const int slot = inventory->m_selectedSlot[inventory->m_context];
-	m_airWeaponSelected = inventory->GetWeaponInSlot(slot) == ::kWPN_AIR_MACHINEGUN;
+	m_airWeaponSelected = inventory->GetWeaponInSlot(slot) == kWPN_AIR_MACHINEGUN;
 }
 
 void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
@@ -121,7 +117,7 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 		if (launcher != 0)
 		{
 			using namespace SlSimdMath;
-			const SlVector4 position = launcher->GetPosition(::weapon_locator_position_Front);
+			const SlVector4 position = launcher->GetPosition(weapon_locator_position_Front);
 			const SlVector4 direction = launcher->GetDirection(-1);
 			const float distance = 0.0f;
 			const SlVec aim = SlVec::Splat(distance) * SlVec(direction) + SlVec(position);
@@ -131,11 +127,11 @@ void TargetingAir::UpdateRenderData(ViewportOverlayNodeRenderTaskData* data)
 			const __m128 rowY = _mm_mul_ps(_mm_shuffle_ps(aim.m, aim.m, 0x55), SlVec(viewProjection.row[1]).m);
 			const __m128 rowZ = _mm_mul_ps(_mm_shuffle_ps(aim.m, aim.m, 0xAA), SlVec(viewProjection.row[2]).m);
 			const SlVec through = _mm_add_ps(_mm_add_ps(rowX, rowY), _mm_add_ps(rowZ, SlVec(viewProjection.row[3]).m));
-			SlSimdMath::SlVec(through.m).Store(projected);
+			SlVec(through.m).Store(projected);
 			if (projected.Z() >= 0.0f)
 			{
 				const __m128 w = _mm_shuffle_ps(through.m, through.m, 0xFF);
-				SlSimdMath::SlVec(_mm_div_ps(through.m, _mm_shuffle_ps(w, w, 0))).Store(projected);
+				SlVec(_mm_div_ps(through.m, _mm_shuffle_ps(w, w, 0))).Store(projected);
 				float x = projected.X();
 				float y = -projected.Y();
 				window->ToMouseRange(&x, &y);

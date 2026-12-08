@@ -4,23 +4,20 @@
 // batching, new boxes wait in a deferred list and removals are deferred too. Everything runs under
 // the global broad phase lock. Moving an endpoint past another updates the overlap of
 // their boxes (checked on the two other axes by endpoint index).
-// The endpoint moves are written as the equivalent sequence of slot inserts and removals. The box
-// array helpers' names are descriptive (the original's SlCoreArray<SAPBox> members).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <algorithm>
 #include <new>
 #include <string.h>
 
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+SlMutex g_SlCollisionSweepAndPrune_Lock;  // 0x00EBEED4
 
-SlMutex g_SlCollisionSweepAndPrune_Lock;                           // 0x00EBEED4
-
-void SAPBoxArray_GrowTo(SlCoreArray<SAPBox >* boxes, unsigned int capacity);
-unsigned int SAPBoxArray_Add(SlCoreArray<SAPBox >* boxes, const SAPBox& box);
+void SAPBoxArray_GrowTo(SlCoreArray<SAPBox>* boxes, unsigned int capacity);
+unsigned int SAPBoxArray_Add(SlCoreArray<SAPBox>* boxes, const SAPBox& box);
 
 namespace
 {
@@ -39,10 +36,49 @@ namespace
 	};
 
 	const unsigned int kMaxBit = SAPEndPoint::kMaximum;
+
+	// endpoints [from + count .. to] moved down by count / [from .. to - count] up by count, their boxes
+	// told their new indices
+	void ShuffleDown(unsigned int from, unsigned int to, SAPEndPoint* endpoints, int count, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+	{
+		for (unsigned int i = from; i <= to - count; ++i)
+		{
+			endpoints[i].m_value = endpoints[i + count].m_value;
+			endpoints[i].m_word = endpoints[i + count].m_word;
+			const unsigned int word = endpoints[i].m_word;
+			SAPBox& box = sap.m_boxes[word & ~kMaxBit];
+			if ((word & kMaxBit) != 0)
+			{
+				box.m_max[index] = i;
+			}
+			else
+			{
+				box.m_min[index] = i;
+			}
+		}
+	}
+
+	void ShuffleUp(unsigned int to, unsigned int from, SAPEndPoint* endpoints, int count, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+	{
+		for (unsigned int i = to; i >= from + count; --i)
+		{
+			endpoints[i].m_value = endpoints[i - count].m_value;
+			endpoints[i].m_word = endpoints[i - count].m_word;
+			const unsigned int word = endpoints[i].m_word;
+			SAPBox& box = sap.m_boxes[word & ~kMaxBit];
+			if ((word & kMaxBit) != 0)
+			{
+				box.m_max[index] = i;
+			}
+			else
+			{
+				box.m_min[index] = i;
+			}
+		}
+	}
 }
 
 // The pair-add interface: a pair of two different objects goes to (or leaves) its pair manager
-
 void SlCollisionSAPPairAddInterface::AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB)
 {
 	if (objectA != objectB)
@@ -71,7 +107,7 @@ void SAPEndPointArray::DeleteAll()
 	m_pData = 0;
 }
 
-// folded on PC with DeleteAll (0x004338D0: the sweep and prune's __vec_delete of its axes calls it)
+// the storage is freed by DeleteAll
 SAPEndPointArray::~SAPEndPointArray()
 {
 	DeleteAll();
@@ -82,7 +118,7 @@ void SAPEndPointArray::GrowTo(unsigned int capacity)
 	const SlMutexLock lock(g_SlCollisionSweepAndPrune_Lock);
 	if (m_capacity < capacity)
 	{
-		SAPEndPoint* const data = static_cast<SAPEndPoint*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(SAPEndPoint), 0x10));
+		SAPEndPoint* const data = static_cast<SAPEndPoint*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(SAPEndPoint), 16));
 		memcpy(data, m_pData, m_capacity * sizeof(SAPEndPoint));
 		if (m_pData != 0)
 		{
@@ -95,7 +131,7 @@ void SAPEndPointArray::GrowTo(unsigned int capacity)
 
 // an endpoint that grew moves up past smaller ones: a maximum passing a minimum starts an overlap
 // (when the others agree), a minimum passing a maximum ends one
-void SAPEndPointArray::SortUp(unsigned int position, SlCollisionSweepAndPrune& sap, ::eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs)
+void SAPEndPointArray::SortUp(unsigned int position, SlCollisionSweepAndPrune& sap, eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs)
 {
 	if (m_count != 0 && m_count - 1 <= position)
 	{
@@ -124,8 +160,8 @@ void SAPEndPointArray::SortUp(unsigned int position, SlCollisionSweepAndPrune& s
 		{
 			if (a != b)
 			{
-				const unsigned int axisA = index == ::eSlSAPAxis_X ? ::eSlSAPAxis_Y : ::eSlSAPAxis_X;
-				const unsigned int axisB = index != ::eSlSAPAxis_Z ? ::eSlSAPAxis_Z : ::eSlSAPAxis_Y;
+				const unsigned int axisA = index == eSlSAPAxis_X ? eSlSAPAxis_Y : eSlSAPAxis_X;
+				const unsigned int axisB = index != eSlSAPAxis_Z ? eSlSAPAxis_Z : eSlSAPAxis_Y;
 				if (rb.m_min[axisA] <= ra.m_max[axisA] && ra.m_min[axisA] <= rb.m_max[axisA] &&
 					rb.m_min[axisB] <= ra.m_max[axisB] && ra.m_min[axisB] <= rb.m_max[axisB])
 				{
@@ -151,7 +187,7 @@ void SAPEndPointArray::SortUp(unsigned int position, SlCollisionSweepAndPrune& s
 }
 
 // an endpoint that shrank moves down past larger ones (the mirror of SortUp)
-void SAPEndPointArray::SortDown(unsigned int position, SlCollisionSweepAndPrune& sap, ::eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs)
+void SAPEndPointArray::SortDown(unsigned int position, SlCollisionSweepAndPrune& sap, eSlSAPAxis index, SlCollisionSAPPairAddInterface* pairs)
 {
 	while (position != 0)
 	{
@@ -174,8 +210,8 @@ void SAPEndPointArray::SortDown(unsigned int position, SlCollisionSweepAndPrune&
 			{
 				if (a != b)
 				{
-					const unsigned int axisA = index == ::eSlSAPAxis_X ? ::eSlSAPAxis_Y : ::eSlSAPAxis_X;
-					const unsigned int axisB = index != ::eSlSAPAxis_Z ? ::eSlSAPAxis_Z : ::eSlSAPAxis_Y;
+					const unsigned int axisA = index == eSlSAPAxis_X ? eSlSAPAxis_Y : eSlSAPAxis_X;
+					const unsigned int axisB = index != eSlSAPAxis_Z ? eSlSAPAxis_Z : eSlSAPAxis_Y;
 					if (rb.m_min[axisA] <= ra.m_max[axisA] && ra.m_min[axisA] <= rb.m_max[axisA] &&
 						rb.m_min[axisB] <= ra.m_max[axisB] && ra.m_min[axisB] <= rb.m_max[axisB])
 					{
@@ -203,12 +239,12 @@ void SAPEndPointArray::SortDown(unsigned int position, SlCollisionSweepAndPrune&
 }
 
 // two slots opened for a box's endpoints (the maximum's position counted after the minimum's)
-void SAPEndPointArray::InsertTwoSpaces(unsigned int minimum, unsigned int maximum, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+void SAPEndPointArray::InsertTwoSpaces(unsigned int minimum, unsigned int maximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
 {
 	m_count += 2;
 	if (m_capacity == 0)
 	{
-		GrowTo(0x80);
+		GrowTo(128);
 	}
 	else if (m_capacity <= m_count)
 	{
@@ -257,12 +293,12 @@ void SAPEndPointArray::InsertTwoSpaces(unsigned int minimum, unsigned int maximu
 }
 
 // slots opened at the sorted final positions
-void SAPEndPointArray::InsertManySpaces(int count, const unsigned int* positions, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+void SAPEndPointArray::InsertManySpaces(int count, const unsigned int* positions, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
 {
 	m_count += count;
 	if (m_capacity == 0)
 	{
-		GrowTo(0x80);
+		GrowTo(128);
 	}
 	else if (m_capacity <= m_count)
 	{
@@ -276,23 +312,21 @@ void SAPEndPointArray::InsertManySpaces(int count, const unsigned int* positions
 			--count;
 		}
 		m_pData[i + count] = m_pData[i];
+		const unsigned int word = m_pData[i + count].m_word;
+		SAPBox& box = sap.m_boxes[word & ~kMaxBit];
+		if ((word & kMaxBit) != 0)
 		{
-			const unsigned int word = m_pData[i + count].m_word;
-			SAPBox& box = sap.m_boxes[word & ~kMaxBit];
-			if ((word & kMaxBit) != 0)
-			{
-				box.m_max[index] += count;
-			}
-			else
-			{
-				box.m_min[index] += count;
-			}
+			box.m_max[index] += count;
+		}
+		else
+		{
+			box.m_min[index] += count;
 		}
 	}
 }
 
 // a box's two slots closed
-void SAPEndPointArray::RemoveTwoPoints(unsigned int minimum, unsigned int maximum, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+void SAPEndPointArray::RemoveTwoPoints(unsigned int minimum, unsigned int maximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
 {
 	m_count -= 2;
 	if (m_count == 0)
@@ -338,7 +372,7 @@ void SAPEndPointArray::RemoveTwoPoints(unsigned int minimum, unsigned int maximu
 }
 
 // the slots at the sorted positions closed
-void SAPEndPointArray::RemoveManyPoints(int count, const unsigned int* positions, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+void SAPEndPointArray::RemoveManyPoints(int count, const unsigned int* positions, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
 {
 	m_count -= count;
 	if (m_count == 0)
@@ -354,22 +388,20 @@ void SAPEndPointArray::RemoveManyPoints(int count, const unsigned int* positions
 			++removed;
 		}
 		m_pData[i] = m_pData[i + removed];
+		const unsigned int word = m_pData[i].m_word;
+		SAPBox& box = sap.m_boxes[word & ~kMaxBit];
+		if ((word & kMaxBit) != 0)
 		{
-			const unsigned int word = m_pData[i].m_word;
-			SAPBox& box = sap.m_boxes[word & ~kMaxBit];
-			if ((word & kMaxBit) != 0)
-			{
-				box.m_max[index] -= removed;
-			}
-			else
-			{
-				box.m_min[index] -= removed;
-			}
+			box.m_max[index] -= removed;
+		}
+		else
+		{
+			box.m_min[index] -= removed;
 		}
 	}
 }
 
-void SAPEndPointArray::AddOverlapsBelow(::eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
+void SAPEndPointArray::AddOverlapsBelow(eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
 {
 	const SAPBox& box = sap.m_boxes[handle];
 	const SAPEndPoint* const end = &m_pData[last];
@@ -381,8 +413,8 @@ void SAPEndPointArray::AddOverlapsBelow(::eSlSAPAxis index, unsigned int handle,
 			const SAPBox& other = sap.m_boxes[word & ~kMaxBit];
 			if (box.m_min[index] < other.m_max[index])
 			{
-				const unsigned int axisA = index == ::eSlSAPAxis_X ? ::eSlSAPAxis_Y : ::eSlSAPAxis_X;
-				const unsigned int axisB = index != ::eSlSAPAxis_Z ? ::eSlSAPAxis_Z : ::eSlSAPAxis_Y;
+				const unsigned int axisA = index == eSlSAPAxis_X ? eSlSAPAxis_Y : eSlSAPAxis_X;
+				const unsigned int axisB = index != eSlSAPAxis_Z ? eSlSAPAxis_Z : eSlSAPAxis_Y;
 				if (other.m_min[axisA] <= box.m_max[axisA] && box.m_min[axisA] <= other.m_max[axisA] &&
 					other.m_min[axisB] <= box.m_max[axisB] && box.m_min[axisB] <= other.m_max[axisB])
 				{
@@ -393,7 +425,7 @@ void SAPEndPointArray::AddOverlapsBelow(::eSlSAPAxis index, unsigned int handle,
 	}
 }
 
-void SAPEndPointArray::AddOverlapsAbove(::eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
+void SAPEndPointArray::AddOverlapsAbove(eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
 {
 	const SAPBox& box = sap.m_boxes[handle];
 	const SAPEndPoint* const end = &m_pData[m_count];
@@ -405,8 +437,8 @@ void SAPEndPointArray::AddOverlapsAbove(::eSlSAPAxis index, unsigned int handle,
 			const SAPBox& other = sap.m_boxes[word & ~kMaxBit];
 			if (other.m_min[index] < box.m_max[index])
 			{
-				const unsigned int axisA = index == ::eSlSAPAxis_X ? ::eSlSAPAxis_Y : ::eSlSAPAxis_X;
-				const unsigned int axisB = index != ::eSlSAPAxis_Z ? ::eSlSAPAxis_Z : ::eSlSAPAxis_Y;
+				const unsigned int axisA = index == eSlSAPAxis_X ? eSlSAPAxis_Y : eSlSAPAxis_X;
+				const unsigned int axisB = index != eSlSAPAxis_Z ? eSlSAPAxis_Z : eSlSAPAxis_Y;
 				if (other.m_min[axisA] <= box.m_max[axisA] && box.m_min[axisA] <= other.m_max[axisA] &&
 					other.m_min[axisB] <= box.m_max[axisB] && box.m_min[axisB] <= other.m_max[axisB])
 				{
@@ -417,7 +449,7 @@ void SAPEndPointArray::AddOverlapsAbove(::eSlSAPAxis index, unsigned int handle,
 	}
 }
 
-void SAPEndPointArray::RemoveOverlapsBelow(::eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
+void SAPEndPointArray::RemoveOverlapsBelow(eSlSAPAxis index, unsigned int handle, unsigned int last, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
 {
 	const SAPBox& box = sap.m_boxes[handle];
 	const SAPEndPoint* const end = &m_pData[last];
@@ -429,8 +461,8 @@ void SAPEndPointArray::RemoveOverlapsBelow(::eSlSAPAxis index, unsigned int hand
 			const SAPBox& other = sap.m_boxes[word & ~kMaxBit];
 			if (box.m_min[index] < other.m_max[index])
 			{
-				const unsigned int axisA = index == ::eSlSAPAxis_X ? ::eSlSAPAxis_Y : ::eSlSAPAxis_X;
-				const unsigned int axisB = index != ::eSlSAPAxis_Z ? ::eSlSAPAxis_Z : ::eSlSAPAxis_Y;
+				const unsigned int axisA = index == eSlSAPAxis_X ? eSlSAPAxis_Y : eSlSAPAxis_X;
+				const unsigned int axisB = index != eSlSAPAxis_Z ? eSlSAPAxis_Z : eSlSAPAxis_Y;
 				if (other.m_min[axisA] <= box.m_max[axisA] && box.m_min[axisA] <= other.m_max[axisA] &&
 					other.m_min[axisB] <= box.m_max[axisB] && box.m_min[axisB] <= other.m_max[axisB])
 				{
@@ -441,7 +473,7 @@ void SAPEndPointArray::RemoveOverlapsBelow(::eSlSAPAxis index, unsigned int hand
 	}
 }
 
-void SAPEndPointArray::RemoveOverlapsAbove(::eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
+void SAPEndPointArray::RemoveOverlapsAbove(eSlSAPAxis index, unsigned int handle, unsigned int first, SlCollisionSweepAndPrune& sap, SlCollisionSAPPairAddInterface* pairs)
 {
 	const SAPBox& box = sap.m_boxes[handle];
 	const SAPEndPoint* const end = &m_pData[m_count];
@@ -453,60 +485,12 @@ void SAPEndPointArray::RemoveOverlapsAbove(::eSlSAPAxis index, unsigned int hand
 			const SAPBox& other = sap.m_boxes[word & ~kMaxBit];
 			if (other.m_min[index] < box.m_max[index])
 			{
-				const unsigned int axisA = index == ::eSlSAPAxis_X ? ::eSlSAPAxis_Y : ::eSlSAPAxis_X;
-				const unsigned int axisB = index != ::eSlSAPAxis_Z ? ::eSlSAPAxis_Z : ::eSlSAPAxis_Y;
+				const unsigned int axisA = index == eSlSAPAxis_X ? eSlSAPAxis_Y : eSlSAPAxis_X;
+				const unsigned int axisB = index != eSlSAPAxis_Z ? eSlSAPAxis_Z : eSlSAPAxis_Y;
 				if (other.m_min[axisA] <= box.m_max[axisA] && box.m_min[axisA] <= other.m_max[axisA] &&
 					other.m_min[axisB] <= box.m_max[axisB] && box.m_min[axisB] <= other.m_max[axisB])
 				{
 					pairs->RemovePair(static_cast<unsigned short>(word & ~kMaxBit), static_cast<unsigned short>(handle), other.m_pObject, box.m_pObject);
-				}
-			}
-		}
-	}
-}
-
-namespace
-{
-	// endpoints [from + count .. to] moved down by count / [from .. to - count] up by count, their boxes
-	// told their new indices
-	// kept: a function of the original's anonymous namespace.
-	void ShuffleDown(unsigned int from, unsigned int to, SAPEndPoint* endpoints, int count, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
-	{
-		for (unsigned int i = from; i <= to - count; ++i)
-		{
-			endpoints[i].m_value = endpoints[i + count].m_value;
-			endpoints[i].m_word = endpoints[i + count].m_word;
-			{
-				const unsigned int word = endpoints[i].m_word;
-				SAPBox& box = sap.m_boxes[word & ~kMaxBit];
-				if ((word & kMaxBit) != 0)
-				{
-					box.m_max[index] = i;
-				}
-				else
-				{
-					box.m_min[index] = i;
-				}
-			}
-		}
-	}
-
-	void ShuffleUp(unsigned int to, unsigned int from, SAPEndPoint* endpoints, int count, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
-	{
-		for (unsigned int i = to; i >= from + count; --i)
-		{
-			endpoints[i].m_value = endpoints[i - count].m_value;
-			endpoints[i].m_word = endpoints[i - count].m_word;
-			{
-				const unsigned int word = endpoints[i].m_word;
-				SAPBox& box = sap.m_boxes[word & ~kMaxBit];
-				if ((word & kMaxBit) != 0)
-				{
-					box.m_max[index] = i;
-				}
-				else
-				{
-					box.m_min[index] = i;
 				}
 			}
 		}
@@ -515,7 +499,7 @@ namespace
 
 // a box's two endpoints taken from their old slots and slots opened at the new ones (the caller
 // then writes them)
-void SAPEndPointArray::ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, ::eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
+void SAPEndPointArray::ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMaximum, unsigned int newMinimum, unsigned int newMaximum, eSlSAPAxis index, SlCollisionSweepAndPrune& sap)
 {
 	if (newMinimum > oldMinimum)
 	{
@@ -572,12 +556,12 @@ void SAPEndPointArray::ShuffleSpaces(unsigned int oldMinimum, unsigned int oldMa
 // to the given pair-add interface (else the sweep and prune's own), whose pair manager is this one's
 SlCollisionSweepAndPrune::SlCollisionSweepAndPrune(SlCollisionSAPPairAddInterface* pairAdd)
 {
-	SAPBoxArray_GrowTo(&m_boxes, 0x400);
-	m_freeHandles.Reserve(0x100);
-	m_pairs.GrowTo(0x400);
+	SAPBoxArray_GrowTo(&m_boxes, 1024);
+	m_freeHandles.Reserve(256);
+	m_pairs.GrowTo(1024);
 	for (unsigned int axis = 0; axis < 3; ++axis)
 	{
-		m_axes[axis].GrowTo(0x800);
+		m_axes[axis].GrowTo(2048);
 	}
 	m_pPairAdd = &m_defaultPairAdd;
 	if (pairAdd != 0)
@@ -728,22 +712,22 @@ unsigned short SlCollisionSweepAndPrune::SwapObject(const SlAABB_CE* aabb, SlSAP
 			--high;
 		}
 		++high;
-		axis.ShuffleSpaces(oldMin, oldMax, low, high, static_cast<::eSlSAPAxis>(index), *this);
+		axis.ShuffleSpaces(oldMin, oldMax, low, high, static_cast<eSlSAPAxis>(index), *this);
 		axis.m_pData[low].m_value = minimum[index];
 		axis.m_pData[low].m_word = handle;
 		axis.m_pData[high].m_value = maximum[index];
 		axis.m_pData[high].m_word = handle | kMaxBit;
 		box.m_min[index] = low;
 		box.m_max[index] = high;
-		if (index == ::eSlSAPAxis_Z)
+		if (index == eSlSAPAxis_Z)
 		{
 			if (axis.m_count - low < high)
 			{
-				axis.AddOverlapsAbove(static_cast<::eSlSAPAxis>(index), handle, low + 1, *this, m_pPairAdd);
+				axis.AddOverlapsAbove(static_cast<eSlSAPAxis>(index), handle, low + 1, *this, m_pPairAdd);
 			}
 			else
 			{
-				axis.AddOverlapsBelow(static_cast<::eSlSAPAxis>(index), handle, high, *this, m_pPairAdd);
+				axis.AddOverlapsBelow(static_cast<eSlSAPAxis>(index), handle, high, *this, m_pPairAdd);
 			}
 		}
 	}
@@ -783,7 +767,7 @@ void SlCollisionSweepAndPrune::InsertObject(const SlAABB_CE* aabb, unsigned shor
 			++high;
 		}
 		++high;
-		axis.InsertTwoSpaces(low, high, static_cast<::eSlSAPAxis>(index), *this);
+		axis.InsertTwoSpaces(low, high, static_cast<eSlSAPAxis>(index), *this);
 		SAPBox& box = m_boxes[handle];
 		box.m_min[index] = low;
 		box.m_max[index] = high;
@@ -791,15 +775,15 @@ void SlCollisionSweepAndPrune::InsertObject(const SlAABB_CE* aabb, unsigned shor
 		axis.m_pData[low].m_word = handle;
 		axis.m_pData[high].m_value = maximum[index];
 		axis.m_pData[high].m_word = handle | kMaxBit;
-		if (index == ::eSlSAPAxis_Z)
+		if (index == eSlSAPAxis_Z)
 		{
 			if (axis.m_count - low < high)
 			{
-				axis.AddOverlapsAbove(static_cast<::eSlSAPAxis>(index), handle, low + 1, *this, m_pPairAdd);
+				axis.AddOverlapsAbove(static_cast<eSlSAPAxis>(index), handle, low + 1, *this, m_pPairAdd);
 			}
 			else
 			{
-				axis.AddOverlapsBelow(static_cast<::eSlSAPAxis>(index), handle, high, *this, m_pPairAdd);
+				axis.AddOverlapsBelow(static_cast<eSlSAPAxis>(index), handle, high, *this, m_pPairAdd);
 			}
 		}
 	}
@@ -854,7 +838,7 @@ void SlCollisionSweepAndPrune::AddDeferredObjects()
 			}
 			positions[i] += i;
 		}
-		axis.InsertManySpaces(count * 2, positions, static_cast<::eSlSAPAxis>(index), *this);
+		axis.InsertManySpaces(count * 2, positions, static_cast<eSlSAPAxis>(index), *this);
 		for (int i = 0; i < count * 2; ++i)
 		{
 			SAPEndPoint& slot = axis.m_pData[positions[i]];
@@ -920,7 +904,6 @@ void SlCollisionSweepAndPrune::UpdateObject(const SlAABB_CE* aabb, unsigned shor
 			maximum[i] = high[i];
 		}
 	}
-	SlCollisionSAPPairAddInterface* const pairs = m_pPairAdd;
 	SAPBox& box = m_boxes[handle];
 	for (unsigned int index = 0; index < 3; ++index)
 	{
@@ -935,25 +918,24 @@ void SlCollisionSweepAndPrune::UpdateObject(const SlAABB_CE* aabb, unsigned shor
 		axis.m_pData[box.m_max[index]].m_value = maximum[index];
 		if (minimum[index] < oldMinimum)
 		{
-			axis.SortDown(box.m_min[index], *this, static_cast<::eSlSAPAxis>(index), pairs);
+			axis.SortDown(box.m_min[index], *this, static_cast<eSlSAPAxis>(index), m_pPairAdd);
 		}
 		if (maximum[index] < oldMaximum)
 		{
-			axis.SortDown(box.m_max[index], *this, static_cast<::eSlSAPAxis>(index), pairs);
+			axis.SortDown(box.m_max[index], *this, static_cast<eSlSAPAxis>(index), m_pPairAdd);
 		}
 		else if (oldMaximum < maximum[index])
 		{
-			axis.SortUp(box.m_max[index], *this, static_cast<::eSlSAPAxis>(index), pairs);
+			axis.SortUp(box.m_max[index], *this, static_cast<eSlSAPAxis>(index), m_pPairAdd);
 		}
 		if (minimum[index] > oldMinimum)
 		{
-			axis.SortUp(box.m_min[index], *this, static_cast<::eSlSAPAxis>(index), pairs);
+			axis.SortUp(box.m_min[index], *this, static_cast<eSlSAPAxis>(index), m_pPairAdd);
 		}
 	}
 }
 
-// a box out: its pairs end and its endpoints go (its handle freed), or the removal is deferred while
-// batching (the PC passes the sweep and prune in ESI)
+// a box out: its pairs end and its endpoints go (its handle freed), or the removal is deferred while batching
 void SlCollisionSweepAndPrune::RemoveObject(unsigned short handle)
 {
 	const SlMutexLock lock(g_SlCollisionSweepAndPrune_Lock);
@@ -965,7 +947,7 @@ void SlCollisionSweepAndPrune::RemoveObject(unsigned short handle)
 		{
 			const unsigned int minimum = box.m_min[index];
 			const unsigned int maximum = box.m_max[index];
-			if (index == ::eSlSAPAxis_X)
+			if (index == eSlSAPAxis_X)
 			{
 				// the pairs the box leaves (on the first axis)
 				if (axis->m_count - minimum < maximum)
@@ -977,7 +959,7 @@ void SlCollisionSweepAndPrune::RemoveObject(unsigned short handle)
 					axis->RemoveOverlapsBelow(::kSAPAxis_X, handle, maximum - 1, *this, m_pPairAdd);
 				}
 			}
-			axis->RemoveTwoPoints(minimum, maximum, static_cast<::eSlSAPAxis>(index), *this);
+			axis->RemoveTwoPoints(minimum, maximum, static_cast<eSlSAPAxis>(index), *this);
 		}
 		m_freeHandles.PushBack(handle);
 		return;
@@ -990,8 +972,7 @@ void SlCollisionSweepAndPrune::RemoveObject(unsigned short handle)
 	++m_numDeferredRemovals;
 }
 
-// the deferred removals done together: their pairs end, then each axis's endpoints are taken out in
-// one pass (the PC passes the sweep and prune in EDI)
+// the deferred removals done together: their pairs end, then each axis's endpoints are taken out in one pass
 void SlCollisionSweepAndPrune::RemoveDeferredObjects()
 {
 	const int count = m_numDeferredRemovals;
@@ -1024,18 +1005,17 @@ void SlCollisionSweepAndPrune::RemoveDeferredObjects()
 	for (int index = 0; index < 3; ++index)
 	{
 		std::sort(positions[index], positions[index] + count * 2);
-		m_axes[index].RemoveManyPoints(count * 2, positions[index], static_cast<::eSlSAPAxis>(index), *this);
+		m_axes[index].RemoveManyPoints(count * 2, positions[index], static_cast<eSlSAPAxis>(index), *this);
 	}
 	m_numDeferredRemovals = 0;
 }
 
 // The boxes (32 to start, then doubling)
-
-void SAPBoxArray_GrowTo(SlCoreArray<SAPBox >* boxes, unsigned int capacity)
+void SAPBoxArray_GrowTo(SlCoreArray<SAPBox>* boxes, unsigned int capacity)
 {
 	if (boxes->m_capacity < capacity)
 	{
-		SAPBox* const data = static_cast<SAPBox*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(SAPBox), 0x10));
+		SAPBox* const data = static_cast<SAPBox*>(SlPhysicsAllocator::ms_pAllocateFunc(capacity * sizeof(SAPBox), 16));
 		if (boxes->m_pData != 0)
 		{
 			memcpy(data, boxes->m_pData, boxes->m_capacity * sizeof(SAPBox));
@@ -1049,11 +1029,11 @@ void SAPBoxArray_GrowTo(SlCoreArray<SAPBox >* boxes, unsigned int capacity)
 	}
 }
 
-unsigned int SAPBoxArray_Add(SlCoreArray<SAPBox >* boxes, const SAPBox& box)
+unsigned int SAPBoxArray_Add(SlCoreArray<SAPBox>* boxes, const SAPBox& box)
 {
 	if (boxes->m_capacity == 0)
 	{
-		SAPBoxArray_GrowTo(boxes, 0x20);
+		SAPBoxArray_GrowTo(boxes, 32);
 	}
 	else if (boxes->m_capacity <= boxes->m_count)
 	{

@@ -1,19 +1,14 @@
 // CRI's colour converter (cft): the version string, function names and the YCbCr 4:2:0 to ARGB
 // 8888 conversion through a user table, with MMX and SSE versions, and the alpha copies.
-//
-// Every name is a descriptive guess, as are the
-// parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
-#include <math.h>
 #include <mmintrin.h>
-#include <string.h>
 
 // a user colour table: per luma, Cb and Cr value the four shorts (scaled by 64) added for a pixel
 struct CriCftTable
 {
-	__m64 m_luma[0x100];                // +0x0000
-	__m64 m_blue[0x100];                // +0x0800
-	__m64 m_red[0x100];                 // +0x1000
+	__m64 m_luma[0x100];  // +0x0000
+	__m64 m_blue[0x100];  // +0x0800
+	__m64 m_red[0x100];  // +0x1000
 };
 static_assert(sizeof(CriCftTable) == 0x1800, "layout of CriCftTable");
 
@@ -422,20 +417,20 @@ extern "C"
 			CFT_ENTRY(0, -6452, 12666, 0), CFT_ENTRY(0, -6504, 12768, 0),
 			CFT_ENTRY(0, -6556, 12870, 0), CFT_ENTRY(0, -6608, 12972, 0)
 		}
-	};    // 0x00BBD1E8
+	};  // 0x00BBD1E8
 }
 
 #undef CFT_ENTRY
 
 extern "C"
 {
-	const char* g_criCft_VersionString;                             // 0x00CDA508
+	const char* g_criCft_VersionString;  // 0x00CDA508
 	extern const char* g_cft_FunctionName = "This CFT function doesn't support the function to get own name";                                 // 0x00BBD038
 }
 
 extern "C"
 {
-	// the colour converter's tables built
+	// builds the colour converter's tables
 	void CFT_Init()
 	{
 		g_criCft_VersionString = "\nCRI CFT/PCx86 Ver.2.13 Build:Mar 19 2009 16:01:09\n\0Append: MSC1400\n";

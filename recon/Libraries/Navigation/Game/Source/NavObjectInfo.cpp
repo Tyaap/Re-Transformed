@@ -1,8 +1,8 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "NavObjectInfo.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 
-void NavObjectInfo::Setup(::eNavObjectType type, float a, float b, float c, unsigned int flags, float d)
+void NavObjectInfo::Setup(eNavObjectType type, float a, float b, float c, unsigned int flags, float d)
 {
 	m_radius = a;
 	m_type = static_cast<int>(type);

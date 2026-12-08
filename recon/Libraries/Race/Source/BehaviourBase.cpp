@@ -1,49 +1,44 @@
 #include "AIProfileTypes.h"
-#include "Libraries/Race/Source/AIProfile.h"
+#include "AIProfile.h"
 #include "BehaviourAIBase.h"
 #include "BehaviourBase.h"
 #include "Libraries/Race/Source/RacingGame/BehaviourHuman.h"
 #include "ControlScheme.h"
-
 #include "Libraries/Race/Source/RacingGame/GameCamera.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/Message.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "ServiceList.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
 #include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "StateBase.h"
-
 #include "StateMachine.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-
 #include "SuMTRand.h"
-#include <math.h>
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "MessageManager.h"
 #include "Libraries/Water/Common/WaterManager.h"
 #include "GameConfig.h"
-
 #include "User.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-
 #include "GameDatabase.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include <new>
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlStringT.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "ServiceHash.h"
+#include "SlCore/Common/SlStringT.h"
+#include "VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
+#include <new>
 
 namespace
 {
@@ -63,6 +58,7 @@ void BehaviourBase::OnEnter()
 	const ServiceList* const services = &racer->m_services;
 	m_pInventory = static_cast<Inventory*>(services->GetService(ServiceHash_INVENTORY));
 }
+
 void BehaviourBase::Reset()
 {
 	m_pRacer = 0;
@@ -81,8 +77,8 @@ void BehaviourBase::UpdateCameras(const ControlScheme* scheme, SlGamepad* pad)
 {
 	float twist = 0.0f;
 	float look = 0.0f;
-	const float amount = scheme->GetInputAmount(::eControlFunction_LookBack, pad,
-		::eControlButtonType_Down, 0);
+	const float amount = scheme->GetInputAmount(eControlFunction_LookBack, pad,
+		eControlButtonType_Down, 0);
 	// (the cameras are left alone in the ApprovalsViewer event)
 	if (amount != 0.0f && !(g_GameConfig.m_pEvent != 0 && g_GameConfig.m_pEvent->m_nameHash == HASH_ApprovalsViewer))
 	{
@@ -104,20 +100,20 @@ void BehaviourBase::UpdateDebugControls(const ControlScheme* scheme, SlGamepad* 
 		return;
 	}
 	SlInputDevice* const device = pad;
-	const bool plane = scheme->GetInputAmount(::eControlFunction_DebugPlane, device, ::eControlButtonType_Pressed, 0) > 0.5f;
-	const bool boat = scheme->GetInputAmount(::eControlFunction_DebugBoat, device, ::eControlButtonType_Pressed, 0) > 0.5f;
+	const bool plane = scheme->GetInputAmount(eControlFunction_DebugPlane, device, eControlButtonType_Pressed, 0) > 0.5f;
+	const bool boat = scheme->GetInputAmount(eControlFunction_DebugBoat, device, eControlButtonType_Pressed, 0) > 0.5f;
 	if (g_GameConfig.m_pEvent == 0 || g_GameConfig.m_pEvent->m_nameHash != HASH_ApprovalsViewer)
 	{
 		if (plane)
 		{
-			::MessageManager::Send(m_pRacer->m_driveMode == ::eDriveMode_Plane ? MSG_TRANSFORM_CAR : MSG_TRANSFORM_PLANE, 0, m_pRacer, 0, 1);
+			::MessageManager::Send(m_pRacer->m_driveMode == eDriveMode_Plane ? MSG_TRANSFORM_CAR : MSG_TRANSFORM_PLANE, 0, m_pRacer, 0, 1);
 		}
 		else if (boat)
 		{
-			::MessageManager::Send(m_pRacer->m_driveMode == ::eDriveMode_Boat ? MSG_TRANSFORM_CAR : MSG_TRANSFORM_BOAT, 0, m_pRacer, 0, 1);
+			::MessageManager::Send(m_pRacer->m_driveMode == eDriveMode_Boat ? MSG_TRANSFORM_CAR : MSG_TRANSFORM_BOAT, 0, m_pRacer, 0, 1);
 		}
 	}
-	if (scheme->GetInputAmount(::eControlFunction_DebugWater, device, ::eControlButtonType_Pressed, 0) > 0.5f)
+	if (scheme->GetInputAmount(eControlFunction_DebugWater, device, eControlButtonType_Pressed, 0) > 0.5f)
 	{
 		WaterManager::ms_pSE_RTTI_SINGLETON->ToggleAllWater();
 	}
@@ -125,13 +121,13 @@ void BehaviourBase::UpdateDebugControls(const ControlScheme* scheme, SlGamepad* 
 
 Siff::NavData::NavTrackMarker* BehaviourBase::CheckForTrackMarker(Siff::NavData::NavTrackMarker::eType type, unsigned int unused)
 {
-	const NavRacingLineTracker* const location = m_pTracker;
-	if (location->m_location.m_pLine == 0)
+	const NavRacingLineTracker* const tracker = m_pTracker;
+	if (tracker->m_location.m_pLine == 0)
 	{
 		return 0;
 	}
 
-	const Siff::NavData::NavWaypoint* const waypoint = location->m_location.m_pLink->m_pFrom;
+	const Siff::NavData::NavWaypoint* const waypoint = tracker->m_location.m_pLink->m_pFrom;
 	const unsigned int count = waypoint->m_trackMarkerCount;
 	Siff::NavData::NavTrackMarker* const* marker = waypoint->m_pTrackMarkers;
 	for (unsigned int i = 0; i < count; ++i, ++marker)
@@ -172,7 +168,7 @@ void BehaviourAIBase::OnMsg(Message* message)
 void BehaviourAIBase::UpdateTakeOverCheck()
 {
 	Racer* const racer = m_pRacer;
-	if ((racer->m_statusController.m_activeStatusMask & ::status_AutoPilot) != 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_AutoPilot) != 0)
 	{
 		return;
 	}
@@ -184,24 +180,24 @@ void BehaviourAIBase::UpdateTakeOverCheck()
 	}
 
 	int index = 0;
-	if (racer->m_driveMode == ::eDriveMode_Plane)
+	if (racer->m_driveMode == eDriveMode_Plane)
 	{
 		index = 2;
 	}
-	else if (racer->m_driveMode == ::eDriveMode_Boat)
+	else if (racer->m_driveMode == eDriveMode_Boat)
 	{
 		index = 1;
 	}
 	ControlScheme* const scheme = &ControlSchemeList::GetPadSchemeList(pad, racer->m_pUser)->m_schemes[index];
 	SlInputDevice* const device = pad;
 
-	const float a = scheme->GetInputAmount(::eControlFunction_SteerRight, device, ::eControlButtonType_Down, 0);
-	const float b = scheme->GetInputAmount(::eControlFunction_SteerLeft, device, ::eControlButtonType_Down, 0);
-	const float c = scheme->GetInputAmount(::eControlFunction_Accelerate, device, ::eControlButtonType_Down, 0);
-	const float d = scheme->GetInputAmount(::eControlFunction_Brake, device, ::eControlButtonType_Down, 0);
-	const float e = scheme->GetInputAmount(::eControlFunction_UseWeapon, device, ::eControlButtonType_Down, 0);
+	const float steerRight = scheme->GetInputAmount(eControlFunction_SteerRight, device, eControlButtonType_Down, 0);
+	const float steerLeft = scheme->GetInputAmount(eControlFunction_SteerLeft, device, eControlButtonType_Down, 0);
+	const float accelerate = scheme->GetInputAmount(eControlFunction_Accelerate, device, eControlButtonType_Down, 0);
+	const float brake = scheme->GetInputAmount(eControlFunction_Brake, device, eControlButtonType_Down, 0);
+	const float useWeapon = scheme->GetInputAmount(eControlFunction_UseWeapon, device, eControlButtonType_Down, 0);
 
-	if ((a + 0.0f) - b != 0.0f || c != 0.0f || d != 0.0f || e > 0.5f)
+	if ((steerRight + 0.0f) - steerLeft != 0.0f || accelerate != 0.0f || brake != 0.0f || useWeapon > 0.5f)
 	{
 		racer->SwitchToHumanControl();
 	}
@@ -224,10 +220,9 @@ void BehaviourBase::ZeroControls()
 // The fruit machine at the start of a race: a debug award (1..44) is forced on the racer's user;
 // else a user whose machine has a result applies its item and challenge once the front end is in
 // the mode the user waits for.
-
 void BehaviourBase::ProcessFruitMachine()
 {
-	if (g_GameConfig.m_debugFruitMachineAward != 0 && g_GameConfig.m_debugFruitMachineAward <= 0x2C && m_pRacer->m_pUser != 0)
+	if (g_GameConfig.m_debugFruitMachineAward != 0 && g_GameConfig.m_debugFruitMachineAward <= 44 && m_pRacer->m_pUser != 0)
 	{
 		m_pRacer->m_pUser->ForceFruitMachineGift(m_pRacer,
 			static_cast<int>(GameDatabase::m_pFruitMachineAwardsInfo[g_GameConfig.m_debugFruitMachineAward - 1].m_nameHash));
@@ -353,9 +348,7 @@ BehaviourBase::~BehaviourBase()
 	m_pRacer = 0;
 }
 
-// The AI behaviour starts unarmed (the arm message's defaults: not armed, parameter 1, 0.0) with
-// its own racing line location and no racer.
-
+// The AI behaviour starts with no racer.
 BehaviourAIBase::BehaviourAIBase()
 {
 	m_pRacer = 0;
@@ -371,11 +364,11 @@ void BehaviourAIBase::UpdateControls()
 	}
 
 	int index = 0;
-	if (racer->m_driveMode == ::eDriveMode_Plane)
+	if (racer->m_driveMode == eDriveMode_Plane)
 	{
 		index = 2;
 	}
-	else if (racer->m_driveMode == ::eDriveMode_Boat)
+	else if (racer->m_driveMode == eDriveMode_Boat)
 	{
 		index = 1;
 	}
@@ -436,7 +429,7 @@ void BehaviourAIBase::OnEnter()
 void BehaviourBase::FixMaxSpeedMps(float speed, unsigned int apply)
 {
 	Racer* const racer = m_pRacer;
-	const float topSpeed = racer->m_classTopSpeed * 0.44707575f;
+	const float topSpeed = racer->m_classTopSpeed * kMphToMetresPerSecond;
 	racer->m_gameTypeSpeedMul = speed / topSpeed;
 	if (apply == 0)
 	{
@@ -444,7 +437,7 @@ void BehaviourBase::FixMaxSpeedMps(float speed, unsigned int apply)
 	}
 	SlSimdMath::SlVector4 facing;
 	{
-		const SePtr<SeInstanceNode > node = racer->GetNode();
+		const SePtr<SeInstanceNode> node = racer->GetNode();
 		facing = static_cast<SeInstanceTransformNode*>(node.Get())->m_local.row[2];
 	}
 	facing.X() = speed * facing.X();

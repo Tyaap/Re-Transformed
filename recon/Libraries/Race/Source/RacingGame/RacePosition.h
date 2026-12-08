@@ -5,10 +5,10 @@
 class RacePosition
 {
 public:
-	int m_racer;  // +0x0
+	int m_racer; // +0x0
 	union
 	{
-		float m_key;              // +0x4
-		unsigned int m_keyWhole;  // +0x4
+		float m_key; // +0x4
+		unsigned int m_keyWhole; // +0x4
 	};
 };

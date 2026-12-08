@@ -1,40 +1,35 @@
-// The grand prix race results: the camera goes to the best human racer, the announcer reads the results, and
-// the "LEADERBOARD_RESULTS" scene shows each racer's time, race points, name, icon and secondary goal outcome.
-// It leaves to state 0x16 on continue, a tap or the timer.
-// The state has no generated members (three bases), so it is read raw: the ITouchMenu base, the IMouseMenu
-// base, the step, the saved input focus, ten CSizedStringGen each (times, points, names), a StateTimer, a tap
-// request. The k* names and the locals are descriptive guesses.
-#include "Libraries/Race/Source/GameStateShowResultsGrandPrix.h"
+// The grand prix race results: the camera goes to the best human racer, the announcer reads the results, and the
+// "LEADERBOARD_RESULTS" scene shows each racer's time, race points, name, icon and secondary goal outcome. It leaves
+// for the standings on continue, a tap or the timer.
+#include "GameStateShowResultsGrandPrix.h"
 #include "CSizedStringGen.inl"
-#include "Libraries/Race/Source/Audio_Announcer.h"
-
+#include "Audio_Announcer.h"
 #include "CSizedStringGen.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/Race/Source/Frontend/MenuInterfaceForwarders.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "ResourceManager.h"
 #include "SeCore/Common/SeClockManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "World.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "Libraries/Race/Source/Frontend/cHeaderHelper.h"
-
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SceneHelper.h"
+#include "VehicleAudioTweaks.h"
 
-CSceneHelper g_ResultsGrandPrix_stringsScene;                  // 0x00C4F738  "POST_RACE_STRINGS"
-static CSceneHelper g_LeaderBoard;                         // 0x00C4F798  "LEADERBOARD_RESULTS"
-extern const unsigned char g_ResultsColour_AI[4] = { 255, 255, 255, 255 };     // 0x00A317A4
-extern const unsigned char g_ResultsColour_Player[5][4] = {    // , one per local player (RGBA
+CSceneHelper g_ResultsGrandPrix_stringsScene;  // 0x00C4F738  "POST_RACE_STRINGS"
+static CSceneHelper g_LeaderBoard;  // 0x00C4F798  "LEADERBOARD_RESULTS"
+extern const unsigned char g_ResultsColour_AI[4] = { 255, 255, 255, 255 };  // 0x00A317A4
+extern const unsigned char g_ResultsColour_Player[5][4] = {    // one per local player (RGBA)
 	{ 0xFF, 0x00, 0xE3, 0xFF },{ 0xFF, 0xFF, 0x00, 0xE3 },{ 0xFF, 0xFF, 0xE3, 0x00 },{ 0xFF, 0x00, 0xFF, 0x00 },{ 0xFF, 0x00, 0x11, 0x88 }
-};    // 0x00A317A8
+};  // 0x00A317A8
 
 namespace
 {
@@ -44,7 +39,7 @@ namespace
 	const unsigned int kNameTexts = 20;
 	const unsigned int kNumTextLists = 3;
 	const unsigned int kNumTexts = 10;
-	const unsigned int kTextSize = 0x40;
+	const unsigned int kTextSize = 64;
 
 	enum
 	{
@@ -97,7 +92,7 @@ void GameState_ShowResultsGrandPrix::TouchMenu_AreaReleased(unsigned int)
 	if (m_step == kStep_Shown)
 	{
 		m_tapRequest = 1;
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	}
 }
 
@@ -153,16 +148,14 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetText(Hash("POST_RACE_STRINGS"), 0, false, 1, false, "{A}", Hash("CONTINUE"), 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_step = kStep_Showing;
 		break;
 	case kStep_Showing:
 		if (scene.ObjectAnimFinished())
 		{
 			m_step = kStep_Shown;
-			m_timer.m_fLimit = kShowTime;
-			m_timer.m_fDuration = kShowTime;
-			m_timer.m_fElapsed = 0.0f;
+			m_timer.Start(kShowTime);
 		}
 		break;
 	case kStep_Shown:
@@ -173,7 +166,7 @@ void GameState_ShowResultsGrandPrix::OnUpdate()
 			scene.PlayObjectAnim("GP_POST_RACE_RESULTS_", "KEYFRAME_1", "KEYFRAME_2", PLAYBACK_LINEAR, true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(true);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			m_step = kStep_Hiding;
 		}
 		break;
@@ -204,7 +197,7 @@ void GameState_ShowResultsGrandPrix::OnExit()
 	{
 		for (unsigned int i = 0; i < kNumTexts; ++i, ++text)
 		{
-			delete* text;
+			delete *text;
 		}
 	}
 	g_pResourceManager->UnloadResource(SlStringT<char>(kLeaderboardResource));
@@ -214,7 +207,7 @@ void GameState_ShowResultsGrandPrix::OnExit()
 // the leaderboard scene
 void GameState_ShowResultsGrandPrix::OnLoadResources()
 {
-	g_pResourceManager->LoadResource(SlStringT<char>(kLeaderboardResource), ::eResourceType_SumoTool, false);
+	g_pResourceManager->LoadResource(SlStringT<char>(kLeaderboardResource), eResourceType_SumoTool, false);
 }
 
 GameState_ShowResultsGrandPrix::~GameState_ShowResultsGrandPrix()

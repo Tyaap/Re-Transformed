@@ -3,5 +3,5 @@
 class NavUtils
 {
 public:
-    static char * GetPlatformNavExtension();  // 0x004DE9C0
+	static char* GetPlatformNavExtension();  // 0x004DE9C0
 };

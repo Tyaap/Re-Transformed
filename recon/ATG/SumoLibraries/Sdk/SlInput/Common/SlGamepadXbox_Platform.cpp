@@ -1,4 +1,4 @@
-// An XInput pad (SlGamepadXbox_Platform, 0x5AC bytes) reads its XInput user
+// An XInput pad (SlGamepadXbox_Platform) reads its XInput user
 // index each update into an XINPUT_STATE while enabled and XInput is
 // there, sends connected (2) / disconnected (0) events as that changes, and
 // turns the state into the gamepad's: the buttons as they are, ten analogs (the triggers over
@@ -7,34 +7,46 @@
 // device with "IG_" in its id has the product's vendor and product ids (the WMI check of the
 // DirectX samples).
 #define _WIN32_DCOM
-#include "SlInput/Common/SlGamepadXbox_Platform.h"
+#define DIRECTINPUT_VERSION 0x0800
+#include "SlGamepadXbox_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "SlCore/Common/SlStringT.h"
+#include "SlGamepad.h"
+#include "SlInput.h"
+#include "SlInputDevice.h"
 #include <windows.h>
 #include <wbemidl.h>
 #include <oleauto.h>
 #include <wchar.h>
 #include <stdio.h>
 #include <xinput.h>
-#define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 #include <new>
-#include "SlCore/Common/SlStringT.h"
-#include "SlGamepad.h"
-#include "SlInput.h"
-#include "SlInputDevice.h"
 
-int g_SlInput_xinputAvailable = 1;                                       // 0x00B147B0
-SlStringT<char> g_SlInput_disconnectedEvent(" Xbox360 Controller device has been removed. ");                               // 0x00BC60D4
-SlStringT<char> g_SlInput_connectedEvent(" Xbox360 Controller device has been re-inserted. ");                                  // 0x00BC60F4
+int g_SlInput_xinputAvailable = 1;  // 0x00B147B0
+SlStringT<char> g_SlInput_disconnectedEvent(" Xbox360 Controller device has been removed. ");  // 0x00BC60D4
+SlStringT<char> g_SlInput_connectedEvent(" Xbox360 Controller device has been re-inserted. ");  // 0x00BC60F4
 unsigned int g_SlGamepadXbox_ButtonPairs[28] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x400, 0x20, 0x800, 0x40, 0x100, 0x80, 0x200, 0x100, 0x1000, 0x200, 0x4000, 0x1000, 0x10, 0x2000, 0x80, 0x4000, 0x20, 0x8000, 0x40 }; // 0x00B15260
-unsigned int g_SlGamepadXbox_AnalogPairs[20] = { 0, 0xE, 1, 0x10, 2, 0, 3, 1, 4, 3, 5, 4, 6, 0xA, 7, 0xB, 8, 0xC, 9, 0xD }; // 0x00B152D0
-unsigned int g_SlGamepadXbox_AnalogMappings[40] = { 0xE, SlInputAnalogMapping::kShape_DeadZone, 0x3DF0F0F1, 0xFFFFFFFF, 0x10, SlInputAnalogMapping::kShape_DeadZone, 0x3DF0F0F1, 0xFFFFFFFF, 0, SlInputAnalogMapping::kShape_Round, 0x3E754800, 1, 1, SlInputAnalogMapping::kShape_Round, 0x3E754800, 0, 3, SlInputAnalogMapping::kShape_Round, 0x3E87C400, 4, 4, SlInputAnalogMapping::kShape_Round, 0x3E87C400, 3, 0xA, SlInputAnalogMapping::kShape_Direct, 0, 0, 0xB, SlInputAnalogMapping::kShape_Direct, 0, 0, 0xC, SlInputAnalogMapping::kShape_Direct, 0, 0, 0xD, SlInputAnalogMapping::kShape_Direct, 0, 0 }; // 0x00B15320
+unsigned int g_SlGamepadXbox_AnalogPairs[20] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B152D0
+unsigned int g_SlGamepadXbox_AnalogMappings[40] =
+{
+	0xE, SlInputAnalogMapping::kShape_DeadZone, 0x3DF0F0F1, 0xFFFFFFFF,
+	0x10, SlInputAnalogMapping::kShape_DeadZone, 0x3DF0F0F1, 0xFFFFFFFF,
+	0, SlInputAnalogMapping::kShape_Round, 0x3E754800, 1,
+	1, SlInputAnalogMapping::kShape_Round, 0x3E754800, 0,
+	3, SlInputAnalogMapping::kShape_Round, 0x3E87C400, 4,
+	4, SlInputAnalogMapping::kShape_Round, 0x3E87C400, 3,
+	0xA, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xB, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xC, SlInputAnalogMapping::kShape_Direct, 0, 0,
+	0xD, SlInputAnalogMapping::kShape_Direct, 0, 0,
+}; // 0x00B15320
 extern const char* g_SlGamepadXbox_ButtonNames[16] = { "DPad Up", "DPad Down", "DPad Left", "DPad Right", "A", "X", "Y", "B", "Left Thumb", "Right Thumb", "Start", "Back", "Left Trigger", "Unknown", "Right Trigger", "Unknown" }; // 0x00B153C0  "DPad Up", ...
 extern const char* g_SlGamepadXbox_AnalogNamesNegative[10] = {
 	"Left Shoulder", "Right Shoulder", "L-Thumb Left", "L-Thumb Down",
 	"R-Thumb Left", "R-Thumb Down", "A", "B",
 	"X", "Y"
-};          // 0x00B15400
+};  // 0x00B15400
 extern const char* g_SlGamepadXbox_AnalogNames[10] = { "Left Shoulder", "Right Shoulder", "L-Thumb Right", "L-Thumb Up", "R-Thumb Right", "R-Thumb Up", "A", "B", "X", "Y" }; // 0x00B15428  "Left Shoulder", ...
 
 SlGamepadXbox_Platform::SlGamepadXbox_Platform()
@@ -50,19 +62,18 @@ void SlGamepadXbox_Platform::Open()
 
 void SlGamepadXbox_Platform::ProcessState()
 {
-	const XINPUT_GAMEPAD& pad = m_state.Gamepad;
 	float analogs[10];
-	analogs[0] = static_cast<float>(pad.bLeftTrigger) / 255.0f;
-	analogs[1] = static_cast<float>(pad.bRightTrigger) / 255.0f;
-	analogs[2] = (static_cast<float>(pad.sThumbLX) + 32768.0f) / 65535.0f;
-	analogs[3] = (static_cast<float>(pad.sThumbLY) + 32768.0f) / 65535.0f;
-	analogs[4] = (static_cast<float>(pad.sThumbRX) + 32768.0f) / 65535.0f;
-	analogs[5] = (static_cast<float>(pad.sThumbRY) + 32768.0f) / 65535.0f;
-	analogs[6] = (pad.wButtons & XINPUT_GAMEPAD_A) != 0 ? 1.0f : 0.0f;
-	analogs[7] = (pad.wButtons & XINPUT_GAMEPAD_X) != 0 ? 1.0f : 0.0f;
-	analogs[8] = (pad.wButtons & XINPUT_GAMEPAD_Y) != 0 ? 1.0f : 0.0f;
-	analogs[9] = (pad.wButtons & XINPUT_GAMEPAD_B) != 0 ? 1.0f : 0.0f;
-	SlGamepad::UpdateState(pad.wButtons, analogs);
+	analogs[0] = static_cast<float>(m_state.Gamepad.bLeftTrigger) / 255.0f;
+	analogs[1] = static_cast<float>(m_state.Gamepad.bRightTrigger) / 255.0f;
+	analogs[2] = (static_cast<float>(m_state.Gamepad.sThumbLX) + 32768.0f) / 65535.0f;
+	analogs[3] = (static_cast<float>(m_state.Gamepad.sThumbLY) + 32768.0f) / 65535.0f;
+	analogs[4] = (static_cast<float>(m_state.Gamepad.sThumbRX) + 32768.0f) / 65535.0f;
+	analogs[5] = (static_cast<float>(m_state.Gamepad.sThumbRY) + 32768.0f) / 65535.0f;
+	analogs[6] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_A) != 0 ? 1.0f : 0.0f;
+	analogs[7] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_X) != 0 ? 1.0f : 0.0f;
+	analogs[8] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_Y) != 0 ? 1.0f : 0.0f;
+	analogs[9] = (m_state.Gamepad.wButtons & XINPUT_GAMEPAD_B) != 0 ? 1.0f : 0.0f;
+	SlGamepad::UpdateState(m_state.Gamepad.wButtons, analogs);
 }
 
 void SlGamepadXbox_Platform::ResetStates()
@@ -75,8 +86,8 @@ void SlGamepadXbox_Platform::ResetStates()
 
 void SlGamepadXbox_Platform::SetDefaultRemapTable()
 {
-	SlInputDevice::SetChannelMappings(0xE, g_SlGamepadXbox_ButtonPairs, 0xA, g_SlGamepadXbox_AnalogPairs);
-	SlInputDevice::SetButtonMappings(0xA, g_SlGamepadXbox_AnalogMappings);
+	SlInputDevice::SetChannelMappings(14, g_SlGamepadXbox_ButtonPairs, 10, g_SlGamepadXbox_AnalogPairs);
+	SlInputDevice::SetButtonMappings(10, g_SlGamepadXbox_AnalogMappings);
 }
 
 const char* SlGamepadXbox_Platform::GetClassName() const
@@ -222,7 +233,7 @@ int SlInput_IsXInputDevice(const GUID* productIn)
 	return isXInput;
 }
 
-// one motor (1 left, 0 right) at a strength from 0 to 1; any other motor stops both
+// one motor (1 left, 0 right) at a strength from 0 to 1; any other motor value sets nothing
 void SlGamepadXbox_Platform::SetRumble(float strength, int motor)
 {
 	if (SlGamepad::ms_bDisableRumble != 0)
@@ -274,7 +285,7 @@ SlStringT<char> SlGamepadXbox_Platform::GetDeviceFriendlyName() const
 SlStringT<char> SlGamepadXbox_Platform::GetButtonFriendlyName(unsigned int button) const
 {
 	SlStringT<char> result;
-	if (button < 0x10)
+	if (button < 16)
 	{
 		result.Sprintf("%s", g_SlGamepadXbox_ButtonNames[button]);
 	}

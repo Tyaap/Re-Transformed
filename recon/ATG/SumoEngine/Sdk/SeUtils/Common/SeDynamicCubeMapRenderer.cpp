@@ -1,10 +1,8 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "SeUtils/Common/SeDynamicCubeMapRenderer.h"
-
+#include "SeDynamicCubeMapRenderer.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SeCore/Common/SeMessageManager.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -13,31 +11,23 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeTexture.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-
+#include "SlMaths/Common/SlVector4.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlTexture.inl"
-
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"                                    // FindResourceByHash
 #include "SeCore/Common/SeApp.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 
 class SeMenu;
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class'
-// SE_RTTI block points at (when set), GetManagerListVisible and Get/SetMetaFileSerialise read or write words of
-// the block, and GetSE_RTTI returns the block itself. The blocks are statics; each is declared
-// extern below. The g_<Class>_RTTI names are descriptive.
 
 SeManagerBase* SeInstanceDynamicCubeMapRendererNode::GetManager() const
 {
@@ -99,7 +89,6 @@ SeDefinitionDynamicCubeMapRendererNode::SeDefinitionDynamicCubeMapRendererNode()
 }
 
 // The run-time class information accessors of the definition.
-
 SE_RTTI* SeDefinitionDynamicCubeMapRendererNode::GetSE_RTTI() const
 {
 	return &SeDefinitionDynamicCubeMapRendererNode::m_SE_RTTI;
@@ -152,7 +141,7 @@ void SeInstanceDynamicCubeMapRendererNode::RemoveWindows()
 		SeWindowNode* const window = m_windows[face].Get();
 		if (window != 0)
 		{
-			SeWindowManager::RemoveActiveWindow(SePtr<SeWindowNode >(window));
+			SeWindowManager::RemoveActiveWindow(SePtr<SeWindowNode>(window));
 		}
 	}
 }
@@ -165,6 +154,7 @@ void SeInstanceDynamicCubeMapRendererNode::OnUpdate()
 		SeUtilsManager::ms_pSE_RTTI_SINGLETON->AddCallback(this);
 	}
 }
+
 void SeInstanceDynamicCubeMapRendererNode::HideFace(unsigned int face)
 {
 	if (face >= 6 || m_windows[face].Get() == 0)
@@ -188,7 +178,7 @@ void SeInstanceDynamicCubeMapRendererNode::ResetFacesTask(SlRenderContext&, void
 		if (window != 0)
 		{
 			unsigned int& flags = window->m_flags;
-			flags ^= ((~(definition->m_flags >> 0xC) << 0xD) ^ flags) & 0x2000;
+			flags ^= ((~(definition->m_flags >> 12) << 13) ^ flags) & 0x2000;
 			HideFace(face);
 		}
 	}
@@ -222,7 +212,7 @@ void SeInstanceDynamicCubeMapRendererNode::CreateObjectsTask(SlRenderContext& co
 			params.m_renderTarget = 1;
 			params.m_cubeMap = 1;
 			params.m_format = definition->m_flags & 0xFF;
-			SlResPtr<SlTexture > texture = SlTexture_Create();
+			SlResPtr<SlTexture> texture = SlTexture_Create();
 			texture->Create(context, params);
 			m_cubeTexture->SetTexture(texture);
 		}
@@ -234,12 +224,12 @@ void SeInstanceDynamicCubeMapRendererNode::CreateObjectsTask(SlRenderContext& co
 				params.m_width = definition->m_resolution;
 				params.m_height = params.m_width;
 				params.m_format = 8;
-				SlResPtr<SlTexture > texture = SlTexture_Create();
+				SlResPtr<SlTexture> texture = SlTexture_Create();
 				texture->Create(context, params);
 				m_depthTextures[face]->SetTexture(texture);
 			}
 			SeWindowNode* const window = m_windows[face].Get();
-			const SePtr<SeDefinitionTextureNode >* target = &m_cubeTextureOverride;
+			const SePtr<SeDefinitionTextureNode>* target = &m_cubeTextureOverride;
 			if (target->Get() == 0)
 			{
 				target = &m_cubeTexture;
@@ -261,7 +251,6 @@ int SeInstanceDynamicCubeMapRendererNode::OnScheduledForDeletion()
 
 // All faces are drawn: a capture asked for by name is written out and the counter goes back to "not started". The
 // override texture is only for this round.
-
 void SeInstanceDynamicCubeMapRendererNode::FinishFacesTask(SlRenderContext& context, void*)
 {
 	if ((m_faceFlags & 0x800) != 0)
@@ -271,17 +260,16 @@ void SeInstanceDynamicCubeMapRendererNode::FinishFacesTask(SlRenderContext& cont
 		{
 			if (m_cubeTextureOverride.Get() != 0)
 			{
-				SlResPtr<SlTexture > texture = m_cubeTextureOverride->GetTexture();
+				SlResPtr<SlTexture> texture = m_cubeTextureOverride->GetTexture();
 				texture->m_platform.SaveToFile(context, m_capturePath.AsChar());
 			}
 			else
 			{
-				SlResPtr<SlTexture > texture = m_cubeTexture->GetTexture();
+				SlResPtr<SlTexture> texture = m_cubeTexture->GetTexture();
 				texture->m_platform.SaveToFile(context, m_capturePath.AsChar());
 			}
 		}
 	}
-	// The empty function called here is left out; its name is unknown.
 	const SeDefinitionDynamicCubeMapRendererNode* const definition = GetDefinitionPtr<const SeDefinitionDynamicCubeMapRendererNode*>();
 	m_faceFlags |= 0xFF;
 	if ((definition->m_flags & 0x100) == 0)
@@ -355,9 +343,9 @@ int SeInstanceDynamicCubeMapRendererNode::CreateObjects()
 		SeNodeBase* const camera = m_cameras[face].Get();
 		camera->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 		m_windows[face] = SeCreateNode<SeWindowNode>();
-		m_windows[face]->m_pCamera = SePtr<SeInstanceCameraNode >(m_cameras[face].Get());
+		m_windows[face]->m_pCamera = SePtr<SeInstanceCameraNode>(m_cameras[face].Get());
 		m_windows[face]->m_flags &= 0xFFFFF7FF;
-		m_windows[face]->AddScene(SePtr<SeInstanceSceneNode >(static_cast<SeInstanceSceneNode*>(m_renderTexture.Get())));
+		m_windows[face]->AddScene(SePtr<SeInstanceSceneNode>(static_cast<SeInstanceSceneNode*>(m_renderTexture.Get())));
 		m_windows[face]->m_flags |= 1;
 		m_windows[face]->m_flags |= 2;
 		m_windows[face]->m_flags |= 4;
@@ -380,8 +368,7 @@ int SeInstanceDynamicCubeMapRendererNode::CreateObjects()
 	SeNodeBase* const cube = m_cubeTexture.Get();
 	cube->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 	SlRenderer::AddRenderTask(this, &SeInstanceDynamicCubeMapRendererNode::CreateObjectsTask, 0, 0);
-	const char* ownName = GetName();
-	SetObjectNames(ownName);
+	SetObjectNames(GetName());
 	return 1;
 }
 
@@ -399,10 +386,9 @@ void SeInstanceDynamicCubeMapRendererNode::FlushAndResetObjectsTask(SlRenderCont
 
 // The definition makes its instance under the given name or under its own (with its timestamp), fills it in and
 // makes its objects.
-
-SePtr<SeInstanceNode > SeDefinitionDynamicCubeMapRendererNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionDynamicCubeMapRendererNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceDynamicCubeMapRendererNode > instance;
+	SePtr<SeInstanceDynamicCubeMapRendererNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceDynamicCubeMapRendererNode>(this, name);
@@ -416,13 +402,12 @@ SePtr<SeInstanceNode > SeDefinitionDynamicCubeMapRendererNode::Instance(const ch
 	SeDefinitionNode::InstanceDataAndHeirarchy(node, parent, flags);
 	InstanceData(node);
 	node->CreateObjects();
-	return SePtr<SeInstanceNode >(node);
+	return SePtr<SeInstanceNode>(node);
 }
 
 // Stopping the game in the editor (as the cube map renderer's OnGameStop): a cube map texture that
 // no longer has the definition's size or format gets the windows removed and the objects flushed
 // and made again on the render thread.
-
 SeOnGameResult SeInstanceDynamicCubeMapRendererNode::OnGameStop(unsigned int stopType)
 {
 	if (stopType == 0 && SeApp::ms_pSingleton->m_settings.m_toolMode != 0)
@@ -454,7 +439,7 @@ void SeInstanceDynamicCubeMapRendererNode::OnTrigger()
 
 void SeInstanceDynamicCubeMapRendererNode::SetObjectNames(const char* name)
 {
-	const char* const kFaces[6] = { "_xp", "_xn", "_yp", "_yn", "_zp", "_zn" };  // a local table (stored each call, 0x0056D7EE)
+	const char* const kFaces[6] = { "_xp", "_xn", "_yp", "_yn", "_zp", "_zn" };  // the face name suffixes
 	for (unsigned int face = 0; face < 6; ++face)
 	{
 		if (m_cameras[face].Get() != 0)
@@ -489,8 +474,7 @@ void SeInstanceDynamicCubeMapRendererNode::SetObjectNames(const char* name)
 
 void SeInstanceDynamicCubeMapRendererNode::OnRegisterNode()
 {
-	const char* name = GetName();
-	SetObjectNames(name);
+	SetObjectNames(GetName());
 }
 
 SE_RTTI* SeInstanceDynamicCubeMapRendererNode::GetSE_RTTI() const
@@ -511,20 +495,20 @@ int SeInstanceDynamicCubeMapRendererNode::OnCreatedObjectFromFile()
 // 0x0056D070 folded on PC with SeDefinitionCubeMapRendererNode::OnRegisterAttributes
 void SeDefinitionDynamicCubeMapRendererNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("CubeMapResolution", SeDataType(5, 0, 0x7FFFFFFF), &m_resolution, 1, -1, -1, 0);
+	attributes->AddChild("CubeMapResolution", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_resolution, 1, -1, -1, 0);
 	SeAttribute* const format = attributes->AddChild("CubeMapFormat", SeDataType(0x10505, 0, 0x7FFFFFFF), &m_flags, 8, 0, -1, 0);
 	format->AddEnumValue("A8 R8 G8 B8", 1);
 	format->AddEnumValue("L8", 2);
 	format->AddEnumValue("G16 R16", 3);
-	format->AddEnumValue("R16F", 0xB);
-	format->AddEnumValue("G16F R16F", 0xC);
-	format->AddEnumValue("A16F B16F G16F R16F", 0xD);
-	format->AddEnumValue("R32F", 0xF);
-	format->AddEnumValue("G32F R32F", 0x10);
-	format->AddEnumValue("A32F B32F G32F R32F", 0x11);
-	attributes->AddChild("NearPlane", SeDataType(7, 0, 0x7FFFFFFF), &m_nearPlane, 1, -1, -1, 0);
-	attributes->AddChild("FarPlane", SeDataType(7, 0, 0x7FFFFFFF), &m_farPlane, 1, -1, -1, 0);
-	attributes->AddChild("ClearColour", SeDataType(0x11, 0, 0x7FFFFFFF), &m_clearColour, 1, -1, -1, 0);
+	format->AddEnumValue("R16F", 11);
+	format->AddEnumValue("G16F R16F", 12);
+	format->AddEnumValue("A16F B16F G16F R16F", 13);
+	format->AddEnumValue("R32F", 15);
+	format->AddEnumValue("G32F R32F", 16);
+	format->AddEnumValue("A32F B32F G32F R32F", 17);
+	attributes->AddChild("NearPlane", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_nearPlane, 1, -1, -1, 0);
+	attributes->AddChild("FarPlane", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_farPlane, 1, -1, -1, 0);
+	attributes->AddChild("ClearColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_clearColour, 1, -1, -1, 0);
 	attributes->AddChild("ForwardRender", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 0xC, -1, 0);
 	attributes->AddChild("ContinuousUpdate", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 8, -1, 0);
 	attributes->AddChild("ForceWorldAligned", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 9, -1, 0);
@@ -543,7 +527,7 @@ void SeInstanceDynamicCubeMapRendererNode::AddWindows()
 		SeWindowNode* const window = m_windows[face].Get();
 		if (window != 0)
 		{
-			SeWindowManager::AddActiveWindow(SePtr<SeWindowNode >(window));
+			SeWindowManager::AddActiveWindow(SePtr<SeWindowNode>(window));
 		}
 	}
 }

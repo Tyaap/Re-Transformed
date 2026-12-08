@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written: one entry of the front end's island asset table (0x3E entries of 0x10 bytes),
+// One entry of the front end's island asset table (0x3E entries of 0x10 bytes),
 // returned by value by c3dManager::GetAssetInfo (all zero past the end).
 struct c3dManagerAssetInfo
 {

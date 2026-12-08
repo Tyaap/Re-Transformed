@@ -1,9 +1,6 @@
 // CRI M2V: a picture's slices and macroblocks (ISO/IEC 13818-2 6.2.4, 6.2.5).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
-#include <string.h>
 
 // one VLC table entry: the code's length and what it decodes to
 struct M2vVlc
@@ -12,35 +9,35 @@ struct M2vVlc
 	signed char value;
 };
 
-// the VLC tables, each indexed by the next n bits (zero: nothing in the exe fills them)
+// the VLC tables, each indexed by the next n bits
 struct M2vVlcTables
 {
-	M2vVlc mbTypeSpatialI[0x10];      // +0x0000 4-bit index
+	M2vVlc mbTypeSpatialI[0x10];  // +0x0000 4-bit index
 	M2vVlc codedBlockPattern[0x200];  // +0x0020 9-bit
-	M2vVlc motionCode[0x800];         // +0x0420 11-bit
-	M2vVlc dmvector[0x8];             // +0x1420 2-bit (the rest unused)
-	M2vVlc mbTypeSnr[0x8];            // +0x1430 3-bit
-	M2vVlc mbTypeP[0x40];             // +0x1440 6-bit
-	M2vVlc mbAddrInc[0x800];          // +0x14C0 11-bit
-	M2vVlc mbTypeSpatialB[0x200];     // +0x24C0 9-bit
-	M2vVlc mbTypeB[0x40];             // +0x28C0 6-bit
-	M2vVlc mbTypeSpatialP[0x80];      // +0x2940 7-bit
-	M2vVlc mbTypeI[0x4];              // +0x2A40 2-bit
+	M2vVlc motionCode[0x800];  // +0x0420 11-bit
+	M2vVlc dmvector[0x8];  // +0x1420 2-bit (the rest unused)
+	M2vVlc mbTypeSnr[0x8];  // +0x1430 3-bit
+	M2vVlc mbTypeP[0x40];  // +0x1440 6-bit
+	M2vVlc mbAddrInc[0x800];  // +0x14C0 11-bit
+	M2vVlc mbTypeSpatialB[0x200];  // +0x24C0 9-bit
+	M2vVlc mbTypeB[0x40];  // +0x28C0 6-bit
+	M2vVlc mbTypeSpatialP[0x80];  // +0x2940 7-bit
+	M2vVlc mbTypeI[0x4];  // +0x2A40 2-bit
 };
 
 extern "C"
 {
-	M2vVlcTables g_mpvm2v_Tables;                                          // 0x00FDCEC0
+	M2vVlcTables g_mpvm2v_Tables;  // 0x00FDCEC0
 	// the spatial-temporal weight classes by the weight code table index (1 .. 3) and the code
-	extern const unsigned char g_mpvm2v_WeightClasses[3][4] = { { 6, 3, 7, 4 },{ 2, 1, 5, 4 },{ 2, 5, 7, 4 } };   // 0x00A5E758
+	extern const unsigned char g_mpvm2v_WeightClasses[3][4] = { { 6, 3, 7, 4 },{ 2, 1, 5, 4 },{ 2, 5, 7, 4 } };  // 0x00A5E758
 	// the weight class table by the weight class
-	extern const unsigned char g_mpvm2v_WeightClassTables[12] = { 0, 1, 2, 1, 1, 2, 3, 3, 4, 0, 0, 0 };   // 0x00A5E764
+	extern const unsigned char g_mpvm2v_WeightClassTables[12] = { 0, 1, 2, 1, 1, 2, 3, 3, 4, 0, 0, 0 };  // 0x00A5E764
 	// the quantiser scales by q_scale_type (linear, non-linear) and quantiser_scale_code
 	extern const unsigned char g_mpvm2v_QuantiserScale[2][32] =
 	{
 		{ 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62 },
 		{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 52, 56, 64, 72, 80, 88, 96, 104, 112 }
-	};    // 0x00A5E770
+	};  // 0x00A5E770
 }
 
 extern "C"
@@ -224,12 +221,11 @@ extern "C"
 
 // The slice and macroblock layers (ISO/IEC 13818-2 6.2.4, 6.2.5).
 //
-// The bit reader (+0xC54): `current` holds the next bits from its top, `next` the following word,
-// `used` how many bits of `next`'s predecessor are consumed (0 .. 31), `data` the word after
-// `next` (words are big-endian). The slice decoder keeps it while it reads the slice header, the
-// macroblock decoder and the block decoders read and advance it in turn.
+// The bit reader: `current` holds the next bits from its top, `next` the following word, `used` how many bits of
+// `next`'s predecessor are consumed (0 .. 31), `data` the word after `next` (words are big-endian). The slice decoder
+// keeps it while it reads the slice header, the macroblock decoder and the block decoders read and advance it in turn.
 //
-// The VLC tables (0x00FDCEC0; .bss that no code or data reference writes) give, per index (the next n bits), the code's
+// The VLC tables give, per index (the next n bits), the code's
 // length and what it decodes to; an invalid code's entry has the length of nothing and a value
 // that marks it (counted as an error, nothing consumed).
 
@@ -264,10 +260,10 @@ namespace
 
 	// the next big-endian word, a byte at a time (the first byte sign-extended), the pointer walked past it
 #define MPV_READ32(dst, q)                \
-    dst = static_cast<signed char>(*(q)++); \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;              \
-    dst = dst << 8 | *(q)++;
+	dst = static_cast<signed char>(*(q)++); \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;              \
+	dst = dst << 8 | *(q)++;
 }
 
 extern "C"

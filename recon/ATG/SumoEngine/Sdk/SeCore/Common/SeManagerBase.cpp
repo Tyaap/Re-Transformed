@@ -1,4 +1,4 @@
-#include "SeCore/Common/SeRTTI.h"
+#include "SeRTTI.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeManagedNode.h"
@@ -6,18 +6,14 @@
 #include "SeMessageManagerTypes.h"
 #include "SeNodeBase.inl"
 #include "SlCore/Common/SlStringT.h"
-#include <string.h>
-#include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeNodeBase.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
+#include <string.h>
 
-// The base of the scene graph managers: the definitions and the instances are kept in two sets
-// (std::map trees: the definitions under the lock, the instances under their own lock; a tree has its head node and
-// its size; head nodes point at themselves when empty). A buffer of the manager's (not freed when its flag word has
-// 0x20000) and two counts.
-// The maps are std::map<unsigned int, SeManagedNode*> (RegisterManagedNode takes std::map<unsigned int, SeManagedNode*>*);
-// their std::_Tree bodies are library instantiations.
+// The base of the scene graph managers: the definitions and the instances are kept in two maps
+// (std::map<unsigned int, SeManagedNode*>), each under its own lock.
 // The lookups. By hash: the definition or instance map is searched under its lock (std::map::find). By name: the FNV-1a
 // hash of the name, looked up through the virtual hash lookups FindDefinition(unsigned int) and FindInstance(unsigned
 // int); a derived manager may replace them. FindNodeByName tries the definitions, then the instances, as asked. By short
@@ -39,28 +35,18 @@ namespace
 	const char* const kDumpBanner = "*********************************************************************************************\n";
 }
 
-// Opening makes the two node maps (std::map<unsigned int, SeManagedNode*>, 0x10 bytes each) once (flag
-// 0x40 marks the manager open); closing deletes them under their locks, clears the name and the flag.
+// Registration: a managed node goes into the definition map when it derives from SeDefinitionNode, or into the instance
+// map when it derives from SeInstanceNode, each under its lock with its walk counter raised. Registration returns the
+// node's reference count, or 0 when the node is neither kind. Unregistering erases the node's uid from the map when the
+// manager allows it.
+unsigned int g_SeDefinitionNode_ClassId = FnvHashString("SeDefinitionNode");  // 0x00BC3E2C
+unsigned int g_SeInstanceNode_ClassId = FnvHashString("SeInstanceNode");  // 0x00BC3E30
 
-// Registration. A managed node goes into the definition map when it derives from the definition class
-// (the node's DerivesFrom against the class id) or into the instance map for the instance class, each
-// under its lock with its walk counter raised; anything else is only tested against the other class id
-// and refused (0). Adding inserts (uid, node) into the map -- the node is flagged 0x80000000 when the map
-// holds it -- and reports a duplicate uid (the same node twice, or a different node of the same name) on
-// the debug output with this file's line (0xBB / 0xB5); the node is told (OnRegistered). Removing (only
-// while the manager is open, flag 0x40 of its flags) erases the uid's range, clears 0x80000000 and tells
-// the node (OnUnregistered). Both return the node's reference count. The std::_Tree bodies (node buy,
-// insert, equal range, range erase) are library instantiations.
-unsigned int g_SeDefinitionNode_ClassId = FnvHashString("SeDefinitionNode");                                     // 0x00BC3E2C
-unsigned int g_SeInstanceNode_ClassId = FnvHashString("SeInstanceNode");                                       // 0x00BC3E30
+unsigned int g_SeManagedNode_OtherClassId = FnvHashString("SeManagerBase");  // 0x00BC3E34
 
-unsigned int g_SeManagedNode_OtherClassId = FnvHashString("SeManagerBase");                                   // 0x00BC3E34
-
-// zero-initialised data of this file (formerly mirrored from the executable)
-SeManagerBase* SeManagerBase::ms_pSE_RTTI_SINGLETON;                  // 0x00E9A35C
+SeManagerBase* SeManagerBase::ms_pSE_RTTI_SINGLETON;  // 0x00E9A35C
 
 // The class's editor settings: listed under "Core", not shown in the editor.
-
 void SeManagerBase::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "Core";
@@ -130,10 +116,9 @@ void SeManagerBase::OnUpdate()
 {
 }
 
-// 0x004019F0: forwards to SeNodeBase::OnMessage (0x00501220)
 void SeManagerBase::OnMessage(SeMessageBase* message)
 {
-	this->::SeNodeBase::OnMessage(message);
+	SeNodeBase::OnMessage(message);
 }
 
 // the members go: the RTTI blocks, the locks and the node types (owning arrays delete their items)
@@ -141,11 +126,11 @@ SeManagerBase::~SeManagerBase()
 {
 }
 
-SePtr<SeManagedNode > SeManagerBase::FindNodeByName(unsigned int hash, unsigned int definitions, unsigned int instances)
+SePtr<SeManagedNode> SeManagerBase::FindNodeByName(unsigned int hash, unsigned int definitions, unsigned int instances)
 {
 	if (definitions != 0)
 	{
-		const SePtr<SeManagedNode > node = FindDefinition(hash);
+		const SePtr<SeManagedNode> node = FindDefinition(hash);
 		if (node.Get() != 0)
 		{
 			return node;
@@ -153,27 +138,27 @@ SePtr<SeManagedNode > SeManagerBase::FindNodeByName(unsigned int hash, unsigned 
 	}
 	if (instances != 0)
 	{
-		const SePtr<SeManagedNode > node = FindInstance(hash);
+		const SePtr<SeManagedNode> node = FindInstance(hash);
 		if (node.Get() != 0)
 		{
 			return node;
 		}
 	}
-	return SePtr<SeManagedNode >();
+	return SePtr<SeManagedNode>();
 }
 
 SePtr<SeDefinitionNode> SeManagerBase::FindDefinition(const char* name) const
 {
 	if (name == 0)
 	{
-		return SePtr<SeDefinitionNode >();
+		return SePtr<SeDefinitionNode>();
 	}
 	unsigned int hash = kFnvOffsetBasis;
 	for (const char* c = name; *c != '\0'; ++c)
 	{
 		hash = hash * kFnvPrime ^ static_cast<int>(*c);
 	}
-	const SePtr<SeDefinitionNode > found = FindDefinition(hash);
+	const SePtr<SeDefinitionNode> found = FindDefinition(hash);
 	return found;
 }
 
@@ -181,14 +166,14 @@ SePtr<SeDefinitionNode> SeManagerBase::FindDefinition(const SlStringT<char>& nam
 {
 	if (name.AsChar() == 0)
 	{
-		return SePtr<SeDefinitionNode >();
+		return SePtr<SeDefinitionNode>();
 	}
 	unsigned int hash = kFnvOffsetBasis;
 	for (const char* c = name.AsChar(); *c != '\0'; ++c)
 	{
 		hash = hash * kFnvPrime ^ static_cast<int>(*c);
 	}
-	const SePtr<SeDefinitionNode > found = FindDefinition(hash);
+	const SePtr<SeDefinitionNode> found = FindDefinition(hash);
 	return found;
 }
 
@@ -196,36 +181,36 @@ SePtr<SeInstanceNode> SeManagerBase::FindInstance(const char* name) const
 {
 	if (name == 0)
 	{
-		return SePtr<SeInstanceNode >();
+		return SePtr<SeInstanceNode>();
 	}
 	unsigned int hash = kFnvOffsetBasis;
 	for (const char* c = name; *c != '\0'; ++c)
 	{
 		hash = hash * kFnvPrime ^ static_cast<int>(*c);
 	}
-	const SePtr<SeInstanceNode > found = FindInstance(hash);
+	const SePtr<SeInstanceNode> found = FindInstance(hash);
 	return found;
 }
 
-SePtr<SeDefinitionNode > SeManagerBase::FindDefinition(unsigned int hash) const
+SePtr<SeDefinitionNode> SeManagerBase::FindDefinition(unsigned int hash) const
 {
 	m_definitionLock.Lock();
 	const SeManagedNodeMap::const_iterator found = m_pDefinitions->find(hash);
-	const SePtr<SeDefinitionNode > node(static_cast<SeDefinitionNode*>(found != m_pDefinitions->end() ? found->second : 0));
+	const SePtr<SeDefinitionNode> node(static_cast<SeDefinitionNode*>(found != m_pDefinitions->end() ? found->second : 0));
 	m_definitionLock.Unlock();
 	return node;
 }
 
-SePtr<SeInstanceNode > SeManagerBase::FindInstance(unsigned int hash) const
+SePtr<SeInstanceNode> SeManagerBase::FindInstance(unsigned int hash) const
 {
 	m_instanceLock.Lock();
 	const SeManagedNodeMap::const_iterator found = m_pInstances->find(hash);
-	const SePtr<SeInstanceNode > node(static_cast<SeInstanceNode*>(found != m_pInstances->end() ? found->second : 0));
+	const SePtr<SeInstanceNode> node(static_cast<SeInstanceNode*>(found != m_pInstances->end() ? found->second : 0));
 	m_instanceLock.Unlock();
 	return node;
 }
 
-unsigned int SeManagerBase::FindDefinitionsByTag(const char* tag, Se_TPointerArray<SeManagedNode >& found) const
+unsigned int SeManagerBase::FindDefinitionsByTag(const char* tag, Se_TPointerArray<SeManagedNode>& found) const
 {
 	if (tag == 0)
 	{
@@ -242,8 +227,8 @@ unsigned int SeManagerBase::FindDefinitionsByTag(const char* tag, Se_TPointerArr
 		{
 			nodeTag = "NoTag";
 		}
-		const int different = _stricmp(nodeTag, tag);
-		if (different == 0 && (value->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && value->m_refCount.Get() != 0)
+		const int compare = _stricmp(nodeTag, tag);
+		if (compare == 0 && (value->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && value->m_refCount.Get() != 0)
 		{
 			found.Add(value);
 		}
@@ -253,7 +238,7 @@ unsigned int SeManagerBase::FindDefinitionsByTag(const char* tag, Se_TPointerArr
 	return found.GetSize();
 }
 
-SePtr<SeInstanceNode > SeManagerBase::FindInstanceByShortName(const char* shortName) const
+SePtr<SeInstanceNode> SeManagerBase::FindInstanceByShortName(const char* shortName) const
 {
 	const SlMutexLock lock(m_instanceLock);
 	SeManagedNodeMap::const_iterator it = m_pInstances->begin();
@@ -264,14 +249,14 @@ SePtr<SeInstanceNode > SeManagerBase::FindInstanceByShortName(const char* shortN
 		const int end = name.FindLast('[') - 1;
 		if (name.CompareCaseInsensitive(shortName, start, end - start + 1))
 		{
-			return SePtr<SeInstanceNode >(static_cast<SeInstanceNode*>(it->second));
+			return SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(it->second));
 		}
 		++it;
 	}
-	return SePtr<SeInstanceNode >();
+	return SePtr<SeInstanceNode>();
 }
 
-SePtr<SeInstanceNode > SeManagerBase::FindInstanceByPartialName(const char* text, unsigned int) const
+SePtr<SeInstanceNode> SeManagerBase::FindInstanceByPartialName(const char* text, unsigned int) const
 {
 	const SlMutexLock lock(m_instanceLock);
 	SeManagedNodeMap::const_iterator it = m_pInstances->begin();
@@ -280,14 +265,14 @@ SePtr<SeInstanceNode > SeManagerBase::FindInstanceByPartialName(const char* text
 		const SlStringT<char> name(it->second->GetName());
 		if (name.FindFirst(text) != -1 && (it->second->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && it->second->m_refCount.Get() != 0)
 		{
-			return SePtr<SeInstanceNode >(static_cast<SeInstanceNode*>(it->second));
+			return SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(it->second));
 		}
 		++it;
 	}
-	return SePtr<SeInstanceNode >();
+	return SePtr<SeInstanceNode>();
 }
 
-unsigned int SeManagerBase::FindInstancesByTag(const char* tag, Se_TPointerArray<SeManagedNode >& found) const
+unsigned int SeManagerBase::FindInstancesByTag(const char* tag, Se_TPointerArray<SeManagedNode>& found) const
 {
 	if (tag == 0)
 	{
@@ -304,8 +289,8 @@ unsigned int SeManagerBase::FindInstancesByTag(const char* tag, Se_TPointerArray
 		{
 			nodeTag = "NoTag";
 		}
-		const int different = _stricmp(nodeTag, tag);
-		if (different == 0 && (value->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && value->m_refCount.Get() != 0)
+		const int compare = _stricmp(nodeTag, tag);
+		if (compare == 0 && (value->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && value->m_refCount.Get() != 0)
 		{
 			found.Add(value);
 		}
@@ -315,7 +300,7 @@ unsigned int SeManagerBase::FindInstancesByTag(const char* tag, Se_TPointerArray
 	return found.GetSize();
 }
 
-unsigned int SeManagerBase::FindInstancesByTagPrefix(const char* prefix, Se_TPointerArray<SeManagedNode >& found) const
+unsigned int SeManagerBase::FindInstancesByTagPrefix(const char* prefix, Se_TPointerArray<SeManagedNode>& found) const
 {
 	if (prefix == 0)
 	{
@@ -332,8 +317,8 @@ unsigned int SeManagerBase::FindInstancesByTagPrefix(const char* prefix, Se_TPoi
 		{
 			nodeTag = "NoTag";
 		}
-		const int different = _strnicmp(nodeTag, prefix, strlen(prefix));
-		if (different == 0 && (value->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && value->m_refCount.Get() != 0)
+		const int compare = _strnicmp(nodeTag, prefix, strlen(prefix));
+		if (compare == 0 && (value->m_nodeFlags & SeNodeBaseFlag_InLimbo) == 0 && value->m_refCount.Get() != 0)
 		{
 			found.Add(value);
 		}
@@ -424,7 +409,6 @@ SeOnGameResult SeManagerBase::OnGameStop(unsigned int type)
 		if ((it->second->m_nodeFlags & SeNodeBaseFlag_ReadyForDeletion) == 0)
 		{
 			result.m_flags |= it->second->OnGameStop(type).m_flags;
-			// (when the flags are set) The empty function called here is left out; its name is unknown.
 		}
 	}
 	--m_definitionWalks;
@@ -436,7 +420,6 @@ SeOnGameResult SeManagerBase::OnGameStop(unsigned int type)
 		if ((it->second->m_nodeFlags & SeNodeBaseFlag_ReadyForDeletion) == 0)
 		{
 			result.m_flags |= it->second->OnGameStop(type).m_flags;
-			// (when the flags are set) The empty function called here is left out; its name is unknown.
 		}
 	}
 	--m_instanceWalks;
@@ -444,10 +427,9 @@ SeOnGameResult SeManagerBase::OnGameStop(unsigned int type)
 	return result;
 }
 
-// OnDump: with both maps locked (and their walk counters raised), a debug listing of the manager's
-// definitions and instances (address, name, class name from the node's RTTI, and reference count), framed
-// by banner lines when there is anything to list. OnRefCheck walks both maps under the same locks; its
-// per node check is compiled out of this build. Both return 1.
+// A debug listing of the manager's definitions and instances (address, name, class name from the node's RTTI, and
+// reference count), framed by banner lines when there is anything to list. OnRefCheck walks both maps under the same locks.
+// Both return 1.
 int SeManagerBase::OnDump()
 {
 	m_definitionLock.Lock();
@@ -622,7 +604,7 @@ void SeManagerBase::OnClose()
 
 int SeManagerBase::RegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* map)
 {
-	const ::std::pair<SeManagedNodeMap::iterator, bool> result = map->insert(SeManagedNodeMap::value_type(node->m_uid, node));
+	const std::pair<SeManagedNodeMap::iterator, bool> result = map->insert(SeManagedNodeMap::value_type(node->m_uid, node));
 	if (result.first->second == node)
 	{
 		node->m_nodeFlags |= SeNodeBaseFlag_Registered;
@@ -635,12 +617,12 @@ int SeManagerBase::RegisterManagedNode(SeManagedNode* node, SeManagedNodeMap* ma
 		if (result.first->second == node)
 		{
 			message.Sprintf("The node '%s' already exists in manager '%s'. It is being added another time.", nodeName, managerName);
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeManagerBase.cpp", 0xBB);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeManagerBase.cpp", 187);
 		}
 		else
 		{
 			message.Sprintf("A node is being added to manager '%s', but a different one already exists with the same name '%s'", managerName, nodeName);
-			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeManagerBase.cpp", 0xB5);
+			SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeManagerBase.cpp", 181);
 		}
 		SlDebugPrintf(SlDebugLevel_Error, message.AsChar());
 	}

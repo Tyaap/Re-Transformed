@@ -1,5 +1,5 @@
 #pragma once
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeCore/Common/SePtr.h"
 
 class CGouraudObject;
@@ -24,15 +24,15 @@ class SlVertexDeclaration;
 class SiffRendererEm
 {
 public:
-    SiffRendererEm();  // 0x0049E380
-    ~SiffRendererEm();  // 0x0049E3D0
-    static void InitMaterials_OnCreateRuntimeMaterialTask_AllInOneGo_OnePrimType(SlRenderContext&, int, unsigned int, SlVertexDeclaration*, void*);  // 0x0049FFA0
-    static void InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo(SlRenderContext&, void*);  // 0x004A0330
-    void Initialise_Materials();  // 0x004A03A0
+	SiffRendererEm();  // 0x0049E380
+	~SiffRendererEm();  // 0x0049E3D0
+	static void InitMaterials_OnCreateRuntimeMaterialTask_AllInOneGo_OnePrimType(SlRenderContext&, int, unsigned int, SlVertexDeclaration*, void*);  // 0x0049FFA0
+	static void InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo(SlRenderContext&, void*);  // 0x004A0330
+	void Initialise_Materials();  // 0x004A03A0
 
-    SlSimdMath::SlMatrix4 m_transform; // +0x0
-    float m_unknown40; // +0x40
-    float m_styleDepths[15]; // +0x44
-    SePtr<SeDefinitionMaterialNode> m_materials[15][2]; // +0x80
+	SlSimdMath::SlMatrix4 m_transform; // +0x0
+	float m_unknown40; // +0x40
+	float m_styleDepths[15]; // +0x44
+	SePtr<SeDefinitionMaterialNode> m_materials[15][2]; // +0x80
 };
 void __fastcall SiffRendererEm_RenderKeyframeText(const Siff::KeyFrame::KeyFrameData* frame, const CTextObject* object, SiffRendererEm* renderer, const CGroupObject* group, CStringGenerator* generator, Siff::Object::TextObject* text);

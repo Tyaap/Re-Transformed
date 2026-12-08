@@ -1,7 +1,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "PartyManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -12,52 +12,45 @@
 #include "Libraries/Race/Source/Frontend/SumoToolRenderNode.h"
 #include "GenHashTable_HUDHashes.h"
 #include "SeCore/Common/SePerformanceTimerTick.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SuMTRand.h"
 #include "TextHashes.h"
 #include "ToolSceneManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include <stdlib.h>
 #include "SeCore/Common/SeClockManager.h"
-#include <math.h>
 #include "PauseHandler.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlInput/Common/SlSingleTouchTracker.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-
+#include "ErrorHandlingManager.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SlInput/Common/SlTouchPad.h"
 #include "SeRender/Common/SeWindowNodeCreationParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "ResourceManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdlib.h>
+#include <math.h>
 
 class SeMenu;
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-
-unsigned int g_SecondaryScreen_Viewport = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);                             // 0x00BC8F30  the pad screen's viewport
+unsigned int g_SecondaryScreen_Viewport = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);  // 0x00BC8F30  the pad screen's viewport
 
 namespace
 {
@@ -67,7 +60,7 @@ namespace
 	const unsigned int kSwipeRightObject = 0xF733B4AE;
 }
 
-SecondaryScreenManager* SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;    // 0x00E9A40C
+SecondaryScreenManager* SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A40C
 
 void SecondaryScreenManager::OnClose()
 {
@@ -159,7 +152,7 @@ void SecondaryScreenManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void SecondaryScreenManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x0068A050 folded on PC with ModelViewer_FrontEndManager::OnCreate
@@ -169,7 +162,6 @@ int SecondaryScreenManager::OnCreate()
 	return 1;
 }
 
-// OnCreateObjects only defers to the base's "return 1" body, shared with the other overrides that do the same.
 int SecondaryScreenManager::OnCreateObjects()
 {
 	return SeManagerBase::OnCreateObjects();
@@ -190,7 +182,7 @@ void SecondaryScreenManager_OnPlayOnDrcDialogDone(SecondaryScreenManager* manage
 		manager->m_dialogOpen = 0;
 		manager->m_pCloneNode->m_list = 0;
 	}
-	if (manager->m_mode == SecondaryScreenManager::kMode_Race && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing && !Network_IsNetworkGame())
+	if (manager->m_mode == SecondaryScreenManager::kMode_Race && RaceHandler::m_eRaceSituation == eRaceSituation_Racing && !Network_IsNetworkGame())
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.EndLittlePause(0);
 	}
@@ -221,15 +213,11 @@ void SecondaryScreenManager::SetMode(int mode)
 	switch (mode)
 	{
 	case kMode_FrontEnd:
-	{
 		m_request = kRequest_FrontEnd;
 		break;
-	}
 	case kMode_Race:
-	{
 		m_request = kRequest_Race;
 		break;
-	}
 	}
 }
 
@@ -252,17 +240,17 @@ void SecondaryScreenManager::SetSwipeScene(int side)
 		{
 			cloned = true;
 		}
-		if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(kSwipeRightScene))
+		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(kSwipeRightScene))
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(kSwipeRightScene, false, cloned ? 0 : g_SecondaryScreen_Viewport);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(kSwipeRightScene, false, cloned ? 0 : g_SecondaryScreen_Viewport);
 		}
 		m_swipeScene = kSwipeRightScene;
 		m_swipeObject = kSwipeRightObject;
 		return;
 	}
-	if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(kSwipeLeftScene))
+	if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(kSwipeLeftScene))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(kSwipeLeftScene, false, 0);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(kSwipeLeftScene, false, 0);
 	}
 	m_swipeScene = kSwipeLeftScene;
 	m_swipeObject = kSwipeLeftObject;
@@ -271,8 +259,8 @@ void SecondaryScreenManager::SetSwipeScene(int side)
 // shows the swipe prompt at a position
 void SecondaryScreenManager::ShowSwipeScene(unsigned int show, float x, float y)
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetSceneActive(m_swipeScene, show != 0);
-	CObjectEntry* const object = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(m_swipeObject);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetSceneActive(m_swipeScene, show != 0);
+	CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(m_swipeObject);
 	if (object != 0)
 	{
 		CurrentKeyFrameState* const state = object->GetKeyFrameState();
@@ -282,11 +270,8 @@ void SecondaryScreenManager::ShowSwipeScene(unsigned int show, float x, float y)
 	}
 }
 
-// The pad screen as a clone or as the main display. The clone wish, acting as the primary display
-// (the two displays' devices swapped), the clone render node (its render flag takes the
-// primary state while not primary), the rear view kind (0 the scene HASH_PRI_DRCMSG_FE made / killed
-// here, 1 the rear view camera), and the rear view state and timer.
-
+// Shows the pad screen as a clone of the main display (clone != 0), or turns the clone off and maps the displays
+// to the devices; then the swipe prompt is set to match whether the pad acts as the primary display.
 void SecondaryScreenManager::CloneP(unsigned int clone)
 {
 	if (clone != 0)
@@ -437,12 +422,8 @@ unsigned int SlInput::GetNumInputDevices()
 	return 0;
 }
 
-// Touches. The touch position is kept (where it went down, the latest) and every registered touch object
-// (a list of {next, prev, object hash,
-// TouchCallback}) whose SumoTool object contains the point hears of it (its callback gets object,
-// x, y and event 0 down / 1 off). Going down also restarts the touch timer (cleared; a counter and its
-// frequency, read once while the timer is negative, which then counts down from 10; the last step); lifting off hides the swipe
-// scene and moves its object to the point with key frame state 2.
+// The touch goes down: the touch position is kept (where it went down, the latest) and every registered touch
+// object whose SumoTool object contains the point hears of it (its callback gets the object, x, y and event 0).
 void SecondaryScreenManager::TouchDown(float x, float y)
 {
 	m_latestX = x;
@@ -454,7 +435,7 @@ void SecondaryScreenManager::TouchDown(float x, float y)
 	for (std::list<SecondaryScreenManager::sTouchRegister>::const_iterator it = m_touchObjects.begin();
 		it != m_touchObjects.end(); ++it)
 	{
-		CObjectEntry* const entry = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(it->m_object);
+		CObjectEntry* const entry = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(it->m_object);
 		if (entry != 0 && it->m_pCallback != 0 && entry->IsPointInsideObject(x, y) != 0)
 		{
 			it->m_pCallback->OnTouch(it->m_object, x, y, 0);
@@ -462,6 +443,7 @@ void SecondaryScreenManager::TouchDown(float x, float y)
 	}
 }
 
+// The touch comes off: the touch objects hear of it (event 1), then the swipe scene hides and its object moves to the point.
 void SecondaryScreenManager::TouchOff(float x, float y)
 {
 	m_latestX = x;
@@ -469,14 +451,14 @@ void SecondaryScreenManager::TouchOff(float x, float y)
 	for (std::list<SecondaryScreenManager::sTouchRegister>::const_iterator it = m_touchObjects.begin();
 		it != m_touchObjects.end(); ++it)
 	{
-		CObjectEntry* const entry = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(it->m_object);
+		CObjectEntry* const entry = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(it->m_object);
 		if (entry != 0 && it->m_pCallback != 0 && entry->IsPointInsideObject(x, y) != 0)
 		{
 			it->m_pCallback->OnTouch(it->m_object, x, y, 1);
 		}
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetSceneActive(m_swipeScene, false);
-	CObjectEntry* const swipe = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetSumoObject(m_swipeObject);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetSceneActive(m_swipeScene, false);
+	CObjectEntry* const swipe = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(m_swipeObject);
 	if (swipe != 0)
 	{
 		CurrentKeyFrameState* const state = swipe->GetKeyFrameState();
@@ -502,7 +484,7 @@ void SecondaryScreenManager::RemoveTouchObjects(unsigned int object)
 	}
 }
 
-// CheckTouch: the swipe filter runs; a long, level swipe (no demo, at most one party member) moves the
+// the swipe filter runs; a long, level swipe (no demo, at most one party member) moves the
 // game between the screens - right onto the pad (when not there yet: the displays swap, the pad acts
 // as the primary screen) asks whether to play on it, left back onto the TV asks to stop (the clone
 // list is shown while the dialog is open) - and a running single race pauses for the dialog. Then
@@ -516,8 +498,7 @@ void SecondaryScreenManager::CheckTouch()
 		return;
 	}
 	SlTouchPad* const pad = 0 < m_pGamepad->m_touchConnected ? m_pGamepad->m_pTouchPads[0] : 0;
-	::cGestureBase& gesture = m_swipeFilter;
-	gesture.Update();
+	m_swipeFilter.Update();
 	if (m_swipeFilter.m_swipeDetected != 0 && m_returnToFrontEnd != 0
 		&& (!PartyManager::IsInitialised() || PartyManager::CountMemberNum() <= 1)
 		&& GameManager::ms_pSE_RTTI_SINGLETON->m_configuredDemo == 0)
@@ -544,7 +525,7 @@ void SecondaryScreenManager::CheckTouch()
 						manager->OnFlipDisplay();
 					}
 					ShowSwipeScene(0, 0.5f, 0.5f);
-					if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+					if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 					{
 						GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.StartLittlePause(0);
 					}
@@ -583,7 +564,7 @@ void SecondaryScreenManager::CheckTouch()
 						manager->OnFlipDisplay();
 					}
 					ShowSwipeScene(0, 0.5f, 0.5f);
-					if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+					if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 					{
 						GameManager::ms_pSE_RTTI_SINGLETON->m_pauseHandler.StartLittlePause(0);
 					}
@@ -632,11 +613,7 @@ void SecondaryScreenManager::CheckTouch()
 	}
 }
 
-// A tool render node without a name or definition, as the node create helpers build them.
-
-// SecondaryScreenManager: the tablet GamePad's screen (a cloned display). Members: the clone render node, its render list,
-// the pad screen acts as the primary display, paused, the pause scene state, the mode (0 the race, 1 the menu), the
-// requested state, the swipe scene and its object.
+// The pad screen's manager starts as a clone, in the front end mode, looking for the second screen.
 SecondaryScreenManager::SecondaryScreenManager()
 {
 	m_pauseTime = 0.0f;
@@ -719,7 +696,7 @@ void SecondaryScreenManager::UpdateCommon()
 			SlDisplay::SetDisplayMap(0, 0);
 			OnFlipDisplay();
 		}
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetSceneActive(m_swipeScene, false);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetSceneActive(m_swipeScene, false);
 		const unsigned int pointer = m_swipeObject;
 		CObjectEntry* const entry = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(pointer);
 		if (entry != 0)
@@ -786,12 +763,10 @@ void SecondaryScreenManager::UpdateCommon()
 	CheckTouch();
 }
 
-// CheckForSecondaryScreen: until one is found, the first pad that is a viewport and present is the
-// second screen. Its touch pad (if any) spans 1000 x 1000 and drives the swipe filter (start speed
-// 25, distance 230). The manager switches on (flags 1 to 8), waits for the screen's resources, and
-// makes the clone node (on the pad's viewport), a scene holding it and a full-screen window showing
-// the scene, put at the head of the active windows.
-
+// until one is found, the first pad that is a viewport and present is the second screen. Its touch pad (if any) spans
+// 1000 x 1000 and drives the swipe filter (start speed 25, distance 230). The manager switches on (enabled,
+// rendering, updating, debug rendering), waits for the screen's resources, and makes the clone node (on the pad's
+// viewport), a scene holding it and a full-screen window showing the scene, put at the head of the active windows.
 void SecondaryScreenManager::CheckForSecondaryScreen()
 {
 	if (m_pGamepad != 0)
@@ -836,7 +811,7 @@ void SecondaryScreenManager::CheckForSecondaryScreen()
 	m_pScene.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 	m_pScene.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
 	m_pScene->SetUidName("SecondaryFrontendScreen", 1);
-	m_pScene->AddChildTail(SePtr<SeGraphNode >(m_pCloneNode.Get()));
+	m_pScene->AddChildTail(SePtr<SeGraphNode>(m_pCloneNode.Get()));
 
 	SeWindowNodeCreationParams window;
 	window.m_rect.m_left = 0.0f;
@@ -849,7 +824,7 @@ void SecondaryScreenManager::CheckForSecondaryScreen()
 	window.m_unknown5C = 1;
 	window.m_enableRenderDebug = 0;
 	window.m_useRectAspect = 1;
-	window.m_unknown6C = 1;
+	window.m_clearDepth = 1;
 	window.m_clearAll = 1;
 	window.m_deferred = 0;
 	window.m_useToneMapping = 0;
@@ -890,8 +865,7 @@ void SecondaryScreenManager::OnUpdate()
 	}
 }
 
-// OnPostManagersInitialised: the manager switches on (flags 1 and 4) and looks for the second
-// screen.
+// the manager switches on (enabled and updating) and looks for the second screen.
 void SecondaryScreenManager::OnPostManagersInitialised()
 {
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate, 0);

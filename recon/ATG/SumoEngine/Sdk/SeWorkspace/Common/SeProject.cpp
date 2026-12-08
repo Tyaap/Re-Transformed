@@ -1,35 +1,27 @@
 #include "SeProjectManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include <new>
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <string.h>
 #include "SeProject.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeTRefCountedPointerArray.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlRender/Common/SlInterlocked.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeResource/Common/SeFile.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "SeWorkspace/Common/SeProject_Attributes.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeProject_Attributes.h"
 #include "SlCore/Common/SlDebug.h"
-
-// The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
 
 SeProjectManager::SeProjectManager()
 {
 }
 
-// A project keeps the nodes it owns in three reference-counted arrays: its files, its
-// definitions and its instances. A node's owner project is m_pOwner.
-
-SeProjectManager* SeProjectManager::ms_pSE_RTTI_SINGLETON;                   // 0x00E9A420
+SeProjectManager* SeProjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A420
 
 SE_RTTI* SeProjectManager::GetSE_RTTI() const  // 0x00579200
 {
@@ -61,6 +53,12 @@ void SeProjectManager::SetMetaFileSerialise(unsigned int serialise)  // 0x005792
 {
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
+
+// A project keeps the nodes it owns in three reference-counted arrays: its files, its
+// definitions and its m_instances. A node's owner project is m_pOwner.
+
+// A project keeps the nodes it owns in three reference-counted arrays: its files, its
+// definitions and its m_instances. A node's owner project is m_pOwner.
 
 // one node: a file joins the files once; a definition or an instance without an owner takes the project as its
 // owner and joins its list; a node that ends up with no owner is reported
@@ -99,9 +97,8 @@ void SeProject::RegisterNodeWithProject(SeNodeBase* node)
 	}
 	if (node->m_pOwner == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeProject.cpp", 0x17D);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeProject.cpp", 381);
 		SlDebugPrintf(SlDebugLevel_Error, "Owner pointer is NULL on %s", node->GetName());
-		// The empty function called here is left out; its name is unknown.
 	}
 }
 
@@ -141,10 +138,9 @@ int SeProject::Register(SeNodeBase* node, unsigned int recursive)
 int SeProject::OnScheduledForDeletion()
 {
 	const int result = SeDefinitionNode::OnScheduledForDeletion();
-	Se_TRefCountPtrArray<SeNodeBase >& instances = m_instances;
-	for (long i = InterlockedExchangeAdd(&instances.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_instances.m_count, 0) - 1; i >= 0; --i)
 	{
-		SeNodeBase* const node = instances.m_items[i];
+		SeNodeBase* const node = m_instances.m_items[i];
 		if (node != 0)
 		{
 			node->ModifyNodeBaseFlags(SeNodeBaseFlag_OwnerDeleting, 0);
@@ -156,10 +152,9 @@ int SeProject::OnScheduledForDeletion()
 			node->OnScheduledForDeletion();
 		}
 	}
-	Se_TRefCountPtrArray<SeNodeBase >& definitions = m_definitions;
-	for (long i = InterlockedExchangeAdd(&definitions.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_definitions.m_count, 0) - 1; i >= 0; --i)
 	{
-		SeNodeBase* const node = definitions.m_items[i];
+		SeNodeBase* const node = m_definitions.m_items[i];
 		if (node != 0)
 		{
 			node->ModifyNodeBaseFlags(SeNodeBaseFlag_OwnerDeleting, 0);
@@ -170,19 +165,18 @@ int SeProject::OnScheduledForDeletion()
 			node->OnRemoveFromProject();
 			node->OnScheduledForDeletion();
 			SeDefinitionNode* const definition = static_cast<SeDefinitionNode*>(node);
-			const Se_TPointerArray<SeInstanceNode >* const used = definition->GetInstances();
+			const Se_TPointerArray<SeInstanceNode>* const used = definition->GetInstances();
 			for (int j = static_cast<int>(used->GetSize()) - 1; j >= 0; --j)
 			{
 				SeInstanceNode* const instance = used->m_ppItems[j];
 				instance->SetDefinitionPtr(0);
-				definition->RemoveInstance(instance);
+				RemoveInstance(instance);
 			}
 		}
 	}
-	Se_TRefCountPtrArray<SeNodeBase >& files = m_files;
-	for (long i = InterlockedExchangeAdd(&files.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_files.m_count, 0) - 1; i >= 0; --i)
 	{
-		SeNodeBase* const node = files.m_items[i];
+		SeNodeBase* const node = m_files.m_items[i];
 		if (node != 0)
 		{
 			node->ModifyNodeBaseFlags(SeNodeBaseFlag_OwnerDeleting, 0);
@@ -191,80 +185,80 @@ int SeProject::OnScheduledForDeletion()
 		}
 	}
 	long outstanding = 0;
-	for (long i = InterlockedExchangeAdd(&instances.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_instances.m_count, 0) - 1; i >= 0; --i)
 	{
-		if (instances.m_items[i] == 0)
+		if (m_instances.m_items[i] == 0)
 		{
 			continue;
 		}
-		if (instances.m_items[i]->m_refCount.Get() == 1)
+		if (m_instances.m_items[i]->m_refCount.Get() == 1)
 		{
-			if (instances.m_items[i] != 0)
+			if (m_instances.m_items[i] != 0)
 			{
-				instances.m_items[i]->Release();
-				instances.m_items[i] = 0;
+				m_instances.m_items[i]->Release();
+				m_instances.m_items[i] = 0;
 			}
 		}
 		else
 		{
-			outstanding += instances.m_items[i]->m_refCount.Get();
+			outstanding += m_instances.m_items[i]->m_refCount.Get();
 		}
 	}
 	if (outstanding == 0)
 	{
-		instances.Destroy();
+		m_instances.Destroy();
 	}
-	for (long i = InterlockedExchangeAdd(&definitions.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_definitions.m_count, 0) - 1; i >= 0; --i)
 	{
-		if (definitions.m_items[i] == 0)
+		if (m_definitions.m_items[i] == 0)
 		{
 			continue;
 		}
-		if (definitions.m_items[i]->m_refCount.Get() == 1)
+		if (m_definitions.m_items[i]->m_refCount.Get() == 1)
 		{
-			if (definitions.m_items[i] != 0)
+			if (m_definitions.m_items[i] != 0)
 			{
-				definitions.m_items[i]->Release();
-				definitions.m_items[i] = 0;
+				m_definitions.m_items[i]->Release();
+				m_definitions.m_items[i] = 0;
 			}
 		}
 		else
 		{
-			outstanding += definitions.m_items[i]->m_refCount.Get();
+			outstanding += m_definitions.m_items[i]->m_refCount.Get();
 		}
 	}
 	if (outstanding == 0)
 	{
-		definitions.Destroy();
+		m_definitions.Destroy();
 	}
-	for (long i = InterlockedExchangeAdd(&files.m_count, 0) - 1; i >= 0; --i)
+	for (long i = InterlockedExchangeAdd(&m_files.m_count, 0) - 1; i >= 0; --i)
 	{
-		if (files.m_items[i] == 0)
+		if (m_files.m_items[i] == 0)
 		{
 			continue;
 		}
-		if (files.m_items[i]->m_refCount.Get() == 1)
+		if (m_files.m_items[i]->m_refCount.Get() == 1)
 		{
-			if (files.m_items[i] != 0)
+			if (m_files.m_items[i] != 0)
 			{
-				files.m_items[i]->Release();
-				files.m_items[i] = 0;
+				m_files.m_items[i]->Release();
+				m_files.m_items[i] = 0;
 			}
 		}
 		else
 		{
-			outstanding += files.m_items[i]->m_refCount.Get();
+			outstanding += m_files.m_items[i]->m_refCount.Get();
 		}
 	}
 	if (outstanding == 0)
 	{
-		files.Destroy();
+		m_files.Destroy();
 	}
 	return result;
 }
 
-// a definition node with no files, definitions or instances; m_projectFlags gets bits 1 and
-// 3 set (bits 0, 2, 4 and 5 cleared) and m_masterProject is cleared
+// a project with no files, definitions or instances; m_projectFlags gets bits 1 and 3 set (bits 0, 2, 4
+// and 5 cleared) and m_masterProject is cleared
 SeProject::SeProject()
 {
 	m_projectFlags = (m_projectFlags & 0xFFFFFFCA) | 10;

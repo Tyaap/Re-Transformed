@@ -1,8 +1,7 @@
 #include "SlRender/Common/SlMaterial2.h"
-#include "SeRender/Common/SeWindow.h"
-
+#include "SeWindow.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeWindowCameraPayload.h"
+#include "SeWindowCameraPayload.h"
 
 // the render task: the flag the main render pass reads (it clears every window's targets while it
 // is set)
@@ -22,9 +21,9 @@ void SeWindowNode::OnUpdateCameraTask(SlRenderContext&, void* data)
 	window->m_cameraFar = payload->m_far;
 	window->m_cameraProjection = payload->m_projection;
 }
-// The render thread's copy of the active list: each task changes it, then drops the
-// reference the queuing side took for it (SeNodeBase::Release, inlined from SeNodeBase.inl).
 
+// The render thread's copy of the active list: each task changes it, then releases the
+// reference the queuing side took for it.
 void SeWindowManager::AddActiveWindowHead_Task(SlRenderContext&, void* window)
 {
 	ms_pActiveRenderTaskWindows->push_front(SePtr<SeWindowNode>(static_cast<SeWindowNode*>(window)));

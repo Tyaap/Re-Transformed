@@ -9,30 +9,26 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/RacerEffects.h"
 #include "Libraries/Race/Source/ServiceList.h"
-#include "Libraries/Race/Source/RacingGame/WeaponEffect_Base.h"
+#include "WeaponEffect_Base.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/AnimationState.h"
-
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-
 #include "SlPhysics/Common/Shared/BoatDrift.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "GameCamera.h"
 #include "Libraries/Race/Source/GameConfig.h"
-
 #include "RaceHandler.h"
 #include "RacerPlaneUpListener.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Shared/SlBarrelRoll.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class Message;
@@ -41,18 +37,8 @@ class Message;
 // vehicle type, parameter, delay, next, previous) in a doubly linked list. A command with no delay and an empty queue runs at
 // once. Command flags: 2 switch the visible model, 4 start the "transform complete" phase, 8 switch the physics.
 
-namespace
-{
-	// Guessed: the names.
-	enum
-	{
-		kCamera_FirstNoBlend = 4,
-		kCamera_AllStarPlane = 3
-	};
-}
-
-float g_RacerTransformService_CameraBlendTime = 1.0f;                       // 0x00B8F7F4 (1)
-float g_RacerTransformService_VisualBlendTime = 0.75f;                       // 0x00B8F8B4 (0.75)
+float g_RacerTransformService_CameraBlendTime = 1.0f;  // 0x00B8F7F4 (1)
+float g_RacerTransformService_VisualBlendTime = 0.75f;  // 0x00B8F8B4 (0.75)
 
 // the service object is the racer
 void RacerTransformService::SetServiceObject(void* object)
@@ -69,24 +55,24 @@ void RacerTransformService::RequestTransform(int vehicle)
 	switch (vehicle)
 	{
 	case kTransform_Car:
-		m_pRacer->m_pendingEvents |= ::eRacerEvent_TransformCar;
+		m_pRacer->m_pendingEvents |= eRacerEvent_TransformCar;
 		if (static_cast<int>(m_pRacer->m_view) >= 0)
 		{
-			::MessageManager::Send(MSG_TRANSFORM_CAR, m_pRacer, 0, 0x10, 1);
+			::MessageManager::Send(MSG_TRANSFORM_CAR, m_pRacer, 0, 16, 1);
 		}
 		break;
 	case kTransform_Boat:
-		m_pRacer->m_pendingEvents |= ::eRacerEvent_TransformBoat;
+		m_pRacer->m_pendingEvents |= eRacerEvent_TransformBoat;
 		if (static_cast<int>(m_pRacer->m_view) >= 0)
 		{
-			::MessageManager::Send(MSG_TRANSFORM_BOAT, m_pRacer, 0, 0x10, 1);
+			::MessageManager::Send(MSG_TRANSFORM_BOAT, m_pRacer, 0, 16, 1);
 		}
 		break;
 	case kTransform_Plane:
-		m_pRacer->m_pendingEvents |= ::eRacerEvent_TransformPlane;
+		m_pRacer->m_pendingEvents |= eRacerEvent_TransformPlane;
 		if (static_cast<int>(m_pRacer->m_view) >= 0)
 		{
-			::MessageManager::Send(MSG_TRANSFORM_PLANE, m_pRacer, 0, 0x10, 1);
+			::MessageManager::Send(MSG_TRANSFORM_PLANE, m_pRacer, 0, 16, 1);
 		}
 		break;
 	}
@@ -94,7 +80,7 @@ void RacerTransformService::RequestTransform(int vehicle)
 
 // The drive mode changes at once. The AI control follows it, except with no state, while the
 // racer respots (0x1E) and in states 0x1F and 0x37, which keep their control.
-void RacerTransformService::SwitchOverDriveMode(::eDriveMode mode)
+void RacerTransformService::SwitchOverDriveMode(eDriveMode mode)
 {
 	m_pRacer->SetDriveMode(mode);
 	const StateBase* const state = m_pRacer->m_stateMachine.m_pCurrent;
@@ -108,14 +94,14 @@ void RacerTransformService::SwitchOverDriveMode(::eDriveMode mode)
 	default:
 		switch (mode)
 		{
-		case ::eDriveMode_Car:
-			m_pRacer->SetAIControl(::eDriveMode_Car, false);
+		case eDriveMode_Car:
+			m_pRacer->SetAIControl(eDriveMode_Car, false);
 			break;
-		case ::eDriveMode_Plane:
-			m_pRacer->SetAIControl(::eDriveMode_Plane, false);
+		case eDriveMode_Plane:
+			m_pRacer->SetAIControl(eDriveMode_Plane, false);
 			break;
-		case ::eDriveMode_Boat:
-			m_pRacer->SetAIControl(::eDriveMode_Boat, false);
+		case eDriveMode_Boat:
+			m_pRacer->SetAIControl(eDriveMode_Boat, false);
 			break;
 		}
 		break;
@@ -143,12 +129,12 @@ void RacerTransformService::ClearQueuedTransforms()
 RacerTransformService::RacerTransformService()
 {
 	m_pendingReset = 0;
-	m_model = ::eVehicleType_Car;
+	m_model = eVehicleType_Car;
 	m_settleTime = 0.0f;
-	m_current = ::eVehicleType_Car;
-	m_targetVehicle = ::eVehicleType_Car;
-	m_previous = ::eVehicleType_Car;
-	m_resetModel = ::eVehicleType_Car;
+	m_current = eVehicleType_Car;
+	m_targetVehicle = eVehicleType_Car;
+	m_previous = eVehicleType_Car;
+	m_resetModel = eVehicleType_Car;
 	m_pRacer = 0;
 	m_completeReceived = 0;
 	m_completePending = 0;
@@ -163,20 +149,20 @@ RacerTransformService::~RacerTransformService()
 }
 
 // the drive mode of a vehicle type (the car's for any other).
-static ::eDriveMode DriveModeFromVehicleType(::eVehicleTypes type)
+static eDriveMode DriveModeFromVehicleType(eVehicleTypes type)
 {
 	switch (type)
 	{
-	case ::eVehicleType_Plane:
-		return ::eDriveMode_Plane;
-	case ::eVehicleType_Boat:
-		return ::eDriveMode_Boat;
+	case eVehicleType_Plane:
+		return eDriveMode_Plane;
+	case eVehicleType_Boat:
+		return eDriveMode_Boat;
 	default:
-		return ::eDriveMode_Car;
+		return eDriveMode_Car;
 	}
 }
 
-// SwitchOverPhysics: nothing in the ApprovalsViewer event. For a new vehicle the old body's state
+// Does nothing in the ApprovalsViewer event. For a new vehicle the old body's state
 // carries over: its world matrix, its control values (throttle, brake, steer, drift), its barrel
 // roll and the drift direction. The new body faces along the old velocity flattened against the
 // old up (the car's track up, the plane's track frame up, the boat's water normal or, becoming a
@@ -186,7 +172,7 @@ static ::eDriveMode DriveModeFromVehicleType(::eVehicleTypes type)
 // is a replay, all AI, a camera type from 4 on, not racing or the racer has finished. The visual
 // matrix blends from the old orientation (rows made orthonormal) over 0.75 s. Then only the new
 // vehicle's model is enabled and the drive mode follows.
-void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
+void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 {
 	using namespace SlSimdMath;
 	const EventInfo* const event = g_GameConfig.m_pEvent;
@@ -209,8 +195,8 @@ void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
 		float drift = 0.0f;
 		bool blendCamera;
 		if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 ||
-			static_cast<int>(m_pRacer->m_pGameCamera->m_type) >= kCamera_FirstNoBlend ||
-			RaceHandler::m_eRaceSituation != ::eRaceSituation_Racing)
+			static_cast<int>(m_pRacer->m_pGameCamera->m_type) >= GameCamera::kCamera_TrackSide ||
+			RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 		{
 			blendCamera = false;
 		}
@@ -225,10 +211,10 @@ void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
 
 		switch (m_resetModel)
 		{
-		case ::eVehicleType_Car:
+		case eVehicleType_Car:
 		{
-			CopyMatrix(previous, static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_worldTransform);
-			CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+			CopyMatrix(previous, static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_worldTransform);
+			CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 			const CarControls* const controls = car->m_pControls;
 			throttle = controls->m_throttleTarget;
 			up = SlVec(car->m_trackUp);
@@ -239,10 +225,10 @@ void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
 			source = car;
 			break;
 		}
-		case ::eVehicleType_Plane:
+		case eVehicleType_Plane:
 		{
-			CopyMatrix(previous, static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_worldTransform);
-			SlAeroplane* const plane = static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody);
+			CopyMatrix(previous, static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_worldTransform);
+			SlAeroplane* const plane = static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody);
 			throttle = plane->m_controls.m_throttle;
 			up = SlVec(plane->m_trackFrame.row[1]);
 			barrelRoll = &plane->m_barrelRoll;
@@ -252,17 +238,17 @@ void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
 			source = plane;
 			break;
 		}
-		case ::eVehicleType_Boat:
+		case eVehicleType_Boat:
 		{
-			CopyMatrix(previous, static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_worldTransform);
-			BoatPhysics* const boat = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+			CopyMatrix(previous, static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_worldTransform);
+			BoatPhysics* const boat = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 			const BoatControls* const controls = boat->m_pControls;
 			throttle = controls->m_throttle;
 			barrelRoll = &boat->m_barrelRoll;
 			brake = controls->m_brake;
 			steer = controls->m_steer;
 			drift = controls->m_drift;
-			if (type == ::eVehicleType_Plane)
+			if (type == eVehicleType_Plane)
 			{
 				up = SlVec(boat->m_shapeTransform.row[1]);
 			}
@@ -291,83 +277,83 @@ void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
 		ahead.Store(target.row[2]);
 		Cross3(ahead, right).Store(target.row[1]);
 
-		if (barrelRoll != 0 && m_resetModel == ::eVehicleType_Plane)
+		if (barrelRoll != 0 && m_resetModel == eVehicleType_Plane)
 		{
 			barrelRoll->ResetNumStunts();
 		}
 		switch (type)
 		{
-		case ::eVehicleType_Car:
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->SetWorldTransform(target);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->SetActive(true);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->InitFromPhysicsBody(source);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->SetAngularVelocity(g_SlVector4_Zero);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->ClearForces();
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_barrelRoll.CopyFrom(barrelRoll);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_queuedSteer = driftDirection;
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetSteerAxis(steer);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetSteer(steer);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetThrottleAxis(throttle);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetThrottleTarget(throttle);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetBrakeAxis(brake);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetBrakeTarget(brake);
-			static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls->SetDrift(drift);
-			if (m_resetModel == ::eVehicleType_Plane)
+		case eVehicleType_Car:
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->SetWorldTransform(target);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->SetActive(true);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->InitFromPhysicsBody(source);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->SetAngularVelocity(g_SlVector4_Zero);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->ClearForces();
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_barrelRoll.CopyFrom(barrelRoll);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pArcadeDrift->m_queuedSteer = driftDirection;
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetSteerAxis(steer);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetSteer(steer);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetThrottleAxis(throttle);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetThrottleTarget(throttle);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetBrakeAxis(brake);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetBrakeTarget(brake);
+			static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls->SetDrift(drift);
+			if (m_resetModel == eVehicleType_Plane)
 			{
-				static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pInAir->InitialiseAsInAir();
+				static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pInAir->InitialiseAsInAir();
 			}
 			if (blendCamera)
 			{
-				m_pRacer->m_pGameCamera->BlendTo(0, g_RacerTransformService_CameraBlendTime);
+				m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Chase, g_RacerTransformService_CameraBlendTime);
 			}
 			break;
-		case ::eVehicleType_Plane:
+		case eVehicleType_Plane:
 			m_pRacer->UpdatePlaneSetup();
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->SetWorldTransform(target);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->SetActive(true);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->InitFromPhysicsBody(source);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->SetAngularVelocity(g_SlVector4_Zero);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->ClearForces();
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_barrelRoll.CopyFrom(barrelRoll);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_drift.m_driftRequest = driftDirection;
-			m_pRacer->m_pPlaneUpListener->Reset(*static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody));
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetSteerAxis(steer);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetBrakeAxis(brake);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetThrottleAxis(throttle);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetRoll(steer);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetBrake(brake);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetThrottle(throttle);
-			static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.SetDrift(drift);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->SetWorldTransform(target);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->SetActive(true);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->InitFromPhysicsBody(source);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->SetAngularVelocity(g_SlVector4_Zero);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->ClearForces();
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_barrelRoll.CopyFrom(barrelRoll);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_drift.m_driftRequest = driftDirection;
+			m_pRacer->m_pPlaneUpListener->Reset(*static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody));
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetSteerAxis(steer);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetBrakeAxis(brake);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetThrottleAxis(throttle);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetRoll(steer);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetBrake(brake);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetThrottle(throttle);
+			static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.SetDrift(drift);
 			if (blendCamera)
 			{
-				if ((m_pRacer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+				if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 				{
-					m_pRacer->m_pGameCamera->BlendTo(kCamera_AllStarPlane, g_RacerTransformService_CameraBlendTime);
+					m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_AllStar, g_RacerTransformService_CameraBlendTime);
 				}
 				else
 				{
-					m_pRacer->m_pGameCamera->BlendTo(1, g_RacerTransformService_CameraBlendTime);
+					m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Plane, g_RacerTransformService_CameraBlendTime);
 				}
 			}
 			break;
-		case ::eVehicleType_Boat:
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->SetWorldTransform(target);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->SetActive(true);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->InitFromPhysicsBody(source);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->SetAngularVelocity(g_SlVector4_Zero);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->ClearForces();
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_barrelRoll.CopyFrom(barrelRoll);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetSteerAxis(steer);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetSteer(steer);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetThrottleAxis(throttle);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetThrottle(throttle);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetBrakeAxis(brake);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetBrake(brake);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->SetDrift(drift);
-			static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pDrift->m_queuedDirection = driftDirection;
+		case eVehicleType_Boat:
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->SetWorldTransform(target);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->SetActive(true);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->InitFromPhysicsBody(source);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->SetAngularVelocity(g_SlVector4_Zero);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->ClearForces();
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_barrelRoll.CopyFrom(barrelRoll);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetSteerAxis(steer);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetSteer(steer);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetThrottleAxis(throttle);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetThrottle(throttle);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetBrakeAxis(brake);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetBrake(brake);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->SetDrift(drift);
+			static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pDrift->m_queuedDirection = driftDirection;
 			if (blendCamera)
 			{
-				m_pRacer->m_pGameCamera->BlendTo(2, g_RacerTransformService_CameraBlendTime);
+				m_pRacer->m_pGameCamera->BlendTo(GameCamera::kCamera_Boat, g_RacerTransformService_CameraBlendTime);
 			}
 			break;
 		}
@@ -385,7 +371,7 @@ void RacerTransformService::SwitchOverPhysics(::eVehicleTypes type)
 	{
 		if (i != static_cast<int>(type))
 		{
-			m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(i))->Disable(1, 0);
+			m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(i))->Disable(1, 0);
 		}
 	}
 	m_pRacer->GetVehicleModel(type)->Enable(1, 0);
@@ -418,7 +404,7 @@ void RacerTransformService::DispatchTransformCommand(int flags, unsigned int veh
 		{
 			if (type != vehicleType)
 			{
-				VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(type));
+				VehicleModel* const model = m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(type));
 				model->ResetRotations();
 				model->UpdatePropPositions(0.0f);
 				model->UpdateThrusterPositions(0.0f);
@@ -426,17 +412,17 @@ void RacerTransformService::DispatchTransformCommand(int flags, unsigned int veh
 				model->Disable(0, 1);
 			}
 		}
-		m_pRacer->GetVehicleModel(static_cast<::eVehicleTypes>(vehicleType))->Enable(0, 1);
+		m_pRacer->GetVehicleModel(static_cast<eVehicleTypes>(vehicleType))->Enable(0, 1);
 		m_current = vehicleType;
 		Driver* const driver = m_pRacer->m_pDriver;
 		if (driver != 0)
 		{
-			driver->SwitchVehicle(static_cast<::eVehicleTypes>(vehicleType));
+			driver->SwitchVehicle(static_cast<eVehicleTypes>(vehicleType));
 		}
 	}
 	if ((flags & 8) != 0)
 	{
-		SwitchOverPhysics(static_cast<::eVehicleTypes>(vehicleType));
+		SwitchOverPhysics(static_cast<eVehicleTypes>(vehicleType));
 	}
 	if ((flags & 4) != 0)
 	{
@@ -540,7 +526,7 @@ void RacerTransformService::UpdateVehicleTransformation()
 		return;
 	case RacerTransformState_Animating:
 	{
-		Animator* const animator = m_pRacer->m_models[::eVehicleType_Transform].m_pAnimator;
+		Animator* const animator = m_pRacer->m_models[eVehicleType_Transform].m_pAnimator;
 		if (m_completeAtOnce != 0 || animator == 0)
 		{
 			m_completeAtOnce = 0;
@@ -549,7 +535,7 @@ void RacerTransformService::UpdateVehicleTransformation()
 		else
 		{
 			const GenHashTable_AnimationHashes hash = HASH_AnimStateTransform;
-			const ::AnimationState* const animation = animator->GetAnimationState(hash);
+			const AnimationState* const animation = animator->GetAnimationState(hash);
 			if (animation == 0 || animation->m_numStreams == 0 || animator->GetTopQueuedStateHash() == HASH_AnimStateTransform)
 			{
 				m_state = RacerTransformState_Switching;
@@ -578,10 +564,10 @@ void RacerTransformService::UpdateVehicleTransformation()
 		}
 		else
 		{
-			const Animator* const animator = racer->m_models[::eVehicleType_Transform].m_pAnimator;
+			const Animator* const animator = racer->m_models[eVehicleType_Transform].m_pAnimator;
 			if (animator != 0 && animator->m_stateIndex >= 0)
 			{
-				const ::AnimationState* const top = animator->m_stack[animator->m_stateIndex];
+				const AnimationState* const top = animator->m_stack[animator->m_stateIndex];
 				if (top->m_hash == HASH_AnimStateTransform)
 				{
 					return;
@@ -592,14 +578,14 @@ void RacerTransformService::UpdateVehicleTransformation()
 	RacerEffects* const effects = static_cast<RacerEffects*>(m_pRacer->m_services.GetService(ServiceHash_RACEREFFECTS));
 	if (effects != 0)
 	{
-		effects->EffectsTransform(m_pRacer->m_driveMode, ::eDriveMode_Any);
+		effects->EffectsTransform(m_pRacer->m_driveMode, eDriveMode_Any);
 	}
 	AddTransformCommand(0.0f, 2, m_targetVehicle, 0);
 	AddTransformCommand(0.0f, 8, m_targetVehicle, 0);
 	m_state = RacerTransformState_Idle;
 }
 
-// ResetCurrentModel: the current, previous and target models become the transform's model and
+// the current, previous and target models become the transform's model and
 // command 0xE (no delay) is queued for it.
 void RacerTransformService::ResetCurrentModel()
 {
@@ -608,11 +594,12 @@ void RacerTransformService::ResetCurrentModel()
 	m_state = RacerTransformState_Idle;
 	m_resetModel = model;
 	m_targetVehicle = model;
-	AddTransformCommand(0.0f, 0xE, model, previous);
+	AddTransformCommand(0.0f, 14, model, previous);
 	m_previous = static_cast<unsigned int>(m_model);
 	m_targetVehicle = static_cast<unsigned int>(m_model);
 }
-void RacerTransformService::StartVehicleTransform(::eDriveMode mode, unsigned int withEffect, unsigned int instant)
+
+void RacerTransformService::StartVehicleTransform(eDriveMode mode, unsigned int withEffect, unsigned int instant)
 {
 	Racer* const racer = m_pRacer;
 	if (racer == 0)
@@ -640,35 +627,35 @@ void RacerTransformService::StartVehicleTransform(::eDriveMode mode, unsigned in
 			effects->StartTransformEffect(m_pRacer->m_driveMode, mode);
 		}
 		delay = m_pRacer->m_pRacerInfo->m_switchVehicleDelay;
-		effects->EffectsTransform(::eDriveMode_Any, m_pRacer->m_driveMode);
+		effects->EffectsTransform(eDriveMode_Any, m_pRacer->m_driveMode);
 	}
 	if (instant != 0)
 	{
 		delay = 0.0f;
 	}
-	unsigned int from = ::eVehicleType_Car;
+	unsigned int from = eVehicleType_Car;
 	switch (m_pRacer->m_driveMode)
 	{
-	case ::eDriveMode_Car:
-		from = ::eVehicleType_Car;
+	case eDriveMode_Car:
+		from = eVehicleType_Car;
 		break;
-	case ::eDriveMode_Plane:
-		from = ::eVehicleType_Plane;
+	case eDriveMode_Plane:
+		from = eVehicleType_Plane;
 		break;
-	case ::eDriveMode_Boat:
-		from = ::eVehicleType_Boat;
+	case eDriveMode_Boat:
+		from = eVehicleType_Boat;
 		break;
 	}
 	switch (mode)
 	{
-	case ::eDriveMode_Car:
-		m_targetVehicle = ::eVehicleType_Car;
+	case eDriveMode_Car:
+		m_targetVehicle = eVehicleType_Car;
 		break;
-	case ::eDriveMode_Plane:
-		m_targetVehicle = ::eVehicleType_Plane;
+	case eDriveMode_Plane:
+		m_targetVehicle = eVehicleType_Plane;
 		break;
-	case ::eDriveMode_Boat:
-		m_targetVehicle = ::eVehicleType_Boat;
+	case eDriveMode_Boat:
+		m_targetVehicle = eVehicleType_Boat;
 		break;
 	}
 	if (m_pRacer->m_pRacerInfo->m_useMagicalTransform == 1 || instant != 0)
@@ -691,19 +678,19 @@ void RacerTransformService::StartVehicleTransform(::eDriveMode mode, unsigned in
 	UpdateVehicleTransformation();
 }
 
-void RacerTransformService::AnimViewerSwitchVehicle(::eVehicleTypes type)
+void RacerTransformService::AnimViewerSwitchVehicle(eVehicleTypes type)
 {
 	switch (type)
 	{
-	case ::eVehicleType_Car:
+	case eVehicleType_Car:
 	default:
-		StartVehicleTransform(::eDriveMode_Car, 1, 0);
+		StartVehicleTransform(eDriveMode_Car, 1, 0);
 		break;
-	case ::eVehicleType_Plane:
-		StartVehicleTransform(::eDriveMode_Plane, 1, 0);
+	case eVehicleType_Plane:
+		StartVehicleTransform(eDriveMode_Plane, 1, 0);
 		break;
-	case ::eVehicleType_Boat:
-		StartVehicleTransform(::eDriveMode_Boat, 1, 0);
+	case eVehicleType_Boat:
+		StartVehicleTransform(eDriveMode_Boat, 1, 0);
 		break;
 	}
 }

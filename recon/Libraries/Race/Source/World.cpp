@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "Libraries/Race/Source/TrafficManager.h"
+#include "TrafficManager.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "CarManager.h"
@@ -18,7 +18,7 @@
 #include "TrackSideObjects.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "Libraries/Race/Source/RacingGame/JumboMapInstance.h"
 #include "RaceNetworkManager.h"
@@ -28,8 +28,8 @@
 #include "GameConfig.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.inl"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "NetworkFEHelpers.h"
+#include "VehicleAudioTweaks.h"
 
 class SeInstanceViewportOverlayNode;
 
@@ -44,20 +44,14 @@ void World::StopGame()
 	m_pCarManager->StopGame();
 	m_pHUDManager->Destroy();
 }
-// The race world: its managers (cars, drivers, track, cameras, an object reset with the world, effects,
-// weapons, HUD, audio, mini map, traffic). The updates forward to them; the water manager
-// also runs before integration.
-// The managers are read through the generated fields.
 
 void World::PreUpdate(float dt)
 {
 	m_pCarManager->PreUpdate(dt);
 }
 
-// Update: the managers in order - track, cars, the track after the cars, drivers (DriverManager::Update and OnPreIntegrate),
-// cameras, the managers (with the time) and the managers
-// (both empty on PC, left out here), weapons, effects, the HUD, audio and the mini map.
-
+// The managers update in this order: track, cars, the track after the cars, drivers, cameras, track side objects,
+// animation, weapons, effects, the HUD, audio and the mini map.
 void World::Update(float dt)
 {
 	m_pTrackManager->Update(dt);
@@ -189,10 +183,10 @@ World::World()
 	m_pTrackSideObjectManager = new TrackSideObjectManager();
 	m_pAnimationManager = new AnimationManager();
 	m_pEffectsManager = new GameEffectsManager();
-	m_pWeaponManager = new (0x10) WeaponManager();
+	m_pWeaponManager = new (16) WeaponManager();
 	m_pHUDManager = new HUD::HUDManager();
-	m_pAudioManager = new (0x10) GameAudioManager();
-	m_pMiniMapManager = new (0x10) MiniMap::MiniMapManager();
+	m_pAudioManager = new (16) GameAudioManager();
+	m_pMiniMapManager = new (16) MiniMap::MiniMapManager();
 	m_pTrafficManager = 0;
 	m_pJumboMap = 0;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_listeners.Append(this);

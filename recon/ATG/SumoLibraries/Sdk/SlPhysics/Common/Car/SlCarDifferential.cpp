@@ -4,9 +4,8 @@
 // a locking coefficient and some torque, the wheels are made to turn at their mean speed.
 #include "SlMemory/Common/SlMemory.h"
 #include "CarDifferential.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-
-#include "SlPhysics/Common/Car/SlCarWheel.h"
+#include "SlCarSetup.h"
+#include "SlCarWheel.h"
 #include "SlPhysics/Common/Camera/SlCarDriveLineComponent.h"
 
 CarDifferential::~CarDifferential()

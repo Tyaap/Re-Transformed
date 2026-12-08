@@ -1,9 +1,9 @@
 #include "CMessageBox.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
+#include "ObjectEntry.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "KeyFrameManager.h"
 #include "ObjectManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "SiffLoader.h"
 
 void CMessageBox::SetLayer(int layer)
 {
@@ -67,12 +67,12 @@ bool CMessageBox::Render()
 		return false;
 	}
 
-	// the result is not used; nothing is drawn by this function on PC
+	// the result is not used; nothing is drawn by this function
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetRenderer();
 	return true;
 }
 
 int CMessageBox::GetObjectSize()
 {
-	return 316;
+	return sizeof(CMessageBox);
 }

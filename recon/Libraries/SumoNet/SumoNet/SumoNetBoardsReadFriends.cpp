@@ -1,16 +1,13 @@
-// Identifiers that are not from the matched symbols
-// (StartRead, the m_* members, the k* constants, RecordIdLow/High, parameter and local names)
-// are descriptive guesses. The meaning of the state values is inferred only from StartRead
-// (not in this file), which sets 2 when it has asked Steam for the entries and 4
-// when it could not. That the two words compared in GetLocalRecord are the local user's id is
-// a guess from the function name.
+// The meaning of the state values is inferred only from StartRead (not in this file), which sets 2 when it has asked
+// Steam for the entries and 4 when it could not. That the two words compared in GetLocalRecord are the local user's id
+// is a guess from the function name.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetBoardsReadFriends.h"
 #include "NetBoardsReadRanks.h"
-#include <new>
 #include "SumoNetBoardsSteam.h"
 #include "NetLocals.h"
 #include "SumoNetBoardIds.h"
+#include <new>
 
 namespace SumoNet
 {
@@ -105,7 +102,7 @@ namespace SumoNet
 }
 
 // the leaderboard's id by table and column
-extern "C" const unsigned int* const g_NetBoardsReadFriends_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };   // 0x00A604E8
+extern "C" const unsigned int* const g_NetBoardsReadFriends_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A604E8
 
 namespace SumoNet
 {
@@ -129,7 +126,7 @@ namespace SumoNet
 			{
 				return;
 			}
-			memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, 0x10);
+			memcpy(m_localUser.m_bytes, locals.m_players[0].m_data.m_userId.m_bytes, sizeof(m_localUser.m_bytes));
 			m_table = table;
 			m_column = column;
 			const unsigned int boardId = g_NetBoardsReadFriends_BoardIds[table][column];
@@ -158,20 +155,12 @@ namespace SumoNet
 
 	bool NetBoardsReadFriends::IsBusy() const
 	{
-		if (m_eState != kState_Failed && (m_eState == kState_Finding || m_eState == kState_Reading))
-		{
-			return true;
-		}
-		return false;
+		return m_eState != kState_Failed && (m_eState == kState_Finding || m_eState == kState_Reading);
 	}
 
 	bool NetBoardsReadFriends::HasFailed() const
 	{
-		if (m_eState == kState_Failed)
-		{
-			return true;
-		}
-		return false;
+		return m_eState == kState_Failed;
 	}
 
 	void NetBoardsReadFriends::StartRead()
@@ -184,7 +173,7 @@ namespace SumoNet
 		m_eState = kState_Failed;
 	}
 
-	// the friends' rows from the first rank (the reader in EAX)
+	// the friends' rows from the first rank
 	bool NetBoardsReadFriends::RequestEntries()
 	{
 		if (SteamUserStats() != 0)

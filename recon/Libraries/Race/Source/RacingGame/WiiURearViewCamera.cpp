@@ -1,11 +1,10 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "WiiURearViewCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/JumboMapHUD.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
-
 #include "SeRender/Common/SeWindow.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -15,10 +14,9 @@
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeTextureManager.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SeRender/Common/SeTexture.h"
 #include "SeRender/Common/SeWindowNodeCreationParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlCore/Common/SlColourf.h"
@@ -27,8 +25,8 @@
 #include "SeRender/Common/SePrimManager.h"
 #include "SeRender/Common/SeMaterial.h"
 #include "SlRender/Common/SlRenderState.h"
-#include "ATG/SumoLibraries/Sdk/SlRuntimePrim/Common/SlRuntimePrimStreams.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SlRuntimePrim/Common/SlRuntimePrimStreams.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/ControlScheme.h"
@@ -37,9 +35,9 @@
 #include "Libraries/Race/Source/World.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlInput/Common/SlGamepad.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SeMenu;
@@ -47,10 +45,10 @@ class SeMenu;
 // Going away: the rear view window leaves the water task and the window manager, loses its camera
 // and is released; the node pointers and the shared pair are cleared.
 
-void* g_WiiURearViewCamera_Shared;           // 0x00BC8C88
+void* g_WiiURearViewCamera_Shared;  // 0x00BC8C88
 unsigned char g_WiiURearViewCamera_SharedOn; // 0x00BC8C8C
 
-SePtr<SeWindowNode> WiiURearViewCamera::ms_pDRCWindow;                          // 0x00BC8CD4  the rear view window node
+SePtr<SeWindowNode> WiiURearViewCamera::ms_pDRCWindow;  // 0x00BC8CD4  the rear view window node
 
 // The rear view window: disabling it (when it is on) first turns the jumbo map's rear view panel
 // off, then, once the panel is off or the second screen shows its own scene, hides the window
@@ -79,7 +77,7 @@ void WiiURearViewCamera::EnsureWindowIsDisabled()
 	ms_pDRCWindow->m_nodeFlags &= ~SeNodeBaseFlag_UpdateActive;
 }
 
-SePtr<SeDefinitionMaterialNode > WiiURearViewCamera::GetMaterial() const
+SePtr<SeDefinitionMaterialNode> WiiURearViewCamera::GetMaterial() const
 {
 	return m_material;
 }
@@ -88,7 +86,7 @@ SePtr<SeDefinitionMaterialNode > WiiURearViewCamera::GetMaterial() const
 // the bits of the mask are the callback's).
 bool RearViewCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const PosData* vertices)
 {
-	const SePtr<SeDefinitionMaterialNode > material(m_pCamera->GetMaterial().Get());
+	const SePtr<SeDefinitionMaterialNode> material(m_pCamera->GetMaterial().Get());
 	if (material.Get() == 0)
 	{
 		return true;
@@ -125,12 +123,6 @@ bool RearViewCamSTCB::RenderObject(unsigned int, const CCallbackObject*, const P
 	packet.m_pIndices[5] = base + 3;
 	return true;
 }
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at (when set), GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
 
 WiiURearViewCamera::WiiURearViewCamera()
 {
@@ -173,9 +165,8 @@ SeManagerBase* WiiURearViewCamera::GetManager() const
 	return 0;
 }
 
-// SetJumboMapHUD keeps the map (given by the map when it is shown, none when it goes). Disable:
-// the rear view window is hidden (node flag 1 off) and taken off the active windows.
-void WiiURearViewCamera::SetJumboMapHUD(SePtr<JumboMapHUD > hud)
+// SetJumboMapHUD keeps the map (given by the map when it is shown, none when it goes).
+void WiiURearViewCamera::SetJumboMapHUD(SePtr<JumboMapHUD> hud)
 {
 	m_jumboMapHUD = hud;
 }
@@ -190,6 +181,7 @@ WiiURearViewCamera::~WiiURearViewCamera()
 	}
 }
 
+// the rear view window is hidden (node flag 1 off) and taken off the active windows.
 void WiiURearViewCamera::Disable()
 {
 	SeWindowNode* const window = ms_pDRCWindow.Get();
@@ -209,12 +201,12 @@ void WiiURearViewCamera::OnUpdate()
 
 	const bool ownScene = SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->m_actAsPrimary == 0;
 	Racer* const racer = RaceHandler::GetRacerOfControlType(EControlType_Pad1);
-	if (ownScene && racer != 0 && g_GameConfig.m_secondaryScreenUser < 0 && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (ownScene && racer != 0 && g_GameConfig.m_secondaryScreenUser < 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
-		const float lookBehind = racer->GetControlScheme()->GetInputAmount(::eControlFunction_MotionForward, racer->GetGamepad(), ::eControlButtonType_Down, 0);
+		const float lookBehind = racer->GetControlScheme()->GetInputAmount(eControlFunction_MotionForward, racer->GetGamepad(), eControlButtonType_Down, 0);
 		if (!(lookBehind > kLookBehindThreshold) && SeClockManager::ms_pSE_RTTI_SINGLETON->IsFrameStepping() == 0)
 		{
-			const SlMatrix4 entityWorld = racer->GetEntity(::eVehicleType_Current)->m_world;
+			const SlMatrix4 entityWorld = racer->GetEntity(eVehicleType_Current)->m_world;
 			const SlVec up(entityWorld.row[1]);
 			const SlVec forward(entityWorld.row[2]);
 			SlVector4 eye = SlVec(racer->GetPhysPosition()) + (forward * kBackDistance + up);
@@ -223,12 +215,12 @@ void WiiURearViewCamera::OnUpdate()
 			SlMatrix4 cameraMatrix;
 			SlMatrix4_FromDirection(&cameraMatrix, direction, entityWorld.row[1], eye);
 			SeInstanceCameraNode* const camera = m_camera.Get();
-			SlSimdMath::CopyMatrix(camera->m_local, cameraMatrix);
+			CopyMatrix(camera->m_local, cameraMatrix);
 			camera->m_bLocalChanged = 1;
 			camera->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(m_camera.Get()->m_initialMatrix, m_camera.Get()->m_local);
+				CopyMatrix(m_camera.Get()->m_initialMatrix, m_camera.Get()->m_local);
 			}
 
 			const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
@@ -272,11 +264,10 @@ int WiiURearViewCamera::OnCreatedObjectFromFile()
 	return 1;
 }
 
-// OnCreate (node flag 0x2000 cleared): the first rear view camera joins the scene root and makes
-// the shared "RearViewWindow" window (grey, 0x10 render mask, its own 320x160 render texture,
-// mirrored with the tracks) for the water task and the window manager, with its own camera
-// (fov 20, aspect 1, near 0.5, far 50000, flag 0x20000), the material on the texture, and its
-// render callback; the window starts disabled. Later ones only do the base node's OnCreate.
+// the first rear view camera joins the scene root and makes the shared "RearViewWindow" window (grey, 0x10 render
+// mask, its own 320x160 render texture, mirrored with the tracks) for the water task and the window manager, with its
+// own camera (fov 20, aspect 1, near 0.5, far 50000, flag 0x20000), the material on the texture, and its render
+// callback; the window starts disabled. Later ones only do the base node's OnCreate.
 int WiiURearViewCamera::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
@@ -299,7 +290,7 @@ int WiiURearViewCamera::OnCreate()
 	window.m_addRootScene = 1;
 	window.m_useToneMapping = 1;
 	window.m_hasShadowQuality = 1;
-	window.m_shadowSize = 0x40;
+	window.m_shadowSize = 64;
 	window.m_shadowQuality = 0;
 	window.m_shadowsEnabled = 0;
 	window.m_noMotionBlur = 1;

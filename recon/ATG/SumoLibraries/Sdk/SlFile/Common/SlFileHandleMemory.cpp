@@ -1,7 +1,5 @@
-// A file handle over a block of memory: its name, the data
-// and its size. Reading copies from the current position (a read past the end fails
-// with 1), seeking moves the position (1 past the end). The other slots (device, is-open, open,
-// write, close) are the shared trivial functions.
+// A file handle over a block of memory: its name, the data and its size. Reading copies from
+// the current position (a read past the end fails); seeking moves it (a seek to or past the end fails).
 #include "SlFileHandleMemory.h"
 #include "SlCore/Common/SlStringT.h"
 #include <string.h>
@@ -42,15 +40,13 @@ SlFileHandleMemory::SlFileHandleMemory(const SlStringT<char>& path, const void* 
 {
 }
 
-// a file in memory is on device 0 (the same code as the other "return 0" getters, folded at 0x0045FC10)
+// a file in memory is on the default device
 SlFileDevice SlFileHandleMemory::GetDevice() const
 {
-	SlFileDevice device = SlFileDevice_Default;
-	return device;
+	return SlFileDevice_Default;
 }
 
-// writes are not supported; the body answers 1 (the same code as other "return 1" two-argument
-// members).
+// writes are not supported
 unsigned int SlFileHandleMemory::FileThread_Write(const void*, unsigned int)
 {
 	return kResult_Failed;

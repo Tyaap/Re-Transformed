@@ -3,7 +3,7 @@
 // small block manager, the rest from the low or the high end of the free-list manager; frees of
 // memory outside the CPU heap go to the allocator table's foreign free.
 #include "SeMemoryManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMemory/Common/SlHeapListSmbCombined.h"
+#include "SlMemory/Common/SlHeapListSmbCombined.h"
 #include "SlMemory/Common/SlMemory.h"
 
 bool SlCpuHeap::IsOurs(void* memory)

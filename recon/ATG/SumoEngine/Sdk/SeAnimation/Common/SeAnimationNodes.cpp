@@ -1,8 +1,5 @@
 
-#include <string.h>
-#include <windows.h>
-#include "SeAnimation/Common/SeAnimationNodes.h"
-
+#include "SeAnimationNodes.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -10,28 +7,29 @@
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlInterlocked.h"
-#include <new>
 #include "SlSkeleton/Common/SlSkeletonPose.h"
 #include "SlAnimation/Common/SlAnimManager.h"
-
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimation.h"
+#include "SlAnimation/Common/SlAnimation.h"
 #include "SeGraphNodeFlagForUpdate.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeletonAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimManagerState.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlSkeleton/Common/SlSkeletonAllocator.h"
+#include "SlAnimation/Common/SlAnimManagerState.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimBlend.h"
+#include "SlAnimation/Common/SlAnimBlend.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeRender/Common/SeWindow.h"
-#include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeAnimationStreamNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeAnimationManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <string.h>
+#include <windows.h>
+#include <new>
 
 unsigned int SlSkeleton::GetNumBones() const
 {
@@ -39,10 +37,7 @@ unsigned int SlSkeleton::GetNumBones() const
 	return header != 0 ? header->m_jointCount : 0;
 }
 
-// An animator instance: its joint matrices (0x40 each from the game allocator), the animation state
-// (0x34 bytes), its synchronisation word, the joint and channel counts, the streams it updates (an
-// array of 12-byte entries {stream, weight, speed}) and its update flags (2 when a stream wants
-// blending). The definition holds the skeleton.
+// Deletes the animation state.
 SeInstanceAnimatorNode::~SeInstanceAnimatorNode()
 {
 	delete m_pAnim;
@@ -101,8 +96,7 @@ void SeInstanceAnimatorNode::CreateAnimator()
 	m_jointCount = joints;
 	header = definition->m_pSkeleton->m_pHeader;
 	m_channelCount = header != 0 ? header->m_channelCount : 0;
-	SlSimdMath::SlMatrix4* const matrices = new (0x10) SlSimdMath::SlMatrix4[joints];
-	m_pMatrices = matrices;
+	m_pMatrices = new (16) SlSimdMath::SlMatrix4[joints];
 	for (unsigned int i = 0; i < m_jointCount; ++i)
 	{
 		SlSimdMath::StoreIdentity(m_pMatrices[i]);
@@ -332,7 +326,7 @@ void SeInstanceAnimatorNode::OnUpdate()
 						if (s_skeletonMismatchReported == 0)
 						{
 							s_skeletonMismatchReported = 1;
-							SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeAnimationNodes.cpp", 0xFD);
+							SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeAnimationNodes.cpp", 253);
 							SlDebugPrintfNoLevel("SeInstanceAnimatorNode::OnUpdate(), Animation %s played with skeleton mismatch on %s",
 								animation->m_pName, GetName());
 						}
@@ -344,7 +338,7 @@ void SeInstanceAnimatorNode::OnUpdate()
 				if (leafCount > 0)
 				{
 					// a leaf for every stream that fits, from the first on
-					SlAnimBlendLeaf* const leaves = static_cast<SlAnimBlendLeaf*>(SeAnimation_TempAllocVectors(leafCount, 0x10));
+					SlAnimBlendLeaf* const leaves = static_cast<SlAnimBlendLeaf*>(SeAnimation_TempAllocVectors(leafCount, 16));
 					if (leaves != 0 && used > 0)
 					{
 						SlAnimBlendLeaf* leaf = leaves;
@@ -367,7 +361,7 @@ void SeInstanceAnimatorNode::OnUpdate()
 					if (leafCount > 1)
 					{
 						branchCount = leafCount - 1;
-						branches = static_cast<SlAnimBlendBranch*>(SeAnimation_TempAllocVectors(branchCount, 0x10));
+						branches = static_cast<SlAnimBlendBranch*>(SeAnimation_TempAllocVectors(branchCount, 16));
 						if (branches != 0 && branchCount != 0)
 						{
 							SlAnimBlendBranch* branch = branches;
@@ -404,9 +398,8 @@ void SeInstanceAnimatorNode::OnUpdate()
 		m_pStreams->m_count = 0;
 	}
 }
-// The constructors of the classes registered with SE_RTTI from this file: the base class part,
-// the vtable and the members set to their defaults.
 
+// Nothing to set up here: the base class part does the work.
 SeDefinitionAnimatorNode::SeDefinitionAnimatorNode()
 {
 }
@@ -449,7 +442,7 @@ int SeDefinitionAnimatorNode::OnScheduledForDeletion()
 	return SeDefinitionTransformNode::OnScheduledForDeletion();
 }
 
-// the skeleton let go (the transform definition's part follows)
+// The skeleton is released in OnScheduledForDeletion.
 SeDefinitionAnimatorNode::~SeDefinitionAnimatorNode()
 {
 }

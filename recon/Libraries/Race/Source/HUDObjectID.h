@@ -1,6 +1,5 @@
 #pragma once
-// Types.h: include (HUDObject and its users take it by value)
-// Hand-written. The HUD scene objects (HUD::ObjectID): the row of g_HUDObjectNames (HUDObjectNames.h).
+// The HUD scene objects (HUD::ObjectID): the row of g_HUDObjectNames (HUDObjectNames.h).
 // The names follow the strings HUD::HUDHashMap::Initialise stores for each row (table[X].m_name = "X", the enumerator
 // spelt out), with a guessed HUD_OBJ_ prefix; a string a second row shares gets _2 (guessed).
 namespace HUD

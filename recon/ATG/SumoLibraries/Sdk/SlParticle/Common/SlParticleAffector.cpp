@@ -1,23 +1,57 @@
 // The classes are laid out in SlParticle/Common/SlParticleAffectorClasses.h. A definition's instance
 // works out its strength each update: the definition's, or noisy from the shared noise table
-// as its time runs. The collision definitions' Instance is the basic one's code.
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleAffector.h"
+// as its time runs.
+#include "SlParticleAffector.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SePointerArray.h"
+#include "SePointerArray.h"
 #include "SlParticleAffectorClasses.h"
-#include "SlParticle/Common/SlParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlParticleSystem.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlParticleAllocator.h"
+#include "SlParticle.h"
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
 
-#include "SlParticleAllocator.h"
-#include "SlParticle/Common/SlParticle.h"
-extern const float g_SlParticle_NoiseTable[256] = { -0.819608f, 0.827451f, -0.427451f, -0.615686f, 0.239216f, -0.490196f, 0.262745f, -0.286274f, -0.835294f, -0.694118f, 0.678431f, -0.623529f, -0.858824f, -0.960784f, 0.529412f, 0.709804f, 0.796078f, -0.160784f, -0.168627f, -0.803922f, -0.121569f, 0.364706f, 0.858824f, -0.411765f, 0.647059f, 0.380392f, -0.662745f, -0.631373f, 0.85098f, 0.152941f, -0.717647f, 0.811765f, 0.552941f, -0.976471f, 0.388235f, -0.47451f, -0.184314f, -0.098039f, -0.419608f, 0.2f, 0.419608f, -0.215686f, 0.176471f, -0.176471f, 0.231373f, -0.670588f, -0.372549f, 0.615686f, 0.443137f, 0.466667f, -0.709804f, -0.262745f, -0.87451f, 0.866667f, 0.192157f, -0.113725f, -0.05098f, 0.717647f, 0.32549f, -0.192157f, -0.145098f, 0.45098f, 0.764706f, 0.780392f, -0.317647f, -0.513726f, 0.098039f, -0.356863f, 0.952941f, -0.247059f, 0.662745f, 0.019608f, -0.654902f, 0.011765f, -0.756863f, -0.270588f, -0.043137f, -0.584314f, -0.74902f, -0.952941f, -0.780392f, 0.435294f, 0.482353f, 0.003922f, 0.6f, -0.992157f, -0.764706f, 0.223529f, -0.866667f, -0.945098f, -0.301961f, -0.152941f, -0.521569f, 0.623529f, -0.294118f, -0.890196f, 0.913725f, -0.223529f, -0.741176f, -0.090196f, 0.066667f, 0.043137f, 0.270588f, 0.129412f, 0.921569f, 0.254902f, 0.341177f, -0.011765f, 0.803922f, -0.396078f, 0.490196f, -0.796078f, 0.686275f, 0.937255f, -0.2f, 0.505882f, -0.341176f, -0.6f, 0.584314f, 0.184314f, 0.458824f, -0.529412f, -0.72549f, 0.427451f, 0.403922f, 0.945098f, 0.835294f, -0.537255f, 0.411765f, -0.066667f, 0.576471f, 0.215686f, -0.686275f, 0.513726f, -0.592157f, 0.756863f, -0.058824f, 0.882353f, -0.388235f, 0.247059f, 0.121569f, 0.090196f, -0.403922f, -0.498039f, -0.105882f, -0.913725f, 0.898039f, 0.207843f, -0.811765f, -0.576471f, 0.317647f, 0.560784f, -0.568627f, -0.333333f, 0.521569f, 0.301961f, -0.035294f, -0.898039f, 0.058824f, -0.32549f, -0.45098f, 0.113726f, -0.380392f, 0.545098f, 0.87451f, 0.654902f, 0.278431f, 0.890196f, -0.505882f, 0.537255f, 0.819608f, 0.592157f, -0.443137f, 0.137255f, 0.960784f, -0.364706f, -0.85098f, -0.788235f, 0.07451f, 0.72549f, 0.498039f, -0.231373f, -0.701961f, 0.843137f, 0.968627f, 0.168628f, -0.552941f, 0.694118f, -0.827451f, -0.435294f, -0.254902f, -0.07451f, 0.976471f, 0.34902f, 0.984314f, 0.733333f, -0.019608f, 0.992157f, -0.239216f, -0.921569f, 0.670588f, 1.0f, 0.160784f, 0.788235f, 0.47451f, 0.286275f, -0.003922f, 0.309804f, 0.145098f, -0.458824f, -0.560784f, 0.772549f, -0.639216f, 0.082353f, 0.294118f, -0.984314f, 0.05098f, 0.333333f, 0.741176f, -1.0f, 0.639216f, -0.278431f, 0.631373f, 0.105882f, 0.027451f, 0.701961f, -0.027451f, -0.968627f, -0.843137f, -0.929412f, -0.733333f, -0.607843f, -0.34902f, -0.882353f, -0.647059f, 0.929412f, 0.035294f, 0.74902f, -0.482353f, 0.396078f, -0.545098f, -0.309804f, 0.905882f, -0.905882f, 0.607843f, 0.372549f, -0.466667f, -0.678431f, -0.772549f, 0.356863f, -0.137255f, -0.937255f, -0.207843f, -0.082353f, -0.129412f, 0.568627f }; // 0x009F4608
+extern const float g_SlParticle_NoiseTable[256] =
+{
+	-0.819608f, 0.827451f, -0.427451f, -0.615686f, 0.239216f, -0.490196f, 0.262745f, -0.286274f,
+	-0.835294f, -0.694118f, 0.678431f, -0.623529f, -0.858824f, -0.960784f, 0.529412f, 0.709804f,
+	0.796078f, -0.160784f, -0.168627f, -0.803922f, -0.121569f, 0.364706f, 0.858824f, -0.411765f,
+	0.647059f, 0.380392f, -0.662745f, -0.631373f, 0.85098f, 0.152941f, -0.717647f, 0.811765f,
+	0.552941f, -0.976471f, 0.388235f, -0.47451f, -0.184314f, -0.098039f, -0.419608f, 0.2f,
+	0.419608f, -0.215686f, 0.176471f, -0.176471f, 0.231373f, -0.670588f, -0.372549f, 0.615686f,
+	0.443137f, 0.466667f, -0.709804f, -0.262745f, -0.87451f, 0.866667f, 0.192157f, -0.113725f,
+	-0.05098f, 0.717647f, 0.32549f, -0.192157f, -0.145098f, 0.45098f, 0.764706f, 0.780392f,
+	-0.317647f, -0.513726f, 0.098039f, -0.356863f, 0.952941f, -0.247059f, 0.662745f, 0.019608f,
+	-0.654902f, 0.011765f, -0.756863f, -0.270588f, -0.043137f, -0.584314f, -0.74902f, -0.952941f,
+	-0.780392f, 0.435294f, 0.482353f, 0.003922f, 0.6f, -0.992157f, -0.764706f, 0.223529f,
+	-0.866667f, -0.945098f, -0.301961f, -0.152941f, -0.521569f, 0.623529f, -0.294118f, -0.890196f,
+	0.913725f, -0.223529f, -0.741176f, -0.090196f, 0.066667f, 0.043137f, 0.270588f, 0.129412f,
+	0.921569f, 0.254902f, 0.341177f, -0.011765f, 0.803922f, -0.396078f, 0.490196f, -0.796078f,
+	0.686275f, 0.937255f, -0.2f, 0.505882f, -0.341176f, -0.6f, 0.584314f, 0.184314f,
+	0.458824f, -0.529412f, -0.72549f, 0.427451f, 0.403922f, 0.945098f, 0.835294f, -0.537255f,
+	0.411765f, -0.066667f, 0.576471f, 0.215686f, -0.686275f, 0.513726f, -0.592157f, 0.756863f,
+	-0.058824f, 0.882353f, -0.388235f, 0.247059f, 0.121569f, 0.090196f, -0.403922f, -0.498039f,
+	-0.105882f, -0.913725f, 0.898039f, 0.207843f, -0.811765f, -0.576471f, 0.317647f, 0.560784f,
+	-0.568627f, -0.333333f, 0.521569f, 0.301961f, -0.035294f, -0.898039f, 0.058824f, -0.32549f,
+	-0.45098f, 0.113726f, -0.380392f, 0.545098f, 0.87451f, 0.654902f, 0.278431f, 0.890196f,
+	-0.505882f, 0.537255f, 0.819608f, 0.592157f, -0.443137f, 0.137255f, 0.960784f, -0.364706f,
+	-0.85098f, -0.788235f, 0.07451f, 0.72549f, 0.498039f, -0.231373f, -0.701961f, 0.843137f,
+	0.968627f, 0.168628f, -0.552941f, 0.694118f, -0.827451f, -0.435294f, -0.254902f, -0.07451f,
+	0.976471f, 0.34902f, 0.984314f, 0.733333f, -0.019608f, 0.992157f, -0.239216f, -0.921569f,
+	0.670588f, 1.0f, 0.160784f, 0.788235f, 0.47451f, 0.286275f, -0.003922f, 0.309804f,
+	0.145098f, -0.458824f, -0.560784f, 0.772549f, -0.639216f, 0.082353f, 0.294118f, -0.984314f,
+	0.05098f, 0.333333f, 0.741176f, -1.0f, 0.639216f, -0.278431f, 0.631373f, 0.105882f,
+	0.027451f, 0.701961f, -0.027451f, -0.968627f, -0.843137f, -0.929412f, -0.733333f, -0.607843f,
+	-0.34902f, -0.882353f, -0.647059f, 0.929412f, 0.035294f, 0.74902f, -0.482353f, 0.396078f,
+	-0.545098f, -0.309804f, 0.905882f, -0.905882f, 0.607843f, 0.372549f, -0.466667f, -0.678431f,
+	-0.772549f, 0.356863f, -0.137255f, -0.937255f, -0.207843f, -0.082353f, -0.129412f, 0.568627f,
+}; // 0x009F4608
 
 namespace
 {
-	const unsigned int kContainerReserve = 0x10;
+	const unsigned int kContainerReserve = 16;
 }
 
 SlDefinitionParticleAffector_Collision::SlDefinitionParticleAffector_Collision()
@@ -29,15 +63,15 @@ SlDefinitionParticleAffector_Collision::SlDefinitionParticleAffector_Collision()
 	m_maxX = 0.0f;
 	m_maxY = 0.0f;
 	m_type = kType_Collision;
-	m_unknown98 = kFill;
-	m_unknown9C = kFill;
+	m_pad98 = kFill;
+	m_pad9C = kFill;
 }
 
 SlDefinitionParticleAffector::SlDefinitionParticleAffector()
 	: m_type(kType_None)
 {
 	SlSimdMath::SlMat::Identity().Store(m_transform);
-	m_tuning.m_unknown1C = 0;
+	m_tuning.m_pad1C = 0;
 	m_tuning.m_strength = 1.0f;
 	m_tuning.m_noiseSpeed = 1.0f;
 	m_tuning.m_falloff = SlParticleAffectorFalloff_None;
@@ -53,9 +87,9 @@ SlDefinitionParticleAffector_Basic::SlDefinitionParticleAffector_Basic()
 {
 	m_type = kType_Basic;
 	m_kind = SlParticleAffectorForce_Gravity;
-	m_unknown84 = kFill;
-	m_unknown88 = kFill;
-	m_unknown8C = kFill;
+	m_pad84 = kFill;
+	m_pad88 = kFill;
+	m_pad8C = kFill;
 }
 
 SlDefinitionParticleAffector_Turbulance::SlDefinitionParticleAffector_Turbulance()
@@ -101,13 +135,12 @@ void SlInstanceParticleAffector_Turbulance::Update(float dt)
 // the system's affector list without this one (the last takes its place)
 void SlInstanceParticleSystem::RemoveAffector(SlInstanceParticleAffector* affector)
 {
-	SePointerArray& affectors = m_affectors;
-	void** item = affectors.m_ppData;
+	void** item = m_affectors.m_ppData;
 	if (item == 0)
 	{
 		return;
 	}
-	void** const end = item + affectors.m_uCount;
+	void** const end = item + m_affectors.m_uCount;
 	int index = 0;
 	if (item == end)
 	{
@@ -124,8 +157,8 @@ void SlInstanceParticleSystem::RemoveAffector(SlInstanceParticleAffector* affect
 	}
 	if (index != -1)
 	{
-		affectors.m_ppData[index] = affectors.m_ppData[affectors.m_uCount - 1];
-		--affectors.m_uCount;
+		m_affectors.m_ppData[index] = m_affectors.m_ppData[m_affectors.m_uCount - 1];
+		--m_affectors.m_uCount;
 	}
 }
 
@@ -183,7 +216,7 @@ void SlInstanceParticleAffector::Init(SlDefinitionParticleAffector* definition, 
 // the instances made for a system
 SlInstanceParticleAffector* SlDefinitionParticleAffector_Basic::Instance(SlInstanceParticleSystem* system)
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleAffector_Basic), 0x10);
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleAffector_Basic), 16);
 	if (memory == 0)
 	{
 		return 0;
@@ -195,7 +228,7 @@ SlInstanceParticleAffector* SlDefinitionParticleAffector_Basic::Instance(SlInsta
 
 SlInstanceParticleAffector* SlDefinitionParticleAffector_Collision::Instance(SlInstanceParticleSystem* system)
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleAffector_Collision), 0x10);
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleAffector_Collision), 16);
 	if (memory == 0)
 	{
 		return 0;
@@ -207,7 +240,7 @@ SlInstanceParticleAffector* SlDefinitionParticleAffector_Collision::Instance(SlI
 
 SlInstanceParticleAffector* SlDefinitionParticleAffector_Turbulance::Instance(SlInstanceParticleSystem* system)
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleAffector_Turbulance), 0x10);
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleAffector_Turbulance), 16);
 	if (memory == 0)
 	{
 		return 0;

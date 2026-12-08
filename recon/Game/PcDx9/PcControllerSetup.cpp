@@ -8,22 +8,21 @@
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlPhysics/Common/SlXMLFileLoader.h"
 #include "PcControllerSetup.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
+#include "SlPhysics/Common/SlXml.h"
+#include "PcGameSettings.h"
 #include <new>
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
 #include <windows.h>
-#include "SlPhysics/Common/SlXml.h"
-#include "Game/PcDx9/PcGameSettings.h"
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-SlInputDevice* g_InputDevicesByPad[4];                                  // 0x00BC5EA4
+SlInputDevice* g_InputDevicesByPad[4];  // 0x00BC5EA4
 
-// The real devices (every device SlInput found: keyboards, mice and pads, SlInput::m_Device) are
-// kept as still to be mapped; the pads of the last session are removed.
+// The physical gamepads SlInput found (SlInput::m_Device) are collected as still to be mapped; the pads of the last
+// session are removed.
 void PcControllerSetup::FindPhysicalDevices()
 {
 	for (unsigned int i = 0; i < SlInput::m_Device->size(); ++i)
@@ -120,7 +119,7 @@ int PcControllerSetup::ReadDigitalChannels(SlGamepadVirtual_Platform* pad, SlXML
 {
 	for (unsigned int channel = 0; channel < 16; ++channel)
 	{
-		char name[0x80];
+		char name[128];
 		_snprintf(name, sizeof(name), "channel_%d", channel);
 		const SlStringT<char> channelName(name);
 		for (unsigned int i = 0; i < digital->m_children.m_count; ++i)
@@ -166,7 +165,7 @@ int PcControllerSetup::ReadAnalogueChannels(SlGamepadVirtual_Platform* pad, SlXM
 {
 	for (unsigned int channel = 0; channel < 10; ++channel)
 	{
-		char name[0x80];
+		char name[128];
 		_snprintf(name, sizeof(name), "channel_%d", channel);
 		const SlStringT<char> channelName(name);
 		for (unsigned int i = 0; i < analogue->m_children.m_count; ++i)
@@ -252,7 +251,7 @@ GUID PcControllerSetup::ReadGuid(SlXMLAttribute* parent, const char* name)
 
 void PcControllerSetup::ReadMenuController(SlXMLAttribute* root, unsigned int index)
 {
-	char name[0x80];
+	char name[128];
 	_snprintf(name, sizeof(name), "menuController_%d", index);
 	SlXMLAttribute* const controller = root->FindChildConst(name);
 	if (controller == 0)
@@ -304,7 +303,7 @@ void PcControllerSetup::ReadMenuController(SlXMLAttribute* root, unsigned int in
 	}
 }
 
-void PcControllerSetup::ReadSetup(SlXMLAttribute* root)
+int PcControllerSetup::ReadSetup(SlXMLAttribute* root)
 {
 	if (root != 0)
 	{
@@ -318,14 +317,15 @@ void PcControllerSetup::ReadSetup(SlXMLAttribute* root)
 	m_inclinometer = ReadGuid(root, "Inclinometer");
 	for (unsigned int i = 0; i < m_numVirtualGamepads; ++i)
 	{
-		char name[0x80];
+		char name[128];
 		_snprintf(name, sizeof(name), "vgp_%d", i);
 		SlXMLAttribute* const gamepad = root->FindChildConst(name);
 		if (gamepad != 0 && ReadVirtualGamepad(gamepad) == 0)
 		{
-			break;
+			return 0;
 		}
 	}
+	return 1;
 }
 
 int PcControllerSetup::Load()

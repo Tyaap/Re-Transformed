@@ -1,37 +1,34 @@
-#include "Libraries/Race/Source/GameEffectScreenFade.h"
-
+#include "GameEffectScreenFade.h"
 #include "SeCore/Common/SeRTTI.h"
-
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlPrimitive.h"
-#include "Libraries/Race/Source/GameEffectScreenSplash.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
+#include "GameEffectScreenSplash.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneCopyRenderTargetTask.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SeRender/Common/SeWindowManager.inl"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "Libraries/Race/Source/MiniMapInstance.h"
+#include "MiniMapInstance.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
 #include "SeRender/Common/SeWindow_Tasks_Create.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 class SeMenu;
 class SlSceneManager;
@@ -42,17 +39,11 @@ namespace
 
 	const float kMinFadeAlpha = 1.1920929e-07f;         // FLT_EPSILON
 
-	typedef SlSceneRef<ScreenFadeRenderTask > FadeTaskRef;
-	typedef SlSceneRef<SlSceneTask > SceneTaskRef;
+	typedef SlSceneRef<ScreenFadeRenderTask> FadeTaskRef;
+	typedef SlSceneRef<SlSceneTask> SceneTaskRef;
 }
 
-SlSceneRef<ScreenFadeRenderTask > ScreenFadeRenderTask_Create();       // 0x0065A560
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at, when set, GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
+SlSceneRef<ScreenFadeRenderTask> ScreenFadeRenderTask_Create();  // 0x0065A560
 
 void ASNDefinitionScreenFadeNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
@@ -66,7 +57,6 @@ void ASNInstanceScreenFadeNode::OnRegisterAttributes(SeAttribute* attributes, Se
 	m_SE_RTTI.m_pszOpenIcon = "Icons/water1.bmp";
 }
 
-// the definition node's constructor: SeDefinitionNode's, then this class's vtable
 ASNDefinitionScreenFadeNode::ASNDefinitionScreenFadeNode()
 {
 }
@@ -134,16 +124,11 @@ void ScreenFadeRenderTask::Draw(SlRenderContext& context, ASNInstanceScreenFadeN
 		return;
 	}
 	ScreenSplashManager* const manager = ScreenSplashManager::ms_pSE_RTTI_SINGLETON;
-	SlConstantBuffer* constants = manager->m_fadeMaterial.Get()->m_pConstantBuffers[0];
-	float* const colour = constants != 0 ? constants->Lock(context) : 0;
+	float* const colour = manager->m_fadeMaterial.Get()->LockConstants(context, 0);
 	SlSimdMath::SlVector4 value;
 	SlSimdMath::SlVec(1.0f, 0.0f, 1.0f, m_alpha).Store(value);
 	*reinterpret_cast<SlSimdMath::SlVector4*>(colour) = value;
-	constants = manager->m_fadeMaterial.Get()->m_pConstantBuffers[0];
-	if (constants != 0)
-	{
-		constants->m_locked = 0;
-	}
+	manager->m_fadeMaterial.Get()->UnlockConstants(0);
 	manager->m_fadeMaterial.Get()->Set(context, 0, 0);
 	m_quad->Draw(context);
 	manager->m_fadeMaterial.Get()->Unset(context);
@@ -229,8 +214,7 @@ ScreenFadeRenderTask::~ScreenFadeRenderTask()
 
 // Class ids of the render / scene tasks: allocated on first use from the global counter
 // into a function-local static (a guard bit and the id). Is compares an id with
-// the class's own and then with its base's (inlined).
-
+// the class's own and then with its base's.
 int ScreenFadeRenderTask::Id() const
 {
 	return ScreenFadeRenderTask::ClassId();
@@ -242,12 +226,12 @@ int ScreenFadeRenderTask::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
-SePtr<SeInstanceNode > ASNDefinitionScreenFadeNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> ASNDefinitionScreenFadeNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<ASNInstanceScreenFadeNode>(this, name);
@@ -257,8 +241,8 @@ SePtr<SeInstanceNode > ASNDefinitionScreenFadeNode::Instance(const char* name, S
 		const char* ownName = GetName();
 		instance = SeCreateNode<ASNInstanceScreenFadeNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 // queued by OnScheduledForDeletion: both tasks leave the main window and are released
@@ -300,14 +284,13 @@ void ScreenFadeRenderTask::Init(SlRenderContext& context, ASNInstanceScreenFadeN
 	m_quad = CreateScreenQuad(context);
 }
 
-SlSceneRef<ScreenFadeRenderTask > ScreenFadeRenderTask_Create()
+SlSceneRef<ScreenFadeRenderTask> ScreenFadeRenderTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(ScreenFadeRenderTask), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(ScreenFadeRenderTask), 16);
 	return FadeTaskRef(new (memory) ScreenFadeRenderTask());
 }
 
-// The fade node's deletion task, queued with SlRenderer::QueueTask, which takes the
-// address of the member function.
+// Queues OnDeleteTask on the render thread.
 int ASNInstanceScreenFadeNode::OnScheduledForDeletion()
 {
 	SlRenderer::AddRenderTask(this, &ASNInstanceScreenFadeNode::OnDeleteTask, 0, 0);
@@ -353,10 +336,9 @@ void ASNInstanceScreenFadeNode::AddFadeTask(SlRenderContext& context, void*)
 	m_taskHandle = window->AddDeferredRenderTaskBefore(context, SceneTaskRef(m_fadeTask), before);
 }
 
-// 0x00659910: forwards to SeDefinitionNode::OnScheduledForDeletion (0x00565E50)
 int ASNDefinitionScreenFadeNode::OnScheduledForDeletion()
 {
-	return this->::SeDefinitionNode::OnScheduledForDeletion();
+	return SeDefinitionNode::OnScheduledForDeletion();
 }
 
 int ASNInstanceScreenFadeNode::OnReset()
@@ -402,8 +384,7 @@ int ASNInstanceScreenFadeNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
-// 0x0069E110: forwards to SeDefinitionNode::OnDelete (0x00565DA0)
 void ASNDefinitionScreenFadeNode::OnDelete()
 {
-	this->::SeDefinitionNode::OnDelete();
+	SeDefinitionNode::OnDelete();
 }

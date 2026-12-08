@@ -2,12 +2,10 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "CarDifferential.h"
 #include "CarDriveDifferential.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-
-#include "SlPhysics/Common/Car/SlCarWheel.h"
-
-#include <math.h>
+#include "SlCarSetup.h"
+#include "SlCarWheel.h"
 #include "SlPhysics/Common/Camera/SlCarDriveLineComponent.h"
+#include <math.h>
 
 CarDriveDifferential::~CarDriveDifferential()
 {
@@ -15,7 +13,7 @@ CarDriveDifferential::~CarDriveDifferential()
 	m_pDifferentials[1] = 0;
 }
 
-// the axle differentials 1:1 with the setup's inertia, its own ratio and inertia the final drive's
+// the axle differentials get ratio 1 and their setup's inertia; the drive gets the final drive's ratio and inertia
 void CarDriveDifferential::UpdateSetup()
 {
 	CarDifferential* const front = m_pDifferentials[0];
@@ -162,7 +160,6 @@ float CarDriveDifferential::GetMaxEngineTorqueForTCS(float dt, float inertia)
 					}
 				}
 				{
-					// the drive torque that keeps the wheel within its aid speed over the step
 					const CarWheel* const wheel = differential->m_pWheelB;
 					const float headroom = wheel->m_maxVelocityForAids - wheel->m_velocity;
 					if (wheel->m_velocity > 0.0f)

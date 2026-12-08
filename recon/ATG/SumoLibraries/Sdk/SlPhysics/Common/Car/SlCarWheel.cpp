@@ -5,34 +5,29 @@
 // grip multipliers), keeps them within what stops the contact in one step, and applies them to the
 // body at the contact point lifted by the anti roll / anti pitch. At low speed the slip ratio comes
 // from a damped spring (the low speed slip) instead of the speed ratio.
-//
-// Calling conventions: whole-program optimisation passes the wheel (and some arguments) in
-// registers; written as ordinary members (differs by design). CalcSlipAngle
-// is inlined into CalcAndApplyForces.
-#include "SlPhysics/Common/Car/SlCarWheel.h"
+#include "SlCarWheel.h"
 #include "CarTyreFriction.h"
 #include "CarTyreModel.h"
-
-#include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCarSetupSaveLoad.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WheelSurface.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Camera/SlSharedFloats.h"
+#include "SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 using namespace SlSimdMath;
 
-extern const SlSimdMath::SlVector4 g_SlVector4_XAxis(1.0f, 0.0f, 0.0f, 0.0f);                    // 0x00AA2790 (1, 0, 0, 0)
+extern const SlSimdMath::SlVector4 g_SlVector4_XAxis(1.0f, 0.0f, 0.0f, 0.0f);  // 0x00AA2790 (1, 0, 0, 0)
 
 namespace
 {
 	const float kMinSlideSpeedSq = 0.0001f;
 }
 
-// made where the car's parts are made (CarPhysicsParts's constructor).
+// a wheel on the body, with no setup or tyre model until they are given.
 CarWheel::CarWheel(SlBody& body)
 {
 	m_pSetup = 0;
@@ -63,7 +58,7 @@ void CarWheel::UpdateEffectiveInertia()
 	m_stabilityInertia = (1.0f - m_peakInertiaMix) * inertia + fabsf(peak * m_peakInertiaMix);
 }
 
-// the angle between two directions folded into +-90 degrees, signed against the sign's sign
+// the angle between two directions folded into +-90 degrees, with the opposite sign to sign
 float CarWheel::SignedAngle(const SlSimdMath::SlVector4& a, const SlSimdMath::SlVector4& b, float sign)
 {
 	float cosine = Dot3(SlVec(b), SlVec(a)).X();
@@ -133,9 +128,9 @@ void CarWheel::UpdateSetup()
 
 void CarWheel::Reset()
 {
-	m_maxRotations = 3.4028235e+37f;
+	m_maxRotations = kUnlimited;
 	SlVec(cXAxis).Store(m_contactSide);
-	m_minRotations = -3.4028235e+37f;
+	m_minRotations = -kUnlimited;
 	SlVec(cZAxis).Store(m_rollAxis);
 	m_acceleration = 0.0f;
 	m_velocity = 0.0f;
@@ -161,7 +156,7 @@ void CarWheel::Reset()
 	m_slipAngle = 0.0f;
 	m_zeroSlipAngle = 0.0f;
 	m_slipRatio = 0.0f;
-	m_maxVelocityForAids = 3.4028235e+37f;
+	m_maxVelocityForAids = kUnlimited;
 	m_minVelocityForAids = 1.1754944e-37f;
 	m_camberAngle = 0.0f;
 	m_frictionScale = 1.0f;
@@ -294,7 +289,6 @@ void CarWheel::CalcAndApplyForces(float dt, float inverseDt)
 	CalcTyreDirection();
 	CalcTyreVelContributions();
 	CalcInputTorques(dt);
-	// CalcSlipAngle
 	m_slipAngle = m_surface != 0 ? SignedAngle(m_rollAxis, m_slideDirection, m_sideSpeed) : 0.0f;
 	CalcSlipRatio(dt);
 	CalcTyreFriction();

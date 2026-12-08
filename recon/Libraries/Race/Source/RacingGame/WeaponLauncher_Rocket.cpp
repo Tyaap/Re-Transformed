@@ -1,30 +1,28 @@
-#include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
+#include "WeaponLauncherManager.h"
 #include "WeaponLauncher_Rocket.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "WeaponType.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "WeaponHelpers.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject.h"
 #include "WeaponLaunchProperties.h"
-
 #include "WeaponObject_Rocket.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
 #include "Libraries/Race/Source/WeaponLaunchSetupData.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-
+#include "SlMaths/Common/SlMathUtils.h"
 #include "WeaponLauncherAllStarEffects.h"
 #include "WeaponLauncher_Mine.h"
 #include "WeaponObject_Mine.h"
 #include "Libraries/Race/Source/WeaponSetup_Mine.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 extern const unsigned int g_RocketShotOrder2[6][2] = { { 0, 2 },{ 2, 0 },{ 0, 2 },{ 2, 0 },{ 0, 2 },{ 2, 0 } }; // 0x00A2B168
 extern const unsigned int g_RocketShotOrder3[6][3] = { { 0, 1, 2 },{ 0, 2, 1 },{ 1, 2, 0 },{ 1, 0, 2 },{ 2, 0, 1 },{ 2, 1, 0 } }; // 0x00A2B120
@@ -59,7 +57,6 @@ int WeaponLauncher_Rocket::IsTargetedByGroup(int group, int target)
 
 // The All-Star rocket launcher: a rocket launcher with the All-Star effects, weapon
 // type 0x10.
-
 void WeaponLauncher_AllStarRocket::OnCreate()
 {
 	WeaponLauncherBase::OnCreate();
@@ -84,7 +81,7 @@ int WeaponLauncher_AllStarRocket::OnUpdatePendingLaunch()
 	return m_allStarEffects.OnUpdatePendingLaunch();
 }
 
-// UpdateMultiShot: a shot of the volley (for weapon type 0x10 the shot order of the volley's
+// a shot of the volley (for weapon type 0x10 the shot order of the volley's
 // random pattern: pairs for two shots, triples otherwise; a single shot is always the second) takes its
 // yaw, pitch (0..90) and side offset from the rocket setup's launch data; the properties' direction is
 // turned by them, the launch position (the launch offset, a backwards one or, for type 0x10, the shot's
@@ -101,7 +98,7 @@ void WeaponLauncher_Rocket::UpdateMultiShot(WeaponLaunchProperties& properties)
 	}
 	unsigned int shot = static_cast<unsigned int>(m_inFlightB);
 	const int count = properties.m_shots;
-	if (type == 0x10)
+	if (type == 16)
 	{
 		const unsigned int order = static_cast<unsigned int>(m_inFlightA);
 		if (count == 1)
@@ -141,7 +138,7 @@ void WeaponLauncher_Rocket::UpdateMultiShot(WeaponLaunchProperties& properties)
 	SlMatrix_RotateLocalX(pitchRadians, turn.AsMatrix4());
 	SlSimdMath::Normalise3(SlSimdMath::TransformNormal(SlSimdMath::SlVec(direction), turn)).Store(direction);
 	unsigned int locator = backwards != 0 ? 1u : 0u;
-	if (type == 0x10)
+	if (type == 16)
 	{
 		switch (shot)
 		{
@@ -156,7 +153,7 @@ void WeaponLauncher_Rocket::UpdateMultiShot(WeaponLaunchProperties& properties)
 			break;
 		}
 	}
-	properties.m_vectorA = GetLaunchOffset(static_cast<::weapon_locator_positions>(locator));
+	properties.m_vectorA = GetLaunchOffset(static_cast<weapon_locator_positions>(locator));
 	properties.m_vectorA.X() += side;
 	properties.m_vectorA.W() = 1.0f;
 	m_inFlightB += 1;
@@ -172,7 +169,7 @@ SlSimdMath::SlVector4 WeaponLauncher_Rocket::GetDirection(int group)
 	SlVector4 direction = WeaponLauncherBase::GetDirection(group);
 	if (m_pOwner != 0)
 	{
-		const SlVector4 from = GetPosition(::weapon_locator_position_Front);
+		const SlVector4 from = GetPosition(weapon_locator_position_Front);
 		int target = GetTargetID();
 		if (IsTargetedByGroup(group, target) != 0)
 		{
@@ -188,7 +185,7 @@ SlSimdMath::SlVector4 WeaponLauncher_Rocket::GetDirection(int group)
 			targetCar->GetPhysPosition();
 			const SlVector4 perFrame = SlVec::Splat(0.016666668f) * SlVec(targetCar->GetLinVelocity());
 			const SlVector4 ownVelocity = m_pOwner->GetLinVelocity();
-			const float speed = static_cast<float>((setup->m_initSpeed * 0.44707575f + Sqrt(LengthSq3(SlSimdMath::SlVec(ownVelocity))).X()) *
+			const float speed = static_cast<float>((setup->m_initSpeed * kMphToMetresPerSecond + Sqrt(LengthSq3(SlVec(ownVelocity))).X()) *
 				0.016666668f);
 			if (PredictLinearVelocity(from, targetCar->GetPhysPosition(), perFrame, speed, direction) != 0)
 			{
@@ -198,7 +195,7 @@ SlSimdMath::SlVector4 WeaponLauncher_Rocket::GetDirection(int group)
 		else if (m_pOwner->IsDrifting() != 0)
 		{
 			const SlVector4 ideal = WeaponHelpers::GetIdealFireDirection(*m_pOwner->GetPhysicsBody(), setup->m_objectSetup.m_driftLaunchAngle);
-			Normalise4(SlSimdMath::SlVec(ideal)).Store(direction);
+			Normalise4(SlVec(ideal)).Store(direction);
 		}
 		InverseRotate(SlVec(direction), SlMat(&m_pOwner->GetPhysicsBody()->m_shapeTransform.row[0].X())).Store(direction);
 	}
@@ -218,7 +215,7 @@ void WeaponLauncher_Rocket::OnLaunch(unsigned int typeIndex)
 
 WeaponLauncher_Rocket::WeaponLauncher_Rocket()
 {
-	m_weaponType = ::kWPN_ROCKET;
+	m_weaponType = kWPN_ROCKET;
 }
 
 WeaponLauncher_AllStarRocket::WeaponLauncher_AllStarRocket()

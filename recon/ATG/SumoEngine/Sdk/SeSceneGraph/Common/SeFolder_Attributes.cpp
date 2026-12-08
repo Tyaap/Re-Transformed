@@ -1,16 +1,14 @@
-// SeFolder_Attributes.cpp: split from SeFolder.cpp (the Wii U object SeFolder_Attributes holds these functions).
 #include "SeDefinitionFolderNode.h"
-#include "SeSceneGraph/Common/SeFolder.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeInstanceFolderNode.h"
+#include "SeFolder.h"
+#include "SeInstanceFolderNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "SeSceneGraph/Common/SeTransform.h"
+#include "SeTransform.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 
 void SeFolderManager::OnRegisterAttributes(SeAttribute*, SeMenu*)  // 0x00568C20
 {

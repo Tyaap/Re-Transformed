@@ -1,7 +1,5 @@
-// Identifiers that are not from the matched symbols
-// (m_data, kInitialisedBit, parameter names) are descriptive guesses. The byte holds the
-// player id in bits 1-7; bit 0 is set by SetPlayerId and cleared by the constructor, so it is
-// taken to be the "initialised" flag (the console build has NetCharacter::IsInitialised).
+// The byte holds the player id in bits 1-7; bit 0 is set by SetPlayerId and cleared by the constructor, so it is the
+// "initialised" flag.
 #include "SlMemory/Common/SlMemory.h"
 #include "SumoNetCharacter.h"
 #include "NetInPacket.h"

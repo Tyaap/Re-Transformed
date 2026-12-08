@@ -3,13 +3,13 @@
 // (0x24 bytes each) that has a page (not 0 and not negative) from its page's texture name into
 // the texture (the load set's texture lookup: its place in the atlas and size) with its texel
 // coordinates moved into the atlas half a texel in, marked done (0x80).
-#include "Libraries/SeSumoTool/SumoTool/Siff/FontManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
+#include "FontManager.h"
+#include "SiffLoader.h"
 #include "SiffFont.h"
 
 namespace Siff { namespace Font { class Header; }}
 
-FontManager g_font_manager;                                               // 0x00EC1F44
+FontManager g_font_manager;  // 0x00EC1F44
 
 void FontManager::RegisterFontPack(Siff::Font::Header* header, SiffLoadSet* loadSet)
 {
@@ -89,8 +89,8 @@ Siff::Font::Glyph* FontData_FindGlyph(const Siff::Font::FontData* font, unsigned
 		found = glyph->m_code == code ? glyph : 0;
 		if (found == 0)
 		{
-			glyph = &glyphs[(displacements[0x3F % count] ^ 0x3F) % static_cast<unsigned int>(count)];
-			found = glyph->m_code == 0x3F ? glyph : 0;
+			glyph = &glyphs[(displacements['?' % count] ^ '?') % static_cast<unsigned int>(count)];
+			found = glyph->m_code == '?' ? glyph : 0;
 		}
 	}
 	return found;

@@ -1,6 +1,7 @@
 #pragma once
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "SeSceneGraph/Common/SeDefinitionNode.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeDefinitionNode.h"
 
 class SE_RTTI;
 class SeAttribute;
@@ -11,95 +12,119 @@ class SeMenu;
 class SeDefinitionTransformNode : public SeDefinitionNode
 {
 public:
-    virtual ~SeDefinitionTransformNode(); // 0x0056AC60
-    virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056A090
-    virtual int OnScheduledForDeletion(); // 0x00659910
-    virtual SE_RTTI *GetSE_RTTI() const; // 0x0056AAB0
-    virtual SE_RTTI * GetSE_RTTIPtr() const override; // 0x0056AAB0
-    virtual SeManagerBase *GetManager() const; // 0x0056AAC0
-    virtual int GetManagerListVisible(); // 0x0056AAE0
-    virtual unsigned int GetMetaFileSerialise() const; // 0x0056AAF0
-    virtual void SetMetaFileSerialise(unsigned int); // 0x0056AB00
-    virtual void InstanceDataAndHeirarchy(SeInstanceNode*, SeInstanceNode*, unsigned int); // 0x0056AEE0
+	virtual ~SeDefinitionTransformNode(); // 0x0056AC60
+	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056A090
+	virtual int OnScheduledForDeletion(); // 0x00659910
+	virtual SE_RTTI* GetSE_RTTI() const; // 0x0056AAB0
+	virtual SE_RTTI* GetSE_RTTIPtr() const override; // 0x0056AAB0
+	virtual SeManagerBase* GetManager() const; // 0x0056AAC0
+	virtual int GetManagerListVisible(); // 0x0056AAE0
+	virtual unsigned int GetMetaFileSerialise() const; // 0x0056AAF0
+	virtual void SetMetaFileSerialise(unsigned int); // 0x0056AB00
+	virtual void InstanceDataAndHeirarchy(SeInstanceNode*, SeInstanceNode*, unsigned int); // 0x0056AEE0
 
-    static SE_RTTI m_SE_RTTI;  // 0x00EAC638
+	static SE_RTTI m_SE_RTTI;  // 0x00EAC638
 
-    // ~SeDefinitionTransformNode();  // 0x0056A9F0
-    SeDefinitionTransformNode();  // 0x0056AC00
-    void InstanceData(SeInstanceTransformNode*);  // 0x0056B130
+	SeDefinitionTransformNode();  // 0x0056AC00
+	void InstanceData(SeInstanceTransformNode*);  // 0x0056B130
 
-    SlSimdMath::SlMatrix4 m_matrix; // +0x80
-    unsigned int m_inheritTransforms; // +0xC0
-    unsigned int m_transformFlags; // +0xC4
+	SlSimdMath::SlMatrix4 m_matrix; // +0x80
+	unsigned int m_inheritTransforms; // +0xC0
+	unsigned int m_transformFlags; // +0xC4
 };
 
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SeWeakPtr.h"
-#include "SeSceneGraph/Common/SeInstanceNode.h"
+#include "SlCore/Common/SeWeakPtr.h"
+#include "SeInstanceNode.h"
 
 class SeManagerBase;
 
 class SeInstanceTransformNode : public SeInstanceNode
 {
 public:
-    virtual ~SeInstanceTransformNode(); // 0x0056AD70
-    virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056A380
-    virtual int OnScheduledForDeletion(); // 0x0056AA10
-    virtual int OnCommitCurrentTransformToInitialState(); // 0x0056AEA0
-    virtual int OnReset(); // 0x0056B8E0
-    virtual int OnPostLoadResolve(); // 0x0056B830
-    virtual int OnCreatedObjectFromFile() override; // 0x00569FC0
-    virtual SE_RTTI *GetSE_RTTI() const; // 0x0056AB10
-    virtual SE_RTTI * GetSE_RTTIPtr() const override; // 0x0056AB10
-    virtual SeManagerBase *GetManager() const; // 0x0056AB20
-    virtual int GetManagerListVisible(); // 0x0056AB40
-    virtual unsigned int GetMetaFileSerialise() const; // 0x0056AB50
-    virtual void SetMetaFileSerialise(unsigned int); // 0x0056AB60
-    virtual void OnRemovedFromGraphInternal(); // 0x0056ADB0
-    virtual void OnAddedToGraphInternal() override; // 0x0056ADD0
-    virtual void OnUpdateWorldTransform(); // 0x0056B290
-    virtual void OnUpdatedWorldMatrix() {} // 0x0075B850
-    virtual int SetAnimatorPtr(SeGraphNode *animator) { m_pAnimator = animator; return 0; } // 0x00401AC0
+	virtual ~SeInstanceTransformNode(); // 0x0056AD70
+	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056A380
+	virtual int OnScheduledForDeletion(); // 0x0056AA10
+	virtual int OnCommitCurrentTransformToInitialState(); // 0x0056AEA0
+	virtual int OnReset(); // 0x0056B8E0
+	virtual int OnPostLoadResolve(); // 0x0056B830
+	virtual int OnCreatedObjectFromFile() override; // 0x00569FC0
+	virtual SE_RTTI* GetSE_RTTI() const; // 0x0056AB10
+	virtual SE_RTTI* GetSE_RTTIPtr() const override; // 0x0056AB10
+	virtual SeManagerBase* GetManager() const; // 0x0056AB20
+	virtual int GetManagerListVisible(); // 0x0056AB40
+	virtual unsigned int GetMetaFileSerialise() const; // 0x0056AB50
+	virtual void SetMetaFileSerialise(unsigned int); // 0x0056AB60
+	virtual void OnRemovedFromGraphInternal(); // 0x0056ADB0
+	virtual void OnAddedToGraphInternal() override; // 0x0056ADD0
+	virtual void OnUpdateWorldTransform(); // 0x0056B290
+	virtual void OnUpdatedWorldMatrix() {} // 0x0075B850
+	virtual int SetAnimatorPtr(SeGraphNode* animator) { m_pAnimator = animator; return 0; } // 0x00401AC0
 
-    static SE_RTTI m_SE_RTTI;  // 0x00EBDEA8
+	static SE_RTTI m_SE_RTTI;  // 0x00EBDEA8
 
-    // ~SeInstanceTransformNode();  // 0x0056AA00
-    SeInstanceTransformNode();  // 0x0056ACA0
+	SeInstanceTransformNode();  // 0x0056ACA0
 
-    SlSimdMath::SlMatrix4 m_initialMatrix; // +0x80
-    SlSimdMath::SlMatrix4 m_local; // +0xC0
-    SlSimdMath::SlMatrix4 m_world; // +0x100
-    SlSimdMath::SlMatrix4 * m_pPreviousWorld; // +0x140
-    unsigned int m_unknown144; // +0x144
-    unsigned int m_unknown148; // +0x148
-    unsigned int m_unknown14C; // +0x14C
-    union { unsigned int m_transformFlags; struct { unsigned int m_bInheritTransforms : 1; unsigned int m_bParentInGraph : 1; unsigned int m_bLocalChanged : 1; }; }; // +0x150
-    unsigned int m_flags; // +0x154
-    SeWeakPtr<SeGraphNode > m_pAnimator; // +0x158
+	// The local matrix has been written: the world matrix is worked out again, and in the editor it is the initial one
+	// too (names guessed)
+	void LocalMatrixChanged()
+	{
+		m_bLocalChanged = 1;
+		SignalDirty();
+		if (SeNodeBase::ms_SystemIsInEditMode != 0)
+		{
+			SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
+		}
+	}
+
+	void SetLocalMatrix(const SlSimdMath::SlMatrix4& matrix)
+	{
+		SlSimdMath::CopyMatrix(m_local, matrix);
+		m_bLocalChanged = 1;
+		SignalDirty();
+		if (SeNodeBase::ms_SystemIsInEditMode != 0)
+		{
+			SlSimdMath::CopyMatrix(m_initialMatrix, m_local);
+		}
+	}
+
+	SlSimdMath::SlMatrix4 m_initialMatrix; // +0x80
+	SlSimdMath::SlMatrix4 m_local; // +0xC0
+	SlSimdMath::SlMatrix4 m_world; // +0x100
+	SlSimdMath::SlMatrix4* m_pPreviousWorld; // +0x140
+	unsigned int m_unknown144; // +0x144
+	unsigned int m_unknown148; // +0x148
+	unsigned int m_unknown14C; // +0x14C
+	union
+	{
+		unsigned int m_transformFlags;
+		struct
+		{
+			unsigned int m_bInheritTransforms : 1;
+			unsigned int m_bParentInGraph : 1;
+			unsigned int m_bLocalChanged : 1;
+		};
+	}; // +0x150
+	unsigned int m_flags; // +0x154
+	SeWeakPtr<SeGraphNode> m_pAnimator; // +0x158
 };
 
-#include "SeSceneGraph/Common/SeTransformManager_Platform.h"
+#include "SeTransformManager_Platform.h"
 #include "SeCore/Common/SeManagerBase.h"
 
-// Base class given by hand (docs/Overrides.csv).
 class SeTransformManager : public SeManagerBase
 {
 public:
-    SE_RTTI *GetSE_RTTI() const;
-    SeManagerBase *GetManager() const;
-    int GetManagerListVisible();
-    unsigned int GetMetaFileSerialise() const;
-    void SetMetaFileSerialise(unsigned int);
-    SE_RTTI *GetSE_RTTIPtr() const;
-    static SE_RTTI m_SE_RTTI;  // 0x00EBB8A8
-    static SeTransformManager *ms_pSE_RTTI_SINGLETON;  // 0x00E9A370
-    void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00569FB0
-    SeTransformManager();  // 0x0056A990
-    // GetSE_RTTI() const;  // 0x0056AA50
-    // GetManager() const;  // 0x0056AA60
-    // GetManagerListVisible();  // 0x0056AA80
-    // GetMetaFileSerialise() const;  // 0x0056AA90
-    // SetMetaFileSerialise(unsigned int);  // 0x0056AAA0
-    ~SeTransformManager();  // 0x0056AB70
+	SE_RTTI* GetSE_RTTI() const;  // 0x0056AA50
+	SeManagerBase* GetManager() const;  // 0x0056AA60
+	int GetManagerListVisible();  // 0x0056AA80
+	unsigned int GetMetaFileSerialise() const;  // 0x0056AA90
+	void SetMetaFileSerialise(unsigned int);  // 0x0056AAA0
+	SE_RTTI* GetSE_RTTIPtr() const;
+	static SE_RTTI m_SE_RTTI;  // 0x00EBB8A8
+	static SeTransformManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A370
+	void OnRegisterAttributes(SeAttribute*, SeMenu*);  // 0x00569FB0
+	SeTransformManager();  // 0x0056A990
+	~SeTransformManager();  // 0x0056AB70
 
-    SeTransformManager_Platform m_platform; // +0xD0
+	SeTransformManager_Platform m_platform; // +0xD0
 };

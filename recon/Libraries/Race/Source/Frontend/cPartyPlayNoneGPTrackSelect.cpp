@@ -3,16 +3,14 @@
 // highlighted one is the static m_uiSelectedTrack. A flag is set to go back to the network type choice
 // (by the lost connection pop-up), another unlocks every track (a mini game with a single track), another
 // is set when the screen is left backwards, and the idle time (the announcer repeats the prompt after 30
-// seconds). Update's call to Navigate is written out here.
-// Members are read raw.
+// seconds).
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-
 #include "cButtonBar.h"
 #include "cCharacterSelectMulti.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
@@ -28,20 +26,19 @@
 #include "cStartGame.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
-#include <vector>
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "AnnouncerShoutHashes.h"
-
 #include "SeCore/Common/SeClockManager.h"
 #include "cPartyMenu.h"
-#include <stdio.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/Frontend/cPartyPlayDiffSelect.h"
-#include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
+#include "cPartyPlayDiffSelect.h"
+#include "cFrontEndScene.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <vector>
+#include <stdio.h>
 
-unsigned int cPartyPlayNoneGPTrackSelect::m_uiSelectedTrack;                // 0x00C52A78
-::std::vector<PPEventInfo* > cPartyPlayNoneGPTrackSelect::m_AvailTracks;   // 0x00C52ABC
+unsigned int cPartyPlayNoneGPTrackSelect::m_uiSelectedTrack;  // 0x00C52A78
+std::vector<PPEventInfo*> cPartyPlayNoneGPTrackSelect::m_AvailTracks;  // 0x00C52ABC
 
 namespace
 {
@@ -87,19 +84,19 @@ void cPartyPlayNoneGPTrackSelect::Finish()
 {
 	if (m_backToNetType != 0)
 	{
-		::cPartyPlayChooseNetType* const scene = new ::cPartyPlayChooseNetType();
+		cPartyPlayChooseNetType* const scene = new cPartyPlayChooseNetType();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayChooseNetType", scene, 3);
 	}
 	else if (m_goBack != 0)
 	{
 		if (cPartyPlayGameModeSelect::m_bModeIsMinigame)
 		{
-			::cPartyPlayMiniGameModeSelect* const scene = new ::cPartyPlayMiniGameModeSelect();
+			cPartyPlayMiniGameModeSelect* const scene = new cPartyPlayMiniGameModeSelect();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayMiniGameModeSelect", scene, 3);
 		}
 		else
 		{
-			::cPartyPlayGameModeSelect* const scene = new ::cPartyPlayGameModeSelect();
+			cPartyPlayGameModeSelect* const scene = new cPartyPlayGameModeSelect();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyPlayGameModeSelect", scene, 3);
 		}
 	}
@@ -107,22 +104,22 @@ void cPartyPlayNoneGPTrackSelect::Finish()
 	{
 		cPartyMenu::m_bQuitPartyMenu = false;
 		cPartyMenu::m_bCheckPartyMinigamePlayers = false;
-		::cMainMenuScene* const scene = new ::cMainMenuScene();
+		cMainMenuScene* const scene = new cMainMenuScene();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMainMenuScene", scene, 3);
 	}
 	else if (!cPartyPlayGameModeSelect::m_bModeIsMinigame)
 	{
-		::cLobby* const scene = new ::cLobby();
+		cLobby* const scene = new cLobby();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLobby", scene, 3);
 	}
 	else if (cPartyPlayGameModeSelect::m_uiModeSelectedHash == Hash("GoldenAxe"))
 	{
-		::cStartGame* const scene = new ::cStartGame();
+		cStartGame* const scene = new cStartGame();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cStartGame", scene, 3);
 	}
 	else
 	{
-		::cCharacterSelectMulti* const scene = new ::cCharacterSelectMulti();
+		cCharacterSelectMulti* const scene = new cCharacterSelectMulti();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cCharacterSelectMulti", scene, 3);
 	}
 }
@@ -135,13 +132,13 @@ void cPartyPlayNoneGPTrackSelect::OverrideInfo()
 	for (unsigned int i = 0; i < m_AvailTracks.size(); ++i)
 	{
 		const unsigned int cell = i + 1;
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\ICON_%d", cell);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\ICON_%d", cell);
 		ToolSceneManager()->HideObject(Hash(name), true);
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\ICON_SHADOW_%d", cell);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\ICON_SHADOW_%d", cell);
 		ToolSceneManager()->HideObject(Hash(name), true);
 		TrackInfo* const track = GameDatabase::GetTrack(m_AvailTracks[i]->m_track);
 		bool notify = false;
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\PIC_%d", cell);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\PIC_%d", cell);
 		if (track->m_unlocked == 0 && m_allUnlocked == 0)
 		{
 			SceneManager* const sceneManager = ToolSceneManager();
@@ -152,7 +149,7 @@ void cPartyPlayNoneGPTrackSelect::OverrideInfo()
 			ToolSceneManager()->SetNewTexture(Hash(name), track->m_partyPlayModeImageHash);
 			notify = track->m_new != 0;
 		}
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON%d", cell);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\NOTIFICATION_ICON%d", cell);
 		if (notify)
 		{
 			ToolSceneManager()->ShowObject(Hash(name), true);
@@ -161,7 +158,7 @@ void cPartyPlayNoneGPTrackSelect::OverrideInfo()
 		{
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\TITLE_%d", cell);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\TITLE_%d", cell);
 		SceneManager* const scenes = ToolSceneManager();
 		const unsigned int bar = Hash("BUTTON_BAR");
 		const unsigned int title = Hash(track->m_pSumoToolRefString);
@@ -169,7 +166,7 @@ void cPartyPlayNoneGPTrackSelect::OverrideInfo()
 	}
 	for (unsigned int cell = m_AvailTracks.size() + 1; cell < 9; ++cell)
 	{
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\OPTION_%d", cell);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\OPTION_%d", cell);
 		ToolSceneManager()->HideObject(Hash(name), true);
 	}
 }
@@ -189,10 +186,10 @@ void cPartyPlayNoneGPTrackSelect::Navigate(unsigned int direction)
 	unsigned int pos = m_uiSelectedTrack;
 	switch (direction)
 	{
-	case ::cFrontEndManager::Button_Left:
+	case cFrontEndManager::Button_Left:
 		pos = pos == 0 ? 4 : (pos == 5 ? 9 : pos - 1);
 		break;
-	case ::cFrontEndManager::Button_Right:
+	case cFrontEndManager::Button_Right:
 		pos = pos == 4 ? 0 : (pos == 9 ? 5 : pos + 1);
 		break;
 	}
@@ -206,7 +203,7 @@ void cPartyPlayNoneGPTrackSelect::Navigate(unsigned int direction)
 	}
 	m_uiSelectedTrack = pos;
 	char name[50];
-	sprintf_s(name, 0x32, "POS_%d", pos + 1);
+	sprintf_s(name, sizeof(name), "POS_%d", pos + 1);
 	ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_POS"), Hash(name), Hash(name), PLAYBACK_LINEAR, true);
 	if (direction == 0)
 	{
@@ -216,23 +213,23 @@ void cPartyPlayNoneGPTrackSelect::Navigate(unsigned int direction)
 	{
 		switch (direction)
 		{
-		case ::cFrontEndManager::Button_Left:
+		case cFrontEndManager::Button_Left:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_RIGHT_START"), Hash("SELECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Right:
+		case cFrontEndManager::Button_Right:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Down:
+		case cFrontEndManager::Button_Down:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("START_UP_START"), Hash("START_UP_END"), PLAYBACK_LINEAR, true);
 			break;
-		case ::cFrontEndManager::Button_Up:
+		case cFrontEndManager::Button_Up:
 			ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\HILITE_GROUP"), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 			break;
 		}
 	}
 	for (unsigned int option = 0; option < 8; ++option)
 	{
-		sprintf_s(name, 0x32, "PARTYPLAY_MODE_SELECT\\OPTION_%d", option + 1);
+		sprintf_s(name, sizeof(name), "PARTYPLAY_MODE_SELECT\\OPTION_%d", option + 1);
 		if (direction == 0)
 		{
 			if (option == pos)
@@ -248,16 +245,16 @@ void cPartyPlayNoneGPTrackSelect::Navigate(unsigned int direction)
 		{
 			switch (direction)
 			{
-			case ::cFrontEndManager::Button_Left:
+			case cFrontEndManager::Button_Left:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_RIGHT_START"), Hash("SLECT_RIGHT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Right:
+			case cFrontEndManager::Button_Right:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_LEFT_START"), Hash("SELECT_LEFT_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Down:
+			case cFrontEndManager::Button_Down:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_UP_START"), Hash("SELECT_UP_END"), PLAYBACK_LINEAR, true);
 				break;
-			case ::cFrontEndManager::Button_Up:
+			case cFrontEndManager::Button_Up:
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name), Hash("SELECT_DOWN_START"), Hash("SELECT_DOWN_END"), PLAYBACK_LINEAR, true);
 				break;
 			}
@@ -286,23 +283,23 @@ void cPartyPlayNoneGPTrackSelect::PreUpdate()
 		OverrideInfo();
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("PARTYPLAY_MODE_SELECT\\MAINGROUP"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 		Navigate(0);
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+		cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
 		const unsigned int subHeader = Hash("SUBHEADER_PARTYPLAYNONEGPTRACKSELECT");
 		const unsigned int title = Hash("PARTYPLAY");
 		header->SetDetails(Hash("MENUSCENE"), title, subHeader, 1, 0);
 		header->TriggerOn();
-		::cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
+		cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
 		areas->Clear();
 		areas->AddAreas(const_cast<char*>("PARTYPLAY_MODE_SELECT\\SELECT_%d"), 0, 1,
 			::cTouchMenuArea::AreaType_Touch, 5, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		::cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
+		cMouseMenuHelper* const mouse = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
 		mouse->m_pListener = this;
 		mouse->Start();
-		::cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
+		cTouchMenuHelper* const touch = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->Start();
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int back = Hash("BACK");
 		const unsigned int select = Hash("SELECT");
@@ -344,11 +341,11 @@ void cPartyPlayNoneGPTrackSelect::Update()
 		if (PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NETWORK_LOST_CONNECTION"), PartyPlay_LostConnectionPopupCallback, this, -1, 0, 0,
 			-1, 0) != 0)
 		{
-			m_updateStep = ::cFrontEndScene::kStep_PopUp;
+			m_updateStep = cFrontEndScene::kStep_PopUp;
 			return;
 		}
 	}
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
 		// a locked track (or its locked mirror) can only be picked when everything is unlocked
 		PPEventInfo* const event = cPartyPlayNoneGPTrackSelect::m_AvailTracks[cPartyPlayNoneGPTrackSelect::m_uiSelectedTrack];
@@ -370,26 +367,26 @@ void cPartyPlayNoneGPTrackSelect::Update()
 		}
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_goBack = 1;
 		PlaySound(kSound_Back, OutputRouting_Main);
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	else if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
-		Navigate(::cFrontEndManager::Button_Right);
+		Navigate(cFrontEndManager::Button_Right);
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	else if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
-		Navigate(::cFrontEndManager::Button_Left);
+		Navigate(cFrontEndManager::Button_Left);
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	else if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
 		PlaySound(kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 	}
 	else
 	{
@@ -414,7 +411,7 @@ void cPartyPlayNoneGPTrackSelect::TouchMenu_AreaPressed(unsigned int cell)
 	}
 	if (cell == m_uiSelectedTrack)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 		return;
 	}
 	if (cell / 5 == m_uiSelectedTrack / 5)
@@ -422,7 +419,7 @@ void cPartyPlayNoneGPTrackSelect::TouchMenu_AreaPressed(unsigned int cell)
 		if (m_uiSelectedTrack < cell)
 		{
 			m_uiSelectedTrack = cell - 1;
-			Navigate(::cFrontEndManager::Button_Right);
+			Navigate(cFrontEndManager::Button_Right);
 			return;
 		}
 	}
@@ -433,24 +430,24 @@ void cPartyPlayNoneGPTrackSelect::TouchMenu_AreaPressed(unsigned int cell)
 			if (m_uiSelectedTrack < cell)
 			{
 				m_uiSelectedTrack = cell - 5;
-				Navigate(::cFrontEndManager::Button_Down);
+				Navigate(cFrontEndManager::Button_Down);
 			}
 			else
 			{
 				m_uiSelectedTrack = cell + 5;
-				Navigate(::cFrontEndManager::Button_Up);
+				Navigate(cFrontEndManager::Button_Up);
 			}
 			return;
 		}
 		if (m_uiSelectedTrack % 5 < cell % 5)
 		{
 			m_uiSelectedTrack = cell - 1;
-			Navigate(::cFrontEndManager::Button_Right);
+			Navigate(cFrontEndManager::Button_Right);
 			return;
 		}
 	}
 	m_uiSelectedTrack = cell + 1;
-	Navigate(::cFrontEndManager::Button_Left);
+	Navigate(cFrontEndManager::Button_Left);
 }
 
 void cPartyPlayNoneGPTrackSelect::PostUpdate()
@@ -492,7 +489,7 @@ cPartyPlayNoneGPTrackSelect::cPartyPlayNoneGPTrackSelect()
 	m_allUnlocked = 0;
 	m_AvailTracks.clear();
 	m_idleTime = 0.0f;
-	const ::std::vector<PPEventInfo* > events = FeGameDatabaseHelpers::GetAllPartyPlayEventsForGameMode(cPartyPlayGameModeSelect::m_uiModeSelectedHash);
+	const std::vector<PPEventInfo*> events = FeGameDatabaseHelpers::GetAllPartyPlayEventsForGameMode(cPartyPlayGameModeSelect::m_uiModeSelectedHash);
 	for (unsigned int i = 0; i < events.size(); ++i)
 	{
 		m_AvailTracks.push_back(events[i]);

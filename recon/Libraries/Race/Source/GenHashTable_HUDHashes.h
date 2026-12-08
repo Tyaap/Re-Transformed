@@ -1,11 +1,7 @@
 #pragma once
-// Hand-written. HUD animation and scene hashes (HUDObject show/hide animations, HUDInstance::Create):
-// the game Hash (SumoHash) of the name. The animation and keyframe names are found by hashing the strings of
-// the image; None (0x2872282E) is the unset scene / no animation
-// (HUDInstance resets its scene hash to it); its string is not known. KEYFRAME_2 .. MULTIPLE (2026-11-16) are
-// exe/rpx strings whose hash the HUD code passes as animation keyframes.
-//
-// Known: the values; the ANIM_* strings. Assumed: the enumerator names, None.
+// HUD animation and scene hashes (HUDObject show/hide animations, HUDInstance::Create): the SumoHash of the name;
+// HUDHash_None is the unset scene / no animation.
+// Guessed: the enumerator names, None.
 enum GenHashTable_HUDHashes
 {
 	HUDHash_None = 0x2872282E,
@@ -26,7 +22,7 @@ enum GenHashTable_HUDHashes
 	HUDHash_POS_3 = 0xFFB6C545,
 	HUDHash_LOCK_ON = 0x7EAF3891,
 	HUDHash_MULTIPLE = 0x312A12A5,
-	// keyframe names from the game strings and numbered candidates
+	// further keyframe and position names
 	HUDHash_0 = 0x0DFD409F,
 	HUDHash_1 = 0xB45416CB,
 	HUDHash_100 = 0x1DA492C9,

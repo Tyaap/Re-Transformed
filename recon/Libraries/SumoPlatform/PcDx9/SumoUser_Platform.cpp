@@ -5,9 +5,9 @@
 #include "Libraries/SumoPlatform/Common/SumoUser_Platform.h"
 #include "steam_api.h"
 #include "SlCore/Common/SlDebug.h"
-#include <windows.h>
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
+#include <windows.h>
 
 void SumoUser_Platform::PlatformUpdate()
 {
@@ -55,7 +55,7 @@ void SumoUser_Platform::PlatformUpdate()
 	m_isAllowedToViewOthersProfiles = 1;
 	m_isAllowedToViewFriendsProfiles = 1;
 	m_isAllowedCommunicationWithFriends = 1;
-	m_unknown70 = 1;
+	m_isAllowedToPurchaseContent = 1;
 	m_unknown74 = 1;
 	m_unknown78 = 1;
 }
@@ -68,8 +68,8 @@ SumoUser_Platform::SumoUser_Platform(int index)
 	if (SteamFriends() != 0 && SteamFriends()->GetPersonaName() != 0)
 	{
 		m_platformName = SlStringT<char>(SteamFriends()->GetPersonaName());
-		char accountName[0x108];
-		DWORD size = 0x101;
+		char accountName[264];
+		DWORD size = 257;
 		GetUserNameA(accountName, &size);
 		m_onlineName = SlStringT<char>(accountName);
 	}

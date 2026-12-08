@@ -1,7 +1,6 @@
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
-
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -13,22 +12,22 @@
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cPopupHelper.h"
 #include "PopupHelper_functions.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "ResourceList.h"
 #include "ResourceManager.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "SeCore/Common/SeClockManager.h"
-#include <new>
 #include "PauseHandler.h"
 #include "PopUpManagerTypes.h"
 #include "SoftResetManager.h"
 #include "SeCore/Common/SeApp.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 class SeMenu;
 
@@ -145,7 +144,7 @@ PopUpDialogDef PopupList[83] = {
 	{ Hash("kDIALOG_NETWORK_UNABLETOPOST"), Hash("NETWORKTEXT"), 50, Hash("MSG_BOX_NETWORK_ERROR_HEADER"), Hash("MSG_BOX_NETWORK_FAIL_LEADERBOARD"),{ Hash("MSG_BOX_OK"), 0, 0, 0, 0 } },
 	{ Hash("kSTEAM_NOT_RUNNING"), Hash("NETWORKTEXT"), 0, Hash("MSG_BOX_NETWORK_ERROR_HEADER"), Hash("MSG_BOX_STEAM_CLIENT_FAILED"),{ Hash("MSG_BOX_OK"), 0, 0, 0, 0 } },
 	{ Hash("kQUIT_APP"), Hash("HEADER"), 0, Hash("QUIT_HEADER"), Hash("CONFIRM_QUIT"),{ Hash("NO"), Hash("YES"), 0, 0, 0 } }
-};                                                                   // 0x00BC7F28
+};  // 0x00BC7F28
 
 // The pop-up scenes' resources (a table of resource name and scene hash pairs): loaded into a
 // resource list, or straight through the resource manager; once none is loading any more the
@@ -156,17 +155,17 @@ struct PopUpSceneResource
 	const char* m_resource;
 	unsigned int m_sceneHash;
 };
-int g_PopUpDialogCount = 83;                                          // 0x00B66680
-int g_PopUpSceneResourceCount = 2;                                    // 0x00B66684
+int g_PopUpDialogCount = 83;  // 0x00B66680
+int g_PopUpSceneResourceCount = 2;  // 0x00B66684
 PopUpSceneResource g_PopUpSceneResources[2] =
 {
 	{ "ui\\frontend\\saveload\\saveload", Hash("SAVELOADTEXT") },
 	{ "ui\\frontend\\saveload\\network", Hash("NETWORKTEXT") }
-};      // 0x00B666A4
+};  // 0x00B666A4
 
-float g_PopUpRepeatDelay;                                                    // 0x00BC7EE0
+float g_PopUpRepeatDelay;  // 0x00BC7EE0
 
-PopUpManager* PopUpManager::ms_pSE_RTTI_SINGLETON;              // 0x00E9A400
+PopUpManager* PopUpManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A400
 
 int PopUpManager::IsPopUpDisplayed()
 {
@@ -250,7 +249,6 @@ void PopUpManager::TouchMenu_Progress()
 			const unsigned int button = static_cast<unsigned int>(m_highlighted);
 			if (button != 0xFFFFFFFF)
 			{
-				typedef void (*CallbackFn)(void*, unsigned int);
 				if (m_current.m_onClose != 0)
 				{
 					m_current.m_onClose(m_current.m_data, button);
@@ -272,7 +270,6 @@ void PopUpManager::MouseMenu_Progress()
 		const unsigned int button = static_cast<unsigned int>(m_highlighted);
 		if (button != 0xFFFFFFFF)
 		{
-			typedef void (*CallbackFn)(void*, unsigned int);
 			if (m_current.m_onClose != 0)
 			{
 				m_current.m_onClose(m_current.m_data, button);
@@ -316,7 +313,7 @@ void PopUpManager::LoadPopupResources(ResourceList* list)
 		for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
 		{
 			const SlStringT<char> name(g_PopUpSceneResources[i].m_resource);
-			list->AddResource(name, ::eResourceType_SumoTool, false);
+			list->AddResource(name, eResourceType_SumoTool, false);
 		}
 	}
 	else
@@ -324,7 +321,7 @@ void PopUpManager::LoadPopupResources(ResourceList* list)
 		for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
 		{
 			const SlStringT<char> name(g_PopUpSceneResources[i].m_resource);
-			g_pResourceManager->LoadResource(name, ::eResourceType_SumoTool, false);
+			g_pResourceManager->LoadResource(name, eResourceType_SumoTool, false);
 		}
 	}
 }
@@ -343,9 +340,9 @@ int PopUpManager::CreatePopupScenes()
 	}
 	for (int i = 0; i < g_PopUpSceneResourceCount; ++i)
 	{
-		if (!static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(g_PopUpSceneResources[i].m_sceneHash))
+		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(g_PopUpSceneResources[i].m_sceneHash))
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(g_PopUpSceneResources[i].m_sceneHash, true, 0);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(g_PopUpSceneResources[i].m_sceneHash, true, 0);
 		}
 	}
 	return loading;
@@ -384,7 +381,8 @@ void PopUpManager::DisplayDialog()
 	{
 		pad = m_pGamepad;
 	}
-	PopupHelper::PlayOnPopup(m_current.m_dialog->m_header, m_current.m_dialog->m_body, m_lastButton + 1, 0, const_cast<PopUpDialogDef*>(m_current.m_dialog)->m_buttons, 0, m_current.m_dialog->m_textSheet, m_current.m_defaultButton,
+	PopupHelper::PlayOnPopup(m_current.m_dialog->m_header, m_current.m_dialog->m_body, m_lastButton + 1, 0,
+		m_current.m_dialog->m_buttons, 0, m_current.m_dialog->m_textSheet, m_current.m_defaultButton,
 		static_cast<SlGamepad*>(pad));
 	PopupHelper::GetPopupTouch()->m_pListener = this;
 	PopupHelper::GetPopupTouch()->m_pMouseListener = this;
@@ -397,7 +395,7 @@ void PopUpManager::DisplayDialog()
 }
 
 // The shown dialog's gamepad, once its animation is done: a short repeat delay runs out first; then the
-// touch screen is updated and, while the dialog waits for input (value 3), the dialog's pad
+// touch screen is updated and, while the dialog is open for input (kInputState_Open), the dialog's pad
 // (else the master player's; with the every-pad flag every pad in turn) is read: up and down (d-pad
 // bits 1 / 0 of the channel's word, or the stick past 0.4) move the highlighter, the confirm button
 // presses the highlighted button, and the back button (the two are swapped where the device says so)
@@ -458,7 +456,7 @@ void PopUpManager::UpdateGamepad()
 				g_PopUpRepeatDelay = 0.16f;
 				m_highlighted = to;
 				PopupHelper::PlayHighlighterChange(to, to - 1);
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				done = 1;
 			}
 		}
@@ -472,7 +470,7 @@ void PopUpManager::UpdateGamepad()
 				g_PopUpRepeatDelay = 0.16f;
 				m_highlighted = to;
 				PopupHelper::PlayHighlighterChange(to, to + 1);
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				done = 1;
 			}
 		}
@@ -489,7 +487,7 @@ void PopUpManager::UpdateGamepad()
 					m_current.m_onClose(m_current.m_data, static_cast<unsigned int>(m_highlighted));
 				}
 				m_inputState = kInputState_Closing;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 				done = 1;
 			}
 		}
@@ -506,7 +504,7 @@ void PopUpManager::UpdateGamepad()
 					m_current.m_onClose(m_current.m_data, static_cast<unsigned int>(m_current.m_backIndex));
 				}
 				m_inputState = kInputState_Closing;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 				done = 1;
 			}
 		}
@@ -564,17 +562,10 @@ PopUpManager::PopUpManager()
 	m_touchedAgain = 0;
 }
 
-// The destructor: the lists free their storage (the close list, then the requests' index list and
-// array); then the bases.
+// The destructor: the lists free their storage as the members are destroyed.
 PopUpManager::~PopUpManager()
 {
 }
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at, when set, GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
 
 SE_RTTI* PopUpManager::GetSE_RTTI() const
 {
@@ -732,14 +723,12 @@ void PopUpManager::RequeueShownDialog()
 	}
 	m_inputState = kInputState_Idle;
 	m_current.m_displayed = 0;
-	Se_TSortedDataArray<StackDlg>& queue = m_requests;
-	queue.Add(m_current);
-	queue.Sort();
+	m_requests.Add(m_current);
+	m_requests.Sort();
 }
 
 void PopUpManager::OnUpdate()
 {
-	typedef void (*CallbackFn)(void*, int);
 	if (SoftResetManager::ms_pSE_RTTI_SINGLETON->IsResetInProgress())
 	{
 		if (m_current.m_displayed != 0 && m_current.m_onClose != 0)
@@ -757,17 +746,16 @@ void PopUpManager::OnUpdate()
 		m_touchedAgain = 0;
 		return;
 	}
-	Se_TSortedDataArray<StackDlg>& queue = m_requests;
 	switch (m_inputState)
 	{
 	case kInputState_Idle:
-		if (m_current.m_displayed != 0 || m_openCounter != 0 || queue.GetSize() == 0)
+		if (m_current.m_displayed != 0 || m_openCounter != 0 || m_requests.GetSize() == 0)
 		{
 			break;
 		}
-		m_current = queue.At(0);
+		m_current = m_requests.At(0);
 		m_current.m_displayed = 1;
-		queue.RemoveAt(0);
+		m_requests.RemoveAt(0);
 		if (PopCloseRequest(m_current.m_dialog->m_id))
 		{
 			DialogComplete();
@@ -804,7 +792,7 @@ void PopUpManager::OnUpdate()
 		}
 		DialogComplete();
 		m_inputState = kInputState_Idle;
-		if (queue.GetSize() == 0 || queue.At(0).m_platformDialog == 0)
+		if (m_requests.GetSize() == 0 || m_requests.At(0).m_platformDialog == 0)
 		{
 			m_openCounter = m_openCounterSaved;
 		}
@@ -819,12 +807,12 @@ void PopUpManager::OnUpdate()
 			RequeueShownDialog();
 			return;
 		}
-		if (queue.GetSize() > 0 && m_current.m_dialog->m_priority > queue.At(0).m_dialog->m_priority)
+		if (m_requests.GetSize() > 0 && m_current.m_dialog->m_priority > m_requests.At(0).m_dialog->m_priority)
 		{
 			CloseDialog();
 			m_inputState = kInputState_Closing;
-			queue.Add(m_current);
-			queue.Sort();
+			m_requests.Add(m_current);
+			m_requests.Sort();
 			m_current.m_displayed = 0;
 			break;
 		}
@@ -850,7 +838,7 @@ void PopUpManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 // 0x005768C0 folded on PC with RaceApp_FrontEndManager::OnOpen
 int PopUpManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 

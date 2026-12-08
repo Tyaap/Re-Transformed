@@ -2,7 +2,7 @@
 // the first fragment's fragment count (4), then the data. Each send round starts with the
 // oldest id still unacknowledged (12 bits, a packet of its own).
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetHelpers.h"
+#include "SumoNetHelpers.h"
 #include "SumoNetPacketManagerClasses.h"
 
 namespace SumoNet

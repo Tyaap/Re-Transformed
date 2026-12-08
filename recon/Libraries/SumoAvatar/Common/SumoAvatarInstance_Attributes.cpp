@@ -1,9 +1,6 @@
-// Identifiers that are not from the matched symbols are descriptive guesses: SumoAvatarInstance::m_SE_RTTI (the SE_RTTI
-// object).
 #include "SeCore/Common/SeRTTI.h"
 #include "SumoAvatarInstance.h"
-
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 
 class SeMenu;
 
@@ -39,7 +36,7 @@ void SumoAvatarInstance::OnRegisterAttributes(SeAttribute*, SeMenu*)
 }
 
 // the scene object the avatar draws with, counted
-SlSceneRef<SlSceneObject > SumoAvatarInstance::GetSlSceneObject()
+SlSceneRef<SlSceneObject> SumoAvatarInstance::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_task.Get());
+	return SlSceneRef<SlSceneObject>(m_task.Get());
 }

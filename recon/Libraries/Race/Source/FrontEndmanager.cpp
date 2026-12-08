@@ -15,39 +15,33 @@
 #include "ResourceList.h"
 #include "SlInput/Common/SlSingleTouchTracker.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
 #include "SeCore/Common/SeNodeBase.h"
 #include "SceneItem.h"
 #include "SceneRecord.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "ResourceManager.h"
 #include "SlInput/Common/SlInput.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlInput/Common/SlTouchPad.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at, when set, GetManagerListVisible and Get/SetMetaFileSerialise read or
-// write words of the block and GetSE_RTTI returns the block itself. The blocks are statics; each is
-// declared extern below.
-// The g_<Class>_RTTI names are descriptive.
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 class SeMenu;
 
 // the debug front end's resources: the small loading scene (replaced by ui\test.ss when that exists)
-::sGameFile g_FrontEndManager_TestResources[2] =
+sGameFile g_FrontEndManager_TestResources[2] =
 {
 	{ ::eResourceType_SumoTool, "ui\\frontend\\smallloading\\smallloading" },
 	{ ::eResourceType_None, "" },
-};    // 0x00B64D50
-ResourceList g_GameDataResources;                                  // 0x00BC7870
-ExcelData g_GameExcelData;                                                // 0x00BC7874
+};  // 0x00B64D50
+ResourceList g_GameDataResources;  // 0x00BC7870
+ExcelData g_GameExcelData;  // 0x00BC7874
 
 // a cell of a worksheet column by its hash (the cell returned as its first word)
 const unsigned int* Column::FindCellByHash(unsigned int hash)
@@ -65,7 +59,7 @@ const unsigned int* Column::FindCellByHash(unsigned int hash)
 }
 
 // a resource table (ended by a zero type) into the game data resource list
-void FrontEndManager::AddFrontEndResources(::sGameFile* resources)
+void FrontEndManager::AddFrontEndResources(sGameFile* resources)
 {
 	for (int i = 0; resources[i].m_type != 0; ++i)
 	{
@@ -73,6 +67,9 @@ void FrontEndManager::AddFrontEndResources(::sGameFile* resources)
 	}
 }
 
+// Transitions play ANIM_ON_START / ANIM_ON_END on the transition object and every item; a transition is
+// finished when every animation is. The callbacks select the character / the track (showing its image and
+// its header text), go to a scene (state 5) or start the game. The hashes of the cell type names are kept.
 void FrontEndManager::StartSceneTransition(bool closing)
 {
 	SceneManager* const scenes = ToolSceneManager();
@@ -170,6 +167,10 @@ SeManagerBase* FrontEndManager::GetManager() const
 	return 0;
 }
 
+// The debug front end's scene: a scene record (the scene name hash, the transition object, the item
+// count, and the items: an active flag, bound to a swipe, the swipe kind, the swipe
+// position and speed, the controller object, the collision object, the callback hash and four parameter
+// cells, each with a value), read from the "Scenes" worksheet (the game data's excel sheets) by SetupScene.
 void FrontEndManager::SetupScene(unsigned int name)
 {
 	if (m_pScene != 0)
@@ -191,8 +192,7 @@ void FrontEndManager::SetupScene(unsigned int name)
 	{
 		return;
 	}
-	SceneRecord* const record = new SceneRecord;
-	m_pScene = record;
+	m_pScene = new SceneRecord;
 	m_pScene->m_scene = column->GetUint(Hash("SceneName"), 0);
 	m_pScene->m_transition = column->GetUint(Hash("TransitionObject"), 0);
 	Worksheet* const items = g_GameExcelData.GetWorksheet(static_cast<unsigned int>(column->GetInt("SceneItems", 0)));
@@ -246,29 +246,9 @@ void FrontEndManager::OnStopTrigger()
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
 }
 
-// Start_Game: with a car and a track picked, the game config becomes a single race ("SingleRace") of that
+// with a car and a track picked, the game config becomes a single race ("SingleRace") of that
 // car (control type 7) on a completed grid at that track, the config's mode words reset to the defaults
 // (the first one is 1), the transition started and the front end state set to 6, with one more word cleared.
-// The debug front end's scene: a scene record (the scene name hash, the transition object, the item
-// count, and the items: 0x30 bytes each, with an active flag, bound to a swipe, the swipe kind, the swipe
-// position and speed, the controller object, the collision object, the callback hash and four parameter
-// cells, each with a value), read from the "Scenes" worksheet (the game data's excel sheets) by SetupScene.
-// Transitions play ANIM_ON_START / ANIM_ON_END on the transition object and every item; a transition is
-// finished when every animation is. The callbacks select the character / the track (showing its image and
-// its header text), go to a scene (state 5) or start the game. The hashes of the cell type names are kept.
-// The debug front end's update, by state:
-// 0  the test scene file ("ui\test.ss") named in the resource table when it exists, the resources
-// loaded, the audio off;
-// 1  once loaded, the "VOTING" scene made (once) with its main group switched on;
-// 2  once loaded, the first input device's touch pad over the whole screen (touch power on) and the
-// "MainMenu" scene set up;
-// 3/4  the scene made and its opening transition played, until finished (then 7);
-// 5/6  the closing transition, then the scene killed and the next one set up; with none the touch
-// power goes off and the game manager and this manager are triggered off;
-// 7  the touch tracker drives the items: a tap on an item selects it (SELECTED) and a release calls it
-// (its callback), a touch starting a swipe on a swipe item drags it (kinds 1 / 2 horizontal /
-// vertical swipes, 3 the object follows the touch), and every swipe item keeps scrolling with its
-// speed (wrapping, slowing by 10% a frame).
 void FrontEndManager::Start_Game(CollisionInfo&)
 {
 	if (m_car == 0 || m_track == 0)
@@ -313,7 +293,7 @@ void FrontEndManager::Call(CollisionInfo& info)
 	}
 }
 
-SeManagerBase* FrontEndManager::ms_pSE_RTTI_SINGLETON;            // 0x00E9A414
+SeManagerBase* FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A414
 
 namespace
 {
@@ -324,14 +304,27 @@ namespace
 	const float kSwipeDamping = 0.9f;
 }
 
+// The debug front end's update, by state:
+// 0  the test scene file ("ui\test.ss") named in the resource table when it exists, the resources
+// loaded, the audio off;
+// 1  once loaded, the "VOTING" scene made (once) with its main group switched on;
+// 2  once loaded, the first input device's touch pad over the whole screen (touch power on) and the
+// "MainMenu" scene set up;
+// 3/4  the scene made and its opening transition played, until finished (then 7);
+// 5/6  the closing transition, then the scene killed and the next one set up; with none the touch
+// power goes off and the game manager and this manager are triggered off;
+// 7  the touch tracker drives the items: a tap on an item selects it (SELECTED) and a release calls it
+// (its callback), a touch starting a swipe on a swipe item drags it (kinds 1 / 2 horizontal /
+// vertical swipes, 3 the object follows the touch), and every swipe item keeps scrolling with its
+// speed (wrapping, slowing by 10% a frame).
 void FrontEndManager::OnUpdate()
 {
-	static CollisionInfo* swipeObject = 0;                               // 0x00BC7824
-	static CollisionInfo* collisionObject = 0;                           // 0x00BC7828
-	static float dragOffX = 0.0f;                                          // 0x00BC7820
-	static float dragOffY = 0.0f;                                          // 0x00BC781C
-	static bool f = false;                                                 // 0x00BC782D
-	static bool pressed = false;                                           // 0x00BC782C
+	static CollisionInfo* swipeObject = 0;  // 0x00BC7824
+	static CollisionInfo* collisionObject = 0;  // 0x00BC7828
+	static float dragOffX = 0.0f;  // 0x00BC7820
+	static float dragOffY = 0.0f;  // 0x00BC781C
+	static bool votingCreated = false;  // 0x00BC782D
+	static bool pressed = false;  // 0x00BC782C
 	SlInputDevice* const device = SlInput::GetInputDevice(0);
 	SceneManager* const scenes = ToolSceneManager();
 	switch (m_state)
@@ -350,13 +343,13 @@ void FrontEndManager::OnUpdate()
 		break;
 	}
 	case kState_Voting:
-		if (g_GameDataResources.IsLoaded() && !f)
+		if (g_GameDataResources.IsLoaded() && !votingCreated)
 		{
 			scenes->CreateScene(Hash("VOTING"), true, 0);
 			scenes->SetToKeyframe(Hash("VOTING\\MAINGROUP"), Hash("ON"), true);
 			scenes->PlayObjectAnimByHash(Hash("VOTING\\MAINGROUP"), Hash("SWITCH_ON_START"), Hash("SWITCH_ON_START"), Hash("SWITCH_OFF_END"),
 				PLAYBACK_LINEAR, -1, true);
-			f = true;
+			votingCreated = true;
 		}
 		break;
 	case kState_ResourcesLoaded:
@@ -573,12 +566,12 @@ void FrontEndManager::OnRegisterAttributes(SeAttribute*, SeMenu*)
 // 0x0050CA90 folded on PC with CameoObjectManager::OnDelete
 void FrontEndManager::OnDelete()
 {
-	this->::SeNodeBase::OnDelete();
+	SeNodeBase::OnDelete();
 }
 
 // 0x005768C0 folded on PC with RaceApp_FrontEndManager::OnOpen
 int FrontEndManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }

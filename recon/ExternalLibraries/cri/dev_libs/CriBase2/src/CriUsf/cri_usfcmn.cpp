@@ -1,5 +1,3 @@
-// Parameter lists are descriptive guesses.
-//
 // A USF chunk (big-endian): its ID, its size (after these 8 bytes), +0x9 the header's size,
 // +0xA the padding at its end, +0xC the channel, +0xF the type (low 2 bits), then four words.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"

@@ -1,21 +1,20 @@
-// Names from the original's symbols (IsLocalPadIndex: the same loop over the contexts' locals).
-#include "Libraries/SumoNet/SumoNet/SoundInputMgr.h"
+#include "SoundInputMgr.h"
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/SumoPlatform/Common/SumoUser_Platform.h"
 #include "SumoNetVoiceManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "steam_api.h"
-#include <string.h>
-#include "Libraries/SumoNet/SumoNet/SumoNetVoiceSteam.h"
+#include "SumoNetVoiceSteam.h"
 #include "NetBandwidthStats.h"
 #include "NetManager.h"
 #include "SlCore/Common/SlMemoryFunctions.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetSupport.h"
+#include "SumoNetSupport.h"
+#include <string.h>
 
 namespace SumoNet
 {
-	// the recording off and the voice buffer freed (inlined into the voice manager on PC: no address)
+	// the recording off and the voice buffer freed
 	void NetVoiceSteam::Stop()
 	{
 		if (SteamUser() != 0)
@@ -102,7 +101,7 @@ namespace SumoNet
 		// the sound input playing this user's voice
 		SoundInput* FindStream(NetVoiceSteam& voice, const NetOnlineId& id)
 		{
-			for (int i = 0; i < 0x10; ++i)
+			for (int i = 0; i < 16; ++i)
 			{
 				if (id.m_low == voice.m_streams[i].m_idLow && id.m_high == voice.m_streams[i].m_idHigh && id.m_index == voice.m_streams[i].m_idIndex)
 				{
@@ -115,7 +114,7 @@ namespace SumoNet
 		// a sound input playing nobody's
 		SoundInput* FindFreeStream(NetVoiceSteam& voice)
 		{
-			for (int i = 0; i < 0x10; ++i)
+			for (int i = 0; i < 16; ++i)
 			{
 				if (voice.m_streams[i].m_idLow == 0xFF && voice.m_streams[i].m_idHigh == 0)
 				{
@@ -320,8 +319,8 @@ namespace SumoNet
 	inline void NetVoicePeer::AddVoiceData(int part, const void* data, int size)
 	{
 		Part& target = m_parts[part];
-		const unsigned int used = target.m_numBytes;
-		if (used + size + 2 <= 0x3FF)
+		const int used = target.m_numBytes;
+		if (used + size + 2 <= 1023)
 		{
 			*reinterpret_cast<unsigned short*>(&target.m_data[used]) = static_cast<unsigned short>(size);
 			memcpy(&target.m_data[used + 2], data, size);
@@ -333,13 +332,13 @@ namespace SumoNet
 		}
 	}
 
-// The recorded voice of each pad goes to the outgoing parts of every peer of every context whose
-// local player uses that pad, and into the bandwidth sample's voice category.
+	// The recorded voice of each pad goes to the outgoing parts of every peer of every context whose
+	// local player uses that pad, and into the bandwidth sample's voice category.
 	void NetVoiceManager::AddLocalVoice()
 	{
 		for (int pad = 0; pad < 4; ++pad)
 		{
-			unsigned char buffer[0x800];
+			unsigned char buffer[2048];
 			const int size = m_steamVoice.GetLocalVoice(pad, buffer);
 			if (size > 0)
 			{
@@ -434,8 +433,8 @@ namespace SumoNet
 		return false;
 	}
 
-// While the master user may not communicate, every user of every peer is barred (flag 2) from each local's part
-// and voice waiting in a part nobody can hear is dropped. Each peer then sends any flag that changed.
+	// While the master user may not communicate, every user of every peer is barred (flag 2) from each local's part
+	// and voice waiting in a part nobody can hear is dropped. Each peer then sends any flag that changed.
 	void NetVoiceManager::UpdatePeers()
 	{
 		for (int c = 0; c < 3; ++c)

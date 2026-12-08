@@ -1,18 +1,14 @@
-#include "SeRender/Common/SeEntity.h"
+#include "SeEntity.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-
+#include "SeEntityManager.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SeSceneModel.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include <new>
-#include <string.h>
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <windows.h>
 #include "SeCore/Common/SePtr.h"
 #include "SlModel/Common/SlModel.h"
 #include "SlRender/Common/SlMaterial2.h"
@@ -26,17 +22,19 @@
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SlSkeleton/Common/SlSkeletonPose.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlRenderCommand.h"
 #include "SeAnimation/Common/SeGraphNodeFlagForUpdate.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
-#include "SeRender/Common/SeWindow.h"
+#include "SeWindow.h"
 #include "SeEntitySceneSetup.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SlCore/Common/SlDebug.h"
+#include <new>
+#include <string.h>
+#include <windows.h>
 
 // what the update thread sends the render thread's OnUpdateWorldMatrixTask
 struct __declspec(align(16)) SeEntityWorldMatrixPayload
@@ -58,7 +56,7 @@ namespace
 	};
 }
 
-SeManagerBase* SeEntityManager::ms_pSE_RTTI_SINGLETON;            // 0x00E9A390
+SeManagerBase* SeEntityManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A390
 
 SeEntityManager::SeEntityManager()
 {
@@ -123,7 +121,7 @@ SeInstanceEntityNode::SeInstanceEntityNode()
 	m_sortLayer = 0;
 	m_entityFlags.m_SeInstanceEntityNodeFlagsStorage = 2;
 	m_drawMask = 0xFFFF9FFF;
-	m_unknown17C = 0xBADF00D;
+	m_pad17C = 0xBADF00D;
 }
 
 SE_RTTI* SeInstanceEntityNode::GetSE_RTTI() const  // 0x00542320
@@ -161,7 +159,7 @@ void SeInstanceEntityNode::SetMetaFileSerialise(unsigned int serialise)  // 0x00
 // of it: 0 fixes the first level, 0xFF gives -1, the dynamic choice)
 void SeInstanceEntityNode::OnSetDebugDynamicLodTask(SlRenderContext&, void* data)
 {
-	// the byte given, in every byte of the lod (shl 8 / or three times, 0x00542387)
+	// the byte given, in every byte of the lod (shl 8 / or three times)
 	const unsigned int value = *static_cast<const unsigned char*>(data);
 	unsigned int lod = value;
 	lod = lod << 8 | value;
@@ -192,8 +190,7 @@ SeDefinitionEntityNode::~SeDefinitionEntityNode()
 {
 }
 
-// a node that was hidden (bit 25 of its flags) before resolving and is not now joins the graph again and the
-// hidden state is passed on.
+// a node that was unresolved before and is resolved now joins the graph again.
 int SeInstanceEntityNode::OnPostLoadResolve()
 {
 	const unsigned int wasUnresolved = (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) != 0;
@@ -296,9 +293,9 @@ void SeDefinitionEntityNode::BindSlModel(SlResPtr<SlModel> model)
 
 // an instance of the entity: named after the definition with its timestamp when no name is given,
 // then its data and children instanced and the transform data copied
-SePtr<SeInstanceNode > SeDefinitionEntityNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeDefinitionEntityNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceEntityNode > instance;
+	SePtr<SeInstanceEntityNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeInstanceEntityNode>(this, name);
@@ -309,7 +306,7 @@ SePtr<SeInstanceNode > SeDefinitionEntityNode::Instance(const char* name, SeInst
 	}
 	InstanceDataAndHeirarchy(instance.Get(), parent, flags);
 	InstanceData(instance.Get());
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 int SeInstanceEntityNode::OnScheduledForDeletion()
@@ -403,7 +400,7 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 {
 	SeEntityWorldMatrixPayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, SeEntityWorldMatrixPayload>(this, &SeInstanceEntityNode::OnUpdateWorldMatrixTask);
 	SlSimdMath::CopyMatrix(payload->m_world, m_world);
-	SePtr<SeNodeBase > held(m_pAnimator);
+	SePtr<SeNodeBase> held(m_pAnimator);
 	if (held.Get() == 0)
 	{
 		payload->m_pBoneMatrices = 0;
@@ -510,8 +507,7 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 			SlConstantBuffer* const sourceBuffer = source->m_pConstantBuffers[2];
 			if (sourceBuffer != 0)
 			{
-				sourceBuffer->m_locked = 1;
-				from = sourceBuffer->m_platform.Lock(context);
+				from = sourceBuffer->Lock(context);
 			}
 			if (from != 0)
 			{
@@ -519,8 +515,7 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 				SlConstantBuffer* const targetBuffer = target->m_pConstantBuffers[2];
 				if (targetBuffer != 0)
 				{
-					targetBuffer->m_locked = 1;
-					to = targetBuffer->m_platform.Lock(context);
+					to = targetBuffer->Lock(context);
 				}
 				if (to != 0)
 				{
@@ -561,31 +556,30 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 					}
 					if (targetBuffer != 0)
 					{
-						targetBuffer->m_locked = 0;
+						targetBuffer->Unlock();
 					}
 				}
 			}
 			if (sourceBuffer != 0)
 			{
-				sourceBuffer->m_locked = 0;
+				sourceBuffer->Unlock();
 			}
 		}
 	}
 	const bool seeThrough = change[3] < 0.99f;
-	// (when it turns see-through) The empty function called here is left out; its name is unknown.
 	m_entityFlags.m_forceForwardRender = seeThrough;
 }
 
-// The entity's scene object, counted (the entity kinds share the body).
-SlSceneRef<SlSceneObject > SeInstanceEntityNode::GetSlSceneObject()
+// The entity's scene object, as a counted reference.
+SlSceneRef<SlSceneObject> SeInstanceEntityNode::GetSlSceneObject()
 {
-	return SlSceneRef<SlSceneObject >(m_pSceneEntity.Get());
+	return SlSceneRef<SlSceneObject>(m_pSceneEntity.Get());
 }
 
 // a new scene object for an entity (16-aligned from the scene allocator), referenced
 SlSceneRef<SeSceneModel> SeSceneModel::Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SeSceneModel), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SeSceneModel), 16);
 	return SlSceneRef<SeSceneModel>(new (memory) SeSceneModel);
 }
 
@@ -682,7 +676,8 @@ void SeInstanceEntityNode::OnAddedToGraph()
 		return;
 	}
 	SeGraphNode::OnAddedToGraph();
-	SeEntitySceneSetup* const setup = static_cast<SeEntitySceneSetup*>(SlRenderer::AllocRenderTask(this, &SeInstanceEntityNode::OnAddToSceneManagerTask, sizeof(SeEntitySceneSetup)));
+	SeEntitySceneSetup* const setup = static_cast<SeEntitySceneSetup*>(SlRenderer::AllocRenderTask(this,
+		&SeInstanceEntityNode::OnAddToSceneManagerTask, sizeof(SeEntitySceneSetup)));
 	const SeDefinitionNode* const definition = m_pDefinition;
 	SlModel* const model = (m_nodeFlags & SeNodeBaseFlag_DefinitionUnresolved) == 0 && definition != 0 ? static_cast<const SeDefinitionEntityNode*>(definition)->m_model.Get() : 0;
 	setup->m_pModel = model;
@@ -727,7 +722,8 @@ int SeInstanceEntityNode::SetAnimatorPtr(SeGraphNode* animator)
 	{
 		return 0;
 	}
-	SeEntitySceneSetup* const setup = static_cast<SeEntitySceneSetup*>(SlRenderer::AllocRenderTask(this, &SeInstanceEntityNode::OnAddToSceneManagerTaskNullModel, sizeof(SeEntitySceneSetup)));
+	SeEntitySceneSetup* const setup = static_cast<SeEntitySceneSetup*>(SlRenderer::AllocRenderTask(this,
+		&SeInstanceEntityNode::OnAddToSceneManagerTaskNullModel, sizeof(SeEntitySceneSetup)));
 	setup->m_pModel = model;
 	SlSimdMath::CopyMatrix(setup->m_world, m_world);
 	setup->m_pAnimator = m_pAnimator;
@@ -753,7 +749,7 @@ void SeInstanceEntityNode::SetColourMul(const SlColourfRGBA& colour, unsigned in
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > array;
+	Se_TPointerArray<SeGraphNode> array;
 	SeGraphNodeFindVisitor visitor = { &array };
 	this->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < array.GetSize(); ++i)
@@ -763,7 +759,7 @@ void SeInstanceEntityNode::SetColourMul(const SlColourfRGBA& colour, unsigned in
 }
 
 // a colour change from any node: on it when it is an entity, else on the entities below it
-void SeInstanceEntityNode::SetColourMul(SePtr<SeGraphNode >& node, const SlColourfRGBA& colour, unsigned int mask, unsigned int recurse)
+void SeInstanceEntityNode::SetColourMul(SePtr<SeGraphNode>& node, const SlColourfRGBA& colour, unsigned int mask, unsigned int recurse)
 {
 	SeGraphNode* const start = node.Get();
 	if (start->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
@@ -775,7 +771,7 @@ void SeInstanceEntityNode::SetColourMul(SePtr<SeGraphNode >& node, const SlColou
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > array;
+	Se_TPointerArray<SeGraphNode> array;
 	SeGraphNodeFindVisitor visitor = { &array };
 	start->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < array.GetSize(); ++i)
@@ -785,7 +781,7 @@ void SeInstanceEntityNode::SetColourMul(SePtr<SeGraphNode >& node, const SlColou
 }
 
 // render thread: a multiply colour change applied to each entity of an array at once
-void SeInstanceEntityNode::SetColourMul(SlRenderContext& context, const Se_TPointerArray<SeGraphNode >& nodes, const SlColourfRGBA& colour, unsigned int mask)
+void SeInstanceEntityNode::SetColourMul(SlRenderContext& context, const Se_TPointerArray<SeGraphNode>& nodes, const SlColourfRGBA& colour, unsigned int mask)
 {
 	ColourChange change;
 	change.colour[0] = colour[0];
@@ -815,7 +811,7 @@ void SeInstanceEntityNode::SetColourAdd(const SlColourfRGBA& colour, unsigned in
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > array;
+	Se_TPointerArray<SeGraphNode> array;
 	SeGraphNodeFindVisitor visitor = { &array };
 	this->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < array.GetSize(); ++i)
@@ -825,7 +821,7 @@ void SeInstanceEntityNode::SetColourAdd(const SlColourfRGBA& colour, unsigned in
 }
 
 // a colour change from any node: on it when it is an entity, else on the entities below it
-void SeInstanceEntityNode::SetColourAdd(SePtr<SeGraphNode >& node, const SlColourfRGBA& colour, unsigned int mask, unsigned int recurse)
+void SeInstanceEntityNode::SetColourAdd(SePtr<SeGraphNode>& node, const SlColourfRGBA& colour, unsigned int mask, unsigned int recurse)
 {
 	SeGraphNode* const start = node.Get();
 	if (start->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
@@ -837,7 +833,7 @@ void SeInstanceEntityNode::SetColourAdd(SePtr<SeGraphNode >& node, const SlColou
 	{
 		return;
 	}
-	Se_TPointerArray<SeGraphNode > array;
+	Se_TPointerArray<SeGraphNode> array;
 	SeGraphNodeFindVisitor visitor = { &array };
 	start->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < array.GetSize(); ++i)
@@ -849,5 +845,5 @@ void SeInstanceEntityNode::SetColourAdd(SePtr<SeGraphNode >& node, const SlColou
 // 0x0069E110 folded on PC with ASNDefinitionScreenFadeNode::OnDelete
 void SeDefinitionEntityNode::OnDelete()
 {
-	this->::SeDefinitionNode::OnDelete();
+	SeDefinitionNode::OnDelete();
 }

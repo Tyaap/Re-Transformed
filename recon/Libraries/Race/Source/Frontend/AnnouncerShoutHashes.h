@@ -1,9 +1,9 @@
 #pragma once
-// Hand-written. Announcer shout hashes (Announcer::PlayAnnouncerShout; the rows of AnnouncerDataBase.xls, not in the
+// Announcer shout hashes (Announcer::PlayAnnouncerShout; the rows of AnnouncerDataBase.xls, not in the
 // image except these names).
 // Each HASH_<name> = SumoHash("<name>"), the names being exe strings.
 //
-// Known: names, values. Assumed: enumerators (like the GenHashTable_* tables), the enum unnamed.
+// Guessed: enumerators (like the GenHashTable_* tables), the enum unnamed.
 enum
 {
 	HASH_Count_3 = 0x889C0091,

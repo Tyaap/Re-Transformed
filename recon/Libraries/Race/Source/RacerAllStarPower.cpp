@@ -1,17 +1,16 @@
 #include "AllStarSetup.h"
 #include "RacerAllStarPower.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
-
 #include "GameDatabase.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectAllStar.h"
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerCollisionResponsePlane.h"
 #include "RacerEffects.h"
-#include "Libraries/Race/Source/GameConfig.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "GameConfig.h"
+#include "CarRaceStats.h"
 #include "RacerStunt.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
@@ -21,27 +20,24 @@
 #include "ServiceList.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "User.h"
-#include "Libraries/Race/Source/VehicleModel.h"
+#include "VehicleModel.h"
 #include "World.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
 #include "SeCore/Common/SeNodeBase.inl"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SuMTRand.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "GenHashTable_FruitMachineAwards.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/StatusEffect.h"
+#include "StatusEffect.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include <new>
 #include "Animator.h"
 #include "MessageManager.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionListener.h"
@@ -50,19 +46,19 @@
 #include "Libraries/Race/Source/RacingGame/AllStarCoinManager.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeRender/Common/SeEntity.h"
-
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeAnimation/Common/SeAnimationManager.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
+#include "SeRender/Common/SeEntityManager.h"
+#include "NetworkFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/HoverPlaneParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacerAllStarPower.h"
+#include "ServiceHash.h"
+#include "HoverPlaneParams.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include "SlMaths/Common/SlMathsConstants.h"
+#include <new>
 
 namespace HUD { class MsgParam; }
 
@@ -70,11 +66,11 @@ namespace
 {
 	const unsigned int kSegmentCount = 14;
 
-	const unsigned int kNumRacerSlots = 0x23;            // the per-racer records (the loop stops at this many)
+	const unsigned int kNumRacerSlots = 35;            // the per-racer records (the loop stops at this many)
 
 	const unsigned int kNumSegmentBounds = 15;
 
-	const unsigned int kSetup_NumRacerRecords = 0x23;
+	const unsigned int kSetup_NumRacerRecords = 35;
 
 	const int kMaxPoints = 100;
 	const unsigned int kShoutDelay = 2000;
@@ -85,21 +81,21 @@ namespace
 
 namespace AllStar
 {
-	void RacerAllStarPower::SetCurrentDriveMode(::eDriveMode mode)
+	void RacerAllStarPower::SetCurrentDriveMode(eDriveMode mode)
 	{
 		const unsigned int requested = static_cast<unsigned int>(mode);
-		if (requested == ::eDriveMode_Any)
+		if (requested == eDriveMode_Any)
 		{
 			return;
 		}
 
 		const unsigned int previous = m_driveMode;
 		m_driveMode = requested;
-		if (requested != previous && (requested == ::eDriveMode_Plane || previous == ::eDriveMode_Plane))
+		if (requested != previous && (requested == eDriveMode_Plane || previous == eDriveMode_Plane))
 		{
 			m_pOwner->UpdatePlaneSetup();
 		}
-		if (m_driveMode != ::eDriveMode_Plane && previous == ::eDriveMode_Plane)
+		if (m_driveMode != eDriveMode_Plane && previous == eDriveMode_Plane)
 		{
 			m_pOwner->ResetNumberOfStunts();
 		}
@@ -177,8 +173,8 @@ namespace AllStar
 		m_pointsPending = 0;
 		m_pointsNew = 0;
 		m_stickerGiven = 0;
-		m_previousDriveMode = ::eDriveMode_Any;
-		m_driveMode = ::eDriveMode_Any;
+		m_previousDriveMode = eDriveMode_Any;
+		m_driveMode = eDriveMode_Any;
 		m_points = m_startPoints;
 		m_lastSegment = 0xFFFFFFFF;
 		m_numRacersAtStart = RaceHandler::m_iNumActiveRacers;
@@ -249,7 +245,7 @@ namespace AllStar
 		}
 	}
 
-// the racer's viewport goes back to its own camera
+	// the racer's viewport goes back to its own camera
 	int RacerAllStarPower::StopCameraAnim()
 	{
 		if (m_animCreated == 0)
@@ -263,7 +259,7 @@ namespace AllStar
 		return 1;
 	}
 
-// the top speed multiplier: the intro's, else the drive mode's times the racer's own
+	// the top speed multiplier: the intro's, else the drive mode's times the racer's own
 	float RacerAllStarPower::GetTopSpeedMul() const
 	{
 		float multiplier = 1.0f;
@@ -277,13 +273,13 @@ namespace AllStar
 		}
 		switch (m_driveMode)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			multiplier = m_pSetup->m_topSpeedMulLand;
 			break;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			multiplier = m_pSetup->m_topSpeedMulAir;
 			break;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			multiplier = m_pSetup->m_topSpeedMulWater;
 			break;
 		}
@@ -311,11 +307,11 @@ namespace AllStar
 		return points <= 0 ? 0 : static_cast<unsigned int>(points);
 	}
 
-// in a race: each new quarter of the race banks the pending points; each new segment (below 12)
-// earns points for a racer in the back half
+	// in a race: each new quarter of the race banks the pending points; each new segment (below 12)
+	// earns points for a racer in the back half
 	void RacerAllStarPower::UpdateAwardAllStar(float)
 	{
-		if (RaceHandler::m_eRaceType != ::eRaceType_Race || m_raceStarted == 0)
+		if (RaceHandler::m_eRaceType != eRaceType_Race || m_raceStarted == 0)
 		{
 			return;
 		}
@@ -347,7 +343,7 @@ namespace AllStar
 		}
 	}
 
-// the race is cut into 15 equal segments of the whole distance (track length times laps)
+	// the race is cut into 15 equal segments of the whole distance (track length times laps)
 	void RacerAllStarPower::SetupAllStarSegments()
 	{
 		if (m_pOwner == 0 || Siff::NavData::Navigation::s_pNavigation == 0)
@@ -363,8 +359,8 @@ namespace AllStar
 		}
 	}
 
-// the auto drive hands back after its time; the plane gets its all star weapon once; the power
-// ends after its duration
+	// the auto drive hands back after its time; the plane gets its all star weapon once; the power
+	// ends after its duration
 	void RacerAllStarPower::UpdateState_Active(float dt)
 	{
 		if (m_pSetup->m_autoDrive != 0)
@@ -375,15 +371,13 @@ namespace AllStar
 				m_pOwner->SwitchToHumanControl();
 				m_pOwner->SetEnableDrift(1);
 			}
-					{
-				RacerStunt* const stunt = static_cast<RacerStunt*>(m_pOwner->m_services.GetService(ServiceHash_RACERSTUNT));
-				if (stunt != 0)
-				{
-					stunt->m_enabled = 1;
-				}
+			RacerStunt* const stunt = static_cast<RacerStunt*>(m_pOwner->m_services.GetService(ServiceHash_RACERSTUNT));
+			if (stunt != 0)
+			{
+				stunt->m_enabled = 1;
 			}
 		}
-		if (m_planeWeaponGiven == 0 && m_pOwner->m_driveMode == ::eDriveMode_Plane)
+		if (m_planeWeaponGiven == 0 && m_pOwner->m_driveMode == eDriveMode_Plane)
 		{
 			Inventory* const inventory = m_pInventory;
 			inventory->m_hudEnabled = 1;
@@ -397,7 +391,7 @@ namespace AllStar
 		}
 	}
 
-// the camera animation's nodes show, the animation plays and the racer's viewport follows it
+	// the camera animation's nodes show, the animation plays and the racer's viewport follows it
 	int RacerAllStarPower::StartCameraAnim()
 	{
 		if (m_animCreated == 0)
@@ -419,12 +413,10 @@ namespace AllStar
 	{
 		if (m_pSetup->m_autoDrive != 0)
 		{
-					{
-				RacerStunt* const stunt = static_cast<RacerStunt*>(m_pOwner->m_services.GetService(ServiceHash_RACERSTUNT));
-				if (stunt != 0)
-				{
-					stunt->m_enabled = 1;
-				}
+			RacerStunt* const stunt = static_cast<RacerStunt*>(m_pOwner->m_services.GetService(ServiceHash_RACERSTUNT));
+			if (stunt != 0)
+			{
+				stunt->m_enabled = 1;
 			}
 		}
 		m_duration = m_pSetup->m_allStarDuration;
@@ -440,8 +432,8 @@ namespace AllStar
 		m_musicStarted = 0;
 		m_brakeTime = 0.0f;
 		m_baseSpeed = 0.0f;
-		m_previousDriveMode = ::eDriveMode_Any;
-		m_driveMode = ::eDriveMode_Any;
+		m_previousDriveMode = eDriveMode_Any;
+		m_driveMode = eDriveMode_Any;
 		m_introTopSpeed = 1.0f;
 		m_state = State_Inactive;
 	}
@@ -501,7 +493,7 @@ namespace AllStar
 		return 1;
 	}
 
-// the race starts with 90% of the given points
+	// the race starts with 90% of the given points
 	void RacerAllStarPower::StartRace(unsigned int points)
 	{
 		m_raceStarted = 1;
@@ -511,8 +503,8 @@ namespace AllStar
 		SetupAllStarSegments();
 	}
 
-// after the second outro stage's auto drive the racer drives again; after its time the effects
-// stop and the power resets
+	// after the second outro stage's auto drive the racer drives again; after its time the effects
+	// stop and the power resets
 	void RacerAllStarPower::UpdateState_OutroStage2(float)
 	{
 		if (m_pSetup->m_autoDrive != 0 && m_autoDriving != 0 &&
@@ -529,8 +521,8 @@ namespace AllStar
 		}
 	}
 
-// the power ends: effects, the all star weapon and context go; at once (or with the exit
-// effect and the outro)
+	// the power ends: effects, the all star weapon and context go; at once (or with the exit
+	// effect and the outro)
 	void RacerAllStarPower::Stop(unsigned int immediately)
 	{
 		if (m_valid == 0)
@@ -544,14 +536,14 @@ namespace AllStar
 		m_pInventory->m_hudEnabled = 1;
 		switch (m_driveMode)
 		{
-		case ::eDriveMode_Car:
-			m_pInventory->SetActiveContext(::inventory_context_Car);
+		case eDriveMode_Car:
+			m_pInventory->SetActiveContext(inventory_context_Car);
 			break;
-		case ::eDriveMode_Plane:
-			m_pInventory->SetActiveContext(::inventory_context_Plane);
+		case eDriveMode_Plane:
+			m_pInventory->SetActiveContext(inventory_context_Plane);
 			break;
-		case ::eDriveMode_Boat:
-			m_pInventory->SetActiveContext(::inventory_context_Boat);
+		case eDriveMode_Boat:
+			m_pInventory->SetActiveContext(inventory_context_Boat);
 			break;
 		}
 		if (m_animPlaying != 0)
@@ -572,23 +564,23 @@ namespace AllStar
 			RacerEffects* const effects = static_cast<RacerEffects*>(m_pOwner->m_services.GetService(ServiceHash_RACEREFFECTS));
 			if (effects != 0)
 			{
-				effects->StartTransformEffect(::eDriveMode_Plane, static_cast<::eDriveMode>(m_driveMode));
+				effects->StartTransformEffect(eDriveMode_Plane, static_cast<eDriveMode>(m_driveMode));
 			}
 		}
 		StopAllStarSounds(0);
 		SwitchState(State_OutroStage1);
 	}
 
-// a racer that is not finished or already powered gets the all star weapon (and the HUD and the
-// announcer say so)
+	// a racer that is not finished or already powered gets the all star weapon (and the HUD and the
+	// announcer say so)
 	void RacerAllStarPower::Enable()
 	{
 		if (RaceHandler::GetIsFinished(m_pOwner->m_index) != 0 ||
-			(m_pOwner->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+			(m_pOwner->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
 			return;
 		}
-		if (m_pInventory->GetWeaponInSlot(0) == ::kWPN_ALLSTAR)
+		if (m_pInventory->GetWeaponInSlot(0) == kWPN_ALLSTAR)
 		{
 			return;
 		}
@@ -598,9 +590,9 @@ namespace AllStar
 			RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_STAR_BAR_ENABLE,
 				static_cast<unsigned int>(viewport), 0, 0);
 		}
-		m_pInventory->SetActiveContext(::inventory_context_AllStar);
+		m_pInventory->SetActiveContext(inventory_context_AllStar);
 		m_pInventory->RemoveWeapon(0);
-		m_pInventory->AddWeapon(::kWPN_ALLSTAR, 0, 0, 0, 0);
+		m_pInventory->AddWeapon(kWPN_ALLSTAR, 0, 0, 0, 0);
 		if ((m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI && m_pOwner->m_control != EControlType_Remote))
 		{
 			Announcer::PlayAnnouncerShout(HASH_AllStar, 1, 0, kShoutDelay);
@@ -609,13 +601,13 @@ namespace AllStar
 
 	void RacerAllStarPower::OnGameStop()
 	{
-		if (m_valid != 0 && (m_pOwner->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+		if (m_valid != 0 && (m_pOwner->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 		{
 			Stop(1);
 		}
 	}
 
-// the camera animation is made (when the racer has a viewport); then the power waits
+	// the camera animation is made (when the racer has a viewport); then the power waits
 	void RacerAllStarPower::UpdateState_Init(float)
 	{
 		if (m_pOwner->m_view != Racer::kNoView && m_animCreated == 0)
@@ -626,7 +618,7 @@ namespace AllStar
 		SwitchState(State_Inactive);
 	}
 
-// a requested start is sent to every peer
+	// a requested start is sent to every peer
 	void RacerAllStarPower::UpdateState_Inactive(float)
 	{
 		if (m_startRequested != 0)
@@ -678,7 +670,7 @@ namespace AllStar
 		}
 	}
 
-// an enabled power waiting to start (state 1) moves to state 2 with its timer cleared
+	// an enabled power waiting to start (state 1) moves to state 2 with its timer cleared
 	void RacerAllStarPower::Start()
 	{
 		if (m_valid != 0 && m_state == State_Inactive)
@@ -687,13 +679,8 @@ namespace AllStar
 		}
 	}
 
-// The model offset in all-star mode (past the intro, state 4 on): the racer's character offset
-// (the setup's table, 0x20 bytes per racer, 35 racers) composed onto the model matrix as a
-// translation (the identity matrix with the offset added to its last row). The auto
-// braking: braking markers (type 0x34, levels 0..2) ahead on the racing line (the setup's
-// lookahead) set a speed limit (mph; the setup's table), a brake strength
-// (the setup's value) and a time (the setup's value); above the limit the
-// racer brakes; with no time left the limit follows the racer's top speed.
+	// The model offset in all-star mode (past the intro): the racer's character offset from the setup's
+	// table, composed onto the model matrix as a translation.
 	void RacerAllStarPower::ApplyModelOffset(SlSimdMath::SlMatrix4& matrix) const
 	{
 		if (m_valid == 0 || m_state < State_Intro)
@@ -701,7 +688,7 @@ namespace AllStar
 			return;
 		}
 		const unsigned int index = GameDatabase::GetRacerIndex(m_pOwner->m_pRacerInfo);
-		if (index >= 0x23)
+		if (index >= kSetup_NumRacerRecords)
 		{
 			return;
 		}
@@ -712,6 +699,9 @@ namespace AllStar
 		Multiply(translate, matrix).Store(matrix);
 	}
 
+	// The auto braking: the braking track markers (levels 0 to 2) ahead on the racing line set the
+	// speed limit (from the corner severity), the brake strength and a time; above the limit the
+	// racer brakes; with no time left the limit follows the racer's top speed.
 	void RacerAllStarPower::UpdateAutoBraking(float dt)
 	{
 		const AllStar::AllStarSetup* const setup = m_pSetup;
@@ -744,10 +734,10 @@ namespace AllStar
 		}
 		if (!(m_brakeTime > 0.0f))
 		{
-			m_brakeSpeedLimit = racer->m_topSpeedMph * 0.44707575f * 2.2367573f;
+			m_brakeSpeedLimit = racer->m_topSpeedMph * kMphToMetresPerSecond * kMetresPerSecondToMph;
 			return;
 		}
-		if (racer->GetVehicleSpeedMps() * 2.2367573f > m_brakeSpeedLimit)
+		if (racer->GetVehicleSpeedMps() * kMetresPerSecondToMph > m_brakeSpeedLimit)
 		{
 			racer->m_brakeScale = m_brakeStrength;
 		}
@@ -759,12 +749,10 @@ namespace AllStar
 		}
 	}
 
-// The trigger and intro states and the closing sounds. Human racers (not the AI kinds 7..9, by the racer's kind)
-// get the all-star mix and sounds; the PC's listener lookup is a shared stub that returns 0 (on the world audio manager
-// with the player and 3).
+	// starts the all-star trigger: the status, the effects, the HUD bar, and the mix and sounds for human racers
 	void RacerAllStarPower::UpdateState_InitTrigger(float)
 	{
-		m_pOwner->m_statusController.SetStatus(::status_AllStar, kStatusForever);
+		m_pOwner->m_statusController.SetStatus(status_AllStar, kStatusForever);
 		if (m_duration != -1.0f)
 		{
 			const float duration = m_pSetup->m_allStarDuration;
@@ -779,16 +767,17 @@ namespace AllStar
 		const unsigned int mode = static_cast<unsigned int>(m_pOwner->m_driveMode);
 		m_driveMode = mode;
 		m_previousDriveMode = mode;
-		m_pInventory->SetActiveContext(::inventory_context_AllStar);
+		m_pInventory->SetActiveContext(inventory_context_AllStar);
 		m_pInventory->RemoveWeapon(0);
 		m_pInventory->m_hudEnabled = 0;
 		if (static_cast<int>(m_pOwner->m_view) >= 0)
 		{
 			float duration = m_duration;
 			RaceHandler::m_pWorld->m_pHUDManager
-				->HandleMessage(HUD::HUD_MSG_STAR_BAR_ACTIVATE, m_pOwner->m_view, reinterpret_cast<const  HUD::MsgParam*>(&duration), 1);
+				->HandleMessage(HUD::HUD_MSG_STAR_BAR_ACTIVATE, m_pOwner->m_view, reinterpret_cast<const HUD::MsgParam*>(&duration), 1);
 		}
-		if ((m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI && m_pOwner->m_control != EControlType_Remote) && RaceHandler::GetIsFinished(m_pOwner->m_index) == 0)
+		if ((m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI &&
+			m_pOwner->m_control != EControlType_Remote) && RaceHandler::GetIsFinished(m_pOwner->m_index) == 0)
 		{
 			RaceHandler::m_pWorld->m_pAudioManager->SetMixingState(AudioState_All_Star);
 			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlAudio_Wwise::GetIDFromString("Play_AS_Activate"), 0, RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(static_cast<EControlTypes>(m_pOwner->m_control), 3));
@@ -862,14 +851,13 @@ namespace AllStar
 	}
 }   // namespace AllStar
 
-__declspec(align(16)) AllStar::AllStarSetup AllStar::AllStarSetup::m_defaultSetup;      // 0x00BCFA70
+__declspec(align(16)) AllStar::AllStarSetup AllStar::AllStarSetup::m_defaultSetup;  // 0x00BCFA70
 
-// The setup's defaults: 10 s of all star, 0.7 s trigger, no intro or auto drive, outro 0.3 s +
-// 2 s, camera blend 60, effect fade in 0.5 / out 1, track wall collisions on, boost off, full
-// braking assist for 1 s, corner speeds 130 / 120 / 110, camera effect speeds 80..150, top speed
-// multipliers 0.9 (car, boat) and 1.3 (plane), every racer's model offset zero and multiplier 1.
-// Assumed: the members only this constructor writes (the two four-float values (0, 0, 0, 1) and
-// (all 0), and the values 90 and 240) keep placeholder names.
+// The setup's defaults: 10 s of all star, 0.7 s trigger, no intro or auto drive, outro 0.3 s + 2 s, camera blend 60,
+// effect fade in 0.5 / out 1, track wall collisions on, boost off, full braking assist for 1 s, corner speeds 130 / 120
+// / 110, camera effect speeds 80..150, top speed multipliers 0.9 (car, boat) and 1.3 (plane), every racer's model
+// offset zero and multiplier 1. Guessed: the members only this constructor writes (the two four-float values (0, 0, 0,
+// 1) and (all 0), and the values 90 and 240) keep placeholder names.
 namespace AllStar
 {
 	AllStarSetup::AllStarSetup()
@@ -911,12 +899,7 @@ namespace AllStar
 		m_topSpeedMulAir = 1.3f;
 	}
 
-// Construction and destruction. The setup is the shared all-star setup; the state
-// starts at 0 with the drive modes unset (3), no duration override, and the fourteen segment
-// bounds at -1. The destructor takes the camera animation node out of the
-// graph and drops the four node references.
-// the static initializer of the shared setup: its constructor over the image data
-
+	// the racer's all-star state at construction: no owner yet, the drive modes unset, the segment bounds at -1
 	RacerAllStarPower::RacerAllStarPower()
 	{
 		m_pOwner = 0;
@@ -951,8 +934,8 @@ namespace AllStar
 		m_pointsPending = 0;
 		m_pointsNew = 0;
 		m_lastSegment = -1;
-		m_previousDriveMode = ::eDriveMode_Any;
-		m_driveMode = ::eDriveMode_Any;
+		m_previousDriveMode = eDriveMode_Any;
+		m_driveMode = eDriveMode_Any;
 		for (unsigned int i = 0; i < sizeof(m_segmentBounds) / sizeof(m_segmentBounds[0]); ++i)
 		{
 			m_segmentBounds[i] = -1.0f;
@@ -973,8 +956,8 @@ namespace AllStar
 		{
 			return;
 		}
-		m_baseSpeed = m_pOwner->m_topSpeed * 0.44707575f;
-		RacerCollisionResponsePlane* const plane = m_pOwner->GetVehicleModel(::eVehicleType_Plane)->m_pListener->GetPlaneResponse();
+		m_baseSpeed = m_pOwner->m_topSpeed * kMphToMetresPerSecond;
+		RacerCollisionResponsePlane* const plane = m_pOwner->GetVehicleModel(eVehicleType_Plane)->m_pListener->GetPlaneResponse();
 		if (plane != 0)
 		{
 			plane->m_hover.InitialiseForUse(*m_pOwner->GetTrackUp());
@@ -991,7 +974,7 @@ namespace AllStar
 			{
 				animator->Reset();
 			}
-			m_pOwner->ForceVehicleTransform(::eDriveMode_Plane, 0);
+			m_pOwner->ForceVehicleTransform(eDriveMode_Plane, 0);
 		}
 		else
 		{
@@ -1002,18 +985,17 @@ namespace AllStar
 		m_pOwner->SetIsAlternateVersion(1, 0);
 		if (m_pSetup->m_autoDrive != 0)
 		{
-			if ((m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI && m_pOwner->m_control != EControlType_Remote) && m_pOwner->IsInPreRaceState() == 0)
+			if ((m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI &&
+				m_pOwner->m_control != EControlType_Remote) && m_pOwner->IsInPreRaceState() == 0)
 			{
 				m_autoDriving = 1;
 				m_pOwner->SwitchToAIControl();
 				m_pOwner->SetEnableDrift(0);
 			}
-						{
-				RacerStunt* const stunt = static_cast<RacerStunt*>(m_pOwner->m_services.GetService(ServiceHash_RACERSTUNT));
-				if (stunt != 0)
-				{
-					stunt->m_enabled = 0;
-				}
+			RacerStunt* const stunt = static_cast<RacerStunt*>(m_pOwner->m_services.GetService(ServiceHash_RACERSTUNT));
+			if (stunt != 0)
+			{
+				stunt->m_enabled = 0;
 			}
 		}
 		if (m_animCreated != 0)
@@ -1036,7 +1018,7 @@ namespace AllStar
 			return;
 		}
 		Racer* const racer = m_pOwner;
-		if (m_driveMode != ::eDriveMode_Plane && setup->m_autoDrive != 0 && setup->m_outroAutoDriveTime > 0.0f &&
+		if (m_driveMode != eDriveMode_Plane && setup->m_autoDrive != 0 && setup->m_outroAutoDriveTime > 0.0f &&
 			racer->IsHumanControlled() &&
 			racer->IsInPreRaceState() == 0)
 		{
@@ -1046,12 +1028,10 @@ namespace AllStar
 		}
 		if (m_pSetup->m_autoDrive != 0)
 		{
-						{
-				RacerStunt* const stunt = static_cast<RacerStunt*>(racer->m_services.GetService(ServiceHash_RACERSTUNT));
-				if (stunt != 0)
-				{
-					stunt->m_enabled = 0;
-				}
+			RacerStunt* const stunt = static_cast<RacerStunt*>(racer->m_services.GetService(ServiceHash_RACERSTUNT));
+			if (stunt != 0)
+			{
+				stunt->m_enabled = 0;
 			}
 		}
 		ExitAllStarDriveMode(0);
@@ -1064,16 +1044,16 @@ namespace AllStar
 		{
 			switch (m_driveMode)
 			{
-			case ::eDriveMode_Car:
+			case eDriveMode_Car:
 				if (m_pOwner->GetRacerTransformService() != 0)
 				{
-					m_pOwner->GetRacerTransformService()->StartVehicleTransform(::eDriveMode_Car, 1, 0);
+					m_pOwner->GetRacerTransformService()->StartVehicleTransform(eDriveMode_Car, 1, 0);
 				}
 				break;
-			case ::eDriveMode_Boat:
+			case eDriveMode_Boat:
 				if (m_pOwner->GetRacerTransformService() != 0)
 				{
-					m_pOwner->GetRacerTransformService()->StartVehicleTransform(::eDriveMode_Boat, 1, 0);
+					m_pOwner->GetRacerTransformService()->StartVehicleTransform(eDriveMode_Boat, 1, 0);
 				}
 				break;
 			}
@@ -1091,10 +1071,10 @@ namespace AllStar
 			{
 				animator->Reset();
 			}
-			m_pOwner->ForceVehicleTransform(static_cast<::eDriveMode>(previous), 0);
+			m_pOwner->ForceVehicleTransform(static_cast<eDriveMode>(previous), 0);
 			m_pOwner->SetIsAlternateVersion(0, 0);
 		}
-		m_pOwner->m_statusController.ClearStatus(::status_AllStar);
+		m_pOwner->m_statusController.ClearStatus(status_AllStar);
 		const int hudIndex = static_cast<int>(m_pOwner->m_view);
 		if (hudIndex >= 0)
 		{
@@ -1103,8 +1083,8 @@ namespace AllStar
 		RaceHandler::m_pWorld->m_pAudioManager->RequestAllStarMusicStop(m_pOwner);
 	}
 
-// The "AllStar" attribute (made when missing) holds the all star setup, the shared hover plane
-// parameters and the coin manager's setup.
+	// The "AllStar" attribute (made when missing) holds the all star setup, the shared hover plane
+	// parameters and the coin manager's setup.
 	void SerialiseSetup(SlXMLAttribute* parent, unsigned int flags)
 	{
 		SlXMLAttribute* const attribute = SlXML::AccessAttribute(parent, "AllStar", flags, 1);
@@ -1117,17 +1097,17 @@ namespace AllStar
 		AllStarCoinManager::Serialise(attribute, flags);
 	}
 
-// The all-star camera of the owner's character (a racer with a viewport): the camera model is
-// instanced on the racer's node, its animator gets the camera animation, and the camera node and
-// the animation stream below the model are kept. 1 once all are there; 0 (with a debug print
-// for a missing camera or animation definition) otherwise.
+	// The all-star camera of the owner's character (a racer with a viewport): the camera model is
+	// instanced on the racer's node, its animator gets the camera animation, and the camera node and
+	// the animation stream below the model are kept. 1 once all are there; 0 (with a debug print
+	// for a missing camera or animation definition) otherwise.
 	int RacerAllStarPower::CreateCameraAnim()
 	{
 		if (m_valid == 0 || static_cast<int>(m_pOwner->m_view) < 0)
 		{
 			return 0;
 		}
-		const SePtr<SeDefinitionEntityNode > model(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pOwner->m_pRacerInfo->m_allStarCameraHash));
+		const SePtr<SeDefinitionEntityNode> model(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pOwner->m_pRacerInfo->m_allStarCameraHash));
 		if (model.Get() == 0)
 		{
 			SlDebugPrintfNoLevel("Failed to find all star camera definition for character \"%s\"\n", m_pOwner->m_pRacerInfo->m_pName);
@@ -1136,10 +1116,10 @@ namespace AllStar
 		m_animScene = model.Get()->Instance("AllStarCamera", m_pOwner->GetNode().Get(), 1);
 		if (m_animScene.Get() != 0)
 		{
-			m_animAnimator = SePtr<SeInstanceAnimatorNode >(m_animScene->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
+			m_animAnimator = SePtr<SeInstanceAnimatorNode>(m_animScene->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 			if (m_animAnimator.Get() != 0)
 			{
-				const SePtr<SeDefinitionAnimationStreamNode > anim(
+				const SePtr<SeDefinitionAnimationStreamNode> anim(
 					SeAnimationManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pOwner->m_pRacerInfo->m_allStarCameraAnimHash));
 				if (anim.Get() == 0)
 				{
@@ -1148,7 +1128,7 @@ namespace AllStar
 				else
 				{
 					anim.Get()->Instance(0, m_animAnimator.Get(), 1);
-					Se_TPointerArray<SeGraphNode > cameras;
+					Se_TPointerArray<SeGraphNode> cameras;
 					SeGraphNodeFindVisitor visitor = { &cameras };
 					m_animScene->VisitDecendantsThatDeriveFrom(SeInstanceCameraNode::m_SE_RTTI, visitor, m_animScene->m_pFirstChild.Get());
 					if (cameras.GetSize() == 0)
@@ -1160,7 +1140,7 @@ namespace AllStar
 					{
 						return 0;
 					}
-					m_anim = SePtr<SeInstanceAnimationStreamNode >(
+					m_anim = SePtr<SeInstanceAnimationStreamNode>(
 						m_animScene->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI));
 					if (m_anim.Get() == 0)
 					{

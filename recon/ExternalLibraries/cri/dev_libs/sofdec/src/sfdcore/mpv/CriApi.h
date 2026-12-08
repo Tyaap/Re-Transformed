@@ -25,9 +25,9 @@ struct CriCftTable;
 // initialised, the work of its lock and the lock
 struct CriMvPlyLibWork
 {
-	int m_initCount;                 // +0x0
-	unsigned char m_csWork[0x48];    // +0x4
-	CRITICAL_SECTION* m_cs;          // +0x4C
+	int m_initCount;  // +0x0
+	unsigned char m_csWork[0x48];  // +0x4
+	CRITICAL_SECTION* m_cs;  // +0x4C
 };
 
 extern "C"

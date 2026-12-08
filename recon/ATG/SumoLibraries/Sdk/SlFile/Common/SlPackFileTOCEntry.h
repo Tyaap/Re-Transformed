@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. A pack file's table of contents (SlFileSystemPackFile, loaded from <name>.toc):
+// A pack file's table of contents (SlFileSystemPackFile, loaded from <name>.toc):
 // a header, then the entries (0x18 bytes each) at m_entriesOffset and, when m_namesOffset is not
 // 0, the entries' names (text at m_namesOffset + an entry's m_nameOffset). Entry 0 is the root
 // directory; a directory's children are m_childCount entries from index m_firstChild, searched
@@ -10,29 +10,28 @@
 
 struct SlPackFileTOCEntry
 {
-	unsigned int m_hash;        // +0x00 FNV-1 hash of the normalised name
-	unsigned char m_flags;      // +0x04 bit 0: a directory (read as a byte)
-	unsigned char m_pad05[3];
-	unsigned int m_packIndex;   // +0x08 index into the pack file system's pack handles
+	unsigned int m_hash; // +0x00 FNV-1 hash of the normalised name
+	unsigned char m_flags; // +0x04 bit 0: a directory (read as a byte)
+	unsigned int m_packIndex; // +0x08 index into the pack file system's pack handles
 	union
 	{
-		unsigned int m_offset;      // +0x0C a file's offset in its pack
-		unsigned int m_firstChild;  // +0x0C a directory's first child entry
+		unsigned int m_offset; // +0x0C a file's offset in its pack
+		unsigned int m_firstChild; // +0x0C a directory's first child entry
 	};
 	union
 	{
-		unsigned int m_size;        // +0x10 a file's size
-		unsigned int m_childCount;  // +0x10 a directory's number of children
+		unsigned int m_size; // +0x10 a file's size
+		unsigned int m_childCount; // +0x10 a directory's number of children
 	};
-	unsigned int m_nameOffset;  // +0x14 the name's offset in the names (when there are names)
+	unsigned int m_nameOffset; // +0x14 the name's offset in the names (when there are names)
 };
 
 struct SlPackFileTOC
 {
-	unsigned int m_signature[4];    // +0x00 the munged signature until the table is unmunged
-	unsigned int m_numPackFiles;    // +0x10
-	unsigned int m_entriesOffset;   // +0x14 from the start of the table
-	unsigned int m_namesOffset;     // +0x18 from the start of the table; 0: no names
+	unsigned int m_signature[4]; // +0x00 the munged signature until the table is unmunged
+	unsigned int m_numPackFiles; // +0x10
+	unsigned int m_entriesOffset; // +0x14 from the start of the table
+	unsigned int m_namesOffset; // +0x18 from the start of the table; 0: no names
 
 	// the table's entries and names follow the header in the same block (self-relative offsets)
 	const SlPackFileTOCEntry* GetTOCEntryByIndex(unsigned int index) const

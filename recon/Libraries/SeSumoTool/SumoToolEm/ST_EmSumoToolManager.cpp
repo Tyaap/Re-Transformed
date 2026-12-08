@@ -1,25 +1,23 @@
-// EmSumoToolManager::EmSumoToolManager() is inline (no copy of its own: it is part of
-// SePlacementNew<EmSumoToolManager>).
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class' SE_RTTI
-// block points at (a word, when set), GetManagerListVisible and Get/SetMetaFileSerialise read or write words of the block
-// and GetSE_RTTI returns the block itself. The blocks are statics; each is declared extern below. The g_<Class>_RTTI
-// names are descriptive.
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
+#include "ST_EmSumoToolManager.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
-
 #include "EmSumoToolNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmRenderer.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "ST_EmRenderer.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include <new>
+
+// The SumoTool managers: the scene manager is a single static object; the texture
+// manager and the renderer are kept in the object.
+SceneManager g_SceneManager;  // 0x00EC1EC8 (descriptive name)
+EmSumoToolNode* g_pEmSumoToolNode = 0;  // 0x00E9A98C
 
 class SeMenu;
 
@@ -48,10 +46,6 @@ void EmSumoToolManager::SetMetaFileSerialise(unsigned int serialise)
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// The SumoTool managers: the scene manager is a single static object; the texture
-// manager and the renderer are kept in the object.
-SceneManager g_SceneManager;                                                      // 0x00EC1EC8 (descriptive name)
-
 SceneManager* EmSumoToolManager::GetSceneManager()
 {
 	return &g_SceneManager;
@@ -68,14 +62,12 @@ SiffRendererEm* EmSumoToolManager::GetRenderer()
 }
 
 // The scene manager's scene root, as a counted copy.
-SePtr<SeNodeBase > SeSceneManager::GetRootNode() const
+SePtr<SeNodeBase> SeSceneManager::GetRootNode() const
 {
 	return m_root;
 }
 
-EmSumoToolManager* EmSumoToolManager::ms_pSE_RTTI_SINGLETON;      // 0x00E9A3FC
-
-EmSumoToolNode* g_pEmSumoToolNode = 0;                                    // 0x00E9A98C
+EmSumoToolManager* EmSumoToolManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3FC
 
 int EmSumoToolManager::OnOpen()
 {
@@ -89,7 +81,7 @@ int EmSumoToolManager::OnOpen()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	void* const memory = g_pGlobalAllocator->Alloc(0x170, 0x10, 0, 0);
+	void* const memory = g_pGlobalAllocator->Alloc(sizeof(SiffRendererEm), 16, 0, 0);
 	SiffRendererEm* const renderer = new (memory) SiffRendererEm();
 	m_pRenderer = renderer;
 	return m_pTextureManager != 0 && renderer != 0;
@@ -151,9 +143,7 @@ void EmSumoToolManager::OnPostManagersInitialised()
 	m_node->SetUidName("SumoTool_Renderer", 1);
 }
 
-// The scene factory's entry for the manager
 // The SumoTool manager drops its node; the manager base's destructor runs after it.
-
 EmSumoToolManager::~EmSumoToolManager()
 {
 }

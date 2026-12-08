@@ -5,42 +5,75 @@
 
 namespace SumoNet { class NetPacketManager; }
 
-namespace SumoNet {
+namespace SumoNet
+{
 class HostManager
 {
 public:
-    virtual ~HostManager(); // 0x004752D0
+	virtual ~HostManager(); // 0x004752D0
 
-    void StartStateBuffer(unsigned int slot) { if (m_bufferedSlot == -1) { m_bufferedSlot = slot; m_bufferedCount = 0; m_packet.Reset(); } }
-    void SetStateSlot(unsigned int slot, SumoNet::HostState *state) { if (slot < 16 && m_pStates[slot] == 0) { m_pStates[slot] = state; state->m_pHostManager = this; } }
-    bool IsSynced() const { return m_synced; }
-    bool IsError() const { return m_error; }
-    void RegisterSyncStatesCallback(SumoNet::HostSyncStatesCallback callback, void *data) { m_syncStatesCallback = callback; m_pSyncStatesData = data; }
-    HostManager();
-    void Reset() { m_channel = 0; memset(m_pStates, 0, sizeof(m_pStates)); m_pPacketManager = 0; m_syncStatesCallback = 0; m_pSyncStatesData = 0; m_isHost = false; m_synced = false; m_error = false; m_reregisterCallback = false; m_bufferedSlot = -1; m_bufferedCount = 0; m_pHostPeer = 0; }
+	void StartStateBuffer(unsigned int slot)
+	{
+		if (m_bufferedSlot == -1)
+		{
+			m_bufferedSlot = slot;
+			m_bufferedCount = 0;
+			m_packet.Reset();
+		}
+	}
+	void SetStateSlot(unsigned int slot, SumoNet::HostState *state)
+	{
+		if (slot < 16 && m_pStates[slot] == 0)
+		{
+			m_pStates[slot] = state;
+			state->m_pHostManager = this;
+		}
+	}
+	bool IsSynced() const { return m_synced; }
+	bool IsError() const { return m_error; }
+	void RegisterSyncStatesCallback(SumoNet::HostSyncStatesCallback callback, void* data)
+	{
+		m_syncStatesCallback = callback;
+		m_pSyncStatesData = data;
+	}
+	HostManager();
+	void Reset()
+	{
+		m_channel = 0;
+		memset(m_pStates, 0, sizeof(m_pStates));
+		m_pPacketManager = 0;
+		m_syncStatesCallback = 0;
+		m_pSyncStatesData = 0;
+		m_isHost = false;
+		m_synced = false;
+		m_error = false;
+		m_reregisterCallback = false;
+		m_bufferedSlot = -1;
+		m_bufferedCount = 0;
+		m_pHostPeer = 0;
+	}
 
-    // ~HostManager();  // 0x00475310
-    void Init(SumoNet::NetPacketManager*, bool, void*);  // 0x00475320
-    void OnHostChanged(bool, void*);  // inlined (LTCG) into NetMatch::OnHostChanged; Wii U 02FD54A4
-    void StateChanged(unsigned int, unsigned int, const SumoNet::NetOutPacket*);  // 0x00475380 [scored]
-    static void ChannelCallback(int, SumoNet::NetInPacket&, void*, void*);  // 0x00475460
-    void OnStateChange(SumoNet::NetInPacket&);  // 0x004754A0
-    void SyncStates(void*);  // 0x004755A0
-    void OnSyncStates(SumoNet::NetInPacket&);  // 0x004756B0
-    void FlushStateBuffer(unsigned int);  // 0x00475760
+	void Init(SumoNet::NetPacketManager*, bool, void*);  // 0x00475320
+	void OnHostChanged(bool, void*);  // no body here; see NetMatch::OnHostChanged
+	void StateChanged(unsigned int, unsigned int, const SumoNet::NetOutPacket*);  // 0x00475380
+	static void ChannelCallback(int, SumoNet::NetInPacket&, void*, void*);  // 0x00475460
+	void OnStateChange(SumoNet::NetInPacket&);  // 0x004754A0
+	void SyncStates(void*);  // 0x004755A0
+	void OnSyncStates(SumoNet::NetInPacket&);  // 0x004756B0
+	void FlushStateBuffer(unsigned int);  // 0x00475760
 
-    unsigned char m_channel; // +0x4
-    SumoNet::HostState * m_pStates[16]; // +0x8
-    SumoNet::NetPacketManager * m_pPacketManager; // +0x48
-    SumoNet::HostSyncStatesCallback m_syncStatesCallback; // +0x4C
-    void * m_pSyncStatesData; // +0x50
-    SumoNet::NetSizedOutPacket<512> m_packet; // +0x54
-    int m_bufferedSlot; // +0x264
-    unsigned char m_bufferedCount; // +0x268
-    bool m_isHost; // +0x269
-    bool m_synced; // +0x26A
-    bool m_error; // +0x26B
-    bool m_reregisterCallback; // +0x26C
-    void * m_pHostPeer; // +0x270
+	unsigned char m_channel; // +0x4
+	SumoNet::HostState* m_pStates[16]; // +0x8
+	SumoNet::NetPacketManager* m_pPacketManager; // +0x48
+	SumoNet::HostSyncStatesCallback m_syncStatesCallback; // +0x4C
+	void* m_pSyncStatesData; // +0x50
+	SumoNet::NetSizedOutPacket<512> m_packet; // +0x54
+	int m_bufferedSlot; // +0x264
+	unsigned char m_bufferedCount; // +0x268
+	bool m_isHost; // +0x269
+	bool m_synced; // +0x26A
+	bool m_error; // +0x26B
+	bool m_reregisterCallback; // +0x26C
+	void* m_pHostPeer; // +0x270
 };
 }

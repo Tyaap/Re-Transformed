@@ -8,24 +8,22 @@
 #include "NavObjectInstance.h"
 #include "NavObjectRoute.h"
 #include "NavObjectRouteNode.h"
-
 #include "NavRacingLineLocation.h"
 #include "NavRacingLineTracker.h"
 #include "SeCore/Common/SeClockManager.h"
-
 #include "Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimdLength3.h"
 #include <algorithm>
 #include <math.h>
 #include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdLength3.h"
 
-__declspec(align(16)) NavObjectInstance NavObjectInstance::ms_aPool[256];                       // 0x00EC2050 (each constructed at start-up)
-NavObjectRouteNode* NavObjectRouteNode::ms_pFree;                         // 0x00E9AA50
-int NavObjectRouteNode::ms_bInitalised;                                     // 0x00E9AA54
-int NavObjectRouteNode::ms_iAllocated;                                      // 0x00E9AA48
-int NavObjectRouteNode::ms_iAllocatedMax;                                   // 0x00E9AA4C
+__declspec(align(16)) NavObjectInstance NavObjectInstance::ms_aPool[256];  // 0x00EC2050 (each constructed at start-up)
+NavObjectRouteNode* NavObjectRouteNode::ms_pFree;  // 0x00E9AA50
+int NavObjectRouteNode::ms_bInitalised;  // 0x00E9AA54
+int NavObjectRouteNode::ms_iAllocated;  // 0x00E9AA48
+int NavObjectRouteNode::ms_iAllocatedMax;  // 0x00E9AA4C
 
 // A slice starts out unlinked and with everything zero (the up and heading vectors are set when it is used).
 inline NavObjectSearchSlice::NavObjectSearchSlice()
@@ -45,14 +43,14 @@ inline NavObjectSearchSlice::NavObjectSearchSlice()
 	m_pNext = 0;
 }
 
-__declspec(align(16)) NavObjectSearchSlice NavObjectSearchSlice::ms_aPool[256];          // 0x00ED1050
-unsigned int NavObjectSearchSlice::ms_uiAllocatedSlices;                          // 0x00E9AA34
-unsigned int NavObjectSearchSlice::ms_uiAllocatedSlicesMax;                       // 0x00E9AA38
-__declspec(align(16)) NavObjectSearchNode NavObjectSearchNode::ms_aPool[256];                   // 0x00EDE050 (each constructed at start-up)
-__declspec(align(16)) NavObjectRouteNode NavObjectRouteNode::ms_aRouteNodes[0x400];           // 0x00EE0450 (each constructed at start-up)
-unsigned int NavObjectSearchNode::ms_uiAllocatedNodes;                           // 0x00E9AA40
-unsigned int NavObjectSearchNode::ms_uiAllocatedNodesMax;                        // 0x00E9AA44
-int NavObjectSearchNode::ms_iNextValidationPass;                            // 0x00E9AA3C
+__declspec(align(16)) NavObjectSearchSlice NavObjectSearchSlice::ms_aPool[256];  // 0x00ED1050
+unsigned int NavObjectSearchSlice::ms_uiAllocatedSlices;  // 0x00E9AA34
+unsigned int NavObjectSearchSlice::ms_uiAllocatedSlicesMax;  // 0x00E9AA38
+__declspec(align(16)) NavObjectSearchNode NavObjectSearchNode::ms_aPool[256];  // 0x00EDE050 (each constructed at start-up)
+__declspec(align(16)) NavObjectRouteNode NavObjectRouteNode::ms_aRouteNodes[1024];  // 0x00EE0450 (each constructed at start-up)
+unsigned int NavObjectSearchNode::ms_uiAllocatedNodes;  // 0x00E9AA40
+unsigned int NavObjectSearchNode::ms_uiAllocatedNodesMax;  // 0x00E9AA44
+int NavObjectSearchNode::ms_iNextValidationPass;  // 0x00E9AA3C
 
 using SlSimdMath::SlVec;
 using SlSimdMath::SlVector4;
@@ -71,12 +69,11 @@ using SlSimdMath::CmpLe;
 using SlSimdMath::AndNot;
 using SlSimdMath::SignMask;
 using SlSimdMath::cEpsilon;
-using SlSimdMath::SlVector4;
 
-unsigned int NavObjectInstance::ms_uiAllocatedInstances;                       // 0x00E9AA28
-unsigned int NavObjectInstance::ms_uiAllocatedInstancesMax;                       // 0x00E9AA2C
+unsigned int NavObjectInstance::ms_uiAllocatedInstances;  // 0x00E9AA28
+unsigned int NavObjectInstance::ms_uiAllocatedInstancesMax;  // 0x00E9AA2C
 
-// NavObjectInstance: a navigation object as one tracker sees it (projected on to the tracker's own
+// a navigation object as one tracker sees it (projected on to the tracker's own
 // racing line), taken from a pool of 256 (high water kept).
 NavObjectInstance::NavObjectInstance()
 {
@@ -205,7 +202,7 @@ int NavObjectInstance::ProjectForwards(NavRacingLineTracker* tracker, NavRacingL
 		}
 		const float frameTime = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 		(SlVec(object->m_frameMovement) / SlVec::Splat(frameTime) * SlVec::Splat(time) + out->m_position).Store(out->m_position);
-		out->UpdatePositionInternal(tracker->m_heightLimit, 0x14, -3, 1);
+		out->UpdatePositionInternal(tracker->m_heightLimit, 20, -3, 1);
 		out->m_position = out->GetWorldPosInTrackSpace();
 		return 1;
 	}
@@ -257,7 +254,7 @@ int NavObjectInstance::ProjectForwards(NavRacingLineTracker* tracker, NavRacingL
 				time = 2.0f;
 			}
 		}
-		if (object->m_navObjectInfo.m_type == 0)
+		if (object->m_navObjectInfo.m_type == eNavObjectType_Racer)
 		{
 			time = static_cast<float>(time * 0.5);
 		}
@@ -870,7 +867,6 @@ SlSimdMath::SlVector4 NavObjectSearchNode::GetPosition() const
 	}
 }
 
-// The next free search node of the pool (cleared), none when all 256 are used.
 // A search node starts cleared.
 NavObjectSearchNode::NavObjectSearchNode()
 {
@@ -890,6 +886,7 @@ void NavObjectSearchNode::Clear()
 	m_pNext = 0;
 }
 
+// The next free search node of the pool (cleared), none when all 256 are used.
 NavObjectSearchNode* NavObjectSearchNode::Allocate()
 {
 	if (ms_uiAllocatedNodes >= 256)
@@ -964,7 +961,7 @@ void NavObjectRouteNode::Init()
 		return;
 	}
 	NavObjectRouteNode* previous = ms_pFree;
-	for (int i = 0; i < 0x400; ++i)
+	for (int i = 0; i < 1024; ++i)
 	{
 		ms_aRouteNodes[i].m_pNextFree = previous;
 		previous = &ms_aRouteNodes[i];
@@ -1604,7 +1601,8 @@ int NavObjectSearch::AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice
 		}
 		const SlVec direction = SlVec(position) - SlVec(node->GetPosition());
 		heading = (MoveMask(CmpLe(AndNot(SignMask(), heading - SlVec(g_SlVector4_Zero)), SlVec(cEpsilon))) & 7) == 7 ? SlVec(g_SlVector4_XAxis) : Normalise3(heading);
-		const SlVec toPoint = (MoveMask(CmpLe(AndNot(SignMask(), direction - SlVec(g_SlVector4_Zero)), SlVec(cEpsilon))) & 7) == 7 ? SlVec(g_SlVector4_XAxis) : Normalise3(direction);
+		const SlVec toPoint = (MoveMask(CmpLe(AndNot(SignMask(), direction - SlVec(g_SlVector4_Zero)), SlVec(cEpsilon))) & 7) == 7
+			? SlVec(g_SlVector4_XAxis) : Normalise3(direction);
 		const NavObjectSearchNode* const parent = node->m_pParent;
 		const SlVec across = (flags & 0x80) ? SlVec(from->m_headingAcross) : SlVec(parent->m_pSlice->m_across);
 		const float side = Dot3(across, toPoint).X();
@@ -1658,14 +1656,14 @@ int NavObjectSearch::AddSucessor(NavObjectSearchNode* node, NavObjectSearchSlice
 		cost += slice->m_pInstance->m_pTracker->m_navObjectInfo.m_priority;
 	}
 	NavObjectSearchNode* const closed = m_closedList.Find(slice, choice);
-	if (closed != 0 && !(!(closed->m_costSoFar <= cost)))
+	if (closed != 0 && closed->m_costSoFar <= cost)
 	{
 		return 1;
 	}
 	NavObjectSearchNode* successor = m_openQueue.Find(slice, choice);
 	if (successor != 0)
 	{
-		if (!(!(successor->m_costSoFar <= cost)))
+		if (successor->m_costSoFar <= cost)
 		{
 			return 1;
 		}

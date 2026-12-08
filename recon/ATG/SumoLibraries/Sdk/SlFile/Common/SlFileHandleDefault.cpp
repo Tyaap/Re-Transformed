@@ -54,9 +54,8 @@ unsigned int SlFileHandleDefault::FileThread_Close()
 	return m_file.Close(m_entry.GetPathAndFilename().AsChar());
 }
 
-// a handle of a name: its entry copies the cached file's size and device (device 1 and size 0
-// for a file not in the cache)
-
+// a handle of a name: its entry takes the size and device of the cached file, or size 0 and the
+// disk device when the file is not in the cache
 SlFileHandleDefault::SlFileHandleDefault(const SlStringT<char>& name, SlFileSystemEntry* cached)
 	: m_entry(0, cached != 0 ? cached->GetSize() : 0, name.GetFilename(), name, cached != 0 ? cached->GetDevice() : SlFileDevice_Disk)
 {

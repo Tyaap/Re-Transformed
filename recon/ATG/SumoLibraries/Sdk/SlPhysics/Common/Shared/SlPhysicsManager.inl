@@ -1,7 +1,6 @@
 #pragma once
-// Hand-written. A listener taken out: it swaps with the last one and the list ends a place earlier. A
-// header function; out of line on the PC at 0x006F5E90, with its one user World.cpp.
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+// a listener taken out: it swaps with the last one and the list ends a place earlier
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 
 class SlPhysicsListener;
 

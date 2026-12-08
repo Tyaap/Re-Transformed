@@ -1,6 +1,6 @@
 #include "CameoBehaviourDropper.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "Libraries/Race/Source/RacingGame/CameoObject.h"
+#include "CollisionTypes.h"
+#include "CameoObject.h"
 #include "Message.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
@@ -10,27 +10,24 @@
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// Entering the dropper behaviour runs the animated hazard's OnEnter and then resets the dropper
-// (its virtual Reset).
-
-unsigned int g_CameoDropper_IdleTimeLine = Hash("Idle");                                    // 0x00C50D50 (a hash made at start-up)
-unsigned int g_CameoDropper_WarnTimeLine = Hash("ActiveStart");                                    // 0x00C50D54 (a hash made at start-up)
-unsigned int g_ActiveIdleHash = Hash("ActiveIdle");                                            // 0x00C50D58
-unsigned int g_ActiveEndHash = Hash("ActiveEnd");                                             // 0x00C50D5C
-unsigned int g_HitHash_2 = Hash("Hit");                                                 // 0x00C50D60
-unsigned int g_CameoDropper_MoveTimeLine = Hash("Move");                                    // 0x00C50D64 (a hash made at start-up)
-unsigned int g_ActiveMoveHash = Hash("ActiveMove");                                            // 0x00C50D68
-unsigned int g_CameoDropper_DropTimeLine = Hash("Drop");                                    // 0x00C50D6C (a hash made at start-up)
-unsigned int g_CameoDropper_MoveAnim = Hash("DropControl");                                        // 0x00C50D70 (a hash made at start-up)
+unsigned int g_CameoDropper_IdleTimeLine = Hash("Idle");  // 0x00C50D50 (a hash made at start-up)
+unsigned int g_CameoDropper_WarnTimeLine = Hash("ActiveStart");  // 0x00C50D54 (a hash made at start-up)
+unsigned int g_ActiveIdleHash = Hash("ActiveIdle");  // 0x00C50D58
+unsigned int g_ActiveEndHash = Hash("ActiveEnd");  // 0x00C50D5C
+unsigned int g_HitHash_2 = Hash("Hit");  // 0x00C50D60
+unsigned int g_CameoDropper_MoveTimeLine = Hash("Move");  // 0x00C50D64 (a hash made at start-up)
+unsigned int g_ActiveMoveHash = Hash("ActiveMove");  // 0x00C50D68
+unsigned int g_CameoDropper_DropTimeLine = Hash("Drop");  // 0x00C50D6C (a hash made at start-up)
+unsigned int g_CameoDropper_MoveAnim = Hash("DropControl");  // 0x00C50D70 (a hash made at start-up)
 
 namespace
 {
-	const int kDropper_MaxDropItems = 0x20;
+	const int kDropper_MaxDropItems = 32;
 }
 
 CameoBehaviourDropper::CameoBehaviourDropper()
@@ -41,6 +38,8 @@ CameoBehaviourDropper::~CameoBehaviourDropper()
 {
 }
 
+// Entering the dropper behaviour runs the animated hazard's OnEnter and then resets the dropper
+// (its virtual Reset).
 void CameoBehaviourDropper::OnEnter()
 {
 	CameoBehaviourAnimatedHazard::OnEnter();
@@ -65,15 +64,14 @@ void CameoBehaviourDropper::BeginMovement()
 		const CameoTimeLine* const row = &m_timeLines[i];
 		if (row != 0)
 		{
-			SeInstanceTimelineNode* const node = row->m_node.Get();
-			node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
+			row->m_node.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
 		break;
 	}
 	m_hazardState = kState_Moving;
 }
 
-// OnUpdate: while the cameo object is live the closest racers are updated and, outside the idle
+// while the cameo object is live the closest racers are updated and, outside the idle
 // states (0, 6, and 1 / 3 when the object hides them, flag 0x10), the spline position too. The
 // states: 0 shows the parts and plays the idle time line, or the move one and moves; 1 waits for a
 // racer near enough, then plays the warning (2) or moves; 2 moves when its time line ends; 5 drops
@@ -87,7 +85,8 @@ void CameoBehaviourDropper::OnUpdate()
 		return;
 	}
 	UpdateClosestRacers();
-	if (m_hazardState != kState_Exploded && m_hazardState != kState_Start && ((m_object->m_cameoFlags & 0x10) == 0 || (m_hazardState != kState_Idle && m_hazardState != kState_ActiveIdle)))
+	if (m_hazardState != kState_Exploded && m_hazardState != kState_Start &&
+		((m_object->m_cameoFlags & 0x10) == 0 || (m_hazardState != kState_Idle && m_hazardState != kState_ActiveIdle)))
 	{
 		UpdateSplinePosition();
 	}
@@ -160,7 +159,7 @@ void CameoBehaviourDropper::OnUpdate()
 	}
 }
 
-// DropItem: the next weapon pod of the drop cache is switched on, placed on the ground found by a
+// the next weapon pod of the drop cache is switched on, placed on the ground found by a
 // ray along the object's up axis (or at the object when there is none), and given its pod hash.
 void CameoBehaviourDropper::DropItem()
 {
@@ -180,22 +179,11 @@ void CameoBehaviourDropper::DropItem()
 				const SlVec up(hit->m_normal);
 				const SlVec forward(m_object->m_world.row[2]);
 				SlMatN(Cross3(forward, up), up, forward, SlVec(hit->m_point)).Store(pod->m_local);
-				pod->m_bLocalChanged = 1;
-				pod->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(pod->m_initialMatrix, pod->m_local);
-				}
+				pod->LocalMatrixChanged();
 			}
 			else
 			{
-				SlSimdMath::CopyMatrix(pod->m_local, m_object->m_world);
-				pod->m_bLocalChanged = 1;
-				pod->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(pod->m_initialMatrix, pod->m_local);
-				}
+				pod->SetLocalMatrix(m_object->m_world);
 			}
 			pod->SetWeaponPodHash(0x54D8412F);
 			pod->OnUpdateWorldTransform();
@@ -208,7 +196,7 @@ void CameoBehaviourDropper::DropItem()
 	}
 }
 
-// Reset: the drop counters cleared and every drop item of the cameo object switched off (flag 1 of
+// the drop counters cleared and every drop item of the cameo object switched off (flag 1 of
 // its node flags cleared).
 void CameoBehaviourDropper::Reset()
 {
@@ -226,7 +214,7 @@ void CameoBehaviourDropper::Reset()
 	}
 }
 
-// OnMsg: message 0x30 starts the drop time line of a moving dropper (state 5, then 7); message
+// message 0x30 starts the drop time line of a moving dropper (state 5, then 7); message
 // 0x31 drops the item.
 void CameoBehaviourDropper::OnMsg(Message* message)
 {

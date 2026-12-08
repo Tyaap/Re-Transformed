@@ -42,7 +42,7 @@ bool RankedMatchSort::RankSort(WeightingMatch* a, WeightingMatch* b)
 
 bool RankedMatchSort::PingSort(WeightingMatch* a, WeightingMatch* b)
 {
-	return a->m_pMatch->m_unknownC < b->m_pMatch->m_unknownC;
+	return a->m_pMatch->m_ping < b->m_pMatch->m_ping;
 }
 
 bool RankedMatchSort::SlotsSort(WeightingMatch* a, WeightingMatch* b)
@@ -81,11 +81,11 @@ void RankedMatchSort::PerformWeighting(SumoNet::NetMatchFound** matches, unsigne
 	{
 		const WeightingMatch& entry = entries[i];
 		SumoNet::NetMatchFound* const match = entry.m_pMatch;
-		match->m_unknown60 = entry.m_pingScore * kPingWeight + entry.m_rankScore * kRankWeight
+		match->m_weight = entry.m_pingScore * kPingWeight + entry.m_rankScore * kRankWeight
 			+ entry.m_slotsScore * kSlotsWeight;
 		if (match->m_optionsState.GetRoundState() <SumoNet::NetMatchOptionsState::RoundState_Started)
 		{
-			match->m_unknown60 += kEarlyRoundBonus;
+			match->m_weight += kEarlyRoundBonus;
 		}
 	}
 }

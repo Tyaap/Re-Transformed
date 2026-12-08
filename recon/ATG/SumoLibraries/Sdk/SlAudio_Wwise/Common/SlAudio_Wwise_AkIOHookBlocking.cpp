@@ -1,4 +1,3 @@
-// one its messages carry.
 // The game's blocking low-level I/O for Wwise (SlAudio_Wwise/Common/SlAudio_Wwise_LowLevelIO.h), the twin
 // of SlAudio_Wwise_AkIOHookAysnc: a file location resolver and a blocking I/O hook whose transfers
 // wait for the engine's file jobs. With deferred opening an asynchronous open only fills in the
@@ -9,12 +8,11 @@
 #include "SlAudio_Wwise_LowLevelIO.h"
 #include "SlFile/Common/SlFileDevice.h"
 #include "SlCore/Common/SlStringT.h"
-#include <new>
 #include "SlCore/Common/SlDebug.h"
-#include "SlAudio_Wwise/Common/SlAudio_Wwise_AkIOHookAysnc.h"
+#include "SlAudio_Wwise_AkIOHookAysnc.h"
+#include <new>
 
 // The blocking hook.
-
 AKRESULT SlAudio_Wwise_AkIOHookBlocking::Read(AkFileDesc& fileDesc, const AkIoHeuristics&, void* buffer, AkIOTransferInfo& transferInfo)
 {
 	SlFileHandle* const file = static_cast<SlFileHandle*>(fileDesc.pCustomParam);
@@ -54,7 +52,6 @@ AKRESULT SlAudio_Wwise_AkIOHookBlocking::Close(AkFileDesc& fileDesc)
 }
 
 // Opening files.
-
 bool SlAudio_Wwise_AkIOHookBlocking::OpenBinary(AkFileDesc& fileDesc, AkOpenMode openMode, SlStringT<char> path)
 {
 	unsigned int flags = 0;

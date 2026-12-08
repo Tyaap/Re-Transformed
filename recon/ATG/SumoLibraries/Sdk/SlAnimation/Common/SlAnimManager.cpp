@@ -1,20 +1,20 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "SlAnimation/Common/SlAnimAllocator.h"
+#include "SlAnimAllocator.h"
 #include "SlAnimEvaluateSumo.h"
 #include "SlAnimManager.h"
 #include "SlAnimRegistration.h"
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include "SlEngineInitParams.h"
+#include "SlFile/Common/SlHeapAllocator.h"
+#include "SlAnimManagerState.h"
+#include "SlAnimCompletion.h"
+#include "SlCore/Common/SlDebug.h"
+#include "SlCore/Common/SlCore.h"
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
 #include <windows.h>
-#include "SlFile/Common/SlHeapAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimManagerState.h"
-#include "ATG/SumoLibraries/Sdk/SlAnimation/Common/SlAnimCompletion.h"
 #include <stdlib.h>
-#include "SlCore/Common/SlDebug.h"
-#include "SlCore/Common/SlCore.h"
 
 class SlAnimBlendBranch;
 class SlAnimBlendLeaf;
@@ -28,12 +28,12 @@ class SlSkeletonPose;
 // (0x0C bytes each) serve the immediate evaluations, one per caller, chosen from a free bit mask.
 // The state's member names are descriptive guesses.
 
-int SlAnimManager::ms_nMaxThreads = 2;                                  // 0x00B0AF1C
+int SlAnimManager::ms_nMaxThreads = 2;  // 0x00B0AF1C
 
-SlThread_Platform SlAnimManager::ms_tThread[2];                                          // 0x00BC4310 (two threads of 0x18 bytes)
-SlAnimEvaluateSumo SlAnimManager::ms_Evaluator[3];                                 // 0x00BC4340 (three evaluators of 0x0C bytes)
+SlThread_Platform SlAnimManager::ms_tThread[2];  // 0x00BC4310 (two threads of 0x18 bytes)
+SlAnimEvaluateSumo SlAnimManager::ms_Evaluator[3];  // 0x00BC4340 (three evaluators of 0x0C bytes)
 
-SlAnimManager::State SlAnimManager::ms_State;                              // 0x00BC4368 the job queue
+SlAnimManager::State SlAnimManager::ms_State;  // 0x00BC4368 the job queue
 
 namespace
 {
@@ -247,7 +247,6 @@ SlAnimManager::State::State()
 
 // The manager's end: any sync finished, the threads are told to exit and waited for; the ring, the
 // evaluators (one per thread and the main thread's), the gates and the semaphore go.
-
 void SlAnimManager::Shutdown()
 {
 	if (ms_State.m_syncState.CompareExchange(kSync_Closing, kSync_Open) == kSync_Open)
@@ -267,7 +266,6 @@ void SlAnimManager::Shutdown()
 		SlAnimAllocator::ms_tCpuAllocator.m_pFree(ms_State.m_pRing);
 		ms_State.m_pRing = 0;
 	}
-	// The empty function called here is left out; its name is unknown.
 	const int evaluators = ms_nMaxThreads + 1;
 	for (int i = 0; i < evaluators; ++i)
 	{
@@ -426,7 +424,7 @@ void SlAnimManager::Evaluate2(SlSkeletonPose* pose, unsigned int count, SlAnimBl
 		EvaluateImmediate(pose, count, leaf, count2, branch, completion);
 		return;
 	}
-	Job* const job = static_cast<Job*>(AllocJobs(1, 0x10));
+	Job* const job = static_cast<Job*>(AllocJobs(1, 16));
 	if (job == 0)
 	{
 		ms_State.m_slotsFree.Increment();
@@ -525,8 +523,9 @@ void SlAnimManager::Init(SlAnimManagerInitParams* params)
 		ms_State.m_threaded = false;
 		return;
 	}
-	// each slot constructed in place (the original tests every slot's address: 0x0057B9B0)
-	SlAnimManager::State::Slot* const ring = static_cast<SlAnimManager::State::Slot*>(SlAnimAllocator::ms_tCpuAllocator.m_pAllocLow(size * 8, 0x10));
+	// each slot constructed in place
+	SlAnimManager::State::Slot* const ring = static_cast<SlAnimManager::State::Slot*>(SlAnimAllocator::ms_tCpuAllocator.m_pAllocLow(size *
+		sizeof(SlAnimManager::State::Slot), 16));
 	if (ring != 0)
 	{
 		for (unsigned long i = 0; i < size; ++i)
@@ -537,7 +536,7 @@ void SlAnimManager::Init(SlAnimManagerInitParams* params)
 	ms_State.m_pRing = ring;
 	for (int i = 0; i < ms_nMaxThreads; ++i)
 	{
-		char name[0x20];
+		char name[32];
 		sprintf_s(name, sizeof(name), "SlAnimManager#%d", i);
 		SlThread_Platform* const thread = &SlAnimManager::ms_tThread[i];
 		SlThreadCreationParams creation = { &SlAnimManager::AnimThread, thread, 0, name,

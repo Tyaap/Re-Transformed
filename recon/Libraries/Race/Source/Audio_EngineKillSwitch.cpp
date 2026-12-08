@@ -1,13 +1,13 @@
 #include "EngineKillSwitch.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerAudio.h"
 #include "ServiceList.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
-float g_EngineKillSwitch_Step = 0.075f;                                       // 0x00B971CC
+float g_EngineKillSwitch_Step = 0.075f;  // 0x00B971CC
 
-// Reset: switched on, no racer, full volume, not killed.
+// switched on, no racer, full volume, not killed.
 void EngineKillSwitch::Reset()
 {
 	m_volume = 1.0f;

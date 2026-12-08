@@ -1,11 +1,8 @@
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_fireTimer, m_wantsLaunch, kWPN_AIR_MACHINEGUN,
-// and the parameter names.
 #include "WeaponLauncher_MachineGun.h"
 #include "WeaponObject_MachineGunParams.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject_MachineGun.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // Hands out the "fire now" flag once and clears it.
 int WeaponLauncher_MachineGun::OnDerivedWantsLaunch()
@@ -15,9 +12,8 @@ int WeaponLauncher_MachineGun::OnDerivedWantsLaunch()
 	return wantsLaunch;
 }
 
-// While WeaponLauncherBase::m_fireHeld is
-// zero the timer is held at the fire interval; otherwise the timer runs down and each time it
-// expires one launch is requested. The base class's Update is not called.
+// While WeaponLauncherBase::m_fireHeld is zero the timer is held at the fire interval; otherwise the timer runs down
+// and each time it expires one launch is requested. The base class's Update is not called.
 void WeaponLauncher_MachineGun::Update(float dt)
 {
 	if (m_fireHeld != 0)

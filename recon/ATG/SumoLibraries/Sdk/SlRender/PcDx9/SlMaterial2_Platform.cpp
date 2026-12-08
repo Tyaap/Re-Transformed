@@ -10,8 +10,8 @@
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "SlRender/Common/SlShader.h"
+#include "SlMaterialRegistration_Platform.h"
 #include <d3d9.h>
-#include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 
 // The material's samplers go to their stages; the stages it no longer uses lose their sRGB-bound bit.
 // With a valid technique and pass: the render states are pushed, each buffer the pass's programs read

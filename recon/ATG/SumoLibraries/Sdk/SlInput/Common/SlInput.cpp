@@ -1,13 +1,9 @@
-#include "SlInput/Common/SlInput.h"
+#include "SlInput.h"
 #include "SlInputDevice.h"
-#include "SlInput/Common/SlInputEventHandler.h"
+#include "SlInputEventHandler.h"
 #include "SlCore/Common/SlStringT.h"
-#include "SlInput/Common/SlInputEvent.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include <windows.h>
-#include <string.h>
-#include <new>
-#include <vector>
+#include "SlInputEvent.h"
+#include "SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlInput/PcDx9/SlInput_Platform.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -15,7 +11,11 @@
 #include "SlGamepadVirtual_Platform.h"
 #include "SlTiltSensorClasses.h"
 #include "SlInputCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputShaders.h"
+#include "SlInputShaders.h"
+#include <windows.h>
+#include <string.h>
+#include <new>
+#include <vector>
 
 #undef GetClassName   // SlInputDevice::GetClassName, not the user32 macro
 
@@ -25,21 +25,18 @@ namespace
 }
 
 // the device lists (SlInput::Init makes them, SlInput::Shutdown deletes them)
-SlInputDeviceVector* g_pInputDevices;                     // 0x00BC5E64
-SlInputDeviceVector* g_pKeyboardDevices;                  // 0x00BC5E68
-SlInputDeviceVector* SlInput::m_Device;                  // 0x00BC5E6C  SlInput::m_Device
-SlInputDeviceVector* g_pMouseDevices;                     // 0x00BC5E70
-SlInputEventHandler* SlInput::ms_pEventHandler;      // 0x00BC5E88
-unsigned int SlInput::ms_uCurrentFocusChannel;                              // 0x00BC5E80  SlInput::ms_uCurrentFocusChannel
+SlInputDeviceVector* g_pInputDevices;  // 0x00BC5E64
+SlInputDeviceVector* g_pKeyboardDevices;  // 0x00BC5E68
+SlInputDeviceVector* SlInput::m_Device;  // 0x00BC5E6C  SlInput::m_Device
+SlInputDeviceVector* g_pMouseDevices;  // 0x00BC5E70
+SlInputEventHandler* SlInput::ms_pEventHandler;  // 0x00BC5E88
+unsigned int SlInput::ms_uCurrentFocusChannel;  // 0x00BC5E80  SlInput::ms_uCurrentFocusChannel
 
-unsigned int SlInput::ms_uNumberOfFocusChannels;                                 // 0x00BC5E7C
+unsigned int SlInput::ms_uNumberOfFocusChannels;  // 0x00BC5E7C
 
-// Once a frame (SeInputManager::OnPreUpdate): the platform first, then every device, then the
-// callback handler if one is set.
+unsigned int SlInput::ms_uMasterPowerMask;  // 0x00BC5E74  SlInput::ms_uMasterPowerMask
 
-unsigned int SlInput::ms_uMasterPowerMask;                                  // 0x00BC5E74  SlInput::ms_uMasterPowerMask
-
-SlInputCallback* SlInput::ms_pCallbackHandler;   // 0x00BC5E8C  SlInput::ms_pCallbackHandler
+SlInputCallback* SlInput::ms_pCallbackHandler;  // 0x00BC5E8C  SlInput::ms_pCallbackHandler
 
 // The user default material (two blobs) registered and unregistered on the render thread.
 void SlUserDefaultMaterial_RegisterTask(SlRenderContext& context, void*)
@@ -77,6 +74,8 @@ void SlInput::SendEvent(const SlInputDevice& device, SlInputEvent::SlEventType e
 	}
 }
 
+// Once a frame (SeInputManager::OnPreUpdate): the platform first, then every device, then the
+// callback handler if one is set.
 void SlInput::Update()
 {
 	SlInput_Platform::Update();
@@ -144,14 +143,14 @@ void SlInput::Shutdown()
 	for (SlInputDeviceVector::iterator it = SlInput::m_Device->begin(); it != SlInput::m_Device->end(); ++it)
 	{
 		(*it)->Close();
-		delete* it;
+		delete *it;
 	}
 	SlInput_Platform::Shutdown();
 	delete m_Device;
 	delete g_pMouseDevices;
 	delete g_pKeyboardDevices;
 	delete g_pInputDevices;
-	// the lists cleared after (the four stores follow the last free, 0x0060F78A)
+	// the list pointers are cleared once they are freed
 	m_Device = 0;
 	g_pMouseDevices = 0;
 	g_pKeyboardDevices = 0;

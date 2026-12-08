@@ -3,12 +3,12 @@
 #include "SlRender/Common/SlVertexStream.h"
 #include "Libraries/Water/Common/WaterTrailTypes.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <d3d9.h>
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Water/Common/WaterTrail.h"
-#include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
+#include "Water13Renderable_Platform.h"
+#include <d3d9.h>
 
-WaterTrail_Platform::WaterTrail_Platform(::WaterTrail& trail)
+WaterTrail_Platform::WaterTrail_Platform(WaterTrail& trail)
 	: m_pOwner(&trail), m_vertexCount(0), m_firstVertex(0), m_firstIndex(0)
 {
 }
@@ -40,5 +40,5 @@ void WaterTrail_Platform::Render(SlRenderContext& context)
 	{
 		device->SetIndices(g_WaterScene_RenderIndices->m_platform.m_pIndexBuffer);
 	}
-	device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, m_vertexCount, m_firstIndex, (m_vertexCount * 4 - 0xC) / 3);
+	device->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, m_vertexCount, m_firstIndex, (m_vertexCount * 4 - 12) / 3);
 }

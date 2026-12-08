@@ -3,10 +3,9 @@
 #include "SlSceneFogTask.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"  // FindResourceByHash
-#include <new>
 #include "SlSceneTask.h"
 #include "SlSceneManager.h"
 #include "SlModel/Common/SlCamera.h"
@@ -18,9 +17,10 @@
 #include "SlCore/Common/SlStringT.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSamplerState.h"
-#include <math.h>
 #include "SlModel/Common/SlModelLibrary.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <new>
+#include <math.h>
 
 namespace
 {
@@ -40,7 +40,7 @@ int SlSceneFogTask::Id() const  // 0x0064B790
 
 int SlSceneFogTask::Is(unsigned int id)
 {
-	return id == static_cast<unsigned int>(SlSceneFogTask::Id()) || id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneFogTask::Id()) || id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 // the first two inputs and the material dropped when the last reference goes
@@ -57,7 +57,8 @@ void SlSceneFogTask::Init(SlRenderContext&, const TexturePtr& colour, const Text
 	m_depth = depth;
 	m_colour = extra;
 	{
-		const SlResPtr<SlMaterial2> material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("fog.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const SlResPtr<SlMaterial2> material = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<13>::Calc("fog.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		m_material = material;
 	}
 	m_renderTarget.m_colour[0].m_texture = target;
@@ -126,9 +127,9 @@ void SlSceneFogTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	SlRenderer::PushViewport(context, m_viewport);
 	SlRenderStateManager::PushState(context, m_renderState, 1);
 	SlSamplerState sampler;
-	sampler.SetMinFilter(1);
-	sampler.SetMagFilter(1);
-	sampler.SetMipFilter(1);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
 	m_material.Get()->SetTexture(context, 0, &m_depth);
 	m_material.Get()->SetSamplerState(context, 0, sampler);
 	m_material.Get()->SetTexture(context, 1, &m_gBuffer);
@@ -136,7 +137,6 @@ void SlSceneFogTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	m_material.Get()->SetTexture(context, 2, &m_colour);
 	m_material.Get()->SetSamplerState(context, 2, sampler);
 	SlCamera* const camera = m_sceneCamera->m_pCamera.Get();
-	// (the half angles in double)
 	const float fovY = camera->GetFovY();
 	const float fovX = camera->m_fovY;
 	const float tanY = tan(fovY * 0.5f);
@@ -157,10 +157,7 @@ void SlSceneFogTask::Process(SlRenderContext& context, SlSceneManager* manager)
 		SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_viewProjection)).Store(inverse);
 		SlMatrix4_StoreTransposed(constants + 4, inverse.AsMatrix4());
 	}
-	if (m_material.Get()->m_pConstantBuffers[0] != 0)
-	{
-		m_material.Get()->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	m_material.Get()->UnlockConstants(0);
 	const unsigned int pass = SlRenderer_IsDeferredShading() == 0 ? heightFog + 2 : heightFog;
 	m_material.Get()->Set(context, pass, 0);
 	{
@@ -174,7 +171,6 @@ void SlSceneFogTask::Process(SlRenderContext& context, SlSceneManager* manager)
 		unsigned short* indices = 0;
 		SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 		platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
-		// (every value is written on its own)
 		vertices[0] = -1.0f - 1.0f / static_cast<float>(m_viewport.m_width);
 		vertices[1] = 1.0f / static_cast<float>(m_viewport.m_height) + 1.0f;
 		vertices[2] = 0.0f;

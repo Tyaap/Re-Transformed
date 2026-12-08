@@ -1,32 +1,31 @@
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterial.h"
-
+#include "SeMaterial.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRenderCommand.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SlRender/Common/SlRenderCommand.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlRender/Common/SlRenderState.h"
-#include "SeRender/Common/SeTexture.h"
+#include "SeTexture.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeMaterialShaders.h"
+#include "SeMaterialShaders.h"
 #include "SlRender/Common/SlRenderAllocator.h"
 
 class SeMenu;
 
-SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;        // 0x00BC40BC  "SeDebugMaterial"
+SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"
 SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugPosColMaterial;  // 0x00BC40C4  "SeDebug_PosColMaterial"
 
 // the time command's payload: one SSE vector (16-byte aligned, so the command block is 0x30)
@@ -35,7 +34,7 @@ struct __declspec(align(16)) SeMaterialManagerTimePayload
 	SlSimdMath::SlVector4 m_time;
 };
 
-void SlMaterial2_ReleaseRef(SlRenderContext&, void* data);   // 0x0053EAC0
+void SlMaterial2_ReleaseRef(SlRenderContext&, void* data);  // 0x0053EAC0
 
 SeMaterialManager* SeMaterialManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A38C
 
@@ -76,10 +75,9 @@ void SeMaterialManager::OnClose()
 {
 }
 
-// 0x005768C0 folded on PC with RaceApp_FrontEndManager::OnOpen
 int SeMaterialManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 
@@ -126,7 +124,6 @@ void SeDefinitionMaterialNode::SetMetaFileSerialise(unsigned int serialise)  // 
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// 0x0079C370 folded into SeBaseClass::OnSeCallback on PC (vtable slot 2; the class's own override)
 void SeDefinitionMaterialNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
@@ -146,7 +143,6 @@ int SeDefinitionMaterialNode::OnScheduledForDeletion()
 }
 
 // A render state for the material's first pass, set on the render thread (the task holds a copy).
-
 void SeDefinitionMaterialNode::SetBasicState(const SlRenderState& state)
 {
 	SlRenderer::AddRenderTask(this, &SeDefinitionMaterialNode::RenderThreadSetBasicState, &state, sizeof(state));
@@ -177,7 +173,7 @@ SeDefinitionMaterialNode::~SeDefinitionMaterialNode()
 {
 }
 
-// 0x0049E080: the material the definition hands out, set on the render thread by its makers
+// the material the definition hands out, set on the render thread by its makers
 // (the material manager, decal definitions, the SumoTool renderer)
 void SeDefinitionMaterialNode::SetMaterial(SlResPtr<SlMaterial2> material)
 {
@@ -202,9 +198,9 @@ void SeDefinitionMaterialNode::CreateRuntimeMaterial_RT_Task(SlRenderContext& co
 	const SlResPtr<SlTexture> texture = (*static_cast<SeDefinitionTextureNode* const*>(data))->GetTexture();
 
 	SlSamplerState sampler;
-	sampler.SetMagFilter(2);
-	sampler.SetMinFilter(2);
-	sampler.SetMipFilter(2);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
 	sampler.SetMaxAnisotropy(0);
 
 	SlRenderState state;

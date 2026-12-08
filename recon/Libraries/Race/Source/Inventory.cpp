@@ -1,22 +1,21 @@
 #include "Inventory.h"
 #include "Libraries/Race/Source/RacingGame/Message.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "ServiceList.h"
 #include "WeaponIconService.h"
-
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
 #include "WeaponManager.h"
 #include "World.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "SlPhysics/Common/Shared/SlRcListener.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "ServiceHash.h"
+#include "VehicleAudioTweaks.h"
 
 // the weapon one context turns into in another: [weapon * 4 + context], -1 for none
-int g_Inventory_ContextWeaponMap[201] = {
+int g_Inventory_ContextWeaponMap[160] = {
 	0, 0, 4, 0, -1, -1, -1, 0,
 	2, 2, 6, 0, 3, 3, 3, 0,
 	0, 0, 4, 0, -1, -1, -1, 0,
@@ -36,17 +35,11 @@ int g_Inventory_ContextWeaponMap[201] = {
 	32, 32, 32, 0, -1, 33, -1, 0,
 	-1, -1, -1, 0, -1, -1, -1, 0,
 	36, 36, 36, 0, 37, 37, 37, 0,
-	38, 38, 38, 0, 39, 39, 39, 0,
-	4, -1, 4, 7, 4, -1, 4, -1,
-	-1, 0, -1, 0, 0, -1, 0, -1,
-	15, 12, 12, -1, -1, 14, 3, 2,
-	5, 5, 10, -1, -1, -1, 6, 6,
-	8, 1, -1, -1, 4, 9, 11, 13,
-	11235400
-};          // 0x00A03198
+	38, 38, 38, 0, 39, 39, 39, 0
+};  // 0x00A03198
 
 // the weapon racers in co-op pass between them (empty to start)
-InventorySlot Inventory::m_sSharedSlot;           // 0x00B692D4
+InventorySlot Inventory::m_sSharedSlot;  // 0x00B692D4
 
 namespace
 {
@@ -94,7 +87,7 @@ void Inventory::SetNumShots(int slotIndex, WeaponType type, int amount)
 	// the slot count table is indexed by the slot number, not by the context.
 	if (slotIndex < m_totalSlots[slotIndex])
 	{
-		if (static_cast<int>(type) == ::kWPN_PURSUIT)
+		if (static_cast<int>(type) == kWPN_PURSUIT)
 		{
 			const unsigned int limit = WeaponManager::GetDefaultShotsForWeapon(type, m_pOwner);
 			m_slots[m_context][slotIndex].m_shots += amount;
@@ -110,14 +103,10 @@ void Inventory::SetNumShots(int slotIndex, WeaponType type, int amount)
 	}
 }
 
-// The racer holds the weapon when the current context has it as its weapon type (the contexts are 0x50 bytes each).
+// The racer holds the weapon when the current context's first slot has it.
 bool Inventory::IsHoldingWeapon(int weapon)
 {
-	if (m_slots[m_context][0].m_weapon == weapon)
-	{
-		return true;
-	}
-	return false;
+	return m_slots[m_context][0].m_weapon == weapon;
 }
 
 void Inventory::SetServiceObject(void* object)
@@ -125,7 +114,7 @@ void Inventory::SetServiceObject(void* object)
 	m_pOwner = static_cast<Racer*>(object);
 }
 
-void Inventory::OnTransform(::inventory_context from, ::inventory_context to)
+void Inventory::OnTransform(inventory_context from, inventory_context to)
 {
 	const int fromContext = static_cast<int>(from);
 	const int toContext = static_cast<int>(to);
@@ -140,7 +129,7 @@ void Inventory::OnTransform(::inventory_context from, ::inventory_context to)
 	{
 		InventorySlot& source = m_slots[fromContext][index];
 		const int weapon = source.m_weapon;
-		if (weapon == kWeaponNone || weapon >= ::kWPN_MAX_TYPES)
+		if (weapon == kWeaponNone || weapon >= kWPN_MAX_TYPES)
 		{
 			continue;
 		}
@@ -182,7 +171,7 @@ void Inventory::OnTransform(::inventory_context from, ::inventory_context to)
 	}
 }
 
-void Inventory::SetTotalSlots(::inventory_context context, int count)
+void Inventory::SetTotalSlots(inventory_context context, int count)
 {
 	const int index = static_cast<int>(context);
 	if (count < kSlotsPerContext)
@@ -266,7 +255,7 @@ int Inventory::GetWeaponAutoStockedInSlot(int index)
 WeaponLauncherBase* Inventory::GetCurrentWeaponLauncher()
 {
 	const int context = m_context;
-	if (context < kContextCount - 1 + 1 && context < 4 && m_selectedSlot[context] < kSlotsPerContext)
+	if (context < kContextCount && m_selectedSlot[context] < kSlotsPerContext)
 	{
 		return static_cast<WeaponLauncherBase*>(m_slots[context][m_selectedSlot[context]].m_pLauncher);
 	}
@@ -288,10 +277,10 @@ int Inventory::IsWeaponReplaceableBySuperPickup() const
 
 	switch (weapon)
 	{
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_ALLSTAR:
-	case ::kWPN_MINE_ALLSTAR:
-	case ::kWPN_BLAST_ALLSTAR:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_ALLSTAR:
+	case kWPN_MINE_ALLSTAR:
+	case kWPN_BLAST_ALLSTAR:
 		return 0;
 	default:
 		return 1;
@@ -303,10 +292,8 @@ Inventory::Inventory()
 	Reset();
 }
 
-// The inventory's debug switches (group "Inventory" under "RacerParams" of the connection
-// listener): infinite ammo for cars and boats. The destructor takes the group
-// out again. (The listener is a stub on the PC.)
-
+// The inventory's debug switches (group "Inventory" under "RacerParams" of the connection listener): infinite ammo for
+// cars and boats. The destructor takes the group out again.
 void Inventory::ExposeVariables() const
 {
 	SlRcListener* const listener = SlPhysicsManager::ms_pConnectionListener;
@@ -335,13 +322,13 @@ int Inventory::GetFreeSlot(unsigned int& slotIndex, WeaponType type)
 			return 1;
 		}
 
-		if (static_cast<int>(type) == ::kWPN_PURSUIT && index < m_totalSlots[m_context])
+		if (static_cast<int>(type) == kWPN_PURSUIT && index < m_totalSlots[m_context])
 		{
 			const InventorySlot& slot = m_slots[m_context][index];
 			const int weapon = slot.m_weapon;
 			const int shots = static_cast<int>(slot.m_shots);
 			const int limit = WeaponManager::GetDefaultShotsForWeapon(static_cast<WeaponType>(weapon), m_pOwner);
-			if (weapon == ::kWPN_PURSUIT && shots < limit)
+			if (weapon == kWPN_PURSUIT && shots < limit)
 			{
 				slotIndex = index;
 				return 1;
@@ -353,12 +340,13 @@ int Inventory::GetFreeSlot(unsigned int& slotIndex, WeaponType type)
 
 int Inventory::AllowPickup()
 {
-	return m_slots[m_context][m_selectedSlot[m_context]].m_weapon == ::kWPN_PURSUIT || GetCurrentWeaponLauncher() == 0;
+	return m_slots[m_context][m_selectedSlot[m_context]].m_weapon == kWPN_PURSUIT || GetCurrentWeaponLauncher() == 0;
 }
+
 void Inventory::SendWeaponToHUD(int weapon, int shots, unsigned int flag)
 {
 	const Racer* const racer = m_pOwner;
-	if ((racer->m_statusController.m_activeStatusMask & ::status_AutoPilot) != 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_AutoPilot) != 0)
 	{
 		return;
 	}
@@ -393,8 +381,9 @@ Inventory::~Inventory()
 bool Inventory::HasEmptySlot(WeaponType type)
 {
 	unsigned int slot = static_cast<unsigned int>(type);
-	return GetFreeSlot(slot, type) ? true : false;
+	return GetFreeSlot(slot, type) != 0;
 }
+
 void Inventory::UpdateHUD(unsigned int flag) const
 {
 	Racer* const racer = m_pOwner;
@@ -413,10 +402,9 @@ void Inventory::InitialiseService()
 	m_initialised = true;
 }
 
-// AddWeapon: a weapon into a free slot of the current context (none while the inventory is off): its launcher made when the slot
+// a weapon into a free slot of the current context (none while the inventory is off): its launcher made when the slot
 // has none, the shots (the weapon's default when 0) set on the slot and the launcher, the auto stocked flag kept, the weapon icon
 // service told and the HUD updated. A context holding a single weapon selects it. Returns whether a slot was free.
-
 int Inventory::AddWeapon(int weapon, unsigned int shots, Racer* previousOwner, unsigned int autoStocked, unsigned int hudFlags)
 {
 	if (weapon < 0 || m_hudEnabled == 0)
@@ -493,14 +481,14 @@ void Inventory::OnMsg(Message* message)
 		if (RaceHandler::GetIsFinished(racer->m_index) == 0)
 		{
 			RaceHandler::m_pWorld->m_pWeaponManager->PlayWeaponAllocationAnnouncerShout(
-				static_cast<WeaponType>(message->m_payload[0]), message->m_payload[2], 0x15E);
+				static_cast<WeaponType>(message->m_payload[0]), message->m_payload[2], 350);
 		}
 	}
 }
 
-void Inventory::SetActiveContext(::inventory_context context)
+void Inventory::SetActiveContext(inventory_context context)
 {
-	OnTransform(static_cast<::inventory_context>(m_context), context);
+	OnTransform(static_cast<inventory_context>(m_context), context);
 	Racer* const racer = m_pOwner;
 	m_context = static_cast<int>(context);
 
@@ -582,7 +570,7 @@ void Inventory::WeaponUsed(int count)
 			m_slots[context][selected].m_weapon != kWeaponNone && m_slots[context][selected].m_shots > 0)
 		{
 			m_slots[m_context][selected].m_shots -= 1;
-			// shots still left after the use (0x006CC37B: cmp [slot + 0x18], 0; jbe past the call)
+			// shots still left after the use
 			if (m_slots[m_context][selected].m_shots > 0)
 			{
 				UpdateHUD(0);
@@ -627,7 +615,7 @@ void Inventory::ShareWeapon()
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
 		Racer* racer = RaceHandler::GetCar(i);
-		if ((racer->m_statusController.m_activeStatusMask & ::status_AutoPilot) == 0)
+		if ((racer->m_statusController.m_activeStatusMask & status_AutoPilot) == 0)
 		{
 			racer = RaceHandler::GetCar(i);
 			const int view = static_cast<int>(racer->m_view);

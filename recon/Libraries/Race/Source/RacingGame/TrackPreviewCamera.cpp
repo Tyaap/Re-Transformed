@@ -4,21 +4,19 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "TrackPreviewCamera.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-
 #include "Track.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlPadChannelState.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlPhysics/Common/Camera/SlCameraInfoClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "RaceHandler.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // the tracker made, an identity orientation, an identity grid matrix and the side
 // and direction set to y and z
-
 TrackPreviewCamera::TrackPreviewCamera() : ::SlCameraBase("TrackPreviewCamera")
 {
 	SlSimdMath::SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(&m_unknown80);
@@ -35,13 +33,13 @@ TrackPreviewCamera::~TrackPreviewCamera()
 {
 }
 
-// TrackPreviewCamera::OnUpdate: the first time the navigation data is there, the camera starts at the first grid position on a random
-// safe racing line. A pad's buttons 0x20, 0x40 and 0x80 pick another random line of kinds 0x10, 8 and 0x20 (excluding 0x28, 0x30 and
-// 0x18). Each frame it flies toward the line's centre 10 units ahead (pushed twice the track side up) at the move speed (60 a
-// second), looking 30 units ahead, with the side and direction eased 10% a frame.
+// the first time the navigation data is there, the camera starts at the first grid position on a random safe racing
+// line. A pad's X, Y or B button picks another random safe line for the car, the plane or the boat, each excluding
+// the other two kinds. Each frame it flies toward the line's centre 10 units ahead (pushed twice the track side up)
+// at the move speed (60 a second), looking 30 units ahead, with the side and direction eased 10% a frame.
 void TrackPreviewCamera::OnUpdate(float dt)
 {
-	static float fMoveSpeed = 60.0f;                                        // 0x00BA7E98
+	static float fMoveSpeed = 60.0f;  // 0x00BA7E98
 	using namespace SlSimdMath;
 	if (m_started == 0)
 	{

@@ -1,14 +1,14 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticleStyle.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleStyleTypes.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlParticleStyleTypes.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlParticle.h"
 #include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "SlParticle/Common/SlParticle.h"
 
 SlParticleStyleParams::SlParticleStyleParams()
 {
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, 0.0f, 1.0f, 1.0f)).Store(m_uvTilesRect);
+	SlSimdMath::SlVec(0.0f, 0.0f, 1.0f, 1.0f).Store(m_uvTilesRect);
 	m_uvMode = SlParticleUVMode_Static;
 	m_tileAnimStart = 0.0f;
 	m_tileAnimDuration = 1.0f;
@@ -40,9 +40,9 @@ SlParticleStyle::SlParticleStyle()
 {
 	m_cameraOffset = g_SlVector4_Zero;
 	m_type = 0;
-	m_count = 0x100;
+	m_count = 256;
 	m_affectorMask = 0xFFFFFFFF;
-	m_unknownFC = kFill;
+	m_padFC = kFill;
 }
 
 SlParticleStyle::~SlParticleStyle()

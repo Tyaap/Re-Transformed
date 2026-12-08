@@ -1,20 +1,19 @@
-#include "SlParticle/Common/SlParticleEmitter.h"
+#include "SlParticleEmitter.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <stdlib.h>
-
 #include "SlUtils/Common/SlRamp.h"
-#include <math.h>
-#include <float.h>
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "SlParticle/Common/SlParticleSystem.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlParticleSystem.h"
 #include "SlInstanceParticleSystem.inl"
 #include "SlParticleContainer.h"
 #include "SlParticleAllocator.h"
 #include "SlCore/Common/SlDebug.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleAffector.h"
+#include "SlParticleAffector.h"
+#include <stdlib.h>
+#include <math.h>
+#include <float.h>
+#include <new>
 
-float g_SlParticle_RateScale = 1.0f;                                  // 0x00B15468
+float g_SlParticle_RateScale = 1.0f;  // 0x00B15468
 
 void SlInstanceParticleEmitter::SetPreviousWorld(const SlSimdMath::SlMatrix4& world)
 {
@@ -47,7 +46,7 @@ SlInstanceParticleEmitter::SlInstanceParticleEmitter()
 	SlSimdMath::SlVec(1.0f, 1.0f, 1.0f, 1.0f).Store(m_velocityMul);
 	m_fOffsetU = 0.0f;
 	m_fOffsetV = 0.0f;
-	m_unknownCC = 0xADADADAD;
+	m_padCC = 0xADADADAD;
 	m_unknownD0 = 0;
 	m_unknownD4 = 0;
 	m_fSpawnRateModifier = 1.0f;
@@ -62,8 +61,8 @@ SlInstanceParticleEmitter::SlInstanceParticleEmitter()
 	m_fNoiseOffset = 0.0f;
 	SlSimdMath::SlMat::Identity().Store(m_world);
 	SlSimdMath::SlMat::Identity().Store(m_previousWorld);
-	m_unknown118 = 0xADADADAD;
-	m_unknown11C = 0xADADADAD;
+	m_pad118 = 0xADADADAD;
+	m_pad11C = 0xADADADAD;
 }
 
 void SlInstanceParticleEmitter::AddToSystem(SlInstanceParticleSystem* system)
@@ -75,10 +74,9 @@ void SlInstanceParticleEmitter::AddToSystem(SlInstanceParticleSystem* system)
 	}
 }
 
-// ResetTimingVariables: the emitter takes its definition's WaitForTrigger timing flag and a
+// the emitter takes its definition's WaitForTrigger timing flag and a
 // random start delay between the initial delay and that plus its random part (m_burstTimer,
 // m_startDelay); m_carried and m_bursts restart.
-
 void SlInstanceParticleEmitter::ResetTimingVariables()
 {
 	const SlParticleEmitterTimingParams& timing = m_pDefinition->m_timingParams;
@@ -90,10 +88,8 @@ void SlInstanceParticleEmitter::ResetTimingVariables()
 	m_burstTimer = delay;
 	m_carried = 0.0f;
 }
-// Triggering an emitter sets its flag 1, restarts its timing and clears flag 2.
-//
-// Members are typed.
 
+// Triggering an emitter turns it on (m_bOn), restarts its timing and clears m_bWaitForTrigger.
 void SlInstanceParticleEmitter::Trigger()
 {
 	m_bOn = 1;
@@ -122,18 +118,17 @@ void SlInstanceParticleEmitter::SendSpawnEvent(float dt)
 
 // the value at a position: through the lookup table (by the position in 256 steps) when there is
 // one and it is current, else by searching the elements; outside the elements, the first or
-// last position (as the PC code has it)
+// last position
 void SlRampf32::GetValue(float position, float* value) const
 {
 	if (m_pLookup != 0)
 	{
 		if (m_lookupDirty != 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlUtils/Common/SlRamp.h", 0x10E);
+			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlUtils/Common/SlRamp.h", 270);
 			SlDebugPrintf(SlDebugLevel_Error, "SlRamp::GetValue(). Ramp Lookup Table needs Rebuilding! Rebuild Table after setting ElementPositions.");
 			return;
 		}
-		// the clamps evaluate their expression at each use (no rounded local), as SlRampVector4 has it
 		const unsigned int index = m_pLookup[static_cast<unsigned char>(
 			0.0 > position * 255.0f ? 0.0 : (position * 255.0f > 255.0 ? 255.0 : position * 255.0f))];
 		const float* const segment = m_pPositions + index;
@@ -179,7 +174,7 @@ void SlInstanceParticleEmitter::Init(SlDefinitionParticleEmitter* definition, Sl
 	}
 }
 
-// the particles to spawn this frame (see above)
+// the particles to spawn this frame
 void SlInstanceParticleEmitter::Update(float dt)
 {
 	m_spawnCount = 0;
@@ -211,7 +206,8 @@ void SlInstanceParticleEmitter::Update(float dt)
 			if (repeats < 0 || m_bursts < repeats)
 			{
 				m_burstGap = static_cast<float>(rand() % 10000) / 10000.0f * definition->m_timingParams.m_fSpawnDelayRandom + definition->m_timingParams.m_fSpawnDelay;
-				const float length = static_cast<float>(rand() % 10000) / 10000.0f * definition->m_timingParams.m_fSpawnDurationRandom + definition->m_timingParams.m_fSpawnDuration;
+				const float length = static_cast<float>(rand() % 10000) / 10000.0f * definition->m_timingParams.m_fSpawnDurationRandom +
+					definition->m_timingParams.m_fSpawnDuration;
 				++m_bursts;
 				m_burstLength = length;
 				m_burstTimer = length + m_burstGap;
@@ -289,7 +285,7 @@ void SlInstanceParticleEmitter::Update(float dt)
 
 SlInstanceParticleEmitter* SlDefinitionParticleEmitter::CreateInstance(SlInstanceParticleSystem* system)
 {
-	void* const memory = g_SlParticleAllocator.m_pAllocLow(0x120, 0x10);
+	void* const memory = g_SlParticleAllocator.m_pAllocLow(sizeof(SlInstanceParticleEmitter), 16);
 	SlInstanceParticleEmitter* emitter = 0;
 	if (memory != 0 && (emitter = new (memory) SlInstanceParticleEmitter()) != 0)
 	{

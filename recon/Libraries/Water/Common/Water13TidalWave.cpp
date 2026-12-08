@@ -1,6 +1,6 @@
 // The tidal wave.
 #include "ClassWaterCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
@@ -9,9 +9,9 @@
 #include "Water13SplashTypes.h"
 #include "WaterManager.h"
 #include "SlSceneManager/Common/SlSceneManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdTrig.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimdTrig.h"
 #include "Water13CircularSplash.h"
 #include "Water13Quad.h"
 #include "Water13SurfaceWaves.h"
@@ -19,13 +19,12 @@
 #include "WaterSceneTaskGuard.h"
 #include "WaterSceneThread.h"
 #include "WaterWaveTypes.h"
+#include "Water13SplashDefinition.h"
+#include "SePostFx/Common/SlLensFlareState.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 #include <new>
-
-#include "Water13SplashDefinition.h"
-#include "ATG/SumoEngine/Sdk/SePostFx/Common/SlLensFlareState.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "SlMaths/Common/SlMathsConstants.h"
 
 // A tidal wave: the plane through the simulation coordinate along Direction moves at Speed;
 // its height follows the attack / sustain / decay envelope. Each of the four vectors below holds
@@ -102,10 +101,10 @@ bool Water13TidalWave::Splash::PreIntergrate(const SlSimdMath::SlVector4& step, 
 	SlSimdMath::Xor(SlSimdMath::And(SlSimdMath::Xor(envelope, g_SlVector4_Zero), inside), g_SlVector4_Zero).Store(m_height);
 	SlSimdMath::SplatX(SlSimdMath::Dot4(m_height, g_SlVector4_One)).Store(m_height);
 	(SlSimdMath::SlVec(m_slopeScale) * m_height).Store(m_height);
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(0x40));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(64));
 	TidalWaveUpdateTask* const task = new (header + 1) TidalWaveUpdateTask(this);
-	header->m_dataOffset = 0x10;
-	header->m_size = 0x40;
+	header->m_dataOffset = 16;
+	header->m_size = 64;
 	task->m_data.m_position = m_plane;
 	task->m_data.m_height = m_height;
 	return true;
@@ -134,13 +133,13 @@ float Water13TidalWave::Splash::GetHeight(const SlSimdMath::SlVector4& position)
 // only within its width.
 namespace
 {
-	const __declspec(align(16)) unsigned int kTidalFrontLanes[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0, 0 };              // 0x00AABA30
-	const __declspec(align(16)) unsigned int kTidalLiftLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };               // 0x00AABA60
+	const __declspec(align(16)) unsigned int kTidalFrontLanes[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0, 0 };  // 0x00AABA30
+	const __declspec(align(16)) unsigned int kTidalLiftLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };  // 0x00AABA60
 
-	const __declspec(align(16)) unsigned int kTidalSineLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };               // 0x00AA3330
+	const __declspec(align(16)) unsigned int kTidalSineLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };  // 0x00AA3330
 	// the cosine and sine series (1, x^2, x^4, x^6 and x, x^3, x^5, x^7; the sine's first is 1)
-	const __declspec(align(16)) float kTidalCosine[4] = { 1.0f, -0.495348f, 0.0387826f, -0.00092458795f };      // 0x00AA2780
-	const __declspec(align(16)) float kTidalSine[4] = { 1.0f, -0.16652186f, 0.008199913f, -0.00016147594f };     // 0x00AA2770
+	const __declspec(align(16)) float kTidalCosine[4] = { 1.0f, -0.495348f, 0.0387826f, -0.00092458795f };  // 0x00AA2780
+	const __declspec(align(16)) float kTidalSine[4] = { 1.0f, -0.16652186f, 0.008199913f, -0.00016147594f };  // 0x00AA2770
 }
 
 // One position: the push along the plane's normal and the lift (w cleared) added to the displacement, and the
@@ -219,7 +218,7 @@ void Water13TidalWave::Splash::Apply(const Water13Renderable_Platform::Simulatio
 	}
 }
 
-// 0x0046BB30 folded into Water13SurfaceWaves::Splash::GetRenderData on PC (identical code)
+// 0x0046BB30
 const void* Water13TidalWave::Splash::GetRenderData() const
 {
 	return &m_renderData;

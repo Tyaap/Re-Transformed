@@ -1,11 +1,10 @@
 // CRI MPV: the coefficient blocks of a macroblock decoded and handed to the IDCT (the slice
 // decoders' block layer); the VLC table pointers.
 #include "CriMpvDecoder.h"
-#include <math.h>
 #include <string.h>
 #include "CriApi.h"
 
-MpvVlcPointers g_mpvvlc_Pointers;                                     // 0x00EECDAC
+MpvVlcPointers g_mpvvlc_Pointers;  // 0x00EECDAC
 
 // the six blocks of an intra macroblock: their coefficients read, then given to their planes
 int MpvDecoder_DecodeIntraBlocks(MpvDecoder* dec)

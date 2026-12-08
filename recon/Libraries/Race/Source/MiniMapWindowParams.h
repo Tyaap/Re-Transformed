@@ -4,11 +4,11 @@
 // scene task's Create, which centres the viewport in the target.
 struct MiniMapWindowParams
 {
-	unsigned int m_textureSize;     // +0x00 the square target's side
-	unsigned int m_width;           // +0x04 the viewport's
-	unsigned int m_height;          // +0x08
-	float m_x;                      // +0x0C (0.0f; not read)
-	float m_y;                      // +0x10 (0.0f; not read)
+	unsigned int m_textureSize; // +0x00 the square target's side
+	unsigned int m_width; // +0x04 the viewport's
+	unsigned int m_height; // +0x08
+	float m_x; // +0x0C (0.0f; not read)
+	float m_y; // +0x10 (0.0f; not read)
 };
 
 #ifdef __cplusplus

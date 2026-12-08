@@ -1,5 +1,5 @@
-#include "Libraries/SeSumoTool/SumoTool/Siff/SiffLoader.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectDefManager.h"
+#include "SiffLoader.h"
+#include "ObjectDefManager.h"
 
 // the definition with that hash, or null: each library (newest first) looks it up with its
 // two-level hash

@@ -1,7 +1,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlInputDevice.h"
-#include <new>
 #include "SlInput.h"
+#include <new>
 
 namespace
 {
@@ -13,7 +13,7 @@ namespace
 	};
 }
 
-// nothing to reset in the base device (the shared empty body on PC, 0x0075B850)
+// nothing to reset in the base device
 void SlInputDevice::ResetStates()
 {
 }
@@ -63,11 +63,12 @@ void SlInputDevice::SetFocusChannel(unsigned int channel)
 {
 	m_focusChannel = channel;
 }
+
 void SlInputDevice::SetButtonMappings(unsigned int count, const unsigned int* entries)
 {
-	if (count >= 0x20)
+	if (count >= 32)
 	{
-		count = 0x20;
+		count = 32;
 	}
 	m_numButtonMappings = count;
 	for (unsigned int i = 0; i < m_numButtonMappings; ++i)
@@ -104,11 +105,11 @@ SlInputDevice::SlInputDevice()
 	m_inUse = 0;
 	m_numChannels = SlInput::ms_uNumberOfFocusChannels;
 	m_focusChannel = SlInput::ms_uCurrentFocusChannel;
-	for (unsigned int i = 0; i < 0x23; ++i)
+	for (unsigned int i = 0; i < 35; ++i)
 	{
 		m_channelMasks[i] = (1 << i);
 	}
-	for (unsigned int i = 0; i < 0x20; ++i)
+	for (unsigned int i = 0; i < 32; ++i)
 	{
 		m_analogRemap[i] = i;
 		m_analogScale[i] = 1.0f;

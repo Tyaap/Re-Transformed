@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. The weapon manager's object pool (WeaponFixedPool.h) and its weapon callbacks.
+// The weapon manager's object pool (WeaponFixedPool.h) and its weapon callbacks.
 #include "Libraries/Race/Source/RacingGame/WeaponFixedPool.h"
 
 class WeaponObject;

@@ -1,9 +1,8 @@
 #pragma once
-// ClassWaterCallback<T>: a water task that calls a member of an object (hand-written).
+// ClassWaterCallback<T>: a water task that calls a member of an object.
 // The water manager's tasks (WaterManager::AllocTask) hold an IWaterCallback: this one keeps the
 // object and the member function and calls it with the task's data. There is one instance per class
 // (WaterTrail, Water13Renderable).
-// Not verified against the running game.
 #include "IWaterCallback.h"
 #include "WaterManager.h"
 #include <new>
@@ -27,7 +26,7 @@ public:
 	Method m_method;
 };
 
-// a task's header: its data follows the callback (+0x10) and the whole task is 0x20 bytes
+// a task's header: its data follows the callback and the whole task is 0x20 bytes
 struct ClassWaterTaskHeader
 {
 	union
@@ -51,7 +50,7 @@ const unsigned int kClassWaterTask_External = 0x80000000;
 template <class T>
 inline void QueueClassWaterObjectTask(WaterManager* manager, T* object, typename ClassWaterCallback<T>::Method method, void* data)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(0x20));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(32));
 	new (header + 1) ClassWaterCallback<T>(object, method);
 	header->m_size = kClassWaterTask_External | 0x20;
 	header->m_pData = data;
@@ -61,8 +60,8 @@ inline void QueueClassWaterObjectTask(WaterManager* manager, T* object, typename
 template <class T>
 inline void QueueClassWaterTask(WaterManager* manager, T* object, typename ClassWaterCallback<T>::Method method)
 {
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(0x20));
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(manager->AllocTask(32));
 	new (header + 1) ClassWaterCallback<T>(object, method);
-	header->m_dataOffset = 0x10;
-	header->m_size = 0x20;
+	header->m_dataOffset = 16;
+	header->m_size = 32;
 }

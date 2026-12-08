@@ -3,11 +3,8 @@
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriUsf/CriUsfHeader.h"
 #include <string.h>
 
-// The player handle owns its stream joints (+0xB28 the input, +0xB74 another), its
-// audio manager (+0xB64), its video decoder (+0xB60), its alpha decoder (+0xB88) and its state
-// (+0x4, the stop request +0x8). Most of these helpers are static in the original; the PC build
-// passes the handle to several in registers (EAX / EBX / ESI), written here as parameters. The
-// unnamed callees keep their sub_ names.
+// The player handle owns its stream joints (the input and the others), its audio manager, its video decoder, its alpha
+// decoder and its state (the stop request). Several of its helpers take the handle as a parameter.
 
 extern "C"
 {
@@ -32,8 +29,8 @@ extern "C"
 	unsigned int crimvply_AudioSet1(CriMvPlayer* player, unsigned int channels);
 	int crimvply_AudioReset0(CriMvPlayer* player);
 	int crimvply_AudioReset1(CriMvPlayer* player);
-	const char* g_criMvPly_Version;                                  // 0x00C57ED0
-	CriMvPlyLibWork g_criMvPly_Work;                                 // 0x00FF02C0
+	const char* g_criMvPly_Version;  // 0x00C57ED0
+	CriMvPlyLibWork g_criMvPly_Work;  // 0x00FF02C0
 
 	void crimvply_UngetMetaChunk(CriMvPlayer* player, CriSjChunk* chunk);
 	void crimvply_GetContents(CriMvPlySubtitle* out, const CriSjChunk* data, const CriMvPlayer* player);
@@ -88,7 +85,7 @@ extern "C"
 	void crimvply_IncrementStateLocked(CriMvPlayer* player);
 	void crimvply_IncrementStateInCs(CriMvPlayer* player);
 	void copyDataFromHeadAnalyToReadBuffer(CriMvPlayer* player);
-	int crimvply_AnalyseMetaHeader(CriMvPlayer* player);                           // 0x008FBF70 (unnamed)
+	int crimvply_AnalyseMetaHeader(CriMvPlayer* player);  // 0x008FBF70 (unnamed)
 	int decodeMetaData(CriMvPlayer* player);
 	void executeUsfServer(CriMvPlayer* player);
 	void executeMvPlyPrepServer(CriMvPlayer* player);
@@ -99,7 +96,7 @@ extern "C"
 	void crimvply_ExecuteInCs(CriMvPlayer* player);
 
 	unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo* info);
-	int g_criMvPly_AllowAlphaType2;                                  // 0x00C57ED4
+	int g_criMvPly_AllowAlphaType2;  // 0x00C57ED4
 	void criMvPly_GetStreamingParameters(CriMvPlayer* player, CriMvStreamingParameters* out);
 	CriMvPlayer* criMvPly_Create(_criheap_struct* heap);
 	int criMvPly_GetFrameARGB8888(CriMvPlayer* player, unsigned char* buffer, unsigned int pitch, unsigned int unused, CriMvPlayerFrameInfo* info);
@@ -126,16 +123,15 @@ extern "C"
 	}
 }  // extern "C"
 
-// the streaming parameters (0x280 bytes) of the stream being played (or of the header record
-// before the first, +0x5B4): the buffer and bit rate, the video (+0x14 ..), the 32 audio tracks
-// (+0x4C, 16 bytes each, with the audio buffer +0x87C; the track to play +0x880, 100 for the first
-// present), the subtitles (+0x24C) and the alpha (+0x268 ..); not playable when alpha type 2 is not
-// allowed (0x00C57ED4)
+// the streaming parameters (0x280 bytes) of the stream being played (or of the header record before the first): the
+// buffer and bit rate, the video, the 32 audio tracks (each with the index size of the audio buffer; the track to play,
+// 100 for the first present), the subtitles and the alpha; not playable when alpha type 2 is not allowed
+// (g_criMvPly_AllowAlphaType2)
 void criMvPly_GetStreamingParameters(CriMvPlayer* player, CriMvStreamingParameters* out)
 {
-	memset(out, 0, 0x280);
+	memset(out, 0, sizeof(CriMvStreamingParameters));
 	const int state = player->m_state;
-	if (state == 0 || state == 1 || state == 8 || state == 9 || state == 10)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_STOP_PROCESSING || state == CRIMVPLY_STATUS_WAIT_STOP || state == CRIMVPLY_STATUS_ERROR)
 	{
 		return;
 	}
@@ -266,7 +262,7 @@ void crimvply_ReleaseResources(CriMvPlayer* player)
 		player->m_readBufferExtra = 0;
 		player->m_readSj = 0;
 	}
-	memset(&player->m_params, 0, 0x280);
+	memset(&player->m_params, 0, sizeof(CriMvStreamingParameters));
 	player->m_hasWorkBuffer = 0;
 }
 
@@ -305,8 +301,8 @@ int crimvply_IsDecodeIdle(CriMvPlayer* player)
 	return 1;
 }
 
-// back to the start: the audio manager and demultiplexer stop, the joints (+0xB20, +0xB28, +0xB24)
-// and the audio joints reset and the playback state clears
+// back to the start: the audio manager and demultiplexer stop, the joints and the audio joints reset and the playback
+// state clears
 void resetHandle(CriMvPlayer* player)
 {
 	player->m_concatenating = 0;
@@ -354,8 +350,8 @@ void resetHandle(CriMvPlayer* player)
 	player->m_cueMetaSize = 0;
 }
 
-// two streams can be played back to back when their pictures (+0x14 / +0x18), formats (+0x24)
-// and audio tracks (count +0x48, two words each of 16 bytes from +0x4C) agree
+// two streams can be played back to back when their pictures, formats and audio tracks (count +0x48, two words each of
+// 16 bytes from) agree
 int checkIfConcatenatable(const CriMvStreamHeader* a, const CriMvStreamHeader* b)
 {
 	if (a->m_video.m_height != b->m_video.m_height ||
@@ -383,13 +379,13 @@ int checkIfConcatenatable(const CriMvStreamHeader* a, const CriMvStreamHeader* b
 	return 1;
 }
 
-// the stream header (a UTF table): the minimum buffer and average bit rate, and per stream its
-// kind: video ('@SFV', at most one), audio ('@SFA', at most 32), subtitles ('@SBT'), alpha
-// ('@ALP', at most one; the player notes it, +0xB80) and cue points ('@CUE')
+// the stream header (a UTF table): the minimum buffer and average bit rate, and per stream its kind: video ('@SFV', at
+// most one), audio ('@SFA', at most 32), subtitles ('@SBT'), alpha ('@ALP', at most one; the player notes it) and cue
+// points ('@CUE')
 void retrieveHeaderInfo(CriMvPlayer* player, const CriUsfContents* contents, CriMvStreamHeader* info)
 {
 	CriUtfRtv* const utf = criUtfRtv_Create(player->m_localHeap, contents->m_data, contents->m_size);
-	memset(info, 0, 0x2B0);
+	memset(info, 0, sizeof(CriMvStreamHeader));
 	info->m_readBufferSize = 0x32000;
 	info->m_minBuffer = criUtfRtv_GetDataUint32Fn(utf, 0, "minbuf");
 	info->m_bitRate = criUtfRtv_GetDataUint32Fn(utf, 0, "avbps");
@@ -430,9 +426,9 @@ void retrieveHeaderInfo(CriMvPlayer* player, const CriUsfContents* contents, Cri
 	criUtfRtv_Destroy(utf);
 }
 
-// the video stream's header: the frame rate, frame count, size, index size (into the chunk
-// stream record +0x4), the matte and screen sizes, the MPEG codec and DC precision, the metadata and the
-// display size (the matte and display sizes default to the picture's)
+// the video stream's header: the frame rate, frame count, size, index size (into the chunk stream record), the matte
+// and screen sizes, the MPEG codec and DC precision, the metadata and the display size (the matte and display sizes
+// default to the picture's)
 void retrieveVideoHeader(CriMvPlayer* player, CriMvStreamHeader* record, const CriUsfContents* contents, CriMvVideoHeader* info)
 {
 	CriUtfRtv* const utf = criUtfRtv_Create(player->m_localHeap, contents->m_data, contents->m_size);
@@ -539,11 +535,10 @@ void retrieveAlphaHeader(CriMvPlayer* player, const CriUsfContents* contents, Cr
 	criUtfRtv_Destroy(utf);
 }
 
-// the metadata on the analysis joint: the end (type 2) finishes once some metadata was seen
-// (+0xBBC counts it); each metadata chunk (type 3) is kept: the video's (+0xBC0 / +0xBC4, its
-// record count +0xBC8), the alpha's (+0xBCC .. +0xBD4) and the cue points' (+0xBD8 / +0xBDC, the
-// count +0xBE0) filled into the event table (+0xBE4, 0x28 bytes each: the name, the time, the
-// time unit +0x868 / +0x86C, the type and the parameter); anything else ends the metadata
+// the metadata on the analysis joint: the end (type 2) finishes once some metadata was seen (counts it); each metadata
+// chunk (type 3) is kept: the video's (its record count), the alpha's and the cue points' (the count) filled into the
+// event table (0x28 bytes each: the name, the time, the time unit, the type and the parameter);
+// anything else ends the metadata
 int decodeMetaData(CriMvPlayer* player)
 {
 	CriSjObject* const sj = player->m_analysisSj;
@@ -678,17 +673,17 @@ void criMvPly_CalcSeekPosition(CriMvPlayer* player, const void* data, int len, i
 	criUtfRtv_Destroy(utf);
 }
 
-// a stop request: a stopped or finished player (states 0, 7) is idle; one that is not stopping
-// already (6, 9) asks its decoders to stop (state 8)
+// a stop request: a stopped or finished player (STOP, PLAYEND) is set to STOP; one already waiting to stop
+// (WAIT_PLAYEND, WAIT_STOP) is left alone; any other is marked STOP_PROCESSING and its decoders are asked to stop
 void crimvply_RequestStop(CriMvPlayer* player)
 {
 	const int state = player->m_state;
-	if (state == 0 || state == 7)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_PLAYEND)
 	{
 		player->m_state = CRIMVPLY_STATUS_STOP;
 		return;
 	}
-	if (state == 9 || state == 6)
+	if (state == CRIMVPLY_STATUS_WAIT_STOP || state == CRIMVPLY_STATUS_WAIT_PLAYEND)
 	{
 		return;
 	}
@@ -808,9 +803,8 @@ int crimvply_AudioReset1(CriMvPlayer* player)
 	return criMvPlyAmng_IsEndTrack(player->m_audioManager, player, 1);
 }
 
-// while playing, the header of the next concatenated stream (the other of the two stream
-// records, 0x2C8 bytes each from +0x20, by +0x5B0) is read from the header joint (+0xB24) once
-// ('CRID'): its audio, video, subtitle and alpha counts are noted and the record is ready
+// while playing, the header of the next concatenated stream (the other of the two stream records) is read from the
+// analysis joint once ('CRID'): its audio, video, subtitle and alpha counts are noted and the record is ready
 void crimvply_ReadNextStreamHeader(CriMvPlayer* player)
 {
 	if (player == 0)
@@ -819,7 +813,7 @@ void crimvply_ReadNextStreamHeader(CriMvPlayer* player)
 	}
 	CriSjObject* const sj = player->m_analysisSj;
 	const int state = player->m_state;
-	if (sj == 0 || state == 0 || state == 1 || state == 2)
+	if (sj == 0 || state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_WAIT_PREP)
 	{
 		return;
 	}
@@ -856,8 +850,7 @@ void crimvply_ReadNextStreamHeader(CriMvPlayer* player)
 	criSj_PutChunk(sj, 0, &chunk);
 }
 
-// a start frame (+0xB98): the video's decoded frames before it are dropped (then +0xBA4), and
-// the alpha's (then +0xBA8)
+// a start frame: the video's decoded frames before it are dropped (then), and the alpha's (then)
 void crimvply_SkipToStartFrame(CriMvPlayer* player)
 {
 	if (player->m_startFrame <= 0)
@@ -909,8 +902,8 @@ void crimvply_UngetMetaChunk(CriMvPlayer* player, CriSjChunk* chunk)
 	}
 }
 
-// a USF chunk's contents: the payload, its 64-bit position and sizes, the player's frame number
-// (+0xB78) and its time from the video decoder's rate
+// a USF chunk's contents: the payload, its 64-bit position and sizes, the player's frame number and its time from the
+// video decoder's rate
 void crimvply_GetContents(CriMvPlySubtitle* out, const CriSjChunk* data, const CriMvPlayer* player)
 {
 	int size;
@@ -929,10 +922,9 @@ void crimvply_GetContents(CriMvPlySubtitle* out, const CriSjChunk* data, const C
 	out->m_start = (time / rate) * static_cast<unsigned __int64>(out->m_timeUnit) + static_cast<unsigned __int64>(out->m_time);
 }
 
-// the buffer the input is read into: the concatenated buffer (+0xBB0 / +0xBB8 / +0xBB4) or the
-// header buffer (+0xB20 / +0xB3C) while reading headers (state 1), else the input joint (+0xB28,
-// +0xB50) and how much to read (an eighth of the bit rate +0x894 scaled by +0xBF4, at most what
-// is free)
+// the buffer the input is read into (none while concatenating): the input joint, or the metadata joint, while reading
+// headers (state 1), else the read joint; and how much to read (an eighth of the bit rate scaled by the read ratio, at
+// most what is free)
 CriSjObject* crimvply_GetInputBuffer(CriMvPlayer* player, unsigned int* size, unsigned int* wanted)
 {
 	unsigned int free = 0;
@@ -1078,9 +1070,8 @@ int crimvply_ReleaseSubtitleBuffer(CriMvPlayer* player)
 	return 1;
 }
 
-// a stream record (0x2C8 bytes from +0x20 of the player) whose headers have all arrived (none of
-// its audio, video, subtitle, alpha or cue counts left, +0x2B4 .. +0x2C4) must match the playing
-// stream to follow it (a user error otherwise); the next record becomes the one being read
+// a stream record whose headers have all arrived (none of its audio, video, subtitle, alpha or cue counts left) must
+// match the playing stream to follow it (a user error otherwise); the next record becomes the one being read
 void prepareNextHeaderIfCompleted(CriMvStreamRecord* record, CriMvPlayer* player)
 {
 	if (record->m_audioLeft != 0 || record->m_videoLeft != 0 || record->m_subtitleLeft != 0 ||
@@ -1097,8 +1088,8 @@ void prepareNextHeaderIfCompleted(CriMvStreamRecord* record, CriMvPlayer* player
 	player->m_readingRecord = static_cast<unsigned short>((player->m_readingRecord + 1) % 2);
 }
 
-// the demultiplexer's header callbacks: while a record is being read (+0x2B0 of it), a header
-// chunk of at least 32 bytes is retrieved into the record and its count drops
+// the demultiplexer's header callbacks: while a record is being read, a header chunk of at least 32 bytes is
+// retrieved into the record and its count drops
 int recordAudioHeaderCb(CriMvPlayer* player, const CriSjChunk* chunk, unsigned char track)
 {
 	CriMvStreamRecord* const record = &player->m_records[player->m_readingRecord];
@@ -1171,10 +1162,9 @@ int recordAlphaHeaderCb(CriMvPlayer* player, const CriSjChunk* chunk)
 	return 1;
 }
 
-// the headers on the analysis joint (+0xB24): the first must be a 'CRID' stream header (else the
-// input is not USF; +0x5C0 set), each header chunk (type 1) of a stream is retrieved into the
-// header record (+0x5C0: video, the first of each kind for alpha and audio below 32, subtitles
-// and cue points), the end of headers (type 2) finishes; the chunks counted (+0x870) go to lane 2
+// the headers on the analysis joint: the first must be a 'CRID' stream header (else the input is not USF and the player is in error),
+// each header chunk (type 1) of a stream is retrieved into the header record (video, the first of each kind for alpha
+// and audio below 32, subtitles and cue points), the end of headers (type 2) finishes; the chunks counted go to lane 2
 int decodeUsfHeaderInfo(CriMvPlayer* player)
 {
 	CriSjObject* const sj = player->m_analysisSj;
@@ -1345,7 +1335,7 @@ void criMvPly_SetDemuxOutputSj(CriMvPlayer* player, CriSjObject* sj, unsigned in
 	++player->m_demuxOutputs;
 }
 
-// a decoder that failed (4) puts the player in its error state (+0xBF8)
+// a decoder that failed (4) puts the player in its error state
 void crimvply_CheckDecodeError(CriMvPlayer* player)
 {
 	CriVmpv* decoder = player->m_video;
@@ -1370,8 +1360,8 @@ void crimvply_CheckDecodeError(CriMvPlayer* player)
 	}
 }
 
-// the demultiplexer's step: an error stops the player; reading the headers it first checks that
-// the input starts 'CRID' (+0xB10 once seen); at the end of its input the decoders are told
+// the demultiplexer's step: an error stops the player; reading the headers it first checks that the input starts 'CRID'
+// (once seen); at the end of its input the decoders are told
 void executeUsfServer(CriMvPlayer* player)
 {
 	CriUsfDmx* const dmx = player->m_demux;
@@ -1421,13 +1411,13 @@ void executeUsfServer(CriMvPlayer* player)
 	}
 }
 
-// start: only from stop or the end of play; the header demultiplexer starts on the input
-// (+0xB20, its output +0xB24) and the stream records are cleared (state 1, reading the first)
+// start: only from stop or the end of play; the header demultiplexer starts on the input (its output) and the stream
+// records are cleared (state 1, reading the first)
 void crimvply_StartInCs(CriMvPlayer* player)
 {
 	const int state = player->m_state;
 	CriUsfDmx* const dmx = player->m_demux;
-	if (state != 0 && state != 7)
+	if (state != CRIMVPLY_STATUS_STOP && state != CRIMVPLY_STATUS_PLAYEND)
 	{
 		player->m_error = 1;
 		criErr_NotifyAll(0, "E05121602M : Can't execute start function when CriMvPly handle status is not STOP/PLAYEND.", static_cast<unsigned int>(state), 0, 0);
@@ -1435,13 +1425,13 @@ void crimvply_StartInCs(CriMvPlayer* player)
 	}
 	player->m_demuxStopRequested = 0;
 	player->m_headerChunks = 0;
-	memset(&player->m_header, 0, 0x2B0);
+	memset(&player->m_header, 0, sizeof(CriMvStreamHeader));
 	player->m_concatenating = 0;
 	criUsfDmx_SetInputSj(dmx, player->m_inputSj);
 	criUsfDmx_SetOutputSj(dmx, 0, player->m_analysisSj, 0, 0xFFFFFFFF);
 	criUsfDmx_SetThrououtSwitch(dmx, 0);
 	criUsfDmx_Start(dmx);
-	memset(&player->m_records[0], 0, 0x590);
+	memset(&player->m_records[0], 0, sizeof(player->m_records));
 	player->m_records[0].m_reading = 0;
 	player->m_records[1].m_reading = 0;
 	player->m_recordsRead = 0;
@@ -1461,7 +1451,7 @@ void crimvply_RequestStopInCs(CriMvPlayer* player)
 	criCs_Leave(player->m_cs);
 }
 
-// the input's state: the buffer size, its free part and how much to read (+0xBE8 .. +0xBF0)
+// the input's state: the buffer size, its free part and how much to read
 void crimvply_UpdateInputStatus(CriMvPlayer* player)
 {
 	player->m_inputBufferSize = 0;
@@ -1483,8 +1473,7 @@ void crimvply_UpdateInputStatus(CriMvPlayer* player)
 	}
 }
 
-// the free input space to fill (held at +0xB2C until put back), unless stopped, ended or in
-// error
+// the free input space to fill (held until put back), unless stopped, ended or in error
 void crimvply_GetInputChunk(CriMvPlayer* player, CriSjChunk* chunk)
 {
 	chunk->m_data = 0;
@@ -1520,8 +1509,8 @@ void crimvply_GetInputChunk(CriMvPlayer* player, CriSjChunk* chunk)
 	chunk->m_size = player->m_heldChunk.m_size;
 }
 
-// the input filled by the caller: the chunk taken by criMvPly_GetInputChunk (+0xB2C) is split
-// at the used length, the rest given back and the used part passed on
+// the input filled by the caller: the chunk taken by criMvPly_GetInputChunk is split at the used length, the rest given
+// back and the used part passed on
 void criMvPly_PutInputChunk(CriMvPlayer* player, const CriSjChunk* chunk, int used)
 {
 	if (player->m_concatenating == 1 || chunk->m_data == 0 || chunk->m_size == 0)
@@ -1684,9 +1673,8 @@ unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo
 	return image;
 }
 
-// the subtitle joint (+0xB74): headers are recorded (counting the frames, +0xB78), other
-// chunks passed over until one of the channel asked for is found (left in place); the count of
-// chunks passed is returned
+// the subtitle joint: headers are recorded (counting the frames), other chunks passed over until one of the channel
+// asked for is found (left in place); the count of chunks passed is returned
 unsigned int getSubtitleChunk(CriSjChunk* chunk, unsigned int channel, CriMvPlayer* player)
 {
 	chunk->m_data = 0;
@@ -1737,8 +1725,8 @@ unsigned int getSubtitleChunk(CriSjChunk* chunk, unsigned int channel, CriMvPlay
 	}
 }
 
-// destroy: from stop or the end of play only; everything the player made is released and its
-// memory (+0x14, then itself) given back to its heap (+0xB38)
+// destroy: from stop or the end of play only; everything the player made is released and its memory (then itself) given
+// back to its heap
 void criMvPly_DestroyInCs(CriMvPlayer* player)
 {
 	if (player == 0)
@@ -1747,7 +1735,7 @@ void criMvPly_DestroyInCs(CriMvPlayer* player)
 	}
 	const int state = player->m_state;
 	player->m_valid = 0;
-	if (state != 0 && state != 7)
+	if (state != CRIMVPLY_STATUS_STOP && state != CRIMVPLY_STATUS_PLAYEND)
 	{
 		player->m_error = 1;
 		criErr_NotifyAll(0, "E05063009M : Don't call criMvPly_Destroy() at illigal status", static_cast<unsigned int>(state), 0, 0);
@@ -1797,15 +1785,14 @@ void criMvPly_DestroyInCs(CriMvPlayer* player)
 	criHeap_Free(heap, player);
 }
 
-// the work buffers for the streaming parameters (0x280 bytes, kept at +0x88C) from the heap given:
-// the read buffer (an eighth of the bit rate times the buffering time, at least the minimum,
-// rounded up to 2 KB, with 0x2800 of slack; none when concatenating, +0xB0C), the video decoder
-// (with its alpha decoder), the audio manager (and the audio track's decoder) and the subtitle
-// joint; a player not stopped or prepared is an error
+// the work buffers for the streaming parameters (0x280 bytes, kept) from the heap given: the read buffer (an eighth of
+// the bit rate times the buffering time, at least the minimum, rounded up to 2 KB, with 0x2800 of slack; none when
+// concatenating), the video decoder (with its alpha decoder), the audio manager (and the audio track's decoder) and the
+// subtitle joint; a player not stopped or prepared is an error
 unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struct* heap, const CriMvStreamingParameters* params)
 {
 	const int state = player->m_state;
-	if (state != 0 && state != 2)
+	if (state != CRIMVPLY_STATUS_STOP && state != CRIMVPLY_STATUS_WAIT_PREP)
 	{
 		player->m_error = 1;
 		criErr_NotifyAll(0, "E05063010M : Don't call criMvPly_AllocateWorkBuffer() at illigal status.", static_cast<unsigned int>(state), 0, 0);
@@ -1817,7 +1804,7 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 		crimvply_ReleaseResources(player);
 		criCs_Leave(player->m_cs);
 	}
-	memcpy(&player->m_params, params, 0xA0 * 4);
+	memcpy(&player->m_params, params, sizeof(CriMvStreamingParameters));
 	player->m_workHeap = heap;
 	unsigned int size;
 	unsigned int read;
@@ -1940,9 +1927,8 @@ int crimvply_DecodeHeaderAndKeep(CriMvPlayer* player)
 	return 1;
 }
 
-// the metadata's buffer: room for the metadata (+0x604 plus 0x800, the alpha's +0x84C and the
-// cue points' +0x860, at least what is waiting) as a joint (+0xBB8) and, with cue points, their
-// event table (+0xBE4, 0x28 bytes per point, +0x864)
+// the metadata's buffer: room for the metadata (plus 0x800, the alpha's metadata and the cue points' metadata, at least
+// what is waiting) as a joint and, with cue points, their event table (0x28 bytes per point)
 int crimvply_AnalyseMetaHeader(CriMvPlayer* player)
 {
 	if (player->m_metaSj != 0)
@@ -1977,7 +1963,7 @@ int crimvply_AnalyseMetaHeader(CriMvPlayer* player)
 		player->m_cuePointInfo.m_points = 0;
 		return 1;
 	}
-	CriMvCuePoint* const table = static_cast<CriMvCuePoint*>(criHeap_AllocFix(player->m_heap, static_cast<int>(player->m_header.m_cue.m_totalPoints) * 0x28, "CriMvPly: EventTable", 4));
+	CriMvCuePoint* const table = static_cast<CriMvCuePoint*>(criHeap_AllocFix(player->m_heap, static_cast<int>(player->m_header.m_cue.m_totalPoints) * sizeof(CriMvCuePoint), "CriMvPly: EventTable", 4));
 	player->m_cuePointInfo.m_points = table;
 	if (table == 0)
 	{
@@ -1987,15 +1973,13 @@ int crimvply_AnalyseMetaHeader(CriMvPlayer* player)
 		criErr_NotifyAll(0, "E09011601M : Can't allocate EventTable Memory.", 0, 0, 0);
 		return 0;
 	}
-	memset(table, 0, player->m_header.m_cue.m_totalPoints * 0x28);
+	memset(table, 0, player->m_header.m_cue.m_totalPoints * sizeof(CriMvCuePoint));
 	return 1;
 }
 
-// preparing to play (with a work buffer, +0x888): the demultiplexer is set up once on the read
-// buffer (+0xB28, or the concatenated one +0xB34) with outputs for headers, video, alpha and
-// subtitles and the header callbacks; the decoders get their decode ranges; play starts (state 4)
-// once the decoders have buffered enough (+0x8B4 frames) past the start frame and the audio is
-// ready
+// preparing to play (with a work buffer): the demultiplexer is set up once on the read buffer (or the concatenated one)
+// with outputs for headers, video, alpha and subtitles and the header callbacks; the decoders get their decode ranges;
+// play starts (state 4) once the decoders have buffered enough (frames) past the start frame and the audio is ready
 void executeMvPlyPrepServer(CriMvPlayer* player)
 {
 	CriUsfDmx* const dmx = player->m_demux;
@@ -2110,7 +2094,7 @@ unsigned int crimvply_GetSubtitleIfPlaying(CriMvPlayer* player)
 		return 0;
 	}
 	const int state = player->m_state;
-	if (state == 0 || state == 1 || state == 2 || state == 3 || state == 4)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_DECHDR || state == CRIMVPLY_STATUS_WAIT_PREP || state == CRIMVPLY_STATUS_PREP || state == CRIMVPLY_STATUS_WAIT_PLAYING)
 	{
 		return 0;
 	}
@@ -2129,7 +2113,7 @@ void criMvPly_Destroy(CriMvPlayer* player)
 void crimvply_UpdatePlaying(CriMvPlayer* player)
 {
 	const int state = player->m_state;
-	if (state == 0 || state == 9 || state == 7 || state == 6)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_WAIT_STOP || state == CRIMVPLY_STATUS_PLAYEND || state == CRIMVPLY_STATUS_WAIT_PLAYEND)
 	{
 		return;
 	}
@@ -2147,9 +2131,9 @@ unsigned int crimvply_AllocateWorkBufferLocked(CriMvPlayer* player, _criheap_str
 	return result;
 }
 
-// the player steps on: header analysis done (2: with a work buffer, +0x888, the analysed data is
-// copied, the demultiplexer stops and decoding starts, 3; else an error), ready (4 to 5), the
-// end (6 to 7) or a stop (9 to 0; the frame number +0xB78 reset)
+// the player steps on: header analysis done (WAIT_PREP: with a work buffer the analysed data is copied, the
+// demultiplexer stops and preparing starts; else an error), ready (WAIT_PLAYING to PLAYING), the end (WAIT_PLAYEND
+// to PLAYEND) or a stop (WAIT_STOP to STOP; the frame number is reset)
 void crimvply_IncrementStateInCs(CriMvPlayer* player)
 {
 	switch (player->m_state)
@@ -2181,7 +2165,7 @@ void crimvply_IncrementStateInCs(CriMvPlayer* player)
 
 // a player handle (0xC00 bytes from the heap given): its lock, a local heap (0x2800), the
 // header analysis joint, the demultiplexer (8 outputs) and the header output joint, then its
-// defaults (speed 1.0, a 0x4000 buffer, audio track 100: the first, read ratio 0.8)
+// defaults (buffering time 1.0, an audio buffer of 0x4000, audio track 100: the first, read ratio 0.8)
 CriMvPlayer* criMvPly_Create(_criheap_struct* heap)
 {
 	if (g_criMvPly_Work.m_initCount < 1)
@@ -2193,13 +2177,13 @@ CriMvPlayer* criMvPly_Create(_criheap_struct* heap)
 	{
 		return 0;
 	}
-	CriMvPlayer* const player = static_cast<CriMvPlayer*>(criHeap_AllocFix(heap, 0xC00, "CriMvPly: HnObj", 4));
+	CriMvPlayer* const player = static_cast<CriMvPlayer*>(criHeap_AllocFix(heap, sizeof(CriMvPlayer), "CriMvPly: HnObj", 4));
 	if (player == 0)
 	{
 		criErr_NotifyAll(0, "E05063001M : Can't allocate handle object memory.", 0xC00, 0, 0);
 		return 0;
 	}
-	memset(player, 0, 0xC00);
+	memset(player, 0, sizeof(CriMvPlayer));
 	player->m_state = CRIMVPLY_STATUS_STOP;
 	player->m_heap = heap;
 	void* const csWork = criHeap_AllocFix(heap, 0x48, "CriMvPly: CriCsWork", 4);
@@ -2267,7 +2251,7 @@ CriMvPlayer* criMvPly_Create(_criheap_struct* heap)
 	player->m_audioBufferSize = 0x4000;
 	player->m_audioTrack = 100;
 	player->m_frameNumber = -1;
-	memset(&player->m_records[0], 0, 0x590);
+	memset(&player->m_records[0], 0, sizeof(player->m_records));
 	player->m_records[0].m_reading = 0;
 	player->m_records[1].m_reading = 0;
 	player->m_readRatio = 0.8f;
@@ -2310,8 +2294,8 @@ void crimvply_IncrementStateLocked(CriMvPlayer* player)
 	criCs_Leave(player->m_cs);
 }
 
-// the metadata stage: once its header is analysed the remaining input is copied and the
-// demultiplexer restarts on the metadata buffer (+0xBB8)
+// the metadata stage: once its header is analysed the remaining input is copied and the demultiplexer restarts on the
+// metadata buffer
 int executeDecHdrStageMetaStart(CriMvPlayer* player)
 {
 	CriUsfDmx* const dmx = player->m_demux;
@@ -2332,8 +2316,8 @@ int executeDecHdrStageMetaStart(CriMvPlayer* player)
 	return 1;
 }
 
-// reading the headers (busy flag +0xC): the stream header (then, without metadata +0x600, done:
-// stage 3, state 2), the metadata stage start and the metadata itself (stage 1 / 2 of +0xBB0)
+// reading the headers (busy flag): the stream header is decoded and kept (without metadata the stage becomes 3 and
+// the player waits to prepare); else the metadata stage starts (stage 1, then 2) and the metadata is decoded
 void executeMvPlyPlayingServer(CriMvPlayer* player)
 {
 	player->m_busy = 1;
@@ -2389,7 +2373,7 @@ void executeMvPlyPlayingServer(CriMvPlayer* player)
 void crimvply_ExecuteInCs(CriMvPlayer* player)
 {
 	const int state = player->m_state;
-	if (state == 0 || state == 9 || state == 7 || state == 6)
+	if (state == CRIMVPLY_STATUS_STOP || state == CRIMVPLY_STATUS_WAIT_STOP || state == CRIMVPLY_STATUS_PLAYEND || state == CRIMVPLY_STATUS_WAIT_PLAYEND)
 	{
 		return;
 	}
@@ -2425,7 +2409,7 @@ void crimvply_ExecuteInCs(CriMvPlayer* player)
 
 extern "C"
 {
-	// one step of the player under its lock (+0x18)
+	// one step of the player under its lock
 	void criMvPly_Execute(CriMvPlayer* player)
 	{
 		CRITICAL_SECTION* const cs = player->m_cs;

@@ -1,33 +1,25 @@
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "RaceEventHashes.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMove.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include <new>
 #include "GenHashTable_FruitMachineAwards.h"
 #include "MessageManager.h"
-#include <math.h>
 #include "Libraries/Race/Source/RacingGame/NavRacingLineRef.h"
-
 #include "SeCore/Common/SeClockManager.h"
 #include "World.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <math.h>
 
-// A racer's race bookkeeping: the racer, laps to do, the current lap and checkpoint, position, lap
-// times, lap positions, the "before the start line" flag, the race distance (the copy the positions
-// use is the following field), the score, lives (two adjacent fields), "finished" and the current
-// checkpoint record (its checkpoint track distance).
-// Members are written in the order of the original; the
-// names of the m_unknown members (only Reset writes them) are placeholders.
-
+// Resets the racer's race bookkeeping. The challenge fields are only reset when keepResults is 0.
 void RacerStats::Reset(unsigned int keepResults)
 {
 	m_raceDistance = 0.0f;
@@ -97,7 +89,7 @@ void RacerStats::Reset(unsigned int keepResults)
 	m_pStartInfo = 0;
 }
 
-// Init: a full reset (results kept), then the starting position (shown at once), the number of
+// a full reset (results kept), then the starting position (shown at once), the number of
 // laps and no distance yet.
 void RacerStats::Init(int position, int numLaps)
 {
@@ -143,16 +135,11 @@ void RacerStats::UpdateLapTime(float time)
 
 float RacerStats::GetCurrentTrackDistance(unsigned int forPositions)
 {
-	float distance;
 	if (forPositions != 0)
 	{
-		distance = m_positionDistance;
+		return m_positionDistance;
 	}
-	else
-	{
-		distance = m_raceDistance;
-	}
-	return distance;
+	return m_raceDistance;
 }
 
 int RacerStats::GetLapPosition(unsigned int lapsAgo)
@@ -167,7 +154,7 @@ int RacerStats::GetLapPosition(unsigned int lapsAgo)
 
 unsigned int RacerStats::GetIsMyRaceComplete()
 {
-	if (RaceHandler::m_eRaceType == ::eRaceType_Race)
+	if (RaceHandler::m_eRaceType == eRaceType_Race)
 	{
 		const int numLaps = m_numLaps;
 		if (numLaps <= 0)
@@ -176,7 +163,7 @@ unsigned int RacerStats::GetIsMyRaceComplete()
 		}
 		return m_currentLap >= numLaps;
 	}
-	else if (RaceHandler::m_eRaceType == ::eRaceType_Arena || RaceHandler::m_eRaceType == ::eRaceType_Challenge)
+	else if (RaceHandler::m_eRaceType == eRaceType_Arena || RaceHandler::m_eRaceType == eRaceType_Challenge)
 	{
 		return m_finished;
 	}
@@ -569,7 +556,6 @@ float RacerStats::GetDistanceFromStartFinishLineMetres()
 // How far ahead of the other racer this one is, in metres: both distances along one racing line the
 // two racers share, measured from the start line and counted in whole laps. With no line in common
 // each racer's line is mapped to the other's.
-
 float RacerStats::GetRaceDistanceInMetresTo(Racer* other)
 {
 	Siff::NavData::NavRacingLine* const myLine = m_pRacer->m_lineTracker.m_location.m_pLine;
@@ -696,11 +682,10 @@ void RacerStats::UpdateLaps()
 	{
 		m_lapTimes[2] = now;
 	}
-	RaceHandler::RaceEventInterface(m_pRacer->m_index, ::kRaceEvent_LapDone, 0, 0);
+	RaceHandler::RaceEventInterface(m_pRacer->m_index, kRaceEvent_LapDone, 0, 0);
 }
 
-// The start time of a lap from the three kept (the oldest first), or the nearest kept one (no PC
-// copy: the same code is in GetCurrentLapTime, which computes the oldest lap again for each index).
+// The start time of a lap from the three kept (the oldest first), or the nearest kept one.
 float RacerStats::GetLapTime(unsigned int lap)
 {
 	int oldest = m_currentLap - 2;
@@ -749,11 +734,10 @@ float RacerStats::GetRacePercentage() const
 // mode and the racer is not teleporting, the current checkpoint follows its track
 // distance; one passed forwards counts a lap unless the line was crossed backwards before,
 // which a backward pass marks. The two timers run down by the frame time. A racer with a view
-// (not in the control states 7, 8 or 9; never in race type 4) shows its position, and while its
+// (not AI or remote controlled; never in arena races) shows its position, and while its
 // race goes on its lap and how far round the lap it is (0..1); a better position than shown
 // lengthens the overtake streak (and while boosting gives the user the Glide Wing sticker), a
 // worse one ends it. Last the race distance, kept as the position distance unless teleporting.
-
 void RacerStats::Update()
 {
 	if (RaceHandler::GetIsFinished(m_pRacer->m_index))
@@ -797,7 +781,7 @@ void RacerStats::Update()
 		m_timerA4 -= frameTime;
 	}
 	const Racer* const racer = m_pRacer;
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena && racer != 0 && racer->m_control != EControlType_AI &&
+	if (RaceHandler::m_eRaceType != eRaceType_Arena && racer != 0 && racer->m_control != EControlType_AI &&
 		racer->m_control != EControlType_RemoteAI && racer->m_control != EControlType_Remote &&
 		static_cast<int>(racer->m_view) >= 0)
 	{

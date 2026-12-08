@@ -13,8 +13,6 @@
 #include "SlSceneSphereTree.h"
 #include "SlCore/Common/SlDebug.h"
 
-// The plain pass: its target, viewport and state, then whatever the camera sees, sorted and drawn; no lights.
-
 int SlSceneEntity::IsVisibleIn(SlRenderContext& context) const
 {
 	const SlPvsData* const grid = g_SeVisibilityData;
@@ -53,16 +51,16 @@ void SlSceneTask::VisibilityCallback(SlRenderContext& context, const SlSimdMath:
 
 // The scene task's class id (allocated on first use from the global counter, as for every scene
 // task) and Is: its own id or its base's (SlSceneRtti, the id).
-
 int SlSceneTask::Is(unsigned int id)
 {
 	if (id == static_cast<unsigned int>(SlSceneTask::ClassId()))
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
+// The plain pass: its target, viewport and state, then what the camera sees, sorted and drawn; no lights.
 void SlSceneTask::Process(SlRenderContext& context, SlSceneManager* manager)
 {
 	SlDisplay::BeginScene(context, 0);
@@ -75,14 +73,14 @@ void SlSceneTask::Process(SlRenderContext& context, SlSceneManager* manager)
 	view->m_pCamera->Set(context);
 	m_pSceneManager = manager;
 	manager->SetCullMatrix(0);
-	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, static_cast<SlSceneSphereTreeCallback*>(this));
+	manager->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, this);
 	manager->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, 0);
 	SlSceneSortList* const list = manager->m_pSortList;
 	if (list->m_count != 0)
 	{
 		if (list->m_count >= list->m_capacity)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 0x9A);
+			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h", 154);
 			SlDebugPrintf(SlDebugLevel_Error, "SlSceneSortList tables are too small! Raise to at least %d\n", list->m_overflow + list->m_capacity);
 		}
 		list->m_platform.Sort();

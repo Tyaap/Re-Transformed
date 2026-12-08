@@ -1,17 +1,14 @@
-// The rocket weapon's tuning (one record per surface: land, water, air, held by
-// WeaponSetup_RocketGroup under "Rocket" / "LandWaterAir"): the common weapon object setup
-// (WeaponObjectSetup), hit radius, model scale, speeds, homing and chase parameters, multi shot,
-// surface offsets, auto aim, launch vectors, flippy animation, chase mode, match speed and the driver
-// status animation.
-// The generated classes have no member names for these values, so they are reached by offset (At);
-// the XML names are the original strings.
+// The rocket weapon's tuning (one record per surface: land, water, air, held by WeaponSetup_RocketGroup under "Rocket"
+// / "LandWaterAir"): the common weapon object setup (WeaponObjectSetup), hit radius, model scale, speeds, homing and
+// chase parameters, multi shot, surface offsets, auto aim, launch vectors, flippy animation, chase mode, match speed
+// and the driver status animation.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponLaunchSetupData.h"
 #include "WeaponObjectSetup.h"
 #include "Libraries/Race/Source/RacingGame/WeaponHomingChaseMode.h"
 #include "WeaponSetup_Rocket.h"
-#include "Libraries/Race/Source/WeaponSetup_AllStar.h"
+#include "WeaponSetup_AllStar.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 
 class SlXMLAttribute;

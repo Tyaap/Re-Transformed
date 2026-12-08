@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
-// Hand-written. CRI UTF tables (cri_usfcmn.cpp, cri_utfrtv.cpp, cri_utfrtv_obj.cpp): a big-endian
+
+// CRI UTF tables (cri_usfcmn.cpp, cri_utfrtv.cpp, cri_utfrtv_obj.cpp): a big-endian
 // table read through a retriever. C linkage.
 
 // a UTF table's header, read from the big-endian table (0x18 bytes): the rows, strings and data
@@ -66,12 +67,12 @@ typedef void* (*CriUtfHeapAllocFn)(_criheap_struct* heap, int size, const char* 
 typedef void (*CriUtfHeapFreeFn)(_criheap_struct* heap, void* memory);
 struct CriUtfHeap
 {
-	CriUtfHeapAllocFn m_alloc;          // +0x0
-	CriUtfHeapFreeFn m_free;            // +0x4
-	_criheap_struct* m_heap;            // +0x8
+	CriUtfHeapAllocFn m_alloc;  // +0x0
+	CriUtfHeapFreeFn m_free;  // +0x4
+	_criheap_struct* m_heap;  // +0x8
 };
 
-// Assumed: an index over a field (none here: the field -1)
+// Guessed: an index over a field (none here: the field -1)
 struct CriUtfRtvIndex
 {
 	int m_field;
@@ -83,8 +84,8 @@ struct CriUtfRtvIndex
 // the records, the fields' descriptions, the index tables, the allocations
 struct CriUtfRtv
 {
-	CriUtfHeap* m_heap;                 // +0x00 points at m_heapCopy
-	CriUtfHeap m_heapCopy;              // +0x04
+	CriUtfHeap* m_heap;  // +0x00 points at m_heapCopy
+	CriUtfHeap m_heapCopy;  // +0x04
 	int m_type;
 	const unsigned char* m_table;
 	unsigned int m_tableSize;

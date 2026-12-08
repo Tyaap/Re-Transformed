@@ -1,63 +1,71 @@
 #include "AudioDebugMenu.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
-#include "Libraries/Race/Source/VehicleAudioPlaneTweaks.h"
-#include "Libraries/Race/Source/VehicleAudioBoatTweaks.h"
-#include "Libraries/Race/Source/VehicleAudioCarTweaks.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
+#include "VehicleAudioPlaneTweaks.h"
+#include "VehicleAudioBoatTweaks.h"
+#include "VehicleAudioCarTweaks.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
-#include <stdio.h>
-#include <xmmintrin.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "DopplerCalcuator.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Audio_Occlusion.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Audio_Occlusion.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <xmmintrin.h>
 
-int AudioDebugMenu::m_ResponseTime = -1;                                  // 0x00BA2DFC
-float g_AudioDebugMenu_LineHeight = 1.0f;                                   // 0x00BA2EBC
+int AudioDebugMenu::m_ResponseTime = -1;  // 0x00BA2DFC
+float g_AudioDebugMenu_LineHeight = 1.0f;  // 0x00BA2EBC
 // the screen rows of the tables' lines, a line apart (each table counts on from its counter)
-float g_AudioDebugMenu_LineScale = 18.0f;                             // 0x00BA2F10
-float g_AudioDebugMenu_OriginX = 350.0f;                                        // 0x00BA2F14
-float g_AudioDebugMenu_OriginY = 200.0f;                                        // 0x00BA2F18
+float g_AudioDebugMenu_LineScale = 18.0f;  // 0x00BA2F10
+float g_AudioDebugMenu_OriginX = 350.0f;  // 0x00BA2F14
+float g_AudioDebugMenu_OriginY = 200.0f;  // 0x00BA2F18
 extern const char* g_AudioDebugMenu_VolumeNames[9] = {
 	"Character_Voice_Volume", "Frontend_SFX_Volume", "Global_Ambience_Volume", "Local_Ambience_Volume",
 	"Music_Volume", "Surfaces_Volume", "TrackFurniture_Volume", "Vehicle_Volume",
 	"Weapons_Volume"
-};                           // 0x00BA2F1C
+};  // 0x00BA2F1C
 // the values the line tables below change
-float g_AudioDebugMenu_ValueColumn = 100.0f;                                    // 0x00BA2F40
-float g_AudioDebugMenu_DopplerOn = 1.0f;                                      // 0x00BA2F44
-float g_AudioDebugMenu_SpeedOfSound = 340.0f;                                   // 0x00BA2F48
-float g_AudioDebugMenu_FrameSkip = 4.0f;                                      // 0x00BA2F50
-float g_AudioDebugMenu_PitchSmoothing = 0.005f;                                 // 0x00BA2F54
-float g_AudioDebugMenu_OcclusionOn = 1.0f;                                    // 0x00BA2F58
-int g_AudioDebugMenuPages_Line;                                              // 0x00C51F7C
-int g_AudioDebugMenuLines1_Line;                                             // 0x00C51F80
-int g_AudioDebugMenuLines2_Line;                                             // 0x00C51F84
-int g_AudioDebugMenuLines4_Line;                                             // 0x00C51F8C
-// pages 1 and 7 draw nothing (the linker folded this empty function with others)
+float g_AudioDebugMenu_ValueColumn = 100.0f;  // 0x00BA2F40
+float g_AudioDebugMenu_DopplerOn = 1.0f;  // 0x00BA2F44
+float g_AudioDebugMenu_SpeedOfSound = 340.0f;  // 0x00BA2F48
+float g_AudioDebugMenu_FrameSkip = 4.0f;  // 0x00BA2F50
+float g_AudioDebugMenu_PitchSmoothing = 0.005f;  // 0x00BA2F54
+float g_AudioDebugMenu_OcclusionOn = 1.0f;  // 0x00BA2F58
+int g_AudioDebugMenuPages_Line;  // 0x00C51F7C
+int g_AudioDebugMenuLines1_Line;  // 0x00C51F80
+int g_AudioDebugMenuLines2_Line;  // 0x00C51F84
+int g_AudioDebugMenuLines4_Line;  // 0x00C51F8C
+int g_AudioDistanceMixing_DrawOn;  // 0x00C4E838
+float g_AudioDebugMenu_Listeners[4];  // 0x00C51F6C
+float g_AudioDebugMenu_AiControl;  // 0x00C51F88
+float g_AudioDebugMenu_DrawEventsOn;  // 0x00C51F90
+float g_AudioDebugMenu_DrawMixingOn;  // 0x00C51F94
+float g_AudioDebugMenu_StartShake;  // 0x00C51F98
+float g_AudioDebugMenu_LastStartShake;  // 0x00C51F9C
+
+// pages 1 and 7 draw nothing
 static void AudioDebugMenu_RenderNone(AudioDebugMenu*)
 {
 }
 
 struct AudioDebugMenuPage
 {
-	float m_fX;                                                         // +0x00
-	float m_fY;                                                         // +0x04 the screen row
-	int m_id;                                                           // +0x08
-	const char* m_pszName;                                              // +0x0C
+	float m_fX; // +0x00
+	float m_fY; // +0x04 the screen row
+	int m_id; // +0x08
+	const char* m_pszName; // +0x0C
 	unsigned int m_unknown10;
-	void (*m_render)(AudioDebugMenu* menu);                           // +0x14
-	void (*m_update)(AudioDebugMenu* menu, float elapsed, int action);  // +0x18
-	void (*m_onSelect)(AudioDebugMenu* menu);                         // +0x1C
+	void (*m_render)(AudioDebugMenu* menu); // +0x14
+	void (*m_update)(AudioDebugMenu* menu, float elapsed, int action); // +0x18
+	void (*m_onSelect)(AudioDebugMenu* menu); // +0x1C
 };
 void AudioDebugMenu_OpenLinesPage(AudioDebugMenu* menu);
 void AudioDebugMenu_RenderLinesPage(AudioDebugMenu* menu);
@@ -71,24 +79,16 @@ void AudioDebugMenu_UpdateVolumesPage(AudioDebugMenu* menu, float, int action);
 // a line of a value page: its value (none for a heading) and the limits and step it changes by
 struct AudioDebugMenuLine
 {
-	float m_fX;                                                         // +0x00
-	float m_fY;                                                         // +0x04 the screen row
-	const char* m_pszName;                                              // +0x08
-	void (*m_onChange)();                                               // +0x0C
-	float* m_pValue;                                                    // +0x10
-	float m_min;                                                        // +0x14
-	float m_max;                                                        // +0x18
-	float m_step;                                                       // +0x1C
+	float m_fX; // +0x00
+	float m_fY; // +0x04 the screen row
+	const char* m_pszName; // +0x08
+	void (*m_onChange)(); // +0x0C
+	float* m_pValue; // +0x10
+	float m_min; // +0x14
+	float m_max; // +0x18
+	float m_step; // +0x1C
 };
 
-int g_AudioDistanceMixing_DrawOn;                                      // 0x00C4E838
-
-float g_AudioDebugMenu_Listeners[4];                                          // 0x00C51F6C
-float g_AudioDebugMenu_AiControl;                                             // 0x00C51F88
-float g_AudioDebugMenu_DrawEventsOn;                                          // 0x00C51F90
-float g_AudioDebugMenu_DrawMixingOn;                                          // 0x00C51F94
-float g_AudioDebugMenu_StartShake;                                            // 0x00C51F98
-float g_AudioDebugMenu_LastStartShake;                                        // 0x00C51F9C
 // the value page being shown: its line table, the selected line and the number of lines
 // (the type name is a guess; the object is the console's TweakData)
 struct AudioDebugMenuTweakData
@@ -103,9 +103,9 @@ struct AudioDebugMenuTweakData
 	{
 	}
 
-	AudioDebugMenuLine* m_pLines;                                       // +0x00
-	int m_currentLine;                                                  // +0x04
-	int m_lineCount;                                                    // +0x08
+	AudioDebugMenuLine* m_pLines; // +0x00
+	int m_currentLine; // +0x04
+	int m_lineCount; // +0x08
 };
 
 AudioDebugMenuPage g_AudioDebugMenuPages[8] = {
@@ -119,7 +119,7 @@ AudioDebugMenuPage g_AudioDebugMenuPages[8] = {
 	{ 0.0f, ++g_AudioDebugMenuPages_Line * g_AudioDebugMenu_LineScale, 7, "Exit Menu", 0, AudioDebugMenu_RenderNone, AudioDebugMenu_UpdateRequestPage, 0 }
 };  // 0x00BA2F78 (descriptive name)
 
-AudioDebugMenuTweakData TweakData;                                            // 0x00C52060
+AudioDebugMenuTweakData TweakData;  // 0x00C52060
 
 namespace
 {
@@ -169,7 +169,7 @@ AudioDebugMenuLine g_AudioDebugMenuLines1[41] = {
 	{ 0.0f, ++g_AudioDebugMenuLines1_Line * g_AudioDebugMenu_LineScale, "k_MAX_ANGULAR_VEL", 0, &g_PlnTwks.m_maxAngularVel, 0.0f, 100.0f, 0.1f },
 	{ 0.0f, ++g_AudioDebugMenuLines1_Line * g_AudioDebugMenu_LineScale, "k_MAX_ANGULAR_VEL_RANGE", 0, &g_PlnTwks.m_maxAngularVelRange, 359.0f, 360.0f, 0.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines1_Line * g_AudioDebugMenu_LineScale, "k_MAX_PITCH_ROLL_MUL", 0, &g_PlnTwks.m_maxPitchRollMul, 0.0f, 30000.0f, 100.0f }
-};                        // 0x00BA3078
+};  // 0x00BA3078
 void AudioDebugMenu_ApplyListeners();
 void AudioDebugMenu_ApplyRacerControl();
 AudioDebugMenuLine g_AudioDebugMenuLines2[7] = {
@@ -180,7 +180,7 @@ AudioDebugMenuLine g_AudioDebugMenuLines2[7] = {
 	{ 0.0f, ++g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "Listener 2", AudioDebugMenu_ApplyListeners, &g_AudioDebugMenu_Listeners[2], 0.0f, 1.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "Listener 3", AudioDebugMenu_ApplyListeners, &g_AudioDebugMenu_Listeners[3], 0.0f, 1.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "Toggle ai control", AudioDebugMenu_ApplyRacerControl, &g_AudioDebugMenu_AiControl, 0.0f, 1.0f, 1.0f }
-};                         // 0x00BA3598
+};  // 0x00BA3598
 void AudioDebugMenu_ApplyDoppler();
 AudioDebugMenuLine g_AudioDebugMenuLines3[6] = {
 	{ 0.0f, g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "Doppler Settings", 0, 0, 0.0f, 0.0f, 0.0f },
@@ -189,7 +189,7 @@ AudioDebugMenuLine g_AudioDebugMenuLines3[6] = {
 	{ 0.0f, ++g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "Speed of Sound", AudioDebugMenu_ApplyDoppler, &g_AudioDebugMenu_SpeedOfSound, 0.0f, 1000.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "PitchSmoothing", AudioDebugMenu_ApplyDoppler, &g_AudioDebugMenu_PitchSmoothing, 0.001f, 1.0f, 0.001f },
 	{ 0.0f, ++g_AudioDebugMenuLines2_Line * g_AudioDebugMenu_LineScale, "FrameSkip (optimisation)", AudioDebugMenu_ApplyDoppler, &g_AudioDebugMenu_FrameSkip, 0.0f, 16.0f, 1.0f }
-};                         // 0x00BA3678
+};  // 0x00BA3678
 void AudioDebugMenu_ApplyAdditional();
 AudioDebugMenuLine g_AudioDebugMenuLines4[7] = {
 	{ 0.0f, g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Additional Settings", 0, 0, 0.0f, 0.0f, 0.0f },
@@ -199,7 +199,7 @@ AudioDebugMenuLine g_AudioDebugMenuLines4[7] = {
 	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Draw distance mixing On / Off", AudioDebugMenu_ApplyAdditional, &g_AudioDebugMenu_DrawMixingOn, 0.0f, 1.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Start Shake", AudioDebugMenu_ApplyAdditional, &g_AudioDebugMenu_StartShake, 0.0f, 1.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Occlusion Strength", AudioDebugMenu_ApplyAdditional, &g_AudioOcclusion_ObstructionScale, 0.0f, 0.4f, 0.001f }
-};                         // 0x00BA3738
+};  // 0x00BA3738
 
 void AudioDebugMenu::RenderMenu()
 {
@@ -216,7 +216,7 @@ void AudioDebugMenu::Reset()
 	m_line = 0;
 }
 
-// nothing to free (out of line; the PC linker folded the empty body into 0x0075B850)
+// nothing to free
 AudioDebugMenu::~AudioDebugMenu()
 {
 }
@@ -474,16 +474,19 @@ AudioDebugMenu::AudioDebugMenu()
 // the title and the pages, the chosen one in red
 void AudioDebugMenu_RenderMainPage(AudioDebugMenu* menu)
 {
-	menu->PrintText(SlColourStatic<SlColourRGBA>::YELLOW, g_AudioDebugMenuPages[0].m_fX + g_AudioDebugMenu_OriginX, g_AudioDebugMenuPages[0].m_fY + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[0].m_pszName);
+	menu->PrintText(SlColourStatic<SlColourRGBA>::YELLOW, g_AudioDebugMenuPages[0].m_fX + g_AudioDebugMenu_OriginX,
+		g_AudioDebugMenuPages[0].m_fY + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[0].m_pszName);
 	for (int i = 1; i < 8; ++i)
 	{
 		if (menu->m_selectedPage == static_cast<unsigned int>(i))
 		{
-			menu->PrintText(SlColourStatic<SlColourRGBA>::RED, g_AudioDebugMenuPages[i].m_fX + g_AudioDebugMenu_OriginX, g_AudioDebugMenuPages[i].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[i].m_pszName);
+			menu->PrintText(SlColourStatic<SlColourRGBA>::RED, g_AudioDebugMenuPages[i].m_fX + g_AudioDebugMenu_OriginX,
+				g_AudioDebugMenuPages[i].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[i].m_pszName);
 		}
 		else
 		{
-			menu->PrintText(SlColourStatic<SlColourRGBA>::YELLOW, g_AudioDebugMenuPages[i].m_fX + g_AudioDebugMenu_OriginX, g_AudioDebugMenuPages[i].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[i].m_pszName);
+			menu->PrintText(SlColourStatic<SlColourRGBA>::YELLOW, g_AudioDebugMenuPages[i].m_fX + g_AudioDebugMenu_OriginX,
+				g_AudioDebugMenuPages[i].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[i].m_pszName);
 		}
 	}
 }
@@ -493,14 +496,17 @@ void AudioDebugMenu_RenderLine(AudioDebugMenu* menu, int index, SlColourRGBA col
 {
 	if (TweakData.m_pLines[index].m_pValue != 0)
 	{
-		menu->PrintText(colour, g_AudioDebugMenu_OriginX + g_AudioDebugMenu_ValueColumn + TweakData.m_pLines[index].m_fX, TweakData.m_pLines[index].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, TweakData.m_pLines[index].m_pszName);
-		char buffer[0x80];
-		sprintf_s(buffer, 0x80, "%2.3f", static_cast<double>(*TweakData.m_pLines[index].m_pValue));
-		menu->PrintText(colour, TweakData.m_pLines[index].m_fX + g_AudioDebugMenu_OriginX, TweakData.m_pLines[index].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, buffer);
+		menu->PrintText(colour, g_AudioDebugMenu_OriginX + g_AudioDebugMenu_ValueColumn + TweakData.m_pLines[index].m_fX,
+			TweakData.m_pLines[index].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, TweakData.m_pLines[index].m_pszName);
+		char buffer[128];
+		sprintf_s(buffer, sizeof(buffer), "%2.3f", static_cast<double>(*TweakData.m_pLines[index].m_pValue));
+		menu->PrintText(colour, TweakData.m_pLines[index].m_fX + g_AudioDebugMenu_OriginX,
+			TweakData.m_pLines[index].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, buffer);
 	}
 	else
 	{
-		menu->PrintText(colour, TweakData.m_pLines[index].m_fX + g_AudioDebugMenu_OriginX, TweakData.m_pLines[index].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, TweakData.m_pLines[index].m_pszName);
+		menu->PrintText(colour, TweakData.m_pLines[index].m_fX + g_AudioDebugMenu_OriginX,
+			TweakData.m_pLines[index].m_fY * g_AudioDebugMenu_LineHeight + g_AudioDebugMenu_OriginY, TweakData.m_pLines[index].m_pszName);
 	}
 }
 
@@ -521,7 +527,7 @@ void AudioDebugMenu_RenderLinesPage(AudioDebugMenu* menu)
 
 int AudioDebugMenu::UpdateControls()
 {
-	static int time = 0;                                                   // 0x00C5206C
+	static int time = 0;  // 0x00C5206C
 	--time;
 	int action = kAction_None;
 	SlInputDevice* const device = SlInput::GetInputDevice(m_pad);
@@ -535,11 +541,13 @@ int AudioDebugMenu::UpdateControls()
 		{
 			action = kAction_Down;
 		}
-		if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & SlGamepadButton_DPadLeft) != 0 || (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_held & SlGamepadButton_DPadLeft) != 0)
+		if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & SlGamepadButton_DPadLeft) != 0 ||
+			(device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_held & SlGamepadButton_DPadLeft) != 0)
 		{
 			action = kAction_Decrease;
 		}
-		else if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & SlGamepadButton_DPadRight) != 0 || (device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_held & SlGamepadButton_DPadRight) != 0)
+		else if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_pressed & SlGamepadButton_DPadRight) != 0 ||
+			(device->m_pPadChannels[device->GetCleanedFocusChannelRead(kMenuChannel)].m_held & SlGamepadButton_DPadRight) != 0)
 		{
 			action = kAction_Increase;
 		}
@@ -561,12 +569,10 @@ int AudioDebugMenu::UpdateControls()
 }
 
 // the volume page: toggle, step or choose a line; every volume is clamped and goes to its RTPC
-// The volume page's tuning values are function statics: the original's 0x00BA3818..0x00BA382C sit after the
-// file's dynamically initialised tables (0x00BA3738), where VC10 puts a function's static data, in the order of
-// the three volume functions. Guessed: the names.
+// Guessed: the names.
 void AudioDebugMenu_UpdateVolumesPage(AudioDebugMenu* menu, float, int action)
 {
-	static float volumeStep = 0.005f;                                          // 0x00BA3818
+	static float volumeStep = 0.005f;  // 0x00BA3818
 	switch (action)
 	{
 	case AudioDebugMenu::kAction_Select:
@@ -609,9 +615,9 @@ void AudioDebugMenu_UpdateVolumesPage(AudioDebugMenu* menu, float, int action)
 
 void DrawVolumeBar(SlColourRGBA colour, AudioDebugMenu*, float x, float y, float level)
 {
-	static float decibelRange = 96.3f;                                         // 0x00BA381C
-	static float barBorder = 4.0f;                                             // 0x00BA3820
-	static float barWidth = 400.0f;                                            // 0x00BA3824
+	static float decibelRange = 96.3f;  // 0x00BA381C
+	static float barBorder = 4.0f;  // 0x00BA3820
+	static float barWidth = 400.0f;  // 0x00BA3824
 	const float height = g_AudioDebugMenu_LineHeight * g_AudioDebugMenu_LineScale;
 	const float width = barWidth;
 	const Se_TRect<float> fill(x, y, width * level, height);
@@ -623,10 +629,10 @@ void DrawVolumeBar(SlColourRGBA colour, AudioDebugMenu*, float x, float y, float
 	debug->Rect2D(fill, colour);
 	debug = SeDebugRenderManager::ms_pSE_RTTI_SINGLETON;
 	debug->RectLine2D(outline, colour);
-	char text[0x80];
+	char text[128];
 	const float range = decibelRange;
 	const float decibels = (range + range) * level - range;
-	sprintf_s(text, 0x80, "%2.3f %s", static_cast<double>(decibels), " db");
+	sprintf_s(text, sizeof(text), "%2.3f %s", static_cast<double>(decibels), " db");
 	SlColourRGBA white = SlColourStatic<SlColourRGBA>::WHITE;
 	const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(width * level + x, y, 0.0f, 0.0f);
 	debug = SeDebugRenderManager::ms_pSE_RTTI_SINGLETON;
@@ -636,9 +642,10 @@ void DrawVolumeBar(SlColourRGBA colour, AudioDebugMenu*, float x, float y, float
 // the title, then each volume's name and bar
 void AudioDebugMenu_RenderVolumesPage(AudioDebugMenu* menu)
 {
-	static float barX = 90.0f;                                                 // 0x00BA3828
-	static float rowScale = 25.0f;                                             // 0x00BA382C
-	menu->PrintText(SlColourStatic<SlColourRGBA>::YELLOW, g_AudioDebugMenuPages[0].m_fX + g_AudioDebugMenu_OriginX, g_AudioDebugMenuPages[0].m_fY + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[0].m_pszName);
+	static float barX = 90.0f;  // 0x00BA3828
+	static float rowScale = 25.0f;  // 0x00BA382C
+	menu->PrintText(SlColourStatic<SlColourRGBA>::YELLOW, g_AudioDebugMenuPages[0].m_fX + g_AudioDebugMenu_OriginX,
+		g_AudioDebugMenuPages[0].m_fY + g_AudioDebugMenu_OriginY, g_AudioDebugMenuPages[0].m_pszName);
 	for (int i = 0; i < 9; ++i)
 	{
 		SlColourRGBA rowColour = SlColourStatic<SlColourRGBA>::YELLOW;

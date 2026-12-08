@@ -1,7 +1,6 @@
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/RaceEventHashes.h"
-
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerAnimation.h"
@@ -12,7 +11,7 @@
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "Libraries/Race/Source/ServiceList.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "WeaponEffect_Blast.h"
 #include "Libraries/Race/Source/WeaponManager.h"
@@ -26,15 +25,13 @@
 #include "Libraries/Race/Source/WeaponSetup_Explosion.h"
 #include "Libraries/Race/Source/WeaponSetup_Mine.h"
 #include "WeaponTargetAquisition.h"
-#include "ATG/SumoEngine/Sdk/SeAudio_Wwise/Common/Wwise_ControlEvent.h"
+#include "SeAudio_Wwise/Common/Wwise_ControlEvent.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "WeaponType.h"
-#include <string.h>
 #include "GameStringHashes.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeBase.h"
@@ -51,29 +48,27 @@
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
 #include "eMixType.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Track.h"
 #include "Libraries/Race/Source/WeaponFx.h"   // this file's copies: Context_OnExplosionStatus
 #include "Libraries/Race/Source/WeaponSetupManager.h"
 #include "WeaponHelpers.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include <math.h>
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "WeaponObject_MachineGun.h"
 #include "WeaponObject_Blast.h"
 #include "Libraries/Race/Source/WeaponObject_Boost.h"
 #include "WeaponObject_1stPlaceAttack.h"
 #include "Libraries/Race/Source/WeaponObject_Explosion.h"
 #include "Libraries/Race/Source/AudioGameSyncs.h"
-#include "Libraries/Race/Source/RacingGame/WeaponSinMovement.h"
+#include "WeaponSinMovement.h"
 #include "WeaponLaunchProperties.h"
-
 #include "Libraries/Race/Source/WeaponHitSetup.h"
 #include "Libraries/Race/Source/WeaponSetup_AllStar.h"
 #include "Libraries/Race/Source/WeaponObjectSetup.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "GenericWeaponEffect.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
@@ -82,16 +77,14 @@
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "Libraries/Race/Source/NetCollisionManager.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
-
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "Libraries/Race/Source/MessageManager.h"
 #include "Message.h"
 #include "Libraries/Race/Source/RaceDirector.h"
-#include <new>
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Race/Source/WeaponObject_AllStarRocket.h"
 #include "Libraries/Race/Source/WeaponObject_AllStarMine.h"
 #include "Libraries/Race/Source/WeaponObject_AllStarBlast.h"
@@ -105,14 +98,16 @@
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include <float.h>
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/WeaponFx_functions.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-#include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
+#include "WeaponFxClasses.h"
+#include <string.h>
+#include <math.h>
+#include <new>
+#include <float.h>
 
 namespace SMS { class MsgParam; }
 
@@ -133,18 +128,43 @@ namespace
 
 	const unsigned int kTrigger_KillWeaponAlt = 0x40A075DE;
 	const unsigned int kBodySize = 0x2F0;
+
+	// a weapon hit's coins dropped by the racer
+	// kept: a function of the anonymous namespace
+	void DropCoins(Racer& racer, unsigned int count, WeaponType, Racer*)
+	{
+		if (count == 0)
+		{
+			return;
+		}
+		RaceHandler::m_pWorld->m_pWeaponManager->m_allStarCoins.DropCoins(racer, count);
+	}
+
+	// a status effect's particles from the racer's effects context, when it has one
+	// kept: a function of the anonymous namespace
+	void OverrideStatusEffectParticles(WeaponEffect_Base* effect, Racer* racer)
+	{
+		if (effect == 0 || racer == 0)
+		{
+			return;
+		}
+		const unsigned int hash = WeaponFx::GetFirstAssetHashInContext(*racer, WeaponFx::FxDefinitionType_AllStar, WeaponFx::Context_OnExplosionStatus);
+		if (hash != 0)
+		{
+			effect->m_statusParticles = hash;
+		}
+	}
 }
 
-unsigned int g_SeEntityBombModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_bomb.model");                                     // 0x00BCF794
-unsigned int g_WeaponObject_RocketModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_homing_projectile.model");                                 // 0x00BCF798
-unsigned int g_SeEntityRcBombModelHash = FnvHashString("assets/default/weapons/scenes/rc_bomb_entity.mb:se_entity_rc_bomb.model");                                   // 0x00BCF79C
-unsigned int g_WeaponObject_MineModelHash = FnvHashString("assets/default/weapons/scenes/firework_entity.mb:se_entity_root_firework.model");                           // 0x00BCF7A0
+unsigned int g_SeEntityBombModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_bomb.model");  // 0x00BCF794
+unsigned int g_WeaponObject_RocketModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_homing_projectile.model");  // 0x00BCF798
+unsigned int g_SeEntityRcBombModelHash = FnvHashString("assets/default/weapons/scenes/rc_bomb_entity.mb:se_entity_rc_bomb.model");  // 0x00BCF79C
+unsigned int g_WeaponObject_MineModelHash = FnvHashString("assets/default/weapons/scenes/firework_entity.mb:se_entity_root_firework.model");  // 0x00BCF7A0
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
 
-// WeaponLaunchProperties(): an empty launch (type -1, no owner or target, position and the second position NaN, firing along +Z
-// with +Y up, one launch, the launcher slot 0, flags 1, source type -1). The generated class has no members (and so no size):
-// the 0xA8 bytes are written by offset, and Explode builds one in an aligned buffer of that size.
+// WeaponLaunchProperties(): an empty launch (type -1, no owner or target, position and the second position NaN, firing
+// along +Z with +Y up, one launch, the launcher slot 0, flags 1, source type -1).
 WeaponLaunchProperties::WeaponLaunchProperties()
 {
 	m_type = static_cast<WeaponType>(-1);
@@ -209,16 +229,16 @@ void WeaponObject::PlaySound(int kind, AudioNodesType onRacer, unsigned int once
 			}
 		}
 		RaceHandler::m_pWorld->m_pAudioManager->RemoveSoundFromDistanceMixer(m_pAudio);
-		if (kind == ::kPlay_PerformAction)
+		if (kind == kPlay_PerformAction)
 		{
-			if (m_type != ::kWPN_BOOST)
+			if (m_type != kWPN_BOOST)
 			{
-				RaceHandler::m_pWorld->m_pAudioManager->AddSoundToDistanceMixer(m_pAudio, 0, ::kMix_Explosions);
+				RaceHandler::m_pWorld->m_pAudioManager->AddSoundToDistanceMixer(m_pAudio, 0, kMix_Explosions);
 			}
 		}
 		else
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->AddSoundToDistanceMixer(m_pAudio, 0, ::kMix_WeaponFlight);
+			RaceHandler::m_pWorld->m_pAudioManager->AddSoundToDistanceMixer(m_pAudio, 0, kMix_WeaponFlight);
 		}
 	}
 	if (m_pOwnerRacer != 0 && onRacer == AudioNodesType_Racer)
@@ -227,49 +247,18 @@ void WeaponObject::PlaySound(int kind, AudioNodesType onRacer, unsigned int once
 	}
 }
 
-// SlowdownSeverity is only forward declared in Types.h; it is passed as one 32-bit value.
-
 int WeaponObject::ExtendTime(unsigned int type)
 {
 	const int myType = m_type;
-	if (myType == ::kWPN_AIR_MACHINEGUN)
+	if (myType == kWPN_AIR_MACHINEGUN)
 	{
 		return 1;
 	}
-	if (myType != ::kWPN_SHIELD && myType != ::kWPN_SUPER_GLOVE)
+	if (myType != kWPN_SHIELD && myType != kWPN_SUPER_GLOVE)
 	{
 		return 0;
 	}
 	return m_pShield->ExtendTime(type);
-}
-
-namespace
-{
-	// a weapon hit's coins dropped by the racer
-	// kept: a function of the original's anonymous namespace
-	void DropCoins(Racer& racer, unsigned int count, WeaponType, Racer*)
-	{
-		if (count == 0)
-		{
-			return;
-		}
-		RaceHandler::m_pWorld->m_pWeaponManager->m_allStarCoins.DropCoins(racer, count);
-	}
-
-	// a status effect's particles from the racer's effects context, when it has one
-	// kept: a function of the original's anonymous namespace
-	void OverrideStatusEffectParticles(::WeaponEffect_Base* effect, Racer* racer)
-	{
-		if (effect == 0 || racer == 0)
-		{
-			return;
-		}
-		const unsigned int hash = WeaponFx::GetFirstAssetHashInContext(*racer, WeaponFx::FxDefinitionType_AllStar, WeaponFx::Context_OnExplosionStatus);
-		if (hash != 0)
-		{
-			effect->m_statusParticles = hash;
-		}
-	}
 }
 
 int WeaponObject::HasCollidedWithRacerBefore(Racer* racer)
@@ -313,51 +302,50 @@ void WeaponObject::RegisterCollidedRacer(Racer* racer)
 void WeaponObject::OnWorldUpdate(float dt)
 {
 	const int type = m_type;
-	if (type == ::kWPN_AIR_MACHINEGUN)
+	if (type == kWPN_AIR_MACHINEGUN)
 	{
 		m_pMachineGun->OnWorldUpdate(dt);
 	}
-	else if (type == ::kWPN_SHIELD || type == ::kWPN_SUPER_GLOVE)
+	else if (type == kWPN_SHIELD || type == kWPN_SUPER_GLOVE)
 	{
 		m_pShield->OnWorldUpdate(dt);
 	}
 }
 
-// OnDestroy / Destroy: the type's behaviour object is destroyed, the nav object info reset (type -1), the collision phantom taken out
-// of the network collision manager (unless the weapon is local only) and the generic effect destroyed; then the collision listener
-// is deleted, the body told, the weapon removed from the world, its scene nodes taken out of the graph and released, the behaviour
-// object destructed in place and the type set to -1.
-
+// OnDestroy / Destroy: the type's behaviour object is destroyed, the nav object info reset (type -1), the collision
+// phantom taken out of the network collision manager (unless the weapon is local only) and the generic effect
+// destroyed; then the collision listener is deleted, the body told, the weapon removed from the world, its scene
+// nodes taken out of the graph and released, the behaviour object destructed in place and the type set to -1.
 void WeaponObject::Destroy(unsigned int flags)
 {
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->Destroy();
 		break;
 	case KWPN_1ST_PLACE_ATTACK:
 		m_pFirstPlace->Destroy(flags);
 		break;
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		m_pMine->Destroy_Mine(static_cast<int>(flags));
 		break;
-	case ::kWPN_SHIELD: case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD: case kWPN_SUPER_GLOVE:
 		m_pShield->Destroy();
 		break;
-	case ::kWPN_BLAST: case ::kWPN_BLAST_ALLSTAR:
+	case kWPN_BLAST: case kWPN_BLAST_ALLSTAR:
 		m_pBlast->Destroy();
 		break;
-	case ::kWPN_AIR_MACHINEGUN:
+	case kWPN_AIR_MACHINEGUN:
 		m_pMachineGun->Destroy();
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		m_pUFO->Destroy();
 		break;
-	case ::kWPN_BOOST:
+	case kWPN_BOOST:
 		m_pBoost->Destroy();
 		break;
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET: case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->Destroy();
 		break;
 	case KWPN_RC_HOMING_MISSILE:
@@ -366,9 +354,9 @@ void WeaponObject::Destroy(unsigned int flags)
 	default:
 		break;
 	}
-	m_tracker.m_navObjectInfo.Setup(::eNavObjectType_None, 0.0f, 0.0f, 0.0f, 0x102, 0.0f);
+	m_tracker.m_navObjectInfo.Setup(eNavObjectType_None, 0.0f, 0.0f, 0.0f, 0x102, 0.0f);
 	const int type = m_type;
-	if (-1 < type && type < 0x2F && RaceNetworkManager::ms_pSE_RTTI_SINGLETON != 0 && WeaponManager::IsTypeContinualFiring(type) == 0)
+	if (-1 < type && type < 47 && RaceNetworkManager::ms_pSE_RTTI_SINGLETON != 0 && WeaponManager::IsTypeContinualFiring(type) == 0)
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.RemoveCollidablePhantom(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON,
 			&m_collision, s_WeaponTypeNames[m_type]);
@@ -380,33 +368,33 @@ void WeaponObject::Detonate(Racer* victim)
 {
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET:
-	case ::kWPN_ROCKET_ALT:
-	case ::kWPN_ARENA_ROCKET:
-	case ::kWPN_TORPEDO:
-	case ::kWPN_TORPEDO_ALT:
-	case ::kWPN_ARENA_TORPEDO:
-	case ::kWPN_AIR_HOMINGBOLT:
-	case ::kWPN_NON_HOMING_ROCKET:
-	case ::kWPN_NON_HOMING_ROCKET_ALT:
-	case ::kWPN_ARENA_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON:
-	case ::kWPN_WATER_ICE_CANNON_ALT:
-	case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER:
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_FLIPPY:
-	case ::kWPN_FLIPPY_ALT:
-	case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET:
+	case kWPN_ROCKET_ALT:
+	case kWPN_ARENA_ROCKET:
+	case kWPN_TORPEDO:
+	case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO:
+	case kWPN_AIR_HOMINGBOLT:
+	case kWPN_NON_HOMING_ROCKET:
+	case kWPN_NON_HOMING_ROCKET_ALT:
+	case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON:
+	case kWPN_WATER_ICE_CANNON_ALT:
+	case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_FLIPPY:
+	case kWPN_FLIPPY_ALT:
+	case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->Detonate(victim);
 		break;
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 		m_pRocket->Detonate1stPlace();
 		break;
-	case ::kWPN_MINE:
-	case ::kWPN_MINE_ALLSTAR:
-	case ::kWPN_FIREWORK:
-	case ::kWPN_PURSUIT:
+	case kWPN_MINE:
+	case kWPN_MINE_ALLSTAR:
+	case kWPN_FIREWORK:
+	case kWPN_PURSUIT:
 		m_pMine->Detonate_Mine(victim);
 		break;
 	case KWPN_RC_HOMING_MISSILE:
@@ -439,23 +427,26 @@ void WeaponObject::CreateScaleModel(SlSimdMath::SlMatrix4* matrix, const SlSimdM
 	const SlVec sy(y);
 	const SlVec sz(z);
 	const SlVec translation(matrix->row[3]);
-	MultiplyN(SlMatN(SplatX(sx) * SlVec(g_SlVector4_XAxis), SplatX(sy) * SlVec(g_SlVector4_YAxis), SplatX(sz) * SlVec(g_SlVector4_ZAxis), SlVec(g_SlVector4_Origin)), *matrix).Store(*matrix);
+	MultiplyN(SlMatN(SplatX(sx) * SlVec(g_SlVector4_XAxis), SplatX(sy) * SlVec(g_SlVector4_YAxis), SplatX(sz) * SlVec(g_SlVector4_ZAxis),
+		SlVec(g_SlVector4_Origin)), *matrix).Store(*matrix);
 	translation.Store(matrix->row[3]);
 }
+
 int WeaponObject::IsTypeRocket(int type)
 {
-	if (type != ::kWPN_ROCKET && type != ::kWPN_ROCKET_ALT && type != ::kWPN_ARENA_ROCKET &&
-		type != ::kWPN_AIR_HOMINGBOLT && type != ::kWPN_TORPEDO && type != ::kWPN_TORPEDO_ALT &&
-		type != ::kWPN_ARENA_TORPEDO && type != ::kWPN_ROCKET_ALLSTAR &&
-		type != ::kWPN_FLIPPY && type != ::kWPN_FLIPPY_ALT)
+	if (type != kWPN_ROCKET && type != kWPN_ROCKET_ALT && type != kWPN_ARENA_ROCKET &&
+		type != kWPN_AIR_HOMINGBOLT && type != kWPN_TORPEDO && type != kWPN_TORPEDO_ALT &&
+		type != kWPN_ARENA_TORPEDO && type != kWPN_ROCKET_ALLSTAR &&
+		type != kWPN_FLIPPY && type != kWPN_FLIPPY_ALT)
 	{
 		return 0;
 	}
 	return 1;
 }
+
 int WeaponObject::IsTypeMine(int type)
 {
-	if (type != ::kWPN_MINE && type != ::kWPN_MINE_ALLSTAR && type != ::kWPN_FIREWORK && type != ::kWPN_PURSUIT)
+	if (type != kWPN_MINE && type != kWPN_MINE_ALLSTAR && type != kWPN_FIREWORK && type != kWPN_PURSUIT)
 	{
 		return 0;
 	}
@@ -464,9 +455,9 @@ int WeaponObject::IsTypeMine(int type)
 
 int WeaponObject::IsTypeNonHomingRocket(int type)
 {
-	if (type != ::kWPN_NON_HOMING_ROCKET && type != ::kWPN_NON_HOMING_ROCKET_ALT && type != ::kWPN_WATER_ICE_CANNON &&
-		type != ::kWPN_WATER_ICE_CANNON_ALT && type != ::kWPN_AIR_ICE_CANNON && type != ::kWPN_AIR_ICE_CANNON_ALT &&
-		type != ::kWPN_ARENA_NON_HOMING_ROCKET)
+	if (type != kWPN_NON_HOMING_ROCKET && type != kWPN_NON_HOMING_ROCKET_ALT && type != kWPN_WATER_ICE_CANNON &&
+		type != kWPN_WATER_ICE_CANNON_ALT && type != kWPN_AIR_ICE_CANNON && type != kWPN_AIR_ICE_CANNON_ALT &&
+		type != kWPN_ARENA_NON_HOMING_ROCKET)
 	{
 		return 0;
 	}
@@ -475,7 +466,7 @@ int WeaponObject::IsTypeNonHomingRocket(int type)
 
 int WeaponObject::IsTypeBlast(int type)
 {
-	if (type != ::kWPN_BLAST && type != ::kWPN_BLAST_ALLSTAR)
+	if (type != kWPN_BLAST && type != kWPN_BLAST_ALLSTAR)
 	{
 		return 0;
 	}
@@ -494,38 +485,38 @@ int WeaponObject::GetSurfacePointInfo(const SlSimdMath::SlVector4& point, NavRac
 	return 0;
 }
 
-int WeaponObject::GetWeaponEffectHash(::status_type status)
+int WeaponObject::GetWeaponEffectHash(status_type status)
 {
 	// the weapon effect class used for a status (hashes of the effect names)
 	switch (status)
 	{
-	case ::status_1stPlaceAttack:
+	case status_1stPlaceAttack:
 		return ServiceHash_EFFECT_1STPLACEATTACK;
-	case ::status_WavePush:
+	case status_WavePush:
 		return ServiceHash_EFFECT_WAVEPUSH;
-	case ::status_SpinOut:
+	case status_SpinOut:
 		return ServiceHash_EFFECT_SPINOUT;
-	case ::status_IceCannon:
+	case status_IceCannon:
 		return ServiceHash_EFFECT_ICECANNON;
-	case ::status_Stun:
+	case status_Stun:
 		return ServiceHash_EFFECT_STUN;
-	case ::status_Explosion:
+	case status_Explosion:
 		return ServiceHash_EFFECT_EXPLOSION;
-	case ::status_HomingMissile:
+	case status_HomingMissile:
 		return ServiceHash_EFFECT_HOMINGMISSILE;
-	case ::status_UFO:
+	case status_UFO:
 		return ServiceHash_EFFECT_UFO;
-	case ::status_Blast:
+	case status_Blast:
 		return ServiceHash_EFFECT_BLAST;
-	case ::status_ChargeLaser:
+	case status_ChargeLaser:
 		return ServiceHash_EFFECT_CHARGELASER;
-	case ::status_Warp:
+	case status_Warp:
 		return ServiceHash_EFFECT_WARP;
-	case ::status_Flippy:
+	case status_Flippy:
 		return ServiceHash_EFFECT_FLIPPY;
-	case ::status_Squash:
+	case status_Squash:
 		return ServiceHash_EFFECT_SQUASH;
-	case ::status_SlowdownShunt:
+	case status_SlowdownShunt:
 		return ServiceHash_EFFECT_SLOWDOWNSHUNT;
 	default:
 		return 0;
@@ -533,13 +524,13 @@ int WeaponObject::GetWeaponEffectHash(::status_type status)
 }
 
 // the racer's service for the weapon effect
-::WeaponEffect_Base* WeaponObject::GetWeaponEffectPtr(Racer* racer, ::status_type effect)
+WeaponEffect_Base* WeaponObject::GetWeaponEffectPtr(Racer* racer, status_type effect)
 {
 	if (racer == 0)
 	{
 		return 0;
 	}
-	return static_cast<::WeaponEffect_Base*>(racer->m_services.GetService(static_cast<unsigned int>(GetWeaponEffectHash(effect))));
+	return static_cast<WeaponEffect_Base*>(racer->m_services.GetService(static_cast<unsigned int>(GetWeaponEffectHash(effect))));
 }
 
 int WeaponObject::CheckRacingLineChange(Siff::NavData::NavRacingLine* line, unsigned int param)
@@ -556,12 +547,12 @@ int WeaponObject::CheckRacingLineChange(Siff::NavData::NavRacingLine* line, unsi
 void WeaponObject::GetWeaponHitResult(WeaponType type, WeaponHitLevel level, Racer* racer, SlowdownSeverity& severity, unsigned int& coins)
 {
 	const int kind = static_cast<int>(type);
-	if (kind == ::kWPN_EXPLOSION_ALL_STAR_MINE || kind == ::kWPN_EXPLOSION_ALL_STAR_ROCKET)
+	if (kind == kWPN_EXPLOSION_ALL_STAR_MINE || kind == kWPN_EXPLOSION_ALL_STAR_ROCKET)
 	{
 		static_cast<const WeaponSetup_AllStar*>(WeaponHelpers::GetWeaponSetupManager()->GetAllStarSetup(racer))->GetExplosionHitSetup(severity, coins);
 		return;
 	}
-	if (kind != ::kWPN_BLAST_ALLSTAR && kind != ::kWPN_MINE_ALLSTAR && kind != ::kWPN_ROCKET_ALLSTAR)
+	if (kind != kWPN_BLAST_ALLSTAR && kind != kWPN_MINE_ALLSTAR && kind != kWPN_ROCKET_ALLSTAR)
 	{
 		WeaponManager::m_weaponSetupManager->m_weaponHit.GetWeaponHitSetup(type, static_cast<unsigned int>(level), severity, coins);
 		return;
@@ -577,15 +568,15 @@ int WeaponObject::IsFiringBackwards() const
 int WeaponObject::AllowCollisionWithSurface()
 {
 	const unsigned int type = static_cast<unsigned int>(m_type);
-	if (type == ::kWPN_ROCKET || type == ::kWPN_ROCKET_ALT || type == ::kWPN_ARENA_ROCKET ||
-		type == ::kWPN_AIR_HOMINGBOLT || type == ::kWPN_TORPEDO || type == ::kWPN_TORPEDO_ALT ||
-		type == ::kWPN_ARENA_TORPEDO || type == ::kWPN_ROCKET_ALLSTAR || type == ::kWPN_FLIPPY ||
-		type == ::kWPN_FLIPPY_ALT)
+	if (type == kWPN_ROCKET || type == kWPN_ROCKET_ALT || type == kWPN_ARENA_ROCKET ||
+		type == kWPN_AIR_HOMINGBOLT || type == kWPN_TORPEDO || type == kWPN_TORPEDO_ALT ||
+		type == kWPN_ARENA_TORPEDO || type == kWPN_ROCKET_ALLSTAR || type == kWPN_FLIPPY ||
+		type == kWPN_FLIPPY_ALT)
 	{
 		Racer* const owner = m_pOwnerRacer;
 		return WeaponHelpers::GetWeaponSetupManager()->GetRocketSetup(type, owner)->m_objectSetup.m_collideWithTrackEdges;
 	}
-	if (type == ::kWPN_MINE || type == ::kWPN_MINE_ALLSTAR || type == ::kWPN_FIREWORK || type == ::kWPN_PURSUIT)
+	if (type == kWPN_MINE || type == kWPN_MINE_ALLSTAR || type == kWPN_FIREWORK || type == kWPN_PURSUIT)
 	{
 		Racer* const owner = m_pOwnerRacer;
 		const WeaponSurfaceTypes surface = m_surfaceType;
@@ -593,9 +584,9 @@ int WeaponObject::AllowCollisionWithSurface()
 	}
 	switch (type)
 	{
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE: case ::kWPN_BLAST: case ::kWPN_BLAST_ALLSTAR: case KWPN_1ST_PLACE_ATTACK:
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET:
-	case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_BLAST: case kWPN_BLAST_ALLSTAR: case KWPN_1ST_PLACE_ATTACK:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET:
+	case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		return 0;
 	case KWPN_RC_HOMING_MISSILE:
 		return m_pRCVehicle->AllowCollisionWithSurface();
@@ -611,11 +602,11 @@ int WeaponObject::AllowLockOn(Racer* racer)
 	{
 		return m_pRCVehicle->AllowLockOn(racer);
 	}
-	if (type == ::kWPN_WARP)
+	if (type == kWPN_WARP)
 	{
 		return m_pUFO->AllowLockOn(racer);
 	}
-	if (type != ::kWPN_MINE && type != ::kWPN_MINE_ALLSTAR)
+	if (type != kWPN_MINE && type != kWPN_MINE_ALLSTAR)
 	{
 		return 0;
 	}
@@ -625,12 +616,12 @@ int WeaponObject::AllowLockOn(Racer* racer)
 const WeaponObjectSetup* WeaponObject::GetWeaponObjectSetup() const
 {
 	const unsigned int type = static_cast<unsigned int>(m_type);
-	if (type == ::kWPN_ROCKET || type == ::kWPN_ROCKET_ALT || type == ::kWPN_ARENA_ROCKET ||
-		type == ::kWPN_AIR_HOMINGBOLT || type == ::kWPN_TORPEDO || type == ::kWPN_TORPEDO_ALT ||
-		type == ::kWPN_ARENA_TORPEDO || type == ::kWPN_ROCKET_ALLSTAR || type == ::kWPN_FLIPPY ||
-		type == ::kWPN_FLIPPY_ALT || type == ::kWPN_NON_HOMING_ROCKET || type == ::kWPN_NON_HOMING_ROCKET_ALT ||
-		type == ::kWPN_WATER_ICE_CANNON || type == ::kWPN_WATER_ICE_CANNON_ALT || type == ::kWPN_AIR_ICE_CANNON ||
-		type == ::kWPN_AIR_ICE_CANNON_ALT || type == ::kWPN_ARENA_NON_HOMING_ROCKET)
+	if (type == kWPN_ROCKET || type == kWPN_ROCKET_ALT || type == kWPN_ARENA_ROCKET ||
+		type == kWPN_AIR_HOMINGBOLT || type == kWPN_TORPEDO || type == kWPN_TORPEDO_ALT ||
+		type == kWPN_ARENA_TORPEDO || type == kWPN_ROCKET_ALLSTAR || type == kWPN_FLIPPY ||
+		type == kWPN_FLIPPY_ALT || type == kWPN_NON_HOMING_ROCKET || type == kWPN_NON_HOMING_ROCKET_ALT ||
+		type == kWPN_WATER_ICE_CANNON || type == kWPN_WATER_ICE_CANNON_ALT || type == kWPN_AIR_ICE_CANNON ||
+		type == kWPN_AIR_ICE_CANNON_ALT || type == kWPN_ARENA_NON_HOMING_ROCKET)
 	{
 		Racer* const owner = m_pOwnerRacer;
 		return &WeaponHelpers::GetWeaponSetupManager()->GetRocketSetup(type, owner)->m_objectSetup;
@@ -649,13 +640,13 @@ WeaponFx::FxDefinitionType WeaponObject::GetFxDefinitionType() const
 {
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET_ALLSTAR:
-	case ::kWPN_MINE_ALLSTAR:
-	case ::kWPN_BLAST_ALLSTAR:
-	case ::kWPN_EXPLOSION_ALL_STAR_ROCKET:
-	case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_ROCKET_ALLSTAR:
+	case kWPN_MINE_ALLSTAR:
+	case kWPN_BLAST_ALLSTAR:
+	case kWPN_EXPLOSION_ALL_STAR_ROCKET:
+	case kWPN_EXPLOSION_ALL_STAR_MINE:
 		return WeaponFx::FxDefinitionType_AllStar;
-	case ::kWPN_PURSUIT:
+	case kWPN_PURSUIT:
 		return WeaponFx::FxDefinitionType_Pursuit;
 	default:
 		return WeaponFx::FxDefinitionType_None;
@@ -670,11 +661,11 @@ void WeaponObject::SetKill(unsigned int)
 int WeaponObject::GetIsInBlockingDistance() const
 {
 	const int type = m_type;
-	if (type == ::kWPN_ROCKET || type == ::kWPN_TORPEDO || type == ::kWPN_FLIPPY || type == ::kWPN_ROCKET_ALLSTAR)
+	if (type == kWPN_ROCKET || type == kWPN_TORPEDO || type == kWPN_FLIPPY || type == kWPN_ROCKET_ALLSTAR)
 	{
 		return m_pRocket->GetIsInBlockingDistance();
 	}
-	if (type == KWPN_RC_HOMING_MISSILE || type == ::kWPN_WARP)
+	if (type == KWPN_RC_HOMING_MISSILE || type == kWPN_WARP)
 	{
 		return m_targetting.GetIsInBlockingDistance();
 	}
@@ -715,8 +706,8 @@ int WeaponObject::IsPlayerCentric()
 	int result = 0;
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 	{
 		Racer* const target = m_pRocket->m_pTarget;
 		if (target != 0 && target->IsHumanControlled())
@@ -725,7 +716,7 @@ int WeaponObject::IsPlayerCentric()
 		}
 		break;
 	}
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE: case ::kWPN_MINE: case ::kWPN_FIREWORK: case KWPN_1ST_PLACE_ATTACK: case KWPN_RC_HOMING_MISSILE: case ::kWPN_PURSUIT: case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET: case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_MINE: case kWPN_FIREWORK: case KWPN_1ST_PLACE_ATTACK: case KWPN_RC_HOMING_MISSILE: case kWPN_PURSUIT: case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		result = 1;
 		break;
 	default:
@@ -739,7 +730,7 @@ void WeaponObject::AddEffects_WeaponCancelledOut()
 	const SlSimdMath::SlVector4 position = m_position;
 	const int type = m_type;
 	unsigned int effectHash = GameEffectHash_CANCEL_01;
-	if (type == ::kWPN_MINE || type == ::kWPN_MINE_ALLSTAR || type == ::kWPN_FIREWORK || type == ::kWPN_PURSUIT)
+	if (type == kWPN_MINE || type == kWPN_MINE_ALLSTAR || type == kWPN_FIREWORK || type == kWPN_PURSUIT)
 	{
 		effectHash = GameEffectHash_PufferBlock_01;
 	}
@@ -797,31 +788,33 @@ void WeaponObject::RessolveCollisionWithWeapon(WeaponObjectCollision* collision)
 		switch (m_type)
 		{
 		case KWPN_1ST_PLACE_ATTACK:
-			if (!(other->m_type == ::kWPN_NON_HOMING_ROCKET || other->m_type == ::kWPN_NON_HOMING_ROCKET_ALT || other->m_type == ::kWPN_WATER_ICE_CANNON || other->m_type == ::kWPN_WATER_ICE_CANNON_ALT || other->m_type == ::kWPN_AIR_ICE_CANNON
-				|| other->m_type == ::kWPN_AIR_ICE_CANNON_ALT || other->m_type == KWPN_RC_HOMING_MISSILE || IsTypeRocket(other->m_type) != 0 || IsTypeMine(other->m_type) != 0
-				|| other->m_type == ::kWPN_BLAST || other->m_type == ::kWPN_BLAST_ALLSTAR))
+			if (!(other->m_type == kWPN_NON_HOMING_ROCKET || other->m_type == kWPN_NON_HOMING_ROCKET_ALT ||
+				other->m_type == kWPN_WATER_ICE_CANNON || other->m_type == kWPN_WATER_ICE_CANNON_ALT || other->m_type == kWPN_AIR_ICE_CANNON
+				|| other->m_type == kWPN_AIR_ICE_CANNON_ALT || other->m_type == KWPN_RC_HOMING_MISSILE || IsTypeRocket(other->m_type) != 0 || IsTypeMine(other->m_type) != 0
+				|| other->m_type == kWPN_BLAST || other->m_type == kWPN_BLAST_ALLSTAR))
 			{
 				return;
 			}
 			break;
-		case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
-			if (!(IsTypeMine(other->m_type) != 0 || IsTypeRocket(other->m_type) != 0 || other->m_type == ::kWPN_BLAST || other->m_type == ::kWPN_BLAST_ALLSTAR
+		case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
+			if (!(IsTypeMine(other->m_type) != 0 || IsTypeRocket(other->m_type) != 0 || other->m_type == kWPN_BLAST || other->m_type == kWPN_BLAST_ALLSTAR
 				|| other->m_type == KWPN_1ST_PLACE_ATTACK))
 			{
 				return;
 			}
 			break;
-		case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_MACHINEGUN: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-		case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT: case KWPN_RC_HOMING_MISSILE:
-			if (!(IsTypeMine(other->m_type) != 0 || other->m_type == ::kWPN_NON_HOMING_ROCKET || other->m_type == ::kWPN_NON_HOMING_ROCKET_ALT || other->m_type == ::kWPN_WATER_ICE_CANNON
-				|| other->m_type == ::kWPN_WATER_ICE_CANNON_ALT || other->m_type == KWPN_RC_HOMING_MISSILE || other->m_type == KWPN_1ST_PLACE_ATTACK || IsTypeRocket(other->m_type) != 0
-				|| other->m_type == ::kWPN_BLAST || other->m_type == ::kWPN_BLAST_ALLSTAR))
+		case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_MACHINEGUN: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+		case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT: case KWPN_RC_HOMING_MISSILE:
+			if (!(IsTypeMine(other->m_type) != 0 || other->m_type == kWPN_NON_HOMING_ROCKET || other->m_type == kWPN_NON_HOMING_ROCKET_ALT || other->m_type == kWPN_WATER_ICE_CANNON
+				|| other->m_type == kWPN_WATER_ICE_CANNON_ALT || other->m_type == KWPN_RC_HOMING_MISSILE ||
+					other->m_type == KWPN_1ST_PLACE_ATTACK || IsTypeRocket(other->m_type) != 0
+				|| other->m_type == kWPN_BLAST || other->m_type == kWPN_BLAST_ALLSTAR))
 			{
 				return;
 			}
 			break;
 		default:
-			if (other->m_type != ::kWPN_BLAST && other->m_type != ::kWPN_BLAST_ALLSTAR)
+			if (other->m_type != kWPN_BLAST && other->m_type != kWPN_BLAST_ALLSTAR)
 			{
 				return;
 			}
@@ -844,11 +837,11 @@ int WeaponObject::AllowCollisionWithRacer(Racer* racer)
 		return 0;
 	}
 	const unsigned int flags = racer->m_statusController.m_activeStatusMask;
-	if ((flags & ::status_Ghost) != 0)
+	if ((flags & status_Ghost) != 0)
 	{
 		return 0;
 	}
-	if ((flags & ::status_Immune) != 0)
+	if ((flags & status_Immune) != 0)
 	{
 		return 0;
 	}
@@ -866,7 +859,7 @@ int WeaponObject::AllowCollisionWithRacer(Racer* racer)
 
 void WeaponObject::CancelOutWith(WeaponObject* other)
 {
-	if (other != 0 && other->m_type != ::kWPN_BLAST && other->m_type != ::kWPN_BLAST_ALLSTAR)
+	if (other != 0 && other->m_type != kWPN_BLAST && other->m_type != kWPN_BLAST_ALLSTAR)
 	{
 		other->m_scoreBlock = 0;
 		other->m_age = -1.0f;
@@ -906,12 +899,12 @@ void WeaponObject::UpdateWeaponBlocking()
 	m_blocked = 1;
 }
 
-// Explode: a weapon that blew up (and was not cancelled out) launches its explosion weapon: mines 0x18 and 0x19 their own (0x2C;
-// 0x2E for the all star mine, which takes the last racer it hit as target once it has hit as many as its setup asks), the
-// rockets, the RC vehicle, the pursuit mine, the firework, type 0x23 and the machine gun 0x2A, the non homing rockets 0x2B, the all
-// star rocket 0x2D. Positions outside the network compression box (its centre and half size) are not exploded. The explosion is
-// launched when the hit racer is local, or -- with no hit racer -- by the host for flagged (bit 4) launches, or when the owner is
-// local.
+// a weapon that blew up (and was not cancelled out) launches its explosion weapon: the mines their own explosion (the all star
+// mine taking the last racer it hit as target once it has hit as many as its setup asks), the rockets, the RC vehicle, the
+// pursuit mine, the firework and the machine gun a rocket explosion, the non homing rockets a non homing explosion and the all
+// star rocket an all star rocket explosion. Positions outside the network compression box (its centre and half size) are not
+// exploded. The explosion is launched when the hit racer is local, or -- with no hit racer -- by the host for flagged (bit 4)
+// launches, or when the owner is local.
 void WeaponObject::Explode(Racer* hitRacer)
 {
 	if (m_scoreBlock == 0)
@@ -937,14 +930,14 @@ void WeaponObject::Explode(Racer* hitRacer)
 	props.m_position = position;
 	props.m_type = static_cast<WeaponType>(-1);
 	props.m_variant = type;
-	if (type == ::kWPN_MINE)
+	if (type == kWPN_MINE)
 	{
-		props.m_type = ::kWPN_EXPLOSION_PUFFERFISH;
+		props.m_type = kWPN_EXPLOSION_PUFFERFISH;
 		props.m_alternate = m_launcherSlot;
 	}
-	else if (type == ::kWPN_MINE_ALLSTAR)
+	else if (type == kWPN_MINE_ALLSTAR)
 	{
-		props.m_type = ::kWPN_EXPLOSION_ALL_STAR_MINE;
+		props.m_type = kWPN_EXPLOSION_ALL_STAR_MINE;
 		props.m_alternate = m_launcherSlot;
 		const int needed = WeaponHelpers::GetWeaponSetupManager()->GetMineSetup(static_cast<WeaponType>(type), surface, owner)->m_maxRacerCollisions;
 		if (needed < 0 || m_numHits < needed)
@@ -964,28 +957,28 @@ void WeaponObject::Explode(Racer* hitRacer)
 			return;
 		}
 	}
-	else if (type == ::kWPN_TORPEDO || type == ::kWPN_TORPEDO_ALT || type == ::kWPN_ARENA_TORPEDO ||
-		type == ::kWPN_ROCKET_ALT || type == ::kWPN_ROCKET || type == ::kWPN_AIR_HOMINGBOLT ||
-		type == KWPN_RC_HOMING_MISSILE || type == ::kWPN_ARENA_ROCKET || type == ::kWPN_FLIPPY ||
-		type == ::kWPN_FLIPPY_ALT || type == ::kWPN_PURSUIT || type == ::kWPN_FIREWORK)
+	else if (type == kWPN_TORPEDO || type == kWPN_TORPEDO_ALT || type == kWPN_ARENA_TORPEDO ||
+		type == kWPN_ROCKET_ALT || type == kWPN_ROCKET || type == kWPN_AIR_HOMINGBOLT ||
+		type == KWPN_RC_HOMING_MISSILE || type == kWPN_ARENA_ROCKET || type == kWPN_FLIPPY ||
+		type == kWPN_FLIPPY_ALT || type == kWPN_PURSUIT || type == kWPN_FIREWORK)
 	{
-		props.m_type = ::kWPN_EXPLOSION_ROCKET;
+		props.m_type = kWPN_EXPLOSION_ROCKET;
 	}
 	else if (IsTypeNonHomingRocket(type) != 0)
 	{
-		props.m_type = ::kWPN_EXPLOSION_NON_HOMING_ROCKET;
+		props.m_type = kWPN_EXPLOSION_NON_HOMING_ROCKET;
 	}
-	else if (type == ::kWPN_NON_HOMING_STICKY)
+	else if (type == kWPN_NON_HOMING_STICKY)
 	{
-		props.m_type = ::kWPN_EXPLOSION_ROCKET;
+		props.m_type = kWPN_EXPLOSION_ROCKET;
 	}
-	else if (type == ::kWPN_ROCKET_ALLSTAR)
+	else if (type == kWPN_ROCKET_ALLSTAR)
 	{
-		props.m_type = ::kWPN_EXPLOSION_ALL_STAR_ROCKET;
+		props.m_type = kWPN_EXPLOSION_ALL_STAR_ROCKET;
 	}
-	else if (type == ::kWPN_AIR_MACHINEGUN)
+	else if (type == kWPN_AIR_MACHINEGUN)
 	{
-		props.m_type = ::kWPN_EXPLOSION_ROCKET;
+		props.m_type = kWPN_EXPLOSION_ROCKET;
 	}
 	else
 	{
@@ -1034,7 +1027,7 @@ int WeaponObject::GetSurfacePoint(const SlSimdMath::SlVector4& position, const S
 	return 1;
 }
 
-void WeaponObject::PickRandomSafeRacingLineForDriveMode(::eDriveMode mode, unsigned int useOwnersLine)
+void WeaponObject::PickRandomSafeRacingLineForDriveMode(eDriveMode mode, unsigned int useOwnersLine)
 {
 	if (useOwnersLine != 0)
 	{
@@ -1048,11 +1041,11 @@ void WeaponObject::PickRandomSafeRacingLineForDriveMode(::eDriveMode mode, unsig
 	unsigned int flags;
 	switch (mode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		surface = 8;
 		flags = 0x30;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		surface = 0x20;
 		flags = 0x18;
 		break;
@@ -1076,21 +1069,20 @@ void WeaponObject::PickRandomSafeRacingLineForDriveMode(::eDriveMode mode, unsig
 	query.m_lineExcludeMask = flags;
 	query.m_lineMaskPicked = surface;
 	query.m_lineExcludeMaskPicked = flags;
-	NavRacingLineTracker& tracker = m_tracker;
 	FindRacingLineParams& params = query;
-	if (tracker.PickRandomSafeRacingLine(params) != 1)
+	if (m_tracker.PickRandomSafeRacingLine(params) != 1)
 	{
 		query.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 		query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Disabled | Siff::NavData::NavRacingLine::eLineFlag_Blocked;
-		if (tracker.PickRandomSafeRacingLine(params) != 1)
+		if (m_tracker.PickRandomSafeRacingLine(params) != 1)
 		{
 			query.m_lineExcludeMaskPicked = Siff::NavData::NavRacingLine::eLineFlag_Blocked;
 			query.m_lineExcludeMask = Siff::NavData::NavRacingLine::eLineFlag_Blocked;
-			if (tracker.PickRandomSafeRacingLine(params) != 1)
+			if (m_tracker.PickRandomSafeRacingLine(params) != 1)
 			{
 				query.m_lineMaskPicked = -1;
 				query.m_lineMask = -1;
-				tracker.PickRandomSafeRacingLine(params);
+				m_tracker.PickRandomSafeRacingLine(params);
 			}
 		}
 	}
@@ -1142,7 +1134,7 @@ void WeaponObject::ChangeNetRacingLine(unsigned int lineIndex)
 	}
 }
 
-void WeaponObject::ApplyFullWeaponEffect(Racer* racer, ::status_type status, SlowdownSeverity severity)
+void WeaponObject::ApplyFullWeaponEffect(Racer* racer, status_type status, SlowdownSeverity severity)
 {
 	if (racer != 0)
 	{
@@ -1155,10 +1147,10 @@ void WeaponObject::ApplyFullWeaponEffect(Racer* racer, ::status_type status, Slo
 void WeaponObject::HandleCollisionWithTriggerPhantom(TriggerPhantomInstanceNode*)
 {
 	const int type = m_type;
-	if (type == ::kWPN_MINE || type == ::kWPN_MINE_ALLSTAR || type == ::kWPN_FIREWORK || type == ::kWPN_PURSUIT ||
-		type == ::kWPN_NON_HOMING_ROCKET || type == ::kWPN_NON_HOMING_ROCKET_ALT || type == ::kWPN_WATER_ICE_CANNON ||
-		type == ::kWPN_WATER_ICE_CANNON_ALT
-		|| type == ::kWPN_AIR_ICE_CANNON || type == ::kWPN_AIR_ICE_CANNON_ALT || type == ::kWPN_ARENA_NON_HOMING_ROCKET)
+	if (type == kWPN_MINE || type == kWPN_MINE_ALLSTAR || type == kWPN_FIREWORK || type == kWPN_PURSUIT ||
+		type == kWPN_NON_HOMING_ROCKET || type == kWPN_NON_HOMING_ROCKET_ALT || type == kWPN_WATER_ICE_CANNON ||
+		type == kWPN_WATER_ICE_CANNON_ALT
+		|| type == kWPN_AIR_ICE_CANNON || type == kWPN_AIR_ICE_CANNON_ALT || type == kWPN_ARENA_NON_HOMING_ROCKET)
 	{
 		m_age = -1.0f;
 	}
@@ -1168,7 +1160,7 @@ void WeaponObject::HandleCollisionWithSurface(const SlCollisionPoint& point, con
 {
 	switch (m_type)
 	{
-	case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON: case ::kWPN_FLIPPY: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_FLIPPY: case kWPN_AIR_ICE_CANNON_ALT:
 		if (m_pRocket->HandleCollisionWithSurface(point, object) && m_pRocket->m_noAcceleration == 0)
 		{
 			const SlCollisionObject* const surface = point.m_pObjectA;
@@ -1189,9 +1181,9 @@ void WeaponObject::HandleCollisionWithSurface(const SlCollisionPoint& point, con
 			}
 		}
 		break;
-	case ::kWPN_FLIPPY_ALT: case ::kWPN_WARP:
+	case kWPN_FLIPPY_ALT: case kWPN_WARP:
 		break;
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		if (m_pMine->RessolveTrackCollision(&point, &object) == 0)
 		{
 			m_age = -1.0f;
@@ -1212,7 +1204,7 @@ void WeaponObject::OnCreate()
 	m_age0 = 0.0f;
 	m_scale = 1.0f;
 	m_hitRadius = 4.0f;
-	for (unsigned int i = 0; i < 3; ++i)
+	for (unsigned int i = 0; i < kNumSceneNodes; ++i)
 	{
 		m_sceneNodes[i] = static_cast<SeNodeBase*>(0);
 	}
@@ -1250,16 +1242,17 @@ void WeaponObject::OnCreate()
 	m_launchedHolding = 0;
 	m_holdingDrift = 0;
 	m_pLastDeflector = 0;
-	m_driveMode = ::eDriveMode_Any;
+	m_driveMode = eDriveMode_Any;
 }
-void WeaponObject::ApplyWeaponEffect(Racer* racer, ::status_type status, WeaponHitLevel level,
-	::uAnimFlags::sStatusEffects extra, float time)
+
+void WeaponObject::ApplyWeaponEffect(Racer* racer, status_type status, WeaponHitLevel level,
+	uAnimFlags::sStatusEffects extra, float time)
 {
 	if (racer == 0)
 	{
 		return;
 	}
-	if ((racer->m_statusController.m_activeStatusMask & ::status_Shield) != 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_Shield) != 0)
 	{
 		Racer* credit = m_pLastDeflector;
 		if (credit != racer)
@@ -1267,10 +1260,10 @@ void WeaponObject::ApplyWeaponEffect(Racer* racer, ::status_type status, WeaponH
 			credit = m_pOwnerRacer;
 		}
 		RaceHandler::m_pWorld->m_pWeaponManager->ShieldHit(racer, m_type, m_position, credit);
-		racer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
+		racer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 		return;
 	}
-	if ((racer->m_statusController.m_activeStatusMask & ::status_AllStar) != 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0)
 	{
 		return;
 	}
@@ -1299,21 +1292,21 @@ WeaponObject::WeaponObject()
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	m_pLaunchBlock = g_pGlobalAllocator->Alloc(size, 0x10, 1, 0);
+	m_pLaunchBlock = g_pGlobalAllocator->Alloc(size, 16, 1, 0);
 	m_collision.m_pWeapon = this;
 	m_pPhysicsBody = 0;
 	m_pTarget = 0;
 	m_launchDeflector = 0;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world
 		.Add(&m_ray);
-	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(kBodySize, 0x10);
+	void* const memory = SlPhysicsAllocator::ms_pAllocateFunc(kBodySize, 16);
 	m_pPhysicsBody = new (memory) SlBody();
 	void* const block = m_pLaunchBlock;
 	m_type = static_cast<WeaponType>(-1);
 	m_extra0 = -1;
 	m_launchGroup = -1;
 	m_pNetRacingLine = 0;
-	m_driveMode = ::eDriveMode_Any;
+	m_driveMode = eDriveMode_Any;
 	m_pBlast = static_cast<WeaponObject_Blast*>(block);
 	m_pMine = static_cast<WeaponObject_Mine*>(block);
 	m_pRocket = static_cast<WeaponObject_Rocket*>(block);
@@ -1329,13 +1322,13 @@ WeaponObject::WeaponObject()
 	OnCreate();
 }
 
-// AddToWorld: every scene node without a parent goes under the track's effects node (the call that adds a child),
+// every scene node without a parent goes under the track's effects node (the call that adds a child),
 // logged with both short names. A node flagged as a root (bit 0x1000000) counts as parented
 // (SeGraphNode::ms_EmptyParent).
 void WeaponObject::AddToWorld()
 {
 	SeInstanceNode* const effects = RaceHandler::m_pTrack->m_pEffectsNode;
-	for (unsigned int i = 0; i < 3; ++i)
+	for (unsigned int i = 0; i < kNumSceneNodes; ++i)
 	{
 		SeNodeBase* const node = m_sceneNodes[i];
 		if (node == 0)
@@ -1347,7 +1340,7 @@ void WeaponObject::AddToWorld()
 			continue;
 		}
 		SlDebugPrintfNoLevel("WeaponObject::AddToWorld()%s -> %s\n", node->GetShortName(), effects->GetShortName());
-		effects->AddChildTail(SePtr<SeGraphNode >(m_sceneNodes[i]));
+		effects->AddChildTail(SePtr<SeGraphNode>(m_sceneNodes[i]));
 	}
 }
 
@@ -1366,11 +1359,10 @@ void WeaponObject::SetUpAudioInstance(const SlSimdMath::SlVector4& position)
 	m_pAudio->OnUpdateWorldTransform();
 }
 
-// AddEffects: the launch effects of the type's behaviour object -- rockets (with the three scene nodes), mines, the shield, the UFO,
-// the 1st place attack and the explosions; the all star explosions (0x2D, 0x2E) put the generic impact effect under the weapon
-// manager's effects node, or -- with a target -- under the target's shadow node, raised along its up axis by the explosion setup's
-// height.
-// WeaponObject_UFO::AddEffects is empty.
+// the launch effects of the type's behaviour object -- rockets (with the three scene nodes), mines, the shield, the
+// UFO, the 1st place attack and the explosions; the all star explosions put the generic impact effect under the
+// weapon manager's effects node, or -- with a target -- under the target's shadow node, raised along its up axis by
+// the explosion setup's height. WeaponObject_UFO::AddEffects is empty.
 void WeaponObject::AddEffects(WeaponLaunchProperties* props, const SlSimdMath::SlVector4&)
 {
 	if (props == 0)
@@ -1379,35 +1371,35 @@ void WeaponObject::AddEffects(WeaponLaunchProperties* props, const SlSimdMath::S
 	}
 	switch (props->m_type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->AddEffects(static_cast<SeInstanceEntityNode*>(m_sceneNodes[0].Get()),
 			static_cast<SeInstanceEntityNode*>(m_sceneNodes[1].Get()),
 			static_cast<SeInstanceEntityNode*>(m_sceneNodes[2].Get()), *props);
 		break;
-	case ::kWPN_SHIELD: case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD: case kWPN_SUPER_GLOVE:
 		m_pShield->AddEffects(props->m_type);
 		break;
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		m_pMine->AddEffects(*props);
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		m_pUFO->AddEffects();
 		break;
 	case KWPN_1ST_PLACE_ATTACK:
 		m_pFirstPlace->AddEffects();
 		break;
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET: case ::kWPN_EXPLOSION_PUFFERFISH:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH:
 		m_pExplosion->AddEffects_Explosion(props);
 		break;
-	case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 	{
-		SePtr<SeInstanceNode > parent = RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode;
+		SePtr<SeInstanceNode> parent = RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode;
 		SlSimdMath::SlVector4 position = m_position;
 		Racer* const target = props->m_pTarget;
 		if (target != 0)
 		{
-			parent = SePtr<SeInstanceNode >(target->GetNode().Get());
+			parent = SePtr<SeInstanceNode>(target->GetNode().Get());
 			const SlSimdMath::SlVector4& up = props->m_pTarget->GetPhysicsBody()->m_shapeTransform.row[1];
 			const float height = m_pExplosion->m_pSetup->m_racerOffsetY;
 			(SlSimdMath::SlVec::Splat(height) * SlSimdMath::SlVec(up) + SlSimdMath::SlVec(kModelIdentity[3])).Store(position);
@@ -1419,7 +1411,8 @@ void WeaponObject::AddEffects(WeaponLaunchProperties* props, const SlSimdMath::S
 		break;
 	}
 }
-// OnCollisionNetMessage: the weapon hit a racer (as agreed over the network). Racers that are immune (bit 0x1000000, or
+
+// the weapon hit a racer (as agreed over the network). Racers that are immune (bit 0x1000000, or
 // a friend by the game type's own rule) are only registered; shielded racers (bit 8) cancel the weapon out but still
 // take the hit below. Each type applies its status effect: the spinning rockets theirs (or the rocket setup's status
 // 0x100000), the machine gun its own hit, the homing (ice) rockets a strengthening freeze, the mines, the all star mine
@@ -1427,8 +1420,8 @@ void WeaponObject::AddEffects(WeaponLaunchProperties* props, const SlSimdMath::S
 // blast parameters), the UFO (unless the racer is boosting), the 1st place attack, the RC vehicle and the explosions
 // (which do no damage). Then the stickers ("Puyo Pop'ed", "Burning Ranger", "Sky Tiger Trap!", "Toy Racer", "Menacer",
 // "Spinball", "Blast Processing", "Catcher Pitcher", "Edelweiss", "Crack Down", "Justice Shot", "Eyes On The Road")
-// for the players involved, the owner's hit count for the counted kinds, a life lost (service 0x57880208) and the race
-// event 0x8CD52F25; for a hit, message 0x22, the scoring message Score_WeaponHitRacer and the drift boost reset.
+// for the players involved, the owner's hit count for the counted kinds, a life lost and the race event; for a hit, the
+// scoring message Score_WeaponHitRacer and the drift boost reset.
 void WeaponObject::OnCollisionNetMessage(Racer* racer)
 {
 	if (racer == 0)
@@ -1436,8 +1429,8 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 		return;
 	}
 	const unsigned int status = racer->m_statusController.m_activeStatusMask;
-	unsigned int immune = status & ::status_Immune;
-	const unsigned int shielded = status & ::status_Shield;
+	unsigned int immune = status & status_Immune;
+	const unsigned int shielded = status & status_Shield;
 	int hit = 0;
 	bool damages = true;
 	int counted = 0;
@@ -1459,41 +1452,41 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 		const int type = m_type;
 		switch (type)
 		{
-		case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_TORPEDO:
-		case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_ENEMY_LASER:
-		case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT:
+		case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO:
+		case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_ENEMY_LASER:
+		case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT:
 		{
 			Racer* const owner = m_pOwnerRacer;
 			m_age = -1.0f;
 			WeaponSetup_Rocket* const setup = WeaponHelpers::GetWeaponSetupManager()->GetRocketSetup(type, owner);
 			if (setup->m_flippyEnabled == 0)
 			{
-				if (m_type == ::kWPN_ROCKET_ALLSTAR)
+				if (m_type == kWPN_ROCKET_ALLSTAR)
 				{
-					OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, ::status_HomingMissile)), m_pOwnerRacer);
+					OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, status_HomingMissile)), m_pOwnerRacer);
 				}
 				const float anim = m_pRocket->GetDriverStatusAnim();
 				const int duration = m_pRocket->GetDriverStatusDuration();
-				ApplyWeaponEffect(racer, ::status_HomingMissile, WeaponHitLevel_1,
-					static_cast<::uAnimFlags::sStatusEffects>(duration), anim);
+				ApplyWeaponEffect(racer, status_HomingMissile, WeaponHitLevel_1,
+					static_cast<uAnimFlags::sStatusEffects>(duration), anim);
 			}
 			else
 			{
-				static_cast<WeaponEffect_Flippy*>(GetWeaponEffectPtr(racer, ::status_Flippy))->m_pSetup = setup;
-				ApplyWeaponEffect(racer, ::status_Flippy, WeaponHitLevel_1,
-					static_cast<::uAnimFlags::sStatusEffects>(0), -1.0f);
+				static_cast<WeaponEffect_Flippy*>(GetWeaponEffectPtr(racer, status_Flippy))->m_pSetup = setup;
+				ApplyWeaponEffect(racer, status_Flippy, WeaponHitLevel_1,
+					static_cast<uAnimFlags::sStatusEffects>(0), -1.0f);
 			}
 			hit = 1;
 			break;
 		}
-		case ::kWPN_AIR_MACHINEGUN:
+		case kWPN_AIR_MACHINEGUN:
 			if (m_scoreBlock != 0)
 			{
 				m_pMachineGun->OnHitObject(racer);
 			}
 			hit = 1;
 			break;
-		case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON: case ::kWPN_AIR_ICE_CANNON_ALT:
+		case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON: case kWPN_AIR_ICE_CANNON_ALT:
 		{
 			m_age = -1.0f;
 			counted = 1;
@@ -1506,7 +1499,7 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				{
 					removeAttached = 0;
 				}
-				if (shielded == 0 && (racer->m_statusController.m_activeStatusMask & ::status_AllStar) == 0)
+				if (shielded == 0 && (racer->m_statusController.m_activeStatusMask & status_AllStar) == 0)
 				{
 					ice->IncrementStrength();
 					level = ice->GetWeaponHitLevel();
@@ -1514,14 +1507,14 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 			}
 			const float anim = m_pRocket->GetDriverStatusAnim();
 			const int duration = m_pRocket->GetDriverStatusDuration();
-			ApplyWeaponEffect(racer, ::status_IceCannon, static_cast<WeaponHitLevel>(level),
-				static_cast<::uAnimFlags::sStatusEffects>(duration), anim);
+			ApplyWeaponEffect(racer, status_IceCannon, static_cast<WeaponHitLevel>(level),
+				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
 			break;
 		}
-		case ::kWPN_MINE:
-		case ::kWPN_FIREWORK:
+		case kWPN_MINE:
+		case kWPN_FIREWORK:
 		{
-			if (type == ::kWPN_MINE)
+			if (type == kWPN_MINE)
 			{
 				Racer* const owner = m_pOwnerRacer;
 				if (owner->IsPlayerRacer() != 0 && owner->m_pUser != 0)
@@ -1532,31 +1525,31 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 			m_age = -1.0f;
 			const float anim = m_pMine->GetDriverStatusAnim();
 			const int duration = m_pMine->GetDriverStatusDuration();
-			ApplyWeaponEffect(racer, ::status_SpinOut, WeaponHitLevel_1,
-				static_cast<::uAnimFlags::sStatusEffects>(duration), anim);
+			ApplyWeaponEffect(racer, status_SpinOut, WeaponHitLevel_1,
+				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
 			hit = 1;
 			break;
 		}
-		case ::kWPN_MINE_ALLSTAR:
+		case kWPN_MINE_ALLSTAR:
 		{
-			const WeaponSetup_Mine* const setup = WeaponHelpers::GetWeaponSetupManager()->GetMineSetup(::kWPN_MINE_ALLSTAR, m_surfaceType, m_pOwnerRacer);
+			const WeaponSetup_Mine* const setup = WeaponHelpers::GetWeaponSetupManager()->GetMineSetup(kWPN_MINE_ALLSTAR, m_surfaceType, m_pOwnerRacer);
 			const int needed = setup->m_maxRacerCollisions;
 			if (needed >= 0 && needed <= m_numHits + 1)
 			{
 				m_age = -1.0f;
 			}
-			OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, ::status_HomingMissile)), m_pOwnerRacer);
+			OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, status_HomingMissile)), m_pOwnerRacer);
 			const float anim = m_pMine->GetDriverStatusAnim();
 			const int duration = m_pMine->GetDriverStatusDuration();
-			ApplyWeaponEffect(racer, ::status_HomingMissile, WeaponHitLevel_1,
-				static_cast<::uAnimFlags::sStatusEffects>(duration), anim);
+			ApplyWeaponEffect(racer, status_HomingMissile, WeaponHitLevel_1,
+				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
 			hit = 1;
 			break;
 		}
-		case ::kWPN_BLAST:
-		case ::kWPN_BLAST_ALLSTAR:
+		case kWPN_BLAST:
+		case kWPN_BLAST_ALLSTAR:
 		{
-			if (type == ::kWPN_BLAST)
+			if (type == kWPN_BLAST)
 			{
 				const int attacker = m_pOwnerRacer->m_index;
 				const unsigned long ticks = GetTickCount();
@@ -1569,7 +1562,7 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				}
 			}
 			WeaponEffect_Blast* const effect =
-				static_cast<WeaponEffect_Blast*>(GetWeaponEffectPtr(racer, ::status_Blast));
+				static_cast<WeaponEffect_Blast*>(GetWeaponEffectPtr(racer, status_Blast));
 			int level = 0;
 			if (effect != 0)
 			{
@@ -1577,40 +1570,40 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				effect->m_blastOrigin = blast->GetPosition();
 				effect->SetBlastSource(m_pOwnerRacer->GetPhysicsBody());
 				BlastParameters parameters;
-				parameters.m_allStar = m_type == ::kWPN_BLAST_ALLSTAR;
+				parameters.m_allStar = m_type == kWPN_BLAST_ALLSTAR;
 				parameters.m_timeRemaining = m_pBlast->GetTimeRemaining();
 				parameters.m_radiusMin = m_pBlast->CalcHitRadiusMin();
 				parameters.m_radiusMax = m_pBlast->CalcHitRadiusMax();
 				parameters.m_strengthMin = m_pBlast->CalcHitStrengthMin();
 				parameters.m_strengthMax = m_pBlast->CalcHitStrengthMax();
 				effect->SetBlastParameters(parameters, m_pBlast->m_pSetup);
-				if (m_type == ::kWPN_BLAST_ALLSTAR)
+				if (m_type == kWPN_BLAST_ALLSTAR)
 				{
 					OverrideStatusEffectParticles(effect, m_pOwnerRacer);
 				}
-				level = static_cast<WeaponEffect_Blast*>(effect)->DetermineHitLevel() ? 1 : 0;
+				level = effect->DetermineHitLevel() ? 1 : 0;
 			}
 			const float anim = m_pBlast->GetDriverStatusAnim();
 			const int duration = m_pBlast->GetDriverStatusDuration();
-			ApplyWeaponEffect(racer, ::status_Blast, static_cast<WeaponHitLevel>(level),
-				static_cast<::uAnimFlags::sStatusEffects>(duration), anim);
+			ApplyWeaponEffect(racer, status_Blast, static_cast<WeaponHitLevel>(level),
+				static_cast<uAnimFlags::sStatusEffects>(duration), anim);
 			hit = 1;
 			break;
 		}
-		case ::kWPN_WARP:
+		case kWPN_WARP:
 			if (!racer->IsBoosting())
 			{
 				const int level = m_pUFO->CollideWithRacer(racer);
-				ApplyWeaponEffect(racer, ::status_UFO, static_cast<WeaponHitLevel>(level),
-					static_cast<::uAnimFlags::sStatusEffects>(0), -1.0f);
+				ApplyWeaponEffect(racer, status_UFO, static_cast<WeaponHitLevel>(level),
+					static_cast<uAnimFlags::sStatusEffects>(0), -1.0f);
 			}
 			break;
 		case KWPN_1ST_PLACE_ATTACK:
 			if (m_pFirstPlace->AllowCollision())
 			{
 				m_age = -1.0f;
-				ApplyWeaponEffect(racer, ::status_1stPlaceAttack, WeaponHitLevel_1,
-					static_cast<::uAnimFlags::sStatusEffects>(0), -1.0f);
+				ApplyWeaponEffect(racer, status_1stPlaceAttack, WeaponHitLevel_1,
+					static_cast<uAnimFlags::sStatusEffects>(0), -1.0f);
 				if (racer->IsPlayerRacer() != 0 && racer->m_pUser != 0)
 				{
 					GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "Sky Tiger Trap!", 1, 0);
@@ -1621,8 +1614,8 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 		case KWPN_RC_HOMING_MISSILE:
 		{
 			m_age = -1.0f;
-			ApplyWeaponEffect(racer, ::status_HomingMissile, WeaponHitLevel_1,
-				static_cast<::uAnimFlags::sStatusEffects>(0), -1.0f);
+			ApplyWeaponEffect(racer, status_HomingMissile, WeaponHitLevel_1,
+				static_cast<uAnimFlags::sStatusEffects>(0), -1.0f);
 			Racer* const owner = m_pOwnerRacer;
 			if (owner->IsPlayerRacer() != 0 && owner->m_pUser != 0)
 			{
@@ -1631,21 +1624,21 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 			hit = 1;
 			break;
 		}
-		case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET: case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+		case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		{
 			const WeaponSurfaceTypes surface = m_pExplosion->m_surfaceType;
 			const WeaponSetup_Explosion* const setup =
 				WeaponHelpers::GetWeaponSetupManager()->GetExplosionSetup(static_cast<WeaponType>(type), surface, m_pOwnerRacer);
 			if (static_cast<int>(setup->m_hasCollision) != 0)
 			{
-				static_cast<WeaponEffect_Explosion*>(GetWeaponEffectPtr(racer, ::status_Explosion))
+				static_cast<WeaponEffect_Explosion*>(GetWeaponEffectPtr(racer, status_Explosion))
 					->SetExplosionData(m_pOwnerRacer, m_type, static_cast<WeaponType>(m_extra0), setup);
-				if (m_type == ::kWPN_EXPLOSION_ALL_STAR_MINE || m_type == ::kWPN_EXPLOSION_ALL_STAR_ROCKET)
+				if (m_type == kWPN_EXPLOSION_ALL_STAR_MINE || m_type == kWPN_EXPLOSION_ALL_STAR_ROCKET)
 				{
-					OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, ::status_Explosion)), m_pOwnerRacer);
+					OverrideStatusEffectParticles((GetWeaponEffectPtr(racer, status_Explosion)), m_pOwnerRacer);
 				}
-				ApplyWeaponEffect(racer, ::status_Explosion, WeaponHitLevel_1,
-					static_cast<::uAnimFlags::sStatusEffects>(0), -1.0f);
+				ApplyWeaponEffect(racer, status_Explosion, WeaponHitLevel_1,
+					static_cast<uAnimFlags::sStatusEffects>(0), -1.0f);
 			}
 			damages = false;
 			break;
@@ -1654,26 +1647,26 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 			break;
 		}
 		const int kind = m_type;
-		if (kind == ::kWPN_FIREWORK || kind == ::kWPN_AIR_ICE_CANNON || kind == ::kWPN_WATER_ICE_CANNON ||
-			kind == ::kWPN_NON_HOMING_ROCKET || kind == ::kWPN_NON_HOMING_ROCKET_ALT ||
-			kind == ::kWPN_WATER_ICE_CANNON_ALT || kind == ::kWPN_AIR_ICE_CANNON_ALT)
+		if (kind == kWPN_FIREWORK || kind == kWPN_AIR_ICE_CANNON || kind == kWPN_WATER_ICE_CANNON ||
+			kind == kWPN_NON_HOMING_ROCKET || kind == kWPN_NON_HOMING_ROCKET_ALT ||
+			kind == kWPN_WATER_ICE_CANNON_ALT || kind == kWPN_AIR_ICE_CANNON_ALT)
 		{
 			counted = 1;
 		}
 		else if (IsFiringBackwards() == 0)
 		{
-			if (m_type == ::kWPN_MINE)
+			if (m_type == kWPN_MINE)
 			{
 				counted = 1;
 			}
 		}
-		else if (m_type == ::kWPN_FLIPPY || m_type == KWPN_RC_HOMING_MISSILE || m_type == ::kWPN_FLIPPY_ALT)
+		else if (m_type == kWPN_FLIPPY || m_type == KWPN_RC_HOMING_MISSILE || m_type == kWPN_FLIPPY_ALT)
 		{
 			counted = 1;
 		}
 	}
 	Racer* const owner = m_pOwnerRacer;
-	if (m_type == ::kWPN_FIREWORK && owner->m_pUser != 0)
+	if (m_type == kWPN_FIREWORK && owner->m_pUser != 0)
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(owner->m_pUser, "Menacer", 1, 0);
 	}
@@ -1686,11 +1679,11 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 	{
 		++m_pOwnerRacer->m_pRacerStats->m_weaponHits;
 	}
-	if ((m_type == ::kWPN_FLIPPY || m_type == ::kWPN_FLIPPY_ALT) && !(m_pOwnerRacer->IsUnderAiControl() || m_pOwnerRacer->m_control == EControlType_Remote))
+	if ((m_type == kWPN_FLIPPY || m_type == kWPN_FLIPPY_ALT) && !(m_pOwnerRacer->IsUnderAiControl() || m_pOwnerRacer->m_control == EControlType_Remote))
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pOwnerRacer->m_pUser, "Spinball", 1, 0);
 	}
-	if (m_numHitRacers == 2 && m_type == ::kWPN_BLAST && !(m_pOwnerRacer->IsUnderAiControl() || m_pOwnerRacer->m_control == EControlType_Remote))
+	if (m_numHitRacers == 2 && m_type == kWPN_BLAST && !(m_pOwnerRacer->IsUnderAiControl() || m_pOwnerRacer->m_control == EControlType_Remote))
 	{
 		GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pOwnerRacer->m_pUser, "Blast Processing", 1, 0);
 	}
@@ -1716,7 +1709,7 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 		{
 			GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pOwnerRacer->m_pUser, "Crack Down", 1, 0);
 			if (RaceHandler::m_pWorld->m_pWeaponManager->IsWeaponFiringBackwards(m_type, m_launcherSlot, m_pOwnerRacer) != 0 &&
-				m_type != ::kWPN_MINE)
+				m_type != kWPN_MINE)
 			{
 				GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(m_pOwnerRacer->m_pUser, "Justice Shot", 1, 0);
 				if (m_pOwnerRacer->m_stuntPressed != 0)
@@ -1737,7 +1730,7 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 		{
 			const Racer* const deflector = m_pLastOwner;
 			const int by = deflector == 0 ? m_pOwnerRacer->m_index : deflector->m_index;
-			RaceHandler::RaceEventInterface(racer->m_index, ::kRaceEvent_WeaponHit, by, this);
+			RaceHandler::RaceEventInterface(racer->m_index, kRaceEvent_WeaponHit, by, this);
 		}
 	}
 	if (hit != 0)
@@ -1756,7 +1749,7 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 	}
 }
 
-// SetModelTransform: the weapon's display matrix by type -- the rocket's, the owner's physics body (the attached weapons
+// the weapon's display matrix by type -- the rocket's, the owner's physics body (the attached weapons
 // 7, 0x16, 0x17, 0x1E, 0x1F, 0x26), the RC homing missile's, or the weapon's own (its position put in; type 0x1B first
 // resets it) -- scaled by its own value. The three scene nodes (eight bytes apart) follow it: rockets spin their nodes a
 // third of a turn apart (the rocket setup's spin rate times the weapon's age), pushed out along the rocket's spline basis
@@ -1764,7 +1757,6 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 // half a metre up; the others take the matrix as it is. Unless the weapon has no audio transform (0x20, 0x22) the audio
 // instance is placed at the matrix too and told (a virtual call). Changed nodes are flagged (bit 4, the dirty bits by
 // node id when bit 0x8000 is set; edit mode keeps the initial copy).
-// A matrix times a rotation about Z (the rows (c, s), (-s, c)).
 void WeaponObject::SetModelTransform()
 {
 	using namespace SlSimdMath;
@@ -1783,24 +1775,24 @@ void WeaponObject::SetModelTransform()
 	int noAudioTransform = 0;
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		SlMat(m_pRocket->m_matrix).Store(model);
 		break;
-	case ::kWPN_AIR_MACHINEGUN: case ::kWPN_BOOST: case ::kWPN_SHIELD: case ::kWPN_BLAST: case ::kWPN_BLAST_ALLSTAR: case ::kWPN_SUPER_GLOVE:
+	case kWPN_AIR_MACHINEGUN: case kWPN_BOOST: case kWPN_SHIELD: case kWPN_BLAST: case kWPN_BLAST_ALLSTAR: case kWPN_SUPER_GLOVE:
 		if (m_pOwnerRacer != 0)
 		{
 			SlMat(m_pOwnerRacer->GetPhysicsBody()->m_shapeTransform).Store(model);
 		}
 		break;
-	case ::kWPN_WATER_WAVEPUSH:
+	case kWPN_WATER_WAVEPUSH:
 		CopyMatrix(m_model, g_SlMatrix4_Identity);
 		// fall through
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		m_model.row[3] = m_position;
 		SlMat(m_model).Store(model);
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		noAudioTransform = 1;
 		break;
 	case KWPN_RC_HOMING_MISSILE:
@@ -1814,11 +1806,11 @@ void WeaponObject::SetModelTransform()
 	const SlVector4 scaleZ = scale;
 	CreateScaleModel(&model.AsMatrix4(), SimdFloatArg(scale), SimdFloatArg(scaleY), SimdFloatArg(scaleZ));
 	const int kind = m_type;
-	if (kind == ::kWPN_TORPEDO || kind == ::kWPN_TORPEDO_ALT || kind == ::kWPN_ARENA_TORPEDO || kind == ::kWPN_ROCKET ||
-		kind == ::kWPN_AIR_HOMINGBOLT || kind == ::kWPN_ROCKET_ALT || kind == ::kWPN_ARENA_ROCKET ||
-		kind == ::kWPN_FLIPPY || kind == ::kWPN_FLIPPY_ALT)
+	if (kind == kWPN_TORPEDO || kind == kWPN_TORPEDO_ALT || kind == kWPN_ARENA_TORPEDO || kind == kWPN_ROCKET ||
+		kind == kWPN_AIR_HOMINGBOLT || kind == kWPN_ROCKET_ALT || kind == kWPN_ARENA_ROCKET ||
+		kind == kWPN_FLIPPY || kind == kWPN_FLIPPY_ALT)
 	{
-		for (unsigned int i = 0; i < 3; ++i)
+		for (unsigned int i = 0; i < kNumSceneNodes; ++i)
 		{
 			SeNodeBase* const node = m_sceneNodes[i];
 			if (node == 0)
@@ -1859,15 +1851,10 @@ void WeaponObject::SetModelTransform()
 				(SplatW(turned.r3) * m3 + SplatY(turned.r3) * m1) + (SplatZ(turned.r3) * m2 + SplatX(turned.r3) * m0));
 			SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node);
 			placed.Store(transform->m_local);
-			transform->m_bLocalChanged = 1;
-			transform->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				CopyMatrix(transform->m_initialMatrix, transform->m_local);
-			}
+			transform->LocalMatrixChanged();
 		}
 	}
-	else if (kind == ::kWPN_ARENA_NON_HOMING_ROCKET)
+	else if (kind == kWPN_ARENA_NON_HOMING_ROCKET)
 	{
 		for (int i = 0; i != 2; ++i)
 		{
@@ -1893,29 +1880,19 @@ void WeaponObject::SetModelTransform()
 				(SplatW(s3) * m3 + SplatY(s3) * m1) + (SplatZ(s3) * m2 + SplatX(s3) * m0));
 			SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node);
 			placed.Store(transform->m_local);
-			transform->m_bLocalChanged = 1;
-			transform->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				CopyMatrix(transform->m_initialMatrix, transform->m_local);
-			}
+			transform->LocalMatrixChanged();
 		}
 	}
 	else
 	{
-		for (unsigned int i = 0; i != 3; ++i)
+		for (unsigned int i = 0; i != kNumSceneNodes; ++i)
 		{
 			SeNodeBase* const node = m_sceneNodes[i];
 			if (node != 0)
 			{
 				SeInstanceTransformNode* const transform = static_cast<SeInstanceTransformNode*>(node);
 				SlMatN(SlVec(model.r0), SlVec(model.r1), SlVec(model.r2), SlVec(model.r3)).Store(transform->m_local);
-				transform->m_bLocalChanged = 1;
-				transform->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					CopyMatrix(transform->m_initialMatrix, transform->m_local);
-				}
+				transform->LocalMatrixChanged();
 			}
 		}
 	}
@@ -1932,82 +1909,80 @@ void WeaponObject::SetModelTransform()
 	}
 }
 
-// SetupWeaponObject: the type's behaviour object constructed in place in the shared block
-//: the rockets (the all star rocket for 0x10), the machine gun, the boost, the shields,
-// the mines (the all star mine for 0x19, the firework for 0x1A, the pursuit mine for 0x27), the
-// blasts (the all star blast for 0x1F), the UFO, the 1st place attack, the RC vehicle and the
-// explosions. 0 for a type without one; 1 otherwise (also when there is no block).
-
+// the type's behaviour object constructed in place in the shared block: the rockets, the all star rocket,
+// the machine gun, the boost, the shields, the mines (the all star mine, the firework and the pursuit mine),
+// the blasts (the all star blast too), the UFO, the 1st place attack, the RC vehicle and the explosions.
+// 0 for a type without one; 1 otherwise (also when there is no block).
 int WeaponObject::SetupWeaponObject(WeaponType type)
 {
 	void* const block = m_pLaunchBlock;
 	switch (type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-	case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT:
-	case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Rocket();
 		}
 		return 1;
-	case ::kWPN_AIR_MACHINEGUN:
+	case kWPN_AIR_MACHINEGUN:
 		if (block != 0)
 		{
 			new (block) WeaponObject_MachineGun();
 		}
 		return 1;
-	case ::kWPN_ROCKET_ALLSTAR:
+	case kWPN_ROCKET_ALLSTAR:
 		if (block != 0)
 		{
 			new (block) WeaponObject_AllStarRocket();
 		}
 		return 1;
-	case ::kWPN_BOOST:
+	case kWPN_BOOST:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Boost();
 		}
 		return 1;
-	case ::kWPN_SHIELD: case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD: case kWPN_SUPER_GLOVE:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Shield();
 		}
 		return 1;
-	case ::kWPN_MINE:
+	case kWPN_MINE:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Mine();
 		}
 		return 1;
-	case ::kWPN_MINE_ALLSTAR:
+	case kWPN_MINE_ALLSTAR:
 		if (block != 0)
 		{
 			new (block) WeaponObject_AllStarMine();
 		}
 		return 1;
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Firework();
 		}
 		return 1;
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Blast();
 		}
 		return 1;
-	case ::kWPN_BLAST_ALLSTAR:
+	case kWPN_BLAST_ALLSTAR:
 		if (block != 0)
 		{
 			new (block) WeaponObject_AllStarBlast();
 		}
 		return 1;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		if (block != 0)
 		{
 			new (block) WeaponObject_UFO();
@@ -2025,14 +2000,14 @@ int WeaponObject::SetupWeaponObject(WeaponType type)
 			new (block) WeaponObject_RCHomingMissile();
 		}
 		return 1;
-	case ::kWPN_PURSUIT:
+	case kWPN_PURSUIT:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Pursuit();
 		}
 		return 1;
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET:
-	case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET:
+	case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		if (block != 0)
 		{
 			new (block) WeaponObject_Explosion();
@@ -2050,7 +2025,7 @@ void StopAllAnimations(SeInstanceEntityNode* model)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > held(model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
+	const SePtr<SeGraphNode> held(model->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI).Get());
 	SeGraphNode* const animator = held.Get();
 	if (animator == 0)
 	{
@@ -2067,22 +2042,19 @@ void StopAllAnimations(SeInstanceEntityNode* model)
 	}
 }
 
-// CreateModelInstance: the rockets (0..2, 4..6, 8, 0xB, 0xF) and mine 0x1A have a model: its
-// definition is looked up in the entity manager by hash and instanced
-// into the scene nodes -- three for the spinning rockets, two for the homing ones (which never
-// reach here on PC; the type list checks them anyway), one otherwise -- each with its animation
-// streams stopped; then the weapon is added to the world. The two model hashes are globals
-// (names descriptive).
+// the rockets and the firework have a model: its definition is looked up in the entity manager by hash and instanced
+// into the scene nodes -- three for the spinning rockets, two for the non homing rockets and the ice cannons, one
+// otherwise -- each with its animation streams stopped; then the weapon is added to the world.
 void WeaponObject::CreateModelInstance(int type)
 {
 	SeDefinitionNode* definition;
 	switch (type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT:
-	case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_ENEMY_LASER:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT:
+	case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_ENEMY_LASER:
 		definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_RocketModelHash).Get();
 		break;
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 		definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MineModelHash).Get();
 		break;
 	default:
@@ -2092,39 +2064,35 @@ void WeaponObject::CreateModelInstance(int type)
 	{
 		return;
 	}
-	if (type == ::kWPN_TORPEDO || type == ::kWPN_TORPEDO_ALT || type == ::kWPN_ARENA_TORPEDO || type == ::kWPN_ROCKET ||
-		type == ::kWPN_ROCKET_ALT || type == ::kWPN_ARENA_ROCKET || type == ::kWPN_FLIPPY || type == ::kWPN_FLIPPY_ALT)
+	if (type == kWPN_TORPEDO || type == kWPN_TORPEDO_ALT || type == kWPN_ARENA_TORPEDO || type == kWPN_ROCKET ||
+		type == kWPN_ROCKET_ALT || type == kWPN_ARENA_ROCKET || type == kWPN_FLIPPY || type == kWPN_FLIPPY_ALT)
 	{
-		for (unsigned int i = 0; i < 3; ++i)
+		for (unsigned int i = 0; i < kNumSceneNodes; ++i)
 		{
-			m_sceneNodes[i] = SePtr<SeNodeBase >(definition->Instance(0, 0, 1));
+			m_sceneNodes[i] = SePtr<SeNodeBase>(definition->Instance(0, 0, 1));
 			StopAllAnimations(static_cast<SeInstanceEntityNode*>(m_sceneNodes[i].Get()));
 		}
 	}
-	else if (type == ::kWPN_NON_HOMING_ROCKET || type == ::kWPN_NON_HOMING_ROCKET_ALT ||
-		type == ::kWPN_WATER_ICE_CANNON || type == ::kWPN_WATER_ICE_CANNON_ALT ||
-		type == ::kWPN_ARENA_NON_HOMING_ROCKET || type == ::kWPN_AIR_ICE_CANNON || type == ::kWPN_AIR_ICE_CANNON_ALT)
+	else if (type == kWPN_NON_HOMING_ROCKET || type == kWPN_NON_HOMING_ROCKET_ALT ||
+		type == kWPN_WATER_ICE_CANNON || type == kWPN_WATER_ICE_CANNON_ALT ||
+		type == kWPN_ARENA_NON_HOMING_ROCKET || type == kWPN_AIR_ICE_CANNON || type == kWPN_AIR_ICE_CANNON_ALT)
 	{
 		for (unsigned int i = 0; i < 2; ++i)
 		{
-			m_sceneNodes[i] = SePtr<SeNodeBase >(definition->Instance(0, 0, 1));
+			m_sceneNodes[i] = SePtr<SeNodeBase>(definition->Instance(0, 0, 1));
 			StopAllAnimations(static_cast<SeInstanceEntityNode*>(m_sceneNodes[i].Get()));
 		}
 	}
 	else
 	{
-		m_sceneNodes[0] = SePtr<SeNodeBase >(definition->Instance(0, 0, 1));
+		m_sceneNodes[0] = SePtr<SeNodeBase>(definition->Instance(0, 0, 1));
 	}
 	AddToWorld();
 }
 
-// RessolveCollision: a racer's body touched the weapon -- mines hitting their owner tell the mine; a racer other than the owner and
-// target (or the owner once the weapon is armed, for mines, the UFO and explosion 0x29; and always for the 1st place attack) that has
-// not been hit yet and is local is hit now (local only weapons) or through the network collision manager. HandleCollisionWithSurface:
-// the surface response by type. PickRandomSafeRacingLineForDriveMode: a safe racing line near the weapon for a vehicle mode, relaxing
-// the flags step by step; or the owner's current line when asked. GetWeaponObjectSetup: the rocket's or mine's common setup, or a
-// default one (a function-local static with a guard).
-// IsTypeContinualFiring is called here with the weapon type (the header inline WeaponManager::IsTypeContinualFiring).
+// a racer's body touched the weapon: mines hitting their owner tell the mine. A racer other than the owner and target
+// that has not been hit yet and is local is hit now: continual firing weapons take the hit here, the others through
+// the network collision manager.
 void WeaponObject::RessolveCollision(const SlBody* body)
 {
 	if (body == 0)
@@ -2136,20 +2104,21 @@ void WeaponObject::RessolveCollision(const SlBody* body)
 	{
 		return;
 	}
-	if ((m_type == ::kWPN_MINE || m_type == ::kWPN_MINE_ALLSTAR || m_type == ::kWPN_FIREWORK || m_type == ::kWPN_PURSUIT) && racer == m_pOwnerRacer)
+	if ((m_type == kWPN_MINE || m_type == kWPN_MINE_ALLSTAR || m_type == kWPN_FIREWORK || m_type == kWPN_PURSUIT) && racer == m_pOwnerRacer)
 	{
 		m_pMine->OnCollisionWithOwner();
 	}
 	bool hit = false;
 	const int type = m_type;
 	if ((racer != m_pOwnerRacer && racer != m_pTarget)
-		|| ((type == ::kWPN_EXPLOSION_BOMB || (type == 0x18 || type == 0x19 || type == 0x1A || type == 0x27) || type == ::kWPN_WARP) && m_age0 > m_armTime)
+		|| ((type == kWPN_EXPLOSION_BOMB || (type == kWPN_MINE || type == kWPN_MINE_ALLSTAR || type == kWPN_FIREWORK ||
+			type == kWPN_PURSUIT) || type == kWPN_WARP) && m_age0 > m_armTime)
 		|| type == KWPN_1ST_PLACE_ATTACK)
 	{
 		hit = true;
 	}
 	const int kind = m_type;
-	if (kind == ::kWPN_PURSUIT || !hit || HasCollidedWithRacerBefore(racer) != 0 || racer->IsLocallyControlled() == 0)
+	if (kind == kWPN_PURSUIT || !hit || HasCollidedWithRacerBefore(racer) != 0 || racer->IsLocallyControlled() == 0)
 	{
 		return;
 	}
@@ -2172,23 +2141,23 @@ void WeaponObject::Update(float dt)
 	m_age0 += dt;
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->Update(dt);
 		break;
-	case ::kWPN_AIR_MACHINEGUN:
+	case kWPN_AIR_MACHINEGUN:
 		m_pMachineGun->Update(dt);
 		break;
-	case ::kWPN_BOOST:
+	case kWPN_BOOST:
 		m_pBoost->Update(dt);
 		break;
-	case ::kWPN_SHIELD: case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD: case kWPN_SUPER_GLOVE:
 		m_pShield->Update(dt);
 		break;
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		m_pMine->Update_Mine(dt);
 		break;
-	case ::kWPN_BLAST: case ::kWPN_BLAST_ALLSTAR:
+	case kWPN_BLAST: case kWPN_BLAST_ALLSTAR:
 		m_pBlast->Update(dt);
 		for (int i = 0; i < m_numHitRacers; ++i)
 		{
@@ -2204,7 +2173,7 @@ void WeaponObject::Update(float dt)
 			}
 		}
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		m_pUFO->Update(dt);
 		break;
 	case KWPN_1ST_PLACE_ATTACK:
@@ -2213,7 +2182,7 @@ void WeaponObject::Update(float dt)
 	case KWPN_RC_HOMING_MISSILE:
 		m_pRCVehicle->Update_RCHomingMissile(dt);
 		break;
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET: case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->Update(dt);
 		break;
 	default:
@@ -2235,11 +2204,11 @@ void WeaponObject::Update(float dt)
 	}
 }
 
-// Init: a weapon from its launch properties -- owner, target, position, type, and the rest copied in; scale 1, ten seconds to live.
-// Rockets of the counted kinds bump the owner's player stats. The type's behaviour object is pointed back at the weapon and
-// initialised. Weapons that do not play their own launch sounds get the launch sound on the racer (when it was launched by a racer
-// as a non-mine, or the launcher fired it, or it has a delay) and the weapon's own launch event (PlaySound(2, ...)). The audio
-// instance is put at the weapon's position.
+// a weapon from its launch properties -- owner, target, position, type, and the rest copied in; scale 1, ten seconds
+// to live. Rockets of the counted kinds bump the owner's player stats. The type's behaviour object is pointed back at
+// the weapon and initialised. Weapons that do not play their own launch sounds get the launch sound on the racer
+// (when it was launched by a racer as a non-mine, or the launcher fired it, or it has a delay) and the weapon's own
+// launch event (PlaySound(2, ...)). The audio instance is put at the weapon's position.
 void WeaponObject::Init(WeaponLaunchProperties* props)
 {
 	m_pOwnerRacer = props->m_pRacer;
@@ -2256,14 +2225,16 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 	m_age = 10.0f;
 	m_age0 = 0.0f;
 	const int launchType = m_type;
-	if ((m_launcherSlot != 0 && (launchType == ::kWPN_FLIPPY_ALT || launchType == KWPN_RC_HOMING_MISSILE)) ||
-		launchType == 0x18 || launchType == 0x1A || launchType == 0xE || launchType == 0xC || launchType == 9 || launchType == 10 || launchType == 0xD || launchType == 0x13)
+	if ((m_launcherSlot != 0 && (launchType == kWPN_FLIPPY_ALT || launchType == KWPN_RC_HOMING_MISSILE)) ||
+		launchType == kWPN_MINE || launchType == kWPN_FIREWORK || launchType == kWPN_AIR_ICE_CANNON ||
+			launchType == kWPN_WATER_ICE_CANNON || launchType == kWPN_NON_HOMING_ROCKET || launchType == kWPN_NON_HOMING_ROCKET_ALT ||
+			launchType == kWPN_WATER_ICE_CANNON_ALT || launchType == kWPN_AIR_ICE_CANNON_ALT)
 	{
 		++m_pOwnerRacer->m_pRacerStats->m_weaponsFired;
 	}
 	if (m_pOwnerRacer != 0)
 	{
-		m_driveMode = static_cast<::eDriveMode>(m_pOwnerRacer->GetDriveMode(1));
+		m_driveMode = static_cast<eDriveMode>(m_pOwnerRacer->GetDriveMode(1));
 	}
 	SlSimdMath::SlVector4 direction;
 	direction = props->m_direction;
@@ -2271,17 +2242,17 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 	bool launchEvent = false;
 	switch (m_type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT: case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET: case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_ROCKET_ALLSTAR: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT: case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT: case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET: case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_ROCKET_ALLSTAR: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT: case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->SetWeaponObject(this);
 		m_pRocket->Init_Rocket(props, &direction);
 		m_collision.InitCollision(kCollisionMask);
-		if (m_type == ::kWPN_ROCKET_ALLSTAR && m_pOwnerRacer != 0)
+		if (m_type == kWPN_ROCKET_ALLSTAR && m_pOwnerRacer != 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Extra_4, ::kWPN_ROCKET_ALLSTAR, m_pOwnerRacer, 0, 1);
+			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Extra_4, kWPN_ROCKET_ALLSTAR, m_pOwnerRacer, 0, 1);
 		}
 		break;
-	case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 	{
 		m_pRocket->SetWeaponObject(this);
 		m_pRocket->Init_Rocket(props, &direction);
@@ -2293,58 +2264,57 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 			// humans hear the launch, the AI's launch is the warning sound
 			if (owner->IsHumanControlled())
 			{
-				RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Appear, m_type, owner, 0, 1);
+				RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Appear, m_type, owner, 0, 1);
 			}
 			else
 			{
-				RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Extra_1, m_type, owner, 0, 1);
+				RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Extra_1, m_type, owner, 0, 1);
 			}
 		}
 		launchEvent = true;
 		break;
 	}
-	case ::kWPN_AIR_MACHINEGUN:
-		m_pMachineGun->m_pWeapon = this;   // WeaponObject_MachineGun::SetWeaponObject (folded)
+	case kWPN_AIR_MACHINEGUN:
+		m_pMachineGun->m_pWeapon = this;
 		m_pMachineGun->Init(props);
 		ownSounds = 1;
 		break;
-	case ::kWPN_BOOST:
-		m_pBoost->m_pWeaponObject = this;        // WeaponObject_Boost::SetWeaponObject (folded)
+	case kWPN_BOOST:
+		m_pBoost->m_pWeaponObject = this;
 		m_pBoost->Init_Boost(m_type, props->m_shots);
 		ownSounds = 1;
 		break;
-	case ::kWPN_SHIELD: case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD: case kWPN_SUPER_GLOVE:
 		m_pShield->m_pWeapon = this;
 		m_pShield->Init_Shield(props);
 		break;
-	case ::kWPN_MINE: case ::kWPN_MINE_ALLSTAR: case ::kWPN_FIREWORK: case ::kWPN_PURSUIT:
+	case kWPN_MINE: case kWPN_MINE_ALLSTAR: case kWPN_FIREWORK: case kWPN_PURSUIT:
 		m_pMine->SetWeaponObject(this);
 		m_pMine->Init_Mine(props, &direction);
 		m_collision.InitCollision(kCollisionMask);
-		if (m_type == ::kWPN_MINE_ALLSTAR && m_pOwnerRacer != 0)
+		if (m_type == kWPN_MINE_ALLSTAR && m_pOwnerRacer != 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Extra_4, ::kWPN_MINE_ALLSTAR, m_pOwnerRacer, 0, 1);
+			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Extra_4, kWPN_MINE_ALLSTAR, m_pOwnerRacer, 0, 1);
 		}
 		break;
-	case ::kWPN_BLAST: case ::kWPN_BLAST_ALLSTAR:
-		m_pBlast->m_pWeaponObject = this;     // WeaponObject_Blast::SetWeaponObject (folded)
+	case kWPN_BLAST: case kWPN_BLAST_ALLSTAR:
+		m_pBlast->m_pWeaponObject = this;
 		m_pBlast->Init_Blast(props);
 		ownSounds = 1;
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		m_pUFO->SetWeaponObject(this);
 		m_pUFO->Init_UFO(props, 0);
 		m_collision.InitCollision(kCollisionMask);
 		ownSounds = 1;
 		break;
 	case KWPN_1ST_PLACE_ATTACK:
-		m_pFirstPlace->m_pWeapon = this;    // WeaponObject_1stPlaceAttack::SetWeaponObject (folded)
+		m_pFirstPlace->m_pWeapon = this;
 		m_pFirstPlace->Init(props);
 		m_collision.InitCollision(kCollisionMask);
 		ownSounds = 1;
 		break;
 	case KWPN_RC_HOMING_MISSILE:
-	{
 		m_pRCVehicle->SetWeaponObject(this);
 		m_pRCVehicle->Init_RCHomingMissile(props);
 		m_collision.InitCollision(kCollisionMask);
@@ -2354,30 +2324,29 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 			// the vehicle sound follows the owner's vehicle mode
 			switch (m_pOwnerRacer->m_driveMode)
 			{
-			case ::eDriveMode_Car:
+			case eDriveMode_Car:
 				m_pAudio->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Vehicle_Mode), AudioGameSyncs::GetGameSync(AudioSwitch_Car));
 				break;
-			case ::eDriveMode_Plane:
+			case eDriveMode_Plane:
 				m_pAudio->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Vehicle_Mode), AudioGameSyncs::GetGameSync(AudioSwitch_Plane));
 				break;
-			case ::eDriveMode_Boat:
+			case eDriveMode_Boat:
 				m_pAudio->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Vehicle_Mode), AudioGameSyncs::GetGameSync(AudioSwitch_Boat));
 				break;
 			}
 		}
 		if (m_pOwnerRacer != 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Appear, m_type, m_pOwnerRacer, 0, 1);
+			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Appear, m_type, m_pOwnerRacer, 0, 1);
 		}
 		launchEvent = true;
 		break;
-	}
-	case ::kWPN_TIME:
+	case kWPN_TIME:
 	{
 		RaceHandler::m_pGameType->TimePickupUsed(m_pOwnerRacer);
 		break;
 	}
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET: case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET: case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->m_pWeaponObject = this;
 		m_pExplosion->Init(props);
 		break;
@@ -2386,7 +2355,7 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 	}
 	if (launchEvent)
 	{
-		PlaySound(::kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+		PlaySound(kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
 	}
 	CreateModelInstance(m_type);
 	AddEffects(props, direction);
@@ -2401,17 +2370,17 @@ void WeaponObject::Init(WeaponLaunchProperties* props)
 	{
 		const unsigned int type = static_cast<unsigned int>(props->m_type);
 		const bool isMine =
-			type == ::kWPN_MINE || type == ::kWPN_MINE_ALLSTAR || type == ::kWPN_FIREWORK || type == ::kWPN_PURSUIT;
-		if (props->m_pRacer != 0 && ((type >= 0x14 && !isMine) || props->m_launcher == props->m_shots || props->m_fireDelay > 0.0f)
+			type == kWPN_MINE || type == kWPN_MINE_ALLSTAR || type == kWPN_FIREWORK || type == kWPN_PURSUIT;
+		if (props->m_pRacer != 0 && ((type >= 20 && !isMine) || props->m_launcher == props->m_shots || props->m_fireDelay > 0.0f)
 			&& m_pOwnerRacer != 0)
 		{
-			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(::kPlay_Appear, m_type, m_pOwnerRacer, 0, 1);
+			RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(kPlay_Appear, m_type, m_pOwnerRacer, 0, 1);
 		}
-		PlaySound(::kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
+		PlaySound(kPlay_ActiveLoop, AudioNodesType_Weapon, 0, 1);
 	}
 	if (m_pOwnerRacer != 0)
 	{
-		m_pOwnerRacer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
+		m_pOwnerRacer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 	}
 	m_launchedHolding = (m_pOwnerRacer != 0 && m_pOwnerRacer->IsHoldingDrift() != 0);
 	m_ownerIsAI = m_pOwnerRacer->m_stuntPressed;
@@ -2458,7 +2427,7 @@ void WeaponObject::RessolveCollisionForObject(const SlCollisionPoint* point, con
 		{
 			m_pFirstPlace->HitTriggerPhantom(trigger);
 		}
-		else if (type == ::kWPN_1ST_PLACE_ATTACK_PROJECTILE)
+		else if (type == kWPN_1ST_PLACE_ATTACK_PROJECTILE)
 		{
 			m_pRocket->HitTriggerPhantom(trigger);
 		}
@@ -2513,49 +2482,49 @@ void WeaponObject::DestroyWeaponObject(WeaponType type)
 {
 	switch (type)
 	{
-	case ::kWPN_ROCKET: case ::kWPN_ROCKET_ALT: case ::kWPN_ARENA_ROCKET: case ::kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-	case ::kWPN_TORPEDO: case ::kWPN_TORPEDO_ALT: case ::kWPN_ARENA_TORPEDO: case ::kWPN_AIR_HOMINGBOLT:
-	case ::kWPN_NON_HOMING_ROCKET: case ::kWPN_NON_HOMING_ROCKET_ALT: case ::kWPN_ARENA_NON_HOMING_ROCKET:
-	case ::kWPN_WATER_ICE_CANNON: case ::kWPN_WATER_ICE_CANNON_ALT: case ::kWPN_AIR_ICE_CANNON:
-	case ::kWPN_ENEMY_LASER: case ::kWPN_FLIPPY: case ::kWPN_FLIPPY_ALT:
-	case ::kWPN_AIR_ICE_CANNON_ALT:
+	case kWPN_ROCKET: case kWPN_ROCKET_ALT: case kWPN_ARENA_ROCKET: case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
+	case kWPN_TORPEDO: case kWPN_TORPEDO_ALT: case kWPN_ARENA_TORPEDO: case kWPN_AIR_HOMINGBOLT:
+	case kWPN_NON_HOMING_ROCKET: case kWPN_NON_HOMING_ROCKET_ALT: case kWPN_ARENA_NON_HOMING_ROCKET:
+	case kWPN_WATER_ICE_CANNON: case kWPN_WATER_ICE_CANNON_ALT: case kWPN_AIR_ICE_CANNON:
+	case kWPN_ENEMY_LASER: case kWPN_FLIPPY: case kWPN_FLIPPY_ALT:
+	case kWPN_AIR_ICE_CANNON_ALT:
 		m_pRocket->~WeaponObject_Rocket();
 		break;
-	case ::kWPN_SHIELD: case ::kWPN_SUPER_GLOVE:
+	case kWPN_SHIELD: case kWPN_SUPER_GLOVE:
 		m_pShield->~WeaponObject_Shield();
 		break;
-	case ::kWPN_MINE:
+	case kWPN_MINE:
 		m_pMine->~WeaponObject_Mine();
 		break;
-	case ::kWPN_PURSUIT:
+	case kWPN_PURSUIT:
 		m_pMine27->~WeaponObject_Mine();
 		break;
-	case ::kWPN_FIREWORK:
+	case kWPN_FIREWORK:
 		m_pMine1A->~WeaponObject_Mine();
 		break;
-	case ::kWPN_BLAST:
+	case kWPN_BLAST:
 		m_pBlast->~WeaponObject_Blast();
 		break;
-	case ::kWPN_WARP:
+	case kWPN_WARP:
 		m_pUFO->~WeaponObject_UFO();
 		break;
 	case KWPN_RC_HOMING_MISSILE:
 		m_pRCVehicle->~WeaponObject_RCHomingMissile();
 		break;
-	case ::kWPN_AIR_MACHINEGUN:
+	case kWPN_AIR_MACHINEGUN:
 		m_pMachineGun->~WeaponObject_MachineGun();
 		break;
-	case ::kWPN_MINE_ALLSTAR:
+	case kWPN_MINE_ALLSTAR:
 		m_pMine->~WeaponObject_Mine();
 		break;
-	case ::kWPN_ROCKET_ALLSTAR:
+	case kWPN_ROCKET_ALLSTAR:
 		m_pRocket->~WeaponObject_Rocket();
 		break;
-	case ::kWPN_BLAST_ALLSTAR:
+	case kWPN_BLAST_ALLSTAR:
 		m_pBlast->~WeaponObject_Blast();
 		break;
-	case ::kWPN_EXPLOSION_BOMB: case ::kWPN_EXPLOSION_ROCKET: case ::kWPN_EXPLOSION_NON_HOMING_ROCKET:
-	case ::kWPN_EXPLOSION_PUFFERFISH: case ::kWPN_EXPLOSION_ALL_STAR_ROCKET: case ::kWPN_EXPLOSION_ALL_STAR_MINE:
+	case kWPN_EXPLOSION_BOMB: case kWPN_EXPLOSION_ROCKET: case kWPN_EXPLOSION_NON_HOMING_ROCKET:
+	case kWPN_EXPLOSION_PUFFERFISH: case kWPN_EXPLOSION_ALL_STAR_ROCKET: case kWPN_EXPLOSION_ALL_STAR_MINE:
 		m_pExplosion->~WeaponObject_Explosion();
 		break;
 	default:
@@ -2601,7 +2570,7 @@ void WeaponObject::OnDestroy(unsigned int flags)
 		body->SetShape(0);
 	}
 	RemoveFromWorld();
-	for (unsigned int i = 0; i < 3; ++i)
+	for (unsigned int i = 0; i < kNumSceneNodes; ++i)
 	{
 		SeNodeBase* const node = m_sceneNodes[i];
 		if (node != 0)
@@ -2615,7 +2584,7 @@ void WeaponObject::OnDestroy(unsigned int flags)
 	m_type = static_cast<WeaponType>(-1);
 }
 
-void WeaponObject::ApplyFullWeaponEffect(Racer* racer, ::status_type status, SlowdownSeverity severity,
+void WeaponObject::ApplyFullWeaponEffect(Racer* racer, status_type status, SlowdownSeverity severity,
 	const SlSimdMath::SlVector4& position,
 	const SlSimdMath::SlVector4& direction, unsigned int force, Racer* attacker)
 {
@@ -2623,7 +2592,7 @@ void WeaponObject::ApplyFullWeaponEffect(Racer* racer, ::status_type status, Slo
 	{
 		return;
 	}
-	if (force == 0 && (status == ::status_None || racer->CanBeAffectedBy(status) == 0))
+	if (force == 0 && (status == status_None || racer->CanBeAffectedBy(status) == 0))
 	{
 		return;
 	}
@@ -2631,7 +2600,7 @@ void WeaponObject::ApplyFullWeaponEffect(Racer* racer, ::status_type status, Slo
 	racer->m_hitTimer0 = 0.0f;
 	racer->m_hitTimer1 = 0.0f;
 	const unsigned int hash = static_cast<unsigned int>(GetWeaponEffectHash(status));
-	::WeaponEffect_Base* const service = static_cast<::WeaponEffect_Base*>(racer->m_services.GetService(hash));
+	WeaponEffect_Base* const service = static_cast<WeaponEffect_Base*>(racer->m_services.GetService(hash));
 	if (service == 0)
 	{
 		return;

@@ -14,7 +14,7 @@
 #include "cPartyMenu.h"
 #include "cPartyPlayChooseNetType.h"
 #include "cUnlockPopupHelper.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
@@ -22,14 +22,14 @@
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-bool cPartyMenu::m_Disabled;                                                // 0x00C52918  cPartyMenu::m_Disabled
-bool cPartyMenu::m_bCheckPartyMinigamePlayers;                              // 0x00C52919
-bool cPartyMenu::m_bDoingPartyMinigamePopup;                                // 0x00C5291A
-bool cPartyMenu::m_bQuitPartyMenu;                                          // 0x00C5291B
+bool cPartyMenu::m_Disabled;  // 0x00C52918  cPartyMenu::m_Disabled
+bool cPartyMenu::m_bCheckPartyMinigamePlayers;  // 0x00C52919
+bool cPartyMenu::m_bDoingPartyMinigamePopup;  // 0x00C5291A
+bool cPartyMenu::m_bQuitPartyMenu;  // 0x00C5291B
 
-bool g_cPartyMenu_Busy;                                                      // 0x00C5291C  cleared by the constructor
-bool g_cPartyMenu_FriendsPromptFlash;                                        // 0x00C526CA
-bool g_cPartyMenu_Blocked;                                                   // 0x00C526C8
+bool g_cPartyMenu_Busy;  // 0x00C5291C  cleared by the constructor
+bool g_cPartyMenu_FriendsPromptFlash;  // 0x00C526CA
+bool g_cPartyMenu_Blocked;  // 0x00C526C8
 
 namespace
 {
@@ -102,7 +102,7 @@ void cPartyMenu::Update()
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
 	if (!m_bCheckPartyMinigamePlayers)
 	{
-		if ((buttons & ::cFrontEndManager::Button_X) != 0 && m_noFriendsButton == 0 && !cLicence::m_bTriggeredLicence)
+		if ((buttons & cFrontEndManager::Button_X) != 0 && m_noFriendsButton == 0 && !cLicence::m_bTriggeredLicence)
 		{
 			SumoUser* const user = SumoPlatform::GetInstance()->m_userManager.GetMasterUser();
 			const int status = user->GetStatus();
@@ -142,12 +142,12 @@ void cPartyMenu::Update()
 	unsigned int pad = 0;
 	do
 	{
-		if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(pad) & ::cFrontEndManager::Button_Start) != 0)
+		if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(pad) & cFrontEndManager::Button_Start) != 0)
 		{
 			const int mode = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode;
 			if (mode == eFrontEndMode_TimeAttack || mode == eFrontEndMode_Online || (mode == eFrontEndMode_PartyPlay && !cPartyPlayChooseNetType::m_bIsLocal))
 			{
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Error, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Error, OutputRouting_Main);
 				return;
 			}
 			if (!PartyManager::IsMemberEnabled(pad))
@@ -169,18 +169,18 @@ void cPartyMenu::Update()
 					break;
 				}
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->UpdatePartyMemberGfx(false);
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			}
 			else if (pad != cFrontEndManager::m_MasterPlayerDevice)
 			{
 				if (mode == eFrontEndMode_PartyPlay && PartyManager::CountMemberNum() < 3)
 				{
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Error, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Error, OutputRouting_Main);
 					return;
 				}
 				PartyManager::RemoveMember(pad);
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->UpdatePartyMemberGfx(false);
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 			}
 		}
 		++pad;

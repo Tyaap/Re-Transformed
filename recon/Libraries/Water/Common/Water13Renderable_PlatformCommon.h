@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 
 class Water13Renderable;
 struct Water13Vertex;

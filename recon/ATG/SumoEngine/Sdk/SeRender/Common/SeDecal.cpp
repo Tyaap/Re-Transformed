@@ -1,38 +1,32 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-
-#include "SeRender/Common/SeMaterial.h"
-#include "SeRender/Common/SeTexture.h"
-
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SeMaterial.h"
+#include "SeTexture.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlRender/Common/SlRenderState.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
+#include "SlCore/Common/SlMutex.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneDecalModel.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlSceneManager/Common/SlSceneDecalModel.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
-#include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeWindow.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlRender/Common/SlRenderer.h"
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneDecal.h"
+#include "SlSceneManager/Common/SlSceneDecal.h"
 #include "SlSceneManager/Common/SlSceneSortList.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include <math.h>
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
-#include <string.h>
 #include "SeDecalGeometry.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlVertexElement.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlVertexElement.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlRender/Common/SlPrimitive.h"
-#include "SeRender/Common/SeDecal.h"
+#include "SeDecal.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeTextureManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
@@ -40,31 +34,32 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-
-#include "SeRender/Common/SeEntity.h"
+#include "SeCore/Common/SeRttiTemplates.h"
+#include "SeEntity.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeDecalShaders.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SeDecalShaders.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlRender/Common/SlPrimitiveType.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <new>
+#include <math.h>
+#include <string.h>
 
 class SeMenu;
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-unsigned int g_UpdateAllDecalsHash = FnvHashString("UpdateAllDecals");                                       // 0x00BC4088
-unsigned int g_ToggleDebugGeomHash = FnvHashString("ToggleDebugGeom");                                       // 0x00BC408C
-unsigned int g_GenerateDecalGeomHash = FnvHashString("GenerateDecalGeom");                                     // 0x00BC4090
-unsigned int g_DeleteDecalGeomHash = FnvHashString("DeleteDecalGeom");                                       // 0x00BC4094
-unsigned int g_RebuildMaterialHash = FnvHashString("RebuildMaterial");                                       // 0x00BC4098
-// the dynamic decal material's hash (FNV-1, set by a dynamic initializer)
+unsigned int g_UpdateAllDecalsHash = FnvHashString("UpdateAllDecals");  // 0x00BC4088
+unsigned int g_ToggleDebugGeomHash = FnvHashString("ToggleDebugGeom");  // 0x00BC408C
+unsigned int g_GenerateDecalGeomHash = FnvHashString("GenerateDecalGeom");  // 0x00BC4090
+unsigned int g_DeleteDecalGeomHash = FnvHashString("DeleteDecalGeom");  // 0x00BC4094
+unsigned int g_RebuildMaterialHash = FnvHashString("RebuildMaterial");  // 0x00BC4098
+// the dynamic decal material's hash
 unsigned int g_SedecalmaterialDynamicMaterialHash = SlStringIdHash<33>::Calc("sedecalmaterial_dynamic.material", kFnvOffsetBasis);  // 0x00BC409C
-SlMutex SeInstanceDecalNode::ms_ClassMutex;     // 0x00BC40A0  guards the instances' decal geometry
+SlMutex SeInstanceDecalNode::ms_ClassMutex;  // 0x00BC40A0  guards the instances' decal geometry
 
-unsigned int g_SlSceneDecalModel_ClassId;                                   // 0x00BC4080 (ClassId's static)
-unsigned int g_SlSceneDecalModel_ClassIdGuard;                              // 0x00BC4084
-unsigned int g_SlSceneDecal_ClassId;                                        // 0x00BC4078 (ClassId's static)
-unsigned int g_SlSceneDecal_ClassIdGuard;                                   // 0x00BC407C
+unsigned int g_SlSceneDecalModel_ClassId;  // 0x00BC4080 (ClassId's static)
+unsigned int g_SlSceneDecalModel_ClassIdGuard;  // 0x00BC4084
+unsigned int g_SlSceneDecal_ClassId;  // 0x00BC4078 (ClassId's static)
+unsigned int g_SlSceneDecal_ClassIdGuard;  // 0x00BC407C
 
 // The streams of a decal: positions (a float3), colour, texture coordinates and normal per vertex.
 
@@ -84,8 +79,6 @@ namespace
 	};
 }
 
-// The manager's mesh: the unit cube (centred on the origin) projected decals draw.
-
 int SeDefinitionDecalNode::OnPostLoadResolve()
 {
 	return SeGraphNode::OnPostLoadResolve();
@@ -96,6 +89,7 @@ void SeInstanceDecalNode::OnUpdatedWorldMatrix()
 	m_projectionDirty = 1;           // the decal's projection is rebuilt
 }
 
+// A decal entity sorts in its layer after the opaque ones (0xE0 up), with no depth.
 void SlSceneDecal::GatherRenderables(SlRenderContext&, unsigned int, unsigned int, SlSceneSortList* list)
 {
 	SlSceneSortEntry* const entry = list->Add();
@@ -103,7 +97,7 @@ void SlSceneDecal::GatherRenderables(SlRenderContext&, unsigned int, unsigned in
 	{
 		return;
 	}
-	entry->m_sortKey = static_cast<unsigned __int64>(m_sortLayer + 0xE0) << 32;
+	entry->m_sortKey = static_cast<unsigned __int64>(m_sortLayer + 224) << 32;
 	entry->m_pEntity = this;
 	entry->m_data = 0;
 }
@@ -141,7 +135,7 @@ void SlSceneDecalModel::GatherRenderables(SlRenderContext&, unsigned int, unsign
 	unsigned __int64 key;
 	if (pass == 2)
 	{
-		key = (static_cast<__int64>(m_sortLayer + 0xE0) << 32) | reinterpret_cast<unsigned int>(m_model.Get());
+		key = (static_cast<__int64>(m_sortLayer + 224) << 32) | reinterpret_cast<unsigned int>(m_model.Get());
 	}
 	else
 	{
@@ -151,7 +145,7 @@ void SlSceneDecalModel::GatherRenderables(SlRenderContext&, unsigned int, unsign
 			unsigned int bits;
 		} low;
 		low.depth = static_cast<float>(pass == 0 ? 1000010.0 : 999990.0);
-		key = (static_cast<__int64>(0x22 - m_sortLayer) << 32) | low.bits;
+		key = (static_cast<__int64>(34 - m_sortLayer) << 32) | low.bits;
 	}
 	entry->m_sortKey = key;
 	entry->m_pEntity = this;
@@ -173,7 +167,6 @@ SlResPtr<SeDecalGeometry> SeInstanceDecalNode::SetDecalGeometryPtr(SlResPtr<SeDe
 }
 
 // On the render thread: the decal leaves the scene and lets go of its material.
-
 void SeInstanceDecalNode::AddToSceneTask(SlRenderContext&, void*)
 {
 	SlSimdMath::SlVec(_mm_set_ps(0.5f, 0.0f, 0.0f, 0.0f)).Store(m_pSceneEntity->m_boundingSphere);
@@ -209,19 +202,14 @@ void SlSceneDecal::Process(SlRenderContext& context, unsigned int pass, unsigned
 		SlSimdMath::SlMatrix4 inverse;
 		SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(inverse);
 
-		SlConstantBuffer* buffer = m_material->m_pConstantBuffers[0];
-		float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+		float* const constants = m_material->LockConstants(context, 0);
 		SlMatrix4_StoreTransposed(constants, context.m_worldViewProjection);
 		SlMatrix4_StoreTransposed(constants + 16, inverse);
 		constants[32] = screenOffset.X();
 		constants[33] = screenOffset.Y();
 		constants[34] = screenOffset.Z();
 		constants[35] = screenOffset.W();
-		buffer = m_material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
+		m_material->UnlockConstants(0);
 		m_material->Set(context, pass, 0);
 		m_primitive->Draw(context);
 
@@ -295,7 +283,7 @@ void SeDefinitionDecalNode::SetMetaFileSerialise(unsigned int serialise)  // 0x0
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// Deleting a decal definition drops its material node: on the render thread (ReleaseNodeTask, a 16-byte function) while its
+// Deleting a decal definition drops its material node: on the render thread (ReleaseNodeTask) while its
 // mode is 0, straight away otherwise; then the transform definition finishes.
 void SeDefinitionDecalNode::ReleaseNodeTask(SlRenderContext&, void*)
 {
@@ -414,7 +402,7 @@ void SeInstanceDecalNode::SetMetaFileSerialise(unsigned int serialise)  // 0x005
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-SlSceneRef<SlSceneObject > SeInstanceDecalNode::GetSlSceneObject()
+SlSceneRef<SlSceneObject> SeInstanceDecalNode::GetSlSceneObject()
 {
 	return m_pSceneEntity;
 }
@@ -434,7 +422,6 @@ void SeInstanceDecalNode::OnAddedToGraph()
 	}
 }
 
-// A decal entity sorts in its layer after the opaque ones (0xE0 up), with no depth.
 int SlSceneDecal::Id() const
 {
 	return static_cast<int>(ClassId());
@@ -611,8 +598,7 @@ SePtr<SeInstanceNode> SeDefinitionDecalNode::Instance(const char* name, SeInstan
 	}
 	else
 	{
-		const char* ownName = GetName();
-		instance = SeCreateNode<SeInstanceDecalNode>(this, ownName, m_uid);
+		instance = SeCreateNode<SeInstanceDecalNode>(this, GetName(), m_uid);
 	}
 	SeInstanceDecalNode* const decal = instance.Get();
 	InstanceDataAndHeirarchy(decal, parent, flags);
@@ -688,7 +674,7 @@ void SeInstanceDecalNode::RemoveFromSceneTask(SlRenderContext&, void*)
 // a new decal entity (from the scene allocator), referenced
 SlSceneRef<SlSceneDecal> SlSceneDecal::Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDecal), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDecal), 16);
 	return SlSceneRef<SlSceneDecal>(new (memory) SlSceneDecal);
 }
 
@@ -749,12 +735,12 @@ void SeInstanceDecalNode::OnRemovedFromGraph()
 // a new decal model (from the scene allocator), referenced
 SlSceneRef<SlSceneDecalModel> SlSceneDecalModel::Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDecalModel), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneDecalModel), 16);
 	return SlSceneRef<SlSceneDecalModel>(new (memory) SlSceneDecalModel);
 }
 
 // the decal model made as the entity's scene object, drawn on the decal layers in every window
-// with no sort bias, and the entity's flag 0x2 cleared
+// with no sort bias, and no shadow cast
 int SeInstanceEntityDecalsNode::OnCreateObjects()
 {
 	m_pSceneEntity = SlSceneDecalModel::Create();
@@ -820,14 +806,14 @@ void SeDefinitionDecalNode::OnCreateRenderThreadObjects(SlRenderContext& context
 	}
 
 	SlSamplerState sampler;
-	sampler.SetMagFilter(2);
-	sampler.SetMinFilter(2);
-	sampler.SetMipFilter(2);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_Linear);
 	sampler.SetMaxAnisotropy(0);
 	material->SetSamplerState(context, 0, sampler);
-	sampler.SetMagFilter(2);
-	sampler.SetMinFilter(2);
-	sampler.SetMipFilter(0);
+	sampler.SetMagFilter(SlTextureFilter_Linear);
+	sampler.SetMinFilter(SlTextureFilter_Linear);
+	sampler.SetMipFilter(SlTextureFilter_None);
 	sampler.SetMaxAnisotropy(0);
 	material->SetSamplerState(context, 1, sampler);
 }

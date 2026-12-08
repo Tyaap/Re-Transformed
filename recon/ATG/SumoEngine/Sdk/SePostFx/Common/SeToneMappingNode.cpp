@@ -1,21 +1,18 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SePostFx/Common/SeToneMappingNode_Attributes.h"
-#include "SePostFx/Common/SeToneMappingNode.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include <new>
-// Run-time type records (SE_RTTI): the class name, parent record, class id, manager slot, size and
-// the four callbacks of SeRttiTemplates.h.
+#include "SeToneMappingNode_Attributes.h"
+#include "SeToneMappingNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SePostFxManager.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
+#include <new>
 
-SePtr<SeInstanceNode > SeToneMappingDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeToneMappingDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeToneMappingInstanceNode>(this, name);
@@ -26,11 +23,10 @@ SePtr<SeInstanceNode > SeToneMappingDefinitionNode::Instance(const char* name, S
 		instance = SeCreateNode<SeToneMappingInstanceNode>(this, ownName, m_uid);
 	}
 	SeToneMappingDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
-// 0x00568C50 (folded on PC with the other empty SeInstanceNode-derived destructors: the class has nothing
-// of its own to free)
+// The class has nothing of its own to free, so its destructor is empty.
 SeToneMappingInstanceNode::~SeToneMappingInstanceNode()
 {
 }

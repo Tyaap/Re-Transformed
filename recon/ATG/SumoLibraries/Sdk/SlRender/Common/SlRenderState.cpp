@@ -6,7 +6,7 @@
 
 namespace
 {
-	const unsigned int kStack_MaxDepth = 0x1F;
+	const unsigned int kStack_MaxDepth = 31;
 }
 
 void SlRenderStateManager::PushState(SlRenderContext& context, SlRenderState& state, unsigned int apply)
@@ -50,7 +50,6 @@ void SlRenderStateManager::PopState(SlRenderContext& context, unsigned int apply
 	}
 }
 
-// Merges another state into this one: its meant bits replace this one's, and all its masks are added.
 // bit 27 of the first word, in the two value sets; the mask marks it as set
 void SlRenderState::SetDepthWriteEnable(int value, int second)
 {
@@ -91,6 +90,7 @@ void SlRenderState::SetDestBlend(int value, int second)
 	m_values2[0] ^= (static_cast<unsigned int>(second) << 8 ^ m_values2[0]) & 0xF00;
 }
 
+// Merges another state into this one: its meant bits replace this one's, and all its masks are added.
 void SlRenderState::Set(const SlRenderState& other)
 {
 	unsigned int* values = m_values;

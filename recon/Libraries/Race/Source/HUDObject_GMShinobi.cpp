@@ -2,36 +2,33 @@
 // racer's position (text and a 1st/2nd/3rd/nth label), the racer's and a rival's portraits and
 // scores. The racer's score counts up towards the real one in steps of 100, 10 or 1 every
 // COUNDOWNTIME (0.1) seconds, shown in yellow while it is counting.
-//
-// The table names g_HUDGMShinobi* (per viewport scene
-// object hashes), HUDTextObject and the member names are descriptive.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "GenHashTable_HUDHashes.h"
 #include "HUDObject_GMShinobi.h"
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlColour.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "TextHashes.h"
+#include "HUDInstance.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
-#include "Libraries/Race/Source/HUDInstance.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-extern const float g_HUDGMShinobi_COUNDOWNTIME = 0.1f;                       // 0x00A0FF6C (0.1)
+extern const float g_HUDGMShinobi_COUNDOWNTIME = 0.1f;  // 0x00A0FF6C (0.1)
 
 namespace HUD
 {
 	namespace
 	{
 		const unsigned int kPositionTextSize = 4;
-		const int kDefaultTextObject = 0x229;
-		const unsigned int kTextObjectSize = 0x20;
+		const int kDefaultTextObject = 553;
+		const unsigned int kTextObjectSize = 32;
 	}
 
 	HUDTextObject::HUDTextObject()

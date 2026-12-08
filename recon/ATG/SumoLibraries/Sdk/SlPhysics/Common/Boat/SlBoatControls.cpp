@@ -2,17 +2,12 @@
 // their inputs at the setup's speeds. The steer input is shaped by the control power of the platform's
 // controller (or the tilt power), eased towards (faster when coming back to the middle), then reduced
 // with speed by the setup's steer reduction curve, as much as the given reduction asks.
-//
-// Calling conventions: whole-program optimisation passes the controls in a register; written as
-// ordinary members (differs by design).
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Boat/SlBoatControls.h"
-#include "SlPhysics/Common/Boat/BoatControlsSetup.h"
-#include "SlPhysics/Common/Shared/ePlatformControlType.h"
+#include "SlBoatControls.h"
 #include "BoatControlsSetup.h"
+#include "SlPhysics/Common/Shared/ePlatformControlType.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include <math.h>
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
 
 void BoatControls::UpdateSetup()
 {
@@ -23,7 +18,7 @@ void BoatControls::UpdateSetup()
 	m_throttleRate = fabsf(1.0f / setup->m_mFThrottleSpeed);
 }
 
-void BoatControls::Update(float dt, float speed, float steerReduction, ::ePlatformControlType controlType)
+void BoatControls::Update(float dt, float speed, float steerReduction, ePlatformControlType controlType)
 {
 	SlMoveTowards(&m_throttleAxis, m_throttle, dt * m_throttleRate);
 	const float throttle = m_throttleAxis;

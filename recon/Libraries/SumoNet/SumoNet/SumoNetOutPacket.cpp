@@ -1,6 +1,3 @@
-// Identifiers that are not from the matched symbols
-// (m_bitPos, m_pData, locals, parameter names) are descriptive guesses.
-// The call to BitPacker::PackBits below is the same call with the same arguments.
 #include "SlMemory/Common/SlMemory.h"
 #include "BitPacker.h"
 #include "NetInPacket.h"

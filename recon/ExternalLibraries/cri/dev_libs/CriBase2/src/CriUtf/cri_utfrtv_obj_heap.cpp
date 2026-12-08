@@ -1,20 +1,14 @@
-// Parameter lists and every local name are descriptive
-// guesses.
-//
 // A UTF heap: allocate (heap, size, name, align, type), free (heap, memory), the heap.
 // A retriever (CriUtfRtv) is aligned to 16 within its allocation; it points at its own copy of
 // the UTF heap it was made on.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <string.h>
-#include <mmintrin.h>
-#include <math.h>
 
 extern "C"
 {
-	int g_criUtfRtv_ReportErrors;                                     // 0x00CDA4AC
+	int g_criUtfRtv_ReportErrors;  // 0x00CDA4AC
 }
 
-// kept: the 2.68 cri_base cri_utfrtv_obj_heap.obj has it as a static (criutfrtv_Align); the PC inlines it at both sites.
 // the first 16-aligned address in an allocation
 static unsigned char* criutfrtv_Align(unsigned char* allocation)
 {

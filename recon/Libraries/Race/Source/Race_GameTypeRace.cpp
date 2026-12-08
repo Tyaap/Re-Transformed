@@ -1,13 +1,13 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeRace.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "RaceNetworkManager.h"
+#include "VehicleAudioTweaks.h"
 
 class RacePosition
 {
@@ -39,7 +39,7 @@ void Race_GameTypeRace::UpdateCurrentPositions(RacePosition* positions)
 		// the racer is not tested for null here.
 		Racer* const racer = RaceHandler::GetCar(i);
 		float distance = racer->m_pRacerStats->GetCurrentTrackDistance(1);
-		if (racer->m_statusController.m_activeStatusMask & ::status_Ghost)
+		if (racer->m_statusController.m_activeStatusMask & status_Ghost)
 		{
 			distance = 1.0f;
 		}
@@ -90,7 +90,7 @@ unsigned int Race_GameTypeRace::Succeeded(int racerIndex)
 	return succeeded;
 }
 
-// Every racer still in the race (not out, finished or a spectator) has an empty step.
+// The racers not driven by the AI or the network update their plane wrong-way check.
 void Race_GameTypeRace::ModeUpdate(float)
 {
 	const int numRacers = RaceHandler::m_iNumActiveRacers;
@@ -117,8 +117,7 @@ int Race_GameTypeRace::GetJumboMapMode()
 	return 1;
 }
 
-// 0x0071DE30 (folded on PC with the other empty Race_GameTypeBase-derived destructors: the class has nothing
-// of its own to free)
+// The class has nothing of its own to free.
 Race_GameTypeRace::~Race_GameTypeRace()
 {
 }

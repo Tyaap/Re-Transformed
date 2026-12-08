@@ -3,10 +3,9 @@
 // IDirect3DDevice9's (Clear, SetViewport, SetRenderState, SetScissorRect).
 // Descriptive guesses: SlRenderTarget_Equal (name), ClearRenderTargetWithPoly, SlColourToD3DColor,
 // the k* constants, and all locals and parameter names.
-#include "SlRender/PcDx9/SlRenderer_Platform.h"
+#include "SlRenderer_Platform.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRenderStateManager_Platform.h"
@@ -14,15 +13,15 @@
 #include "SlRenderContext.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SlRender/Common/SlTempPrimitive.h"
-#include <d3d9.h>
 #include "SlRender/Common/SlRenderEventCallback.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererStatics.h"
 #include "SlRender/Common/SlRenderer.h"   // the clear quad's material and declaration (statics of SlRenderer)
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlMaterialRegistration.h"
 #include "SlRender/Common/SlDefaultTextureEntry.h"
 #include "SlRender/Common/SlResourceCounter.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
+#include <d3d9.h>
 
 namespace
 {
@@ -40,8 +39,9 @@ namespace
 	};
 }
 
-unsigned int g_SlRenderer_targetWidth;     // 0x00E9A908 the width of the render target set
-unsigned int g_SlRenderer_targetHeight;    // 0x00E9A90C its height
+unsigned int g_SlRenderer_targetWidth;  // 0x00E9A908 the width of the render target set
+unsigned int g_SlRenderer_targetHeight;  // 0x00E9A90C its height
+SlResourceCounter g_SlTempPrimitiveCounter("SlTempPrimitive");  // 0x00EBFFDC
 
 // The clear polygon: a full screen quad of the clear colour at the clear depth.
 void DrawClearPolygon(SlRenderContext& context, const SlRenderTargetClear& clear)
@@ -173,7 +173,6 @@ unsigned int SlColourToD3DColor(const float* colour)
 	return packed.m_packed;
 }
 
-// 0x00442A70
 int SlRenderTarget_Equal(const SlRenderTarget& a, const SlRenderTarget& b)
 {
 	if (a.m_depth.Get() != b.m_depth.Get())
@@ -338,14 +337,10 @@ void SlRenderer_Platform::SetConstantBuffer(SlRenderContext& context, unsigned i
 	}
 }
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-SlResourceCounter g_SlTempPrimitiveCounter("SlTempPrimitive");  // 0x00EBFFDC
-
-// the built-in texture (missingtexture.texture: its description and data, sizes in front;
-// the original names missingtexture_texture_cpu_size / _cpu_ptr / _gpu_size / _gpu_ptr)
-unsigned int missingtexture_texture_cpu_size = 0x180;    // 0x00B18530
-unsigned int missingtexture_texture_gpu_size = 0xC00;    // 0x00B18534
-unsigned char missingtexture_texture_cpu_data[0x180] =
+// the built-in texture (missingtexture.texture): its description and data
+unsigned int missingtexture_texture_cpu_size = 0x180;  // 0x00B18530
+unsigned int missingtexture_texture_gpu_size = 0xC00;  // 0x00B18534
+unsigned char missingtexture_texture_cpu_data[384] =
 {
 	0xD6, 0xD1, 0x82, 0x0C, 0x22, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x6A, 0x00, 0x00, 0x00,
 	0x00, 0x0C, 0x00, 0x00, 0x38, 0x0B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
@@ -371,8 +366,8 @@ unsigned char missingtexture_texture_cpu_data[0x180] =
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-};    // 0x00B18538
-unsigned char missingtexture_texture_gpu_data[0xC00] =
+};  // 0x00B18538
+unsigned char missingtexture_texture_gpu_data[3072] =
 {
 	0x44, 0x44, 0x53, 0x20, 0x7C, 0x00, 0x00, 0x00, 0x07, 0x10, 0x0A, 0x00, 0x40, 0x00, 0x00, 0x00,
 	0x40, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00,
@@ -566,14 +561,14 @@ unsigned char missingtexture_texture_gpu_data[0xC00] =
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-};    // 0x00B186B8
+};  // 0x00B186B8
 
-// its entry: the sizes are read at start up (the dynamic initializer), the pointers are constants
+// its entry: the sizes are read at start up, the pointers are constants
 SlDefaultTextureEntry g_SlRenderer_DefaultTexture =
 {
 	missingtexture_texture_cpu_size, missingtexture_texture_cpu_data,
 	missingtexture_texture_gpu_size, missingtexture_texture_gpu_data, 0
-};    // 0x00BC1DA4
+};  // 0x00BC1DA4
 
 // The render thread's first shutdown task: the assets the context still holds are let go, then the
 // built-in materials and texture are taken off the resource database.
@@ -581,13 +576,13 @@ void SlRenderer_Platform::PreShutdown(SlRenderContext& context, void*)
 {
 	SlRenderer::ClearAssetReferences(context);
 	SlMaterialRegistration::UnRegisterDefaultMaterials(context);
-	SlResourceDatabase_UnregisterData(g_SlRenderer_DefaultTexture.m_pData, g_SlRenderer_DefaultTexture.m_uSize, g_SlRenderer_DefaultTexture.m_pRegistered, g_SlRenderer_DefaultTexture.m_uSize2, &context, 0);
+	SlResourceDatabase_UnregisterData(g_SlRenderer_DefaultTexture.m_pData, g_SlRenderer_DefaultTexture.m_uSize,
+		g_SlRenderer_DefaultTexture.m_pRegistered, g_SlRenderer_DefaultTexture.m_uSize2, &context, 0);
 }
 
 // The targets go to the device: no target may stay bound as a texture, the surfaces are taken from the
 // textures, and the device's viewport and scissor become the current viewport (and the size of the
 // target, which the default viewport of SlRenderer::SetRenderTarget uses). A given viewport replaces it.
-
 void SlRenderer_Platform::SetRenderTarget(SlRenderContext& context, const SlRenderTarget& target, const SlViewport* viewport)
 {
 	if (context.m_deviceLost != 0)

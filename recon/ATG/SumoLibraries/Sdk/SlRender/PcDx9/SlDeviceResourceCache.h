@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written. A table of device resources, kept by a key, that SlDisplay_Platform::ResetDevice empties
+// A table of device resources, kept by a key, that SlDisplay_Platform::ResetDevice empties
 // when the device is lost. Nothing in the PC build creates the table: the pointer to it stays null and
 // only the reset's clean-up remains.
 // Guessed: the names.
@@ -12,18 +12,18 @@ struct IUnknown;
 // two device objects, kept together
 struct SlDeviceResource
 {
-	~SlDeviceResource();                            // inlined
+	~SlDeviceResource();
 
 	char m_unknown0[0x18];
-	IUnknown* m_pFirst;                           // +0x18
-	IUnknown* m_pSecond;                          // +0x1C
+	IUnknown* m_pFirst; // +0x18
+	IUnknown* m_pSecond; // +0x1C
 };
 
 // the resources of one key
 class SlDeviceResourceGroup
 {
 public:
-	~SlDeviceResourceGroup();                       // 0x00449A00
+	~SlDeviceResourceGroup();  // 0x00449A00
 
 	unsigned int m_unknown0;
 	unsigned int m_unknown4;
@@ -38,5 +38,5 @@ class SlDeviceResourceCache
 {
 public:
 	char m_unknown0[0x24];
-	SlDeviceResourceMap m_groups;                 // +0x24
+	SlDeviceResourceMap m_groups; // +0x24
 };

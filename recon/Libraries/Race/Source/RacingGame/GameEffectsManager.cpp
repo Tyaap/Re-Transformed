@@ -1,4 +1,4 @@
-#include "Libraries/Race/Source/RacingGame/GameEffectsManager.h"
+#include "GameEffectsManager.h"
 #include "CameraManager.h"
 #include "Libraries/Race/Source/GameEffect.h"
 #include "RaceHandler.h"
@@ -10,37 +10,32 @@
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "TrackHashes.h"
 #include "Libraries/Race/Source/Racer.h"
-
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/GameInfo.h"
 #include "GameEffectParticleSystem.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
-
 #include "SeCore/Common/SePtr.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/GameEffectScreenFade.h"
-
 #include "Libraries/Race/Source/GameEffectScreenPortal.h"
 #include "Libraries/Race/Source/GameEffectScreenSplash.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "Libraries/Race/Source/RacingGame/GameEffectVapourTrail.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include <map>
+#include "GameEffectVapourTrail.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/WeaponFx.h"
 #include "WeaponFxClasses.h"
 #include "Libraries/Race/Source/GameConfig.h"
-
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
+#include <map>
 
 class SeInstanceCameraNode;
 
@@ -48,16 +43,15 @@ namespace
 {
 	const int kMaxCars = 10;
 
-	const unsigned int kPoolSize = 0x400;
+	const unsigned int kPoolSize = 1024;
 
 	// a particle system asked for by the weapon effects: its name, and the pool size the assets ask
-	// for (-1: none); the copy leaves the rest of the name's 0x20-byte slot alone
+	// for (-1: none)
 	struct EffectPoolRequest
 	{
 		SlStringT<char> m_name;
 		int m_poolSize;
 
-		// kept: the map's value type (a type, not a helper)
 		explicit EffectPoolRequest(const SlStringT<char>& name) : m_name(name), m_poolSize(-1)
 		{
 		}
@@ -75,7 +69,7 @@ namespace
 
 extern "C" __declspec(dllimport) int __stdcall IsDebuggerPresent(void);
 
-// AddToPool: the effect into the first free pool slot; false when the pool is full.
+// the effect into the first free pool slot; false when the pool is full.
 bool GameEffectsManager::AddToPool(GenHashTable_GameEffectHashes hash, GameEffect* effect)
 {
 	for (unsigned int i = 0; i < kPoolSize; ++i)
@@ -137,9 +131,8 @@ void GameEffectsManager::ResetScreenSplashes()
 	}
 }
 
-// TriggerScreenSplash: with screen effects on the racer's viewport has its own
+// with screen effects on, the racer's viewport has its own
 // screen splash; it is triggered when forced or when the boat is not grounded.
-
 void GameEffectsManager::TriggerScreenSplash(Racer* racer, bool force, bool big)
 {
 	if (SeApp::ms_pSingleton->m_settings.m_screenSplashes == 0)
@@ -187,7 +180,7 @@ void GameEffectsManager::SetScreenPortalValue(Racer* racer, float value)
 	}
 }
 
-// IsMultiViewPort: more than one of the ten car slots holds a racer that is not in control state
+// more than one of the ten car slots holds a racer that is not in control state
 // 7, 8 or 9 (the cars the race does not show in a viewport of their own).
 bool IsMultiViewPort()
 {
@@ -213,7 +206,6 @@ bool IsMultiViewPort()
 // definition per viewport, named "ScreenSplashInstace_%i" / "ScreenPortalInstace_%i" (sic) /
 // "ScreenFadeInstance_%d" and told its viewport; the splash definition loads its textures when it
 // has none (single viewport only), the portal definition when its texture slot is empty.
-
 void GameEffectsManager::CreateScreenSplashes(unsigned int viewports)
 {
 	if (viewports != 1 || m_effectsNode.Get() == 0 || ScreenSplashManager::ms_pSE_RTTI_SINGLETON->m_splashDefinition.Get() == 0)
@@ -292,9 +284,7 @@ void GameEffectsManager::RemoveGameEffect(GameEffect* effect)
 	}
 }
 
-// The per frame passes over the active effects (after the physics and after the update, both
-// skipping finished effects), removing an effect (from both lists, then destroyed and deleted)
-// and resetting the screen splash and portal nodes.
+// The per frame pass after the physics over the unfinished effects.
 void GameEffectsManager::OnPostIntegrate(float dt)
 {
 	for (std::list<GameEffect*>::iterator it = m_effects.begin(); it != m_effects.end();)
@@ -396,8 +386,8 @@ void GameEffectsManager::CreateRenderResources_Task(SlRenderContext& context, vo
 	m_vertexDeclaration = SlVertexDeclaration_Create();
 	SlVertexElement* const elements = m_vertexDeclaration->SetNumElements(context, 3);
 	elements[0].Set(0, 0, SlVertexElementType_Float, 3, SlVertexElementUsage_Position);  // stream 0, offset 0x0: the position
-	elements[1].Set(0, 0xC, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);  // offset 0xC: the colour
-	elements[2].Set(0, 0x10, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);  // offset 0x10: the texture coordinate
+	elements[1].Set(0, 12, SlVertexElementType_UByteN, 4, SlVertexElementUsage_Colour);  // offset 0xC: the colour
+	elements[2].Set(0, 16, SlVertexElementType_Float, 2, SlVertexElementUsage_TexCoord);  // offset 0x10: the texture coordinate
 	m_vertexDeclaration->Create(context);
 }
 
@@ -448,22 +438,19 @@ void GameEffectsManager::Cleanup()
 	}
 }
 
-// AddGameEffect: the effect appended to the active list and told its manager. Update: every
-// active effect updates unless finished; its life running out finishes it, its stop timer stops
-// it and its reparent timer moves it under the effects node; finished effects move to the limbo
-// list. ProcessLimboList: a limbo effect waits 0.1 s, then is destroyed, deleted and dropped.
+// The effect goes on the front of the active list and is told its manager.
 void GameEffectsManager::AddGameEffect(GameEffect* effect)
 {
 	m_effects.push_front(effect);
 	effect->m_pManager = this;
 }
 
-// InstanceParticleSystem: a new particle effect (0xE0 bytes from the global allocator, 16 byte
+// a new particle effect (0xE0 bytes from the global allocator, 16 byte
 // aligned) instanced from the named definition, pooled under the hash (a full pool is logged and
 // breaks into an attached debugger), appended to the active effects and told its manager.
 GameEffectParticleSystem* GameEffectsManager::InstanceParticleSystem(const char* name, GenHashTable_GameEffectHashes hash)
 {
-	GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
+	GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
 	if (effect != 0)
 	{
 		effect->OnInstance(0, name, 0, 1);
@@ -481,7 +468,7 @@ GameEffectParticleSystem* GameEffectsManager::InstanceParticleSystem(const char*
 	return effect;
 }
 
-// CreatePoolEntry: one pooled particle effect by its hash -- the particle system definition of
+// one pooled particle effect by its hash -- the particle system definition of
 // that name instanced into the pool (InstanceParticleSystem); an unknown hash is logged and
 // breaks into an attached debugger.
 void GameEffectsManager::CreatePoolEntry(GenHashTable_GameEffectHashes hash)
@@ -752,12 +739,12 @@ void GameEffectsManager::Update(float dt)
 	ProcessLimboList(dt);
 }
 
-// AddEffectToPoolByName: as many such effects of one definition, the pool slot taken inline.
+// count new instances of one named particle system, each put into the first free pool slot and onto the active list.
 void GameEffectsManager::AddEffectToPoolByName(const char* name, GenHashTable_GameEffectHashes hash, unsigned int count)
 {
 	for (unsigned int n = 0; n < count; ++n)
 	{
-		GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
+		GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
 		if (effect != 0)
 		{
 			effect->OnInstance(0, name, 0, 1);
@@ -785,9 +772,9 @@ void GameEffectsManager::AddEffectToPoolByName(const char* name, GenHashTable_Ga
 	}
 }
 
-// CreateEffectsPool: while the pool is empty (its first slot is free) it is filled with that
-// many instances of each pooled effect (AddEffectToPool is a loop of CreatePoolEntry); the game types HASH_Overtake and HASH_BillyHatcher and two tracks
-// (HASH_classic_b, 0x1EF56CE1) add their own.
+// while the pool is empty (its first slot is free) it is filled: each pooled effect is created by CreatePoolEntry a set
+// number of times; the game modes HASH_Overtake and HASH_BillyHatcher and the tracks HASH_classic_b and HASH_outrun add
+// their own.
 void GameEffectsManager::CreateEffectsPool()
 {
 	if (m_pool[0].m_hash != GameEffectPoolEntry::kFreeHash)
@@ -873,10 +860,9 @@ void GameEffectsManager::CreateEffectsPool()
 	}
 }
 
-// CreateEffects: the effects node (a transform node under the scene root) once, the render
+// the effects node (a transform node under the scene root) once, the render
 // resources, the vapour trail definition once, the effect pool, the screen splash manager's
 // splash (single player or a one-member party only), fade and portal definitions, and the fades.
-
 void GameEffectsManager::CreateEffects()
 {
 	m_effectsCreated = 1;
@@ -901,11 +887,10 @@ void GameEffectsManager::CreateEffects()
 	CreateScreenFade();
 }
 
-// CreateEffectsFromDatabase: once the effects exist, the particle systems of the race's weapon
-// effects get their pool entries. Every particle system asset of the racers' four weapon effect
-// definitions is gathered by its name's hash (the pool sizes the assets ask for added up; -1 asks
-// for none), then each is added to the pool by name: 6 entries when no size was asked for, at
-// most 16. The map is a local std::map (its tree operations are the instantiations listed above).
+// once the effects exist, the particle systems of the race's weapon effects get their pool entries. Every particle
+// system asset of the racers' four weapon effect definitions is gathered by its name's hash (the pool sizes the
+// assets ask for added up; -1 asks for none), then each is added to the pool by name: 6 entries when no size was
+// asked for, at most 16.
 void GameEffectsManager::CreateEffectsFromDatabase(const WeaponFx::WeaponFxDatabase& database)
 {
 	if (m_effectsCreated == 0)
@@ -938,7 +923,7 @@ void GameEffectsManager::CreateEffectsFromDatabase(const WeaponFx::WeaponFxDatab
 					{
 						continue;
 					}
-					const unsigned int name = const_cast<SlStringT<char> &>(asset.m_name).GetHash();
+					const unsigned int name = const_cast<SlStringT<char>&>(asset.m_name).GetHash();
 					const int poolSize = asset.m_poolSize;
 					const EffectPoolRequests::iterator request =
 						requests.insert(EffectPoolRequests::value_type(name, EffectPoolRequest(asset.m_name))).first;

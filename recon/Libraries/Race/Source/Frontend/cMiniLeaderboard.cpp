@@ -25,17 +25,17 @@
 #include "cTouchMenuHelper.h"
 #include "MiniLeaderboardCache.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include <new>
-#include <string.h>
-
 #include "cLicence.h"
-#include <stdio.h>
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/LeaderboardFEHelpers.h"
+#include <new>
+#include <string.h>
+#include <stdio.h>
 
 namespace
 {
-	// Guessed: the names. The scene's steps in m_preUpdateStep: waiting for the master user's friend list, the shown board's first frame, the scene created and its touch areas set up, done.
+	// Guessed: the names. The scene's steps in m_preUpdateStep: waiting for the master user's friend list, the shown board's
+	// first frame, the scene created and its touch areas set up, done.
 	enum
 	{
 		kPreStep_WaitFriends = 0,
@@ -50,7 +50,8 @@ namespace
 		kStep_Input = 0
 	};
 
-	// Guessed: the names. The scene's steps in m_postUpdateStep: waiting for the leaderboard read (the board triggered off), waiting for the board.
+	// Guessed: the names. The scene's steps in m_postUpdateStep: waiting for the leaderboard read (the board triggered off),
+	// waiting for the board.
 	enum
 	{
 		kPostStep_Close = 0,
@@ -60,36 +61,36 @@ namespace
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-bool cMiniLeaderboard::m_bHasTriggeredOff;                                  // 0x00C5714D
-bool cMiniLeaderboard::m_bHide;                                             // 0x00C5714B
-bool cMiniLeaderboard::m_bOn;                                               // 0x00C5714C
-bool cMiniLeaderboard::m_bStartRefresh;                                     // 0x00C5714E
-unsigned int cMiniLeaderboard::m_uLeaderboardID;                            // 0x00C57158
+bool cMiniLeaderboard::m_bHasTriggeredOff;  // 0x00C5714D
+bool cMiniLeaderboard::m_bHide;  // 0x00C5714B
+bool cMiniLeaderboard::m_bOn;  // 0x00C5714C
+bool cMiniLeaderboard::m_bStartRefresh;  // 0x00C5714E
+unsigned int cMiniLeaderboard::m_uLeaderboardID;  // 0x00C57158
 
-char cMiniLeaderboard::m_szCallingscreen[50];                               // 0x00C57118
-bool cMiniLeaderboard::m_bTriggeredOn = true;                        // 0x00BB3A20
-bool cMiniLeaderboard::m_bShow;                                             // 0x00C5714A
-bool cMiniLeaderboard::m_bReading;                                          // 0x00C5714F
-bool cMiniLeaderboard::m_bTriggeredLeaderboard;                             // 0x00C57150
-unsigned int cMiniLeaderboard::m_uLeaderboardMode;                          // 0x00C57154
-int cMiniLeaderboard::m_iFilter = 2;                                    // 0x00BB3A24
-MiniLeaderboardCache cMiniLeaderboard::m_Cache[10];                 // 0x00C56C90
+char cMiniLeaderboard::m_szCallingscreen[50];  // 0x00C57118
+bool cMiniLeaderboard::m_bTriggeredOn = true;  // 0x00BB3A20
+bool cMiniLeaderboard::m_bShow;  // 0x00C5714A
+bool cMiniLeaderboard::m_bReading;  // 0x00C5714F
+bool cMiniLeaderboard::m_bTriggeredLeaderboard;  // 0x00C57150
+unsigned int cMiniLeaderboard::m_uLeaderboardMode;  // 0x00C57154
+int cMiniLeaderboard::m_iFilter = 2;  // 0x00BB3A24
+MiniLeaderboardCache cMiniLeaderboard::m_Cache[10];  // 0x00C56C90
 
 void cMiniLeaderboard::SetCallingScreen(const char* screen)
 {
-	sprintf_s(m_szCallingscreen, 0x32, "%s", screen);
+	sprintf_s(m_szCallingscreen, sizeof(m_szCallingscreen), "%s", screen);
 }
 
 // opens the full leaderboard over the calling screen
 void cMiniLeaderboard::Proceed()
 {
-	::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+	cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->PauseScene(m_szCallingscreen);
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideScene(Hash("MINI_LEADERBOARD"));
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideScene(Hash("MINI_LEADERBOARD"));
 	m_bTriggeredLeaderboard = true;
-	::cFriendsMenu* const friends = new ::cFriendsMenu();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cFriendsMenu", friends, 0x33);
-	::cFriendsMenu::SetLeaderboard(m_uLeaderboardMode, m_uLeaderboardID);
+	cFriendsMenu* const friends = new cFriendsMenu();
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cFriendsMenu", friends, 51);
+	cFriendsMenu::SetLeaderboard(m_uLeaderboardMode, m_uLeaderboardID);
 }
 
 void cMiniLeaderboard::TriggerOff()
@@ -103,7 +104,7 @@ void cMiniLeaderboard::PostUpdate()
 	{
 		const unsigned int from = Hash(m_bOn ? "ON" : "OFF");
 		m_bOn = false;
-		SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		const unsigned int off = Hash("OFF");
 		scenes->PlayObjectAnimByHash(Hash("MINI_LEADERBOARD\\MAINGROUP"), from, off, PLAYBACK_LINEAR, true);
 		m_touchHelper.Stop(false);
@@ -118,7 +119,7 @@ void cMiniLeaderboard::PostUpdate()
 	}
 	if (m_postUpdateStep == kPostStep_Closing)
 	{
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("MINI_LEADERBOARD\\MAINGROUP")))
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("MINI_LEADERBOARD\\MAINGROUP")))
 		{
 			NextState();
 		}
@@ -127,7 +128,7 @@ void cMiniLeaderboard::PostUpdate()
 
 void cMiniLeaderboard::ClearData()
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("MINI_LEADERBOARD"));
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("MINI_LEADERBOARD"));
 }
 
 void cMiniLeaderboard::Finish()
@@ -136,7 +137,7 @@ void cMiniLeaderboard::Finish()
 }
 
 // caches the player's record and the one after it (or the last two when the player is not on
-// the board); no rows are marked -1
+// the board), or marks both rows -1 when there is nothing to cache
 void cMiniLeaderboard::UpdateLeaderboardCacheOnline()
 {
 	const int count = Leaderboards_GetNumRecords(m_iFilter);
@@ -177,7 +178,7 @@ void cMiniLeaderboard::UpdateLeaderboardCacheOnline()
 	}
 	if (count > 0)
 	{
-		strcpy_s(cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[0], 0x32, Leaderboards_GetName(cMiniLeaderboard::m_iFilter, first));
+		strcpy_s(cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[0], 50, Leaderboards_GetName(cMiniLeaderboard::m_iFilter, first));
 		cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[0] = Leaderboards_GetRank(cMiniLeaderboard::m_iFilter, first);
 		cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_scores[0] = cMiniLeaderboard::m_uLeaderboardMode == LeaderboardMode_Matchmaking
 			? static_cast<unsigned int>(Leaderboards_GetScoreMatchmaking(cMiniLeaderboard::m_iFilter, first))
@@ -185,13 +186,14 @@ void cMiniLeaderboard::UpdateLeaderboardCacheOnline()
 	}
 	if (count > 1)
 	{
-		strcpy_s(cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[1], 0x32, Leaderboards_GetName(cMiniLeaderboard::m_iFilter, first + 1));
+		strcpy_s(cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[1], 50, Leaderboards_GetName(cMiniLeaderboard::m_iFilter, first + 1));
 		cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[1] = Leaderboards_GetRank(cMiniLeaderboard::m_iFilter, first + 1);
 		cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_scores[1] = cMiniLeaderboard::m_uLeaderboardMode == LeaderboardMode_Matchmaking
 			? static_cast<unsigned int>(Leaderboards_GetScoreMatchmaking(cMiniLeaderboard::m_iFilter, first + 1))
 			: static_cast<unsigned int>(Leaderboards_GetScoreGrandPrix(cMiniLeaderboard::m_iFilter, first + 1));
 	}
 }
+
 int cMiniLeaderboard::GetCachedScore(int row)
 {
 	const int rank = cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row];
@@ -219,37 +221,37 @@ void cMiniLeaderboard::OverrideInfo()
 		const int rank = cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row];
 		if (rank == 0 || rank == -1)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_option[row]), true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_gamertag[row]), true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_position[row]), true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_score[row]), true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_time[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_option[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_gamertag[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_position[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_score[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_time[row]), true);
 			continue;
 		}
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(Hash(s_option[row]), true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_option[row]), true);
 		CSizedStringGen* const gamertag = m_gamertagTexts[row];
-		sprintf_s(gamertag->m_pBuffer, 0x32, "%s", cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[row]);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(s_gamertag[row]), gamertag);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(Hash(s_gamertag[row]), true);
+		sprintf_s(gamertag->m_pBuffer, 50, "%s", cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_names[row]);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_gamertag[row]), gamertag);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_gamertag[row]), true);
 		CSizedStringGen* const position = m_positionTexts[row];
-		sprintf_s(position->m_pBuffer, 0x32, "%d", cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row]);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(s_position[row]), position);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(Hash(s_position[row]), true);
+		sprintf_s(position->m_pBuffer, 50, "%d", cMiniLeaderboard::m_Cache[cMiniLeaderboard::m_uLeaderboardID].m_ranks[row]);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_position[row]), position);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_position[row]), true);
 		if (m_uLeaderboardMode == LeaderboardMode_GrandPrix)
 		{
 			CSizedStringGen* const time = m_timeTexts[row];
-			sprintf_s(time->m_pBuffer, 0x32, "%s", CreateStringFromTimeMS(static_cast<float>(GetCachedScore(row)) / 1000.0f, true, false));
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(s_time[row]), time);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(Hash(s_time[row]), true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_score[row]), true);
+			sprintf_s(time->m_pBuffer, 50, "%s", CreateStringFromTimeMS(static_cast<float>(GetCachedScore(row)) / 1000.0f, true, false));
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_time[row]), time);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_time[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_score[row]), true);
 		}
 		else if (m_uLeaderboardMode == LeaderboardMode_Matchmaking)
 		{
 			CSizedStringGen* const score = m_scoreTexts[row];
-			sprintf_s(score->m_pBuffer, 0x32, "%d", GetCachedScore(row));
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash(s_score[row]), score);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(Hash(s_score[row]), true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash(s_time[row]), true);
+			sprintf_s(score->m_pBuffer, 50, "%d", GetCachedScore(row));
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash(s_score[row]), score);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(Hash(s_score[row]), true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash(s_time[row]), true);
 		}
 		else if (row == 1)
 		{
@@ -297,9 +299,9 @@ void cMiniLeaderboard::PreUpdate()
 	}
 	if (m_preUpdateStep == kPreStep_Create)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("MINI_LEADERBOARD"), true, 0);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash("MINI_LEADERBOARD\\OPTION_1"), true);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(Hash("MINI_LEADERBOARD\\OPTION_2"), true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("MINI_LEADERBOARD"), true, 0);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\OPTION_1"), true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(Hash("MINI_LEADERBOARD\\OPTION_2"), true);
 		OverrideInfo();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar
 			->RemapTextObjButtons(Hash("MINI_LEADERBOARD\\TOP_DYN"), 0, 0, 0, false);
@@ -308,19 +310,22 @@ void cMiniLeaderboard::PreUpdate()
 			const unsigned int to = Hash(m_bShow ? "ON" : "OFF");
 			m_bOn = m_bShow;
 			m_bShow = false;
-			SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			const unsigned int off = Hash("OFF");
 			scenes->PlayObjectAnimByHash(Hash("MINI_LEADERBOARD\\MAINGROUP"), off, to, PLAYBACK_LINEAR, true);
 		}
-		::cTouchAreaList* const areas = &m_areas;
+		cTouchAreaList* const areas = &m_areas;
 		areas->Clear();
-		areas->AddArea(Hash("MINI_LEADERBOARD\\PANEL_1"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("MINI_LEADERBOARD\\PANEL_2"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-		areas->AddArea(Hash("MINI_LEADERBOARD\\POINTER_AREA"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("MINI_LEADERBOARD\\PANEL_1"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("MINI_LEADERBOARD\\PANEL_2"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+		areas->AddArea(Hash("MINI_LEADERBOARD\\POINTER_AREA"), ::cFrontEndManager::Button_RightShoulder, ::cTouchMenuArea::AreaType_Button,
+			TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 		m_mouseHelper.m_pListener = this;
 		m_mouseHelper.m_pAreas = areas;
 		m_mouseHelper.SetDefaultMouse();
-		::cTouchMenuHelper* const touch = &m_touchHelper;
+		cTouchMenuHelper* const touch = &m_touchHelper;
 		touch->m_pListener = this;
 		touch->SetDefaultPadAndTracker();
 		touch->m_pAreas = areas;
@@ -328,7 +333,7 @@ void cMiniLeaderboard::PreUpdate()
 		touch->Start();
 		m_preUpdateStep = kPreStep_Created;
 	}
-	if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("MINI_LEADERBOARD\\MAINGROUP")))
+	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("MINI_LEADERBOARD\\MAINGROUP")))
 	{
 		NextState();
 	}
@@ -356,7 +361,7 @@ void cMiniLeaderboard::Update()
 		}
 		if (m_bHide)
 		{
-			SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+			SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 			scenes->PlayObjectAnimByHash(Hash("MINI_LEADERBOARD\\MAINGROUP"), Hash("ON"), Hash("OFF"), PLAYBACK_LINEAR, true);
 			m_bHide = false;
 			m_bOn = false;
@@ -380,12 +385,12 @@ void cMiniLeaderboard::Update()
 					return;
 				}
 			}
-			if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & ::cFrontEndManager::Button_RightShoulder) != 0 &&
+			if ((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & cFrontEndManager::Button_RightShoulder) != 0 &&
 				m_bOn)
 			{
 				if (!PartyManager::IsNetworkAvailableForMaster(false))
 				{
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 					if (PartyManager::SignInFlow(PartyManager::kFlow_Party, false, 0) == PartyManager::kSignIn_Started)
 					{
 						m_signingIn = 1;
@@ -455,13 +460,13 @@ cMiniLeaderboard::cMiniLeaderboard()
 	cMiniLeaderboard::m_bTriggeredLeaderboard = false;
 	cMiniLeaderboard::m_uLeaderboardID = 0;
 	cMiniLeaderboard::m_iFilter = 2;
-	memset(cMiniLeaderboard::m_Cache, 0, 0x488);
+	memset(cMiniLeaderboard::m_Cache, 0, sizeof(cMiniLeaderboard::m_Cache));
 	for (unsigned int row = 0; row < 2; ++row)
 	{
-		m_gamertagTexts[row] = new CSizedStringGen(0x32);
-		m_positionTexts[row] = new CSizedStringGen(0x32);
-		m_scoreTexts[row] = new CSizedStringGen(0x32);
-		m_timeTexts[row] = new CSizedStringGen(0x32);
+		m_gamertagTexts[row] = new CSizedStringGen(50);
+		m_positionTexts[row] = new CSizedStringGen(50);
+		m_scoreTexts[row] = new CSizedStringGen(50);
+		m_timeTexts[row] = new CSizedStringGen(50);
 	}
 }
 
@@ -474,6 +479,4 @@ cMiniLeaderboard::~cMiniLeaderboard()
 		delete m_positionTexts[row];
 		delete m_gamertagTexts[row];
 	}
-	// then the members: the mouse helper and the area records need nothing; the touch helper's
-	// destructor (0x007461A0)
 }

@@ -1,13 +1,5 @@
 // The factory owns one preallocated block per message type and hands it out again each time:
 // a message of a given type can only exist once until it is given back with DestroyMessage.
-//
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: MessageSlot, m_slots, m_pMemory, m_inUse, the kMessage_* names,
-// kMessageTypeCount, kNetMessageSize and all locals. The kMessage_* names are
-// taken from the class each value constructs; RaceNetMessageFactory::EMessageType itself has no
-// declaration yet, so the values are plain constants here.
-// Whether the constructor's sizes were written as sizeof(class) is a guess; the values are the
-// binary's (each equals the size of the class CreateMessage constructs for that type).
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_ChangeNavLine.h"
 #include "NetMessage_ContinualFiring.h"
@@ -34,21 +26,20 @@
 #include "NetMessage_WeaponEffect.h"
 #include "RaceNetMessageFactory.h"
 #include "Libraries/SumoNet/SumoNet/NetMessage.h"
-#include <new>
 #include "SlCore/Common/SlMemoryFunctions.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
 
 namespace
 {
-	// Real size of SumoNet::NetMessage (vtable, then the type byte, padded). The generated NetMessage
-	// header has no member for the type byte yet and so reports 4.
-	const unsigned int kNetMessageSize = 0x8;
+	// the size of a SumoNet::NetMessage
+	const unsigned int kNetMessageSize = 8;
 }
 
-// ResetBuffers: every message slot is free again (the memory stays).
+// every message slot is free again (the memory stays).
 void RaceNetMessageFactory::ResetBuffers()
 {
-	for (int i = 0; i < 33; ++i)
+	for (int i = 0; i < kMessageTypeCount; ++i)
 	{
 		m_slots[i].m_inUse = false;
 	}

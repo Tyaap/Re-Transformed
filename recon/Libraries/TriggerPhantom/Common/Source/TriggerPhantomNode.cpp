@@ -1,6 +1,5 @@
-#include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
+#include "TriggerPhantomNode.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-
 #include "Libraries/Race/Source/RacingGame/Message.h"
 #include "Libraries/Race/Source/MessageManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
@@ -11,24 +10,20 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "Libraries/Race/Source/RacingGame/AudioSwooshHashes.h"
 #include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include <stdio.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include <string.h>
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/WeaponObjectCollision.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlSceneManager/Common/SlSceneEntity.h"
 #include "SeRender/Common/SeEntity.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
@@ -45,30 +40,32 @@
 #include "Libraries/Race/Source/MessageReceiver.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-
 #include "SeCore/Common/SeApp.h"
-#include <windows.h>
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SeParticle/Common/SeParticleCloner.h"
 #include "SeParticle/Common/SeParticleManager.h"
 #include "Libraries/Race/Source/EntityVisibilityManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
+#include <new>
+#include <windows.h>
 
 class SeMenu;
+class Track;
 
 void TriggerPhantomInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 {
@@ -212,25 +209,25 @@ void TriggerPhantomDefinitionNode::SetMetaFileSerialise(unsigned int serialise)
 
 void CameraShakeParamsInstance::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("Shake_Attributes", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("fImpactStiffnessIn", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactStiffnessIn, 1, -1, -1, 0);
-	attributes->AddChild("fImpactDampingIn", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactDampingIn, 1, -1, -1, 0);
-	attributes->AddChild("fImpactStiffnessOut", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactStiffnessOut, 1, -1, -1, 0);
-	attributes->AddChild("fImpactDampingOut", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactDampingOut, 1, -1, -1, 0);
-	attributes->AddChild("fImpactMaxSpringSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactMaxSpringSpeed, 1, -1, -1, 0);
-	attributes->AddChild("fImpactMinSpringSpeed", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactMinSpringSpeed, 1, -1, -1, 0);
-	attributes->AddChild("Impact_Attributes", SeDataType(1792, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	attributes->AddChild("fYawScale", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fYawScale, 1, -1, -1, 0);
-	attributes->AddChild("fPitchScale", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fPitchScale, 1, -1, -1, 0);
-	attributes->AddChild("fRollScale", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fRollScale, 1, -1, -1, 0);
-	attributes->AddChild("fPerlinPersitence", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fPerlinPersistence, 1, -1, -1, 0);
-	attributes->AddChild("uPerlinOctaves", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_uPerlinOctaves, 1, -1, -1, 0);
-	attributes->AddChild("fImpactStiffnessInfSmooth", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fSmooth, 1, -1, -1, 0);
-	attributes->AddChild("fShakeDecayRate", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fShakeDecayRate, 1, -1, -1, 0);
-	attributes->AddChild("fShakeFadeOnDuration", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fShakeFadeOnDuration, 1, -1, -1, 0);
-	attributes->AddChild("fShakeRate", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fShakeRate, 1, -1, -1, 0);
-	attributes->AddChild("fShakeMaxAngle", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fImpactMaxAngle, 1, -1, -1, 0);
-	attributes->AddChild("fShakeSpeedDiffForMax", SeDataType(7, 0, 0x7FFFFFFF), &m_params.m_fShakeSpeedDiffForMax, 1, -1, -1, 0);
+	attributes->AddChild("Shake_Attributes", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("fImpactStiffnessIn", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactStiffnessIn, 1, -1, -1, 0);
+	attributes->AddChild("fImpactDampingIn", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactDampingIn, 1, -1, -1, 0);
+	attributes->AddChild("fImpactStiffnessOut", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactStiffnessOut, 1, -1, -1, 0);
+	attributes->AddChild("fImpactDampingOut", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactDampingOut, 1, -1, -1, 0);
+	attributes->AddChild("fImpactMaxSpringSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactMaxSpringSpeed, 1, -1, -1, 0);
+	attributes->AddChild("fImpactMinSpringSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactMinSpringSpeed, 1, -1, -1, 0);
+	attributes->AddChild("Impact_Attributes", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
+	attributes->AddChild("fYawScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fYawScale, 1, -1, -1, 0);
+	attributes->AddChild("fPitchScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fPitchScale, 1, -1, -1, 0);
+	attributes->AddChild("fRollScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fRollScale, 1, -1, -1, 0);
+	attributes->AddChild("fPerlinPersitence", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fPerlinPersistence, 1, -1, -1, 0);
+	attributes->AddChild("uPerlinOctaves", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_uPerlinOctaves, 1, -1, -1, 0);
+	attributes->AddChild("fImpactStiffnessInfSmooth", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_shakePerlin.m_fSmooth, 1, -1, -1, 0);
+	attributes->AddChild("fShakeDecayRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fShakeDecayRate, 1, -1, -1, 0);
+	attributes->AddChild("fShakeFadeOnDuration", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fShakeFadeOnDuration, 1, -1, -1, 0);
+	attributes->AddChild("fShakeRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fShakeRate, 1, -1, -1, 0);
+	attributes->AddChild("fShakeMaxAngle", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fImpactMaxAngle, 1, -1, -1, 0);
+	attributes->AddChild("fShakeSpeedDiffForMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_fShakeSpeedDiffForMax, 1, -1, -1, 0);
 }
 
 // The trigger phantom's own behaviour. Members: a word cleared on reset, the world matrix, eight message
@@ -238,9 +235,6 @@ void CameraShakeParamsInstance::OnRegisterAttributes(SeAttribute* attributes, Se
 // trigger it, a cameo, the racers (bits 0-15) and weapon owners (bits 16-31) that hit it, the triggers
 // left (-1: none left, 0: unlimited), its flags (0x40 predicted, 0x80 a prediction is pending, 0x200 once
 // per racer), its racing line tracker, the prediction time and the tracker the prediction measures to.
-// Not verified against the running game. ReallySendMessage and UdpatePrediction are written as the
-// console build members. The base OnCreate returns 1.
-// The k* names are descriptive.
 
 namespace
 {
@@ -250,7 +244,7 @@ namespace
 
 	const unsigned int kNumLinkedNodes = 8;
 
-	unsigned int g_PickupLightHash;                                         // 0x00EECAA0 (guard 0x00EECAA4 bit 0)
+	unsigned int g_PickupLightHash;  // 0x00EECAA0 (guard 0x00EECAA4 bit 0)
 	bool g_PickupLightHashSet;
 
 	// the boost pad glow is scaled up three times along x only
@@ -327,7 +321,7 @@ void TriggerPhantomInstanceNode::SendMessagesToRacer(Racer* racer)
 // arms its prediction); the triggers left count down
 void TriggerPhantomInstanceNode::ReallySendMessage(Racer* racer)
 {
-	if (!CanRacerTriggerMe(racer))
+	if (CanRacerTriggerMe(racer) == 0)
 	{
 		return;
 	}
@@ -472,20 +466,20 @@ void CameraShakeParamsInstance::OnTrigger()
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, SeNodeBaseFlag_Paused);
 }
 
-// names: Sphere, Box, CylinderX, CylinderY, CylinderZ).
-extern const char* g_TriggerPhantom_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };                          // 0x00BC0B4C
+// the shape names, indexed by the shape value
+extern const char* g_TriggerPhantom_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };  // 0x00BC0B4C
 
 // TriggerPhantomDefinitionNode::OnRegisterAttributes: the editor icons, the shape's size (width /
-// radius, height, depth), whether messages go to the children and the shape (an enumeration of the
+// radius, height, depth), whether messages go to the children and the shape (an enumeration).
 void TriggerPhantomDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszIcon = "Icons/EmEventNode.bmp";
 	m_SE_RTTI.m_pszOpenIcon = "Icons/EmEventNode.bmp";
-	attributes->AddChild("WidthRadius", SeDataType(7, 0, 0x7FFFFFFF), &m_widthRadius, 1, -1, -1, 0);
-	attributes->AddChild("Height", SeDataType(7, 0, 0x7FFFFFFF), &m_height, 1, -1, -1, 0);
-	attributes->AddChild("Depth", SeDataType(7, 0, 0x7FFFFFFF), &m_depth, 1, -1, -1, 0);
-	attributes->AddChild("SendChildMessages", SeDataType(5, 0, 0x7FFFFFFF), &m_sendChildMessages, 1, -1, -1, 0);
-	SeAttribute* const shape = attributes->AddChild("Shape", SeDataType(1285, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
+	attributes->AddChild("WidthRadius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_widthRadius, 1, -1, -1, 0);
+	attributes->AddChild("Height", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_height, 1, -1, -1, 0);
+	attributes->AddChild("Depth", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_depth, 1, -1, -1, 0);
+	attributes->AddChild("SendChildMessages", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_sendChildMessages, 1, -1, -1, 0);
+	SeAttribute* const shape = attributes->AddChild("Shape", SeDataType(0x505, 0, 0x7FFFFFFF), &m_shape, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 5; ++i)
 	{
 		shape->AddEnumValue(g_TriggerPhantom_ShapeNames[i], i);
@@ -499,83 +493,83 @@ struct TriggerPhantomMessageName
 };
 TriggerPhantomMessageName g_TriggerPhantom_MessageNames[77] = {
 	{ 0, "-Empty-" },
-	{ 189157517, "AirBoost" },
-	{ -2042409423, "BoostPad" },
-	{ 125346184, "BoatBoostGate" },
-	{ -841982324, "TransformCar" },
-	{ 118760201, "TransformPlane" },
-	{ 210079875, "TransformBoat" },
-	{ -1876715491, "LandPlane" },
-	{ -1213970453, "SpinOut" },
-	{ 870623274, "SpinOutHeavy" },
-	{ -1540354832, "SecondaryWeaponEffect" },
-	{ -1558689353, "Respot" },
-	{ 1952503777, "MineExplosionFX" },
-	{ 1070353362, "Explosion" },
-	{ 1498295247, "Squash" },
-	{ -1420524006, "SquashHeavy" },
-	{ -696405373, "SlowdownShunt" },
-	{ -1383978361, "SlowdownShuntLight" },
-	{ -226110868, "FillWater" },
-	{ 709647355, "HideNode" },
-	{ 469498329, "ShowNode" },
-	{ -1384115316, "EnableNode" },
-	{ -37455467, "DisableNode" },
-	{ -317693437, "ForceTransformCar" },
-	{ 1759330814, "PlayAudio" },
-	{ -1544848447, "FadeAudio" },
-	{ 1540381204, "PlayAnimationLink" },
-	{ 2101732718, "CameraShake" },
-	{ -733180385, "TriggerParticleLink" },
-	{ -398790126, "ScreenSplash" },
-	{ 1568854034, "CollectAnObject" },
-	{ -320711608, "DropAnObject" },
-	{ 1084257758, "Teleport" },
-	{ 994238613, "TimedTeleport" },
-	{ -1048956908, "TargetSmash" },
-	{ 1302463695, "SwitchToCarRoute" },
-	{ 691702127, "SwitchToBoatRoute" },
-	{ -459876044, "SwitchToPlaneRoute" },
-	{ 1200708874, "SwitchToExclusiveCarRoute" },
-	{ -558361262, "SwitchToExclusiveBoatRoute" },
-	{ 1829363952, "SwitchToExclusivePlaneRoute" },
-	{ -1125608476, "AiObstacle" },
-	{ -1806459307, "AiGenericTarget" },
-	{ 1771726842, "EnableRacingLines" },
-	{ 317789545, "DisableRacingLines" },
-	{ -1739858317, "EnableRacingLinesPermanently" },
-	{ 931038684, "DisableRacingLinesPermanently" },
-	{ -760816338, "SwitchToOpenRoute" },
-	{ 891162648, "TransformCarPrompt" },
-	{ 823031447, "TransformBoatPrompt" },
-	{ 1700585297, "TransformPlanePrompt" },
-	{ -1760910791, "AudioSwoosh_SmallObject_Pan" },
-	{ -1445879522, "AudioSwoosh_MediumObject_Pan" },
-	{ 1194761607, "AudioSwoosh_LargeObject_Pan" },
-	{ 15450130, "AudioSwoosh_SmallObject_Center" },
-	{ 307414316, "AudioSwoosh_MediumObject_Center" },
-	{ -1418509929, "AudioSwoosh_LargeObject_Center" },
-	{ 524898988, "AudioSwoosh_EnterTunnel" },
-	{ -1331351440, "AudioSwoosh_ExitTunnel" },
-	{ -40143073, "Cameo_EnableSplineMovement" },
-	{ 581302922, "EnableTag" },
-	{ -377967812, "DisableTag" },
-	{ -2048107817, "TransformRespot" },
-	{ 1994748133, "NightsRing" },
-	{ 312533218, "NightsRingFinal" },
-	{ -1875627780, "ForceLap1" },
-	{ 2079250086, "ForceLap2" },
-	{ 1674309033, "ForceLap3" },
-	{ 329379503, "TriggerNode" },
-	{ 1227761862, "Electrify_LightSlowdown" },
-	{ 75749318, "Electrify_HeavySlowdown" },
-	{ 324923854, "TriggerLightSet1" },
-	{ -1526649043, "TriggerLightSet2" },
-	{ -1996236308, "TriggerLightSet3" },
-	{ 1667948044, "EnableForRacerViewport" },
-	{ 55470186, "DisableForRacerViewport" },
-	{ -260391570, "ForceTriggerPhantom" }
-};   // 0x00BC1070
+	{ HASH_AirBoost, "AirBoost" },
+	{ HASH_BoostPad, "BoostPad" },
+	{ HASH_BoatBoostGate, "BoatBoostGate" },
+	{ HASH_TransformCar, "TransformCar" },
+	{ HASH_TransformPlane, "TransformPlane" },
+	{ HASH_TransformBoat, "TransformBoat" },
+	{ static_cast<int>(0x9023981D), "LandPlane" },
+	{ HASH_SpinOut, "SpinOut" },
+	{ HASH_SpinOutHeavy, "SpinOutHeavy" },
+	{ static_cast<int>(0xA4300CF0), "SecondaryWeaponEffect" },
+	{ HASH_Respot, "Respot" },
+	{ HASH_MineExplosionFX, "MineExplosionFX" },
+	{ HASH_Explosion, "Explosion" },
+	{ HASH_Squash, "Squash" },
+	{ HASH_SquashHeavy, "SquashHeavy" },
+	{ HASH_SlowdownShunt, "SlowdownShunt" },
+	{ HASH_SlowdownShuntLight, "SlowdownShuntLight" },
+	{ HASH_FillWater, "FillWater" },
+	{ HASH_HideNode, "HideNode" },
+	{ HASH_ShowNode, "ShowNode" },
+	{ HASH_EnableNode, "EnableNode" },
+	{ HASH_DisableNode, "DisableNode" },
+	{ HASH_ForceTransformCar, "ForceTransformCar" },
+	{ HASH_PlayAudio, "PlayAudio" },
+	{ HASH_FadeAudio, "FadeAudio" },
+	{ HASH_PlayAnimationLink, "PlayAnimationLink" },
+	{ HASH_CameraShake, "CameraShake" },
+	{ HASH_TriggerParticleLink, "TriggerParticleLink" },
+	{ HASH_ScreenSplash, "ScreenSplash" },
+	{ HASH_CollectAnObject, "CollectAnObject" },
+	{ HASH_DropAnObject, "DropAnObject" },
+	{ HASH_Teleport, "Teleport" },
+	{ HASH_TimedTeleport, "TimedTeleport" },
+	{ HASH_TargetSmash, "TargetSmash" },
+	{ HASH_SwitchToCarRoute, "SwitchToCarRoute" },
+	{ HASH_SwitchToBoatRoute, "SwitchToBoatRoute" },
+	{ HASH_SwitchToPlaneRoute, "SwitchToPlaneRoute" },
+	{ HASH_SwitchToExclusiveCarRoute, "SwitchToExclusiveCarRoute" },
+	{ HASH_SwitchToExclusiveBoatRoute, "SwitchToExclusiveBoatRoute" },
+	{ HASH_SwitchToExclusivePlaneRoute, "SwitchToExclusivePlaneRoute" },
+	{ HASH_AiObstacle, "AiObstacle" },
+	{ HASH_AiGenericTarget, "AiGenericTarget" },
+	{ HASH_EnableRacingLines, "EnableRacingLines" },
+	{ HASH_DisableRacingLines, "DisableRacingLines" },
+	{ HASH_EnableRacingLinesPermanently, "EnableRacingLinesPermanently" },
+	{ HASH_DisableRacingLinesPermanently, "DisableRacingLinesPermanently" },
+	{ HASH_SwitchToOpenRoute, "SwitchToOpenRoute" },
+	{ HASH_TransformCarPrompt, "TransformCarPrompt" },
+	{ HASH_TransformBoatPrompt, "TransformBoatPrompt" },
+	{ HASH_TransformPlanePrompt, "TransformPlanePrompt" },
+	{ HASH_AudioSwoosh_SmallObject_Pan, "AudioSwoosh_SmallObject_Pan" },
+	{ HASH_AudioSwoosh_MediumObject_Pan, "AudioSwoosh_MediumObject_Pan" },
+	{ HASH_AudioSwoosh_LargeObject_Pan, "AudioSwoosh_LargeObject_Pan" },
+	{ HASH_AudioSwoosh_SmallObject_Center, "AudioSwoosh_SmallObject_Center" },
+	{ HASH_AudioSwoosh_MediumObject_Center, "AudioSwoosh_MediumObject_Center" },
+	{ HASH_AudioSwoosh_LargeObject_Center, "AudioSwoosh_LargeObject_Center" },
+	{ HASH_AudioSwoosh_EnterTunnel, "AudioSwoosh_EnterTunnel" },
+	{ HASH_AudioSwoosh_ExitTunnel, "AudioSwoosh_ExitTunnel" },
+	{ HASH_Cameo_EnableSplineMovement, "Cameo_EnableSplineMovement" },
+	{ HASH_EnableTag, "EnableTag" },
+	{ HASH_DisableTag, "DisableTag" },
+	{ HASH_TransformRespot, "TransformRespot" },
+	{ HASH_NightsRing, "NightsRing" },
+	{ HASH_NightsRingFinal, "NightsRingFinal" },
+	{ HASH_ForceLap1, "ForceLap1" },
+	{ HASH_ForceLap2, "ForceLap2" },
+	{ HASH_ForceLap3, "ForceLap3" },
+	{ HASH_TriggerNode, "TriggerNode" },
+	{ kTrig_Electrify_LightSlowdown, "Electrify_LightSlowdown" },
+	{ kTrig_Electrify_HeavySlowdown, "Electrify_HeavySlowdown" },
+	{ HASH_TriggerLightSet1, "TriggerLightSet1" },
+	{ HASH_TriggerLightSet2, "TriggerLightSet2" },
+	{ HASH_TriggerLightSet3, "TriggerLightSet3" },
+	{ HASH_EnableForRacerViewport, "EnableForRacerViewport" },
+	{ HASH_DisableForRacerViewport, "DisableForRacerViewport" },
+	{ HASH_ForceTriggerPhantom, "ForceTriggerPhantom" }
+};  // 0x00BC1070
 
 // TriggerPhantomInstanceNode::OnRegisterAttributes: 8 message slots -- the message ("MessageText", "MessageText1"..,
 // an enumeration of the 77 message names and hashes), the node it goes to ("LinkedNode"..) and that node's hash
@@ -583,7 +577,7 @@ TriggerPhantomMessageName g_TriggerPhantom_MessageNames[77] = {
 // timing values.
 void TriggerPhantomInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	char name[0x10];
+	char name[16];
 	for (int i = 0; i < 8; ++i)
 	{
 		if (i == 0)
@@ -623,13 +617,13 @@ void TriggerPhantomInstanceNode::OnRegisterAttributes(SeAttribute* attributes, S
 		sprintf(name, "Lap_%d", lap + 1);
 		attributes->AddChild(name, SeDataType(0x305, 0, 0x7FFFFFFF), &m_lapEnabled[lap], 1, -1, -1, 0);
 	}
-	SeAttribute* const child5 = attributes->AddChild("Leader", SeDataType(1285, 0, 0x7FFFFFFF), &m_leaderCondition, 1, -1, -1, 0);
-	child5->AddEnumValue("N/A", 0);
-	child5->AddEnumValue("Leader", 1);
-	child5->AddEnumValue("Leading Human", 2);
-	child5->AddEnumValue("Leading AI", 3);
-	child5->AddEnumValue("Leading Local", 4);
-	attributes->AddChild("NumActivations", SeDataType(5, 0, 0x7FFFFFFF), &m_numActivations, 1, -1, -1, 0);
+	SeAttribute* const leader = attributes->AddChild("Leader", SeDataType(0x505, 0, 0x7FFFFFFF), &m_leaderCondition, 1, -1, -1, 0);
+	leader->AddEnumValue("N/A", 0);
+	leader->AddEnumValue("Leader", 1);
+	leader->AddEnumValue("Leading Human", 2);
+	leader->AddEnumValue("Leading AI", 3);
+	leader->AddEnumValue("Leading Local", 4);
+	attributes->AddChild("NumActivations", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_numActivations, 1, -1, -1, 0);
 	attributes->AddChild("Trigger_Car", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 0, -1, 0);
 	attributes->AddChild("Trigger_Boat", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 1, -1, 0);
 	attributes->AddChild("Trigger_Plane", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 2, -1, 0);
@@ -639,35 +633,21 @@ void TriggerPhantomInstanceNode::OnRegisterAttributes(SeAttribute* attributes, S
 	attributes->AddChild("Trigger_HasJumboMap", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 8, -1, 0);
 	attributes->AddChild("Trigger_OncePerRacer", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 9, -1, 0);
 	attributes->AddChild("VehicleFlags", SeDataType(0x8020005, 0, 0x7FFFFFFF), &m_flags, 1, -1, -1, 0);
-	attributes->AddChild("PredictionTime", SeDataType(7, 0, 0x7FFFFFFF), &m_predictionTime, 1, -1, -1, 0);
+	attributes->AddChild("PredictionTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_predictionTime, 1, -1, -1, 0);
 }
 
-// Small helpers of the trigger phantoms: a racer is a player's when not a network (7) or remote AI (9)
-// car and remote when a remote (8) or remote AI car; a phantom's first racer in its touch mask (bit =
-// racer index) and in its hit mask (bit 16 + index); the trigger shapes (the physics allocator, 16 byte
-// aligned, a sphere-like cylinder of radius 1 on axis 2, a box-like one of half sizes 0.5 on axis 3);
-// the first node under a node whose name contains a text (itself, then its siblings, then its
-// children); the first entity child of a node; the phantom's loading (its collision listener subobject
-// reset, a new collision phantom (0x160 bytes), then OnCreate) and its destruction (the linked node
-// pointers (8) and the particle node released).
-// The boost pad glow effect's name hash is that of "SeDefinitionParticleSystem_BoostGlow01".
+// Whether a racer is a player's car: not an AI or remote AI car.
 int Racer::IsPlayerRacer() const
 {
 	const int control = m_control;
 	return control != EControlType_AI && control != EControlType_RemoteAI;
 }
 
-int Racer_IsRemoteRacer(const Racer* racer)
-{
-	const int control = racer->m_control;
-	return control == EControlType_Remote || control == EControlType_RemoteAI;
-}
-
-int TriggerPhantomInstanceNode_GetFirstRacerIndexInMask(const TriggerPhantomInstanceNode* phantom)
+int TriggerPhantomInstanceNode::GetCollidedRacer()
 {
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
 	{
-		if ((phantom->m_racerHitMask & (1u << i)) != 0)
+		if ((m_racerHitMask & (1u << i)) != 0)
 		{
 			return i;
 		}
@@ -687,20 +667,18 @@ int TriggerPhantomInstanceNode::GetFirstRacerIndexInHitMask()
 	return -1;
 }
 
-class Track;
-
-// the race's track (RaceHandler::m_pTrack); no caller in the executable, placed beside the
-// trigger phantom code it sits between. Name guessed.
+// the race's track (RaceHandler::m_pTrack). Name guessed.
 Track* TriggerPhantom_GetRaceTrack()
 {
 	return RaceHandler::m_pTrack;
 }
 
+// The boost pad glow effect's name hash is that of "SeDefinitionParticleSystem_BoostGlow01".
 unsigned int TriggerPhantom_GetBoostGlowHash()
 {
 	const char* const name = "SeDefinitionParticleSystem_BoostGlow01";
 	unsigned int hash = kFnvOffsetBasis;
-	for (unsigned int i = 0; i < 0x26; ++i)
+	for (unsigned int i = 0; i < 38; ++i)
 	{
 		hash = hash * kFnvPrime ^ static_cast<int>(name[i]);
 	}
@@ -708,8 +686,8 @@ unsigned int TriggerPhantom_GetBoostGlowHash()
 }
 
 // the trigger shapes, made by the physics allocator (a sphere and a cylinder with their defaults)
-template SlCollShapeSphere* SlPhysicsAllocator::Construct<SlCollShapeSphere >();
-template SlCollShapeCylinder* SlPhysicsAllocator::Construct<SlCollShapeCylinder >();
+template SlCollShapeSphere* SlPhysicsAllocator::Construct<SlCollShapeSphere>();
+template SlCollShapeCylinder* SlPhysicsAllocator::Construct<SlCollShapeCylinder>();
 
 SeGraphNode* SeGraphNode::FindNodeContaining(const char* text)
 {
@@ -729,25 +707,24 @@ SeGraphNode* SeGraphNode::FindNodeContaining(const char* text)
 	return m_pFirstChild != 0 ? m_pFirstChild->FindNodeContaining(text) : 0;
 }
 
-SePtr<SeGraphNode > SeGraphNode_FindFirstEntityChild(const SeGraphNode* node)
+SePtr<SeGraphNode> SeGraphNode_FindFirstEntityChild(const SeGraphNode* node)
 {
-	SePtr<SeGraphNode > child(node->m_pFirstChild);
+	SePtr<SeGraphNode> child(node->m_pFirstChild);
 	while (child.Get() != 0)
 	{
 		if (child.Get()->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
 		{
-			return SePtr<SeGraphNode >(child.Get());
+			return SePtr<SeGraphNode>(child.Get());
 		}
 		child = child.Get()->m_pNextSibling;
 	}
-	return SePtr<SeGraphNode >();
+	return SePtr<SeGraphNode>();
 }
 
 int TriggerPhantomInstanceNode::OnCreatedObjectFromFile()
 {
 	new (&m_listener) TriggerPhantomCollisionListener();
-	SlCollisionPhantom* const phantom = new SlCollisionPhantom();
-	m_pPhantom = phantom;
+	m_pPhantom = new SlCollisionPhantom();
 	OnCreate();
 	return 1;
 }
@@ -759,43 +736,35 @@ TriggerPhantomInstanceNode::~TriggerPhantomInstanceNode()
 // Whether a racer can trigger a phantom: always, unless the racer has a viewport window and the
 // phantom an entity child, in which case the window's view mask must share a bit with
 // the entity's render mask (its render data, low 6 bits; all six without one).
-// Sending a phantom's messages to a racer (static, phantom and racer on the stack): the lap
-// (the racer stats' lap, one less once finished, clamped to 0..2, or the manager's forced lap) must be
-// enabled, the leader condition (1 the race leader (first or third position entry; in the HASH_BattleRace
-// event a car flagged 0x2000000 ahead of the leader by distance counts too), 2 the leading human,
-// 3 the leading AI, 4 the leading local) met and the drive mode (its kFlag_ bit, all three on foot, plus
-// kFlag_HasJumboMap on the jumbo map) allowed. Then the transform trigger messages go to the racer, a racer not
-// yet in either mask gets the messages (leader mode 4 directly; the boost and transform messages;
-// otherwise a locally controlled racer reports a phantom collision over the network) and, unless remote,
-// is marked in the touch mask.
-bool TriggerPhantomInstanceNode::CanRacerTriggerMe(Racer* racer)
+int TriggerPhantomInstanceNode::CanRacerTriggerMe(Racer* racer)
 {
-	SePtr<SeWindowNode > window;
+	SePtr<SeWindowNode> window;
 	if (RaceHandler::m_pWorld == 0)
 	{
-		return true;
+		return 1;
 	}
 	CameraManager* const cameras = RaceHandler::m_pWorld->m_pCameraManager;
 	if (cameras == 0)
 	{
-		return true;
+		return 1;
 	}
 	window = cameras->GetViewportForRacer(racer);
-	const SePtr<SeGraphNode > entity(SeGraphNode_FindFirstEntityChild(this).Get());
+	const SePtr<SeGraphNode> entity(SeGraphNode_FindFirstEntityChild(this).Get());
 	if (window.Get() == 0 || entity.Get() == 0)
 	{
-		return true;
+		return 1;
 	}
-	const SlSceneRef<SlSceneObject > data = entity.Get()->GetSlSceneObject();
+	const SlSceneRef<SlSceneObject> data = entity.Get()->GetSlSceneObject();
 	const SlSceneEntity* const sceneEntity = static_cast<SlSceneEntity*>(data.Get());
 	const unsigned int mask = sceneEntity != 0 ? sceneEntity->m_drawFlags & 0x3F : 0x3F;
 	if ((window.Get()->m_renderMask & mask) != 0)
 	{
-		return true;
+		return 1;
 	}
-	return false;
+	return 0;
 }
 
+// Sends the phantom's messages to a racer when the lap, the leader condition and the drive mode allow it.
 void TriggerPhantomInstanceNode::SendMessageToRacer(Racer* racer)
 {
 	RacerStats* const stats = racer->m_pRacerStats;
@@ -819,7 +788,7 @@ void TriggerPhantomInstanceNode::SendMessageToRacer(Racer* racer)
 	const int leader = RaceHandler::m_pRacePositions[0].m_racer;
 	const int index = racer->m_index;
 	int isLeader = leader == index || RaceHandler::m_pRacePositions[1].m_racer == index;
-	if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace && (racer->m_statusController.m_activeStatusMask & 0x2000000) != 0 && isLeader == 0)
+	if (RaceHandler::m_pCurrentEvent->m_nameHash == HASH_BattleRace && (racer->m_statusController.m_activeStatusMask & status_Ghost) != 0 && isLeader == 0)
 	{
 		// the leader's stats are read before either distance
 		RacerStats* const leaderStats = (RaceHandler::m_ppCar != 0 && 0 <= leader && leader < RaceHandler::m_iNumCarsInRace ? RaceHandler::m_ppCar[leader] : 0)->m_pRacerStats;
@@ -848,13 +817,13 @@ void TriggerPhantomInstanceNode::SendMessageToRacer(Racer* racer)
 	const int drive = racer->GetDriveMode(1);
 	switch (drive)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		mode = TriggerPhantomInstanceNode::kFlag_Car;
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		mode = TriggerPhantomInstanceNode::kFlag_Plane;
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		mode = TriggerPhantomInstanceNode::kFlag_Boat;
 		break;
 	}
@@ -925,7 +894,7 @@ void TriggerPhantomInstanceNode::SendTransformMessages(Racer* racer)
 	ReallySendMessage(racer);
 }
 
-unsigned short g_TriggerPhantom_NetCollisionKey;                             // 0x00EBFFE8 (never written: 0)
+unsigned short g_TriggerPhantom_NetCollisionKey;  // 0x00EBFFE8 (never written: 0)
 
 void TriggerPhantomInstanceNode::UpdateShape(unsigned int kind)
 {
@@ -944,26 +913,26 @@ void TriggerPhantomInstanceNode::UpdateShape(unsigned int kind)
 	SlCollShape* shape;
 	switch (m_kind)
 	{
-	case ::eTriggerPhantomShape_Sphere:
+	case eTriggerPhantomShape_Sphere:
 	{
-		SlCollShapeSphere* const sphere = SlPhysicsAllocator::Construct<SlCollShapeSphere >();
+		SlCollShapeSphere* const sphere = SlPhysicsAllocator::Construct<SlCollShapeSphere>();
 		sphere->m_radius = definition->m_widthRadius;
 		shape = sphere;
 		break;
 	}
-	case ::eTriggerPhantomShape_Box:
+	case eTriggerPhantomShape_Box:
 	{
 		SlSimdMath::SlVector4 size;
 		SlSimdMath::SlVec(definition->m_widthRadius, definition->m_height, definition->m_depth, 0.0f).Store(size);
 		shape = SlCollShapeBox::CreateBox(size);
 		break;
 	}
-	case ::eTriggerPhantomShape_CylinderX:
-	case ::eTriggerPhantomShape_CylinderY:
-	case ::eTriggerPhantomShape_CylinderZ:
+	case eTriggerPhantomShape_CylinderX:
+	case eTriggerPhantomShape_CylinderY:
+	case eTriggerPhantomShape_CylinderZ:
 	{
-		const int axis = static_cast<int>(m_kind) - ::eTriggerPhantomShape_CylinderX;
-		SlCollShapeCylinder* const cylinder = SlPhysicsAllocator::Construct<SlCollShapeCylinder >();
+		const int axis = static_cast<int>(m_kind) - eTriggerPhantomShape_CylinderX;
+		SlCollShapeCylinder* const cylinder = SlPhysicsAllocator::Construct<SlCollShapeCylinder>();
 		const float height = definition->m_height;
 		cylinder->m_axis = axis;
 		cylinder->m_radius = definition->m_widthRadius;
@@ -1073,7 +1042,7 @@ int TriggerPhantomInstanceNode::OnPostLoadResolve()
 	{
 		for (int i = 0; i < 8; ++i)
 		{
-			SePtr<SeNodeBase >& link = m_links[i];
+			SePtr<SeNodeBase>& link = m_links[i];
 			const unsigned int uid = m_linkUids[i];
 			if (link.Get() == 0 && uid != 0)
 			{
@@ -1090,16 +1059,15 @@ int TriggerPhantomInstanceNode::OnPostLoadResolve()
 	SetupNavObject();
 	if (linked != 0 && SeApp::ms_pSingleton->m_settings.m_toolMode == 0)
 	{
-		TriggerPhantomAttachedFlags& attached = m_attachedBits;
-		if (!attached.m_bBoostPad)
+		if (!m_attachedBits.m_bBoostPad)
 		{
 			linked &= AttachBoostPadParticleSystems();
-			attached.m_bBoostPad = linked;
+			m_attachedBits.m_bBoostPad = linked;
 		}
-		if (!attached.m_bPursuitHeart)
+		if (!m_attachedBits.m_bPursuitHeart)
 		{
 			linked &= AttachPursuitHeartParticleSystems();
-			attached.m_bPursuitHeart = linked;
+			m_attachedBits.m_bPursuitHeart = linked;
 		}
 	}
 	return linked;
@@ -1133,11 +1101,11 @@ TriggerPhantomNavInfo g_TriggerPhantom_NavInfo[17] = {
 	{ HASH_TransformPlane, 12, 0x102, 0.0f, 1, 1, 5 },
 	{ HASH_Respot, 13, 0x102, 0.0f, 0, 3, 0 },
 	{ HASH_AiGenericTarget, 15, 0x1144, -60.0f, 0, 3, 0 }
-};            // 0x00BC0E90
+};  // 0x00BC0E90
 
-SePtr<SeGraphNode > SeGraphNode::GetFirstChild()
+SePtr<SeGraphNode> SeGraphNode::GetFirstChild()
 {
-	return SePtr<SeGraphNode >(m_pFirstChild);
+	return SePtr<SeGraphNode>(m_pFirstChild);
 }
 
 SeGraphNode* SeGraphNode::FindNodeWithTag(const char* tag)
@@ -1167,22 +1135,22 @@ SeGraphNode* SeGraphNode::FindNodeWithTag(const char* tag)
 	return found;
 }
 
-SePtr<SeGraphNode > SeGraphNode::FindChildWithTag(const char* tag)
+SePtr<SeGraphNode> SeGraphNode::FindChildWithTag(const char* tag)
 {
 	if (tag != 0 && GetFirstChild().Get() != 0)
 	{
-		return SePtr<SeGraphNode >(GetFirstChild().Get()->FindNodeWithTag(tag));
+		return SePtr<SeGraphNode>(GetFirstChild().Get()->FindNodeWithTag(tag));
 	}
-	return SePtr<SeGraphNode >();
+	return SePtr<SeGraphNode>();
 }
 
-SePtr<SeGraphNode > SeGraphNode::FindNodeByName(const char* text)
+SePtr<SeGraphNode> SeGraphNode::FindNodeByName(const char* text)
 {
 	if (text != 0 && GetFirstChild().Get() != 0)
 	{
-		return SePtr<SeGraphNode >(static_cast<SeGraphNode*>(GetFirstChild().Get())->FindNodeContaining(text));
+		return SePtr<SeGraphNode>(GetFirstChild().Get()->FindNodeContaining(text));
 	}
-	return SePtr<SeGraphNode >();
+	return SePtr<SeGraphNode>();
 }
 
 void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
@@ -1190,7 +1158,7 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 	if (m_predictionFound == 0 && RaceHandler::m_pTrack != 0)
 	{
 		// the finder's node held as the entity it was asked for (a converting copy)
-		const SePtr<SeInstanceEntityNode > entity = static_cast<SeGraphNode*>(this)->FindFirstDecendantInternalThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI);
+		const SePtr<SeInstanceEntityNode> entity = FindFirstDecendantInternalThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI);
 		if (entity.Get() != 0)
 		{
 			// the table entry for the phantom's messages (0, the empty entry, when none matches)
@@ -1223,7 +1191,7 @@ void TriggerPhantomInstanceNode::UpdateRacingLineTracker(unsigned int force)
 		{
 			if (m_pPredictionTarget == 0)
 			{
-				NavRacingLineTracker* const tracker = new (0x10) NavRacingLineTracker();
+				NavRacingLineTracker* const tracker = new (16) NavRacingLineTracker();
 				m_pPredictionTarget = tracker;
 			}
 			if (m_pPredictionTarget != 0)
@@ -1293,8 +1261,7 @@ void TriggerPhantomInstanceNode::SetupNavObject()
 		}
 	}
 	const TriggerPhantomNavInfo& info = g_TriggerPhantom_NavInfo[index];
-	NavRacingLineTracker* const created = new (0x10) NavRacingLineTracker();
-	m_pTracker = created;
+	m_pTracker = new (16) NavRacingLineTracker();
 	NavObjectInfo& object = m_pTracker->m_navObjectInfo;
 	object.m_type = info.m_trackerKind;
 	object.m_flags = info.m_trackerFlags;
@@ -1311,7 +1278,7 @@ void TriggerPhantomInstanceNode::SetupNavObject()
 	UpdateRacingLineTracker(1);
 	if (m_pTracker != 0 && info.m_manageVisibility != 0)
 	{
-		const SePtr<SeNodeBase > entity(static_cast<SeNodeBase*>(static_cast<SeGraphNode*>(this)->FindAncestorThatDerivesFrom(SeInstanceEntityNode::m_SE_RTTI)));
+		const SePtr<SeNodeBase> entity(static_cast<SeNodeBase*>(FindAncestorThatDerivesFrom(SeInstanceEntityNode::m_SE_RTTI)));
 		if (entity.Get() != 0)
 		{
 			EntityVisibilityManager::ms_Singleton.AddEntity(entity.Get(), 3, 1, 0);
@@ -1334,11 +1301,11 @@ unsigned int TriggerPhantomInstanceNode::AttachBoostPadParticleSystems()
 		{
 			continue;
 		}
-		static const unsigned int s_boostGlowHash = TriggerPhantom_GetBoostGlowHash();   // 0x00EECA94 (guard 0x00EECA98 bit 0)
-		SePtr<SeInstanceTransformNode > glow;
+		static const unsigned int s_boostGlowHash = TriggerPhantom_GetBoostGlowHash();  // 0x00EECA94 (guard 0x00EECA98 bit 0)
+		SePtr<SeInstanceTransformNode> glow;
 		if (TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->m_pParticleCloner->Instance(s_boostGlowHash, glow, static_cast<SeInstanceNode*>(this)))
 		{
-			if (static_cast<SeGraphNode*>(this)->FindNodeByName("boostpadlandx3").Get() != 0)
+			if (FindNodeByName("boostpadlandx3").Get() != 0)
 			{
 				const SlVec s0 = SlVec(kGlowScale[0]);
 				const SlVec s1 = SlVec(kGlowScale[1]);
@@ -1377,7 +1344,7 @@ unsigned int TriggerPhantomInstanceNode::AttachPursuitHeartParticleSystems()
 		{
 			continue;
 		}
-		if (static_cast<SeGraphNode*>(this)->FindNodeByName("se_entity_root_heart").Get() == 0)
+		if (FindNodeByName("se_entity_root_heart").Get() == 0)
 		{
 			attached = 1;
 			continue;
@@ -1387,18 +1354,18 @@ unsigned int TriggerPhantomInstanceNode::AttachPursuitHeartParticleSystems()
 			g_PickupLightHashSet = true;
 			const char* const name = "SeDefinitionParticleSystem_PickupLight_01";
 			g_PickupLightHash = kFnvOffsetBasis;
-			for (unsigned int i = 0; i < 0x29; ++i)
+			for (unsigned int i = 0; i < 41; ++i)
 			{
-				g_PickupLightHash = g_PickupLightHash * 0x1000193 ^ static_cast<int>(name[i]);
+				g_PickupLightHash = g_PickupLightHash * kFnvPrime ^ static_cast<int>(name[i]);
 			}
 		}
-		const SePtr<SeDefinitionNode > definition(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_PickupLightHash).Get());
+		const SePtr<SeDefinitionNode> definition(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_PickupLightHash).Get());
 		if (definition.Get() != 0)
 		{
-			const SePtr<SeInstanceNode > light(definition.Get()->Instance(0, 0, 1).Get());
+			const SePtr<SeInstanceNode> light(definition.Get()->Instance(0, 0, 1).Get());
 			if (light.Get() != 0)
 			{
-				AddChildTail(SePtr<SeGraphNode >(light.Get()));
+				AddChildTail(SePtr<SeGraphNode>(light.Get()));
 			}
 			attached = 1;
 		}
@@ -1495,21 +1462,16 @@ void TriggerPhantomInstanceNode::HandleWeaponCollision(WeaponObject* weapon)
 	}
 }
 
-// Construction: an instance node starts with a new collision phantom (0x160 bytes), an empty collision listener, no
-// shape, no messages and no linked node uids, every lap enabled (four words), no leader condition, no count limit, every
-// vehicle kind (7), no trackers or prediction node and a render mask of all six bits (0x3F). A definition node starts with
-// a unit size. A camera shake instance (0xD0 bytes) holds an impact definition and clears the words that follow it.
-// Instancing a definition creates the instance node (named, or with the definition's own name and timestamp), sets it
-// from the definition (through its virtual call, and for a phantom the transform data) and, for a phantom, sets up its
-// shape.
+// Construction: an instance node starts with a new collision phantom, an empty collision listener, no shape, no messages,
+// no linked node uids, every lap enabled, no leader condition, no count limit, every vehicle kind enabled, and no trackers
+// or prediction node.
 TriggerPhantomInstanceNode::TriggerPhantomInstanceNode()
 {
-	SlCollisionPhantom* const phantom = new (0x10) SlCollisionPhantom();
-	m_pPhantom = phantom;
+	m_pPhantom = new (16) SlCollisionPhantom();
 	new (&m_listener) TriggerPhantomCollisionListener();
 	m_racerHitMask = 0;
 	m_previousRacerHitMask = 0;
-	m_kind = ::eTriggerPhantomShape_Sphere;
+	m_kind = eTriggerPhantomShape_Sphere;
 	m_pShape = 0;
 	for (int i = 0; i < 8; ++i)
 	{
@@ -1533,11 +1495,10 @@ TriggerPhantomInstanceNode::TriggerPhantomInstanceNode()
 	m_pCameo = 0;
 }
 
-// TriggerPhantomDefinitionNode() is defined in the SE_RTTI part of this file (TriggerPhantomNode_SE_RTTI.cpp; inlined by SeCreateObject / SePlacementNew)
-
-SePtr<SeInstanceNode > TriggerPhantomDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+// TriggerPhantomDefinitionNode() is defined in the SE_RTTI part of this file (TriggerPhantomNode_SE_RTTI.cpp)
+SePtr<SeInstanceNode> TriggerPhantomDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	instance = name != 0
 		? SeCreateNode<TriggerPhantomInstanceNode>(this, name)
 		: SeCreateNode<TriggerPhantomInstanceNode>(this, GetName(), m_uid);
@@ -1545,18 +1506,18 @@ SePtr<SeInstanceNode > TriggerPhantomDefinitionNode::Instance(const char* name, 
 	InstanceDataAndHeirarchy(created, parent, flags);
 	InstanceData(created);
 	created->SetupShape();
-	return SePtr<SeInstanceNode >(created);
+	return SePtr<SeInstanceNode>(created);
 }
 
-SePtr<SeInstanceNode > CameraShakeParamsDef::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> CameraShakeParamsDef::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	CameraShakeParamsInstance* const created = name != 0
 		? SeCreateNode<CameraShakeParamsInstance>(this, name)
 		: SeCreateNode<CameraShakeParamsInstance>(this, GetName(), m_uid);
 	instance = created;
 	InstanceDataAndHeirarchy(instance.Get(), parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 int CameraShakeParamsInstance::OnCreatedObjectFromFile()

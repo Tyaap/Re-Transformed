@@ -2,25 +2,21 @@
 // message's out animation (and hides the extra object when the timer was already 0).
 // SetIcons sets the textures of the medal and the target icons, hides three pieces, and
 // stores the target icon.
-//
-// The g_HUDTimeAttackWT* tables (per view object hashes) and
-// the texture hash are descriptive.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "CSizedStringGen.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-#include "Libraries/Race/Source/HUDObject_GMTimeAttack.h"
+#include "HUDObject_GMTimeAttack.h"
 #include "HUDObject_GMTimeAttackWT.h"
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlColour.h"
 #include "TextHashes.h"
+#include "GenHashTable_HUDHashes.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include <math.h>
 #include <stdio.h>
-
-#include "GenHashTable_HUDHashes.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
 
 namespace HUD
 {
@@ -31,7 +27,7 @@ namespace HUD
 
 	namespace
 	{
-		const unsigned int kWT_TextSize = 0x20;
+		const unsigned int kWT_TextSize = 32;
 	}
 
 	HUDObject_GMTimeAttackWT::HUDObject_GMTimeAttackWT(unsigned int index)
@@ -45,7 +41,7 @@ namespace HUD
 		m_delta = new CSizedStringGen(kWT_TextSize);
 		m_text4 = new CSizedStringGen(kWT_TextSize);
 		m_messageTimer = 0.0f;
-		reinterpret_cast<HUD::HUDObject_GMTimeAttack*>(this)->ClearText();
+		ClearText();
 	}
 
 	HUDObject_GMTimeAttackWT::~HUDObject_GMTimeAttackWT()
@@ -91,15 +87,15 @@ namespace HUD
 			const unsigned int popOut = g_HUDObjectNames[HUD::HUD_OBJ_POP_OUT].m_hashes[m_viewColumn];
 			SceneManager* const showScenes = ToolSceneManager();
 			showScenes->ShowObject(popOut, true);
-			const unsigned int popOut2 = g_HUDObjectNames[HUD::HUD_OBJ_POP_OUT].m_hashes[m_viewColumn];
+			const unsigned int popOutAnim = g_HUDObjectNames[HUD::HUD_OBJ_POP_OUT].m_hashes[m_viewColumn];
 			SceneManager* const playScenes = ToolSceneManager();
-			playScenes->PlayObjectAnimByHash(popOut2, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
-			char sign = 0x2B;
+			playScenes->PlayObjectAnimByHash(popOutAnim, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+			char sign = '+';
 			unsigned int colour = SlColourStatic<SlColourRGBA>::RED.m_packed;
 			const float delta = fabsf(time - best);
 			if (time < best)
 			{
-				sign = 0x2D;
+				sign = '-';
 				colour = SlColourStatic<SlColourRGBA>::GREEN.m_packed;
 			}
 			unsigned int minutes;
@@ -118,8 +114,8 @@ namespace HUD
 			SceneManager* const textScenes = ToolSceneManager();
 			textScenes->ChangeTextObjectString(timeAttackMessageTextWt, HASH_LAP_2);
 			const unsigned int strike1 = g_HUDObjectNames[HUD::HUD_OBJ_STRIKE_1].m_hashes[m_viewColumn];
-			SceneManager* const showScenes2 = ToolSceneManager();
-			showScenes2->ShowObject(strike1, true);
+			SceneManager* const showScenes = ToolSceneManager();
+			showScenes->ShowObject(strike1, true);
 			const unsigned int icon = g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK_WT_HEAD_2].m_hashes[m_viewColumn];
 			const unsigned int texture = m_targetIcon;
 			SceneManager* const textureScenes = ToolSceneManager();
@@ -128,15 +124,15 @@ namespace HUD
 		else if (medal == 2)
 		{
 			const unsigned int timeAttackMessageTextWt = g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK_MESSAGE_TEXT_WT].m_hashes[m_viewColumn];
-			SceneManager* const textScenes2 = ToolSceneManager();
-			textScenes2->ChangeTextObjectString(timeAttackMessageTextWt, HASH_LAP_FINAL);
+			SceneManager* const textScenes = ToolSceneManager();
+			textScenes->ChangeTextObjectString(timeAttackMessageTextWt, HASH_LAP_FINAL);
 			const unsigned int strike2 = g_HUDObjectNames[HUD::HUD_OBJ_STRIKE_2].m_hashes[m_viewColumn];
-			SceneManager* const showScenes3 = ToolSceneManager();
-			showScenes3->ShowObject(strike2, true);
+			SceneManager* const showScenes = ToolSceneManager();
+			showScenes->ShowObject(strike2, true);
 			const unsigned int icon = g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK_WT_HEAD_3].m_hashes[m_viewColumn];
 			const unsigned int texture = m_targetIcon;
-			SceneManager* const textureScenes2 = ToolSceneManager();
-			textureScenes2->SetNewTexture(icon, texture);
+			SceneManager* const textureScenes = ToolSceneManager();
+			textureScenes->SetNewTexture(icon, texture);
 		}
 		else if (medal == -1)
 		{
@@ -144,8 +140,8 @@ namespace HUD
 			return;
 		}
 		const unsigned int timeAttackMessageTextWt = g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK_MESSAGE_TEXT_WT].m_hashes[m_viewColumn];
-		SceneManager* const showScenes4 = ToolSceneManager();
-		showScenes4->ShowObject(timeAttackMessageTextWt, true);
+		SceneManager* const showScenes = ToolSceneManager();
+		showScenes->ShowObject(timeAttackMessageTextWt, true);
 		m_messageTimer = 3.0f;
 	}
 

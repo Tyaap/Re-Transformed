@@ -1,41 +1,39 @@
 #include "AudioGameSyncs.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/Race/Source/RacingGame/RacerCollisionListener.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/VehicleAudio.h"
+#include "VehicleAudio.h"
 #include "World.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "VehicleAudioInstanceMap.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include <stdio.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "GameManager.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/RacingGame/SurfaceType.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
 
-extern const char* g_VehicleAudio_DefinitionKinds[3] = { "_Engine", "_SurfaceContact", "_Driver" };                    // 0x00B64FA8 (by definition)
-extern const char* g_VehicleAudio_InstanceSuffixes[4] = { "_Car", "_Plane", "_Boat", "_Transformer" };    // 0x00B64FB4 (by vehicle kind)
-float g_VehicleAudio_CollisionRetrigger = 0.5f;                             // 0x00B64FE0
-float g_VehicleAudio_ContactTimeLimit = 0.5f;                               // 0x00B64FE8
+extern const char* g_VehicleAudio_DefinitionKinds[3] = { "_Engine", "_SurfaceContact", "_Driver" };  // 0x00B64FA8 (by definition)
+extern const char* g_VehicleAudio_InstanceSuffixes[4] = { "_Car", "_Plane", "_Boat", "_Transformer" };  // 0x00B64FB4 (by vehicle kind)
+float g_VehicleAudio_CollisionRetrigger = 0.5f;  // 0x00B64FE0
+float g_VehicleAudio_ContactTimeLimit = 0.5f;  // 0x00B64FE8
 
-unsigned char g_VehicleAudio_UpdateSurfaceContact = 1;                      // 0x00B64E7C
-unsigned char g_VehicleAudio_UpdateEngine = 1;                              // 0x00B64E7D
-unsigned char g_VehicleAudio_UpdateCollisions = 1;                          // 0x00B64E7E
+unsigned char g_VehicleAudio_UpdateSurfaceContact = 1;  // 0x00B64E7C
+unsigned char g_VehicleAudio_UpdateEngine = 1;  // 0x00B64E7D
+unsigned char g_VehicleAudio_UpdateCollisions = 1;  // 0x00B64E7E
 
-SlStringT<char> g_VehicleAudio_UnusedName;                                    // 0x00BC7924 (nothing reads it)
-SlStringT<char> g_AirTimeName("AirTime");                                     // 0x00BC7944
+SlStringT<char> g_VehicleAudio_UnusedName;  // 0x00BC7924 (nothing reads it)
+SlStringT<char> g_AirTimeName("AirTime");  // 0x00BC7944
 
 namespace
 {
@@ -44,8 +42,7 @@ namespace
 	const double kThirdStep = 10.0;
 }
 
-// VehicleAudioGeneral_Tweaks: the general tuning defaults (the object is set up statically; nothing calls the constructor).
-
+// the general tuning defaults (the object is set up statically; nothing calls the constructor).
 VehicleAudioGeneral_Tweaks::VehicleAudioGeneral_Tweaks()
 {
 	m_unknown0 = 0.5f;
@@ -53,49 +50,43 @@ VehicleAudioGeneral_Tweaks::VehicleAudioGeneral_Tweaks()
 	m_unknown8 = 0.5f;
 }
 
-// GetTransformSwitch: the game sync played for a transform between two vehicle types (0 car, 1 boat, 2 plane); 0 for a
+// the game sync played for a transform between two vehicle types (0 car, 1 boat, 2 plane); 0 for a
 // type to itself.
 unsigned int VehicleAudioBase::GetTransformSwitch(int from, int to)
 {
-	// 0x00683B40: a switch on the form transformed from, then on the form transformed to
+	// a switch on the form transformed from, then on the form transformed to
 	switch (from)
 	{
-	case ::eDriveMode_Car:
+	case eDriveMode_Car:
 		switch (to)
 		{
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			return AudioGameSyncs::GetGameSync(AudioSwitch_Land2Air);
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			return AudioGameSyncs::GetGameSync(AudioSwitch_Land2Water);
 		}
 		break;
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 		switch (to)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			return AudioGameSyncs::GetGameSync(AudioSwitch_Air2Land);
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			return AudioGameSyncs::GetGameSync(AudioSwitch_Air2Water);
 		}
 		break;
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 		switch (to)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			return AudioGameSyncs::GetGameSync(AudioSwitch_Water2Land);
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			return AudioGameSyncs::GetGameSync(AudioSwitch_Water2Air);
 		}
 		break;
 	}
 	return 0;
 }
-// The base of the per vehicle (car / boat / plane) audio: the racer, three definition nodes
-// (engine, surface, param control), "enabled", the vehicle type it voices, "on ground sounds" and
-// the current volume.
-//
-// The surface type to Wwise
-// switch table is as compiled (types 2 and 0x11 share a switch, unknown types use 0x1E).
 
 RacerCollisionListener* VehicleAudioBase::GetCollisionListener()
 {
@@ -110,9 +101,10 @@ RacerCollisionListener* VehicleAudioBase::GetCollisionListener()
 	}
 	return 0;
 }
+
 unsigned int VehicleAudioBase::GetAudioMaterialSwitch(unsigned int surfaceType, int& material)
 {
-	// 0x00683C00: each surface type tested in turn for its Wwise switch
+	// each surface type tested in turn for its Wwise switch
 	if (surfaceType == SurfaceType_Grass)
 	{
 		material = SurfaceType_Grass;
@@ -224,11 +216,11 @@ unsigned int VehicleAudioBase::GetAudioMaterialGroup()
 
 float VehicleAudioBase::GetTimeInAir()
 {
-	if (m_vehicleType != ::eVehicleType_Car)
+	if (m_vehicleType != eVehicleType_Car)
 	{
 		return 0.0f;
 	}
-	const CarInAir* const air = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pInAir;
+	const CarInAir* const air = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pInAir;
 	return air->m_groundTimer > 0.0f ? 0.0f : air->m_airTime;
 }
 
@@ -244,7 +236,7 @@ unsigned int VehicleAudioBase::GetCollisionSwitch()
 			// touching something: the material that was hit
 			return GetAudioMaterialSwitch(listener->m_hitSurface, material);
 		}
-		if (m_landed != 0 && m_vehicleType == ::eVehicleType_Car)
+		if (m_landed != 0 && m_vehicleType == eVehicleType_Car)
 		{
 			return GetAudioMaterialSwitch(static_cast<unsigned int>(m_pRacer->GetSurfaceType()), material);
 		}
@@ -254,7 +246,7 @@ unsigned int VehicleAudioBase::GetCollisionSwitch()
 
 SeAudio_Wwise_ParamControl_InstanceNode* VehicleAudioBase::GetClosestContactPoint(unsigned int)
 {
-	::SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[1].Get());
+	SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[1].Get());
 	if (definition == 0)
 	{
 		return 0;
@@ -267,9 +259,9 @@ void VehicleAudioBase::AddParamMap(VehicleAudioParams param, const char* name)
 {
 	m_paramNames[param] = name;
 }
+
 // SetParam sends one vehicle parameter's value to the sound's parameter control under the
 // parameter's name.
-
 void VehicleAudioBase::SetParam(SeAudio_Wwise_ParamControl_InstanceNode* control, VehicleAudioParams param)
 {
 	const unsigned int index = static_cast<unsigned int>(param);
@@ -330,41 +322,41 @@ void VehicleAudioBase::UpdateCollisions(float dt)
 	{
 		hit = 0;
 	}
-	const float transformLeft = m_pRacer->m_statusController.GetTimeLeft(::status_Flippy);
-	const unsigned int transforming = m_pRacer->m_statusController.m_activeStatusMask & 0x100000;
+	const float transformLeft = m_pRacer->m_statusController.GetTimeLeft(status_Flippy);
+	const unsigned int transforming = m_pRacer->m_statusController.m_activeStatusMask & status_Flippy;
 	if (((transforming != 0 && transformLeft <= 58.85f && transformLeft >= 58.8f) || (transforming == 0 && m_lastTransforming != 0)) && GetTimeInAir() <= 0.0f)
 	{
 		m_landed = 1;
 	}
-	m_lastTransforming = m_pRacer->m_statusController.m_activeStatusMask & 0x100000;
-	if ((m_landed | hit) == 0 || (m_vehicleType == ::eVehicleType_Plane && (listener->m_hitMaterials & 0x200) != 0))
+	m_lastTransforming = m_pRacer->m_statusController.m_activeStatusMask & status_Flippy;
+	if ((m_landed | hit) == 0 || (m_vehicleType == eVehicleType_Plane && (listener->m_hitMaterials & 0x200) != 0))
 	{
 		return;
 	}
 	int strength;
 	if (GetCollisionThreshold(CollisionThresholds_Soft) >= static_cast<double>(listener->m_impactSpeed))
 	{
-		strength = 0xF;
+		strength = 15;
 	}
 	else if (GetCollisionThreshold(CollisionThresholds_Hard) >= static_cast<double>(listener->m_impactSpeed))
 	{
-		strength = 0xE;
+		strength = 14;
 	}
 	else
 	{
-		strength = 0xD;
+		strength = 13;
 	}
 	contact->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Force), AudioGameSyncs::GetGameSync(strength));
 	contact->SetSwitch(AudioGameSyncs::GetGameSync(AudioSwitch_Material), GetCollisionSwitch());
 	if (m_landed != 0)
 	{
-		contact->PlayEvent(0x18, 1);
+		contact->PlayEvent(24, 1);
 		m_landed = 0;
 		return;
 	}
 	if (timer->HasExpired())
 	{
-		contact->PlayEvent(0x16, 1);
+		contact->PlayEvent(22, 1);
 		const float retrigger = g_VehicleAudio_CollisionRetrigger;
 		timer->m_fLimit = retrigger;
 		timer->m_fDuration = retrigger;
@@ -372,18 +364,16 @@ void VehicleAudioBase::UpdateCollisions(float dt)
 	}
 }
 
-// CreateInstanceNodes: for a racer, each parent node of the map gets an instance of the definition
-// named "<definition><suffix>_<index>_<game time>"; it updates once, keeps its index and,
-// for the engine (0) and surface (1) sounds, uses the racer's output (channel 8 for a remote
-// racer, m_control 7, 8 or 9), for the collision sounds (2) channel 5 (0xC remote). The output
-// mask comes from the audio manager (it answers 1 on PC).
+// for a racer, each parent node of the map gets an instance of the definition named "<definition><suffix>_<index>_<game
+// time>"; it updates once, keeps its index and, for the engine (0) and surface (1) sounds, uses the racer's output
+// (channel 8 for a remote racer, m_control 7, 8 or 9), for the collision sounds (2) channel 5 (0xC remote). The output
+// mask comes from the audio manager.
 void VehicleAudioBase::CreateInstanceNodes(VehicleAudio_InstanceMap* map)
 {
 	if (m_pRacer == 0)
 	{
 		return;
 	}
-	// the count read again for each test (the original's cmp [map + 8] in the loop)
 	for (unsigned int i = 0; i < map->m_parents.GetSize(); ++i)
 	{
 		const unsigned int seconds = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
@@ -423,7 +413,7 @@ void VehicleAudioBase::CreateInstanceNodes(VehicleAudio_InstanceMap* map)
 			const int control = m_pRacer->m_control;
 			if (control == EControlType_AI || control == EControlType_RemoteAI || control == EControlType_Remote)
 			{
-				channel = 0xC;
+				channel = 12;
 			}
 			node->SetAudioOutputControllerMask(RaceHandler::m_pWorld->m_pAudioManager->GetCtrlrMaskFromRacer(m_pRacer, channel));
 		}
@@ -447,15 +437,15 @@ VehicleAudioBase::~VehicleAudioBase()
 // The constructor: for the racer and vehicle type, three parameter-control definitions (engine,
 // surface, collision) named "<character file><kind><vehicle suffix>_<index>_<game time>" and
 // marked environmental; the fourteen parameter names cleared and their values zeroed.
-VehicleAudioBase::VehicleAudioBase(Racer* racer, ::eVehicleTypes type) : m_pRacer(racer)
+VehicleAudioBase::VehicleAudioBase(Racer* racer, eVehicleTypes type) : m_pRacer(racer)
 {
 	m_vehicleType = type;
 	m_stuntsSounded = 0;
 	m_lastTransforming = 0;
 	for (int i = 0; i < 3; ++i)
 	{
-		m_definitions[i] = SeCreateNode< ::SeAudio_Wwise_ParamControl_DefinitionNode>();
-		::SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<::SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[i].Get());
+		m_definitions[i] = SeCreateNode< SeAudio_Wwise_ParamControl_DefinitionNode>();
+		SeAudio_Wwise_ParamControl_DefinitionNode* const definition = static_cast<SeAudio_Wwise_ParamControl_DefinitionNode*>(m_definitions[i].Get());
 		if (definition != 0)
 		{
 			const unsigned int seconds = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
@@ -500,7 +490,6 @@ void VehicleAudioBase::Transform(int from, int to)
 // Switching the engine on or off: every instance of the engine sound definition plays its
 // start event (4) or, when it is still running, its stop event (5). Racers under remote control
 // (Racer::m_control 7, 8 or 9) use the other pair (6 / 7).
-
 void VehicleAudioBase::EngineSwitch(bool on)
 {
 	SeDefinitionNode* const engine = m_definitions[VehicleAudioDefNodes_Engine].Get();
@@ -565,14 +554,14 @@ SeAudio_Wwise_ParamControl_InstanceNode* VehicleAudioBase::GetInstance(VehicleAu
 // every instance of the definition listens to the listeners in the mask
 void VehicleAudioBase::SetActiveListeners(VehicleAudioDefNodes node, unsigned int listeners)
 {
-	const SePtr<SeDefinitionNode > definition = m_definitions[node];
+	const SePtr<SeDefinitionNode> definition = m_definitions[node];
 	if (definition.Get() == 0)
 	{
 		return;
 	}
 	for (unsigned int i = 0; i < definition.Get()->GetInstances()->GetSize(); ++i)
 	{
-		const SePtr<SeAudio_Wwise_ParamControl_InstanceNode > instance = definition.Get()->GetInstance(i);
+		const SePtr<SeAudio_Wwise_ParamControl_InstanceNode> instance = definition.Get()->GetInstance(i);
 		instance.Get()->SetActiveListeners(listeners);
 	}
 }
@@ -607,9 +596,8 @@ void VehicleAudioBase::Reset()
 	ResetVars();
 }
 
-// KillSwitch: after a reset, every instance of the three sound definitions
+// after a reset, every instance of the three sound definitions
 // is shown and joins the Doppler set (0), or is hidden and leaves it (1).
-
 void VehicleAudioBase::KillSwitch(unsigned int kill)
 {
 	Reset();
@@ -622,12 +610,12 @@ void VehicleAudioBase::KillSwitch(unsigned int kill)
 			if (kill == 0)
 			{
 				node->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
-				RaceHandler::m_pWorld->m_pAudioManager->AddSoundToDoppler(SePtr<SeInstanceTransformNode >(node));
+				RaceHandler::m_pWorld->m_pAudioManager->AddSoundToDoppler(SePtr<SeInstanceTransformNode>(node));
 			}
 			else
 			{
 				node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
-				RaceHandler::m_pWorld->m_pAudioManager->RemoveSoundFromDoppler(SePtr<SeInstanceTransformNode >(node));
+				RaceHandler::m_pWorld->m_pAudioManager->RemoveSoundFromDoppler(SePtr<SeInstanceTransformNode>(node));
 			}
 		}
 	}
@@ -724,7 +712,7 @@ void VehicleAudioBase::Update(float dt)
 	}
 }
 
-// UpdateEngineParams: a racer under its own control (not in the control states 7, 8 or 9) that
+// a racer under its own control (not in the control states 7, 8 or 9) that
 // starts a new stunt attempt plays the barrel roll on the first engine instance; the count goes
 // back to 0 when no stunt is performed. Then, for every engine instance, the first three values are
 // rounded (the first down to steps of 50, or to a whole number for the vehicle type 1; the second
@@ -749,7 +737,7 @@ void VehicleAudioBase::UpdateEngineParams(float, float first, float second, floa
 	}
 	for (unsigned int i = 0; m_definitions[0].Get() != 0 && i < m_definitions[0]->GetInstances()->GetSize(); ++i)
 	{
-		if (m_vehicleType == ::eVehicleType_Plane)
+		if (m_vehicleType == eVehicleType_Plane)
 		{
 			first = static_cast<float>(static_cast<int>(first));
 		}

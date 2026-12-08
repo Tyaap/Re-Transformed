@@ -1,9 +1,9 @@
 #include "Libraries/Race/Source/Audio_Announcer.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeDebugRenderManager.h"
+#include "SeCore/Common/SeDebugRenderManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/Race/Source/RacingGame/c3dManager.h"
 #include "cButtonBar.h"
@@ -18,10 +18,9 @@
 #include "cPartyPlayChooseNetType.h"
 #include "cProgressUnlockHelpers.h"
 #include "cTitleScreen.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/PopupHelper_functions.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include <new>
 #include "AnnouncerShoutHashes.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
@@ -37,26 +36,26 @@
 #include "cWorldTourChapterSelect.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
-#include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
+#include "cFrontEndScene.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <new>
 
 // The main menu: career, matchmaking, party play and options on the four-icon menu helper; each entry
 // shows whether something new waits behind it. m_uiSelectedPos is the highlighted entry with a help text
 // hash per entry; a flag says the scene is left backwards (to the title screen), a touch "progress"
 // request is kept, and the asset shown by the asset viewer is kept.
-// Members are read raw.
 // The constructor and the per-frame input: the four entries (matchmaking first asks to sign in), back
 // to the title screen, the licence, the announcer's prompt after 30 idle seconds, a cheat popup, and the
 // asset viewer's browsing of the 3D assets.
 
-unsigned int cMainMenuScene::m_uiSelectedPos;                               // 0x00C51AD0
+unsigned int cMainMenuScene::m_uiSelectedPos;  // 0x00C51AD0
 unsigned int g_cMainMenuScene_helpText[4] =
 {
 	Hash("HIGHLIGHT_MAINMENU_CAREER"),
 	Hash("HIGHLIGHT_MAINMENU_MATCH"),
 	Hash("HIGHLIGHT_MAINMENU_PARTY"),
 	Hash("HIGHLIGHT_MAINMENU_OPTIONS")
-};      // 0x00C51B7C
+};  // 0x00C51B7C
 
 namespace
 {
@@ -84,7 +83,8 @@ namespace
 		kEntry_Options
 	};
 
-	// Guessed: the names. The scene's steps in m_updateStep: taking input; the cheat pop-up posted, shown; a PopupHelper pop-up shown (nothing here sets it), played off.
+	// Guessed: the names. The scene's steps in m_updateStep: taking input; the cheat pop-up posted, shown; a PopupHelper
+	// pop-up shown (nothing here sets it), played off.
 	enum
 	{
 		kStep_Input = 0,
@@ -93,11 +93,11 @@ namespace
 		kStep_PopupShown = 12,
 		kStep_PopupClosing = 13
 	};
-	const unsigned int kLastAsset = 0x36;
+	const unsigned int kLastAsset = 54;
 	const char* const kViewerLocator = "se_locator_position_01";
 }
 
-bool g_MainMenuFrameFlag = true;                                          // 0x00BA1F50  cleared every frame of the main menu
+bool g_MainMenuFrameFlag = true;  // 0x00BA1F50  cleared every frame of the main menu
 
 cMainMenuScene::cMainMenuScene()
 {
@@ -108,17 +108,16 @@ cMainMenuScene::cMainMenuScene()
 	cLobby::m_bBeenToCharSelect = false;
 	if (cFrontEndManager::m_bIsDemo == 0)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyMenu", new ::cPartyMenu(), 0x32);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyMenu", new ::cPartyMenu(), 50);
 		cPartyMenu::m_Disabled = false;
 	}
 	m_viewerAsset = 0;
 }
 
 // the cheat popup (and the sign in flow) closing: the scene goes back to its normal update
-void cMainMenuScene_OnCheatClosed(void* data, int button)
+void cMainMenuScene_OnCheatClosed(void* data, int)
 {
-	(void)button;
-	::cMainMenuScene* const scene = static_cast<::cMainMenuScene*>(data);
+	cMainMenuScene* const scene = static_cast<cMainMenuScene*>(data);
 	if (scene != 0 && scene->m_updateStep == kStep_CheatShown)
 	{
 		scene->m_updateStep = kStep_Input;
@@ -144,9 +143,9 @@ void cMainMenuScene::TouchMenu_SelectionChanged(unsigned int position)
 	if (position != m_uiSelectedPos)
 	{
 		m_uiSelectedPos = position;
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		bar->SetHelpText(g_cMainMenuScene_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
 
@@ -154,13 +153,14 @@ void cMainMenuScene::PostUpdate()
 {
 	if (m_postUpdateStep == kPostStep_Close)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->TriggerOff(m_leavingBackwards);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_leavingBackwards);
 		m_postUpdateStep = kPostStep_Closing;
 	}
-	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
+	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished())
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
@@ -185,13 +185,13 @@ void cMainMenuScene::PostUpdate()
 void cMainMenuScene::Finish()
 {
 	const char* name;
-	::cFrontEndScene* scene = 0;
+	cFrontEndScene* scene = 0;
 	if (m_leavingBackwards != 0)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillScene("cPartyMenu");
 		GameManager::m_bPastTitleScreen = 0;
 		GameManager::m_bPassingTitleScreen = 0;
-		scene = new ::cTitleScreen();
+		scene = new cTitleScreen();
 		name = "cTitleScreen";
 	}
 	else
@@ -199,23 +199,23 @@ void cMainMenuScene::Finish()
 		switch (m_uiSelectedPos)
 		{
 		case kEntry_Career:
-			scene = new (kMemAlloc) ::cCareerMenu();
+			scene = new (kMemAlloc) cCareerMenu();
 			name = "cCareerMenu";
 			break;
 		case kEntry_Matchmaking:
 			SumoPlatform::GetInstance();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_Online;
 			cLobby::m_bBeenToCharSelect = false;
-			scene = static_cast<::cFrontEndScene*>(new (kMemAlloc) ::cMatchMakingMenu());
+			scene = static_cast<cFrontEndScene*>(new (kMemAlloc) cMatchMakingMenu());
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMatchMakingMenu", scene, 3);
 			cPartyPlayChooseNetType::m_bIsLAN = false;
 			return;
 		case kEntry_PartyPlay:
-			scene = new (kMemAlloc) ::cPartyPlayChooseNetType();
+			scene = new (kMemAlloc) cPartyPlayChooseNetType();
 			name = "cPartyPlayChooseNetType";
 			break;
 		case kEntry_Options:
-			scene = new (kMemAlloc) ::cOptions();
+			scene = new (kMemAlloc) cOptions();
 			name = "cOptions";
 			break;
 		default:
@@ -229,7 +229,7 @@ void cMainMenuScene::Update()
 {
 	if (m_updateStep == kStep_Input)
 	{
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
 		if (cLicence::m_bTriggeredLicence || m_updateStep != kStep_Input)
 		{
 			return;
@@ -254,9 +254,9 @@ void cMainMenuScene::Update()
 		SlInputDevice* const device = SlInput::GetInputDevice(cFrontEndManager::m_MasterPlayerDevice);
 		if (device != 0 && device->IsChannelDown(1, 0x400) && device->IsChannelDown(1, 0x10))
 		{
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Accept) != 0 || m_progressRequested != 0)
+		else if ((buttons & cFrontEndManager::Button_Accept) != 0 || m_progressRequested != 0)
 		{
 			// an entry chosen: matchmaking needs the network (or the sign in flow first)
 			m_progressRequested = 0;
@@ -286,21 +286,21 @@ void cMainMenuScene::Update()
 					break;
 				}
 				m_idleTime = 0.0f;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
 				NextState();
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+		else if ((buttons & cFrontEndManager::Button_Right) != 0)
 		{
 			if (!viewer)
 			{
-				if (m_uiSelectedPos < 3)
+				if (m_uiSelectedPos < kEntry_Options)
 				{
 					m_uiSelectedPos += 1;
 					m_idleTime = 0.0f;
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cMainMenuScene_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, true, false);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
 			}
 			else
@@ -315,7 +315,7 @@ void cMainMenuScene::Update()
 				m_viewerAsset = next != kLastAsset + 1 ? next : 0;
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+		else if ((buttons & cFrontEndManager::Button_Left) != 0)
 		{
 			if (!viewer)
 			{
@@ -325,7 +325,7 @@ void cMainMenuScene::Update()
 					m_idleTime = 0.0f;
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->SetHelpText(g_cMainMenuScene_helpText[m_uiSelectedPos], Hash("MENUSCENE"));
 					cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->SetHighlighter(m_uiSelectedPos, false, false, false);
-					::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+					cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 				}
 			}
 			else
@@ -340,35 +340,35 @@ void cMainMenuScene::Update()
 				m_viewerAsset = asset - 1 < 0 ? static_cast<int>(kLastAsset) : asset - 1;
 			}
 		}
-		else if ((buttons & (::cFrontEndManager::Button_Up | ::cFrontEndManager::Button_Down)) != 0)
+		else if ((buttons & (cFrontEndManager::Button_Up | cFrontEndManager::Button_Down)) != 0)
 		{
 		}
-		else if ((buttons & ::cFrontEndManager::Button_LeftShoulder) != 0)
+		else if ((buttons & cFrontEndManager::Button_LeftShoulder) != 0)
 		{
 			if (viewer)
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->RotateNode(kViewerLocator, 0.1f);
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+		else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 		{
 			if (!viewer)
 			{
 				m_leavingBackwards = true;
 				m_idleTime = 0.0f;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 				NextState();
 			}
 		}
-		else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+		else if ((buttons & cFrontEndManager::Button_Y) != 0)
 		{
 			if (!viewer)
 			{
 				m_idleTime = 0.0f;
-				::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-				::cLicence::SetLicenceType(false, 0);
-				::cLicence* const licence = new (kMemAlloc) ::cLicence();
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+				cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+				cLicence::SetLicenceType(false, 0);
+				cLicence* const licence = new (kMemAlloc) cLicence();
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 			}
 		}
 		else if (!viewer)
@@ -394,7 +394,7 @@ void cMainMenuScene::Update()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->UpdateNavigationAnimation();
 		const SlColourRGBA colour(0xFFFFFFFFu);
 		const SlSimdMath::SlVector4 position = SlSimdMath::SlVec(80.0f, 200.0f, 0.0f, 0.0f);
-		const ::c3dManagerAssetInfo info = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetInfo(m_viewerAsset);
+		const c3dManagerAssetInfo info = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->GetAssetInfo(m_viewerAsset);
 		SeDebugRenderManager* const debug = SeDebugRenderManager::ms_pSE_RTTI_SINGLETON;
 		debug->Text2D(position, info.m_entity, colour, 1, 2.0f, 2.0f);
 	}
@@ -408,10 +408,10 @@ void cMainMenuScene::PreUpdate()
 	if (m_preUpdateStep == kPreStep_Open)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_None;
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+		cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
 		header->SetDetails(Hash("MENUSCENE"), Hash("MAIN_MENU"), Hash("SUBHEADER_MAINMENU"), 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
 		if (static_cast<char>(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_inTransition) != 0)
 		{
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->ShowTitleScreenIslands(false);
@@ -428,8 +428,8 @@ void cMainMenuScene::PreUpdate()
 		const unsigned int partyNew = newModes + newGPs != 0;
 		if (cFrontEndManager::m_bIsAssetViewer == 0)
 		{
-			::cMenuHelper* const menu = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu;
-			::cMenuHelper::SetDetails(menu, 4, m_uiSelectedPos,
+			cMenuHelper* const menu = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu;
+			cMenuHelper::SetDetails(menu, 4, m_uiSelectedPos,
 				careerNew, careerNew, 1, Hash("Main_Career.tga"), Hash("CAREER"),
 				0, 0, 1, Hash("Main_Matchmaking.tga"), Hash("MATCHMAKING"),
 				partyNew, partyNew, 1, Hash("Main_PartyPlay.tga"), Hash("PARTYPLAY"),
@@ -438,21 +438,22 @@ void cMainMenuScene::PreUpdate()
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->m_pTouchListener = this;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->m_pMouseListener = this;
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->TriggerOn();
-			::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+			cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 			bar->SetText(Hash("MENUSCENE"), g_cMainMenuScene_helpText[m_uiSelectedPos], true, 3, false, "{A}",
 				Hash("SELECT"), "{B}", Hash("BACK"), "{Y}", Hash("LICENCE"), 0);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		}
 		else
 		{
-			::cMenuHelper::SetDetails(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu, 0, 0);
+			cMenuHelper::SetDetails(cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu, 0, 0);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HideExtraButtonText();
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->AttachAssetsForNavigation(m_viewerAsset, m_viewerAsset + 1);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->SetActiveCamera(0, "se_animator_frontend_shotcam", "se_camera_frontend_shotcam");
 		}
 		m_preUpdateStep = kPreStep_Opening;
 	}
-	if (m_preUpdateStep == kPreStep_Opening && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
+	if (m_preUpdateStep == kPreStep_Opening && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		Announcer::PlayAnnouncerShout(HASH_Mode_Select, 0, 0, 2000);
@@ -473,7 +474,7 @@ void cMainMenuScene::PreUpdate()
 	}
 }
 
-// 0x008C6AA0 folded into cCareerMenu::ClearData on PC (identical code)
+// 0x008C6AA0
 void cMainMenuScene::ClearData()
 {
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();

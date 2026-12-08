@@ -1,10 +1,10 @@
 #pragma once
-#include <string.h>
-// Hand-written: a list of referenced nodes (the file's lists, the particle and the window managers').
-// Not verified against the running game. Guessed: the class names.
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+// A list of referenced nodes (the file's lists, the particle and the window managers').
+// Guessed: the class names.
+#include "SeNodeRelease.h"
 #include "SlRender/Common/SlInterlocked.h"
 #include "SlMemory/Common/SlMemory.h"
+#include <string.h>
 
 class SeNodeBase;
 
@@ -21,7 +21,7 @@ public:
 		{
 			if (m_ppItems[i] != 0)
 			{
-				// released, then the slot cleared (SeFile::~SeFile 0x005644D0 inlines this)
+				// released, then the slot cleared
 				m_ppItems[i]->Release();
 				m_ppItems[i] = 0;
 			}
@@ -60,7 +60,7 @@ public:
 		{
 			g_pGlobalAllocator = GetGlobalAllocator();
 		}
-		SeNodeBase** const bigger = static_cast<SeNodeBase**>(g_pGlobalAllocator->Alloc(capacity * 4, 0x10, 1, 0));
+		SeNodeBase** const bigger = static_cast<SeNodeBase**>(g_pGlobalAllocator->Alloc(capacity * 4, 16, 1, 0));
 		memcpy(bigger, m_ppItems, InterlockedExchangeAdd(&m_count, 0) * 4);
 		if (m_ppItems != 0)
 		{
@@ -87,7 +87,7 @@ public:
 				const long capacity = InterlockedExchangeAdd(&m_capacity, 0);
 				grown = static_cast<unsigned int>(capacity + InterlockedExchangeAdd(&m_capacity, 0) / 2);
 			}
-			SeNodeBase** const bigger = new (0x10) SeNodeBase*[grown];
+			SeNodeBase** const bigger = new (16) SeNodeBase*[grown];
 			memcpy(bigger, m_ppItems, InterlockedExchangeAdd(&m_count, 0) * 4);
 			if (m_ppItems != 0)
 			{
@@ -105,10 +105,10 @@ public:
 		return InterlockedExchangeAdd(&m_count, 0) - 1;
 	}
 
-	long volatile m_count;              // +0x00
-	long volatile m_capacity;           // +0x04
-	SeNodeBase** m_ppItems;           // +0x08
-	unsigned int m_unknownC;            // +0x0C
+	long volatile m_count; // +0x00
+	long volatile m_capacity; // +0x04
+	SeNodeBase** m_ppItems; // +0x08
+	unsigned int m_unknownC; // +0x0C
 };
 
 class SeNodeRefArray : public SeNodeRefArrayData

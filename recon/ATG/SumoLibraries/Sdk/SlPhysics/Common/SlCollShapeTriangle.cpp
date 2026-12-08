@@ -1,8 +1,8 @@
 // One triangle of a concave shape, borrowed while it is tested: three corners (someone else's) and
 // their material. No inertia of its own. Its bounds wait for corners to be set.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCollShapeClasses.h"
+#include "SlMaths/Common/SlSimd.h"
 
 void SlCollShapeTriangle::UpdateAABB(const SlSimdMath::SlMatrix4& transform)
 {

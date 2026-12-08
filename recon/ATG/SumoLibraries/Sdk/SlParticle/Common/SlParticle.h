@@ -3,23 +3,23 @@
 
 class SlParticleInitParams;
 
-extern SlInterlockedS32 g_SlParticle_BufferIndex;                              // 0x00BC661C
+extern SlInterlockedS32 g_SlParticle_BufferIndex;  // 0x00BC661C
 
 class SlParticle
 {
 public:
-    static SlInterlockedS32 ms_ParticleThreadsActive;  // 0x00BC6618
-    static void EndFrame();  // 0x0061B710
-    static void StartUpdate();  // 0x0061B740
-    static void Init(const SlParticleInitParams&);  // 0x0061B760
+	static SlInterlockedS32 ms_ParticleThreadsActive;  // 0x00BC6618
+	static void EndFrame();  // 0x0061B710
+	static void StartUpdate();  // 0x0061B740
+	static void Init(const SlParticleInitParams&);  // 0x0061B760
 };
 
 class SlParticleStaticInit
 {
 public:
-    void Init();  // 0x00650EA0
+	void Init();  // 0x00650EA0
 
-    int m_initialised; // +0x0
+	int m_initialised; // +0x0
 };
 
 // the particle classes' unset marker

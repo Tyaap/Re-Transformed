@@ -1,10 +1,10 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypeTimeTrial.h"
-#include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "Racer.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 void Race_GameTypeTimeTrial::UpdateCurrentPositions(RacePosition* positions)
 {
@@ -31,6 +31,6 @@ void Race_GameTypeTimeTrial::UpdateGameOverCheck()
 	}
 	if (racer->m_pRacerStats->m_currentLap >= RaceHandler::m_iNumLaps)
 	{
-		SendNetMessage_RaceModeEvent(0, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(0, eRaceModeEvent_GameWon, 0, 0);
 	}
 }

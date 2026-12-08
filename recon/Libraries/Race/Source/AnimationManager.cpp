@@ -6,20 +6,18 @@
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "GenHashTableAnimationHashes.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "GameConfig.h"
+#include "SlCore/Common/SlStringT.h"
+#include "VehicleAudioTweaks.h"
 #include <vector>
 #include <string.h>
-#include "Libraries/Race/Source/GameConfig.h"
-#include "SlCore/Common/SlStringT.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // The animation database: a std::vector of AnimationDatabaseEntry (AnimStateInfo.h), one per
 // racer, vehicle type and animation file prefix, holding the state definitions made for it.
 // AddStream fills one stream's description from the animation sheet's row (its name hash,
 // "AnimName") and the optional parameter row (priority, looping, queue time). The vector's
 // helpers are the MSVC 2010 library's, instantiated here.
-// Names are descriptive.
-
-std::vector<AnimationDatabaseEntry> g_AnimationManager_Database;         // 0x00C4C74C
+std::vector<AnimationDatabaseEntry> g_AnimationManager_Database;  // 0x00C4C74C
 
 namespace
 {
@@ -27,13 +25,13 @@ namespace
 	struct AnimStateTableRow
 	{
 		unsigned int m_hash;
-		unsigned int m_unknown4;
-		unsigned int m_unknown8;
+		unsigned int m_priority;
+		unsigned int m_altPriority;  // Guessed: the name.
 		unsigned int m_columns[20];
 	};
 }
 
-// the states: hash, two flags, the stream column hashes (ended by ::HASH_Anim_Unknown); the ::HASH_AnimStateUnknown row ends it
+// the states: hash, two priorities, the stream column hashes (ended by ::HASH_Anim_Unknown); the ::HASH_AnimStateUnknown row ends it
 AnimStateTableRow g_AnimationManager_StateTable[27] =
 {
 	{ HASH_AnimStateGo, 0, 0,{ HASH_Anim_Go, HASH_Anim_Unknown } },
@@ -63,13 +61,11 @@ AnimStateTableRow g_AnimationManager_StateTable[27] =
 	{ HASH_AnimStateRaceEndApplause, 4, 4,{ HASH_Anim_RaceEndApplause, HASH_Anim_Unknown } },
 	{ HASH_AnimStateRaceEndLose, 3, 3,{ HASH_Anim_Startline_Idle, HASH_Anim_Startline_Idle_01, HASH_Anim_Startline_Idle_02, HASH_Anim_Startline_Idle_03, HASH_Anim_Drive, HASH_Anim_DriveIdle_Fidget01, HASH_Anim_DriveIdle_Fidget02, HASH_Anim_DriveIdle_Fidget03, HASH_Anim_DriveIdle_Fidget04, HASH_Anim_Sad_01, HASH_Anim_Sad_02, HASH_Anim_Sad_03, HASH_Anim_Sad_04, HASH_Anim_LoseRace_01, HASH_Anim_Unknown } },
 	{ HASH_AnimStateUnknown },
-};    // 0x00B901E8
+};  // 0x00B901E8
 
-::sAnimStateInfo g_AnimationManager_StateDefs[9];                            // 0x00C4C6C0
+sAnimStateInfo g_AnimationManager_StateDefs[9];  // 0x00C4C6C0
 
-// zero-initialised data of this file (formerly mirrored from the executable)
-
-bool AnimationManager::m_bAnimDefsCreated;                                    // 0x00C4C708
+bool AnimationManager::m_bAnimDefsCreated;  // 0x00C4C708
 
 // Nothing loaded; the shared state definitions are made again by the next manager that needs them.
 AnimationManager::AnimationManager()
@@ -95,18 +91,16 @@ void AddStream(AnimationControllerStreamInfo* info, Column* anim, Column* params
 	}
 }
 
-// CreateAnimStateDefsFor: the animation states (the table, ended by the hash
-// ::HASH_AnimStateUnknown: a state hash, two flags and the stream column hashes, ended by ::HASH_Anim_Unknown) for
-// one animation sheet (and an optional second one): each state gets the streams whose columns
-// the sheets have and the "AnimParams" sheet describes (AddStream), ended by an empty stream
-// (priority 0, looping, queue time 1). The state definitions end with the table's end hash.
-// Returned in EDX:EAX with the file prefix given.
-::sAnimStateInfo AnimationManager::CreateAnimStateDefsFor(const char* sheetName, const char* extraName, ExcelData* database, const char* prefix)
+// the animation states (the table, ended by the hash ::HASH_AnimStateUnknown: a state hash, two
+// flags and the stream column hashes, ended by ::HASH_Anim_Unknown) for one animation sheet (and an optional second
+// one): each state gets the streams whose columns the sheets have and the "AnimParams" sheet describes (AddStream),
+// ended by an empty stream (priority 0, looping, queue time 1). The state definitions end with the table's end hash.
+sAnimStateInfo AnimationManager::CreateAnimStateDefsFor(const char* sheetName, const char* extraName, ExcelData* database, const char* prefix)
 {
 	Worksheet* const sheet = sheetName != 0 ? database->GetWorksheet(sheetName) : 0;
 	Worksheet* const extra = extraName != 0 ? database->GetWorksheet(extraName) : 0;
 	Worksheet* const params = GameDatabase::m_AnimParamsExcelData.GetWorksheet("AnimParams");
-	::sAnimStateInfo result;
+	sAnimStateInfo result;
 	result.m_pFilePrefix = prefix;
 	result.m_pStates = 0;
 	if (sheet == 0 || params == 0)
@@ -192,16 +186,16 @@ void AddStream(AnimationControllerStreamInfo* info, Column* anim, Column* params
 			}
 			AnimStateDef& def = defs[i];
 			def.m_hash = g_AnimationManager_StateTable[i].m_hash;
-			def.m_unknownA = static_cast<unsigned char>(g_AnimationManager_StateTable[i].m_unknown4);
+			def.m_priority = static_cast<unsigned char>(g_AnimationManager_StateTable[i].m_priority);
 			def.m_pStreams = info;
-			def.m_unknownB = static_cast<unsigned char>(g_AnimationManager_StateTable[i].m_unknown8);
+			def.m_altPriority = static_cast<unsigned char>(g_AnimationManager_StateTable[i].m_altPriority);
 			def.m_streamCount = static_cast<short>(count);
 		}
 		AnimStateDef& end = defs[i];
 		end.m_hash = HASH_AnimStateUnknown;
 		end.m_streamCount = 0;
-		end.m_unknownA = 0;
-		end.m_unknownB = 0;
+		end.m_priority = 0;
+		end.m_altPriority = 0;
 		end.m_pStreams = 0;
 	}
 	result.m_pStates = defs;
@@ -214,7 +208,7 @@ AnimationManager::~AnimationManager()
 	m_state = 2;
 }
 
-::sAnimStateInfo* AnimationManager::GetAnimDefs(const char* type, const char* prefix)
+sAnimStateInfo* AnimationManager::GetAnimDefs(const char* type, const char* prefix)
 {
 	for (unsigned int i = 0; i < g_AnimationManager_Database.size(); ++i)
 	{
@@ -226,7 +220,7 @@ AnimationManager::~AnimationManager()
 	return 0;
 }
 
-// CreateDatabaseEntry: one database entry for a racer: the state definitions of the given set
+// one database entry for a racer: the state definitions of the given set
 // with the entry's animation file prefix.
 void AnimationManager::CreateDatabaseEntry(int set, unsigned int racerHash, const char* type, const char* scenePath, const char* prefix)
 {
@@ -241,9 +235,8 @@ void AnimationManager::CreateDatabaseEntry(int set, unsigned int racerHash, cons
 	g_AnimationManager_Database.push_back(entry);
 }
 
-// CreateCharacterAnimations: the shared state definitions are made once: the
-// character over car, boat and plane, the transform, the car, boat, plane and transform
-// vehicles and the real; then the racer's nine database entries (driver per vehicle model, the
+// the shared state definitions are made once: the character over car, boat and plane, the transform, the car, boat,
+// plane and transform vehicles and the real; then the racer's nine database entries (driver per vehicle model, the
 // vehicles, the real model) under "Characters\<name>\Scenes\".
 void AnimationManager::CreateCharacterAnimations(RacerInfo* info, ExcelData* database)
 {

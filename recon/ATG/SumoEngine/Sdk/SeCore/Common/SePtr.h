@@ -1,25 +1,9 @@
 #pragma once
-// Hand-written. The engine's reference-counting smart pointer for scene-graph nodes.
-// Known from the PC binary:
-// - an SePtr<T> is 8 bytes: the pointer and a second dword nothing writes (SeMessageBase's constructor nulls its SePtrs
-// but not their second words); a by-value SePtr argument takes 8 bytes of stack (SeWindowNode::SetCamera takes one,
-// WeaponEffect_IceCannon::ChangeParent two, and callers take 8 bytes and store only the pointer);
-// - assigning is inline: if the pointer changes it stores it, increments the new node's count with InterlockedIncrement
-// and releases the old node (SeNodeBase.inl); the out-of-line copy is where it is not inlined; assigning 0 is in line at
-// 117 sites (the slot nulled before the release);
-// - constructing from a node or another SePtr is inline: store the pointer, then InterlockedIncrement the count when it is
-// not null (e.g. SeGraphNode::GetFirstChild);
-// - copy-assigning from another SePtr likewise (out of line; in line in ShieldParams' implicit operator=);
-// - destroying decrements the count, destroys the node when it reaches zero, and nulls the pointer;
-// - passed and returned by value as an object (a function returning one takes a hidden pointer).
-// The release body is declared as SePtrBase::Release in the generated headers (a descriptive name; the class name
-// SePtrBase is invented to hold it).
-// Guessed: everything about the template's interface beyond construction, assignment, destruction and access, which is
-// all the reconstructed code needs.
-// Included at the end of src/Types.h, after the forward declarations.
-#include "SeCore/Common/SePtrBase.h"
-// The node callbacks OnGameStart / OnGameStop (of every node class) return this through a hidden pointer;
-// it rides along here so that every generated header sees it.
+// The engine's reference-counting smart pointer for scene-graph nodes: 8 bytes, the pointer and a word nothing uses.
+// Construction and assignment count the new node up and release the old one (SeNodeBase.inl); releasing the last
+// reference destroys the node.
+// Guessed: the interface beyond construction, assignment, destruction and access.
+#include "SePtrBase.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "SlRender/Common/SlInterlocked.h"
 
@@ -43,8 +27,7 @@ public:
 		}
 	}
 
-	// defined after the class (not inline-marked): out of line where not inlined; the new node gets a
-	// reference first, then the old one is released (SeNodeBase.inl). Assigning 0 inlines almost everywhere.
+	// the new node gets a reference first, then the old one is released (SeNodeBase.inl).
 	SePtr& operator=(T* node);
 	// likewise: as operator=(T*), the other pointer's node
 	SePtr& operator=(const SePtr& other);
@@ -73,8 +56,7 @@ private:
 	}
 
 	T* m_pNode;
-	// never written by any constructor or assignment; a char array: a function with an address-taken SePtr local is a
-	// stack-checked one (a plain word here regressed 24 functions).
+	// never written by any constructor or assignment.
 	char m_reserved[4];
 };
 

@@ -4,22 +4,20 @@
 // row through its cosine table (rows 0-7 use tables 0 1 2 3 0 3 2 1) with 12 bits of rounding,
 // then four columns at a time with the tangent constants, 5 bits down. A DC-only block is filled
 // with its rounded DC / 8.
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include <xmmintrin.h>
 
 extern "C"
 {
 	// the transform's constants (four words each)
-	__m64 g_mpvidct_OneCorr = { 0x0001000100010001ULL };           // 0x00BBEE00
-	__m64 g_mpvidct_RowRounder = { 0x0000080000000800ULL };        // 0x00BBEE08
-	__m64 g_mpvidct_ColumnRound0 = { 0x0010001000100010ULL };      // 0x00BBEE10
-	__m64 g_mpvidct_ColumnRound1 = { 0x000F000F000F000FULL };      // 0x00BBEE18
-	__m64 g_mpvidct_Tan1 = { 0x32EC32EC32EC32ECULL };              // 0x00BBEE20 tan(pi/16)
-	__m64 g_mpvidct_Tan2 = { 0x6A0A6A0A6A0A6A0AULL };              // 0x00BBEE28 tan(2pi/16)
-	__m64 g_mpvidct_Tan3 = { 0xAB0EAB0EAB0EAB0EULL };              // 0x00BBEE30 tan(3pi/16) - 1
-	__m64 g_mpvidct_Cos4 = { 0xB505B505B505B505ULL };              // 0x00BBEE38 cos(4pi/16) - 1
+	__m64 g_mpvidct_OneCorr = { 0x0001000100010001ULL };  // 0x00BBEE00
+	__m64 g_mpvidct_RowRounder = { 0x0000080000000800ULL };  // 0x00BBEE08
+	__m64 g_mpvidct_ColumnRound0 = { 0x0010001000100010ULL };  // 0x00BBEE10
+	__m64 g_mpvidct_ColumnRound1 = { 0x000F000F000F000FULL };  // 0x00BBEE18
+	__m64 g_mpvidct_Tan1 = { 0x32EC32EC32EC32ECULL };  // 0x00BBEE20 tan(pi/16)
+	__m64 g_mpvidct_Tan2 = { 0x6A0A6A0A6A0A6A0AULL };  // 0x00BBEE28 tan(2pi/16)
+	__m64 g_mpvidct_Tan3 = { 0xAB0EAB0EAB0EAB0EULL };  // 0x00BBEE30 tan(3pi/16) - 1
+	__m64 g_mpvidct_Cos4 = { 0xB505B505B505B505ULL };  // 0x00BBEE38 cos(4pi/16) - 1
 	// the row tables (x0 x2 / x4 x6 / x1 x3 / x5 x7 against each output pair)
 	__m64 g_mpvidct_RowTables[4][8] =
 	{
@@ -39,7 +37,7 @@ extern "C"
 			{ 0x28BA4B4262544B42ULL },{ 0x9DACB4BE28BA4B42ULL },{ 0x9DAC4B42D7464B42ULL },{ 0xD7464B426254B4BEULL },
 			{ 0xEB3D587E587E6862ULL },{ 0xC4DF979E14C33B21ULL },{ 0xC4DF14C3979E3B21ULL },{ 0x979E587E587E14C3ULL }
 		}
-	};    // 0x00BBEE40
+	};  // 0x00BBEE40
 
 	// nothing to set up in this version
 	void DCT_IsseInit()

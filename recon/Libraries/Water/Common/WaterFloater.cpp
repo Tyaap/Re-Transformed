@@ -1,15 +1,12 @@
-// A handle owns one floater slot of the water simulation (the data is allocated from, and freed to,
-// the water manager). Update returns whether the floater is now initialised.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_pData (named in w31.overrides.csv), ResetInitialised, m_pSimulation.
-// WaterManager's functions are called as ordinary static calls here.
+// A handle owns one floater slot of the water simulation (the data is allocated from, and freed to, the water manager).
+// Update returns whether the floater is now initialised.
 #include "WaterFloaterHandle.h"
 #include "WaterManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "WaterFloaterData.h"
 #include "Water13Simulation.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 
 void WaterFloaterHandle::Create()
 {
@@ -33,7 +30,7 @@ void WaterFloaterHandle::ResetInitialised()
 	}
 }
 
-// Update: on first use the floater is initialised from the matrix (its position and up row) and,
+// on first use the floater is initialised from the matrix (its position and up row) and,
 // once it is, the matrix is made orthonormal around the up row it was given (up normalised, then
 // the forward row as side x up and the side row as up x forward, each normalised); the water
 // simulation then floats the matrix's position.
@@ -58,7 +55,7 @@ bool WaterFloaterHandle::Update(SlSimdMath::SlMatrix4& matrix, unsigned int flag
 		}
 	}
 	WaterFloaterData* const floater = m_pData;
-	::Water13Simulation* const simulation = floater->m_pSimulation;
+	Water13Simulation* const simulation = floater->m_pSimulation;
 	if (simulation == 0)
 	{
 		return 0;

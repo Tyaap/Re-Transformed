@@ -1,13 +1,7 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. Most helpers here take arguments in registers in the
-// original (whole-program optimisation); here they are ordinary parameters.
-//
-// A heap: its interface (+0x0: allocate fixed, temporary, dynamic, free), its size (+0x4), the
-// most ever used (+0x8), the size used (+0xC), its first and last blocks (+0x10 / +0x14).
-// A block (0x1A bytes before its data): the previous and next blocks, the data's size (+0x8),
-// in use (+0xC), its kind (+0xD: 0 free, 1 fixed from the bottom, 2 temporary from the top), the
-// padding before (+0xE) and after (+0x10) the data, the name (+0x12). The dword before the data
-// holds the data's distance from the block.
+// A heap: its interface (allocate fixed, temporary, dynamic, free), its size, the most ever used, the size used, its
+// first and last blocks. A block (0x1A bytes before its data): the previous and next blocks, the data's size, in use,
+// its kind (0 free, 1 fixed from the bottom, 2 temporary from the top), the padding before and after the data, the
+// name. The dword before the data holds the data's distance from the block.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriHeap.h"
 #include <string.h>
@@ -17,11 +11,11 @@ extern "C"
 	unsigned short criheap_CalcPadding(const void* block, int align);
 	static _criheap_struct* criheap_InitMemory(_criheap_struct* heap, int size);
 
-	CRITICAL_SECTION* g_criheap_cs;                                             // 0x00C57E68
-	int g_criheap_InitCount;                                         // 0x00C57E64
-	const char* g_criheap_VersionString;                             // 0x00C57E60
-	unsigned char g_criheap_CsWork[0x48];                            // 0x00C57E70
-	extern CriHeapInterface g_criheap_Interface;                      // 0x00BBC0E8
+	CRITICAL_SECTION* g_criheap_cs;  // 0x00C57E68
+	int g_criheap_InitCount;  // 0x00C57E64
+	const char* g_criheap_VersionString;  // 0x00C57E60
+	unsigned char g_criheap_CsWork[0x48];  // 0x00C57E70
+	extern CriHeapInterface g_criheap_Interface;  // 0x00BBC0E8
 
 	int criheap_freeUnsafe(_criheap_struct* heap, char* data);
 }
@@ -599,8 +593,7 @@ extern "C"
 
 extern "C"
 {
-	// the padding that aligns a block's data (0x1A bytes past the block, the block in EAX) to the
-	// alignment (at least 8)
+	// the padding that aligns a block's data (0x1A bytes past the block) to the alignment (at least 8)
 	unsigned short criheap_CalcPadding(const void* block, int align)
 	{
 		if (align < 8)
@@ -611,7 +604,7 @@ extern "C"
 		return static_cast<unsigned short>(remainder != 0 ? align - remainder : 0);
 	}
 
-	// a heap's memory (in EDI, its size in EAX) made one free block after the header
+	// a heap's memory made one free block after the header
 	static _criheap_struct* criheap_InitMemory(_criheap_struct* heap, int size)
 	{
 		char* const memory = reinterpret_cast<char*>(&heap[1]);  // the memory after the header
@@ -644,5 +637,5 @@ extern "C"
 		&criheap_allocTemporary,
 		&criheap_allocDynamic,
 		&criheap_free
-	};    // 0x00BBC0E8
+	};  // 0x00BBC0E8
 }

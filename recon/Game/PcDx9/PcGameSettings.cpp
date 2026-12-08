@@ -1,24 +1,24 @@
 // The settings the player keeps in Documents\SART\settings.xml, and what they set in the
 // application and in the libraries' init parameters when the window manager opens.
-#include "Game/PcDx9/PcGameSettings.h"
+#include "PcGameSettings.h"
 #include "SeCore/Common/SeApp.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlPhysics/Common/SlXMLFileLoader.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "SlAnimation/Common/SlEngineInitParams.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererInitCommand.h"
+#include "SlRender/Common/SlRendererInitCommand.h"
 #include "SlSceneManager/Common/SlSceneManagerSettings.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
+#include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
+#include "SlPhysics/Common/SlXml.h"
+#include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
-#include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
-#include "SlPhysics/Common/SlXml.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 
 void PcGameSettings::SetDefaults()
 {
@@ -251,12 +251,12 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	animation.m_pAllocator0C = &g_SeSceneGraphCacheHeapAllocator;
 	resources.m_pCpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
 	resources.m_pGpuAllocator = &g_SeSceneGraphCacheHeapAllocator;
-	resources.m_entryTableSize = 0x4000;
-	resources.m_handlerTableSize = 0x180;
+	resources.m_entryTableSize = 16384;
+	resources.m_handlerTableSize = 384;
 	allocators.m_pSceneAllocator = &g_SeSceneGraphCacheHeapAllocator;
 	allocators.m_pTempAllocator = &g_SeSceneGraphCacheHeapAllocator;
-	scene.m_maxEntities = 0x2000;
-	scene.m_sortListSize = 0x1000;
+	scene.m_maxEntities = 8192;
+	scene.m_sortListSize = 4096;
 	display.m_noIntZ = SeApp::ms_pSingleton->FindCommandLineArg("nointz") != 0;
 	SeApp::ms_pSingleton->m_platform.m_escapeQuits = 0;
 	SeApp::ms_pSingleton->m_platform.m_hIcon = LoadIconW(GetModuleHandleW(0), MAKEINTRESOURCEW(7));

@@ -3,16 +3,15 @@
 #include "WeaponEffect_Blast.h"
 #include "Libraries/Race/Source/WeaponEffect_UFO.h"
 #include "Libraries/Race/Source/WeaponSetup_Blast.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
-#include <math.h>
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "GameEffectsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -28,7 +27,7 @@ namespace
 void WeaponEffect_Blast::InitialiseService()
 {
 	WeaponEffect_Base::InitialiseService();
-	m_statusMask = ::status_Blast;
+	m_statusMask = status_Blast;
 	Reset();
 	m_pushDirection = g_SlVector4_Zero;
 	m_pBlastSetup = 0;
@@ -62,7 +61,7 @@ void WeaponEffect_Blast::EffectEnabled()
 	const SlVec direction = Normalise3(SlVec(m_pRacer->GetPhysPosition()) - origin);
 	int flip = 1;
 	bool sideways = false;
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType != eRaceType_Arena)
 	{
 		SlVec launch = Normalise3(SlVec(m_sourceVelocity));
 		if (LengthSq3(launch).X() <= 0.001f)
@@ -94,7 +93,7 @@ void WeaponEffect_Blast::EffectEnabled()
 	WeaponEffect_Base::EffectEnabled();
 }
 
-void WeaponEffect_Blast::SetStatusEffect(::status_type status)
+void WeaponEffect_Blast::SetStatusEffect(status_type status)
 {
 	Racer* const racer = m_pRacer;
 	if (racer == 0)
@@ -125,7 +124,7 @@ bool WeaponEffect_Blast::DetermineHitLevel()
 	const SlVector4 origin = m_blastOrigin;
 	const SlVec direction = Normalise3(SlVec(m_pRacer->GetPhysPosition()) - origin);
 	int front = 1;
-	if (RaceHandler::m_eRaceType != ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType != eRaceType_Arena)
 	{
 		SlVec launch = Normalise3(SlVec(m_sourceVelocity));
 		if (LengthSq3(launch).X() <= 0.001f)
@@ -151,7 +150,7 @@ void WeaponEffect_Blast::UpdateEffect(float dt)
 		return;
 	}
 	Racer* const racer = m_pRacer;
-	if (racer->m_driveMode == ::eDriveMode_Boat)
+	if (racer->m_driveMode == eDriveMode_Boat)
 	{
 		RaceHandler::m_pWorld->m_pEffectsManager->TriggerScreenSplash(racer, false, true);
 	}
@@ -162,12 +161,12 @@ void WeaponEffect_Blast::UpdateEffect(float dt)
 	const float farRange = m_parameters.m_radiusMax;
 	const float nearPush = m_parameters.m_strengthMin;
 	const float farPush = m_parameters.m_strengthMax;
-	const float distance = Sqrt(LengthSq3(SlSimdMath::SlVec(origin) - at)).X();
+	const float distance = Sqrt(LengthSq3(SlVec(origin) - at)).X();
 	if (distance <= farRange || m_bFirstUpdate != 0)
 	{
 		const float t = SlUnitRatio(distance, nearRange, farRange);
 		const WeaponSetup_Blast* const setup = m_pBlastSetup;
-		const float power = powf(setup->m_baseMass / racer->m_models[::eVehicleType_Car].m_pBody->m_mass, setup->m_massMultiplier);
+		const float power = powf(setup->m_baseMass / racer->m_models[eVehicleType_Car].m_pBody->m_mass, setup->m_massMultiplier);
 		SlVector4 push = m_pushDirection;
 		const float strength = power * ((1.0f - t) * farPush + nearPush * t);
 		if (setup->m_continuousImpulses != 0)
@@ -195,7 +194,7 @@ int WeaponEffect_Blast::GetCollisionDir(const SlSimdMath::SlVector4& direction)
 	return SlSimdMath::MoveMask(SlSimdMath::CmpLt(SlSimdMath::SlVec::Splat(0.0f), along)) == 0xF ? kHitDirection_PositiveSide : kHitDirection_NegativeSide;
 }
 
-// 0x008B64B0 folded on PC with WeaponEffect_Explosion::UpdateService
+// 0x008B64B0
 void WeaponEffect_Blast::UpdateService(float deltaTime)
 {
 	WeaponEffect_Base::UpdateService(deltaTime);

@@ -4,15 +4,14 @@
 #include "SlSceneManager/PcDx9/SlSceneTaskHelper_Platform.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlConstantBuffer.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuickRand32.h"
+#include "SlMaths/Common/SlQuickRand32.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlResPtr.h"
 #include "SlSamplerState.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlTexture.inl"
-#include <math.h>
 #include "SlMaths/Common/SlSoftwareHalf.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlScenePSSMMaskTask_Platform.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
@@ -21,9 +20,8 @@
 #include "SlRender/Common/SlIndexStream.h"
 #include "SlRender/PcDx9/SlIndexStream_Platform.h"
 #include "SlRender/Common/SlMaterial2.h"
-#include <string.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlSceneAllocator.h"
 #include "SlModel/Common/SlCamera.h"
 #include "SlMaths/Common/SlMatrixStack.h"
@@ -32,17 +30,18 @@
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlRenderTarget.h"
-#include <new>
 #include "SlSceneTask.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-
 #include "SlRender/PcDx9/SlTexture_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlRender/Common/SlPrimitiveType.h"
+#include <math.h>
+#include <string.h>
+#include <new>
 
 class SlSceneManager;
 
@@ -56,9 +55,9 @@ namespace
 	typedef SlResPtr<SlMaterial2> MaterialPtr;
 }
 
-SlPrimitive* g_SlScenePSSMMaskTask_HemiSphereShared;               // 0x00BC6AA0
+SlPrimitive* g_SlScenePSSMMaskTask_HemiSphereShared;  // 0x00BC6AA0
 
-float g_SlScenePSSMMaskTask_ForwardDepthBias;                                // 0x00BC6AA4
+float g_SlScenePSSMMaskTask_ForwardDepthBias;  // 0x00BC6AA4
 
 // The mask material's constants (the target and shadow texture mappings, the filter taps, the
 // softness, the depth reconstruction) and per split the matrix from the camera's view space
@@ -79,75 +78,49 @@ void SlScenePSSMMaskTask::SetupShadowConstantsAndMatrices(SlRenderContext& conte
 	const float texelY = 1.0f / static_cast<float>(shadow->m_height);
 	const float splitStep = 1.0f / static_cast<float>(splits);
 	SlMaterial2* const material = m_shadowsMaterial.Get();
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
-	constants[0x1C] = 0.5f;
-	constants[0x1D] = -0.5f;
-	constants[0x1E] = 0.5f / static_cast<float>(target->m_width) + 0.5f;
-	constants[0x1F] = 0.5f / static_cast<float>(target->m_height) + 0.5f;
-	constants[0x20] = static_cast<float>((SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture)->m_width) / static_cast<float>(m_rotations->m_width);
-	constants[0x21] = (static_cast<float>((SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture)->m_height) / rows) / static_cast<float>(m_rotations->m_height);
-	constants[0x22] = 0.0f;
-	constants[0x23] = 0.0f;
-	constants[0x24] = 0.0f;
-	constants[0x25] = 0.0f;
+	float* constants = material->LockConstants(context, 0);
+	constants[28] = 0.5f;
+	constants[29] = -0.5f;
+	constants[30] = 0.5f / static_cast<float>(target->m_width) + 0.5f;
+	constants[31] = 0.5f / static_cast<float>(target->m_height) + 0.5f;
+	constants[32] = static_cast<float>((SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget
+		: shadowTask->m_shadowTexture)->m_width) / static_cast<float>(m_rotations->m_width);
+	constants[33] = (static_cast<float>((SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget
+		: shadowTask->m_shadowTexture)->m_height) / rows) / static_cast<float>(m_rotations->m_height);
+	constants[34] = 0.0f;
+	constants[35] = 0.0f;
+	constants[36] = 0.0f;
+	constants[37] = 0.0f;
 	// the filter taps
-	constants[0x26] = 0.527837f;
-	constants[0x27] = -0.085868f;
-	constants[0x28] = -0.040088f;
-	constants[0x29] = 0.536087f;
-	constants[0x2A] = -0.670445f;
-	constants[0x2B] = -0.179949f;
-	constants[0x2C] = -0.419418f;
-	constants[0x2D] = -0.616039f;
-	constants[0x2E] = 0.440453f;
-	constants[0x2F] = -0.639399f;
-	constants[0x30] = -0.757088f;
-	constants[0x31] = 0.349334f;
-	constants[0x32] = 0.574619f;
-	constants[0x33] = 0.685879f;
+	constants[38] = 0.527837f;
+	constants[39] = -0.085868f;
+	constants[40] = -0.040088f;
+	constants[41] = 0.536087f;
+	constants[42] = -0.670445f;
+	constants[43] = -0.179949f;
+	constants[44] = -0.419418f;
+	constants[45] = -0.616039f;
+	constants[46] = 0.440453f;
+	constants[47] = -0.639399f;
+	constants[48] = -0.757088f;
+	constants[49] = 0.349334f;
+	constants[50] = 0.574619f;
+	constants[51] = 0.685879f;
 	const float extent = shadowTask->m_extent * 2.0f;
-	constants[0x34] = m_softNear / extent;
-	constants[0x35] = m_softFar / extent;
-	constants[0x36] = m_softness;
+	constants[52] = m_softNear / extent;
+	constants[53] = m_softFar / extent;
+	constants[54] = m_softness;
 	if (SlRenderer_IsDeferredShading() == 0)
 	{
-		constants[0x35] -= g_SlScenePSSMMaskTask_ForwardDepthBias;
+		constants[53] -= g_SlScenePSSMMaskTask_ForwardDepthBias;
 	}
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
-	float* depth = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			depth = buffer->m_platform.Lock(context);
-		}
-	}
+	material->UnlockConstants(0);
+	float* depth = material->LockConstants(context, 1);
 	depth[0] = depthScale;
 	depth[1] = depthOffset;
-	depth[0x28] = static_cast<float>(shadow->m_width);
-	depth[0x29] = static_cast<float>(shadow->m_height);
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	depth[40] = static_cast<float>(shadow->m_width);
+	depth[41] = static_cast<float>(shadow->m_height);
+	material->UnlockConstants(1);
 	for (unsigned int i = 0; i < splits; ++i)
 	{
 		SlSimdMath::SlMatrixStack::PushUnitMatrix();
@@ -251,24 +224,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			SlSimdMath::SlMatrixStack::GetMatrix(&world);
 			SlSimdMath::SlMatrixStack::PopMatrix();
 			SlModelLibrary::SetWorldMatrix(context, world);
-			float* constants = 0;
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 1;
-					constants = buffer->m_platform.Lock(context);
-				}
-			}
+			float* constants = m_shadowsMaterial->LockConstants(context, 0);
 			SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-			SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
-			}
+			SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+			m_shadowsMaterial->UnlockConstants(0);
 		}
 		{
 			stencil.m_bits.m_depthEnable = 1;
@@ -313,24 +272,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			{
 				stencil.m_bits.m_depthEnable = 1;
@@ -372,24 +317,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 		}
 		const bool useDepth118 = m_altDepth.Get() != 0;
@@ -413,35 +344,21 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 		mask.m_masks[0] = 0x2C000000;
 		mask.m_masks[2] = 0x0FFFFE01;
 		SlRenderStateManager::PushState(context, mask, 1);
-		float* constants = 0;
-		{
-			SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-			if (buffer != 0)
-			{
-				buffer->m_locked = 1;
-				constants = buffer->m_platform.Lock(context);
-			}
-		}
+		float* constants = m_shadowsMaterial->LockConstants(context, 1);
 		constants[4] = scales[i][0];
 		constants[5] = scales[i][1];
 		constants[6] = scales[i][2];
 		constants[7] = scales[i][3];
 		SlMatrix4_StoreTransposed3x4(constants + 8, matrices[i]);
-		{
-			SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-			if (buffer != 0)
-			{
-				buffer->m_locked = 0;
-			}
-		}
+		m_shadowsMaterial->UnlockConstants(1);
 		{
 			SlMaterial2* const material = m_shadowsMaterial.Get();
 			SlSamplerState sampler;
-			sampler.SetMinFilter(1);
-			sampler.SetMagFilter(1);
-			sampler.SetMipFilter(1);
-			sampler.SetAddressU(2);
-			sampler.SetAddressV(2);
+			sampler.SetMinFilter(SlTextureFilter_Point);
+			sampler.SetMagFilter(SlTextureFilter_Point);
+			sampler.SetMipFilter(SlTextureFilter_Point);
+			sampler.SetAddressU(SlTextureAddress_Clamp);
+			sampler.SetAddressV(SlTextureAddress_Clamp);
 			material->SetSamplerState(context, 0, sampler);
 			material->SetTexture(context, 0, m_altDepth.Get() != 0 ? &m_altDepth : &m_depth);
 			material->SetSamplerState(context, 2, sampler);
@@ -454,7 +371,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			material->SetTexture(context, 1, &m_rotations);
 		}
 		SlMaterial2* const material = m_shadowsMaterial.Get();
-		material->Set(context, useDepth118 ? first * 2 + 0x11 : first * 2 + 2, 0);
+		material->Set(context, useDepth118 ? first * 2 + 17 : first * 2 + 2, 0);
 		m_hemiSphere->Draw(context);
 		material->Unset(context);
 		SlRenderStateManager::PopState(context, 1);
@@ -471,24 +388,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			{
 				stencil.m_bits.m_depthEnable = 1;
@@ -530,24 +433,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			{
 				stencil.m_bits.m_depthEnable = 1;
@@ -589,24 +478,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			mask.m_bits.m_depthEnable = 0;
 			mask.m_bits2.m_depthEnable = 0;
@@ -627,15 +502,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			mask.m_masks[0] = 0x2C000000;
 			mask.m_masks[2] = 0x0FFFFE01;
 			SlRenderStateManager::PushState(context, mask, 1);
-			constants = 0;
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 1;
-					constants = buffer->m_platform.Lock(context);
-				}
-			}
+			constants = m_shadowsMaterial->LockConstants(context, 1);
 			constants[2] = radius;
 			constants[3] = radius - fade * radius;
 			constants[4] = scales[i][0];
@@ -643,24 +510,18 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			constants[6] = scales[i][2];
 			constants[7] = scales[i][3];
 			SlMatrix4_StoreTransposed3x4(constants + 8, matrices[i]);
-			memcpy(constants + 0x14, &scales[i + 1], sizeof(float) * 4);
-			SlMatrix4_StoreTransposed3x4(constants + 0x18, matrices[i + 1]);
-			memcpy(constants + 0x24, &sphere, sizeof(float) * 4);
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
-			}
+			memcpy(constants + 20, &scales[i + 1], sizeof(float) * 4);
+			SlMatrix4_StoreTransposed3x4(constants + 24, matrices[i + 1]);
+			memcpy(constants + 36, &sphere, sizeof(float) * 4);
+			m_shadowsMaterial->UnlockConstants(1);
 			{
 				SlMaterial2* const material = m_shadowsMaterial.Get();
 				SlSamplerState sampler;
-				sampler.SetMinFilter(1);
-				sampler.SetMagFilter(1);
-				sampler.SetMipFilter(1);
-				sampler.SetAddressU(2);
-				sampler.SetAddressV(2);
+				sampler.SetMinFilter(SlTextureFilter_Point);
+				sampler.SetMagFilter(SlTextureFilter_Point);
+				sampler.SetMipFilter(SlTextureFilter_Point);
+				sampler.SetAddressU(SlTextureAddress_Clamp);
+				sampler.SetAddressV(SlTextureAddress_Clamp);
 				material->SetSamplerState(context, 0, sampler);
 				material->SetTexture(context, 0, m_altDepth.Get() != 0 ? &m_altDepth : &m_depth);
 				material->SetSamplerState(context, 2, sampler);
@@ -672,7 +533,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				material->SetSamplerState(context, 1, sampler);
 				material->SetTexture(context, 1, &m_rotations);
 			}
-			material->Set(context, useDepth118 ? first + 0x14 : first + 5, 0);
+			material->Set(context, useDepth118 ? first + 20 : first + 5, 0);
 			m_hemiSphere->Draw(context);
 			material->Unset(context);
 			SlRenderStateManager::PopState(context, 1);
@@ -689,24 +550,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			{
 				stencil.m_bits.m_depthEnable = 1;
@@ -748,24 +595,10 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			{
 				stencil.m_bits.m_depthEnable = 1;
@@ -816,15 +649,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			mask.m_masks[0] = 0x2C000000;
 			mask.m_masks[2] = 0x0FFFFE01;
 			SlRenderStateManager::PushState(context, mask, 1);
-			constants = 0;
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 1;
-					constants = buffer->m_platform.Lock(context);
-				}
-			}
+			constants = m_shadowsMaterial->LockConstants(context, 1);
 			constants[2] = radius;
 			constants[3] = radius - fade * radius;
 			constants[4] = scales[i][0];
@@ -832,22 +657,16 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			constants[6] = scales[i][2];
 			constants[7] = scales[i][3];
 			SlMatrix4_StoreTransposed3x4(constants + 8, matrices[i]);
-			memcpy(constants + 0x24, &sphere, sizeof(float) * 4);
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
-			}
+			memcpy(constants + 36, &sphere, sizeof(float) * 4);
+			m_shadowsMaterial->UnlockConstants(1);
 			{
 				SlMaterial2* const material = m_shadowsMaterial.Get();
 				SlSamplerState sampler;
-				sampler.SetMinFilter(1);
-				sampler.SetMagFilter(1);
-				sampler.SetMipFilter(1);
-				sampler.SetAddressU(2);
-				sampler.SetAddressV(2);
+				sampler.SetMinFilter(SlTextureFilter_Point);
+				sampler.SetMagFilter(SlTextureFilter_Point);
+				sampler.SetMipFilter(SlTextureFilter_Point);
+				sampler.SetAddressU(SlTextureAddress_Clamp);
+				sampler.SetAddressV(SlTextureAddress_Clamp);
 				material->SetSamplerState(context, 0, sampler);
 				material->SetTexture(context, 0, m_altDepth.Get() != 0 ? &m_altDepth : &m_depth);
 				material->SetSamplerState(context, 2, sampler);
@@ -867,7 +686,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			}
 			else
 			{
-				pass = worldSphere ? first * 2 + 0x11 : first * 2 + 0x18;
+				pass = worldSphere ? first * 2 + 17 : first * 2 + 24;
 			}
 			material->Set(context, pass, 0);
 			m_hemiSphere->Draw(context);
@@ -914,7 +733,6 @@ void SlScenePSSMMaskTask::SetTargets(SlRenderContext& context, const TexturePtr&
 	}
 	if (m_halfDepth.Get() == 0 || resized)
 	{
-		// (both branches are written out in full)
 		if (SlRenderer_IsDeferredShading() != 0)
 		{
 			{
@@ -1039,15 +857,7 @@ static inline void RenderSplits2_SetShadowConstants(SlRenderContext& context, Sl
 	const SlSimdMath::SlVector4& sphere, float fade, const SlSimdMath::SlVector4* scales,
 	const SlSimdMath::SlMatrix4* matrices, unsigned int i, bool fadeSphere, bool twoSplits)
 {
-	float* constants = 0;
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 1;
-			constants = buffer->m_platform.Lock(context);
-		}
-	}
+	float* constants = material->LockConstants(context, 1);
 	if (fadeSphere)
 	{
 		constants[2] = sphere[3];
@@ -1056,24 +866,18 @@ static inline void RenderSplits2_SetShadowConstants(SlRenderContext& context, Sl
 	memcpy(constants + 4, &scales[i], sizeof(float) * 4);
 	if (twoSplits)
 	{
-		memcpy(constants + 0x14, &scales[i + 1], sizeof(float) * 4);
+		memcpy(constants + 20, &scales[i + 1], sizeof(float) * 4);
 	}
 	SlMatrix4_StoreTransposed3x4(constants + 8, matrices[i]);
 	if (twoSplits)
 	{
-		SlMatrix4_StoreTransposed3x4(constants + 0x18, matrices[i + 1]);
+		SlMatrix4_StoreTransposed3x4(constants + 24, matrices[i + 1]);
 	}
 	if (fadeSphere)
 	{
-		memcpy(constants + 0x24, &sphere, sizeof(float) * 4);
+		memcpy(constants + 36, &sphere, sizeof(float) * 4);
 	}
-	{
-		SlConstantBuffer* const buffer = material->m_pConstantBuffers[1];
-		if (buffer != 0)
-		{
-			buffer->m_locked = 0;
-		}
-	}
+	material->UnlockConstants(1);
 }
 
 // The soft shadow mask: the depth is reduced to half size, the splits' masks are drawn there,
@@ -1091,20 +895,20 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	SlMaterial2* const mask = m_shadowsMaterial.Get();
 	SlMaterial2* const filter = m_downscaleMaterial.Get();
 	SlSamplerState pointSampler;
-	pointSampler.SetAddressU(2);
-	pointSampler.SetAddressV(2);
-	pointSampler.SetMinFilter(1);
-	pointSampler.SetMagFilter(1);
+	pointSampler.SetAddressU(SlTextureAddress_Clamp);
+	pointSampler.SetAddressV(SlTextureAddress_Clamp);
+	pointSampler.SetMinFilter(SlTextureFilter_Point);
+	pointSampler.SetMagFilter(SlTextureFilter_Point);
 	SlSamplerState blurSampler;
-	blurSampler.SetAddressU(2);
-	blurSampler.SetAddressV(2);
-	blurSampler.SetMinFilter(2);
-	blurSampler.SetMagFilter(2);
+	blurSampler.SetAddressU(SlTextureAddress_Clamp);
+	blurSampler.SetAddressV(SlTextureAddress_Clamp);
+	blurSampler.SetMinFilter(SlTextureFilter_Linear);
+	blurSampler.SetMagFilter(SlTextureFilter_Linear);
 	SlSamplerState softSampler;
-	softSampler.SetAddressU(0);
-	softSampler.SetAddressV(0);
-	softSampler.SetMinFilter(1);
-	softSampler.SetMagFilter(1);
+	softSampler.SetAddressU(SlTextureAddress_Wrap);
+	softSampler.SetAddressV(SlTextureAddress_Wrap);
+	softSampler.SetMinFilter(SlTextureFilter_Point);
+	softSampler.SetMagFilter(SlTextureFilter_Point);
 	const bool useDepth118 = m_altDepth.Get() != 0;
 	const void* const depthInput = useDepth118 ? &m_altDepth : &m_depth;
 	mask->SetSamplerState(context, 3, blurSampler);
@@ -1142,11 +946,11 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			constants[5] = y0;
 			constants[8] = x0;
 			constants[9] = y1;
-			constants[0xC] = x1;
-			constants[0xD] = y1;
+			constants[12] = x1;
+			constants[13] = y1;
 			if (buffer != 0)
 			{
-				buffer->m_locked = 0;
+				buffer->Unlock();
 			}
 		}
 	}
@@ -1294,35 +1098,13 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			SlSimdMath::SlMatrixStack::GetMatrix(&world);
 			SlSimdMath::SlMatrixStack::PopMatrix();
 			SlModelLibrary::SetWorldMatrix(context, world);
-			float* constants = 0;
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 1;
-					constants = buffer->m_platform.Lock(context);
-				}
-			}
+			float* constants = m_shadowsMaterial->LockConstants(context, 0);
 			SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-			SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
-			}
+			SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+			m_shadowsMaterial->UnlockConstants(0);
 		}
 		SlRenderStateManager::PushState(context, (i == 0 ? firstSplit : laterSplit), 0);
-		float* constants = 0;
-		{
-			SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-			if (buffer != 0)
-			{
-				buffer->m_locked = 1;
-				constants = buffer->m_platform.Lock(context);
-			}
-		}
+		float* constants = m_shadowsMaterial->LockConstants(context, 1);
 		constants[4] = halfScales[i][0];
 		constants[5] = halfScales[i][1];
 		constants[6] = halfScales[i][2];
@@ -1332,28 +1114,16 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 		{
 			constants[2] = sphere[3];
 			constants[3] = sphere[3] - m_fade * sphere[3];
-			constants[0x24] = sphere[0];
-			constants[0x25] = sphere[1];
-			constants[0x26] = sphere[2];
-			constants[0x27] = sphere[3];
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
-			}
+			constants[36] = sphere[0];
+			constants[37] = sphere[1];
+			constants[38] = sphere[2];
+			constants[39] = sphere[3];
+			m_shadowsMaterial->UnlockConstants(1);
 			mask->Set(context, useDepth118 ? 0x19 : 10, 0);
 		}
 		else
 		{
-			{
-				SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[1];
-				if (buffer != 0)
-				{
-					buffer->m_locked = 0;
-				}
-			}
+			m_shadowsMaterial->UnlockConstants(1);
 			mask->Set(context, useDepth118 ? 0x12 : 3, 0);
 		}
 		m_hemiSphere->Draw(context);
@@ -1378,9 +1148,8 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 		SlRenderTarget target;
 		target.m_colour[0].m_texture = m_quarter;
 		SlRenderer::SetRenderTarget(context, target, 0, 0);
-		const TexturePtr& size = m_quarter;
-		const unsigned int width = size->m_width;
-		const unsigned int height = size->m_height;
+		const unsigned int width = m_quarter->m_width;
+		const unsigned int height = m_quarter->m_height;
 		viewport.m_scissorWidth = width;
 		viewport.m_width = width;
 		viewport.m_height = height;
@@ -1401,11 +1170,11 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			constants[5] = y0;
 			constants[8] = x0;
 			constants[9] = texelY;
-			constants[0xC] = texelX;
-			constants[0xD] = texelY;
+			constants[12] = texelX;
+			constants[13] = texelY;
 			if (buffer != 0)
 			{
-				buffer->m_locked = 0;
+				buffer->Unlock();
 			}
 		}
 	}
@@ -1561,28 +1330,14 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, true, false);
 			{
-				unsigned int pass = useDepth118 ? first * 2 + 0x18 : first * 2 + 9;
+				unsigned int pass = useDepth118 ? first * 2 + 24 : first * 2 + 9;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
 				material->Set(context, pass, 0);
@@ -1621,28 +1376,14 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, false, false);
 			{
-				unsigned int pass = useDepth118 ? first * 2 + 0x11 : first * 2 + 2;
+				unsigned int pass = useDepth118 ? first * 2 + 17 : first * 2 + 2;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
 				material->Set(context, pass, 0);
@@ -1669,28 +1410,14 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, true, true);
 			{
-				unsigned int pass = useDepth118 ? first + 0x14 : first + 5;
+				unsigned int pass = useDepth118 ? first + 20 : first + 5;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
 				material->Set(context, pass, 0);
@@ -1711,24 +1438,10 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 				SlSimdMath::SlMatrixStack::GetMatrix(&world);
 				SlSimdMath::SlMatrixStack::PopMatrix();
 				SlModelLibrary::SetWorldMatrix(context, world);
-				float* constants = 0;
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 1;
-						constants = buffer->m_platform.Lock(context);
-					}
-				}
+				float* constants = m_shadowsMaterial->LockConstants(context, 0);
 				SlSimdMath::Transpose(SlSimdMath::SlMat(context.m_worldViewProjection)).Store(constants);
-				SlMatrix4_StoreTransposed3x4(constants + 0x10, context.m_worldView);
-				{
-					SlConstantBuffer* const buffer = m_shadowsMaterial->m_pConstantBuffers[0];
-					if (buffer != 0)
-					{
-						buffer->m_locked = 0;
-					}
-				}
+				SlMatrix4_StoreTransposed3x4(constants + 16, context.m_worldView);
+				m_shadowsMaterial->UnlockConstants(0);
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, false, false);
 			{
@@ -1769,6 +1482,7 @@ void SlScenePSSMMaskTask::Process(SlRenderContext& context, SlSceneManager*)
 	}
 	SlDisplay::EndScene(context, 0);
 }
+
 // The task over a shadow task's splits: the depth and its alternative, the random rotation
 // texture of the soft filter (32x32 half-float rotations from a xorshift sequence), the mask and
 // depth-reduction materials, the full screen quad, the render state and clear, the viewport over
@@ -1781,9 +1495,9 @@ void SlScenePSSMMaskTask::Init(SlRenderContext& context, const SlSceneRef<SlScen
 	m_altDepth = depth118;
 	// the rotation texture
 	SlTextureCreationParams params;
-	params.m_width = 0x20;
-	params.m_height = 0x20;
-	params.m_format = 0xD;
+	params.m_width = 32;
+	params.m_height = 32;
+	params.m_format = 13;
 	m_rotations = SlTexture_Create();
 	m_rotations.Get()->Create(context, params);
 	m_shadowsMaterial = SlMaterial2_Allocate();
@@ -1799,11 +1513,11 @@ void SlScenePSSMMaskTask::Init(SlRenderContext& context, const SlSceneRef<SlScen
 		m_downscaleMaterial.Get()->Instance(context, found);
 	}
 	SlSamplerState sampler;
-	sampler.SetMinFilter(1);
-	sampler.SetMagFilter(1);
-	sampler.SetMipFilter(1);
-	sampler.SetAddressU(2);
-	sampler.SetAddressV(2);
+	sampler.SetMinFilter(SlTextureFilter_Point);
+	sampler.SetMagFilter(SlTextureFilter_Point);
+	sampler.SetMipFilter(SlTextureFilter_Point);
+	sampler.SetAddressU(SlTextureAddress_Clamp);
+	sampler.SetAddressV(SlTextureAddress_Clamp);
 	m_downscaleMaterial.Get()->SetSamplerState(context, 0, sampler);
 	m_screenQuad = CreateScreenQuad(context);
 	m_renderState.m_masks[0] |= 0x3C000000;
@@ -1847,17 +1561,16 @@ void SlScenePSSMMaskTask::Init(SlRenderContext& context, const SlSceneRef<SlScen
 			const float angle = (random.genrand_f32() * 2.0f - 1.0f) * kPi;
 			const float c = cosf(angle);
 			const float s = sinf(angle);
-			texel[0] = ::half(c).m_bits;
-			texel[1] = ::half(s).m_bits;
-			texel[2] = ::half(-s).m_bits;
-			texel[3] = ::half(c).m_bits;
+			texel[0] = half(c).m_bits;
+			texel[1] = half(s).m_bits;
+			texel[2] = half(-s).m_bits;
+			texel[3] = half(c).m_bits;
 			texel += 4;
 		}
 		row += lock.m_pitch >> 1;
 	}
 	m_rotations.Get()->m_platform.Unlock(context, &lock, 0, 0);
-	// the half size depth (format 8, or 10 for the deferred renderer) and colour, the quarter
-	// size colour
+	// the half size depth (INTZ when deferred, else D24S8) and colour, the quarter size colour
 	if (SlRenderer_IsDeferredShading() != 0)
 	{
 		{

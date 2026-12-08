@@ -1,46 +1,41 @@
 #include "WTEventInfo.h"
 #include "CSizedStringGen.inl"
-#include "Libraries/Race/Source/Audio_Announcer.h"
-
+#include "Audio_Announcer.h"
 #include "CSizedStringGen.h"
-
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/GameManager.h"
+#include "GameManager.h"
 #include "Libraries/Race/Source/Frontend/MenuInterfaceForwarders.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/RacingGame/Track.h"
-
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "Libraries/Race/Source/Frontend/cHeaderHelper.h"
-
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "SlCore/Common/SlStringT.h"
-#include <stdio.h>
-#include <string.h>
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
 #include "GameConfig.h"
 #include "GrandPrixTournament.h"
 #include "Libraries/Race/Source/Frontend/cGrandPrixSelect.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/eDifficultyClass.h"
+#include "SceneHelper.h"
+#include "RaceNetworkManager.h"
+#include "eDifficultyClass.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <string.h>
 #include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-CSceneHelper g_PostRaceOptions;                                // 0x00C50278  "DIFFICULTY_SELECT"
-const unsigned int g_SelectDifficulty_helpHashes[8] = {            // 0x00C5033C
+CSceneHelper g_PostRaceOptions;  // 0x00C50278  "DIFFICULTY_SELECT"
+const unsigned int g_SelectDifficulty_helpHashes[8] = {  // 0x00C5033C
 	Hash("HIGHLIGHT_GP_CCLASS"),
 	Hash("HIGHLIGHT_GP_BCLASS"),
 	Hash("HIGHLIGHT_GP_ACLASS"),
@@ -54,7 +49,7 @@ const unsigned int g_SelectDifficulty_helpHashes[8] = {            // 0x00C5033C
 namespace
 {
 	const unsigned int kNumTexts = 2;
-	const unsigned int kTextSize = 0x40;
+	const unsigned int kTextSize = 64;
 
 	enum
 	{
@@ -74,8 +69,8 @@ void GameState_ShowSelectDifficulty::OnEnter()
 	OnLoadResources();
 	m_goBack = false;
 	m_reselected = false;
-	m_maxSelection = 3;
-	m_selected = 3;
+	m_maxSelection = kClass_AllStar;
+	m_selected = kClass_AllStar;
 	if (g_ASNProfile != 0)
 	{
 		m_selected = g_ASNProfile->m_difficulty;
@@ -90,10 +85,14 @@ void GameState_ShowSelectDifficulty::OnEnter()
 		m_step = kStep_Leave;
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\C_BUTTON_SELECT"), 0, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\B_BUTTON_SELECT"), 1, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\A_BUTTON_SELECT"), 2, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\ALL_STAR_BUTTON_SELECT"), 3, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\C_BUTTON_SELECT"), 0,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\B_BUTTON_SELECT"), 1,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\A_BUTTON_SELECT"), 2,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(Hash("DIFFICULTY_SELECT\\ALL_STAR_BUTTON_SELECT"), 3,
+		::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->m_pListener = this;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Start();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
@@ -158,8 +157,8 @@ void GameState_ShowSelectDifficulty::TouchMenu_AreaReleased(unsigned int area)
 	m_reselected = false;
 	if (g_ASNProfile->m_allStarClass != 0 || area != kClass_AllStar)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 	}
 }
 
@@ -169,8 +168,8 @@ void GameState_ShowSelectDifficulty::MouseMenu_AreaClicked(unsigned int area)
 {
 	if (area == m_selected && (g_ASNProfile->m_allStarClass != 0 || area != kClass_AllStar))
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 	}
 }
 
@@ -196,16 +195,16 @@ void GameState_ShowSelectDifficulty::DisplayWTInfo()
 	unsigned int bonus = 0;
 	switch (m_selected)
 	{
-	case ::kClass_C:
+	case kClass_C:
 		bonus = static_cast<unsigned int>(GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonusXP_PerClass]);
 		break;
-	case ::kClass_B:
+	case kClass_B:
 		bonus = static_cast<unsigned int>(GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonusXP_PerClass + 1]);
 		break;
-	case ::kClass_A:
+	case kClass_A:
 		bonus = static_cast<unsigned int>(GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonusXP_PerClass + 2]);
 		break;
-	case ::kClass_AllStar:
+	case kClass_AllStar:
 		bonus = static_cast<unsigned int>(GameDatabase::GetBonusXPInfo()->m_bonusXP[kBonusXP_PerClass + 3]);
 		break;
 	}
@@ -302,26 +301,26 @@ void GameState_ShowSelectDifficulty::SetDifficulty(unsigned int move, bool arriv
 	{
 		if (m_selected == kClass_AllStar)
 		{
-			sprintf_s(from, 50, "%d_TO_%d_END", m_selected, m_selected + 1);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_END", m_selected, m_selected + 1);
 		}
 		else
 		{
-			sprintf_s(from, 50, "%d_TO_%d_START", m_selected + 1, m_selected + 2);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_START", m_selected + 1, m_selected + 2);
 		}
 		start = from;
 		end = from;
 	}
 	else
 	{
-		if (move == ::cFrontEndManager::Button_Right)
+		if (move == cFrontEndManager::Button_Right)
 		{
-			sprintf_s(from, 50, "%d_TO_%d_START", m_selected, m_selected + 1);
-			sprintf_s(to, 50, "%d_TO_%d_END", m_selected, m_selected + 1);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_START", m_selected, m_selected + 1);
+			sprintf_s(to, sizeof(to), "%d_TO_%d_END", m_selected, m_selected + 1);
 		}
 		else
 		{
-			sprintf_s(from, 50, "%d_TO_%d_START", m_selected + 2, m_selected + 1);
-			sprintf_s(to, 50, "%d_TO_%d_END", m_selected + 2, m_selected + 1);
+			sprintf_s(from, sizeof(from), "%d_TO_%d_START", m_selected + 2, m_selected + 1);
+			sprintf_s(to, sizeof(to), "%d_TO_%d_END", m_selected + 2, m_selected + 1);
 		}
 		start = arrived ? to : from;
 		end = to;
@@ -353,7 +352,7 @@ void GameState_ShowSelectDifficulty::TouchMenu_AreaPressed(unsigned int area)
 	{
 		m_selected = area;
 		SetDifficulty(0, false);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		return;
 	}
 	m_reselected = true;
@@ -403,7 +402,7 @@ void GameState_ShowSelectDifficulty::OnUpdate()
 			g_PostRaceOptions.PlayObjectAnim("STARS_GROUP", "3_OPTIONS", "3_OPTIONS", PLAYBACK_LINEAR, false);
 			g_PostRaceOptions.HideObject("4_SELECT_ALL_STAR_CLASS", true);
 			g_PostRaceOptions.HideObject("STAR_4_MOVE", true);
-			m_maxSelection = 2;
+			m_maxSelection = kClass_A;
 		}
 		DisplayInfo();
 		const int numActive = RaceHandler::m_iNumActiveRacers;
@@ -421,21 +420,22 @@ void GameState_ShowSelectDifficulty::OnUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->SetDetails(Hash("DIFFICULTY_SELECT"), Hash("TITLE_DIFFICULTY_SELECT"), Hash("SELECTDIFFICULTY"), 1, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOn();
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOn, OutputRouting_Main);
 		m_step = kStep_WaitShown;
 		return;
 	}
 	case kStep_WaitShown:
-		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && g_PostRaceOptions.ObjectAnimFinished())
+		if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() && g_PostRaceOptions.ObjectAnimFinished())
 		{
-			SetDifficulty(::cFrontEndManager::Button_Right, true);
+			SetDifficulty(cFrontEndManager::Button_Right, true);
 			m_step = kStep_Select;
 		}
 		return;
 	case kStep_Select:
 	{
 		const unsigned int pad = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-		if ((pad & ::cFrontEndManager::Button_Accept) != 0)
+		if ((pad & cFrontEndManager::Button_Accept) != 0)
 		{
 			if (g_ASNProfile != 0)
 			{
@@ -445,56 +445,56 @@ void GameState_ShowSelectDifficulty::OnUpdate()
 			{
 				switch (m_selected)
 				{
-				case ::kClass_C:
+				case kClass_C:
 					Announcer::PlayAnnouncerShout(HASH_Diffculty_C, 0, 0, 2000);
 					break;
-				case ::kClass_B:
+				case kClass_B:
 					Announcer::PlayAnnouncerShout(HASH_Difficulty_B, 0, 0, 2000);
 					break;
-				case ::kClass_A:
+				case kClass_A:
 					Announcer::PlayAnnouncerShout(HASH_Difficulty_A, 0, 0, 2000);
 					break;
-				case ::kClass_AllStar:
+				case kClass_AllStar:
 					Announcer::PlayAnnouncerShout(HASH_Difficulty_Sclass, 0, 0, 2000);
 					break;
 				}
 			}
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 			m_step = kStep_WaitHidden;
 			return;
 		}
-		if ((pad & ::cFrontEndManager::Button_Cancel) != 0)
+		if ((pad & cFrontEndManager::Button_Cancel) != 0)
 		{
 			m_goBack = true;
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_LargePaneOff, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 			m_step = kStep_WaitHidden;
-			::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Back, OutputRouting_Main);
+			cFrontEndScene::PlaySound(cFrontEndScene::kSound_Back, OutputRouting_Main);
 			return;
 		}
 		unsigned int move;
-		if ((pad & ::cFrontEndManager::Button_Right) != 0)
+		if ((pad & cFrontEndManager::Button_Right) != 0)
 		{
 			if (m_maxSelection <= m_selected)
 			{
 				return;
 			}
 			++m_selected;
-			move = ::cFrontEndManager::Button_Right;
+			move = cFrontEndManager::Button_Right;
 		}
 		else
 		{
-			if ((pad & ::cFrontEndManager::Button_Left) == 0 || m_selected == 0)
+			if ((pad & cFrontEndManager::Button_Left) == 0 || m_selected == 0)
 			{
 				return;
 			}
 			--m_selected;
-			move = ::cFrontEndManager::Button_Left;
+			move = cFrontEndManager::Button_Left;
 		}
 		SetDifficulty(move, false);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 		return;
 	}
 	case kStep_WaitHidden:

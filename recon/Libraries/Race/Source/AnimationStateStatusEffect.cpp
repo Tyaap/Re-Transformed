@@ -1,23 +1,15 @@
-// This function is written here as AnimationControllerStream::HasLoopedEnd (see below).
-// The state has three streams (it does nothing without exactly three): stream 0 plays while the
-// status effect is applied, stream 1 is the hold, stream 2 the way out. m_phase counts through
-// 1 (stream 0), 2 (stream 1), 3 (stream 1, waiting for the effect to end), 4 (stream 2).
-// m_effect remembers which status effect started the state, a 3-bit value in the owner's
-// flag word (bits 11-13).
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_phase and m_effect (named in w31.overrides.csv), kOwner_Flags,
-// kEffect_Shift/Mask, kStreamNode_Playing, kStreamNode_LoopedEnd, IsPlaying, HasLoopedEnd, Stream,
-// the AnimationStateStatusEffectPhase constants and all locals. "Reverse" is the original's class name; what it reverses
-// is not known.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; this file gives it a local
-// stand-in of that size (one 32-bit hash), as AnimationStateSquash.cpp does.
+// The state has three streams (it
+// does nothing without exactly three): stream 0 plays while the status effect is applied, stream 1 is the hold, stream
+// 2 the way out. m_phase counts through 1 (stream 0), 2 (stream 1), 3 (stream 1, waiting for the effect to end), 4
+// (stream 2). m_effect remembers which status effect started the state, a 3-bit value in the owner's flag word (bits
+// 11-13).
 #include "AnimationControllerStream.h"
 #include "AnimationStateReverse.h"
 #include "AnimationStateStatusEffect.h"
 #include "RacerAnimParams.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -61,7 +53,7 @@ int AnimationStateReverse::ShouldWeExitState()
 }
 
 // the "looped to the end" value of a playing stream, 0 if it is not playing (a stream
-// member; name guessed, declared in docs/Overrides.csv).
+// member; name guessed).
 int AnimationControllerStream::HasLoopedEnd() const
 {
 	const SeInstanceAnimationStreamNode* const node = m_pStreamNode.Get();
@@ -122,7 +114,7 @@ void AnimationStateStatusEffect::OnRestorePriority()
 bool AnimationStateStatusEffect::UpdateAnimWeights(float deltaTime)
 {
 	bool active = false;
-	// the params read once (the original keeps the pointer for the leaving phase's test)
+	// the params are read once for the whole update
 	const RacerAnimParams* const params = m_pParams;
 	if (m_numStreams == kStreamCount && params != 0)
 	{

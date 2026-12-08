@@ -1,20 +1,15 @@
-// The demux splits a mux file's blocks into fragments for its decompressors. A block record
-// (SlDemuxBuffer) keeps its data and its fragments (0xC bytes each: the offset
-// and size in the block, the flags (1 the first fragment of a file, 2 the last), the
-// decompressor and the compression kind). Each decompressor slot (0x20 bytes of the demux) holds its decompressor, whether it is in the middle of a file and
-// the kind it was made for. A file goes into the buffer set element for its file type (the
-// type table: 8 bytes, its element; the elements, 0x14 bytes: the piece size, the size, the pieces, the first piece; the set's buffers, 0x10 bytes, their data).
-// The PC passes the fragment index in EAX to Dispatch and
-// the file type in CL / the demux in EDX to GetBufferForFragment (whole-program optimisation).
-#include "SlDecompress/Common/SlDemux.h"
+// The demux splits a mux file's blocks into fragments for its decompressors. A block record (SlDemuxBuffer) keeps its
+// data and its fragments (the offset and size in the block, the flags (1 the first fragment of a file, 2 the last), the
+// decompressor and the compression kind). Each decompressor slot holds its decompressor, whether it is in the middle of
+// a file and the kind it was made for. A file goes into its element of the buffer set.
+#include "SlDemux.h"
 #include "SlDecompBufferSet.h"
 #include "SlDecompressorClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlDecompress/Common/SlDecompressTypes.h"
-#include <windows.h>
-
+#include "SlDecompressTypes.h"
 #include "SlDecompressAllocator.h"
-#include <string.h>
 #include "SlCore/Common/SlDebug.h"
+#include <windows.h>
+#include <string.h>
 
 // where a chunk's piece goes: the element of its file (returned), the piece's start and size (the
 // last piece gets what is left) and the chunk's size
@@ -70,7 +65,7 @@ int SlDemux::Dispatch(SlDemuxBuffer* record, unsigned int index)
 			decompressor = SlDecompressor_Base::Allocate(static_cast<unsigned char>(kind));
 			if (decompressor == 0)
 			{
-				return 0x14;
+				return 20;
 			}
 			slot->m_pDecompressor = decompressor;
 			slot->m_kind = static_cast<int>(kind);
@@ -81,7 +76,7 @@ int SlDemux::Dispatch(SlDemuxBuffer* record, unsigned int index)
 		SlDecompBufferSetEl* const element = GetBufferForFragment(fragment->m_chunk, out, size, &base);
 		if (element == 0)
 		{
-			return 0xF2;
+			return 242;
 		}
 		decompressor->m_pWriter = 0;
 		if (element->m_pType != 0 && element->m_pType->m_pWrite != 0)
@@ -145,11 +140,6 @@ int SlDecomp_Default_AllocateFunc(SlDecompBufferSetEl& element, unsigned int, un
 	return memory != 0 ? 0 : -99;
 }
 
-// The demux's layout: the bytes still to skip, the interleave size, the decompressor, file and
-// chunk counts, the type group, the current decompressor, the next chunk, the chunks done, the
-// bytes into the current interleave, whether the header was read, the buffer set, temporary
-// buffers, the one allocation all tables share, the block records, the files, the chunks, the
-// decompressor slots, the position arrays and the default fragment capacity (SlDecompressTypes.h).
 namespace
 {
 	const unsigned int kMuxMagic0 = 0x4678754D;     // "MuxF"
@@ -172,7 +162,7 @@ namespace
 	};
 }
 
-// the demux takes its memory from the decompression allocator (inlined on the PC)
+// the demux takes its memory from the decompression allocator
 void* SlDemux::operator new(unsigned int size)
 {
 	return g_SlDecompressAllocator.m_pAllocHigh(size, 4);
@@ -252,7 +242,6 @@ void SlDemux::CleanUp()
 // chunk counts, then a record per file and the chunk sizes. One allocation (32-byte aligned) holds
 // the decompressor slots, the files, the chunks, the block records and their position arrays.
 // The buffer set gets an element per file (empty files are allocated at once).
-
 int SlDemux::ProcessHeader(const unsigned char* data, unsigned int)
 {
 	const SlDemuxFileHeader header = *reinterpret_cast<const SlDemuxFileHeader*>(data);
@@ -278,7 +267,7 @@ int SlDemux::ProcessHeader(const unsigned char* data, unsigned int)
 	const unsigned int filesSize = m_files * sizeof(SlDemuxFile);
 	const unsigned int chunksSize = m_chunks * sizeof(SlDemuxChunk);
 	const unsigned int recordsSize = m_recordCount * sizeof(SlDemuxBuffer);
-	char* const memory = static_cast<char*>(g_SlDecompressAllocator.m_pAllocHigh(m_recordCount * decompressors * 4 + recordsSize + slotsSize + chunksSize + filesSize, 0x20));
+	char* const memory = static_cast<char*>(g_SlDecompressAllocator.m_pAllocHigh(m_recordCount * decompressors * 4 + recordsSize + slotsSize + chunksSize + filesSize, 32));
 	m_pFileTable = reinterpret_cast<SlDemuxFile*>(memory + slotsSize);
 	m_pRecords = reinterpret_cast<SlDemuxBuffer*>(memory + slotsSize + chunksSize + filesSize);
 	m_pAllocation = memory;
@@ -366,7 +355,8 @@ int SlDemux::ProcessHeader(const unsigned char* data, unsigned int)
 	set->m_elementsAndFlag = setFlag | files * 2;
 	if (files > 0)
 	{
-		set->m_pElement = static_cast<SlDecompBufferSetEl*>(setFlag == 0 ? g_SlDecompressAllocator.m_pAllocLow(files << 4, 0x10) : g_SlDecompressAllocator.m_pAllocHigh(files << 4, 4));
+		set->m_pElement = static_cast<SlDecompBufferSetEl*>(setFlag == 0 ? g_SlDecompressAllocator.m_pAllocLow(files << 4, 16)
+			: g_SlDecompressAllocator.m_pAllocHigh(files << 4, 4));
 	}
 	SlDecompBufferSetEl* element = set->m_pElement;
 	for (int i = 0; i < files; ++i, ++element)
@@ -511,7 +501,7 @@ int SlDemux::ProcessBuffer(SlDemuxBuffer** out, const unsigned char* data, unsig
 			SlDemuxFragment* const grown = static_cast<SlDemuxFragment*>(g_SlDecompressAllocator.m_pAllocHigh(capacity * sizeof(SlDemuxFragment), 4));
 			if (grown == 0)
 			{
-				return 0x5E;
+				return 94;
 			}
 			if (count != 0)
 			{

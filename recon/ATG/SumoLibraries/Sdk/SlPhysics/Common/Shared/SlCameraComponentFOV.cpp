@@ -2,12 +2,10 @@
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentFovInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
-
-// 0x004A58C0: moves *value towards target by at most step
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include <math.h>
 
 void SlCameraComponentFovInstance::UpdateFOV(unsigned int reset, const SlCameraSubject* subject, const SlCameraComponentFovDef& def, float dt)
 {

@@ -4,15 +4,15 @@
 // to its own results. With cached hits the last cast's hits are tested again first, triangle by
 // triangle; a ray that finds them all again is not cast this time.
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlCollisionWorldClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollisionRayBase.h"
 #include <malloc.h>
 #include <math.h>
 #include <new>
 #include <string.h>
-#include "SlPhysics/Common/SlCollisionRayBase.h"
 
 namespace
 {
@@ -21,7 +21,6 @@ namespace
 }
 
 // A ray of the group
-
 InternalRay::InternalRay()
 {
 	m_collisionMask = 0xFFFFFFFF;
@@ -51,7 +50,7 @@ SlCollisionRayCastResult* InternalRay::GetRayResultFillIn(float& distance)
 		}
 		return 0;
 	}
-	// the results moved down one place to make room (the PC moves all of them, from the last kept)
+	// the kept results move down one place to make room (all of them, from the last kept)
 	unsigned int last = hits;
 	if (last >= m_numResults - 1)
 	{
@@ -136,7 +135,8 @@ void SlRayCastGroupTriangleCallBack::SetupForProcess(SlCollisionObject* object, 
 	inverse.row[1].W() = 0.0f;
 	inverse.row[2].W() = 0.0f;
 	const SlVec eye(object->m_worldTransform.row[3]);
-	SlSimdMath::Xor((SlSimdMath::SplatX(eye) * t.r[0] + SlSimdMath::SplatY(eye) * t.r[1] + SlSimdMath::SplatZ(eye) * t.r[2]) * determinant, SlSimdMath::SignMask()).Store(inverse.row[3]);
+	SlSimdMath::Xor((SlSimdMath::SplatX(eye) * t.r[0] + SlSimdMath::SplatY(eye) * t.r[1] + SlSimdMath::SplatZ(eye) * t.r[2]) * determinant,
+		SlSimdMath::SignMask()).Store(inverse.row[3]);
 	inverse.row[3].W() = 1.0f;
 	for (unsigned int i = 0; i < rays.m_count; ++i)
 	{
@@ -150,7 +150,8 @@ void SlRayCastGroupTriangleCallBack::SetupForProcess(SlCollisionObject* object, 
 			const SlVec high(ray.m_localBounds.m_max);
 			const SlVec centre = SlSimdMath::TransformPoint((low + high) * SlSimdMath::SlVec(SlSimdMath::cHalf), inverse);
 			const SlVec half = (high - low) * SlSimdMath::SlVec(SlSimdMath::cHalf);
-			const SlVec extent = SlSimdMath::SplatY(half) * SlSimdMath::Abs(SlVec(inverse.row[1])) + SlSimdMath::SplatX(half) * SlSimdMath::Abs(SlVec(inverse.row[0])) + SlSimdMath::SplatZ(half) * SlSimdMath::Abs(SlVec(inverse.row[2]));
+			const SlVec extent = SlSimdMath::SplatY(half) * SlSimdMath::Abs(SlVec(inverse.row[1])) + SlSimdMath::SplatX(half) *
+				SlSimdMath::Abs(SlVec(inverse.row[0])) + SlSimdMath::SplatZ(half) * SlSimdMath::Abs(SlVec(inverse.row[2]));
 			(centre - extent).Store(ray.m_localBounds.m_min);
 			(extent + centre).Store(ray.m_localBounds.m_max);
 			m_collisionMask |= ray.m_collisionMask;

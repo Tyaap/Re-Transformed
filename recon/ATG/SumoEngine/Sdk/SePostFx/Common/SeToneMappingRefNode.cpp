@@ -1,11 +1,10 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "SePostFx/Common/SeToneMappingRefNode.h"
-#include "SePostFx/Common/SeToneMappingRefNode_Attributes.h"
+#include "SeToneMappingRefNode.h"
+#include "SeToneMappingRefNode_Attributes.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SlRender/Common/SlRenderer.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeManagerBase.h"
@@ -16,26 +15,26 @@
 #include "SlRender/Common/SlTexture.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeRender/Common/SeTextureManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include <new>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SePostFxManager.h"
+#include <new>
 
 // Two global switches of the tone mapping reference (motion blur, SSAO). Each frame the node's parameters
 // (m_params) go to the render thread: the window drawn to (the active window) and the current time (the clock
-// manager's) are filled in and the task is queued with SlRenderer::QueueTask.
+// manager's) are filled in and the task is queued with SlRenderer::AddRenderTask.
 
-int SeToneMappingRefInstanceNode::ms_bEnableMotionBlur = 1;                          // 0x00B063C4 (descriptive names)
-unsigned int SeToneMappingRefInstanceNode::ms_bEnableSSAO = 1;                       // 0x00B063C8
+int SeToneMappingRefInstanceNode::ms_bEnableMotionBlur = 1;  // 0x00B063C4
+unsigned int SeToneMappingRefInstanceNode::ms_bEnableSSAO = 1;  // 0x00B063C8
 
 int SeToneMappingRefInstanceNode::GetEnableMotionBlur()
 {
@@ -47,7 +46,7 @@ void SeToneMappingRefInstanceNode::SetSSAOEnable(unsigned int enable)
 	ms_bEnableSSAO = enable;
 }
 
-// the window's tone mapping task (the screen one for flag 0x2000), counted
+// the window's tone mapping task: the screen one when the 0x2000 flag is set
 SlSceneRef<SlSceneTonalBloomColourGradingTask> SeWindowNode::GetToneMappingTask() const
 {
 	return (m_flags & 0x2000) != 0 ? m_screenToneMappingTask : m_toneMappingTask;
@@ -58,18 +57,18 @@ int SeToneMappingRefInstanceNode::OnCreatedObjectFromFile()
 {
 	const char* const name = m_textureName.AsChar();
 	SeManagerBase* const manager = SeTextureManager::ms_pSE_RTTI_SINGLETON;
-	const SePtr<SeDefinitionTextureNode > found(manager->FindDefinition(FnvHashString(name)));
+	const SePtr<SeDefinitionTextureNode> found(manager->FindDefinition(FnvHashString(name)));
 	if (found.Get() != 0)
 	{
-		const SePtr<SeNodeBase > node(found);
+		const SePtr<SeNodeBase> node(found);
 		m_params.m_colourGradingTexture = node;
 		m_params.m_colourGradingResource = found.Get()->GetTexture();
 	}
 	return 1;
 }
 
-// the colour grading texture taken again from its node once that is loaded (bit 0x10000000 of
-// its flags clear), as well as the instance node's own resolve
+// the colour grading texture taken again from its node once that is loaded (its NeedsToBeResolved
+// flag clear), as well as the instance node's own resolve
 int SeToneMappingRefInstanceNode::OnPostLoadResolve()
 {
 	int resolved = 0;
@@ -201,9 +200,9 @@ void SeToneMappingRefInstanceNode::OnRender()
 
 // creates the instance node under the given name, or else under the definition's own name
 // ("NoName" when it has none) with its timestamp, and fills it in from the definition
-SePtr<SeInstanceNode > SeToneMappingRefDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> SeToneMappingRefDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<SeToneMappingRefInstanceNode>(this, name);
@@ -213,6 +212,6 @@ SePtr<SeInstanceNode > SeToneMappingRefDefinitionNode::Instance(const char* name
 		const char* ownName = GetName();
 		instance = SeCreateNode<SeToneMappingRefInstanceNode>(this, ownName, m_uid);
 	}
-	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable (slot 75)
-	return SePtr<SeInstanceNode >(instance.Get());
+	InstanceDataAndHeirarchy(instance, parent, flags);      // through the vtable
+	return SePtr<SeInstanceNode>(instance.Get());
 }

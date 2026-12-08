@@ -5,14 +5,20 @@
 class BehaviourHumanInputHistory
 {
 public:
-    BehaviourHumanInputHistory() { memset(m_times, 0, sizeof(m_times)); memset(m_values, 0, sizeof(m_values)); m_next = 0; m_count = 0; }
-    void Add(float, float);  // 0x0083A660
-    void GetRateAndRange(float, float*, float*);  // 0x0083A6C0
+	BehaviourHumanInputHistory()
+	{
+		memset(m_times, 0, sizeof(m_times));
+		memset(m_values, 0, sizeof(m_values));
+		m_next = 0;
+		m_count = 0;
+	}
+	void Add(float, float);  // 0x0083A660
+	void GetRateAndRange(float, float*, float*);  // 0x0083A6C0
 
-    float m_values[240]; // +0x0
-    float m_times[240]; // +0x3C0
-    unsigned int m_next; // +0x780
-    unsigned int m_count; // +0x784
+	float m_values[240]; // +0x0
+	float m_times[240]; // +0x3C0
+	unsigned int m_next; // +0x780
+	unsigned int m_count; // +0x784
 };
 
 #include "Libraries/Race/Source/BehaviourBase.h"
@@ -22,36 +28,31 @@ class Message;
 class BehaviourHuman : public BehaviourBase
 {
 public:
-    virtual ~BehaviourHuman(); // 0x0083B090
-    virtual void OnMsg(Message*) override; // 0x0083A840
-    virtual void OnEnter() override; // 0x0083A8B0
-    virtual void OnUpdate() override; // 0x0083A100
-    virtual void OnExit() override; // 0x0083A950
-    virtual void Reset() override; // 0x0083A400
-    virtual void UpdateControls() override; // 0x0083B6E0
+	virtual ~BehaviourHuman(); // 0x0083B090
+	virtual void OnMsg(Message*) override; // 0x0083A840
+	virtual void OnEnter() override; // 0x0083A8B0
+	virtual void OnUpdate() override; // 0x0083A100
+	virtual void OnExit() override; // 0x0083A950
+	virtual void Reset() override; // 0x0083A400
+	virtual void UpdateControls() override; // 0x0083B6E0
 
-    float GetPilotAidAssist() const;  // 0x0083A420
-    void UpdateAssist();  // 0x0083A970
-    void ReadMotionControls(float *pitch, float *steer, int *stunt, float dt);  // 0x0083B140
-    void BlendFlightWithAssist(float *steer, float *pitch);
-    void AssistPedals(float *, float *, float);
+	float GetPilotAidAssist() const;  // 0x0083A420
+	void UpdateAssist();  // 0x0083A970
+	void ReadMotionControls(float* pitch, float* steer, int* stunt, float dt);  // 0x0083B140
+	void BlendFlightWithAssist(float* steer, float* pitch);  // 0x0083AD30
+	void AssistPedals(float*, float*, float);  // 0x0083A480
 
-    // GetPilotAidAssist();  // 0x0083A420
-    // AssistPedals(float*, float*, float);  // 0x0083A480
-    // UpdateAssist();  // 0x0083A970
-    // BlendFlightWithAssist(float*, float*);  // 0x0083AD30
-    BehaviourHuman();  // 0x0083AEC0
-    // ReadMotionControls(float*, float*, int*, float);  // 0x0083B140
+	BehaviourHuman();  // 0x0083AEC0
 
-    float m_idleTime; // +0xBC
-    float m_tutorialHintTime; // +0xC0
-    float m_stuntHeldTime; // +0xC4
-    int m_tutorialHintActive; // +0xC8
-    int m_tiltSteering; // +0xCC
-    float m_enterTimer; // +0xD0
-    StateMachine m_stateMachine; // +0xD4
-    float m_filterState[4]; // +0x120
-    BehaviourHumanInputHistory m_history[5]; // +0x130
-    int m_sideFlickArmed; // +0x26D8
-    int m_verticalFlickArmed; // +0x26DC
+	float m_idleTime; // +0xBC
+	float m_tutorialHintTime; // +0xC0
+	float m_stuntHeldTime; // +0xC4
+	int m_tutorialHintActive; // +0xC8
+	int m_tiltSteering; // +0xCC
+	float m_enterTimer; // +0xD0
+	StateMachine m_stateMachine; // +0xD4
+	float m_filterState[4]; // +0x120
+	BehaviourHumanInputHistory m_history[5]; // +0x130
+	int m_sideFlickArmed; // +0x26D8
+	int m_verticalFlickArmed; // +0x26DC
 };

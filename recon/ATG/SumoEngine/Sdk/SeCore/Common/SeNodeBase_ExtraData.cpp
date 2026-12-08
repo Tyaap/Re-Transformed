@@ -1,15 +1,14 @@
-#include "SeCore/Common/SeNodeBase_ExtraData.h"
-#include "SeCore/Common/SeRTTI.h"
+#include "SeNodeBase_ExtraData.h"
+#include "SeRTTI.h"
 #include "SeApp.h"
 #include "SeAttribute.h"
-
 #include "SeNodeBase.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "SlCore/Common/MemAllocNew.h"
+#include "SeRttiTemplates.h"
+#include "SeBaseClass.h"
 #include <string.h>
 #include <stdio.h>
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "SeBaseClass.h"
 
 class SeMenu;
 
@@ -131,8 +130,8 @@ void SeExtraData::CopyDataFrom(const SeExtraData* other)
 	}
 }
 
-// Extra data made from an attribute: a copy of the attribute's default value, under its name.
-// a block holding the hash of a text, then the text (inline: no copy)
+// the extra data's name: a block holding the hash of a text, then the text
+// of a text, then the text
 inline void SeExtraData::SetName(const char* text)
 {
 	if (m_pName != 0)
@@ -154,7 +153,7 @@ inline void SeExtraData::SetName(const char* text)
 	m_pName = block;
 }
 
-// a block holding the hash of a text, then the text (inline: no copy)
+// a block holding the hash of a text, then the text
 inline void SeExtraData::SetClassName(const char* text)
 {
 	if (m_pClassName != 0)
@@ -191,13 +190,13 @@ SeExtraData::SeExtraData(const SlStringT<char>& name, unsigned int attributeFlag
 		SetName(text);
 	}
 	SetClassName("SeExtraData");
-	m_objectSize = 0x40;
+	m_objectSize = 64;
 	m_size = size;
 	if (g_pGlobalAllocator == 0)
 	{
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
-	void* const data = g_pGlobalAllocator->Alloc(size, 0x10, 1, 0);
+	void* const data = g_pGlobalAllocator->Alloc(size, 16, 1, 0);
 	m_pValue = data;
 	if (initial == 0)
 	{
@@ -258,8 +257,7 @@ void SeNodeBase::RemoveAllExtraData()
 
 // A node's stored attributes: those of its classes (base class first) that keep their value
 // in extra data get a block on the node, unless they are not per-node.
-
-void SeAttribute::CollectStoredAttributes(Se_TPointerArray<SeAttribute >* list)
+void SeAttribute::CollectStoredAttributes(Se_TPointerArray<SeAttribute>* list)
 {
 	if ((m_type.m_uType & kAttributeFlag_Stored) != 0 && (m_type.m_uType & kAttributeTypeMask) != kAttributeType_Group)
 	{
@@ -284,7 +282,7 @@ void SeNodeBase_CreateStoredExtraData(SeNodeBase* node)
 		chain[depth] = rtti;
 		++depth;
 	}
-	Se_TPointerArray<SeAttribute > list;
+	Se_TPointerArray<SeAttribute> list;
 	while (--depth >= 0)
 	{
 		const_cast<SE_RTTI*>(chain[depth])->m_attributes.CollectStoredAttributes(&list);
@@ -338,13 +336,11 @@ void SeExtraData::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
 
-// 0x00707470 folded into SeNodeBase::GetFileClassSize on PC (identical code)
 unsigned int SeExtraData::GetClassSize() const
 {
 	return m_objectSize;
 }
 
-// 0x0075B850 (folded on PC with the other empty functions)
 void SeExtraData::OnReset()
 {
 }

@@ -1,5 +1,5 @@
 #pragma once
-// Hand-written; file name Guessed. The SlAudio_Wwise side of the SoundFrame connection, kept apart from
+// File name Guessed. The SlAudio_Wwise side of the SoundFrame connection, kept apart from
 // the SDK list interfaces (SlAudio_WwiseSoundFrameLists.h) so the engine's headers do not take in the SDK.
 
 class SlAudio_WwiseSoundFrameLists;
@@ -7,8 +7,8 @@ class SlAudio_WwiseSoundFrameLists;
 // one SoundFrame object as read from a list: its name (not owned) and id
 struct SlAudio_WwiseSoundFrameItem
 {
-	const wchar_t* m_pName;                               // +0x00
-	unsigned long m_id;                                   // +0x04
+	const wchar_t* m_pName; // +0x00
+	unsigned long m_id; // +0x04
 };
 // Wwise's SoundFrame connection (the editor's view of the project): the object lists, read one item
 // at a time by type
@@ -33,9 +33,9 @@ public:
 	};
 
 	virtual ~SlAudio_WwiseSoundFrame();
-	void ResetList(unsigned int type);                                  // 0x005808C0
-	bool NextItem(unsigned int type, SlAudio_WwiseSoundFrameItem* item);                      // 0x00580960
+	void ResetList(unsigned int type);  // 0x005808C0
+	bool NextItem(unsigned int type, SlAudio_WwiseSoundFrameItem* item);  // 0x00580960
 
-	SlAudio_WwiseSoundFrameLists* m_pSoundFrame;        // +0x04
-	unsigned int m_unknown8;                             // +0x08
+	SlAudio_WwiseSoundFrameLists* m_pSoundFrame; // +0x04
+	unsigned int m_unknown8; // +0x08
 };

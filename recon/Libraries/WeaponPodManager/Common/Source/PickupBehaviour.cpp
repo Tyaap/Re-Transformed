@@ -5,11 +5,10 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeMessageManager.h"
-#include "Libraries/WeaponPodManager/Common/Source/WeaponPodNode.h"
-
+#include "WeaponPodNode.h"
 #include "Libraries/Race/Source/World.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 // A free effect of that hash on the racer, held for two seconds; a human collecting a pod whose
@@ -17,7 +16,7 @@
 void PickupBehaviour::TriggerPickupEffect(Racer& racer, GenHashTable_GameEffectHashes hash)
 {
 	GameEffectParticleSystem* const effect = static_cast<GameEffectParticleSystem*>(RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(hash));
-	if (effect == 0 || racer.GetEntity(::eVehicleType_Current) == 0)
+	if (effect == 0 || racer.GetEntity(eVehicleType_Current) == 0)
 	{
 		return;
 	}

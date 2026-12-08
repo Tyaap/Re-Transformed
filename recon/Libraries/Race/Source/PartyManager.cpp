@@ -1,42 +1,42 @@
-#include "Libraries/Race/Source/PartyManager.h"
+#include "PartyManager.h"
 #include "SlInput/Common/SlGamepad.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "Libraries/SumoPlatform/Common/SumoUser.h"
 #include "Libraries/SumoPlatform/Common/SumoUserManager.h"
 #include "Libraries/SumoPlatform/Common/SumoUser_Platform.h"
-#include <stdio.h>
-#include <string.h>
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "SumoUserEvent.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
+#include <stdio.h>
+#include <string.h>
 
 // The local "party": which of the four pads have joined and what each has picked. All of it is
 // static data: "active", the master member's pad, one "enabled" byte per pad and a 0x2C byte
 // record per pad (name, pad type, character, offline party play score).
 //
-// The data and GetEnabledMemberData are static members of the original; the record type name is guessed.
+// The record type name is guessed.
 
 struct PartyManager::MemberData
 {
-	char m_name[0x20];
+	char m_name[32];
 	int m_padType;
 	int m_character;
 	int m_offlineScore;
 };
 
-bool PartyManager::ms_bInitialised;                                          // 0x00BD0F38
-int PartyManager::ms_masterMember;                                           // 0x00BD0F3C
-unsigned char PartyManager::ms_padEnabled[4];                                // 0x00BD0F40
-PartyManager::MemberData PartyManager::ms_memberData[4];                     // 0x00BD0E88
+bool PartyManager::ms_bInitialised;  // 0x00BD0F38
+int PartyManager::ms_masterMember;  // 0x00BD0F3C
+unsigned char PartyManager::ms_padEnabled[4];  // 0x00BD0F40
+PartyManager::MemberData PartyManager::ms_memberData[4];  // 0x00BD0E88
 
-char PartyManager::DEFAULT_NAME[4][0x20] = { "Player 1", "Player 2", "Player 3", "Player 4" };   // 0x00B72998
+char PartyManager::DEFAULT_NAME[4][32] = { "Player 1", "Player 2", "Player 3", "Player 4" };  // 0x00B72998
 
-void PartyManager_OnUserEvent(SumoUserEvent* event);                      // 0x00703A60
+void PartyManager_OnUserEvent(SumoUserEvent* event);  // 0x00703A60
 
 PartyManager::MemberData* PartyManager::GetEnabledMemberData(unsigned int pad)
 {
@@ -129,8 +129,7 @@ int PartyManager::GetMasterMember()
 }
 
 // The pads of the members that are signed in online (bit per pad; 0 while inactive), and whether
-// every member is signed in at all (status not 0). Both have the platform's GetInstance inlined.
-
+// every member is signed in at all (status not 0).
 unsigned char PartyManager::GetOnlinePadMask()
 {
 	unsigned char mask = 0;
@@ -255,7 +254,7 @@ bool PartyManager::IsNetworkAvailableForUser(bool platformCheck, SumoUser* user)
 	return user->IsAllowedOnlinePlay() != 0 && (guest || online == 1);
 }
 
-// LoadMemberStrings: the four default player names ("PLAYER_1" .. "PLAYER_4" of the button bar's
+// the four default player names ("PLAYER_1" .. "PLAYER_4" of the button bar's
 // text, 0x20 bytes each).
 void PartyManager::LoadMemberStrings()
 {
@@ -265,15 +264,15 @@ void PartyManager::LoadMemberStrings()
 	{
 		++player;
 		char name[32];
-		sprintf_s(name, 0x20, "PLAYER_%d", player);
+		sprintf_s(name, sizeof(name), "PLAYER_%d", player);
 		const unsigned int text = Hash(name);
 		const unsigned int bar = Hash("BUTTON_BAR");
-		const char* const source = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->GetTextString(bar, text);
+		const char* const source = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(bar, text);
 		if (source != 0)
 		{
-			strcpy_s(target, 0x20, source);
+			strcpy_s(target, sizeof(DEFAULT_NAME[0]), source);
 		}
-		target += 0x20;
+		target += sizeof(DEFAULT_NAME[0]);
 	} while (player < 4);
 }
 
@@ -363,21 +362,21 @@ void PartyManager::UpdateMemberName(unsigned int pad)
 	}
 	unsigned int length = name.m_uLength;
 	const char* const text = length != 0 ? name.m_pData : g_pEmptyString;
-	if (length >= 0x1F)
+	if (length >= 31)
 	{
-		length = 0x1F;
+		length = 31;
 	}
 	char* const out = ms_memberData[pad].m_name;
-	strncpy_s(out, 0x20, text, length);
+	strncpy_s(out, sizeof(ms_memberData[pad].m_name), text, length);
 	char suffix[5] = { 0 };
 	unsigned int suffixLength = 0;
 	if (pad != static_cast<unsigned int>(ms_masterMember))
 	{
-		suffixLength = sprintf_s(suffix, 5, "(%d)", pad + 1);
+		suffixLength = sprintf_s(suffix, sizeof(suffix), "(%d)", pad + 1);
 	}
-	if (0xF - suffixLength < length)
+	if (15 - suffixLength < length)
 	{
-		length = 0x10 - suffixLength;
+		length = 16 - suffixLength;
 	}
 	strncpy_s(out + length, 5, suffix, suffixLength);
 	out[suffixLength + length] = 0;
@@ -489,7 +488,8 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 		{
 			continue;
 		}
-		if (!IsMemberPadPresent(user->m_pImpl->m_pad) && (user->GetStatus() == SumoUser::kStatus_Local || user->GetStatus() == SumoUser::kStatus_SignedIn || user->GetStatus() == SumoUser::kStatus_Online))
+		if (!IsMemberPadPresent(user->m_pImpl->m_pad) && (user->GetStatus() == SumoUser::kStatus_Local ||
+			user->GetStatus() == SumoUser::kStatus_SignedIn || user->GetStatus() == SumoUser::kStatus_Online))
 		{
 			++extra;
 		}

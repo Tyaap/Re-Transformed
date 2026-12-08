@@ -1,41 +1,40 @@
 
 #include "SlParticle/Common/SlParticleSystem.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "SlParticle/Common/SlParticleContainer.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponObject_MachineGun.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuickRand32.h"
+#include "SlMaths/Common/SlQuickRand32.h"
 #include "Libraries/Race/Source/WeaponObject_MachineGunParams.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "GameAudioManager.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/Race/Source/World.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "WeaponLaunchProperties.h"
-
 #include "SeParticle/Common/SeParticleManager.h"
 #include "SeParticle/Common/SeParticleSystem_Attributes.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "RacerCollisionListener.h"
 #include "Libraries/Race/Source/NetCollisionManager.h"
 #include "WeaponObject.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "SeParticle/Common/SeParticleEmitter.h"
 #include "SlParticle/Common/SlParticleStyle.h"
-#include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleSystem.h"
+#include "SeParticle/Common/SeParticleSystem.h"
 #include "SlParticle/Common/SlParticle.h"
-#include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
+#include "eVehicleTypes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 // fire rate, speed, distance, plane angular velocity scale, gun offset (x, y, z), random offset
 WeaponObject_MachineGun::Params g_WeaponObject_MachineGun_params = {
@@ -53,11 +52,11 @@ extern const char* g_WeaponObject_MachineGun_NetNames[47] = {
 	"KWPN_RC_HOMING_MISSILE", "kWPN_TIME", "kWPN_SUPER_GLOVE", "kWPN_PURSUIT",
 	"kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET",
 	"kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE"
-};                     // 0x00B6B658  ("kWPN_ROCKET", ... by type)
-const char* g_WeaponObject_MachineGun_tracerSystem = "MachineGun_muzzle_tracer_PS";   // 0x00B6B714
-const char* g_WeaponObject_MachineGun_flashSystem = "MachineGun_muzzle_flash_PS";   // 0x00B6B7D4
-const char* g_WeaponObject_MachineGun_explosionSystem = "MachineGun_explosion_PS";   // 0x00B6B850
-const char* g_WeaponObject_MachineGun_shrapnelSystem = "MachineGun_shrapnel_PS";   // 0x00B6B854
+};  // 0x00B6B658  ("kWPN_ROCKET", ... by type)
+const char* g_WeaponObject_MachineGun_tracerSystem = "MachineGun_muzzle_tracer_PS";  // 0x00B6B714
+const char* g_WeaponObject_MachineGun_flashSystem = "MachineGun_muzzle_flash_PS";  // 0x00B6B7D4
+const char* g_WeaponObject_MachineGun_explosionSystem = "MachineGun_explosion_PS";  // 0x00B6B850
+const char* g_WeaponObject_MachineGun_shrapnelSystem = "MachineGun_shrapnel_PS";  // 0x00B6B854
 
 void WeaponObject_MachineGun::Params::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -74,8 +73,6 @@ void WeaponObject_MachineGun::Params::Serialise(SlXMLAttribute* parent, unsigned
 
 namespace
 {
-	// kept: a part of OnWorldUpdate (written out; the tracer count is read and stored around the buffer index's
-	// interlocked read in another order)
 	// the particles of a container in the buffer not being written this frame
 	inline int LiveParticles(const SlParticleContainer* container)
 	{
@@ -89,7 +86,8 @@ void WeaponObject_MachineGun::TestCollision(const SlSimdMath::SlVector4& from, c
 	const unsigned int interesting = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pWeapon->m_pOwnerRacer);
 	SlSimdMath::SlVector4 direction;
 	(SlSimdMath::SlVec(to) - SlSimdMath::SlVec(from)).Store(direction);
-	if (ray.RayCast(from, direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Unknown20 | CollisionTypes_Unknown40, static_cast<SlCollisionObject*>(m_pWeapon->m_pOwnerRacer->GetPhysicsBody()), 0, 0.0f, 0xFFFFFFFF) == 0)
+	if (ray.RayCast(from, direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Boat | CollisionTypes_Plane,
+		static_cast<SlCollisionObject*>(m_pWeapon->m_pOwnerRacer->GetPhysicsBody()), 0, 0.0f, 0xFFFFFFFF) == 0)
 	{
 		return;
 	}
@@ -130,12 +128,12 @@ inline MachineGunPSystem::MachineGunPSystem()
 }
 
 // A node goes under a new parent (the given one, when there is one and it is not its parent already).
-void MachineGun_MoveToParent(SePtr<SeGraphNode > node, SeGraphNode* parent)
+void MachineGun_MoveToParent(SePtr<SeGraphNode> node, SeGraphNode* parent)
 {
 	if (node.Get() != 0 && node->GetParent().Get() != parent && parent != 0)
 	{
 		node->RemoveFromGraph(0);
-		parent->AddChildTail(SePtr<SeGraphNode >(node));
+		parent->AddChildTail(SePtr<SeGraphNode>(node));
 	}
 }
 
@@ -221,9 +219,9 @@ void WeaponObject_MachineGun::GetWeaponLauncherPosition(Racer* racer, SlSimdMath
 void WeaponObject_MachineGun::GetWeaponTargetPosition(Racer* racer, SlSimdMath::SlVector4& position, float& distance, float dt,
 	Racer*& target)
 {
-	static float k_MIN_DIST = 10.0f;                                       // 0x00B6B898
-	static float k_MAX_DIST = 500.0f;                                      // 0x00B6B89C
-	static float k_DIST_PER_SEC = 500.0f;                                  // 0x00B6B894
+	static float k_MIN_DIST = 10.0f;  // 0x00B6B898
+	static float k_MAX_DIST = 500.0f;  // 0x00B6B89C
+	static float k_DIST_PER_SEC = 500.0f;  // 0x00B6B894
 	using namespace SlSimdMath;
 	target = 0;
 	SlVector4 mount;
@@ -341,11 +339,11 @@ void WeaponObject_MachineGun::SpawnBullet(float dt)
 }
 
 // A new instance of the definition for each system.
-void MachineGunPSystem::Create(SePtr<SeDefinitionNode > definition)
+void MachineGunPSystem::Create(SePtr<SeDefinitionNode> definition)
 {
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		m_systems[i] = SePtr<SeInstanceParticleSystemNode >(static_cast<SeInstanceParticleSystemNode*>(
+		m_systems[i] = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(
 			definition.Get() != 0 ? definition->Instance(0, 0, 1).Get() : 0));
 		m_racers[i] = 0;
 	}
@@ -411,7 +409,7 @@ void MachineGunPSystem::Update(float)
 			system->SignalDirty();
 			if (SeNodeBase::ms_SystemIsInEditMode != 0)
 			{
-				SlSimdMath::CopyMatrix(m_systems[i].Get()->m_initialMatrix, m_systems[i].Get()->m_local);
+				CopyMatrix(m_systems[i].Get()->m_initialMatrix, m_systems[i].Get()->m_local);
 			}
 		}
 	}
@@ -449,14 +447,14 @@ void WeaponObject_MachineGun::Params::OnChangeParams()
 		return;
 	}
 	const int count = static_cast<int>(ceil(g_WeaponObject_MachineGun_params.m_fFireDistance / g_WeaponObject_MachineGun_params.m_fFireSpeed / g_WeaponObject_MachineGun_params.m_fFireRate)) * 4;
-	SePtr<SeGraphNode > child(system->m_pFirstChild);
+	SePtr<SeGraphNode> child(system->m_pFirstChild);
 	while (child.Get() != 0)
 	{
 		if (child->DerivesFrom(SeDefinitionParticleEmitterNode::m_SE_RTTI) != 0)
 		{
 			SeDefinitionParticleEmitterNode* const node = static_cast<SeDefinitionParticleEmitterNode*>(child.Get());
 			SlDefinitionParticleEmitter* const emitter = node->m_pEmitter;
-			emitter->m_pStyle->m_count = static_cast<unsigned int>(count) - 1 <= 0xFFFFE ? count : 0x100;
+			emitter->m_pStyle->m_count = static_cast<unsigned int>(count) - 1 <= 0xFFFFE ? count : 256;
 			emitter->m_timingParams.m_fSpawnRate = 0.0f;
 			emitter->m_spawnParams.m_velocitySpin.X() = 0.0f;
 			emitter->m_spawnParams.m_velocitySpin.Y() = 0.0f;
@@ -476,18 +474,18 @@ void WeaponObject_MachineGun::Update(float elapsed)
 
 void WeaponObject_MachineGun::OnHitObject(Racer* racer)
 {
-	if ((racer->m_statusController.m_activeStatusMask & 8) == 0)
+	if ((racer->m_statusController.m_activeStatusMask & status_Shield) == 0)
 	{
 		m_impacts.Trigger(racer);
 		const unsigned int sound = SlAudio_Wwise::GetIDFromString("Play_Laser_Impact");
 		RaceHandler::m_pWorld->m_pAudioManager->PlaySoundOnRacer(sound, racer, 0, 1);
-		racer->PostRumbleEvent(::kPlay_Rumble_Level_2, 0);
+		racer->PostRumbleEvent(kPlay_Rumble_Level_2, 0);
 		racer->m_hitByWeapon = 1;
 		racer->m_hitTimer0 = 0.0f;
 		racer->m_hitTimer1 = 0.0f;
 		return;
 	}
-	racer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
+	racer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 }
 
 void WeaponObject_MachineGun::CreateEffects(Racer* racer)
@@ -499,11 +497,11 @@ void WeaponObject_MachineGun::CreateEffects(Racer* racer)
 		SeDefinitionParticleSystemNode* const flash = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_flashSystem).Get());
 		SeDefinitionParticleSystemNode* const spare = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_shrapnelSystem).Get());
 		SeDefinitionParticleSystemNode* const impact = static_cast<SeDefinitionParticleSystemNode*>(SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WeaponObject_MachineGun_explosionSystem).Get());
-		m_pTracer = SePtr<SeInstanceParticleSystemNode >(static_cast<SeInstanceParticleSystemNode*>(
+		m_pTracer = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(
 			tracer != 0 ? tracer->Instance(0, 0, 1).Get() : 0));
-		m_pFlash = SePtr<SeInstanceParticleSystemNode >(static_cast<SeInstanceParticleSystemNode*>(
+		m_pFlash = SePtr<SeInstanceParticleSystemNode>(static_cast<SeInstanceParticleSystemNode*>(
 			flash != 0 ? flash->Instance(0, 0, 1).Get() : 0));
-		m_impacts.Create(SePtr<SeDefinitionNode >(impact));
+		m_impacts.Create(SePtr<SeDefinitionNode>(impact));
 		if (tracer != 0)
 		{
 			tracer->m_flags |= 1;

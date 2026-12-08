@@ -3,10 +3,10 @@
 #include "SlVertexStream_Platform.h"
 #include "SlRenderContext.h"
 #include "SlRenderDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlRender/Common/SlStreamLock.h"
+#include "SlCore/Common/SlDebug.h"
 #include <d3d9.h>
 #include <string.h>
-#include "SlCore/Common/SlDebug.h"
 
 class SlVertexDeclaration;
 

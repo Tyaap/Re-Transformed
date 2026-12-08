@@ -1,19 +1,16 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeAttribute.h"
-
-#include "SePostFx/Common/SeLensFlareNode.h"
+#include "SeLensFlareNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeRender/Common/SeTexture.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeParticle/Common/SeParticleReference.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlLight.h"
+#include "SlRender/Common/SlLight.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlRender/Common/SlPrimitive.h"
@@ -21,60 +18,55 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlSampler.h"
-#include "SlSceneManager/Common/SlSceneCamera.h"
 #include "SlSceneManager/Common/SlSceneLight.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlSceneManager/Common/SlSceneTaskList.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlRender/Common/SlVertexStream.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlLensFlareClasses.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlMaths/Common/SlMatrixStack.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SlRender/Common/SlTempPrimitive.h"
-#include <d3d9.h>
-#include <math.h>
-#include <new>
-#include <string.h>
-#include <windows.h>
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeRender/Common/SeTextureManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SePostFxManager.h"
-
 #include "SlParticle/Common/SlParticleEmitter.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlRender/Common/SlPrimitiveType.h"
+#include <d3d9.h>
+#include <math.h>
+#include <new>
+#include <string.h>
+#include <windows.h>
 
 // A lens flare definition holds the flare's description and its texture; an instance holds one render
 // task per window (m_pFlareData) and a scene entity that places it in the scene (m_sceneTask). The
 // tasks live on the render thread, so everything that touches them is queued.
-//
-// The names are descriptive.
 
 class SeMenu;
 
-int g_SlLensFlareWaitForQuery;                                              // 0x00BC4058 (never set in this build)
-int g_SlLensFlareTaskNumber;                                                // 0x00BC4064
+int g_SlLensFlareWaitForQuery;  // 0x00BC4058 (never set in this build)
+int g_SlLensFlareTaskNumber;  // 0x00BC4064
 
-// ---- The resources every lens flare task shares: a vertex declaration and a material
-
+// The resources every lens flare task shares: a vertex declaration and a material
 namespace
 {
-	SlLensFlareResources* g_pSlLensFlareResources;                        // 0x00BC4054
+	SlLensFlareResources* g_pSlLensFlareResources;  // 0x00BC4054
 
 	// one corner of a flare element in the task's vertex stream
 	struct SlLensFlareVertex
@@ -97,7 +89,7 @@ int SeDefinitionLensFlareNode::OnCreatedObjectFromFile()
 	return 1;
 }
 
-// loaded from a file: shown (node flag 0x100 cleared) and marked dirty
+// loaded from a file: shown (its no-render-callback flag cleared) and marked dirty
 int SeInstanceLensFlareNode::OnCreatedObjectFromFile()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
@@ -121,15 +113,15 @@ void SeDefinitionLensFlareNode::OnRegisterAttributes(SeAttribute* attributes, Se
 	attributes->AddChild("TextureName", SeDataType(0x4000B, 0, 0x7FFFFFFF), &m_textureName, 1, -1, -1, 0);
 	attributes->AddChild("ColourMul", SeDataType(0x110, 0, 0x7FFFFFFF), &m_state.m_colourMul, 1, -1, -1, 0);
 	attributes->AddChild("StrectchAspect", SeDataType(0x305, 0, 0x7FFFFFFF), &m_state.m_stretchAspect, 1, -1, -1, 0);
-	attributes->AddChild("AspectRatio", SeDataType(7, 0, 0x7FFFFFFF), &m_state.m_aspectRatio, 1, -1, -1, 0);
-	SeAttribute* child = attributes->AddChild("MaxLightBrightness", SeDataType(7, 0, 0x7FFFFFFF), &m_state.m_maxLightBrightness, 1, -1, -1, 0);
+	attributes->AddChild("AspectRatio", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_state.m_aspectRatio, 1, -1, -1, 0);
+	SeAttribute* child = attributes->AddChild("MaxLightBrightness", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_state.m_maxLightBrightness, 1, -1, -1, 0);
 	child->m_text = "Max Brightness From Light-Colour";
-	child = attributes->AddChild("BrightnessMul", SeDataType(7, 0, 0x7FFFFFFF), &m_state.m_brightnessMul, 1, -1, -1, 0);
+	child = attributes->AddChild("BrightnessMul", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_state.m_brightnessMul, 1, -1, -1, 0);
 	child->m_text = "Overall Brightness Multiplier";
-	child = attributes->AddChild("ScaleMul", SeDataType(7, 0, 0x7FFFFFFF), &m_state.m_scaleMul, 1, -1, -1, 0);
+	child = attributes->AddChild("ScaleMul", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_state.m_scaleMul, 1, -1, -1, 0);
 	child->m_text = "Overall Scale Multiplier";
-	attributes->AddChild("OccluderMaxPixels", SeDataType(5, 0, 0x7FFFFFFF), &m_occluderMaxPixels, 1, -1, -1, 0);
-	attributes->AddChild("OccluderSize", SeDataType(7, 0, 0x7FFFFFFF), &m_occluderSize, 1, -1, -1, 0);
+	attributes->AddChild("OccluderMaxPixels", SeDataType(kDataType_UInt, 0, 0x7FFFFFFF), &m_occluderMaxPixels, 1, -1, -1, 0);
+	attributes->AddChild("OccluderSize", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_occluderSize, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 16; ++i)
 	{
 		SlLensFlareElement& element = m_state.m_elements[i];
@@ -175,8 +167,7 @@ void SeInstanceLensFlareNode::OnActivateRender()
 
 int SeInstanceLensFlareNode::OnPostLoadResolve()
 {
-	const int result = SeInstanceTransformNode::OnPostLoadResolve();
-	return result;
+	return SeInstanceTransformNode::OnPostLoadResolve();
 }
 
 void SlSceneTask_LensFlare::BeginOcclusionQuery(SlRenderContext& context)
@@ -195,8 +186,7 @@ void SlSceneTask_LensFlare::EndOcclusionQuery(SlRenderContext& context)
 	}
 }
 
-// ---- The render task
-
+// The render task
 unsigned int SlSceneTask_LensFlare::GetOcclusionResult(SlRenderContext& context, int wait)
 {
 	if (m_pQuery == 0)
@@ -227,13 +217,12 @@ unsigned int SlSceneTask_LensFlare::GetOcclusionResult(SlRenderContext& context,
 	return result;
 }
 
-// 0x00530DB0 (vtable slot 43): read back from a file, the flare is rebuilt
+// Read back from a file: the flare is rebuilt.
 void SeInstanceLensFlareNode::OnDeSerialised()
 {
 	MarkDirty();
 }
 
-// 0x0079C370 folded into SeBaseClass::OnSeCallback on PC (vtable slot 2; the class's own override)
 void SeInstanceLensFlareNode::OnRegisterAttributes(SeAttribute*, SeMenu*)
 {
 }
@@ -257,8 +246,7 @@ void SlLensFlareDeviceListener::OnDeviceLost(SlRenderContext&)
 	}
 }
 
-// ---- The description
-
+// The description
 SlLensFlareState::SlLensFlareState()
 {
 	static const __m128 s_white = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -275,7 +263,7 @@ SlLensFlareState::SlLensFlareState()
 	int i = 0;
 	do
 	{
-		for (int j = 0; j < 1; ++j) m_elements[i + j].SetDefaults(wholeTexture);
+		m_elements[i].SetDefaults(wholeTexture);
 		++i;
 	} while (i < 16);
 	m_debugFill528 = 0xBAADF00D;
@@ -287,7 +275,7 @@ void SlLensFlareState::Copy(const SlLensFlareState& other)
 	int i = 0;
 	do
 	{
-		for (int j = 0; j < 1; ++j) m_elements[i + j] = other.m_elements[i + j];
+		m_elements[i] = other.m_elements[i];
 		++i;
 	} while (i < 16);
 	m_colourMul = other.m_colourMul;
@@ -301,14 +289,13 @@ void SlLensFlareState::Copy(const SlLensFlareState& other)
 	m_debugFill52C = other.m_debugFill52C;
 }
 
-// ---- The definition
-
+// The definition
 SeDefinitionLensFlareNode::SeDefinitionLensFlareNode()
 {
 	m_occluderSize = 1.0f;
 	m_textureHash = 0;
 	m_state.m_elements[0].m_scaleMaxX = 0.25f;
-	m_occluderMaxPixels = 0x80;
+	m_occluderMaxPixels = 128;
 	m_state.m_elements[0].m_scaleMaxY = 0.25f;
 	m_lastVisibleSamples = -1;
 }
@@ -351,8 +338,7 @@ int SeDefinitionLensFlareNode::OnScheduledForDeletion()
 	return SeDefinitionTransformNode::OnScheduledForDeletion();
 }
 
-// ---- The instance
-
+// The instance
 SeInstanceLensFlareNode::SeInstanceLensFlareNode()
 {
 	m_flareFlags = 0;
@@ -400,7 +386,7 @@ void SeInstanceLensFlareNode::ReleaseSceneTask(SlRenderContext&, void*)
 	}
 }
 
-// Instance: a new instance named as asked, or after the definition with its uid as the stamp.
+// a new instance named as asked, or after the definition with its uid as the stamp.
 SePtr<SeInstanceNode> SeDefinitionLensFlareNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
 	SePtr<SeInstanceLensFlareNode> instance;
@@ -418,19 +404,18 @@ SePtr<SeInstanceNode> SeDefinitionLensFlareNode::Instance(const char* name, SeIn
 	return SePtr<SeInstanceNode>(node);
 }
 
-// MarkInstancesDirty: every instance of the definition rebuilds its flare (m_flareFlags 0x10000).
+// every instance of the definition rebuilds its flare (m_flareFlags 0x10000).
 // A loaded definition does that at once.
 void SeDefinitionLensFlareNode::MarkInstancesDirty()
 {
 	for (unsigned int i = 0; i < GetInstances()->GetSize(); ++i)
 	{
 		// the instances of a lens flare definition are lens flare instances
-		static_cast<SeInstanceLensFlareNode*>(GetInstance(i).Get())->MarkDirty();   // through the returned temporary (0x00531970)
+		static_cast<SeInstanceLensFlareNode*>(GetInstance(i).Get())->MarkDirty();
 	}
 }
 
-// ---- The window's getters the flare uses
-
+// The window's getters the flare uses
 SlResPtr<SlTexture> SeWindowNode::GetTargetTexture(SlRenderContext&) const
 {
 	const SlResPtr<SlTexture> fallback(g_SlDefaultColourTarget);
@@ -460,7 +445,8 @@ void SlLensFlareResources::SetMissingTexture_Task(SlRenderContext& context, void
 void SlLensFlareResources::SetDefaultTexture_Task(SlRenderContext& context, void*)
 {
 	const SlResPtr<SlSampler> sampler = m_material->GetSampler(context, 0);
-	sampler->SetTexture(context, SlResourceDatabase::FindResourceByHash<SlTexture>(SlStringIdHash<19>::Calc("simpletex.material", kFnvOffsetBasis), SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1));
+	sampler->SetTexture(context, SlResourceDatabase::FindResourceByHash<SlTexture>(SlStringIdHash<19>::Calc("simpletex.material",
+		kFnvOffsetBasis), SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4, 1));
 }
 
 // OnPostLoadResolve: a texture known only by its name hash is looked up after loading; 0 when it is not
@@ -608,7 +594,7 @@ void SlSceneTask_LensFlare::SetTarget(SlRenderContext&, const SlResPtr<SlTexture
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
 }
 
-// Process: the flare's screen position from the first shadow-casting light of the camera's layers (a
+// the flare's screen position from the first shadow-casting light of the camera's layers (a
 // directional one is placed 5000 units against its direction; a fixed position overrides it), one quad
 // per visible element written into the buffer being filled, then that buffer drawn into the task's
 // target. The two buffers alternate, and the visibility is measured again for the next frame.
@@ -655,7 +641,6 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 		const SlVec clip = SlVec(context.m_worldViewProjection.row[3]) + SlVec(context.m_worldViewProjection.row[2]) * z +
 			(SlVec(context.m_worldViewProjection.row[1]) * y + SlVec(context.m_worldViewProjection.row[0]) * x);
 		const SlVec screen = clip / SlSimdMath::SplatW(clip);
-		// The empty function called here is left out; its name is unknown.
 		const SlVec toFlare = SlVec(context.m_worldView.row[3]) + SlVec(context.m_worldView.row[2]) * z +
 			(SlVec(context.m_worldView.row[1]) * y + SlVec(context.m_worldView.row[0]) * x);
 		const float towards = -SlSimdMath::Normalise3(toFlare).Z();
@@ -696,7 +681,7 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 				vertexStream->m_platform.Lock(context, 0, vertexLock.stride << 6, &vertexLock);
 				SlIndexStreamLockResult indexLock;
 				indexLock.indexSize = indexStream->m_indexSize;
-				indexStream->m_platform.Lock(context, 0, 0xC0, &indexLock);
+				indexStream->m_platform.Lock(context, 0, 192, &indexLock);
 				if (vertexLock.data != 0 && indexLock.data != 0)
 				{
 					::SlLensFlareVertex* vertex = static_cast<::SlLensFlareVertex*>(vertexLock.data);
@@ -820,8 +805,7 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 						SlConstantBuffer* buffer = primitive->m_material->m_pConstantBuffers[0];
 						if (buffer != 0)
 						{
-							buffer->m_locked = 1;
-							float* const constants = buffer->m_platform.Lock(context);
+							float* const constants = buffer->Lock(context);
 							if (constants != 0)
 							{
 								SlMatrix4_StoreTransposed(constants, context.m_worldViewProjection);
@@ -830,7 +814,7 @@ void SlSceneTask_LensFlare::Process(SlRenderContext& context, SlSceneManager* ma
 						buffer = primitive->m_material->m_pConstantBuffers[0];
 						if (buffer != 0)
 						{
-							buffer->m_locked = 0;
+							buffer->Unlock();
 						}
 						primitive->Draw(context);
 						SlRenderer::PopViewport(context);
@@ -858,7 +842,7 @@ void SlSceneTask_LensFlare::SetState(SlRenderContext&, const SlLensFlareState& s
 	m_state.Copy(state);
 }
 
-// 0x00533630 (vtable slot 76)
+// 0x00533630
 void SeInstanceLensFlareNode::OnUpdatedWorldMatrix()
 {
 	SlRenderer::AddRenderTask(this, &SeInstanceLensFlareNode::UpdateMatrix_Task, 0, 0);
@@ -896,7 +880,7 @@ void SeInstanceLensFlareNode::RefreshTask_Task(SlRenderContext& context, void* d
 	}
 }
 
-// TestOcclusion: a camera-facing quad of the definition's query size at the flare's position,
+// a camera-facing quad of the definition's query size at the flare's position,
 // inside this window's task's occlusion query; the samples that passed, against those expected,
 // are the task's visibility. Without g_SlLensFlareWaitForQuery the result read is the last frame's.
 void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSimdMath::SlMatrix4& world)
@@ -917,15 +901,13 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 	{
 		return;
 	}
-	SlSceneTask_LensFlare* const task = found->second.Get();
 	unsigned int before = 0xFFFFFFFF;
 	unsigned int after = 0xFFFFFFFF;
 	if (g_SlLensFlareWaitForQuery == 0)
 	{
-		before = task->GetOcclusionResult(context, 0);
-		// The empty function called here is left out; its name is unknown.
+		before = found->second->GetOcclusionResult(context, 0);
 	}
-	task->BeginOcclusionQuery(context);
+	found->second->BeginOcclusionQuery(context);
 	SlSimdMath::SlMatrix4 placed;
 	placed.row[0] = g_SlMatrix4_Identity.row[0];
 	placed.row[1] = g_SlMatrix4_Identity.row[1];
@@ -979,16 +961,16 @@ void SeInstanceLensFlareNode::TestOcclusion(SlRenderContext& context, const SlSi
 		indices[5] = 3;
 		primitive.m_platform.End(context);
 		SlRenderStateManager::PopState(context, 1);
-		task->EndOcclusionQuery(context);
+		found->second->EndOcclusionQuery(context);
 		if (g_SlLensFlareWaitForQuery != 0)
 		{
-			after = task->GetOcclusionResult(context, 1);
+			after = found->second->GetOcclusionResult(context, 1);
 		}
 		const unsigned int samples = g_SlLensFlareWaitForQuery == 0 ? before : after;
 		definition->m_lastVisibleSamples = samples;
 		const unsigned int expected = definition->m_occluderMaxPixels;
 		const unsigned int visible = samples < expected ? samples : expected;
-		task->m_visibility = static_cast<float>(visible) / static_cast<float>(expected);
+		found->second->m_visibility = static_cast<float>(visible) / static_cast<float>(expected);
 		SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
 	}
 }
@@ -1023,7 +1005,7 @@ int SlSceneTask_LensFlare::Is(unsigned int id)
 	{
 		return 1;
 	}
-	return id == static_cast<unsigned int>(SlSceneCamera::ClassId());
+	return id == static_cast<unsigned int>(SlSceneRtti::ClassId());
 }
 
 SlSceneTask_LensFlare::SlSceneTask_LensFlare()
@@ -1041,7 +1023,7 @@ SlSceneTask_LensFlare::~SlSceneTask_LensFlare()
 
 SlSceneRef<SlSceneTask_LensFlare> SlSceneTask_LensFlare::Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTask_LensFlare), 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SlSceneTask_LensFlare), 16);
 	return SlSceneRef<SlSceneTask_LensFlare>(new (memory) SlSceneTask_LensFlare);
 }
 
@@ -1146,13 +1128,13 @@ void SlSceneTask_LensFlare::Init(SlRenderContext& context, const SlResPtr<SlText
 	SlResPtr<SlVertexStream> vertices;
 	SlResPtr<SlIndexStream> indices;
 	SlVertexStreamCreationParams vertexParams;
-	vertexParams.vertexCount = 0x40;
+	vertexParams.vertexCount = 64;
 	vertexParams.stride = declaration->GetStreamStride(0);
 	vertexParams.noOverwrite = 1;
 	vertices = SlVertexStream_Create();
 	vertices->Create(context, &vertexParams);
 	SlIndexStreamCreationParams indexParams;
-	indexParams.indexCount = 0x60;
+	indexParams.indexCount = 96;
 	indexParams.noOverwrite = 1;
 	indices = SlIndexStream_Create();
 	indices->Create(context, &indexParams);
@@ -1183,8 +1165,7 @@ int SeInstanceLensFlareNode::OnCreate()
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoRenderCallback);
 	if (m_pFlareData == 0)
 	{
-		SlLensFlareData* const data = new SlLensFlareData;
-		m_pFlareData = data;
+		m_pFlareData = new SlLensFlareData;
 	}
 	return 1;
 }
@@ -1247,13 +1228,12 @@ void SeInstanceLensFlareNode::CreateTask_Task(SlRenderContext& context, void* da
 	}
 }
 
-// 0x0082AA10 (a jump to SeNodeBase::OnInit, 0x0075B850) on PC (vtable slot 19): the flare does its work
-// when rendered, not on update
+// The flare does its work when rendered, not on update.
 void SeInstanceLensFlareNode::OnUpdate()
 {
 }
 
-// 0x00536010 (vtable slot 18)
+// 0x00536010
 // a window that shows the flare and has no task gets one; a dirty flare refreshes this window's
 void SeInstanceLensFlareNode::OnRender()
 {
@@ -1263,8 +1243,7 @@ void SeInstanceLensFlareNode::OnRender()
 		const SePtr<SeWindowNode> window(active);
 		if (m_pFlareData == 0)
 		{
-			SlLensFlareData* const data = new SlLensFlareData;
-			m_pFlareData = data;
+			m_pFlareData = new SlLensFlareData;
 		}
 		SlLensFlareData* const data = m_pFlareData;
 		SeWindowNode* key = active;

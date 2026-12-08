@@ -1,16 +1,16 @@
 #include "CameraReplaySubject.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "CameraApprovalViewerSubject.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlInput/Common/SlPadChannelState.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/RacingGame/ReplayCamera.h"
+#include "ReplayCamera.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
@@ -23,17 +23,17 @@ CameraReplaySubject::CameraReplaySubject(Racer* racer)
 	m_pRacer = racer;
 }
 
-// the three switches and the eleven tuning values (the same code as the approval viewer's subject)
+// the three switches and the eleven tuning values
 void CameraReplaySubject::SetParameters(bool zoomEnabled, bool roll, bool panButtonEnabled, float deadZone, float minZoom, float maxZoom,
 	float backSpeed, float pitchMin, float pitchMax, float turnSpeed,
 	float offsetMin, float offsetMax, float moveSpeed, float rollSpeed)
 {
 	m_deadZone = deadZone;
-	m_unknown134 = zoomEnabled;
-	m_unknown13C = minZoom;
+	m_zoomEnabled = zoomEnabled;
+	m_minZoom = minZoom;
 	m_roll = roll;
-	m_unknown140 = maxZoom;
-	m_unknown136 = panButtonEnabled;
+	m_maxZoom = maxZoom;
+	m_panButtonEnabled = panButtonEnabled;
 	m_backSpeed = backSpeed;
 	m_pitchMin = pitchMin;
 	m_pitchMax = pitchMax;
@@ -44,9 +44,9 @@ void CameraReplaySubject::SetParameters(bool zoomEnabled, bool roll, bool panBut
 	m_rollSpeed = rollSpeed;
 }
 
-float g_ReplayCamera_Yaw = -0.13f;                                            // 0x00BB421C  (-0.13)
-float g_ReplayCamera_Pitch = 0.28f;                                          // 0x00BB42DC  (0.28)
-float g_ReplayCamera_Across = 1.26f;                                         // 0x00BB4350  (1.26)
+float g_ReplayCamera_Yaw = -0.13f;  // 0x00BB421C  (-0.13)
+float g_ReplayCamera_Pitch = 0.28f;  // 0x00BB42DC  (0.28)
+float g_ReplayCamera_Across = 1.26f;  // 0x00BB4350  (1.26)
 
 void CameraReplaySubject::Update(float dt)
 {

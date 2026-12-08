@@ -1,40 +1,39 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/Frontend/cTimeAttackSelect.h"
-#include "Libraries/Race/Source/LeaderboardFEHelpers.h"
-
+#include "LeaderboardFEHelpers.h"
 #include "NetBoardsUserData.h"
-
 #include "Libraries/Race/Source/Frontend/cScoreBoards.h"
 #include "ScoreBoardInfo.h"
+#include "VehicleAudioTweaks.h"
 #include <new>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace SumoNet { class NetOnlineId; }
 
-ScoreBoards* ScoreBoards::s_pInstance;    // 0x00C4EE18
-ScoreBoards* g_ScoreBoards_Owned;          // 0x00BD0F48  the instance Leaderboards_Init created
-unsigned int g_LeaderboardDifficultyFlags[4] = { 0x30000000u, 0x20000000u, 0x10000000u, 0u };  // 0x00B72C08  0x30000000, 0x20000000, 0x10000000, 0
+ScoreBoards* ScoreBoards::s_pInstance;  // 0x00C4EE18
+ScoreBoards* g_ScoreBoards_Owned;  // 0x00BD0F48  the instance Leaderboards_Init created
+unsigned int g_LeaderboardDifficultyFlags[4] = { 0x30000000u, 0x20000000u, 0x10000000u, 0u };  // 0x00B72C08
 // the board ids of each kind of leaderboard, by board index (kind 0, 2 and the rest)
 namespace
 {
 	const unsigned int kBoards_Kind0[10] = {
-		0x65, 0x66, 0x67, 0x68, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x6E
-	};    // 0x00A2B760
+		101, 102, 103, 104, 105, 106, 107, 108, 109, 110
+	};  // 0x00A2B760
 	// the last 16 (0 to 15) may be a separate table nothing reads; they run up to kind 2's
 	const unsigned int kBoards_Kind1[42] = {
-		0xC9, 0xCA, 0xCB, 0xCC, 0xCD, 0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD7, 0xD8,
-		0xD9, 0xDA, 0xDB, 0xDC, 0xDD, 0xFB, 0xFC, 0xFD, 0xFE, 0xFF, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05,
-		0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F
-	};    // 0x00A2B788
+		201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216,
+		217, 218, 219, 220, 221, 251, 252, 253, 254, 255, 0, 1, 2, 3, 4, 5,
+		6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+	};  // 0x00A2B788
 	const unsigned int kBoards_Kind2[3] = {
-		0x2D, 0x2E, 0x2F
-	};    // 0x00A2B830
+		45, 46, 47
+	};  // 0x00A2B830
 
-	const unsigned int kScoreBoardsSize = 0xB0;
+	const unsigned int kScoreBoardsSize = 176;
 }
+
 extern const unsigned int* const g_ScoreBoards_BoardsByKind[3] = {
 	kBoards_Kind0, kBoards_Kind1, kBoards_Kind2
-};    // 0x00A2B83C
+};  // 0x00A2B83C
 
 ScoreBoards::~ScoreBoards()
 {
@@ -97,6 +96,7 @@ int Leaderboards_UpdateRead(int mode, int board, int filter)
 {
 	return ScoreBoards::s_pInstance->Update(mode, board, filter);
 }
+
 // reads a record's game clip (the ghost)
 int Leaderboards_StartReadAttachment(int filter, int board, int list, SumoNet::NetOnlineId* id)
 {
@@ -188,7 +188,8 @@ unsigned __int64 Leaderboards_GetScoreGrandPrix(int board, int record)
 __int64 Leaderboards_GetScoreMatchmaking(int board, int record)
 {
 	const ScoreBoardInfo copy = *ScoreBoards::s_pInstance->GetInfo(board, record);
-	const __int64 score = static_cast<__int64>(static_cast<unsigned __int64>(static_cast<unsigned int>(copy.m_scoreLow)) | (static_cast<unsigned __int64>(static_cast<unsigned int>(copy.m_scoreHigh)) << 32));
+	const __int64 score = static_cast<__int64>(static_cast<unsigned __int64>(static_cast<unsigned int>(copy.m_scoreLow)) |
+		(static_cast<unsigned __int64>(static_cast<unsigned int>(copy.m_scoreHigh)) << 32));
 	if (score >= 1000000000)
 	{
 		return score / 1000000;
@@ -236,10 +237,10 @@ char* Leaderboards_GetName(int board, int record)
 	{
 		++length;
 	}
-	if (length > 0x10)
+	if (length > 16)
 	{
-		name[0xF] = '.';
-		name[0x10] = 0;
+		name[15] = '.';
+		name[16] = 0;
 	}
 	return name;
 }
@@ -250,7 +251,7 @@ bool Leaderboards_HasAttachment(int board, int record)
 	return copy.m_hasGameClip != 0;
 }
 
-// the game clip just read (ScoreBoardsBase::GetGameClipSize / GetGameClipPtr)
+// the game clip just read
 unsigned int Leaderboards_GetAttachmentSize()
 {
 	return ScoreBoards::s_pInstance->m_clipSize;

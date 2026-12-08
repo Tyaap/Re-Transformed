@@ -1,9 +1,9 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "NetLocals.h"
-#include <string.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include "Libraries/Race/Source/NetUtilAppImpl.h"
-#include "Libraries/SumoNet/SumoNet/SumoNetLocalSlots.h"
+#include "SumoNetLocalSlots.h"
+#include <string.h>
 
 // the party member's name goes in the block the player uses
 bool NetLocalPlayer_SetName(SumoNet::NetLocalPlayer* player, int member)
@@ -12,20 +12,20 @@ bool NetLocalPlayer_SetName(SumoNet::NetLocalPlayer* player, int member)
 	int length = static_cast<int>(strlen(name));
 	if ((player->m_flags & SumoNet::NetLocalPlayer::kFlag_Guest) != 0)
 	{
-		if (length >= 0x1F)
+		if (length >= 31)
 		{
-			length = 0x1F;
+			length = 31;
 		}
-		strncpy_s(&player->m_data.m_guestName[0], 0x20, name, length);
+		strncpy_s(&player->m_data.m_guestName[0], 32, name, length);
 		player->m_data.m_guestName[length] = 0;
 	}
 	else
 	{
-		if (length >= 0x1F)
+		if (length >= 31)
 		{
-			length = 0x1F;
+			length = 31;
 		}
-		strncpy_s(&player->m_data.m_name[0], 0x20, name, length);
+		strncpy_s(&player->m_data.m_name[0], 32, name, length);
 		player->m_data.m_name[length] = 0;
 	}
 	return true;

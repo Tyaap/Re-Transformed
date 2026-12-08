@@ -1,13 +1,12 @@
-#include "SlSceneManager/Common/SlSceneDeferredShadingTask.h"
+#include "SlSceneDeferredShadingTask.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlMaterialBinding.h"
 #include "SlRender/PcDx9/SlMaterialBinding_Platform.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "SlSceneManager/Common/SlSceneManager.h"
+#include "SlSceneManager.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -15,20 +14,18 @@
 #include "SlSamplerState.h"
 #include "SlSceneManager.inl"
 #include "SlRender/Common/SlTexture.inl"
-#include <new>
 #include "SlRender/Common/SlRenderAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlRender/Common/SlStreamLock.h"
 #include "SlRender/Common/SlVertexStream.h"
 #include "SlRender/Common/SlIndexStream.h"
-#include "SlSceneManager/Common/SlSceneLight.h"
+#include "SlSceneLight.h"
 #include "SlSceneCamera.h"
 #include "SlModel/Common/SlCamera.h"
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlLight.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlRender/Common/SlLight.h"
 #include "SlRender/Common/SlRenderState.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlModel/Common/SlModelLibrary.h"
@@ -36,19 +33,20 @@
 #include "SlSceneEntity.h"
 #include "SlSceneSphereTree.h"
 #include "SlRender/Common/SlTempPrimitive.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlRender/Common/SlDisplay.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
 #include "SlSceneTask.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlIndexStream.h"
 #include "SlRender/Common/SlPrimitiveType.h"
+#include "SlSceneManager/PcDx9/SlTextureFormat.h"
+#include <new>
+#include <math.h>
 
-// The deferred lighting task: the target and depth, the viewport over the target, and three
-// light materials made on first use (directional bound to the scene's full screen declaration,
-// point bound to the sphere primitive, spot bound to the cone primitive), each reading the g-buffers; the directional one also the shadow mask (a
-// white 1x1 texture when there is none). The depth the point and spot lights read is the
-// alternative depth when given.
+// The deferred lighting task: the target and depth, the viewport over the target, and three light materials made on
+// first use (directional bound to the scene's full screen declaration, point bound to the sphere primitive, spot
+// bound to the cone primitive), each reading the g-buffers; the directional one also the shadow mask (a white 1x1
+// texture when there is none). The depth the point and spot lights read is the alternative depth when given.
 
 namespace
 {
@@ -75,10 +73,10 @@ namespace
 	};
 }
 
-// a new material binding (from the render allocator) in a reference
+// a new material binding (from the render allocator), handed back counted
 SlResPtr<SlMaterialBinding> SlMaterialBinding_Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(0x28, 0x10);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlMaterialBinding_Platform), 16);
 	SlMaterialBinding* binding = 0;
 	if (memory != 0)
 	{
@@ -94,7 +92,6 @@ SlResPtr<SlMaterialBinding> SlMaterialBinding_Create()
 // then the depth reconstruction terms (far / (far - near), -near * far / (far - near)), the
 // tangents of the camera's half vertical and half stored field of view, the clip-to-texture scale
 // (0.5, -0.5) and the half-texel offsets of the viewport (0.5 / size + 0.5).
-
 void SlSceneDeferredShadingTask::SetLightConstants(SlRenderContext& context, const SlSceneLight* light, const SlSimdMath::SlMatrix4& local,
 	const SlResPtr<SlMaterial2>& material)
 {
@@ -116,8 +113,7 @@ void SlSceneDeferredShadingTask::SetLightConstants(SlRenderContext& context, con
 	}
 	else
 	{
-		buffer->m_locked = 1;
-		data = buffer->m_platform.Lock(context);
+		data = buffer->Lock(context);
 	}
 	const SlMatN worldView = MultiplyN(world, context.m_view);
 	const SlMatN worldViewProjection = MultiplyN(worldView, context.m_projection);
@@ -141,13 +137,10 @@ void SlSceneDeferredShadingTask::SetLightConstants(SlRenderContext& context, con
 	data[37] = -0.5f;
 	data[38] = 0.5f / m_viewport.m_width + 0.5f;
 	data[39] = 0.5f / m_viewport.m_height + 0.5f;
-	if (material.Get()->m_pConstantBuffers[0] != 0)
-	{
-		material.Get()->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	material.Get()->UnlockConstants(0);
 }
 
-// The materials and the two primitives are made on first use.
+// The task is named DeferredShading(Lights).
 SlSceneDeferredShadingTask::SlSceneDeferredShadingTask()
 {
 	SlStringT<char>::IntAssign(m_name, "DeferredShading(Lights)", SlStringT<char>::IntGetLength("DeferredShading(Lights)"));
@@ -398,12 +391,11 @@ void SlSceneDeferredShadingTask::ReleaseRenderTargetsForResize()
 	m_renderTarget.m_depth = SlResPtr<SlTexture>();
 }
 
-// RenderDirectionalLights: the identity world matrix; the ambient as the sum of the scene's
-// ambient lights in the camera's gather mask; the directional lights (shadow casters first) as
-// model library lights; the directional material's constants (the view projection and view
-// transposed, the depth scale/offset and the half field of view tangents); then the full screen
-// quad (its corners moved half a texel) drawn with the pass for the light count (at most 8),
-// only where the stencil is not 1.
+// the identity world matrix; the ambient as the sum of the scene's ambient lights in the camera's gather mask; the
+// directional lights (shadow casters first) as model library lights; the directional material's constants (the view
+// projection and view transposed, the depth scale/offset and the half field of view tangents); then the full screen
+// quad (its corners moved half a texel) drawn with the pass for the light count (at most 8), only where the stencil
+// is not 1.
 void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& context, SlSceneManager* scene)
 {
 	using namespace SlSimdMath;
@@ -459,8 +451,7 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 	}
 	else
 	{
-		buffer->m_locked = 1;
-		data = buffer->m_platform.Lock(context);
+		data = buffer->Lock(context);
 	}
 	const SlMatrix4& viewProjection = context.m_worldViewProjection;
 	const SlMatrix4& view = context.m_worldView;
@@ -480,10 +471,7 @@ void SlSceneDeferredShadingTask::RenderDirectionalLights(SlRenderContext& contex
 	data[33] = depthOffset;
 	data[34] = tanHalfFovY;
 	data[35] = tanHalfFov;
-	if (m_directional.Get()->m_pConstantBuffers[0] != 0)
-	{
-		m_directional.Get()->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	m_directional.Get()->UnlockConstants(0);
 	if (lightsUsed > 8)
 	{
 		lightsUsed = 8;
@@ -551,7 +539,7 @@ void SlSceneDeferredShadingTask::RenderLights(SlRenderContext& context, SlSceneM
 	m_pSceneManager = scene;
 	if (scene->SetCullMatrix(&context.m_vpFrustum) != 0)
 	{
-		scene->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, static_cast<SlSceneSphereTreeCallback*>(this));
+		scene->m_pSphereTreeFactory->FrustumTest(context, context.m_vpFrustum, this);
 	}
 	scene->GatherRenderables(context, m_sceneCamera.Get()->m_gatherMask, m_modelMask, m_gatherFlags, 0);
 	SlSceneSortList* const list = scene->m_pSortList;
@@ -732,7 +720,7 @@ void SlSceneDeferredShadingTask::CreateCone(SlRenderContext& context, const SlRe
 	m_cone->Create(context, &params);
 }
 
-// Process: the target (cleared), the viewport and render state over it; the directional pass then
+// the target (cleared), the viewport and render state over it; the directional pass then
 // the point and spot lights. The directional material's texture 3 is fetched and dropped after.
 void SlSceneDeferredShadingTask::Process(SlRenderContext& context, SlSceneManager* scene)
 {
@@ -781,11 +769,11 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 	TexturePtr mask = lightMask;
 	if (mask.Get() == 0)
 	{
-		// a white 1x1 texture (format 2)
+		// a white 1x1 texture (L8)
 		SlTextureCreationParams params;
 		params.m_width = 1;
 		params.m_height = 1;
-		params.m_format = 2;
+		params.m_format = SlTextureFormat_L8;
 		mask = SlTexture_Create();
 		mask->Create(context, params);
 		SlTextureLock lock;
@@ -809,9 +797,9 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 		made.Get()->SetTexture(context, 2, &gbuffer1);
 		made.Get()->SetTexture(context, 3, &mask);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		made.Get()->SetSamplerState(context, 0, sampler);
 		made.Get()->SetSamplerState(context, 1, sampler);
 		made.Get()->SetSamplerState(context, 2, sampler);
@@ -838,16 +826,17 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 		made.Get()->SetTexture(context, 1, &gbuffer1);
 		made.Get()->SetTexture(context, 2, depthAlternative.Get() != 0 ? &depthAlternative : &depth);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		made.Get()->SetSamplerState(context, 0, sampler);
 		made.Get()->SetSamplerState(context, 1, sampler);
 		made.Get()->SetSamplerState(context, 2, sampler);
 		m_point = made;
 	}
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<27>::Calc("deferredspotlight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<27>::Calc("deferredspotlight.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		const BindingPtr binding = SlMaterialBinding_Create();
@@ -860,9 +849,9 @@ void SlSceneDeferredShadingTask::Init(SlRenderContext& context, SlSceneManager* 
 		made.Get()->SetTexture(context, 1, &gbuffer1);
 		made.Get()->SetTexture(context, 2, depthAlternative.Get() != 0 ? &depthAlternative : &depth);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		made.Get()->SetSamplerState(context, 0, sampler);
 		made.Get()->SetSamplerState(context, 1, sampler);
 		made.Get()->SetSamplerState(context, 2, sampler);
@@ -886,17 +875,16 @@ void SlSceneDeferredShadingTask::SetTargets(SlRenderContext& context, SlSceneMan
 	m_viewport.m_scissorY = 0;
 	m_viewport.m_scissorWidth = static_cast<unsigned short>(width);
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
-	MaterialPtr& directional = m_directional;
-	if (directional.Get() == 0)
+	if (m_directional.Get() == 0)
 	{
 		TexturePtr mask = lightMask;
 		if (mask.Get() == 0)
 		{
-			// a white 1x1 texture (format 2)
+			// a white 1x1 texture (L8)
 			SlTextureCreationParams params;
 			params.m_width = 1;
 			params.m_height = 1;
-			params.m_format = 2;
+			params.m_format = SlTextureFormat_L8;
 			mask = SlTexture_Create();
 			mask->Create(context, params);
 			SlTextureLock lock;
@@ -919,25 +907,24 @@ void SlSceneDeferredShadingTask::SetTargets(SlRenderContext& context, SlSceneMan
 		made.Get()->SetTexture(context, 2, &gbuffer1);
 		made.Get()->SetTexture(context, 3, &mask);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		made.Get()->SetSamplerState(context, 0, sampler);
 		made.Get()->SetSamplerState(context, 1, sampler);
 		made.Get()->SetSamplerState(context, 2, sampler);
 		made.Get()->SetSamplerState(context, 3, sampler);
-		directional = made;
+		m_directional = made;
 	}
-	directional.Get()->SetTexture(context, 0, &shadowMask);
-	directional.Get()->SetTexture(context, 1, &gbuffer0);
-	directional.Get()->SetTexture(context, 2, &gbuffer1);
+	m_directional.Get()->SetTexture(context, 0, &shadowMask);
+	m_directional.Get()->SetTexture(context, 1, &gbuffer0);
+	m_directional.Get()->SetTexture(context, 2, &gbuffer1);
 	if (lightMask.Get() != 0)
 	{
-		directional.Get()->SetTexture(context, 3, &lightMask);
+		m_directional.Get()->SetTexture(context, 3, &lightMask);
 	}
 	const TexturePtr& lightDepth = depthAlternative.Get() != 0 ? depthAlternative : depth;
-	MaterialPtr& point = m_point;
-	if (point.Get() == 0)
+	if (m_point.Get() == 0)
 	{
 		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<28>::Calc("deferredpointlight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
@@ -952,18 +939,18 @@ void SlSceneDeferredShadingTask::SetTargets(SlRenderContext& context, SlSceneMan
 		made.Get()->SetTexture(context, 1, &gbuffer1);
 		made.Get()->SetTexture(context, 2, &lightDepth);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		made.Get()->SetSamplerState(context, 0, sampler);
 		made.Get()->SetSamplerState(context, 1, sampler);
 		made.Get()->SetSamplerState(context, 2, sampler);
-		point = made;
+		m_point = made;
 	}
-	MaterialPtr& spot = m_spot;
-	if (spot.Get() == 0)
+	if (m_spot.Get() == 0)
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<27>::Calc("deferredspotlight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<27>::Calc("deferredspotlight.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		const BindingPtr binding = SlMaterialBinding_Create();
@@ -976,18 +963,18 @@ void SlSceneDeferredShadingTask::SetTargets(SlRenderContext& context, SlSceneMan
 		made.Get()->SetTexture(context, 1, &gbuffer1);
 		made.Get()->SetTexture(context, 2, &lightDepth);
 		SlSamplerState sampler;
-		sampler.SetMinFilter(1);
-		sampler.SetMagFilter(1);
-		sampler.SetMipFilter(1);
+		sampler.SetMinFilter(SlTextureFilter_Point);
+		sampler.SetMagFilter(SlTextureFilter_Point);
+		sampler.SetMipFilter(SlTextureFilter_Point);
 		made.Get()->SetSamplerState(context, 0, sampler);
 		made.Get()->SetSamplerState(context, 1, sampler);
 		made.Get()->SetSamplerState(context, 2, sampler);
-		spot = made;
+		m_spot = made;
 	}
-	point.Get()->SetTexture(context, 0, &gbuffer0);
-	point.Get()->SetTexture(context, 1, &gbuffer1);
-	point.Get()->SetTexture(context, 2, &lightDepth);
-	spot.Get()->SetTexture(context, 0, &gbuffer0);
-	spot.Get()->SetTexture(context, 1, &gbuffer1);
-	spot.Get()->SetTexture(context, 2, &lightDepth);
+	m_point.Get()->SetTexture(context, 0, &gbuffer0);
+	m_point.Get()->SetTexture(context, 1, &gbuffer1);
+	m_point.Get()->SetTexture(context, 2, &lightDepth);
+	m_spot.Get()->SetTexture(context, 0, &gbuffer0);
+	m_spot.Get()->SetTexture(context, 1, &gbuffer1);
+	m_spot.Get()->SetTexture(context, 2, &lightDepth);
 }

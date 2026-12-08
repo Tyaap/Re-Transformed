@@ -1,11 +1,6 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists.
-//
-// The ADX decoder (0x104 bytes): the heap, the input ended (+0x8), the status (+0xC: 1 waiting
-// for the header, 2 decoding, 3 ended), the input joint (+0x10), the output joints (+0x14, one
-// per channel), the ADX header (+0x18 .. +0x8B: +0x1D the channels, +0x20 the rate, +0x24 the
-// samples, +0x2C the cutoff, +0x2E / +0x3E the delay values), the decoder core (+0x8C), float
-// output (+0xF8), a sample's size (+0xFC), the samples decoded (+0x100).
+// The ADX decoder (0x104 bytes): the heap, the input ended, the status (1 waiting for the header, 2 decoding, 3 ended),
+// the input joint, the output joints (one per channel), the ADX header, the decoder core, float output, a
+// sample's size, the samples decoded.
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriAdxDec/CriAdx.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriUsf/CriUsfHeader.h"
@@ -13,7 +8,7 @@
 
 extern "C"
 {
-	const char* g_criAdec_VersionString;                            // 0x00CDC9FC
+	const char* g_criAdec_VersionString;  // 0x00CDC9FC
 
 	void criadec_execute_prep(CriAdec* adec);
 	void criadec_execute_exec(CriAdec* adec);
@@ -49,8 +44,7 @@ extern "C"
 		adec->m_input = sj;
 	}
 
-	// an output joint (one per channel; 2.68 cri_adec order, the callgraph match criSj_CreateNamedRingBuffer was
-	// wrong)
+	// an output joint (one per channel)
 	void criAdec_SetOutputSj(CriAdec* adec, int channel, CriSjObject* sj)
 	{
 		adec->m_outputs[channel] = sj;
@@ -79,7 +73,6 @@ extern "C"
 	{
 		CriSjObject* const sj = adec->m_input;
 		CriAdxDecCore* const core = &adec->m_core;
-		CriSjObject* const input = sj;
 		CriSjChunk chunk;
 		criSj_GetChunk(sj, 1, -1, &chunk);
 		if (chunk.m_size != 0)
@@ -103,7 +96,7 @@ extern "C"
 			{
 				criAdxDecCore_SetDlyVal(core, i, info->m_delayFirst[i], info->m_delaySecond[i]);
 			}
-			criSj_PutChunk(input, 0, &chunk);
+			criSj_PutChunk(sj, 0, &chunk);
 			adec->m_samplesDecoded = 0;
 			adec->m_status = 2;
 		}

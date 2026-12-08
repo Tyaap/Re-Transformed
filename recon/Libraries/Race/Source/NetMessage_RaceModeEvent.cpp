@@ -3,16 +3,16 @@
 #include "NetMessage_RaceModeEvent0.h"
 #include "NetMessage_RaceModeEvent1.h"
 #include "NetMessage_RaceModeEvent2.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
 #include "RacerCompressedPosition.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 // The race mode event messages: a racer id (0..10), an event (one of eleven bit flags 1<<n,
 // sent as the index n in 0..11) and up to two integer parameters (0..255; the first is 0..-1
@@ -21,10 +21,7 @@
 // base class gets its type byte as an unsigned char.
 // The capture-the-chao messages. Kind 0 (a chao was dropped): the drop point (three floats,
 // sent as a compressed racer position), the drop speed (at most 2, eight bits over 0..2)
-// and the racer (ten bits). Kind 1 (transferred): the two racers (ten bits
-// each; Read stores the second converted to a float, Write sends it converted back, while
-// SetChaoTransferred and the getter move the raw word).
-// The deleting destructor is defined here: it puts back the base vtable and frees through the allocator.
+// and the racer (ten bits). Kind 1 (transferred): the two racers, as integers.
 
 namespace
 {
@@ -68,27 +65,27 @@ int NetMessage_RaceModeEvent0::ConvertEventToIndex(int event)
 {
 	switch (event)
 	{
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		return 0;
-	case ::eRaceModeEvent_Mode1:
+	case eRaceModeEvent_Mode1:
 		return 1;
-	case ::eRaceModeEvent_Mode2:
+	case eRaceModeEvent_Mode2:
 		return 2;
-	case ::eRaceModeEvent_Mode3:
+	case eRaceModeEvent_Mode3:
 		return 3;
-	case ::eRaceModeEvent_Mode4:
+	case eRaceModeEvent_Mode4:
 		return 4;
-	case ::eRaceModeEvent_Mode5:
+	case eRaceModeEvent_Mode5:
 		return 5;
-	case ::eRaceModeEvent_Mode6:
+	case eRaceModeEvent_Mode6:
 		return 6;
-	case ::eRaceModeEvent_Mode7:
+	case eRaceModeEvent_Mode7:
 		return 7;
-	case ::eRaceModeEvent_Eliminated:
+	case eRaceModeEvent_Eliminated:
 		return 8;
-	case ::eRaceModeEvent_GhostTouch:
+	case eRaceModeEvent_GhostTouch:
 		return 9;
-	case ::eRaceModeEvent_Finish:
+	case eRaceModeEvent_Finish:
 		return 10;
 	default:
 		break;
@@ -101,27 +98,27 @@ int NetMessage_RaceModeEvent0::ConvertIndexToEvent(unsigned int index)
 	switch (index)
 	{
 	case 0:
-		return ::eRaceModeEvent_GameWon;
+		return eRaceModeEvent_GameWon;
 	case 1:
-		return ::eRaceModeEvent_Mode1;
+		return eRaceModeEvent_Mode1;
 	case 2:
-		return ::eRaceModeEvent_Mode2;
+		return eRaceModeEvent_Mode2;
 	case 3:
-		return ::eRaceModeEvent_Mode3;
+		return eRaceModeEvent_Mode3;
 	case 4:
-		return ::eRaceModeEvent_Mode4;
+		return eRaceModeEvent_Mode4;
 	case 5:
-		return ::eRaceModeEvent_Mode5;
+		return eRaceModeEvent_Mode5;
 	case 6:
-		return ::eRaceModeEvent_Mode6;
+		return eRaceModeEvent_Mode6;
 	case 7:
-		return ::eRaceModeEvent_Mode7;
+		return eRaceModeEvent_Mode7;
 	case 8:
-		return ::eRaceModeEvent_Eliminated;
+		return eRaceModeEvent_Eliminated;
 	case 9:
-		return ::eRaceModeEvent_GhostTouch;
+		return eRaceModeEvent_GhostTouch;
 	case 10:
-		return ::eRaceModeEvent_Finish;
+		return eRaceModeEvent_Finish;
 	default:
 		return 0;
 	}
@@ -139,7 +136,7 @@ void NetMessage_RaceModeEvent1::Write(SumoNet::NetOutPacket& packet) const
 {
 	packet.Write(m_racer, kRacerMin, RaceHandler::kMaxRacers);
 	packet.Write(NetMessage_RaceModeEvent0::ConvertEventToIndex(m_event), kEventIndexMin, kEventIndexMax);
-	if (m_event != ::eRaceModeEvent_Finish)
+	if (m_event != eRaceModeEvent_Finish)
 	{
 		packet.Write(m_parameter, kParameterMin, kParameterMax);
 		return;
@@ -151,7 +148,7 @@ void NetMessage_RaceModeEvent1::Read(SumoNet::NetInPacket& packet)
 {
 	m_racer = packet.Read(kRacerMin, RaceHandler::kMaxRacers);
 	m_event = NetMessage_RaceModeEvent0::ConvertIndexToEvent(packet.Read(kEventIndexMin, kEventIndexMax));
-	if (m_event != ::eRaceModeEvent_Finish)
+	if (m_event != eRaceModeEvent_Finish)
 	{
 		m_parameter = packet.Read(kParameterMin, kParameterMax);
 		return;

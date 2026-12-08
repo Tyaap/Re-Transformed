@@ -3,40 +3,30 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Track.h"
 #include "Libraries/Race/Source/GameEventTypeHashes.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "GameStringHashes.h"
-#include <string.h>
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "Libraries/Race/Source/GameInfo.h"
 #include "cFrontEndManager.h"
-
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "RaceHandler.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "Libraries/Navigation/Game/Source/NavStart.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include <new>
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
-
 #include "SeSceneGraph/Common/SeScene.h"
-#include <stdlib.h>
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
-
-#include <math.h>
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SlRender/Common/SlConstantBuffer.h"
@@ -45,45 +35,47 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/EntityVisibilityManager.h"
 #include "SeCore/Common/SeApp.h"
-#include <malloc.h>
 #include "TrackCameraRail.h"
 #include "SlSceneManager/Common/SlSceneModel.h"
 #include "SlModel/Common/SlModel.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlMaterialMemberRef.h"
+#include "SlRender/Common/SlMaterialMemberRef.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeManagerBaseTypes.h"
+#include "SeCore/Common/SeManagerBaseTypes.h"
 #include "SePostFx/Common/SeLensFlareNode.h"
 #include "SePostFx/Common/SePostFxManager.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeGraphNodeVisit.h"
+#include "SeCore/Common/SeTArray.h"
+#include "SeSceneGraph/Common/SeGraphNodeVisit.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeSceneGraph/Common/SeFolder.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeRender/Common/SeEntity.h"
-#include <stdio.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "Libraries/Race/Source/TrackManager.h"
 #include "Libraries/Race/Source/TrackRenderNode.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include <float.h>
+#include "NavTrackMarker.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <string.h>
+#include <new>
+#include <stdlib.h>
+#include <math.h>
+#include <malloc.h>
+#include <stdio.h>
+#include <float.h>
 
 class SlFileHandle;
 
-// The track's start configurations are looked up by GetVehicleStartPos (two keys, then two more that may also match; 0 when nothing
-// does). A configuration holds the number of checkpoints, the number of grid positions, the track distance of the start line and
-// the start line location. The start line distance is looked up with the keys repeated (a, b, a, b + 1) and falls back to the
-// default configuration (all keys 0). The track's light sets are reset and animated through it. A rolling start is start position
-// type 1.
-// The configuration is read raw; the field names are descriptive.
+// The track's start configurations are looked up by GetVehicleStartPos (two keys, then two more that may also match; 0
+// when nothing does). A configuration holds the number of checkpoints, the number of grid positions, the track distance
+// of the start line and the start line location. The start line distance is looked up with the keys repeated (a, b, a,
+// b + 1) and falls back to the default configuration (all keys 0). The track's light sets are reset and animated
+// through it. A rolling start is start position type 1.
 
 namespace
 {
@@ -98,28 +90,7 @@ namespace
 	const unsigned int kNumStartLineTypes = 4;
 	const unsigned int kNumGridPositions = 10;
 	const float kScenicCameraValue = 60.0f;
-}
 
-float g_Track_RacerPositionW = 80.0f;                                 // 0x00B7A5A4
-unsigned char g_Track_RacerPositionsEnabled = 1;                      // 0x00B7A5A8
-
-// one racer position in the material's constant buffer (at the byte offset the shader gave)
-struct TrackRacerPositionConstant
-{
-	float m_xyzw[4];
-};
-
-// The constructor: everything cleared (the extents centre at the origin, w 1), and in the tutorial
-// the first entity of the editor managers (area, entity, track editor) tagged "Track" (else "Arena")
-// becomes the node with a render instance under it. Then a render instance root
-// with a transform node under it, the starter locators, the PVS (from the creation data),
-// the start/finish gate, the start lines and ten grid positions, the camera rails, the track's
-// light sets (the one global set), the portals, the intro and grid camera groups (60), the small
-// object, no material and no racer position constants, the material set up on the render
-// thread, the network extents and the entity visibility tags (all modes, air, land, water).
-
-namespace
-{
 	// qsort's float order: lower first, equal ones 0, anything else 1
 	int CompareFloats(const void* a, const void* b)
 	{
@@ -131,7 +102,28 @@ namespace
 		}
 		return x == y ? 0 : 1;
 	}
+
+	// qsort's float order for the rails: lower first, higher 1, anything else 0
+	int CompareRailDistances(const void* a, const void* b)
+	{
+		const float x = *static_cast<const float*>(a);
+		const float y = *static_cast<const float*>(b);
+		if (x < y)
+		{
+			return -1;
+		}
+		return y < x;
+	}
 }
+
+float g_Track_RacerPositionW = 80.0f;  // 0x00B7A5A4
+unsigned char g_Track_RacerPositionsEnabled = 1;  // 0x00B7A5A8
+
+// one racer position in the material's constant buffer (at the byte offset the shader gave)
+struct TrackRacerPositionConstant
+{
+	float m_xyzw[4];
+};
 
 TrackPortal::TrackPortal()
 	: m_startDistance(0.0f)
@@ -142,8 +134,7 @@ TrackPortal::TrackPortal()
 {
 }
 
-// A start line's record (VehicleStartInfo, 0x270 bytes): its racing line tracker is kept (the array's element destructor
-// destroys only that). The class is 16-aligned (declalign row), so new[] keeps the count in a 0x10-byte cookie.
+// A start line's record (VehicleStartInfo, 0x270 bytes).
 VehicleStartInfo::VehicleStartInfo()
 {
 }
@@ -256,26 +247,26 @@ int Track::GetVehicleTypeForStartPos(int position)
 		}
 		if (strstr(tag, "Boat") != 0)
 		{
-			type = 2;
+			type = eVehicleType_Boat;
 		}
 		else if (strstr(tag, "Plane") != 0)
 		{
-			type = 1;
+			type = eVehicleType_Plane;
 		}
 	}
 	if (RaceHandler::m_pCurrentGame->m_mode == HASH_RingRace)
 	{
-		type = 1;
+		type = eVehicleType_Plane;
 	}
 	else if (type == 0)
 	{
 		if (_stricmp(g_GameConfig.m_pTrack->m_pStartVehicle, "Boat") == 0)
 		{
-			type = 2;
+			type = eVehicleType_Boat;
 		}
 		if (_stricmp(g_GameConfig.m_pTrack->m_pStartVehicle, "Plane") == 0)
 		{
-			type = 1;
+			type = eVehicleType_Plane;
 		}
 	}
 	const int event = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_event;
@@ -284,15 +275,15 @@ int Track::GetVehicleTypeForStartPos(int position)
 		const char* const vehicle = GameDatabase::m_pWTEventsInfo[event].m_startVehicle;
 		if (_stricmp(vehicle, "Car") == 0)
 		{
-			type = 0;
+			type = eVehicleType_Car;
 		}
 		if (_stricmp(vehicle, "Boat") == 0)
 		{
-			type = 2;
+			type = eVehicleType_Boat;
 		}
 		if (_stricmp(vehicle, "Plane") == 0)
 		{
-			type = 1;
+			type = eVehicleType_Plane;
 		}
 		return type;
 	}
@@ -303,28 +294,13 @@ int Track::GetVehicleTypeForStartPos(int position)
 	int timeAttack = 0;
 	if (_stricmp(g_GameConfig.m_pTrack->m_pTimeAttackStartVehicle, "Boat") == 0)
 	{
-		timeAttack = 2;
+		timeAttack = eVehicleType_Boat;
 	}
 	if (_stricmp(g_GameConfig.m_pTrack->m_pTimeAttackStartVehicle, "Plane") == 0)
 	{
-		timeAttack = 1;
+		timeAttack = eVehicleType_Plane;
 	}
 	return timeAttack;
-}
-
-namespace
-{
-	// qsort's float order for the rails: lower first, higher 1, anything else 0
-	int CompareRailDistances(const void* a, const void* b)
-	{
-		const float x = *static_cast<const float*>(a);
-		const float y = *static_cast<const float*>(b);
-		if (x < y)
-		{
-			return -1;
-		}
-		return y < x;
-	}
 }
 
 void Track::InitCameraRails()
@@ -387,7 +363,6 @@ void Track::InitCameraRails()
 // Portals and checkpoints. A portal (0x14 bytes each, counted) spans two track distances and shows its node to a player (bit
 // `player` of that field) only between them. A start configuration lists its checkpoints' track distances (counted) unless it
 // has none.
-
 void Track::UpdateTrackPortals(unsigned int renderMask, float distance, int player)
 {
 	if (renderMask == 0)
@@ -448,7 +423,7 @@ void Track::AddVehicleStartLine(unsigned int type, Siff::NavData::NavTrackMarker
 	start->m_numCheckpoints = 4;
 	const Siff::NavData::Navigation* const nav = navigation;
 	start->m_noCheckpoints = nav->FindTrackMarker(Siff::NavData::NavTrackMarker::eType_NoCheckpoints) != 0;
-	qsort(distances, 4, 4, CompareFloats);
+	qsort(distances, 4, sizeof(float), CompareFloats);
 	unsigned int first = 0;
 	while (first < 4 && marker->m_distance != distances[first])
 	{
@@ -509,22 +484,22 @@ void Track::InitStartLines(unsigned int)
 		return;
 	}
 	const unsigned int count = navigation->CountTrackMarkersOfType(Siff::NavData::NavTrackMarker::eType_Start);
-	m_pStarts = new (0x10) VehicleStartInfo[count];
+	m_pStarts = new (16) VehicleStartInfo[count];
 	for (Siff::NavData::NavTrackMarker* marker = navigation->FindTrackMarker(Siff::NavData::NavTrackMarker::eType_Start); marker != 0;
 		marker = navigation->FindNextTrackMarker(marker, 0))
 	{
 		Siff::NavData::NavTrackMarker* const trackMarker = marker;
 		if ((marker->m_flags & 0x10) != 0)
 		{
-			AddVehicleStartLine(0, trackMarker);
+			AddVehicleStartLine(eVehicleType_Car, trackMarker);
 		}
 		if ((marker->m_flags & 0x8) != 0)
 		{
-			AddVehicleStartLine(1, trackMarker);
+			AddVehicleStartLine(eVehicleType_Plane, trackMarker);
 		}
 		if ((marker->m_flags & 0x20) != 0)
 		{
-			AddVehicleStartLine(2, trackMarker);
+			AddVehicleStartLine(eVehicleType_Boat, trackMarker);
 		}
 	}
 }
@@ -538,33 +513,30 @@ void Track::InitStartFinish()
 		physics->m_world.Add(static_cast<SlCollisionObjectBase*>(&ray));
 		using namespace SlSimdMath;
 		SeInstanceTransformNode** const locators = m_startLocators.m_ppItems;
-		SlVector4& position = m_gatePosition;
-		position = locators[0]->m_world.row[3];
+		m_gatePosition = locators[0]->m_world.row[3];
 		m_gateFacing = locators[0]->m_world.row[2];
 		const SlVector4 side = locators[0]->m_world.row[0];
 		SlVector4 reach = SlVec::Splat(100.0f) * SlVec(side);
-		SlVector4& first = m_gateFirst;
-		if (ray.RayCast(position, reach, 0xFFFFFFFF, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
+		if (ray.RayCast(m_gatePosition, reach, 0xFFFFFFFF, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
 		{
-			first = ray.m_pResults->m_point;
-			(SlVec(first) + SlVec(side)).Store(first);
+			m_gateFirst = ray.m_pResults->m_point;
+			(SlVec(m_gateFirst) + SlVec(side)).Store(m_gateFirst);
 		}
 		else
 		{
-			(SlVec::Splat(10.0f) * SlVec(side)).Store(first);
-			(SlVec(first) + position).Store(first);
+			(SlVec::Splat(10.0f) * SlVec(side)).Store(m_gateFirst);
+			(SlVec(m_gateFirst) + m_gatePosition).Store(m_gateFirst);
 		}
-		reach = SlVec(reach) * SlVec(_mm_setr_ps(-1.0f, -1.0f, -1.0f, -1.0f));
-		SlVector4& second = m_gateSecond;
-		if (ray.RayCast(position, reach, 0xFFFFFFFF, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
+		reach = SlVec(reach) * SlVec(-1.0f, -1.0f, -1.0f, -1.0f);
+		if (ray.RayCast(m_gatePosition, reach, 0xFFFFFFFF, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
 		{
-			second = ray.m_pResults->m_point;
-			(SlVec(second) + SlVec(side)).Store(second);
+			m_gateSecond = ray.m_pResults->m_point;
+			(SlVec(m_gateSecond) + SlVec(side)).Store(m_gateSecond);
 		}
 		else
 		{
-			(SlVec::Splat(-10.0f) * SlVec(side)).Store(second);
-			(SlVec(position) + second).Store(second);
+			(SlVec::Splat(-10.0f) * SlVec(side)).Store(m_gateSecond);
+			(SlVec(m_gatePosition) + m_gateSecond).Store(m_gateSecond);
 		}
 		m_hasStartFinish = 1;
 		physics->m_world.Remove(static_cast<SlCollisionObjectBase*>(&ray));
@@ -578,7 +550,6 @@ void Track::InitStartFinish()
 // A grid slot's world matrix: dropped onto the ground (a ray from 5 units above, 10 units down,
 // taking the hit's position and normal), then built from the forward and up axes and
 // orthonormalised (the SIMD normalisations of SlVector4.h).
-
 SlSimdMath::SlMatrix4 Track::GenerateGridWorldMatrix(SlSimdMath::SlVector4& position, SlSimdMath::SlVector4& up, SlSimdMath::SlVector4& forward)
 {
 	using namespace SlSimdMath;
@@ -612,11 +583,10 @@ SlSimdMath::SlMatrix4 Track::GenerateGridWorldMatrix(SlSimdMath::SlVector4& posi
 	return matrix;
 }
 
-// A grid slot: the start configuration's slot matrices (0x40 bytes each, counted). Without a configuration for the keys any
-// configuration of the vehicle type with the slot will do (the last one found; false when none). For a rolling start the slot moves
-// back down its racing line (the configuration tracker's line) by 10 m plus 22.35 m per racer in the game, keeping its lateral
-// offset, and the racer's tracker is placed there.
-
+// A grid slot: the start configuration's slot matrices (0x40 bytes each, counted). Without a configuration for the
+// keys any configuration of the vehicle type with the slot will do (the last one found; false when none). For a
+// rolling start the slot moves back down its racing line (the configuration tracker's line) by 10 m plus 22.35 m per
+// racer in the game, keeping its lateral offset, and the racer's tracker is placed there.
 bool Track::GenerateGridPosition(int slot, SlSimdMath::SlMatrix4& matrix, unsigned int mode, unsigned int variant, Racer* racer,
 	unsigned int rolling)
 {
@@ -647,7 +617,7 @@ bool Track::GenerateGridPosition(int slot, SlSimdMath::SlMatrix4& matrix, unsign
 		tracker.SetFixedRacingLine(start->m_tracker.m_location.m_pLine, 0xFFFFFFFF, 0);
 		tracker.UpdatePosition(start->m_pSlots[slot].row[3], 0);
 		const float lateral = tracker.m_location.m_across;
-		const float back = static_cast<float>(RaceHandler::m_pCurrentGame->m_countdownLength) * 22.353788f + 10.0f;
+		const float back = static_cast<float>(RaceHandler::m_pCurrentGame->m_countdownLength) * kRollingStartSpeedMps + 10.0f;
 		float travelled = 0.0f;
 		NavRacingLineLocation location;
 		tracker.GetPointDownRacingLine(-back, &location, &travelled, 0, 0);
@@ -673,7 +643,7 @@ bool Track::GetGridPosition(unsigned int index, SlSimdMath::SlMatrix4& matrix)
 	{
 		return false;
 	}
-	Siff::NavData::NavTrackMarker* const marker = static_cast<Siff::NavData::Navigation*>(Siff::NavData::Navigation::s_pNavigation)->FindGridPosition(index + 1);
+	Siff::NavData::NavTrackMarker* const marker = Siff::NavData::Navigation::s_pNavigation->FindGridPosition(index + 1);
 	if (marker == 0)
 	{
 		return false;
@@ -751,8 +721,7 @@ void Track::PostCarUpdate_Task(SlRenderContext& context, void*)
 	SlConstantBuffer* const buffer = slot < 8 ? m_pMaterial->m_pConstantBuffers[slot] : 0;
 	if (buffer != 0)
 	{
-		buffer->m_locked = 1;
-		unsigned char* const constants = reinterpret_cast<unsigned char*>(buffer->m_platform.Lock(context));
+		unsigned char* const constants = reinterpret_cast<unsigned char*>(buffer->Lock(context));
 		if (constants != 0 && g_Track_RacerPositionsEnabled != 0)
 		{
 			int racer = 0;
@@ -786,7 +755,7 @@ void Track::PostCarUpdate_Task(SlRenderContext& context, void*)
 	SlConstantBuffer* const done = m_constantBufferSlot < 8 ? m_pMaterial->m_pConstantBuffers[m_constantBufferSlot] : 0;
 	if (done != 0)
 	{
-		done->m_locked = 0;
+		done->Unlock();
 	}
 }
 
@@ -867,7 +836,7 @@ void Track::InitGridPositions(unsigned int numRacers)
 		tracker.UpdatePosition(position, 0);
 		m_pStarts[i].m_numGridPositions = numRacers;
 		m_pStarts[i].m_numSlots = numRacers;
-		m_pStarts[i].m_pSlots = new (0x10) SlMatrix4[numRacers];
+		m_pStarts[i].m_pSlots = new (16) SlMatrix4[numRacers];
 
 		// the grid markers linked to the start marker
 		unsigned int slot = 0;
@@ -930,7 +899,7 @@ void Track::InitGridPositions(unsigned int numRacers)
 			}
 			int placedCount = 0;
 			float distance = m_pStarts[i].m_startDistance - 1.0f;
-			if (GetVehicleTypeForStartPos(0) != ::eVehicleType_Plane)
+			if (GetVehicleTypeForStartPos(0) != eVehicleType_Plane)
 			{
 				distance = m_pInfo->m_autoStartGridOffset + distance;
 			}
@@ -1020,7 +989,7 @@ void Track::InitPVS(SlFileHandle* file)
 
 void Track::InitStarterLocators()
 {
-	char tag[0x100];
+	char tag[256];
 	SePtr<SeInstanceTransformNode> locator;
 	int i;
 	i = 0;
@@ -1028,14 +997,16 @@ void Track::InitStarterLocators()
 	{
 		++i;
 		SeNodeRelease::Release(locator);
-		sprintf_s(tag, 0x100, "Vehicle_spawn%i", i);
-		Se_TPointerArray<SeManagedNode > found;
+		sprintf_s(tag, sizeof(tag), "Vehicle_spawn%i", i);
+		Se_TPointerArray<SeManagedNode> found;
 		if (SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag(tag, found) != 0)
 		{
 			for (unsigned int n = 0; n < found.GetSize(); ++n)
 			{
 				SeNodeBase* const node = found[n];
-				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) && (node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
+				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) &&
+					(node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
 				{
 					locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node));
 					break;
@@ -1053,14 +1024,16 @@ void Track::InitStarterLocators()
 	{
 		++i;
 		SeNodeRelease::Release(locator);
-		sprintf_s(tag, 0x100, "Plane_spawn%i", i);
-		Se_TPointerArray<SeManagedNode > found;
+		sprintf_s(tag, sizeof(tag), "Plane_spawn%i", i);
+		Se_TPointerArray<SeManagedNode> found;
 		if (SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag(tag, found) != 0)
 		{
 			for (unsigned int n = 0; n < found.GetSize(); ++n)
 			{
 				SeNodeBase* const node = found[n];
-				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) && (node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
+				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) &&
+					(node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
 				{
 					locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node));
 					break;
@@ -1078,14 +1051,16 @@ void Track::InitStarterLocators()
 	{
 		++i;
 		SeNodeRelease::Release(locator);
-		sprintf_s(tag, 0x100, "Boat_spawn%i", i);
-		Se_TPointerArray<SeManagedNode > found;
+		sprintf_s(tag, sizeof(tag), "Boat_spawn%i", i);
+		Se_TPointerArray<SeManagedNode> found;
 		if (SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag(tag, found) != 0)
 		{
 			for (unsigned int n = 0; n < found.GetSize(); ++n)
 			{
 				SeNodeBase* const node = found[n];
-				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) && (node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
+				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) &&
+					(node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
 				{
 					locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node));
 					break;
@@ -1103,14 +1078,16 @@ void Track::InitStarterLocators()
 	{
 		++i;
 		SeNodeRelease::Release(locator);
-		sprintf_s(tag, 0x100, "TestLoc%i", i);
-		Se_TPointerArray<SeManagedNode > found;
+		sprintf_s(tag, sizeof(tag), "TestLoc%i", i);
+		Se_TPointerArray<SeManagedNode> found;
 		if (SeLocatorManager::ms_pSE_RTTI_SINGLETON->FindInstancesByTag(tag, found) != 0)
 		{
 			for (unsigned int n = 0; n < found.GetSize(); ++n)
 			{
 				SeNodeBase* const node = found[n];
-				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) && (node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
+				if (node->IsA(SeInstanceLocatorNode::m_SE_RTTI) &&
+					(node->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled |
+					SeNodeBaseFlag_EnableUpdate) && (node->m_nodeFlags & SeNodeBaseFlag_DisableThisUpdate) == 0)
 				{
 					locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node));
 					break;
@@ -1154,16 +1131,17 @@ void Track::InitTrackPortals()
 	}
 }
 
-// a track root that is in the graph (and was added) leaves it (with 1) and its two references go; the second root leaves with 0
+// The track root leaves the graph (RemoveFromGraph(1)) when it is in it and its flag is set, and its pointers are cleared;
+// the lens flare leaves with 0.
 void Track::RemoveFromWorld()
 {
-	SeGraphNode* const root = static_cast<SeGraphNode*>(m_pRoot.Get());
+	SeGraphNode* const root = m_pRoot.Get();
 	if (root != 0)
 	{
 		if (root->GetParent().Get() != 0 && m_hasRoot != 0)
 		{
 			root->RemoveFromGraph(1);
-			m_pRoot = static_cast<SeNodeBase*>(0);
+			m_pRoot = static_cast<SeInstanceNode*>(0);
 			m_pEffectsNode = static_cast<SeInstanceNode*>(0);
 			m_hasRoot = 0;
 		}
@@ -1186,7 +1164,6 @@ void Track::PostCarUpdate()
 // The track shader's racer position constants: no slot and no offsets until found; the first entity
 // instance with a "trackshader" material (any case) gives the material and, per racer, the slot and
 // offset of its gRacerPosRadius<i> float4 constant.
-
 void Track::InitMaterials_Task(SlRenderContext& context, void*)
 {
 	m_constantBufferSlot = 0xFFFFFFFF;
@@ -1246,7 +1223,6 @@ TrackObject30::~TrackObject30()
 
 // The track's lens flare: the first definition whose name holds the track's entity name is instanced under
 // the scene root. It is an error when none is found.
-
 void Track::InitLensFlare()
 {
 	if (m_lensFlare.Get() != 0)
@@ -1271,7 +1247,6 @@ void Track::InitLensFlare()
 		{
 			continue;
 		}
-		// The empty function called here is left out; its name is unknown.
 		const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 		const SePtr<SeInstanceNode> parent(static_cast<SeInstanceNode*>(root.Get()));
 		SlStringT<char> instanceName;
@@ -1279,7 +1254,6 @@ void Track::InitLensFlare()
 		m_lensFlare = SePtr<SeInstanceNode>(definition->Instance(instanceName.AsChar(), parent.Get(), 1).Get());
 		SeNodeBase::AddToResolveList(m_lensFlare.Get());
 		SeNodeBase::ResolveNodes();
-		// The empty function called here is left out; its name is unknown.
 		break;
 	}
 	--SePostFxManager::ms_pSE_RTTI_SINGLETON->m_definitionWalks;
@@ -1287,7 +1261,6 @@ void Track::InitLensFlare()
 	if (m_lensFlare.Get() == 0)
 	{
 		SlDebugPrintf(SlDebugLevel_Info, "Failed To Find or Create Lens Flare For Track: \"%s\" (%s)", info->m_pDisplayName, info->m_pTrackEntity);
-		// The empty function called here is left out; its name is unknown.
 	}
 }
 
@@ -1301,7 +1274,7 @@ void Track::InitScenicCameras(const char* name, float value)
 	{
 		return;
 	}
-	const SePtr<SeGraphNode > folder(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(name).Get());
+	const SePtr<SeGraphNode> folder(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstanceByShortName(name).Get());
 	int children = 0;
 	if (folder.Get() != 0)
 	{
@@ -1320,7 +1293,7 @@ void Track::InitScenicCameras(const char* name, float value)
 		int total = 0;
 		for (SeGraphNode* child = folder->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
 		{
-			Se_TPointerArray<SeGraphNode > cameras;
+			Se_TPointerArray<SeGraphNode> cameras;
 			SeGraphNodeFindVisitor visitor = { &cameras };
 			child->VisitDecendantsThatDeriveFrom(SeInstanceCameraNode::m_SE_RTTI, visitor, 0);
 			total += cameras.GetSize();
@@ -1333,7 +1306,7 @@ void Track::InitScenicCameras(const char* name, float value)
 		int index = 0;
 		for (SeGraphNode* child = folder->m_pFirstChild.Get(); child != 0 && index < total; child = child->m_pNextSibling.Get())
 		{
-			Se_TPointerArray<SeGraphNode > cameras;
+			Se_TPointerArray<SeGraphNode> cameras;
 			SeGraphNodeFindVisitor visitor = { &cameras };
 			child->VisitDecendantsThatDeriveFrom(SeInstanceCameraNode::m_SE_RTTI, visitor, 0);
 			for (unsigned int i = 0; i < cameras.GetSize() && index < total; ++i)
@@ -1344,7 +1317,7 @@ void Track::InitScenicCameras(const char* name, float value)
 				camera->ModifyNodeBaseFlags(0, SeNodeBaseFlag_EnableUpdate);
 				++index;
 			}
-			Se_TPointerArray<SeGraphNode > streams;
+			Se_TPointerArray<SeGraphNode> streams;
 			SeGraphNodeFindVisitor streamVisitor = { &streams };
 			child->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, streamVisitor, 0);
 			for (unsigned int i = 0; i < streams.GetSize(); ++i)
@@ -1355,7 +1328,7 @@ void Track::InitScenicCameras(const char* name, float value)
 		}
 		if (index != 0)
 		{
-			strncpy(group->m_name, name, 0x3F);
+			strncpy(group->m_name, name, sizeof(group->m_name) - 1);
 			group->m_count = index;
 			group->m_unknown40 = value;
 			group->m_pCameras = entries;
@@ -1364,7 +1337,7 @@ void Track::InitScenicCameras(const char* name, float value)
 	}
 	else
 	{
-		const SePtr<SeGraphNode > entity(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindInstanceByPartialName(name, 0).Get());
+		const SePtr<SeGraphNode> entity(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindInstanceByPartialName(name, 0).Get());
 		if (entity.Get() == 0)
 		{
 			return;
@@ -1374,7 +1347,7 @@ void Track::InitScenicCameras(const char* name, float value)
 		{
 			return;
 		}
-		Se_TPointerArray<SeGraphNode > cameras;
+		Se_TPointerArray<SeGraphNode> cameras;
 		SeGraphNodeFindVisitor visitor = { &cameras };
 		entity->VisitDecendantsThatDeriveFrom(SeInstanceCameraNode::m_SE_RTTI, visitor, 0);
 		const int total = cameras.GetSize();
@@ -1391,14 +1364,14 @@ void Track::InitScenicCameras(const char* name, float value)
 		}
 		if (index != 0)
 		{
-			Se_TPointerArray<SeGraphNode > streams;
+			Se_TPointerArray<SeGraphNode> streams;
 			SeGraphNodeFindVisitor streamVisitor = { &streams };
 			entity->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, streamVisitor, 0);
 			for (unsigned int i = 0; i < streams.GetSize() && static_cast<int>(index) < total; ++i)
 			{
 				static_cast<SeInstanceAnimationStreamNode*>(streams[i])->m_weight = 0.0f;
 			}
-			strncpy(group->m_name, name, 0x3F);
+			strncpy(group->m_name, name, sizeof(group->m_name) - 1);
 			group->m_count = index;
 			group->m_unknown40 = value;
 			group->m_pCameras = entries;
@@ -1407,18 +1380,18 @@ void Track::InitScenicCameras(const char* name, float value)
 	}
 }
 
-// a track root not yet in the graph goes under the scene root (AddChildTail) and is noted
-//; the lens flare is made and the track starts disabled
+// a track root not yet in the graph goes under the scene root (AddChildTail) and is noted;
+// the lens flare is made and the track starts disabled
 void Track::AddToWorld()
 {
-	SeNodeBase* const root = m_pRoot;
+	SeInstanceNode* const root = m_pRoot;
 	if (root != 0)
 	{
 		const SeGraphNode* const parent = static_cast<SeGraphNode*>(root)->GetParent().Get();
 		if (parent == 0)
 		{
-			const SePtr<SeGraphNode > scene(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
-			const SePtr<SeGraphNode > child(static_cast<SeGraphNode*>(m_pRoot.Get()));
+			const SePtr<SeGraphNode> scene(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
+			const SePtr<SeGraphNode> child(m_pRoot.Get());
 			scene->AddChildTail(child);
 			m_hasRoot = 1;
 		}
@@ -1444,10 +1417,9 @@ void Track::Update()
 }
 
 // Every entity with the tag is culled for this drive mode.
-
-void Track::AddToEntityVisibility(const char* tag, ::eDriveMode mode)
+void Track::AddToEntityVisibility(const char* tag, eDriveMode mode)
 {
-	Se_TPointerArray<SeManagedNode > found;
+	Se_TPointerArray<SeManagedNode> found;
 	const SeManagerBase* const manager = SeApp::ms_pSingleton->FindManager("SeEntityManager");
 	if (manager != 0 && manager->FindInstancesByTag(tag, found) != 0)
 	{
@@ -1472,7 +1444,7 @@ Track::~Track()
 	{
 		SlRenderer::AddRenderTask(&EntityVisibilityManager::ms_Singleton, &EntityVisibilityManager::Detach_Task, 0, 0);
 	}
-	m_pRoot = static_cast<SeNodeBase*>(0);
+	m_pRoot = static_cast<SeInstanceNode*>(0);
 	m_pEffectsNode = static_cast<SeInstanceNode*>(0);
 	m_pNode = static_cast<SeNodeBase*>(0);
 	m_node1C = static_cast<SeNodeBase*>(0);
@@ -1529,6 +1501,9 @@ Track::~Track()
 	m_constantBufferSlot = 0xFFFFFFFF;
 }
 
+// The constructor. In the approvals viewer the first entity tagged "Track" (else "Arena") in the editor managers
+// becomes the node with a render instance under it; the scene, starter locators, PVS, start and grid data, rails,
+// lights, portals, camera groups and entity visibility are then set up.
 Track::Track(TrackInfo* info, TrackCreation& creation)
 	: m_pInfo(info)
 	, m_pRoot(0)
@@ -1550,7 +1525,7 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 		"SeAreaManager",
 		"SeEntityManager",
 		"TrackEditorManager",
-	};    // 0x00B7A5B4
+	};  // 0x00B7A5B4
 	m_count = 0;
 	m_pPortals = 0;
 	m_pCameraGroup = 0;
@@ -1571,7 +1546,7 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 			{
 				break;
 			}
-			Se_TPointerArray<SeManagedNode > found;
+			Se_TPointerArray<SeManagedNode> found;
 			const SeManagerBase* const manager = SeApp::ms_pSingleton->FindManager(cEntityMgrs[i]);
 			if (manager != 0 &&
 				(manager->FindInstancesByTag(k_AREA_TAG, found) != 0 || manager->FindInstancesByTag(k_AREA_TAG_ARENA, found) != 0))
@@ -1581,8 +1556,8 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 					if (found[j]->DerivesFrom(SeInstanceEntityNode::m_SE_RTTI) != 0)
 					{
 						m_pNode = found[j];
-						const SePtr<SeGraphNode > render(SeCreateNode<TrackRenderInstanceNode>());
-						static_cast<SeGraphNode*>(m_pNode.Get())->AddChildTail(SePtr<SeGraphNode >(render.Get()));
+						const SePtr<SeGraphNode> render(SeCreateNode<TrackRenderInstanceNode>());
+						static_cast<SeGraphNode*>(m_pNode.Get())->AddChildTail(SePtr<SeGraphNode>(render.Get()));
 						break;
 					}
 				}
@@ -1591,7 +1566,7 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	}
 	m_pRoot = SeCreateNode<TrackRenderInstanceNode>();
 	m_pEffectsNode = SeCreateNode<SeInstanceTransformNode>();
-	static_cast<SeGraphNode*>(m_pRoot.Get())->AddChildTail(SePtr<SeGraphNode >(m_pEffectsNode.Get()));
+	m_pRoot.Get()->AddChildTail(SePtr<SeGraphNode>(m_pEffectsNode.Get()));
 	InitStarterLocators();
 	InitPVS(creation.m_pPvsFile);
 	InitStartFinish();

@@ -1,14 +1,7 @@
 // The "1st / 2nd / ..." race position display. The HUD scene has, per player view (column), the main object, two text
-// objects (the new and the previous position, so that a change can slide one into the other), the lap counter pieces and
-// the position text; SetPosition plays the slide animation up or down (and the "9 or worse" colour change) when the
+// objects (the new and the previous position, so that a change can slide one into the other), the lap counter pieces
+// and the position text; SetPosition plays the slide animation up or down (and the "9 or worse" colour change) when the
 // position changes.
-// Identifiers that are not from the matched symbols are descriptive guesses: the members named in w31.overrides.csv
-// (m_positionString, m_previousString, m_lapString, m_uPosition, m_unknown6C, m_bUpdated, m_bShown; CSizedStringGen's m_uSize /
-// m_pBuffer), the g_HUDPosition* tables (rows of per view object hashes; what each scene object is was inferred from how it
-// is used), kKeyframe_* / kAnim_* / kText_* (name hashes whose strings are not known), kRowText*, GetSceneManager and all
-// locals.
-// The CSizedStringGen constructor: the vtable store, two zeroed words, the size 4 and a one-byte buffer from the global
-// allocator holding an empty string.
 #include "CSizedStringGen.inl"
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -17,17 +10,14 @@
 #include "HUDObject_Position.h"
 #include "HUDObjectNames.h"
 #include "SlMemory/Common/SlMemory.h"
-#include <new>
-#include <stdio.h>
-
-// RaceHandler statics
-#include "Libraries/Race/Source/GameDatabase.h"
+#include "GameDatabase.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "GenHashTable_HUDHashes.h"
-#include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/TextHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "NetworkFEHelpers.h"
+#include "TextHashes.h"
+#include "VehicleAudioTweaks.h"
+#include <stdio.h>
 
 namespace HUD
 {
@@ -106,7 +96,7 @@ namespace HUD
 		}
 		m_bUpdated = 1;
 
-		if ((RaceHandler::m_pGameType != 0 && RaceHandler::m_pGameType->DisablePositionLaps() != 0) || RaceHandler::m_eRaceType == ::eRaceType_Arena)
+		if ((RaceHandler::m_pGameType != 0 && RaceHandler::m_pGameType->DisablePositionLaps() != 0) || RaceHandler::m_eRaceType == eRaceType_Arena)
 		{
 			const unsigned int middle = g_HUDObjectNames[HUD::HUD_OBJ_MIDDLE].m_hashes[m_viewColumn];
 			ToolSceneManager()->SetToKeyframe(middle, HUDHash_ANIM_START, true);
@@ -138,7 +128,7 @@ namespace HUD
 		{
 			allowed = false;
 		}
-		if (RaceHandler::m_eRaceType != ::eRaceType_Arena && RaceHandler::m_pCurrentEvent->m_nameHash != HASH_RingRace &&
+		if (RaceHandler::m_eRaceType != eRaceType_Arena && RaceHandler::m_pCurrentEvent->m_nameHash != HASH_RingRace &&
 			allowed && m_on != 0)
 		{
 			const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_LAP_GROUP].m_hashes[m_viewColumn];
@@ -167,11 +157,11 @@ namespace HUD
 		case 1:
 		{
 			const unsigned int rotateGroup = g_HUDObjectNames[HUD::HUD_OBJ_ROTATE_GROUP].m_hashes[m_viewColumn];
-			SceneManager* const keyScenes = ToolSceneManager();
+			SceneManager* keyScenes = ToolSceneManager();
 			keyScenes->SetToKeyframe(rotateGroup, HASH_ROTATE_START, false);
 			const unsigned int segmentGroup3 = g_HUDObjectNames[HUD::HUD_OBJ_SEGMENT_GROUP_3].m_hashes[m_viewColumn];
-			SceneManager* const keyScenes2 = ToolSceneManager();
-			keyScenes2->SetToKeyframe(segmentGroup3, kKeyframe_LapStart, true);
+			keyScenes = ToolSceneManager();
+			keyScenes->SetToKeyframe(segmentGroup3, kKeyframe_LapStart, true);
 			break;
 		}
 		case 2:
@@ -180,29 +170,29 @@ namespace HUD
 			SceneManager* const playScenes = ToolSceneManager();
 			playScenes->PlayObjectAnimByHash(rotateGroup, HASH_ROTATE_START, HASH_ROTATE_END, PLAYBACK_LINEAR, false);
 			const unsigned int segmentGroup1 = g_HUDObjectNames[HUD::HUD_OBJ_SEGMENT_GROUP_1].m_hashes[m_viewColumn];
-			SceneManager* const keyScenes3 = ToolSceneManager();
-			keyScenes3->SetToKeyframe(segmentGroup1, kKeyframe_LapEnd, true);
+			SceneManager* const keyScenes = ToolSceneManager();
+			keyScenes->SetToKeyframe(segmentGroup1, kKeyframe_LapEnd, true);
 			break;
 		}
 		case 3:
 		{
 			const unsigned int rotateGroup = g_HUDObjectNames[HUD::HUD_OBJ_ROTATE_GROUP].m_hashes[m_viewColumn];
-			SceneManager* const playScenes2 = ToolSceneManager();
-			playScenes2->PlayObjectAnimByHash(rotateGroup, HASH_ROTATE_START_2, HASH_ROTATE_END_2, PLAYBACK_LINEAR, false);
+			SceneManager* const playScenes = ToolSceneManager();
+			playScenes->PlayObjectAnimByHash(rotateGroup, HASH_ROTATE_START_2, HASH_ROTATE_END_2, PLAYBACK_LINEAR, false);
 			const unsigned int segmentGroup1 = g_HUDObjectNames[HUD::HUD_OBJ_SEGMENT_GROUP_1].m_hashes[m_viewColumn];
-			SceneManager* const keyScenes4 = ToolSceneManager();
-			keyScenes4->SetToKeyframe(segmentGroup1, kKeyframe_LapEnd, true);
+			SceneManager* keyScenes = ToolSceneManager();
+			keyScenes->SetToKeyframe(segmentGroup1, kKeyframe_LapEnd, true);
 			const unsigned int segmentGroup3 = g_HUDObjectNames[HUD::HUD_OBJ_SEGMENT_GROUP_3].m_hashes[m_viewColumn];
-			SceneManager* const keyScenes5 = ToolSceneManager();
-			keyScenes5->SetToKeyframe(segmentGroup3, kKeyframe_LapEnd, true);
+			keyScenes = ToolSceneManager();
+			keyScenes->SetToKeyframe(segmentGroup3, kKeyframe_LapEnd, true);
 			return;
 		}
 		default:
 			return;
 		}
 		const unsigned int segmentGroup2 = g_HUDObjectNames[HUD::HUD_OBJ_SEGMENT_GROUP_2].m_hashes[m_viewColumn];
-		SceneManager* const keyScenes6 = ToolSceneManager();
-		keyScenes6->SetToKeyframe(segmentGroup2, kKeyframe_LapStart, true);
+		SceneManager* const keyScenes = ToolSceneManager();
+		keyScenes->SetToKeyframe(segmentGroup2, kKeyframe_LapStart, true);
 	}
 
 	void HUDObject_Position::SetLapProgress(unsigned int lap, float progress)
@@ -254,22 +244,22 @@ namespace HUD
 		case 2:
 		{
 			const unsigned int object = g_HUDObjectNames[static_cast<unsigned int>(row)].m_hashes[m_viewColumn];
-			SceneManager* const textScenes2 = ToolSceneManager();
-			textScenes2->ChangeTextObjectString(object, HASH_POS_ND);
+			SceneManager* const textScenes = ToolSceneManager();
+			textScenes->ChangeTextObjectString(object, HASH_POS_ND);
 			break;
 		}
 		case 3:
 		{
 			const unsigned int object = g_HUDObjectNames[static_cast<unsigned int>(row)].m_hashes[m_viewColumn];
-			SceneManager* const textScenes3 = ToolSceneManager();
-			textScenes3->ChangeTextObjectString(object, HASH_POS_RD);
+			SceneManager* const textScenes = ToolSceneManager();
+			textScenes->ChangeTextObjectString(object, HASH_POS_RD);
 			break;
 		}
 		default:
 		{
 			const unsigned int object = g_HUDObjectNames[static_cast<unsigned int>(row)].m_hashes[m_viewColumn];
-			SceneManager* const textScenes4 = ToolSceneManager();
-			textScenes4->ChangeTextObjectString(object, HASH_POS_TH);
+			SceneManager* const textScenes = ToolSceneManager();
+			textScenes->ChangeTextObjectString(object, HASH_POS_TH);
 			break;
 		}
 		}
@@ -283,7 +273,7 @@ namespace HUD
 		}
 
 		bool firstOfRace = false;
-		if (m_bShown != 0 && RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+		if (m_bShown != 0 && RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 		{
 			m_bShown = 0;
 			firstOfRace = true;
@@ -353,12 +343,12 @@ namespace HUD
 			ToolSceneManager()->SetToKeyframe(posTitleText1, HASH_MULTI_POS, true);
 		}
 
-		const unsigned int middle2 = g_HUDObjectNames[HUD::HUD_OBJ_MIDDLE].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetObjectLockState(middle2, false);
-		const unsigned int end2 = g_HUDObjectNames[HUD::HUD_OBJ_END].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetObjectLockState(end2, false);
-		const unsigned int rotateGroup2 = g_HUDObjectNames[HUD::HUD_OBJ_ROTATE_GROUP].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetObjectLockState(rotateGroup2, false);
+		const unsigned int middleUnlock = g_HUDObjectNames[HUD::HUD_OBJ_MIDDLE].m_hashes[m_viewColumn];
+		ToolSceneManager()->SetObjectLockState(middleUnlock, false);
+		const unsigned int endUnlock = g_HUDObjectNames[HUD::HUD_OBJ_END].m_hashes[m_viewColumn];
+		ToolSceneManager()->SetObjectLockState(endUnlock, false);
+		const unsigned int rotateGroupUnlock = g_HUDObjectNames[HUD::HUD_OBJ_ROTATE_GROUP].m_hashes[m_viewColumn];
+		ToolSceneManager()->SetObjectLockState(rotateGroupUnlock, false);
 		m_uPosition = position;
 	}
 }

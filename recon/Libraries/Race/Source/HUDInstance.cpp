@@ -1,4 +1,4 @@
-#include "Libraries/Race/Source/HUDInstance.h"
+#include "HUDInstance.h"
 #include "EControlTypes.h"
 #include "CurrentKeyFrameState.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -6,7 +6,6 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeRender/Common/SeWindow.h"
-
 #include "Libraries/SeSumoTool/SumoToolEm/SiffRenderer.h"
 #include "World.h"
 #include "DisplayListNode.h"
@@ -18,8 +17,6 @@
 #include "SlCore/Common/SlColour.h"
 #include "SmoVector2.h"
 #include "WarningIndicatorParams.h"
-#include <math.h>
-#include <string.h>
 #include "ToolSceneManager.h"
 #include "HUDObject_GMBadnickHealth.h"
 #include "HUDObject_GMBattle.h"
@@ -42,7 +39,6 @@
 #include "HUDObject_GMVersusScore.h"
 #include "HUDObject_HomingBoltReticule.h"
 #include "HUDObject_HomingReticule.h"
-
 #include "HUDObject_NameTagGroup.h"
 #include "HUDObject_NavTagGroup.h"
 #include "HUDObject_PlaceholderText.h"
@@ -52,60 +48,52 @@
 #include "HUDObject_ScoringMoveText.h"
 #include "HUDObject_StarBar.h"
 #include "HUDObject_SuperSnazzyText.h"
-
 #include "HUDObject_Tutorial.h"
 #include "HUDObject_WarningIndicator.h"
 #include "TabletObject.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "User.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlCore/Common/SlStringT.h"
-
 #include "TabletSetup.h"
 #include "HUDSetup.h"
 #include "GameDatabase.h"
 #include "HUDObject_LetterBox.h"
 #include "HUDObject_MiniMap.h"
-
 #include "HUDObject_TabletPause.h"
-
 #include "HUDObject_TabletWeaponBack.h"
 #include "HUDObject_TabletWeaponForward.h"
 #include "SeCore/Common/SePtrBase.h"
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "HUD_functions.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "Libraries/Race/Source/CarRaceStats.h"
+#include "CarRaceStats.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "GenHashTable_HUDHashes.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
 #include <float.h>
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class'
-// SE_RTTI block points at, when set, GetManagerListVisible and Get/SetMetaFileSerialise read or write words of the
-// block and GetSE_RTTI returns the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-
-extern const unsigned int g_HUD_ElementFlags[0x2E] = {
+extern const unsigned int g_HUD_ElementFlags[HUD::HUDElement_Count] = {
 	1u, 2u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u,
 	0x100u, 0x200u, 0x400u, 0x800u, 0x1000u, 0x2000u, 0x4000u, 0x4000u,
 	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x8000u, 0x4000u, 0x4000u,
 	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u,
 	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x10000u, 0x10000u,
 	0x80000u, 0x20000u, 0x10000u, 0x20000u, 0x40000u, 0x40000u
-};                         // 0x009F9350  each HUD element's flag
+};  // 0x009F9350  each HUD element's flag
 
 namespace
 {
@@ -125,7 +113,7 @@ namespace
 	const int kSndCat_Hud = 7;              // the sound category of the lap jingles
 }
 
-int g_HUDInstance_SkipIntro;                                                 // 0x00BD0BA4
+int g_HUDInstance_SkipIntro;  // 0x00BD0BA4
 
 SE_RTTI* HUD::DisplayListNode::GetSE_RTTI() const
 {
@@ -173,6 +161,7 @@ void HUD::HUDInstance::Hide() const
 	const unsigned int scene = m_sceneHash;
 	ToolSceneManager()->HideScene(scene);
 }
+
 // back to the constructor's state (no transition, no racer, the default layout) and every element reset
 void HUD::HUDInstance::Reset()
 {
@@ -213,6 +202,7 @@ void HUD::HUDInstance::HideElements(unsigned int mask)
 		}
 	}
 }
+
 void HUD::HUDInstance::ShowElements(unsigned int mask)
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
@@ -224,6 +214,7 @@ void HUD::HUDInstance::ShowElements(unsigned int mask)
 		}
 	}
 }
+
 void HUD::HUDInstance::EnableElements(unsigned int mask)
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
@@ -235,6 +226,7 @@ void HUD::HUDInstance::EnableElements(unsigned int mask)
 		}
 	}
 }
+
 void HUD::HUDInstance::DisableElements(unsigned int mask)
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
@@ -256,6 +248,7 @@ void HUD::HUDInstance::Destroy(SlRenderContext&, void*)
 		m_elements[i] = 0;
 	}
 }
+
 void HUD::HUDInstance::StartTransition(unsigned int transition)
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
@@ -267,6 +260,7 @@ void HUD::HUDInstance::StartTransition(unsigned int transition)
 		}
 	}
 }
+
 bool HUD::HUDInstance::IsTransitionActive() const
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
@@ -292,7 +286,6 @@ HUD::DisplayListNode::~DisplayListNode()
 
 // The HUD object table helpers: each takes a viewport and a HUD object row and works on that
 // row's scene object hash in the object name table (HUDObjectNames.h, a hash per HUD scene).
-
 bool HUD_SetObjectKeyframe(unsigned int viewport, unsigned int object, unsigned int keyA, unsigned int keyB, float time)
 {
 	const unsigned int hash = g_HUDObjectNames[object].m_hashes[viewport];
@@ -324,7 +317,7 @@ void HUD_ScaleToRacerViewport(unsigned int, float* x, float* y, const Racer* rac
 	{
 		return;
 	}
-	const SePtr<SeWindowNode > viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
+	const SePtr<SeWindowNode> viewport(RaceHandler::m_pWorld->m_pCameraManager->GetViewportForRacer(racer).Get());
 	const SeWindowNode* const window = viewport.Get();
 	if (window != 0)
 	{
@@ -335,11 +328,11 @@ void HUD_ScaleToRacerViewport(unsigned int, float* x, float* y, const Racer* rac
 	}
 }
 
-// the texture of a row's scene object (the scene manager's byte result)
+// sets the texture of a row's scene object and returns the scene manager's result
 int HUD::SetObjectTextureByRow(unsigned int viewport, unsigned int object, unsigned int texture)
 {
 	const unsigned int hash = g_HUDObjectNames[object].m_hashes[viewport];
-	return static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetNewTexture(hash, texture);
+	return EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(hash, texture);
 }
 
 int HUD::DisplayListNode::OnCreatedObjectFromFile()
@@ -370,9 +363,8 @@ void HUD::DisplayListNode::CreateDisplayList(const char* name, unsigned int view
 	}
 }
 
-// OnTransform: every active element hears StartTransition(0) and the instance waits for the
-// racer's transform. OnLapComplete: the final lap / next lap animation and sound, and the lap
-// number for the instance's lap display (HUD message 2).
+// every active element hears StartTransition(0) and the instance waits for the
+// racer's transform.
 void HUD::HUDInstance::OnTransform(Racer& racer)
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
@@ -387,10 +379,11 @@ void HUD::HUDInstance::OnTransform(Racer& racer)
 	m_pRacer = &racer;
 }
 
+// the final lap / next lap animation and sound, and the lap number for the instance's lap display (HUD message 2)
 void HUD::HUDInstance::OnLapComplete(Racer& racer)
 {
 	RacerStats* const stats = racer.m_pRacerStats;
-	if (stats == 0 || (racer.m_statusController.m_activeStatusMask & ::status_Ghost) != 0)
+	if (stats == 0 || (racer.m_statusController.m_activeStatusMask & status_Ghost) != 0)
 	{
 		return;
 	}
@@ -400,15 +393,15 @@ void HUD::HUDInstance::OnLapComplete(Racer& racer)
 	}
 	if (stats->m_currentLap == stats->m_numLaps - 1)
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LAP_FINAL].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_OFF_END,
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LAP_FINAL].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_OFF_END,
 			PLAYBACK_LINEAR, true);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_LapFinal, RaceHandler::m_pWorld->m_pAudioManager->Get2DOutputIndexFromRacer(&racer, kSndCat_Hud));
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LapFinal, RaceHandler::m_pWorld->m_pAudioManager->Get2DOutputIndexFromRacer(&racer, kSndCat_Hud));
 	}
 	else if (!RaceHandler::GetIsFinished(racer.m_index))
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LAPS].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_OFF_END,
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LAPS].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_OFF_END,
 			PLAYBACK_LINEAR, true);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Lap, RaceHandler::m_pWorld->m_pAudioManager->Get2DOutputIndexFromRacer(&racer, kSndCat_Hud));
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Lap, RaceHandler::m_pWorld->m_pAudioManager->Get2DOutputIndexFromRacer(&racer, kSndCat_Hud));
 	}
 	if (!RaceHandler::GetIsFinished(racer.m_index))
 	{
@@ -424,8 +417,7 @@ bool HUD_SetObjectText(unsigned int viewport, unsigned int object, unsigned int 
 	return ToolSceneManager()->ChangeTextObjectString(hash, text) != 0;
 }
 
-// The display list node draws its render list when the active window's mask has one of its bits; the frame ends
-// through the shared empty function.
+// The display list node draws its render list when the active window's mask has one of its bits.
 void HUD::DisplayListNode::OnRender()
 {
 	if ((m_viewportMask & SeWindowManager::ms_pActiveWindow->m_renderMask) != 0)
@@ -438,7 +430,7 @@ void HUD::DisplayListNode::OnRender()
 // the instance's scene killed and its display list taken out of the graph and the scene manager
 void HUD::HUDInstance::KillScene()
 {
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(m_sceneHash);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(m_sceneHash);
 	HUD::DisplayListNode* const node = m_displayList.Get();
 	if (node != 0)
 	{
@@ -448,7 +440,7 @@ void HUD::HUDInstance::KillScene()
 	}
 }
 
-// a viewport's HUD: no elements yet, transition state 2, the scene hash unset (0x2872282E)
+// a viewport's HUD: no elements yet, hidden, the scene hash unset (HUDHash_None)
 HUD::HUDInstance::HUDInstance(unsigned int viewport)
 {
 	m_transitionTimer = FLT_MAX;
@@ -631,19 +623,19 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			switch (params[0].m_int)
 			{
 			case 1:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_1_START, HUDHash_POS_1_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_1_START, HUDHash_POS_1_END, PLAYBACK_LINEAR, true);
 				break;
 			case 2:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_2_START, HUDHash_POS_2_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_2_START, HUDHash_POS_2_END, PLAYBACK_LINEAR, true);
 				break;
 			case 3:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_3_START, HUDHash_POS_3_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_3_START, HUDHash_POS_3_END, PLAYBACK_LINEAR, true);
 				break;
 			case 4:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_4_START, HUDHash_POS_4_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_4_START, HUDHash_POS_4_END, PLAYBACK_LINEAR, true);
 				break;
 			case 5:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_5_START, HUDHash_LOOP_START, HUDHash_LOOP_END, PLAYBACK_LINEAR, -1, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_5_START, HUDHash_LOOP_START, HUDHash_LOOP_END, PLAYBACK_LINEAR, -1, true);
 				break;
 			}
 		}
@@ -654,19 +646,19 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			switch (params[0].m_int)
 			{
 			case 0:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_1_END, HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_1_END, HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, true);
 				break;
 			case 1:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_2_END, HUDHash_POS_1_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_2_END, HUDHash_POS_1_END, PLAYBACK_LINEAR, true);
 				break;
 			case 2:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_3_END, HUDHash_POS_2_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_3_END, HUDHash_POS_2_END, PLAYBACK_LINEAR, true);
 				break;
 			case 3:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_4_END, HUDHash_POS_3_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_4_END, HUDHash_POS_3_END, PLAYBACK_LINEAR, true);
 				break;
 			case 4:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_5_END, HUDHash_POS_4_END, PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_BOOST_BAR].m_hashes[m_viewport], HUDHash_POS_5_END, HUDHash_POS_4_END, PLAYBACK_LINEAR, true);
 				break;
 			}
 		}
@@ -684,7 +676,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			if (heat == 1.0f)
 			{
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], 0xC5FE0643, 0xC5FE0643, 0x733E9AA5, PLAYBACK_LINEAR, -1, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], 0xC5FE0643, 0xC5FE0643, 0x733E9AA5, PLAYBACK_LINEAR, -1, true);
 				static_cast<HUD::HUDObject_Reticule*>(m_elements[HUDElement_Reticule])->SetOverheating(1);
 			}
 			else
@@ -698,10 +690,10 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	{
 		if (m_elements[HUDElement_LaserReticule] != 0 && m_elements[HUDElement_LaserReticule]->m_on != 0)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], 0xC5FE0643, 0xC5FE0643, 0x733E9AA5, PLAYBACK_LINEAR, -1, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], 0xC5FE0643, 0xC5FE0643, 0x733E9AA5, PLAYBACK_LINEAR, -1, true);
 		}
 		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound("Play_Laser_Overheat", 0,
-			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, 0x14));
+			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, 20));
 		HUD::HUDObject_Reticule* const reticule = static_cast<HUD::HUDObject_Reticule*>(m_elements[HUDElement_Reticule]);
 		if (reticule != 0 && reticule->m_on != 0)
 		{
@@ -792,7 +784,8 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 				static_cast<HUD::HUDObject_WarningIndicator*>(m_elements[HUDElement_WarningIndicator])->SetMarker(block, static_cast<int>(i));
 				++block;
 			}
-			static_cast<HUD::HUDObject_WarningIndicator*>(m_elements[HUDElement_WarningIndicator])->SetLockOn(params[2].m_int, params[3].m_float, params[4].m_float, params[5].m_float, params[6].m_pRacer);
+			static_cast<HUD::HUDObject_WarningIndicator*>(m_elements[HUDElement_WarningIndicator])->SetLockOn(params[2].m_int,
+				params[3].m_float, params[4].m_float, params[5].m_float, params[6].m_pRacer);
 		}
 		break;
 	case HUD::HUD_MSG_RETICULE_SHOW:
@@ -817,19 +810,19 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD_ScaleToRacerViewport(m_viewport, &x, &y, params[2].m_pRacer);
 			m_elements[HUDElement_SmallAirReticule]->Show(1);
 			m_elements[HUDElement_SmallAirReticule]->SetOverride2(x, y);
-			CurrentKeyFrameState* const state = HUD_GetObjectState(m_viewport, 0x17);
+			CurrentKeyFrameState* const state = HUD_GetObjectState(m_viewport, 23);
 			if (state != 0)
 			{
 				// function-local statics with dynamic init
 				const SlColour<0, 1, 2, 3>* colour;
 				if (locked != 0.0f)
 				{
-					static const SlColour<0, 1, 2, 3> k_RED_TARGET(0xFF002AE5u);     // 0x00BC7218
+					static const SlColour<0, 1, 2, 3> k_RED_TARGET(0xFF002AE5u);  // 0x00BC7218
 					colour = &k_RED_TARGET;
 				}
 				else
 				{
-					static const SlColour<0, 1, 2, 3> s_unlocked(0xFF00FAFAu);   // 0x00BC7214
+					static const SlColour<0, 1, 2, 3> s_unlocked(0xFF00FAFAu);  // 0x00BC7214
 					colour = &s_unlocked;
 				}
 				state->m_red = colour->m_v[0];
@@ -838,7 +831,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 				state->m_scaleX = 1.0f;
 				state->m_alpha = colour->m_v[3];
 				state->m_scaleY = 1.0f;
-				HUD_SetObjectOverrideType(m_viewport, 0x17, 0xF8);
+				HUD_SetObjectOverrideType(m_viewport, 23, 0xF8);
 			}
 		}
 		break;
@@ -908,13 +901,13 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound("Play_shield_HUD_new_wep", 0, 0);
 		break;
 	case HUD::HUD_MSG_WRONG_WAY_SHOW:
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WRONG_WAY].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WRONG_WAY].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 		break;
 	case HUD::HUD_MSG_WRONG_WAY_HIDE:
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WRONG_WAY].m_hashes[m_viewport], HUDHash_ANIM_ON_END, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WRONG_WAY].m_hashes[m_viewport], HUDHash_ANIM_ON_END, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
 		break;
 	case HUD::HUD_MSG_WRONG_WAY_RESET:
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WRONG_WAY].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WRONG_WAY].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_START, PLAYBACK_LINEAR, true);
 		break;
 	case HUD::HUD_MSG_TUTORIAL_SET_STRING:
 		if (params != 0 && m_elements[HUDElement_Tutorial] != 0)
@@ -1028,7 +1021,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_HealthBar]->Enable();
 			m_elements[HUDElement_HealthBar]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_HEALTH_BAR_HIDE:
@@ -1111,7 +1104,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_PlayerHealth]->Enable();
 			m_elements[HUDElement_PlayerHealth]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_PLAYER_LIFE_BAR].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_PLAYER_LIFE_BAR].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_PLAYER_HEALTH_HIDE:
@@ -1149,7 +1142,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_BadnikHealth]->Enable();
 			m_elements[HUDElement_BadnikHealth]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_ENEMY_HEALTH_02].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_ENEMY_HEALTH_02].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_BADNIK_HEALTH_HIDE:
@@ -1197,7 +1190,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_ChickenLegHealth]->Enable();
 			m_elements[HUDElement_ChickenLegHealth]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_CHICKEN_LEG_HEALTH_HIDE:
@@ -1224,7 +1217,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_ChickenLegBoost]->Enable();
 			m_elements[HUDElement_ChickenLegBoost]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE_2].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE_2].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_CHICKEN_LEG_BOOST_HIDE:
@@ -1263,7 +1256,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_Timer]->Enable();
 			m_elements[HUDElement_Timer]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_TIMER_HIDE:
@@ -1300,7 +1293,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	case HUD::HUD_MSG_TIMER_PULSE:
 		if (m_elements[HUDElement_Timer] != 0 && m_elements[HUDElement_Timer]->m_on != 0)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL_PULSE].m_hashes[m_viewport], 0x93A28ACD, 0x52740621, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL_PULSE].m_hashes[m_viewport], 0x93A28ACD, 0x52740621, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_TIMER_FLASH:
@@ -1317,13 +1310,13 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_DriftScore]->Enable();
 			m_elements[HUDElement_DriftScore]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_DRIFT_TIMER].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_DRIFT_TIMER].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_DRIFT_SCORE_ANIM_OFF:
 		if (m_elements[HUDElement_DriftScore] != 0 && m_elements[HUDElement_DriftScore]->m_on != 0)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_DRIFT_TIMER].m_hashes[m_viewport], HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_DRIFT_TIMER].m_hashes[m_viewport], HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_DRIFT_SCORE_HIDE:
@@ -1348,7 +1341,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	case HUD::HUD_MSG_DRIFT_SCORE_SET_TIMER:
 		m_elements[HUDElement_DriftScore]->Enable();
 		m_elements[HUDElement_DriftScore]->Show(1);
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_DRIFT_TIMER].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_DRIFT_TIMER].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 		if (params != 0 && count == 2)
 		{
 			static_cast<HUD::HUDObject_GMDriftScore*>(m_elements[HUDElement_DriftScore])->SetTimer(params[0].m_float, params[1].m_float);
@@ -1359,7 +1352,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_VersusScore]->Enable();
 			m_elements[HUDElement_VersusScore]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_VERSES_NUMBERS].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_VERSES_NUMBERS].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_VERSUS_SCORE_HIDE:
@@ -1397,7 +1390,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_VersusBar]->Enable();
 			m_elements[HUDElement_VersusBar]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_VERSUS_GAUGE].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_VERSUS_GAUGE].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_VERSUS_BAR_HIDE:
@@ -1425,7 +1418,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_TimeAttack]->Enable();
 			m_elements[HUDElement_TimeAttack]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_TIME_ATTACK_SET_TIMES:
@@ -1453,7 +1446,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_TimeAttackWT]->Enable();
 			m_elements[HUDElement_TimeAttackWT]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK_WT].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIME_ATTACK_WT].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_TIME_ATTACK_WT_SET_TIMES:
@@ -1492,8 +1485,8 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			m_elements[HUDElement_RingRace]->Enable();
 			m_elements[HUDElement_RingRace]->Show(1);
 			const unsigned int colour = m_elements[HUDElement_RingRace]->GetViewportColour().m_packed;
-			HUD_SetObjectColour(m_viewport, 0x1CF, SlColour<0, 1, 2, 3>(colour));
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_RING_RACE].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
+			HUD_SetObjectColour(m_viewport, 463, SlColour<0, 1, 2, 3>(colour));
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_RING_RACE].m_hashes[m_viewport], HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_RING_RACE_SET_LIVES:
@@ -1510,12 +1503,12 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	case HUD::HUD_MSG_CHAO_SHOW:
 	{
 		// the shinobi / chao panels share the opening animation
-		HUD::HUDObject* const panel = m_elements[static_cast<int>(id) == 0x71 ? HUDElement_Shinobi : HUDElement_Chao];
+		HUD::HUDObject* const panel = m_elements[static_cast<int>(id) == 113 ? HUDElement_Shinobi : HUDElement_Chao];
 		if (panel != 0)
 		{
 			panel->Enable();
-			m_elements[static_cast<int>(id) == 0x71 ? HUDElement_Shinobi : HUDElement_Chao]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_CAPTURE_THE_CHAO].m_hashes[m_viewport], HUDHash_ANIM_ON_START, 0xB8FE8137, PLAYBACK_LINEAR, true);
+			m_elements[static_cast<int>(id) == 113 ? HUDElement_Shinobi : HUDElement_Chao]->Show(1);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_CAPTURE_THE_CHAO].m_hashes[m_viewport], HUDHash_ANIM_ON_START, 0xB8FE8137, PLAYBACK_LINEAR, true);
 		}
 		break;
 	}
@@ -1648,7 +1641,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_Eliminated]->Enable();
 			m_elements[HUDElement_Eliminated]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_RESULT_OVERLAY].m_hashes[m_viewport], HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_RESULT_OVERLAY].m_hashes[m_viewport], HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_ELIMINATED_HIDE:
@@ -1713,13 +1706,13 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_LetterBox]->Enable();
 			m_elements[HUDElement_LetterBox]->Show(1);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LETTERBOX].m_hashes[m_viewport], HUDHash_ANIM_START, HUDHash_ANIM_END, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LETTERBOX].m_hashes[m_viewport], HUDHash_ANIM_START, HUDHash_ANIM_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_LETTERBOX_HIDE:
 		if (m_elements[HUDElement_LetterBox] != 0)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LETTERBOX].m_hashes[m_viewport], HUDHash_ANIM_END, HUDHash_ANIM_START, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_LETTERBOX].m_hashes[m_viewport], HUDHash_ANIM_END, HUDHash_ANIM_START, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_LETTERBOX_HIDE_NOW:
@@ -1807,7 +1800,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			const float x = params[0].m_float;
 			const float y = params[1].m_float;
 			const unsigned int viewport = map->m_viewColumn;
-			CObjectEntry* const object = HUD_GetSumoObject(viewport, 0x13B);
+			CObjectEntry* const object = HUD_GetSumoObject(viewport, 315);
 			if (y == 0.0f && x == 0.0f)
 			{
 				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() & ~2u));
@@ -1819,7 +1812,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 				position.x = 0.0f;
 				position.y = 0.0f;
 				object->GetObjectPosition(position);
-				CurrentKeyFrameState* const state = HUD_GetObjectState(viewport, 0x13B);
+				CurrentKeyFrameState* const state = HUD_GetObjectState(viewport, 315);
 				if (state != 0)
 				{
 					state->m_x = x;
@@ -1838,7 +1831,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			const float x = params[0].m_float;
 			const float y = params[1].m_float;
 			const unsigned int viewport = map->m_viewColumn;
-			CObjectEntry* const object = HUD_GetSumoObject(viewport, 0x13B);
+			CObjectEntry* const object = HUD_GetSumoObject(viewport, 315);
 			if (x == 0.0f && y == 0.0f)
 			{
 				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() & ~8u));
@@ -1846,7 +1839,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			else
 			{
 				object->SetOverrideType(static_cast<OverrideType>(object->GetOverrideType() | 8u));
-				CurrentKeyFrameState* const state = HUD_GetObjectState(viewport, 0x13B);
+				CurrentKeyFrameState* const state = HUD_GetObjectState(viewport, 315);
 				if (state != 0)
 				{
 					state->m_scaleX = static_cast<float>(x * 5.851429);
@@ -1862,7 +1855,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			const float progress = params[0].m_float;
 			if (m_elements[HUDElement_ScoringMoveText] != 0 && m_elements[HUDElement_ScoringMoveText]->m_on != 0)
 			{
-				CObjectEntry* const object = HUD_GetSumoObject(m_viewport, 0xF6);
+				CObjectEntry* const object = HUD_GetSumoObject(m_viewport, 246);
 				if (object != 0 && object->GetKeyFrameState() != 0)
 				{
 					object->GetKeyFrameState()->m_y = progress;
@@ -2030,7 +2023,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	}
 }
 
-// Update: for the single local player on the tablet controls (an alternative control set on the player's user) the
+// for the single local player on the tablet controls (an alternative control set on the player's user) the
 // tablet elements follow the HUD set up (the map, with its scale from the tablet set up; the scoring text);
 // every active element updates unless the HUD is still waiting to start (state 2). The state:
 // 2 waits for the HUD manager to be ready and then transitions in (to 0, or 3 when the start flag is clear),
@@ -2124,9 +2117,9 @@ void HUD::HUDInstance::Update(float dt)
 	m_transitionTimer = kNoTimer;
 	m_mode = kHudState_TransitionIn;
 	const int driveMode = m_pRacer->m_driveMode;
-	if (driveMode == ::eDriveMode_Car || driveMode == ::eDriveMode_Plane || driveMode == ::eDriveMode_Boat)
+	if (driveMode == eDriveMode_Car || driveMode == eDriveMode_Plane || driveMode == eDriveMode_Boat)
 	{
-		m_driveModeLayout = driveMode == ::eDriveMode_Car ? 0u : (driveMode == ::eDriveMode_Plane ? 2u : 1u);
+		m_driveModeLayout = driveMode == eDriveMode_Car ? 0u : (driveMode == eDriveMode_Plane ? 2u : 1u);
 		if (HUD::HUDObject* const air = m_elements[HUDElement_AirReticules])
 		{
 			air->Hide(1);

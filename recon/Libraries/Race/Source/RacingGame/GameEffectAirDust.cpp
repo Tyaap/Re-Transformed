@@ -4,24 +4,23 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "SeParticle/Common/SeParticleSystem.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <math.h>
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/GameEffect.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/RacerParams.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
 	const float kForwardEase = 16.0f;
 
-	// a row of the particle node's local matrix, the node marked changed (dirty bit, flag 4) first: a function of the
-	// original's (name guessed): UpdateMatrix re-reads the node and marks it once per row
-	// kept: an inline of the original (see above)
+	// a row of the particle node's local matrix, marked changed first (name guessed): UpdateMatrix
+	// re-reads the node and marks it once per row
 	inline SlSimdMath::SlVector4& LocalRow(GameEffectAirDust* effect, unsigned int row)
 	{
 		SeInstanceParticleSystemNode* const node = effect->m_pParticleInstance;
@@ -47,7 +46,7 @@ void GameEffectAirDust::UpdateMatrix()
 	{
 		return;
 	}
-	if (m_pParticleInstance == 0 || racer->m_driveMode != ::eDriveMode_Plane)
+	if (m_pParticleInstance == 0 || racer->m_driveMode != eDriveMode_Plane)
 	{
 		return;
 	}
@@ -57,7 +56,7 @@ void GameEffectAirDust::UpdateMatrix()
 	SlVector4& position = LocalRow(this, 3);
 	SlVec(g_SlVector4_YAxis).Store(up);
 	forward = racer->GetPhysicsBody()->m_shapeTransform.row[2];
-	const SlVec eased = SlSimdMath::SlVec(GameEffect::LerpVec3(m_lastForward, forward, kForwardEase));
+	const SlVec eased = SlVec(GameEffect::LerpVec3(m_lastForward, forward, kForwardEase));
 	eased.Store(forward);
 	const SlVec direction = Normalise3(eased);
 	direction.Store(forward);
@@ -71,12 +70,11 @@ void GameEffectAirDust::UpdateMatrix()
 // stops the dust and lets go of its particle node
 void GameEffectAirDust::Destroy()
 {
-	SePtr<SeInstanceParticleSystemNode >& node = m_pParticleInstance;
-	if (node.Get() != 0)
+	if (m_pParticleInstance.Get() != 0)
 	{
-		node->RemoveFromGraph(1);
+		m_pParticleInstance->RemoveFromGraph(1);
 	}
-	node = static_cast<SeInstanceParticleSystemNode*>(0);
+	m_pParticleInstance = static_cast<SeInstanceParticleSystemNode*>(0);
 }
 
 int GameEffectAirDust::Update(float deltaTime)
@@ -91,7 +89,7 @@ int GameEffectAirDust::Update(float deltaTime)
 
 			Racer* const racer = m_pRacer;
 			if (racer != 0 && m_pParticleInstance.Get() != 0 &&
-				racer->m_driveMode == ::eDriveMode_Plane && racer->m_models[::eVehicleType_Plane].m_pBody != 0)
+				racer->m_driveMode == eDriveMode_Plane && racer->m_models[eVehicleType_Plane].m_pBody != 0)
 			{
 				UpdateMatrix();
 			}
@@ -110,8 +108,7 @@ void GameEffectAirDust::Start(float)
 	GameEffectParticleSystem::Start(0.0f);
 }
 
-// 0x00885AD0: forwards to GameEffectParticleSystem::Stop (0x006EF500)
 void GameEffectAirDust::Stop()
 {
-	this->::GameEffectParticleSystem::Stop();
+	GameEffectParticleSystem::Stop();
 }

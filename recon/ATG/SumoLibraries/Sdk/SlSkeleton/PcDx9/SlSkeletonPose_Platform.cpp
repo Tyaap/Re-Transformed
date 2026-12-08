@@ -1,10 +1,9 @@
-// SlSkeletonPose_Platform.cpp: split from SlSkeletonPose.cpp (the Wii U object SlSkeletonPose_Platform holds these functions).
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSkeleton/Common/SlSkeletonPose.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeleton.h"
-#include "ATG/SumoLibraries/Sdk/SlSkeleton/Common/SlSkeletonAllocator.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlSkeleton/Common/SlSkeleton.h"
+#include "SlSkeleton/Common/SlSkeletonAllocator.h"
 #include <string.h>
 
 void SlSkeletonPose::EvaluateMatrices() const

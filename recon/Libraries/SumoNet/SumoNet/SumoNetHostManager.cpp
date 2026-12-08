@@ -7,8 +7,8 @@
 #include "HostState.h"
 #include "NetInPacket.h"
 #include "NetOutPacket.h"
-#include <string.h>
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <string.h>
 
 namespace
 {
@@ -90,7 +90,7 @@ void SumoNet::HostManager::StateChanged(unsigned int slot, unsigned int property
 	}
 	if (m_bufferedSlot == kNoSlot)
 	{
-		m_packet.Write(m_pStates[slot]->CalculateChecksum(), 0x20);
+		m_packet.Write(m_pStates[slot]->CalculateChecksum(), 32);
 		m_pPacketManager->BroadcastReliable(m_packet, m_channel, SumoNet::NetReliable::PriorityType_Default, 0, 0);
 		return;
 	}
@@ -131,7 +131,7 @@ void SumoNet::HostManager::OnStateChange(SumoNet::NetInPacket& packet)
 	{
 		m_pStates[slot]->ReadProperty(packet);
 	}
-	const unsigned int checksum = packet.Read(0x20);
+	const unsigned int checksum = packet.Read(32);
 	const unsigned int mine = m_pStates[slot]->CalculateChecksum();
 	if (checksum != mine)
 	{
@@ -160,7 +160,7 @@ void SumoNet::HostManager::SyncStates(void* peer)
 			checksum += m_pStates[i]->CalculateChecksum();
 		}
 	}
-	m_packet.Write(checksum, 0x20);
+	m_packet.Write(checksum, 32);
 	m_pPacketManager->ReliableSend(peer, m_packet, m_channel, SumoNet::NetReliable::PriorityType_Default, 0, 0);
 }
 
@@ -177,7 +177,7 @@ void SumoNet::HostManager::OnSyncStates(SumoNet::NetInPacket& packet)
 			checksum += m_pStates[i]->CalculateChecksum();
 		}
 	}
-	if (packet.Read(0x20) != checksum)
+	if (packet.Read(32) != checksum)
 	{
 		m_error = true;
 	}
@@ -202,7 +202,7 @@ void SumoNet::HostManager::FlushStateBuffer(unsigned int slot)
 		packet.Write(m_bufferedCount, 8);
 		SumoNet::NetInPacket data(m_packet);
 		packet.Write(data);
-		packet.Write(m_pStates[slot]->CalculateChecksum(), 0x20);
+		packet.Write(m_pStates[slot]->CalculateChecksum(), 32);
 		m_pPacketManager->BroadcastReliable(packet, m_channel, SumoNet::NetReliable::PriorityType_Default, 0, 0);
 	}
 	m_bufferedSlot = kNoSlot;

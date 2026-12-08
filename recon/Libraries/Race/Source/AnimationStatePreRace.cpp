@@ -1,9 +1,6 @@
-// The animation before the race starts: a selector with a table of four hashes.
-// OnEnter runs the base state's entry with the variant probability at 0, then the selector's and
-// leaves the probability at 0.5. UpdateAnimWeights keeps picking the next stream
-// when the playing one ends.
-// g_PreRaceAnimHashes is descriptive.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; a local stand-in of that size (one 32-bit hash) is given here, as in AnimationStateSquash.cpp.
+// The animation before the race starts: a selector with a table of four hashes. OnEnter runs the base state's entry
+// with the variant probability at 0, then the selector's and leaves the probability at 0.5. UpdateAnimWeights keeps
+// picking the next stream when the playing one ends.
 #include "AnimationControllerStream.h"
 #include "AnimationStatePreRace.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
@@ -14,18 +11,17 @@ GenHashTable_AnimationHashes g_PreRaceAnimHashes[4] = {
 	static_cast<GenHashTable_AnimationHashes>(0xC1B09C),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_02),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_03)
-};     // 0x00BAC36C
+};  // 0x00BAC36C
 
 namespace
 {
 	const int kAnimTableCount = 4;
-	const unsigned int kProbabilityFlag = 1;
 }
 
 AnimationStatePreRace::AnimationStatePreRace(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_Probability)
 {
-	m_10 = kProbabilityFlag;
+	m_queueExit = 1;
 	SetAnimTable(g_PreRaceAnimHashes, kAnimTableCount);
 }
 

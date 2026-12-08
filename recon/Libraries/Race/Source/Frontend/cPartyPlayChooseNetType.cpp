@@ -1,6 +1,6 @@
-#include "Libraries/Race/Source/Frontend/cPartyPlayChooseNetType.h"
+#include "cPartyPlayChooseNetType.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -20,7 +20,7 @@
 #include "cTimeAttackSelect.h"
 #include "cVerticalMenuHelper.h"
 #include "cWorldTourChapterSelect.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "AnnouncerShoutHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
@@ -50,15 +50,15 @@ namespace
 	};
 }
 
-bool cPartyPlayChooseNetType::m_bIsLAN;                                     // 0x00BD143C
+bool cPartyPlayChooseNetType::m_bIsLAN;  // 0x00BD143C
 
-unsigned int cPartyPlayChooseNetType::m_uiSelectedPos;                      // 0x00BD1438
+unsigned int cPartyPlayChooseNetType::m_uiSelectedPos;  // 0x00BD1438
 unsigned int g_cPartyPlayChooseNetType_helpText[2] =
 {
 	Hash("HIGHLIGHT_PARTYLOCAL"),
 	Hash("HIGHLIGHT_PARTYPRIVATE")
-};      // 0x00BD14E4
-bool cPartyPlayChooseNetType::m_bIsLocal;                                   // 0x00BD143D
+};  // 0x00BD14E4
+bool cPartyPlayChooseNetType::m_bIsLocal;  // 0x00BD143D
 
 cPartyPlayChooseNetType::cPartyPlayChooseNetType()
 {
@@ -72,7 +72,7 @@ void cPartyPlayChooseNetType::PreUpdate()
 		cLobby::m_bBeenToCharSelect = false;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = eFrontEndMode_None;
 
-		::cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
+		cHeaderHelper* const header = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader;
 		const unsigned int subHeader = Hash("SUBHEADER_PARTYPLAYTYPE");
 		const unsigned int title = Hash("PARTYPLAY");
 		header->SetDetails(Hash("MENUSCENE"), title, subHeader, 1, 0);
@@ -83,30 +83,32 @@ void cPartyPlayChooseNetType::PreUpdate()
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->FinishTransition();
 		}
 
-		::cMenuHelper* const menu = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu;
+		cMenuHelper* const menu = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu;
 		const unsigned int online = Hash("ONLINE");
 		const unsigned int onlineIcon = Hash("Main_Online.tga");
 		const unsigned int local = Hash("LOCAL");
 		const unsigned int localIcon = Hash("Main_Local.tga");
-		::cMenuHelper::SetDetails(menu, 2, m_uiSelectedPos, 0, 0, 1, localIcon,
+		cMenuHelper::SetDetails(menu, 2, m_uiSelectedPos, 0, 0, 1, localIcon,
 			local, 0, 0, 1, onlineIcon, online);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HideExtraButtonText();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->m_pMouseListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->m_pTouchListener = this;
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->TriggerOn();
 
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int licence = Hash("LICENCE");
 		const unsigned int back = Hash("BACK");
 		const unsigned int select = Hash("SELECT");
 		const unsigned int help = g_cPartyPlayChooseNetType_helpText[m_uiSelectedPos];
 		bar->SetText(Hash("MENUSCENE"), help, true, 3, false, "{A}", select, "{B}", back, "{Y}", licence, 0);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOn(false, true, true, true, 0, 0);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOn, OutputRouting_Main);
 		m_preUpdateStep = kPreStep_Opening;
 	}
 
-	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
+	if (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished() &&
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->KillTransitionScene();
@@ -117,7 +119,7 @@ void cPartyPlayChooseNetType::PreUpdate()
 // a pop-up's close: the scene's update step goes back to 0
 void FrontEnd_ClosePopupCallback(void* data, int)
 {
-	::cFrontEndScene* const scene = static_cast<::cFrontEndScene*>(data);
+	cFrontEndScene* const scene = static_cast<cFrontEndScene*>(data);
 	if (scene != 0)
 	{
 		scene->m_updateStep = kStep_Input;
@@ -143,7 +145,7 @@ void cPartyPlayChooseNetType::Update()
 		return;
 	}
 	const unsigned int buttons = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice);
-	if ((buttons & ::cFrontEndManager::Button_Accept) != 0)
+	if ((buttons & cFrontEndManager::Button_Accept) != 0)
 	{
 		const bool local = m_uiSelectedPos == kNetType_Local;
 		if (m_uiSelectedPos != kNetType_Local)
@@ -165,7 +167,7 @@ void cPartyPlayChooseNetType::Update()
 				return;
 			}
 			PlaySound(kSound_Error, OutputRouting_Main);
-			m_updateStep = ::cFrontEndScene::kStep_PopUp;
+			m_updateStep = cFrontEndScene::kStep_PopUp;
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kPARTYPLAYWARNING"), FrontEnd_ClosePopupCallback, this, -1, 0, 0, -1, 0);
 			return;
 		}
@@ -175,7 +177,7 @@ void cPartyPlayChooseNetType::Update()
 		NextState();
 		return;
 	}
-	if ((buttons & ::cFrontEndManager::Button_Right) != 0)
+	if ((buttons & cFrontEndManager::Button_Right) != 0)
 	{
 		if (m_uiSelectedPos == kNetType_Local)
 		{
@@ -185,7 +187,7 @@ void cPartyPlayChooseNetType::Update()
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Left) != 0)
+	else if ((buttons & cFrontEndManager::Button_Left) != 0)
 	{
 		if (m_uiSelectedPos != kNetType_Local)
 		{
@@ -195,18 +197,18 @@ void cPartyPlayChooseNetType::Update()
 			PlaySound(kSound_Navigate, OutputRouting_Main);
 		}
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Cancel) != 0)
+	else if ((buttons & cFrontEndManager::Button_Cancel) != 0)
 	{
 		m_leavingBackwards = true;
 		PlaySound(kSound_Back, OutputRouting_Main);
 		NextState();
 	}
-	else if ((buttons & ::cFrontEndManager::Button_Y) != 0)
+	else if ((buttons & cFrontEndManager::Button_Y) != 0)
 	{
 		PlaySound(kSound_Select, OutputRouting_Main);
-		::cLicence::SetLicenceType(false, 0);
-		::cLicence* const licence = new (kMemAlloc) ::cLicence();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 0x37);
+		cLicence::SetLicenceType(false, 0);
+		cLicence* const licence = new (kMemAlloc) cLicence();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cLicence", licence, 55);
 	}
 }
 
@@ -214,8 +216,8 @@ void cPartyPlayChooseNetType::TouchMenu_Progress()
 {
 	if (m_updateStep == kStep_Input)
 	{
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Select, OutputRouting_Main);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, ::cFrontEndManager::Button_Accept);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Select, OutputRouting_Main);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddButtonPress(cFrontEndManager::m_MasterPlayerDevice, cFrontEndManager::Button_Accept);
 	}
 }
 
@@ -224,10 +226,10 @@ void cPartyPlayChooseNetType::TouchMenu_SelectionChanged(unsigned int position)
 	if (position != m_uiSelectedPos)
 	{
 		m_uiSelectedPos = position;
-		::cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
+		cButtonBar* const bar = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar;
 		const unsigned int scene = Hash("MENUSCENE");
 		bar->SetHelpText(g_cPartyPlayChooseNetType_helpText[m_uiSelectedPos], scene);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_Navigate, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_Navigate, OutputRouting_Main);
 	}
 }
 
@@ -238,11 +240,12 @@ void cPartyPlayChooseNetType::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->TriggerOff();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->TriggerOff(m_leavingBackwards);
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->TriggerOff(m_leavingBackwards);
-		::cFrontEndScene::PlaySound(::cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
+		cFrontEndScene::PlaySound(cFrontEndScene::kSound_SmallPaneOff, OutputRouting_Main);
 		m_postUpdateStep = kPostStep_Closing;
 	}
 
-	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
+	if (m_postUpdateStep == kPostStep_Closing && cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->HasFinished() &&
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMenu->HasMenuHelperAnimFinished() &&
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pHeader->HasHeaderHelperAnimFinished())
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pButtonBar->Kill();
@@ -258,11 +261,11 @@ void cPartyPlayChooseNetType::Finish()
 {
 	if (m_leavingBackwards != 0)
 	{
-		::cMainMenuScene* const scene = new ::cMainMenuScene();
+		cMainMenuScene* const scene = new cMainMenuScene();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMainMenuScene", scene, 3);
 		return;
 	}
-	::cPartyPlayGameModeSelect* scene;
+	cPartyPlayGameModeSelect* scene;
 	switch (m_uiSelectedPos)
 	{
 	case kNetType_Local:
@@ -276,7 +279,7 @@ void cPartyPlayChooseNetType::Finish()
 		{
 			PartyManager::SetMemberPartyPlayOfflineScore(PartyManager::GetPadIndexByCount(i), 0);
 		}
-		scene = new ::cPartyPlayGameModeSelect();
+		scene = new cPartyPlayGameModeSelect();
 		break;
 	case kNetType_Online:
 		m_bIsLAN = false;
@@ -289,7 +292,7 @@ void cPartyPlayChooseNetType::Finish()
 		{
 			PartyManager::SetMemberPartyPlayOfflineScore(PartyManager::GetPadIndexByCount(i), 0);
 		}
-		scene = new ::cPartyPlayGameModeSelect();
+		scene = new cPartyPlayGameModeSelect();
 		break;
 	default:
 		return;

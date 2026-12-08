@@ -1,9 +1,7 @@
 #pragma once
-// Hand-written. SlTexture::Create (out of line at 0x00440DB0, defined in SlTexture.cpp) is inlined
-// by its other callers on the PC: the description copied from the creation parameters, then the
-// device side made. Files that make textures include this.
+// SlTexture::Create: the description copied from the creation parameters, then the device side made.
+// Files that make textures include this.
 #include "SlTexture.h"
-
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 
 class SlRenderContext;

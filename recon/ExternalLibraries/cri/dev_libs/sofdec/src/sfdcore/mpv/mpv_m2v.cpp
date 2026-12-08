@@ -23,15 +23,15 @@ extern "C"
 	void M2V_GetVbvBufSiz(void* m2v, int* bitRate, int* vbvDelay, int* vbvBufferSize);
 	void M2V_GetLinkFlg(void* m2v, int* closedGop, int* brokenLink);
 	void mpvm2v_Call0C(void* m2v);
-	MpvM2vInterface g_mpvm2v_Interface;                                     // 0x00FDCE80
-	unsigned char g_mpvm2v_Work[0x100080];                                  // 0x00CF7A18
+	MpvM2vInterface g_mpvm2v_Interface;  // 0x00FDCE80
+	unsigned char g_mpvm2v_Work[0x100080];  // 0x00CF7A18
 }
 
 extern "C"
 {
 	void mpvm2v_Init()
 	{
-		mpvm2v_Call2C(0x80, g_mpvm2v_Work, 0x100080);
+		mpvm2v_Call2C(0x80, g_mpvm2v_Work, sizeof(g_mpvm2v_Work));
 	}
 
 	void mpvm2v_Finish()
@@ -121,8 +121,4 @@ extern "C"
 		mpvm2v_CopyPicAtr(dec);
 		return 0;
 	}
-}  // extern "C"
-
-extern "C"
-{
 }  // extern "C"

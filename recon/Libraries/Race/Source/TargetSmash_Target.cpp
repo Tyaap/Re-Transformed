@@ -1,16 +1,15 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "TargetSmash_Target.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
-
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "GameEventTypeHashes.h"
+#include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;
 
@@ -77,7 +76,7 @@ void TargetSmash_Target::Init()
 	m_regenTimer = 0.0f;
 }
 
-// FUN_0088f3f0: takes both nodes out of the scene graph and drops the references to them.
+// Takes both nodes out of the scene graph and drops the references to them.
 void TargetSmash_Target::Destroy()
 {
 	if (m_pObjectNode != 0)
@@ -92,9 +91,7 @@ void TargetSmash_Target::Destroy()
 	m_pCollisionNode = 0;
 }
 
-// Replaces the object node's local matrix. Everything here is most likely a SeInstanceTransformNode
-// function; Race_GameTypeTargetSmash has the same flag sequence.
-// Only the dirty-bit part tests the node pointer.
+// Replaces the object node's local matrix and marks the node dirty and changed.
 void TargetSmash_Target::SetObjectMatrix(SlSimdMath::SlMatrix4& matrix)
 {
 	SeInstanceTransformNode* const node = m_pObjectNode;
@@ -180,12 +177,10 @@ void TargetSmash_Target::AddCollisionNode(unsigned int targetIndex, SeDefinition
 	if (definition != 0)
 	{
 		{
-			// Virtual call to SeDefinitionNode::Instance(name, parent, flags); called through
-			// TriggerPhantomDefinitionNode only because the generated SeDefinitionNode header declares
-			// no virtual functions.
-			SePtr<SeInstanceNode > instance =
+			// The instance's SePtr is released at the end of this block.
+			SePtr<SeInstanceNode> instance =
 				static_cast<TriggerPhantomDefinitionNode*>(definition)->Instance(0, m_pObjectNode, 0);
-			m_pCollisionNode = SePtr<TriggerPhantomInstanceNode >(
+			m_pCollisionNode = SePtr<TriggerPhantomInstanceNode>(
 				static_cast<TriggerPhantomInstanceNode*>(instance.Get()));
 		}
 

@@ -1,17 +1,11 @@
-// Compression of vectors and quaternions for the network: a component in -scale..scale is stored
-// with a square root curve (more precision near zero); Get4DVectorOrder sorts a 4 vector by
-// magnitude into one of 24 orders (returns the order index, outputs w first then the others in
-// the order of the smallest-three scheme) and Set4DVectorOrder applies an order back. The
-// compressed direction packs a 3 bit axis order, a sign bit and two components.
-// The generated header declares these free functions
-// with void returns, so they are declared here with the real types and that header is not
-// included. A comparison written `a < b != (a == b)` in the pseudo-C is `a <= b`. The square
-// root arguments of Net3DVectorDecompress are read from the inverse of the encoder: 1 - a*a - b*b for
-// the dropped component.
+// Compression of vectors and quaternions for the network: a component in -scale..scale is stored with a square root
+// curve (more precision near zero); Get4DVectorOrder sorts a 4 vector by magnitude into one of 24 orders (returns the
+// order index, outputs w first then the others in the order of the smallest-three scheme) and Set4DVectorOrder applies
+// an order back. The compressed direction packs a 3 bit axis order, a sign bit and two components.
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/NetVecCompress.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternion.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "NetVecCompress.h"
+#include "SlMaths/Common/SlQuaternion.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
 
 float NetVectorComponentDecompress(unsigned char bits, unsigned int value, float scale)
@@ -311,7 +305,7 @@ int Get4DVectorOrder(const SlSimdMath::SlVector4& v, float& a, float& b, float& 
 // -1/sqrt2..1/sqrt2), the second (bits / 3, limited by what the first leaves: |first|, or
 // sqrt(1.001 - 2 first^2) once |first| passes 1/sqrt3) and the third (bits / 3 - 1, limited by
 // sqrt(1.001 - 2 first^2 - second^2) or |second| when that is smaller); each limit is taken from
-// the decompressed value so both ends agree. Pack returns the packed word it also stores.
+// the decompressed value so both ends agree. The packed word goes to out.
 // Net3DVectorCompress stores the axis order (3 bits: which component is the largest and the order
 // of the other two), the largest component's sign (bit 3) and the two smaller components (from
 // bit 4). NetQuaternionDecompress rebuilds the dropped component as sqrt(1 - a^2 - b^2 - c^2) and

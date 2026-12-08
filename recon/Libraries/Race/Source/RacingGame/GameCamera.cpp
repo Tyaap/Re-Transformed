@@ -23,26 +23,23 @@
 #include "SlPhysics/Common/Camera/SlCameraCarSubject.h"
 #include "SlPhysics/Common/Camera/SlCameraChase.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCollisionInstance.h"
-
 #include "Libraries/Race/Source/StateBase.h"
 #include "TrackPreviewCamera.h"
 #include "TrackSideCamera.h"
 #include "VersusCamera.h"
-
 #include "RacerMarkerService.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlQuaternionSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlMaths/Common/SlQuaternionSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "GameStringHashes.h"
 #include "RacerCollisionListener.h"
-#include <math.h>
 #include "Libraries/Race/Source/SuMTRand.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
@@ -51,15 +48,16 @@
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
-extern const float g_GameCamera_SettleMin = 9e+09f;                          // 0x00A1C508
-extern const float g_GameCamera_SettleMax = 9.000001e+09f;                   // 0x00A1C50C
+extern const float g_GameCamera_SettleMin = 9e+09f;  // 0x00A1C508
+extern const float g_GameCamera_SettleMax = 9.000001e+09f;  // 0x00A1C50C
 
-// Reset: four frames to settle, the current camera resets, no blend, and its subject resets
+// four frames to settle, the current camera resets, no blend, and its subject resets
 // (both with 0); the racer's markers stop smoothing.
 void GameCamera::Reset()
 {
-	m_settleFrames = 4;
+	m_settleCamera = kCamera_TrackSide;
 	m_pCameras[m_type]->m_subjectChanged = 1;
 	m_blendTime = 0.0f;
 	m_settleDirX = 0.0f;
@@ -83,7 +81,7 @@ void GameCamera::Reset()
 void GameCamera::UpdateBlendingIn(float dt)
 {
 	using namespace SlSimdMath;
-	::SlCameraBase* const camera = m_pCameras[m_type];
+	SlCameraBase* const camera = m_pCameras[m_type];
 	const SlVec before(camera->m_info.m_position);
 	camera->Update(dt);
 	float share = 1.0f - m_delay / 20.0f;
@@ -101,7 +99,6 @@ void GameCamera::UpdateBlendingIn(float dt)
 
 // Part of the way from one view to another; "smooth" eases the part in and out along a half cosine. The alignment
 // padding stays as it was.
-
 void SlCameraInfo::Blend(const SlCameraInfo& to, float t, SlCameraInfo& out, int smooth) const
 {
 	using namespace SlSimdMath;
@@ -123,7 +120,6 @@ void SlCameraInfo::Blend(const SlCameraInfo& to, float t, SlCameraInfo& out, int
 
 // The cameras go, then the four subjects (made in the physics allocator's memory); the collision instance and the
 // base's camera node follow as members and base.
-
 GameCamera::~GameCamera()
 {
 	for (int i = 0; i < 13; ++i)
@@ -183,7 +179,7 @@ void GameCamera::OnCustomCollision(SlCameraInfo* info, SlCameraComponentCollisio
 	}
 }
 
-// SwitchTo: the new type's subject (the car, the boat for type 2, the air subject for 1 and 3)
+// the new type's subject (the car, the boat for type 2, the air subject for 1 and 3)
 // is reset and handed from the old camera to the new one (the track preview's subject in track
 // preview mode); the old camera's subject position and matrix are kept for the blend. Without a
 // blend the racer's markers stop smoothing; the camera settles over four frames.
@@ -227,7 +223,7 @@ void GameCamera::SwitchTo(int type)
 		m_pCameras[m_previousType]->SetSubject(m_pSubjectPreview, false);
 		m_pCameras[m_type]->SetSubject(m_pSubjectPreview, true);
 	}
-	const ::SlCameraBase* const old = m_pCameras[m_previousType];
+	const SlCameraBase* const old = m_pCameras[m_previousType];
 	m_previousInfo.m_position = old->m_info.m_position;
 	m_previousInfo.m_lookAt = old->m_info.m_lookAt;
 	m_previousInfo.m_up = old->m_info.m_up;
@@ -243,7 +239,7 @@ void GameCamera::SwitchTo(int type)
 			markers->ResetSmoothMarkers();
 		}
 	}
-	m_settleFrames = 4;
+	m_settleCamera = kCamera_TrackSide;
 }
 
 void GameCamera::BlendTo(int type, float time)
@@ -263,33 +259,33 @@ void GameCamera::BlendTo(int type, float time)
 // preview event) and colliding through the shared collision; the chase camera first.
 GameCamera::GameCamera(Racer* racer)
 {
-	m_type = 0;
-	m_previousType = 0;
+	m_type = kCamera_Chase;
+	m_previousType = kCamera_Chase;
 	m_settleDirX = 0.0f;
 	m_settleDirZ = 0.0f;
 	m_pRacer = racer;
 	m_blendTime = 0.0f;
-	m_settleFrames = 4;
+	m_settleCamera = kCamera_TrackSide;
 	m_blendLength = 0.0f;
 	m_pInfo = 0;
 	m_pSettleSubject = 0;
 	m_armed = 0;
-	m_pCameras[0] = new (0x10) GameCameraChase("Camera_Chase", racer, 0);
-	m_pCameras[1] = new (0x10) GameCameraChase("Camera_Aircraft_Chase", racer, 1);
-	m_pCameras[2] = new (0x10) GameCameraChase("Camera_Boat", racer, 2);
-	m_pCameras[3] = new (0x10) GameCameraChase("Camera_AllStar", racer, 3);
-	m_pCameras[7] = new (0x10) GameCameraChase("Camera_Weapon_Chase", racer, 7);
-	m_pCameras[4] = new (0x10) TrackSideCamera;
-	m_pCameras[5] = new (0x10) FreeCamera;
-	m_pCameras[6] = new (0x10) OrbitalCamera(racer);
-	m_pCameras[11] = new (0x10) VersusCamera(racer);
-	m_pCameras[12] = new (0x10) PursuitEndCamera(racer);
-	m_pCameras[8] = new (0x10) TrackPreviewCamera;
-	m_pCameras[10] = new (0x10) ReplayCamera(racer);
-	m_pCameras[9] = RaceHandler::m_pGameType->CreateCustomCamera(racer);
-	if (m_pCameras[9] == 0)
+	m_pCameras[kCamera_Chase] = new (16) GameCameraChase("Camera_Chase", racer, kCamera_Chase);
+	m_pCameras[kCamera_Plane] = new (16) GameCameraChase("Camera_Aircraft_Chase", racer, kCamera_Plane);
+	m_pCameras[kCamera_Boat] = new (16) GameCameraChase("Camera_Boat", racer, kCamera_Boat);
+	m_pCameras[kCamera_AllStar] = new (16) GameCameraChase("Camera_AllStar", racer, kCamera_AllStar);
+	m_pCameras[kCamera_Weapon] = new (16) GameCameraChase("Camera_Weapon_Chase", racer, kCamera_Weapon);
+	m_pCameras[kCamera_TrackSide] = new (16) TrackSideCamera;
+	m_pCameras[kCamera_Free] = new (16) FreeCamera;
+	m_pCameras[kCamera_Orbital] = new (16) OrbitalCamera(racer);
+	m_pCameras[kCamera_Versus] = new (16) VersusCamera(racer);
+	m_pCameras[kCamera_PursuitEnd] = new (16) PursuitEndCamera(racer);
+	m_pCameras[kCamera_TrackPreview] = new (16) TrackPreviewCamera;
+	m_pCameras[kCamera_Replay] = new (16) ReplayCamera(racer);
+	m_pCameras[kCamera_Custom] = RaceHandler::m_pGameType->CreateCustomCamera(racer);
+	if (m_pCameras[kCamera_Custom] == 0)
 	{
-		m_pCameras[9] = new (0x10) CustomCamera;
+		m_pCameras[kCamera_Custom] = new (16) CustomCamera;
 	}
 	if (racer != 0)
 	{
@@ -322,15 +318,15 @@ GameCamera::GameCamera(Racer* racer)
 	{
 		if (type == 1)
 		{
-			m_pCameras[1]->SetSubject(m_pSubjectAir, true);
+			m_pCameras[kCamera_Plane]->SetSubject(m_pSubjectAir, true);
 		}
 		else if (type == 2)
 		{
-			m_pCameras[2]->SetSubject(m_pSubjectBoat, true);
+			m_pCameras[kCamera_Boat]->SetSubject(m_pSubjectBoat, true);
 		}
 		else if (type == 3)
 		{
-			m_pCameras[3]->SetSubject(m_pSubjectAir, true);
+			m_pCameras[kCamera_AllStar]->SetSubject(m_pSubjectAir, true);
 		}
 		else
 		{
@@ -344,9 +340,9 @@ GameCamera::GameCamera(Racer* racer)
 	}
 	m_collision.m_pCallback = this;
 	m_collision.SetName("CameraCollision", "CameraRay");
-	m_type = 1;
-	m_previousType = 0;
-	SwitchTo(0);
+	m_type = kCamera_Plane;
+	m_previousType = kCamera_Chase;
+	SwitchTo(kCamera_Chase);
 }
 
 void GameCamera::Update(float dt)
@@ -354,7 +350,7 @@ void GameCamera::Update(float dt)
 	int type = static_cast<int>(m_type);
 	int blendType = type;
 	bool keepRoll = false;
-	::SlCameraBase* camera = m_pCameras[type];
+	SlCameraBase* camera = m_pCameras[type];
 	if (camera->m_pCollision != 0)
 	{
 		const unsigned int materials = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer);
@@ -399,51 +395,50 @@ void GameCamera::Update(float dt)
 				m_pInfo->m_position = m_pSubjectPreview->m_transform.row[3];
 				m_pInfo->m_lookAt = SlVec(m_pSubjectPreview->m_transform.row[2]) + SlVec(m_pInfo->m_position);
 			}
-			else if (type == 4)
+			else if (type == kCamera_TrackSide)
 			{
-				TrackSideCamera* const chase = static_cast<TrackSideCamera*>(m_pCameras[4]);
-				Racer* const racer = m_pRacer;
+				TrackSideCamera* const chase = static_cast<TrackSideCamera*>(m_pCameras[kCamera_TrackSide]);
 				SlCameraSubject* subject = m_pSubjectAir;
-				if ((racer->m_statusController.m_activeStatusMask & 0x40) == 0)
+				if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) == 0)
 				{
-					switch (racer->m_driveMode)
+					switch (m_pRacer->m_driveMode)
 					{
-					case ::eDriveMode_Car:
+					case eDriveMode_Car:
 						subject = m_pSubjectCar;
 						break;
-					case ::eDriveMode_Plane:
+					case eDriveMode_Plane:
 						subject = m_pSubjectAir;
 						break;
-					case ::eDriveMode_Boat:
+					case eDriveMode_Boat:
 						subject = m_pSubjectBoat;
 						break;
 					}
 				}
 				chase->SetSubject(subject, false);
 				chase->Update(dt);
-				const StateBase* const event = racer->m_stateMachine.m_pCurrent;
-				const bool spin = !(RaceHandler::m_eRaceType == ::eRaceType_Arena || (event != 0 && event->m_id == StateID_BehaviourDisabled));
+				const StateBase* const event = m_pRacer->m_stateMachine.m_pCurrent;
+				const bool spin = !(RaceHandler::m_eRaceType == eRaceType_Arena || (event != 0 && event->m_id == StateID_BehaviourDisabled));
 				if (chase->IsHoldingShot() && spin)
 				{
-					m_settleFrames = 4;
+					m_settleCamera = kCamera_TrackSide;
 				}
 				else
 				{
 					if (chase->m_timeOnShot == 0.0f)
 					{
-						const int previous = m_settleFrames;
-						const int surface = racer->m_driveMode;
-						if (surface == ::eDriveMode_Car)
+						const int previous = m_settleCamera;
+						const int driveMode = m_pRacer->m_driveMode;
+						if (driveMode == eDriveMode_Car)
 						{
-							m_settleFrames = 0;
+							m_settleCamera = kCamera_Chase;
 						}
-						if (racer->m_driveMode == ::eDriveMode_Plane)
+						if (m_pRacer->m_driveMode == eDriveMode_Plane)
 						{
-							m_settleFrames = 1;
+							m_settleCamera = kCamera_Plane;
 						}
-						if (racer->m_driveMode == ::eDriveMode_Boat)
+						if (m_pRacer->m_driveMode == eDriveMode_Boat)
 						{
-							m_settleFrames = 2;
+							m_settleCamera = kCamera_Boat;
 						}
 						if (!spin)
 						{
@@ -465,9 +460,9 @@ void GameCamera::Update(float dt)
 							}
 							chase->m_hold = RandGame.genrand_f32(chase->m_def.m_fMinCutTimeWhenFailed, chase->m_def.m_fMaxCutTimeWhenFailed);
 						}
-						if (previous != m_settleFrames)
+						if (previous != m_settleCamera)
 						{
-							m_pCameras[m_settleFrames]->m_subjectChanged = 1;
+							m_pCameras[m_settleCamera]->m_subjectChanged = 1;
 						}
 					}
 					if (!spin)
@@ -488,16 +483,16 @@ void GameCamera::Update(float dt)
 						m_settleDirX = settle.X();
 						m_settleDirZ = settle.Z();
 					}
-					::SlCameraBase* const settle = m_pCameras[m_settleFrames];
+					SlCameraBase* const settle = m_pCameras[m_settleCamera];
 					SlCameraSubject* const own = settle->m_pSubject;
 					settle->SetSubject(subject, false);
-					m_pInfo = &m_pCameras[m_settleFrames]->m_info;
-					SlCameraSubject* const settleSubject = m_pCameras[m_settleFrames]->m_pSubject;
+					m_pInfo = &m_pCameras[m_settleCamera]->m_info;
+					SlCameraSubject* const settleSubject = m_pCameras[m_settleCamera]->m_pSubject;
 					m_pSettleSubject = settleSubject;
 					settleSubject->m_twist = m_settleDirX;
 					m_pSettleSubject->m_twistTan = m_settleDirZ;
-					m_pCameras[m_settleFrames]->Update(dt);
-					m_pCameras[m_settleFrames]->SetSubject(own, false);
+					m_pCameras[m_settleCamera]->Update(dt);
+					m_pCameras[m_settleCamera]->SetSubject(own, false);
 				}
 			}
 			else
@@ -508,7 +503,7 @@ void GameCamera::Update(float dt)
 		else
 		{
 			const int previous = static_cast<int>(m_previousType);
-			if (previous < 0xD && m_pCameras[previous]->m_subjectChanged != 0)
+			if (previous < kCamera_Count && m_pCameras[previous]->m_subjectChanged != 0)
 			{
 				m_pCameras[previous]->Update(dt);
 				m_previousInfo = m_pCameras[static_cast<int>(m_previousType)]->m_info;
@@ -606,12 +601,7 @@ void GameCamera::Update(float dt)
 	node->m_local.row[1] = view;
 	node->m_local.row[2] = forward;
 	node->m_local.row[3] = SetW(SlVec(pos), SlVec(cOne));
-	node->m_bLocalChanged = 1;
-	node->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-	}
+	node->LocalMatrixChanged();
 	m_pCameraNode->m_fov = fov;
 	m_pCameraNode->m_nearPlane = nearPlane;
 	m_pCameraNode->m_farPlane = 20000.0f;

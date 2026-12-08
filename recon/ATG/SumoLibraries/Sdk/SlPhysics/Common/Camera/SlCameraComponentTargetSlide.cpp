@@ -1,12 +1,11 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
+#include "SlCameraSaveLoad.h"
 #include "SlCameraComponentTargetSlideInstance.h"
-#include "SlPhysics/Common/Camera/SlCameraSubject.h"
+#include "SlCameraSubject.h"
 #include "SlPhysics/Common/Shared/SlCameraComponentCommonClass.h"
 #include "SlCameraInfoClass.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include <math.h>
 
 void SlCameraComponentTargetSlideInstance::Update(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& target,

@@ -6,27 +6,25 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeParticle/Common/SeParticleEmitter.h"
-
 #include "SlParticle/Common/SlParticleEmitter.h"
-
 #include "SlParticle/Common/SlParticleSystem.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleEmitterParams.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SlParticle/Common/SlParticleEmitterParams.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlParticle/Common/SlParticleContainer.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlMatrix4.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleSystem.h"
+#include "SeParticle/Common/SeParticleSystem.h"
 #include "SlParticle/Common/SlParticle.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -43,15 +41,7 @@ namespace
 	};
 }
 
-// Whether any emitter of the node's particle system still has live
-// particles in the buffer the renderer is not using (the double-buffer index, read atomically; each emitter
-// keeps two 0x60-byte halves, with the count). A node without a particle system has none.
-
-// The speed-driven modifiers: the racer's speed is placed in the type's speed range (the first
-// pair) as a fraction from 0 to 1, which picks the value in the type's value range (the second
-// pair); every emitter gets it.
-
-SePtr<SeInstanceParticleSystemNode >* GameEffectParticleSystem::GetSystem()
+SePtr<SeInstanceParticleSystemNode>* GameEffectParticleSystem::GetSystem()
 {
 	return &m_pParticleInstance;
 }
@@ -61,8 +51,7 @@ void GameEffectParticleSystem::SetStopSpawnTime(float time)
 	m_stop = time;
 }
 
-// Starting and stopping switch the node's particle system with the effect; the modifier ranges
-// are kept per modifier type in two pairs of floats: the speed range and the value range.
+// The modifier ranges are kept per modifier type in two pairs of floats: the speed range and the value range.
 void GameEffectParticleSystem::SetModifierMinMax(int type, float minA, float maxA, float minB, float maxB)
 {
 	m_speedRange[type][0] = minA;
@@ -251,7 +240,6 @@ void GameEffectParticleSystem::SetSpawnModifier(SeInstanceParticleSystemNode* no
 
 // A node goes to the position of the node it is relative to (x, y, z of the local translation; its
 // own w stays) and updates; that node is kept. Nothing happens unless all three exist.
-
 void GameEffectParticleSystem::AttachNode(SeInstanceTransformNode* node, SeInstanceTransformNode* parent, SeInstanceTransformNode* relativeTo)
 {
 	if (node != 0 && parent != 0 && relativeTo != 0)
@@ -266,6 +254,9 @@ void GameEffectParticleSystem::AttachNode(SeInstanceTransformNode* node, SeInsta
 	}
 }
 
+// The speed-driven modifiers: the racer's speed is placed in the type's speed range (the first
+// pair) as a fraction from 0 to 1, which picks the value in the type's value range (the second
+// pair); every emitter gets it.
 void GameEffectParticleSystem::ModifyVelocitySpeed()
 {
 	if (m_pRacer == 0 || m_pParticleInstance == 0)
@@ -430,7 +421,6 @@ void GameEffectParticleSystem::SetSystemActive(SeInstanceParticleSystemNode* nod
 
 	for (unsigned int i = 0; i < static_cast<unsigned int>(GetEmitterCount(node)); ++i)
 	{
-		// EmitterEnable/EmitterDisable inline (they are members; this function is static)
 		SlInstanceParticleEmitter* const target = node->m_pSystem != 0 && i < static_cast<unsigned int>(GetEmitterCount(node)) ? GetEmitter(node, i) : 0;
 		if (target != 0)
 		{
@@ -481,7 +471,7 @@ void GameEffectParticleSystem::SetDuration(float duration)
 	m_duration = duration;
 }
 
-// the particle instance moved under the parent (only taken out of the graph without one)
+// the particle instance is taken out of the graph and moved under the parent, if there is one
 void GameEffectParticleSystem::Reparent(SeInstanceNode* parent)
 {
 	if (m_pParticleInstance.Get() != 0)
@@ -547,7 +537,6 @@ bool GameEffectParticleSystem::GetSystemHasParticles(SeInstanceParticleSystemNod
 // (SeInstanceParticleEmitterNode's SE_RTTI, tested through DerivesFrom) whose
 // engine emitter is the system's emitter at that index. The children are the list
 // linked through one word of each node; the search is repeated once per emitter of the system.
-
 SeInstanceParticleEmitterNode* GameEffectParticleSystem::GetEngineEmitter(SeInstanceParticleSystemNode* node, unsigned int index)
 {
 	void* emitter = 0;
@@ -590,20 +579,14 @@ void GameEffectParticleSystem::SetLocalMatrix(SeInstanceParticleSystemNode* node
 		return;
 	}
 	const SlSimdMath::SlMatrix4& m = matrix;
-	if (emitter == 0xFFFFFFFF)
+	if (emitter == kAllEmitters)
 	{
 		for (unsigned int i = 0; i < static_cast<unsigned int>(GetEmitterCount(node)); ++i)
 		{
 			SeInstanceParticleEmitterNode* const each = GetEngineEmitter(node, i);
 			if (each != 0)
 			{
-				SlSimdMath::CopyMatrix(each->m_local, m);
-				each->m_bLocalChanged = 1;
-				each->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(each->m_initialMatrix, each->m_local);
-				}
+				each->SetLocalMatrix(m);
 			}
 		}
 		return;
@@ -616,13 +599,7 @@ void GameEffectParticleSystem::SetLocalMatrix(SeInstanceParticleSystemNode* node
 	SeInstanceParticleEmitterNode* const one = GetEngineEmitter(node, emitter);
 	if (one != 0)
 	{
-		SlSimdMath::CopyMatrix(one->m_local, m);
-		one->m_bLocalChanged = 1;
-		one->SignalDirty();
-		if (SeNodeBase::ms_SystemIsInEditMode != 0)
-		{
-			SlSimdMath::CopyMatrix(one->m_initialMatrix, one->m_local);
-		}
+		one->SetLocalMatrix(m);
 	}
 }
 
@@ -707,7 +684,7 @@ int GameEffectParticleSystem::Update(float dt)
 	Racer* const racer = m_pRacer;
 	if (racer != 0 && m_pCarEntity == 0)
 	{
-		m_pCarEntity = racer->GetEntity(::eVehicleType_Current);
+		m_pCarEntity = racer->GetEntity(eVehicleType_Current);
 	}
 	if (m_timeLeft > 0.0f)
 	{
@@ -747,7 +724,7 @@ int GameEffectParticleSystem::Update(float dt)
 	case kParent_Car:
 		if (racer != 0 && m_pParticleInstance != 0)
 		{
-			SeInstanceTransformNode* const entity = racer->GetEntity(::eVehicleType_Current);
+			SeInstanceTransformNode* const entity = racer->GetEntity(eVehicleType_Current);
 			if (m_pCarEntity != entity)
 			{
 				m_pCarEntity = entity;
@@ -756,7 +733,7 @@ int GameEffectParticleSystem::Update(float dt)
 		break;
 	}
 	ModifySpawnTime();
-	CalcLocalMatrix(m_pParticleInstance, 0xFFFFFFFF, m_pRelativeTo);
+	CalcLocalMatrix(m_pParticleInstance, kAllEmitters, m_pRelativeTo);
 	return 0;
 }
 

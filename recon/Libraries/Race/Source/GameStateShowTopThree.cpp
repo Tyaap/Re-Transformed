@@ -1,35 +1,23 @@
-// The constructor is in decomp/_unsorted, not in this file, and is not reconstructed.
-//
-// Note: OnEnter puts the state straight to kState_Leave and nothing in this file writes
-// kState_WaitForResources, so the podium-scene branch of OnUpdate (state 0) is not reached from the
-// code of this class alone.
-//
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: m_state, m_timer, m_displayTime, m_animSequence, m_pNameString, the
-// kState_* / kStateID_* / kGameMode_* names, the k* offsets, s_sceneHelper, RacePosition, all
-// g_* globals, AnimSequenceManager::OnUpdate, StateBase::Goto, the three-string
-// CSceneHelper::SetNewTexture overload and all locals.
 #include "CSizedStringGen.inl"
 #include "AnimSequenceManager.h"
-
 #include "CSizedStringGen.h"
 #include "GameDataLoader.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/StateMachine.h"
+#include "GameManager.h"
+#include "StateMachine.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/Frontend/cButtonBar.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
+#include "GameModeInformation.h"
+#include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
+#include "SceneHelper.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
 #include <string.h>
-#include "Libraries/Race/Source/GameModeInformation.h"
-#include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-CSceneHelper s_sceneHelper;                                    // 0x00C50B68  only used by this file
+CSceneHelper s_sceneHelper;  // 0x00C50B68  only used by this file
 
 namespace
 {
@@ -43,12 +31,10 @@ namespace
 		kState_SceneRequested = 5       // set just before CreateScene; behaves like kState_Leave
 	};
 
-	// GetGameMode() values and the state each one continues with (meanings not identified)
-
 	const int kPodiumPlaces = 3;
 	const int kStickersPerPlayer = 3;
 
-	const unsigned int kNameBufferSize = 0x40;
+	const unsigned int kNameBufferSize = 64;
 }
 
 void GameState_ShowTopThree::OnEnter()

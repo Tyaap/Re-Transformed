@@ -1,10 +1,9 @@
 #pragma once
-// Hand-written. The event game-type hashes (the game type of an event; GetEventType maps each to its flag
+// The event game-type hashes (the game type of an event; GetEventType maps each to its flag
 // bit): each HASH_<name> = SumoHash("<name>"). Names: exe strings and the
-// Race_GameType* class names; HotLapWT is the World Tour hot lap. Enumerators like the other HASH_ tables;
-// the enum's own name is not known.
+// Race_GameType* class names; HotLapWT is the World Tour hot lap.
 //
-// Known: names, values. Assumed: enumerators of one enum.
+// Guessed: enumerators of one enum.
 enum
 {
 	HASH_AllStarsMechanic = 0x3090325A,

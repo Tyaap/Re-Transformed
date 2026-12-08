@@ -1,10 +1,9 @@
 #pragma once
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 
-// The load/save dialog table as a header static (a local
-// object in every source file that includes the header): the text hash of each dialog's name,
-// indexed by the dialog enum (kDIALOG_NONE = 0 ...). Each includer fills its own copy at start-up.
-// Header name descriptive.
+// The load/save dialog table as a header static (a local object in every source file that includes the header): the
+// text hash of each dialog's name, indexed by the dialog enum (kDIALOG_NONE = 0 ...). Each includer fills its own
+// copy at start-up.
 
 // Guessed: the type name; the enumerators are the table's strings. The load/save dialogs (SeMemoryCardManager::ShowDialog
 // and the rest).

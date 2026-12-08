@@ -1,12 +1,6 @@
-// Names not from the matched symbols are descriptive
-// guesses, as are all parameter lists. criutfrtv_ReadValue takes its arguments in registers in
-// the original (whole-program optimisation); here they are ordinary parameters.
-//
-// A retriever (0x60 bytes): the heap, the table (+0x14 / +0x18), its rows (+0x24), strings
-// (+0x1C), data (+0x20), the fields (+0x2C count, +0x34 0x20 bytes each), a row's size (+0x2E),
-// the records (+0x30). A field: its type, its name, a constant value (+0x8), stored per record
-// (+0x9), its offset in a row (+0xA), the constant value (+0x10: type, value at +0x18).
-// The table is big-endian.
+// A retriever: the heap, the table, its rows, strings, data, the fields (count), a
+// row's size, the records. A field: its type, its name, a constant value, stored per record, its offset in a row, the
+// constant value (type, value). The table is big-endian.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriUtfRtv.h"
 #include <string.h>

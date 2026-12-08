@@ -1,14 +1,14 @@
 #pragma once
-// Hand-written: a lens flare instance's render task per window, and the map from window to
+// A lens flare instance's render task per window, and the map from window to
 // task.
 #include "SlSceneManager/Common/SlSceneTask.h"
 #include "SlLensFlareState.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
 #include "SlCore/Common/SlStringT.h"
-#include <map>
 #include "SlSceneManager/Common/SlSceneRtti.h"
+#include <map>
 
 namespace SlSimdMath { class SlVector4; }
 
@@ -21,7 +21,7 @@ class SlRenderContext;
 class SlSceneManager;
 struct IDirect3DQuery9;
 
-// An instance's flags (+0x16C): the low half is its window mask, the next bit asks for a rebuild.
+// An instance's flags: the low half is its window mask, the next bit asks for a rebuild.
 struct SlLensFlareBits
 {
 	unsigned int windowMask : 16;
@@ -32,9 +32,9 @@ struct SlLensFlareBits
 class SlSceneTask_LensFlare : public SlSceneTask
 {
 public:
-	SlSceneTask_LensFlare();                                            // 0x005348E0
-	virtual ~SlSceneTask_LensFlare();                                   // 0x00534140
-	static SlSceneRef<SlSceneTask_LensFlare> Create();             // 0x00534C10
+	SlSceneTask_LensFlare();  // 0x005348E0
+	virtual ~SlSceneTask_LensFlare();  // 0x00534140
+	static SlSceneRef<SlSceneTask_LensFlare> Create();  // 0x00534C10
 	// the class id (made on first use)
 	static int ClassId()
 	{
@@ -42,29 +42,29 @@ public:
 		return s_id;
 	}
 
-	virtual int Id() const;                                             // 0x00534270
-	virtual int Is(unsigned int id);                                    // 0x005342A0
-	virtual void OnRefCount0();                                         // 0x00533CB0
-	virtual void Process(SlRenderContext& context, SlSceneManager* manager);    // 0x005326A0
+	virtual int Id() const;  // 0x00534270
+	virtual int Is(unsigned int id);  // 0x005342A0
+	virtual void OnRefCount0();  // 0x00533CB0
+	virtual void Process(SlRenderContext& context, SlSceneManager* manager);  // 0x005326A0
 
-	void Init(SlRenderContext& context, const SlResPtr<SlTexture>& target);   // 0x00535020
-	unsigned int GetOcclusionResult(SlRenderContext& context, int wait);      // 0x00530C10
-	// the context is passed and not used (the original pops it: ret 4)
-	void BeginOcclusionQuery(SlRenderContext& context);                       // 0x00530BD0
-	void EndOcclusionQuery(SlRenderContext& context);                         // 0x00530BF0
+	void Init(SlRenderContext& context, const SlResPtr<SlTexture>& target);  // 0x00535020
+	unsigned int GetOcclusionResult(SlRenderContext& context, int wait);  // 0x00530C10
+	// the context is passed and not used
+	void BeginOcclusionQuery(SlRenderContext& context);  // 0x00530BD0
+	void EndOcclusionQuery(SlRenderContext& context);  // 0x00530BF0
 	void SetTarget(SlRenderContext& context, const SlResPtr<SlTexture>& target);  // 0x00532610
 	void SetState(SlRenderContext& context, const SlLensFlareState& state);  // 0x005334F0
 
-	IDirect3DQuery9* m_pQuery;                    // +0x108 the occlusion query
+	IDirect3DQuery9* m_pQuery; // +0x108 the occlusion query
 	char m_unknown10C[0x4];
-	SlLensFlareState m_state;                     // +0x110
-	SlStringT<char> m_textureName;                // +0x640
-	int m_bufferIndex;                              // +0x660 the primitive being filled
-	SlResPtr<SlPrimitive> m_primitives[2];     // +0x664
-	SlResPtr<SlTexture> m_texture;             // +0x66C
-	int m_hasFixedPosition;                         // +0x670
-	SlSimdMath::SlVector4 m_fixedPosition;                         // +0x680
-	float m_visibility;                             // +0x690
+	SlLensFlareState m_state; // +0x110
+	SlStringT<char> m_textureName; // +0x640
+	int m_bufferIndex; // +0x660 the primitive being filled
+	SlResPtr<SlPrimitive> m_primitives[2]; // +0x664
+	SlResPtr<SlTexture> m_texture; // +0x66C
+	int m_hasFixedPosition; // +0x670
+	SlSimdMath::SlVector4 m_fixedPosition; // +0x680
+	float m_visibility; // +0x690
 	char m_unknown694[0xC];
 };
 
@@ -72,12 +72,12 @@ public:
 class SlLensFlareResources
 {
 public:
-	void SetMissingTexture_Task(SlRenderContext& context, void*);        // 0x00531D90
-	void SetDefaultTexture_Task(SlRenderContext& context, void*);        // 0x00531EB0
-	void Create_Task(SlRenderContext& context, void* unused);             // 0x00534C90
+	void SetMissingTexture_Task(SlRenderContext& context, void*);  // 0x00531D90
+	void SetDefaultTexture_Task(SlRenderContext& context, void*);  // 0x00531EB0
+	void Create_Task(SlRenderContext& context, void* unused);  // 0x00534C90
 
-	SlResPtr<SlVertexDeclaration> m_declaration;   // +0x0
-	SlResPtr<SlMaterial2> m_material;              // +0x4
+	SlResPtr<SlVertexDeclaration> m_declaration; // +0x0
+	SlResPtr<SlMaterial2> m_material; // +0x4
 	char m_unknown8[0x4];
 };
 
@@ -89,10 +89,10 @@ public:
 		: m_pOwner(owner)
 	{
 	}
-	virtual void OnDeviceReset(SlRenderContext& context);             // 0x00530E20
-	virtual void OnDeviceLost(SlRenderContext& context);              // 0x00530E50
+	virtual void OnDeviceReset(SlRenderContext& context);  // 0x00530E20
+	virtual void OnDeviceLost(SlRenderContext& context);  // 0x00530E50
 
-	SlSceneTask_LensFlare* m_pOwner;                                  // +0x04
+	SlSceneTask_LensFlare* m_pOwner; // +0x04
 };
 
 // The std::map<SeWindowNode *, SlSceneRef<SlSceneTask_LensFlare> > of an instance (the tree bodies are

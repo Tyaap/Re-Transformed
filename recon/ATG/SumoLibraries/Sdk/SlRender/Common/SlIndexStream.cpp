@@ -1,17 +1,17 @@
-#include "SlRender/Common/SlIndexStream.h"
+#include "SlIndexStream.h"
 #include "SlVertexDeclaration.h"
 #include "SlRender/PcDx9/SlVertexDeclaration_Platform.h"
 #include "SlVertexStream.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
-#include <d3d9.h>
-#include <map>
+#include "SlStreamLock.h"
 #include "SlRenderAllocator.h"
 #include "SlResourceCounter.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
+#include <d3d9.h>
+#include <map>
 
-SlRenderDevice* g_SlRenderDevice;                                         // 0x00E9905C
+SlRenderDevice* g_SlRenderDevice;  // 0x00E9905C
 
 // the device-side half of a stream, listening for device resets
 SlIndexStream_Platform::SlIndexStream_Platform(SlIndexStream& owner)
@@ -48,7 +48,6 @@ void SlIndexStream::Create(SlRenderContext& context, void* params)
 // a new index stream, counted
 SlResPtr<SlIndexStream> SlIndexStream_Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlIndexStream), 0x10);
-	SlIndexStream* const stream = new (memory) SlIndexStream();
-	return SlResPtr<SlIndexStream>(stream);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlIndexStream), 16);
+	return SlResPtr<SlIndexStream>(new (memory) SlIndexStream());
 }

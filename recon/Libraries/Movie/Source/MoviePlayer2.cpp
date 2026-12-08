@@ -12,36 +12,32 @@
 #include "SlSceneManager/Common/SlScenePostTask.h"
 #include "SlSceneManager/Common/SlSceneTonalBloomColourGradingTask.h"
 #include "SlRender/Common/SlTexture.h"
-
 #include "SlRender/PcDx9/SlTexture_Platform.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "MoviePlayer2Request.h"
+#include "SeRender/Common/SeWindowManager.inl"
+#include "SlCore/Common/SlMutex.h"
+#include "SlRender/Common/SlRendererStatics.h"
+#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
-#include "MoviePlayer2Request.h"
-#include "SeRender/Common/SeWindowManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlRendererStatics.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// The movie player runs on the render thread: the game thread only queues render tasks (the
-// render-side bodies initialise, stop and shut down) and keeps a
-// reference to the main render node while it is set up. Stopping a movie turns the front end's 3D
-// back on.
+// The movie player runs on the render thread: the game thread only queues render tasks (the render-side bodies
+// initialise, stop and shut down) and keeps a reference to the main render node while it is set up. Stopping a movie
+// turns the front end's 3D back on.
 
-SePtr<SeWindowNode> MoviePlayer2::m_pWindow;    // 0x00BD6BC0
-SlSceneRef<SlScenePostTask> MoviePlayer2::ms_pRenderTask;              // 0x00BD6BC8 the task in the render node
-bool MoviePlayer2::ms_bStopped;                                             // 0x00BD6B78
-bool MoviePlayer2::ms_bRunning;                                             // 0x00BD6B79  MoviePlayer2::ms_bRunning
-bool g_MoviePlayer2_RenderReady;                                        // 0x00BD6B7A
-int MoviePlayer2::ms_iPeakMemoryUsgage;                                   // 0x00BD6B7C
-
-struct _RTL_CRITICAL_SECTION;
+SePtr<SeWindowNode> MoviePlayer2::m_pWindow;  // 0x00BD6BC0
+SlSceneRef<SlScenePostTask> MoviePlayer2::ms_pRenderTask;  // 0x00BD6BC8 the task in the render node
+bool MoviePlayer2::ms_bStopped;  // 0x00BD6B78
+bool MoviePlayer2::ms_bRunning;  // 0x00BD6B79  MoviePlayer2::ms_bRunning
+bool g_MoviePlayer2_RenderReady;  // 0x00BD6B7A
+int MoviePlayer2::ms_iPeakMemoryUsgage;  // 0x00BD6B7C
 
 namespace
 {
@@ -49,11 +45,11 @@ namespace
 	// the request after it
 	struct PlayMovieCommand
 	{
-		void* m_pCall;                                  // +0x00 (none)
-		void (*m_pFunction)(SlRenderContext&, void*);   // +0x04
-		PlayMovieRequest* m_pPayload;                   // +0x08
-		unsigned int m_size;                            // +0x0C
-		PlayMovieRequest m_payload;                     // +0x10
+		void* m_pCall; // +0x00 (none)
+		void (*m_pFunction)(SlRenderContext&, void*); // +0x04
+		PlayMovieRequest* m_pPayload; // +0x08
+		unsigned int m_size; // +0x0C
+		PlayMovieRequest m_payload; // +0x10
 	};
 }
 

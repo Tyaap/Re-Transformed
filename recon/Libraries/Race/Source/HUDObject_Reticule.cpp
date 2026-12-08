@@ -3,9 +3,9 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_Reticule.h"
 #include "HUDObjectNames.h"
-#include "Libraries/Race/Source/TextHashes.h"
-#include "Libraries/Race/Source/HUDObject.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "TextHashes.h"
+#include "HUDObject.h"
+#include "WeaponFx.h"
 
 namespace HUD
 {
@@ -63,7 +63,7 @@ namespace HUD
 			m_state = ReticuleState_Overheated;
 		}
 	}
-// SetTargetPosition: the target's screen position, given in thousandths.
+	// the target's screen position, given in thousandths.
 	void HUDObject_Reticule::SetTargetPosition(float x, float y)
 	{
 		if (m_on != 0)

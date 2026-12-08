@@ -1,11 +1,11 @@
 #include "FreeCamera.h"
-#include <math.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlInput/Common/SlInput.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlInput/Common/SlPadChannelState.h"
+#include "SlMaths/Common/SlSimd.h"
+#include <math.h>
 
 FreeCamera::FreeCamera() : ::SlCameraBase("Free_Camera")
 {
@@ -17,11 +17,11 @@ FreeCamera::~FreeCamera()
 }
 
 // The first pad flies the camera (the dt argument is not used; the clock's frame time is): the
-// rotation's heading and bank (GetEulersFromQuaternion's, inlined) turn with the right stick
+// rotation's heading and bank (GetEulersFromQuaternion's) turn with the right stick
 // (analogs 3 and 4, 2 radians a second, the bank kept within +-1.4707963), the left stick moves
-// (analog 1 forwards, analog 0 sideways, 10 units a second; with button 0x4000 held analog 1 moves
+// (analog 1 forwards, analog 0 sideways, 10 units a second; with the right trigger held analog 1 moves
 // up instead). Analog 16 above a quarter is fast (8 and 40), analog 14 a quarter of the speed. The
-// new rotation (GetQuaternionfromEulers', inlined, no attitude) moves the eye along its axes and
+// new rotation (GetQuaternionfromEulers', no attitude) moves the eye along its axes and
 // the look-at point is one unit ahead.
 void FreeCamera::OnUpdate(float)
 {
@@ -83,27 +83,25 @@ void FreeCamera::OnUpdate(float)
 		up = pad->m_pPadChannels[pad->GetCleanedFocusChannelRead(10)].m_analogs[1] * moveSpeed * frameTime;
 		forward = 0.0f;
 	}
-	{
-		const float attitude = 0.0f;
-		const float halfA = heading * 0.5f;
-		const float halfC = attitude * 0.5f;
-		const float halfB = bank * 0.5f;
-		const float cA = cosf(halfA);
-		const float cC = cosf(halfC);
-		const float cB = cosf(halfB);
-		const float sA = sinf(halfA);
-		const float sC = sinf(halfC);
-		const float sB = sinf(halfB);
-		const float cAcC = cA * cC;
-		const float sCsA = sC * sA;
-		const float qw = cB * cAcC - sB * sCsA;
-		const float qx = cB * sCsA + sB * cAcC;
-		const float sCcA = sC * cA;
-		const float sAcC = sA * cC;
-		const float qy = sB * sCcA + cB * sAcC;
-		const float qz = cB * sCcA - sB * sAcC;
-		SlSimdMath::Normalise4(SlSimdMath::SlVec(qx, qy, qz, qw)).Store(&m_rotation.X());
-	}
+	const float attitude = 0.0f;
+	const float halfA = heading * 0.5f;
+	const float halfC = attitude * 0.5f;
+	const float halfB = bank * 0.5f;
+	const float cA = cosf(halfA);
+	const float cC = cosf(halfC);
+	const float cB = cosf(halfB);
+	const float sA = sinf(halfA);
+	const float sC = sinf(halfC);
+	const float sB = sinf(halfB);
+	const float cAcC = cA * cC;
+	const float sCsA = sC * sA;
+	const float qw = cB * cAcC - sB * sCsA;
+	const float qx = cB * sCsA + sB * cAcC;
+	const float sCcA = sC * cA;
+	const float sAcC = sA * cC;
+	const float qy = sB * sCcA + cB * sAcC;
+	const float qz = cB * sCcA - sB * sAcC;
+	SlSimdMath::Normalise4(SlSimdMath::SlVec(qx, qy, qz, qw)).Store(&m_rotation.X());
 	x = m_rotation.X();
 	y = m_rotation.Y();
 	z = m_rotation.Z();

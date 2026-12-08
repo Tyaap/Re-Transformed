@@ -1,4 +1,3 @@
-// Parameter lists are descriptive guesses.
 #include "ExternalLibraries/cri/dev_libs/CriBase2/src/CriAdxDec/CriAdx.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "CriSjObjects.h"

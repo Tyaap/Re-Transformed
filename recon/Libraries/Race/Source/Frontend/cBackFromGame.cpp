@@ -1,10 +1,8 @@
 // The scene shown when a race returns to the front end: it reloads the front-end resources and
 // opens the screen of the mode that was being played.
-//
-// Members are read raw.
 #include "Libraries/Race/Source/AudioGameSyncs.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
-#include "Libraries/Race/Source/Frontend/cGameDatabaseHelpers.h"
+#include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
@@ -15,7 +13,7 @@
 #include "cLicence.h"
 #include "cPartyMenu.h"
 #include "cPartyPlayChooseNetType.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "Libraries/Race/Source/RacingGame/c3dManager.h"
@@ -41,7 +39,6 @@
 #include "Libraries/Race/Source/SoftResetManager.h"
 #include "Libraries/Race/Source/CSizedStringGen.inl"
 #include "SlCore/Common/SlStringT.h"
-#include <stdio.h>
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/ResourceList.h"
 #include "Libraries/Race/Source/GrandPrixTournament.h"
@@ -54,6 +51,7 @@
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/GamePause.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
 
 namespace
 {
@@ -93,8 +91,8 @@ cBackFromGame::cBackFromGame()
 	m_clearShown = 0;
 	if (cFrontEndManager::m_bIsDemo == 0)
 	{
-		::cPartyMenu* const party = new ::cPartyMenu();
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyMenu", party, 0x32);
+		cPartyMenu* const party = new cPartyMenu();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cPartyMenu", party, 50);
 		cPartyMenu::m_Disabled = false;
 	}
 	const unsigned int value = AudioGameSyncs::GetGameState(AudioState_Frontend);
@@ -104,7 +102,7 @@ cBackFromGame::cBackFromGame()
 // takes every racer's mods off
 void cBackFromGame::ClearAllMods()
 {
-	const ::std::vector<RacerInfo* > racers = FeGameDatabaseHelpers::GetAllCharacters(false, false);
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetAllCharacters(false, false);
 	for (unsigned int i = 0; i < racers.size(); ++i)
 	{
 		racers[i]->m_accelerationBonus = 0;
@@ -119,7 +117,7 @@ void cBackFromGame::ClearAllMods()
 // without one get different random cells (of the first 14), otherwise the "random" cell
 void cBackFromGame::SetRandomCharacters()
 {
-	const ::std::vector<RacerInfo* > racers = FeGameDatabaseHelpers::GetAllCharacters(true, false);
+	const std::vector<RacerInfo*> racers = FeGameDatabaseHelpers::GetAllCharacters(true, false);
 	const unsigned int numRacers = static_cast<unsigned int>(racers.size());
 	const int mode = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode;
 	if (mode != eFrontEndMode_Online && mode != eFrontEndMode_PartyPlay)
@@ -135,7 +133,7 @@ void cBackFromGame::SetRandomCharacters()
 			Network_ClearLocalCharacter(PartyManager::GetPadIndexByCount(i));
 		}
 	}
-	if (numRacers == 0x1E)
+	if (numRacers == 30)
 	{
 		int used[16];
 		unsigned int numUsed = 0;
@@ -204,7 +202,7 @@ void cBackFromGame::SetRandomCharacters()
 	}
 }
 
-ResourceList g_BackFromGame_Resources;                // 0x00BE2478  only constructed and destroyed
+ResourceList g_BackFromGame_Resources;  // 0x00BE2478  only constructed and destroyed
 
 // The way back: the loading screen with its tips while the front end's resources reload, the
 // islands, the transition and the auto save; once every star is won the game clear movie plays
@@ -227,22 +225,23 @@ void cBackFromGame::PreUpdate()
 		}
 		if (m_loadingLoaded == 0)
 		{
-			g_pResourceManager->LoadResource(SlStringT<char>(kLoadingFrontEnd), ::eResourceType_SumoTool, false);
+			g_pResourceManager->LoadResource(SlStringT<char>(kLoadingFrontEnd), eResourceType_SumoTool, false);
 			m_preUpdateStep = kStep_LoadingScreen;
 			return;
 		}
 		ToolSceneManager()->CreateScene(Hash("LOADING_FRONTEND"), true, 0);
 		ToolSceneManager()->ShowScene(Hash("LOADING_ANIM_SCENE"));
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOADING_ANIM_SCENE\\LOADING_GROUP"), Hash("LOOP_START"), Hash("LOOP_START"), Hash("LOOP_END"), PLAYBACK_LINEAR, -1, true);
-		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOADING_FRONTEND\\HELP_TIPS_GROUP"), Hash("TIP_SWITCH_START"), Hash("TIP_SWITCH_START"), Hash("TIP_SWITCH_END"), PLAYBACK_LINEAR, -1, true);
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("LOADING_FRONTEND\\HELP_TIPS_GROUP"), Hash("TIP_SWITCH_START"),
+			Hash("TIP_SWITCH_START"), Hash("TIP_SWITCH_END"), PLAYBACK_LINEAR, -1, true);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 		// the next five loading tips (TIP_11 .. TIP_46, round and round)
 		for (unsigned int i = 0; i < 5; ++i)
 		{
 			char object[50];
 			char tip[10];
-			sprintf_s(object, 0x32, "LOADING_FRONTEND\\HELP_TIP_TEXT_%d", i + 1);
-			sprintf_s(tip, 10, "TIP_%d", g_ASNProfile->m_nextTip + 1);
+			sprintf_s(object, sizeof(object), "LOADING_FRONTEND\\HELP_TIP_TEXT_%d", i + 1);
+			sprintf_s(tip, sizeof(tip), "TIP_%d", g_ASNProfile->m_nextTip + 1);
 			unsigned char* const text = reinterpret_cast<unsigned char*>(ToolSceneManager()->GetTextString(Hash("BUTTON_BAR"), Hash(tip)));
 			if (text != 0)
 			{
@@ -252,23 +251,26 @@ void cBackFromGame::PreUpdate()
 				ToolSceneManager()->ChangeTextObjectString(Hash(object), shown);
 			}
 			g_ASNProfile->m_nextTip += 1;
-			if (g_ASNProfile->m_nextTip > ::cASNProfile::kLastTip)
+			if (g_ASNProfile->m_nextTip > cASNProfile::kLastTip)
 			{
-				g_ASNProfile->m_nextTip = ::cASNProfile::kFirstTip;
+				g_ASNProfile->m_nextTip = cASNProfile::kFirstTip;
 			}
 		}
 		ClearAllMods();
-		::cFrontEndManager::StartLoadingFESoundBank();
-		g_pResourceManager->LoadResource(SlStringT<char>(kLicence), ::eResourceType_SumoTool, false);
-		g_pResourceManager->LoadResource(SlStringT<char>(kFruitMachine), ::eResourceType_SumoTool, true);
-		g_pResourceManager->LoadResource(SlStringT<char>(kMainFrontEnd), ::eResourceType_SumoTool, false);
-		g_pResourceManager->LoadResource(SlStringT<char>(kStickers), ::eResourceType_SumoTool, false);
+		cFrontEndManager::StartLoadingFESoundBank();
+		g_pResourceManager->LoadResource(SlStringT<char>(kLicence), eResourceType_SumoTool, false);
+		g_pResourceManager->LoadResource(SlStringT<char>(kFruitMachine), eResourceType_SumoTool, true);
+		g_pResourceManager->LoadResource(SlStringT<char>(kMainFrontEnd), eResourceType_SumoTool, false);
+		g_pResourceManager->LoadResource(SlStringT<char>(kStickers), eResourceType_SumoTool, false);
 		m_preUpdateStep = kStep_Loading;
 	}
 	if (m_preUpdateStep == kStep_Loading)
 	{
-		const bool loading = g_pResourceManager->IsLoading(SlStringT<char>(kStickers)) == 1 || g_pResourceManager->IsLoading(SlStringT<char>(kMainFrontEnd)) == 1 || g_pResourceManager->IsLoading(SlStringT<char>(kLicence)) == 1 || g_pResourceManager->IsLoading(SlStringT<char>(kFruitMachine)) == 1;
-		if (loading || ::cFrontEndManager::IsLoadingFESoundBank() != 0)
+		const bool loading = g_pResourceManager->IsLoading(SlStringT<char>(kStickers)) == 1 ||
+			g_pResourceManager->IsLoading(SlStringT<char>(kMainFrontEnd)) == 1 ||
+			g_pResourceManager->IsLoading(SlStringT<char>(kLicence)) == 1 ||
+			g_pResourceManager->IsLoading(SlStringT<char>(kFruitMachine)) == 1;
+		if (loading || cFrontEndManager::IsLoadingFESoundBank() != 0)
 		{
 			return;
 		}
@@ -282,7 +284,7 @@ void cBackFromGame::PreUpdate()
 			return;
 		}
 		m_fadeTime = 0.0f;
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 1.0f, eFaderOptions_OverEverything);
 		m_preUpdateStep = kStep_FadeOut;
 	}
 	if (m_preUpdateStep == kStep_FadeOut)
@@ -302,7 +304,7 @@ void cBackFromGame::PreUpdate()
 	}
 	if (m_preUpdateStep == kStep_Transition && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 1.0f, eFaderOptions_OverEverything);
 		if (ToolSceneManager()->IsSceneCreated(Hash("GRADS")) == 0)
 		{
 			ToolSceneManager()->CreateScene(Hash("GRADS"), true, 0);
@@ -340,7 +342,7 @@ void cBackFromGame::PreUpdate()
 	}
 	if (m_preUpdateStep == kStep_LoadClear)
 	{
-		g_pResourceManager->LoadResource(SlStringT<char>(kGameClear), ::eResourceType_SumoTool, false);
+		g_pResourceManager->LoadResource(SlStringT<char>(kGameClear), eResourceType_SumoTool, false);
 		m_preUpdateStep = kStep_ClearLoading;
 	}
 	if (m_preUpdateStep == kStep_ClearLoading)
@@ -377,7 +379,7 @@ void cBackFromGame::PreUpdate()
 		}
 		else
 		{
-			EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.01f, ::eFaderOptions_OverEverything);
+			EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.01f, eFaderOptions_OverEverything);
 			MoviePlayer2::StopMovie();
 			MoviePlayer2::Shutdown();
 			m_preUpdateStep = kStep_Begin;
@@ -399,53 +401,53 @@ void cBackFromGame::Finish()
 	SetRandomCharacters();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetInFrontEnd(true);
 	const char* name;
-	::cFrontEndScene* scene;
+	cFrontEndScene* scene;
 	if (m_toTitle != 0)
 	{
 		Network_Reset(false);
-		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
-		scene = new ::cTitleScreen();
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_TitleScreen, OutputRouting_Main);
+		scene = new cTitleScreen();
 		name = "cTitleScreen";
 	}
 	else
 	{
 		switch (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode)
 		{
-		case ::eFrontEndMode_SingleRace:
+		case eFrontEndMode_SingleRace:
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
-			scene = new (kMemAlloc) ::cSingleRaceTrackSelect();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+			scene = new (kMemAlloc) cSingleRaceTrackSelect();
 			name = "cSingleRaceTrackSelect";
 			break;
-		case ::eFrontEndMode_WorldTour:
+		case eFrontEndMode_WorldTour:
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_WorldTour, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_WorldTour, OutputRouting_Main);
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cWorldTourSelectEvent", new (kMemAlloc) ::cWorldTourSelectEvent(), 3);
 			cWorldTourSelectEvent::m_bResetAssets = true;
 			return;
-		case ::eFrontEndMode_GrandPrix:
+		case eFrontEndMode_GrandPrix:
 			if (GrandPrixTournament::m_CurrentRound < 4)
 			{
-				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+				cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-				scene = new (kMemAlloc) ::cGrandPrixSelect();
+				scene = new (kMemAlloc) cGrandPrixSelect();
 				name = "cGrandPrixSelect";
 			}
 			else
 			{
-				scene = new (kMemAlloc) ::cGrandPrixPodium();
+				scene = new (kMemAlloc) cGrandPrixPodium();
 				name = "cGrandPrixPodium";
 			}
 			break;
-		case ::eFrontEndMode_TimeAttack:
+		case eFrontEndMode_TimeAttack:
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
-			scene = new (kMemAlloc) ::cTimeAttackSelect();
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+			scene = new (kMemAlloc) cTimeAttackSelect();
 			name = "cTimeAttackSelect";
 			break;
-		case ::eFrontEndMode_Online:
+		case eFrontEndMode_Online:
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_GP_Battle_Online, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_GP_Battle_Online, OutputRouting_Main);
 			if (!Network_IsNetworkGame() || Network_IsError())
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMainMenuScene", new (kMemAlloc) ::cMainMenuScene(), 3);
@@ -454,18 +456,18 @@ void cBackFromGame::Finish()
 			}
 			if (!Network_IsReturningToLobby() && Network_GetNumPlayingPeers() > 1)
 			{
-				scene = new (kMemAlloc) ::cLobbyVote();
+				scene = new (kMemAlloc) cLobbyVote();
 				name = "cLobbyVote";
 			}
 			else
 			{
-				scene = new (kMemAlloc) ::cLobby();
+				scene = new (kMemAlloc) cLobby();
 				name = "cLobby";
 			}
 			break;
-		case ::eFrontEndMode_PartyPlay:
+		case eFrontEndMode_PartyPlay:
 			cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_modeChosen = 1;
-			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(::cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
+			cFrontEndManager::ms_pSE_RTTI_SINGLETON->PlayFEMusic(cFrontEndManager::FE_Music_MainMenu, OutputRouting_Main);
 			if (Network_IsNetworkGame() && Network_IsError())
 			{
 				cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMainMenuScene", new (kMemAlloc) ::cMainMenuScene(), 3);
@@ -474,12 +476,12 @@ void cBackFromGame::Finish()
 			}
 			if (!cPartyPlayGameModeSelect::m_bModeIsMinigame)
 			{
-				scene = new (kMemAlloc) ::cLobby();
+				scene = new (kMemAlloc) cLobby();
 				name = "cLobby";
 			}
 			else
 			{
-				scene = new (kMemAlloc) ::cPartyPlayMiniGameModeSelect();
+				scene = new (kMemAlloc) cPartyPlayMiniGameModeSelect();
 				name = "cPartyPlayMiniGameModeSelect";
 			}
 			break;

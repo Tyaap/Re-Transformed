@@ -8,19 +8,19 @@
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "SlInput/Common/SlInputDevice.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include <stdarg.h>
-#include <stdio.h>
-#include <string.h>
-#include <new>
+#include "SlInput/Common/SlInputDevices.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include <new>
 
 // menu: the cMenuHelper; then the highlighted option and per option five words: notification
 // on, notification count, icon on, icon texture, title text
-void cMenuHelper::SetDetails(::cMenuHelper* menu, int count, ...)
+void cMenuHelper::SetDetails(cMenuHelper* menu, int count, ...)
 {
 	if (!ToolSceneManager()->IsSceneCreated(Hash("MENUSCENE")))
 	{
@@ -42,14 +42,14 @@ void cMenuHelper::SetDetails(::cMenuHelper* menu, int count, ...)
 		const unsigned int icon = va_arg(args, unsigned int);
 		const unsigned int title = va_arg(args, unsigned int);
 
-		sprintf_s(name, 100, "MENUSCENE\\%d_POP_UP_GROUP", option);
+		sprintf_s(name, sizeof(name), "MENUSCENE\\%d_POP_UP_GROUP", option);
 		if (hasNotification == 0)
 		{
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 		else
 		{
-			sprintf_s(circle, 0x32, "MENUSCENE\\%d_POP_CIRCLE", option);
+			sprintf_s(circle, sizeof(circle), "MENUSCENE\\%d_POP_CIRCLE", option);
 			unsigned int texture = 0;
 			switch (notifications)
 			{
@@ -94,7 +94,7 @@ void cMenuHelper::SetDetails(::cMenuHelper* menu, int count, ...)
 			}
 		}
 
-		sprintf_s(name, 100, "MENUSCENE\\%d_ICON", option);
+		sprintf_s(name, sizeof(name), "MENUSCENE\\%d_ICON", option);
 		if (hasIcon == 0)
 		{
 			ToolSceneManager()->HideObject(Hash(name), true);
@@ -107,7 +107,7 @@ void cMenuHelper::SetDetails(::cMenuHelper* menu, int count, ...)
 
 		// titles with spaces go on two lines (each space becomes a line break)
 		SceneManager* const scenes = ToolSceneManager();
-		sprintf_s(name, 100, "%s", scenes->GetTextString(Hash("MENUSCENE"), title));
+		sprintf_s(name, sizeof(name), "%s", scenes->GetTextString(Hash("MENUSCENE"), title));
 		const unsigned int length = static_cast<unsigned int>(strlen(name));
 		bool oneLine = true;
 		if (length != 0)
@@ -135,20 +135,20 @@ void cMenuHelper::SetDetails(::cMenuHelper* menu, int count, ...)
 		}
 		if (oneLine)
 		{
-			sprintf_s(name, 100, "MENUSCENE\\%d_TITLE_2_LINE", option);
+			sprintf_s(name, sizeof(name), "MENUSCENE\\%d_TITLE_2_LINE", option);
 			ToolSceneManager()->HideObject(Hash(name), true);
-			sprintf_s(name, 100, "MENUSCENE\\%d_TITLE_1_LINE", option);
+			sprintf_s(name, sizeof(name), "MENUSCENE\\%d_TITLE_1_LINE", option);
 			ToolSceneManager()->ChangeTextObjectString(Hash(name), title);
 			ToolSceneManager()->ShowObject(Hash(name), true);
 		}
 		else
 		{
 			CSizedStringGen* const text = menu->m_titleTexts[option - 1];
-			sprintf_s(text->m_pBuffer, 0x100, "%s", lines);
-			sprintf_s(name, 100, "MENUSCENE\\%d_TITLE_2_LINE", option);
+			sprintf_s(text->m_pBuffer, 256, "%s", lines);
+			sprintf_s(name, sizeof(name), "MENUSCENE\\%d_TITLE_2_LINE", option);
 			ToolSceneManager()->ChangeTextObjectString(Hash(name), text);
 			ToolSceneManager()->ShowObject(Hash(name), true);
-			sprintf_s(name, 100, "MENUSCENE\\%d_TITLE_1_LINE", option);
+			sprintf_s(name, sizeof(name), "MENUSCENE\\%d_TITLE_1_LINE", option);
 			ToolSceneManager()->HideObject(Hash(name), true);
 		}
 	}
@@ -156,14 +156,14 @@ void cMenuHelper::SetDetails(::cMenuHelper* menu, int count, ...)
 
 	for (unsigned int option = static_cast<unsigned int>(count); option < 4; ++option)
 	{
-		sprintf_s(lines, 100, "MENUSCENE\\OPTION_%d_GROUP", option + 1);
+		sprintf_s(lines, sizeof(lines), "MENUSCENE\\OPTION_%d_GROUP", option + 1);
 		ToolSceneManager()->HideObject(Hash(lines), true);
 	}
 
 	// input through the front end's helpers
 	menu->m_pTouchHelper = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr;
 	menu->m_pMouseHelper = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper;
-	::cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
+	cTouchAreaList* const areas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
 	menu->m_pAreas = areas;
 	areas->Clear();
 	menu->m_pAreas->AddAreas(const_cast<char*>("MENUSCENE\\%d_PANEL"), 0, 1, ::cTouchMenuArea::AreaType_Touch, count, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
@@ -197,17 +197,17 @@ void cMenuHelper::SetHighlighter(unsigned int option, bool instant, bool down, b
 	const unsigned int current = m_selected;
 	if (down && current == 3 && snap)
 	{
-		sprintf_s(start, 100, "POS_%d_TO_%d_START", 4, 3);
+		sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", 4, 3);
 	}
 	else if (down)
 	{
-		sprintf_s(start, 100, "POS_%d_TO_%d_START", current + 1, current + 2);
-		sprintf_s(end, 100, "POS_%d_TO_%d_END", m_selected + 1, m_selected + 2);
+		sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", current + 1, current + 2);
+		sprintf_s(end, sizeof(end), "POS_%d_TO_%d_END", m_selected + 1, m_selected + 2);
 	}
 	else
 	{
-		sprintf_s(start, 100, "POS_%d_TO_%d_START", current + 1, current);
-		sprintf_s(end, 100, "POS_%d_TO_%d_END", m_selected + 1, m_selected);
+		sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", current + 1, current);
+		sprintf_s(end, sizeof(end), "POS_%d_TO_%d_END", m_selected + 1, m_selected);
 	}
 	if (snap)
 	{
@@ -266,11 +266,8 @@ void cMenuHelper::SetHighlighterTouch(unsigned int option)
 
 void cMenuHelper::TriggerOff(bool back)
 {
-	{
-		auto* const scenes = ToolSceneManager();
-		scenes->PlayObjectAnimByHash(Hash("MENUSCENE\\MENU"), back ? Hash("BACK_START") : Hash("ANIM_OFF_START"),
-			back ? Hash("BACK_END") : Hash("ANIM_OFF_END"), PLAYBACK_LINEAR, true);
-	}
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("MENUSCENE\\MENU"),
+		back ? Hash("BACK_START") : Hash("ANIM_OFF_START"), back ? Hash("BACK_END") : Hash("ANIM_OFF_END"), PLAYBACK_LINEAR, true);
 	const unsigned int current = m_selected;
 	if (current < m_count)
 	{
@@ -278,12 +275,12 @@ void cMenuHelper::TriggerOff(bool back)
 		char end[100];
 		if (current == 3)
 		{
-			sprintf_s(start, 100, "POS_%d_TO_%d_START", 4, 3);
+			sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", 4, 3);
 		}
 		else
 		{
-			sprintf_s(start, 100, "POS_%d_TO_%d_START", current + 1, current + 2);
-			sprintf_s(end, 100, "POS_%d_TO_%d_END", m_selected + 1, m_selected + 2);
+			sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", current + 1, current + 2);
+			sprintf_s(end, sizeof(end), "POS_%d_TO_%d_END", m_selected + 1, m_selected + 2);
 		}
 		ToolSceneManager()->PlayObjectAnimByHash(Hash("MENUSCENE\\OPTIONGROUP"), Hash(start), Hash(start), PLAYBACK_LINEAR, true);
 		m_selected = current;
@@ -300,7 +297,6 @@ void cMenuHelper::Kill()
 	ToolSceneManager()->KillScene(Hash("MENUSCENE"));
 }
 
-// 0x0074D7B0: forwards to SetHighlighterTouch (0x0074D590)
 void cMenuHelper::TouchMenu_AreaPressed(unsigned int area)
 {
 	SetHighlighterTouch(area);
@@ -321,13 +317,13 @@ void cMenuHelper::MouseMenu_AreaRollOver(unsigned int index)
 	SetHighlighterTouch(index);
 }
 
-// MouseMenu_AreaHover: a click (1) on an item once the option group animation has finished highlights the
+// a click (1) on an item once the option group animation has finished highlights the
 // item; MouseMenu_AreaRollOver highlights the item.
 void cMenuHelper::MouseMenu_AreaHover(unsigned int index, unsigned int action)
 {
 	if (action == 1)
 	{
-		SceneManager* const scenes = static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager());
+		SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		if (scenes->IsObjectAnimFinished(Hash("MENUSCENE\\OPTIONGROUP")))
 		{
 			SetHighlighterTouch(index);
@@ -335,7 +331,7 @@ void cMenuHelper::MouseMenu_AreaHover(unsigned int index, unsigned int action)
 	}
 }
 
-// The mouse menu part. MouseMenu_AreaClicked: the menu's own index tells its owner;
+// a click on the highlighted option presses it
 void cMenuHelper::MouseMenu_AreaClicked(unsigned int index)
 {
 	if (index == m_selected)
@@ -362,9 +358,9 @@ cMenuHelper::cMenuHelper()
 	m_pTouchListener = 0;
 	for (int i = 0; i < 4; ++i)
 	{
-		m_titleTexts[i] = new CSizedStringGen(0x100);
+		m_titleTexts[i] = new CSizedStringGen(256);
 	}
-	m_pExtraText = new CSizedStringGen(0x100);
+	m_pExtraText = new CSizedStringGen(256);
 }
 
 cMenuHelper::~cMenuHelper()
@@ -384,8 +380,7 @@ cMenuHelper::~cMenuHelper()
 
 void cMenuHelper::TriggerOn()
 {
-	SceneManager* const scenes = ToolSceneManager();
-	scenes->PlayObjectAnimByHash(Hash("MENUSCENE\\MENU"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(Hash("MENUSCENE\\MENU"), Hash("OFF"), Hash("ON"), PLAYBACK_LINEAR, true);
 	// the highlighter snaps to the current option (the move away from it, at its start)
 	char start[100];
 	char end[100];
@@ -394,19 +389,18 @@ void cMenuHelper::TriggerOn()
 	{
 		if (current < m_count)
 		{
-			sprintf_s(start, 100, "POS_%d_TO_%d_START", current + 1, current + 2);
-			sprintf_s(end, 100, "POS_%d_TO_%d_END", m_selected + 1, m_selected + 2);
-			SceneManager* const groupScenes = ToolSceneManager();
-			groupScenes->PlayObjectAnimByHash(Hash("MENUSCENE\\OPTIONGROUP"), Hash(start), Hash(start), PLAYBACK_LINEAR, true);
+			sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", current + 1, current + 2);
+			sprintf_s(end, sizeof(end), "POS_%d_TO_%d_END", m_selected + 1, m_selected + 2);
+			ToolSceneManager()->PlayObjectAnimByHash(Hash("MENUSCENE\\OPTIONGROUP"), Hash(start), Hash(start),
+				PLAYBACK_LINEAR, true);
 			m_selected = current;
 		}
 	}
 	else if (current < m_count)
 	{
-		sprintf_s(start, 100, "POS_%d_TO_%d_START", current + 1, current);
-		sprintf_s(end, 100, "POS_%d_TO_%d_END", m_selected + 1, m_selected);
-		SceneManager* const groupScenes = ToolSceneManager();
-		groupScenes->PlayObjectAnimByHash(Hash("MENUSCENE\\OPTIONGROUP"), Hash(start), Hash(start), PLAYBACK_LINEAR, true);
+		sprintf_s(start, sizeof(start), "POS_%d_TO_%d_START", current + 1, current);
+		sprintf_s(end, sizeof(end), "POS_%d_TO_%d_END", m_selected + 1, m_selected);
+		ToolSceneManager()->PlayObjectAnimByHash(Hash("MENUSCENE\\OPTIONGROUP"), Hash(start), Hash(start), PLAYBACK_LINEAR, true);
 		m_selected = current;
 	}
 	// the first connected pad drives the menu

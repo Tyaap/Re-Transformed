@@ -1,31 +1,26 @@
-// The setup holds ten DriveModeWeaponEffectSetupParams of 0x80 bytes: the car, boat and plane
-// WeaponEffectSetupParams (0x20 bytes each) and a fourth that is only constructed. The entry order follows
-// the table of names (Default, HomingMissile, IceCannon, ExplosionBomb,
-// ExplosionMine, ExplosionRocket, ExplosionNonHomingRocket, ExplosionAllStarMine,
-// ExplosionAllStarRocket, FirstPlaceAttack).
-// The order does not matter to the result except for the XML element order.
-// Identifiers that are not from the matched symbols are
-// descriptive guesses: the members of WeaponEffectSetupParams (named after the XML names in
-// w31.overrides.csv), kNumEffects
-// and the parameter names. The trailing arguments of SlXML::Access* are read as
-// (flags; minimum, maximum, step), as in BoostTypeSetup.cpp.
+// The setup holds ten DriveModeWeaponEffectSetupParams of 0x80 bytes: the car, boat and plane WeaponEffectSetupParams
+// (0x20 bytes each) and a fourth that is only constructed. The entry order follows the table of names (Default,
+// HomingMissile, IceCannon, ExplosionBomb, ExplosionMine, ExplosionRocket, ExplosionNonHomingRocket,
+// ExplosionAllStarMine, ExplosionAllStarRocket, FirstPlaceAttack). The order does not matter to the result except for
+// the XML element order. The trailing arguments of SlXML::Access* are read as (flags; minimum, maximum, step), as in
+// BoostTypeSetup.cpp.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponEffectSetup.h"
 #include "WeaponEffectSetupParams.h"
-#include <stdio.h>
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlPhysics/Common/SlXMLFileLoader.h"
 #include "SlCore/Common/SlStringT.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/WeaponFx.h"
+#include "WeaponFx.h"
+#include <stdio.h>
 
 // names of the ten weapon effects
 const char* g_WeaponEffectNames[10] = {
 	"Default", "HomingMissile", "IceCannon", "ExplosionBomb", "ExplosionMine", "ExplosionRocket",
 	"ExplosionNonHomingRocket", "ExplosionAllStarMine", "ExplosionAllStarRocket", "FirstPlaceAttack"
-};    // 0x00A3B204
+};  // 0x00A3B204
 
 namespace
 {
@@ -41,6 +36,7 @@ namespace
 WeaponEffectSetup::WeaponEffectSetup()
 {
 }
+
 // The defaults of one effect's parameters for one vehicle type.
 WeaponEffectSetupParams::WeaponEffectSetupParams()
 {
@@ -110,7 +106,7 @@ void WeaponEffectSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 }
 
 // Serialise(): reads the "WeaponEffects" attribute of the weapon effects XML (the loaded file
-// 0x00BD02A8, size 0x00BD02C8; nothing when the file has no root), writes it back into a new
+// from GameDatabase; nothing when the file has no root), writes it back into a new
 // "WeaponEffects" attribute and exposes that to the tuning listener.
 void WeaponEffectSetup::Serialise()
 {
@@ -126,8 +122,8 @@ void WeaponEffectSetup::Serialise()
 	attribute.ExposeVariabes(SlPhysicsManager::ms_pConnectionListener, 0, 0, 0, 3);
 }
 
-// the "WeaponEffects" variables taken off the connection listener again (UnexposeVariables is an
-// empty body in this build)
+// the "WeaponEffects" variables are unexposed from the connection listener (UnexposeVariables has an
+// empty body)
 void WeaponEffectSetup::DestroyExposedVars()
 {
 	SlXMLAttribute attribute(SlStringT<char>("WeaponEffects"));

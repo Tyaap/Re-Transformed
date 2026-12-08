@@ -1,12 +1,6 @@
 #pragma once
-// Hand-written. The animation name hashes (the original's GenHashTable_AnimationHashes; an enum). Each enumerator
-// HASH_<name> is the game Hash (SumoHash) of <name>: the animation states (Animator::CreateAnimationStates passes
-// the names "HASH_AnimState..."), the animation streams of AnimationManager's state table (Anim_...) and the racer
-// reactions (RacerReactionService, Reaction_...). The stream and reaction names were recovered by hashing
-// candidate names (the React_ reactions from the unreferenced kReact_* identifier strings: the string
-// "kReact_Finished1st" stands for SumoHash("React_Finish1st")); the other hashes of
-// the tables are not known and stay numbers.
-// Known: the type (the original's symbols), the values, the names listed. Assumed: none.
+// The animation name hashes: each enumerator HASH_<name> is the game hash (SumoHash) of <name>, for the animation
+// states, the animation streams and the racer reactions.
 enum GenHashTable_AnimationHashes
 {
 	HASH_AnimStateAllStar = 0xF1842D2D,
@@ -82,7 +76,6 @@ enum GenHashTable_AnimationHashes
 	HASH_React_WeaponCaught = 0x61CF1A2C,
 	HASH_React_WeaponHitAnotherPlayer = 0xB13DC52B,
 	HASH_React_WeaponHitMe = 0xF72A920C,
-	// from the game strings (exe, decrypted game data, pack TOCs)
 	HASH_Anim_Dancing = 0x91260892,
 	HASH_Anim_Drive_DriftLeft = 0xDF57A0CC,
 	HASH_Anim_Drive_DriftRight = 0x8BC64CC7,

@@ -1,18 +1,18 @@
-#include "SlRender/Common/SlVertexStream.h"
+#include "SlVertexStream.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlRender/Common/SlStreamLock.h"
+#include "SlStreamLock.h"
+#include "SlRenderAllocator.h"
+#include "SlResourceCounter.h"
+#include "SlRender/PcDx9/SlTexture_Platform.h"
 #include <d3d9.h>
 #include <map>
 #include <new>
-#include "SlRender/Common/SlRenderAllocator.h"
-#include "SlRender/Common/SlResourceCounter.h"
-#include "SlRender/PcDx9/SlTexture_Platform.h"
 
 // a new vertex stream, counted
 SlResPtr<SlVertexStream> SlVertexStream_Create()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlVertexStream), 0x10);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlVertexStream), 16);
 	SlVertexStream* const stream = new (memory) SlVertexStream();
 	return SlResPtr<SlVertexStream>(stream);
 }

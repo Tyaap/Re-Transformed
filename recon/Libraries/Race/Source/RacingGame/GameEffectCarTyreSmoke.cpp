@@ -13,11 +13,11 @@
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacingGame/CarSkidMarks.h"
-#include "Libraries/Race/Source/RacingGame/SurfaceType.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "CarSkidMarks.h"
+#include "SurfaceType.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 void GameEffectCarTyreSmoke::Start(float)
@@ -80,7 +80,6 @@ void GameEffectCarTyreSmoke::SetSurfaceParams(unsigned int wheel, unsigned int s
 	SlInstanceParticleEmitter* const emitter = m_wheelNodes[wheel]->m_pEmitter;
 	if (_mm_movemask_ps(_mm_cmpeq_ps(SlSimdMath::SlVec(position).m, SlSimdMath::SlVec(g_SlVector4_Zero).m)) == 0xF)
 	{
-		// (an empty function is called here)
 		emitter->m_bOn = 0;
 	}
 	else if (slot < 1)
@@ -157,12 +156,7 @@ void GameEffectCarTyreSmoke::SetSurfaceParams(unsigned int wheel, unsigned int s
 			l1.Store(local.row[1]);
 			l2.Store(local.row[2]);
 			l3.Store(local.row[3]);
-			node->m_bLocalChanged = 1;
-			node->SignalDirty();
-			if (SeNodeBase::ms_SystemIsInEditMode != 0)
-			{
-				SlSimdMath::CopyMatrix(node->m_initialMatrix, node->m_local);
-			}
+			node->LocalMatrixChanged();
 		}
 
 		float intensity = 0.0f;
@@ -184,11 +178,11 @@ void GameEffectCarTyreSmoke::OnPostUpdate()
 		return;
 	}
 	Racer* const racer = m_pRacer;
-	if (racer == 0 || racer->m_driveMode != ::eDriveMode_Car)
+	if (racer == 0 || racer->m_driveMode != eDriveMode_Car)
 	{
 		return;
 	}
-	const CarPhysics* const car = static_cast<const CarPhysics*>(racer->m_models[::eVehicleType_Car].m_pBody);
+	const CarPhysics* const car = static_cast<const CarPhysics*>(racer->m_models[eVehicleType_Car].m_pBody);
 	if (car == 0)
 	{
 		return;
@@ -198,7 +192,7 @@ void GameEffectCarTyreSmoke::OnPostUpdate()
 		const CarWheel* const carWheel = car->m_pWheels[wheel];
 		const unsigned int surfaceType = carWheel->m_surfaceType;
 		const unsigned int surfaceId = carWheel->m_surface;
-		SetSurfaceParams(wheel, surfaceType, surfaceId, *carWheel, racer->GetVehicleModel(::eVehicleType_Car)->m_wheels[wheel].m_skidPoint);
+		SetSurfaceParams(wheel, surfaceType, surfaceId, *carWheel, racer->GetVehicleModel(eVehicleType_Car)->m_wheels[wheel].m_skidPoint);
 	}
 }
 

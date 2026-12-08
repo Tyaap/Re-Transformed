@@ -9,30 +9,26 @@
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Aeroplane/SlAeroplaneDrift.h"
 #include "NavTrackMarker.h"
-
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <math.h>
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Navigation/Game/Source/NavObjectCluster.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
-
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/BehaviourAIBase.h"
-
 #include "Message.h"
-#include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
-#include <float.h>
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <float.h>
 
 // The AI's "follow the track" behaviour while the vehicle is a plane. Members used here: the
 // racer, its racing line tracker, the behaviour flags, throttle,
-// the stick, the wanted sideways / vertical offsets from the racing line
-//, the time until they change and the drift state.
+// the stick, the wanted sideways / vertical offsets from the racing line,
+// the time until they change and the drift state.
 
 // whether the plane may drift
 void BehaviourAIPlaneTrack::SetDriftAllowed(int allowed)
@@ -52,7 +48,7 @@ BehaviourAIPlaneTrack::~BehaviourAIPlaneTrack()
 
 void BehaviourAIPlaneTrack::UpdateDrift()
 {
-	const SlAeroplane* const plane = static_cast<const SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody);
+	const SlAeroplane* const plane = static_cast<const SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody);
 	const float lean = plane->m_drift.m_driftDirection;
 	const bool drifting = plane->m_drift.m_state != AeroplaneDriftState_None;
 	const bool mustEnd = m_pRacer->GetVehicleSpeedMps() < 15.0f
@@ -168,7 +164,7 @@ void BehaviourAIPlaneTrack::UpdateDrift()
 
 void BehaviourAIPlaneTrack::UpdateControls()
 {
-	if (m_pRacer->m_models[::eVehicleType_Plane].m_pBody == 0)
+	if (m_pRacer->m_models[eVehicleType_Plane].m_pBody == 0)
 	{
 		return;
 	}
@@ -185,14 +181,14 @@ float BehaviourAIPlaneTrack::UpdateSteeringDrift(Racer* racer, const SlSimdMath:
 	unsigned int* insideOut)
 {
 	using namespace SlSimdMath;
-	const SlVector4 position = SlVec(racer->m_models[::eVehicleType_Plane].m_pBody->m_worldTransform.row[3]);
+	const SlVector4 position = SlVec(racer->m_models[eVehicleType_Plane].m_pBody->m_worldTransform.row[3]);
 	SlVector4 velocity = racer->GetLinVelocity();
-	velocity = Normalise3(SlSimdMath::SlVec(velocity));
+	velocity = Normalise3(SlVec(velocity));
 	SlVector4 up;
 	racer->m_lineTracker.m_location.GetTrackUp(&up);
 	const SlVec c = Cross3(SlVec(up), SlVec(target) - SlVec(position));
 	const SlVec e = SlVec::Zero() - Cross3(SlVec(up), c);
-	const float angle = -Dot3(Cross3(SlSimdMath::SlVec(velocity), SlSimdMath::SlVec(up)), Normalise3(e)).X();
+	const float angle = -Dot3(Cross3(SlVec(velocity), SlVec(up)), Normalise3(e)).X();
 	unsigned int inside = 0;
 	float offset = racer->GetDriftDirection();
 	float lockAngle;
@@ -247,7 +243,7 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 		return;
 	}
 	float sideOffset = m_sideOffset;
-	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
+	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
 	if (m_lineOffsetDirty != 0
 		|| m_pRacer->m_index == SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks % RaceHandler::m_iNumActiveRacers)
 	{
@@ -263,12 +259,12 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 		m_lookAhead = m_lookAhead + 0.0f;
 	}
 	Racer* const racer = m_pRacer;
-	const SlVector4& position = racer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
+	const SlVector4& position = racer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3];
 	float rise = smooth.Y() - position.Y();
 	rise = fabsf(rise);
 	m_lookAhead = rise + m_lookAhead;
-	if ((racer->m_statusController.m_activeStatusMask & 0x40) != 0 &&
-		racer->GetAllStarDriveMode() != ::eDriveMode_Plane)
+	if ((racer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&
+		racer->GetAllStarDriveMode() != eDriveMode_Plane)
 	{
 		m_lookAhead = 35.0f;
 	}
@@ -284,21 +280,21 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 		location.m_across = m_rejoinAcross;
 		location.LocalToWorldSurface();
 		m_rejoinTracker.m_location = location;
-		m_rejoinTracker.m_navObjectInfo.Setup(::eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x2144, -200.0f);
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_Rejoin, 2.0f, 0.0f, 200.0f, 0x2144, -200.0f);
 		m_rejoinTracker.UpdatePosition(m_rejoinTracker.GetWorldPos(), 1);
 		const Racer* const owner = m_pRacer;
 		m_rejoinTracker.m_navObjectInfo.m_objectMask = 1 << owner->m_index;
-		m_navCluster.m_typeMasks[::eNavObjectType_Rejoin] = 1 << owner->m_index;
+		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 1 << owner->m_index;
 		m_rejoinTimer -= SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime;
 	}
 	else
 	{
-		m_rejoinTracker.m_navObjectInfo.Setup(::eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
-		m_navCluster.m_typeMasks[::eNavObjectType_Rejoin] = 0xFFFFFFFF;
+		m_rejoinTracker.m_navObjectInfo.Setup(eNavObjectType_None, 2.0f, 10.0f, 200.0f, 0x102, 0.0f);
+		m_navCluster.m_typeMasks[eNavObjectType_Rejoin] = 0xFFFFFFFF;
 	}
 	bool straight = true;
-	if ((m_pRacer->m_statusController.m_activeStatusMask & 0x40) != 0 &&
-		m_pRacer->GetAllStarDriveMode() != ::eDriveMode_Plane)
+	if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) != 0 &&
+		m_pRacer->GetAllStarDriveMode() != eDriveMode_Plane)
 	{
 		straight = false;
 	}
@@ -311,15 +307,14 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 	SlVector4 steering;
 	for (;;)
 	{
-		NavRacingLineLocation unused;
 		SlVector4 target;
 		m_navCluster.m_route.GetSteeringTargetUsingMeters(target, position, m_lookAhead, &direction, 0);
 		m_steeringTarget = target;
 		if (m_lineChanged == 0)
 		{
 			float height = 0.0f;
-			if ((m_pRacer->m_statusController.m_activeStatusMask & 0x40) == 0 ||
-				m_pRacer->GetAllStarDriveMode() == ::eDriveMode_Plane)
+			if ((m_pRacer->m_statusController.m_activeStatusMask & status_AllStar) == 0 ||
+				m_pRacer->GetAllStarDriveMode() == eDriveMode_Plane)
 			{
 				const Siff::NavData::NavWaypoint* const from = m_pTracker->m_location.m_pLink->m_pFrom;
 				if (m_heightOffset < from->m_heightBelow)
@@ -342,7 +337,7 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 		{
 			break;
 		}
-		const SlVec velocity(m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_velocity.m_linear);
+		const SlVec velocity(m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear);
 		const float forward = Dot3(Normalise3(velocity), SlVec(steering) - SlVec(position)).X();
 		if (forward > 30.0)
 		{
@@ -382,7 +377,7 @@ void BehaviourAIPlaneTrack::UpdateSteeringTarget()
 void BehaviourAIPlaneTrack::UpdateSpeed()
 {
 	using namespace SlSimdMath;
-	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[::eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
+	const float speed = Sqrt(LengthSq3(SlVec(m_pRacer->m_models[eVehicleType_Plane].m_pBody->m_velocity.m_linear))).X();
 	if (speed > m_targetSpeed)
 	{
 		m_throttle = 0.0f;
@@ -394,18 +389,17 @@ void BehaviourAIPlaneTrack::UpdateSpeed()
 void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 {
 	BehaviourAIPlaneBase::UpdateSteering(steering, pitch);
-	Racer* const racer = m_pRacer;
 	const AIDriftState state = m_driftState;
-	if (state != AIDriftState_Start && state != AIDriftState_TurnIn && racer->IsDrifting() != 0)
+	if (state != AIDriftState_Start && state != AIDriftState_TurnIn && m_pRacer->IsDrifting() != 0)
 	{
 		m_navCluster.m_searchMask |= 0x20000;
-		const float drift = UpdateSteeringDrift(racer, m_steeringTarget, &m_driftAngle, &m_nextA, 0);
+		const float drift = UpdateSteeringDrift(m_pRacer, m_steeringTarget, &m_driftAngle, &m_nextA, 0);
 		m_stickX = drift;
 		steering = drift;
 	}
 	float push = 0.0f;
 	float throttle = 1.0f;
-	if (racer->m_controlFlip <= -1)
+	if (m_pRacer->m_controlFlip <= -1)
 	{
 		m_drawn = 0.0f;
 		m_wobbleTimer = -1.0f;
@@ -430,16 +424,16 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 				const float drawn = RandGame.genrand_f32(current->m_wobbleMin, current->m_wobbleMax);
 				m_drawn = drawn;
 				const float across = m_pTracker->m_location.m_across;
-				if (across > 0.2f)
+				if (!(across < 0.2f))
 				{
-					if (across < 0.8f)
+					if (across > 0.8f)
 					{
-						unsigned int random = RandGame.genrand_u32();
-						m_drawn = ((random & 1) == 0 ? -1.0f : 1.0f) * m_drawn;
+						m_drawn = -drawn;
 					}
 					else
 					{
-						m_drawn = -drawn;
+						unsigned int random = RandGame.genrand_u32();
+						m_drawn = ((random & 1) != 0 ? 1.0f : -1.0f) * m_drawn;
 					}
 				}
 			}
@@ -449,12 +443,11 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 		}
 	}
 	m_throttle = throttle * m_throttle;
-	const int flip = racer->m_controlFlip;
+	const int flip = m_pRacer->m_controlFlip;
 	if (flip == 0 || flip == 2)
 	{
 		steering = -steering;
-		steering += push;
-		steering = steering < -1.0 ? -1.0f : (steering > 1.0f ? 1.0f : steering);
+		steering = steering + push < -1.0 ? -1.0f : (steering + push > 1.0f ? 1.0f : steering + push);
 	}
 	const int again = m_pRacer->m_controlFlip;
 	if (again != 1 && again != 2)
@@ -462,8 +455,7 @@ void BehaviourAIPlaneTrack::UpdateSteering(float& steering, float& pitch)
 		return;
 	}
 	pitch = -pitch;
-	pitch += push;
-	pitch = pitch < -1.0 ? -1.0f : (pitch > 1.0f ? 1.0f : pitch);
+	pitch = pitch + push < -1.0 ? -1.0f : (pitch + push > 1.0f ? 1.0f : pitch + push);
 }
 
 void BehaviourAIPlaneTrack::ChangeRacingLineOffsets()
@@ -483,7 +475,7 @@ void BehaviourAIPlaneTrack::OnMsg(Message* message)
 	{
 		return;
 	}
-	const SlSimdMath::SlVector4 position(racer->m_models[::eVehicleType_Plane].m_pBody->m_shapeTransform.row[3]);
+	const SlSimdMath::SlVector4 position(racer->m_models[eVehicleType_Plane].m_pBody->m_shapeTransform.row[3]);
 	float longest = 1.0f;
 	switch (message->m_id)
 	{

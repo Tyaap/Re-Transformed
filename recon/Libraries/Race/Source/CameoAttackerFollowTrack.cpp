@@ -2,33 +2,32 @@
 // sweeps its animator locator from "Begin<i>" to "End<i>" while a ray from the animator's joint to
 // the locator pulls the locator back to whatever it hits and sends the hit message to racers.
 //
-// Assumed: all local names, the route and member names and
-// the state names.
-#include "Libraries/Race/Source/CameoAttackerFollowTrack.h"
+// Guessed: all local names, the route and member names and the state names.
+#include "CameoAttackerFollowTrack.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "Libraries/Race/Source/RacingGame/CameoObject.h"
 #include "Libraries/Navigation/Game/Source/NavObjectInfo.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeAnimation/Common/SeAnimatorLocator.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
 #include "SeSceneGraph/Common/SeTransform.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/SlCollShapeClasses.h"
+#include "SlPhysics/Common/SlCollisionObjectClasses.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "GameManager.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "VehicleAudioTweaks.h"
 #include <stdio.h>
 #include <string.h>
-#include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 class SlBody;
 
@@ -73,11 +72,11 @@ using SlSimdMath::SlMatrix4;
 using SlSimdMath::SlVec;
 using SlSimdMath::SlVector4;
 
-unsigned int g_AttackHash = Hash("Attack");                                           // 0x00C50CBC
-unsigned int g_IntoAttackHash = Hash("IntoAttack");                                       // 0x00C50CC0
-unsigned int g_OutOfAttackHash = Hash("OutOfAttack");                                      // 0x00C50CC4
-unsigned int g_IdleHash = Hash("Idle");                                             // 0x00C50CC8
-unsigned int g_MoveHash = Hash("Move");                                             // 0x00C50CCC
+unsigned int g_AttackHash = Hash("Attack");  // 0x00C50CBC
+unsigned int g_IntoAttackHash = Hash("IntoAttack");  // 0x00C50CC0
+unsigned int g_OutOfAttackHash = Hash("OutOfAttack");  // 0x00C50CC4
+unsigned int g_IdleHash = Hash("Idle");  // 0x00C50CC8
+unsigned int g_MoveHash = Hash("Move");  // 0x00C50CCC
 
 void CameoBehaviourAttackerFollowTrack::ResetAnimatorLocators(int index)
 {
@@ -115,7 +114,7 @@ void CameoBehaviourAttackerFollowTrack::ResetAnimatorLocators(int index)
 	{
 		firstChild->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
-	m_routes.m_pData[index].m_tracker.m_navObjectInfo.Setup(::eNavObjectType_None, 1.0f, 0.0f, 250.0f, 0x141, 50.0f);
+	m_routes.m_pData[index].m_tracker.m_navObjectInfo.Setup(eNavObjectType_None, 1.0f, 0.0f, 250.0f, 0x141, 50.0f);
 }
 
 void CameoBehaviourAttackerFollowTrack::OnUpdate()
@@ -181,10 +180,11 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 				SlVector4 direction;
 				(SlVec(locator->m_world.row[3]) - SlVec(world.row[3])).Store(direction);
 				route.m_tracker.UpdatePosition(locator->m_world.row[3], 0);
-				route.m_tracker.m_navObjectInfo.Setup(::eNavObjectType_CameoAttacker, 1.0f, 0.0f, 250.0f, 0x141, 100.0f);
+				route.m_tracker.m_navObjectInfo.Setup(eNavObjectType_CameoAttacker, 1.0f, 0.0f, 250.0f, 0x141, 100.0f);
 
 				bool hit = false;
-				if (m_ray.RayCast(world.row[3], direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Unknown20 | CollisionTypes_Unknown40, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
+				if (m_ray.RayCast(world.row[3], direction, CollisionTypes_World | CollisionTypes_Racer | CollisionTypes_Boat |
+					CollisionTypes_Plane, 0, 0, 0.0f, 0xFFFFFFFF) != 0)
 				{
 					for (unsigned int j = 0; j < m_ray.m_numHits; ++j)
 					{
@@ -199,12 +199,12 @@ void CameoBehaviourAttackerFollowTrack::OnUpdate()
 							locator->OnUpdateWorldTransform();
 						}
 						SlCollisionObject* const object = m_ray.m_pResults[j].m_pObject;
-						if ((object->m_pShape->m_collisionType & (CollisionTypes_Racer | CollisionTypes_Unknown20 | CollisionTypes_Unknown40)) != 0)
+						if ((object->m_pShape->m_collisionType & (CollisionTypes_Racer | CollisionTypes_Boat | CollisionTypes_Plane)) != 0)
 						{
 							SlBody* const body = object->GetAsPhysicsBody();
 							if (body != 0)
 							{
-								for (int r = 0; r < 10; ++r)
+								for (int r = 0; r < RaceHandler::kMaxRacers; ++r)
 								{
 									if (RaceHandler::m_ppCar != 0 && 0 <= r && r < RaceHandler::m_iNumCarsInRace)
 									{
@@ -296,9 +296,9 @@ void CameoBehaviourAttackerFollowTrack::OnEnter()
 		char beginName[32];
 		char endName[32];
 		char attackName[32];
-		sprintf_s(beginName, 0x20, "%s%i", "Begin", i);
-		sprintf_s(endName, 0x20, "%s%i", "End", i);
-		sprintf_s(attackName, 0x20, "%s%i", "Attack", i);
+		sprintf_s(beginName, sizeof(beginName), "%s%i", "Begin", i);
+		sprintf_s(endName, sizeof(endName), "%s%i", "End", i);
+		sprintf_s(attackName, sizeof(attackName), "%s%i", "Attack", i);
 		const unsigned int locatorCount = m_locators.GetSize();
 		if (locatorCount != 0)
 		{

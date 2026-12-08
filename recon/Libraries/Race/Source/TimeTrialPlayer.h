@@ -14,9 +14,9 @@ public:
 		m_valid = 0;
 	}
 
-	SlStringT<char> m_name;   // +0x0
-	int m_position;             // +0x20 from 1; -1 for none
-	float m_time;               // +0x24
-	unsigned int m_racer;       // +0x28 the racer's hash; -1 for none
-	int m_valid;                // +0x2C
+	SlStringT<char> m_name; // +0x0
+	int m_position; // +0x20 from 1; -1 for none
+	float m_time; // +0x24
+	unsigned int m_racer; // +0x28 the racer's hash; -1 for none
+	int m_valid; // +0x2C
 };

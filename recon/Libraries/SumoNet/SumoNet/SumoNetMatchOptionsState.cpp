@@ -5,18 +5,18 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "HostState.h"
 #include "NetMatchOptionsState.h"
-#include <string.h>
 #include "BitPacker.h"
 #include "HostManager.h"
 #include "NetInPacket.h"
 #include "NetOutPacket.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
+#include <string.h>
 
 namespace
 {
-	const unsigned int kNoCountDown = 0x3F;
+	const unsigned int kNoCountDown = 63;
 
-	const unsigned int kLobbyNameMax = 0x37;
+	const unsigned int kLobbyNameMax = 55;
 }
 
 namespace SumoNet
@@ -91,14 +91,14 @@ namespace SumoNet
 		return m_options.m_roundProgress;
 	}
 
-// The rest of the options: construction, the setters (each logs the change and tells the host
-// manager which property changed: 1 party, 5 level id, 6 level options, 7 match mode, 8 sub mode,
-// 9 round state, 10 count down, 11 difficulty, 14 round progress, 15 random seed; the party and
-// match mode setters only when the state has a host manager), the packet forms (the whole state
-// as bit fields in a fixed order, a single property preceded by its 5-bit index) and the
-// checksum of every field and the lobby name (at most 0x37 characters).
-// Read uses NetInPacket::Read (the bit unpacker on the packet's data and position, then the
-// position advanced).
+	// The rest of the options: construction, the setters (each logs the change and tells the host
+	// manager which property changed: 1 party, 5 level id, 6 level options, 7 match mode, 8 sub mode,
+	// 9 round state, 10 count down, 11 difficulty, 14 round progress, 15 random seed; the party and
+	// match mode setters only when the state has a host manager), the packet forms (the whole state
+	// as bit fields in a fixed order, a single property preceded by its 5-bit index) and the
+	// checksum of every field and the lobby name (at most 0x37 characters).
+	// Read uses NetInPacket::Read (the bit unpacker on the packet's data and position, then the
+	// position advanced).
 	NetMatchOptionsState::NetMatchOptionsState()
 	{
 		m_options.m_roundState = RoundState_Idle;
@@ -144,11 +144,11 @@ namespace SumoNet
 		m_options.m_levelOptions = 0;
 		m_options.m_countDown = kNoCountDown;
 		size_t length = strlen(lobbyName);
-		if (static_cast<int>(length) >= 0x38)
+		if (static_cast<int>(length) >= 56)
 		{
 			length = kLobbyNameMax;
 		}
-		strncpy_s(m_lobbyName, 0x38, lobbyName, length);
+		strncpy_s(m_lobbyName, 56, lobbyName, length);
 		m_lobbyName[length] = '\0';
 	}
 
@@ -169,13 +169,13 @@ namespace SumoNet
 		packet.Write(m_options.m_comMax, 3);
 		packet.Write(static_cast<unsigned int>(m_options.m_roundState), 3);
 		packet.Write(m_options.m_levelId, 8);
-		packet.Write(m_options.m_levelOptions, 0x18);
+		packet.Write(m_options.m_levelOptions, 24);
 		packet.Write(m_options.m_countDown, 6);
 		packet.Write(m_options.m_difficulty, 2);
 		packet.Write(m_options.m_numRounds, 4);
 		packet.Write(m_options.m_roundNum, 4);
 		packet.Write(m_options.m_roundProgress, 7);
-		packet.Write(static_cast<unsigned short>(m_options.m_randomSeed), 0x10);
+		packet.Write(static_cast<unsigned short>(m_options.m_randomSeed), 16);
 		packet.Write(static_cast<unsigned int>(length), 6);
 		for (int i = 0; length != 0 && i < length; ++i)
 		{
@@ -194,13 +194,13 @@ namespace SumoNet
 		m_options.m_comMax = packet.Read(3);
 		m_options.m_roundState = packet.Read(3);
 		m_options.m_levelId = packet.Read(8);
-		m_options.m_levelOptions = packet.Read(0x18);
+		m_options.m_levelOptions = packet.Read(24);
 		m_options.m_countDown = packet.Read(6);
 		m_options.m_difficulty = packet.Read(2);
 		m_options.m_numRounds = packet.Read(4);
 		m_options.m_roundNum = packet.Read(4);
 		m_options.m_roundProgress = packet.Read(7);
-		m_options.m_randomSeed = static_cast<unsigned short>(packet.Read(0x10));
+		m_options.m_randomSeed = static_cast<unsigned short>(packet.Read(16));
 		const unsigned int length = packet.Read(6);
 		if (length != 0)
 		{
@@ -233,7 +233,7 @@ namespace SumoNet
 			packet.Write(m_options.m_levelId, 8);
 			return;
 		case kProperty_LevelOptions:
-			packet.Write(m_options.m_levelOptions, 0x18);
+			packet.Write(m_options.m_levelOptions, 24);
 			return;
 		case kProperty_MatchMode:
 			packet.Write(m_options.m_matchMode, 6);
@@ -260,7 +260,7 @@ namespace SumoNet
 			packet.Write(m_options.m_roundProgress, 7);
 			return;
 		case kProperty_RandomSeed:
-			packet.Write(static_cast<unsigned short>(m_options.m_randomSeed), 0x10);
+			packet.Write(static_cast<unsigned short>(m_options.m_randomSeed), 16);
 			return;
 		case kProperty_LobbyName:
 		{
@@ -300,7 +300,7 @@ namespace SumoNet
 			m_options.m_levelId = packet.Read(8);
 			return;
 		case kProperty_LevelOptions:
-			m_options.m_levelOptions = packet.Read(0x18);
+			m_options.m_levelOptions = packet.Read(24);
 			return;
 		case kProperty_MatchMode:
 			m_options.m_matchMode = packet.Read(6);
@@ -327,7 +327,7 @@ namespace SumoNet
 			m_options.m_roundProgress = packet.Read(7);
 			return;
 		case kProperty_RandomSeed:
-			m_options.m_randomSeed = static_cast<unsigned short>(packet.Read(0x10));
+			m_options.m_randomSeed = static_cast<unsigned short>(packet.Read(16));
 			return;
 		case kProperty_LobbyName:
 		{
@@ -483,7 +483,7 @@ namespace SumoNet
 			static_cast<int>(m_options.m_numRounds) + static_cast<int>(m_options.m_difficulty) + static_cast<int>(m_options.m_ranked) +
 			static_cast<int>(m_options.m_levelOptions) + static_cast<int>(m_options.m_matchMode) +
 			static_cast<int>(static_cast<unsigned short>(m_options.m_randomSeed));
-		for (unsigned int i = 0; i < 0x38 && m_lobbyName[i] != '\0'; ++i)
+		for (unsigned int i = 0; i < 56 && m_lobbyName[i] != '\0'; ++i)
 		{
 			sum += m_lobbyName[i];
 		}

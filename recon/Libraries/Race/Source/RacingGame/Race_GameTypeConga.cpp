@@ -1,15 +1,14 @@
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/RaceEventHashes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
-
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeConga.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeTArray.h"
+#include "SeCore/Common/SeTArray.h"
 #include "SeRender/Common/SeEntity.h"
 #include "SeSceneGraph/Common/SeScene.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
@@ -18,7 +17,7 @@
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SmsMsgParam.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/ResourceList.h"
@@ -27,73 +26,101 @@
 #include "Race_GameTypeBase.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
 #include "Libraries/Race/Source/GameConfig.h"
-
 #include "GameEffectParticleSystem.h"
 #include "SePhysics/Common/SePhysicsManager.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollisionPhantomClasses.h"
+#include "SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "Track.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SeCore/Common/SeNodeBase.h"
-
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/WeaponObjectCollision.h"
 #include "WeaponObject.h"
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlCollShapeClasses.h"
-#include <stdio.h>
+#include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "RacerNavMarker.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeLocatorManager.h"
-#include <new>
-#include <string.h>
+#include "SeSceneGraph/Common/SeLocatorManager.h"
 #include "Libraries/Race/Source/NetCollisionManager.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SeRender/Common/SeEntityManager.h"
+#include "SeRender/Common/SeEntityManager.h"
 #include "CameraManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeRender/Common/SeCamera.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include <math.h>
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
+#include "GameStringHashes.h"
+#include "eRaceModeEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <stdio.h>
+#include <new>
+#include <string.h>
+#include <math.h>
 
-// The "conga" (collect a chain of followers) arena mode: racers pick up bots that follow them in a chain and bank them at a goal;
-// touching another racer or being hit drops the chain. Per racer: the chain length, the chain's bot ids (32 per racer), the longest chain.
-// Mode events: 1 completed, 4 bot picked up, 8 drop the chain, 0x10 bot stolen from another chain, 0x400 create bots.
-// The g_Conga_* names follow the worksheet columns; the particle effect member names follow the particle systems the objects instance. Assumed: the other member names.
-// StartSetupLoad queues the mode's tuning file ("GameData\CrazyConga_Tuning.dat") for reloading when it exists.
-// The mode's objects. Every CongaObject keeps its node (the node's world position and its transform position). A bot (0x720 bytes, 32 of them) has its collision phantom (active while its flag is set), its spin, collected state, its particle effect, its own position, timers (the host side timer and the bob timer) and its owner. A goal (0x450 bytes, 4 of them) has two particle systems (the ring and the marker) and its own. Mode members: the bot and goal counts, the active goal, the bot check timer, the zone switch timer, goals still to create, per racer the pick-ups and the chain (length, ids, per link, and totals).
-// Chains. ReParent: a racer steals a bot (and every bot after it) from the bot's owner: the message, both reactions (React_Finish1st the thief, React_FinishLast the victim), the bot's steal effect, the thief's steal count, and the links move over (each bot's owner and host timer set). Drop: a racer loses the bot (0xFF: its last) and everything after it (briefly immune, status 0x1000000 for 0.5 s; the drop effect on each bot). Touchdown: a bot of a local player's chain reaches the zone: the link counts (per link and total) are kept, the zone timer is reset, the banked count grows and the score message shows the dancers, the multiplier (the score multiplier to the power of dancers / the multiplier step) and the total; the bot's bank effect plays. UpdateMiniMapIcons adds the visible goals. The collision listener passes the racer that touched the object, or for a bot touching a goal (or a goal touching a bot) banks the bot when that goal is the active one.
-// Placing the objects. Init (goal and bot) takes the node, puts it at the position (world and local matrices, marking the node's cache bit and the moved flag), keeps the object's index, sets up its collision phantom (owner and node) and adds it to the collision world. The goal is active; the bot starts free (no owner), keeps its own position and a random bob phase. EnableGameNodes finds the bot spawns ("Conga_spawn1" .. "32") and goal spawns ("Conga_goal_spawn1" .. "4") by tag, then destroys every bot. UpdateNavigationMarkers points each local player's marker at the racer with the longest chain (more than 2), else at the active goal (3 above it).
-// Construction of the mode's objects. The CongaObject part clears the node, sets up the collision listener (its owner cleared) and the phantom, whose box is made, named ("Conga bot Collision" / "Conga goal Collision"), given its filter, shape and listener, its collision group and mask (unless already registered), and two more calls on the shape. A bot has six particle systems; a goal three, and registers its phantom for network collisions. The destructors undo it in reverse.
-// CreateGoal / CreateBot: the object is destroyed when it still has a node, its model instanced under the scene root (the morolian ship / the morolian, found by the hash of its path) and set down where a ray from its spawn point straight down (0, -2.5, 0) meets the world (the mode's ray and its first hit; a goal floats 3 m above it), then its particle systems are made again: the goal's (target zone, spawn, despawn) under the track root and stopped, more than one goal starting hidden; the bot's (hover glow and spawn running, pick-up, teleport, stolen and dropped stopped) under its node.
-// The per-frame placement of the dancers. One bot a frame probes the ground below it (a ray 20 m down from 1 m above). Each racer's chain follows it: every dancer keeps a spacing behind the one in front (1.85 m behind the racer, 0.75 m between dancers; stretched up to 10 % when it falls behind), is pushed out of the dancers ahead of it, faces the nearest racer within 10 m (or the way the chain goes), blends in from where it was collected and bobs, the wave growing along the chain. The farthest dancer that is closer to the camera than the racer is kept per racer. A chain timer running out drops the chain. Free dancers settle onto the ground, bob in place and turn to a racer within 5 m.
+// The "conga" (collect a chain of followers) arena mode: racers pick up bots that follow them in a chain and bank them
+// at a goal; touching another racer or being hit drops the chain. Per racer: the chain length, the chain's bot ids (32
+// per racer), the longest chain. Mode events: 1 completed, 4 bot picked up, 8 drop the chain, 0x10 bot stolen from
+// another chain, 0x400 create bots. The g_Conga_* names follow the worksheet columns; the particle effect member names
+// follow the particle systems the objects instance. Guessed: the other member names. StartSetupLoad queues the mode's
+// tuning file ("GameData\CrazyConga_Tuning.dat") for reloading when it exists. The mode's objects. Every CongaObject
+// keeps its node (the node's world position and its transform position). A bot (0x720 bytes, 32 of them) has its
+// collision phantom (active while its flag is set), its spin, collected state, its particle effect, its own position,
+// timers (the host side timer and the bob timer) and its owner. A goal (0x450 bytes, 4 of them) has two particle
+// systems (the ring and the marker) and its own. Mode members: the bot and goal counts, the active goal, the bot check
+// timer, the zone switch timer, goals still to create, per racer the pick-ups and the chain (length, ids, per link, and
+// totals). Chains. ReParent: a racer steals a bot (and every bot after it) from the bot's owner: the message, both
+// reactions (React_Finish1st the thief, React_FinishLast the victim), the bot's steal effect, the thief's steal count,
+// and the links move over (each bot's owner and host timer set). Drop: a racer loses the bot (0xFF: its last) and
+// everything after it (briefly immune, status 0x1000000 for 0.5 s; the drop effect on each bot). Touchdown: a bot of a
+// local player's chain reaches the zone: the link counts (per link and total) are kept, the zone timer is reset, the
+// banked count grows and the score message shows the dancers, the multiplier (the score multiplier to the power of
+// dancers / the multiplier step) and the total; the bot's bank effect plays. UpdateMiniMapIcons adds the visible goals.
+// The collision listener passes the racer that touched the object, or for a bot touching a goal (or a goal touching a
+// bot) banks the bot when that goal is the active one. Placing the objects. Init (goal and bot) takes the node, puts it
+// at the position (world and local matrices, marking the node's cache bit and the moved flag), keeps the object's
+// index, sets up its collision phantom (owner and node) and adds it to the collision world. The goal is active; the bot
+// starts free (no owner), keeps its own position and a random bob phase. EnableGameNodes finds the bot spawns
+// ("Conga_spawn1" .. "32") and goal spawns ("Conga_goal_spawn1" .. "4") by tag, then destroys every bot.
+// UpdateNavigationMarkers points each local player's marker at the racer with the longest chain (more than 2), else at
+// the active goal (3 above it). Construction of the mode's objects. The CongaObject part clears the node, sets up the
+// collision listener (its owner cleared) and the phantom, whose box is made, named ("Conga bot Collision" / "Conga goal
+// Collision"), given its filter, shape and listener, its collision group and mask (unless already registered), and two
+// more calls on the shape. A bot has six particle systems; a goal three, and registers its phantom for network
+// collisions. The destructors undo it in reverse. CreateGoal / CreateBot: the object is destroyed when it still has a
+// node, its model instanced under the scene root (the morolian ship / the morolian, found by the hash of its path) and
+// set down where a ray from its spawn point straight down (0, -2.5, 0) meets the world (the mode's ray and its first
+// hit; a goal floats 3 m above it), then its particle systems are made again: the goal's (target zone, spawn, despawn)
+// under the track root and stopped, more than one goal starting hidden; the bot's (hover glow and spawn running,
+// pick-up, teleport, stolen and dropped stopped) under its node. The per-frame placement of the dancers. One bot a
+// frame probes the ground below it (a ray 20 m down from 1 m above). Each racer's chain follows it: every dancer keeps
+// a spacing behind the one in front (1.85 m behind the racer, 0.75 m between dancers; stretched up to 10 % when it
+// falls behind), is pushed out of the dancers ahead of it, faces the nearest racer within 10 m (or the way the chain
+// goes), blends in from where it was collected and bobs, the wave growing along the chain. The farthest dancer that is
+// closer to the camera than the racer is kept per racer. A chain timer running out drops the chain. Free dancers settle
+// onto the ground, bob in place and turn to a racer within 5 m.
 
 class SlBody;
 
-extern const char* g_Conga_TuningFile = "GameData\\CrazyConga_Tuning.dat";                                      // 0x00B89904  "GameData\\CrazyConga_Tuning.dat"
-int Race_GameTypeConga::m_TimeLimit = 300;                       // 0x00B899C4  "Time_limit"
-int Race_GameTypeConga::m_ScoreLimit = 1000;                                       // 0x00B89A40  "Score_target"
-int Race_GameTypeConga::m_TargetZoneSwitchTime = 30;                               // 0x00B89A44
-int g_Conga_MaxChainLength = 32;                                      // 0x00B89A48
-int g_Conga_ScorePerDancer = 100;                                     // 0x00B89A4C
-int g_Conga_DancersMultiplier = 5;                                    // 0x00B89A50
-int g_Conga_ScoreMultiplier = 2;                 // 0x00B89A54
+extern const char* g_Conga_TuningFile = "GameData\\CrazyConga_Tuning.dat";  // 0x00B89904  "GameData\\CrazyConga_Tuning.dat"
+int Race_GameTypeConga::m_TimeLimit = 300;  // 0x00B899C4  "Time_limit"
+int Race_GameTypeConga::m_ScoreLimit = 1000;  // 0x00B89A40  "Score_target"
+int Race_GameTypeConga::m_TargetZoneSwitchTime = 30;  // 0x00B89A44
+int g_Conga_MaxChainLength = 32;  // 0x00B89A48
+int g_Conga_ScorePerDancer = 100;  // 0x00B89A4C
+int g_Conga_DancersMultiplier = 5;  // 0x00B89A50
+int g_Conga_ScoreMultiplier = 2;  // 0x00B89A54
 
 namespace
 {
@@ -144,9 +171,27 @@ namespace
 	const float kBobSize = 0.6f;
 
 	__declspec(align(16)) const float kProbeDown[4] = { 0.0f, -20.0f, 0.0f, 0.0f };
+
+	// the model instanced under the scene root (null when it or the root is missing); the instance is constructed once.
+	// Guessed: the name.
+	SePtr<SeInstanceEntityNode> InstanceModel(unsigned int hash)
+	{
+		// neither the definition nor the root is held while the model is instanced
+		SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(hash).Get();
+		if (definition == 0)
+		{
+			return SePtr<SeInstanceEntityNode>();
+		}
+		SeInstanceNode* const root = static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
+		if (root == 0)
+		{
+			return SePtr<SeInstanceEntityNode>();
+		}
+		return SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
+	}
 }
 
-unsigned short g_Conga_NetCollisionKey;                              // 0x00C4AFE8
+unsigned short g_Conga_NetCollisionKey;  // 0x00C4AFE8
 
 void Race_GameTypeConga::PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex)
 {
@@ -191,7 +236,7 @@ void Race_GameTypeConga::UpdateGameOverCheck()
 	}
 	if (m_time <= 0.0f || bestScore > m_ScoreLimit)
 	{
-		SendNetMessage_RaceModeEvent(leader, ::eRaceModeEvent_GameWon, 0, 0);
+		SendNetMessage_RaceModeEvent(leader, eRaceModeEvent_GameWon, 0, 0);
 	}
 }
 
@@ -201,10 +246,10 @@ void Race_GameTypeConga::RaceEventInterface(int racerIndex, int event, int, void
 	const Racer* const racer = RaceHandler::GetCar(racerIndex);
 	if (racer != 0)
 	{
-		if (racer->IsLocallyControlled() && event == ::kRaceEvent_WeaponHit &&
-			(racer->m_statusController.m_activeStatusMask & ::status_Immune) == 0)
+		if (racer->IsLocallyControlled() && event == kRaceEvent_WeaponHit &&
+			(racer->m_statusController.m_activeStatusMask & status_Immune) == 0)
 		{
-			SendNetMessage_RaceModeEvent(racer->m_index, kModeEvent_Drop, 0xFF, 0);
+			SendNetMessage_RaceModeEvent(racer->m_index, kModeEvent_Drop, kBotDrop_Last, 0);
 		}
 	}
 }
@@ -221,18 +266,18 @@ void Race_GameTypeConga::ProcessVehicleTovehicleCollision(Racer* first, Racer* s
 		return;
 	}
 
-	// both racers lose the tail of their chains
+	// both racers drop their chains, from the first bot on
 	const int* const lengths = m_chainLength;
 	const int* const chains = &m_chainBots[0][0];
 	int id = first->m_index;
 	if (lengths[id] > 0)
 	{
-		SendNetMessage_RaceModeEvent(id, kModeEvent_Drop, chains[id * 0x20], 0);
+		SendNetMessage_RaceModeEvent(id, kModeEvent_Drop, chains[id * 32], 0);
 	}
 	id = second->m_index;
 	if (lengths[id] > 0)
 	{
-		SendNetMessage_RaceModeEvent(id, kModeEvent_Drop, chains[id * 0x20], 0);
+		SendNetMessage_RaceModeEvent(id, kModeEvent_Drop, chains[id * 32], 0);
 	}
 }
 
@@ -292,9 +337,9 @@ void Race_GameTypeConga::Collect(int racer, int bot)
 void Race_GameTypeConga::ReParent(int racer, int bot)
 {
 	const int owner = m_bots[bot].m_owner;
-	char thief[0x40];
-	char victim[0x40];
-	char text[0x100];
+	char thief[64];
+	char victim[64];
+	char text[256];
 	Race_GameTypeBase::GetPlayerName(racer, thief);
 	Race_GameTypeBase::GetPlayerName(owner, victim);
 	sprintf_s(text, sizeof(text), "%s has stolen conga cacti from %s!", thief, victim);
@@ -340,10 +385,10 @@ void Race_GameTypeConga::Drop(int racer, int bot)
 	Racer* const car = RaceHandler::GetCar(racer);
 	if (car != 0)
 	{
-		car->m_statusController.SetStatus(::status_Immune, kDropImmunity);
+		car->m_statusController.SetStatus(status_Immune, kDropImmunity);
 	}
-	char name[0x40];
-	char text[0x100];
+	char name[64];
+	char text[256];
 	Race_GameTypeBase::GetPlayerName(racer, name);
 	sprintf_s(text, sizeof(text), "%s has lost some conga cacti!", name);
 	Race_GameTypeBase::ShowMessageText(text, kChainMessageTime, -1, 0, 0, 1);
@@ -454,8 +499,8 @@ void Race_GameTypeConga::Completed()
 	m_finished = 1;
 }
 
-// the timer (when under 30 seconds; the first time also message 0x56), the intro (0x74) once,
-// and the leader (0x77: this racer, the leader, or the second when this racer leads)
+// the timer (shown once under 30 seconds left), the intro once, and the chao ids: this racer, the racer to
+// compare against, and the leader
 void Race_GameTypeConga::UpdateHud(float)
 {
 	const float left = m_time;
@@ -532,9 +577,9 @@ void CongaBot::ResolveCollision(Racer* racer, unsigned int isWeapon)
 		if (racerId != ownerId)
 		{
 			Racer* const owner = RaceHandler::GetCar(ownerId);
-			if (owner != 0 && (owner->m_statusController.m_activeStatusMask & ::status_Immune) == 0)
+			if (owner != 0 && (owner->m_statusController.m_activeStatusMask & status_Immune) == 0)
 			{
-				m_pMode->SendNetMessage_RaceModeEvent(ownerId, kModeEvent_Drop, 0xFF, 0);
+				m_pMode->SendNetMessage_RaceModeEvent(ownerId, kModeEvent_Drop, kBotDrop_Last, 0);
 				owner->HandleScoringMessage(HASH_Score_CrazycongaBreak, 0, 1);
 			}
 		}
@@ -573,9 +618,9 @@ void Race_GameTypeConga::Reset()
 		m_totalScores[i] = 0;
 		ResetCounters(static_cast<int>(i), 0);
 	}
-	for (unsigned int i = 0; i < 32; ++i)
+	for (unsigned int i = 0; i < kNumBots; ++i)
 	{
-		m_botGround[i] = -999.0f;
+		m_botGround[i] = kNoGround;
 	}
 	InitialiseTimer(static_cast<float>(m_TimeLimit), 0.0f, 1, 1, 30.0f);
 	Race_GameTypeBase::Reset();
@@ -612,7 +657,7 @@ void Race_GameTypeConga::Touchdown(int bot)
 		{
 			multiplier *= g_Conga_ScoreMultiplier;
 		}
-		char text[0x100];
+		char text[256];
 		sprintf_s(text, sizeof(text), "DANCERS: %d x MULT: %d x %d = %d", dancers, multiplier, g_Conga_ScorePerDancer,
 			dancers * g_Conga_ScorePerDancer * multiplier);
 		Race_GameTypeBase::ShowMessageText(text, kChainMessageTime, -1, 0, 0, 1);
@@ -737,7 +782,7 @@ void Race_GameTypeConga::SetupLoadInit()
 	PopulateSetup(&excel, "CrazyConga_Events", g_GameConfig.m_difficulty);
 }
 
-// Destroy (shared by the bots and goals): the node (when there is one) leaves the phantom, is told to go with 1
+// the node (when there is one) leaves the phantom, is told to go with 1
 // and is released; the phantom leaves the collision world.
 void CongaObject::Destroy()
 {
@@ -751,15 +796,15 @@ void CongaObject::Destroy()
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Remove(&m_phantom);
 }
 
-// the track's node; CongaObject's getter (its node) is the same function
-SePtr<SeNodeBase > Track::GetRootNode() const
+// the track's root node
+SePtr<SeNodeBase> Track::GetRootNode() const
 {
-	return SePtr<SeNodeBase >(m_pNode);
+	return SePtr<SeNodeBase>(m_pNode);
 }
 
-SePtr<SeNodeBase > CongaObject::GetNode() const
+SePtr<SeNodeBase> CongaObject::GetNode() const
 {
-	return SePtr<SeNodeBase >(m_pNode);
+	return SePtr<SeNodeBase>(m_pNode);
 }
 
 int Race_GameTypeConga::EnableGameNodes(unsigned int enable)
@@ -767,19 +812,19 @@ int Race_GameTypeConga::EnableGameNodes(unsigned int enable)
 	Race_GameTypeArenaBase::EnableGameNodes(enable);
 	if (enable != 0)
 	{
-		Se_TPointerArray<SeManagedNode > found;
+		Se_TPointerArray<SeManagedNode> found;
 		m_chainCount = 0;
 		m_goalCount = 0;
 		const SeManagerBase* const tagged = SeLocatorManager::ms_pSE_RTTI_SINGLETON;
 		if (tagged != 0)
 		{
-			char tag[0x100];
+			char tag[256];
 			for (unsigned int i = 0; i < kNumBots; ++i)
 			{
 				sprintf_s(tag, sizeof(tag), "Conga_spawn%i", i + 1);
 				if (tagged->FindInstancesByTag(tag, found) != 0)
 				{
-					const SePtr<SeNodeBase > spawn(found[0]);
+					const SePtr<SeNodeBase> spawn(found[0]);
 					m_botSpawns[m_chainCount++] = spawn;
 				}
 			}
@@ -788,7 +833,7 @@ int Race_GameTypeConga::EnableGameNodes(unsigned int enable)
 				sprintf_s(tag, sizeof(tag), "Conga_goal_spawn%i", i + 1);
 				if (tagged->FindInstancesByTag(tag, found) != 0)
 				{
-					const SePtr<SeNodeBase > spawn(found[0]);
+					const SePtr<SeNodeBase> spawn(found[0]);
 					m_goalSpawns[m_goalCount++] = spawn;
 				}
 			}
@@ -796,27 +841,6 @@ int Race_GameTypeConga::EnableGameNodes(unsigned int enable)
 	}
 	DestroyCongaBots(-1, 0);
 	return 1;
-}
-
-namespace
-{
-	// the model instanced under the scene root (null when it or the root is missing); the instance is constructed once.
-	// Guessed: the name.
-	SePtr<SeInstanceEntityNode > InstanceModel(unsigned int hash)
-	{
-		// neither the definition nor the root is held while the model is instanced
-		SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(hash).Get();
-		if (definition == 0)
-		{
-			return SePtr<SeInstanceEntityNode >();
-		}
-		SeInstanceNode* const root = static_cast<SeInstanceNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
-		if (root == 0)
-		{
-			return SePtr<SeInstanceEntityNode >();
-		}
-		return SePtr<SeInstanceEntityNode >(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
-	}
 }
 
 void Race_GameTypeConga::PostUpdate(float dt)
@@ -988,7 +1012,7 @@ void Race_GameTypeConga::PostUpdate(float dt)
 				m_bots[entry].m_position = placed;
 				SlSimdMath::SlVector4 current;
 				{
-					const SePtr<SeNodeBase > node = m_bots[entry].GetNode();
+					const SePtr<SeNodeBase> node = m_bots[entry].GetNode();
 					current = SlSimdMath::SlVec(static_cast<const SeInstanceTransformNode*>(node.Get())->m_world.row[3]);
 				}
 				placed = (SlSimdMath::SlVec(placed) - current) * SlSimdMath::SlVec::Splat(kFollow) + current;
@@ -1013,16 +1037,10 @@ void Race_GameTypeConga::PostUpdate(float dt)
 				matrix.row[3] = placed;
 				SlMatrix4_PreRotateY(&matrix, angle);
 				{
-					const SePtr<SeNodeBase > node = m_bots[entry].GetNode();
+					const SePtr<SeNodeBase> node = m_bots[entry].GetNode();
 					{
 						SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
-						SlSimdMath::CopyMatrix(target->m_local, matrix);
-						target->m_bLocalChanged = 1;
-						target->SignalDirty();
-						if (SeNodeBase::ms_SystemIsInEditMode != 0)
-						{
-							SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-						}
+						target->SetLocalMatrix(matrix);
 					}
 				}
 			}
@@ -1089,7 +1107,7 @@ void Race_GameTypeConga::PostUpdate(float dt)
 		}
 		else
 		{
-			const SePtr<SeNodeBase > node = bot->GetNode();
+			const SePtr<SeNodeBase> node = bot->GetNode();
 			SlSimdMath::CopyMatrix(matrix, static_cast<const SeInstanceTransformNode*>(node.Get())->m_local);
 		}
 		const float scale = 1.0f;
@@ -1101,16 +1119,10 @@ void Race_GameTypeConga::PostUpdate(float dt)
 		SlSimdMath::SlVec(0.0f, 0.0f, scale, 0.0f).Store(matrix.row[2]);
 		matrix.row[3] = position;
 		{
-			const SePtr<SeNodeBase > node = bot->GetNode();
+			const SePtr<SeNodeBase> node = bot->GetNode();
 			{
 				SeInstanceTransformNode* const target = static_cast<SeInstanceTransformNode*>(node.Get());
-				SlSimdMath::CopyMatrix(target->m_local, matrix);
-				target->m_bLocalChanged = 1;
-				target->SignalDirty();
-				if (SeNodeBase::ms_SystemIsInEditMode != 0)
-				{
-					SlSimdMath::CopyMatrix(target->m_initialMatrix, target->m_local);
-				}
+				target->SetLocalMatrix(matrix);
 			}
 		}
 	}
@@ -1119,7 +1131,7 @@ void Race_GameTypeConga::PostUpdate(float dt)
 // 0x0077AE30 folded on PC with Race_GameTypeAllStarsMechanic::LoadedInit
 void Race_GameTypeConga::LoadedInit()
 {
-	this->::Race_GameTypeBase::LoadedInit();
+	Race_GameTypeBase::LoadedInit();
 }
 
 // 0x0078FAD0 folded on PC with Race_GameTypeCheckpointChallenge::Init
@@ -1138,7 +1150,7 @@ void Race_GameTypeConga::HostUpdate(float dt)
 		int missing = 0;
 		for (int i = 0; i < m_chainCount; ++i)
 		{
-			if (!(m_bots[i].GetNode().Get() != 0))
+			if (m_bots[i].GetNode().Get() == 0)
 			{
 				missing |= 1 << i;
 			}
@@ -1254,7 +1266,7 @@ void Race_GameTypeConga::MoveGoal(int active)
 		if (i == active)
 		{
 			{
-				const SePtr<SeNodeBase > node = goal->GetNode();
+				const SePtr<SeNodeBase> node = goal->GetNode();
 				SeNodeBase* const n = node.Get();
 				n->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 			}
@@ -1271,7 +1283,7 @@ void Race_GameTypeConga::MoveGoal(int active)
 		else if (goal->GetNode().Get() != 0)
 		{
 			{
-				const SePtr<SeNodeBase > node = goal->GetNode();
+				const SePtr<SeNodeBase> node = goal->GetNode();
 				SeNodeBase* const n = node.Get();
 				n->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
@@ -1296,7 +1308,7 @@ unsigned int Race_GameTypeConga::UpdateMiniMapIcons(HUD::Minimap_Item* items, un
 		{
 			HUD::Minimap_Item& item = items[count];
 			item.m_shown = 1;
-			const SePtr<SeNodeBase > node = goal->GetNode();
+			const SePtr<SeNodeBase> node = goal->GetNode();
 			item.m_position = static_cast<const SeInstanceTransformNode*>(node.Get())->m_world.row[3];
 			++count;
 		}
@@ -1328,7 +1340,7 @@ SlSimdMath::SlVector4 CongaBot::GetPosn()
 	return m_position;
 }
 
-void CongaBot::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode > node, SlSimdMath::SlVector4& position, int index)
+void CongaBot::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode> node, SlSimdMath::SlVector4& position, int index)
 {
 	if (node.Get() == 0)
 	{
@@ -1339,7 +1351,7 @@ void CongaBot::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode > node, 
 	m_position = position;
 	SeInstanceTransformNode* transform = m_pNode.Get();
 	transform->m_bInheritTransforms = 0;
-	// the identity rows from a float local (built once from scalars, stored to both matrices)
+	// identity rows for the world and local matrices
 	const float one = 1.0f;
 	transform = m_pNode.Get();
 	SlSimdMath::SlVec(one, 0.0f, 0.0f, 0.0f).Store(transform->m_world.row[0]);
@@ -1352,12 +1364,7 @@ void CongaBot::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode > node, 
 	SlSimdMath::SlVec(0.0f, one, 0.0f, 0.0f).Store(transform->m_local.row[1]);
 	SlSimdMath::SlVec(0.0f, 0.0f, one, 0.0f).Store(transform->m_local.row[2]);
 	SlSimdMath::SlVec(position).Store(transform->m_local.row[3]);
-	transform->m_bLocalChanged = 1;
-	transform->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(transform->m_initialMatrix, transform->m_local);
-	}
+	transform->LocalMatrixChanged();
 	m_hostTimer = 0.0f;
 	m_index = index;
 	m_timer = 0.0f;
@@ -1402,7 +1409,7 @@ CongaGoal::~CongaGoal()
 {
 }
 
-void CongaGoal::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode > node, SlSimdMath::SlVector4& position, int index)
+void CongaGoal::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode> node, SlSimdMath::SlVector4& position, int index)
 {
 	if (node.Get() == 0)
 	{
@@ -1423,12 +1430,7 @@ void CongaGoal::Init(Race_GameTypeBase* game, SePtr<SeInstanceEntityNode > node,
 	SlSimdMath::SlVec(SlSimdMath::cYAxis).Store(transform->m_local.row[1]);
 	SlSimdMath::SlVec(SlSimdMath::cZAxis).Store(transform->m_local.row[2]);
 	SlSimdMath::SlVec(position).Store(transform->m_local.row[3]);
-	transform->m_bLocalChanged = 1;
-	transform->SignalDirty();
-	if (SeNodeBase::ms_SystemIsInEditMode != 0)
-	{
-		SlSimdMath::CopyMatrix(transform->m_initialMatrix, transform->m_local);
-	}
+	transform->LocalMatrixChanged();
 	m_index = index;
 	m_active = 1;
 	m_listener.m_pNode = node.Get();
@@ -1443,11 +1445,11 @@ Race_GameTypeConga::Race_GameTypeConga()
 {
 	Race_GameTypeConga::m_TimeLimit = 300;
 	Race_GameTypeConga::m_ScoreLimit = 1000;
-	Race_GameTypeConga::m_TargetZoneSwitchTime = 0x5A;
+	Race_GameTypeConga::m_TargetZoneSwitchTime = 90;
 	g_Conga_ScorePerDancer = 100;
 	g_Conga_DancersMultiplier = 5;
 	g_Conga_ScoreMultiplier = 2;
-	g_Conga_MaxChainLength = 0x20;
+	g_Conga_MaxChainLength = 32;
 	m_finished = 0;
 	Reset();
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world.Add(&m_ray);
@@ -1467,9 +1469,9 @@ void Race_GameTypeConga::CreateGoal(int index)
 	{
 		goal->Destroy();
 	}
-	// the three effects written out; the track's root is read once, after the first is destroyed
+	// the track's root is read once, after the first effect is destroyed
 	goal->m_targetZone.Destroy();
-	SeInstanceNode* const trackRoot = static_cast<SeInstanceNode*>(RaceHandler::m_pTrack->m_pRoot.Get());
+	SeInstanceNode* const trackRoot = RaceHandler::m_pTrack->m_pRoot.Get();
 	goal->m_targetZone.OnInstance(0, "SeDefinitionParticleSystem_CONGA_UFO_TARGETZONE", 0, 1);
 	goal->m_targetZone.Reparent(trackRoot);
 	goal->m_targetZone.Stop();
@@ -1498,10 +1500,11 @@ void Race_GameTypeConga::CreateGoal(int index)
 	goal->Init(this, instance, position, index);
 	if (m_goalCount > 1)
 	{
-		const SePtr<SeNodeBase > node = goal->GetNode();
+		const SePtr<SeNodeBase> node = goal->GetNode();
 		node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
 }
+
 void Race_GameTypeConga::CreateBot(int index)
 {
 	CongaBot* const bot = &m_bots[index];
@@ -1523,7 +1526,7 @@ void Race_GameTypeConga::CreateBot(int index)
 		}
 		bot->Init(this, instance, position, index);
 	}
-	// the six effects written out, each parented to the bot's node (held for the call only)
+	// the bot's six particle systems, each parented to the bot's node
 	bot->m_hoverGlow.Destroy();
 	bot->m_hoverGlow.OnInstance(0, "SeDefinitionParticleSystem_MOROLIAN_HOVERGLOW", 0, 1);
 	bot->m_hoverGlow.Reparent(static_cast<SeInstanceNode*>(bot->GetNode().Get()));
@@ -1584,7 +1587,7 @@ void Race_GameTypeConga::ModeUpdate(float dt)
 			bot->Update(dt);
 		}
 	}
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		UpdateHud(dt);
 	}
@@ -1608,7 +1611,7 @@ void Race_GameTypeConga::OnNetMessage_RaceModeEvent(int racer, int event, int va
 	case kModeEvent_Drop:
 		Drop(racer, value);
 		break;
-	case ::eRaceModeEvent_GameWon:
+	case eRaceModeEvent_GameWon:
 		Completed();
 		break;
 	case kModeEvent_MoveGoal:

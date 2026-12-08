@@ -30,12 +30,6 @@
     <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CMessageBox.h">
       <Filter>SumoTool\Siff</Filter>
     </ClInclude>
-    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_ActiveListNode.inl">
-      <Filter>SumoTool\Siff</Filter>
-    </None>
-    <None Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CObjectEntry_RenderListNode.inl">
-      <Filter>SumoTool\Siff</Filter>
-    </None>
     <ClInclude Include="..\recon\Libraries\SeSumoTool\SumoTool\Siff\CPointerAreaObject.h">
       <Filter>SumoTool\Siff</Filter>
     </ClInclude>

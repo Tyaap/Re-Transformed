@@ -1,11 +1,9 @@
 #pragma once
-// Hand-written (docs/Overrides.csv: hand). An axis-aligned box kept as its centre and extent (the half size on each axis):
-// the shapes' world bounds and what the sweep and prune takes. Known: the name and that it is passed to the sweep and
-// prune (the original's symbols), the two vectors (the shapes set the centre from the translation and the extent from the
-// rotated half sizes). Assumed: the member names. The default constructor (a point at the origin, no size) is in every
-// owner's constructor before its body sets the bounds: SlCollShape and SlCollisionPhantom.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+// An axis-aligned box kept as its centre and extent (the half size on each axis): the shapes' world bounds and what the
+// sweep and prune takes. Guessed: the member names. The default constructor (a point at the origin, no size) is in
+// every owner's constructor before its body sets the bounds: SlCollShape and SlCollisionPhantom.
+#include "SlSimd.h"
+#include "SlVector4.h"
 
 namespace SlSimdMath { class SlVector4; }
 

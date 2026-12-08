@@ -8,20 +8,20 @@ class ServiceBase;
 class ServiceFactory
 {
 public:
-    ServiceBase * Create(unsigned int, void*);  // 0x007F92E0 [const]
+	ServiceBase* Create(unsigned int, void*);  // 0x007F92E0
 };
 
 class Racer;
 class WeaponPodInstanceNode;
 
-class AllStarCoinMagnet : public ::PickupMagnet
+class AllStarCoinMagnet : public PickupMagnet
 {
 public:
-    virtual ~AllStarCoinMagnet() {} // 0x007F9190
-    virtual int IsPodAttractable(const WeaponPodInstanceNode&, const Racer&) override; // 0x006E6520
+	virtual ~AllStarCoinMagnet() {} // 0x007F9190
+	virtual int IsPodAttractable(const WeaponPodInstanceNode&, const Racer&) override; // 0x006E6520
 
-    AllStarCoinMagnet()  // 0x007F9170
-        : PickupMagnet(&g_WeaponPodMagnetSetup_AllStarCoins)
-    {
-    }
+	AllStarCoinMagnet()  // 0x007F9170
+		: PickupMagnet(&g_WeaponPodMagnetSetup_AllStarCoins)
+	{
+	}
 };

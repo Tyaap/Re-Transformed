@@ -2,28 +2,28 @@
 // part. Setting a pass hands it to the platform; unsetting drops the two render states the
 // material pushed and forgets the context's current material. A sampler state is applied under
 // its masks.
-#include "SlRender/Common/SlMaterial2.h"
+#include "SlMaterial2.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 #include "SlRender/PcDx9/SlMaterial2_Platform.h"
 #include "SlRenderStateManager.h"
-#include "SlRender/Common/SlSampler.h"
+#include "SlSampler.h"
 #include "SlTexture.h"
 #include "SlConstantBuffer.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlSceneManager/Common/SlSamplerState.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"  // FindResourceByHash
-#include <new>
 #include "SlRenderAllocator.h"
 #include "SlInterlocked.h"
 #include "SlResourceCounter.h"
 #include "SlShader.h"
-#include <string.h>
 #include "SlMaterialBinding.h"
 #include "SlRenderState.h"
 #include "SlCore/Common/SlDebug.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
+#include <new>
+#include <string.h>
 
 namespace
 {
@@ -58,7 +58,7 @@ void SlMaterial2::Instance(SlRenderContext& context, unsigned int hash)
 	}
 	else
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlMaterial2.cpp", 0x86);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlMaterial2.cpp", 134);
 		SlDebugPrintf(SlDebugLevel_Error, "SlMaterial2::Instance() Could not find material for hash #%08x", hash);
 	}
 }
@@ -67,7 +67,7 @@ void SlMaterial2::SetTexture(SlRenderContext& context, unsigned int slot, const 
 {
 	if (slot < kNumSamplers && m_samplers[slot] != 0)
 	{
-		m_samplers[slot]->SetTexture(context, *static_cast<const SlResPtr<SlTexture> *>(texture));
+		m_samplers[slot]->SetTexture(context, *static_cast<const SlResPtr<SlTexture>*>(texture));
 	}
 }
 
@@ -124,15 +124,15 @@ const SlShaderConstantDesc* SlMaterial2::FindBufferMember(SlRenderContext&, unsi
 	return 0;
 }
 
-// A new material (0x78 bytes, 16-byte aligned, from the render allocator) handed back counted,
-// and one of the material's eight constant buffers counted (empty for an index past the eighth).
+// A new material (0x78 bytes, 16-byte aligned, from the render allocator) handed back counted.
 SlResPtr<SlMaterial2> SlMaterial2_Allocate()
 {
-	void* const memory = g_SlRenderAllocator.Alloc(0x78, 0x10);
+	void* const memory = g_SlRenderAllocator.Alloc(sizeof(SlMaterial2), 16);
 	SlMaterial2* const material = new (memory) SlMaterial2();
 	return SlResPtr<SlMaterial2>(material);
 }
 
+// one of the material's eight constant buffers counted (empty for an index past the eighth)
 SlResPtr<SlConstantBuffer> SlMaterial2::GetConstantBuffer(unsigned int index) const
 {
 	if (index < 8)
@@ -144,8 +144,7 @@ SlResPtr<SlConstantBuffer> SlMaterial2::GetConstantBuffer(unsigned int index) co
 
 SlResourceCounter g_SlSamplerCounter("SlSampler");  // 0x00EBFFD0
 
-// A material's samplers and constant buffer records, made and destroyed as arrays. A buffer
-// description whose count runs out is freed.
+// A material's sampler array: each sampler destroyed, then the memory freed.
 void SlSamplerArray_Destroy(SlRenderAllocator* allocator, void* memory, unsigned int count)
 {
 	if (memory == 0)
@@ -174,8 +173,7 @@ void SlConstantBufferArray_Destroy(SlRenderAllocator* allocator, void* memory, u
 	allocator->Free(memory);
 }
 
-// each buffer constructed in place (empty, its platform part pointing back at it); the PC passes
-// the count in EAX
+// each buffer constructed in place (empty, its platform part pointing back at it)
 void* SlConstantBufferArray_Construct(unsigned int count, void* memory)
 {
 	SlConstantBuffer* const buffers = static_cast<SlConstantBuffer*>(memory);
@@ -186,8 +184,7 @@ void* SlConstantBufferArray_Construct(unsigned int count, void* memory)
 	return memory;
 }
 
-// each sampler starts empty with the default state bits (0xD492 in the low 20); the PC passes the
-// count in EAX
+// each sampler starts empty with the default state bits (0xD492 in the low 20)
 void* SlSamplerArray_Construct(unsigned int count, void* memory)
 {
 	SlSampler* const samplers = static_cast<SlSampler*>(memory);
@@ -207,7 +204,7 @@ SlResPtr<SlShader> SlMaterial2::GetShader(SlRenderContext&) const
 // one of the eight samplers, none past them
 SlResPtr<SlSampler> SlMaterial2::GetSampler(SlRenderContext&, unsigned int index) const
 {
-	if (index < 8 && m_samplers[index] != 0)
+	if (index < kNumSamplers && m_samplers[index] != 0)
 	{
 		return SlResPtr<SlSampler>(m_samplers[index]);
 	}
@@ -217,7 +214,7 @@ SlResPtr<SlSampler> SlMaterial2::GetSampler(SlRenderContext&, unsigned int index
 // the texture of one of the eight samplers, none past them or for an empty sampler
 SlResPtr<SlTexture> SlMaterial2::GetTexture(SlRenderContext&, unsigned int index) const
 {
-	if (index < 8)
+	if (index < kNumSamplers)
 	{
 		const SlSampler* const sampler = m_samplers[index];
 		if (sampler != 0)
@@ -243,7 +240,7 @@ void SlConstantBuffer::CopyFrom(const SlResPtr<SlConstantBuffer>& source)
 	}
 	else
 	{
-		m_pData = static_cast<float*>(g_SlRenderAllocator.Alloc(m_size, 0x10));
+		m_pData = static_cast<float*>(g_SlRenderAllocator.Alloc(m_size, 16));
 		if (m_pData != 0)
 		{
 			if (source->m_pData == 0)
@@ -340,7 +337,7 @@ void SlMaterial2::Instance(SlRenderContext&, const SlResPtr<SlMaterial2>& source
 	SlRenderState* states = 0;
 	if (stateCount != 0)
 	{
-		states = static_cast<SlRenderState*>(g_SlRenderAllocator.Alloc(stateCount * sizeof(SlRenderState), 0x10));
+		states = static_cast<SlRenderState*>(g_SlRenderAllocator.Alloc(stateCount * sizeof(SlRenderState), 16));
 		if (states != 0)
 		{
 			for (unsigned int i = 0; i < stateCount; ++i)
@@ -351,13 +348,13 @@ void SlMaterial2::Instance(SlRenderContext&, const SlResPtr<SlMaterial2>& source
 	}
 	m_pStates = states;
 	m_ppPassStates = m_shader->m_entryCount != 0
-		? static_cast<SlRenderState**>(g_SlRenderAllocator.Alloc(m_shader->m_entryCount * sizeof(SlRenderState*), 0x10))
+		? static_cast<SlRenderState**>(g_SlRenderAllocator.Alloc(m_shader->m_entryCount * sizeof(SlRenderState*), 16))
 		: 0;
 
 	const unsigned int samplerCount = source->m_samplerCount;
 	m_samplerCount = samplerCount;
 	void* samplerMemory;
-	m_pSamplerArray = samplerCount != 0 && (samplerMemory = g_SlRenderAllocator.Alloc(samplerCount * sizeof(SlSampler), 0x10)) != 0
+	m_pSamplerArray = samplerCount != 0 && (samplerMemory = g_SlRenderAllocator.Alloc(samplerCount * sizeof(SlSampler), 16)) != 0
 		? static_cast<SlSampler*>(SlSamplerArray_Construct(samplerCount, samplerMemory))
 		: 0;
 	m_stageMask = source->m_stageMask;
@@ -365,7 +362,7 @@ void SlMaterial2::Instance(SlRenderContext&, const SlResPtr<SlMaterial2>& source
 	const unsigned int bufferCount = source->m_bufferCount;
 	m_bufferCount = bufferCount;
 	void* bufferMemory;
-	m_pBuffers = bufferCount != 0 && (bufferMemory = g_SlRenderAllocator.Alloc(bufferCount * sizeof(SlConstantBuffer), 0x10)) != 0
+	m_pBuffers = bufferCount != 0 && (bufferMemory = g_SlRenderAllocator.Alloc(bufferCount * sizeof(SlConstantBuffer), 16)) != 0
 		? static_cast<SlConstantBuffer*>(SlConstantBufferArray_Construct(bufferCount, bufferMemory))
 		: 0;
 

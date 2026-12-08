@@ -1,10 +1,7 @@
 #pragma once
-// Hand-written. The vector ramp's lookup, a function of the original's SlRamp.h (its assert names
-// SlUtils/Common/SlRamp.h, line 0x1C2); out of line on the PC at 0x00625960, with the particle code that
-// first uses it. The key times are SlSimdFloats (+0x0, lane 0 used), the values vectors (+0x20), the
-// lookup table +0x40, its dirty flag +0x48 and the key count +0x4C. Each lane of the position is placed
-// between the two keys around its x; outside the keys, the first or last value.
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+// The vector ramp's lookup. The key times are SlSimdFloats (lane 0 used), the values vectors.
+// Each lane of the position is placed between the two keys around its x; outside the keys, the first or last value.
+#include "SlMaths/Common/SlSimd.h"
 #include "SlCore/Common/SlDebug.h"
 
 class SlRampVector4;
@@ -17,23 +14,21 @@ inline void SlRampVector4::GetValue(const SlSimdMath::SlVector4& position, SlSim
 	const SlSimdMath::SlVector4* const values = m_values.m_pData;
 	const unsigned char* const lookup = m_pLookup;
 	const unsigned int count = m_count;
-	typedef SlSimdMath::SlVector4 V;
 	if (lookup != 0)
 	{
 		if (m_lookupDirty != 0)
 		{
-			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlUtils/Common/SlRamp.h", 0x1C2);
+			SlDebugPrintfNoLevel("%s(%d)\n", "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlUtils/Common/SlRamp.h", 450);
 			SlDebugPrintf(2, "SlRamp::GetValue(). Ramp Lookup Table needs Rebuilding! Rebuild Table after setting ElementPositions.");
 			return;
 		}
-		// the clamp evaluates the scaled position at each use (no rounded local), in double
 		const unsigned int key = lookup[static_cast<unsigned char>(
 			0.0 > position.X() * 255.0 ? 0.0 : (position.X() * 255.0 > 255.0 ? 255.0 : position.X() * 255.0))];
 		using SlSimdMath::SlVec;
 		const SlVec start = SlSimdMath::SplatX(SlVec(times[key]));
 		const SlVec span = SlSimdMath::SplatX(SlVec(times[key + 1])) - start;
 		const SlVec range = SlVec(values[key + 1]) - SlVec(values[key]);
-		// a NaN fraction becomes 0 (maxps takes the second operand)
+		// a NaN fraction becomes 0
 		const SlVec t = SlSimdMath::Min(SlSimdMath::Max((SlVec(position) - start) / span, SlSimdMath::SlVec(SlSimdMath::cZero)),
 			SlSimdMath::SlVec(SlSimdMath::cOne));
 		(range * t + SlVec(values[key])).Store(*value);

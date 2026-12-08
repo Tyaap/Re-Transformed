@@ -1,6 +1,6 @@
 #include "CarTyreFriction.h"
 #include "CarTyreModel.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
+#include "SlCarSetup.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 
 CarTyreModel::~CarTyreModel()

@@ -1,5 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/TextManager.h"
+#include "TextManager.h"
 
 void SiffTextManager::RegisterTextPack(Siff::Text::Header* header, const char* name)
 {

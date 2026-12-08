@@ -1,34 +1,32 @@
 #include "SeCore/Common/SeAttribute.h"
-#include "SeParticle/Common/SeParticleReference_Attributes.h"
-#include "SeParticle/Common/SeParticleReference.h"
+#include "SeParticleReference_Attributes.h"
+#include "SeParticleReference.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "SeParticle/Common/SeParticleSystem.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <new>
+#include "SeParticleSystem.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "ATG/SumoEngine/Sdk/SePostFx/Common/SlLensFlareState.h"
+#include "SePostFx/Common/SlLensFlareState.h"
+#include <new>
 
-// The editor attribute tables of the classes above: each AddChild names a member, gives its data
-// type (SeDataType: a type id in the low byte plus flags; 0x700 opens a group with no data) and,
-// for flag words, the bit to edit (fifth argument, -1 for whole values). Generated from the
-// disassembly by a script and compiled.
+// The editor attribute tables of the classes above: each AddChild names a member, gives its data type (SeDataType: a
+// type id in the low byte plus flags; 0x700 opens a group with no data) and, for flag words, the bit to edit (fifth
+// argument, -1 for whole values).
 //
-// Guessed: the meaning of the SeDataType ids and of the
-// AddChild arguments other than name, type and data, AddEnumValue / AddPickerType (unnamed helpers
-// named in the request files).
+// Guessed: the meaning of the SeDataType ids and of the AddChild arguments other than name, type and data, AddEnumValue
+// / AddPickerType.
 
 class SeMenu;
 
 void SeInstanceParticleReferenceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	attributes->AddChild("ColourAdd", SeDataType(16, 0, 0x7FFFFFFF), &m_colourAdd, 1, -1, -1, 0);
-	attributes->AddChild("ColourMul", SeDataType(16, 0, 0x7FFFFFFF), &m_colourMul, 1, -1, -1, 0);
-	SeAttribute* const child3 = attributes->AddChild("DrawOrderOffset", SeDataType(0x10006, 0, 0x7FFFFFFF), &m_flags, 4, 0, -1, 0);
-	child3->m_type.m_iMin = -4;
-	child3->m_type.m_iMax = 4;
+	attributes->AddChild("ColourAdd", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_colourAdd, 1, -1, -1, 0);
+	attributes->AddChild("ColourMul", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_colourMul, 1, -1, -1, 0);
+	SeAttribute* const drawOrderOffset = attributes->AddChild("DrawOrderOffset", SeDataType(0x10006, 0, 0x7FFFFFFF), &m_flags, 4, 0, -1, 0);
+	drawOrderOffset->m_type.m_iMin = -4;
+	drawOrderOffset->m_type.m_iMax = 4;
 	attributes->AddChild("FlagsBitfield", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_flags, 1, -1, -1, 0);
 }
 
@@ -39,8 +37,8 @@ void SeAttribute::AddPickerType(const SlStringT<char>& type)
 
 void SeDefinitionParticleReferenceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("ReferenceSystem", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_referenceSystem, 1, -1, -1, 0);
-	child1->AddPickerType(SeInstanceParticleSystemNode::m_SE_RTTI.m_pName);
+	SeAttribute* const referenceSystem = attributes->AddChild("ReferenceSystem", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_referenceSystem, 1, -1, -1, 0);
+	referenceSystem->AddPickerType(SeInstanceParticleSystemNode::m_SE_RTTI.m_pName);
 	attributes->AddChild("ReferenceSystemName", SeDataType(0x2000B, 0, 0x7FFFFFFF), &m_referenceSystemName, 1, -1, -1, 0);
 	attributes->AddChild("ReferenceSystemUID", SeDataType(0x8050005, 0, 0x7FFFFFFF), &m_hash, 1, -1, -1, 0);
 }
@@ -80,7 +78,7 @@ void SeInstanceParticleReferenceNode::SetMetaFileSerialise(unsigned int serialis
 SeDefinitionParticleReferenceNode::SeDefinitionParticleReferenceNode()
 {
 	m_hash = 0;
-	m_unknownFC = 0xADADADAD;
+	m_padFC = 0xADADADAD;
 }
 
 SE_RTTI* SeDefinitionParticleReferenceNode::GetSE_RTTI() const  // 0x00516B50

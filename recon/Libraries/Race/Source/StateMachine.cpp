@@ -1,23 +1,15 @@
 #include "SeCore/Common/SeClockManager.h"
 #include "StateBase.h"
-
 #include "StateMachine.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/MemAllocNew.h"
-
+#include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/AIWeaponsManager.h"
-
-#include <new>
-#include <string.h>
 #include "GameState_ShowCountdown.h"
-
 #include "Libraries/Race/Source/Frontend/MenuInterfaceForwarders.h"
 #include "GameState_ShowResultsPartyPlay.h"
-
-#include "Libraries/Race/Source/GameStateShowRewardEarned.h"
-
+#include "GameStateShowRewardEarned.h"
 #include "ResourceList.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/BehaviourAIBoatArena.h"
+#include "GameManager.h"
+#include "BehaviourAIBoatArena.h"
 #include "Libraries/Race/Source/RacingGame/BehaviourAIBoatBase.h"
 #include "Libraries/Race/Source/RacingGame/BehaviourAIBoatTrack.h"
 #include "BehaviourAIBoatTrackLowLod.h"
@@ -32,11 +24,8 @@
 #include "Libraries/Race/Source/RacingGame/BehaviourAIPlaneTrack.h"
 #include "BehaviourAIPlaneTrackLowLod.h"
 #include "BehaviourAIVersusBoat.h"
-
 #include "BehaviourAIVersusCar.h"
-
 #include "BehaviourAIVersusPlane.h"
-
 #include "BehaviourDisabled.h"
 #include "BehaviourGrid.h"
 #include "Libraries/Race/Source/RacingGame/BehaviourHuman.h"
@@ -46,17 +35,15 @@
 #include "BehaviourRollingStartBoat.h"
 #include "BehaviourRollingStartPlane.h"
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourAnimatedHazard.h"
-#include "Libraries/Race/Source/CameoAttackerFollowTrack.h"
-#include "Libraries/Race/Source/CameoBehaviourStaticAttacker.h"
+#include "CameoAttackerFollowTrack.h"
+#include "CameoBehaviourStaticAttacker.h"
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourDropper.h"
 #include "CameoBehaviourDropperFollowTrack.h"
 #include "Libraries/Race/Source/RacingGame/CameoBehaviourFlagman.h"
 #include "CameoBehaviourStaticFidget.h"
-
 #include "GameState_Idle.h"
 #include "GameState_LoadGameData.h"
-
-#include "Libraries/Race/Source/GameStatePlayGame.h"
+#include "GameStatePlayGame.h"
 #include "GameState_PostResults.h"
 #include "GameState_PostResultsGrandPrix.h"
 #include "GameState_PostResultsOnline.h"
@@ -69,22 +56,22 @@
 #include "GameState_ShowPodiumSequence.h"
 #include "GameState_ShowResultsMatchMaking.h"
 #include "GameState_ShowStandingsPartyPlay.h"
-
 #include "GameState_SyncNetwork.h"
 #include "Libraries/Race/Source/RacingGame/GameState_Viewer.h"
 #include "AnimSequenceManager.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <new>
+#include <string.h>
 
 class Message;
 
 // A stack of states: the active state, the state below each one is kept in it, the depth, flag bits (1 = a state callback
 // is running, 4 = a goto is pending), the state requested by ReqGoto, the target of FlushToState / FlushXLevels, and the
 // clock sampled at the start of OnUpdate. All machines are chained in a global list (its head is a global). A state's id
-// and the machine that owns it; the owner object is the machine's owner.
-// g_StateMachineHead, the k* offsets and the clock read are descriptive.
+// and the machine that owns it.
 
-StateMachine* g_StateMachineHead;                // 0x00BD13F0
+StateMachine* g_StateMachineHead;  // 0x00BD13F0
 
 namespace
 {
@@ -96,12 +83,13 @@ namespace
 		kFlag_GotoPending = 4,
 		kFlag_GosubPending = 8,
 		kFlag_FlushPending = 0x10,
-		kFlag_FlushToDepth = 0x20,
+		kFlag_FlushToDepth = 32,
 		kFlag_FlushLevels = 0x40
 	};
 
-	const unsigned int kMachine_NameLength = 0x1F;
+	const unsigned int kMachine_NameLength = 31;
 }
+
 StateBase::StateBase()
 {
 	m_id = StateID_None;
@@ -431,7 +419,7 @@ void StateMachine::ProcessStateChanges()
 	for (;;)
 	{
 		const unsigned int flags = m_flags;
-		const unsigned int returning = (flags & 2) != 0;
+		const unsigned int returning = (flags & kFlag_ReturnPending) != 0;
 		if (returning == 0 && (flags & (kFlag_GotoPending | kFlag_GosubPending | kFlag_FlushPending)) == 0)
 		{
 			return;
@@ -574,247 +562,244 @@ int StateBase::ProcessMachineStateChanges()
 	return reinterpret_cast<int>(machine->m_pCurrent->m_below);
 }
 
-// Create: the state object of a state id (16 byte aligned from the global allocator), given its id and machine; an unknown id or a failed
-// allocation is reported on the debug output with the clock time and the state name. The simplest states have no constructor of their own
-// (the state base and their vtable, with a few cleared words, set up here).
-// Second pass: the three game state constructors matched until
-// ITouchMenu / IMouseMenu got inline virtual destructors (2026-10-22).
-// The StateTimer members are zeroed by their constructor.
+// The state object of a state id, 16 byte aligned from the global allocator; an unknown id or a failed allocation is reported
+// on the debug output with the clock time and the state name.
 void* StateBase::Create(StateID id, StateMachine* machine)
 {
 	StateBase* state = 0;
 	switch (id)
 	{
 	case StateID_Idle:
-		state = new (kMemAlloc, 0x10) GameState_Idle();
+		state = new (kMemAlloc, 16) GameState_Idle();
 		break;
 	case StateID_LoadGameData:
-		state = new (kMemAlloc, 0x10) GameState_LoadGameData();
+		state = new (kMemAlloc, 16) GameState_LoadGameData();
 		break;
 	case StateID_SetupGameData:
-		state = new (kMemAlloc, 0x10) GameState_SetupGameData();
+		state = new (kMemAlloc, 16) GameState_SetupGameData();
 		break;
 	case StateID_ShowPreGameSequence:
-		state = new (kMemAlloc, 0x10) GameState_ShowPreGameSequence();
+		state = new (kMemAlloc, 16) GameState_ShowPreGameSequence();
 		break;
 	case StateID_SyncNetwork:
-		state = new (kMemAlloc, 0x10) GameState_SyncNetwork();
+		state = new (kMemAlloc, 16) GameState_SyncNetwork();
 		break;
 	case StateID_ShowInstructions:
-		state = new (kMemAlloc, 0x10) GameState_ShowInstructions();
+		state = new (kMemAlloc, 16) GameState_ShowInstructions();
 		break;
 	case StateID_ShowGrid:
-		state = new (kMemAlloc, 0x10) GameState_ShowGrid();
+		state = new (kMemAlloc, 16) GameState_ShowGrid();
 		break;
 	case StateID_ShowCountdown:
-		state = new (kMemAlloc, 0x10) GameState_ShowCountdown();
+		state = new (kMemAlloc, 16) GameState_ShowCountdown();
 		break;
 	case StateID_PlayGame:
-		state = new (kMemAlloc, 0x10) GameState_PlayGame();
+		state = new (kMemAlloc, 16) GameState_PlayGame();
 		break;
 	case StateID_Viewer:
-		state = new (kMemAlloc, 0x10) GameState_Viewer();
+		state = new (kMemAlloc, 16) GameState_Viewer();
 		break;
 	case StateID_ManageRaceEnd:
-		state = new (kMemAlloc, 0x10) GameState_ManageRaceEnd();
+		state = new (kMemAlloc, 16) GameState_ManageRaceEnd();
 		break;
 	case StateID_ShowTopThree:
-		state = new (kMemAlloc, 0x10) GameState_ShowTopThree();
+		state = new (kMemAlloc, 16) GameState_ShowTopThree();
 		break;
 	case StateID_ShowPodiumSequence:
-		state = new (kMemAlloc, 0x10) GameState_ShowPodiumSequence();
+		state = new (kMemAlloc, 16) GameState_ShowPodiumSequence();
 		break;
 	case StateID_ShowRewardEarned:
-		state = new (kMemAlloc, 0x10) GameState_ShowRewardEarned();
+		state = new (kMemAlloc, 16) GameState_ShowRewardEarned();
 		break;
 	case StateID_ShowAwards:
-		state = new (kMemAlloc, 0x10) GameState_ShowAwards();
+		state = new (kMemAlloc, 16) GameState_ShowAwards();
 		break;
 	case StateID_ShowResultsGrandPrix:
-		state = new (kMemAlloc, 0x10) GameState_ShowResultsGrandPrix();
+		state = new (kMemAlloc, 16) GameState_ShowResultsGrandPrix();
 		break;
 	case StateID_ShowResultsMatchMaking:
-		state = new (kMemAlloc, 0x10) GameState_ShowResultsMatchMaking();
+		state = new (kMemAlloc, 16) GameState_ShowResultsMatchMaking();
 		break;
 	case StateID_ShowResultsPartyPlay:
-		state = new (kMemAlloc, 0x10) GameState_ShowResultsPartyPlay();
+		state = new (kMemAlloc, 16) GameState_ShowResultsPartyPlay();
 		break;
 	case StateID_ShowResultsSingleRace:
-		state = new (kMemAlloc, 0x10) GameState_ShowResultsSingleRace();
+		state = new (kMemAlloc, 16) GameState_ShowResultsSingleRace();
 		break;
 	case StateID_ShowResultsTimeAttack:
-		state = new (kMemAlloc, 0x10) GameState_ShowResultsTimeAttack();
+		state = new (kMemAlloc, 16) GameState_ShowResultsTimeAttack();
 		break;
 	case StateID_ShowStandingsPartyPlay:
-		state = new (kMemAlloc, 0x10) GameState_ShowStandingsPartyPlay();
+		state = new (kMemAlloc, 16) GameState_ShowStandingsPartyPlay();
 		break;
 	case StateID_ShowStandingsGrandPrix:
-		state = new (kMemAlloc, 0x10) GameState_ShowStandingsGrandPrix();
+		state = new (kMemAlloc, 16) GameState_ShowStandingsGrandPrix();
 		break;
 	case StateID_ShowFinalOptionsMenu:
-		state = new (kMemAlloc, 0x10) GameState_ShowFinalOptionsMenu();
+		state = new (kMemAlloc, 16) GameState_ShowFinalOptionsMenu();
 		break;
 	case StateID_ShowSelectDifficulty:
-		state = new (kMemAlloc, 0x10) GameState_ShowSelectDifficulty();
+		state = new (kMemAlloc, 16) GameState_ShowSelectDifficulty();
 		break;
 	case StateID_PostResults:
-		state = new (kMemAlloc, 0x10) GameState_PostResults();
+		state = new (kMemAlloc, 16) GameState_PostResults();
 		break;
 	case StateID_PostResultsGrandPrix:
-		state = new (kMemAlloc, 0x10) GameState_PostResultsGrandPrix();
+		state = new (kMemAlloc, 16) GameState_PostResultsGrandPrix();
 		break;
 	case StateID_PostResultsOnline:
-		state = new (kMemAlloc, 0x10) GameState_PostResultsOnline();
+		state = new (kMemAlloc, 16) GameState_PostResultsOnline();
 		break;
 	case StateID_SaveGame:
-		state = new (kMemAlloc, 0x10) GameState_SaveGame();
+		state = new (kMemAlloc, 16) GameState_SaveGame();
 		break;
 	case StateID_RestartRace:
-		state = new (kMemAlloc, 0x10) GameState_RestartRace();
+		state = new (kMemAlloc, 16) GameState_RestartRace();
 		break;
 	case StateID_BehaviourGrid:
-		state = new (kMemAlloc, 0x10) BehaviourGrid();
+		state = new (kMemAlloc, 16) BehaviourGrid();
 		break;
 	case StateID_BehaviourHuman:
-		state = new (kMemAlloc, 0x10) BehaviourHuman();
+		state = new (kMemAlloc, 16) BehaviourHuman();
 		break;
 	case StateID_BehaviourAICarBase:
-		state = new (kMemAlloc, 0x10) BehaviourAICarBase();
+		state = new (kMemAlloc, 16) BehaviourAICarBase();
 		break;
 	case StateID_BehaviourAICarTrack:
-		state = new (kMemAlloc, 0x10) BehaviourAICarTrack();
+		state = new (kMemAlloc, 16) BehaviourAICarTrack();
 		break;
 	case StateID_BehaviourAICarTrackLowLod:
-		state = new (kMemAlloc, 0x10) BehaviourAICarTrackLowLod();
+		state = new (kMemAlloc, 16) BehaviourAICarTrackLowLod();
 		break;
 	case StateID_BehaviourAICarArena:
-		state = new (kMemAlloc, 0x10) BehaviourAICarArena();
+		state = new (kMemAlloc, 16) BehaviourAICarArena();
 		break;
 	case StateID_BehaviourAIBoatBase:
-		state = new (kMemAlloc, 0x10) BehaviourAIBoatBase();
+		state = new (kMemAlloc, 16) BehaviourAIBoatBase();
 		break;
 	case StateID_BehaviourAIBoatTrackLowLod:
-		state = new (kMemAlloc, 0x10) BehaviourAIBoatTrackLowLod();
+		state = new (kMemAlloc, 16) BehaviourAIBoatTrackLowLod();
 		break;
 	case StateID_BehaviourAIBoatTrack:
-		state = new (kMemAlloc, 0x10) BehaviourAIBoatTrack();
+		state = new (kMemAlloc, 16) BehaviourAIBoatTrack();
 		break;
 	case StateID_BehaviourAIBoatArena:
-		state = new (kMemAlloc, 0x10) BehaviourAIBoatArena();
+		state = new (kMemAlloc, 16) BehaviourAIBoatArena();
 		break;
 	case StateID_BehaviourAIPlaneBase:
-		state = new (kMemAlloc, 0x10) BehaviourAIPlaneBase();
+		state = new (kMemAlloc, 16) BehaviourAIPlaneBase();
 		break;
 	case StateID_BehaviourAIPlaneTrackLowLod:
-		state = new (kMemAlloc, 0x10) BehaviourAIPlaneTrackLowLod();
+		state = new (kMemAlloc, 16) BehaviourAIPlaneTrackLowLod();
 		break;
 	case StateID_BehaviourAIPlaneTrack:
-		state = new (kMemAlloc, 0x10) BehaviourAIPlaneTrack();
+		state = new (kMemAlloc, 16) BehaviourAIPlaneTrack();
 		break;
 	case StateID_BehaviourAIPlaneArena:
-		state = new (kMemAlloc, 0x10) BehaviourAIPlaneArena();
+		state = new (kMemAlloc, 16) BehaviourAIPlaneArena();
 		break;
 	case StateID_BehaviourAIPlanePanza:
-		state = new (kMemAlloc, 0x10) BehaviourAIPlanePanza();
+		state = new (kMemAlloc, 16) BehaviourAIPlanePanza();
 		break;
 	case StateID_BehaviourAIPlaneNights:
-		state = new (kMemAlloc, 0x10) BehaviourAIPlaneNights();
+		state = new (kMemAlloc, 16) BehaviourAIPlaneNights();
 		break;
 	case StateID_BehaviourRespot:
-		state = new (kMemAlloc, 0x10) BehaviourRespot();
+		state = new (kMemAlloc, 16) BehaviourRespot();
 		break;
 	case StateID_BehaviourRemote:
-		state = new (kMemAlloc, 0x10) BehaviourRemote();
+		state = new (kMemAlloc, 16) BehaviourRemote();
 		break;
 	case StateID_BehaviourDisabled:
-		state = new (kMemAlloc, 0x10) BehaviourDisabled();
+		state = new (kMemAlloc, 16) BehaviourDisabled();
 		break;
 	case StateID_BehaviourAIVersusCar:
-		state = new (kMemAlloc, 0x10) BehaviourAIVersusCar();
+		state = new (kMemAlloc, 16) BehaviourAIVersusCar();
 		break;
 	case StateID_BehaviourAIVersusCarStart:
-		state = new (kMemAlloc, 0x10) BehaviourAIVersusCarStart();
+		state = new (kMemAlloc, 16) BehaviourAIVersusCarStart();
 		break;
 	case StateID_BehaviourAIVersusBoat:
-		state = new (kMemAlloc, 0x10) BehaviourAIVersusBoat();
+		state = new (kMemAlloc, 16) BehaviourAIVersusBoat();
 		break;
 	case StateID_BehaviourAIVersusBoatStart:
-		state = new (kMemAlloc, 0x10) BehaviourAIVersusBoatStart();
+		state = new (kMemAlloc, 16) BehaviourAIVersusBoatStart();
 		break;
 	case StateID_BehaviourAIVersusPlane:
-		state = new (kMemAlloc, 0x10) BehaviourAIVersusPlane();
+		state = new (kMemAlloc, 16) BehaviourAIVersusPlane();
 		break;
 	case StateID_BehaviourAIVersusPlaneStart:
-		state = new (kMemAlloc, 0x10) BehaviourAIVersusPlaneStart();
+		state = new (kMemAlloc, 16) BehaviourAIVersusPlaneStart();
 		break;
 	case StateID_BehaviourRollingStart:
-		state = new (kMemAlloc, 0x10) BehaviourRollingStart();
+		state = new (kMemAlloc, 16) BehaviourRollingStart();
 		break;
 	case StateID_BehaviourRollingStartBoat:
-		state = new (kMemAlloc, 0x10) BehaviourRollingStartBoat();
+		state = new (kMemAlloc, 16) BehaviourRollingStartBoat();
 		break;
 	case StateID_BehaviourRollingStartPlane:
-		state = new (kMemAlloc, 0x10) BehaviourRollingStartPlane();
+		state = new (kMemAlloc, 16) BehaviourRollingStartPlane();
 		break;
 	case StateID_CameoBehaviourStaticFidget:
-		state = new (kMemAlloc, 0x10) CameoBehaviourStaticFidget();
+		state = new (kMemAlloc, 16) CameoBehaviourStaticFidget();
 		break;
 	case StateID_CameoBehaviourStaticFidgetFacePlayer:
-		state = new (kMemAlloc, 0x10) CameoBehaviourStaticFidgetFacePlayer();
+		state = new (kMemAlloc, 16) CameoBehaviourStaticFidgetFacePlayer();
 		break;
 	case StateID_CameoBehaviourAnimatedHazard:
-		state = new (kMemAlloc, 0x10) CameoBehaviourAnimatedHazard();
+		state = new (kMemAlloc, 16) CameoBehaviourAnimatedHazard();
 		break;
 	case StateID_CameoBehaviourDropper:
-		state = new (kMemAlloc, 0x10) CameoBehaviourDropper();
+		state = new (kMemAlloc, 16) CameoBehaviourDropper();
 		break;
 	case StateID_CameoBehaviourDropperFollowTrack:
-		state = new (kMemAlloc, 0x10) CameoBehaviourDropperFollowTrack();
+		state = new (kMemAlloc, 16) CameoBehaviourDropperFollowTrack();
 		break;
 	case StateID_CameoBehaviourAttackerFollowTrack:
-		state = new (kMemAlloc, 0x10) CameoBehaviourAttackerFollowTrack();
+		state = new (kMemAlloc, 16) CameoBehaviourAttackerFollowTrack();
 		break;
 	case StateID_CameoBehaviourAttackerStatic:
-		state = new (kMemAlloc, 0x10) CameoBehaviourAttackerStatic();
+		state = new (kMemAlloc, 16) CameoBehaviourAttackerStatic();
 		break;
 	case StateID_CameoBehaviourFlagman:
-		state = new (kMemAlloc, 0x10) CameoBehaviourFlagman();
+		state = new (kMemAlloc, 16) CameoBehaviourFlagman();
 		break;
 	case StateID_WeaponBehaviourHomingRocket:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourHomingRocket();
+		state = new (kMemAlloc, 16) WeaponBehaviourHomingRocket();
 		break;
 	case StateID_WeaponBehaviourNonHomingRocket:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourNonHomingRocket();
+		state = new (kMemAlloc, 16) WeaponBehaviourNonHomingRocket();
 		break;
 	case StateID_WeaponBehaviourShield:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourShield();
+		state = new (kMemAlloc, 16) WeaponBehaviourShield();
 		break;
 	case StateID_WeaponBehaviourMine:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourMine();
+		state = new (kMemAlloc, 16) WeaponBehaviourMine();
 		break;
 	case StateID_WeaponBehaviourBoost:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourBoost();
+		state = new (kMemAlloc, 16) WeaponBehaviourBoost();
 		break;
 	case StateID_WeaponBehaviourUFO:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourUFO();
+		state = new (kMemAlloc, 16) WeaponBehaviourUFO();
 		break;
 	case StateID_WeaponBehaviourBlast:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourBlast();
+		state = new (kMemAlloc, 16) WeaponBehaviourBlast();
 		break;
 	case StateID_WeaponBehaviourFlippyMissile:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourFlippyMissile();
+		state = new (kMemAlloc, 16) WeaponBehaviourFlippyMissile();
 		break;
 	case StateID_WeaponBehaviourBees:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourBees();
+		state = new (kMemAlloc, 16) WeaponBehaviourBees();
 		break;
 	case StateID_WeaponBehaviourAllStar:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourAllStar();
+		state = new (kMemAlloc, 16) WeaponBehaviourAllStar();
 		break;
 	case StateID_WeaponBehaviourFirework:
-		state = new (kMemAlloc, 0x10) WeaponBehaviourFirework();
+		state = new (kMemAlloc, 16) WeaponBehaviourFirework();
 		break;
 	default:
-		SlDebugPrintfNoLevel("[t:%u] StateBase::Create() - Unknown state ID %d - %s\n", SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks, static_cast<int>(id), GetStateName(id));
+		SlDebugPrintfNoLevel("[t:%u] StateBase::Create() - Unknown state ID %d - %s\n",
+			SeClockManager::ms_pSE_RTTI_SINGLETON->m_updateTicks, static_cast<int>(id), GetStateName(id));
 		return 0;
 	}
 	if (state == 0)
@@ -842,6 +827,6 @@ void StateBase::Goto(StateID state)
 	SlDebugPrintfNoLevel("GOING TO STATE:%d\n", state);
 	StateMachine* const machine = m_machine;
 	machine->ProcessStateChanges();
-	machine->m_flags |= 4;
+	machine->m_flags |= kFlag_GotoPending;
 	machine->m_pPending = static_cast<StateBase*>(StateBase::Create(state, machine));
 }

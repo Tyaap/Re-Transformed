@@ -1,29 +1,23 @@
-// A file handle (abstract: its vtable holds only pure calls; GetSize) keeps a
-// lock (an SlMutex), its flags (bit 0 wait for each job, 0x100 delete the handle
-// with its last job, 0x200 tell its handler about cancelled jobs), its job priority
-// (2 by default), its jobs (a std::list of job pointers made with the handle), its event
-// handler, its position in the file and its file system.
-// Handles are allocated through the file library's allocator hooks (size, alignment 16; free) and counted.
-// Each operation takes a job of its kind from the library (Open 1, Close 2, Read 3, Write 4,
-// Seek 5), fills it, marks it queued (state 2) and appends it to the handle's jobs; the first job of
-// a handle is dispatched to the file thread at once, the next ones as the jobs before them retire.
-// With flag bit 0 the caller waits until the handle's jobs are done.
-// The job list functions are written with ordinary arguments.
-#include "SlFile/Common/SlFileHandle.h"
-#include "SlFile/Common/SlFileAsyncJob.h"
-#include "SlFile/Common/SlFile.h"
+// A file handle keeps a lock (an SlMutex), its flags (bit 0 wait for each job, 0x100 delete the handle with its last
+// job, 0x200 tell its handler about cancelled jobs), its job priority (2 by default), its jobs (a std::list of job
+// pointers made with the handle), its event handler, its position in the file and its file system. Handles are
+// allocated through the file library's allocator hooks (size, alignment 16; free) and counted. Each operation takes a
+// job of its kind from the library (Open 1, Close 2, Read 3, Write 4, Seek 5), fills it, marks it queued (state 2)
+// and appends it to the handle's jobs; the first job of a handle is dispatched to the file thread at once, the next
+// ones as the jobs before them retire. With flag bit 0 the caller waits until the handle's jobs are done.
+#include "SlFileHandle.h"
+#include "SlFileAsyncJob.h"
+#include "SlFile.h"
 #include "SlMemory/Common/SlMemory.h"
+#include "SlFileJobList.h"
+#include "SlHeapAllocator.h"
+#include "SlCore/Common/SlMutex.h"
+#include "SlParticle/Common/SlInterlockedS32.h"
 #include <stdexcept>
 #include <windows.h>
 
-#include "SlFileJobList.h"
-
-#include "SlHeapAllocator.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlMutex.h"
-#include "SlParticle/Common/SlInterlockedS32.h"
-
 class SlFileEventHandler;
-SlInterlockedS32 g_SlFile_liveHandleCount;      // 0x00BC5E04
+SlInterlockedS32 g_SlFile_liveHandleCount;  // 0x00BC5E04
 
 void SlFileHandle::SetEventHandler(SlFileEventHandler* handler)
 {
@@ -74,7 +68,7 @@ unsigned int SlFileHandle::GetNumJobs()
 
 void* SlFileHandle::operator new(unsigned int size)
 {
-	return g_SlFile_allocator.m_pAllocLow(size, 0x10);
+	return g_SlFile_allocator.m_pAllocLow(size, 16);
 }
 
 void SlFileHandle::operator delete(void* memory)
@@ -115,7 +109,7 @@ void SlFileHandle::WaitForJobs()
 		{
 			break;
 		}
-		Sleep(0x10);
+		Sleep(16);
 	}
 	m_lock.Lock();
 	m_lock.Unlock();

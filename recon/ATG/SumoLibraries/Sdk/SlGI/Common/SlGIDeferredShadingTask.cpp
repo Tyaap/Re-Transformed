@@ -2,47 +2,44 @@
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlRenderStateManager.h"
 #include "SlRender/Common/SlRenderer.h"
-#include "SlGI/Common/SlGIDeferredShadingTask.h"
+#include "SlGIDeferredShadingTask.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlSceneManager/Common/SlSceneTask.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SlRender/PcDx9/SlTexture_Platform.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlAABB_MinMax.h"
+#include "SlMaths/Common/SlAABB_MinMax.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlSceneManager/Common/SlResPtr.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
-#include <new>
-#include <xmmintrin.h>
-#include <math.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SlRender/Common/SlTempPrimitive.h"
 #include "SlRender/Common/SlVertexDeclaration.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <new>
+#include <xmmintrin.h>
+#include <math.h>
 
-// The deferred global-illumination shading task (0x180 bytes; a scene task, with the functions: deleting
-// destructor, Id, Is, OnRefCount0, Process) lights the scene's GI into its target with its material and three
-// GI textures. GI is drawn while enabled, with two vectors, the GI volume's box (min and max) and a third
-// vector; three values start at 1. The task is named "GI" and keeps the scene manager it renders.
-// Members are reached by offset; the class ids are allocated as for the other scene tasks.
-// Set up: the target and second target, the viewport and scissor over the target, the render state (depth
-// bits 0x20000000 under the mask 0x3C000000, clear flags 0x20, and the values 1 and 8) and an instance of
-// "deferredgilight.material" with its six textures (0 the normal buffer, or the depth when there is none;
-// 1 .. 3 the light buffer; 4 / 5 the two G-buffer textures) and samplers (0, 4, 5 point; 1 .. 3 linear).
-// SetTargets keeps an existing material and only sets its textures again. RenderGiLight fills the
-// material's constant buffer with the inverses of the context's view and projection matrices (transposed),
-// the GI box's minimum and reciprocal size, the camera position (the view inverse's last row), and the two
-// GI vectors (the second one's w times 64), then draws a full screen quad (offset half a pixel) with the
-// scene manager's vertex declaration, pass 5 (0 when the renderer flag is set), depth and stencil off.
+// The deferred global-illumination shading task lights the scene's GI into its target with its material and three GI textures. GI is
+// drawn while enabled, with two vectors, the GI volume's box (min and max) and a third vector; three values start at 1.
+// The task is named "GI" and keeps the scene manager it renders. Set up: the target and second target, the viewport and
+// scissor over the target, the render state (depth bits 0x20000000 under the mask 0x3C000000, clear flags 0x20, and the
+// values 1 and 8) and an instance of "deferredgilight.material" with its six textures (0 the normal buffer, or the
+// depth when there is none; 1 .. 3 the light buffer; 4 / 5 the two G-buffer textures) and samplers (0, 4, 5 point; 1 ..
+// 3 linear). SetTargets keeps an existing material and only sets its textures again. RenderGiLight fills the material's
+// constant buffer with the inverses of the context's view and projection matrices (transposed), the GI box's minimum
+// and reciprocal size, the camera position (the view inverse's last row), and the two GI vectors (the second one's w
+// times 64), then draws a full screen quad (offset half a pixel) with the scene manager's vertex declaration, pass 5 (0
+// when the renderer flag is set), depth and stencil off.
 
 extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxA = { { -512.0f, -512.0f, -512.0f, -1.0f } };  // 0x009EEDB0
-extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxB = { { 512.0f, 512.0f, 512.0f, 1.0f } };      // 0x009EEDC0
-extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_Zero = { { 0.0f, 0.0f, 0.0f, 0.0f } };             // 0x009EEDD0
+extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxB = { { 512.0f, 512.0f, 512.0f, 1.0f } };  // 0x009EEDC0
+extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_Zero = { { 0.0f, 0.0f, 0.0f, 0.0f } };  // 0x009EEDD0
 
 namespace
 {
@@ -136,14 +133,13 @@ void SlSceneDeferredGIShadingTask::ReleaseTargets()
 
 void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSceneManager* scene)
 {
-	MaterialPtr& material = m_material;
-	if (material.Get() == 0)
+	if (m_material.Get() == 0)
 	{
 		return;
 	}
-	material.Get()->SetTexture(context, 1, &m_giTexture0);
-	material.Get()->SetTexture(context, 2, &m_giTexture1);
-	material.Get()->SetTexture(context, 3, &m_giTexture2);
+	m_material.Get()->SetTexture(context, 1, &m_giTexture0);
+	m_material.Get()->SetTexture(context, 2, &m_giTexture1);
+	m_material.Get()->SetTexture(context, 3, &m_giTexture2);
 	SlModelLibrary::SetWorldMatrix(context, g_SlMatrix4_Identity);
 	// 1 / the box's size (w 1)
 	const SlSimdMath::SlVector4 boxScale = SlSimdMath::Recip(SlSimdMath::SetW(SlSimdMath::SlVec(m_box.m_max) - SlSimdMath::SlVec(m_box.m_min), SlSimdMath::SlVec::Splat(1.0f)));
@@ -151,39 +147,35 @@ void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSce
 	const SlSimdMath::SlMat projectionInverse = SlSimdMath::Inverse(SlSimdMath::SlMat(context.m_view));
 	const SlSimdMath::SlVector4 projectionRow3 = projectionInverse.r[3];
 	SlSimdMath::ConstantAt(&g_SlSceneDeferredGIShadingTask_Zero).Store(m_vectorC);
-	SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
-	float* const constants = buffer != 0 ? buffer->Lock(context) : 0;
+	float* const constants = m_material->LockConstants(context, 0);
 	SlSimdMath::Transpose(viewInverse).Store(constants);
 	SlSimdMath::Transpose(projectionInverse).Store(constants + 16);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x20 + i] = (&m_box.m_min.X())[i];
+		constants[32 + i] = (&m_box.m_min.X())[i];
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x24 + i] = (&boxScale.X())[i];
+		constants[36 + i] = (&boxScale.X())[i];
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x28 + i] = (&m_vectorC.X())[i];
+		constants[40 + i] = (&m_vectorC.X())[i];
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x2C + i] = (&projectionRow3.X())[i];
+		constants[44 + i] = (&projectionRow3.X())[i];
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x30 + i] = (&m_vectorA.X())[i];
+		constants[48 + i] = (&m_vectorA.X())[i];
 	}
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		constants[0x34 + i] = (&m_vectorB.X())[i];
+		constants[52 + i] = (&m_vectorB.X())[i];
 	}
-	constants[0x37] = constants[0x37] * 64.0f;
-	if (material->m_pConstantBuffers[0] != 0)
-	{
-		material->m_pConstantBuffers[0]->m_locked = 0;
-	}
+	constants[55] = constants[55] * 64.0f;
+	m_material->UnlockConstants(0);
 	SlRenderState state;
 	state.m_bits.m_depthEnable = 0;
 	state.m_bits2.m_depthEnable = 0;
@@ -196,7 +188,7 @@ void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSce
 	SlTempPrimitiveCreationParams params;
 	params.m_vertexCount = 4;
 	params.m_indexCount = 6;
-	params.m_material = material;
+	params.m_material = m_material;
 	params.m_pass = SlRenderer_IsDeferredShading() != 0 ? 0 : 5;
 	params.m_declaration = scene->m_vertexDeclaration;
 	SlTempPrimitive primitive;
@@ -288,23 +280,24 @@ void SlSceneDeferredGIShadingTask::Init(SlRenderContext& context, const TextureP
 	m_viewport.m_scissorY = 0;
 	m_viewport.m_scissorWidth = static_cast<unsigned short>(width);
 	m_viewport.m_scissorHeight = static_cast<unsigned short>(height);
-	const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<25>::Calc("deferredgilight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+	const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<25>::Calc("deferredgilight.material",
+		kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 	const MaterialPtr made = SlMaterial2_Allocate();
 	made.Get()->Instance(context, found);
 	SlSamplerState point;
-	point.SetAddressU(2);
-	point.SetAddressV(2);
-	point.SetAddressW(2);
-	point.SetMinFilter(1);
-	point.SetMagFilter(1);
-	point.SetMipFilter(1);
+	point.SetAddressU(SlTextureAddress_Clamp);
+	point.SetAddressV(SlTextureAddress_Clamp);
+	point.SetAddressW(SlTextureAddress_Clamp);
+	point.SetMinFilter(SlTextureFilter_Point);
+	point.SetMagFilter(SlTextureFilter_Point);
+	point.SetMipFilter(SlTextureFilter_Point);
 	SlSamplerState linear;
-	linear.SetAddressU(2);
-	linear.SetAddressV(2);
-	linear.SetAddressW(2);
-	linear.SetMinFilter(2);
-	linear.SetMagFilter(2);
-	linear.SetMipFilter(2);
+	linear.SetAddressU(SlTextureAddress_Clamp);
+	linear.SetAddressV(SlTextureAddress_Clamp);
+	linear.SetAddressW(SlTextureAddress_Clamp);
+	linear.SetMinFilter(SlTextureFilter_Linear);
+	linear.SetMagFilter(SlTextureFilter_Linear);
+	linear.SetMipFilter(SlTextureFilter_Linear);
 	SetTextures(made.Get(), context, gbuffer0, gbuffer1, normal, depth, light);
 	made.Get()->SetSamplerState(context, 0, point);
 	made.Get()->SetSamplerState(context, 1, linear);
@@ -333,23 +326,24 @@ void SlSceneDeferredGIShadingTask::SetTargets(SlRenderContext& context, const Te
 	MaterialPtr& material = m_material;
 	if (material.Get() == 0)
 	{
-		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<25>::Calc("deferredgilight.material", kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
+		const MaterialPtr found = SlResourceDatabase::FindResourceByHash<SlMaterial2>(SlStringIdHash<25>::Calc("deferredgilight.material",
+			kFnvOffsetBasis), SlStringIdHash<12>::Calc("SlMaterial2", kFnvOffsetBasis) >> 4, 1);
 		const MaterialPtr made = SlMaterial2_Allocate();
 		made.Get()->Instance(context, found);
 		SlSamplerState point;
-		point.SetAddressU(2);
-		point.SetAddressV(2);
-		point.SetAddressW(2);
-		point.SetMinFilter(1);
-		point.SetMagFilter(1);
-		point.SetMipFilter(1);
+		point.SetAddressU(SlTextureAddress_Clamp);
+		point.SetAddressV(SlTextureAddress_Clamp);
+		point.SetAddressW(SlTextureAddress_Clamp);
+		point.SetMinFilter(SlTextureFilter_Point);
+		point.SetMagFilter(SlTextureFilter_Point);
+		point.SetMipFilter(SlTextureFilter_Point);
 		SlSamplerState linear;
-		linear.SetAddressU(2);
-		linear.SetAddressV(2);
-		linear.SetAddressW(2);
-		linear.SetMinFilter(2);
-		linear.SetMagFilter(2);
-		linear.SetMipFilter(2);
+		linear.SetAddressU(SlTextureAddress_Clamp);
+		linear.SetAddressV(SlTextureAddress_Clamp);
+		linear.SetAddressW(SlTextureAddress_Clamp);
+		linear.SetMinFilter(SlTextureFilter_Linear);
+		linear.SetMagFilter(SlTextureFilter_Linear);
+		linear.SetMipFilter(SlTextureFilter_Linear);
 		SetTextures(made.Get(), context, gbuffer0, gbuffer1, normal, depth, light);
 		made.Get()->SetSamplerState(context, 0, point);
 		made.Get()->SetSamplerState(context, 1, linear);

@@ -6,7 +6,6 @@
 // control definition. Its reset resets every ambience.
 #include "SeCore/Common/SeApp.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -14,22 +13,21 @@
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "Libraries/Water/Common/Water13Node.h"
 #include "WaterAmbience.h"
-
 #include "Libraries/Water/Common/WaterManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
+#include "SeCore/Common/SeNodeRelease.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <stdio.h>
-
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-static int WaterAmbId;                                           // 0x00C4E744
-SlStringT<char> g_WaterSimName("WaterSim_");                                     // 0x00C4E788  only constructed and destroyed
+#include <stdio.h>
 
-// inline: bounds open (1e7 / -1e7), no instance, a still surface; the owner set last
-inline WaterAmbience::WaterAmbience(::WaterAmbienceManager* owner)
+static int WaterAmbId;  // 0x00C4E744
+SlStringT<char> g_WaterSimName("WaterSim_");  // 0x00C4E788  only constructed and destroyed
+
+// bounds open (1e7 / -1e7), no instance, a still surface; the owner set last
+inline WaterAmbience::WaterAmbience(WaterAmbienceManager* owner)
 	: m_properties(0)
 {
 	SlSimdMath::SlVec(1.0e7f, 1.0e7f, 1.0e7f, 1.0e7f).Store(&m_boundsMin.X());
@@ -37,7 +35,7 @@ inline WaterAmbience::WaterAmbience(::WaterAmbienceManager* owner)
 	m_pOwner = owner;
 }
 
-// inline: everything cleared, the frame the identity, the attenuation 60; the sounds stopped
+// everything cleared, the frame the identity, the attenuation 60; the sounds stopped
 inline void WaterAmbience::Reset()
 {
 	m_unknown4[0] = 0.0f;
@@ -58,7 +56,7 @@ inline void WaterAmbience::Reset()
 	m_unknown138 = 0;
 }
 
-// inline: the instance dropped first, then the reset
+// the instance dropped first, then the reset
 inline WaterAmbience::~WaterAmbience()
 {
 	m_pInstance.Release();
@@ -74,19 +72,19 @@ void WaterAmbienceManager::Reset()
 	}
 }
 
-// empty on the PC (the linker folded it into the shared empty function 0x0075B850)
+// empty on the PC
 void WaterAmbienceManager::Update()
 {
 }
 
 void WaterAmbience::OnCreate()
 {
-	::WaterAmbienceManager* const owner = m_pOwner;
+	WaterAmbienceManager* const owner = m_pOwner;
 	if (owner == 0 || owner->m_pDefinition.Get() == 0 || m_pInstance.Get() != 0)
 	{
 		return;
 	}
-	char name[0x80];
+	char name[128];
 	sprintf_s(name, sizeof(name), "SeAudio_Water_Amb_Instance%i", WaterAmbId++);
 	m_pInstance = SePtr<SeAudio_Wwise_ParamControl_InstanceNode>(static_cast<SeAudio_Wwise_ParamControl_InstanceNode*>(SeApp::ms_pSingleton->FindNodeByName(name, 1, 1).Get()));
 	if (m_pInstance.Get() == 0)
@@ -102,7 +100,7 @@ WaterAmbienceManager::WaterAmbienceManager()
 {
 	for (int i = 0; i < 4; ++i)
 	{
-		m_ambiences[i] = new (0x10)::WaterAmbience(this);
+		m_ambiences[i] = new (16)::WaterAmbience(this);
 	}
 	for (int i = 0; i < 16; ++i)
 	{
@@ -126,10 +124,9 @@ WaterAmbienceManager::~WaterAmbienceManager()
 	}
 }
 
-// SetUpFromScene: the instance count restarts; the water manager's definitions that
-// are Water13DefNodes give their simulations to the list (up to 16), both of the water manager's
-// trees held while it looks. Without one yet the manager makes its parameter control definition
-// (flagged 0x20000). Each of the four ambiences is then created.
+// the instance count restarts; the water manager's definitions that are Water13DefNodes give their simulations to the
+// list (up to 16), both of the water manager's trees held while it looks. Without one yet the manager makes its
+// parameter control definition (flagged as not saved). Each of the four ambiences is then created.
 void WaterAmbienceManager::SetUpFromScene()
 {
 	WaterManager* const water = WaterManager::ms_pSE_RTTI_SINGLETON;
@@ -139,11 +136,11 @@ void WaterAmbienceManager::SetUpFromScene()
 	++water->m_instanceWalks;
 	water->m_definitionLock.Lock();
 	++water->m_definitionWalks;
-	::Water13Simulation** slot = m_pSimulations;
+	Water13Simulation** slot = m_pSimulations;
 	for (SeManagedNodeMap::const_iterator node = water->m_pDefinitions->begin(); node != water->m_pDefinitions->end(); ++node)
 	{
 		SeNodeBase* const definition = node->second;
-		if (definition->IsA(Water13DefNode::m_SE_RTTI) && found < 0x10)
+		if (definition->IsA(Water13DefNode::m_SE_RTTI) && found < 16)
 		{
 			*slot = static_cast<Water13DefNode*>(definition)->m_simulation.Get();
 			++found;
@@ -156,13 +153,13 @@ void WaterAmbienceManager::SetUpFromScene()
 	water->m_instanceLock.Unlock();
 	if (m_pDefinition.Get() == 0)
 	{
-		m_pDefinition = SeCreateNode< ::SeAudio_Wwise_ParamControl_DefinitionNode>();
+		m_pDefinition = SeCreateNode< SeAudio_Wwise_ParamControl_DefinitionNode>();
 		SeNodeBase* const control = m_pDefinition.Get();
 		control->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 	}
 	for (int i = 0; i < 4; ++i)
 	{
-		::WaterAmbience* const ambience = m_ambiences[i];
+		WaterAmbience* const ambience = m_ambiences[i];
 		if (ambience != 0)
 		{
 			ambience->OnCreate();

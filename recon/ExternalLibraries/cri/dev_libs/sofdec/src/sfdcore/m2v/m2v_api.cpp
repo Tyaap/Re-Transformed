@@ -1,6 +1,4 @@
 // CRI M2V: the decoder's interface (calls through its table).
-//
-// Names not from the matched symbols are descriptive guesses, as are all parameter lists.
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriApi.h"
 #include "ExternalLibraries/cri/dev_libs/sofdec/src/sfdcore/mpv/CriMpvDecoder.h"
 
@@ -9,9 +7,9 @@ extern "C" const char g_m2v_BuildString[] = "\nCRI M2V/PCx86 Ver.2.060 Build:Mar
 
 extern "C"
 {
-	extern MpvM2vInterface g_mpvm2v_Interface;                              // 0x00FDCE80
+	extern MpvM2vInterface g_mpvm2v_Interface;  // 0x00FDCE80
 
-	// the MPEG-2 decoder's interface (0x00FDCE80), when the library has one
+	// the MPEG-2 decoder's interface, when the library has one
 	void* M2V_IsSetup()
 	{
 		return g_mpvm2v_Interface.m_setup;

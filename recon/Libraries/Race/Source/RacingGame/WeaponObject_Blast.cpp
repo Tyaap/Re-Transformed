@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/BoostService.h"
-#include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
+#include "CollisionTypes.h"
 #include "Libraries/Race/Source/RaceEventHashes.h"
 #include "Libraries/Race/Source/ControlScheme.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
@@ -16,10 +16,9 @@
 #include "Libraries/Race/Source/RacerStunt.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "Libraries/Race/Source/ServiceList.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "Libraries/Race/Source/StatusEffect.h"
-
 #include "WeaponHelpers.h"
 #include "Libraries/Race/Source/WeaponManager.h"
 #include "WeaponObject.h"
@@ -27,46 +26,43 @@
 #include "WeaponObject_Blast.h"
 #include "Libraries/Race/Source/WeaponSetupManager.h"
 #include "Libraries/Race/Source/WeaponSetup_Blast.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeNodeRelease.h"
-#include "ATG/SumoEngine/Sdk/SeSceneGraph/Common/SeSceneGraphCache.h"
+#include "SeCore/Common/SeNodeRelease.h"
+#include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
-#include <new>
+#include "SlMaths/Common/SlMatrix4.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/World.h"
 #include "SlowdownSeverity.h"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/FnvHashLiteral.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimdFloat.h"
+#include "SlCore/Common/FnvHashLiteral.h"
+#include "SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlSimdFloat.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/Race/Source/ServiceHash.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Shared/SlAeroplane.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlPhysics/Common/Shared/SlAeroplane.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
 
-// SlowdownSeverity is only forward declared in Types.h; it is passed as one 32-bit value (the same stand-in as Racer.cpp).
-
-unsigned int g_Blast_DefaultModel = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown.model");                                           // 0x00C4D1A4
-unsigned int g_Blast_ModelC = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt.model");                                                 // 0x00C4D1A8
-unsigned int g_Blast_ModelB = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt.model");                                                 // 0x00C4D1AC
+unsigned int g_Blast_DefaultModel = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown.model");  // 0x00C4D1A4
+unsigned int g_Blast_ModelC = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt.model");  // 0x00C4D1A8
+unsigned int g_Blast_ModelB = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt.model");  // 0x00C4D1AC
 unsigned int g_WeaponiconOnAnimHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_on.anim");  // 0x00C4D1B0
-// zero-initialised data of this file (formerly mirrored from the executable)
-unsigned int g_WeaponiconIdleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_idle.anim");                                  // 0x00C4D1B4
-unsigned int g_WeaponOffAnimHash_5 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_off.anim");                                       // 0x00C4D1B8
-unsigned int g_WeaponExplodeAnimHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_explode.anim");                                     // 0x00C4D1BC
+unsigned int g_WeaponiconIdleAnimHash_2 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weaponicon_idle.anim");  // 0x00C4D1B4
+unsigned int g_WeaponOffAnimHash_5 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_off.anim");  // 0x00C4D1B8
+unsigned int g_WeaponExplodeAnimHash = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown|se_animator_tnt_countdown|se_anim_stream_tnt_countdown|weapon_explode.anim");  // 0x00C4D1BC
 unsigned int g_WeaponiconOnAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_on.anim");  // 0x00C4D1C0
-unsigned int g_WeaponiconIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_idle.anim");                                  // 0x00C4D1C4
-unsigned int g_WeaponOffAnimHash_6 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_off.anim");                                       // 0x00C4D1C8
-unsigned int g_WeaponExplodeAnimHash_2 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_explode.anim");                                   // 0x00C4D1CC
+unsigned int g_WeaponiconIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weaponicon_idle.anim");  // 0x00C4D1C4
+unsigned int g_WeaponOffAnimHash_6 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_off.anim");  // 0x00C4D1C8
+unsigned int g_WeaponExplodeAnimHash_2 = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt|se_animator_tnt_countdownhoveralt|se_anim_stream_tnt_countdownhoveralt|weapon_explode.anim");  // 0x00C4D1CC
 unsigned int g_WeaponiconOnAnimHash_4 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_on.anim");  // 0x00C4D1D0
-unsigned int g_WeaponiconIdleAnimHash_4 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_idle.anim");                                  // 0x00C4D1D4
-unsigned int g_WeaponOffAnimHash_7 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_off.anim");                                       // 0x00C4D1D8
-unsigned int g_WeaponExplodeAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_explode.anim");                                   // 0x00C4D1DC
+unsigned int g_WeaponiconIdleAnimHash_4 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_idle.anim");  // 0x00C4D1D4
+unsigned int g_WeaponOffAnimHash_7 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_off.anim");  // 0x00C4D1D8
+unsigned int g_WeaponExplodeAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_explode.anim");  // 0x00C4D1DC
 
 namespace
 {
@@ -82,10 +78,10 @@ namespace
 
 void WeaponObject_Blast::Destroy()
 {
-	m_pWeaponObject->PlaySound(::kStop_ActiveLoop, AudioNodesType_Racer, 0, 1);
+	m_pWeaponObject->PlaySound(kStop_ActiveLoop, AudioNodesType_Racer, 0, 1);
 	EndExplosionEffects();
 	m_pWeaponObject->m_pOwnerRacer->m_statusController
-		.ClearStatus(::status_Blast);
+		.ClearStatus(status_Blast);
 }
 
 void WeaponObject_Blast::GetAnimsForModel(unsigned int model, unsigned int* anims)
@@ -116,7 +112,7 @@ void WeaponObject_Blast::GetAnimsForModel(unsigned int model, unsigned int* anim
 void WeaponObject_Blast::UpdateAnimEffect(GameEffectAnimation* animation, WeaponObject*)
 {
 	SlSimdMath::SlVector4 offset;
-	SlSimdMath::SlVec(_mm_setr_ps(0.0f, m_pSetup->m_animOffset, 0.0f, 1.0f)).Store(offset);
+	SlSimdMath::SlVec(0.0f, m_pSetup->m_animOffset, 0.0f, 1.0f).Store(offset);
 	animation->SetLocalTransform(offset);
 }
 
@@ -177,11 +173,11 @@ int WeaponObject_Blast::GetModelForOwner()
 			{
 				switch (owner->m_driveMode)
 				{
-				case ::eDriveMode_Car:
+				case eDriveMode_Car:
 					return record->m_hotrodCar;
-				case ::eDriveMode_Plane:
+				case eDriveMode_Plane:
 					return record->m_hotrodAir;
-				case ::eDriveMode_Boat:
+				case eDriveMode_Boat:
 					return record->m_hotrodBoat;
 				}
 			}
@@ -228,10 +224,7 @@ void WeaponObject_Blast::InitState_Explosion()
 			{
 				m_direction.Y() = 0.0f;
 			}
-			{
-				SlSimdMath::SlVector4& direction = m_direction;
-				SlSimdMath::Normalise3(SlSimdMath::SlVec(direction)).Store(direction);
-			}
+			SlSimdMath::Normalise3(SlSimdMath::SlVec(m_direction)).Store(m_direction);
 			const SlSimdMath::SlVec velocity(m_pWeaponObject->m_pOwnerRacer->GetPhysicsBody()->m_velocity.m_linear);
 			m_speed = SlSimdMath::Sqrt(SlSimdMath::LengthSq3(velocity)).X() + m_speed;
 		}
@@ -249,15 +242,15 @@ void WeaponObject_Blast::InitState_Implosion()
 	WeaponObject* const weapon = m_pWeaponObject;
 	Racer* const owner = weapon->m_pOwnerRacer;
 	const unsigned int status = owner->m_statusController.m_activeStatusMask;
-	if ((status & ::status_Immune) != 0)
+	if ((status & status_Immune) != 0)
 	{
 		return;
 	}
-	if ((status & ::status_Shield) != 0)
+	if ((status & status_Shield) != 0)
 	{
 		RaceHandler::m_pWorld->m_pWeaponManager->ShieldHit(owner, weapon->m_type,
 			weapon->m_position, owner);
-		m_pWeaponObject->m_pOwnerRacer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
+		m_pWeaponObject->m_pOwnerRacer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 		return;
 	}
 	RacerLives* const lives = static_cast<RacerLives*>(owner->m_services.GetService(ServiceHash_RACERLIVES));
@@ -266,8 +259,8 @@ void WeaponObject_Blast::InitState_Implosion()
 		lives->Damage(1.0f, m_pWeaponObject, -1);
 	}
 	const int index = m_pWeaponObject->m_pOwnerRacer->m_index;
-	RaceHandler::RaceEventInterface(index, ::kRaceEvent_WeaponHit, index, this);
-	m_pWeaponObject->m_pOwnerRacer->PostRumbleEvent(::kPlay_Rumble_Level_2, 0);
+	RaceHandler::RaceEventInterface(index, kRaceEvent_WeaponHit, index, this);
+	m_pWeaponObject->m_pOwnerRacer->PostRumbleEvent(kPlay_Rumble_Level_2, 0);
 	SlowdownSeverity severity;
 	severity.m_value = m_pSetup->m_implodeSlowdown;
 	m_pWeaponObject->m_pOwnerRacer->StartRacerSlowDown(severity, 0, SlowdownOriginator_None);
@@ -278,10 +271,9 @@ void WeaponObject_Blast::InitState_Implosion()
 	}
 }
 
-// UpdatePFX: the effect timers count down (the effects, and the weapon's flag
-// cleared when it runs out); while the effects run they are placed (virtual UpdateExplosionEffects) on the weapon node's matrix (the owner's body matrix
-// when the setup asks), turned half a turn about y and raised by the given height.
-
+// the effect timers count down (the effects, and the weapon's flag cleared when it runs out); while the effects run
+// they are placed (virtual UpdateExplosionEffects) on the weapon node's matrix (the owner's body matrix when the
+// setup asks), turned half a turn about y and raised by the given height.
 void WeaponObject_Blast::UpdatePFX(float height, float dt)
 {
 	WeaponObject* const weapon = m_pWeaponObject;
@@ -320,7 +312,7 @@ void WeaponObject_Blast::UpdatePFX(float height, float dt)
 }
 
 // The same body as WeaponEffect_IceCannon::ChangeParent.
-void WeaponObject_Blast::ChangeParent(SePtr<SeInstanceTransformNode > parent, SePtr<SeInstanceTransformNode > child)
+void WeaponObject_Blast::ChangeParent(SePtr<SeInstanceTransformNode> parent, SePtr<SeInstanceTransformNode> child)
 {
 	if (child.Get() != 0)
 	{
@@ -328,7 +320,7 @@ void WeaponObject_Blast::ChangeParent(SePtr<SeInstanceTransformNode > parent, Se
 	}
 	if (parent.Get() != 0)
 	{
-		parent->AddChildTail(SePtr<SeGraphNode >(child.Get()));
+		parent->AddChildTail(SePtr<SeGraphNode>(child.Get()));
 	}
 }
 
@@ -342,13 +334,13 @@ GameEffectAnimation* WeaponObject_Blast::CreateCountdownAnimEffect(WeaponObject*
 	GameEffectAnimation* animation = 0;
 	if (RaceHandler::m_pWorld->m_pWeaponManager->m_running != 0)
 	{
-		animation = new (0x10u) GameEffectAnimation();
+		animation = new (16u) GameEffectAnimation();
 		if (animation != 0)
 		{
 			Racer* const owner = m_pWeaponObject->m_pOwnerRacer;
 			if (owner != 0)
 			{
-				parent = owner->GetEntity(::eVehicleType_Current);
+				parent = owner->GetEntity(eVehicleType_Current);
 			}
 			const unsigned int model = static_cast<unsigned int>(GetModelForOwner());
 			if (model != 0)
@@ -391,7 +383,7 @@ float WeaponObject_Blast::CalcHitStrengthMin()
 {
 	const float passed = (m_pWeaponObject->m_lifetime - m_pWeaponObject->m_age) / m_pWeaponObject->m_lifetime;
 	float strength = (1.0f - passed) * m_pSetup->m_strengthMinStart + passed * m_pSetup->m_strengthMinEnd;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		strength = m_pSetup->m_arenaStrengthMultiplier * strength;
 	}
@@ -402,7 +394,7 @@ float WeaponObject_Blast::CalcHitStrengthMax()
 {
 	const float passed = (m_pWeaponObject->m_lifetime - m_pWeaponObject->m_age) / m_pWeaponObject->m_lifetime;
 	float strength = (1.0f - passed) * m_pSetup->m_strengthMaxStart + passed * m_pSetup->m_strengthMaxEnd;
-	if (RaceHandler::m_eRaceType == ::eRaceType_Arena)
+	if (RaceHandler::m_eRaceType == eRaceType_Arena)
 	{
 		strength = m_pSetup->m_arenaStrengthMultiplier * strength;
 	}
@@ -412,7 +404,7 @@ float WeaponObject_Blast::CalcHitStrengthMax()
 int WeaponObject_Blast::CheckDetonate()
 {
 	const WeaponObject* const weapon = m_pWeaponObject;
-	const bool handDetonate = (weapon->m_launchDeflector & 4) == 0;
+	const bool handDetonate = (weapon->m_launchDeflector & kWeaponFlag_NoHandDetonate) == 0;
 	if (!handDetonate)
 	{
 		return 0;
@@ -437,11 +429,11 @@ int WeaponObject_Blast::CheckDetonate()
 		return 0;
 	}
 	const ControlScheme* const scheme = m_pWeaponObject->m_pOwnerRacer->GetControlScheme();
-	if (scheme->GetInputAmount(::eControlFunction_UseWeapon, pad, ::eControlButtonType_Pressed, 0) > kInputHeld)
+	if (scheme->GetInputAmount(eControlFunction_UseWeapon, pad, eControlButtonType_Pressed, 0) > kInputHeld)
 	{
 		return 1;
 	}
-	return scheme->GetInputAmount(::eControlFunction_UseWeapon2, pad, ::eControlButtonType_Pressed, 0) > kInputHeld;
+	return scheme->GetInputAmount(eControlFunction_UseWeapon2, pad, eControlButtonType_Pressed, 0) > kInputHeld;
 }
 
 void WeaponObject_Blast::EndState_Boost()
@@ -463,9 +455,8 @@ void WeaponObject_Blast::EndState_Boost()
 		inventory->SendWeaponToHUD(-1, 1, 1);
 		m_pickupsTaken = 0;
 	}
-	GameEffectDriftBoostParticles& drift = m_driftParticles;
-	drift.ResetEffect();
-	drift.Destroy();
+	m_driftParticles.ResetEffect();
+	m_driftParticles.Destroy();
 	RacerEffects* const effects = static_cast<RacerEffects*>(m_pWeaponObject->m_pOwnerRacer->m_services.GetService(ServiceHash_RACEREFFECTS));
 	if (effects != 0)
 	{
@@ -474,7 +465,7 @@ void WeaponObject_Blast::EndState_Boost()
 	GameEffectParticleSystem* const overheat = m_pOverheatSystem;
 	if (overheat != 0 && overheat->IsValid() != 0)
 	{
-		m_pOverheatSystem->SetSystemActive(*reinterpret_cast<SeInstanceParticleSystemNode**>(m_pOverheatSystem->GetSystem()), false);
+		m_pOverheatSystem->SetSystemActive(m_pOverheatSystem->GetSystem()->Get(), false);
 	}
 }
 
@@ -497,7 +488,7 @@ int WeaponObject_Blast::Update_Water(float)
 	{
 		SetY(SlVec(m_position), SlVec(water.m_surface)).Store(m_position);
 	}
-	SlMatrix4_FromDirection(&m_pWeaponObject->m_model, m_direction, const_cast<SlSimdMath::SlVector4&>(g_SlVector4_YAxis), g_SlVector4_Origin);
+	SlMatrix4_FromDirection(&m_pWeaponObject->m_model, m_direction, const_cast<SlVector4&>(g_SlVector4_YAxis), g_SlVector4_Origin);
 	{
 		using namespace SlSimdMath;
 		m_pWeaponObject->m_position = m_position;
@@ -528,10 +519,9 @@ int WeaponObject_Blast::Update_Land(float)
 	const SlVector4 offset = SlVec(_mm_set_ss(-2.0f));
 	SlVector4 point;
 	SlVector4 normal;
-	SlVector4& position = m_position;
-	if (weapon->GetSurfacePoint(position, down, length, offset, point, normal) != 0)
+	if (weapon->GetSurfacePoint(m_position, down, length, offset, point, normal) != 0)
 	{
-		position = point;
+		m_position = point;
 		SlMatrix4_FromDirection(&m_pWeaponObject->m_model, m_direction, normal, g_SlVector4_Origin);
 	}
 	{
@@ -605,11 +595,11 @@ void WeaponObject_Blast::EndExplosionEffects()
 	GameEffectParticleSystem* const explosion = m_pExplosionSystem;
 	if (explosion != 0 && explosion->IsValid() != 0)
 	{
-		m_pExplosionSystem->SetSystemActive(*reinterpret_cast<SeInstanceParticleSystemNode**>(m_pExplosionSystem->GetSystem()), false);
+		m_pExplosionSystem->SetSystemActive(m_pExplosionSystem->GetSystem()->Get(), false);
 	}
 	m_pExplosionSystem = 0;
 	m_state = StateType_Finished;
-	m_pWeaponObject->PlaySound(::kStop_ActiveLoop, AudioNodesType_Racer, 0, 1);
+	m_pWeaponObject->PlaySound(kStop_ActiveLoop, AudioNodesType_Racer, 0, 1);
 	for (unsigned int i = 0; i < kNumBoostSystems; ++i)
 	{
 		m_boostSystems[i] = 0;
@@ -672,18 +662,18 @@ void WeaponObject_Blast::InitState_Boost()
 		const float lifetime = m_pWeaponObject->m_age;
 		GameEffectParticleSystem*& overheat = m_pOverheatSystem;
 		WeaponHelpers::CreateParticleSystem(overheat, GameEffectHash_TNT_Smoke,
-			SePtr<SeInstanceNode >(m_pWeaponObject->m_pAnimation->m_pRoot),
+			SePtr<SeInstanceNode>(m_pWeaponObject->m_pAnimation->m_pRoot),
 			lifetime);
 		if (overheat != 0 && overheat->IsValid() != 0)
 		{
-			overheat->SetSystemActive(*reinterpret_cast<SeInstanceParticleSystemNode**>(overheat->GetSystem()), false);
+			overheat->SetSystemActive(overheat->GetSystem()->Get(), false);
 		}
 	}
 	Inventory* const inventory = static_cast<Inventory*>(m_pWeaponObject->m_pOwnerRacer->m_services.GetService(ServiceHash_INVENTORY));
 	if (inventory != 0)
 	{
 		inventory->m_hudEnabled = 0;
-		inventory->SendWeaponToHUD(0x36, 1, 1);
+		inventory->SendWeaponToHUD(54, 1, 1);
 		m_pickupsTaken = 1;
 	}
 	m_stageDone[0] = 0;
@@ -698,17 +688,12 @@ void WeaponObject_Blast::UpdateState_Explosion(float dt)
 	{
 		// fly on: the direction becomes the step actually taken
 		using namespace SlSimdMath;
-		SlVector4& position = m_position;
-		SlVector4& direction = m_direction;
-		const SlVec old(position);
+		const SlVec old(m_position);
 		const float step = m_speed * dt;
-		(SlVec::Splat(step) * direction + position).Store(position);
-		position.W() = 1.0f;
-		(SlVec(position) - old).Store(direction);
-		{
-			SlSimdMath::SlVector4& direction = m_direction;
-			SlSimdMath::Normalise3(SlSimdMath::SlVec(direction)).Store(direction);
-		}
+		(SlVec::Splat(step) * m_direction + m_position).Store(m_position);
+		m_position.W() = 1.0f;
+		(SlVec(m_position) - old).Store(m_direction);
+		Normalise3(SlVec(m_direction)).Store(m_direction);
 		const WeaponSurfaceTypes medium = m_pWeaponObject->m_surfaceType;
 		int done = 0;
 		if (medium == WeaponSurfaceTypes_Water)
@@ -744,14 +729,14 @@ void WeaponObject_Blast::UpdateState_Explosion(float dt)
 
 void WeaponObject_Blast::AddExplosionEffects(unsigned int imploded)
 {
-	m_pWeaponObject->PlaySound(::kStop_ActiveLoop, AudioNodesType_Racer, 0, 1);
+	m_pWeaponObject->PlaySound(kStop_ActiveLoop, AudioNodesType_Racer, 0, 1);
 	if (imploded != 0)
 	{
-		m_pWeaponObject->PlaySound(::kPlay_Extra_2, AudioNodesType_Racer, 0, 1);
+		m_pWeaponObject->PlaySound(kPlay_Extra_2, AudioNodesType_Racer, 0, 1);
 	}
 	else
 	{
-		m_pWeaponObject->PlaySound(::kPlay_FadeAway, AudioNodesType_Racer, 0, 1);
+		m_pWeaponObject->PlaySound(kPlay_FadeAway, AudioNodesType_Racer, 0, 1);
 	}
 	if (m_pWeaponObject != 0)
 	{
@@ -782,7 +767,7 @@ void WeaponObject_Blast::AddExplosionEffects(unsigned int imploded)
 	}
 	if (hash != GameEffectHash_None)
 	{
-		SePtr<SeInstanceNode > parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
+		SePtr<SeInstanceNode> parent(RaceHandler::m_pWorld->m_pWeaponManager->m_pEffectsNode);
 		if (parent.Get() != 0)
 		{
 			WeaponHelpers::CreateParticleSystem(m_pExplosionSystem,
@@ -793,16 +778,16 @@ void WeaponObject_Blast::AddExplosionEffects(unsigned int imploded)
 	UpdatePFX(imploded != 0 ? m_pSetup->m_animOffset : 0.0f, 0.0f);
 }
 
-SlSimdMath::SlMatrix4A WeaponObject_Blast::GenerateLocatorOffset(::eVehicleTypes vehicle)
+SlSimdMath::SlMatrix4A WeaponObject_Blast::GenerateLocatorOffset(eVehicleTypes vehicle)
 {
 	using namespace SlSimdMath;
 	Racer* const owner = m_pWeaponObject->m_pOwnerRacer;
 	SlMatrix4A result;
 	SlMat::Identity().Store(result.AsMatrix4());
-	SePtr<SeInstanceNode > locator(m_locators[static_cast<unsigned int>(vehicle)].Get());
+	SePtr<SeInstanceNode> locator(m_locators[static_cast<unsigned int>(vehicle)].Get());
 	if (locator.Get() == 0)
 	{
-		locator = owner->GetEntity(::eVehicleType_Current);
+		locator = owner->GetEntity(eVehicleType_Current);
 		if (locator.Get() == 0)
 		{
 			return result;
@@ -834,7 +819,7 @@ void WeaponObject_Blast::UpdateExplosionEffects(const SlSimdMath::SlMatrix4& mat
 	const int vehicle = m_pWeaponObject->m_pOwnerRacer->GetVehicleModelType();
 	if (vehicle < 4)
 	{
-		SePtr<SeInstanceNode > locator(m_locators[vehicle].Get());
+		SePtr<SeInstanceNode> locator(m_locators[vehicle].Get());
 		if (locator.Get() != 0)
 		{
 			m_pExplosionSystem->SetParticleSystemWorldTransform(
@@ -843,13 +828,12 @@ void WeaponObject_Blast::UpdateExplosionEffects(const SlSimdMath::SlMatrix4& mat
 	}
 }
 
-// AddBoostEffects: the boost's time is the setup's total less the weapon's remaining life. A boost
+// the boost's time is the setup's total less the weapon's remaining life. A boost
 // particle system (for that remaining life) on each of the six side locators of the countdown
 // model, and, for an owner with effects, the drift boost particles at its two exhaust locators.
-
 void WeaponObject_Blast::AddBoostEffects()
 {
-	static const char* sideLocatorNames[6] = {
+	static const char* sideLocatorNames[kNumBoostSystems] = {
 		"se_locator_side_pos_01", "se_locator_side_pos_02", "se_locator_side_pos_03", "se_locator_side_pos_04",
 		"se_locator_side_pos_05", "se_locator_side_pos_06"
 	};  // 0x00B9328C
@@ -871,7 +855,7 @@ void WeaponObject_Blast::AddBoostEffects()
 	}
 	SeGraphNode* const first = m_pWeaponObject->m_pAnimation->m_pRoot->FindNodeByName("se_locator_exhaustpos_01").Get();
 	SeGraphNode* const second = m_pWeaponObject->m_pAnimation->m_pRoot->FindNodeByName("se_locator_exhaustpos_02").Get();
-	Se_TPointerArray<SeInstanceTransformNode > exhausts;
+	Se_TPointerArray<SeInstanceTransformNode> exhausts;
 	exhausts.Add(static_cast<SeInstanceTransformNode*>(first));
 	exhausts.Add(static_cast<SeInstanceTransformNode*>(second));
 	m_driftParticles.Init(m_pWeaponObject->m_pAnimation->m_pRoot.Get(), exhausts);
@@ -885,10 +869,10 @@ void WeaponObject_Blast::CheckForParentChange()
 	{
 		return;
 	}
-	const SePtr<SeInstanceTransformNode > model(m_pWeaponObject->m_pOwnerRacer->GetEntity(::eVehicleType_Current));
-	if (model.Get() != SePtr<SeGraphNode >(m_pWeaponObject->m_pAnimation->m_pRoot->GetParent()).Get())
+	const SePtr<SeInstanceTransformNode> model(m_pWeaponObject->m_pOwnerRacer->GetEntity(eVehicleType_Current));
+	if (model.Get() != SePtr<SeGraphNode>(m_pWeaponObject->m_pAnimation->m_pRoot->GetParent()).Get())
 	{
-		ChangeParent(model, SePtr<SeInstanceTransformNode >(m_pWeaponObject->m_pAnimation->m_pRoot));
+		ChangeParent(model, SePtr<SeInstanceTransformNode>(m_pWeaponObject->m_pAnimation->m_pRoot));
 	}
 }
 
@@ -903,21 +887,20 @@ int WeaponObject_Blast::UpdateLocatorMatrix()
 			// mid transformation: from the previous vehicle's locator to the next one's
 			const int from = m_pWeaponObject->m_pOwnerRacer->GetPreviousVehicle();
 			const int to = m_pWeaponObject->m_pOwnerRacer->GetNextVehicle();
-			CopyMatrix(m_locatorFrom, GenerateLocatorOffset(static_cast<::eVehicleTypes>(from)).AsMatrix4());
-			CopyMatrix(m_locatorTo, GenerateLocatorOffset(static_cast<::eVehicleTypes>(to)).AsMatrix4());
+			CopyMatrix(m_locatorFrom, GenerateLocatorOffset(static_cast<eVehicleTypes>(from)).AsMatrix4());
+			CopyMatrix(m_locatorTo, GenerateLocatorOffset(static_cast<eVehicleTypes>(to)).AsMatrix4());
 			return 1;
 		}
-		CopyMatrix(m_locatorFrom, GenerateLocatorOffset(static_cast<::eVehicleTypes>(vehicle)).AsMatrix4());
+		CopyMatrix(m_locatorFrom, GenerateLocatorOffset(static_cast<eVehicleTypes>(vehicle)).AsMatrix4());
 		CopyMatrix(m_locatorTo, m_locatorFrom);
 		return 1;
 	}
 	return 0;
 }
 
-// ConfigureLocators: for each of the racer's four vehicle entities its "se_locator_hotrod" node
+// for each of the racer's four vehicle entities its "se_locator_hotrod" node
 // becomes that vehicle's locator (8 bytes each), its world transforms brought up to date
 // (TraverseUpdateWorldTransforms(false)).
-
 void WeaponObject_Blast::ConfigureLocators(Racer* racer)
 {
 	if (racer == 0)
@@ -926,15 +909,15 @@ void WeaponObject_Blast::ConfigureLocators(Racer* racer)
 	}
 	for (int vehicle = 0; vehicle < 4; ++vehicle)
 	{
-		if (racer->GetEntity(static_cast<::eVehicleTypes>(vehicle)) == 0)
+		if (racer->GetEntity(static_cast<eVehicleTypes>(vehicle)) == 0)
 		{
 			continue;
 		}
-		SePtr<SeInstanceNode >& locator = m_locators[vehicle];
+		SePtr<SeInstanceNode>& locator = m_locators[vehicle];
 		{
-			const SePtr<SeGraphNode > found =
+			const SePtr<SeGraphNode> found =
 				racer->GetEntity(static_cast<::eVehicleTypes>(vehicle))->FindNodeByName("se_locator_hotrod");
-			const SePtr<SeInstanceNode > copy(static_cast<SeInstanceNode*>(found.Get()));
+			const SePtr<SeInstanceNode> copy(static_cast<SeInstanceNode*>(found.Get()));
 			locator = copy;
 		}
 		if (locator.Get() != 0)
@@ -1022,8 +1005,8 @@ void WeaponObject_Blast::Init_Blast(WeaponLaunchProperties*)
 			InitState_Explosion();
 		}
 	}
-	m_pWeaponObject->PlaySound(::kPlay_Appear, AudioNodesType_Racer, 0, 1);
-	m_pWeaponObject->PlaySound(::kPlay_ActiveLoop, AudioNodesType_Racer, 0, 1);
+	m_pWeaponObject->PlaySound(kPlay_Appear, AudioNodesType_Racer, 0, 1);
+	m_pWeaponObject->PlaySound(kPlay_ActiveLoop, AudioNodesType_Racer, 0, 1);
 	m_boostTime = 0.0f;
 }
 
@@ -1039,9 +1022,10 @@ void WeaponObject_Blast::UpdateState_Boost(float dt)
 	const float left = m_pSetup->m_boostTotal - elapsed;
 	if (left <= m_pSetup->m_warningBeepTime && m_warningBeepPlayed == 0)
 	{
-		if (weapon->m_pOwnerRacer->m_control != EControlType_AI && weapon->m_pOwnerRacer->m_control != EControlType_RemoteAI && weapon->m_pOwnerRacer->m_control != EControlType_Remote)
+		if (weapon->m_pOwnerRacer->m_control != EControlType_AI && weapon->m_pOwnerRacer->m_control != EControlType_RemoteAI &&
+			weapon->m_pOwnerRacer->m_control != EControlType_Remote)
 		{
-			weapon->PlaySound(::kPlay_Extra_3, AudioNodesType_Racer, 0, 1);
+			weapon->PlaySound(kPlay_Extra_3, AudioNodesType_Racer, 0, 1);
 		}
 		m_warningBeepPlayed = 1;
 		GameEffectParticleSystem* const overheat = m_pOverheatSystem;
@@ -1091,7 +1075,7 @@ void WeaponObject_Blast::UpdateState_Boost(float dt)
 	unsigned int level = static_cast<unsigned int>(owner->GetCurrentDriftLevel());
 	RacerStunt* const stunt = static_cast<RacerStunt*>(owner->m_services.GetService(ServiceHash_RACERSTUNT));
 	unsigned int holding = static_cast<unsigned int>(owner->IsHoldingDrift());
-	if (owner->m_driveMode != ::eDriveMode_Plane)
+	if (owner->m_driveMode != eDriveMode_Plane)
 	{
 		if (static_cast<unsigned int>(stunt->GetNumStuntsThisJump()) > level)
 		{

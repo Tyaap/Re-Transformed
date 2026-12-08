@@ -1,15 +1,12 @@
-// The destructor is NetMessage_ChangeNavLine's, which is defined elsewhere, so it is not defined here.
-// ConvertEventToIndex and ConvertIndexToEvent are static here (the matched symbols give `ConvertEventToIndex(int) const`).
-// Identifiers that are not from the matched symbols (ConvertIndexToEvent, m_racerId, m_event, m_otherRacerId, locals,
-// the k* constants) are descriptive guesses.
+// ConvertEventToIndex and ConvertIndexToEvent are const members here.
 #include "SlMemory/Common/SlMemory.h"
 #include "NetMessage_RacerEvent.h"
 #include "Libraries/SumoNet/SumoNet/NetInPacket.h"
 #include "Libraries/SumoNet/SumoNet/NetOutPacket.h"
-#include "Libraries/Race/Source/eRacerEvent.h"
-#include "Libraries/Race/Source/RaceNetMessageFactory.h"
+#include "eRacerEvent.h"
+#include "RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 namespace
 {
@@ -30,15 +27,15 @@ int NetMessage_RacerEvent::ConvertEventToIndex(int event) const
 {
 	switch (event)
 	{
-	case ::eRacerEvent_TransformBoat: return 0;
-	case ::eRacerEvent_TransformCar: return 1;
-	case ::eRacerEvent_TransformPlane: return 2;
-	case ::eRacerEvent_Respot: return 3;
-	case ::eRacerEvent_Ghost: return 4;
-	case ::eRacerEvent_GhostHittable: return 5;
-	case ::eRacerEvent_Eliminated: return 6;
-	case ::eRacerEvent_LoseLife: return 7;
-	case ::eRacerEvent_GainLife: return 8;
+	case eRacerEvent_TransformBoat: return 0;
+	case eRacerEvent_TransformCar: return 1;
+	case eRacerEvent_TransformPlane: return 2;
+	case eRacerEvent_Respot: return 3;
+	case eRacerEvent_Ghost: return 4;
+	case eRacerEvent_GhostHittable: return 5;
+	case eRacerEvent_Eliminated: return 6;
+	case eRacerEvent_LoseLife: return 7;
+	case eRacerEvent_GainLife: return 8;
 	default:    return 0;
 	}
 }
@@ -48,15 +45,15 @@ int NetMessage_RacerEvent::ConvertIndexToEvent(int index) const
 {
 	switch (index)
 	{
-	case 0:  return ::eRacerEvent_TransformBoat;
-	case 1:  return ::eRacerEvent_TransformCar;
-	case 2:  return ::eRacerEvent_TransformPlane;
-	case 3:  return ::eRacerEvent_Respot;
-	case 4:  return ::eRacerEvent_Ghost;
-	case 5:  return ::eRacerEvent_GhostHittable;
-	case 6:  return ::eRacerEvent_Eliminated;
-	case 7:  return ::eRacerEvent_LoseLife;
-	case 8:  return ::eRacerEvent_GainLife;
+	case 0:  return eRacerEvent_TransformBoat;
+	case 1:  return eRacerEvent_TransformCar;
+	case 2:  return eRacerEvent_TransformPlane;
+	case 3:  return eRacerEvent_Respot;
+	case 4:  return eRacerEvent_Ghost;
+	case 5:  return eRacerEvent_GhostHittable;
+	case 6:  return eRacerEvent_Eliminated;
+	case 7:  return eRacerEvent_LoseLife;
+	case 8:  return eRacerEvent_GainLife;
 	default: return 0;
 	}
 }

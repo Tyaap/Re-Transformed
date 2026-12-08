@@ -1,8 +1,7 @@
 #pragma once
-// Types.h: include
-// Hand-written. The weapon types: the enumerator names are the game's own, from its name table
+// The weapon types: the enumerator names are the game's own, from its name table
 // (s_WeaponTypeNames below: the names are indexed by the value, including
-// the original's spellings "KWPN_..." and "VARIENTS"). Replaces Types.h's opaque WeaponType.
+// the spellings "KWPN_..." and "VARIENTS").
 // The weapon setups' XML names by the same value: WeaponSetupManager g_WeaponSetupTypeNames.
 
 enum WeaponType
@@ -57,9 +56,8 @@ enum WeaponType
 	WeaponType_ForceInt = 0x7FFFFFFF
 };
 
-// The name tables: statics in this header, so each file that includes it has its own copy (the PC
-// original: 477 weapon-type tables, each next to its WeaponFx.h hash copies; WeaponPodManager's files have
-// the tables without them). Other files have their own named copies (WeaponManager g_WeaponTypeNames,
+// The name tables: statics in this header, so each file that includes it has its own copy.
+// Other files have their own named copies (WeaponManager g_WeaponTypeNames,
 // GameDatabase g_WeaponAudioTypeNames and g_AllStarWeaponAudioEvents, WeaponSetupManager
 // g_WeaponSetupTypeNames, SeAudio_Wwise_Attributes g_SeAudio_TriggerTypeNames). Guessed: the array names.
 

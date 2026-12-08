@@ -1,14 +1,8 @@
-// GetQueueTime() of both classes is not part of this decomp
-// file and is not defined here.
-// Identifiers that are not from the matched symbols
-// (locals, the k* constants) are descriptive guesses.
-// GenHashTable_AnimationHashes is only forward declared in Types.h; this file gives it a local stand-in definition of that size (one 32-bit hash) to be able to define the constructor (same as AnimationStateSuperSonic.cpp). Remove it once the real definition exists.
 #include "AnimationStateAllStar.h"
-
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "RacerAnimParams.h"
 #include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
 
 AnimationStateAllStar::AnimationStateAllStar(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_SelectAnimToPlay)
@@ -30,7 +24,7 @@ int AnimationStateAllStarAttack::SelectAnimToPlay()
 	return HASH_Anim_Attack;
 }
 
-extern const float g_AnimationStateAllStarAttack_QueueTime = 0.1f;           // 0x009C51C4
+extern const float g_AnimationStateAllStarAttack_QueueTime = 0.1f;  // 0x009C51C4
 
 float AnimationStateAllStarAttack::GetQueueTime()
 {

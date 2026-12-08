@@ -1,29 +1,24 @@
 #include "GameDatabase.h"
-#include "Libraries/Race/Source/GameManager.h"
-#include "Libraries/Race/Source/ModelViewerFrontEnd.h"
-
+#include "GameManager.h"
+#include "ModelViewerFrontEnd.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "ToolSceneManager.h"
-#include <string.h>
 #include "TextHashes.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeRender/Common/SeWindowManager.inl"
-#include "ATG/SumoLibraries/Sdk/SlCore/Common/SlColourStatic.h"
+#include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlInputDevices.h"
-#include "ATG/SumoLibraries/Sdk/SlInput/Common/SlPadChannelState.h"
+#include "SlInput/Common/SlInputDevices.h"
+#include "SlInput/Common/SlPadChannelState.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SeCore/Common/SeClockManager.h"
-
-#include <stdio.h>
 #include "CSizedStringGen.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeAppCmdLineArg.h"
-
 #include "GameConfig.h"
 #include "ResourceManager.h"
 #include "SlInput/Common/SlGamepad.h"
@@ -36,19 +31,18 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
 #include "SlInput/Common/SlInput.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
-#include "Libraries/Race/Source/RaceAppFrontEnd.h"
+#include "RaceAppFrontEnd.h"
 #include "Libraries/MemoryCard/Common/SeMemoryCardManager.h"
 #include "SlInput/Common/SlGamepadTouchTilt_Platform.h"
-
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SeSceneGraph/Common/SeScene.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "Libraries/SumoAvatar/Common/SumoAvatarManager_Attributes.h"
 #include "AIProfileTypes.h"
-#include "Libraries/Race/Source/AIProfile.h"
+#include "AIProfile.h"
 #include "SlFile/Common/SlFile.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "SumoPlatformPlatform.h"
@@ -56,10 +50,12 @@
 #include "SoftResetManager.h"
 #include "RaceNetworkManager.h"
 #include "RaceNetReplay.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <string.h>
+#include <stdio.h>
 
 class SeMenu;
 
@@ -94,14 +90,14 @@ ModelViewerTooltip g_ModelViewer_Tooltips[6] = {
 	{ 0,{ 0, 0, 0 }, 0x45676FF0, 0xB971AA92u },
 	{ 1,{ 0, 0, 0 }, Hash("Btn_360A.tga"), Hash("TOOL_TIP_18") },
 	{ 1,{ 0, 0, 0 }, Hash("Btn_360B.tga"), Hash("TOOL_TIP_19") }
-};                        // 0x00B65958
+};  // 0x00B65958
 
 // one line of a menu's sub item list: the line's object in the tool's scene and its text
 struct ModelViewerMenuItem
 {
-	unsigned int m_object;          // +0x0
-	unsigned int m_textObject;      // +0x4
-	CSizedStringGen* m_pText;     // +0x8  made by OnUpdate
+	unsigned int m_object; // +0x0
+	unsigned int m_textObject; // +0x4
+	CSizedStringGen* m_pText; // +0x8  made by OnUpdate
 };
 
 // one of the ten menus (0x28 bytes each). Guessed: the names.
@@ -114,16 +110,16 @@ struct ModelViewerMenu
 		kType_Environment = 3
 	};
 
-	int m_type;                     // +0x00  1 start, 2 character, 3 environment
-	int m_selection;                // +0x04  which of the manager's selections
-	unsigned int m_object;          // +0x08  the menu's entry (SELECTED_ON_START / _END key frames)
-	unsigned int m_textObject;      // +0x0C
-	int m_itemCount;                // +0x10
-	ModelViewerMenuItem* m_pItems;  // +0x14
-	unsigned int m_openObject;      // +0x18  played when the menu opens
-	unsigned int m_openAnim;        // +0x1C
-	unsigned int m_listObject;      // +0x20  the sub item list (ANIM_ON_START / _END)
-	CSizedStringGen* m_pText;     // +0x24  made by OnUpdate
+	int m_type; // +0x00  1 start, 2 character, 3 environment
+	int m_selection; // +0x04  which of the manager's selections
+	unsigned int m_object; // +0x08  the menu's entry (SELECTED_ON_START / _END key frames)
+	unsigned int m_textObject; // +0x0C
+	int m_itemCount; // +0x10
+	ModelViewerMenuItem* m_pItems; // +0x14
+	unsigned int m_openObject; // +0x18  played when the menu opens
+	unsigned int m_openAnim; // +0x1C
+	unsigned int m_listObject; // +0x20  the sub item list (ANIM_ON_START / _END)
+	CSizedStringGen* m_pText; // +0x24  made by OnUpdate
 };
 
 // the character menus' lines and the environment menu's (object, text object, text)
@@ -133,14 +129,14 @@ ModelViewerMenuItem g_ModelViewer_CharacterItems[5] = {
 	{ 0xA4EDF840, 0xA9BCE964, 0 },
 	{ 0xB3CF89B0, 0x4ECDFD73, 0 },
 	{ 0xEC3524F2, 0x10265E34, 0 },
-};    // 0x00B65730
+};  // 0x00B65730
 ModelViewerMenuItem g_ModelViewer_EnvironmentItems[5] = {
 	{ 0x4FAB4F75, 0x92F99850, 0 },
 	{ 0x2D82C116, 0xACB15F33, 0 },
 	{ 0x62B7507B, 0x7DD4A036, 0 },
 	{ 0x868B8ADE, 0x2ACE05C5, 0 },
 	{ 0x756E3B72, 0x7D4401AB, 0 },
-};    // 0x00B6576C
+};  // 0x00B6576C
 // the ten menus: eight character slots, the environment and the start menu
 ModelViewerMenu g_ModelViewer_Menus[10] = {
 	{ ModelViewerMenu::kType_Character, 0, 0xED43BE45, 0xB8F33E30, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS1, 0xE9B49B27, 0 },
@@ -153,7 +149,7 @@ ModelViewerMenu g_ModelViewer_Menus[10] = {
 	{ ModelViewerMenu::kType_Character, 7, 0x194710A3, 0xA79EDC06, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS8, 0xE9B49B27, 0 },
 	{ ModelViewerMenu::kType_Environment, 0, 0x0E0EE7AB, 0x3974A1D7, 5, g_ModelViewer_EnvironmentItems, 0, 0, 0xF45F2EF6, 0 },
 	{ ModelViewerMenu::kType_Start, 0, HASH_SCREEN_1_START_GROUP, 0, 0, 0, 0, 0, 0, 0 },
-};    // 0x00B657A8
+};  // 0x00B657A8
 
 SeManagerBase* ModelViewer_FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A41C
 
@@ -173,7 +169,7 @@ void ModelViewer_FrontEndManager::OnRender()
 // 0x005768C0 folded into FrontEndManager::OnOpen on PC (identical code)
 int ModelViewer_FrontEndManager::OnOpen()
 {
-	SeApp::ms_pSingleton->AddCallback(static_cast<SeManagerBase*>(this), 1);
+	SeApp::ms_pSingleton->AddCallback(this, 1);
 	return 1;
 }
 
@@ -189,19 +185,14 @@ SeOnGameResult ModelViewer_FrontEndManager::OnGameStart(unsigned int flags)
 	return SeManagerBase::OnGameStart(flags);
 }
 
-// The run-time class information accessors of the node classes above: GetManager returns the manager the class' SE_RTTI block points
-// at, when set, GetManagerListVisible and Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns the block
-// itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-
 void ModelViewer_FrontEndManager::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszIcon = "Icons/Sonic.bmp";
 }
 
-// SetupTooltips: the six tool tips (their objects: the tip, its icon and its text, 12 bytes each; settings: shown, the icon texture and
-// the text). A hidden tip is hidden; a shown one brings the tool tip group to its end key ("SCREEN_2\TOOL_TIPS_GROUP", "ANIM_ON_END"),
-// is shown and takes its icon and text.
+// the six tool tips (their objects: the tip, its icon and its text, 12 bytes each; settings: shown, the icon texture
+// and the text). A hidden tip is hidden; a shown one brings the tool tip group to its end key
+// ("SCREEN_2\TOOL_TIPS_GROUP", "ANIM_ON_END"), is shown and takes its icon and text.
 void ModelViewer_FrontEndManager::SetupTooltips()
 {
 	for (int i = 0; i < 6; ++i)
@@ -210,9 +201,9 @@ void ModelViewer_FrontEndManager::SetupTooltips()
 		{
 			EmSumoToolManager* const tool = EmSumoToolManager::ms_pSE_RTTI_SINGLETON;
 			tool->GetSceneManager()->MoveObjectToKeyFrame(Hash("SCREEN_2\\TOOL_TIPS_GROUP"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(g_ModelViewer_TooltipObjects[i][0], true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->SetNewTexture(g_ModelViewer_TooltipObjects[i][1], g_ModelViewer_Tooltips[i].m_texture);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(g_ModelViewer_TooltipObjects[i][2], g_ModelViewer_Tooltips[i].m_text);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_ModelViewer_TooltipObjects[i][0], true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(g_ModelViewer_TooltipObjects[i][1], g_ModelViewer_Tooltips[i].m_texture);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(g_ModelViewer_TooltipObjects[i][2], g_ModelViewer_Tooltips[i].m_text);
 		}
 		else
 		{
@@ -221,7 +212,7 @@ void ModelViewer_FrontEndManager::SetupTooltips()
 	}
 }
 
-int ModelViewer_FrontEndManager::FindInList(const ::std::vector<SlStringT<char> >& list, const char* name)
+int ModelViewer_FrontEndManager::FindInList(const std::vector<SlStringT<char> >& list, const char* name)
 {
 	for (unsigned int i = 0; i < list.size(); ++i)
 	{
@@ -249,11 +240,11 @@ void ModelViewer_FrontEndManager::UpdateMenu_CharacterSubItemList()
 			{
 				sprintf(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "*![%s]!*", m_carList[line].GetFilename());
 			}
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
 		}
 		else
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
 		}
 	}
 }
@@ -274,11 +265,11 @@ void ModelViewer_FrontEndManager::UpdateMenu_EnvironmentSubItemList()
 			{
 				sprintf(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_pText->m_pBuffer, "*![%s]!*", m_trackList[line].GetFilename());
 			}
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ShowObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ShowObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
 		}
 		else
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->HideObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_ModelViewer_Menus[m_currentMenu].m_pItems[i].m_object, true);
 		}
 	}
 }
@@ -295,8 +286,7 @@ void ModelViewer_FrontEndManager::PopulateCharacterList()
 	PopulateAFileList(&m_characterList, directory);
 }
 
-// OnCreate: the model viewer front end starts switched off (node flags 1 .. 8 clear).
-
+// the model viewer front end starts switched off (node flags 1 .. 8 clear).
 int ModelViewer_FrontEndManager::OnCreate()
 {
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
@@ -305,10 +295,9 @@ int ModelViewer_FrontEndManager::OnCreate()
 
 // A menu's selection moved by the first pad: the buttons (held too if repeat is set), and the stick
 // at most every half second. Returns which button was pressed: 1 accept, 2, 3, 4 others, or 0.
-
 int ModelViewer_FrontEndManager::MoveSelection(int* selection, int first, int count, char wrap, char repeat)
 {
-	static float stickTimer;    // 0x00BC7B24
+	static float stickTimer;  // 0x00BC7B24
 	SlInputDevice* const device = g_pInputDevices->empty() ? 0 : g_pInputDevices->front();
 	if (device != 0)
 	{
@@ -395,8 +384,7 @@ int ModelViewer_FrontEndManager::MoveSelection(int* selection, int first, int co
 	return 0;
 }
 
-// OnTrigger: the main render node clears to the model viewer's colour and the front end switches on (flags 1 .. 8).
-
+// the main render node clears to the model viewer's colour and the front end switches on (flags 1 .. 8).
 void ModelViewer_FrontEndManager::OnTrigger()
 {
 	SeWindowManager::GetDefaultWindow().Get()->m_backgroundColour = SlColourStatic<SlColourfRGBA>::BLUE;
@@ -408,7 +396,7 @@ ModelViewer_FrontEndManager::~ModelViewer_FrontEndManager()
 {
 }
 
-// OnUpdate: the viewer's steps. 1: once the files and the game database are loaded, the lists
+// the viewer's steps. 1: once the files and the game database are loaded, the lists
 // are filled and the front end shows (only outside tool mode); 2: the animation viewer's resources
 // are loaded and the main render node switched on; 3: once loaded, both screens are made, every
 // menu and sub item line gets its text (the character / environment chosen, "- None -" for none)
@@ -440,7 +428,7 @@ void ModelViewer_FrontEndManager::OnUpdate()
 	{
 		m_currentMenu = 0;
 		g_pResourceManager->LoadResource(SlStringT<char>("UI\\ViewerModel\\AnimViewer"), ::eResourceType_SumoTool, false);
-		const SePtr<SeWindowNode > node = SeWindowManager::GetDefaultWindow();
+		const SePtr<SeWindowNode> node = SeWindowManager::GetDefaultWindow();
 		SeNodeBase* const render = node.Get();
 		render->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		m_state = kState_WaitUI;
@@ -450,15 +438,15 @@ void ModelViewer_FrontEndManager::OnUpdate()
 		if (g_pResourceManager->IsLoading(SlStringT<char>("UI\\ViewerModel\\AnimViewer")) == 0)
 		{
 			m_state = kState_Setup;
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("SCREEN_1"), true, 0);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->CreateScene(Hash("SCREEN_2"), true, 0);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("SCREEN_1"), true, 0);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(Hash("SCREEN_2"), true, 0);
 			for (int m = 0; m < 10; ++m)
 			{
 				ModelViewerMenu* const menu = &g_ModelViewer_Menus[m];
 				if (menu->m_pText == 0 && menu->m_textObject != 0)
 				{
-					menu->m_pText = new CSizedStringGen(0x40);
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(menu->m_textObject, menu->m_pText);
+					menu->m_pText = new CSizedStringGen(64);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(menu->m_textObject, menu->m_pText);
 					switch (menu->m_type)
 					{
 					case ModelViewerMenu::kType_Environment:
@@ -497,35 +485,43 @@ void ModelViewer_FrontEndManager::OnUpdate()
 							ModelViewerMenuItem& item = menu->m_pItems[i];
 							if (item.m_pText == 0 && item.m_textObject != 0)
 							{
-								item.m_pText = new CSizedStringGen(0x40);
-								static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(item.m_textObject, item.m_pText);
+								item.m_pText = new CSizedStringGen(64);
+								EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(item.m_textObject, item.m_pText);
 							}
 						}
 					}
 				}
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(menu->m_object, Hash("SELECTED_ON_START"), Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu->m_object, Hash("SELECTED_ON_START"),
+					Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
 			}
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_CHARACTER_FADE"), Hash("FADE_START"), Hash("FADE_START"), PLAYBACK_LINEAR, false);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_ENVIRO_FADE"), Hash("FADE_START"), Hash("FADE_START"), PLAYBACK_LINEAR, false);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_CHARACTER_GROUP"), Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_ENVIRO_GROUP"), Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash("SCREEN_1\\START_GROUP"), Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_CHARACTER_FADE"),
+				Hash("FADE_START"), Hash("FADE_START"), PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_ENVIRO_FADE"),
+				Hash("FADE_START"), Hash("FADE_START"), PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_CHARACTER_GROUP"),
+				Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("SCREEN_1\\SELECT_ENVIRO_GROUP"),
+				Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash("SCREEN_1\\START_GROUP"),
+				Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 		}
 		break;
 	case kState_Setup:
 	{
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(Hash("SCREEN_1\\SELECT_CHARACTER_GROUP")) == 0)
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(Hash("SCREEN_1\\SELECT_CHARACTER_GROUP")) == 0)
 		{
 			break;
 		}
 		for (int m = 0; m < 10; ++m)
 		{
 			ModelViewerMenu* const menu = &g_ModelViewer_Menus[m];
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(menu->m_object, Hash("SELECTED_ON_START"), Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu->m_object, Hash("SELECTED_ON_START"),
+				Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
 		}
 		m_currentMenu = 0;
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->MoveObjectToKeyFrame(g_ModelViewer_Menus[m_currentMenu].m_object, Hash("SELECTED_ON_END"), PLAYBACK_LINEAR, true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(g_ModelViewer_Menus[m_currentMenu].m_object,
+			Hash("SELECTED_ON_END"), PLAYBACK_LINEAR, true);
 		SlStringT<char> eventName;
 		eventName = "ApprovalsViewer";
 		const EventInfo* const event = GameDatabase::GetEvent(eventName);
@@ -539,8 +535,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 		break;
 	}
 	case kState_CharacterItems:
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
 		{
 			break;
 		}
@@ -556,17 +552,18 @@ void ModelViewer_FrontEndManager::OnUpdate()
 				}
 				else
 				{
-					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*", m_carList[m_selections[g_ModelViewer_Menus[m_currentMenu].m_selection]].GetFilename());
+					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*",
+						m_carList[m_selections[g_ModelViewer_Menus[m_currentMenu].m_selection]].GetFilename());
 				}
 			}
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 			m_state = kState_Menu;
 		}
 		UpdateMenu_CharacterSubItemList();
 		break;
 	case kState_EnvironmentItems:
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
 		{
 			break;
 		}
@@ -584,15 +581,15 @@ void ModelViewer_FrontEndManager::OnUpdate()
 					sprintf(g_ModelViewer_Menus[m_currentMenu].m_pText->m_pBuffer, "*![%s]!*", m_trackList[m_selections[8]].GetFilename());
 				}
 			}
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_END"), Hash("ANIM_ON_START"), PLAYBACK_LINEAR, true);
 			m_state = kState_Menu;
 		}
 		UpdateMenu_EnvironmentSubItemList();
 		break;
 	case kState_Menu:
 	{
-		if (static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
+		if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("SCREEN_1")) != 0 &&
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsObjectAnimFinished(g_ModelViewer_Menus[m_currentMenu].m_listObject) == 0)
 		{
 			break;
 		}
@@ -604,8 +601,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 			switch (menu.m_type)
 			{
 			case ModelViewerMenu::kType_Environment:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 				UpdateMenu_EnvironmentSubItemList();
 				m_state = kState_EnvironmentItems;
 				break;
@@ -618,8 +615,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 				}
 				else
 				{
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
-					static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(menu.m_openObject, menu.m_openAnim, menu.m_openAnim, PLAYBACK_LINEAR, false);
+					EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_ModelViewer_Menus[m_currentMenu].m_listObject, Hash("ANIM_ON_START"), Hash("ANIM_ON_END"), PLAYBACK_LINEAR, true);
 					if (m_selections[m_currentMenu] < 0)
 					{
 						m_selections[m_currentMenu] = m_selectedCar;
@@ -629,8 +626,8 @@ void ModelViewer_FrontEndManager::OnUpdate()
 				}
 				break;
 			case ModelViewerMenu::kType_Start:
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("SCREEN_2"));
-				static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("SCREEN_1"));
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("SCREEN_2"));
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("SCREEN_1"));
 				GameManager* const game = GameManager::ms_pSE_RTTI_SINGLETON;
 				if (game != 0)
 				{
@@ -653,8 +650,10 @@ void ModelViewer_FrontEndManager::OnUpdate()
 		}
 		if (previous != m_currentMenu)
 		{
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->MoveObjectToKeyFrame(g_ModelViewer_Menus[previous].m_object, Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
-			static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->MoveObjectToKeyFrame(g_ModelViewer_Menus[m_currentMenu].m_object, Hash("SELECTED_ON_END"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(g_ModelViewer_Menus[previous].m_object,
+				Hash("SELECTED_ON_START"), PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->MoveObjectToKeyFrame(g_ModelViewer_Menus[m_currentMenu].m_object,
+				Hash("SELECTED_ON_END"), PLAYBACK_LINEAR, true);
 		}
 		break;
 	}
@@ -711,10 +710,10 @@ void ModelViewer_FrontEndManager::SetMetaFileSerialise(unsigned int serialise)
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// The car list is the character directories; a filtered list keeps only racers with flag 0x100.
+// The car list is the character directories; when the car list is filtered, only racers ready for approval are kept.
 void ModelViewer_FrontEndManager::PopulateCarList()
 {
-	::std::vector<SlStringT<char> > files;
+	std::vector<SlStringT<char> > files;
 	PopulateAFileList(&files, SlStringT<char>("Data/Characters"));
 	if (GameManager::ms_pSE_RTTI_SINGLETON->m_carListFiltered != 0)
 	{
@@ -738,7 +737,6 @@ void ModelViewer_FrontEndManager::PopulateCarList()
 
 // The lists filled, the animation viewer's track and Tails (or the car on the command line) chosen, and
 // nothing else selected yet.
-
 void ModelViewer_FrontEndManager::OnInitialiseCompleted()
 {
 	PopulateCarList();

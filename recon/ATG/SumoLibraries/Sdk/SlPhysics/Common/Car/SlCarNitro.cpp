@@ -4,13 +4,13 @@
 #include "CarAerodynamics.h"
 #include "CarDriveLine.h"
 #include "CarEngine.h"
-#include "SlPhysics/Common/Car/SlCarNitro.h"
+#include "SlCarNitro.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
-#include "SlPhysics/Common/Car/SlCarSetup.h"
-#include "SlPhysics/Common/Car/SlCarWheel.h"
-#include "SlPhysics/Common/Car/SlCarSetupSaveLoad.h"
+#include "SlCarSetup.h"
+#include "SlCarWheel.h"
+#include "SlCarSetupSaveLoad.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "SlPhysics/Common/Car/SlCarControls.h"
+#include "SlCarControls.h"
 
 CarNitro::~CarNitro()
 {

@@ -1,34 +1,23 @@
-#include "Libraries/Race/Source/DynamicObject.h"
-
+#include "DynamicObject.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SeCore/Common/SeNodeBase.inl"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeApp.h"
-
 #include "SeUtils/Common/SeSpline.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "DynamicObjectManager.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
-
-// The run-time class information accessors of the node classes above: GetManager returns the manager
-// the class' SE_RTTI block points at, when set, GetManagerListVisible and
-// Get/SetMetaFileSerialise read or write words of the block and GetSE_RTTI returns
-// the block itself. The blocks are statics; each is declared extern below.
-// The g_<Class>_RTTI names are descriptive.
-// After loading, an object without its spline finds it from its hash through the application
-// (FindNodeByUid); resolved once it has the spline and the transform node resolved.
+#include "VehicleAudioTweaks.h"
 
 class SeMenu;
 // the control types' names by value (the "Type" attribute's enum values). Guessed: the name.
-static const char* const s_DynamicObjectControlTypeNames[4] = { "WaterFloat", "ChevronController", "FormationController", "SonicRing" };   // 0x00B645C8
+static const char* const s_DynamicObjectControlTypeNames[4] = { "WaterFloat", "ChevronController", "FormationController", "SonicRing" };  // 0x00B645C8
 
 DynamicObjectDefinitionNode::DynamicObjectDefinitionNode()
 {
@@ -83,8 +72,7 @@ DynamicObjectDefinitionNode::~DynamicObjectDefinitionNode()
 {
 }
 
-// Created: no water floater yet and its timer cleared; the PC then jumps to the
-// shared "return 1" body.
+// The control starts in its init state with its timer cleared.
 int DynamicObjectInstanceNode::OnCreate()
 {
 	m_controlState = kControlState_Init;
@@ -230,14 +218,15 @@ DynamicObjectInstanceNode::~DynamicObjectInstanceNode()
 	m_pExtraNode = 0;
 }
 
+// After loading, an object without its spline finds it from its hash through the application
+// (FindNodeByUid); resolved once it has the spline and the transform node resolved.
 int DynamicObjectInstanceNode::OnPostLoadResolve()
 {
-	SePtr<SeInstanceSplineNode >& spline = m_pSpline;
 	const unsigned int hash = m_hash;
-	if (spline.Get() == 0 && hash != 0)
+	if (m_pSpline.Get() == 0 && hash != 0)
 	{
-		spline = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
-		if (spline.Get() == 0)
+		m_pSpline = SeApp::ms_pSingleton->FindNodeByUid(hash, 1, 1);
+		if (m_pSpline.Get() == 0)
 		{
 			return 0;
 		}
@@ -245,9 +234,9 @@ int DynamicObjectInstanceNode::OnPostLoadResolve()
 	return SeInstanceTransformNode::OnPostLoadResolve() != 0;
 }
 
-SePtr<SeInstanceNode > DynamicObjectDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
+SePtr<SeInstanceNode> DynamicObjectDefinitionNode::Instance(const char* name, SeInstanceNode* parent, unsigned int flags)
 {
-	SePtr<SeInstanceNode > instance;
+	SePtr<SeInstanceNode> instance;
 	if (name != 0)
 	{
 		instance = SeCreateNode<DynamicObjectInstanceNode>(this, name);
@@ -258,25 +247,25 @@ SePtr<SeInstanceNode > DynamicObjectDefinitionNode::Instance(const char* name, S
 		instance = SeCreateNode<DynamicObjectInstanceNode>(this, ownName, m_uid);
 	}
 	DynamicObjectDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
-	return SePtr<SeInstanceNode >(instance.Get());
+	return SePtr<SeInstanceNode>(instance.Get());
 }
 
 void DynamicObjectInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const child1 = attributes->AddChild("Type", SeDataType(1285, 0, 0x7FFFFFFF), &m_controlType, 1, -1, -1, 0);
+	SeAttribute* const type = attributes->AddChild("Type", SeDataType(0x505, 0, 0x7FFFFFFF), &m_controlType, 1, -1, -1, 0);
 	for (unsigned int i = 0; i < 4; ++i)
 	{
-		child1->AddEnumValue(s_DynamicObjectControlTypeNames[i], static_cast<int>(i));
+		type->AddEnumValue(s_DynamicObjectControlTypeNames[i], static_cast<int>(i));
 	}
-	attributes->AddChild("Radius1", SeDataType(7, 0, 0x7FFFFFFF), &m_triggerRadius, 1, -1, -1, 0);
-	attributes->AddChild("Radius2", SeDataType(7, 0, 0x7FFFFFFF), &m_releaseRadius, 1, -1, -1, 0);
-	attributes->AddChild("Time1", SeDataType(7, 0, 0x7FFFFFFF), &m_time1, 1, -1, -1, 0);
-	attributes->AddChild("Time2", SeDataType(7, 0, 0x7FFFFFFF), &m_time2, 1, -1, -1, 0);
-	attributes->AddChild("Value1", SeDataType(7, 0, 0x7FFFFFFF), &m_debugRadius, 1, -1, -1, 0);
-	attributes->AddChild("Value2", SeDataType(7, 0, 0x7FFFFFFF), &m_value2, 1, -1, -1, 0);
-	attributes->AddChild("Value3", SeDataType(7, 0, 0x7FFFFFFF), &m_waitTimer, 1, -1, -1, 0);
-	attributes->AddChild("Value4", SeDataType(7, 0, 0x7FFFFFFF), &m_waitTime, 1, -1, -1, 0);
+	attributes->AddChild("Radius1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_triggerRadius, 1, -1, -1, 0);
+	attributes->AddChild("Radius2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_releaseRadius, 1, -1, -1, 0);
+	attributes->AddChild("Time1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_time1, 1, -1, -1, 0);
+	attributes->AddChild("Time2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_time2, 1, -1, -1, 0);
+	attributes->AddChild("Value1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_debugRadius, 1, -1, -1, 0);
+	attributes->AddChild("Value2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_value2, 1, -1, -1, 0);
+	attributes->AddChild("Value3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_waitTimer, 1, -1, -1, 0);
+	attributes->AddChild("Value4", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_waitTime, 1, -1, -1, 0);
 	attributes->AddChild("Spline", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_pSpline, 1, -1, -1, 0);
 	attributes->AddChild("SplineHash", SeDataType(0x8040006, 0, 0x7FFFFFFF), &m_hash, 1, -1, -1, 0);
-	attributes->AddChild("Speed", SeDataType(7, 0, 0x7FFFFFFF), &m_speed, 1, -1, -1, 0);
+	attributes->AddChild("Speed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_speed, 1, -1, -1, 0);
 }

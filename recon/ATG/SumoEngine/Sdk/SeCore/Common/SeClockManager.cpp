@@ -1,21 +1,22 @@
-#include "SeCore/Common/SeRTTI.h"
+#include "SeRTTI.h"
 #include "SeApp.h"
 #include "SeClockManager.h"
 #include "SeManagerBase.h"
 #include "SePerformanceTimerTick.h"
+#include "SeRttiTemplates.h"
+#include "SlParticle/Common/SlParticle_Platform.h"
 #include <math.h>
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticle_Platform.h"
 
 class SeMenu;
 
-SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;                               // 0x00E9A36C
+SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
 
 void SeClockManager::Pause()
 {
 	m_running = 0;
 	m_paused = 1;
 }
+
 void SeClockManager::Resume()
 {
 	m_paused = 0;
@@ -81,16 +82,16 @@ SeClockManager::SeClockManager()
 	m_running = 0;
 	m_timeScale = 1.0f;
 	m_invFrameTime = 60.0f;
-	m_unknown120 = 0;
+	m_fixedTimeStepDebugMode = 0;
 	m_stepRequested = 0;
 	m_maxFrameTime = 0.066f;
 	m_historySize = 10;
-	m_unknown128 = 0.066f;
+	m_savedMaxFrameTime = 0.066f;
 	m_lock60th = 1;
 	m_frameSteps = 0xFFFFFFFF;
 	m_noSync = 1;
-	m_unknown12C = 10;
-	m_unknown124 = 1;
+	m_savedHistorySize = 10;
+	m_savedNoSync = 1;
 }
 
 SE_RTTI* SeClockManager::GetSE_RTTI() const  // 0x0050BF50

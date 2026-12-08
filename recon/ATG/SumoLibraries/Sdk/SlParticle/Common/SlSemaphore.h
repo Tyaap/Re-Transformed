@@ -1,13 +1,7 @@
 #pragma once
-// Hand-written. A kernel semaphore and nothing else (PC; the light SlSemaphoreSlow adds a user-mode
-// count in front of one): the renderer's device semaphore and the particle system's
-// frame-end semaphore.
-// Known: the size (a handle: nothing reads the word after either object), the constructor (the
-// handle starts as INVALID_HANDLE_VALUE: a mem-initializer), the destructor
-// (closed once made), Create (made on demand with an initial and a maximum
-// count), Wait with a timeout and Signal from SlDisplay_Platform / SlParticle_Platform's uses.
-// Assumed: the class and member names (the original's semaphores are OS types). Not verified
-// against the running game.
+// A kernel semaphore and nothing else (PC; the light SlSemaphoreSlow adds a user-mode count in front of one): the
+// renderer's device semaphore and the particle system's frame-end semaphore. Guessed: the class and member names (the
+// original's semaphores are OS types).
 #include "SlRender/Common/SlInterlocked.h"
 
 class SlSemaphore
@@ -40,7 +34,7 @@ public:
 		}
 	}
 
-	// a unit taken, waiting up to the time given (0xFFFFFFFF: for ever); whether one was
+	// takes a unit, waiting up to the time given (0xFFFFFFFF: for ever); true when one was taken
 	bool Wait(unsigned long milliseconds)
 	{
 		return WaitForSingleObject(m_hSemaphore, milliseconds) == 0;
@@ -51,5 +45,5 @@ public:
 		ReleaseSemaphore(m_hSemaphore, 1, 0);
 	}
 
-	void* m_hSemaphore;                     // +0x0 (-1 until Create)
+	void* m_hSemaphore; // +0x0 (-1 until Create)
 };

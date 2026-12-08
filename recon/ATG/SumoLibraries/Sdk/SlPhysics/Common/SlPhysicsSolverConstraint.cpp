@@ -1,16 +1,12 @@
-// SetImpulsePreviousApplied(float): the body reads the impulse from the member its callers store
-// just before the call. The argument is kept, unnamed.
-// The object is 0x90 bytes (SlPhysicsSolverContactConstraint steps through an array of them in
-// 0x90 strides); the last 8 bytes are not touched by this file.
-// Identifiers that are not from the matched symbols are descriptive guesses: every data member
-// name, GetBodyVelocitiesAlongConstraint, the parameter names, BodyIsFixed, Cross, Dot3,
-// kImpulseLimit and all locals.
+// SetImpulsePreviousApplied(float): the body reads the impulse from the member its callers store just before the call.
+// The argument is kept, unnamed. The object is 0x90 bytes (SlPhysicsSolverContactConstraint steps through an array of
+// them in 0x90 strides); the last 8 bytes are not touched by this file.
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysicsSolverConstraint.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlBodyClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlVector4.h"
+#include "SlMaths/Common/SlSimd.h"
 
 using SlSimdMath::SlVector4;
 

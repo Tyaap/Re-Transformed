@@ -4,25 +4,22 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
-#include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
+#include "CameraApprovalViewerSubject.h"
 #include "Libraries/Race/Source/WeaponEffectSetup.h"
 #include "WeaponEffect_Base.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
+#include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/World.h"
 #include "SlowdownSeverity.h"
 #include "Libraries/Race/Source/StatusEffect.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlVector4.h"
-#include <math.h>
-#include <new>
+#include "SlMaths/Common/SlVector4.h"
 #include "GameAudioManager.h"
 #include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "WeaponObject.h"
 #include "GameEffectParticleSystem.h"
 #include "SlMemory/Common/SlMemory.h"
-
 #include "Libraries/Race/Source/WeaponEffect_1stPlaceAttack.h"
 #include "WeaponEffect_Blast.h"
 #include "WeaponEffect_Explosion.h"
@@ -35,12 +32,11 @@
 #include "Libraries/Race/Source/WeaponEffect_UFO.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
+#include <new>
 
 WeaponEffectSetup WeaponEffect_Base::m_setup; // 0x00C550C0
-int g_WeaponEffect_Base_m_setupLoaded;                                       // 0x00C55078
-
-// An effect's destructor takes the shared effect setup's exposed variables down (once loaded,
-// m_setupLoaded) and marks the setup unloaded; the message receiver's destructor runs after it.
+int g_WeaponEffect_Base_m_setupLoaded;  // 0x00C55078
 
 void WeaponEffect_Base::InitialiseService()
 {
@@ -55,17 +51,17 @@ void WeaponEffect_Base::InitialiseService()
 
 void WeaponEffect_Base::TriggerLocalHitEffect(GenHashTable_GameEffectHashes effect, GenHashTable_GameEffectHashes planeEffect)
 {
-	SeInstanceNode* node = m_pRacer->GetVehicleBodyLocator(::eVehicleType_Current);
+	SeInstanceNode* node = m_pRacer->GetVehicleBodyLocator(eVehicleType_Current);
 	if (node == 0)
 	{
-		node = m_pRacer->GetAttachNode(::eVehicleType_Current);
+		node = m_pRacer->GetAttachNode(eVehicleType_Current);
 		if (node == 0)
 		{
 			return;
 		}
 	}
 
-	GameEffect* const instance = RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(m_pRacer->m_driveMode == ::eDriveMode_Plane ? planeEffect : effect);
+	GameEffect* const instance = RaceHandler::m_pWorld->m_pEffectsManager->GetFreeFromPool(m_pRacer->m_driveMode == eDriveMode_Plane ? planeEffect : effect);
 	if (instance != 0)
 	{
 		instance->Reparent(node);
@@ -80,11 +76,9 @@ unsigned int WeaponEffect_Base::StatusActive()
 	return m_pRacer->m_statusController.m_activeStatusMask & m_statusMask;
 }
 
-// An effect that wants to be on is switched on once (the flag set, then
-// EffectEnabled); one that is ready to go off and is on has its
-// status effect service taken off the racer (the service of the status) and is reset, and
-// is then off.
-
+// An effect that wants to be on is switched on once (the flag set, then EffectEnabled); one that is ready to go off
+// and is on has its status effect service taken off the racer (the service of the status) and is reset, and is then
+// off.
 void WeaponEffect_Base::CheckForEnable()
 {
 	if (StatusActive() != 0)
@@ -102,7 +96,7 @@ void WeaponEffect_Base::CheckForEnable()
 	}
 	if (m_effectEnabled != 0)
 	{
-		const int service = WeaponObject::GetWeaponEffectHash(static_cast<::status_type>(m_statusMask));
+		const int service = WeaponObject::GetWeaponEffectHash(static_cast<status_type>(m_statusMask));
 		m_pRacer->m_services.DeactivateService(static_cast<unsigned int>(service));
 		Reset();
 	}
@@ -126,11 +120,11 @@ WeaponEffectSetupParams* WeaponEffect_Base::GetVehicleSetup()
 	{
 		switch (racer->m_driveMode)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			return &setup->m_car;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			return &setup->m_plane;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			return &setup->m_boat;
 		}
 	}
@@ -141,7 +135,7 @@ void WeaponEffect_Base::ApplyStatus(unsigned int status)
 {
 	Racer* const racer = m_pRacer;
 	const WeaponEffectSetupParams* const block = GetVehicleSetup();
-	racer->m_statusController.SetStatus(static_cast<::status_type>(status),
+	racer->m_statusController.SetStatus(static_cast<status_type>(status),
 		block->m_playerDurationModifier * block->m_totalDuration);
 }
 
@@ -152,8 +146,8 @@ void WeaponEffect_Base::StartParticleSystem(char* system, float life, float stop
 		return;
 	}
 	const SlSimdMath::SlVector4 origin = SlSimdMath::SlVec(g_SlVector4_Zero);
-	GameEffectParticleSystem* const effect = new (0x10) GameEffectParticleSystem();
-	SeInstanceNode* const node = m_pRacer->GetAttachNode(::eVehicleType_Current);
+	GameEffectParticleSystem* const effect = new (16) GameEffectParticleSystem();
+	SeInstanceNode* const node = m_pRacer->GetAttachNode(eVehicleType_Current);
 	if (node == 0)
 	{
 		return;
@@ -183,7 +177,7 @@ void WeaponEffect_Base::InitialiseSetupParams(WeaponEffectSetup* setup)
 	}
 }
 
-// slot 14: the status particle effect stopped through slot 22 (a tail call)
+// the status particle effect stopped
 void WeaponEffect_Base::CancelEffects()
 {
 	StopStatusParticleEffect();
@@ -199,7 +193,7 @@ void WeaponEffect_Base::StartStatusParticleEffect(GenHashTable_GameEffectHashes 
 	m_pStatusEffect = instance;
 	if (instance != 0 && m_pRacer != 0)
 	{
-		m_pStatusEffect->Reparent(m_pRacer->GetAttachNode(::eVehicleType_Current));
+		m_pStatusEffect->Reparent(m_pRacer->GetAttachNode(eVehicleType_Current));
 		m_pStatusEffect->Restart();
 		m_pStatusEffect->Start(0);
 		m_pStatusEffect->SetDuration(-1.0f);
@@ -273,15 +267,15 @@ void WeaponEffect_Base::TriggerSlowdown()
 	switch (m_severity)
 	{
 	case SlowdownSeverity::kSeverity_Medium:
-		m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_2, 0);
+		m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_2, 0);
 		kick = 0.4f;
 		break;
 	case SlowdownSeverity::kSeverity_Heavy:
-		m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_3, 0);
+		m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_3, 0);
 		kick = 0.6f;
 		break;
 	default:
-		m_pRacer->PostRumbleEvent(::kPlay_Rumble_Level_1, 0);
+		m_pRacer->PostRumbleEvent(kPlay_Rumble_Level_1, 0);
 		kick = 0.2f;
 		break;
 	}
@@ -320,6 +314,7 @@ int WeaponEffect_Base::GetCollisionDir(const SlSimdMath::SlVector4& delta)
 	return AllLess(side, SlVec::Splat(-0.7f)) ? 2 : 0;
 }
 
+// takes the shared setup's exposed variables down once it is loaded, and marks the setup unloaded
 WeaponEffect_Base::~WeaponEffect_Base()
 {
 	if (g_WeaponEffect_Base_m_setupLoaded != 0)
@@ -338,7 +333,7 @@ void WeaponEffect_Base::ApplyPhysicsForce()
 		return;
 	}
 	const WeaponEffectSetupParams* const block = GetVehicleSetup();
-	SlVector4 lift = SlVec(_mm_setr_ps(0.0f, block->m_accnUp, 0.0f, 0.0f));
+	SlVector4 lift = SlVec(0.0f, block->m_accnUp, 0.0f, 0.0f);
 	lift = SlVec::Splat(racer->GetPhysicsBody()->m_mass) * SlVec(lift);
 	m_pRacer->GetPhysicsBody()->AddWorldForce(lift, m_hitPoint);
 	const SlVec d = SlVec(m_pRacer->GetPhysPosition()) - m_origin;
@@ -352,7 +347,7 @@ void WeaponEffect_Base::ApplyPhysicsForce()
 
 // a status the racer does not have yet starts when there is a setup for its vehicle;
 // once the racer has it, the slowdown is triggered
-void WeaponEffect_Base::SetStatusEffect(::status_type status)
+void WeaponEffect_Base::SetStatusEffect(status_type status)
 {
 	if (m_pRacer == 0)
 	{
@@ -372,8 +367,7 @@ void WeaponEffect_Base::SetStatusEffect(::status_type status)
 
 namespace
 {
-	// the racer's effect of a class cancelled, when it has one: an anonymous-namespace template of the original
-	// (one instance per effect class)
+	// the racer's effect of a class cancelled, when it has one
 	template <class T>
 	void CancelRacerWeaponEffect(Racer& racer, ServiceHash hash)
 	{
@@ -393,10 +387,10 @@ void WeaponEffectHelpers::CancelRacerWeaponEffects(Racer& racer)
 	CancelRacerWeaponEffect<WeaponEffect_Explosion>(racer, ServiceHash_EFFECT_EXPLOSION);
 	CancelRacerWeaponEffect<WeaponEffect_HomingMissile>(racer, ServiceHash_EFFECT_HOMINGMISSILE);
 	CancelRacerWeaponEffect<WeaponEffect_IceCannon>(racer, ServiceHash_EFFECT_ICECANNON);
-	// WeaponEffect_AirMachineGun and WeaponEffect_ChargeLaser have no class of their own (no vtable, no service factory case), so their base class stands for them.
-	CancelRacerWeaponEffect<::WeaponEffect_Base>(racer, static_cast<ServiceHash>(0x077920DE));
+	// WeaponEffect_AirMachineGun and WeaponEffect_ChargeLaser have no class of their own, so their base class stands for them.
+	CancelRacerWeaponEffect<WeaponEffect_Base>(racer, static_cast<ServiceHash>(0x077920DE));
 	CancelRacerWeaponEffect<WeaponEffect_Blast>(racer, ServiceHash_EFFECT_BLAST);
-	CancelRacerWeaponEffect<::WeaponEffect_Base>(racer, ServiceHash_EFFECT_CHARGELASER);
+	CancelRacerWeaponEffect<WeaponEffect_Base>(racer, ServiceHash_EFFECT_CHARGELASER);
 	CancelRacerWeaponEffect<WeaponEffect_Squash>(racer, ServiceHash_EFFECT_SQUASH);
 	CancelRacerWeaponEffect<WeaponEffect_SlowdownShunt>(racer, ServiceHash_EFFECT_SLOWDOWNSHUNT);
 	CancelRacerWeaponEffect<WeaponEffect_UFO>(racer, ServiceHash_EFFECT_UFO);
@@ -422,13 +416,13 @@ void WeaponEffect_Base::EffectEnabled()
 	{
 		switch (m_pRacer->m_driveMode)
 		{
-		case ::eDriveMode_Car:
+		case eDriveMode_Car:
 			setup = &m_pSetup->m_car;
 			break;
-		case ::eDriveMode_Plane:
+		case eDriveMode_Plane:
 			setup = &m_pSetup->m_plane;
 			break;
-		case ::eDriveMode_Boat:
+		case eDriveMode_Boat:
 			setup = &m_pSetup->m_boat;
 			break;
 		}
@@ -442,7 +436,7 @@ void WeaponEffect_Base::EffectEnabled()
 	m_pRacer->RequestRacerReaction(reaction, 0.0f, 1);
 	if (!RaceHandler::GetIsFinished(m_pRacer->m_index))
 	{
-		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 0x46, 0x1C2, 0x80, 2000);
+		RaceHandler::m_pWorld->m_pAudioManager->AddCharacterVoiceEvent(m_pRacer, 70, 450, 128, 2000);
 	}
 	if (m_statusParticles == GameEffectHash_None)
 	{

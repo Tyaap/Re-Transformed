@@ -5,41 +5,37 @@
 // collision world (the full broad phase every m_broadPhasePeriod steps), wakes bodies that are
 // hit, solves the contacts and constraints and puts bodies that stay still long enough to sleep.
 // A body's sleep state: 0 asleep, 2 awake, 3 frozen, 4 never sleeps.
-//
-// Calling conventions: whole-program optimisation passes the manager in a register to several of
-// these (noted in Libraries/Race/Source/RacingGame/SlPhysicsManagerClass.h); the bodies use ordinary calls.
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysics.h"
+#include "SlPhysics.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlBodyClass.h"
-#include "SlPhysics/Common/SlCollisionListener.h"
-
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/SlPhysicsManagerClass.h"
+#include "SlBodyClass.h"
+#include "SlCollisionListener.h"
+#include "SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlCollisionGlobalsClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsSolverClasses.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
+#include "SlMaths/Common/SlSimd.h"
+#include "SlPhysics/Common/Shared/SlPhysicsBody.h"
 #include <math.h>
 #include <string.h>
-#include "SlPhysics/Common/Shared/SlPhysicsBody.h"
 
 class SlRcListener;
 
-SlRcListener* SlPhysicsManager::ms_pConnectionListener;            // 0x00E9A46C
+SlRcListener* SlPhysicsManager::ms_pConnectionListener;  // 0x00E9A46C
 
-unsigned int g_SlPhysics_MaxBodies = 0x100;                           // 0x00BC1B40
-unsigned int g_SlCollisionWorld_maxPairs = 0x40u;                              // 0x00BC1B48
-unsigned int g_SlPhysics_MaxSolverBodies = 0x80;                      // 0x00BC1B4C  the solver's reserve (Reset)
-unsigned int g_SlPhysics_MaxConstraints = 0x10;                       // 0x00BC1B50
-void* MemAllocTemp(unsigned int size, unsigned int alignment);              // 0x0042C660
+int g_SlPhysics_MaxBodies = 256;  // 0x00BC1B40
+unsigned int g_SlCollisionWorld_maxPairs = 64u;  // 0x00BC1B48
+unsigned int g_SlPhysics_MaxSolverBodies = 128;  // 0x00BC1B4C  the solver's reserve (Reset)
+unsigned int g_SlPhysics_MaxConstraints = 16;  // 0x00BC1B50
+void* MemAllocTemp(unsigned int size, unsigned int alignment);  // 0x0042C660
 // SlPhysicsAllocator::ms_pAllocateFunc / ms_pFreeFunc (SlPhysicsArray.h): the temporary heap
-void* (*SlPhysicsAllocator::ms_pAllocateFunc)(unsigned int size, unsigned int alignment) = &MemAllocTemp;   // 0x00BC1344
-void (*SlPhysicsAllocator::ms_pFreeFunc)(void* memory) = &MemFreeTemp;     // 0x00BC1348
+void* (*SlPhysicsAllocator::ms_pAllocateFunc)(unsigned int size, unsigned int alignment) = &MemAllocTemp;  // 0x00BC1344
+void (*SlPhysicsAllocator::ms_pFreeFunc)(void* memory) = &MemFreeTemp;  // 0x00BC1348
 
 // the solver, the collision world and the lock made, the arrays sized (Reset) and the update
 // defaults set
 SlPhysicsManager::SlPhysicsManager()
 {
-	m_pSolver = SlPhysicsAllocator::Construct<SlPhysicsSolver >();
+	m_pSolver = SlPhysicsAllocator::Construct<SlPhysicsSolver>();
 	Reset();
 	m_gravityScale = 1.0f;
 	m_maxSteps = 3;
@@ -90,7 +86,7 @@ void SlPhysicsManager::Reset()
 	m_dynamicBodies.Reserve(g_SlPhysics_MaxBodies);
 	m_activeBodies.Reserve(g_SlPhysics_MaxBodies);
 	m_bodiesToWake.Reserve(g_SlPhysics_MaxBodies);
-	m_staticBodies.Reserve(static_cast<int>(g_SlPhysics_MaxBodies) / 2);
+	m_staticBodies.Reserve(g_SlPhysics_MaxBodies / 2);
 	m_pSolver->Reserve(g_SlPhysics_MaxSolverBodies);
 	m_constraints.Reserve(g_SlPhysics_MaxConstraints);
 	for (unsigned int i = 0; i < m_dynamicBodies.m_count; ++i)
@@ -262,31 +258,31 @@ void SlPhysicsManager::NotifyBodiesOfCollisions()
 		SlCollisionResult& result = m_world.m_pResultPairManager->m_results[m_world.m_pResultPairManager->m_pPairs[i].m_resultIndex];
 		SlBody* const first = result.m_pObjectA->GetAsPhysicsBody();
 		SlBody* const second = result.m_pObjectB->GetAsPhysicsBody();
-		bool wakeFirst = first != 0 && (static_cast<unsigned char>(first->m_stateFlags) & SlBody::kState_Asleep) != 0 &&
+		int wakeFirst = first != 0 && (static_cast<unsigned char>(first->m_stateFlags) & SlBody::kState_Asleep) != 0 &&
 			first->m_sleepState != SlBody::kSleep_Never;
-		bool wakeSecond = second != 0 && (static_cast<unsigned char>(second->m_stateFlags) & SlBody::kState_Asleep) != 0 &&
+		int wakeSecond = second != 0 && (static_cast<unsigned char>(second->m_stateFlags) & SlBody::kState_Asleep) != 0 &&
 			second->m_sleepState != SlBody::kSleep_Never;
 		for (unsigned int p = 0; p < result.m_points.m_count; ++p)
 		{
 			if (result.m_points[p].m_age == 0.0f)
 			{
-				if (wakeFirst)
+				if (wakeFirst != 0)
 				{
-					wakeFirst = false;
+					wakeFirst = 0;
 					m_bodiesToWake.Append(first);
 				}
-				if (wakeSecond)
+				if (wakeSecond != 0)
 				{
-					wakeSecond = false;
+					wakeSecond = 0;
 					m_bodiesToWake.Append(second);
 				}
 			}
 		}
-		if (first != 0 && wakeFirst && first->BodyPracticallyStill() == 0)
+		if (first != 0 && wakeFirst != 0 && first->BodyPracticallyStill() == 0)
 		{
 			m_bodiesToWake.Append(first);
 		}
-		if (second != 0 && wakeSecond && second->BodyPracticallyStill() == 0)
+		if (second != 0 && wakeSecond != 0 && second->BodyPracticallyStill() == 0)
 		{
 			m_bodiesToWake.Append(second);
 		}

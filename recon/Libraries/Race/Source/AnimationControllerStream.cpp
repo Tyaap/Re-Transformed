@@ -86,7 +86,7 @@ void AnimationControllerStream::Reset()
 	}
 }
 
-void AnimationControllerStream::Create(const SePtr<SeInstanceAnimationStreamNode >& streamNode,
+void AnimationControllerStream::Create(const SePtr<SeInstanceAnimationStreamNode>& streamNode,
 	const AnimationControllerStreamInfo& info)
 {
 	m_pStreamNode = streamNode;

@@ -5,11 +5,8 @@
 // request, m_reactionTimer / m_reaction a timed reaction. UpdateAnimationParams fills the inputs; ProcessAnimationParams turns
 // new bits into one vehicle animation state (requested on the vehicle animator, or on the transform model's animator while
 // transforming) and one driver animation, then updates every vehicle model's animator.
-// The bit meanings above are inferred from the effects that set them. The animation names are hashes only (the strings are
-// not known); the kAnim_* names are guesses from the bits that select them.
 #include "Libraries/Race/Source/AnimationState.h"
 #include "Libraries/Race/Source/Animator.h"
-
 #include "SlPhysics/Common/Shared/CarPhysics.h"
 #include "Libraries/Race/Source/Driver.h"
 #include "Libraries/Race/Source/RacerAnimParams.h"
@@ -28,27 +25,25 @@
 #include "Libraries/Race/Source/WeaponEffect_UFO.h"
 #include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include <math.h>
-
 #include "SlPhysics/Common/Shared/BoatDrift.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
+#include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "SlPhysics/Common/Shared/CarArcadeDrift.h"
-#include "ATG/SumoLibraries/Sdk/SlPhysics/Common/Car/SlCarInAir.h"
+#include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "Libraries/Race/Source/Racer.h"
-#include "Libraries/Race/Source/RacingGame/RacerReactions.h"
+#include "RacerReactions.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "WeaponEffect_Base.h"
 #include "WeaponEffect_Blast.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-
+#include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Race/Source/AnimSequenceManager.h"
 #include "RaceHandler.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMathUtils.h"
+#include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include <math.h>
 
 namespace
 {
@@ -67,9 +62,9 @@ void RacerAnimation::InitialiseService()
 		m_pExplosion = static_cast<WeaponEffect_Explosion*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_EXPLOSION));
 		m_pHomingMissile = static_cast<WeaponEffect_HomingMissile*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_HOMINGMISSILE));
 		m_pIceCannon = static_cast<WeaponEffect_IceCannon*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_ICECANNON));
-		m_pExtraEffect = static_cast<::WeaponEffect_Base*>(m_pRacer->m_services.GetService(kService_B8));
+		m_pExtraEffect = static_cast<WeaponEffect_Base*>(m_pRacer->m_services.GetService(kService_B8));
 		m_pBlast = static_cast<WeaponEffect_Blast*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_BLAST));
-		m_pStatus2Effect = static_cast<::WeaponEffect_Base*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_CHARGELASER));
+		m_pStatus2Effect = static_cast<WeaponEffect_Base*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_CHARGELASER));
 		m_pFlippy = static_cast<WeaponEffect_Flippy*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_FLIPPY));
 		m_pSquash = static_cast<WeaponEffect_Squash*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_SQUASH));
 		m_pSlowdownShunt = static_cast<WeaponEffect_SlowdownShunt*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_SLOWDOWNSHUNT));
@@ -120,10 +115,11 @@ void RacerAnimation::UpdateAnimFlags_Collisions(RacerCollisionListener* listener
 		m_params.m_request.m_all = request;
 	}
 	m_params.m_request.m_shuntSeverity = listener->m_shuntSeverity;
-	m_pRacer->HandleShunt(static_cast<::uAnimFlags::eShuntDirection>(m_params.m_request.m_shuntDirection),
-		static_cast<::uAnimFlags::eShuntSeverity>(m_params.m_request.m_shuntSeverity));
+	m_pRacer->HandleShunt(static_cast<uAnimFlags::eShuntDirection>(m_params.m_request.m_shuntDirection),
+		static_cast<uAnimFlags::eShuntSeverity>(m_params.m_request.m_shuntSeverity));
 }
-void RacerAnimation::CheckWeaponEffects(::WeaponEffect_Base* effect)
+
+void RacerAnimation::CheckWeaponEffects(WeaponEffect_Base* effect)
 {
 	if (effect == 0)
 	{
@@ -230,7 +226,7 @@ void RacerAnimation::ProcessAnimationParams()
 	else if (m_params.m_current.m_vehicleType != m_params.m_previous.m_vehicleType)
 	{
 		// while transforming the transform model's animator plays the transform
-		VehicleModel* const model = m_pRacer->GetVehicleModel(::eVehicleType_Transform);
+		VehicleModel* const model = m_pRacer->GetVehicleModel(eVehicleType_Transform);
 		if (model != 0 && m_pRacer->GetTransformState() != 1)
 		{
 			Animator* const transformAnimator = model->m_pAnimator;
@@ -458,13 +454,13 @@ void RacerAnimation::UpdateAnimFlags_Explosions()
 // and weapon effect bits. A reversing racer with no reaction and turning gets reaction 5.
 void RacerAnimation::UpdateAnimationParams()
 {
-	static float k_WHEEL_SPEED = 5.0f;                                      // 0x00BAF98C
-	static float k_STEER_ADJUST = 0.43633232f;                              // 0x00BAF990
+	static float k_WHEEL_SPEED = 5.0f;  // 0x00BAF98C
+	static float k_STEER_ADJUST = 0.43633232f;  // 0x00BAF990
 	if (m_pRacer == 0)
 	{
 		return;
 	}
-	const CarControls* const carControls = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pControls;
+	const CarControls* const carControls = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pControls;
 	const unsigned int request = m_params.m_request.m_all;
 	m_params.m_previousFlags = m_params.m_flags;
 	m_params.m_request.m_all = 0;
@@ -475,19 +471,19 @@ void RacerAnimation::UpdateAnimationParams()
 	unsigned int random = RandGame.genrand_u32();
 	m_params.m_random = random;
 
-	if (RaceHandler::m_eRaceSituation == ::eRaceSituation_PreGame)
+	if (RaceHandler::m_eRaceSituation == eRaceSituation_PreGame)
 	{
 		m_params.m_request.m_all |= 0x200000;
 	}
-	else if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Grid)
+	else if (RaceHandler::m_eRaceSituation == eRaceSituation_Grid)
 	{
 		m_params.m_request.m_all |= 0x400000;
 	}
-	else if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Countdown)
+	else if (RaceHandler::m_eRaceSituation == eRaceSituation_Countdown)
 	{
 		m_params.m_request.m_all |= 0x400000;
 	}
-	else if (RaceHandler::m_eRaceSituation == ::eRaceSituation_Racing)
+	else if (RaceHandler::m_eRaceSituation == eRaceSituation_Racing)
 	{
 		m_params.m_request.m_all |= 0x800000;
 	}
@@ -533,19 +529,20 @@ void RacerAnimation::UpdateAnimationParams()
 	VehicleModel* model;
 	switch (m_pRacer->m_driveMode)
 	{
-	case ::eDriveMode_Plane:
+	case eDriveMode_Plane:
 	{
-		m_params.m_current.m_steer = static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody)->m_controls.m_rudderAxis;
-		const SlAeroplane* const plane = static_cast<SlAeroplane*>(m_pRacer->m_models[::eVehicleType_Plane].m_pBody);
-		m_params.m_current.m_throttle = plane->m_controls.m_throttleAxis > plane->m_controls.m_throttleAssist ? plane->m_controls.m_throttleAxis : plane->m_controls.m_throttleAssist;
+		m_params.m_current.m_steer = static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody)->m_controls.m_rudderAxis;
+		const SlAeroplane* const plane = static_cast<SlAeroplane*>(m_pRacer->m_models[eVehicleType_Plane].m_pBody);
+		m_params.m_current.m_throttle = plane->m_controls.m_throttleAxis > plane->m_controls.m_throttleAssist
+			? plane->m_controls.m_throttleAxis : plane->m_controls.m_throttleAssist;
 		m_params.m_current.m_brake = carControls->m_brakeAxis;
 		m_params.m_current.m_driftTime = 0.0f;
-		model = m_pRacer->GetVehicleModel(::eVehicleType_Plane);
+		model = m_pRacer->GetVehicleModel(eVehicleType_Plane);
 		break;
 	}
-	case ::eDriveMode_Boat:
+	case eDriveMode_Boat:
 	{
-		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody);
+		const BoatPhysics* const boat = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody);
 		const int state = boat->m_pDrift->m_state;
 		float target;
 		if (state == BoatDriftState_None || state == BoatDriftState_WaitingForWater)
@@ -556,7 +553,7 @@ void RacerAnimation::UpdateAnimationParams()
 		{
 			const float angle = boat->m_pMotor->GetAndCalcNoSlipSteerAngle();
 			const float slip = angle < -1.0f ? -1.0f : (angle > 1.0f ? 1.0f : angle);
-			const float steer = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls->m_steer;
+			const float steer = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls->m_steer;
 			target = slip;
 			if ((slip > 0.0f && steer < 0.0f) || (slip < 0.0f && steer > 0.0f))
 			{
@@ -565,24 +562,24 @@ void RacerAnimation::UpdateAnimationParams()
 		}
 		SlMoveTowards(&m_params.m_current.m_steer, target,
 			fabs(target - m_params.m_current.m_steer) * SeClockManager::ms_pSE_RTTI_SINGLETON->m_realFrameTime * k_WHEEL_SPEED);
-		const BoatControls* const controls = static_cast<BoatPhysics*>(m_pRacer->m_models[::eVehicleType_Boat].m_pBody)->m_pControls;
+		const BoatControls* const controls = static_cast<BoatPhysics*>(m_pRacer->m_models[eVehicleType_Boat].m_pBody)->m_pControls;
 		const float throttle = controls->m_throttleAxis > controls->m_throttleAssist ? controls->m_throttleAxis : controls->m_throttleAssist;
 		m_params.m_current.m_throttle = throttle < 0.0f ? 0.0f : (throttle > 1.0f ? 1.0f : throttle);
 		m_params.m_current.m_brake = throttle < -1.0f ? -1.0f : (throttle > 0.0f ? 0.0f : throttle);
 		m_params.m_current.m_driftTime = 0.0f;
-		model = m_pRacer->GetVehicleModel(::eVehicleType_Boat);
+		model = m_pRacer->GetVehicleModel(eVehicleType_Boat);
 		break;
 	}
 	default:
-		model = m_pRacer->GetVehicleModel(::eVehicleType_Car);
+		model = m_pRacer->GetVehicleModel(eVehicleType_Car);
 		if (model != 0)
 		{
 			m_params.m_current.m_steer = carControls->m_steer;
-			const CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody);
+			const CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 			m_params.m_current.m_driftTime = car->m_pArcadeDrift->m_totalDriftTime;
 			m_params.m_current.m_throttle = carControls->m_throttleAxis > carControls->m_throttleAssist ? carControls->m_throttleAxis : carControls->m_throttleAssist;
 			m_params.m_current.m_brake = carControls->m_brakeAxis;
-			const CarInAir* const inAir = static_cast<CarPhysics*>(m_pRacer->m_models[::eVehicleType_Car].m_pBody)->m_pInAir;
+			const CarInAir* const inAir = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody)->m_pInAir;
 			float airTime;
 			if (inAir->m_groundTimer > 0.0f || !((airTime = inAir->m_airTime) > 0.3f))
 			{

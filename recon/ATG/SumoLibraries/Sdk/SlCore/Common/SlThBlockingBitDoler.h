@@ -1,9 +1,9 @@
 #pragma once
-// Hand-written: the thread-safe doler of numbered bits (slots) that render buffer chains and the
-// skid marks hand out (0x20 bytes; SlCore/SlThBlockingBitDoler.cpp: Init, ClaimBit,
+// The thread-safe doler of numbered bits (slots) that render buffer chains and the
+// skid marks hand out (SlCore/SlThBlockingBitDoler.cpp: Init, ClaimBit,
 // ReleaseBit, PutBack, Kill).
-// The constructor and destructor are inline (as CarSkidMarks's show them): no semaphore, mode 5
-// (not initialised); the destructor kills an initialised doler and closes its semaphore.
+// The constructor leaves no semaphore and mode kMode_Killed (not initialised); the destructor kills
+// an initialised doler and closes its semaphore.
 #include "SlRender/Common/SlInterlocked.h"
 
 class SlThBlockingBitDoler
@@ -21,11 +21,11 @@ public:
 		kMode_Killed = 5     // Kill; Guessed: the name
 	};
 
-	void Init(int count, EMode mode);   // 0x008F46F0
-	int ClaimBit();                     // 0x008F4170 (-1 when none is free)
-	void ReleaseBit(int bit);           // 0x008F43B0
-	void PutBack(int bit);              // 0x008F45C0 (a claimed bit returned unused)
-	void Kill();                        // 0x008F4690
+	void Init(int count, EMode mode);  // 0x008F46F0
+	int ClaimBit();  // 0x008F4170 (-1 when none is free)
+	void ReleaseBit(int bit);  // 0x008F43B0
+	void PutBack(int bit);  // 0x008F45C0 (a claimed bit returned unused)
+	void Kill();  // 0x008F4690
 
 	int ClaimHighestFreeBit();          // the highest free bit, taken; negative for none
 	int AdvanceCursor();                // the ring's next slot
@@ -39,12 +39,12 @@ public:
 		InterlockedExchange(&m_freeMask, 0);
 		InterlockedExchange(&m_cursor, 0);
 		InterlockedExchange(&m_releaseCursor, 0);
-		m_mode = 5;
+		m_mode = kMode_Killed;
 	}
 
 	~SlThBlockingBitDoler()
 	{
-		if (m_mode != 5)
+		if (m_mode != kMode_Killed)
 		{
 			Kill();
 		}
@@ -56,12 +56,12 @@ public:
 	}
 
 private:
-	long volatile m_count;              // +0x00
-	unsigned int m_countLimit;          // +0x04 the count never rises past it
-	void* m_hSemaphore;                 // +0x08
-	unsigned int m_size;                // +0x0C
-	int m_mode;                         // +0x10
-	long volatile m_freeMask;           // +0x14
-	long volatile m_cursor;             // +0x18
-	long volatile m_releaseCursor;      // +0x1C the ring's next slot to release, in order
+	long volatile m_count; // +0x00
+	unsigned int m_countLimit; // +0x04 the count never rises past it
+	void* m_hSemaphore; // +0x08
+	unsigned int m_size; // +0x0C
+	int m_mode; // +0x10
+	long volatile m_freeMask; // +0x14
+	long volatile m_cursor; // +0x18
+	long volatile m_releaseCursor; // +0x1C the ring's next slot to release, in order
 };

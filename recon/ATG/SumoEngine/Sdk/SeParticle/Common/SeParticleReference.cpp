@@ -1,47 +1,42 @@
-#include "SeParticle/Common/SeParticleReference_Attributes.h"
-#include "SeParticle/Common/SeParticleSystem_Attributes.h"
+#include "SeParticleReference_Attributes.h"
+#include "SeParticleSystem_Attributes.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
-#include "SeParticle/Common/SeParticleReference.h"
-
+#include "SeParticleReference.h"
 #include "SlParticle/Common/SlParticleSystem.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SeCore/Common/SePtr.h"
-#include "ATG/SumoLibraries/Sdk/SlSceneManager/Common/SlSceneRef.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlSimd.h"
-#include <new>
-#include <xmmintrin.h>
+#include "SlSceneManager/Common/SlSceneRef.h"
+#include "SlMaths/Common/SlSimd.h"
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SeRender/Common/SeWindow.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeCreateNode.h"
+#include "SeCore/Common/SeCreateNode.h"
 #include "SeParticleManager.h"
-
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlModel/Common/SlModelLibrary.h"
 #include "SlParticle/Common/SlParticleContainer.h"
 #include "SlParticle/Common/SlParticleStyle.h"
-#include "ATG/SumoLibraries/Sdk/SlParticle/Common/SlParticleContainerTypes.h"
+#include "SlParticle/Common/SlParticleContainerTypes.h"
 #include "SeParticleSystemDrawInfo.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SeCore/Common/SeRTTI.h"
-#include "ATG/SumoEngine/Sdk/SeCore/Common/SeRttiTemplates.h"
+#include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
-
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SePtrBase.h"
-
 #include "SlCore/Common/SlStringT.h"
 #include "SlCore/Common/SlDebug.h"
-#include "ATG/SumoEngine/Sdk/SeParticle/Common/SeParticleSystem.h"
+#include "SeParticleSystem.h"
 #include "SlParticle/Common/SlParticle.h"
-#include "ATG/SumoLibraries/Sdk/SlMaths/Common/SlMatrix4Helpers.h"
+#include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <new>
+#include <xmmintrin.h>
 
 // The scene manager's task for a node: its class id comes from the scene's id counter on first
 // use; processing hands the node its run of the task under the entity's matrix.
-
 int SeSceneManagerTask::Id() const
 {
 	return SeSceneManagerTask::ClassId();
@@ -89,7 +84,6 @@ int SeInstanceParticleReferenceNode::GetSystemLayer() const
 }
 
 // the particle reference's task has a class id of its own (from the same counter, on first use)
-
 int SeParticleReferenceSceneTask::Id() const
 {
 	return SeParticleReferenceSceneTask::ClassId();
@@ -107,7 +101,7 @@ SeInstanceParticleReferenceNode::SeInstanceParticleReferenceNode()
 	m_flags = 0;
 	m_colourAdd = g_SlVector4_Zero;
 	m_colourMul = g_SlVector4_One;
-	m_unknown168 = 0xADADADAD;
+	m_pad168 = 0xADADADAD;
 	m_layerBits = 0xADADADAD;
 }
 
@@ -118,13 +112,12 @@ void SeInstanceParticleReferenceNode::OnRemoveFromSceneManagerTask(SlRenderConte
 	{
 		return;
 	}
-	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity >(task));
+	SeWindowManager::ms_pSceneManager->RemoveEntity(SlSceneRef<SlSceneEntity>(task));
 	m_sceneTask->m_pNode = 0;
 }
 
 // The reference draws the particle system its definition names: its task takes that system task's
 // sphere (or none, when the node has no definition or system) and the given matrix.
-
 void SeInstanceParticleReferenceNode::UpdateEntity(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix)
 {
 	static const __m128 noSphere = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -248,7 +241,7 @@ void SeInstanceParticleReferenceNode::OnDelete()
 
 SlSceneRef<SeParticleReferenceSceneTask> SeParticleReferenceSceneTask::Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(0xE0, 0x10);
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(SeParticleReferenceSceneTask), 16);
 	return SlSceneRef<SeParticleReferenceSceneTask>(new (memory) SeParticleReferenceSceneTask());
 }
 
@@ -276,9 +269,8 @@ SePtr<SeInstanceNode> SeDefinitionParticleReferenceNode::Instance(const char* na
 
 int SeDefinitionParticleReferenceNode::FixupPointers()
 {
-	SePtr<SeGraphNode>& link = m_referenceSystem;
-	// linked, or nothing to link: resolved (0x005173FE)
-	if (link.Get() != 0 || (m_hash == 0 && m_referenceSystemName.m_uLength == 0))
+	// linked, or nothing to link: resolved
+	if (m_referenceSystem.Get() != 0 || (m_hash == 0 && m_referenceSystemName.m_uLength == 0))
 	{
 		return 1;
 	}
@@ -288,13 +280,12 @@ int SeDefinitionParticleReferenceNode::FixupPointers()
 		SeParticleManager* const manager = SeParticleManager::ms_pSE_RTTI_SINGLETON;
 		found = manager->FindInstance(m_referenceSystemName.GetHash());
 	}
-	// m_hash read again after the first search (0x00517320)
+	// m_hash read again after the first search
 	if (found.Get() == 0 && m_hash != 0)
 	{
 		found = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindInstance(m_hash);
 	}
-	// the found node kept as a pointer: its name re-read in the message, the link's reference
-	// taken without a null test (0x0051736E)
+	// a node of the wrong type is reported, then linked anyway
 	SeInstanceNode* const node = found.Get();
 	if (node != 0)
 	{
@@ -303,9 +294,9 @@ int SeDefinitionParticleReferenceNode::FixupPointers()
 			SlDebugPrintf(SlDebugLevel_Error, "SeDefinitionParticleReferenceNode::FixupPointers( ): Finding link for DefRefNode(%s) : The Found Node is of the wrong type (%s)",
 				GetName(), node->GetName());
 		}
-		link = SePtr<SeGraphNode>(node);
+		m_referenceSystem = SePtr<SeGraphNode>(node);
 	}
-	return link.Get() != 0;
+	return m_referenceSystem.Get() != 0;
 }
 
 // created with its update callback on (OnUpdate queues the render-thread update each frame)
@@ -327,7 +318,7 @@ int SeInstanceParticleReferenceNode::OnCreateObjects()
 
 void SeInstanceParticleReferenceNode::OnAddedToGraph()
 {
-	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnAddToSceneManagerTask, &m_world, 0x40);
+	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnAddToSceneManagerTask, &m_world, 64);
 }
 
 void SeInstanceParticleReferenceNode::OnRemovedFromGraph()
@@ -381,7 +372,7 @@ void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& conte
 	SlMaterial2* const material = manager->m_material.Get();
 	if (material == 0)
 	{
-		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleReference.cpp", 0x156);
+		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SeParticleReference.cpp", 342);
 		SlDebugPrintf(SlDebugLevel_Error, "SeInstanceParticleSystemNode::Draw() No material to draw with");
 		return;
 	}
@@ -414,18 +405,14 @@ void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& conte
 			SlConstantBuffer* const buffer = material->m_pConstantBuffers[0];
 			if (buffer != 0)
 			{
-				buffer->m_locked = 1;
-				float* const data = buffer->m_platform.Lock(context);
+				float* const data = buffer->Lock(context);
 				if (data != 0)
 				{
 					SlMatrix4_StoreTransposed(data, context.m_worldView);
 					SlMatrix4_StoreTransposed(data + 16, context.m_worldViewProjection);
 				}
 			}
-			if (material->m_pConstantBuffers[0] != 0)
-			{
-				material->m_pConstantBuffers[0]->m_locked = 0;
-			}
+			material->UnlockConstants(0);
 			constantsSet = true;
 		}
 		SeParticleSystemDrawInfo* const drawInfo = system->GetDrawInfo(context, i);
@@ -470,7 +457,7 @@ int SeDefinitionParticleReferenceNode::OnPostLoadResolve()
 	return FixupPointers() & resolved;
 }
 
-// the task forgets its node (OnRefCount0 is the empty slot 3, called directly)
+// the task runs its ref count 0 handler, then forgets its node
 SeSceneManagerTask::~SeSceneManagerTask()
 {
 	SeSceneManagerTask::OnRefCount0();

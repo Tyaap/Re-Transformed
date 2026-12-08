@@ -1,6 +1,6 @@
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "GameEventTypeHashes.h"
-#include "Libraries/Race/Source/Audio_Announcer.h"
+#include "Audio_Announcer.h"
 #include "CameoObjectManager.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
@@ -10,10 +10,10 @@
 #include "Libraries/Race/Source/RacingGame/GameCameraChase.h"
 #include "GameInfo.h"
 #include "GameState_ShowCountdown.h"
-#include "Libraries/Race/Source/ErrorHandlingManager.h"
+#include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
-#include "Libraries/Race/Source/Racer.h"
+#include "Racer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeAudio_Wwise/Common/SeAudio_WwiseManager.h"
 #include "SeCore/Common/SeClockManager.h"
@@ -26,19 +26,18 @@
 #include "Libraries/Race/Source/RacingGame/Track.h"
 #include "World.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-
 #include "Libraries/Race/Source/Frontend/cMouseMenuHelper.h"
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "GenHashTableAnimationHashes.h"
-#include <math.h>
-#include <string.h>
 #include "GameConfig.h"
-#include "Libraries/Race/Source/GameModeInformation.h"
+#include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SeCore/Common/SeMessageManagerTypes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
-#include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "VehicleAudioTweaks.h"
+#include <math.h>
+#include <string.h>
 
 // The "3, 2, 1, GO" state before a race: the count, the time into the current count
 // and its length, and "counting". While it runs the chase camera of
@@ -58,26 +57,8 @@ namespace
 	};
 
 	const unsigned int kTouchArea_Rev = 0x100;
-}
 
-// the countdown camera tuning (one entry per count: 1, 2, 3, "Ready")
-float g_Countdown_FreeCamTwist[4] = { 0.0f, 70.0f, 47.5f, 90.0f };                               // 0x00B96B68
-float g_Countdown_HeightDelta[4] = { 0.0f, -0.8f, -0.7f, -1.0f };                                // 0x00B96B78
-float g_Countdown_LatDelta[4] = { 0.0f, -0.5f, -0.5f, 0.0f };                                   // 0x00B96B88
-float g_Countdown_LongDelta[4] = { 0.0f, 0.0f, -0.5f, 0.0f };                                  // 0x00B96B98
-float g_Countdown_DistDelta[4] = { 0.0f, 2.1f, 1.6f, 2.1f };                                  // 0x00B96BA8
-float g_Countdown_ElevDelta[4] = { 0.0f, -6.9f, -3.4f, -9.1f };                                  // 0x00B96BB8
-float g_Countdown_FOVDelta[4] = { 0.0f, 20.0f, 20.0f, 20.0f };                                   // 0x00B96BC8
-float GameState_ShowCountdown::ms_fFadeDownTime = 0.2f;                                // 0x00B96BD8
-float GameState_ShowCountdown::ms_fFadeUpTime = 0.05f;                                 // 0x00B96BDC
-float GameState_ShowCountdown::ms_fBlackTime = 0.1f;                                   // 0x00B96BE0
-float GameState_ShowCountdown::ms_fDelayStart = 1.0f;                           // 0x00B96BE4
-float GameState_ShowCountdown::ms_fPrematureFinish = 0.25f;                     // 0x00B96BE8
-float GameState_ShowCountdown::ms_fPanBlendPower = 2.0f;                          // 0x00B96BEC
-
-namespace
-{
-	// prefix + count suffix into the attribute name (inlined; the prefix reaches strcpy as a pointer)
+	// prefix + count suffix into the attribute name
 	inline void MakeCountName(char* name, const char* prefix, const char* count)
 	{
 		strcpy(name, prefix);
@@ -85,16 +66,31 @@ namespace
 	}
 }
 
-// the destructor body: it only resets the vtable pointers (inlined in its deleting destructor 0x00705150)
+// the countdown camera tuning (one entry per count: 1, 2, 3, "Ready")
+float g_Countdown_FreeCamTwist[4] = { 0.0f, 70.0f, 47.5f, 90.0f };  // 0x00B96B68
+float g_Countdown_HeightDelta[4] = { 0.0f, -0.8f, -0.7f, -1.0f };  // 0x00B96B78
+float g_Countdown_LatDelta[4] = { 0.0f, -0.5f, -0.5f, 0.0f };  // 0x00B96B88
+float g_Countdown_LongDelta[4] = { 0.0f, 0.0f, -0.5f, 0.0f };  // 0x00B96B98
+float g_Countdown_DistDelta[4] = { 0.0f, 2.1f, 1.6f, 2.1f };  // 0x00B96BA8
+float g_Countdown_ElevDelta[4] = { 0.0f, -6.9f, -3.4f, -9.1f };  // 0x00B96BB8
+float g_Countdown_FOVDelta[4] = { 0.0f, 20.0f, 20.0f, 20.0f };  // 0x00B96BC8
+float GameState_ShowCountdown::ms_fFadeDownTime = 0.2f;  // 0x00B96BD8
+float GameState_ShowCountdown::ms_fFadeUpTime = 0.05f;  // 0x00B96BDC
+float GameState_ShowCountdown::ms_fBlackTime = 0.1f;  // 0x00B96BE0
+float GameState_ShowCountdown::ms_fDelayStart = 1.0f;  // 0x00B96BE4
+float GameState_ShowCountdown::ms_fPrematureFinish = 0.25f;  // 0x00B96BE8
+float GameState_ShowCountdown::ms_fPanBlendPower = 2.0f;  // 0x00B96BEC
+
 GameState_ShowCountdown::~GameState_ShowCountdown()
 {
 }
 
 void GameState_ShowCountdown::OnEnter()
 {
-	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.3f, ::eFaderOptions_OverEverything);
+	EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, 0.3f, eFaderOptions_OverEverything);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
-	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, kTouchArea_Rev, ::cTouchMenuArea::AreaType_Touch, TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->AddArea(kFullScreenArea, kTouchArea_Rev, ::cTouchMenuArea::AreaType_Touch,
+		TouchArea::kFlag_WhileShown | TouchArea::kFlag_Group);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->m_pListener = this;
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
@@ -115,7 +111,7 @@ void GameState_ShowCountdown::OnExit()
 {
 	if (m_sceneCreated != 0 && SoftResetManager::ms_pSE_RTTI_SINGLETON->IsResetInProgress())
 	{
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->KillScene(Hash("COUNTDOWN"));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("COUNTDOWN"));
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Stop(true);
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList->Clear();
@@ -170,7 +166,7 @@ void GameState_ShowCountdown::UpdateGridStartCamera(GameCameraChase* chase, int 
 	if (current != stage)
 	{
 		// the next count: fade up and swap the previous count's deltas for this one's
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, ms_fFadeUpTime, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, ms_fFadeUpTime, eFaderOptions_OverEverything);
 		chase->m_subjectChanged = 1;
 		chase->m_pSubject->m_twist = stage > 0 ? -1.0f : 0.0f;
 		chase->m_pSubject->m_twistTan =
@@ -201,7 +197,7 @@ void GameState_ShowCountdown::UpdateGridStartCamera(GameCameraChase* chase, int 
 	// fade down just before the next count
 	if (left <= ms_fBlackTime + ms_fFadeDownTime && count < 5 && stage > 0 && !EmSumoToolNode::IsFadeActive())
 	{
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, ms_fFadeDownTime, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, ms_fFadeDownTime, eFaderOptions_OverEverything);
 		m_fading = 1;
 	}
 }
@@ -222,7 +218,7 @@ void GameState_ShowCountdown::TriggerCountDownAnim()
 	case 0:
 		CameoObjectManager::ms_pSE_RTTI_SINGLETON->WaveFlagMan();
 		Announcer::PlayAnnouncerShout(HASH_Count_Go, 0, 0, 2000);
-		RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_Gen_RaceStart, 0x80, 0xFFFFFFFF, false);
+		RaceHandler::m_pWorld->m_pAudioManager->AddAudienceEvent(GAMAE_Gen_RaceStart, 128, 0xFFFFFFFF, false);
 		group = "COUNTDOWN\\GO_GROUP";
 		start = "GO_ANIM_START";
 		end = "GO_ANIM_OFF_END";
@@ -278,7 +274,7 @@ void GameState_ShowCountdown::TriggerCountDownAnim()
 		{
 			text = rollingStart ? "ROLLING_START" : "GET_READY";
 		}
-		static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->ChangeTextObjectString(Hash("COUNTDOWN\\TEXT"), Hash(text));
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->ChangeTextObjectString(Hash("COUNTDOWN\\TEXT"), Hash(text));
 		group = "COUNTDOWN\\TEXT_GROUP";
 		start = "GO_ANIM_START";
 		end = "GO_ANIM_END";
@@ -287,7 +283,7 @@ void GameState_ShowCountdown::TriggerCountDownAnim()
 	default:
 		return;
 	}
-	static_cast<SceneManager*>(EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager())->PlayObjectAnimByHash(Hash(group), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(Hash(group), Hash(start), Hash(end), PLAYBACK_LINEAR, true);
 }
 
 float GameState_ShowCountdown::GetTotalTimeRemaining()
@@ -421,7 +417,7 @@ void GameState_ShowCountdown::OnUpdate()
 		{
 			SlInput::SetFocusChannel(0);
 		}
-		RaceHandler::m_eRaceSituation = ::eRaceSituation_Countdown;
+		RaceHandler::m_eRaceSituation = eRaceSituation_Countdown;
 		RaceHandler::StopScenicCameras(true);
 		RaceHandler::SetGameViewports();
 		RaceHandler::SetAllRacersAlternateState(0);
@@ -429,7 +425,6 @@ void GameState_ShowCountdown::OnUpdate()
 		m_step = kStep_Start;
 		return;
 	case kStep_Start:
-	{
 		m_sceneCreated = 0;
 		m_countTimer.m_fDuration = 1.0f;
 		m_countTimer.m_fElapsed = 0.0f;
@@ -449,7 +444,7 @@ void GameState_ShowCountdown::OnUpdate()
 				racer->SetDefaultAnimations();
 			}
 		}
-		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.3f, ::eFaderOptions_OverEverything);
+		EmSumoToolNode::FadeScreen(0, 0, 0, 0, 0.3f, eFaderOptions_OverEverything);
 		if (m_count <= 0)
 		{
 			Goto(StateID_PlayGame);
@@ -458,7 +453,7 @@ void GameState_ShowCountdown::OnUpdate()
 		{
 			if (SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON != 0)
 			{
-				SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 0x27);
+				SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->SendAudioEventMessage(SeMessageKind_GameEvent, 39);
 			}
 			const unsigned int renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
 			if (g_GameConfig.m_secondaryScreenUser >= 0)
@@ -482,7 +477,6 @@ void GameState_ShowCountdown::OnUpdate()
 			}
 		}
 		return;
-	}
 	case kStep_Count:
 		UpdateCamera();
 		if (EmSumoToolNode::IsFadeActive() && m_fading == 0)
