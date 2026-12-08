@@ -15,14 +15,14 @@
 #include "VehicleAudioTweaks.h"
 #include <new>
 
-namespace Siff { namespace NavData { class NavRacingLine; }}
-
-using SlSimdMath::SlVector4;
-
 namespace
 {
 	const float kLookAheadDistance = 30.0f;
 }
+
+namespace Siff { namespace NavData { class NavRacingLine; }}
+
+using SlSimdMath::SlVector4;
 
 BehaviourRollingStartPlane::BehaviourRollingStartPlane()
 {

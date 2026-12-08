@@ -12,12 +12,12 @@
 typedef void (*SlDebugOutputFn)(const char* text, const char* prefix, int channel, int flags, unsigned int level);
 
 void SlDebug_DefaultOutput(const char* text, const char* prefix, int channel, int direct, unsigned int level);
+SlDebugListenerList* SlDebug_GetListeners();
+
 SlDebugOutputFn g_SlDebugOutput = SlDebug_DefaultOutput;  // 0x00B11E74
 SlMutex g_SlDebugLock;  // 0x00BC5910
 SlThread::TweakCallback SlThread::ms_pTweakCallback[4];  // 0x00BC592C
 static int g_nOldNumberOfTweaks = -1;  // 0x00B11E78 (-1 before the first thread)
-
-SlDebugListenerList* SlDebug_GetListeners();
 
 SlDebugListenerList g_SlDebugListeners;  // 0x00BC5950 (constructed at start-up)
 

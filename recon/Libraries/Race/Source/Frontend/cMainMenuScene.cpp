@@ -48,15 +48,6 @@
 // to the title screen, the licence, the announcer's prompt after 30 idle seconds, a cheat popup, and the
 // asset viewer's browsing of the 3D assets.
 
-unsigned int cMainMenuScene::m_uiSelectedPos;  // 0x00C51AD0
-unsigned int g_cMainMenuScene_helpText[4] =
-{
-	Hash("HIGHLIGHT_MAINMENU_CAREER"),
-	Hash("HIGHLIGHT_MAINMENU_MATCH"),
-	Hash("HIGHLIGHT_MAINMENU_PARTY"),
-	Hash("HIGHLIGHT_MAINMENU_OPTIONS")
-};  // 0x00C51B7C
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them, the mode chosen.
@@ -96,6 +87,15 @@ namespace
 	const unsigned int kLastAsset = 54;
 	const char* const kViewerLocator = "se_locator_position_01";
 }
+
+unsigned int cMainMenuScene::m_uiSelectedPos;  // 0x00C51AD0
+unsigned int g_cMainMenuScene_helpText[4] =
+{
+	Hash("HIGHLIGHT_MAINMENU_CAREER"),
+	Hash("HIGHLIGHT_MAINMENU_MATCH"),
+	Hash("HIGHLIGHT_MAINMENU_PARTY"),
+	Hash("HIGHLIGHT_MAINMENU_OPTIONS")
+};  // 0x00C51B7C
 
 bool g_MainMenuFrameFlag = true;  // 0x00BA1F50  cleared every frame of the main menu
 

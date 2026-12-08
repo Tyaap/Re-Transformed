@@ -4,15 +4,20 @@
 #include "SlCore/Common/SlMutex.h"
 #include "SlCore/Common/SlDebug.h"
 
-char* g_AnimTempBase;  // 0x00BC43BC
-char* g_AnimTempCursor;  // 0x00BC43C0
-char* g_AnimTempEnd;  // 0x00BC43C4
-SlMutex g_AnimTempLock;  // 0x00BC43C8 (a critical section)
-
 // Reserves the per-frame temporary animation heap: `size` bytes aligned to 16 from the game's
 // allocator function pointer; the cursor starts at the base and the end is base + size.
 // g_AnimTempBase / g_AnimTempCursor / g_AnimTempEnd and
 // g_pAnimAllocate are descriptive guesses.
+
+namespace
+{
+	const unsigned int kAlignment = 16;
+}
+
+char* g_AnimTempBase;  // 0x00BC43BC
+char* g_AnimTempCursor;  // 0x00BC43C0
+char* g_AnimTempEnd;  // 0x00BC43C4
+SlMutex g_AnimTempLock;  // 0x00BC43C8 (a critical section)
 
 // the CPU hooks start out on the C runtime heap through this file's own wrappers, so the table is static data
 static void* InternalAlloc(unsigned int size, unsigned int)
@@ -26,11 +31,6 @@ static void InternalFree(void* memory)
 }
 
 SlAllocator::HeapAllocator SlAnimAllocator::ms_tCpuAllocator = { InternalAlloc, InternalAlloc, InternalFree };  // 0x00B0AF20
-
-namespace
-{
-	const unsigned int kAlignment = 16;
-}
 
 // the temporary heap emptied (each frame's sync)
 void SlAnimAllocator::TempAllocReset()

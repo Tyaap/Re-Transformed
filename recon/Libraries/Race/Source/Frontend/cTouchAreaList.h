@@ -9,9 +9,9 @@ public:
 	unsigned int GetNumAreas() const;  // 0x00747D30
 	void ResetAreaStates();  // 0x00747D40
 	cTouchAreaList();  // 0x00747F60
-	bool AddArea(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00747FB0
+	int AddArea(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00747FB0
 	int AddArea(const TouchAreaRect&, const TouchAreaTransform&, const TouchAreaTransform&, unsigned int, unsigned int, unsigned int);  // 0x00748020
-	void AddAreas(char*, unsigned int, unsigned int, ::cTouchMenuArea::AreaType, unsigned int, unsigned int);  // 0x007480A0
+	int AddAreas(char*, unsigned int, unsigned int, ::cTouchMenuArea::AreaType, unsigned int, unsigned int);  // 0x007480A0
 	void Clear();  // 0x007481B0
 
 	unsigned int m_count; // +0x0

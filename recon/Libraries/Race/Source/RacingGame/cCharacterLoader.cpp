@@ -48,8 +48,6 @@
 // Guessed: the names of the views, of the rotation angles and of m_window. The first angle is returned but not used by
 // Update; the second turns about z, the third about x.
 
-int g_cCharacterLoader_LoadsPending;  // 0x00C56950
-
 namespace
 {
 	// the three rotation angles of a display slot's view, in degrees
@@ -62,6 +60,8 @@ namespace
 
 	const float kZoomTime = 0.25f;
 }
+
+int g_cCharacterLoader_LoadsPending;  // 0x00C56950
 
 // the views: the default (slot 0, and where a zoom in starts), the zoomed-in one, slots 1 .. 4
 static const SlSimdMath::SlVec s_defaultView(2.0f, 0.2f, -8.0f, 1.0f);  // 0x00C569A0

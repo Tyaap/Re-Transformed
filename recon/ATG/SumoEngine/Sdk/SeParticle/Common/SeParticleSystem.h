@@ -34,6 +34,7 @@ public:
 	void SetMetaFileSerialise(unsigned int);  // 0x005262C0
 	void SubmitDraw(SlRenderContext&, SlResPtr<SlPrimitive>&, SlMaterial2*, SeParticleSystemDrawInfo*);  // 0x00526DD0
 	int SetRenderVertexData(SlRenderContext&, SlResPtr<SlPrimitive>&, SlParticleContainer*, SeParticleStyleRenderParams*, SeParticleSystemDrawInfo*);  // 0x00527570
+	int GetLayer() const;  // 0x005164F0
 	SeParticleSystemDrawInfo* GetDrawInfo(SlRenderContext&, unsigned int);  // 0x005168C0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EAE778

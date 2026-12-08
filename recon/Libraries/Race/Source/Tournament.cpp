@@ -22,13 +22,6 @@ const int kMaxRacers = 12;
 const int kMaxRounds = 20;
 const unsigned int kNoRacer = 12;
 
-RoundRecord GrandPrixTournament::m_Rounds[kMaxRounds];  // 0x00BD5538
-unsigned int GrandPrixTournament::m_NumRacers;  // 0x00BD5530
-unsigned int GrandPrixTournament::m_NumRounds;  // 0x00BD5534
-unsigned int GrandPrixTournament::m_CurrentRound;  // 0x00BD6AC8
-// the points per finishing position (the game record's place points replace them on Init)
-unsigned char GrandPrixTournament::m_PlaceScores[kMaxRacers] = { 8, 7, 6, 5, 4, 3, 2, 1 };  // 0x00B786C4
-
 namespace
 {
 	// one row of the overall standings sort
@@ -39,6 +32,13 @@ namespace
 		unsigned int m_score;
 	};
 }
+
+RoundRecord GrandPrixTournament::m_Rounds[kMaxRounds];  // 0x00BD5538
+unsigned int GrandPrixTournament::m_NumRacers;  // 0x00BD5530
+unsigned int GrandPrixTournament::m_NumRounds;  // 0x00BD5534
+unsigned int GrandPrixTournament::m_CurrentRound;  // 0x00BD6AC8
+// the points per finishing position (the game record's place points replace them on Init)
+unsigned char GrandPrixTournament::m_PlaceScores[kMaxRacers] = { 8, 7, 6, 5, 4, 3, 2, 1 };  // 0x00B786C4
 
 void GrandPrixTournament::Reset()
 {
@@ -159,7 +159,7 @@ float GrandPrixTournament::GetRacerTime(unsigned int racer, int round)
 	return total;
 }
 
-int GrandPrixTournament::GetRacerPosition(int racer)
+unsigned int GrandPrixTournament::GetRacerPosition(int racer)
 {
 	Standing rows[kMaxRacers];     // every racer's overall score and time, best first
 	const unsigned int numRacers = m_NumRacers;

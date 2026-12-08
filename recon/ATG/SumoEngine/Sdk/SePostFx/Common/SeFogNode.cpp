@@ -154,10 +154,6 @@ int SeFogInstanceNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
-SeFogInstanceNode::~SeFogInstanceNode()
-{
-}
-
 void SeFogInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	m_SE_RTTI.m_pszCategory = "PostFx";

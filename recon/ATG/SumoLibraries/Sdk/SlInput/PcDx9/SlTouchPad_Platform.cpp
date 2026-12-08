@@ -19,11 +19,6 @@ struct SlTouchInputBatch
 	TOUCHINPUT* m_inputs;
 };
 
-float g_SlTouchPad_screenWidth = 960.0f;  // 0x00B14AA0
-float g_SlTouchPad_screenHeight = 544.0f;  // 0x00B14AA4
-SlMutex g_SlTouchPad_Platform_queueLock;  // 0x00BC5EC8
-std::vector<SlTouchInputBatch*> g_SlTouchPad_Platform_queue;  // 0x00BC5EE4
-
 namespace
 {
 	const int kMaxTouches = 10;
@@ -36,6 +31,11 @@ namespace
 		kTouch_Ending = 3
 	};
 }
+
+float g_SlTouchPad_screenWidth = 960.0f;  // 0x00B14AA0
+float g_SlTouchPad_screenHeight = 544.0f;  // 0x00B14AA4
+SlMutex g_SlTouchPad_Platform_queueLock;  // 0x00BC5EC8
+std::vector<SlTouchInputBatch*> g_SlTouchPad_Platform_queue;  // 0x00BC5EE4
 
 // the source rectangle: the whole screen, active all over
 void SlTouchPad_Platform::FillInXFormConfig(float* rects) const

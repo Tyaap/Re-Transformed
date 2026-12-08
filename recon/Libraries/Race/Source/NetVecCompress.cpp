@@ -602,22 +602,22 @@ void Net3DVectorCompress(unsigned int bits, const SlSimdMath::SlVector4& vector,
 
 void Net3DVectorDecompress(unsigned int bits, const int& packed, SlSimdMath::SlVector4& vector)
 {
-	unsigned char smallBits;
-	unsigned char largeBits;
+	unsigned int smallBits;
+	unsigned int largeBits;
 	if ((bits & 1) == 0)
 	{
-		smallBits = static_cast<unsigned char>((bits - 4) >> 1);
+		smallBits = (bits - 4) >> 1;
 		largeBits = smallBits;
 	}
 	else
 	{
-		smallBits = static_cast<unsigned char>((bits - 5) >> 1);
+		smallBits = (bits - 5) >> 1;
 		largeBits = smallBits + 1;
 	}
 
 	const unsigned int value = packed;
 	const float first = NetVectorComponentDecompress(
-		largeBits, (static_cast<int>(value) >> 4) & ((1u << largeBits) - 1u), 0.70710677f);
+		static_cast<unsigned char>(largeBits), (static_cast<int>(value) >> 4) & ((1u << largeBits) - 1u), 0.70710677f);
 
 	float limit = fabsf(first);
 	if (limit > 0.57735026f)
@@ -627,7 +627,7 @@ void Net3DVectorDecompress(unsigned int bits, const int& packed, SlSimdMath::SlV
 	}
 
 	const float second = NetVectorComponentDecompress(
-		smallBits, (static_cast<int>(value) >> (largeBits + 4)) & ((1u << smallBits) - 1u), limit);
+		static_cast<unsigned char>(smallBits), (static_cast<int>(value) >> (largeBits + 4)) & ((1u << smallBits) - 1u), limit);
 
 	const float sign = (value & 8) == 0 ? 1.0f : -1.0f;
 	const float largest = sqrtf(1.0f - first * first - second * second) * sign;

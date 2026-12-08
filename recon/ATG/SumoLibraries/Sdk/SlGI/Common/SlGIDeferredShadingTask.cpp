@@ -37,10 +37,6 @@
 // times 64), then draws a full screen quad (offset half a pixel) with the scene manager's vertex declaration, pass 5 (0
 // when the renderer flag is set), depth and stencil off.
 
-extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxA = { { -512.0f, -512.0f, -512.0f, -1.0f } };  // 0x009EEDB0
-extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxB = { { 512.0f, 512.0f, 512.0f, 1.0f } };  // 0x009EEDC0
-extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_Zero = { { 0.0f, 0.0f, 0.0f, 0.0f } };  // 0x009EEDD0
-
 namespace
 {
 	typedef SlResPtr<SlTexture> TexturePtr;
@@ -58,6 +54,10 @@ namespace
 		material->SetTexture(context, 5, &gbuffer1);
 	}
 }
+
+extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxA = { { -512.0f, -512.0f, -512.0f, -1.0f } };  // 0x009EEDB0
+extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_BoxB = { { 512.0f, 512.0f, 512.0f, 1.0f } };  // 0x009EEDC0
+extern const SlSimdConst::Vec4 g_SlSceneDeferredGIShadingTask_Zero = { { 0.0f, 0.0f, 0.0f, 0.0f } };  // 0x009EEDD0
 
 void SlSceneDeferredGIShadingTask::SetEnableGi(unsigned int enable)
 {
@@ -193,8 +193,8 @@ void SlSceneDeferredGIShadingTask::RenderGiLight(SlRenderContext& context, SlSce
 	params.m_declaration = scene->m_vertexDeclaration;
 	SlTempPrimitive primitive;
 	primitive.Create(context, params);
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	const float u = 1.0f / static_cast<float>(m_viewport.m_width);

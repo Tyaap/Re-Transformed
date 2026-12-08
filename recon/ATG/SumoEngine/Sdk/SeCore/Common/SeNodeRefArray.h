@@ -48,7 +48,8 @@ public:
 		{
 			if (m_ppItems[i] != 0)
 			{
-				SeNodeRelease::Release(m_ppItems[i]);
+				m_ppItems[i]->Release();
+				m_ppItems[i] = 0;
 			}
 		}
 	}

@@ -31,6 +31,26 @@
 // SumoTool package, 5 a Wwise sound bank (bnk) loaded, 6 one prepared; the type of a name without
 // one comes from its extension (default 1).
 
+namespace
+{
+	struct ExtensionType
+	{
+		const char* m_extension;
+		eResourceType m_type;
+	};
+
+	const ExtensionType kExtensionTypes[6] =
+	{
+		{ "slw", ::eResourceType_SumoEngine },{ "slp", ::eResourceType_SumoEngine },{ "dae", ::eResourceType_SumoEngine },
+		{ "xml", ::eResourceType_Binary },{ "txt", ::eResourceType_Text },{ "bnk", ::eResourceType_SoundBank }
+	};  // 0x00A0AA20
+
+	// the device the resources are read from
+	const SlFileDevice kResourceDevice = SlFileDevice_Disk;
+	// the priority of their file jobs
+	const unsigned int kResourceJobPriority = 2;
+}
+
 SlStringT<char> ResourceManager::m_szDataDirectory;  // 0x00BD0CF8 (set to "Data\\" by Init)
 // the handlers by resource type (0 none, 1 binary, 2 text, 3 Sumo engine, 4 Sumo tool, 5 sound
 // bank, 6 prepared sound bank); the text unload is the binary one
@@ -54,26 +74,6 @@ ResourceManager::LoadFunc ResourceManager::s_loadFuncs[7] =
 	&ResourceManager::LoadSoundBank,
 	&ResourceManager::PrepareSoundBank
 };  // 0x00B72488
-
-namespace
-{
-	struct ExtensionType
-	{
-		const char* m_extension;
-		eResourceType m_type;
-	};
-
-	const ExtensionType kExtensionTypes[6] =
-	{
-		{ "slw", ::eResourceType_SumoEngine },{ "slp", ::eResourceType_SumoEngine },{ "dae", ::eResourceType_SumoEngine },
-		{ "xml", ::eResourceType_Binary },{ "txt", ::eResourceType_Text },{ "bnk", ::eResourceType_SoundBank }
-	};  // 0x00A0AA20
-
-	// the device the resources are read from
-	const SlFileDevice kResourceDevice = SlFileDevice_Disk;
-	// the priority of their file jobs
-	const unsigned int kResourceJobPriority = 2;
-}
 
 // types 1 and 2: the file's jobs cancelled and the data freed
 void ResourceManager::UnloadBinaryResource(ResourceDataBaseEntry* entry)

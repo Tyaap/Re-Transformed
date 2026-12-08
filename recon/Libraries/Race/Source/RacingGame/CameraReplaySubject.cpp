@@ -14,6 +14,10 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
+float g_ReplayCamera_Yaw = -0.13f;  // 0x00BB421C  (-0.13)
+float g_ReplayCamera_Pitch = 0.28f;  // 0x00BB42DC  (0.28)
+float g_ReplayCamera_Across = 1.26f;  // 0x00BB4350  (1.26)
+
 CameraReplaySubject::CameraReplaySubject(Racer* racer)
 {
 	m_pCollisionObject = 0;
@@ -43,10 +47,6 @@ void CameraReplaySubject::SetParameters(bool zoomEnabled, bool roll, bool panBut
 	m_moveSpeed = moveSpeed;
 	m_rollSpeed = rollSpeed;
 }
-
-float g_ReplayCamera_Yaw = -0.13f;  // 0x00BB421C  (-0.13)
-float g_ReplayCamera_Pitch = 0.28f;  // 0x00BB42DC  (0.28)
-float g_ReplayCamera_Across = 1.26f;  // 0x00BB4350  (1.26)
 
 void CameraReplaySubject::Update(float dt)
 {

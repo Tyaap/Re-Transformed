@@ -71,15 +71,8 @@
 class SeDefinitionTextureNode;
 class SlRuntimePrimRenderBuffer;
 
-unsigned int* SeWindowManager::ms_pCombinedItemVisData;  // 0x00BC40E0
-unsigned int g_RemoveSceneFromWindowsHash;  // 0x00BC4120
-unsigned int g_RemoveSceneFromWindowsHashGuard;  // 0x00BC4124
-
 // the manager's window lists (std::list<SePtr<SeWindowNode>>)
 typedef std::list<SePtr<SeWindowNode> > SeWindowList;
-
-SeWindowList* SeWindowManager::ms_pActiveRenderWindows;  // 0x00BC40D0
-SeWindowList* SeWindowManager::ms_pActiveRenderTaskWindows;  // 0x00BC40CC (the render thread's copy)
 
 namespace
 {
@@ -94,6 +87,13 @@ namespace
 	const unsigned int kSceneGraphCacheNodes = 12288;
 	const unsigned int kCallbackListSize = 128;
 }
+
+unsigned int* SeWindowManager::ms_pCombinedItemVisData;  // 0x00BC40E0
+unsigned int g_RemoveSceneFromWindowsHash;  // 0x00BC4120
+unsigned int g_RemoveSceneFromWindowsHashGuard;  // 0x00BC4124
+
+SeWindowList* SeWindowManager::ms_pActiveRenderWindows;  // 0x00BC40D0
+SeWindowList* SeWindowManager::ms_pActiveRenderTaskWindows;  // 0x00BC40CC (the render thread's copy)
 
 unsigned int SeWindowManager::m_bPreClearBackBuffer;  // 0x00BC40D8
 float g_MouseRangeX = 1000.0f;  // 0x00B063CC

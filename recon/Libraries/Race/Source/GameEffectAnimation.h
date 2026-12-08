@@ -38,7 +38,7 @@ public:
 	int PlayNextAnimation();  // 0x007D83D0
 	GameEffectAnimation();  // 0x007D86C0
 	void SetLocalTransform(const SlSimdMath::SlVector4&);  // 0x007D8B20
-	void AddAnimation(unsigned int, int);  // 0x007D8B90
+	bool AddAnimation(unsigned int, int);  // 0x007D8B90
 	SePtr<SeNodeBase> GetAnimInstanceForStreamID(int);  // 0x007D8D40
 	void SetParent(SeGraphNode*);  // 0x007D8D90
 	void Instance(unsigned int, SeGraphNode*);  // 0x007D8E90

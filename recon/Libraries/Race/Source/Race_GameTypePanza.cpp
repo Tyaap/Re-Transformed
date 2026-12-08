@@ -51,9 +51,6 @@
 
 class SlXMLAttribute;
 
-static int BoostBonus = 3;  // 0x00B8BA20  "BoostBonus"
-float g_Panza_TimeLimit = 90.0f;  // 0x00B8BA24
-
 namespace
 {
 	const unsigned int kNumObjects = 100;
@@ -70,6 +67,9 @@ namespace
 
 	const unsigned int kHash_DefaultTargetsFolder = 0x63867D3C;
 }
+
+static int BoostBonus = 3;  // 0x00B8BA20  "BoostBonus"
+float g_Panza_TimeLimit = 90.0f;  // 0x00B8BA24
 
 Panza_WaveObject::~Panza_WaveObject()
 {
@@ -394,7 +394,7 @@ SeDefinitionNode* Race_GameTypePanza::FindEnemyDefinition(const char* name)
 
 // The track's folder of the variation: its triggers become the spawners; the folder, its pickups and
 // the mode's weapons go on and the track's default targets (only known by the hash) off.
-void Race_GameTypePanza::SetupTrackTargetsByFolder(char* folderName)
+int Race_GameTypePanza::SetupTrackTargetsByFolder(char* folderName)
 {
 	const SePtr<SeInstanceNode> triggers = FindTrackFolder(folderName, "SpawnTriggers/");
 	CreateSpawnersFromFolder(SePtr<SeGraphNode>(triggers.Get()));
@@ -419,6 +419,7 @@ void Race_GameTypePanza::SetupTrackTargetsByFolder(char* folderName)
 	{
 		defaults.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
+	return 0;
 }
 
 // Up to 26 objects of a kind this level uses made from the named enemy, waiting and hidden, at

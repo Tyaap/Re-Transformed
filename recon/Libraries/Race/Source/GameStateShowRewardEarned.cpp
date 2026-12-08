@@ -59,7 +59,12 @@
 #include <string.h>
 #include <stdlib.h>
 
-float g_ShowReward_PictureTime;  // 0x00C4F420
+// a racer's place in the reward standings: the racer and the event's score for it
+struct RewardStanding
+{
+	unsigned int m_racer;
+	unsigned int m_score;
+};
 
 namespace
 {
@@ -114,12 +119,7 @@ namespace
 		{ 0xFF, 0x00, 0xE3, 0xFF },{ 0xFF, 0xFF, 0x00, 0xE3 },{ 0xFF, 0xFF, 0xE3, 0x00 },{ 0xFF, 0x00, 0xFF, 0x00 },{ 0xFF, 0x00, 0x11, 0x88 } };
 }
 
-// a racer's place in the reward standings: the racer and the event's score for it
-struct RewardStanding
-{
-	unsigned int m_racer;
-	unsigned int m_score;
-};
+float g_ShowReward_PictureTime;  // 0x00C4F420
 
 CSceneHelper g_ShowReward_PostRaceStrings;  // 0x00C4F468
 // the rewards scene helper: an array of one; the end-of-race checks also read rewards[1], one past its end

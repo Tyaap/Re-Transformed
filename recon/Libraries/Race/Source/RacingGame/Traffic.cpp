@@ -330,18 +330,17 @@ void Traffic::SpawnSpline(int model, float height, float speed, float along, SeI
 // Switches a vehicle on or off (off breaks its link and stops the engine); the node is shown accordingly
 void Traffic::SetActive(unsigned int active)
 {
-	Traffic* const traffic = this;
-	traffic->m_active = active;
+	m_active = active;
 	if (active == 0)
 	{
-		if (traffic->m_pLinked != 0)
+		if (m_pLinked != 0)
 		{
-			traffic->m_pLinked->m_pLinked = 0;
+			m_pLinked->m_pLinked = 0;
 		}
-		traffic->m_pLinked = 0;
-		traffic->PlayEngineAudio(0);
+		m_pLinked = 0;
+		PlayEngineAudio(0);
 	}
-	TriggerPhantomInstanceNode* const node = traffic->m_node.Get();
+	TriggerPhantomInstanceNode* const node = m_node.Get();
 	if (active == 0)
 	{
 		node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
@@ -440,16 +439,14 @@ void Traffic::Init(unsigned int definitionHash, unsigned int visible)
 		m_node = SePtr<TriggerPhantomInstanceNode>(static_cast<TriggerPhantomInstanceNode*>(definition->Instance(0, 0, 0).Get()));
 		if (m_node.Get() != 0)
 		{
-			const SePtr<SeGraphNode> child(m_node.Get());
-			static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->AddChildTail(child);
-			TriggerPhantomInstanceNode* const self = m_node.Get();
+			static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get())->AddChildTail(SePtr<SeGraphNode>(m_node.Get()));
 			if (visible == 0)
 			{
-				self->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
+				m_node->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 			}
-			self->m_editFlags = self->m_nodeFlags;
-			self->m_flags |= 8;
-			self->m_messageHashes[0] = kTrafficCollisionGroup;
+			m_node->m_editFlags = m_node->m_nodeFlags;
+			m_node->m_flags |= 8;
+			m_node->m_messageHashes[0] = kTrafficCollisionGroup;
 		}
 	}
 	SlCollisionWorld* const world = &SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world;
@@ -539,21 +536,20 @@ void Traffic::UpdateSpline(float dt, unsigned int snapToGround)
 
 void Traffic::ResetVisibility()
 {
-	Traffic* const traffic = this;
-	traffic->m_scaleShown = traffic->m_scale;
+	m_scaleShown = m_scale;
 	float threshold = 0.064f;
 	if (RaceHandler::m_pWorld != 0 && RaceHandler::m_pWorld->m_pTrackManager->m_pTrack->m_pInfo->m_nameHash == HASH_outrun)
 	{
 		threshold = 0.12f;
 	}
-	if (threshold < traffic->m_scale)
+	if (threshold < m_scale)
 	{
-		traffic->SetActive(1);
-		traffic->PlayEngineAudio(0);
+		SetActive(1);
+		PlayEngineAudio(0);
 		return;
 	}
-	traffic->m_explodeTimer = 0.0f;
-	traffic->SetActive(0);
+	m_explodeTimer = 0.0f;
+	SetActive(0);
 }
 
 // A vehicle that drives the racing lines (the overtake game mode's traffic): its old model goes,

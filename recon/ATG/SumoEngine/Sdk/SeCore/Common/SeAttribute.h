@@ -80,6 +80,8 @@ public:
 	void CollectStoredAttributes(Se_TPointerArray<SeAttribute>*);  // 0x00510940
 	void AddPickerType(const SlStringT<char>&);  // 0x00515F90
 	void CopyEnumValues(const SeAttribute*);  // 0x00544960
+	void SetSteps(float smallStep, float largeStep, float minValue, float maxValue) { m_type.m_fStep = smallStep; m_type.m_fScale = largeStep; m_type.m_fMin = minValue; m_type.m_fMax = maxValue; }  // Guessed: the name.
+	void SetRange(float minValue, float maxValue) { m_type.m_fMin = minValue; m_type.m_fMax = maxValue; }  // Guessed: the name.
 
 	char m_unknown4[0x4];
 	const void* m_pDefaultValue; // +0x8

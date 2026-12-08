@@ -61,7 +61,6 @@ void BoatShadowRenderable::UpdateVertices(SlRenderContext& context, const SlSimd
 	SlVertexStream* const stream = m_streams[m_buffer].Get();
 	SlVertexStreamLockResult lock;
 	lock.stride = stream->m_stride;
-	lock.data = 0;
 	stream->m_platform.Lock(context, 0, 96, &lock);
 	BoatShadowVertex* const vertices = static_cast<BoatShadowVertex*>(lock.data);
 	if (vertices != 0)
@@ -115,11 +114,6 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 }
 
 // The scene object.
-template <class T>
-WaterSceneObject<T>::~WaterSceneObject()
-{
-}
-
 template <class T>
 int WaterSceneObject<T>::Id() const
 {
@@ -347,7 +341,6 @@ void BoatShadowRenderable::OnCreateStaticData(SlRenderContext& context, void*)
 		BoatShadowRenderable::sm_pIndexStream->Create(context, &params);
 		SlIndexStreamLockResult lock;
 		lock.indexSize = BoatShadowRenderable::sm_pIndexStream->m_indexSize;
-		lock.data = 0;
 		BoatShadowRenderable::sm_pIndexStream->m_platform.Lock(context, 0, 12, &lock);
 		unsigned short* const indices = static_cast<unsigned short*>(lock.data);
 		indices[0] = 0;

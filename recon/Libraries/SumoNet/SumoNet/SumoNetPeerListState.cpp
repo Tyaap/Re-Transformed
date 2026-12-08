@@ -16,6 +16,12 @@
 
 namespace SumoNet
 {
+	namespace
+	{
+		const int kCountBits = 4;
+		const int kPropertyBits = 1;
+	}
+
 	// an empty entry: no address, peer id 0
 	NetPeerListEntry::NetPeerListEntry()
 	{
@@ -23,12 +29,6 @@ namespace SumoNet
 
 	NetPeerListEntry::~NetPeerListEntry()
 	{
-	}
-
-	namespace
-	{
-		const int kCountBits = 4;
-		const int kPropertyBits = 1;
 	}
 
 	// index of the peer with this id, or -1
@@ -68,10 +68,6 @@ namespace SumoNet
 		m_peers[index] = m_peers[m_uPeerCount];
 		m_peers[m_uPeerCount].m_address.Reset();
 		m_peers[m_uPeerCount].m_peerId.Reset();
-	}
-
-	NetPeerListState::~NetPeerListState()
-	{
 	}
 
 	void NetPeerListState::Write(NetOutPacket& packet) const

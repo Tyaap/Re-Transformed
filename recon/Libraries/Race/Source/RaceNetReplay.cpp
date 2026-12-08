@@ -32,12 +32,12 @@
 #include <xmmintrin.h>
 #include <string.h>
 
-float RaceNetReplay::ms_ReplayTimeScale = 1.0f;  // 0x00B727F4
-
 namespace
 {
 	const unsigned int kRacerDataSize = sizeof(RaceNetReplayFrame().m_racerData[0]);
 }
+
+float RaceNetReplay::ms_ReplayTimeScale = 1.0f;  // 0x00B727F4
 
 // Construction, reset, creating and loading a replay.
 

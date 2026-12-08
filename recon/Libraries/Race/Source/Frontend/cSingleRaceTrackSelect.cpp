@@ -47,9 +47,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
 
-unsigned int cSingleRaceTrackSelect::m_uiSelectedSR;  // 0x00C53710
-unsigned int cSingleRaceTrackSelect::m_uiSelectedSRTrack;  // 0x00C53714
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -76,6 +73,9 @@ namespace
 		kStep_GridTransition = 5
 	};
 }
+
+unsigned int cSingleRaceTrackSelect::m_uiSelectedSR;  // 0x00C53710
+unsigned int cSingleRaceTrackSelect::m_uiSelectedSRTrack;  // 0x00C53714
 
 cSingleRaceTrackSelect::cSingleRaceTrackSelect()
 {

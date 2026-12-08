@@ -26,13 +26,13 @@
 #include <malloc.h>
 #include <math.h>
 
-float g_CarRollingRoad_MaxTime = 59.999996f;  // 0x00BC1CF4 (60 seconds)
-
 namespace
 {
 	const float kFrameTime = 0.016666668f;
 	const unsigned int kCurveSamples = 25;
 }
+
+float g_CarRollingRoad_MaxTime = 59.999996f;  // 0x00BC1CF4 (60 seconds)
 
 CarRollingRoad::CarRollingRoad(CarPhysics& car)
 	: m_pCar(&car)

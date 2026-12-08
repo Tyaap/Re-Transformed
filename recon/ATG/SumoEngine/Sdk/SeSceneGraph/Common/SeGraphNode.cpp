@@ -494,7 +494,7 @@ void SeGraphNode::AddChildTail(const SePtr<SeGraphNode>& child)
 // siblings. Its subtree is signalled dirty and removed, or with `recursive` set each child is
 // removed in turn. Then the in-graph flag goes and OnRemovedFromGraph runs. The node keeps a
 // reference to itself while it does this.
-void SeGraphNode::RemoveFromGraph(unsigned int recursive)
+long SeGraphNode::RemoveFromGraph(unsigned int recursive)
 {
 	if ((m_nodeFlags & SeNodeBaseFlag_InGraph) != 0)
 	{
@@ -553,7 +553,7 @@ void SeGraphNode::RemoveFromGraph(unsigned int recursive)
 	}
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_InGraph);
 	OnRemovedFromGraph();
-	Release();
+	return Release();
 }
 
 int SeGraphNode::OnReset()

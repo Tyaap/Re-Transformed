@@ -21,13 +21,13 @@
 
 using namespace SlSimdMath;
 
-float g_SlSharedFloat_0_75 = 0.75f;  // 0x00BC3408 (0.75)
-
 namespace
 {
 	const unsigned int kNumCorners = 4;
 	const float kWaterTestRadius = 10.0f;
 }
+
+float g_SlSharedFloat_0_75 = 0.75f;  // 0x00BC3408 (0.75)
 
 BoatBuoyancyTestCorners::BoatBuoyancyTestCorners()
 	: m_water(0)

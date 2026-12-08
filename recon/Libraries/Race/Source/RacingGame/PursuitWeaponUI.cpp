@@ -8,23 +8,6 @@
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-// {from, to} key frame pairs (the first object, then the others), and the four objects (every 16 bytes)
-unsigned int g_PursuitUI_FirstPair[2] = { 0x1ABF2DFEu, 0x157EB98u };  // 0x00BA8D70
-unsigned int g_PursuitUI_OtherPair[2] = { 0x34D29A29u, 0x34D29A29u };  // 0x00BA8D78
-unsigned int g_PursuitUI_Objects[4][4] = {
-	{ 0x59CC3987u, 0x0459A23Cu, 0xBBD136C9u, 0x798289C4u },
-	{ 0x81DC48ADu, 0xA0B54CDBu, 0x69D910C1u, 0x9B8C19BDu },
-	{ 0x33D9CC54u, 0x8165D53Cu, 0x9A8F9D32u, 0x37A46B40u },
-	{ 0xC533DDA1u, 0x920503A8u, 0x1887A060u, 0x1BFD1946u },
-};  // 0x00BA8D80
-// the cannons
-unsigned int g_PursuitUI_Cannons[4][3] = {
-	{ 0x1880EA62u, 0xF68F88C8u, 0x725B2620u },
-	{ 0xCB1C709Bu, 0x18D3FB42u, 0x361277C7u },
-	{ 0xDA44AE1Eu, 0xB425A359u, 0xC0EC6E60u },
-	{ 0xC7E40721u, 0x9F649328u, 0xD3F033A9u },
-};  // 0x00BA8DC0
-
 namespace
 {
 	const unsigned int kWeapon0 = 0x59CC3987;
@@ -44,6 +27,23 @@ namespace
 
 	const unsigned int kReloadObject = 0x1060B8BA;
 }
+
+// {from, to} key frame pairs (the first object, then the others), and the four objects (every 16 bytes)
+unsigned int g_PursuitUI_FirstPair[2] = { 0x1ABF2DFEu, 0x157EB98u };  // 0x00BA8D70
+unsigned int g_PursuitUI_OtherPair[2] = { 0x34D29A29u, 0x34D29A29u };  // 0x00BA8D78
+unsigned int g_PursuitUI_Objects[4][4] = {
+	{ 0x59CC3987u, 0x0459A23Cu, 0xBBD136C9u, 0x798289C4u },
+	{ 0x81DC48ADu, 0xA0B54CDBu, 0x69D910C1u, 0x9B8C19BDu },
+	{ 0x33D9CC54u, 0x8165D53Cu, 0x9A8F9D32u, 0x37A46B40u },
+	{ 0xC533DDA1u, 0x920503A8u, 0x1887A060u, 0x1BFD1946u },
+};  // 0x00BA8D80
+// the cannons
+unsigned int g_PursuitUI_Cannons[4][3] = {
+	{ 0x1880EA62u, 0xF68F88C8u, 0x725B2620u },
+	{ 0xCB1C709Bu, 0x18D3FB42u, 0x361277C7u },
+	{ 0xDA44AE1Eu, 0xB425A359u, 0xC0EC6E60u },
+	{ 0xC7E40721u, 0x9F649328u, 0xD3F033A9u },
+};  // 0x00BA8DC0
 
 // UpdateAmmoTurnOn / UpdateAmmoTurnOff: the ammo light of one of the ten slots plays its animation
 // between its off and on keys (or back), the slot's object and keys being fixed hashes.
@@ -284,31 +284,31 @@ void PursuitWeaponUI::SetWeaponUsable(unsigned int weapon)
 	}
 }
 
-bool PursuitWeaponUI::IsChangeWeaponFinished()
+int PursuitWeaponUI::IsChangeWeaponFinished()
 {
 	if (!(ToolSceneManager()->IsObjectAnimFinished(kWeapon0) != 0))
 	{
-		return false;
+		return 0;
 	}
 	if (!(ToolSceneManager()->IsObjectAnimFinished(kWeapon1) != 0))
 	{
-		return false;
+		return 0;
 	}
 	if (!(ToolSceneManager()->IsObjectAnimFinished(kWeapon2) != 0))
 	{
-		return false;
+		return 0;
 	}
 	if (!(ToolSceneManager()->IsObjectAnimFinished(kCannon3) != 0))
 	{
-		return false;
+		return 0;
 	}
 	if (!(ToolSceneManager()->IsObjectAnimFinished(kCannon2) != 0))
 	{
-		return false;
+		return 0;
 	}
 	if (!(ToolSceneManager()->IsObjectAnimFinished(kCannon1) != 0))
 	{
-		return false;
+		return 0;
 	}
 	return ToolSceneManager()->IsObjectAnimFinished(kCannon0) != 0;
 }

@@ -29,6 +29,8 @@
 
 class SeMenu;
 
+SlResPtr<SlMaterial2> g_WaterShader3_Material;  // 0x00EC003C
+
 void WaterShader3DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiCubeEnv", &m_uiCubeEnv);
@@ -37,11 +39,7 @@ void WaterShader3DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, S
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFlowMap", &m_uiFlowMap);
 	attributes->AddChild("ShallowColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_shallowColour, 1, -1, -1, 0);
 	attributes->AddChild("DeepColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_deepColour, 1, -1, -1, 0);
-	SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0);
-	child->m_type.m_fStep = 0.1f;
-	child->m_type.m_fScale = 1.0f;
-	child->m_type.m_fMin = -1000.0f;
-	child->m_type.m_fMax = 1000.0f;
+	attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -1000.0f, 1000.0f);
 	attributes->AddChild("FlowSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_flowSpeed, 1, -1, -1, 0);
 	attributes->AddChild("U_Scaling", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_uScaling, 1, -1, -1, 0);
 	attributes->AddChild("V_Scaling", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_vScaling, 1, -1, -1, 0);
@@ -213,8 +211,6 @@ WaterShader3DefinitionNode::WaterShader3DefinitionNode()
 WaterShader3DefinitionNode::~WaterShader3DefinitionNode()
 {
 }
-
-SlResPtr<SlMaterial2> g_WaterShader3_Material;  // 0x00EC003C
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.

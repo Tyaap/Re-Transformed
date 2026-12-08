@@ -6,6 +6,9 @@
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
 #include <new>
 
+// the leaderboard's id by table and column (its low byte)
+extern "C" const unsigned int* const g_NetBoardsReadRanks_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A60400
+
 namespace SumoNet
 {
 	namespace
@@ -94,13 +97,7 @@ namespace SumoNet
 		}
 		return false;
 	}
-}
 
-// the leaderboard's id by table and column (its low byte)
-extern "C" const unsigned int* const g_NetBoardsReadRanks_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A60400
-
-namespace SumoNet
-{
 	NetBoardsReadRanks::NetBoardsReadRanks(NetBoardsRankingsData* rankings)
 		: m_pRankings(rankings)
 	{
@@ -130,8 +127,10 @@ namespace SumoNet
 			m_eState = kState_Finding;
 			m_leaderboard = 0;
 			m_centred = false;
+			char name[128];
+			SumoNetBoardsSteam::GetLeaderboardName(name, m_boardId);
 			RaceNetDebugPrintf("Looking for leaderboard %d\n", m_boardId);
-			const SteamAPICall_t call = SumoNetBoardsSteam::FindLeaderboard(m_boardId);
+			const SteamAPICall_t call = SumoNetBoardsSteam::FindLeaderboard(name, m_boardId);
 			if (call != 0)
 			{
 				m_findResult.Set(call, this, &NetBoardsReadRanks::OnFindLeaderboard);

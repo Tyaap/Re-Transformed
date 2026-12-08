@@ -630,11 +630,11 @@ int GetPlayerTimeTrialPosition(unsigned int board)
 	return 0;
 }
 
-bool GetIsPlayerTimeTrialPosition(int position, unsigned int board)
+int GetIsPlayerTimeTrialPosition(int position, unsigned int board)
 {
 	if (PartyManager::IsNetworkAvailableForMaster(false) && board == kBoard_Online)
 	{
-		return true;
+		return 1;
 	}
 	return position == GetPlayerTimeTrialPosition(board);
 }

@@ -160,7 +160,7 @@ public:
 	{
 		return m_control == EControlType_Remote || m_control == EControlType_RemoteAI;
 	}
-	bool IsUnderAiControl() const  // 0x0066D1B0
+	int IsUnderAiControl() const  // 0x0066D1B0
 	{
 		const int control = m_control;
 		return control == EControlType_AI || control == EControlType_RemoteAI;

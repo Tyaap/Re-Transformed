@@ -18,11 +18,6 @@
 #include <stdio.h>
 #include <new>
 
-// object name formats per menu size (big, small): POS_POINTER, LEFT_POINTER, RIGHT_POINTER,
-// SLIDER_BACK, then the three-way toggle's object, touch area and two texts (all DUMMY_%d in
-// the big menu)
-extern const char* g_VerticalMenuObjectNames[2][8] = { { "VERTICAL_MENU\\POS_POINTER_%d", "VERTICAL_MENU\\LEFT_POINTER_%d", "VERTICAL_MENU\\RIGHT_POINTER_%d", "VERTICAL_MENU\\SLIDER_BACK_%d", "VERTICAL_MENU\\DUMMY_%d", "VERTICAL_MENU\\DUMMY_%d", "VERTICAL_MENU\\DUMMY_%d", "VERTICAL_MENU\\DUMMY_%d" },{ "VERTICAL_MENU_SMALL\\POS_POINTER_%d", "VERTICAL_MENU_SMALL\\LEFT_POINTER_%d", "VERTICAL_MENU_SMALL\\RIGHT_POINTER_%d", "VERTICAL_MENU_SMALL\\SLIDER_BACK_%d", "VERTICAL_MENU_SMALL\\TOGGLE_3_OPTION_%d", "VERTICAL_MENU_SMALL\\TOGGLE_POINTER_%d", "VERTICAL_MENU_SMALL\\TOGGLE_TEXT_1_%d", "VERTICAL_MENU_SMALL\\TOGGLE_TEXT_2_%d" } }; // 0x00B7C908
-
 namespace
 {
 	// area ids: row | kind << 8. Guessed: the names.
@@ -48,6 +43,11 @@ namespace
 		kName_ThreeWayText2 = 7
 	};
 }
+
+// object name formats per menu size (big, small): POS_POINTER, LEFT_POINTER, RIGHT_POINTER,
+// SLIDER_BACK, then the three-way toggle's object, touch area and two texts (all DUMMY_%d in
+// the big menu)
+extern const char* g_VerticalMenuObjectNames[2][8] = { { "VERTICAL_MENU\\POS_POINTER_%d", "VERTICAL_MENU\\LEFT_POINTER_%d", "VERTICAL_MENU\\RIGHT_POINTER_%d", "VERTICAL_MENU\\SLIDER_BACK_%d", "VERTICAL_MENU\\DUMMY_%d", "VERTICAL_MENU\\DUMMY_%d", "VERTICAL_MENU\\DUMMY_%d", "VERTICAL_MENU\\DUMMY_%d" },{ "VERTICAL_MENU_SMALL\\POS_POINTER_%d", "VERTICAL_MENU_SMALL\\LEFT_POINTER_%d", "VERTICAL_MENU_SMALL\\RIGHT_POINTER_%d", "VERTICAL_MENU_SMALL\\SLIDER_BACK_%d", "VERTICAL_MENU_SMALL\\TOGGLE_3_OPTION_%d", "VERTICAL_MENU_SMALL\\TOGGLE_POINTER_%d", "VERTICAL_MENU_SMALL\\TOGGLE_TEXT_1_%d", "VERTICAL_MENU_SMALL\\TOGGLE_TEXT_2_%d" } }; // 0x00B7C908
 
 void cVerticalMenuHelper::SetThreeOptionText(unsigned int row, unsigned int option, unsigned int text)
 {
@@ -974,7 +974,7 @@ void cVerticalMenuHelper::TriggerOn(bool back, bool backer)
 		ToolSceneManager()->HideObject(Hash("VERTICAL_MENU\\HI_LIGHT"), true);
 	}
 	// the first connected pad drives the menu
-	if (static_cast<unsigned int>(g_pInputDevices->size()) > 0)      // the vector's size()
+	if (g_pInputDevices->size() > 0)
 	{
 		SlInputDevice* const device = (*g_pInputDevices)[0];
 		if (device != 0 && static_cast<SlGamepad*>(device)->m_touchConnected != 0 && static_cast<SlGamepad*>(device)->m_pTouchPads[0] != 0)

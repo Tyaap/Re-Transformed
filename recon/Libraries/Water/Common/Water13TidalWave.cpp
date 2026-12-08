@@ -26,6 +26,17 @@
 #include <math.h>
 #include <new>
 
+namespace
+{
+	const __declspec(align(16)) unsigned int kTidalFrontLanes[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0, 0 };  // 0x00AABA30
+	const __declspec(align(16)) unsigned int kTidalLiftLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };  // 0x00AABA60
+
+	const __declspec(align(16)) unsigned int kTidalSineLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };  // 0x00AA3330
+	// the cosine and sine series (1, x^2, x^4, x^6 and x, x^3, x^5, x^7; the sine's first is 1)
+	const __declspec(align(16)) float kTidalCosine[4] = { 1.0f, -0.495348f, 0.0387826f, -0.00092458795f };  // 0x00AA2780
+	const __declspec(align(16)) float kTidalSine[4] = { 1.0f, -0.16652186f, 0.008199913f, -0.00016147594f };  // 0x00AA2770
+}
+
 // A tidal wave: the plane through the simulation coordinate along Direction moves at Speed;
 // its height follows the attack / sustain / decay envelope. Each of the four vectors below holds
 // (trailing, trailing, leading, leading) or the like: the code works on the wave's two sides at once.
@@ -131,17 +142,6 @@ float Water13TidalWave::Splash::GetHeight(const SlSimdMath::SlVector4& position)
 // four lanes give the shape: in lanes 0 and 3 sin * cos pushes along the plane's normal, in lanes 1 and 2
 // cos * cos lifts the water. Lanes 0 and 1 are in effect in front of the plane, 2 and 3 behind it, each
 // only within its width.
-namespace
-{
-	const __declspec(align(16)) unsigned int kTidalFrontLanes[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0, 0 };  // 0x00AABA30
-	const __declspec(align(16)) unsigned int kTidalLiftLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };  // 0x00AABA60
-
-	const __declspec(align(16)) unsigned int kTidalSineLanes[4] = { 0, 0xFFFFFFFF, 0xFFFFFFFF, 0 };  // 0x00AA3330
-	// the cosine and sine series (1, x^2, x^4, x^6 and x, x^3, x^5, x^7; the sine's first is 1)
-	const __declspec(align(16)) float kTidalCosine[4] = { 1.0f, -0.495348f, 0.0387826f, -0.00092458795f };  // 0x00AA2780
-	const __declspec(align(16)) float kTidalSine[4] = { 1.0f, -0.16652186f, 0.008199913f, -0.00016147594f };  // 0x00AA2770
-}
-
 // One position: the push along the plane's normal and the lift (w cleared) added to the displacement, and the
 // plane's velocity times how much the lift grew since the previous plane (whose shape has no sine). Lanes are
 // chosen by xor / and / xor; outside its width or on the other side a lane is zero.

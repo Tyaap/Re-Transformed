@@ -59,7 +59,7 @@ public:
 	void DumpNodeWatermark();  // 0x00507300
 	int AppStart();  // 0x00509480
 	void AppFinish();  // 0x005064C0
-	void ReadCommandLineArgs();  // 0x00508000
+	int ReadCommandLineArgs();  // 0x00508000
 	void SortManagers();  // 0x00504850
 	void UpdateManagers();  // 0x00504C30
 	void PreUpdateManagers();  // 0x00504C90

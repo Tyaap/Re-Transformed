@@ -82,6 +82,8 @@ namespace
 	const char* const kGameClear = "ui\\frontend\\Game_Clear\\Game_Clear";
 }
 
+ResourceList g_BackFromGame_Resources;  // 0x00BE2478  only constructed and destroyed
+
 cBackFromGame::cBackFromGame()
 {
 	m_toTitle = 0;
@@ -201,8 +203,6 @@ void cBackFromGame::SetRandomCharacters()
 		}
 	}
 }
-
-ResourceList g_BackFromGame_Resources;  // 0x00BE2478  only constructed and destroyed
 
 // The way back: the loading screen with its tips while the front end's resources reload, the
 // islands, the transition and the auto save; once every star is won the game clear movie plays

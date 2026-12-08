@@ -7,6 +7,15 @@
 #include "SlCore/PcDx9/SlThread_Platform.h"
 #include <math.h>
 
+// The SIMD lane masks (all ones in one lane; the w one clears w in LookAt).
+__m128i g_SlSimd_LaneMasks[4] =
+{
+	_mm_setr_epi32(-1, 0, 0, 0),
+	_mm_setr_epi32(0, -1, 0, 0),
+	_mm_setr_epi32(0, 0, -1, 0),
+	_mm_setr_epi32(0, 0, 0, -1)
+};  // 0x00EBEE90
+
 // the thread's stack over the given matrices: empty (the current matrix the first one, the
 // identity)
 void SlSimdMath::SlMatrixStack::InitMatrixStack(SlSimdMath::SlMatrix4* matrices, unsigned int count)
@@ -352,12 +361,3 @@ void SlSimdMath::SlMatrixStack::LookAt(const SlSimdMath::SlVector4& eye, const S
 	Normalise3(SlVec(m.row[1])).Store(m.row[1]);
 	m.row[3] = eye;
 }
-
-// The SIMD lane masks (all ones in one lane; the w one clears w in LookAt).
-__m128i g_SlSimd_LaneMasks[4] =
-{
-	_mm_setr_epi32(-1, 0, 0, 0),
-	_mm_setr_epi32(0, -1, 0, 0),
-	_mm_setr_epi32(0, 0, -1, 0),
-	_mm_setr_epi32(0, 0, 0, -1)
-};  // 0x00EBEE90

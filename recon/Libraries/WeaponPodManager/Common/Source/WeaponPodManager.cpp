@@ -30,6 +30,10 @@
 class SeMenu;
 class SlXMLAttribute;
 
+// The item allocation overrides read from the weapon pod manager XML (statics).
+WeaponPodManagerSetup WeaponPodManager::m_Setup = { 0.0f, 1.0f, 15.0f };  // 0x00BC1C38
+WeaponPodManager* WeaponPodManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3DC
+
 SeManagerBase* WeaponPodManager::GetManager() const
 {
 	SeManagerBase** const handle = m_SE_RTTI.m_ppManager;
@@ -65,9 +69,6 @@ void WeaponPodManager::OnDeleteObjects()
 {
 	m_pDefinitionNode = 0;
 }
-
-// The item allocation overrides read from the weapon pod manager XML (statics).
-WeaponPodManagerSetup WeaponPodManager::m_Setup = { 0.0f, 1.0f, 15.0f };  // 0x00BC1C38
 
 void WeaponPodManager::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags)
 {
@@ -128,8 +129,6 @@ WeaponPodManager::~WeaponPodManager()
 {
 	delete m_pParticleCloner;
 }
-
-WeaponPodManager* WeaponPodManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3DC
 
 void WeaponPodManager::OnUpdate()
 {

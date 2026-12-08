@@ -41,8 +41,8 @@ unsigned int Leaderboards_GetTop3(int board, int record);  // 0x00704180
 char* Leaderboards_GetName(int board, int record);  // 0x007041C0
 
 SumoNet::NetOnlineId* Leaderboards_GetOnlineId(int board, int record);  // 0x00703F70
-unsigned __int64 Leaderboards_GetScore(int board, int record);  // 0x00703F90
-unsigned __int64 Leaderboards_GetScoreGrandPrix(int board, int record);  // 0x00703FD0
+__int64 Leaderboards_GetScore(int board, int record);  // 0x00703F90
+__int64 Leaderboards_GetScoreGrandPrix(int board, int record);  // 0x00703FD0
 __int64 Leaderboards_GetScoreMatchmaking(int board, int record);  // 0x00704010
 unsigned int Leaderboards_GetAttachmentSize();  // 0x00704250
 void* Leaderboards_GetAttachmentPtr();  // 0x00704260
@@ -52,6 +52,11 @@ extern const unsigned int* const g_ScoreBoards_BoardsByKind[3];  // 0x00A2B83C
 class ScoreBoards : public ScoreBoardsBase
 {
 public:
+	inline ScoreBoards()
+	{
+		s_pInstance = this;
+	}
+
 	virtual ~ScoreBoards(); // 0x00703C00
 
 	static ScoreBoards* s_pInstance;  // 0x00C4EE18

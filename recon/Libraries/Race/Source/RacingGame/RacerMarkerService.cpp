@@ -48,16 +48,12 @@
 #include <algorithm>
 #include <float.h>
 
-float RacerMarkers_DistanceScale(float distance);  // 0x00888D40
-
 // The service that draws the name / weapon markers over the other racers: ten name tags and four
 // navigation markers, worked out here each update and sent to the HUD by message. The setup is a
 // part of GameDatabase::m_HUDSetup (one GameMode block for arenas, one for races).
 //
 // Guessed names: kMode_*, the helper functions without an original symbol, and the members marked as guessed in
 // ScreenMarkerBase.h. Working out where a marker goes on screen, and sending the markers to the HUD.
-
-float g_RacerMarkerService_fadeRate = 2.5f;  // 0x00BA7634 2.5, how fast the markers fade
 
 // The part of the screen the markers stay inside (normalised device coordinates, x y width
 // height; the width and height are the safe ratio 0.085 taken off both sides).
@@ -68,6 +64,11 @@ struct RacerMarkerSafeArea
 	float m_width;
 	float m_height;
 };
+
+float RacerMarkers_DistanceScale(float distance);  // 0x00888D40
+
+float g_RacerMarkerService_fadeRate = 2.5f;  // 0x00BA7634 2.5, how fast the markers fade
+
 RacerMarkerSafeArea g_RacerMarkers_SafeArea = { -0.915f, -0.915f, 1.83f, 1.83f };  // 0x00BA778C
 float g_RacerMarkers_RotateSpeed = kTwoPi;  // 0x00BA779C  2 pi
 float g_RacerMarkers_BlendSpeed = 3.0f;  // 0x00BA77A0  3

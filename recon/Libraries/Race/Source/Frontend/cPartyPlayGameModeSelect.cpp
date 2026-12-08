@@ -28,25 +28,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
 
-bool cPartyPlayGameModeSelect::m_bModeIsMinigame;  // 0x00BE0190
-unsigned int cPartyPlayGameModeSelect::m_uiModeSelectedHash;  // 0x00BE018C
-
-unsigned int cPartyPlayGameModeSelect::m_uiSelectedPos;  // 0x00BE0188
-unsigned int g_PartyPlayModeHelpTexts[5] =
-{
-	Hash("HIGHLIGHT_PARTY_RACE"),
-	Hash("HIGHLIGHT_PARTY_BATTLEARENA"),
-	Hash("HIGHLIGHT_PARTY_BATTLERACE"),
-	Hash("HIGHLIGHT_PARTY_CAPTURE"),
-	Hash("HIGHLIGHT_PARTY_BOOST")
-};  // 0x00BE01D4
-extern const char* g_PartyPlayModeNames[5] = {
-	"SingleRace", "BattleArena", "BattleRace", "CaptureTheChao",
-	"BoostRace"
-};  // 0x00B7C6C8  "SingleRace", "BattleArena", ...
-extern const unsigned int g_PartyPlayModeShouts[5] = { HASH_Mode_Race, HASH_Announcer_BattleArena, HASH_Announcer_BattleRace, HASH_Mode_Chao, HASH_Announcer_BoostRace }; // 0x00A17768  announcer shout per cell
-int g_PartyPlayGameModeSelect_customEventCounter;  // 0x00C51A08  cleared by the constructor  Guessed: the name.
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -69,6 +50,25 @@ namespace
 		kPostStep_Closing = 1
 	};
 }
+
+bool cPartyPlayGameModeSelect::m_bModeIsMinigame;  // 0x00BE0190
+unsigned int cPartyPlayGameModeSelect::m_uiModeSelectedHash;  // 0x00BE018C
+
+unsigned int cPartyPlayGameModeSelect::m_uiSelectedPos;  // 0x00BE0188
+unsigned int g_PartyPlayModeHelpTexts[5] =
+{
+	Hash("HIGHLIGHT_PARTY_RACE"),
+	Hash("HIGHLIGHT_PARTY_BATTLEARENA"),
+	Hash("HIGHLIGHT_PARTY_BATTLERACE"),
+	Hash("HIGHLIGHT_PARTY_CAPTURE"),
+	Hash("HIGHLIGHT_PARTY_BOOST")
+};  // 0x00BE01D4
+extern const char* g_PartyPlayModeNames[5] = {
+	"SingleRace", "BattleArena", "BattleRace", "CaptureTheChao",
+	"BoostRace"
+};  // 0x00B7C6C8  "SingleRace", "BattleArena", ...
+extern const unsigned int g_PartyPlayModeShouts[5] = { HASH_Mode_Race, HASH_Announcer_BattleArena, HASH_Announcer_BattleRace, HASH_Mode_Chao, HASH_Announcer_BoostRace }; // 0x00A17768  announcer shout per cell
+int g_PartyPlayGameModeSelect_customEventCounter;  // 0x00C51A08  cleared by the constructor  Guessed: the name.
 
 cPartyPlayGameModeSelect::cPartyPlayGameModeSelect()
 {

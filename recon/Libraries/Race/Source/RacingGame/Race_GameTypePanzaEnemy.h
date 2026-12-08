@@ -67,12 +67,12 @@ public:
 	float m_shotTimer; // +0x5A0
 	int m_lives; // +0x5A4
 	int m_scoreValue; // +0x5A8
-	int m_bursts; // +0x5AC
-	int m_shots; // +0x5B0
+	unsigned int m_bursts; // +0x5AC
+	unsigned int m_shots; // +0x5B0
 	float m_burstDelay; // +0x5B4
-	int m_numBursts; // +0x5B8
+	unsigned int m_numBursts; // +0x5B8
 	float m_shotDelay; // +0x5BC
-	int m_numShots; // +0x5C0
+	unsigned int m_numShots; // +0x5C0
 	int m_homing; // +0x5C4
 	float m_projectileSpeed; // +0x5C8
 	float m_turnSpeed; // +0x5CC

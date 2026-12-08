@@ -18,7 +18,7 @@ public:
 	bool LoadPersonalBest(unsigned int, bool);  // 0x00899FF0
 	void Playback(float, SlSimdMath::SlMatrix4*, int*);  // 0x0089A060
 	bool Compress(void*, unsigned int, unsigned int*);  // 0x0089A540
-	void SaveBuffer(unsigned int, float, unsigned int, bool);  // 0x0089AAB0
+	bool SaveBuffer(unsigned int, float, unsigned int, bool);  // 0x0089AAB0
 	unsigned int ReadCompressedBuffer(void*);  // 0x0089AB40
 
 	Racer* m_pRacer; // +0x0

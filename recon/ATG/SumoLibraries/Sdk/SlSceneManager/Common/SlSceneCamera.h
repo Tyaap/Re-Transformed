@@ -12,7 +12,6 @@ class SlSceneCamera : public SlSceneObject
 public:
 	int Id() const;  // 0x00637120
 	void Apply(SlRenderContext&);  // 0x004615C0
-	virtual ~SlSceneCamera();  // 0x006371A0
 	void SetWorldMatrix(SlRenderContext&, const SlSimdMath::SlMatrix4& world);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void SetWorldMatrix(unsigned int, const SlSimdMath::SlMatrix4&);  // 0x00636D60

@@ -32,10 +32,6 @@
 // OnDelete and SeNodeBase's, then deletes it unless it is static.
 // The owners are in the thread's SlThreadLocalStorage.
 
-int SeNodeBase::ms_SystemIsInEditMode = 0;  // 0x00BC3D04
-SlMutex g_SeNodeBase_ResolveLock;  // 0x00BC3D08
-unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");  // 0x00BC3D24
-
 namespace
 {
 	const unsigned int kNodeDefaultFlags = SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate |
@@ -46,14 +42,18 @@ namespace
 	const unsigned int kAttributeFlags_Unknown810000 = 0x810000;
 }
 
+const unsigned int kSeTArray_BorrowedStorage = 0x20000;                    // in m_flags: the storage is not owned
+
 // SetNameWithTimestampInternal gives the node a unique name: the given name followed by "[xxxxxxxx]", the
 // next value of a file-wide eight-letter counter ("aaaaaaaa" counting a..z with a carry into the next
 // letter); its id is the given hash continued (FNV-1) over the suffix. The constructor clears the node:
 // flags 0x2107 (current and edit), no id (-1), a zero reference count (set atomically), no name.
 
-char g_SeNodeBase_NameStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
+int SeNodeBase::ms_SystemIsInEditMode = 0;  // 0x00BC3D04
+SlMutex g_SeNodeBase_ResolveLock;  // 0x00BC3D08
+unsigned int g_SeProject_TypeHash = FnvHashString("SeProject");  // 0x00BC3D24
 
-const unsigned int kSeTArray_BorrowedStorage = 0x20000;                    // in m_flags: the storage is not owned
+char g_SeNodeBase_NameStamp[kStampLength] = { 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a' };  // 0x00AF0034
 
 // the nodes still to resolve (not owned; grows one at a time)
 Se_TPointerArray<SeNodeBase> g_SeNodeBase_Unresolved;  // 0x00AF003C

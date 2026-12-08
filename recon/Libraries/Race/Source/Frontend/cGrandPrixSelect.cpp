@@ -44,15 +44,6 @@
 #include <stdlib.h>
 #include <float.h>
 
-unsigned int g_cGrandPrixSelect_DefaultGP;  // 0x00C51D48  Hash("GP1") once
-unsigned int g_cGrandPrixSelect_DefaultGPEvent;  // 0x00C51D4C  Hash("gp1ev1") once
-unsigned int g_cGrandPrixSelect_UnlockCup;  // 0x00C51D50  the cup PlayUnlockAnimations played
-c3dManager::ObjectAnimation g_cGrandPrixSelect_UpgradeAnimation; // 0x00C51D94
-unsigned int g_OnLaunchHash = SlStringIdHash<9>::Calc("OnLaunch", kFnvOffsetBasis);  // 0x00C51D28
-SlStringT<char> g_cGrandPrixSelect_GlassStates[10];  // 0x00C51D98  the trophy's glass animation
-c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyStreams[10]; // 0x00C51ED8
-c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyToAnimation; // 0x00C51F00
-c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyIdleAnimation; // 0x00C51F04
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered
@@ -85,6 +76,17 @@ namespace
 	const unsigned int kCups = 10;
 	const unsigned int kFirstMirrorCup = 5;
 }
+
+unsigned int g_cGrandPrixSelect_DefaultGP;  // 0x00C51D48  Hash("GP1") once
+unsigned int g_cGrandPrixSelect_DefaultGPEvent;  // 0x00C51D4C  Hash("gp1ev1") once
+unsigned int g_cGrandPrixSelect_UnlockCup;  // 0x00C51D50  the cup PlayUnlockAnimations played
+c3dManager::ObjectAnimation g_cGrandPrixSelect_UpgradeAnimation; // 0x00C51D94
+unsigned int g_OnLaunchHash = SlStringIdHash<9>::Calc("OnLaunch", kFnvOffsetBasis);  // 0x00C51D28
+SlStringT<char> g_cGrandPrixSelect_GlassStates[10];  // 0x00C51D98  the trophy's glass animation
+c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyStreams[10]; // 0x00C51ED8
+c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyToAnimation; // 0x00C51F00
+c3dManager::ObjectAnimation g_cGrandPrixSelect_TrophyIdleAnimation; // 0x00C51F04
+unsigned int cGrandPrixSelect::m_uiSelectedGP;  // 0x00C51D44
 
 // shows the mini leaderboard unless it is up
 void MiniLeaderboard_Show()
@@ -854,5 +856,3 @@ void cGrandPrixSelect::PostUpdate()
 		}
 	}
 }
-
-unsigned int cGrandPrixSelect::m_uiSelectedGP;  // 0x00C51D44

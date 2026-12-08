@@ -41,7 +41,7 @@ int SeAudio_Wwise_Event_DefinitionNode::OnCreate()
 }
 
 // whether any sound of the event's game object is playing
-bool SeAudio_Wwise_Event_InstanceNode::IsPlaying()
+int SeAudio_Wwise_Event_InstanceNode::IsPlaying()
 {
 	unsigned int playing = 0;
 	SlAudio_Wwise::GetPlayingIDsFromGameObject(m_gameObject, playing, 0);

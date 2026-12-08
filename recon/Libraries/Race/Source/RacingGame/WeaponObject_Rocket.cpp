@@ -300,13 +300,13 @@ int WeaponObject_Rocket::GetSplineBasis(SlSimdMath::SlVector4* point, SlSimdMath
 	return 1;
 }
 
-void WeaponObject_Rocket::GetTargetSplineBasis(SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* direction, SlSimdMath::SlVector4* up,
+int WeaponObject_Rocket::GetTargetSplineBasis(SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* direction, SlSimdMath::SlVector4* up,
 	SlSimdMath::SlVector4* cross)
 {
 	WeaponObject* const weapon = m_pWeaponObject;
 	if (weapon == 0 || weapon->m_tracker.m_location.m_pLine == 0)
 	{
-		return;
+		return 0;
 	}
 	float offset = weapon->m_tracker.GetRacingLineOffset();
 	NavRacingLineLocation location;
@@ -319,6 +319,7 @@ void WeaponObject_Rocket::GetTargetSplineBasis(SlSimdMath::SlVector4* position, 
 	location.GetTrackSide(up);
 	location.GetTrackDir(direction);
 	location.GetTrackUp(cross);
+	return 1;
 }
 
 // turns the flight direction toward a point by the frame's share of the turn rate (per 60 Hz frame),
@@ -629,7 +630,7 @@ int WeaponObject_Rocket::ShouldIgnoreRacer(Racer* racer)
 	return 0;
 }
 
-bool WeaponObject_Rocket::GetIsRearFiring() const
+int WeaponObject_Rocket::GetIsRearFiring() const
 {
 	const WeaponSetup_Rocket* const setup = m_pSetup;
 	return setup != 0 && setup->m_fireBackwards != 0;
@@ -1033,8 +1034,8 @@ float WeaponObject_Rocket::CalcDistanceToTarget(Racer* racer)
 	}
 	if (weapon->m_tracker.m_location.m_pLine == 0)
 	{
-		return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(
-			SlSimdMath::SlVec(racer->GetPhysPosition()) - SlSimdMath::SlVec(m_pWeaponObject->m_pOwnerRacer->GetPhysPosition()))).X();
+		const SlSimdMath::SlVec position(racer->GetPhysPosition());
+		return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(position - SlSimdMath::SlVec(m_pWeaponObject->m_pOwnerRacer->GetPhysPosition()))).X();
 	}
 	float distance = GetTrackDistInMeters(&racer->m_lineTracker);
 	if (m_pSetup->m_fireBackwards == kSetup_RearFiringOn)
@@ -1186,7 +1187,7 @@ void WeaponObject_Rocket::ProcessTransform(TriggerPhantomCollisionListener* list
 	}
 }
 
-bool WeaponObject_Rocket::HandleCollisionWithSurface(const SlCollisionPoint& point, const SlCollisionObject&)
+int WeaponObject_Rocket::HandleCollisionWithSurface(const SlCollisionPoint& point, const SlCollisionObject&)
 {
 	const unsigned int flags = point.m_material[0];
 	return !(((flags & 8) | 0x200) != 0 && (flags & kSurface_Blocking) != 0);

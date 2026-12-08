@@ -325,14 +325,16 @@ void SeCameraManager::OnClose()
 
 int SeCameraManager::OnCreateObjects()
 {
-	const SePtr<SeInstanceCameraNode> defaultCamera(SeCreateNode<SeInstanceCameraNode>());
-	defaultCamera->SetUidName("SeDefaultCamera", 1);
-	defaultCamera->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
-	m_defaultCamera = defaultCamera;
-	const SePtr<SeInstanceCameraNode> debugCamera(SeCreateNode<SeInstanceCameraNode>());
-	debugCamera->SetUidName("SeDebugCamera", 1);
-	debugCamera->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
-	m_debugCamera = debugCamera;
+	SePtr<SeInstanceCameraNode> camera(SeCreateNode<SeInstanceCameraNode>());
+	SeNodeBase* node = camera.Get();
+	node->SetUidName("SeDefaultCamera", 1);
+	node->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
+	m_defaultCamera = camera;
+	camera = SeCreateNode<SeInstanceCameraNode>();
+	node = camera.Get();
+	node->SetUidName("SeDebugCamera", 1);
+	node->ModifyNodeBaseFlags(SeNodeBaseFlag_System, 0);
+	m_debugCamera = camera;
 	return 1;
 }
 

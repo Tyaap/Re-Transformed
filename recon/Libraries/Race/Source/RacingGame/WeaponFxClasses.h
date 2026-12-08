@@ -37,6 +37,11 @@ namespace WeaponFx
 	class FxAssetRef
 	{
 	public:
+		FxAssetRef(const SlStringT<char>& name, unsigned int type)
+			: m_name(name), m_type(type), m_useCount(0)
+		{
+		}
+
 		SlStringT<char> m_name; // +0x00
 		unsigned int m_type; // +0x20
 		unsigned int m_useCount; // +0x24
@@ -72,14 +77,6 @@ namespace WeaponFx
 	class WeaponFxDatabase : public ExcelData
 	{
 	public:
-		WeaponFxDatabase()
-		{
-			m_base = 0;
-			m_unknown4 = 0;
-			m_worksheetCount = 0;
-			m_worksheets = 0;
-			InitHashes();
-		}
 		void SetupSpreadsheets(ResourceList& resources);  // 0x007E2FD0
 		void SetupDatabase();  // 0x007E5090
 

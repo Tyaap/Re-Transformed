@@ -18,7 +18,7 @@ public:
 		StateType_Done = 3
 	};
 	void SetupWinnerCameraAnims();  // 0x0072D6D0
-	bool CreateCameraAnim(unsigned int);  // 0x0072E100
+	int CreateCameraAnim(unsigned int);  // 0x0072E100
 	int StartCameraAnim(unsigned int racer, unsigned int viewport);  // 0x0072E6A0
 	bool SetPodiumTransforms();  // 0x0072DDB0
 	static bool NoWinnerToShow();  // 0x0072D3D0

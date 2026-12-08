@@ -33,6 +33,22 @@
 // at most 1.
 // Field names guessed.
 
+namespace
+{
+	const int kSoundCategory_Underwater = 7;
+
+	// Guessed: the names.
+	enum
+	{
+		kEvent_DriftStart = 16,
+		kEvent_DriftEnd = 17,
+		kEvent_Land = 18,
+		kEvent_TakeOff = 19,
+		kEvent_JumpLand = 22,
+		kEvent_Splash = 24
+	};
+}
+
 float g_VehicleAudioBoat_SlipRpm = 1500.0f;  // 0x00BA5F04
 float g_VehicleAudioBoat_SpeedParam = 100.0f;  // 0x00BA5F08
 float g_VehicleAudioBoat_TopSpeed = 40.0f;  // 0x00BA5F0C
@@ -62,22 +78,6 @@ unsigned int g_CharacterHashes[3] =
 	Hash("bdjoe"),
 	Hash("knuckles")
 };  // 0x00C5387C
-
-namespace
-{
-	const int kSoundCategory_Underwater = 7;
-
-	// Guessed: the names.
-	enum
-	{
-		kEvent_DriftStart = 16,
-		kEvent_DriftEnd = 17,
-		kEvent_Land = 18,
-		kEvent_TakeOff = 19,
-		kEvent_JumpLand = 22,
-		kEvent_Splash = 24
-	};
-}
 
 // The boat audio's tuning (VehicleAudioBoat_Tweaks): twelve words, the third the top speed, the fifth a count, the last two
 // the soft and hard collision thresholds.
@@ -400,8 +400,4 @@ void VehicleAudioBoat::UpdateEngine(float dt)
 		m_paramValues[VehicleAudioParams_SurfaceContactVol] = GetSpeedRatio() * g_VehicleAudioBoat_SpeedParam;
 		SetParam(node, VehicleAudioParams_SurfaceContactVol);
 	}
-}
-
-VehicleAudioBoat::~VehicleAudioBoat()
-{
 }

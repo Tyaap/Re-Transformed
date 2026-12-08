@@ -35,6 +35,8 @@
 // every "current" flag of the game data base back to its spreadsheet value (each such flag is stored twice: current,
 // then default).
 
+template class std::vector<void*>;
+
 void (*g_cASNProfile_BrightnessHook)(unsigned int);  // 0x00BD07A4
 
 namespace
@@ -73,8 +75,6 @@ namespace
 		return 0;
 	}
 }
-
-template class std::vector<void*>;
 
 int cASNProfile::GetSaveDataSize()
 {

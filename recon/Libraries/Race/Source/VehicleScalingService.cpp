@@ -27,13 +27,6 @@ class SlXMLAttribute;
 using SlSimdMath::SlMatrix4;
 using SlSimdMath::SlVector4;
 
-VehicleScalingSetup::ScaleParams g_VehicleScalingParams[3] = {
-	{ 0, 2.0f, 40.0f, 100.0f },
-	{ 0, 2.0f, 40.0f, 100.0f },
-	{ 0, 2.0f, 40.0f, 100.0f }
-};  // 0x00B8EDAC
-unsigned int g_VehicleScalingDebugText = 0u;  // 0x00B8EDDC
-
 namespace
 {
 	const int kDistanceScaleViews = 1;                      // distance scaling only with one view
@@ -43,6 +36,13 @@ namespace
 	const float kXmlMaxDist = 1000.0f;
 	const float kXmlStep = 0.01f;
 }
+
+VehicleScalingSetup::ScaleParams g_VehicleScalingParams[3] = {
+	{ 0, 2.0f, 40.0f, 100.0f },
+	{ 0, 2.0f, 40.0f, 100.0f },
+	{ 0, 2.0f, 40.0f, 100.0f }
+};  // 0x00B8EDAC
+unsigned int g_VehicleScalingDebugText = 0u;  // 0x00B8EDDC
 
 void VehicleScalingService::InitialiseService()
 {

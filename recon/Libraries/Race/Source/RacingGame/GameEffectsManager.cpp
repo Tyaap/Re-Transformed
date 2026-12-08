@@ -39,6 +39,8 @@
 
 class SeInstanceCameraNode;
 
+extern "C" __declspec(dllimport) int __stdcall IsDebuggerPresent(void);
+
 namespace
 {
 	const int kMaxCars = 10;
@@ -66,8 +68,6 @@ namespace
 	const int kDefaultPoolSize = 6;
 	const int kMaxPoolSize = 16;
 }
-
-extern "C" __declspec(dllimport) int __stdcall IsDebuggerPresent(void);
 
 // the effect into the first free pool slot; false when the pool is full.
 bool GameEffectsManager::AddToPool(GenHashTable_GameEffectHashes hash, GameEffect* effect)

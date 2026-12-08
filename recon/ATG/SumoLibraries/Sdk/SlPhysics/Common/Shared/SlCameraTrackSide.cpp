@@ -220,7 +220,7 @@ int SlCameraTrackSide::GetCanSeeTarget()
 }
 
 // a shot is set up and its hold time has run out
-bool SlCameraTrackSide::IsHoldingShot() const
+int SlCameraTrackSide::IsHoldingShot() const
 {
 	return m_hasShot != 0 && m_hold <= 0.0f;
 }

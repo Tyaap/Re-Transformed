@@ -3,6 +3,11 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "StatDriftTotal_Params.h"
 
+namespace
+{
+	const unsigned int kDriftTotalValueSize = 12;  // the three words of the value
+}
+
 void StatDriftTotal_Params::GetValue(void* out)
 {
 	if (out != 0)
@@ -17,11 +22,6 @@ void StatDriftTotal_Params::SetValueFromEditor(void* in)
 	{
 		m_total = *static_cast<const unsigned int*>(in);
 	}
-}
-
-namespace
-{
-	const unsigned int kDriftTotalValueSize = 12;  // the three words of the value
 }
 
 // 0x004EFE90 folded into StatTimer_Params::Write on PC (identical code)

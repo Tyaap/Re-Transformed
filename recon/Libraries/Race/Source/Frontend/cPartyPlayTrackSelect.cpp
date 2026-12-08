@@ -53,9 +53,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
 
-unsigned int cPartyPlayTrackSelect::m_uiSelectedGP;  // 0x00C529C8
-unsigned int cPartyPlayTrackSelect::m_uiSelectedGPTrack;  // 0x00C529CC
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -80,6 +77,9 @@ namespace
 		kStep_ToGrid = 3
 	};
 }
+
+unsigned int cPartyPlayTrackSelect::m_uiSelectedGP;  // 0x00C529C8
+unsigned int cPartyPlayTrackSelect::m_uiSelectedGPTrack;  // 0x00C529CC
 
 cPartyPlayTrackSelect::cPartyPlayTrackSelect()
 {

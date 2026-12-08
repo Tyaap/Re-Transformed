@@ -24,6 +24,11 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
+namespace
+{
+	const unsigned int kKind_Airborne = 1;
+}
+
 float g_WeaponAnim_IceCannon_TrailStartValue = 0.25f;  // 0x00BAE27C the start value
 float g_WeaponAnim_IceCannon_TrailFadeTime = 5.0f;  // 0x00BAE280 the fade time
 float g_WeaponAnim_IceCannon_TrailParam30 = 0.75f;  // 0x00BAE284 the node's +0x30
@@ -144,11 +149,6 @@ void WeaponAnim_IceCannon::SetupTrail(SeInstanceTransformNode* entity, const cha
 		trail->m_mode = 2;
 		trail->Start(g_WeaponAnim_IceCannon_TrailStartValue);
 	}
-}
-
-namespace
-{
-	const unsigned int kKind_Airborne = 1;
 }
 
 // once the weapon manager runs, the snowball model (the airborne one for kind 1) is made with its

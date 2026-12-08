@@ -32,6 +32,11 @@
 #include <stdio.h>
 #include <vector>
 
+namespace
+{
+	const unsigned int kTutorial_KeyframeTick = 0x60B3298Du;
+}
+
 // the tutorials' names by index (their icon and screen names)
 extern const char g_User_TutorialNames[32][32] =
 {
@@ -41,11 +46,6 @@ extern const char g_User_TutorialNames[32][32] =
 	"VERSUS_BEAT_PLAYER", "CAPTURE_THE_CHAO_101", "CAPTURE_THE_CHAO_RETURN", "BATTLE_101", "BATTLE_GHOST",
 	"HOT_LAP_WT", "BATTLE_RACE", "NEAR_MISS_BOOST", "TEAM_WEAPON_SLOT", "HOT_LAP_WT", "EVASION_AIR"
 };  // 0x00A03E30
-
-namespace
-{
-	const unsigned int kTutorial_KeyframeTick = 0x60B3298Du;
-}
 
 // A race's finish moves the player's ratings: first to last of the field is -1 .. 1, and that moves it less the more
 // games have been played (down to a minimum after the falloff games). Once settled, the weighted rating moves by the
@@ -203,10 +203,9 @@ void User::Initialise(unsigned int stats)
 	m_unknown650 = 0;
 	m_progress.Reset();
 	m_ratedGames = 0;
-	m_weightedRating = static_cast<unsigned char>(static_cast<int>(stFrontEndExposedGlobals::GetInstance()->m_initialRating));
-	const unsigned char initialRating = static_cast<unsigned char>(static_cast<int>(stFrontEndExposedGlobals::GetInstance()->m_initialRating));
+	m_weightedRating = static_cast<unsigned char>(stFrontEndExposedGlobals::GetInstance()->m_initialRating);
+	m_rating = static_cast<unsigned char>(stFrontEndExposedGlobals::GetInstance()->m_initialRating);
 	m_tutorialTime = 0.0f;
-	m_rating = initialRating;
 	m_tutorialCooldown = 0.0f;
 	m_tutorialFlags = 0;
 	m_tutorialPassTime = 0.0f;
@@ -233,8 +232,8 @@ void User::Initialise(unsigned int stats)
 		}
 		m_progressFlags = 0;
 	}
-	const unsigned int ticks = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds;
-	m_random.Seed(static_cast<unsigned int>(static_cast<__int64>((static_cast<float>(ticks) + SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction) * 1000.0f)));
+	const float time = SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_fraction + static_cast<float>(SeClockManager::ms_pSE_RTTI_SINGLETON->m_clock.m_seconds);
+	m_random.Seed(static_cast<unsigned int>(time * 1000.0f));
 	m_novicePilot = 1;
 	m_tutorialSound = SlAudio_Wwise::GetIDFromString("Play_HUD_MSG_Popup");
 	m_allStarPoints = 0;

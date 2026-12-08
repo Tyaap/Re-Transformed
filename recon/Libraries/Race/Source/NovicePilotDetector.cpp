@@ -19,29 +19,27 @@ NovicePilotDetectorSetup NovicePilotDetectorSetup::m_defaultSetup = { 60.0f, 20.
 // state 0: waits for the racer to fly
 void NovicePilotDetector::WaitForPlane(float)
 {
-	NovicePilotDetector* const detector = this;
-	if (detector->m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
+	if (m_pRacer->GetDriveMode(1) != eDriveMode_Plane)
 	{
 		return;
 	}
-	const State previous = detector->m_prevState;
-	detector->m_elapsed = 0;
-	detector->m_activeTime = 0;
+	const State previous = m_prevState;
+	m_elapsed = 0;
+	m_activeTime = 0;
 	if (previous == State_Inactive)
 	{
-		detector->SwitchState(State_DetectingInvertY);
+		SwitchState(State_DetectingInvertY);
 		return;
 	}
-	detector->SwitchState(previous);
+	SwitchState(previous);
 }
 
 // state 6: finished
 void NovicePilotDetector::Finish(float)
 {
-	NovicePilotDetector* const detector = this;
-	detector->m_pRacer->m_pUser->m_novicePilot = 0;
-	detector->m_pRacer->m_services.DeactivateService(ServiceHash_NOVICEPILOTDETECTOR);
-	detector->SwitchState(State_Inactive);
+	m_pRacer->m_pUser->m_novicePilot = 0;
+	m_pRacer->m_services.DeactivateService(ServiceHash_NOVICEPILOTDETECTOR);
+	SwitchState(State_Inactive);
 }
 
 void NovicePilotDetectorSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
@@ -229,23 +227,22 @@ void NovicePilotDetector::UpdateState_ChooseFlightAssist(float)
 // the share of it and whether that beat the last window), 1 while it runs
 int NovicePilotDetector::MeasureWindow(float dt, float share, int& exceeded, int& improved)
 {
-	NovicePilotDetector* const detector = this;
 	improved = 0;
 	exceeded = 0;
 	float roll;
 	float pitch;
-	detector->m_pRacer->GetInputFlightStick(roll, pitch);
+	m_pRacer->GetInputFlightStick(roll, pitch);
 	if (!(pitch > 0.0f))
 	{
 		pitch = -pitch;
 	}
-	const NovicePilotDetectorSetup* const setup = detector->m_pSetup;
+	const NovicePilotDetectorSetup* const setup = m_pSetup;
 	const float threshold = setup->m_stickInputThreshold * 0.01f;
-	detector->m_stickActive = threshold < pitch;
-	float& activeTime = detector->m_activeTime;
-	float& elapsed = detector->m_elapsed;
-	float& lastTime = detector->m_lastTime;
-	if (detector->m_stickActive)
+	m_stickActive = threshold < pitch;
+	float& activeTime = m_activeTime;
+	float& elapsed = m_elapsed;
+	float& lastTime = m_lastTime;
+	if (m_stickActive)
 	{
 		activeTime = dt + activeTime;
 	}
@@ -259,7 +256,7 @@ int NovicePilotDetector::MeasureWindow(float dt, float share, int& exceeded, int
 	{
 		exceeded = 1;
 	}
-	detector->m_stickActive = 0;
+	m_stickActive = 0;
 	elapsed = 0.0f;
 	if (exceeded != 0)
 	{
@@ -322,18 +319,17 @@ void NovicePilotDetector::SetFlightAssistInfo()
 // state 1: measures for an inverted pitch
 void NovicePilotDetector::DetectInvertY(float dt)
 {
-	NovicePilotDetector* const detector = this;
 	int exceeded;
 	int improved;
-	if (detector->MeasureWindow(dt, static_cast<float>(detector->m_pSetup->m_percentThresholdInvertY * 0.01f), exceeded, improved) == 0)
+	if (MeasureWindow(dt, static_cast<float>(m_pSetup->m_percentThresholdInvertY * 0.01f), exceeded, improved) == 0)
 	{
 		if (exceeded != 0)
 		{
-			detector->SwitchState(State_ChooseInvertY);
+			SwitchState(State_ChooseInvertY);
 		}
 		else
 		{
-			detector->SwitchState(State_Done);
+			SwitchState(State_Done);
 		}
 	}
 }
@@ -341,12 +337,11 @@ void NovicePilotDetector::DetectInvertY(float dt)
 // state 3: measures for flight assist
 void NovicePilotDetector::DetectFlightAssist(float dt)
 {
-	NovicePilotDetector* const detector = this;
 	int exceeded;
 	int improved;
-	if (detector->MeasureWindow(dt, static_cast<float>(detector->m_pSetup->m_percentThresholdFlightAssist * 0.01f), exceeded, improved) == 0 && exceeded != 0)
+	if (MeasureWindow(dt, static_cast<float>(m_pSetup->m_percentThresholdFlightAssist * 0.01f), exceeded, improved) == 0 && exceeded != 0)
 	{
-		detector->SwitchState(State_ChooseFlightAssist);
+		SwitchState(State_ChooseFlightAssist);
 	}
 }
 

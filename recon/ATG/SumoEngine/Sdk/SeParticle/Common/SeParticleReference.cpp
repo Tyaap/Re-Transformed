@@ -59,30 +59,6 @@ void SeSceneManagerTask::Process(SlRenderContext& context, unsigned int flags, u
 	}
 }
 
-// layers are small signed fields: 0..8 around a middle of 4
-int SeInstanceParticleReferenceNode::GetSystemLayer() const
-{
-	int layer;
-	if (GetDefinitionPtr() != 0)
-	{
-		layer = (static_cast<int>(m_layerBits << 16) >> 28) + 4
-			+ (static_cast<int>(static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags << 26) >> 28);
-	}
-	else
-	{
-		layer = (static_cast<int>(m_layerBits << 16) >> 28) + 4;
-	}
-	if (layer < 0)
-	{
-		return 0;
-	}
-	if (layer > 8)
-	{
-		layer = 8;
-	}
-	return layer;
-}
-
 // the particle reference's task has a class id of its own (from the same counter, on first use)
 int SeParticleReferenceSceneTask::Id() const
 {
@@ -102,7 +78,7 @@ SeInstanceParticleReferenceNode::SeInstanceParticleReferenceNode()
 	m_colourAdd = g_SlVector4_Zero;
 	m_colourMul = g_SlVector4_One;
 	m_pad168 = 0xADADADAD;
-	m_layerBits = 0xADADADAD;
+	m_pad16C = 0xADADADAD;
 }
 
 void SeInstanceParticleReferenceNode::OnRemoveFromSceneManagerTask(SlRenderContext&, void*)
@@ -149,10 +125,14 @@ void SeInstanceParticleReferenceNode::UpdateEntity(SlRenderContext&, const SlSim
 int SeInstanceParticleReferenceNode::GetLayer() const
 {
 	int layer;
-	if (GetDefinitionPtr() != 0
-		&& static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get()) != 0)
+	const SeInstanceParticleSystemNode* system = 0;
+	if (GetDefinitionPtr() != 0)
 	{
-		layer = GetSystemLayer() + (static_cast<int>(m_flags << 28) >> 28);
+		system = static_cast<SeInstanceParticleSystemNode*>(static_cast<SeDefinitionParticleReferenceNode*>(m_pDefinition.Get())->m_referenceSystem.Get());
+	}
+	if (system != 0)
+	{
+		layer = system->GetLayer() + (static_cast<int>(m_flags << 28) >> 28);
 		if (layer < 0)
 		{
 			return 0;

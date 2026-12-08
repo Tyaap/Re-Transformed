@@ -50,14 +50,6 @@
 #include <stdio.h>
 #include <string.h>
 
-unsigned int cLobby::m_uiSelectedPos;  // 0x00C51A00
-bool cLobby::m_bFromLobby;  // 0x00C51A04
-PPEventInfo* cLobby::m_PartyPlayEvent;  // 0x00C519F8
-TrackInfo* g_PartyPlaySelectedTrack;  // 0x00C519FC  the chosen track record
-unsigned int g_LobbyRecentTracks[3];  // 0x00C51A0C  the tracks of the last vote (not offered again)
-// the events of the play list last confirmed
-std::vector<PPEventInfo*> cLobby::m_MatchMakingPlayList;  // 0x00C51A58
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -89,6 +81,14 @@ namespace
 	const unsigned int kNoSticker = 201;
 	const unsigned int kLastSticker = 120;
 }
+
+unsigned int cLobby::m_uiSelectedPos;  // 0x00C51A00
+bool cLobby::m_bFromLobby;  // 0x00C51A04
+PPEventInfo* cLobby::m_PartyPlayEvent;  // 0x00C519F8
+TrackInfo* g_PartyPlaySelectedTrack;  // 0x00C519FC  the chosen track record
+unsigned int g_LobbyRecentTracks[3];  // 0x00C51A0C  the tracks of the last vote (not offered again)
+// the events of the play list last confirmed
+std::vector<PPEventInfo*> cLobby::m_MatchMakingPlayList;  // 0x00C51A58
 
 bool cLobby::m_bBeenToCharSelect;  // 0x00C51A05
 

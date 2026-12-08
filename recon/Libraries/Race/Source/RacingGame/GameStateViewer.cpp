@@ -46,19 +46,6 @@
 #include <string.h>
 #include <math.h>
 
-namespace
-{
-	const int kNumLists = 128;
-
-	// Guessed: the names.
-	enum
-	{
-		kKeyChannel = 10
-	};
-
-	const float kTurn = 6.2831855f;
-}
-
 // the nine menu rows of the viewer's second screen: the row's highlight object, its text object
 // and the text generator made by OnEnter
 struct ViewerMenuRow
@@ -82,6 +69,19 @@ struct ViewerTooltipSettings
 	unsigned int m_iconTexture;
 	unsigned int m_text;
 };
+
+namespace
+{
+	const int kNumLists = 128;
+
+	// Guessed: the names.
+	enum
+	{
+		kKeyChannel = 10
+	};
+
+	const float kTurn = 6.2831855f;
+}
 
 int g_iViewEndSequenceFor = -1;  // 0x00BA173C
 

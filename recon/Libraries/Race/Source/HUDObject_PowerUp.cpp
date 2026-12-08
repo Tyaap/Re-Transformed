@@ -87,10 +87,10 @@ namespace HUD
 		}
 	}
 
-	bool HUDObject_PowerUp::ChangeWeaponTexture(HUD::ObjectID object, unsigned int weapon)
+	int HUDObject_PowerUp::ChangeWeaponTexture(HUD::ObjectID object, unsigned int weapon)
 	{
-		bool changed = object != HUD::HUD_OBJ_BOTTOM_ICON_SWITCH;
-		if (changed)
+		int changed = object != HUD::HUD_OBJ_BOTTOM_ICON_SWITCH;
+		if (changed != 0)
 		{
 			m_textureWeapon = weapon;
 		}
@@ -107,8 +107,11 @@ namespace HUD
 		case kWPN_TORPEDO_ALT:
 		case kWPN_ARENA_TORPEDO:
 		case KWPN_RC_HOMING_MISSILE:
-			ToolSceneManager()->SetNewTexture(g_HUDObjectNames[row].m_hashes[view], kTexture_Default);
+		{
+			const unsigned int hash = g_HUDObjectNames[row].m_hashes[view];
+			ToolSceneManager()->SetNewTexture(hash, kTexture_Default);
 			return changed;
+		}
 		case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
 			SetObjectTextureByRow(view, row, 0x32241CAF);
 			return changed;
@@ -123,7 +126,7 @@ namespace HUD
 		case kWPN_ALLSTAR:
 		case kWPN_MINE_ALLSTAR:
 		case kWPN_BLAST_ALLSTAR:
-			changed = false;
+			changed = 0;
 			break;
 		case kWPN_FLIPPY:
 			SetObjectTextureByRow(view, row, 0x58564BBA);
@@ -165,7 +168,8 @@ namespace HUD
 			break;
 		}
 
-		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[row].m_hashes[view], kTexture_Empty);
+		const unsigned int hash = g_HUDObjectNames[row].m_hashes[view];
+		ToolSceneManager()->SetNewTexture(hash, kTexture_Empty);
 		return changed;
 	}
 

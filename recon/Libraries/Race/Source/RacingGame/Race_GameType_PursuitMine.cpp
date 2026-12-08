@@ -42,14 +42,6 @@
 // The hits a tank mine takes are a file static.
 // The static's name is descriptive.
 
-static unsigned int mineHits;  // 0x00C54630
-
-float g_Pursuit_MineFuse = 5.0f;  // 0x00BA939C (5)
-unsigned int g_PursuitMine_Animation0 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_on.anim");  // 0x00C54678
-unsigned int g_PursuitMine_Animation1 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_idle.anim");  // 0x00C5467C
-unsigned int g_PursuitMine_Animation2 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_off.anim");  // 0x00C54680
-float g_Pursuit_MineDistance = -1.0f;  // 0x00BA94F4
-
 namespace
 {
 	// a mine is a GameTypeRace_Trigger (m_mines): its play state's bit 0 is "live", its pool
@@ -58,6 +50,14 @@ namespace
 	const unsigned int kNumMines = 16;
 	const unsigned int kMineFlag_Live = 1;
 }
+
+static unsigned int mineHits;  // 0x00C54630
+
+float g_Pursuit_MineFuse = 5.0f;  // 0x00BA939C (5)
+unsigned int g_PursuitMine_Animation0 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_on.anim");  // 0x00C54678
+unsigned int g_PursuitMine_Animation1 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_idle.anim");  // 0x00C5467C
+unsigned int g_PursuitMine_Animation2 = FnvHashString("assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb|se_animator_arenabomb|se_anim_stream_arenabomb|weapon_off.anim");  // 0x00C54680
+float g_Pursuit_MineDistance = -1.0f;  // 0x00BA94F4
 
 void Race_GameTypePursuit::SetMineHits(unsigned int hits)
 {
@@ -368,11 +368,8 @@ void Race_GameTypePursuit::InitMines()
 			SeAudio_Wwise_Event_DefinitionNode* const definition = SeCreateNode<SeAudio_Wwise_Event_DefinitionNode>();
 			definition->m_environmental = 1;
 			definition->m_simultaneousPlay = 1;
-			{
-				const SePtr<SeInstanceNode> made(definition->Instance(0, mine.m_node.Get(), 1));
-				const SePtr<SeAudio_Wwise_Event_InstanceNode> instance(made);
-				mine.m_pAudio = instance;
-			}
+			mine.m_pAudio = SePtr<SeAudio_Wwise_Event_InstanceNode>(
+				static_cast<SeAudio_Wwise_Event_InstanceNode*>(definition->Instance(0, mine.m_node.Get(), 1).Get()));
 			mine.m_pAudio->OnUpdate();
 		}
 	}

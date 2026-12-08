@@ -53,12 +53,6 @@
 // setup, the target locator (its current target record), the previous owner and how long fire
 // has been held.
 
-namespace
-{
-	const unsigned int kMaxPending = 32;
-	const int kPoolSize = 201;
-}
-
 // The launcher pool (a WeaponFixedPool of 201 launchers) and the launchers waiting to be freed (up to 32; their
 // number is kept too). Create takes a free launcher of the weapon's launcher type (the table: launcher type, how
 // many, weapon type), gives it its owner and lets it set up; Destroy frees a launcher at once when it is ready
@@ -70,6 +64,12 @@ struct LauncherTypeEntry
 	int m_count;
 	int m_weaponType;
 };
+
+namespace
+{
+	const unsigned int kMaxPending = 32;
+	const int kPoolSize = 201;
+}
 
 LauncherTypeEntry g_LauncherTypes[25] = {
 	{ 0, 8, 21 },
@@ -958,32 +958,31 @@ SePtr<SeInstanceTransformNode> WeaponLauncherBase::GetLocator(Racer* racer, weap
 	}
 	SePtr<SeInstanceTransformNode> locator;
 	const SePtr<SeInstanceTransformNode> entity(racer->GetEntity(vehicle));
-	if (entity.Get() == 0)
+	if (entity.Get() != 0)
 	{
-		return SePtr<SeInstanceTransformNode>();
-	}
-	SePtr<SeGraphNode> node;
-	switch (position)
-	{
-	case weapon_locator_position_Front:
-		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointfront").Get());
-		break;
-	case weapon_locator_position_Rear:
-		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointrear").Get());
-		break;
-	case weapon_locator_position_Left:
-		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointleft").Get());
-		break;
-	case weapon_locator_position_Right:
-		node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointright").Get());
-		break;
-	default:
-		break;
-	}
-	if (node.Get() != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
-	{
-		locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node.Get()));
-		return locator;
+		SePtr<SeGraphNode> node;
+		switch (position)
+		{
+		case weapon_locator_position_Front:
+			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointfront").Get());
+			break;
+		case weapon_locator_position_Rear:
+			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointrear").Get());
+			break;
+		case weapon_locator_position_Left:
+			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointleft").Get());
+			break;
+		case weapon_locator_position_Right:
+			node = SePtr<SeGraphNode >(entity->FindNodeByName("se_locator_firepointright").Get());
+			break;
+		default:
+			break;
+		}
+		if (node.Get() != 0 && node->DerivesFrom(SeInstanceTransformNode::m_SE_RTTI) != 0)
+		{
+			locator = SePtr<SeInstanceTransformNode>(static_cast<SeInstanceTransformNode*>(node.Get()));
+			return locator;
+		}
 	}
 	return SePtr<SeInstanceTransformNode>();
 }

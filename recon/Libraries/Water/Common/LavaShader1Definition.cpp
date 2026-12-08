@@ -28,6 +28,8 @@
 
 class SeMenu;
 
+SlResPtr<SlMaterial2> g_LavaShader1_Material;  // 0x00EC0040
+
 void LavaShader1DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiRocks", &m_uiRocks);
@@ -146,8 +148,6 @@ LavaShader1DefinitionNode::LavaShader1DefinitionNode()
 LavaShader1DefinitionNode::~LavaShader1DefinitionNode()
 {
 }
-
-SlResPtr<SlMaterial2> g_LavaShader1_Material;  // 0x00EC0040
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.

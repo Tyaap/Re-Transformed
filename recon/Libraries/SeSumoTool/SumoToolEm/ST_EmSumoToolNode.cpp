@@ -20,12 +20,22 @@
 #include "SlCore/Common/SlColour.h"
 #include "SeRender/Common/SeMaterial.h"
 
+class KeyFrameLoader;
+class SceneLoader;
+class ObjectLoader;
+class FontLoader;
+class TextLoader;
+class QuickLookupLoader;
+class ST_CustomTextureLoader;
+
 // a colour as r, g, b, a bytes
 union FaderColour
 {
 	unsigned int m_value;
 	unsigned char m_bytes[4];
 };
+
+void RenderRect(float left, float top, float right, float bottom, unsigned int colour);  // 0x0049DB20
 
 FaderColour g_Fader_current[2];  // 0x00EC1F58
 FaderColour g_Fader_target[2];  // 0x00EC1F60
@@ -81,16 +91,7 @@ void EmSumoToolNode::SetCurrentFadeState(unsigned int colour, unsigned int fader
 	g_Fader_active[fader] = 1;
 }
 
-class KeyFrameLoader;
-class SceneLoader;
-class ObjectLoader;
-class FontLoader;
-class TextLoader;
-class QuickLookupLoader;
-class ST_CustomTextureLoader;
 template <typename T> void SiffLoader_RegisterChunkHandler(unsigned int id);    // SiffLoader.cpp
-void RenderRect(float left, float top, float right, float bottom, unsigned int colour);  // 0x0049DB20
-
 EmSumoToolNode::EmSumoToolNode()
 {
 	m_unknown98 = 0.0f;

@@ -49,8 +49,6 @@
 // then stays for twenty seconds (or to a skip / tap) and goes off; the screen fades and the animation sequence
 // starts before the state leaves (to StateID_ShowRewardEarned).
 
-CSceneHelper g_ResultsTimeAttack_stringsScene;  // 0x00C4FCD8  "POST_RACE_STRINGS"
-
 namespace
 {
 	const unsigned int kTextSize = 64;
@@ -80,6 +78,8 @@ namespace
 	const int kMedals = 4;
 	const float kShowTime = 20.0f;
 }
+
+CSceneHelper g_ResultsTimeAttack_stringsScene;  // 0x00C4FCD8  "POST_RACE_STRINGS"
 
 static CSceneHelper g_TimeAttackLeaderBoards;  // 0x00C4FD38  "TIME_ATTACK_MINI_LEADERBOARD"
 #define g_ResultsTimeAttack_scene g_TimeAttackLeaderBoards  // the same object

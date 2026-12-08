@@ -26,18 +26,17 @@ inline void SeNodeBase::ModifyNodeBaseFlags(unsigned int set, unsigned int clear
 }
 
 // the node's count drops; at zero the node is handed on to OnRefCount0, below zero the error is printed.
-inline void SeNodeBase::Release()
+inline long SeNodeBase::Release()
 {
 	const long remaining = m_refCount.Decrement();
 	if (m_refCount.Get() > 0)
 	{
-		return;
+		return remaining;
 	}
 	if (remaining == 0)
 	{
 		OnRefCount0();
-		m_refCount.Get();
-		return;
+		return m_refCount.Get();
 	}
 	SlDebugPrintfNoLevel("%s(%d)\n", "z:\\asr2\\trunk\\code\\atg\\sumoengine\\sdk\\secore\\common\\SeNodeBase.inl", 258);
 	const char* name = m_pName;
@@ -46,6 +45,7 @@ inline void SeNodeBase::Release()
 		name = "NoName";
 	}
 	SlDebugPrintf(3, "SeNodeBase::Release Node \"%s\"  Error : Remaining Ref Count =%d (Node ref error -ve)", name, remaining);
+	return remaining;
 }
 
 // the part of the name after its last '|', '\' or '/' ("NoName" without a name)

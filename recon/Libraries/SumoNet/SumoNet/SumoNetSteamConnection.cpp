@@ -37,6 +37,8 @@ struct SteamServersDisconnected_t;
 struct ValidateAuthTicketResponse_t;
 namespace SumoNet { class NetMatch; }
 
+template class std::list<SumoNet::SteamAuthEntry*>;
+
 namespace
 {
 	typedef std::list<SumoNet::SteamAuthEntry*> AuthList;
@@ -66,8 +68,6 @@ namespace
 		return (bits >> 3) + ((bits & 7) != 0);
 	}
 }
-
-template class std::list<SumoNet::SteamAuthEntry*>;
 
 SumoNet::NetSteamClient::NetSteamClient()
 	: m_connectFail(this, &NetSteamClient::OnP2PSessionConnectFail)
@@ -222,7 +222,7 @@ void SumoNet::NetSteamClient::OnServerDetails(SumoNet::NetInPacket& packet)
 	m_serverId = details.m_serverId;
 	m_ownerId = details.m_ownerId;
 	unsigned char ticket[sizeof(beginAuth.m_ticket)];
-	uint32 ticketSize;
+	uint32 ticketSize = 0;
 	m_ticket = SteamUser()->GetAuthSessionTicket(ticket, sizeof(ticket), &ticketSize);
 	memcpy(beginAuth.m_ticket, ticket, ticketSize);
 	beginAuth.m_ticketLength = static_cast<int>(ticketSize);

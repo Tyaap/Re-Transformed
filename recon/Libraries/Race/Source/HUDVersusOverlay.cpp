@@ -25,8 +25,22 @@
 #include <new>
 #include <stdio.h>
 
+namespace
+{
+	const unsigned int kOverlay_MaxScenes = 5;
+	const float kResultHoldTime = 3.0f;
+}
+
+ResourceManager* g_pResourceManager;  // 0x00BD0CF4
+HUD::HUDOverlay* HUD::HUDOverlay::m_Instance;  // 0x00BC72C8
+extern const char* g_HUDOverlay_Screens = "VERSUS_OVERLAY_SCREENS";  // 0x00B639B8 "VERSUS_OVERLAY_SCREENS"
+extern const char* g_HUDOverlay_Screen2P[2] = { "VERSUS_OVERLAY_SCREEN_2P_P1", "VERSUS_OVERLAY_SCREEN_2P_P2" };  // 0x00B639BC "VERSUS_OVERLAY_SCREEN_2P_P1", "..._P2"
+extern const char* g_HUDOverlay_Screen4P[4] = { "VERSUS_OVERLAY_SCREEN_4P_P1", "VERSUS_OVERLAY_SCREEN_4P_P2", "VERSUS_OVERLAY_SCREEN_4P_P3", "VERSUS_OVERLAY_SCREEN_4P_P4" };  // 0x00B639C4 "VERSUS_OVERLAY_SCREEN_4P_P1" .. "_P4"
+
 namespace HUD
 {
+	const char* OverlaySetup = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen";                               // 0x00B639D4 "ui/frontend/versus_overlay_scre..."
+
 	int HUDOverlayDisplayListNode::GetManagerListVisible()
 	{
 		return HUD::HUDOverlayDisplayListNode::m_SE_RTTI.m_managerListVisible;
@@ -61,26 +75,7 @@ namespace HUD
 		m_renderList = 0;
 		m_windowMask = 0;
 	}
-}
 
-ResourceManager* g_pResourceManager;  // 0x00BD0CF4
-HUD::HUDOverlay* HUD::HUDOverlay::m_Instance;  // 0x00BC72C8
-extern const char* g_HUDOverlay_Screens = "VERSUS_OVERLAY_SCREENS";  // 0x00B639B8 "VERSUS_OVERLAY_SCREENS"
-extern const char* g_HUDOverlay_Screen2P[2] = { "VERSUS_OVERLAY_SCREEN_2P_P1", "VERSUS_OVERLAY_SCREEN_2P_P2" };  // 0x00B639BC "VERSUS_OVERLAY_SCREEN_2P_P1", "..._P2"
-extern const char* g_HUDOverlay_Screen4P[4] = { "VERSUS_OVERLAY_SCREEN_4P_P1", "VERSUS_OVERLAY_SCREEN_4P_P2", "VERSUS_OVERLAY_SCREEN_4P_P3", "VERSUS_OVERLAY_SCREEN_4P_P4" };  // 0x00B639C4 "VERSUS_OVERLAY_SCREEN_4P_P1" .. "_P4"
-namespace HUD
-{
-	const char* OverlaySetup = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen";                               // 0x00B639D4 "ui/frontend/versus_overlay_scre..."
-}
-
-namespace
-{
-	const unsigned int kOverlay_MaxScenes = 5;
-	const float kResultHoldTime = 3.0f;
-}
-
-namespace HUD
-{
 	HUDOverlay::HUDOverlay()
 	{
 		m_setUp = 0;

@@ -12,6 +12,34 @@
 #include "SlResourceCounter.h"
 #include "SlRender/PcDx9/SlMaterialRegistration_Platform.h"
 
+// the built-in materials (SlDefaultMaterials.cpp): the sizes are read at start up, the pointers are constants
+extern unsigned int simple_material_cpu_size;
+extern unsigned int simple_material_gpu_size;
+extern unsigned char simple_material_cpu_data[];
+extern unsigned char simple_material_gpu_data[];
+extern unsigned int simpletex_material_cpu_size;
+extern unsigned int simpletex_material_gpu_size;
+extern unsigned char simpletex_material_cpu_data[];
+extern unsigned char simpletex_material_gpu_data[];
+extern unsigned int clearfp_material_cpu_size;
+extern unsigned int clearfp_material_gpu_size;
+extern unsigned char clearfp_material_cpu_data[];
+extern unsigned char clearfp_material_gpu_data[];
+extern unsigned int simpletex2x_material_cpu_size;
+extern unsigned int simpletex2x_material_gpu_size;
+extern unsigned char simpletex2x_material_cpu_data[];
+extern unsigned char simpletex2x_material_gpu_data[];
+
+// The resource handlers for the render resources. The database calls one with the resource's two
+// data blocks and, on the render thread, the render context; without a context the work is queued
+// as a render task, which gets the context and the resource. Registering does the platform part
+// and marks the resource ready under its type's hash; unregistering a material drops its sampler
+// counts, a binding and a shader give back their device objects.
+namespace
+{
+	typedef unsigned int (*ResourceHandlerFn)(void*, unsigned int, void*, unsigned int, void*);
+}
+
 unsigned char* SlMaterialRegistration::RegisterUserDefaultMaterial(SlRenderContext& context, unsigned char* first,
 	unsigned int firstSize, unsigned char* second,
 	unsigned int secondSize)
@@ -44,23 +72,6 @@ public:
 	static void cb_RenderQueue(SlRenderContext& context, void* object);  // 0x00446980
 };
 
-// the built-in materials (SlDefaultMaterials.cpp): the sizes are read at start up, the pointers are constants
-extern unsigned int simple_material_cpu_size;
-extern unsigned int simple_material_gpu_size;
-extern unsigned char simple_material_cpu_data[];
-extern unsigned char simple_material_gpu_data[];
-extern unsigned int simpletex_material_cpu_size;
-extern unsigned int simpletex_material_gpu_size;
-extern unsigned char simpletex_material_cpu_data[];
-extern unsigned char simpletex_material_gpu_data[];
-extern unsigned int clearfp_material_cpu_size;
-extern unsigned int clearfp_material_gpu_size;
-extern unsigned char clearfp_material_cpu_data[];
-extern unsigned char clearfp_material_gpu_data[];
-extern unsigned int simpletex2x_material_cpu_size;
-extern unsigned int simpletex2x_material_gpu_size;
-extern unsigned char simpletex2x_material_cpu_data[];
-extern unsigned char simpletex2x_material_gpu_data[];
 static SlDefaultMaterialEntry ms_tDefaultMaterials[4] =
 {
 	{ simple_material_cpu_size, simple_material_cpu_data, simple_material_gpu_size, simple_material_gpu_data, 0 },
@@ -88,16 +99,6 @@ void SlRenderResourceSyncHandler::cb_RenderQueue(SlRenderContext&, void* object)
 	{
 		sync->OnLastRelease();
 	}
-}
-
-// The resource handlers for the render resources. The database calls one with the resource's two
-// data blocks and, on the render thread, the render context; without a context the work is queued
-// as a render task, which gets the context and the resource. Registering does the platform part
-// and marks the resource ready under its type's hash; unregistering a material drops its sampler
-// counts, a binding and a shader give back their device objects.
-namespace
-{
-	typedef unsigned int (*ResourceHandlerFn)(void*, unsigned int, void*, unsigned int, void*);
 }
 
 void SlMaterialRegistration::RegisterMaterial(SlRenderContext& context, void* data)

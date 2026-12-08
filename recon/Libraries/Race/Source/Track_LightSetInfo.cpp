@@ -47,10 +47,6 @@
 // table: two 12-byte entries {name hash, ...} per pair}) and the window maps
 // (std::map<SeWindowNode*, {pair, blend, current set hash}>).
 
-LightSetInfo g_LightSetInfo;  // 0x00C52868 (descriptive name)
-
-float g_LightSetInfo_DebugDistance;  // 0x00C52824
-
 namespace
 {
 	const char* const kLightSetFile = "..\\..\\Libraries\\Race\\Source\\Track_LightSetInfo.cpp";
@@ -97,6 +93,10 @@ namespace
 		SlVec(row2).Store(matrix.row[2]);
 	}
 }
+
+LightSetInfo g_LightSetInfo;  // 0x00C52868 (descriptive name)
+
+float g_LightSetInfo_DebugDistance;  // 0x00C52824
 
 // the lap a light set's name is for ("lap<n>", n below 15), or 0
 unsigned int GetLapFromName(const char* name)
@@ -167,11 +167,11 @@ void LightSetInfo::FirstTimeInit()
 
 // the transition a track distance is inside (inside, before = -1) or else the last one that ended
 // before it (before); false when there are none
-bool LightSetInfo::FindTransitionAt(const LightSetData* pairs, float distance, unsigned int* inside, unsigned int* before)
+int LightSetInfo::FindTransitionAt(const LightSetData* pairs, float distance, unsigned int* inside, unsigned int* before)
 {
 	if (pairs->m_count == 0)
 	{
-		return false;
+		return 0;
 	}
 	*inside = 0xFFFFFFFF;
 	*before = 0xFFFFFFFF;
@@ -183,14 +183,14 @@ bool LightSetInfo::FindTransitionAt(const LightSetData* pairs, float distance, u
 		{
 			*before = 0xFFFFFFFF;
 			*inside = i;
-			return true;
+			return 1;
 		}
 		if (end < distance)
 		{
 			*before = i;
 		}
 	}
-	return true;
+	return 1;
 }
 
 int BlendItem::GetType(SeNodeBase* node, SeNodeBase* from, SeNodeBase* to)

@@ -27,6 +27,9 @@
 
 class SeMenu;
 
+// the material every trail's own material instances
+SlResPtr<SlMaterial2> g_WaterTrailDefinition_Material;  // 0x00EC0030
+
 void WaterTrailDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiDiffTexHash", &m_diffuseTextureHash);
@@ -47,9 +50,6 @@ int WaterTrailDefinitionNode::OnScheduledForDeletion()
 	m_normalTexture = static_cast<SeDefinitionTextureNode*>(0);
 	return SeDefinitionNode::OnScheduledForDeletion();
 }
-
-// the material every trail's own material instances
-SlResPtr<SlMaterial2> g_WaterTrailDefinition_Material;  // 0x00EC0030
 
 // registers the shader's data and finds the material: alpha blending, wrapping samplers
 void WaterTrailDefinitionNode::OnCreateStaticData(SlRenderContext& context, void*)

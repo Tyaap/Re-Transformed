@@ -44,20 +44,20 @@ void GameConfig::Reset()
 	m_startValue = -1;
 	m_useTrackGames = 1;
 	m_difficulty = 1;
-	this->m_aiDifficulty = 1;
+	m_aiDifficulty = 1;
 	for (int i = 0; i < kNumSlots; ++i)
 	{
-		this->m_driverTypes[i] = EControlType_AI;
+		m_driverTypes[i] = EControlType_AI;
 	}
 	for (int i = 0; i < kNumSlots; ++i)
 	{
 		m_pRacerInfo[i] = 0;
-		this->m_teams[i] = -1;
+		m_teams[i] = -1;
 	}
 	m_numCars = 0;
 	m_numAI = 0;
 	m_numLocal = 0;
-	this->m_secondaryScreenUser = -1;
+	m_secondaryScreenUser = -1;
 	m_pEvent = 0;
 	m_pTrack = 0;
 	m_replayMode = EReplayMode_None;
@@ -95,7 +95,7 @@ int GameConfig::IsAllAI()
 {
 	for (int i = 0; i < m_numCars; ++i)
 	{
-		const int type = this->m_driverTypes[i];
+		const int type = m_driverTypes[i];
 		if (type != EControlType_AI && type != EControlType_RemoteAI)
 		{
 			return 0;

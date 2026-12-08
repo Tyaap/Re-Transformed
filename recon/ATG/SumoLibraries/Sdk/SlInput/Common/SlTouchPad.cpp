@@ -12,9 +12,6 @@
 #include <vector>
 #include <new>
 
-float g_SlMouseTouchPad_width = 960.0f;  // 0x00B15458
-float g_SlMouseTouchPad_height = 544.0f;  // 0x00B1545C
-
 namespace
 {
 	enum TouchState
@@ -25,6 +22,9 @@ namespace
 		kTouch_Ending = 3
 	};
 }
+
+float g_SlMouseTouchPad_width = 960.0f;  // 0x00B15458
+float g_SlMouseTouchPad_height = 544.0f;  // 0x00B1545C
 
 // a point through the transform, clamped to the rectangle
 void SlTouchPad::Transform(float* out, float x, float y)

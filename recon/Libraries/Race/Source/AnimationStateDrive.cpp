@@ -14,11 +14,6 @@
 #include "AnimSequenceManager.h"
 #include "VehicleAudioTweaks.h"
 
-inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
-{
-	return static_cast<GenHashTable_AnimationHashes>(value);
-}
-
 namespace
 {
 	enum {
@@ -27,6 +22,11 @@ namespace
 	};
 
 	float kFadeTime = 0.2f;  // 0x00BABD14 (writable)
+}
+
+inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
+{
+	return static_cast<GenHashTable_AnimationHashes>(value);
 }
 
 AnimationStateDrive::AnimationStateDrive(GenHashTable_AnimationHashes stateHash, char* name)

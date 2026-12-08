@@ -22,9 +22,6 @@
 #include "GameStateShowResultsGrandPrix.h"
 #include "VehicleAudioTweaks.h"
 
-CSceneHelper g_StandingsGrandPrix_stringsScene;  // 0x00C4FFA8  "POST_RACE_STRINGS"
-static CSceneHelper g_LeaderBoard;  // 0x00C50008  "LEADERBOARD_RESULTS"
-
 namespace
 {
 	const unsigned int kNumTextLists = 3;
@@ -45,6 +42,9 @@ namespace
 
 	const char* const kLeaderboardResource = "ui\\frontend\\Leaderboard\\Leaderboard";
 }
+
+CSceneHelper g_StandingsGrandPrix_stringsScene;  // 0x00C4FFA8  "POST_RACE_STRINGS"
+static CSceneHelper g_LeaderBoard;  // 0x00C50008  "LEADERBOARD_RESULTS"
 
 void GameState_ShowStandingsGrandPrix::OnEnter()
 {

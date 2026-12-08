@@ -50,16 +50,10 @@
 
 class Finisher;
 
-static int m_LastManTime = 31;  // 0x00B8B560  "Last_man_timer"
-static int m_Lives = 3;  // 0x00B8B564 (file static), "Lives"
-static int m_InvulnerableTime = 4;  // 0x00B8B568  "Invulnerable_time"
-extern const char* g_Battle_ArenaTuningFile = "GameData\\BattleArena_Tuning.dat"; // 0x00B8B558  "GameData\\BattleArena_Tuning.dat"
-extern const char* g_Battle_RaceTuningFile = "GameData\\BattleRace_Tuning.dat"; // 0x00B8B55C  "GameData\\BattleRace_Tuning.dat"
-int g_Battle_DogfightTime = 240;  // 0x00B8B56C  "DogfightTime"
-float g_Battle_HitTextTime = 1.0f;  // 0x00B8B574  how long the hit texts show
-float g_Battle_LastManTextTime = 2.0f;  // 0x00B8B578  (2)
-static int m_DogFightLives = 30;  // 0x00B8B570  "DogfightLives"
-int g_Battle_AITuning;  // 0x00C4B748  "AI_Tuning"
+// The battle announcement hash lists: static std::map<unsigned int, unsigned int> objects (character name hash ->
+// announcement hash) filled by the Populate functions below.
+
+typedef std::map<unsigned int, unsigned int> HashToHashMap;
 
 namespace
 {
@@ -95,10 +89,16 @@ namespace
 	}
 }
 
-// The battle announcement hash lists: static std::map<unsigned int, unsigned int> objects (character name hash ->
-// announcement hash) filled by the Populate functions below.
-
-typedef std::map<unsigned int, unsigned int> HashToHashMap;
+static int m_LastManTime = 31;  // 0x00B8B560  "Last_man_timer"
+static int m_Lives = 3;  // 0x00B8B564 (file static), "Lives"
+static int m_InvulnerableTime = 4;  // 0x00B8B568  "Invulnerable_time"
+extern const char* g_Battle_ArenaTuningFile = "GameData\\BattleArena_Tuning.dat"; // 0x00B8B558  "GameData\\BattleArena_Tuning.dat"
+extern const char* g_Battle_RaceTuningFile = "GameData\\BattleRace_Tuning.dat"; // 0x00B8B55C  "GameData\\BattleRace_Tuning.dat"
+int g_Battle_DogfightTime = 240;  // 0x00B8B56C  "DogfightTime"
+float g_Battle_HitTextTime = 1.0f;  // 0x00B8B574  how long the hit texts show
+float g_Battle_LastManTextTime = 2.0f;  // 0x00B8B578  (2)
+static int m_DogFightLives = 30;  // 0x00B8B570  "DogfightLives"
+int g_Battle_AITuning;  // 0x00C4B748  "AI_Tuning"
 
 HashToHashMap g_GhostHashes;  // 0x00C4B790
 HashToHashMap g_ResurrectHashes;  // 0x00C4B7A0
@@ -671,9 +671,7 @@ void Race_GameTypeBattle::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	PopulateSetup(&excel, sheet, g_GameConfig.m_difficulty);
 }
 

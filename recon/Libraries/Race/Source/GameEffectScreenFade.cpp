@@ -33,6 +33,8 @@
 class SeMenu;
 class SlSceneManager;
 
+SlSceneRef<ScreenFadeRenderTask> ScreenFadeRenderTask_Create();  // 0x0065A560
+
 namespace
 {
 	const float kMinAlpha = 1.1920929e-07f;
@@ -42,8 +44,6 @@ namespace
 	typedef SlSceneRef<ScreenFadeRenderTask> FadeTaskRef;
 	typedef SlSceneRef<SlSceneTask> SceneTaskRef;
 }
-
-SlSceneRef<ScreenFadeRenderTask> ScreenFadeRenderTask_Create();  // 0x0065A560
 
 void ASNDefinitionScreenFadeNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {

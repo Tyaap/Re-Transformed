@@ -9,17 +9,17 @@
 #include "GenHashTableAnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
-inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
-{
-	return static_cast<GenHashTable_AnimationHashes>(value);
-}
-
 namespace
 {
 	const unsigned int kOwner_RepeatShift = 18;
 	const unsigned int kOwner_RepeatMask = 3;
 	const unsigned int kOwner_SetMask = 0x1F0;
 	const unsigned int kOwner_FirstSetValue = 0x10;
+}
+
+inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
+{
+	return static_cast<GenHashTable_AnimationHashes>(value);
 }
 
 AnimationStateTwoWheels::AnimationStateTwoWheels(GenHashTable_AnimationHashes stateHash, char* name)

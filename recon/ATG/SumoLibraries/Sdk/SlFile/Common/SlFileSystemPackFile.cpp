@@ -20,6 +20,25 @@ char SlPackFile_NormalisePathChar(char c);
 bool SlPackFile_PathCharsEqual(char a, char b);
 void SlPackFile_UnmungeData(unsigned char* data, unsigned int size);
 
+namespace
+{
+	const unsigned int kOpenFlags = SlFileHandle::kFlag_Read;          // SlFile::OpenBinary's flags for the table and the packs
+	const unsigned int kJobPriority = 2;
+	// the load steps (m_state, one a call of IsReady); Guessed: the names, from each step's work
+	enum
+	{
+		kState_OpenTOC,
+		kState_WaitTOCOpen,
+		kState_ReadTOC,
+		kState_WaitTOCRead,
+		kState_WaitTOCClose,
+		kState_UnmungeTOC,
+		kState_OpenPacks,
+		kState_WaitPacksOpen,
+		kState_Ready
+	};
+}
+
 extern const unsigned char g_CriMovie_ScrambledSignature[16] = { 136, 186, 0, 126, 105, 70, 218, 208, 254, 151, 1, 166, 150, 187, 91, 26 }; // 0x00A5AE40 (the munged signature)
 extern const unsigned char g_CriMovie_ScrambleKey[1024] =
 {
@@ -88,25 +107,6 @@ extern const unsigned char g_CriMovie_ScrambleKey[1024] =
 	137, 252, 158, 201, 131, 226, 106, 234, 0, 225, 177, 64, 126, 77, 39, 141,
 	231, 75, 49, 213, 170, 174, 120, 165, 237, 188, 67, 144, 17, 206, 178, 219,
 }; // 0x00A5AE50 (the unmunge key)
-
-namespace
-{
-	const unsigned int kOpenFlags = SlFileHandle::kFlag_Read;          // SlFile::OpenBinary's flags for the table and the packs
-	const unsigned int kJobPriority = 2;
-	// the load steps (m_state, one a call of IsReady); Guessed: the names, from each step's work
-	enum
-	{
-		kState_OpenTOC,
-		kState_WaitTOCOpen,
-		kState_ReadTOC,
-		kState_WaitTOCRead,
-		kState_WaitTOCClose,
-		kState_UnmungeTOC,
-		kState_OpenPacks,
-		kState_WaitPacksOpen,
-		kState_Ready
-	};
-}
 
 // SlPackFilePathCharIsSeparator
 static bool SlPackFilePathCharIsSeparator(char c)

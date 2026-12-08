@@ -37,8 +37,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 
-unsigned int cOptionsController::m_uiSelectedPos;  // 0x00C57760
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -82,6 +80,8 @@ namespace
 		kRow_TiltToggle = 1000
 	};
 }
+
+unsigned int cOptionsController::m_uiSelectedPos;  // 0x00C57760
 
 cOptionsController::cOptionsController()
 {

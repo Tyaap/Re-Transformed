@@ -60,8 +60,3 @@ int SlSceneCamera::Is(unsigned int id)
 void SlSceneRtti::OnRefCount0()
 {
 }
-
-// the camera is counted as a resource (released by its SlResPtr)
-SlSceneCamera::~SlSceneCamera()
-{
-}

@@ -18,8 +18,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 
-bool cOptionsCredits::m_bPlaying;  // 0x00C562D8
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the screen faded out, waiting for the fade (then the credits
@@ -36,6 +34,8 @@ namespace
 	const float kFadeTime = 0.5f;
 	const float kSkipAfter = 2.0f;
 }
+
+bool cOptionsCredits::m_bPlaying;  // 0x00C562D8
 
 cOptionsCredits::cOptionsCredits()
 {

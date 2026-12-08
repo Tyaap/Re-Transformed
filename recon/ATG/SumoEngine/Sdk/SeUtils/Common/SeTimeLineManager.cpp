@@ -12,11 +12,11 @@
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 
+SeTimeLineManager* SeTimeLineManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B8
+
 SeTimeLineManager::SeTimeLineManager()
 {
 }
-
-SeTimeLineManager* SeTimeLineManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3B8
 
 SE_RTTI* SeTimeLineManager::GetSE_RTTI() const  // 0x00576820
 {

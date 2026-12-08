@@ -14,10 +14,14 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
 
+void SlBody_SetInertia(SlBody* body, const float* inertia);  // 0x0042DC80
+
 namespace
 {
 	const float kCreep = 0.005f;
 }
+
+SlSimdMath::SlMatrix4 g_SlBody_DefaultInertia;  // 0x00E9A470
 
 void SlBody::AddWorldForce(const SlSimdMath::SlVector4& force)
 {
@@ -175,8 +179,6 @@ void SlBody::ResetWorldTransform(const SlSimdMath::SlMatrix4& transform)
 	ResetConstraints();
 }
 
-void SlBody_SetInertia(SlBody* body, const float* inertia);  // 0x0042DC80
-
 void SlBody::SetMass(float mass)
 {
 	m_inverseMass = 0.0f;
@@ -214,8 +216,6 @@ void SlBody::Integrate(const SlBodyTimeStep& step)
 	m_torque = g_SlVector4_Zero;
 	m_maxImpulse = g_SlVector4_Zero;
 }
-
-SlSimdMath::SlMatrix4 g_SlBody_DefaultInertia;  // 0x00E9A470
 
 // a new world matrix that also becomes the previous one (no motion between them), the constraints
 // starting over

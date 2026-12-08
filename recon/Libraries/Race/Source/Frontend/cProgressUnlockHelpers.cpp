@@ -19,10 +19,9 @@
 #include "FeUnlock.h"
 #include "cASNProfile.h"
 #include "cGrandPrixSelect.h"
-#include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
+#include "Libraries/Race/Source/ToolSceneManager.h"
 #include "Libraries/Race/Source/GrandPrixTournament.h"
 #include "Libraries/Race/Source/PartyManager.h"
-#include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "WTBaseNodeInfo.h"
 #include "cCharacterSelectMulti.h"
 #include "cPartyPlayChooseNetType.h"
@@ -55,14 +54,6 @@
 // its mods, and the unlocks that follow a grand prix or a world tour event (a node's five links: a hash each, an extra
 // word ("MIRRORED" for a mirror track, the mod of "MOD_SPECIAL") and the stars they need).
 
-FeUnlock* g_UnlockList[80];  // 0x00C4E090
-FeUnlock g_UnlockRecords[40];  // 0x00C4E1D0
-unsigned int g_UnlockNumRecords;  // 0x00C4E3B0
-unsigned int g_Unlock_C4E3B4;  // 0x00C4E3B4
-unsigned int g_UnlockReadIndex;  // 0x00C4E3B8
-unsigned int g_InGameUnlockCount;  // 0x00C4E3BC
-unsigned int g_FeSetter;  // 0x00C4E3C0
-
 namespace
 {
 	const unsigned int kBonus_Online = 2;
@@ -83,6 +74,14 @@ namespace
 	const unsigned int kModLevels = 5;
 	const int kNoMoreStars = 99999;
 }
+
+FeUnlock* g_UnlockList[80];  // 0x00C4E090
+FeUnlock g_UnlockRecords[40];  // 0x00C4E1D0
+unsigned int g_UnlockNumRecords;  // 0x00C4E3B0
+unsigned int g_Unlock_C4E3B4;  // 0x00C4E3B4
+unsigned int g_UnlockReadIndex;  // 0x00C4E3B8
+unsigned int g_InGameUnlockCount;  // 0x00C4E3BC
+unsigned int g_FeSetter;  // 0x00C4E3C0
 
 // the bonus XP for finishing the current world tour event at the profile's difficulty
 int cProgressUnlockHelpers::GetWorldTourXpPointsEarned(unsigned int)
@@ -253,24 +252,19 @@ char* cProgressUnlockHelpers::GetWorldTourPrimaryGoalText(unsigned int difficult
 	{
 		return const_cast<char*>("DEFAULT EMPTY WT GOAL TEXT FOUND!");
 	}
-	const bool useText = info->m_timeBased;
-	unsigned int number = 0;
-	char* text = 0;
-	SceneManager* scenes;
-	if (useText)
+	char* parsed;
+	if (info->m_timeBased)
 	{
-		text = GetWorldTourPrimaryGoalString(difficulty);
-		scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
+		parsed = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GoalParse(
+			ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), static_cast<unsigned int>(info->m_hDGoal)), true, 0,
+			GetWorldTourPrimaryGoalString(difficulty));
 	}
 	else
 	{
-		number = static_cast<unsigned int>(GetWorldTourPrimaryGoalValue(difficulty));
-		scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
+		parsed = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GoalParse(
+			ToolSceneManager()->GetTextString(Hash("GOAL_TEXT"), static_cast<unsigned int>(info->m_hDGoal)), false,
+			static_cast<unsigned int>(GetWorldTourPrimaryGoalValue(difficulty)), 0);
 	}
-	// the front end fetched before the goal text
-	cFrontEndManager* const frontEnd = cFrontEndManager::ms_pSE_RTTI_SINGLETON;
-	char* const parsed = frontEnd->GoalParse(
-		scenes->GetTextString(Hash("GOAL_TEXT"), static_cast<unsigned int>(info->m_hDGoal)), useText, number, text);
 	if (parsed == 0)
 	{
 		return const_cast<char*>("NO WT GOAL TEXT FOUND!");
@@ -1028,7 +1022,7 @@ void cProgressUnlockHelpers::UnlockNextGPItems()
 		}
 		for (int racer = 0; racer < RaceHandler::m_iNumActiveRacers; ++racer)
 		{
-			if (GrandPrixTournament::GetRacerPosition(racer) >= 3)
+			if (GrandPrixTournament::GetRacerPosition(racer) > 2)
 			{
 				continue;
 			}

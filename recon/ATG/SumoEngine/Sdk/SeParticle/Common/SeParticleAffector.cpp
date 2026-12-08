@@ -33,14 +33,14 @@
 // the manager to delete later. OnPostLoadResolve answers the base's result, and'ed with whether the system
 // was found.
 
-SlInterlockedS32 SlParticle::ms_ParticleThreadsActive;  // 0x00BC6618
-
 namespace
 {
 	const unsigned int kSystemFlag_WorldSpace = 0x1;        // SeDefinitionParticleSystemNode::m_flags
 
 	const unsigned int kUnset = 0xADADADAD;
 }
+
+SlInterlockedS32 SlParticle::ms_ParticleThreadsActive;  // 0x00BC6618
 
 SeManagerBase* SeDefinitionParticleAffectorNode::GetManager() const
 {
@@ -92,7 +92,7 @@ void SeInstanceParticleAffectorNode::SetMetaFileSerialise(unsigned int serialise
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-void SeInstanceParticleAffectorNode::RemoveFromGraph(unsigned int deleting)
+long SeInstanceParticleAffectorNode::RemoveFromGraph(unsigned int deleting)
 {
 	if (deleting != 0 && InterlockedExchangeAdd(&SlParticle::ms_ParticleThreadsActive.m_value, 0) != 0)
 	{
@@ -101,10 +101,9 @@ void SeInstanceParticleAffectorNode::RemoveFromGraph(unsigned int deleting)
 			SePtr<SeNodeBase> self(this);
 			SeParticleManager::ms_pSE_RTTI_SINGLETON->AddDeletingNode(self);
 		}
-		m_refCount.Get();
-		return;
+		return m_refCount.Get();
 	}
-	SeGraphNode::RemoveFromGraph(deleting);
+	return SeGraphNode::RemoveFromGraph(deleting);
 }
 
 // Adding the affector definition to a graph applies its attributes (virtual ReflectAttributeChanges).

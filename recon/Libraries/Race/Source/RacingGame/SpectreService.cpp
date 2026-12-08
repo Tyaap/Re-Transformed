@@ -413,11 +413,11 @@ int Zeitgeist::EndRecord()
 {
 	// a full lap ends where it began (within 30 m, either side of the start line)
 	const float trackLength = Siff::NavData::Navigation::s_pNavigation->m_trackLength;
-	if (trackLength * m_firstDistance > 0.5f)
+	if (m_firstDistance > trackLength * 0.5f)
 	{
 		m_firstDistance -= trackLength;
 	}
-	if (trackLength * m_lastDistance > 0.5f)
+	if (m_lastDistance > trackLength * 0.5f)
 	{
 		m_lastDistance -= trackLength;
 	}
@@ -673,18 +673,19 @@ int Zeitgeist::ZipBuffer(void* dest, unsigned int* destLength, const void* sourc
 
 // SaveBuffer compresses the recording (into a 12 KB buffer on the stack) and, when that worked,
 // writes it to the profile as the ghost of the track.
-void Zeitgeist::SaveBuffer(unsigned int track, float time, unsigned int character, bool mirrored)
+bool Zeitgeist::SaveBuffer(unsigned int track, float time, unsigned int character, bool mirrored)
 {
 	if (g_ASNProfile == 0)
 	{
-		return;
+		return false;
 	}
 	unsigned int size = 0;
 	unsigned char* const buffer = static_cast<unsigned char*>(_alloca(12288));
 	if (Compress(buffer, 12288, &size))
 	{
-		g_ASNProfile->WriteGhostData(track, time, character, buffer, size, mirrored);
+		return g_ASNProfile->WriteGhostData(track, time, character, buffer, size, mirrored);
 	}
+	return false;
 }
 
 unsigned int Zeitgeist::ReadCompressedBuffer(void* out)

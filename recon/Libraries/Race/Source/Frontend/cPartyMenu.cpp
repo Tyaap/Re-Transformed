@@ -22,6 +22,11 @@
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
+namespace
+{
+	const unsigned int kMaxPads = 4;
+}
+
 bool cPartyMenu::m_Disabled;  // 0x00C52918  cPartyMenu::m_Disabled
 bool cPartyMenu::m_bCheckPartyMinigamePlayers;  // 0x00C52919
 bool cPartyMenu::m_bDoingPartyMinigamePopup;  // 0x00C5291A
@@ -30,11 +35,6 @@ bool cPartyMenu::m_bQuitPartyMenu;  // 0x00C5291B
 bool g_cPartyMenu_Busy;  // 0x00C5291C  cleared by the constructor
 bool g_cPartyMenu_FriendsPromptFlash;  // 0x00C526CA
 bool g_cPartyMenu_Blocked;  // 0x00C526C8
-
-namespace
-{
-	const unsigned int kMaxPads = 4;
-}
 
 cPartyMenu::cPartyMenu()
 {

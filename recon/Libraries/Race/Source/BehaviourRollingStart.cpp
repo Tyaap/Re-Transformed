@@ -19,9 +19,9 @@ namespace
 }
 
 BehaviourRollingStart::BehaviourRollingStart()
+	: m_pBoostStart(0)
 {
 	BehaviourBase::Reset();
-	m_pBoostStart = 0;
 }
 
 BehaviourRollingStart::~BehaviourRollingStart()

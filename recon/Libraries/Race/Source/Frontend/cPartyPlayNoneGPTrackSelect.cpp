@@ -37,9 +37,6 @@
 #include <vector>
 #include <stdio.h>
 
-unsigned int cPartyPlayNoneGPTrackSelect::m_uiSelectedTrack;  // 0x00C52A78
-std::vector<PPEventInfo*> cPartyPlayNoneGPTrackSelect::m_AvailTracks;  // 0x00C52ABC
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -62,6 +59,9 @@ namespace
 		kPostStep_Closing = 1
 	};
 }
+
+unsigned int cPartyPlayNoneGPTrackSelect::m_uiSelectedTrack;  // 0x00C52A78
+std::vector<PPEventInfo*> cPartyPlayNoneGPTrackSelect::m_AvailTracks;  // 0x00C52ABC
 
 // the highlighted track is no longer new
 void cPartyPlayNoneGPTrackSelect::MarkAsOld()

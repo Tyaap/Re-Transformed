@@ -290,7 +290,7 @@ struct CriMvPlayer
 	unsigned int m_alphaChannel;  // +0xB84
 	CriVmpv* m_alpha;  // +0xB88 (an alpha interface handle; the player also calls criVdec on it)
 	unsigned int m_decoderBufferSize;  // +0xB8C
-	unsigned int m_decoderReadSize;  // +0xB90
+	unsigned int m_decoderExtraSize;  // +0xB90
 	unsigned char* m_decoderBuffer;  // +0xB94
 	int m_startFrame;  // +0xB98
 	int m_videoDecodeFrom;  // +0xB9C

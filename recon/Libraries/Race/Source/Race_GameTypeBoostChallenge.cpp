@@ -77,12 +77,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-float g_BoostChallenge_CheckpointTimes[10] = {
-	15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f,
-	15.0f, 15.0f
-};  // 0x00B8B7A8
-unsigned int g_BoostChallenge_num_laps = 4;  // 0x00B8B7D0  Race_GameTypeBoostChallenge::num_laps
-static unsigned int EnableCollision = 1;  // 0x00B8B7D4
+float __stdcall BoostChallenge_GetScoreScale(unsigned int index);  // 0x007A7230
 
 namespace
 {
@@ -114,10 +109,15 @@ namespace
 	};
 }
 
+float g_BoostChallenge_CheckpointTimes[10] = {
+	15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f, 15.0f,
+	15.0f, 15.0f
+};  // 0x00B8B7A8
+unsigned int g_BoostChallenge_num_laps = 4;  // 0x00B8B7D0  Race_GameTypeBoostChallenge::num_laps
+static unsigned int EnableCollision = 1;  // 0x00B8B7D4
+
 static const char* SetupSpreadsheet = "GameData\\BoostChallenge_Tuning.dat"; // 0x00B8B7D8  "GameData\\BoostChallenge_Tuning.dat"
 extern const char* g_BoostChallenge_SoundBank = "BoostChallenge.bnk";  // 0x00B8B7DC  "BoostChallenge.bnk"
-
-float __stdcall BoostChallenge_GetScoreScale(unsigned int index);  // 0x007A7230
 
 // the order of two sort records (the drift challenge sorts the same records): the finished come
 // first, the lower time first; among the rest the flagged come first, the lower best first;
@@ -755,9 +755,7 @@ void Race_GameTypeBoostChallenge::SetupLoadInit()
 		sheet = GameDatabase::m_pWTEventsInfo[event].m_modeSetupSheet;
 	}
 	const unsigned int difficulty = static_cast<unsigned int>(GetWtEventDiff());
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	PopulateSetup(&excel, sheet, difficulty);
 	ResetScores();
 }

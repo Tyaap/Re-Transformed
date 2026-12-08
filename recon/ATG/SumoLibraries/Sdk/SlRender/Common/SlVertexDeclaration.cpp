@@ -14,6 +14,8 @@
 #include <d3d9.h>
 #include <new>
 
+void SlTexturePool_Free(void* texture);  // 0x00440BC0
+
 SlInterlockedS32 g_SlTexturePool_Count;  // 0x00EBEF14  live SlRender allocations
 extern const unsigned int g_SlVertexElementTypeSize[9] = { 1, 2, 1, 2, 2, 4, 4, 1, 1 }; // 0x00A621B0
 
@@ -49,8 +51,6 @@ void* SlRender_Alloc(unsigned int size, unsigned int alignment)
 	g_SlTexturePool_Count.Increment();
 	return memory;
 }
-
-void SlTexturePool_Free(void* texture);  // 0x00440BC0
 
 // the render library's allocator until SlRenderer::Init installs the game's
 SlRenderAllocator g_SlRenderAllocator = { SlRender_Alloc, SlRender_Alloc, SlTexturePool_Free };  // 0x00BC1B58

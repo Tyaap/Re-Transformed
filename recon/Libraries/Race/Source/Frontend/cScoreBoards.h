@@ -54,4 +54,5 @@ public:
 	char* m_pClipBuffer; // +0x20
 	unsigned int m_clipSize; // +0x24
 	ScoreBoardInfo m_info; // +0x28
+	char m_unknown80[0x30];
 };

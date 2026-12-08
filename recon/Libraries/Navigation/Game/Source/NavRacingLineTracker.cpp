@@ -13,8 +13,23 @@
 #include <float.h>
 #include <math.h>
 
+const unsigned int kNavRandom_DefaultSeed = 5489;                            // the twister's usual seed
+
+namespace
+{
+	const float kRespotLookAhead = 25.0f;
+	const float kRespotLift = 1.0f;
+
+	const int kMaxRandomSearches = 99999;
+	const int kMaxCandidates = 128;
+}
+
 NavRacingLineTracker* NavRacingLineTracker::ms_pGlobalList;  // 0x00E9AA08
 int NavRacingLineTracker::ms_iTrackers;  // 0x00E9AA0C
+unsigned int g_NavRandom_Index;  // 0x00E9A300
+int NavRacingLineTracker::ms_iRandomSearchRequests;  // 0x00E9AA10
+int NavRacingLineTracker::ms_iRandomSearchRequestMax;  // 0x00E9AA14
+int NavRacingLineTracker::ms_iRandomSearchRequestRecentPeak;  // 0x00E9AA18
 
 NavRacingLineTracker::NavRacingLineTracker()
 {
@@ -445,9 +460,6 @@ Siff::NavData::NavWaypointLink* NavRacingLineTracker::GetCurrentWaypointLink() c
 	return m_location.m_pLink;
 }
 
-const unsigned int kNavRandom_DefaultSeed = 5489;                            // the twister's usual seed
-unsigned int g_NavRandom_Index;  // 0x00E9A300
-
 unsigned int NavRandom_Next()  // 0x004E17F0
 {
 	if (g_NavRandom_Index == 0xFFFFFFFF)
@@ -465,12 +477,12 @@ unsigned int NavRandom_Next()  // 0x004E17F0
 	return value ^ (value >> 18);
 }
 
-void NavRacingLineTracker::PickRandomRacingLineFromCurrentWaypoint(unsigned int wanted, unsigned int unwanted)
+int NavRacingLineTracker::PickRandomRacingLineFromCurrentWaypoint(unsigned int wanted, unsigned int unwanted)
 {
 	const Siff::NavData::NavWaypointLink* const link = GetCurrentWaypointLink();
 	if (m_location.m_pLine == 0)
 	{
-		return;
+		return 0;
 	}
 	const int lines = static_cast<int>(link->m_numLines);
 	int candidates[128];
@@ -490,7 +502,7 @@ void NavRacingLineTracker::PickRandomRacingLineFromCurrentWaypoint(unsigned int 
 	}
 	if (count == 0)
 	{
-		return;
+		return 0;
 	}
 	unsigned int pick = 0;
 	if (1 < count)
@@ -501,6 +513,7 @@ void NavRacingLineTracker::PickRandomRacingLineFromCurrentWaypoint(unsigned int 
 	m_location.m_pLine = chosen.m_pLine;
 	m_location.m_segment = static_cast<int>(chosen.m_segment);
 	UpdatePosition(m_location.m_position, 1);
+	return 1;
 }
 
 // The smooth (or safe) racing line point on a location's segment: a Catmull-Rom spline through
@@ -799,15 +812,6 @@ void NavRacingLineTracker::AddInstancesToCluster(NavObjectCluster* cluster, floa
 	}
 }
 
-namespace
-{
-	const float kRespotLookAhead = 25.0f;
-	const float kRespotLift = 1.0f;
-
-	const int kMaxRandomSearches = 99999;
-	const int kMaxCandidates = 128;
-}
-
 int NavRacingLineTracker::GetRespotPosition(SlSimdMath::SlVector4* position, SlSimdMath::SlVector4* direction,
 	SlSimdMath::SlVector4* up, float* width)
 {
@@ -858,10 +862,6 @@ int NavRacingLineTracker::GetRespotPosition(SlSimdMath::SlVector4* position, SlS
 	*width = link->m_pFrom->m_scale;
 	return 1;
 }
-
-int NavRacingLineTracker::ms_iRandomSearchRequests;  // 0x00E9AA10
-int NavRacingLineTracker::ms_iRandomSearchRequestMax;  // 0x00E9AA14
-int NavRacingLineTracker::ms_iRandomSearchRequestRecentPeak;  // 0x00E9AA18
 
 // the searches this update; the recent peak starts again every 120th update
 void NavRacingLineTracker::ClearRandomSearchRequestCount()

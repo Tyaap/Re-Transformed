@@ -32,12 +32,12 @@
 #include <AK/SoundEngine/Common/AkStreamMgrModule.h>
 #include <AK/MusicEngine/Common/AkMusicEngine.h>
 
+class EnvironmentVal;
+
 // the Wwise-typed ones: not in SlAudio_Wwise.h, its users don't include the SDK
 void SlAkCallBackFn(AkCallbackType type, AkCallbackInfo* info);  // 0x0057E120
 void SlAkBankCallBackFn(AkUInt32 bankID, AKRESULT result, AkMemPoolId memPoolID, void* cookie);  // 0x0057E250
 void SlAudio_Wwise_InitAkDeviceSettings(const SlAudio_WwiseInitParams* params, AkDeviceSettings* settings);  // 0x0057E340
-
-class EnvironmentVal;
 
 // The file package I/O objects (SlAudio_Wwise/Common/SlAudio_Wwise_LowLevelIO.h): the
 // CAkFilePackageLowLevelIO template (SlAudio_Wwise_FilePackage.h) over the two hooks, instantiated here.
@@ -358,11 +358,11 @@ bool SlAudio_Wwise::SetActiveListeners(unsigned int gameObject, unsigned int lis
 
 // the game's speaker volumes (a 7.1 set: front left/right, centre, rear left/right, two extra,
 // LFE) as Wwise's 5.1 ones
-void SlAudio_Wwise::SetListenerSpatialization(unsigned int listener, bool spatialized, SpeakerVolumes* volumesIn)
+bool SlAudio_Wwise::SetListenerSpatialization(unsigned int listener, bool spatialized, SpeakerVolumes* volumesIn)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
 	{
-		return;
+		return false;
 	}
 	AkSpeakerVolumes volumes;
 	if (volumesIn != 0)
@@ -374,7 +374,7 @@ void SlAudio_Wwise::SetListenerSpatialization(unsigned int listener, bool spatia
 		volumes.fRearRight = volumesIn->m_rearRight;
 		volumes.fLfe = volumesIn->m_lfe;
 	}
-	AK::SoundEngine::SetListenerSpatialization(listener, spatialized, volumesIn != 0 ? &volumes : 0);
+	return AK::SoundEngine::SetListenerSpatialization(listener, spatialized, volumesIn != 0 ? &volumes : 0) == AK_Success;
 }
 
 bool SlAudio_Wwise::SetSwitch(unsigned int group, unsigned int state, unsigned int gameObject)
@@ -727,34 +727,34 @@ SlAudio_WwiseInitParams::SlAudio_WwiseInitParams()
 	m_basePath.Sprintf("Data\\Audio\\");
 }
 
-void SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
+bool SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
 {
 	if (SlAudio_Wwise::ms_DisableAudio == 1)
 	{
 		SlDebugPrintfNoLevel("\n SlAudio_Wwise: Is Disables \n ");
-		return;
+		return false;
 	}
 	if (params.m_pAllocHook == 0 && params.m_pFreeHook == 0)
 	{
-		return;
+		return false;
 	}
 	if (!SlAudio_Wwise_SetMemoryHooks_Platform(&params))
 	{
-		return;
+		return false;
 	}
 	SlDebugPrintfNoLevel("\n SlAudio_Wwise: platform init successful \n ");
 	AkMemSettings memory;
 	memory.uMaxNumPools = params.m_maxNumPools;
 	if (AK::MemoryMgr::Init(&memory) != AK_Success)
 	{
-		return;
+		return false;
 	}
 	SlDebugPrintfNoLevel("SlAudio_Wwise: memory manager init successful \n ");
 	AkStreamMgrSettings streams;
 	AK::StreamMgr::GetDefaultSettings(streams);
 	if (AK::StreamMgr::Create(streams) == 0)
 	{
-		return;
+		return false;
 	}
 	SlDebugPrintfNoLevel("SlAudio_Wwise: stream manager init successful \n ");
 	AkDeviceSettings device;
@@ -762,7 +762,7 @@ void SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
 	device.uSchedulerTypeFlags = AK_SCHEDULER_DEFERRED_LINED_UP;
 	if (ms_IOHookAsync.Init(device) != AK_Success)
 	{
-		return;
+		return false;
 	}
 	SlDebugPrintfNoLevel("SlAudio_Wwise: IO Hook init successful \n ");
 	SlAudio_Wwise_InitSoundEngine_Platform(&params);
@@ -771,7 +771,7 @@ void SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
 	if (AK::MusicEngine::Init(&music) != AK_Success)
 	{
 		SlDebugPrintfNoLevel("SlAudio_Wwise: Could not initialize the Music Engine.");
-		return;
+		return false;
 	}
 	SlDebugPrintfNoLevel("SlAudio_Wwise: music engine init successful \n ");
 	SlAudio_Wwise_RegisterPlugins();
@@ -788,6 +788,7 @@ void SlAudio_Wwise::Init(const SlAudio_WwiseInitParams& params)
 	}
 	ms_AudioUpdateThread.Start(creation);
 	g_SlAudio_Wwise_Started = 1;
+	return true;
 }
 
 // A dynamic sequence's playlist gets a new item for a node: no delay, no custom data, no external

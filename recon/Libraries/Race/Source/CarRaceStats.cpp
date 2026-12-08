@@ -391,8 +391,8 @@ int RacerStats::GetFruitMachineChallengeSuccess()
 }
 
 RacerStats::RacerStats(Racer* racer)
+	: m_pRacer(racer)
 {
-	m_pRacer = racer;
 	Reset(0);
 }
 

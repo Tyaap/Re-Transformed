@@ -91,16 +91,6 @@
 
 class SeMenu;
 
-// The race's side of the online match. Members: the RaceNetPlay, the net replay, the message factory, the message
-// manager, the NetCollisionManager, the tick count of the last update, the messages sent, the lobby countdown
-// (milliseconds, -1 when off), the pads of an accepted invite, the peer whose licence was asked for, its licence
-// arrived, the licence (0x40 bytes), the state of each of the 8 network errors (0 none, 1 pending, 2 popup shown, 3
-// handled) and the time each has been pending. NetManager::GetMatch / GetEvents, NetEvents::IsResetEvent and
-// NetMatch's error code getter are read directly here; HandleError, RegisterError, ResetError and Update_InGame are
-// the functions below. ErrorResultCallBack, NetMessageRecv and NetMessageSent are the callbacks they pass.
-// NetInPacket::Discard has an empty body, so OnReceivedLicence does nothing more for a packet it does not want.
-cASNProfile* g_ASNProfile;  // 0x00BD07A0
-
 extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
 
 namespace
@@ -141,6 +131,16 @@ namespace
 	const unsigned int kMaxMessages = 33;
 	const int kMessageChannel = 6;
 }
+
+// The race's side of the online match. Members: the RaceNetPlay, the net replay, the message factory, the message
+// manager, the NetCollisionManager, the tick count of the last update, the messages sent, the lobby countdown
+// (milliseconds, -1 when off), the pads of an accepted invite, the peer whose licence was asked for, its licence
+// arrived, the licence (0x40 bytes), the state of each of the 8 network errors (0 none, 1 pending, 2 popup shown, 3
+// handled) and the time each has been pending. NetManager::GetMatch / GetEvents, NetEvents::IsResetEvent and
+// NetMatch's error code getter are read directly here; HandleError, RegisterError, ResetError and Update_InGame are
+// the functions below. ErrorResultCallBack, NetMessageRecv and NetMessageSent are the callbacks they pass.
+// NetInPacket::Discard has an empty body, so OnReceivedLicence does nothing more for a packet it does not want.
+cASNProfile* g_ASNProfile;  // 0x00BD07A0
 
 RaceNetworkManager* RaceNetworkManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A438
 

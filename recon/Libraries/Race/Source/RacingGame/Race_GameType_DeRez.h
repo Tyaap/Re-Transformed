@@ -46,7 +46,7 @@ public:
 
 	SeDefinitionNode* FindObjectDefinition(const char*);  // 0x007A2400
 	void SetupMines();  // 0x007A2B60
-	void SetupTrackObjectsByLap(SePtr<SeInstanceNode>, unsigned int);  // 0x007A24A0
+	int SetupTrackObjectsByLap(SePtr<SeInstanceNode>, unsigned int);  // 0x007A24A0
 
 	static void SerialiseModeXmlSheet(SlXMLAttribute*, unsigned int);  // 0x007A12E0
 	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x007A1440

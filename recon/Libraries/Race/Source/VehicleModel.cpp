@@ -86,15 +86,6 @@ class sAnimStateInfo;
 // light material handed to the render thread with the brake and reverse colours behind it (0x24
 // bytes). The tank tracks scroll and hand their material (with the scroll behind it) the same way.
 
-int g_VehicleModel_SkidMarkWheels[10] = {
-	0, 1, 2, 3, 4, 4, 4, 4,
-	4, 4
-};  // 0x00B8D490
-int g_VehicleModel_WheelPairs[10][2] = { { 0, 4 },{ 1, 4 },{ 2, 4 },{ 3, 4 },{ 0, 1 },{ 2, 3 },{ 2, 0 },{ 3, 1 },{ 2, 0 },{ 3, 1 } }; // 0x00B8D4B8
-unsigned int g_SuspensionType3Hash = 0x2EBD8896u;  // 0x00B8D524 (0x2EBD8896)
-float g_VehicleModel_TurnRate = 5.0f;  // 0x00B8D528
-float g_VehicleModel_YawCounterSteer = 0.17453292f;  // 0x00B8D52C
-
 namespace
 {
 	float kTrackScrollRate = 3.0f;  // 0x00B8D530 (writable)
@@ -126,6 +117,15 @@ namespace
 // the balls on chains reset and the model is told. A car's ten wheel records take the turn of their physics wheel (4 = none;
 // the wheel's own
 // turn, the turn it heads for); the tyre marks break their strips.
+
+int g_VehicleModel_SkidMarkWheels[10] = {
+	0, 1, 2, 3, 4, 4, 4, 4,
+	4, 4
+};  // 0x00B8D490
+int g_VehicleModel_WheelPairs[10][2] = { { 0, 4 },{ 1, 4 },{ 2, 4 },{ 3, 4 },{ 0, 1 },{ 2, 3 },{ 2, 0 },{ 3, 1 },{ 2, 0 },{ 3, 1 } }; // 0x00B8D4B8
+unsigned int g_SuspensionType3Hash = 0x2EBD8896u;  // 0x00B8D524 (0x2EBD8896)
+float g_VehicleModel_TurnRate = 5.0f;  // 0x00B8D528
+float g_VehicleModel_YawCounterSteer = 0.17453292f;  // 0x00B8D52C
 
 unsigned int g_WishboneHash = SlStringIdHash<9>::Calc("Wishbone", kFnvOffsetBasis);  // 0x00C4BD40
 unsigned int g_SwingarmHash = SlStringIdHash<9>::Calc("Swingarm", kFnvOffsetBasis);  // 0x00C4BD44

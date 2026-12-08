@@ -50,11 +50,11 @@ TargetingAir::~TargetingAir()
 
 // a world point in the window, in viewport units; false when it is behind the camera (the near plane
 // is added to the depth, which divides x and y)
-bool TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y)
+int TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y)
 {
 	if (window == 0)
 	{
-		return false;
+		return 0;
 	}
 	SlSimdMath::SlVector4 projected;
 	window->m_pCamera->ProjectPoint(point, projected);
@@ -74,9 +74,9 @@ bool TargetingAir::ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVec
 	*y = static_cast<float>(*y / 1000.0) * rect.m_height;
 	if (projected.Z() < 0.0f)
 	{
-		return false;
+		return 0;
 	}
-	return true;
+	return 1;
 }
 
 // The service adds itself (its ViewportOverlayNodeRenderable base) to the world's viewport overlay

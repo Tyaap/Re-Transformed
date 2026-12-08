@@ -50,8 +50,6 @@
 // after a regeneration time (its timer). Mode events: 2 regenerate a target, 4 target smashed,
 // 0x800 racer finished.
 
-TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3 },{ 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
-
 namespace
 {
 	// Guessed: the names.
@@ -87,6 +85,7 @@ namespace
 	};
 }
 
+TargetSmashSetup Race_GameTypeTargetSmash::m_Setup = { 180.0f, 60.0f, 200,{ 15, 10, -2, 3 },{ 1, 1, 2, 4, 15, 2, 6, 1, 0 }, 0, 10.0f };  // 0x00B89420
 static const char* SetupSpreadsheetTS = "GameData\\TargetSmash_Tuning.dat";  // 0x00B89468
 
 // fills the setup from the column of the given difficulty: the time limit, the target score and the four target values.
@@ -319,9 +318,7 @@ void Race_GameTypeTargetSmash::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	const int difficulty = g_GameConfig.m_difficulty;
 	const char* sheet = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTuningSheet();
 	if (sheet == 0)

@@ -65,6 +65,80 @@
 
 class SeMenu;
 
+namespace
+{
+	const unsigned int kAllStarCoinHash = 0x54D8412F;
+
+	const unsigned int kPickupMask_All = 0x3F;
+
+	static const SlSimdConst::Vec4 kPodVector190Default = { { 1.0f, 1.0f, 0.5f, 0.0f } };
+
+	const unsigned int kCollisionFlags_Pickup = CollisionTypes_Racer | CollisionTypes_Magnet;
+
+	// Guessed: the names.
+	enum
+	{
+		kWaypointFlag_Road = 8,
+		kWaypointFlag_Tunnel = 0x20
+	};
+}
+
+unsigned short g_WeaponPod_NetCollisionKey;  // 0x00EC1BE4 (never written: 0)
+
+// the weapon name table
+extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
+	{ "Empty", 0x10ACFFAB, -1, 1 },
+	{ "DefaultRandom", 0xD85CDC48u, -1, 1 },
+	{ "Homing_Land", 0xB013AC72u, 0, 1 },
+	{ "Homing_Water", 0x24A6DA1, 4, 1 },
+	{ "Homing_Air", 0xB013AC72u, 0, 1 },
+	{ "Boost_Land", 0x26B9746A, 22, 1 },
+	{ "Boost_Water", 0x26B9746A, 22, 1 },
+	{ "Boost_Air", 0x26B9746A, 22, 1 },
+	{ "Boost_x2_Land", 0x26B9746A, 22, 2 },
+	{ "Boost_x2_Water", 0x26B9746A, 22, 2 },
+	{ "Boost_x2_Air", 0x26B9746A, 22, 2 },
+	{ "Blast_Land", 0x4ED09E89, 30, 1 },
+	{ "Blast_Water", 0x4ED09E89, 30, 1 },
+	{ "Blast_Air", 0x4ED09E89, 30, 1 },
+	{ "Cannon_Land", 0x9004E1D9u, 9, 3 },
+	{ "Cannon_Water", 0xBFB9A731u, 12, 3 },
+	{ "Cannon_Air", 0x520F93AA, 14, 3 },
+	{ "Mine_Land", 0x9B7B597Au, 24, 1 },
+	{ "Mine_Water", 0xD8CA2E76u, 24, 1 },
+	{ "Mine_Air", 0x877B8372u, 24, 1 },
+	{ "Mine_x2_Land", 0x9B7B597Au, 24, 2 },
+	{ "Mine_x2_Water", 0xD8CA2E76u, 24, 2 },
+	{ "Mine_x2_Air", 0x877B8372u, 24, 2 },
+	{ "Shield_Land", 0x4A7409DD, 23, 1 },
+	{ "Shield_Water", 0x4A7409DD, 23, 1 },
+	{ "Shield_Air", 0x4A7409DD, 23, 1 },
+	{ "Warp_Land", 0x9EF371D7u, 32, 1 },
+	{ "Warp_Water", 0x9EF371D7u, 32, 1 },
+	{ "Warp_Air", 0x9EF371D7u, 32, 1 },
+	{ "FirstPlace_Land", 0x5205B04B, 3, 1 },
+	{ "FirstPlace_Water", 0x5205B04B, 3, 1 },
+	{ "FirstPlace_Air", 0x5205B04B, 3, 1 },
+	{ "Flippy_Land", 0x2405E1CA, 17, 1 },
+	{ "Flippy_Water", 0x2405E1CA, 17, 1 },
+	{ "Flippy_Air", 0x2405E1CA, 17, 1 },
+	{ "RCVehicle_Land", 0x63E899BF, 36, 1 },
+	{ "RCVehicle_Water", 0x63E899BF, 36, 1 },
+	{ "RCVehicle_Air", 0x63E899BF, 36, 1 },
+	{ "RCVehicle_x2_Land", 0x63E899BF, 36, 2 },
+	{ "RCVehicle_x2_Water", 0x63E899BF, 36, 2 },
+	{ "RCVehicle_x2_Air", 0x63E899BF, 36, 2 },
+	{ "SuperGlove_Land", 0x8318C494u, 38, 1 },
+	{ "SuperGlove_Water", 0x8318C494u, 38, 1 },
+	{ "SuperGlove_Air", 0x8318C494u, 38, 1 },
+	{ "Firework_Land", 0x9D7DE07, 26, 1 },
+	{ "Firework_Water", 0x9D7DE07, 26, 1 },
+	{ "Firework_Air", 0x9D7DE07, 26, 1 },
+	{ "AllStarMedal", 0x54D8412F, -1, 1 },
+	{ "Pursuit", 0xA4335CA9u, 39, 2 },
+	{ "Time", 0x6012F6BA, 37, 1 }
+};  // 0x00A613F0
+
 SeManagerBase* WeaponPodDefinitionNode::GetManager() const
 {
 	SeManagerBase* const* const handle = m_SE_RTTI.m_ppManager;
@@ -140,24 +214,6 @@ void WeaponPodDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMe
 // time, the phantom, respawning, its racing line tracker (its segment), the racer attracting it, the
 // pickup behaviour.
 // The world update only shows or hides the pod outside the network game (SeApp) or with GameManager's field set.
-
-namespace
-{
-	const unsigned int kAllStarCoinHash = 0x54D8412F;
-
-	const unsigned int kPickupMask_All = 0x3F;
-
-	static const SlSimdConst::Vec4 kPodVector190Default = { { 1.0f, 1.0f, 0.5f, 0.0f } };
-
-	const unsigned int kCollisionFlags_Pickup = CollisionTypes_Racer | CollisionTypes_Magnet;
-
-	// Guessed: the names.
-	enum
-	{
-		kWaypointFlag_Road = 8,
-		kWaypointFlag_Tunnel = 0x20
-	};
-}
 
 char* PickupBehaviour_SuperWeaponPod::GetIdleAnimName() const
 {
@@ -391,60 +447,6 @@ void WeaponPodInstanceNode::EndAttract()
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.SendEndWeaponPodAttract(&m_listener);
 	}
 }
-
-// the weapon name table
-extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
-	{ "Empty", 0x10ACFFAB, -1, 1 },
-	{ "DefaultRandom", 0xD85CDC48u, -1, 1 },
-	{ "Homing_Land", 0xB013AC72u, 0, 1 },
-	{ "Homing_Water", 0x24A6DA1, 4, 1 },
-	{ "Homing_Air", 0xB013AC72u, 0, 1 },
-	{ "Boost_Land", 0x26B9746A, 22, 1 },
-	{ "Boost_Water", 0x26B9746A, 22, 1 },
-	{ "Boost_Air", 0x26B9746A, 22, 1 },
-	{ "Boost_x2_Land", 0x26B9746A, 22, 2 },
-	{ "Boost_x2_Water", 0x26B9746A, 22, 2 },
-	{ "Boost_x2_Air", 0x26B9746A, 22, 2 },
-	{ "Blast_Land", 0x4ED09E89, 30, 1 },
-	{ "Blast_Water", 0x4ED09E89, 30, 1 },
-	{ "Blast_Air", 0x4ED09E89, 30, 1 },
-	{ "Cannon_Land", 0x9004E1D9u, 9, 3 },
-	{ "Cannon_Water", 0xBFB9A731u, 12, 3 },
-	{ "Cannon_Air", 0x520F93AA, 14, 3 },
-	{ "Mine_Land", 0x9B7B597Au, 24, 1 },
-	{ "Mine_Water", 0xD8CA2E76u, 24, 1 },
-	{ "Mine_Air", 0x877B8372u, 24, 1 },
-	{ "Mine_x2_Land", 0x9B7B597Au, 24, 2 },
-	{ "Mine_x2_Water", 0xD8CA2E76u, 24, 2 },
-	{ "Mine_x2_Air", 0x877B8372u, 24, 2 },
-	{ "Shield_Land", 0x4A7409DD, 23, 1 },
-	{ "Shield_Water", 0x4A7409DD, 23, 1 },
-	{ "Shield_Air", 0x4A7409DD, 23, 1 },
-	{ "Warp_Land", 0x9EF371D7u, 32, 1 },
-	{ "Warp_Water", 0x9EF371D7u, 32, 1 },
-	{ "Warp_Air", 0x9EF371D7u, 32, 1 },
-	{ "FirstPlace_Land", 0x5205B04B, 3, 1 },
-	{ "FirstPlace_Water", 0x5205B04B, 3, 1 },
-	{ "FirstPlace_Air", 0x5205B04B, 3, 1 },
-	{ "Flippy_Land", 0x2405E1CA, 17, 1 },
-	{ "Flippy_Water", 0x2405E1CA, 17, 1 },
-	{ "Flippy_Air", 0x2405E1CA, 17, 1 },
-	{ "RCVehicle_Land", 0x63E899BF, 36, 1 },
-	{ "RCVehicle_Water", 0x63E899BF, 36, 1 },
-	{ "RCVehicle_Air", 0x63E899BF, 36, 1 },
-	{ "RCVehicle_x2_Land", 0x63E899BF, 36, 2 },
-	{ "RCVehicle_x2_Water", 0x63E899BF, 36, 2 },
-	{ "RCVehicle_x2_Air", 0x63E899BF, 36, 2 },
-	{ "SuperGlove_Land", 0x8318C494u, 38, 1 },
-	{ "SuperGlove_Water", 0x8318C494u, 38, 1 },
-	{ "SuperGlove_Air", 0x8318C494u, 38, 1 },
-	{ "Firework_Land", 0x9D7DE07, 26, 1 },
-	{ "Firework_Water", 0x9D7DE07, 26, 1 },
-	{ "Firework_Air", 0x9D7DE07, 26, 1 },
-	{ "AllStarMedal", 0x54D8412F, -1, 1 },
-	{ "Pursuit", 0xA4335CA9u, 39, 2 },
-	{ "Time", 0x6012F6BA, 37, 1 }
-};  // 0x00A613F0
 
 // Reset: no respawn timer (-1), full size, no attracted racer or pick-up callback, the pick-up
 // mask 0x3F, off (state 0), and hidden when the world update may change it.
@@ -970,8 +972,6 @@ int WeaponPodInstanceNode::CanRacerPickMeUp(Racer* racer)
 	}
 	return 1;
 }
-
-unsigned short g_WeaponPod_NetCollisionKey;  // 0x00EC1BE4 (never written: 0)
 
 int WeaponPodInstanceNode::OnCreate()
 {

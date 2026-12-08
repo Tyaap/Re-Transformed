@@ -40,16 +40,16 @@
 #include <new>
 #include <math.h>
 
-// how far a plane contact's normal must lean along the plane's up to count as from below (cos 60 degrees); a
-// writable tunable read only here (name guessed)
-float g_RacerCollisionListener_k_PLANE_UNDERSIDE_DOT = 0.5f;  // 0x00B8F154
-
 namespace
 {
 	float kContactGrace = 0.25f;  // 0x00B8F2AC
 
 	const unsigned int kStats_Stuntless = FM_COLLISIONDEFENCE;       // the racer stats' item that softens the slow-down
 }
+
+// how far a plane contact's normal must lean along the plane's up to count as from below (cos 60 degrees); a
+// writable tunable read only here (name guessed)
+float g_RacerCollisionListener_k_PLANE_UNDERSIDE_DOT = 0.5f;  // 0x00B8F154
 
 unsigned int RacerCollisionListener::RemoveIgnoredFlags(unsigned int materials)
 {

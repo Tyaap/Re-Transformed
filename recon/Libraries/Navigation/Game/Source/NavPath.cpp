@@ -21,6 +21,24 @@
 #include <stdio.h>
 
 class SeMenu;
+
+namespace
+{
+	const unsigned int kNumLinks = 8;
+	const unsigned int kNoNode = 0xFFFFFFFF;
+
+	const unsigned int kAllVehicleKinds = 0x7;
+
+	// what GetNearestNode hands its visitor
+	struct __declspec(align(16)) NearestNodeSearch
+	{
+		SlSimdMath::SlVector4 m_position;
+		float m_bestDistance;
+		NavPathNodeInstanceNode* m_pBest;
+		unsigned int m_vehicleKinds;
+	};
+}
+
 // the arena behaviours' path instance (no path until set)
 NavigablePathInstance NavigablePathInstance::s_NavPath;  // 0x00BC1B8C
 float g_NavPath_NodeRadius = 8.0f;  // 0x00BC33D4 (descriptive name)
@@ -181,23 +199,6 @@ float NavigablePathInstance::GetNodeRadius(unsigned int node) const
 
 // A path node handle is the node itself (0 and -1 are no node). A node has up to eight links; a
 // link counts when its node derives from NavPathNodeInstanceNode.
-
-namespace
-{
-	const unsigned int kNumLinks = 8;
-	const unsigned int kNoNode = 0xFFFFFFFF;
-
-	const unsigned int kAllVehicleKinds = 0x7;
-
-	// what GetNearestNode hands its visitor
-	struct __declspec(align(16)) NearestNodeSearch
-	{
-		SlSimdMath::SlVector4 m_position;
-		float m_bestDistance;
-		NavPathNodeInstanceNode* m_pBest;
-		unsigned int m_vehicleKinds;
-	};
-}
 
 const SlSimdMath::SlVector4& NavigablePathInstance::GetNodePos(unsigned int node) const
 {
@@ -516,9 +517,9 @@ int NavPathNodeInstanceNode::OnScheduledForDeletion()
 	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
 
-void NavPathNodeInstanceNode::RemoveFromGraph(unsigned int recursive)
+long NavPathNodeInstanceNode::RemoveFromGraph(unsigned int recursive)
 {
-	SeGraphNode::RemoveFromGraph(recursive);
+	return SeGraphNode::RemoveFromGraph(recursive);
 }
 
 SE_RTTI* NavPathDefinitionNode::GetSE_RTTI() const

@@ -435,7 +435,7 @@ void retrieveVideoHeader(CriMvPlayer* player, CriMvStreamHeader* record, const C
 	const float n = static_cast<float>(criUtfRtv_GetDataUint32Fn(utf, 0, "framerate_n"));
 	const float d = static_cast<float>(criUtfRtv_GetDataUint32Fn(utf, 0, "framerate_d"));
 	// the frame rate in thousandths of a frame per second
-	info->m_frameRate = static_cast<unsigned int>((n * 1000.0f) / d);
+	info->m_frameRate = static_cast<unsigned int>((n * 1000.0) / d);
 	info->m_totalFrames = criUtfRtv_GetDataUint32Fn(utf, 0, "total_frames");
 	info->m_width = criUtfRtv_GetDataUint32Fn(utf, 0, "width");
 	info->m_height = criUtfRtv_GetDataUint32Fn(utf, 0, "height");
@@ -515,7 +515,7 @@ void retrieveAlphaHeader(CriMvPlayer* player, const CriUsfContents* contents, Cr
 	const float n = static_cast<float>(criUtfRtv_GetDataUint32Fn(utf, 0, "framerate_n"));
 	const float d = static_cast<float>(criUtfRtv_GetDataUint32Fn(utf, 0, "framerate_d"));
 	// the frame rate in thousandths of a frame per second
-	info->m_frameRate = static_cast<unsigned int>((n * 1000.0f) / d);
+	info->m_frameRate = static_cast<unsigned int>((n * 1000.0) / d);
 	info->m_totalFrames = criUtfRtv_GetDataUint32Fn(utf, 0, "total_frames");
 	info->m_width = criUtfRtv_GetDataUint32Fn(utf, 0, "width");
 	info->m_height = criUtfRtv_GetDataUint32Fn(utf, 0, "height");
@@ -615,8 +615,7 @@ int decodeMetaData(CriMvPlayer* player)
 						criUtfRtv_GetData(utf, i, nameField, &value);
 						event->m_nameSize = value.m_byteCount;
 						event->m_name = value.m_byteCount == 0 ? 0 : value.m_bytes;
-						const unsigned int time = static_cast<unsigned int>(criUtfRtv_GetDataUint64(utf, static_cast<int>(i), timeField));
-						event->m_time = time;
+						event->m_time = criUtfRtv_GetDataUint64(utf, static_cast<int>(i), timeField);
 						event->m_timeUnit = player->m_header.m_cue.m_timeUnit;
 						event->m_timeUnitHigh = player->m_header.m_cue.m_timeUnitHigh;
 						event->m_type = criUtfRtv_GetDataUint32Fn(utf, static_cast<int>(i), "cue_type");
@@ -1196,7 +1195,7 @@ int decodeUsfHeaderInfo(CriMvPlayer* player)
 				if (id != 0x43524944)
 				{
 					player->m_error = 1;
-					criErr_NotifyAll(0, "E05063020M : Input file is not USF file.", id, 0, 0);
+					criErr_NotifyAll(0, "E05063020M : Input file is not USF file.", id, 0, player);
 					criSj_UngetChunk(sj, 1, &chunk);
 					return result;
 				}
@@ -1420,7 +1419,7 @@ void crimvply_StartInCs(CriMvPlayer* player)
 	if (state != CRIMVPLY_STATUS_STOP && state != CRIMVPLY_STATUS_PLAYEND)
 	{
 		player->m_error = 1;
-		criErr_NotifyAll(0, "E05121602M : Can't execute start function when CriMvPly handle status is not STOP/PLAYEND.", static_cast<unsigned int>(state), 0, 0);
+		criErr_NotifyAll(0, "E05121602M : Can't execute start function when CriMvPly handle status is not STOP/PLAYEND.", static_cast<unsigned int>(state), 0, player);
 		return;
 	}
 	player->m_demuxStopRequested = 0;
@@ -1619,7 +1618,7 @@ int criMvPly_GetFrameARGB8888(CriMvPlayer* player, unsigned char* buffer, unsign
 		criCft_ConvertAlpha(&source, &target, &alphaTable);
 	}
 	crimvply_FillFrameInfo(info, &frame, player, alphaInfo, buffer, pitch);
-	player->m_playingRecord = frame.m_playingRecord;
+	player->m_playingRecord = frame.m_concatIndex;
 	if (player->m_alpha != 0)
 	{
 		crimvply_AlphaReleaseFramePointer(player->m_alpha, &alpha);
@@ -1669,7 +1668,7 @@ unsigned int criMvPly_GetNextFrameInfo(CriMvPlayer* player, CriMvPlayerFrameInfo
 		}
 		alphaInfo = &alpha;
 	}
-	crimvply_FillFrameInfo(info, &frame, player, alphaInfo, frame.m_imagePtr, 0);
+	crimvply_FillFrameInfo(info, &frame, player, alphaInfo, reinterpret_cast<unsigned char*>(image), 0);
 	return image;
 }
 
@@ -1738,7 +1737,7 @@ void criMvPly_DestroyInCs(CriMvPlayer* player)
 	if (state != CRIMVPLY_STATUS_STOP && state != CRIMVPLY_STATUS_PLAYEND)
 	{
 		player->m_error = 1;
-		criErr_NotifyAll(0, "E05063009M : Don't call criMvPly_Destroy() at illigal status", static_cast<unsigned int>(state), 0, 0);
+		criErr_NotifyAll(0, "E05063009M : Don't call criMvPly_Destroy() at illigal status", static_cast<unsigned int>(state), 0, player);
 	}
 	criCs_Enter(player->m_cs);
 	crimvply_ReleaseResources(player);
@@ -1795,7 +1794,7 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 	if (state != CRIMVPLY_STATUS_STOP && state != CRIMVPLY_STATUS_WAIT_PREP)
 	{
 		player->m_error = 1;
-		criErr_NotifyAll(0, "E05063010M : Don't call criMvPly_AllocateWorkBuffer() at illigal status.", static_cast<unsigned int>(state), 0, 0);
+		criErr_NotifyAll(0, "E05063010M : Don't call criMvPly_AllocateWorkBuffer() at illigal status.", static_cast<unsigned int>(state), 0, player);
 		return 0;
 	}
 	if (player->m_hasWorkBuffer == 1)
@@ -1807,23 +1806,24 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 	memcpy(&player->m_params, params, sizeof(CriMvStreamingParameters));
 	player->m_workHeap = heap;
 	unsigned int size;
-	unsigned int read;
+	unsigned int extra;
 	if (player->m_concatenating == 0)
 	{
-		read = static_cast<unsigned int>(static_cast<float>(params->max_bitrate >> 3) * params->buffering_time);
+		unsigned int read = static_cast<unsigned int>(static_cast<float>(params->max_bitrate >> 3) * params->buffering_time);
 		if (read < params->min_buffer_size)
 		{
 			read = params->min_buffer_size;
 		}
-		size = read + 0x800 & 0xFFFFF800;
+		size = (read + 0x800) / 0x800 * 0x800;
+		extra = 0x2800;
 		player->m_readBufferSize = size;
-		player->m_readBufferExtra = 0x2800;
-		CriSjObject* const sj = criSj_CreateRingBuffer(heap, static_cast<int>(size), 0x2800, 0x40, "CriMvPly: ReadBuf");
+		player->m_readBufferExtra = extra;
+		CriSjObject* const sj = criSj_CreateRingBuffer(heap, static_cast<int>(size), static_cast<int>(extra), 0x40, "CriMvPly: ReadBuf");
 		player->m_readSj = sj;
 		if (sj == 0)
 		{
 			player->m_error = 1;
-			criErr_NotifyAll(0, "E05063012M : Can't create SJ for read buffer.", 0, 0, 0);
+			criErr_NotifyAll(0, "E05063012M : Can't create SJ for read buffer.", 0, 0, player);
 			criCs_Enter(player->m_cs);
 			crimvply_ReleaseResources(player);
 			criCs_Leave(player->m_cs);
@@ -1833,14 +1833,14 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 	else
 	{
 		size = 0;
-		read = 0;
+		extra = 0;
 		player->m_readBufferSize = 0;
 		player->m_readBufferExtra = 0;
 		player->m_readSj = 0;
 	}
 	if (player->m_concatenating == 0)
 	{
-		player->m_decoderReadSize = read;
+		player->m_decoderExtraSize = extra;
 		player->m_decoderBufferSize = size;
 		CriSjChunk chunk;
 		criSj_GetChunk(player->m_readSj, 0, -1, &chunk);
@@ -1852,12 +1852,12 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 		player->m_videoStreamId = 0x40534656;
 		player->m_videoChannel = 0;
 		const bool own = player->m_concatenating == 0;
-		CriVmpv* const video = criVdec_Create(heap, params->max_width, params->max_height, params->num_frame_pool, own ? player->m_decoderBuffer : 0, own ? player->m_decoderBufferSize : 0, own ? player->m_decoderReadSize : 0);
+		CriVmpv* const video = criVdec_Create(heap, params->max_width, params->max_height, params->num_frame_pool, own ? player->m_decoderBuffer : 0, own ? player->m_decoderBufferSize : 0, own ? player->m_decoderExtraSize : 0);
 		player->m_video = video;
 		if (video == 0)
 		{
 			player->m_error = 1;
-			criErr_NotifyAll(0, "E05063013M : Can't create Video decoder.", 0, 0, 0);
+			criErr_NotifyAll(0, "E05063013M : Can't create Video decoder.", 0, 0, player);
 			criCs_Enter(player->m_cs);
 			crimvply_ReleaseResources(player);
 			criCs_Leave(player->m_cs);
@@ -1876,7 +1876,7 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 				crimvply_InitAlpha();
 			}
 			crimvply_AlphaInitialize();
-			CriVmpv* const alpha = crimvply_AlphaCreate(heap, params->max_width, params->max_height, params->num_frame_pool, player->m_decoderBuffer, player->m_decoderBufferSize, player->m_decoderReadSize);
+			CriVmpv* const alpha = crimvply_AlphaCreate(heap, params->max_width, params->max_height, params->num_frame_pool, player->m_decoderBuffer, player->m_decoderBufferSize, player->m_decoderExtraSize);
 			player->m_alpha = alpha;
 			if (alpha == 0)
 			{
@@ -1890,7 +1890,7 @@ unsigned int crimvply_AllocateWorkBufferInCs(CriMvPlayer* player, _criheap_struc
 	player->m_audioManager = amng;
 	if (amng == 0)
 	{
-		criErr_NotifyAll(0, "E07090703M : Can't create CriMvPlyAmng handle", 0, 0, 0);
+		criErr_NotifyAll(0, "E07090703M : Can't create CriMvPlyAmng handle", 0, 0, player);
 		criCs_Enter(player->m_cs);
 		crimvply_ReleaseResources(player);
 		criCs_Leave(player->m_cs);
@@ -1955,7 +1955,7 @@ int crimvply_AnalyseMetaHeader(CriMvPlayer* player)
 	if (sj == 0)
 	{
 		player->m_error = 1;
-		criErr_NotifyAll(0, "E08120201M : Can't create meta SJ.", 0, 0, 0);
+		criErr_NotifyAll(0, "E08120201M : Can't create meta SJ.", 0, 0, player);
 		return 0;
 	}
 	if (player->m_header.m_cueCount == 0)
@@ -1970,7 +1970,7 @@ int crimvply_AnalyseMetaHeader(CriMvPlayer* player)
 		criSj_Destroy(player->m_metaSj);
 		player->m_metaSj = 0;
 		player->m_error = 1;
-		criErr_NotifyAll(0, "E09011601M : Can't allocate EventTable Memory.", 0, 0, 0);
+		criErr_NotifyAll(0, "E09011601M : Can't allocate EventTable Memory.", 0, 0, player);
 		return 0;
 	}
 	memset(table, 0, player->m_header.m_cue.m_totalPoints * sizeof(CriMvCuePoint));
@@ -2000,7 +2000,7 @@ void executeMvPlyPrepServer(CriMvPlayer* player)
 			CriSjObject* const videoInput = criVdec_GetInputSj(player->m_video);
 			if (videoInput == 0)
 			{
-				criErr_NotifyAll(0, "E05063022M : Can't get input SJ of Video decoder.", 0, 0, 0);
+				criErr_NotifyAll(0, "E05063022M : Can't get input SJ of Video decoder.", 0, 0, player);
 			}
 			criMvPly_SetDemuxOutputSj(player, videoInput, player->m_videoStreamId, player->m_videoChannel);
 			criVdec_Start(player->m_video);

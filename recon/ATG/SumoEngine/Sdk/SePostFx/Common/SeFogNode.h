@@ -30,7 +30,6 @@ class SeManagerBase;
 class SeFogInstanceNode : public SeInstanceNode
 {
 public:
-	virtual ~SeFogInstanceNode(); // 0x004038E0
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0052B010
 	virtual int OnCreate() override; // 0x00687920
 	virtual void OnRender() override; // 0x0052B750

@@ -15,6 +15,17 @@
 #include <xmmintrin.h>
 #include <string.h>
 
+namespace
+{
+	typedef SlSimdMath::SlVector4 Vec4;
+
+	const float kBoundsEmpty = 10000000.0f;
+
+	typedef SlParticleContainerTaskData SpriteTaskData;
+
+	const unsigned int kStreamsCarried = 8;
+}
+
 extern const float g_SlParticle_SinTable[1024] =
 {
 	0.0f, 0.006135885f, 0.012271538f, 0.01840673f, 0.024541229f, 0.030674802f, 0.036807224f, 0.04293826f,
@@ -277,17 +288,6 @@ extern const float g_SlParticle_CosTable[1024] =
 	0.9951847f, 0.9957674f, 0.9963126f, 0.9968203f, 0.99729043f, 0.99772304f, 0.9981181f, 0.99847555f,
 	0.99879545f, 0.99907774f, 0.9993224f, 0.9995294f, 0.9996988f, 0.9998306f, 0.9999247f, 0.99998116f,
 }; // 0x009F2300
-
-namespace
-{
-	typedef SlSimdMath::SlVector4 Vec4;
-
-	const float kBoundsEmpty = 10000000.0f;
-
-	typedef SlParticleContainerTaskData SpriteTaskData;
-
-	const unsigned int kStreamsCarried = 8;
-}
 
 // each spawn event given the particle slots that fit (data: the container)
 unsigned int SlParticle_ContainerReserve(void* data)

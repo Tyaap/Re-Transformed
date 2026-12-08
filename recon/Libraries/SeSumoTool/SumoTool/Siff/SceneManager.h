@@ -14,7 +14,7 @@ class SceneManager
 public:
 	SceneManager();  // 0x00493570
 	~SceneManager() {}
-	void AddToolCallback(CSumoToolCallbackClass*);  // 0x006A59E0
+	CSumoToolCallbackClass* AddToolCallback(CSumoToolCallbackClass*);  // 0x006A59E0
 	void RemoveToolCallback(CSumoToolCallbackClass* callback)  // 0x006A5A40
 	{
 		CSumoToolCallbackClass* const existing = m_callbacks.Find(callback->m_key);

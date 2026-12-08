@@ -40,12 +40,12 @@ unsigned int SlInputDevice::GetCleanedFocusChannel(unsigned int channel) const
 	return channel;
 }
 
-bool SlInputDevice::IsChannelDown(unsigned int channel, unsigned int buttons) const
+int SlInputDevice::IsChannelDown(unsigned int channel, unsigned int buttons) const
 {
 	return (m_pPadChannels[GetCleanedFocusChannelRead(channel)].m_held & buttons) != 0;
 }
 
-bool SlInputDevice::IsChannelPressed(unsigned int channel, unsigned int buttons) const
+int SlInputDevice::IsChannelPressed(unsigned int channel, unsigned int buttons) const
 {
 	return (m_pPadChannels[GetCleanedFocusChannelRead(channel)].m_pressed & buttons) != 0;
 }
@@ -137,7 +137,7 @@ void SlInputDevice::Add()
 	SlInput::m_Device->push_back(this);
 }
 
-bool SlInputDevice::IsChannelRepeating(unsigned int channel, unsigned int buttons) const
+int SlInputDevice::IsChannelRepeating(unsigned int channel, unsigned int buttons) const
 {
 	return (m_pPadChannels[GetCleanedFocusChannelRead(channel)].m_repeating & buttons) != 0;
 }

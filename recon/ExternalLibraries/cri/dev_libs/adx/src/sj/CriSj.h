@@ -50,7 +50,7 @@ struct MpvSjObject : SJ_OBJ
 extern "C"
 {
 	typedef void (*SjErrorFn)(void* object, int code);
-	typedef void (*SjPutCallbackFn)(void* object);
+	typedef void (*SjPutCallbackFn)(void* object, SJCK* chunk);
 }
 struct SjRbf : SJ_OBJ
 {

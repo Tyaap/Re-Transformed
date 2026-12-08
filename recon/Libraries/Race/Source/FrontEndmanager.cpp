@@ -34,6 +34,15 @@
 
 class SeMenu;
 
+namespace
+{
+	const unsigned int kOverrideType_Dragged = 0xF2;
+
+	const float kTouchScale = 1000.0f;
+	const float kSwipeEpsilon = 1.1920929e-07f;
+	const float kSwipeDamping = 0.9f;
+}
+
 // the debug front end's resources: the small loading scene (replaced by ui\test.ss when that exists)
 sGameFile g_FrontEndManager_TestResources[2] =
 {
@@ -42,6 +51,8 @@ sGameFile g_FrontEndManager_TestResources[2] =
 };  // 0x00B64D50
 ResourceList g_GameDataResources;  // 0x00BC7870
 ExcelData g_GameExcelData;  // 0x00BC7874
+
+SeManagerBase* FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A414
 
 // a cell of a worksheet column by its hash (the cell returned as its first word)
 const unsigned int* Column::FindCellByHash(unsigned int hash)
@@ -291,17 +302,6 @@ void FrontEndManager::Call(CollisionInfo& info)
 		Start_Game(info);
 		break;
 	}
-}
-
-SeManagerBase* FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A414
-
-namespace
-{
-	const unsigned int kOverrideType_Dragged = 0xF2;
-
-	const float kTouchScale = 1000.0f;
-	const float kSwipeEpsilon = 1.1920929e-07f;
-	const float kSwipeDamping = 0.9f;
 }
 
 // The debug front end's update, by state:

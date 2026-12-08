@@ -38,7 +38,6 @@
 
 extern const SlSimdMath::SlVector4 g_SlVector4_WAxis(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00AA3510
 extern const SlSimdMath::SlVector4 g_SlVector4_Zero2(0.0f, 0.0f, 0.0f, 0.0f);  // 0x00AA33F0
-extern const unsigned int g_SlModel_MorphUsages[4] = { 0, 1, 4, 5 };  // 0x00AA8408
 
 namespace
 {
@@ -56,6 +55,33 @@ namespace
 	// the nearest depth a size is taken at (a float limit compared as a double)
 	const double kSelectLodMinDepth = 0.0001f;
 }
+
+extern const unsigned int g_SlModel_MorphUsages[4] = { 0, 1, 4, 5 };  // 0x00AA8408
+
+// The w lane mask (all ones in the w lane): the frame's own w is kept.
+__m128i g_SlModel_WLaneMask = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1 };  // 0x00BC1350
+
+// the render commands by command type (a command block runs them in turn until the end command)
+SlModel::CommandFunc SlModel::s_commands[17] =
+{
+	&SlModel::CmdInstanceNodesSphereSelect,
+	&SlModel::CmdRenderSegment,
+	0,
+	0,
+	0,
+	&SlModel::CmdSelectLod,
+	&SlModel::CmdExpandInstances,
+	&SlModel::CmdAllocWorkInstances,
+	0,
+	&SlModel::CmdInstanceNodesSphere,
+	&SlModel::CmdInstanceNodesSelect,
+	&SlModel::CmdCalcBindMatrices,
+	&SlModel::CmdInstanceNodes,
+	&SlModel::CmdDynamicVertexBuffers,
+	&SlModel::CmdRootNodeSphere,
+	&SlModel::CmdRootNode,
+	&SlModel::CmdExpandRoot
+};  // 0x00BC1360
 
 // the materials' references dropped, then the array given back to the allocator
 void SlModel_FreeMaterials(SlRenderAllocator* allocator, SlResPtr<SlMaterial2>* materials, unsigned int count)
@@ -798,9 +824,6 @@ int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, c
 	return done;
 }
 
-// The w lane mask (all ones in the w lane): the frame's own w is kept.
-__m128i g_SlModel_WLaneMask = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1 };  // 0x00BC1350
-
 int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::SlVector4** outPositions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const SlSimdMath::SlVector4** frames, SlSimdMath::SlVector4** outFrames, const int** indices)
 {
 	const int kBatch = 4;
@@ -995,28 +1018,6 @@ void SlModel::CmdInstanceNodesSphereSelect(SlRenderContext&, SlRenderCommandWork
 	}
 	work.m_next = command->m_skip;
 }
-
-// the render commands by command type (a command block runs them in turn until the end command)
-SlModel::CommandFunc SlModel::s_commands[17] =
-{
-	&SlModel::CmdInstanceNodesSphereSelect,
-	&SlModel::CmdRenderSegment,
-	0,
-	0,
-	0,
-	&SlModel::CmdSelectLod,
-	&SlModel::CmdExpandInstances,
-	&SlModel::CmdAllocWorkInstances,
-	0,
-	&SlModel::CmdInstanceNodesSphere,
-	&SlModel::CmdInstanceNodesSelect,
-	&SlModel::CmdCalcBindMatrices,
-	&SlModel::CmdInstanceNodes,
-	&SlModel::CmdDynamicVertexBuffers,
-	&SlModel::CmdRootNodeSphere,
-	&SlModel::CmdRootNode,
-	&SlModel::CmdExpandRoot
-};  // 0x00BC1360
 
 // Nothing without the pose the resource needs (bones or user floats). The command block starts
 // from the context (its view-projection, view, frustum planes, projection scale and viewport) and

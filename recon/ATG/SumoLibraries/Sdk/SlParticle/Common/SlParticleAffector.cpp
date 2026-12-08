@@ -13,6 +13,11 @@
 #include <new>
 #include <xmmintrin.h>
 
+namespace
+{
+	const unsigned int kContainerReserve = 16;
+}
+
 extern const float g_SlParticle_NoiseTable[256] =
 {
 	-0.819608f, 0.827451f, -0.427451f, -0.615686f, 0.239216f, -0.490196f, 0.262745f, -0.286274f,
@@ -48,11 +53,6 @@ extern const float g_SlParticle_NoiseTable[256] =
 	-0.545098f, -0.309804f, 0.905882f, -0.905882f, 0.607843f, 0.372549f, -0.466667f, -0.678431f,
 	-0.772549f, 0.356863f, -0.137255f, -0.937255f, -0.207843f, -0.082353f, -0.129412f, 0.568627f,
 }; // 0x009F4608
-
-namespace
-{
-	const unsigned int kContainerReserve = 16;
-}
 
 SlDefinitionParticleAffector_Collision::SlDefinitionParticleAffector_Collision()
 {

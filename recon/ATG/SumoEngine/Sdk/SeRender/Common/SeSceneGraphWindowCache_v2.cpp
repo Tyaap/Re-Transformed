@@ -21,25 +21,7 @@ using SeSceneGraphCache_v2::CacheManipulation;
 
 using SeSceneGraphCache_v25::Cache;
 
-unsigned int Cache::ms_uiInitialNodeReservation = 1024u;  // 0x00B06EF0
-SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnUpdateNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06EF4
-SlTPodArray<SeNodeBase*> Cache::ms_tActiveTransformNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06F10
-SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnRenderNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06F2C
-CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation1;  // 0x00BC4140
-CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation2;  // 0x00BC4188
-bool Cache::ms_bDumpSceneGraph;  // 0x00BC4134
 unsigned int Cache::ms_uiRenderCacheVersion;  // 0x00BC4138
-CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation3;  // 0x00BC41D0
-CacheManipulation<CacheLine> Cache::ms_tCacheManipulation;  // 0x00BC4218
-SlTPodArray<unsigned int> Cache::ms_tCacheStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 1024);  // 0x00B06F48
-SlTPodArray<unsigned int> Cache::ms_tActivateStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 1024);  // 0x00B06F64
-
-namespace
-{
-	// none of these node flags may be set for a node to be cached
-	const unsigned int kFlags_Excluded = SeNodeBaseFlag_Destroying | SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo |
-		SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
-}
 
 // Containers
 
@@ -223,6 +205,25 @@ void SeSceneGraphCache_v2::CacheManipulation<CacheLine>::Apply()
 	}
 	Reset();
 }
+
+namespace
+{
+	// none of these node flags may be set for a node to be cached
+	const unsigned int kFlags_Excluded = SeNodeBaseFlag_Destroying | SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo |
+		SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved | SeNodeBaseFlag_ExcludeFromCache;
+}
+
+unsigned int Cache::ms_uiInitialNodeReservation = 1024u;  // 0x00B06EF0
+SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnUpdateNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06EF4
+SlTPodArray<SeNodeBase*> Cache::ms_tActiveTransformNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06F10
+SlTPodArray<SeNodeBase*> Cache::ms_tActiveOnRenderNodeCache(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 4096);  // 0x00B06F2C
+CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation1;  // 0x00BC4140
+CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation2;  // 0x00BC4188
+bool Cache::ms_bDumpSceneGraph;  // 0x00BC4134
+CacheManipulation<SeNodeBase*> Cache::ms_tNodeManipulation3;  // 0x00BC41D0
+CacheManipulation<CacheLine> Cache::ms_tCacheManipulation;  // 0x00BC4218
+SlTPodArray<unsigned int> Cache::ms_tCacheStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 1024);  // 0x00B06F48
+SlTPodArray<unsigned int> Cache::ms_tActivateStack(&SeSceneGraphCache_v2::AllocHigh, &SeSceneGraphCache_v2::AllocLow, &SeSceneGraphCache_v2::Free, 1024);  // 0x00B06F64
 
 // moves every array to fresh storage at least the initial reservation big (after a level)
 void Cache::ReAllocateMemory()

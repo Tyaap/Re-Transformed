@@ -50,8 +50,6 @@
 
 class SeMenu;
 
-unsigned int g_SecondaryScreen_Viewport = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);  // 0x00BC8F30  the pad screen's viewport
-
 namespace
 {
 	const unsigned int kSwipeLeftScene = 0x323E344E;
@@ -60,6 +58,7 @@ namespace
 	const unsigned int kSwipeRightObject = 0xF733B4AE;
 }
 
+unsigned int g_SecondaryScreen_Viewport = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);  // 0x00BC8F30  the pad screen's viewport
 SecondaryScreenManager* SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A40C
 
 void SecondaryScreenManager::OnClose()

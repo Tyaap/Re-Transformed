@@ -1,6 +1,7 @@
 #include "ViewportManager.h"
 #include "Libraries/Race/Source/RacingGame/CameraManager.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
+#include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
 #include "HUDManager.h"
 #include "Racer.h"
@@ -30,7 +31,7 @@
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 
-namespace HUD { class MsgParam; }
+float RaceEnd_GetTimeLeft();  // 0x008C0670
 
 // A racer's view of the race-end sequence: two scene helpers shown and hidden
 // together, and the sequence step: running from Finished to PlacingOut, complete at Complete or Done.
@@ -54,20 +55,6 @@ namespace
 		kStep_NotCreated = 10
 	};
 
-	struct WaitingParams
-	{
-		unsigned int m_textHash;
-		float m_value;
-	};
-
-	struct TimerParams
-	{
-		float m_timeLeft;
-		float m_unknown4;
-		float m_unknown8;
-		int m_format;
-	};
-
 	// the announcer's shouts for the best human's first, second and third place (count, shouts)
 	struct PodiumShouts
 	{
@@ -75,8 +62,6 @@ namespace
 		unsigned int m_shouts[6];
 	};
 }
-
-float RaceEnd_GetTimeLeft();  // 0x008C0670
 
 extern const char* g_RacerView_PlacingNames[10] = {
 	"RESULTS_1ST", "RESULTS_2ND", "RESULTS_3RD", "RESULTS_4TH",
@@ -144,8 +129,8 @@ void CRacerView::UpdateTimerAndWaiting(int timerOn, int waitingOn)
 	}
 	else if (m_nameTagShown == 0)
 	{
-		const WaitingParams waiting = { Hash("WAITING_FOR_PLAYERS"), -1.0f };
-		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_CENTRAL_TEXT_SET, racer->m_view, reinterpret_cast<const HUD::MsgParam*>(&waiting), 2);
+		const HUD::MsgParam waiting[2] = { HUD::MsgParam(static_cast<int>(Hash("WAITING_FOR_PLAYERS"))), HUD::MsgParam(-1.0f) };
+		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_CENTRAL_TEXT_SET, racer->m_view, waiting, 2);
 		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_CENTRAL_TEXT_SHOW, racer->m_view, 0, 0);
 	}
 	m_nameTagShown = waitingOn;
@@ -169,8 +154,8 @@ void CRacerView::UpdateTimerAndWaiting(int timerOn, int waitingOn)
 		{
 			timeLeft = 0.0f;
 		}
-		const TimerParams timer = { timeLeft, 0.0f, 0.0f, HUD::TimerFormat_Floor };
-		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, reinterpret_cast<const HUD::MsgParam*>(&timer), 4);
+		const HUD::MsgParam timer[4] = { HUD::MsgParam(timeLeft), HUD::MsgParam(0), HUD::MsgParam(0), HUD::MsgParam(HUD::TimerFormat_Floor) };
+		RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_SET_SIZE, racer->m_view, timer, 4);
 		const float previousSecond = static_cast<float>(floor(m_sequenceTime));
 		const float second = static_cast<float>(floor(timeLeft));
 		m_sequenceTime = timeLeft;

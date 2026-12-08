@@ -167,8 +167,8 @@ void SlSceneFogTask::Process(SlRenderContext& context, SlSceneManager* manager)
 		params.m_declaration = manager->m_vertexDeclaration;
 		SlTempPrimitive primitive;
 		primitive.Create(context, params);
-		float* vertices = 0;
-		unsigned short* indices = 0;
+		float* vertices;
+		unsigned short* indices;
 		SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 		platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 		vertices[0] = -1.0f - 1.0f / static_cast<float>(m_viewport.m_width);

@@ -36,17 +36,6 @@ template void SiffLoader_RegisterChunkHandler<TextLoader>(unsigned int);
 template void SiffLoader_RegisterChunkHandler<QuickLookupLoader>(unsigned int);
 template void SiffLoader_RegisterChunkHandler<ST_CustomTextureLoader>(unsigned int);
 
-// a loaded chunk's pointers made absolute: each relocation entry (0 type ends the list) has the
-// chunk's base added to the pointer it names
-void KSiffChunkHandler::Relocate(char* base, const Siff::Relocation::Entry* entries) const
-{
-	for (; entries->m_type != 0; entries++)
-	{
-		int* const target = reinterpret_cast<int*>(base + entries->m_offset);
-		*target = *target + reinterpret_cast<int>(base);
-	}
-}
-
 namespace
 {
 	// A file's chunks follow each other until the magic stops.
@@ -70,6 +59,17 @@ namespace
 			};
 		};
 	};
+}
+
+// a loaded chunk's pointers made absolute: each relocation entry (0 type ends the list) has the
+// chunk's base added to the pointer it names
+void KSiffChunkHandler::Relocate(char* base, const Siff::Relocation::Entry* entries) const
+{
+	for (; entries->m_type != 0; entries++)
+	{
+		int* const target = reinterpret_cast<int*>(base + entries->m_offset);
+		*target = *target + reinterpret_cast<int>(base);
+	}
 }
 
 void SiffLoader::LinkFile(char* data, unsigned int size, char* relocations, unsigned int relocationsSize, bool isAsync, void* file, const char* name)

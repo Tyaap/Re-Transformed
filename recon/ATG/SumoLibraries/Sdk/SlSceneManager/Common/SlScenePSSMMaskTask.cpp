@@ -323,8 +323,6 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				m_shadowsMaterial->UnlockConstants(0);
 			}
 		}
-		const bool useDepth118 = m_altDepth.Get() != 0;
-		const void* const shadowTexture = &(SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture);
 		mask.m_bits.m_depthEnable = 0;
 		mask.m_bits2.m_depthEnable = 0;
 		mask.m_bits.m_depthWriteEnable = 0;
@@ -351,6 +349,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 		constants[7] = scales[i][3];
 		SlMatrix4_StoreTransposed3x4(constants + 8, matrices[i]);
 		m_shadowsMaterial->UnlockConstants(1);
+		const void* const shadowTexture = &(SlRenderer_IsDeferredShading() == 0 ? shadowTask->m_platform.m_colourTarget : shadowTask->m_shadowTexture);
 		{
 			SlMaterial2* const material = m_shadowsMaterial.Get();
 			SlSamplerState sampler;
@@ -371,7 +370,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 			material->SetTexture(context, 1, &m_rotations);
 		}
 		SlMaterial2* const material = m_shadowsMaterial.Get();
-		material->Set(context, useDepth118 ? first * 2 + 17 : first * 2 + 2, 0);
+		material->Set(context, m_altDepth.Get() != 0 ? first * 2 + 17 : first * 2 + 2, 0);
 		m_hemiSphere->Draw(context);
 		material->Unset(context);
 		SlRenderStateManager::PopState(context, 1);
@@ -533,7 +532,7 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				material->SetSamplerState(context, 1, sampler);
 				material->SetTexture(context, 1, &m_rotations);
 			}
-			material->Set(context, useDepth118 ? first + 20 : first + 5, 0);
+			material->Set(context, m_altDepth.Get() != 0 ? first + 20 : first + 5, 0);
 			m_hemiSphere->Draw(context);
 			material->Unset(context);
 			SlRenderStateManager::PopState(context, 1);
@@ -679,14 +678,13 @@ void SlScenePSSMMaskTask::RenderSplits(SlRenderContext& context)
 				material->SetTexture(context, 1, &m_rotations);
 			}
 			unsigned int pass;
-			const bool worldSphere = shadowTask->m_useWorldSphere[i] != 0;
-			if (!useDepth118)
+			if (m_altDepth.Get() == 0)
 			{
-				pass = worldSphere ? first * 2 + 2 : first * 2 + 9;
+				pass = shadowTask->m_useWorldSphere[i] != 0 ? first * 2 + 2 : first * 2 + 9;
 			}
 			else
 			{
-				pass = worldSphere ? first * 2 + 17 : first * 2 + 24;
+				pass = shadowTask->m_useWorldSphere[i] != 0 ? first * 2 + 17 : first * 2 + 24;
 			}
 			material->Set(context, pass, 0);
 			m_hemiSphere->Draw(context);
@@ -909,12 +907,10 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	softSampler.SetAddressV(SlTextureAddress_Wrap);
 	softSampler.SetMinFilter(SlTextureFilter_Point);
 	softSampler.SetMagFilter(SlTextureFilter_Point);
-	const bool useDepth118 = m_altDepth.Get() != 0;
-	const void* const depthInput = useDepth118 ? &m_altDepth : &m_depth;
 	mask->SetSamplerState(context, 3, blurSampler);
 	mask->SetTexture(context, 3, &m_quarter);
 	mask->SetSamplerState(context, 0, pointSampler);
-	mask->SetTexture(context, 0, depthInput);
+	mask->SetTexture(context, 0, m_altDepth.Get() != 0 ? &m_altDepth : &m_depth);
 	mask->SetTexture(context, 2, shadowTexture);
 	mask->SetSamplerState(context, 2, pointSampler);
 	mask->SetSamplerState(context, 1, softSampler);
@@ -986,10 +982,9 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	state.m_masks[2] = 0x7FFFFE01;
 	SlRenderStateManager::PushState(context, state, 0);
 	filter->SetSamplerState(context, 0, pointSampler);
-	filter->SetTexture(context, 0, depthInput);
+	filter->SetTexture(context, 0, m_altDepth.Get() != 0 ? &m_altDepth : &m_depth);
 	{
-		unsigned int pass = useDepth118 ? 6 : 2;
-		filter->Set(context, pass, 0);
+		filter->Set(context, m_altDepth.Get() != 0 ? 6 : 2, 0);
 		m_screenQuad->Draw(context);
 		filter->Unset(context);
 	}
@@ -1119,12 +1114,12 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			constants[38] = sphere[2];
 			constants[39] = sphere[3];
 			m_shadowsMaterial->UnlockConstants(1);
-			mask->Set(context, useDepth118 ? 0x19 : 10, 0);
+			mask->Set(context, m_altDepth.Get() != 0 ? 0x19 : 10, 0);
 		}
 		else
 		{
 			m_shadowsMaterial->UnlockConstants(1);
-			mask->Set(context, useDepth118 ? 0x12 : 3, 0);
+			mask->Set(context, m_altDepth.Get() != 0 ? 0x12 : 3, 0);
 		}
 		m_hemiSphere->Draw(context);
 		mask->Unset(context);
@@ -1132,10 +1127,9 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 		if (i != 0 && !last)
 		{
 			{
-				unsigned int pass = useDepth118 ? 0x1B : 0xC;
 				SlRenderStateManager::PushState(context, edge, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? 0x1B : 0xC, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
@@ -1194,8 +1188,7 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	filter->SetSamplerState(context, 0, pointSampler);
 	filter->SetTexture(context, 0, &m_halfColour);
 	{
-		unsigned int pass = useDepth118 ? 7 : 3;
-		filter->Set(context, pass, 0);
+		filter->Set(context, m_altDepth.Get() != 0 ? 7 : 3, 0);
 		m_screenQuad->Draw(context);
 		filter->Unset(context);
 	}
@@ -1238,8 +1231,7 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 	state.m_masks[2] = 0x7FFFFE01;
 	SlRenderStateManager::PushState(context, state, 0);
 	{
-		unsigned int pass = useDepth118 ? 0x1C : 0xD;
-		mask->Set(context, pass, 0);
+		mask->Set(context, m_altDepth.Get() != 0 ? 0x1C : 0xD, 0);
 		m_screenQuad->Draw(context);
 		mask->Unset(context);
 	}
@@ -1337,27 +1329,24 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, true, false);
 			{
-				unsigned int pass = useDepth118 ? first * 2 + 24 : first * 2 + 9;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? first * 2 + 24 : first * 2 + 9, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
 			}
 			{
-				unsigned int pass = useDepth118 ? 0x1B : 0xC;
 				SlRenderStateManager::PushState(context, stencil2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? 0x1B : 0xC, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
 			}
 			SlRenderStateManager::PushState(context, pass3, 1);
 			{
-				unsigned int pass = useDepth118 ? 0x1D : 0xE;
-				mask->Set(context, pass, 0);
+				mask->Set(context, m_altDepth.Get() != 0 ? 0x1D : 0xE, 0);
 				m_screenQuad->Draw(context);
 				mask->Unset(context);
 			}
@@ -1383,19 +1372,17 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, false, false);
 			{
-				unsigned int pass = useDepth118 ? first * 2 + 17 : first * 2 + 2;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? first * 2 + 17 : first * 2 + 2, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
 			}
 			{
-				unsigned int pass = useDepth118 ? 0x1B : 0xC;
 				SlRenderStateManager::PushState(context, stencil2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? 0x1B : 0xC, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
@@ -1417,10 +1404,9 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, true, true);
 			{
-				unsigned int pass = useDepth118 ? first + 20 : first + 5;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? first + 20 : first + 5, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
@@ -1445,20 +1431,18 @@ void SlScenePSSMMaskTask::RenderSplits2(SlRenderContext& context)
 			}
 			RenderSplits2_SetShadowConstants(context, m_shadowsMaterial.Get(), sphere, m_fade, scales, matrices, i, false, false);
 			{
-				unsigned int pass = useDepth118 ? 0x11 : 2;
 				SlRenderStateManager::PushState(context, pass2, 1);
 				SlMaterial2* const material = m_shadowsMaterial.Get();
-				material->Set(context, pass, 0);
+				material->Set(context, m_altDepth.Get() != 0 ? 0x11 : 2, 0);
 				m_hemiSphere->Draw(context);
 				material->Unset(context);
 				SlRenderStateManager::PopState(context, 1);
 			}
 		}
 		{
-			unsigned int pass = useDepth118 ? 0x1B : 0xC;
 			SlRenderStateManager::PushState(context, stencil2, 1);
 			SlMaterial2* const material = m_shadowsMaterial.Get();
-			material->Set(context, pass, 0);
+			material->Set(context, m_altDepth.Get() != 0 ? 0x1B : 0xC, 0);
 			m_hemiSphere->Draw(context);
 			material->Unset(context);
 			SlRenderStateManager::PopState(context, 1);

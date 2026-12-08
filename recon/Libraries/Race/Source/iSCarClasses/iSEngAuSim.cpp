@@ -4,11 +4,6 @@
 #include <stdlib.h>
 #include <float.h>
 
-// Debug output: prints in debug builds.
-void iSEngAuSim_DebugPrintf(const char* format, ...)
-{
-}
-
 float iSEngAuSim_Clamp(float value, float low, float high);
 
 extern const iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
@@ -26,10 +21,16 @@ extern const iSEngAuSimConfig g_iSEngAuSim_DefaultConfig =
 	0.057f, 0.01f, 0.001f,                  // m_blatDecayPerMs, m_blatLerpDown, m_blatLerpUp
 	75.0f                                   // m_blatMaxPercent
 };  // 0x00A3AC68
+
 extern const char* g_iSEngAuSim_EventNames[5] = { "iSEngAuSim_Event_PlayBlat", "iSEngAuSim_Event_GearDown", "iSEngAuSim_Event_GearUp", "iSEngAuSim_Event_BOVStart", "iSEngAuSim_Event_BOVStop" }; // 0x00BB3C94  "iSEngAuSim_Event_PlayBlat", ...
 float g_iSEngAuSim_BOVMinLoad = 50000.0f;  // 0x00BB3CA8  (50000)
 float g_iSEngAuSim_LoadDropStep = -20.0f;  // 0x00BB3CAC  (-20)
 float g_iSEngAuSim_LoadRiseStep = 20.0f;  // 0x00BB3CB0  (20)
+
+// Debug output: prints in debug builds.
+void iSEngAuSim_DebugPrintf(const char* format, ...)
+{
+}
 
 namespace
 {
@@ -511,13 +512,15 @@ void iSEngAuSim::UpdateLoad(unsigned int dtMs)
 	const float previous = m_fLoad;
 	const float rpm = (m_iGearUpState != kShift_None || m_iGearDownState != kShift_None) ? m_fShiftRpm : m_fRpm;
 	const iSEngAuSimConfig& config = *m_pConfig;
+	const float rpmRatio = rpm / config.m_rPMMax;
 	float drive = (m_fRevDirection - 0.75f) * 4.0f;
 	if (drive < 0.0f)
 	{
 		drive = 0.0f;
 	}
 	float load = m_fLoad;
-	const float target = drive * (rpm / config.m_rPMMax) * config.m_turboChargerMaxRPM;
+	float target = drive * rpmRatio;
+	target *= config.m_turboChargerMaxRPM;
 	if (load != target)
 	{
 		const float difference = target - load;

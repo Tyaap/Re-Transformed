@@ -23,13 +23,13 @@
 #include <float.h>
 #include <math.h>
 
-float g_RacerPlaneUpListener_BlendRate = 0.05f;  // 0x00B8FFF8
-float g_RacerPlaneUpListener_BlendMargin = 0.1f;  // 0x00B8FFFC
-
 namespace
 {
 	const unsigned int kNoMarker = 0xFFFFFFFF;
 }
+
+float g_RacerPlaneUpListener_BlendRate = 0.05f;  // 0x00B8FFF8
+float g_RacerPlaneUpListener_BlendMargin = 0.1f;  // 0x00B8FFFC
 
 // no flight markers yet (nor for either blended line), both up vectors straight up, then one
 // update with no time passed

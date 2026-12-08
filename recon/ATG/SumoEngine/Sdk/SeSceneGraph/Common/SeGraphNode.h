@@ -41,7 +41,7 @@ public:
 	virtual void AddChildHead(const SePtr<SeGraphNode>&); // 0x00567300
 	virtual void AddChildTail(const SePtr<SeGraphNode>&); // 0x005677B0
 	virtual void InsertAfter(const SePtr<SeGraphNode>&); // 0x005674D0
-	virtual void RemoveFromGraph(unsigned int); // 0x00567A50
+	virtual long RemoveFromGraph(unsigned int); // 0x00567A50
 	virtual void OnRemovedFromGraphInternal() { OnRemovedFromGraph(); } // 0x00401A90
 	virtual void OnAddedToGraphInternal() { OnAddedToGraph(); } // 0x00401AA0
 	virtual void OnRemovedFromGraph(); // 0x0082AA10

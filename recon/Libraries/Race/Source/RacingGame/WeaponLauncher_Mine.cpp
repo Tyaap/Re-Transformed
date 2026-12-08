@@ -101,7 +101,7 @@ void WeaponLauncher_Mine::UpdateMultiShot(WeaponLaunchProperties& properties)
 {
 	const WeaponSetup_Mine* const setup = WeaponHelpers::GetWeaponSetupManager()->GetMineSetup(
 		properties.m_type, properties.m_surface, properties.m_pRacer);
-	const bool backwards = WeaponObject_Mine::IsWeaponFiringBackwards(static_cast<unsigned int>(properties.m_alternate), *setup) != 0;
+	const int backwards = WeaponObject_Mine::IsWeaponFiringBackwards(static_cast<unsigned int>(properties.m_alternate), *setup);
 	float yaw = 0.0f;
 	float pitch = 0.0f;
 	float side = 0.0f;
@@ -110,8 +110,8 @@ void WeaponLauncher_Mine::UpdateMultiShot(WeaponLaunchProperties& properties)
 	{
 		count = setup->m_numLaunchVectors;
 	}
-	const WeaponLaunchSetupData* const data = backwards ? &setup->m_launchVectorsRear : &setup->m_launchVectorsFront;
-	data->GetLaunchData(static_cast<int>(count), m_shot, backwards ? 1u : 0u, &yaw, &pitch, &side);
+	const WeaponLaunchSetupData* const data = backwards != 0 ? &setup->m_launchVectorsRear : &setup->m_launchVectorsFront;
+	data->GetLaunchData(static_cast<int>(count), m_shot, static_cast<unsigned int>(backwards), &yaw, &pitch, &side);
 	float turn = -90.0f;
 	if (yaw >= -90.0f)
 	{
@@ -121,7 +121,7 @@ void WeaponLauncher_Mine::UpdateMultiShot(WeaponLaunchProperties& properties)
 	SlSimdMath::CopyMatrix(turned, g_SlMatrix4_Identity);
 	SlMatrix_RotateLocalY(-turn * kDegreesToRadians, turned.AsMatrix4());
 	SlSimdMath::Normalise3(SlSimdMath::TransformNormal(SlSimdMath::SlVec(&properties.m_direction.X()), turned)).Store(&properties.m_direction.X());
-	properties.m_vectorA = GetLaunchOffset(backwards ? weapon_locator_position_Rear : weapon_locator_position_Front);
+	properties.m_vectorA = GetLaunchOffset(backwards != 0 ? weapon_locator_position_Rear : weapon_locator_position_Front);
 	properties.m_vectorA.X() += side;
 	properties.m_vectorA.W() = 1.0f;
 	++m_shot;

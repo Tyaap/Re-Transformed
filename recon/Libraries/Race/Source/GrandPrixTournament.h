@@ -17,7 +17,7 @@ public:
 	static int GetRacerScore(unsigned int, unsigned int);  // 0x00722790
 	static int GetRacerScore(unsigned int);  // 0x00722800
 	static float GetRacerTime(unsigned int, int);  // 0x00722890
-	static int GetRacerPosition(int);  // 0x007229B0
+	static unsigned int GetRacerPosition(int);  // 0x007229B0
 	static unsigned char HasRacerCompletedSecondaryGoal(int, unsigned int);  // 0x00722A70
 	static unsigned int GetRoundTrackName(int);  // 0x00722AA0
 	static unsigned int GetRoundTrackHash(int);  // 0x00722AC0

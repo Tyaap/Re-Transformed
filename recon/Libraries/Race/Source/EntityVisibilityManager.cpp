@@ -32,21 +32,6 @@
 #include <string.h>
 #include <new>
 
-float g_EntityVisibility_FadeInTime = 1.5f;  // 0x00B68364  (1.5)
-float g_EntityVisibility_FadeOutTime = 2.0f;  // 0x00B68424  (2)
-float g_EntityVisibility_NearDistance = -200.0f;  // 0x00B68490  (-200)
-float g_EntityVisibility_FarDistance = 500.0f;  // 0x00B68494  (500)
-// An info (0x138 bytes) watches one entity node placed on the track by its own racing line tracker. It keeps a colour
-// and, for up to five racers seen in viewports, a slot (0x2C bytes): two colours (one per buffer), the fade timer, the
-// fade state and the racer. Flags: 1 fade by distance, 2 colour by game type, 4 racers in its drive mode never see it,
-// 8 tell the callback. It asks for OnInit.
-// The fade: within -200 .. 500 m of track distance from the racer it fades in over 1.5 s (state 0 to 2, shown), else out
-// over 2 s (state 1 to 3, hidden).
-// The manager (count and infos) writes the main thread buffer, toggled each update, and queues a render task that hands
-// it to the render side; the render callback pushes the viewport racer's colour to the models (the buffer last pushed
-// is kept).
-EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
-
 namespace
 {
 	// Guessed: the names.
@@ -68,6 +53,21 @@ namespace
 		kFade_Hidden = 3
 	};
 }
+
+float g_EntityVisibility_FadeInTime = 1.5f;  // 0x00B68364  (1.5)
+float g_EntityVisibility_FadeOutTime = 2.0f;  // 0x00B68424  (2)
+float g_EntityVisibility_NearDistance = -200.0f;  // 0x00B68490  (-200)
+float g_EntityVisibility_FarDistance = 500.0f;  // 0x00B68494  (500)
+// An info (0x138 bytes) watches one entity node placed on the track by its own racing line tracker. It keeps a colour
+// and, for up to five racers seen in viewports, a slot (0x2C bytes): two colours (one per buffer), the fade timer, the
+// fade state and the racer. Flags: 1 fade by distance, 2 colour by game type, 4 racers in its drive mode never see it,
+// 8 tell the callback. It asks for OnInit.
+// The fade: within -200 .. 500 m of track distance from the racer it fades in over 1.5 s (state 0 to 2, shown), else out
+// over 2 s (state 1 to 3, hidden).
+// The manager (count and infos) writes the main thread buffer, toggled each update, and queues a render task that hands
+// it to the render side; the render callback pushes the viewport racer's colour to the models (the buffer last pushed
+// is kept).
+EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
 
 // the render task: the render side takes the buffer the main thread just wrote (the data word)
 void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* data)

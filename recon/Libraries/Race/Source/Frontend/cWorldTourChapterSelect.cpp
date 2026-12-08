@@ -47,13 +47,6 @@
 // the idle time (the announcer prompts after 30 seconds), going back, and the rest, cleared by the constructor, unused.
 // The sixth (bonus) chapter is available when its chapter info (the sixth pointer of the chapter table) says it is unlocked.
 
-unsigned int g_cWorldTourChapterSelect_UnlockChapter;  // 0x00C55F20  the chapter PlayUnlockAnimations played
-bool g_cWorldTourChapterSelect_UnlockFlag;  // 0x00C55F24  PlayUnlockAnimations' second argument
-SlStringT<char> g_cWorldTourChapterSelect_GlassStates[6];  // 0x00C55F68  the trophy's idle animation
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyStreams[6]; // 0x00C56028
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_UpgradeAnimation; // 0x00C56040
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyToAnimation; // 0x00C56044
-c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyIdleAnimation; // 0x00C56048
 namespace
 {
 	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them.
@@ -108,11 +101,21 @@ namespace
 	const char* gCameraEntityNode = 0;  // 0x00C55F18  (no writer found)
 }
 
+unsigned int g_cWorldTourChapterSelect_UnlockChapter;  // 0x00C55F20  the chapter PlayUnlockAnimations played
+bool g_cWorldTourChapterSelect_UnlockFlag;  // 0x00C55F24  PlayUnlockAnimations' second argument
+SlStringT<char> g_cWorldTourChapterSelect_GlassStates[6];  // 0x00C55F68  the trophy's idle animation
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyStreams[6]; // 0x00C56028
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_UpgradeAnimation; // 0x00C56040
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyToAnimation; // 0x00C56044
+c3dManager::ObjectAnimation g_cWorldTourChapterSelect_TrophyIdleAnimation; // 0x00C56048
+
 int g_TrophyCoinForcedTypes[6] = { -1, -1, -1, -1, -1, -1 };  // 0x00BB1528 (-1 until set)
 
 // The chapter trophy's upgrade, polled by the unlock pop-ups (cUnlockPopupHelper) until it says it has finished. It
 // follows PlayUnlockAnimations.
 c3dManager::ObjectAnimation g_cWorldTourChapterSelect_GalaxyAnimation; // 0x00C5604C
+
+unsigned int cWorldTourChapterSelect::m_uiSelectedChapter;  // 0x00C55F1C
 
 void cWorldTourChapterSelect::TouchMenu_AreaPressed(unsigned int area)
 {
@@ -951,5 +954,3 @@ void cWorldTourChapterSelect::Update()
 	}
 	cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_p3dManager->UpdateNavigationAnimation();
 }
-
-unsigned int cWorldTourChapterSelect::m_uiSelectedChapter;  // 0x00C55F1C

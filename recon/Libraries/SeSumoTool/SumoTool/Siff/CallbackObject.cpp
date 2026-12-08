@@ -13,6 +13,17 @@
 #include "GouraudObject.h"
 #include "SiffKeyFrame.h"
 
+namespace
+{
+	unsigned short kCornerColour[4] = { 0, 2, 3, 1 };  // 0x00BC32E8
+
+	struct Corner
+	{
+		float x;
+		float y;
+	};
+}
+
 namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 
 int CCallbackObject::GetObjectSize()
@@ -55,17 +66,6 @@ void CCallbackObject::UpdateRenderProperties()
 		return;
 	}
 	SiffObject_UpdateTransform(this, data->m_originX, data->m_originY);
-}
-
-namespace
-{
-	unsigned short kCornerColour[4] = { 0, 2, 3, 1 };  // 0x00BC32E8
-
-	struct Corner
-	{
-		float x;
-		float y;
-	};
 }
 
 // when it and its group are shown and it can be seen, the quad goes to the game's callback: its

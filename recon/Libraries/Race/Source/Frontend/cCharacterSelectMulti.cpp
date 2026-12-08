@@ -58,10 +58,6 @@
 #include <string.h>
 #include <new>
 
-unsigned char g_cCharacterSelectMulti_selectionChanged[4];  // 0x00C51BB8
-unsigned int g_cCharacterSelectMulti_numCharacterCells;  // 0x00C51BC4
-std::vector<RacerInfo*> cCharacterSelectMulti::m_unlockedchars;  // 0x00C51C08  the unlocked RacerInfos
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -93,6 +89,10 @@ namespace
 	const unsigned int kFullRoster = 35;
 	const unsigned int kRandomCells = 14;
 }
+
+unsigned char g_cCharacterSelectMulti_selectionChanged[4];  // 0x00C51BB8
+unsigned int g_cCharacterSelectMulti_numCharacterCells;  // 0x00C51BC4
+std::vector<RacerInfo*> cCharacterSelectMulti::m_unlockedchars;  // 0x00C51C08  the unlocked RacerInfos
 
 unsigned int cCharacterSelectMulti::m_uiSelectedMod[4];  // 0x00C51B90
 
@@ -2037,7 +2037,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				continue;
 			}
 			sprintf_s(animation, 50, "POS_%d", cCharacterSelectMulti::m_uiSelectedChar[pad]);
-			if (cCharacterSelectMulti::GetRandomSlotWidth() != 1 && this->IsOnRandomSlot(pad))
+			if (cCharacterSelectMulti::GetRandomSlotWidth() != 1 && IsOnRandomSlot(pad))
 			{
 				sprintf_s(animation, 50, g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
 					: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
@@ -2305,7 +2305,7 @@ void cCharacterSelectMulti::SortOutHighlighters(bool animate)
 				continue;
 			}
 			sprintf_s(animation, 50, "POS_%d", cCharacterSelectMulti::m_uiSelectedChar[pad]);
-			if (cCharacterSelectMulti::GetRandomSlotWidth() != 1 && this->IsOnRandomSlot(pad))
+			if (cCharacterSelectMulti::GetRandomSlotWidth() != 1 && IsOnRandomSlot(pad))
 			{
 				sprintf_s(animation, 50, g_cCharacterSelectMulti_numCharacterCells < 30 ? "POS_1"
 					: g_cCharacterSelectMulti_numCharacterCells == 30 ? "POS_2"
@@ -3543,7 +3543,7 @@ void cCharacterSelectMulti::Update()
 			unsigned int screen2;
 			bool secondary2;
 			unsigned int loaderSlot2;
-			this->GetPlayerScreenInfo(pad, &sceneName, screen2, secondary2, loaderSlot2);
+			GetPlayerScreenInfo(pad, &sceneName, screen2, secondary2, loaderSlot2);
 			RacerInfo* const racer = cCharacterSelectMulti::m_unlockedchars[cCharacterSelectMulti::m_uiSelectedChar[pad]];
 			const std::vector<unsigned int> mods = FeGameDatabaseHelpers::GetModFlags();
 			const unsigned int texture = FeGameDatabaseHelpers::GetModTextureHash(racer, mods[cCharacterSelectMulti::m_uiSelectedMod[pad]]);
@@ -3555,7 +3555,7 @@ void cCharacterSelectMulti::Update()
 			sprintf_s(name2, sizeof(name2), "%s\\P%d_TITLE", sceneName, player2);
 			ToolSceneManager()->ChangeTextObjectString(Hash(name2), title);
 			sprintf_s(name2, sizeof(name2), "%s\\P%d_MOD_GROUP", sceneName, player2);
-			if (this->m_switchedRight[pad] == 0)
+			if (m_switchedRight[pad] == 0)
 			{
 				ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash("SWITCH_LEFT"), Hash("LEFT_SELECT_END"), PLAYBACK_LINEAR, true);
 			}
@@ -3567,9 +3567,9 @@ void cCharacterSelectMulti::Update()
 			char end[30];
 			sprintf_s(end, sizeof(end), "POS_%d_END", cCharacterSelectMulti::m_uiSelectedMod[pad] + 1);
 			ToolSceneManager()->PlayObjectAnimByHash(Hash(name2), Hash(end), Hash(end), PLAYBACK_LINEAR, true);
-			this->FixUpPips(pad);
-			this->TriggerFlash(pad);
-			this->m_padBusy[pad] = 0;
+			FixUpPips(pad);
+			TriggerFlash(pad);
+			m_padBusy[pad] = 0;
 		}
 	}
 

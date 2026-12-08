@@ -46,16 +46,6 @@ struct CameoBehaviourEntry
 	unsigned int m_type;
 	StateID m_state;
 };
-CameoBehaviourEntry g_CameoBehaviours[8] = {
-	{ "StaticFidget", CameoObjectInstanceNode::Behaviour_StaticFidget, StateID_CameoBehaviourStaticFidget },
-	{ "StaticFidgetFacePlayer", CameoObjectInstanceNode::Behaviour_StaticFidgetFacePlayer, StateID_CameoBehaviourStaticFidgetFacePlayer },
-	{ "AnimatedHazard", CameoObjectInstanceNode::Behaviour_AnimatedHazard, StateID_CameoBehaviourAnimatedHazard },
-	{ "AnimatedDropper", CameoObjectInstanceNode::Behaviour_AnimatedDropper, StateID_CameoBehaviourDropper },
-	{ "AnimatedDropperFollowTrack", CameoObjectInstanceNode::Behaviour_AnimatedDropperFollowTrack, StateID_CameoBehaviourDropperFollowTrack },
-	{ "AttackerFollowTrack", CameoObjectInstanceNode::Behaviour_AttackerFollowTrack, StateID_CameoBehaviourAttackerFollowTrack },
-	{ "AttackStatic", CameoObjectInstanceNode::Behaviour_AttackStatic, StateID_CameoBehaviourAttackerStatic },
-	{ "Flagman", CameoObjectInstanceNode::Behaviour_Flagman, StateID_CameoBehaviourFlagman }
-};  // 0x00B62AF8
 
 namespace
 {
@@ -72,6 +62,17 @@ namespace
 
 	const unsigned int kCameo_MaxDropItems = 32;
 }
+
+CameoBehaviourEntry g_CameoBehaviours[8] = {
+	{ "StaticFidget", CameoObjectInstanceNode::Behaviour_StaticFidget, StateID_CameoBehaviourStaticFidget },
+	{ "StaticFidgetFacePlayer", CameoObjectInstanceNode::Behaviour_StaticFidgetFacePlayer, StateID_CameoBehaviourStaticFidgetFacePlayer },
+	{ "AnimatedHazard", CameoObjectInstanceNode::Behaviour_AnimatedHazard, StateID_CameoBehaviourAnimatedHazard },
+	{ "AnimatedDropper", CameoObjectInstanceNode::Behaviour_AnimatedDropper, StateID_CameoBehaviourDropper },
+	{ "AnimatedDropperFollowTrack", CameoObjectInstanceNode::Behaviour_AnimatedDropperFollowTrack, StateID_CameoBehaviourDropperFollowTrack },
+	{ "AttackerFollowTrack", CameoObjectInstanceNode::Behaviour_AttackerFollowTrack, StateID_CameoBehaviourAttackerFollowTrack },
+	{ "AttackStatic", CameoObjectInstanceNode::Behaviour_AttackStatic, StateID_CameoBehaviourAttackerStatic },
+	{ "Flagman", CameoObjectInstanceNode::Behaviour_Flagman, StateID_CameoBehaviourFlagman }
+};  // 0x00B62AF8
 
 // AlignToDir: the rotation rows of a matrix facing along a direction:
 // forward (row 2) the normalised direction, side (row 0) up x forward and up (row 1) forward x

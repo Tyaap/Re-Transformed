@@ -14,17 +14,17 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 
-int SlPhysicsSolver::ms_bIgnoreFriction;  // 0x00E9A8B8
-int SlPhysicsSolver::ms_bIgnoreNormal;  // 0x00E9A8BC
-int SlPhysicsSolver::ms_bIgnorePenetration;  // 0x00E9A8C0
-int SlPhysicsSolver::ms_bIgnoreBodyConstraints;  // 0x00E9A8C4
-
 using SlSimdMath::SlVec;
 
 namespace
 {
 	const unsigned int kInitialCapacity = 32;
 }
+
+int SlPhysicsSolver::ms_bIgnoreFriction;  // 0x00E9A8B8
+int SlPhysicsSolver::ms_bIgnoreNormal;  // 0x00E9A8BC
+int SlPhysicsSolver::ms_bIgnorePenetration;  // 0x00E9A8C0
+int SlPhysicsSolver::ms_bIgnoreBodyConstraints;  // 0x00E9A8C4
 
 void SlPhysicsSolver::Reserve(unsigned int count)
 {

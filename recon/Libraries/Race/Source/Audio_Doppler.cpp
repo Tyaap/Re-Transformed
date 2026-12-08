@@ -13,9 +13,6 @@
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 
-unsigned int g_AudioDistanceMixing_Rtpc = SlAudio_Wwise::GetIDFromString("Doppler");  // 0x00C4E7E8  DopplerCalcuator::m_uDopplerRTCP
-float g_Doppler_MinFactor = 0.05f;  // 0x00B977FC  0.05: smaller factors are taken as 0
-
 namespace
 {
 	const int kMaxCars = 10;
@@ -23,6 +20,9 @@ namespace
 	const float kRtpcUnchanged = 50.0f;
 	const float kRtpcTolerance = 0.02f;
 }
+
+unsigned int g_AudioDistanceMixing_Rtpc = SlAudio_Wwise::GetIDFromString("Doppler");  // 0x00C4E7E8  DopplerCalcuator::m_uDopplerRTCP
+float g_Doppler_MinFactor = 0.05f;  // 0x00B977FC  0.05: smaller factors are taken as 0
 
 inline void DopplerSound::Reset()
 {

@@ -5,6 +5,11 @@
 
 struct RacerInputBlendSetup
 {
+	RacerInputBlendSetup()
+		: m_assistMin(0.1f), m_assistMax(0.3f), m_inputMin(0.05f), m_inputMax(0.15f), m_bandWidth(0.5f), m_holdTime(0.5f), m_bandBias(0.75f)
+	{
+	}
+
 	float m_assistMin; // +0x00 the assist's size where the band starts to open
 	float m_assistMax; // +0x04 and where it is fully open
 	float m_inputMin; // +0x08 the same for the player's input

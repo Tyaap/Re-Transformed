@@ -55,12 +55,6 @@ SlSimdMath::SlVector4& ArenaNavObject::GetCurrentDest()
 	return m_next;
 }
 
-// 0x0071DE30 (folded on PC with the other empty Race_GameTypeBase-derived destructors: the class has nothing
-// of its own to free)
-Race_GameTypeArenaBase::~Race_GameTypeArenaBase()
-{
-}
-
 void ArenaNavObject::SetUseLOSTest(unsigned int use)
 {
 	m_useLOSTest = use;
@@ -180,30 +174,27 @@ void ArenaObject::SetCollisionEnabled(unsigned int enabled)
 // a racer's body touched the object
 void ArenaCollisionListener::OnAddResult(const SlCollisionResultInfo& result)
 {
-	ArenaObject* const object = m_pObject;
-	if (object == 0)
+	if (m_pObject == 0)
 	{
 		return;
 	}
-	const SlCollisionObject* collider = 0;
+	const SlBody* body = 0;
 	if ((result.m_pShapeA->m_collisionType & CollisionTypes_Racer) != 0)
 	{
-		collider = result.m_pObjectA;
+		const SlCollisionObject* const collider = result.m_pObjectA;
+		body = collider->GetAsPhysicsBody();
 	}
 	else if ((result.m_pShapeB->m_collisionType & CollisionTypes_Racer) != 0)
 	{
-		collider = result.m_pObjectB;
+		const SlCollisionObject* const collider = result.m_pObjectB;
+		body = collider->GetAsPhysicsBody();
 	}
 	Racer* racer = 0;
-	if (collider != 0)
+	if (body != 0)
 	{
-		const SlBody* const body = collider->GetAsPhysicsBody();
-		if (body != 0)
-		{
-			racer = RaceHandler::GetCarWithPhysicsBody(body);
-		}
+		racer = RaceHandler::GetCarWithPhysicsBody(body);
 	}
-	object->ResolveCollision(racer);
+	m_pObject->ResolveCollision(racer);
 }
 
 void ArenaNavObject::CalculateRoute(SlSimdMath::SlVector4& from, SlSimdMath::SlVector4& to)

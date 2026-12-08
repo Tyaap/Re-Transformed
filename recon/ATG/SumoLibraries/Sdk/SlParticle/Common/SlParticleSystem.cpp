@@ -317,7 +317,10 @@ void SlInstanceParticleSystem::FlushAndRebuildContainers()
 			if (style != 0)
 			{
 				SlParticleContainer* const container = RegisterParticleStyle(style);
-				emitter->m_pStyle = container;
+				if (emitter->m_pStyle != container)
+				{
+					emitter->m_pStyle = container;
+				}
 			}
 		}
 	}

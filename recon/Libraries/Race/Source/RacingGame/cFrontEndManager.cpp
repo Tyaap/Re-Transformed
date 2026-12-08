@@ -101,11 +101,6 @@ class SlXMLAttribute;
 // (0 start, 1 pre-update, 2 running, 3 post-update, 4 finished) and its paused flag; its virtual functions are PreUpdate, Update,
 // PostUpdate, ClearData, Finish, RenderDebug and AfterUpdate (names from the scene classes).
 
-SePtr<SeInstanceCameraNode> cFrontEndManager::m_MainCamera;  // 0x00BC7BC8  cFrontEndManager::m_MainCamera
-SePtr<SeInstanceCameraNode> cFrontEndManager::m_pDefaultViewportCamera;  // 0x00BC7BD0  cFrontEndManager::m_pDefaultViewportCamera
-SlStringT<char> g_IslandsSoundBank("ASN_Frontend_TrackBank.bnk");  // 0x00BC7BD8  IslandsSoundBank
-bool cFrontEndManager::m_bGoneThroughFrontEnd;  // 0x00BC7B7C
-
 namespace
 {
 	typedef std::list<FeSceneEntry*> SceneList;
@@ -150,6 +145,11 @@ namespace
 
 	const float kReelRest = 0.96666664f;
 }
+
+SePtr<SeInstanceCameraNode> cFrontEndManager::m_MainCamera;  // 0x00BC7BC8  cFrontEndManager::m_MainCamera
+SePtr<SeInstanceCameraNode> cFrontEndManager::m_pDefaultViewportCamera;  // 0x00BC7BD0  cFrontEndManager::m_pDefaultViewportCamera
+SlStringT<char> g_IslandsSoundBank("ASN_Frontend_TrackBank.bnk");  // 0x00BC7BD8  IslandsSoundBank
+bool cFrontEndManager::m_bGoneThroughFrontEnd;  // 0x00BC7B7C
 
 int g_LastMenuDeviceType;  // 0x00BC7B80  type of the device that last pressed something
 // Fruit machine helpers.
@@ -1047,13 +1047,13 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Up;
+				m_heldDirections[pad] |= Button_Up;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Up;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Up;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed) & SlGamepadButton_DPadDown) != 0 ||
@@ -1061,13 +1061,13 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Down;
+				m_heldDirections[pad] |= Button_Down;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Down;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Down;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed) & SlGamepadButton_DPadLeft) != 0 ||
@@ -1075,13 +1075,13 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Left;
+				m_heldDirections[pad] |= Button_Left;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Left;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Left;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if ((static_cast<unsigned char>(device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_pressed) & SlGamepadButton_DPadRight) != 0 ||
@@ -1089,65 +1089,65 @@ void cFrontEndManager::UpdateDirections(bool repeating, SlGamepad* gamepad, unsi
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Right;
+				m_heldDirections[pad] |= Button_Right;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Right;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Right;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if (0.4f < device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickY)
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Up;
+				m_heldDirections[pad] |= Button_Up;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Up;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Up;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickY < -0.4f)
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Down;
+				m_heldDirections[pad] |= Button_Down;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Down;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Down;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if (0.4f < device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickX)
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Right;
+				m_heldDirections[pad] |= Button_Right;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Right;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Right;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 		if (device->m_pPadChannels[device->GetCleanedFocusChannelRead(channel)].m_stickX < -0.4f)
 		{
 			if (repeating)
 			{
-				this->m_heldDirections[pad] |= Button_Left;
+				m_heldDirections[pad] |= Button_Left;
 			}
 			else
 			{
-				const float delay = this->m_repeatDelay[pad];
-				this->m_controllerState[pad] |= Button_Left;
-				this->m_repeatTimer[pad] = delay;
+				const float delay = m_repeatDelay[pad];
+				m_controllerState[pad] |= Button_Left;
+				m_repeatTimer[pad] = delay;
 			}
 		}
 	}
@@ -1358,7 +1358,7 @@ void cFrontEndManager::UpdateControllers(unsigned int channel, bool held)
 		}
 		if (g_LastMenuDeviceType != lastType)
 		{
-			cButtonBar* const bar = this->m_pButtonBar;
+			cButtonBar* const bar = m_pButtonBar;
 			bar->m_pGamepad = static_cast<SlGamepad*>(g_InputDevicesByPad[m_MasterPlayerDevice]);
 			bar->m_gamepadIndex = 0;
 			bar->RefreshButtonPrompts(m_MasterPlayerDevice, 0xFFFFFFFF);
@@ -1435,7 +1435,7 @@ void cFrontEndManager::SetLights(bool islands)
 
 int cFrontEndManager::OnCreate()
 {
-	this->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
+	ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
 	// the scene list is emptied; the records are not freed here
 	m_scenes.clear();
 	return 1;
@@ -1443,7 +1443,7 @@ int cFrontEndManager::OnCreate()
 
 void cFrontEndManager::OnStopTrigger()
 {
-	this->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
+	ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate | SeNodeBaseFlag_EnableRenderDebug);
 	if (cFrontEndManager::m_pDefaultViewportCamera != 0)
 	{
 		SePtr<SeWindowNode> node(SeWindowManager::GetDefaultWindow().Get());
@@ -1468,17 +1468,22 @@ void cFrontEndManager::RestoreCamera()
 
 void cFrontEndManager::OnPostUpdate()
 {
-	for (SceneList::iterator it = m_scenes.begin(); it != m_scenes.end(); ++it)
+	SceneList::iterator it = m_scenes.begin();
+	if (it != m_scenes.end())
 	{
-		FeSceneEntry* const entry = *it;
-		if (entry->m_pScene->m_paused == 0)
+		do
 		{
-			this->m_pCurrentSceneName = entry->m_name;
-			if (entry->m_pScene->m_state == cFrontEndScene::kSceneState_Update)
+			if ((*it)->m_pScene->m_paused == 0)
 			{
-				entry->m_pScene->AfterUpdate();
+				m_pCurrentSceneName = (*it)->m_name;
+				switch ((*it)->m_pScene->m_state)
+				{
+				case cFrontEndScene::kSceneState_Update:
+					(*it)->m_pScene->AfterUpdate();
+					break;
+				}
 			}
-		}
+		} while (it != m_scenes.end() && ++it != m_scenes.end());
 	}
 	// the mouse cursor scene is made once the resident data is in
 	if (m_cursorCreated == 0 && GameManager::ms_pSE_RTTI_SINGLETON->m_residentLoaded == 1)
@@ -1529,7 +1534,7 @@ void cFrontEndManager::PauseScene(const char* name)
 	{
 		if ((*it)->m_hash == hash)
 		{
-			this->m_pCurrentSceneName = ((*it))->m_name;
+			m_pCurrentSceneName = ((*it))->m_name;
 			(*it)->m_pScene->m_paused = 1;
 		}
 	}
@@ -1542,7 +1547,7 @@ void cFrontEndManager::UnPauseScene(const char* name)
 	{
 		if ((*it)->m_hash == hash)
 		{
-			this->m_pCurrentSceneName = ((*it))->m_name;
+			m_pCurrentSceneName = ((*it))->m_name;
 			(*it)->m_pScene->m_paused = 0;
 		}
 	}
@@ -1581,13 +1586,13 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 	case kNetFlow_VoteOver:
 		m_waitingShown = 0;
 		m_votingWaitShown = 0;
-		memset(this->m_shoutsPlayed, 0, sizeof(this->m_shoutsPlayed));
+		memset(m_shoutsPlayed, 0, sizeof(m_shoutsPlayed));
 		return kNetFlow_VoteOver;
 	case kNetFlow_InGame:
 		m_waitingShown = 0;
 		m_votingWaitShown = 0;
 		m_networkInGame = 1;
-		memset(this->m_shoutsPlayed, 0, sizeof(this->m_shoutsPlayed));
+		memset(m_shoutsPlayed, 0, sizeof(m_shoutsPlayed));
 		return kNetFlow_InGame;
 	}
 
@@ -1621,7 +1626,7 @@ int cFrontEndManager::HandleNetworkFlow(int mode, bool showWaiting)
 		value = Network_GetCountDown();
 		if (value < 0)
 		{
-			memset(this->m_shoutsPlayed, 0, sizeof(this->m_shoutsPlayed));
+			memset(m_shoutsPlayed, 0, sizeof(m_shoutsPlayed));
 		}
 		else
 		{
@@ -1968,7 +1973,7 @@ void cFrontEndManager::OnUpdate()
 		{
 			if ((*it)->m_pScene->m_paused == 0)
 			{
-				this->m_pCurrentSceneName = (*it)->m_name;
+				m_pCurrentSceneName = (*it)->m_name;
 				switch ((*it)->m_pScene->m_state)
 				{
 				case cFrontEndScene::kSceneState_Start:
@@ -2010,7 +2015,7 @@ void cFrontEndManager::KillScene(const char* name)
 	}
 	if (it != m_scenes.end())
 	{
-		this->m_pCurrentSceneName = (*it)->m_name;
+		m_pCurrentSceneName = (*it)->m_name;
 		(*it)->m_pScene->m_state = cFrontEndScene::kSceneState_Finish;
 		(*it)->m_pScene->ClearData();
 		(*it)->m_pScene->NextState();
@@ -2025,7 +2030,7 @@ void cFrontEndManager::KillAllScenes()
 	SceneList::iterator it = m_scenes.begin();
 	while (it != m_scenes.end())
 	{
-		this->m_pCurrentSceneName = (*it)->m_name;
+		m_pCurrentSceneName = (*it)->m_name;
 		(*it)->m_pScene->m_state = cFrontEndScene::kSceneState_Finish;
 		(*it)->m_pScene->ClearData();
 		(*it)->m_pScene->NextState();
@@ -2863,7 +2868,7 @@ void cFrontEndManager::FruitMachineHandler()
 								if (globals->m_enableJump != 0)
 								{
 									flags |= 0x80;
-									float* const hold = this->m_fruitReelHold[pad].m_v;
+									float* const hold = m_fruitReelHold[pad].m_v;
 									const float wait = globals->m_timeToWaitBeforeJump;
 									hold[2] = wait;
 									hold[0] = wait;
@@ -2903,7 +2908,7 @@ void cFrontEndManager::FruitMachineHandler()
 								if (globals->m_enableJump != 0)
 								{
 									flags |= 0x80;
-									float* const hold = this->m_fruitReelHold[pad].m_v;
+									float* const hold = m_fruitReelHold[pad].m_v;
 									const float wait = globals->m_timeToWaitBeforeJump;
 									hold[2] = wait;
 									hold[0] = wait;
@@ -2950,7 +2955,7 @@ void cFrontEndManager::FruitMachineHandler()
 					position = target;
 					speed = 0.0f;
 					flags = static_cast<unsigned char>((flags ^ 8) | 0x80);
-					float* const hold = this->m_fruitReelHold[pad].m_v;
+					float* const hold = m_fruitReelHold[pad].m_v;
 					const float delay = globals->m_postAnimationDelay;
 					hold[2] = delay;
 					hold[0] = delay;
@@ -3334,10 +3339,7 @@ void cFrontEndManager::OnTrigger()
 	}
 	memset(m_randomCharacter, 0, sizeof(m_randomCharacter));
 	m_controllerPad = 1;
-	{
-		SePtr<SeWindowNode> node = SeWindowManager::GetDefaultWindow();
-		m_pDefaultViewportCamera = node.Get()->m_pCamera.Get();
-	}
+	m_pDefaultViewportCamera = SeWindowManager::GetDefaultWindow()->m_pCamera.Get();
 	SetCamera();
 	m_MainCamera->OnUpdate();
 	if (PopUpManager::ms_pSE_RTTI_SINGLETON->IsPopUpDisplayed() != 0)

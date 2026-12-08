@@ -68,6 +68,11 @@ namespace
 	}
 }
 
+int g_NavRacingLineLocation_ClusterPass = 1;  // 0x00BBF888
+int NavRacingLineLocation::ms_iBigSearchRequests;  // 0x00E9AA1C
+int NavRacingLineLocation::ms_iBigSearchRequestMax;  // 0x00E9AA20
+int NavRacingLineLocation::ms_iBigSearchRequestRecentPeak;  // 0x00E9AA24
+
 NavRacingLineLocation::NavRacingLineLocation()
 {
 	m_cachedHeight = 0;
@@ -413,19 +418,19 @@ void NavRacingLineLocation::GetMatrixOnSurface(SlSimdMath::SlMatrix4* matrix) co
 
 // The distances to the track edges: the position across the track times its width (from
 // GetTrackWidth, which interpolates the width) and the rest of the width.
-bool NavRacingLineLocation::GetDistanceFromTrackEdges(float& fromFirst, float& fromSecond, unsigned int) const
+int NavRacingLineLocation::GetDistanceFromTrackEdges(float& fromFirst, float& fromSecond, unsigned int) const
 {
 	fromFirst = 0.0f;
 	fromSecond = 0.0f;
 	if (m_pLine == 0)
 	{
-		return false;
+		return 0;
 	}
 	const float width = GetTrackWidth();
 	const float first = m_across * width;
 	fromFirst = first;
 	fromSecond = width - first;
-	return true;
+	return 1;
 }
 
 // the right edge (m_edgeStart), the direction across to the left edge (normalised over
@@ -754,8 +759,6 @@ void NavRacingLineLocation::WorldToLocal(const SlSimdMath::SlVector4& world)
 	m_across = Dot3(SlVec(m_position) - right, span).X() / Dot3(span, span).X();
 }
 
-int g_NavRacingLineLocation_ClusterPass = 1;  // 0x00BBF888
-
 // The navigation objects ahead: every link within `distance` keeps the trackers in its spatial
 // group (visited once per pass). A tracker joins the cluster when it is on a racing line, its
 // type is not masked out by the flags (one bit per type), the flags do not exclude it (0x10000
@@ -876,10 +879,6 @@ SlSimdMath::SlVector4 NavRacingLineLocation::GetPointDownRacingLine(float distan
 	location->AdjustAcrossSeg(across);
 	return location->m_position;
 }
-
-int NavRacingLineLocation::ms_iBigSearchRequests;  // 0x00E9AA1C
-int NavRacingLineLocation::ms_iBigSearchRequestMax;  // 0x00E9AA20
-int NavRacingLineLocation::ms_iBigSearchRequestRecentPeak;  // 0x00E9AA24
 
 // the searches this update; the recent peak starts again every 120th update
 void NavRacingLineLocation::ClearBigSearchRequestCount()

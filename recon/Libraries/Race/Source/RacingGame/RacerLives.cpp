@@ -311,46 +311,42 @@ void RacerLives::HeartBeat::Update(float dt, float panic)
 	m_timer -= dt;
 	if (m_timer < 0.0f)
 	{
-		switch (m_phase)
+		if (m_phase == Phase_Waiting)
 		{
-		case Phase_Waiting:
 			m_timer = 0.05f;
 			m_phase = Phase_Swelling;
-			break;
-		case Phase_Swelling:
+		}
+		else if (m_phase == Phase_Swelling)
+		{
 			m_timer = 0.15f;
 			m_phase = Phase_Shrinking;
-			break;
-		case Phase_Shrinking:
+		}
+		else if (m_phase == Phase_Shrinking)
+		{
 			m_phase = Phase_Waiting;
 			m_timer = panic * 0.15f + (1.0f - panic) * 0.8f;
-			if (panic > 0.0f)
-			{
-				const float random = s_rand.genrand_f32();
-				const float factor = random * 0.5f + 0.75f;
-				m_timer = ((1.0f - panic) + factor * panic) * m_timer;
-			}
-			break;
+		}
+		if (panic > 0.0f)
+		{
+			const float random = s_rand.genrand_f32();
+			const float factor = random * 0.5f + 0.75f;
+			m_timer = ((1.0f - panic) + factor * panic) * m_timer;
 		}
 	}
 	const float beat = (1.0f - panic) * 0.05f + panic * 0.25f;
-	switch (m_phase)
+	if (m_phase == Phase_Waiting)
 	{
-	case Phase_Waiting:
 		m_value = 0.25f;
-		break;
-	case Phase_Swelling:
+	}
+	else if (m_phase == Phase_Swelling)
 	{
 		const float t = m_timer / 0.05f;
 		m_value = (beat + 0.25f) * (1.0f - t) + t * 0.25f;
-		break;
 	}
-	case Phase_Shrinking:
+	else if (m_phase == Phase_Shrinking)
 	{
 		const float t = 1.0f - m_timer / 0.15f;
 		m_value = t * 0.25f + (beat + 0.25f) * (1.0f - t);
-		break;
-	}
 	}
 }
 

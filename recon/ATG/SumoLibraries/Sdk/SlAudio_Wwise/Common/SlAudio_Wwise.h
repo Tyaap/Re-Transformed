@@ -40,7 +40,7 @@ public:
 	static void StopPlayingID(unsigned int, int);  // 0x0057E680
 	static bool SetListenerPipeLine(unsigned int, bool, bool);  // 0x0057E6A0
 	static bool SetActiveListeners(unsigned int, unsigned int);  // 0x0057E6D0
-	static void SetListenerSpatialization(unsigned int, bool, SpeakerVolumes*);  // 0x0057E700
+	static bool SetListenerSpatialization(unsigned int, bool, SpeakerVolumes*);  // 0x0057E700
 	static bool SetSwitch(unsigned int, unsigned int, unsigned int);  // 0x0057E790
 	static bool SetState(unsigned int, unsigned int);  // 0x0057E7C0
 	static bool SetRTPCValue(unsigned int, float, unsigned int);  // 0x0057E7F0
@@ -66,7 +66,7 @@ public:
 	static bool SetListenersPosition(const SlSimdMath::SlMatrix4&, unsigned int);  // 0x0057EF60
 	static void SetBasePath(const SlStringT<char>&);  // 0x0057EFC0
 	static void SetLanuageDirectory(const SlStringT<char>&);  // 0x0057F010
-	static void Init(const SlAudio_WwiseInitParams&);  // 0x0057F4E0
+	static bool Init(const SlAudio_WwiseInitParams&);  // 0x0057F4E0
 	static bool DynamicPlayListEnqueue(unsigned int, unsigned int);  // 0x0057FE70
 	static void Shutdown();  // 0x00580530
 	static bool UnloadAllFilePackages();  // 0x00580620

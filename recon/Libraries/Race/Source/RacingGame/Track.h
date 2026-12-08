@@ -87,7 +87,7 @@ public:
 	void RemoveFromWorld();  // 0x00735FC0
 	void PostCarUpdate();  // 0x00736030
 	void InitMaterials_Task(SlRenderContext&, void*);  // 0x00736050
-	void InitLensFlare();  // 0x007364C0
+	int InitLensFlare();  // 0x007364C0
 	void AddToWorld();  // 0x00737200
 	void Update();  // 0x00737320
 	~Track();  // 0x00737600

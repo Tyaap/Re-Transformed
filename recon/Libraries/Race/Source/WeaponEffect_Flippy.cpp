@@ -189,8 +189,9 @@ void WeaponEffect_Flippy::InitialiseService()
 }
 
 // A car lifts along the side axis of the track under it, everything else straight up.
-void WeaponEffect_Flippy::GetLiftAxis(SlSimdMath::SlVector4& axis)
+SlSimdMath::SlVector4 WeaponEffect_Flippy::GetLiftAxis()
 {
+	SlSimdMath::SlVector4 axis;
 	if (m_driveModeAtHit == eDriveMode_Car)
 	{
 		const SlSimdMath::SlVector4 position = m_pRacer->GetPhysicsBody()->m_shapeTransform.row[3];
@@ -203,6 +204,7 @@ void WeaponEffect_Flippy::GetLiftAxis(SlSimdMath::SlVector4& axis)
 	{
 		axis = SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 1.0f);
 	}
+	return axis;
 }
 
 // The racer rises over the lift time, stays for the hold time and comes down over the drop time.
@@ -226,8 +228,7 @@ void WeaponEffect_Flippy::ApplyLift(float time)
 		}
 	}
 	scale *= m_pSetup->m_flippyTransitionInOffset;
-	SlSimdMath::SlVector4 axis;
-	GetLiftAxis(axis);
+	const SlSimdMath::SlVector4 axis = GetLiftAxis();
 	(SlSimdMath::SlVec(axis) * scale).Store(m_pRacer->m_stuntOffset);
 }
 

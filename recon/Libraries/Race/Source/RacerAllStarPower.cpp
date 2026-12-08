@@ -23,6 +23,7 @@
 #include "VehicleModel.h"
 #include "World.h"
 #include "HUDManager.h"
+#include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "Libraries/Race/Source/RacingGame/NavTrackMarker.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
@@ -60,8 +61,6 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <new>
 
-namespace HUD { class MsgParam; }
-
 namespace
 {
 	const unsigned int kSegmentCount = 14;
@@ -78,6 +77,8 @@ namespace
 	const unsigned int kBonus_DoubleAllStar = FM_LONGALLSTAR;
 	const unsigned int kAward_DoubleAllStar = 14;      // the fruit machine award that doubles the duration
 }
+
+__declspec(align(16)) AllStar::AllStarSetup AllStar::AllStarSetup::m_defaultSetup;  // 0x00BCFA70
 
 namespace AllStar
 {
@@ -772,9 +773,9 @@ namespace AllStar
 		m_pInventory->m_hudEnabled = 0;
 		if (static_cast<int>(m_pOwner->m_view) >= 0)
 		{
-			float duration = m_duration;
+			const HUD::MsgParam duration(m_duration);
 			RaceHandler::m_pWorld->m_pHUDManager
-				->HandleMessage(HUD::HUD_MSG_STAR_BAR_ACTIVATE, m_pOwner->m_view, reinterpret_cast<const HUD::MsgParam*>(&duration), 1);
+				->HandleMessage(HUD::HUD_MSG_STAR_BAR_ACTIVATE, m_pOwner->m_view, &duration, 1);
 		}
 		if ((m_pOwner->m_control != EControlType_AI && m_pOwner->m_control != EControlType_RemoteAI &&
 			m_pOwner->m_control != EControlType_Remote) && RaceHandler::GetIsFinished(m_pOwner->m_index) == 0)
@@ -849,17 +850,12 @@ namespace AllStar
 		GameAudioManager* const audio = RaceHandler::m_pWorld->m_pAudioManager;
 		audio->Play2DSound(SlAudio_Wwise::GetIDFromString("Stop_AS_speed"), 0, listener);
 	}
-}   // namespace AllStar
 
-__declspec(align(16)) AllStar::AllStarSetup AllStar::AllStarSetup::m_defaultSetup;  // 0x00BCFA70
-
-// The setup's defaults: 10 s of all star, 0.7 s trigger, no intro or auto drive, outro 0.3 s + 2 s, camera blend 60,
-// effect fade in 0.5 / out 1, track wall collisions on, boost off, full braking assist for 1 s, corner speeds 130 / 120
-// / 110, camera effect speeds 80..150, top speed multipliers 0.9 (car, boat) and 1.3 (plane), every racer's model
-// offset zero and multiplier 1. Guessed: the members only this constructor writes (the two four-float values (0, 0, 0,
-// 1) and (all 0), and the values 90 and 240) keep placeholder names.
-namespace AllStar
-{
+	// The setup's defaults: 10 s of all star, 0.7 s trigger, no intro or auto drive, outro 0.3 s + 2 s, camera blend 60,
+	// effect fade in 0.5 / out 1, track wall collisions on, boost off, full braking assist for 1 s, corner speeds 130 / 120
+	// / 110, camera effect speeds 80..150, top speed multipliers 0.9 (car, boat) and 1.3 (plane), every racer's model
+	// offset zero and multiplier 1. Guessed: the members only this constructor writes (the two four-float values (0, 0, 0,
+	// 1) and (all 0), and the values 90 and 240) keep placeholder names.
 	AllStarSetup::AllStarSetup()
 	{
 		m_unknown0 = 0;

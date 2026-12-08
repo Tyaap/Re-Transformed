@@ -19,9 +19,6 @@
 #include "GameStateShowResultsGrandPrix.h"
 #include "VehicleAudioTweaks.h"
 
-CSceneHelper g_ResultsSingleRace_stringsScene;  // 0x00C4FB70  "POST_RACE_STRINGS"
-static CSceneHelper g_ResultsSingleRace;  // 0x00C4FBD0  "WORLD_TOUR_RESULTS"
-
 namespace
 {
 	const unsigned int kNumTextLists = 2;
@@ -43,6 +40,9 @@ namespace
 	const char* const kResultsResource = "ui\\frontend\\ResultsStandard\\ResultsStandard";
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
+
+CSceneHelper g_ResultsSingleRace_stringsScene;  // 0x00C4FB70  "POST_RACE_STRINGS"
+static CSceneHelper g_ResultsSingleRace;  // 0x00C4FBD0  "WORLD_TOUR_RESULTS"
 
 void GameState_ShowResultsSingleRace::OnEnter()
 {

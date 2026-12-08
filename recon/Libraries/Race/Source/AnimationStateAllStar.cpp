@@ -4,6 +4,8 @@
 #include "GenHashTableAnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
+extern const float g_AnimationStateAllStarAttack_QueueTime = 0.1f;  // 0x009C51C4
+
 AnimationStateAllStar::AnimationStateAllStar(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_SelectAnimToPlay)
 {
@@ -23,8 +25,6 @@ int AnimationStateAllStarAttack::SelectAnimToPlay()
 	}
 	return HASH_Anim_Attack;
 }
-
-extern const float g_AnimationStateAllStarAttack_QueueTime = 0.1f;  // 0x009C51C4
 
 float AnimationStateAllStarAttack::GetQueueTime()
 {

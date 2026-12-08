@@ -30,7 +30,7 @@ public:
 	virtual void SetServiceObject(void*); // 0x005028B0
 	virtual void UpdateService(float); // 0x008B6840
 
-	bool ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y);  // 0x008B6620
+	int ProjectToWindow(SeWindowNode* window, const SlSimdMath::SlVector4& point, float* x, float* y);  // 0x008B6620
 	void UpdateRenderData(ViewportOverlayNodeRenderTaskData* data);  // 0x008B6930 (the override)
 
 	TargetingAir();  // 0x008B65C0

@@ -11,13 +11,6 @@
 #include <new>
 #include <stdlib.h>
 
-// the global allocation hooks (the layer's own allocator until something else is set)
-Sl_SML::SlGlobalMallocFn Sl_SML::SlGlobalMalloc = &Sl_malloc;  // 0x00B51FC0
-Sl_SML::SlGlobalFreeFn Sl_SML::SlGlobalFree = &Sl_free;  // 0x00B51FC4
-SlMutex* Sl_SML::ms_pMutex;  // 0x00BC6AD0
-int malloc_count;  // 0x00BC6AD4 (SlGlobalMalloc calls)
-SlInterlockedS32 Sl_SML::ms_bCreated;  // 0x00BC6AD8
-
 // the header in front of the layer's own blocks
 struct Sl_SML_Header
 {
@@ -32,6 +25,13 @@ struct Sl_SML_Header
 		return ms_uiSignature;
 	}
 };
+
+// the global allocation hooks (the layer's own allocator until something else is set)
+Sl_SML::SlGlobalMallocFn Sl_SML::SlGlobalMalloc = &Sl_malloc;  // 0x00B51FC0
+Sl_SML::SlGlobalFreeFn Sl_SML::SlGlobalFree = &Sl_free;  // 0x00B51FC4
+SlMutex* Sl_SML::ms_pMutex;  // 0x00BC6AD0
+int malloc_count;  // 0x00BC6AD4 (SlGlobalMalloc calls)
+SlInterlockedS32 Sl_SML::ms_bCreated;  // 0x00BC6AD8
 
 // the lock made once: the first caller to set the flag makes the mutex
 void Sl_SML::DoInitialise()

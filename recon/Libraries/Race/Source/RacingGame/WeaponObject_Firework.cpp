@@ -21,6 +21,12 @@
 
 class GameEffectAnimation;
 
+float g_WeaponObject_Firework_TrailStartValue = 0.25f;  // 0x00B94C28 the start value
+float g_WeaponObject_Firework_TrailFadeTime = 5.0f;  // 0x00B94C2C the fade time
+float g_WeaponObject_Firework_TrailParam30 = 0.75f;  // 0x00B94C30 the node's +0x30
+float g_WeaponObject_Firework_TrailParam3C = 0.25f;  // 0x00B94C34 the node's +0x3C
+float g_WeaponObject_Firework_TrailWidthScale = 1.0f;  // 0x00B94C38 the width scale
+
 void WeaponObject_Firework::UpdateEffect(GameEffectAnimation*, WeaponObject*)
 {
 	if (m_pParticles == 0)
@@ -66,12 +72,6 @@ WeaponObject_Firework::WeaponObject_Firework()
 WeaponObject_Firework::~WeaponObject_Firework()
 {
 }
-
-float g_WeaponObject_Firework_TrailStartValue = 0.25f;  // 0x00B94C28 the start value
-float g_WeaponObject_Firework_TrailFadeTime = 5.0f;  // 0x00B94C2C the fade time
-float g_WeaponObject_Firework_TrailParam30 = 0.75f;  // 0x00B94C30 the node's +0x30
-float g_WeaponObject_Firework_TrailParam3C = 0.25f;  // 0x00B94C34 the node's +0x3C
-float g_WeaponObject_Firework_TrailWidthScale = 1.0f;  // 0x00B94C38 the width scale
 
 // A vapour trail attached to the entity at no offset: width, colour, fade and material set, mode 2
 // and started. The out pointer is cleared first; no world or no definition leaves it so.

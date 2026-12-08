@@ -14,7 +14,7 @@ public:
 	void UpdateHealth();  // 0x0088FAA0
 	void Reset();  // 0x0088FBB0
 	void SetWeaponUsable(unsigned int);  // 0x0088FC10
-	bool IsChangeWeaponFinished();  // 0x0088FD20
+	int IsChangeWeaponFinished();  // 0x0088FD20
 	void ChangeWeapon(unsigned int);  // 0x0088FE20
 	void Fire(unsigned int);  // 0x0088FF60
 	int IsFireReloadFinished();  // 0x0088FFF0

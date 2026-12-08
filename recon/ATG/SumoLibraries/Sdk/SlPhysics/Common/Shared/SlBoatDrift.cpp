@@ -12,7 +12,7 @@
 #include <xmmintrin.h>
 
 // in a drift on the water: entering, sliding or ending it
-bool BoatDrift::IsDrifting() const
+int BoatDrift::IsDrifting() const
 {
 	return m_state != BoatDriftState_None && m_state != BoatDriftState_WaitingForWater;
 }
@@ -97,7 +97,7 @@ void BoatDrift::CalcForcesPreUpdate()
 
 // All of it has to hold: not already sliding, the button pressed anew (or a direction waiting), the
 // button and the throttle held, the stick to one side (or a direction waiting), enough speed.
-bool BoatDrift::GetCanStartDrift()
+int BoatDrift::GetCanStartDrift()
 {
 	return m_state != BoatDriftState_Sliding
 		&& (m_driftReleased != 0 || m_queuedDirection != 0.0f)

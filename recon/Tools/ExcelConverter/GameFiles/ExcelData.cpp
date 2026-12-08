@@ -124,14 +124,6 @@ Worksheet* ExcelData::GetWorksheetByIndex(unsigned int index)
 	return 0;
 }
 
-// attach the data blob and fix up its pointers
-void ExcelData::Load(void* data)
-{
-	InitHashes();
-	m_base = static_cast<ExcelDataHeader*>(data);
-	FixupData();
-}
-
 void ExcelData::FixupWorksheet(ExcelDataHeader* base, Worksheet* sheet)
 {
 	// the blob's offsets are relative to its start

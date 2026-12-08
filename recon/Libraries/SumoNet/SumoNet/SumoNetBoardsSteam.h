@@ -17,17 +17,28 @@ namespace SumoNetBoardsSteam
 	// has a 0x80-byte buffer and copies 10).
 	const int kDownloadDetailCount = 32;
 
-	// the boards 45..47 keep their best (highest) score first, the others their lowest time
-	inline SteamAPICall_t FindLeaderboard(unsigned int boardId)
+	// Guessed: the name.
+	inline void GetLeaderboardName(char (&name)[128], unsigned int boardId)
 	{
-		char name[128];
 		sprintf_s(name, sizeof(name), "Leaderboard %d", boardId);
+	}
+
+	// the boards 45..47 keep their best (highest) score first, the others their lowest time
+	inline SteamAPICall_t FindLeaderboard(const char* name, unsigned int boardId)
+	{
 		ELeaderboardSortMethod sort = k_ELeaderboardSortMethodAscending;
 		if (44 < boardId && boardId < 48)
 		{
 			sort = k_ELeaderboardSortMethodDescending;
 		}
 		return SteamUserStats()->FindOrCreateLeaderboard(name, sort, k_ELeaderboardDisplayTypeTimeMilliSeconds);
+	}
+
+	inline SteamAPICall_t FindLeaderboard(unsigned int boardId)
+	{
+		char name[128];
+		GetLeaderboardName(name, boardId);
+		return FindLeaderboard(name, boardId);
 	}
 
 	// copies the downloaded entry at the index into the record (a NetBoardsRecord). It takes the download

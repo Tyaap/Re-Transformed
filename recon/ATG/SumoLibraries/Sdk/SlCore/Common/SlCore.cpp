@@ -5,11 +5,6 @@
 #include <stdlib.h>
 #include <windows.h>
 
-int g_LowestBitNibbleTable[16] = {
-	32, 28, 29, 28, 30, 28, 29, 28,
-	31, 28, 29, 28, 30, 28, 29, 28
-};  // 0x009EE850
-
 // SlCore's globals: the table (the fallback allocator, then the debug output settings)
 // is exported (GrabSlCoreGlobals) so that modules share the main module's; a module asks for it by
 // name and keeps its own when the main module has none. The highest-bit search mirrors the
@@ -21,6 +16,12 @@ int g_LowestBitNibbleTable[16] = {
 
 void _FallbackFree(void* memory, int);
 void* _FallbackMallocAlign(unsigned int size, unsigned int alignment, int flags, int);
+
+int g_LowestBitNibbleTable[16] = {
+	32, 28, 29, 28, 30, 28, 29, 28,
+	31, 28, 29, 28, 30, 28, 29, 28
+};  // 0x009EE850
+
 GameAllocatorFunctions g_SlCoreGlobals = { _FallbackMallocAlign, _FallbackFree, _FallbackMallocAlign, _FallbackFree, 0, 0xFBFF, 0, 0, 0, 0, 0, 0, true };  // 0x00B11E38
 extern const char* g_pEmptyString = "";  // 0x00B11E6C
 extern const wchar_t* g_pEmptyString16 = L"";  // 0x00B11E70 (name guessed; folded with the narrow one)

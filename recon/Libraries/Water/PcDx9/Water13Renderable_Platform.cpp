@@ -20,6 +20,11 @@
 #include "Libraries/Water/Common/Water13Renderable_PlatformCommon.h"
 #include <d3d9.h>
 
+namespace
+{
+	const unsigned int kWorkAreaSize = 34848;
+}
+
 unsigned int g_SlDisplay_BufferCount = 4u;  // 0x00BC02B4
 
 SlResPtr<SlVertexDeclaration> g_Water13Renderable_VertexDeclaration;  // 0x00EC0564
@@ -36,11 +41,6 @@ Water13Renderable_Platform::LodJobData* g_Water13Renderable_Quads;  // 0x00E9A94
 Water13Renderable_Platform::LodJobData** g_Water13Renderable_QuadIndices;  // 0x00E9A950
 unsigned int g_Water13Renderable_QuadCapacity;  // 0x00E9A954
 int g_Water13Renderable_Count;  // 0x00E9A958
-
-namespace
-{
-	const unsigned int kWorkAreaSize = 34848;
-}
 
 void Water13Renderable_Platform::OnCreateStaticData(SlRenderContext& context, void*)
 {

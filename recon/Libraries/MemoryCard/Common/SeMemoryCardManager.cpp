@@ -107,6 +107,8 @@ namespace
 	};
 }
 
+SeMemoryCardManager* SeMemoryCardManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A404
+
 SE_RTTI* SeMemoryCardManager::GetSE_RTTI() const
 {
 	return &SeMemoryCardManager::m_SE_RTTI;
@@ -1017,8 +1019,6 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		break;
 	}
 }
-
-SeMemoryCardManager* SeMemoryCardManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A404
 
 // hands the save to the file system, initialises it for the platform and keeps it.
 void SeMemoryCardManager::Initialise(SeMemoryCardSave* save)

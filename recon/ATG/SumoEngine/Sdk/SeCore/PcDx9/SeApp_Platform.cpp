@@ -26,6 +26,10 @@
 #include <string.h>
 #include <windows.h>
 
+typedef BOOL(WINAPI* SeAppPlatform_RegisterTouchWindowFn)(HWND window, ULONG flags);
+
+int SeApp_Run();  // 0x00502F30
+
 // The platform layer embedded in SeApp (the PC's Windows side; SeApp::OpenPlatform, ClosePlatform and
 // ExitPlatform forward to it):
 // Guessed: the class name SeAppPlatform, the member names, the meaning of the main window member and of the
@@ -34,15 +38,11 @@ int g_SeAppPlatform_ComInitialised;  // 0x00BC3E04
 
 SeAppWindowTitle g_SeAppPlatform_WindowTitle;  // 0x00BC3E10
 
-typedef BOOL(WINAPI* SeAppPlatform_RegisterTouchWindowFn)(HWND window, ULONG flags);
-
 int g_SeAppPlatform_ResizePending;  // 0x00BC3E1C (a resize seen while the window was being dragged)
 bool g_SeAppPlatform_InSizeMove;  // 0x00BC3E20 (between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE)
 
 // the debug heap's exhausted-report flag (SlDebugHeap.h; gFastRun is in SlMemoryManager_FasterList.cpp)
 int g_SlDebugHeap_ExhaustedReported;  // 0x00BC3E18
-
-int SeApp_Run();  // 0x00502F30
 
 int SeAppPlatform::Open()
 {

@@ -32,13 +32,6 @@
 // initialise, stop and shut down) and keeps a reference to the main render node while it is set up. Stopping a movie
 // turns the front end's 3D back on.
 
-SePtr<SeWindowNode> MoviePlayer2::m_pWindow;  // 0x00BD6BC0
-SlSceneRef<SlScenePostTask> MoviePlayer2::ms_pRenderTask;  // 0x00BD6BC8 the task in the render node
-bool MoviePlayer2::ms_bStopped;  // 0x00BD6B78
-bool MoviePlayer2::ms_bRunning;  // 0x00BD6B79  MoviePlayer2::ms_bRunning
-bool g_MoviePlayer2_RenderReady;  // 0x00BD6B7A
-int MoviePlayer2::ms_iPeakMemoryUsgage;  // 0x00BD6B7C
-
 namespace
 {
 	// a plain function render command ({no call, the function, the payload, the block size}) with
@@ -52,6 +45,13 @@ namespace
 		PlayMovieRequest m_payload; // +0x10
 	};
 }
+
+SePtr<SeWindowNode> MoviePlayer2::m_pWindow;  // 0x00BD6BC0
+SlSceneRef<SlScenePostTask> MoviePlayer2::ms_pRenderTask;  // 0x00BD6BC8 the task in the render node
+bool MoviePlayer2::ms_bStopped;  // 0x00BD6B78
+bool MoviePlayer2::ms_bRunning;  // 0x00BD6B79  MoviePlayer2::ms_bRunning
+bool g_MoviePlayer2_RenderReady;  // 0x00BD6B7A
+int MoviePlayer2::ms_iPeakMemoryUsgage;  // 0x00BD6B7C
 
 // the game's frame time: the CRI sample timer's clock (CriSmpTimerLoc.cpp)
 float CriSmpTimer_GetGameTime()

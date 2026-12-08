@@ -64,10 +64,6 @@ float VehicleAudioPlane::GetCollisionThreshold(CollisionThresholds type)
 	return threshold;
 }
 
-VehicleAudioPlane::~VehicleAudioPlane()
-{
-}
-
 void VehicleAudioPlane::UpdateEngine(float dt)
 {
 	Racer* const racer = m_pRacer;

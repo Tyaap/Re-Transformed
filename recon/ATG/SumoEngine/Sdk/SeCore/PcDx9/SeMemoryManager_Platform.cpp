@@ -9,12 +9,8 @@
 
 SlHeap_SeperateList* SeMemoryManager_Platform::ms_ptGpuMemory;  // 0x00BC3EFC
 
-// nothing to release (SeMemoryManager's destructor calls it for its m_tPlatform)
-SeMemoryManager_Platform::~SeMemoryManager_Platform()
-{
-}
-
 unsigned int g_SeMemoryManager_CpuMemorySize = 0x40000000u;  // 0x00BC18C0
+
 // the small block pools: block size, blocks, the most bytes a block may waste
 extern const SlMemoryManager_SmallBlockSize g_SeMemoryManager_SmallBlockSizeTable[8] = {
 	{ 4, 4096, 4 },
@@ -26,10 +22,16 @@ extern const SlMemoryManager_SmallBlockSize g_SeMemoryManager_SmallBlockSizeTabl
 	{ 256, 3072, 256 },
 	{ 512, 3072, 512 },
 };  // 0x00AA3260
+
 int g_SeMemoryManager_UseSystemAllocator = 0;  // 0x00BC18CC (leaves SlGlobalMalloc / SlGlobalFree alone)
 const SlMemoryManager_SmallBlockSize* g_SeMemoryManager_SmallBlockSizes = g_SeMemoryManager_SmallBlockSizeTable;  // 0x00BC18D0
 int g_SeMemoryManager_SmallBlockSizeCount = 8;  // 0x00BC18D4
 int g_SeMemoryManager_NoHighTracking = 0;  // 0x00BC18E8
+
+// nothing to release (SeMemoryManager's destructor calls it for its m_tPlatform)
+SeMemoryManager_Platform::~SeMemoryManager_Platform()
+{
+}
 
 bool SeMemoryManager_Platform::ValidateSystemHeap()
 {

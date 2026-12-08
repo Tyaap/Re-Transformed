@@ -35,7 +35,7 @@ public:
 	void RecheckLines();  // 0x007ED7E0
 	void Reset();  // 0x007ED730
 	int RacingLinesDisabled();  // 0x007ED7F0
-	bool AllowCollision();  // 0x007ED8B0
+	int AllowCollision();  // 0x007ED8B0
 	int GetTargetSplinePoint(SlSimdMath::SlVector4&);  // 0x007ED980
 	void SetToPosAboveWater(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x007EDA50
 	void SetToPosAboveGround(SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&);  // 0x007EDAA0

@@ -31,6 +31,26 @@
 
 class SlXMLAttribute;
 
+namespace
+{
+	const float kUnsetSize = -1.0f;
+
+	const unsigned int kNumMarkers = 32;
+
+	const int kMarkerCount = 32;
+
+	class NovicePilotsAidDebugDrawer
+	{
+	public:
+		virtual void Slot0() = 0;
+		virtual void Slot1() = 0;
+		virtual void Slot2() = 0;
+		virtual void Slot3() = 0;
+		virtual void Slot4() = 0;
+		virtual void DrawTriangles(const SlSimdMath::SlVector4* vertices, const unsigned int* colours, unsigned int count) = 0;
+	};
+}
+
 // The novice pilot's aid tuning (the "NovicePilotsAid" group): the saved XML values are listed in
 // order below.
 
@@ -63,26 +83,6 @@ unsigned int NovicePilotsAid::ms_bForceEnable;  // 0x00C4C760
 unsigned int NovicePilotsAid::ms_bForceEnableLine;  // 0x00C4C764
 unsigned int NovicePilotsAid::ms_bMovingMarkers;  // 0x00C4C768
 unsigned int NovicePilotsAid::ms_bDrawDebugTris;  // 0x00C4C76C
-
-namespace
-{
-	const float kUnsetSize = -1.0f;
-
-	const unsigned int kNumMarkers = 32;
-
-	const int kMarkerCount = 32;
-
-	class NovicePilotsAidDebugDrawer
-	{
-	public:
-		virtual void Slot0() = 0;
-		virtual void Slot1() = 0;
-		virtual void Slot2() = 0;
-		virtual void Slot3() = 0;
-		virtual void Slot4() = 0;
-		virtual void DrawTriangles(const SlSimdMath::SlVector4* vertices, const unsigned int* colours, unsigned int count) = 0;
-	};
-}
 
 // The debug line: a triangle for each marker, pointing along the up axis of the segment's first waypoint, drawn by a
 // debug drawer the game never creates.

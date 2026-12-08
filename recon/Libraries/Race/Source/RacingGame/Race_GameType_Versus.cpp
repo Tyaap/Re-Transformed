@@ -73,24 +73,6 @@
 
 namespace HUD { class Minimap_Item; }
 
-float g_Versus_OvertakeScoreTime = 2.0f;  // 0x00B88508
-float g_Versus_RacerTimerStart = 10.0f;  // 0x00B8850C
-float g_Versus_RoundTime = 30.0f;  // 0x00B88510
-unsigned int g_Versus_RoundLimit = 6;  // 0x00B88514  VersusRoundLimit
-float g_Versus_StartDistance[5] = { 10.0f, 20.0f, 30.0f, 40.0f, 50.0f };  // 0x00B88518  StartDistance_RoundN
-float g_Versus_StartSpeed[5] = { 70.0f, 70.0f, 70.0f, 70.0f, 70.0f };  // 0x00B88540  RoundN_StartSpeed
-float g_Versus_RoundIntroWaitTime = 3.0f;  // 0x00B88568  Round_intro_wait_time
-float g_Versus_RoundWarpWaitTime = 2.0f;  // 0x00B8856C  Round_warp_wait_time
-float g_Versus_OvertakeScoreDistance = 50.0f;  // 0x00B88574
-extern const char* g_Race_GameTypeVersus_overlayPackage = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"; // 0x00B8857C  "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"
-extern const char* g_Versus_OverlayPrefix = "VERSUS_OVERLAY_SCREENS\\";  // 0x00B88580  "VERSUS_OVERLAY_SCREENS\\"
-float g_Versus_AIClassMultiplier = 1.0f;  // 0x00B88584  (1.0)
-static float RoundWinnerWaitTime = 3.0f;  // 0x00B88570
-static unsigned int AnnounceRoundAnimHash;  // 0x00C4A088
-float g_Versus_RoundDuration[5];  // 0x00C4A010  Round_N_duration
-int g_Versus_RoundNumberAI[5];  // 0x00C4A038  Round_N_number_AI
-int g_Versus_RoundAIProfile[5];  // 0x00C4A060  Round_N_AIProfile
-
 namespace
 {
 	// the round state (m_state): each one runs its Update* function from Update (guessed names, after those functions)
@@ -178,6 +160,24 @@ namespace
 		return 0;
 	}
 }
+
+float g_Versus_OvertakeScoreTime = 2.0f;  // 0x00B88508
+float g_Versus_RacerTimerStart = 10.0f;  // 0x00B8850C
+float g_Versus_RoundTime = 30.0f;  // 0x00B88510
+unsigned int g_Versus_RoundLimit = 6;  // 0x00B88514  VersusRoundLimit
+float g_Versus_StartDistance[5] = { 10.0f, 20.0f, 30.0f, 40.0f, 50.0f };  // 0x00B88518  StartDistance_RoundN
+float g_Versus_StartSpeed[5] = { 70.0f, 70.0f, 70.0f, 70.0f, 70.0f };  // 0x00B88540  RoundN_StartSpeed
+float g_Versus_RoundIntroWaitTime = 3.0f;  // 0x00B88568  Round_intro_wait_time
+float g_Versus_RoundWarpWaitTime = 2.0f;  // 0x00B8856C  Round_warp_wait_time
+float g_Versus_OvertakeScoreDistance = 50.0f;  // 0x00B88574
+extern const char* g_Race_GameTypeVersus_overlayPackage = "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"; // 0x00B8857C  "ui\\frontend\\versus_overlay_screen\\versus_overlay_screen"
+extern const char* g_Versus_OverlayPrefix = "VERSUS_OVERLAY_SCREENS\\";  // 0x00B88580  "VERSUS_OVERLAY_SCREENS\\"
+float g_Versus_AIClassMultiplier = 1.0f;  // 0x00B88584  (1.0)
+static float RoundWinnerWaitTime = 3.0f;  // 0x00B88570
+static unsigned int AnnounceRoundAnimHash;  // 0x00C4A088
+float g_Versus_RoundDuration[5];  // 0x00C4A010  Round_N_duration
+int g_Versus_RoundNumberAI[5];  // 0x00C4A038  Round_N_number_AI
+int g_Versus_RoundAIProfile[5];  // 0x00C4A060  Round_N_AIProfile
 
 // The round flow: the winner's picture, the round announcement (the round racer and the players
 // still in), the waits between the steps and the round set-up.
@@ -1245,9 +1245,7 @@ void Race_GameTypeVersus::SetupLoadInit()
 			sheet = GameDatabase::m_pWTEventsInfo[event].m_modeSetupSheet;
 		}
 		const unsigned int difficulty = static_cast<unsigned int>(GetWtEventDiff());
-		excel.InitHashes();
-		excel.m_base = static_cast<ExcelDataHeader*>(data);
-		excel.FixupData();
+		excel.Load(data);
 		PopulateSetup(&excel, sheet, difficulty);
 		ResetState();
 	}

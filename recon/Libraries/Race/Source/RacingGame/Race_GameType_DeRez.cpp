@@ -30,20 +30,6 @@
 
 class SlXMLAttribute;
 
-// The saved tuning values of this file.
-
-static float startDelay = 4.0f;  // 0x00B8B080
-static float minSpeed = 0.5f;  // 0x00B8B084
-static float maxSpeed = 1.5f;  // 0x00B8B088
-static float accelerationTime = 3600.0f;  // 0x00B8B08C
-static float mineTime = 5.0f;  // 0x00B8B090
-float g_Race_GameTypeDeRez_MinesDistance = 80.0f;  // 0x00B8B094
-float g_Race_GameTypeDeRez_SwayStep = 1.0f;  // 0x00B8B0E0  the sway phase step
-float g_Race_GameTypeDeRez_MineSpacing = 4.0f;  // 0x00B8B0E4  the mine spacing
-unsigned int g_Race_GameTypeDeRez_folderLaps = 3;  // 0x00B8B0E8 the laps with a folder of objects
-static unsigned int DerezTotalMines = 8;  // 0x00B8B098
-static float mineTimeInterval = 10.0f;  // 0x00B8B09C
-
 namespace
 {
 	const double kHitRadiusSquared = 1600.0;
@@ -60,6 +46,20 @@ namespace
 	const float kSwayWidth = 0.45f;
 	const char* const kExplosion = "SeDefinitionParticleSystem_Crate_A_EXP";
 }
+
+// The saved tuning values of this file.
+
+static float startDelay = 4.0f;  // 0x00B8B080
+static float minSpeed = 0.5f;  // 0x00B8B084
+static float maxSpeed = 1.5f;  // 0x00B8B088
+static float accelerationTime = 3600.0f;  // 0x00B8B08C
+static float mineTime = 5.0f;  // 0x00B8B090
+float g_Race_GameTypeDeRez_MinesDistance = 80.0f;  // 0x00B8B094
+float g_Race_GameTypeDeRez_SwayStep = 1.0f;  // 0x00B8B0E0  the sway phase step
+float g_Race_GameTypeDeRez_MineSpacing = 4.0f;  // 0x00B8B0E4  the mine spacing
+unsigned int g_Race_GameTypeDeRez_folderLaps = 3;  // 0x00B8B0E8 the laps with a folder of objects
+static unsigned int DerezTotalMines = 8;  // 0x00B8B098
+static float mineTimeInterval = 10.0f;  // 0x00B8B09C
 
 // The mines (a block of 0x40 triggers of 0x560 bytes: the node, the matrix, the flags and the life). A wave (every
 // mineTimeInterval) drops DerezTotalMines mines ahead of the leader while the line is behind it: from MinesDistance
@@ -441,11 +441,11 @@ SeDefinitionNode* Race_GameTypeDeRez::FindObjectDefinition(const char* name)
 }
 
 // Every locator in a lap's folder places one object, its tag naming the definition. The folder itself gets shown.
-void Race_GameTypeDeRez::SetupTrackObjectsByLap(SePtr<SeInstanceNode> folder, unsigned int lap)
+int Race_GameTypeDeRez::SetupTrackObjectsByLap(SePtr<SeInstanceNode> folder, unsigned int lap)
 {
 	if (folder.Get() == 0)
 	{
-		return;
+		return 0;
 	}
 	folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	SePtr<SeGraphNode> child = folder->m_pFirstChild;
@@ -454,30 +454,29 @@ void Race_GameTypeDeRez::SetupTrackObjectsByLap(SePtr<SeInstanceNode> folder, un
 		if (child->IsA(SeInstanceLocatorNode::m_SE_RTTI) && m_numObjects < 256)
 		{
 			SeInstanceTransformNode* const locator = static_cast<SeInstanceTransformNode*>(child.Get());
-			const char* const tag = child->GetTag();
 			SeInstanceNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
-			GameTypeRace_Trigger& object = m_objects[m_numObjects];
-			const SePtr<SeInstanceNode> instance = FindObjectDefinition(tag)->Instance(0, root, 0);
-			object.m_node = instance;
-			if (object.m_node.Get() != 0)
+			m_objects[m_numObjects].m_node = SePtr<SeInstanceTransformNode>(
+				static_cast<SeInstanceTransformNode*>(FindObjectDefinition(child->GetTag())->Instance(0, root, 0).Get()));
+			if (m_objects[m_numObjects].m_node.Get() != 0)
 			{
-				AddPhantomForType(m_objects, m_numObjects, tag);
+				AddPhantomForType(m_objects, m_numObjects, child->GetTag());
 				locator->SignalDirty();
 				locator->m_bLocalChanged = 1;
-				object.m_matrix = locator->m_local;
-				SeInstanceTransformNode* const placed = static_cast<SeInstanceTransformNode*>(object.m_node.Get());
+				m_objects[m_numObjects].m_matrix = locator->m_local;
+				SeInstanceTransformNode* const placed = static_cast<SeInstanceTransformNode*>(m_objects[m_numObjects].m_node.Get());
 				placed->SignalDirty();
 				placed->m_bLocalChanged = 1;
 				locator->SignalDirty();
 				locator->m_bLocalChanged = 1;
 				placed->m_local = locator->m_local;
-				object.m_poolDelay = lap;
-				object.m_unknown373 = 1;
+				m_objects[m_numObjects].m_poolDelay = lap;
+				m_objects[m_numObjects].m_unknown373 = 1;
 				++m_numObjects;
 			}
 		}
 		child = child->m_pNextSibling;
 	}
+	return 0;
 }
 
 // The objects of each lap are in the track's folder <name>/Lap<n>/. Returns how many objects there are now.

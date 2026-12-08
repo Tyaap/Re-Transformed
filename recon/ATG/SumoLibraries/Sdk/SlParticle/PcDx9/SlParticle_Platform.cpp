@@ -28,6 +28,12 @@
 // signalled). WaitForUpdateFrameEnd waits for that (10 s, then reports and waits for ever). The sync controller thread
 // lets the task threads through their sync points together.
 
+namespace
+{
+	const unsigned int kMaxThreads = 4;
+	const unsigned int kTaskCapacity = 256;
+}
+
 GameAllocatorFunctions* g_pGlobalAllocator;  // 0x00BC58C0
 
 // The particle task buffer: a block of words, a lock, a slow event and an array of tasks.
@@ -87,12 +93,6 @@ void* g_SlParticle_Memory;  // 0x00BC6638
 unsigned int g_SlParticle_MemorySize;  // 0x00BC6630
 unsigned int g_SlParticle_MemoryUsed;  // 0x00BC6634
 unsigned int g_SlParticle_SyncControllerStop;  // 0x00BC6644
-
-namespace
-{
-	const unsigned int kMaxThreads = 4;
-	const unsigned int kTaskCapacity = 256;
-}
 
 unsigned int g_SlParticle_NextThread;  // 0x00BC6640
 unsigned int g_unknown00BC6648;  // 0x00BC6648

@@ -117,8 +117,8 @@ float WeaponObject_RCHomingMissile::GetDistanceToTarget(Racer* racer)
 	{
 		return m_pWeaponObject->m_tracker.GetTrackDistTo(&racer->m_lineTracker);
 	}
-	return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(
-		SlSimdMath::SlVec(racer->GetPhysPosition()) - SlSimdMath::SlVec(m_pWeaponObject->m_pOwnerRacer->GetPhysPosition()))).X();
+	const SlSimdMath::SlVec position(racer->GetPhysPosition());
+	return SlSimdMath::Sqrt(SlSimdMath::LengthSq3(position - SlSimdMath::SlVec(m_pWeaponObject->m_pOwnerRacer->GetPhysPosition()))).X();
 }
 
 // On land and water: a ray from the missile's position down the line's up finds the
@@ -182,17 +182,17 @@ void WeaponObject_RCHomingMissile::UpdateRacingLineOffset(float deltaTime)
 	}
 }
 
-bool WeaponObject_RCHomingMissile::GetTargetSplinePoint(SlSimdMath::SlVector4& point)
+int WeaponObject_RCHomingMissile::GetTargetSplinePoint(SlSimdMath::SlVector4& point)
 {
 	if (m_pWeaponObject == 0 || m_pWeaponObject->m_tracker.m_location.m_pLine == 0)
 	{
-		return false;
+		return 0;
 	}
 	NavRacingLineLocation location;
 	m_pWeaponObject->m_tracker.GetPointDownRacingLine(kSplineLookAhead, &location, &m_lineOffset, 0, 0);
 	const SlSimdMath::SlVector4& surface = location.LocalToWorldSurface()->m_position;
 	point = surface;
-	return true;
+	return 1;
 }
 
 void WeaponObject_RCHomingMissile::UpdateTargets(float dt)
@@ -1118,7 +1118,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Rear()
 
 void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 {
-	bool haveGoal = false;
+	int haveGoal = 0;
 	if (m_movementType == RCHomingMissileMovement_Free)
 	{
 		if (m_setup.m_travelForwardsDuration > 0.0f)
@@ -1134,14 +1134,14 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 				const SlSimdMath::SlVector4& position = weapon->m_position;
 				(kTargetPointDistance * SlSimdMath::SlVec(forward) + SlSimdMath::SlVec(position)).Store(m_steerGoal);
 				m_targetPoint = m_steerGoal;
-				haveGoal = true;
+				haveGoal = 1;
 			}
 		}
 		else
 		{
 			haveGoal = GetTargetSplinePoint(m_steerGoal);
 		}
-		if (haveGoal && m_movementType != RCHomingMissileMovement_Chase)
+		if (haveGoal != 0 && m_movementType != RCHomingMissileMovement_Chase)
 		{
 			SlSimdMath::Lerp(SlSimdMath::SlVec(m_targetPoint), SlSimdMath::SlVec(m_steerGoal), m_travel).Store(m_targetPoint);
 			return;
@@ -1155,7 +1155,7 @@ void WeaponObject_RCHomingMissile::UpdateSteering_Forward()
 		{
 			m_steerGoal = target->GetPhysPosition();
 		}
-		else if (!haveGoal)
+		else if (haveGoal == 0)
 		{
 			GetTargetPointInZDirection(m_targetPoint);
 			m_steerGoal = m_targetPoint;

@@ -30,9 +30,6 @@
 #include <stdio.h>
 #include <string.h>
 
-unsigned int cLicenceStickerGrid::m_uiSelectedPos;  // 0x00C52B38
-unsigned int cLicenceStickerGrid::m_uiSelectedPage;  // 0x00C52B3C
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -53,6 +50,9 @@ namespace
 	const unsigned int kDlcPage = 2;
 	const unsigned int kDlcStickers = 20;
 }
+
+unsigned int cLicenceStickerGrid::m_uiSelectedPos;  // 0x00C52B38
+unsigned int cLicenceStickerGrid::m_uiSelectedPage;  // 0x00C52B3C
 
 // the page arrows: only right on the first page, both on the middle one (with the DLC), only left
 // on the last

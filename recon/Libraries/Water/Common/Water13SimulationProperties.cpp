@@ -51,27 +51,18 @@ namespace
 		unsigned int m_reserved;
 		Water13FillParams m_fill;
 	};
-
-	// a float attribute's steps and range, set inside the AddChild expression.
-	inline void SetSteps(SeAttribute* attribute, float smallStep, float largeStep, float minValue, float maxValue)
-	{
-		attribute->m_type.m_fStep = smallStep;
-		attribute->m_type.m_fScale = largeStep;
-		attribute->m_type.m_fMin = minValue;
-		attribute->m_type.m_fMax = maxValue;
-	}
 }
 
 void Water13SimulationProperties::RegisterAttributes(SeAttribute* parent, SeMenu*)
 {
 	parent->AddChild("Always_Filled", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 0, 0xFFFFFFFF, 0);
-	SetSteps(parent->AddChild("Fill_Slope", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillSlope, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, 0.1f, 10000.0f);
-	SetSteps(parent->AddChild("Fill_Rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillRate, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("Fill_Delay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillDelay, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("Drain_Rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_drainRate, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("Drain_Delay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_drainDelay, 1, -1, 0xFFFFFFFF, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(parent->AddChild("PhysicsVelocityX", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_physicsVelocityX, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, -10000.0f, 10000.0f);
-	SetSteps(parent->AddChild("PhysicsVelocityZ", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_physicsVelocityZ, 1, -1, 0xFFFFFFFF, 0), 0.1f, 1.0f, -10000.0f, 10000.0f);
+	parent->AddChild("Fill_Slope", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillSlope, 1, -1, 0xFFFFFFFF, 0)->SetSteps(0.1f, 1.0f, 0.1f, 10000.0f);
+	parent->AddChild("Fill_Rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillRate, 1, -1, 0xFFFFFFFF, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	parent->AddChild("Fill_Delay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fillDelay, 1, -1, 0xFFFFFFFF, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	parent->AddChild("Drain_Rate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_drainRate, 1, -1, 0xFFFFFFFF, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	parent->AddChild("Drain_Delay", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_drainDelay, 1, -1, 0xFFFFFFFF, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	parent->AddChild("PhysicsVelocityX", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_physicsVelocityX, 1, -1, 0xFFFFFFFF, 0)->SetSteps(0.1f, 1.0f, -10000.0f, 10000.0f);
+	parent->AddChild("PhysicsVelocityZ", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_physicsVelocityZ, 1, -1, 0xFFFFFFFF, 0)->SetSteps(0.1f, 1.0f, -10000.0f, 10000.0f);
 	parent->AddChild("Use_Flow_Speed", SeDataType(0x10305, 0, 0x7FFFFFFF), &m_flags, 1, 1, 0xFFFFFFFF, 0);
 	parent->AddChild("FlagSerialise", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_flags, 1, -1, 0xFFFFFFFF, 0);
 	parent->AddChild("Version", SeDataType(0x20005, 0, 0x7FFFFFFF), &m_placedStage, 1, -1, 0xFFFFFFFF, 0);

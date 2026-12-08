@@ -47,17 +47,15 @@
 #include <map>
 #include <float.h>
 
-namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
-
-// Beginning a frame only records its number; the bool argument is not used.
-void SiffRenderer::BeginFrame(unsigned int frame, bool)
+namespace
 {
-	g_SceneManager.m_currentListId = frame;
+	const double kPositionScale = 1000.0;
 }
 
 // a counter nothing in the PC build uses
 SlInterlockedS32 g_unknown00EC1F54;  // 0x00EC1F54
 SlColour<0, 1, 2, 3> g_SiffRendererEm_TextColour;  // 0x00EECB64 (RenderKeyframeText's finalColour)
+
 // The quad's corner texture coordinates ((0,0), (1,0), (1,1), (0,1), as 16-byte vectors).
 __m128 g_SiffRendererEm_QuadCorners[4] =
 {
@@ -66,6 +64,32 @@ __m128 g_SiffRendererEm_QuadCorners[4] =
 	_mm_setr_ps(1.0f, 1.0f, 0.0f, 0.0f),
 	_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)
 };  // 0x00EC1F70
+
+__declspec(align(16)) struct SiffRenderQuad
+{
+	SiffRenderQuad() : m_pScissor(0), m_pKeyFrames(0), m_pTexture(0)
+	{
+	}
+
+	float m_u[4]; // +0x00
+	float m_v[4]; // +0x10
+	float m_originX; // +0x20
+	float m_originY; // +0x24
+	int m_style; // +0x28
+	float m_depth; // +0x2C
+	const CScissorObject* m_pScissor; // +0x30
+	const CKeyFrameEntry* m_pKeyFrames; // +0x34 its width and height size the quad
+	const ST_EmTextureEntry* m_pTexture; // +0x38 none for plain colour
+	SlColour<0, 1, 2, 3> m_colours[4]; // +0x3C
+};
+
+namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
+
+// Beginning a frame only records its number; the bool argument is not used.
+void SiffRenderer::BeginFrame(unsigned int frame, bool)
+{
+	g_SceneManager.m_currentListId = frame;
+}
 
 // The tool renderer's start (from EmSumoToolManager::OnPostManagersInitialised): the renderer the
 // tool manager holds takes the default depth of each of its 15 material slots (four 0,
@@ -301,29 +325,6 @@ void SiffRendererEm::Initialise_Materials()
 	}
 	SiffRendererEm* self = this;
 	SlRenderer::QueueFunctionTask(&InitMaterials_OnCreateRuntimeMaterialTask_AllInOnceGo, &self, 4);
-}
-
-__declspec(align(16)) struct SiffRenderQuad
-{
-	SiffRenderQuad() : m_pScissor(0), m_pKeyFrames(0), m_pTexture(0)
-	{
-	}
-
-	float m_u[4]; // +0x00
-	float m_v[4]; // +0x10
-	float m_originX; // +0x20
-	float m_originY; // +0x24
-	int m_style; // +0x28
-	float m_depth; // +0x2C
-	const CScissorObject* m_pScissor; // +0x30
-	const CKeyFrameEntry* m_pKeyFrames; // +0x34 its width and height size the quad
-	const ST_EmTextureEntry* m_pTexture; // +0x38 none for plain colour
-	SlColour<0, 1, 2, 3> m_colours[4]; // +0x3C
-};
-
-namespace
-{
-	const double kPositionScale = 1000.0;
 }
 
 // Drawing an object's quad. The texture and Gouraud objects fill a quad from their data and state; its

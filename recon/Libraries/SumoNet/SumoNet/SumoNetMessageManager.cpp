@@ -23,6 +23,8 @@
 #include "NetPlay.h"
 #include <string.h>
 
+void SumoNet_NetMessageManagerOnline_OnPacket(int, SumoNet::NetInPacket& packet, void*, void* data);
+
 namespace
 {
 	const unsigned int kMaxPending = 64;
@@ -136,8 +138,6 @@ void SumoNet::NetMessageManager::Update(unsigned int elapsed)
 }
 
 // the online manager
-
-void SumoNet_NetMessageManagerOnline_OnPacket(int, SumoNet::NetInPacket& packet, void*, void* data);
 
 SumoNet::NetMessageManagerOnline::NetMessageManagerOnline(unsigned int maxMessages, SumoNet::INetMessageFactory* factory, void (*onRecv)(const SumoNet::NetMessage*, const void*), void* recvData, int channel, SumoNet::NetMatch* match, SumoNet::NetPlay* play, void (*onSent)(const SumoNet::NetMessage*, const void*), void* sentData)
 	: NetMessageManager(maxMessages, factory, onRecv, recvData, onSent, sentData)

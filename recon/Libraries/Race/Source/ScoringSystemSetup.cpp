@@ -19,6 +19,12 @@
 
 class RacerInfo;
 
+namespace
+{
+	const int kMaxJumpLevels = 3;
+	const int kNumScoringMoves = 178;
+}
+
 float ScoringMoveSetup::globalScoreMultiplier = 1.0f;  // 0x00B86AFC
 float ScoringMoveSetup::minDisplayTime = 1.0f;  // 0x00B86BBC
 float ScoringMoveSetup::maxDisplayTime = 3.0f;  // 0x00B86C10
@@ -76,12 +82,8 @@ unsigned int ScoringMoveSetup::printScoringMoveTallies;  // 0x00C4039C
 float ScoringMoveSetup::revengeMinTime;  // 0x00C403A0
 float ScoringMoveSetup::minBoatScrapeDuration;  // 0x00C403A4
 float ScoringMoveSetup::minPlaneScrapeDuration;  // 0x00C403A8
-
-namespace
-{
-	const int kMaxJumpLevels = 3;
-	const int kNumScoringMoves = 178;
-}
+const int ScoringMoveSetup::MaxJumpLevels = 3;  // 0x00A19F2C  (3)
+unsigned int g_OnReloadHash = SlStringIdHash<9>::Calc("OnReload", kFnvOffsetBasis);  // 0x00C40334
 
 ScoringSystemSetup::ScoringSystemSetup(const RacerInfo* racerInfo)
 	: m_racerInfo(racerInfo), m_moveSetup(racerInfo)
@@ -205,10 +207,6 @@ void ScoringMoveSetup::SerialiseStatics(SlXMLAttribute* parent, unsigned int fla
 		}
 	}
 }
-
-const int ScoringMoveSetup::MaxJumpLevels = 3;  // 0x00A19F2C  (3)
-
-unsigned int g_OnReloadHash = SlStringIdHash<9>::Calc("OnReload", kFnvOffsetBasis);  // 0x00C40334
 
 // The move table: every record's move, score, name, text, level, enabled flag, total, audience event,
 // all-star value, shout and shout-by-level flag.

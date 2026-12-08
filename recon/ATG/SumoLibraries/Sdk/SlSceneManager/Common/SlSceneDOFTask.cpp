@@ -29,6 +29,14 @@
 
 class SlSceneManager;
 
+namespace
+{
+	typedef SlResPtr<SlTexture> TexturePtr;
+
+	typedef SlResPtr<SlMaterial2> DofMaterialPtr;
+	typedef SlResPtr<SlMaterialBinding> DofBindingPtr;
+}
+
 bool SlSceneDOFTask::ms_bEnabled;  // 0x00BC6A00
 bool SlSceneDOFTask::ms_bFullResolution;  // 0x00BC6A01
 bool SlSceneDOFTask::ms_bTrackPosition;  // 0x00BC6A02
@@ -39,14 +47,6 @@ float SlSceneDOFTask::ms_farDistances[2];  // 0x00BC69C8
 float SlSceneDOFTask::ms_nearStrength;  // 0x00BC69C4
 float SlSceneDOFTask::ms_farStrength;  // 0x00BC69C0
 SlSimdMath::SlVector4 SlSceneDOFTask::ms_positionToTrack;  // 0x00BC6A10
-
-namespace
-{
-	typedef SlResPtr<SlTexture> TexturePtr;
-
-	typedef SlResPtr<SlMaterial2> DofMaterialPtr;
-	typedef SlResPtr<SlMaterialBinding> DofBindingPtr;
-}
 
 // a viewport over the whole texture
 void SlSceneDOFTask::SetupViewport(const TexturePtr& texture, SlViewport& viewport)
@@ -217,8 +217,8 @@ void SlSceneDOFTask::DrawFullScreenQuad(SlRenderContext& context, const TextureP
 	params.m_declaration = m_vertexDeclaration;
 	SlTempPrimitive primitive;
 	primitive.Create(context, params);
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	vertices[0] = -1.0f - 1.0f / static_cast<float>(target->m_width);

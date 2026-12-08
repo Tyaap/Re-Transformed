@@ -22,6 +22,19 @@
 #include "SlMaterialRegistration_Platform.h"
 #include <d3d9.h>
 
+namespace
+{
+	// Guessed: the names.
+	enum
+	{
+		kFormat_Depth8 = 8,
+		kFormat_Depth9 = 9,
+		kFormat_Depth10 = 10
+	};
+
+	const float kFrameTime = 1.0f / 60.0f;
+}
+
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
 IDirect3DQuery9* g_SlDisplay_EventQuery;  // 0x00E9A8F0
@@ -332,19 +345,6 @@ void SlRenderContext::ResetStateCache()
 	}
 	m_pPixelShader = 0;
 	m_pVertexShader = 0;
-}
-
-namespace
-{
-	// Guessed: the names.
-	enum
-	{
-		kFormat_Depth8 = 8,
-		kFormat_Depth9 = 9,
-		kFormat_Depth10 = 10
-	};
-
-	const float kFrameTime = 1.0f / 60.0f;
 }
 
 // The device reset: when no other thread holds the device, everything bound is released, the default

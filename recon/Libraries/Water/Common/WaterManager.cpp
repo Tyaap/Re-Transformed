@@ -47,6 +47,14 @@ struct WaterSurfacePropertiesBase;
 namespace Water13CircularSplash { class Splash; }
 namespace Water13TidalWave { class Splash; }
 
+namespace
+{
+	typedef std::vector< Water13Simulation*> SimulationVector;
+}
+
+bool g_WaterManager_bAddDefaultWindow = true;  // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
+WaterManager* WaterManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F8
+
 void WaterManager::FillAllWater(bool immediately)
 {
 	if (m_filled != 0)
@@ -109,11 +117,6 @@ void WaterManager::OnPreIntergrate(float dt)
 		}
 		m_simulationLock.Unlock();
 	}
-}
-
-namespace
-{
-	typedef std::vector< Water13Simulation*> SimulationVector;
 }
 
 // Floaters are a doubly linked list from m_pFloaters; a new one goes to the front. The global allocator (found on first use)
@@ -328,8 +331,6 @@ void WaterManager::OnPostManagersInitialised()
 	WaterSceneTask_SetSettings(&params);
 }
 
-bool g_WaterManager_bAddDefaultWindow = true;  // 0x00BC22BD  bAddDefaultWindow, a static of OnUpdate
-
 // a water task that calls a function with its data
 class StaticWaterCallback : public IWaterCallback
 {
@@ -494,8 +495,7 @@ void WaterManager::OnUpdate()
 {
 	if (g_WaterManager_bAddDefaultWindow && SeWindowManager::GetDefaultWindow().Get() != 0)
 	{
-		const SePtr<SeWindowNode> window = SeWindowManager::GetDefaultWindow();
-		WaterSceneTask::AddWindow(window);
+		WaterSceneTask::AddWindow(SeWindowManager::GetDefaultWindow());
 		g_WaterManager_bAddDefaultWindow = false;
 	}
 	// no lane of the time above zero: nothing to move on
@@ -577,8 +577,6 @@ void WaterManager::ExecuteWaterTasks()
 	m_taskRead ^= 1;
 	m_tasksFree.Signal();
 }
-
-WaterManager* WaterManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F8
 
 // The water properties at several points (`count` of them): a simulation group visitor (with a
 // water properties quad visitor) visits the simulations under their lock until one is done.

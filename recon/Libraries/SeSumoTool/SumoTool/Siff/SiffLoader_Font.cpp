@@ -5,9 +5,9 @@
 #include "FontManager.h"
 #include "SiffFont.h"
 
-namespace Siff { namespace Font { class Header; }}
-
 class SiffLoadSet;
+
+namespace Siff { namespace Font { class Header; }}
 
 void FontLoader::Link(char* data, unsigned int size, bool flag, void* loadSet, const char* name) const
 {

@@ -48,6 +48,18 @@
 #include <math.h>
 #include <new>
 
+namespace
+{
+	const unsigned int kNumBoostSystems = 6;
+	const unsigned int kWeaponFlag_NoHandDetonate = 0x4;
+	const double kMinHandDetonateTime = 0.1f;
+	const float kInputHeld = 0.5f;
+
+	const float kBoostLifetime = 9999.0f;
+	const float kImplosionLifetime = 5.0f;
+	const float kAnimationLinger = 5.0f;
+}
+
 unsigned int g_Blast_DefaultModel = FnvHashString("assets/default/weapons/scenes/tntcountdown_entity.mb:se_entity_root_tnt_countdown.model");  // 0x00C4D1A4
 unsigned int g_Blast_ModelC = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt.model");  // 0x00C4D1A8
 unsigned int g_Blast_ModelB = FnvHashString("assets/default/weapons/scenes/tntcountdownhoveralt_entity.mb:se_entity_root_tnt_countdownhoveralt.model");  // 0x00C4D1AC
@@ -63,18 +75,6 @@ unsigned int g_WeaponiconOnAnimHash_4 = FnvHashString("assets/default/weapons/sc
 unsigned int g_WeaponiconIdleAnimHash_4 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weaponicon_idle.anim");  // 0x00C4D1D4
 unsigned int g_WeaponOffAnimHash_7 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_off.anim");  // 0x00C4D1D8
 unsigned int g_WeaponExplodeAnimHash_3 = FnvHashString("assets/default/weapons/scenes/tntcountdown_entityairalt.mb:se_entity_root_tnt_countdownairalt|se_animator_tnt_countdownairalt|se_anim_stream_tnt_countdownairalt|weapon_explode.anim");  // 0x00C4D1DC
-
-namespace
-{
-	const unsigned int kNumBoostSystems = 6;
-	const unsigned int kWeaponFlag_NoHandDetonate = 0x4;
-	const double kMinHandDetonateTime = 0.1f;
-	const float kInputHeld = 0.5f;
-
-	const float kBoostLifetime = 9999.0f;
-	const float kImplosionLifetime = 5.0f;
-	const float kAnimationLinger = 5.0f;
-}
 
 void WeaponObject_Blast::Destroy()
 {
@@ -837,8 +837,9 @@ void WeaponObject_Blast::AddBoostEffects()
 		"se_locator_side_pos_01", "se_locator_side_pos_02", "se_locator_side_pos_03", "se_locator_side_pos_04",
 		"se_locator_side_pos_05", "se_locator_side_pos_06"
 	};  // 0x00B9328C
-	const float remaining = m_pWeaponObject->m_lifetime - m_pWeaponObject->m_age;
-	m_boostTime = m_pSetup->m_boostTotal - remaining;
+	const float elapsed = m_pWeaponObject->m_lifetime - m_pWeaponObject->m_age;
+	const float left = m_pSetup->m_boostTotal - elapsed;
+	m_boostTime = elapsed;
 	GameEffectParticleSystem** system = m_boostSystems;
 	for (const char* const* name = sideLocatorNames; name < sideLocatorNames + kNumBoostSystems; ++name, ++system)
 	{
@@ -846,7 +847,7 @@ void WeaponObject_Blast::AddBoostEffects()
 		if (locator != 0)
 		{
 			WeaponHelpers::CreateParticleSystem(*system, GameEffectHash_HotRod_Flame_01,
-				SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(locator)), remaining);
+				SePtr<SeInstanceNode>(static_cast<SeInstanceNode*>(locator)), left);
 		}
 	}
 	if (m_pWeaponObject->m_pOwnerRacer->m_services.GetService(ServiceHash_RACEREFFECTS) == 0)

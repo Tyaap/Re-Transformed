@@ -29,7 +29,6 @@ public:
 		kResultState_Hide = 4
 	};
 
-	virtual ~Race_GameTypeArenaBase(); // 0x0088E8E0
 	virtual int EnableGameNodes(unsigned int) override; // 0x0088E660
 	virtual unsigned int Succeeded(int) override; // 0x0076FE10
 	virtual int GetJumboMapMode() { return 1; } // 0x0052CCC0

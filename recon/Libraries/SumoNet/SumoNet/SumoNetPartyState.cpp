@@ -23,6 +23,7 @@ namespace SumoNet
 	{
 		const int kCountBits = 2;
 		const int kByteBits = 8;
+		const int kPropertyIdBits = 2;      // bits the property number takes in a packet
 	}
 
 	// nothing to release (the players are destroyed with the vector destructor).
@@ -213,12 +214,7 @@ namespace SumoNet
 		}
 	}
 
-	namespace
-	{
-		const int kPropertyIdBits = 2;      // bits the property number takes in a packet
-	}
-
-// 0x0047E280 folded into SumoNet::NetMatchSetupState::WriteProperty on PC (identical code)
+	// 0x0047E280 folded into SumoNet::NetMatchSetupState::WriteProperty on PC (identical code)
 	void NetPartyState::WriteProperty(unsigned int property, NetOutPacket& packet) const
 	{
 		packet.Write(property, kPropertyIdBits);

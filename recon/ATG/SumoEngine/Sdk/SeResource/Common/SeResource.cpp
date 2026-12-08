@@ -17,8 +17,6 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
 
-SeResourceManager* SeResourceManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3AC
-
 namespace
 {
 	const unsigned int kLoadFlag_Blocking = 1;
@@ -26,6 +24,8 @@ namespace
 	// the handlers by the hash of their file extension
 	typedef std::map<unsigned int, SeRegisteredFileResourceType*> FileHandlerMap;
 }
+
+SeResourceManager* SeResourceManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3AC
 
 SeRegisteredFileResourceType::~SeRegisteredFileResourceType()
 {
@@ -288,11 +288,10 @@ SePtr<SeResourceHandle> SeResourceManager::LoadResourceFile(const char* name, un
 // the handler of a file extension (".xyz": the text after the last dot is what counts)
 void SeResourceManager::RegisterResourceTypeHandler(const char* extension, SeRegisteredFileResourceType* handler)
 {
-	SeResourceManager* const manager = ms_pSE_RTTI_SINGLETON;
 	SlStringT<char> lowered(extension);
 	lowered.SetToLower();
 	SlStringT<char> ending(lowered.GetFileExt());
-	manager->m_pFileHandlers->insert(FileHandlerMap::value_type(ending.GetHash(), handler));
+	m_pFileHandlers->insert(FileHandlerMap::value_type(ending.GetHash(), handler));
 }
 
 void SeResourceManager::OnPostManagersInitialised()

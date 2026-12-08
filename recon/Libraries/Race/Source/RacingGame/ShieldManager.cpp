@@ -15,6 +15,9 @@
 #include <string.h>
 #include <new>
 
+// the launch position a new launch starts with: the zero vector
+SlSimdMath::SlVec WeaponLaunchProperties::ms_DefaultPosition(g_SlVector4_Zero);  // 0x00BCF9B0
+
 namespace
 {
 	struct ShieldWindowUpdate
@@ -24,9 +27,6 @@ namespace
 		SeWindowNode* m_pWindows[4]; // +0x110
 	};
 }
-
-// the launch position a new launch starts with: the zero vector
-SlSimdMath::SlVec WeaponLaunchProperties::ms_DefaultPosition(g_SlVector4_Zero);  // 0x00BCF9B0
 
 // The one shield manager.
 ShieldManager g_ShieldManager;  // 0x00BCF98C

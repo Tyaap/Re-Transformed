@@ -29,7 +29,7 @@ public:
 	int CompressRelative(const SlSimdMath::SlVector4&, unsigned int);  // 0x0075C830
 	SlSimdMath::SlVector4 GetVector() const;  // 0x0075C920
 	void SetAbsoluteConstraints();  // 0x0075C9B0
-	void SetVector(const SlSimdMath::SlVector4&);  // 0x0075CA10
+	bool SetVector(const SlSimdMath::SlVector4&);  // 0x0075CA10
 	void Read(SumoNet::NetInPacket&);  // 0x0075CB30
 	static void OnTrackSetup(Track*);  // 0x0075CB90
 

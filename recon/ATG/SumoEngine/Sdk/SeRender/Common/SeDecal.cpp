@@ -47,20 +47,6 @@
 
 class SeMenu;
 
-unsigned int g_UpdateAllDecalsHash = FnvHashString("UpdateAllDecals");  // 0x00BC4088
-unsigned int g_ToggleDebugGeomHash = FnvHashString("ToggleDebugGeom");  // 0x00BC408C
-unsigned int g_GenerateDecalGeomHash = FnvHashString("GenerateDecalGeom");  // 0x00BC4090
-unsigned int g_DeleteDecalGeomHash = FnvHashString("DeleteDecalGeom");  // 0x00BC4094
-unsigned int g_RebuildMaterialHash = FnvHashString("RebuildMaterial");  // 0x00BC4098
-// the dynamic decal material's hash
-unsigned int g_SedecalmaterialDynamicMaterialHash = SlStringIdHash<33>::Calc("sedecalmaterial_dynamic.material", kFnvOffsetBasis);  // 0x00BC409C
-SlMutex SeInstanceDecalNode::ms_ClassMutex;  // 0x00BC40A0  guards the instances' decal geometry
-
-unsigned int g_SlSceneDecalModel_ClassId;  // 0x00BC4080 (ClassId's static)
-unsigned int g_SlSceneDecalModel_ClassIdGuard;  // 0x00BC4084
-unsigned int g_SlSceneDecal_ClassId;  // 0x00BC4078 (ClassId's static)
-unsigned int g_SlSceneDecal_ClassIdGuard;  // 0x00BC407C
-
 // The streams of a decal: positions (a float3), colour, texture coordinates and normal per vertex.
 
 namespace
@@ -78,6 +64,20 @@ namespace
 		float x, y, z;
 	};
 }
+
+unsigned int g_UpdateAllDecalsHash = FnvHashString("UpdateAllDecals");  // 0x00BC4088
+unsigned int g_ToggleDebugGeomHash = FnvHashString("ToggleDebugGeom");  // 0x00BC408C
+unsigned int g_GenerateDecalGeomHash = FnvHashString("GenerateDecalGeom");  // 0x00BC4090
+unsigned int g_DeleteDecalGeomHash = FnvHashString("DeleteDecalGeom");  // 0x00BC4094
+unsigned int g_RebuildMaterialHash = FnvHashString("RebuildMaterial");  // 0x00BC4098
+// the dynamic decal material's hash
+unsigned int g_SedecalmaterialDynamicMaterialHash = SlStringIdHash<33>::Calc("sedecalmaterial_dynamic.material", kFnvOffsetBasis);  // 0x00BC409C
+SlMutex SeInstanceDecalNode::ms_ClassMutex;  // 0x00BC40A0  guards the instances' decal geometry
+
+unsigned int g_SlSceneDecalModel_ClassId;  // 0x00BC4080 (ClassId's static)
+unsigned int g_SlSceneDecalModel_ClassIdGuard;  // 0x00BC4084
+unsigned int g_SlSceneDecal_ClassId;  // 0x00BC4078 (ClassId's static)
+unsigned int g_SlSceneDecal_ClassIdGuard;  // 0x00BC407C
 
 int SeDefinitionDecalNode::OnPostLoadResolve()
 {

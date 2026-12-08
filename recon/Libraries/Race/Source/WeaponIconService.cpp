@@ -37,6 +37,12 @@
 
 class Message;
 
+namespace
+{
+	const unsigned int kNumWeaponTypes = kWPN_MAX_TYPES;
+	const unsigned int kNumIconModels = 16;
+}
+
 float g_WeaponIconAnim_SpinSpeed;  // 0x00C4DF2C
 int g_WeaponIconAnim_UseHeadTracking;  // 0x00C4DF30
 extern const char* g_WeaponIconService_WeaponTypeNames[kWPN_MAX_TYPES] = {
@@ -53,12 +59,6 @@ extern const char* g_WeaponIconService_WeaponTypeNames[kWPN_MAX_TYPES] = {
 };  // 0x00B951B0  "kWPN_ROCKET", ...
 float g_WeaponIconAnim_Scale = 1.2f;  // 0x00B9526C  (1.2)
 float g_WeaponIconAnim_Height = 1.2f;  // 0x00B9532C  (1.2)
-
-namespace
-{
-	const unsigned int kNumWeaponTypes = kWPN_MAX_TYPES;
-	const unsigned int kNumIconModels = 16;
-}
 
 // Only AI-controlled and remote racers show the weapon icon, unless EnableWeaponIconForLocalHuman
 // is set.

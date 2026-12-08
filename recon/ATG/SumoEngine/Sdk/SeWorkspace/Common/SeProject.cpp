@@ -17,11 +17,11 @@
 #include "SeProject_Attributes.h"
 #include "SlCore/Common/SlDebug.h"
 
+SeProjectManager* SeProjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A420
+
 SeProjectManager::SeProjectManager()
 {
 }
-
-SeProjectManager* SeProjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A420
 
 SE_RTTI* SeProjectManager::GetSE_RTTI() const  // 0x00579200
 {
@@ -254,7 +254,7 @@ int SeProject::OnScheduledForDeletion()
 	{
 		m_files.Destroy();
 	}
-	return result;
+	return result & (outstanding == 0);
 }
 
 // a project with no files, definitions or instances; m_projectFlags gets bits 1 and 3 set (bits 0, 2, 4

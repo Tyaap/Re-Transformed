@@ -41,20 +41,6 @@
 #include <stdio.h>
 #include <string.h>
 
-unsigned int g_WTDiffSelect_HelpTexts[4] =
-{
-	Hash("HIGHLIGHT_GP_CCLASS"),
-	Hash("HIGHLIGHT_GP_BCLASS"),
-	Hash("HIGHLIGHT_GP_ACLASS"),
-	Hash("HIGHLIGHT_GP_ASCLASS")
-};  // 0x00C5620C
-unsigned int g_WTDiffSelect_HelpTextsNoAI[4] = {
-	Hash("HIGHLIGHT_WT_CCLASS_NO_AI"),
-	Hash("HIGHLIGHT_WT_BCLASS_NO_AI"),
-	Hash("HIGHLIGHT_WT_ACLASS_NO_AI"),
-	Hash("HIGHLIGHT_WT_SCLASS_NO_AI")
-};  // 0x00C5621C  per class, for the events without AI
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -71,6 +57,20 @@ namespace
 		kPostStep_Closing = 1
 	};
 }
+
+unsigned int g_WTDiffSelect_HelpTexts[4] =
+{
+	Hash("HIGHLIGHT_GP_CCLASS"),
+	Hash("HIGHLIGHT_GP_BCLASS"),
+	Hash("HIGHLIGHT_GP_ACLASS"),
+	Hash("HIGHLIGHT_GP_ASCLASS")
+};  // 0x00C5620C
+unsigned int g_WTDiffSelect_HelpTextsNoAI[4] = {
+	Hash("HIGHLIGHT_WT_CCLASS_NO_AI"),
+	Hash("HIGHLIGHT_WT_BCLASS_NO_AI"),
+	Hash("HIGHLIGHT_WT_ACLASS_NO_AI"),
+	Hash("HIGHLIGHT_WT_SCLASS_NO_AI")
+};  // 0x00C5621C  per class, for the events without AI
 
 cWorldTourEventDetailsAndDiffSelect::cWorldTourEventDetailsAndDiffSelect()
 {

@@ -6,6 +6,8 @@
 
 class SeMenu;
 
+float g_SlSharedFloat_0_3 = 0.3f;  // 0x00BC3190 (0.3)
+
 SeManagerBase* SeToneMappingRefDefinitionNode::GetManager() const
 {
 	SeManagerBase** const handle = m_SE_RTTI.m_ppManager;
@@ -138,8 +140,6 @@ void SeToneMappingRefInstanceNode::OnRegisterAttributes(SeAttribute* attributes,
 	attributes->AddChild("Range", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_params.m_ssao.m_range, 1, -1, -1, 0);
 }
 
-float g_SlSharedFloat_0_3 = 0.3f;  // 0x00BC3190 (0.3)
-
 // The parameter block at its defaults: key 0.5, exposure 1, bright pass 50 / 1, two more (1/4.1, 3.5), a 1/30 frame
 // time and adaptation rate 2, motion blur off but scaled, the filmic curve (0.22, 0.3, 0.1, 0.2, 0.01, 0.3, white
 // 11.2, 1), the filter (3, 20), the grading (1, 0.2, 0.25, 2.2) and the second grading (four 1s, four 0s), the
@@ -217,12 +217,6 @@ SeToneMappingRefParams::SeToneMappingRefParams()
 	m_ssaoSwitches[3] = 0.0f;
 	m_guard[0] = 0x0BADF00D;
 	m_guard[1] = 0x0BADF00D;
-}
-
-// The destructor has nothing of its own to do: the texture name, the grading texture and its node
-// pointer go with their members, then the instance node's destructor runs.
-SeToneMappingRefInstanceNode::~SeToneMappingRefInstanceNode()
-{
 }
 
 SE_RTTI* SeToneMappingRefDefinitionNode::GetSE_RTTI() const

@@ -24,7 +24,7 @@ public:
 	};
 
 	void ClearAchievements();  // 0x0048C600
-	bool IsConnectionLost();  // 0x0048B380
+	int IsConnectionLost();  // 0x0048B380
 	SumoUser(int);  // 0x0048C3D0
 	int Init(int);  // 0x0048C510
 	int GetPlatformName(SlStringT<char>&);  // 0x0048C740

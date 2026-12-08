@@ -404,7 +404,7 @@ void cMenuHelper::TriggerOn()
 		m_selected = current;
 	}
 	// the first connected pad drives the menu
-	if (static_cast<unsigned int>(g_pInputDevices->size()) > 0)      // the vector's size()
+	if (g_pInputDevices->size() > 0)
 	{
 		SlInputDevice* const device = (*g_pInputDevices)[0];
 		if (device != 0 && static_cast<SlGamepad*>(device)->m_touchConnected != 0 && static_cast<SlGamepad*>(device)->m_pTouchPads[0] != 0)

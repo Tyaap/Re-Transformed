@@ -9,6 +9,9 @@
 #include "SumoNetBoardIds.h"
 #include <new>
 
+// the leaderboard's id by table and column
+extern "C" const unsigned int* const g_NetBoardsReadFriends_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A604E8
+
 namespace SumoNet
 {
 	namespace
@@ -99,13 +102,7 @@ namespace SumoNet
 		}
 		return false;
 	}
-}
 
-// the leaderboard's id by table and column
-extern "C" const unsigned int* const g_NetBoardsReadFriends_BoardIds[3] = { s_NetBoardIds_Table0, s_NetBoardIds_Table1, s_NetBoardIds_Table2 };  // 0x00A604E8
-
-namespace SumoNet
-{
 	NetBoardsReadFriends::NetBoardsReadFriends()
 	{
 		Reset();

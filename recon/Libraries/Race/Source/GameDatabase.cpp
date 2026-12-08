@@ -75,6 +75,8 @@
 // read with Column::GetInt, which returns the cell's pointer. SetupWorldTourChapterData reads "IntCriteria1" five
 // times.
 
+void GameDatabase_LoadCharacterAnimationData();  // 0x006DA740
+
 extern const char* g_WeaponAudioTypeNames[47] = {
 	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
 	"kWPN_TORPEDO", "kWPN_TORPEDO_ALT", "kWPN_ARENA_TORPEDO", "kWPN_AIR_MACHINEGUN",
@@ -192,44 +194,6 @@ std::vector<AudioEngCfgInfo> GameDatabase::m_AudioEngCfgData;  // 0x00BD06A0
 std::vector<CharacterVOInfo> GameDatabase::m_CharacterVOData;  // 0x00BD06B0
 WeaponFx::WeaponFxDatabase* GameDatabase::m_weaponFxDatabase;  // 0x00BD0380
 std::vector<CharacterReactionAnims> GameDatabase::m_CharacterReactAnims; // 0x00BD06C0
-
-namespace
-{
-	// 32-bit FNV-1 of a string
-
-	const unsigned int kAllStarWeapon_66B96BA3 = 0x66B96BA3;
-
-	const unsigned int kMaxNumberedFiles = 30;     // WTChapter%d / GP_%d are tried for 1..29
-
-	// the .zat files: the two halves are swapped, then every byte (mirrored pairs from both ends) has the
-	// 16-byte key subtracted. PC only. The same form is used at all 15 sites.
-	void Decrypt(unsigned char* data, unsigned int size)
-	{
-		const unsigned int half = size >> 1;
-		unsigned char* swap = data;
-		for (unsigned int n = half; n != 0; --n)
-		{
-			const unsigned char first = *swap;
-			*swap = swap[half];
-			swap[half] = first;
-			++swap;
-		}
-		unsigned int i = 0;
-		unsigned int j = size;
-		for (; i < half; ++i)
-		{
-			--j;
-			const unsigned char front = static_cast<unsigned char>(data[i] - g_GameDatabase_zatKey[i & 0xF]);
-			data[i] = static_cast<unsigned char>(data[j] - g_GameDatabase_zatKey[j & 0xF]);
-			data[j] = front;
-		}
-		if ((size & 1) != 0)
-		{
-			data[i] = static_cast<unsigned char>(data[i] - g_GameDatabase_zatKey[i & 0xF]);
-		}
-	}
-}
-
 std::vector<AnnouncerShout> GameDatabase::m_AnnouncerDatabase;  // 0x00BD06D0
 
 // The audio tables kept in std::vectors (the begin / end pairs above are their first two words):
@@ -282,9 +246,6 @@ unsigned int GameDatabase::m_WeaponPodSetupFileSize;  // 0x00BD02FC
 unsigned int GameDatabase::m_WeaponPodManagerSetupFileSize;  // 0x00BD0304
 unsigned int GameDatabase::m_RacerSlowdownSetupFileSize;  // 0x00BD030C
 unsigned int GameDatabase::m_VehicleScalingSetupFileSize;  // 0x00BD0314
-
-void GameDatabase_LoadCharacterAnimationData();  // 0x006DA740
-
 stFrontEndExposedGlobals* GameDatabase::m_frontendSystemData;  // 0x00BD0364
 
 ResourceList GameDatabase::m_VersusGameModeResources;  // 0x00BD06E4
@@ -305,6 +266,43 @@ WTEventInfo* GameDatabase::m_pWTEventsInfo;  // 0x00BD01F4 (0x7C bytes per event
 unsigned int GameDatabase::m_bMetalSonicAndOutrunDLCAvailable;  // 0x00BD0374
 unsigned int GameDatabase::m_uNumFruitMachineAwards;  // 0x00BD0350
 unsigned int GameDatabase::m_uNumPPEvents;  // 0x00BD0338
+
+namespace
+{
+	// 32-bit FNV-1 of a string
+
+	const unsigned int kAllStarWeapon_66B96BA3 = 0x66B96BA3;
+
+	const unsigned int kMaxNumberedFiles = 30;     // WTChapter%d / GP_%d are tried for 1..29
+
+	// the .zat files: the two halves are swapped, then every byte (mirrored pairs from both ends) has the
+	// 16-byte key subtracted. PC only. The same form is used at all 15 sites.
+	void Decrypt(unsigned char* data, unsigned int size)
+	{
+		const unsigned int half = size >> 1;
+		unsigned char* swap = data;
+		for (unsigned int n = half; n != 0; --n)
+		{
+			const unsigned char first = *swap;
+			*swap = swap[half];
+			swap[half] = first;
+			++swap;
+		}
+		unsigned int i = 0;
+		unsigned int j = size;
+		for (; i < half; ++i)
+		{
+			--j;
+			const unsigned char front = static_cast<unsigned char>(data[i] - g_GameDatabase_zatKey[i & 0xF]);
+			data[i] = static_cast<unsigned char>(data[j] - g_GameDatabase_zatKey[j & 0xF]);
+			data[j] = front;
+		}
+		if ((size & 1) != 0)
+		{
+			data[i] = static_cast<unsigned char>(data[i] - g_GameDatabase_zatKey[i & 0xF]);
+		}
+	}
+}
 
 void DatabaseGroup::Populate(Column* column, const char* prefix)
 {
@@ -1881,20 +1879,6 @@ PlaneHandlingMultipliersPair::PlaneHandlingMultipliersPair()
 
 RacerHoverSetup::RacerHoverSetup()
 {
-	m_pitchBlend.m_assistMin = 0.1f;
-	m_pitchBlend.m_assistMax = 0.3f;
-	m_pitchBlend.m_inputMin = 0.05f;
-	m_pitchBlend.m_inputMax = 0.15f;
-	m_pitchBlend.m_bandWidth = 0.5f;
-	m_pitchBlend.m_bandBias = 0.75f;
-	m_pitchBlend.m_holdTime = 0.5f;
-	m_steerBlend.m_assistMin = 0.1f;
-	m_steerBlend.m_assistMax = 0.3f;
-	m_steerBlend.m_inputMin = 0.05f;
-	m_steerBlend.m_inputMax = 0.15f;
-	m_steerBlend.m_bandWidth = 0.5f;
-	m_steerBlend.m_bandBias = 0.75f;
-	m_steerBlend.m_holdTime = 0.5f;
 	m_controlSchemes[4].m_tiltSteerRange = 25.0f;
 	m_crosshairEnabled = 1;
 	m_unknownC = 0;

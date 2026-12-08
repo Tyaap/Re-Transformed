@@ -20,12 +20,12 @@
 #include <math.h>
 #include <new>
 
-int g_WaveAudio_NextId;  // 0x00BCF8B4
-
 namespace
 {
 	const int kWaveCount = 16;
 }
+
+int g_WaveAudio_NextId;  // 0x00BCF8B4
 
 int WaveAudio::GetCircularWaveDimensions()
 {
@@ -202,10 +202,6 @@ void WaterSplashAudioManager::RemoveSplash(Water13Splash* splash)
 
 WaveAudio::WaveAudio(WaterSplashAudioManager* manager)
 {
-	for (int i = 0; i < 10; ++i)
-	{
-		m_unknownC[i] = 0.0f;
-	}
 	m_volume = SeCreateNode<SeAudio_Wwise_Event_DefinitionNode>();
 	m_volume->ModifyNodeBaseFlags(SeNodeBaseFlag_DontSave, 0);
 	m_volume->m_environmental = 1;

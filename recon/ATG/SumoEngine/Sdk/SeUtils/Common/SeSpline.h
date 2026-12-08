@@ -11,7 +11,6 @@ class SeMenu;
 class SeDefinitionSplineNode : public SeDefinitionTransformNode
 {
 public:
-	virtual ~SeDefinitionSplineNode(); // 0x00403290
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056F590
 	virtual SE_RTTI* GetSE_RTTI() const override; // 0x00403230
 	virtual SE_RTTI* GetSE_RTTIPtr() const override; // 0x00403230
@@ -86,7 +85,6 @@ public:
 	float CatmullRomSplineParameterFromArcLength(float, float, Se_TDataArray<float>&) const;  // 0x00570100
 	int GetSegmentCount() const;  // 0x0056FC90
 	float GetSplineLength() const;  // 0x0056FF30
-	virtual ~SeInstanceSplineNode();
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA2250
 	int OnCreatedObjectFromFile();  // 0x0056F1F0
@@ -107,7 +105,6 @@ public:
 class SeInstanceSplinePoint : public SeInstanceTransformNode, public SeSplinePoint
 {
 public:
-	virtual ~SeInstanceSplinePoint(); // 0x004031F0
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0056F570
 	virtual int OnCreatedObjectFromFile() override; // 0x0052CCC0
 	virtual SE_RTTI* GetSE_RTTI() const override; // 0x00403130

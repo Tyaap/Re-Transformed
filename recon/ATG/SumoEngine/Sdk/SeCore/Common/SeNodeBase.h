@@ -187,7 +187,7 @@ public:
 	static int ms_SystemIsInEditMode;  // 0x00BC3D04
 	static SE_RTTI m_SE_RTTI;  // 0x00EAE9D8
 	void ModifyNodeBaseFlags(unsigned int set, unsigned int clear);  // inline (SeCore/Common/SeNodeBase.inl)
-	void Release();  // inline (SeCore/Common/SeNodeBase.inl)
+	long Release();  // inline (SeCore/Common/SeNodeBase.inl)
 	const char* GetShortName() const;  // inline (SeCore/Common/SeNodeBase.inl)
 	const char *GetName() const { return m_pName != 0 ? m_pName : "NoName"; }
 	const char *GetTag() const { return m_pTag != 0 ? m_pTag : "NoTag"; }

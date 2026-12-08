@@ -19,9 +19,9 @@ extern HUDObjectName g_HUDObjectNames[553];  // 0x00BD1790
 #include "SlCore/Common/SlColour.h"
 
 // sets an object's colour for a viewport: its colour override, and the red, green and blue of its state
-inline bool HUD_SetObjectColour(unsigned int viewport, unsigned int object, SlColour<0, 1, 2, 3> colour)
+inline int HUD_SetObjectColour(unsigned int viewport, unsigned int object, SlColour<0, 1, 2, 3> colour)
 {
-	const bool result = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetOverrideType(g_HUDObjectNames[object].m_hashes[viewport], OverrideType_Colour);
+	const int result = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetOverrideType(g_HUDObjectNames[object].m_hashes[viewport], OverrideType_Colour);
 	const unsigned int hash = g_HUDObjectNames[object].m_hashes[viewport];
 	CurrentKeyFrameState* const state = ToolSceneManager()->GetObjectState(hash);
 	if (state != 0)

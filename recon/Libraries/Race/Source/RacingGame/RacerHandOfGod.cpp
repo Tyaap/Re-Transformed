@@ -35,6 +35,8 @@ namespace
 	const float kMaxOffLineTime = 5.0f;
 }
 
+int RacerHandOfGod::ms_bForceHandOfGodOn;  // 0x00C4BDF8  "Force Hand Of God On"
+
 void RacerHandOfGod::Reset()
 {
 	m_groundedTime = 0.0f;
@@ -201,8 +203,6 @@ unsigned int RacerHandOfGod::TestSurfaceVehicleInAir(Racer& racer)
 	}
 	return 0;
 }
-
-int RacerHandOfGod::ms_bForceHandOfGodOn;  // 0x00C4BDF8  "Force Hand Of God On"
 
 // the checks of an enabled service.
 //  - Going the wrong way (outside a finished game): the wrong-way time grows (the sign's flash

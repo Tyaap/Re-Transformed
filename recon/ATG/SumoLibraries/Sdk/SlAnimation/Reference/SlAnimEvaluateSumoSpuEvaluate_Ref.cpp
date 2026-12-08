@@ -26,19 +26,11 @@ unsigned int SumoAnimDecodeBitPacked(float* out, const unsigned char* data, unsi
 unsigned int SumoAnimDecodeBitPackedQuaternion(float* out, const unsigned char* data, unsigned int bit, unsigned int count, unsigned int format);
 unsigned int SumoAnimDecodePackedQuaternion48(float* out, const unsigned char* data, unsigned int bit, unsigned int count, unsigned int format);
 
-// the stride of an unpacked format (raw floats, 48-bit quaternions): the format word itself.
-static unsigned int SumoAnimGetStrideUnpacked(unsigned int format)
-{
-	return format;
-}
-
 // the decoder and the key stride of each packing type (KeyFrameAccess::type)
 SumoAnimDecodeFn g_SumoAnimDecoders[4] = { SumoAnimDecodeRaw, SumoAnimDecodeBitPacked, SumoAnimDecodeBitPackedQuaternion,
 										  SumoAnimDecodePackedQuaternion48 };  // 0x00B0AF2C
-SumoAnimStrideFn g_SumoAnimStrides[4] = { SumoAnimGetStrideUnpacked, SumoAnimGetStrideFromBitPacked, SumoAnimGetStrideFromBitPacked,
-										 SumoAnimGetStrideUnpacked };  // 0x00B0AF3C
-
 extern const unsigned char g_SumoAnimNibbleBits[16] = { 0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4 }; // 0x009D1E50 the bit length of each nibble
+
 extern const unsigned int g_SumoAnimSignExtend[33] =
 {
 	0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFC, 0xFFFFFFF8, 0xFFFFFFF0, 0xFFFFFFE0, 0xFFFFFFC0, 0xFFFFFF80,
@@ -47,6 +39,7 @@ extern const unsigned int g_SumoAnimSignExtend[33] =
 	0xFF000000, 0xFE000000, 0xFC000000, 0xF8000000, 0xF0000000, 0xE0000000, 0xC0000000, 0x80000000,
 	0,
 }; // 0x009D1E70 ~0 << n
+
 extern const unsigned int g_SumoAnimSignBit[33] = {
 	1u, 2u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u,
 	0x100u, 0x200u, 0x400u, 0x800u, 0x1000u, 0x2000u, 0x4000u, 0x8000u,
@@ -54,10 +47,12 @@ extern const unsigned int g_SumoAnimSignBit[33] = {
 	0x1000000u, 0x2000000u, 0x4000000u, 0x8000000u, 0x10000000u, 0x20000000u, 0x40000000u, 0x80000000u,
 	0x80u
 };  // 0x009D1EF8 1 << (n - 1)
+
 extern const int g_SumoAnimExponentBias[12] = {
 	128, 127, 126, 124, 120, 112, 96, 64,
 	0, -128, -384, 0
 };  // 0x009D1F78 per exponent width
+
 extern const unsigned int g_SumoAnimBitMasks[33] = {
 	0u, 1u, 3u, 7u, 0xFu, 0x1Fu, 0x3Fu, 0x7Fu,
 	0xFFu, 0x1FFu, 0x3FFu, 0x7FFu, 0xFFFu, 0x1FFFu, 0x3FFFu, 0x7FFFu,
@@ -65,9 +60,19 @@ extern const unsigned int g_SumoAnimBitMasks[33] = {
 	0xFFFFFFu, 0x1FFFFFFu, 0x3FFFFFFu, 0x7FFFFFFu, 0xFFFFFFFu, 0x1FFFFFFFu, 0x3FFFFFFFu, 0x7FFFFFFFu,
 	0xFFFFFFFFu
 };  // 0x009D1FA8 (1 << n) - 1
+
 float g_SumoAnimQuaternionScale;  // 0x00BC43F4 (a function's static)
 float g_SumoAnimQuaternionOffset;  // 0x00BC43F0
 unsigned int g_SumoAnimQuaternionInit;  // 0x00BC43F8 its guard
+
+// the stride of an unpacked format (raw floats, 48-bit quaternions): the format word itself.
+static unsigned int SumoAnimGetStrideUnpacked(unsigned int format)
+{
+	return format;
+}
+
+SumoAnimStrideFn g_SumoAnimStrides[4] = { SumoAnimGetStrideUnpacked, SumoAnimGetStrideFromBitPacked, SumoAnimGetStrideFromBitPacked,
+										 SumoAnimGetStrideUnpacked };  // 0x00B0AF3C
 
 // (a + (b - a) w) with w kept 1
 void LerpVector(float* out, const float* a, const float* b, const float* weights)
@@ -296,8 +301,8 @@ void SumoAnimGetBracketingKeyframes(KeyFrameOutput& out, const KeyFrameAccess& a
 	const unsigned int flags = access.flagCount;
 	if (earlier == 0)
 	{
-		out.data[0] = access.firstData;
-		out.bit[0] = access.firstBit;
+		out.key[0].data = access.firstData;
+		out.key[0].bit = access.firstBit;
 		for (unsigned int k = 0; k < 4; ++k)
 		{
 			const unsigned int bit = access.firstFlagBit + k;
@@ -307,8 +312,8 @@ void SumoAnimGetBracketingKeyframes(KeyFrameOutput& out, const KeyFrameAccess& a
 	else
 	{
 		const unsigned int key = earlier - 1;
-		out.data[0] = access.keyData;
-		out.bit[0] = key * g_SumoAnimStrides[access.type](*access.formats) + access.keyBit;
+		out.key[0].data = access.keyData;
+		out.key[0].bit = key * g_SumoAnimStrides[access.type](*access.formats) + access.keyBit;
 		for (unsigned int k = 0; k < 4; ++k)
 		{
 			const unsigned int bit = key * flags + k + access.keyFlagBit;
@@ -317,13 +322,13 @@ void SumoAnimGetBracketingKeyframes(KeyFrameOutput& out, const KeyFrameAccess& a
 	}
 	if (earlier != keyCount)
 	{
-		out.data[1] = access.keyData;
-		out.bit[1] = g_SumoAnimStrides[access.type](*access.formats) * earlier + access.keyBit;
+		out.key[1].data = access.keyData;
+		out.key[1].bit = g_SumoAnimStrides[access.type](*access.formats) * earlier + access.keyBit;
 	}
 	else
 	{
-		out.data[1] = access.lastData;
-		out.bit[1] = access.lastBit;
+		out.key[1].data = access.lastData;
+		out.key[1].bit = access.lastBit;
 	}
 }
 
@@ -341,8 +346,8 @@ void EvaluateFrames(unsigned int count, KeyFrameAccess& access, unsigned int fra
 		__declspec(align(16)) float a[4];
 		__declspec(align(16)) float b[4];
 		SumoAnimGetBracketingKeyframes(keys, access, frame, t, window, upTo);
-		decode(a, keys.data[0], keys.bit[0], components, *access.formats);
-		decode(b, keys.data[1], keys.bit[1], components, *access.formats);
+		decode(a, keys.key[0].data, keys.key[0].bit, components, *access.formats);
+		decode(b, keys.key[1].data, keys.key[1].bit, components, *access.formats);
 		lerp(reinterpret_cast<float*>(pose + indices[i] * stride), a, b, keys.weights);
 		const unsigned int keyCount = keys.keyCount;
 		const unsigned int bits = g_SumoAnimStrides[access.type](*access.formats);

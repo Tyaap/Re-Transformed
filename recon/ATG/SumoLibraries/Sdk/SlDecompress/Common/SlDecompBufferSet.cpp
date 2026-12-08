@@ -5,10 +5,12 @@
 #include "SlDemux.h"
 #include <windows.h>
 
+void SlFileBuffer_Free(SlDecompBufferSetEl* element);  // 0x00419880 (SlDecomp_Default_FreeFunc)
+
+void SlDecompressAllocator_DefaultFree(void* memory);  // 0x00417AB0
+
 SlMuxFileTypeGroup* g_SlDecompBufferSet_TypeGroups[3];  // 0x00E9A444
 SlInterlockedS32 g_SlDecompressAllocator_Allocations;  // 0x00EBEDF4
-
-void SlFileBuffer_Free(SlDecompBufferSetEl* element);  // 0x00419880 (SlDecomp_Default_FreeFunc)
 
 // the library's default allocator (whole words from the global allocator, counted)
 void* SlDecompressAllocator_DefaultAlloc(unsigned int size, unsigned int)
@@ -20,8 +22,6 @@ void* SlDecompressAllocator_DefaultAlloc(unsigned int size, unsigned int)
 	}
 	return g_pGlobalAllocator->Alloc(((size + 3) / 4) * 4, 4, 1, 0);
 }
-
-void SlDecompressAllocator_DefaultFree(void* memory);  // 0x00417AB0
 
 SlAllocator::HeapAllocator g_SlDecompressAllocator = { SlDecompressAllocator_DefaultAlloc, SlDecompressAllocator_DefaultAlloc,
 														SlDecompressAllocator_DefaultFree };  // 0x00BC1688

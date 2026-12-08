@@ -9,13 +9,13 @@
 #include "SlCoreDataCurve.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 
-float g_SlCoreDataCurve_DefaultSamples[2];  // 0x00E9A8B0
-
 namespace
 {
 	const unsigned int kAlignment = 16;
 	const unsigned int kMinimumSamples = 2;
 }
+
+float g_SlCoreDataCurve_DefaultSamples[2];  // 0x00E9A8B0
 
 SlCoreDataCurve::SlCoreDataCurve()
 {

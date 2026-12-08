@@ -13,6 +13,10 @@
 #include <stdio.h>
 #include <xmmintrin.h>
 
+extern const char* g_CarTyreSetup_tyreNames[2] = { "FrontTyreSetup", "RearTyreSetup" }; // 0x00BC33DC  "FrontTyreSetup", "RearTyreSetup"
+extern const char* g_CarWheelSetup_wheelNames[4] = { "FLWheel", "FRWheel", "RLWheel", "RRWheel" };  // 0x00BC33E4  "FLWheel", ...
+extern const char* g_CarWheelSetup_suspensionNames[4] = { "FLSusp", "FRSusp", "RLSusp", "RRSusp" }; // 0x00BC33F4  "FLSusp", ...
+
 void CarInAirSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags)
 {
 	SlXMLAttribute* const group = SlXML::AccessAttribute(parent, "InAir", flags, 0);
@@ -176,10 +180,6 @@ void CarArcadeDriftConfig::SerialiseSetup(SlXMLAttribute* parent, unsigned int f
 	m_stickRate.SerialiseSetup(group, flags);
 	m_extraRate.SerialiseSetup(group, flags);
 }
-
-extern const char* g_CarTyreSetup_tyreNames[2] = { "FrontTyreSetup", "RearTyreSetup" }; // 0x00BC33DC  "FrontTyreSetup", "RearTyreSetup"
-extern const char* g_CarWheelSetup_wheelNames[4] = { "FLWheel", "FRWheel", "RLWheel", "RRWheel" };  // 0x00BC33E4  "FLWheel", ...
-extern const char* g_CarWheelSetup_suspensionNames[4] = { "FLSusp", "FRSusp", "RLSusp", "RRSusp" }; // 0x00BC33F4  "FLSusp", ...
 
 // One tyre's friction model.
 void CarTyreSetup::SerialiseSetup(SlXMLAttribute* parent, unsigned int flags, unsigned int tyre)

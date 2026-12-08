@@ -25,8 +25,3 @@ SePtr<SeInstanceNode> SeToneMappingDefinitionNode::Instance(const char* name, Se
 	SeToneMappingDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
 	return SePtr<SeInstanceNode>(instance.Get());
 }
-
-// The class has nothing of its own to free, so its destructor is empty.
-SeToneMappingInstanceNode::~SeToneMappingInstanceNode()
-{
-}

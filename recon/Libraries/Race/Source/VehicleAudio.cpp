@@ -23,6 +23,13 @@
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 
+namespace
+{
+	const double kFirstStep = 0.02f;
+	const double kSecondStep = 0.2f;
+	const double kThirdStep = 10.0;
+}
+
 extern const char* g_VehicleAudio_DefinitionKinds[3] = { "_Engine", "_SurfaceContact", "_Driver" };  // 0x00B64FA8 (by definition)
 extern const char* g_VehicleAudio_InstanceSuffixes[4] = { "_Car", "_Plane", "_Boat", "_Transformer" };  // 0x00B64FB4 (by vehicle kind)
 float g_VehicleAudio_CollisionRetrigger = 0.5f;  // 0x00B64FE0
@@ -34,13 +41,6 @@ unsigned char g_VehicleAudio_UpdateCollisions = 1;  // 0x00B64E7E
 
 SlStringT<char> g_VehicleAudio_UnusedName;  // 0x00BC7924 (nothing reads it)
 SlStringT<char> g_AirTimeName("AirTime");  // 0x00BC7944
-
-namespace
-{
-	const double kFirstStep = 0.02f;
-	const double kSecondStep = 0.2f;
-	const double kThirdStep = 10.0;
-}
 
 // the general tuning defaults (the object is set up statically; nothing calls the constructor).
 VehicleAudioGeneral_Tweaks::VehicleAudioGeneral_Tweaks()

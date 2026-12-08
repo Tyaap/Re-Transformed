@@ -15,12 +15,18 @@
 
 int g_HUDBattleLifeRows[3] = { 481, 482, 483 };  // 0x00A0FDB8  object rows of the three life icons
 
+unsigned char g_HUDBattleColourFull[4] = { 0, 250, 42, 255 };  // 0x00B754E8
+unsigned char g_HUDBattleColourHalf[4] = { 252, 200, 0, 255 };  // 0x00B754EC
+unsigned char g_HUDBattleColourEmpty[4] = { 229, 42, 0, 255 };  // 0x00B754F0
+
 namespace HUD
 {
 	namespace
 	{
 		const float kBlinkInterval = 0.1f;
 		const unsigned int kLifeIcons = 3;
+		const unsigned int kBlinkFrames = 30;
+		const unsigned int kLifeBarKeyframe = 0x3AC155D2;
 	}
 
 	void HUDObject_GMBattle::SetLap(unsigned int lap)
@@ -196,19 +202,6 @@ namespace HUD
 	{
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_BR_CHAR_HEAD_2].m_hashes[static_cast<unsigned int>(m_viewColumn)];
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(object, texture);
-	}
-}
-
-unsigned char g_HUDBattleColourFull[4] = { 0, 250, 42, 255 };  // 0x00B754E8
-unsigned char g_HUDBattleColourHalf[4] = { 252, 200, 0, 255 };  // 0x00B754EC
-unsigned char g_HUDBattleColourEmpty[4] = { 229, 42, 0, 255 };  // 0x00B754F0
-
-namespace HUD
-{
-	namespace
-	{
-		const unsigned int kBlinkFrames = 30;
-		const unsigned int kLifeBarKeyframe = 0x3AC155D2;
 	}
 
 	// The health colour: the ratio blends the empty colour into the half colour up to 0.5 and on into the full colour

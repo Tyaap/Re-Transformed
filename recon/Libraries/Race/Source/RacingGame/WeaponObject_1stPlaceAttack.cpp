@@ -146,7 +146,7 @@ int WeaponObject_1stPlaceAttack::RacingLinesDisabled()
 }
 
 // The first-place attack only collides in its state 1.
-bool WeaponObject_1stPlaceAttack::AllowCollision()
+int WeaponObject_1stPlaceAttack::AllowCollision()
 {
 	return m_state == FirstPlaceAttackState_Swarming;
 }
@@ -600,18 +600,17 @@ void DropPatternsArray::ReturnPatternGrid(DropPatternGrid* grid)  // 0x007EE9C0
 // WeaponObject_1stPlaceAttack::DropPatternGrid::SetTransformRow
 int DropPatternGrid::SetTransformRow(unsigned int row, TriggerPhantomCollisionListener* listener)  // 0x007EEA00
 {
-	DropPatternGrid* const grid = this;
-	if (-1 < grid->m_transformRow && grid->m_pListener == listener)
+	if (-1 < m_transformRow && m_pListener == listener)
 	{
 		return 0;
 	}
-	grid->m_transformRow = row;
-	grid->m_pListener = listener;
+	m_transformRow = row;
+	m_pListener = listener;
 	for (unsigned int r = row; r < kGridRows; ++r)
 	{
-		grid->m_transform[r].m_bits = 0;
-		grid->m_transform[r].m_cells = 0;
-		grid->m_transform[r].m_cells = kCellsPerRow;
+		m_transform[r].m_bits = 0;
+		m_transform[r].m_cells = 0;
+		m_transform[r].m_cells = kCellsPerRow;
 	}
 	return 1;
 }

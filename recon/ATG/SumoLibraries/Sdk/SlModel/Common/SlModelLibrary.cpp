@@ -19,6 +19,8 @@
 #include <new>
 #include <string.h>
 
+SlResPtr<SlConstantBuffer> SlConstantBuffer_Create();
+
 SlResPtr<SlVertexStream> g_SlModelLibrary_instanceStream;  // 0x00EBEED0 the shared dynamic vertices (the instance stream), released at exit
 
 // 0x400 vertices of 0x30 bytes each, dynamic.
@@ -30,8 +32,6 @@ void SlModelLibrary_InitSharedVertexBuffer(SlRenderContext& context)
 	g_SlModelLibrary_instanceStream = SlVertexStream_Create();
 	g_SlModelLibrary_instanceStream->Create(context, &params);
 }
-
-SlResPtr<SlConstantBuffer> SlConstantBuffer_Create();
 
 namespace
 {

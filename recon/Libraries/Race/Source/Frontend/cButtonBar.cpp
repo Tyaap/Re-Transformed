@@ -57,6 +57,10 @@ enum
 	kNumBars = 1
 };
 
+static const ButtonGlyph* GetButtonMappingTable(SlGamepad* gamepad, unsigned int player, bool touch);  // 0x0073EB50
+
+const ButtonGlyph* ButtonBar_GetButtonTable(bool pad);  // 0x0073E6C0
+
 unsigned int g_ButtonBarObjects[] =
 {
 	Hash("BUTTON_BAR"),
@@ -100,8 +104,6 @@ int s_TextButtonStartPoints[2][8];  // 0x00BDF5D8  and their character positions
 unsigned int g_ButtonBar_replacedCounts[2];  // 0x00BDF618
 
 unsigned int g_ButtonBar_defaultRenderList;  // 0x00BDF6C8
-
-static const ButtonGlyph* GetButtonMappingTable(SlGamepad* gamepad, unsigned int player, bool touch);  // 0x0073EB50
 
 ButtonGlyph g_ButtonBar_KeyButtons[14] =
 {
@@ -173,8 +175,6 @@ ButtonGlyph g_ButtonBar_PadButtons[15] = {
 	{ { 0x8B80EF34u }, 0, 0 },
 	{ { 0xEF00 }, 0, 0 }
 };  // 0x00B7ABD8  the touch table
-
-const ButtonGlyph* ButtonBar_GetButtonTable(bool pad);  // 0x0073E6C0
 
 // The bar owns seven objects, each deleted through its virtual destructor.
 cButtonBar::~cButtonBar()

@@ -58,11 +58,6 @@
 
 class SeMenu;
 
-SePtr<SeWindowNode> WeaponCamera::ms_pDRCWindow;  // 0x00BC79B4
-
-WeaponCamera* g_WeaponCamera_Instance;  // 0x00BC7968  set by OnCreate
-char g_WeaponCamera_Initialised;  // 0x00BC796C
-
 namespace
 {
 	// Guessed: the names.
@@ -77,6 +72,11 @@ namespace
 	const float kWeaponMatrixKeep = 0.9f;
 	const double kRacerEaseRate = 0.75;
 }
+
+SePtr<SeWindowNode> WeaponCamera::ms_pDRCWindow;  // 0x00BC79B4
+
+WeaponCamera* g_WeaponCamera_Instance;  // 0x00BC7968  set by OnCreate
+char g_WeaponCamera_Initialised;  // 0x00BC796C
 
 // the camera offsets (back, back noise, up, up noise, look ahead) of the weapon kinds: 0 the RC
 // vehicles and rockets, 2 the mines; 1 is a racer's

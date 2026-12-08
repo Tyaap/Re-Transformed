@@ -27,7 +27,7 @@ public:
 	virtual void ModeUpdate(float) override; // 0x007AED80
 
 	SeDefinitionNode* GetEntityDefinitionForType(const char*);  // 0x007ADCD0
-	void SetupTrackTargetsByFolder(const char*);  // 0x007ADD80
+	int SetupTrackTargetsByFolder(const char*);  // 0x007ADD80
 	void UpdateControls();  // 0x007ADA10
 	int FindFreeObject();  // 0x007ABBB0
 	int FindInactiveObject(unsigned int type);

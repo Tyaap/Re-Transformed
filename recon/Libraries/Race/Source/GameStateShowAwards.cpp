@@ -25,9 +25,6 @@
 #include <stdio.h>
 #include <string.h>
 
-CSceneHelper g_ShowAwards_stringsScene;  // 0x00C4F5D0  "POST_RACE_STRINGS"
-static CSceneHelper g_Awards;  // 0x00C4F630  "AWARDS"
-
 namespace
 {
 	const unsigned int kNumTexts = 25;
@@ -56,6 +53,9 @@ namespace
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 	const char* const kStickerScene = "STICKERSIMAGES";
 }
+
+CSceneHelper g_ShowAwards_stringsScene;  // 0x00C4F5D0  "POST_RACE_STRINGS"
+static CSceneHelper g_Awards;  // 0x00C4F630  "AWARDS"
 
 void GameState_ShowAwards::OnEnter()
 {

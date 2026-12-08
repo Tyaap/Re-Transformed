@@ -549,9 +549,7 @@ void Race_GameTypeJetSetTag::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	Worksheet* const sheet = excel.GetWorksheet("JetSetTag_Events");
 	if (sheet == 0 || sheet->m_columnCount != 4)
 	{
@@ -685,6 +683,7 @@ void Race_GameTypeJetSetTag::Reset()
 	{
 		const SlSimdMath::SlVector4 position = static_cast<SeInstanceTransformNode*>(m_tagSpawns[i].Get())->m_world.row[3];
 		const ArenaObject& graffiti = m_tagGraffiti[i];
+		const ArenaObject& marker = m_tagMarkers[i];
 		if (HasNode(graffiti))
 		{
 			{
@@ -717,9 +716,8 @@ void Race_GameTypeJetSetTag::Reset()
 					}
 				}
 			}
-			graffiti.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
+			marker.GetNode().Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 		}
-		const ArenaObject& marker = m_tagMarkers[i];
 		if (HasNode(marker))
 		{
 			{

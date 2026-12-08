@@ -18,6 +18,9 @@
 #include "VehicleAudioTweaks.h"
 #include <new>
 
+// this object file's copy of the WeaponFx main effect context
+unsigned int g_WeaponObjectEffects_FxContext = 0x217BE71Au;  // 0x00B918D4
+
 // both effects go when there is a racer.
 void WeaponObjectEffects::Destroy()
 {
@@ -28,8 +31,6 @@ void WeaponObjectEffects::Destroy()
 	}
 }
 
-// this object file's copy of the WeaponFx main effect context
-unsigned int g_WeaponObjectEffects_FxContext = 0x217BE71Au;  // 0x00B918D4
 WeaponObjectEffects::WeaponObjectEffects()
 {
 }

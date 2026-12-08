@@ -19,6 +19,8 @@
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include <d3d9.h>
 
+unsigned int WaterSceneTask_ThreadMain(void*);
+
 SlThread_Platform g_WaterSceneTask_Thread;  // 0x00BC1BCC
 
 int g_WaterSceneTask_NextCommand;  // 0x00E9A940
@@ -29,8 +31,6 @@ SlSemaphoreSlow g_WaterSceneTask_Submitted;  // 0x00EC053C
 SlSemaphoreSlow g_WaterSceneTask_FreeSlots;  // 0x00EC0548
 SlEventSlow g_WaterSceneTask_RenderDone;  // 0x00EC0554
 SlEventSlow g_WaterSceneTask_TrailDone;  // 0x00EC055C
-
-unsigned int WaterSceneTask_ThreadMain(void*);
 
 WaterSceneTaskCreationParams_Platform::WaterSceneTaskCreationParams_Platform()
 {

@@ -30,7 +30,7 @@ public:
 	void SetGhostMode(unsigned int);  // 0x007A31E0
 	void ReleaseSceneNodes();  // 0x007A33E0
 	void TargetSmash(int, int);  // 0x007A36A0
-	void SpawnTargets(SePtr<SeGraphNode>);  // 0x007A3850
+	int SpawnTargets(SePtr<SeGraphNode>);  // 0x007A3850
 	Race_GameTypeItemCollect();  // 0x007A3CB0
 
 	SePtr<TriggerPhantomDefinitionNode> m_phantom; // +0x120

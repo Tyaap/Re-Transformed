@@ -18,6 +18,8 @@ namespace
 	}
 }
 
+SlResourceCounter g_SlMaterialBindingCounter("SlMaterialBinding");  // 0x00EBFFC4
+
 void SlMaterialBinding::Create(SlRenderContext&, const SlResPtr<SlShader>& shader, SlResPtr<SlVertexDeclaration> declaration)
 {
 	m_shader = shader;
@@ -25,8 +27,6 @@ void SlMaterialBinding::Create(SlRenderContext&, const SlResPtr<SlShader>& shade
 	m_declarations[0] = declaration;
 	CreatePlatformBinding(declaration);
 }
-
-SlResourceCounter g_SlMaterialBindingCounter("SlMaterialBinding");  // 0x00EBFFC4
 
 SlMaterialBinding::~SlMaterialBinding()
 {

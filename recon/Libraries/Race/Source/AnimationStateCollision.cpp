@@ -6,14 +6,6 @@
 #include "GenHashTableAnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
-// Four rows (one per variant) of four animation name hashes (one per collision flag bit, in bit order).
-int g_collisionAnimTable[4][4] = {
-	{ HASH_Anim_Shunt_Left_Soft, HASH_Anim_Shunt_Right_Soft, HASH_Anim_Shunt_Front_Soft, HASH_Anim_Shunt_Back_Soft },
-	{ HASH_Anim_Shunt_Left_Medium, HASH_Anim_Shunt_Right_Medium, HASH_Anim_Shunt_Front_Medium, HASH_Anim_Shunt_Back_Medium },
-	{ HASH_Anim_Shunt_Left_Hard, HASH_Anim_Shunt_Right_Hard, HASH_Anim_Shunt_Front_Hard, HASH_Anim_Shunt_Back_Hard },
-	{ HASH_Anim_Spinout_Left, HASH_Anim_Spinout_Right, HASH_Anim_Flipout, HASH_Anim_Shunt_Back_Hard }
-};  // 0x00BAB768
-
 namespace
 {
 	const int kNoAnim = -1;
@@ -31,6 +23,14 @@ namespace
 	const unsigned int kCollisionVariantShift = 9;      // two bits of the same request word
 	const unsigned int kCollisionVariantMask = 3;
 }
+
+// Four rows (one per variant) of four animation name hashes (one per collision flag bit, in bit order).
+int g_collisionAnimTable[4][4] = {
+	{ HASH_Anim_Shunt_Left_Soft, HASH_Anim_Shunt_Right_Soft, HASH_Anim_Shunt_Front_Soft, HASH_Anim_Shunt_Back_Soft },
+	{ HASH_Anim_Shunt_Left_Medium, HASH_Anim_Shunt_Right_Medium, HASH_Anim_Shunt_Front_Medium, HASH_Anim_Shunt_Back_Medium },
+	{ HASH_Anim_Shunt_Left_Hard, HASH_Anim_Shunt_Right_Hard, HASH_Anim_Shunt_Front_Hard, HASH_Anim_Shunt_Back_Hard },
+	{ HASH_Anim_Spinout_Left, HASH_Anim_Spinout_Right, HASH_Anim_Flipout, HASH_Anim_Shunt_Back_Hard }
+};  // 0x00BAB768
 
 // A selector state (flag 1) under the given state hash and name.
 AnimationStateCollision::AnimationStateCollision(GenHashTable_AnimationHashes stateHash, char* name)

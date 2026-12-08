@@ -8,12 +8,12 @@
 #include "SceneHelper.h"
 #include "VehicleAudioTweaks.h"
 
-CSceneHelper s_podiumSceneHelper;  // 0x00C4F358  only used by this file
-
 namespace
 {
 	const float kDisplayTime = 6.0f;
 }
+
+CSceneHelper s_podiumSceneHelper;  // 0x00C4F358  only used by this file
 
 void GameState_ShowPodiumSequence::OnEnter()
 {

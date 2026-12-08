@@ -17,6 +17,9 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 
+float g_FreeLookDebugX;  // 0x00EC1FC0
+float g_FreeLookDebugY;  // 0x00EC1FC4
+
 void SlCameraComponentEulerInstance::GetQuaternionfromEulers(SlSimdMath::SlQuaternion& result, float a, float b, float c)
 {
 	const float halfA = a * 0.5f;
@@ -217,9 +220,6 @@ void SlCameraComponentEulerInstance::Update(float dt, const SlCameraSubject* sub
 	GetEulersFromQuaternion(SlQuaternion::At(m_target), m_heading, m_attitude, m_bank);
 	m_previousRotation = m_target;
 }
-
-float g_FreeLookDebugX;  // 0x00EC1FC0
-float g_FreeLookDebugY;  // 0x00EC1FC4
 
 void SlCameraComponentEulerInstance::UpdateFreeLook(const SlCameraComponentCommon& common, SlSimdMath::SlVector4& eye,
 	const SlSimdMath::SlVector4& pivot, SlSimdMath::SlVector4& target,

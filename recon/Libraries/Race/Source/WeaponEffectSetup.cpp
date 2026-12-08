@@ -16,12 +16,6 @@
 #include "WeaponFx.h"
 #include <stdio.h>
 
-// names of the ten weapon effects
-const char* g_WeaponEffectNames[10] = {
-	"Default", "HomingMissile", "IceCannon", "ExplosionBomb", "ExplosionMine", "ExplosionRocket",
-	"ExplosionNonHomingRocket", "ExplosionAllStarMine", "ExplosionAllStarRocket", "FirstPlaceAttack"
-};  // 0x00A3B204
-
 namespace
 {
 	const int kNumEffects = 10;
@@ -31,6 +25,12 @@ namespace
 	// flags of SlXML::AccessAttribute: the effect element may be missing when loading
 	const unsigned int kAttributeCreate = 1;
 }
+
+// names of the ten weapon effects
+const char* g_WeaponEffectNames[10] = {
+	"Default", "HomingMissile", "IceCannon", "ExplosionBomb", "ExplosionMine", "ExplosionRocket",
+	"ExplosionNonHomingRocket", "ExplosionAllStarMine", "ExplosionAllStarRocket", "FirstPlaceAttack"
+};  // 0x00A3B204
 
 // The table only constructs its parameter blocks.
 WeaponEffectSetup::WeaponEffectSetup()

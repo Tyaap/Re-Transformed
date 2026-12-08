@@ -53,6 +53,47 @@
 #include <string.h>
 #include <vector>
 
+namespace
+{
+	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
+	enum
+	{
+		kPreStep_Open = 0,
+		kPreStep_Opening = 1
+	};
+
+	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them, waiting for the
+	// leaderboard write.
+	enum
+	{
+		kPostStep_Close = 0,
+		kPostStep_Closing = 1,
+		kPostStep_Writing = 2
+	};
+
+	// Guessed: the names.
+	enum
+	{
+		kCache_Rank = 0,
+		kCache_Score = 1,
+		kCache_Wins = 2,
+		kCache_TopThree = 3,
+		kCache_Played = 4
+	};
+
+	// Guessed: the names.
+	enum
+	{
+		kStat_Rank = 0,
+		kStat_Score = 1,
+		kStat_Wins = 2,
+		kStat_Played = 3,
+		kStat_TopThree = 4
+	};
+
+	const int kMatchmakingBoard = 2;
+}
+
 unsigned int cMatchMakingMenu::m_uiSelectedPos;  // 0x00C52610
 unsigned int g_DrcSceneObjects[32] =
 {
@@ -95,47 +136,6 @@ unsigned int g_cMatchMakingMenu_HelpTexts[3] =
 	Hash("HIGHLIGHT_MATCH_ARENA"),
 	Hash("HIGHLIGHT_MATCH_LUCKYDIP")
 };  // 0x00C52654
-
-namespace
-{
-	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
-	enum
-	{
-		kPreStep_Open = 0,
-		kPreStep_Opening = 1
-	};
-
-	// Guessed: the names. The scene's steps in m_postUpdateStep: its parts triggered off, waiting for them, waiting for the
-	// leaderboard write.
-	enum
-	{
-		kPostStep_Close = 0,
-		kPostStep_Closing = 1,
-		kPostStep_Writing = 2
-	};
-
-	// Guessed: the names.
-	enum
-	{
-		kCache_Rank = 0,
-		kCache_Score = 1,
-		kCache_Wins = 2,
-		kCache_TopThree = 3,
-		kCache_Played = 4
-	};
-
-	// Guessed: the names.
-	enum
-	{
-		kStat_Rank = 0,
-		kStat_Score = 1,
-		kStat_Wins = 2,
-		kStat_Played = 3,
-		kStat_TopThree = 4
-	};
-
-	const int kMatchmakingBoard = 2;
-}
 
 cMatchMakingMenu::cMatchMakingMenu()
 {

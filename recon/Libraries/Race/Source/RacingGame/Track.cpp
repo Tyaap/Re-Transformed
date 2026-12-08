@@ -71,6 +71,12 @@
 
 class SlFileHandle;
 
+// one racer position in the material's constant buffer (at the byte offset the shader gave)
+struct TrackRacerPositionConstant
+{
+	float m_xyzw[4];
+};
+
 // The track's start configurations are looked up by GetVehicleStartPos (two keys, then two more that may also match; 0
 // when nothing does). A configuration holds the number of checkpoints, the number of grid positions, the track distance
 // of the start line and the start line location. The start line distance is looked up with the keys repeated (a, b, a,
@@ -118,12 +124,6 @@ namespace
 
 float g_Track_RacerPositionW = 80.0f;  // 0x00B7A5A4
 unsigned char g_Track_RacerPositionsEnabled = 1;  // 0x00B7A5A8
-
-// one racer position in the material's constant buffer (at the byte offset the shader gave)
-struct TrackRacerPositionConstant
-{
-	float m_xyzw[4];
-};
 
 TrackPortal::TrackPortal()
 	: m_startDistance(0.0f)
@@ -1222,46 +1222,48 @@ TrackObject30::~TrackObject30()
 }
 
 // The track's lens flare: the first definition whose name holds the track's entity name is instanced under
-// the scene root. It is an error when none is found.
-void Track::InitLensFlare()
+// the scene root. It is an error when none is found. Returns whether one was made.
+int Track::InitLensFlare()
 {
-	if (m_lensFlare.Get() != 0)
-	{
-		return;
-	}
-	const TrackInfo* const info = m_pInfo;
-	const char* const entityName = info->m_pTrackEntity;
-	SeManagerBase* const manager = SePostFxManager::ms_pSE_RTTI_SINGLETON;
-	manager->m_definitionLock.Lock();
-	++manager->m_definitionWalks;
-	const SeManagedNodeMap::const_iterator end = SePostFxManager::ms_pSE_RTTI_SINGLETON->m_pDefinitions->end();
-	for (SeManagedNodeMap::const_iterator node = SePostFxManager::ms_pSE_RTTI_SINGLETON->m_pDefinitions->begin(); node != end; ++node)
-	{
-		SeDefinitionNode* const definition = static_cast<SeDefinitionNode*>(node->second);
-		if (!definition->IsA(SeDefinitionLensFlareNode::m_SE_RTTI))
-		{
-			continue;
-		}
-		const char* const definitionName = definition->GetName();
-		if (SlStringT<char>::FindInStringNoCase(definitionName, entityName, -1) == -1)
-		{
-			continue;
-		}
-		const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
-		const SePtr<SeInstanceNode> parent(static_cast<SeInstanceNode*>(root.Get()));
-		SlStringT<char> instanceName;
-		instanceName.Sprintf("%s_Instance", definition->GetName());
-		m_lensFlare = SePtr<SeInstanceNode>(definition->Instance(instanceName.AsChar(), parent.Get(), 1).Get());
-		SeNodeBase::AddToResolveList(m_lensFlare.Get());
-		SeNodeBase::ResolveNodes();
-		break;
-	}
-	--SePostFxManager::ms_pSE_RTTI_SINGLETON->m_definitionWalks;
-	SePostFxManager::ms_pSE_RTTI_SINGLETON->m_definitionLock.Unlock();
+	int created = 0;
 	if (m_lensFlare.Get() == 0)
 	{
-		SlDebugPrintf(SlDebugLevel_Info, "Failed To Find or Create Lens Flare For Track: \"%s\" (%s)", info->m_pDisplayName, info->m_pTrackEntity);
+		const TrackInfo* const info = m_pInfo;
+		const char* const entityName = info->m_pTrackEntity;
+		SeManagerBase* const manager = SePostFxManager::ms_pSE_RTTI_SINGLETON;
+		manager->m_definitionLock.Lock();
+		++manager->m_definitionWalks;
+		const SeManagedNodeMap::const_iterator end = SePostFxManager::ms_pSE_RTTI_SINGLETON->m_pDefinitions->end();
+		for (SeManagedNodeMap::const_iterator node = SePostFxManager::ms_pSE_RTTI_SINGLETON->m_pDefinitions->begin(); node != end; ++node)
+		{
+			SeDefinitionNode* const definition = static_cast<SeDefinitionNode*>(node->second);
+			if (!definition->IsA(SeDefinitionLensFlareNode::m_SE_RTTI))
+			{
+				continue;
+			}
+			const char* const definitionName = definition->GetName();
+			if (SlStringT<char>::FindInStringNoCase(definitionName, entityName, -1) == -1)
+			{
+				continue;
+			}
+			const SePtr<SeNodeBase> root(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
+			const SePtr<SeInstanceNode> parent(static_cast<SeInstanceNode*>(root.Get()));
+			SlStringT<char> instanceName;
+			instanceName.Sprintf("%s_Instance", definition->GetName());
+			m_lensFlare = SePtr<SeInstanceNode>(definition->Instance(instanceName.AsChar(), parent.Get(), 1).Get());
+			created = 1;
+			SeNodeBase::AddToResolveList(m_lensFlare.Get());
+			SeNodeBase::ResolveNodes();
+			break;
+		}
+		--SePostFxManager::ms_pSE_RTTI_SINGLETON->m_definitionWalks;
+		SePostFxManager::ms_pSE_RTTI_SINGLETON->m_definitionLock.Unlock();
+		if (m_lensFlare.Get() == 0)
+		{
+			SlDebugPrintf(SlDebugLevel_Info, "Failed To Find or Create Lens Flare For Track: \"%s\" (%s)", info->m_pDisplayName, info->m_pTrackEntity);
+		}
 	}
+	return created;
 }
 
 // a camera group of that name: from the folder of that short name every camera under each child
@@ -1391,8 +1393,7 @@ void Track::AddToWorld()
 		if (parent == 0)
 		{
 			const SePtr<SeGraphNode> scene(static_cast<SeGraphNode*>(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get()));
-			const SePtr<SeGraphNode> child(m_pRoot.Get());
-			scene->AddChildTail(child);
+			scene->AddChildTail(SePtr<SeGraphNode>(m_pRoot.Get()));
 			m_hasRoot = 1;
 		}
 	}

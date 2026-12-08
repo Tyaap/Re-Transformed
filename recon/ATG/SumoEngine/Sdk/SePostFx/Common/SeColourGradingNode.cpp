@@ -25,8 +25,3 @@ SePtr<SeInstanceNode> SeColourGradingDefinitionNode::Instance(const char* name, 
 	SeColourGradingDefinitionNode::InstanceDataAndHeirarchy(instance, parent, flags);
 	return SePtr<SeInstanceNode>(instance.Get());
 }
-
-// 0x00568C50 (the class has nothing of its own to free)
-SeColourGradingInstanceNode::~SeColourGradingInstanceNode()
-{
-}

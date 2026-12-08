@@ -66,9 +66,6 @@
 class SeMenu;
 namespace SumoNet { class NetOnlineId; }
 
-unsigned int g_RaceApp_SelectingPad;  // 0x00BC6C7C  pad that pressed select (0 for touch)
-int m_uSelectedGameProfile;  // 0x00BC6CC8
-cASNProfile* g_RaceApp_TestProfile;  // 0x00BC6D24
 // g_RaceApp_TestSaveLoadStep: the Test Save/Load row's steps, one a frame. Guessed: the names.
 enum
 {
@@ -78,21 +75,6 @@ enum
 	kTestSaveLoad_WaitSave = 3,
 	kTestSaveLoad_Done = 4
 };
-bool g_RaceApp_TestSaveLoadStarted;  // 0x00BC6CE8
-int g_RaceApp_TrackIndex;  // 0x00BC6CA8
-int m_uSpecificPlayer;  // 0x00BC6CD0
-int g_RaceApp_SavedTrackIndex;  // 0x00BC6D20
-int g_RaceApp_Cars[10];  // 0x00BC6C80
-int g_RaceApp_SavedCars[10];  // 0x00BC6CF8
-int g_RaceApp_NumRacers = 1;  // 0x00B61D58
-int g_RaceApp_PrivateView = -1;  // 0x00B61D5C
-int g_RaceApp_PlayerRacer = -1;  // 0x00B61D60
-int g_RaceApp_NumLaps = -1;  // 0x00B61D64
-int g_RaceApp_NumAI = -1;  // 0x00B61D68
-int g_RaceApp_MenuMode = eFrontEndMode_SingleRace;  // 0x00B61D6C
-int g_RaceApp_Difficulty = 1;  // 0x00B61D70
-int g_RaceApp_UseLan = 1;  // 0x00B61D74
-int g_RaceApp_WorldTourEvent = -1;  // 0x00B61D78  -1: none
 
 // one row of a debug menu: its position (rows 16 units apart), its id (the update's switch value),
 // the texts and the setting it shows (none for a plain action)
@@ -105,6 +87,28 @@ struct RaceAppMenuItem
 	const char* m_pLabel; // +0x10
 	int* m_pValue; // +0x14
 };
+
+struct RaceAppGameType
+{
+	const char* m_name;
+	int m_eventId;
+	char m_flag;
+	char m_pad[3];
+	const char* m_track;
+};
+
+// a playtest demo's world tour event: its number and name
+struct RaceAppPlaytestEvent
+{
+	int m_event;
+	const char* m_pName;
+};
+
+extern RaceAppMenuItem g_RaceApp_Events[29];
+
+extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
+
+unsigned int AnyPadPressed(unsigned int channel, unsigned int buttons);  // 0x0065D950
 
 namespace
 {
@@ -290,32 +294,35 @@ namespace
 	}
 }
 
-struct RaceAppGameType
-{
-	const char* m_name;
-	int m_eventId;
-	char m_flag;
-	char m_pad[3];
-	const char* m_track;
-};
+unsigned int g_RaceApp_SelectingPad;  // 0x00BC6C7C  pad that pressed select (0 for touch)
+int m_uSelectedGameProfile;  // 0x00BC6CC8
+cASNProfile* g_RaceApp_TestProfile;  // 0x00BC6D24
+
+bool g_RaceApp_TestSaveLoadStarted;  // 0x00BC6CE8
+int g_RaceApp_TrackIndex;  // 0x00BC6CA8
+int m_uSpecificPlayer;  // 0x00BC6CD0
+int g_RaceApp_SavedTrackIndex;  // 0x00BC6D20
+int g_RaceApp_Cars[10];  // 0x00BC6C80
+int g_RaceApp_SavedCars[10];  // 0x00BC6CF8
+int g_RaceApp_NumRacers = 1;  // 0x00B61D58
+int g_RaceApp_PrivateView = -1;  // 0x00B61D5C
+int g_RaceApp_PlayerRacer = -1;  // 0x00B61D60
+int g_RaceApp_NumLaps = -1;  // 0x00B61D64
+int g_RaceApp_NumAI = -1;  // 0x00B61D68
+int g_RaceApp_MenuMode = eFrontEndMode_SingleRace;  // 0x00B61D6C
+int g_RaceApp_Difficulty = 1;  // 0x00B61D70
+int g_RaceApp_UseLan = 1;  // 0x00B61D74
+int g_RaceApp_WorldTourEvent = -1;  // 0x00B61D78  -1: none
 
 // the difficulties' names in config.txt (DIFFICULTY=), in the difficulty order
 const char* g_RaceApp_DemoDifficultyNames[4] = { "Easy (Class C)", "Medium (Class B)", "Hard (Class A)",
 												"VeryHard (Class AllStar)" };  // 0x00B61D94
-
-// a playtest demo's world tour event: its number and name
-struct RaceAppPlaytestEvent
-{
-	int m_event;
-	const char* m_pName;
-};
 
 RaceAppPlaytestEvent g_RaceApp_PlaytestEvents[2] = {
 	{ 31, "Ring Race" },
 	{ 37, "Boost Challenge" }
 };  // 0x00B61DA4  Ring Race, Boost Challenge
 
-extern RaceAppMenuItem g_RaceApp_Events[29];
 RaceAppMenuItem* g_RaceApp_EventTable = g_RaceApp_Events;  // 0x00B61DB4 the main menu shown
 int g_RaceApp_EventCount = 29;  // 0x00B61DB8
 int g_RaceApp_DemoEventCount = 6;  // 0x00B61DBC
@@ -448,10 +455,6 @@ RaceAppMenuItem g_RaceApp_CheatMenu[5] =                                        
 unsigned char g_RaceApp_FrontEndTriggered;  // 0x00BC6CD7
 
 unsigned char g_RaceApp_RaceOption;  // 0x00BC6CD6  toggled on a race row
-
-extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
-
-unsigned int AnyPadPressed(unsigned int channel, unsigned int buttons);  // 0x0065D950
 
 RaceApp_FrontEndManager* RaceApp_FrontEndManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A418
 

@@ -8,7 +8,6 @@ class Racer;
 class VehicleAudioPlane : public VehicleAudioBase
 {
 public:
-	virtual ~VehicleAudioPlane(); // 0x0087EF10
 	virtual void UpdateEngine(float) override; // 0x0087EF50
 	virtual void UpdateSurfaceContact(float) override; // 0x0087F270
 	virtual float GetCollisionThreshold(CollisionThresholds) override; // 0x0087EED0

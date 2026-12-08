@@ -32,9 +32,8 @@ namespace
 
 // A new message: nothing to respot yet, driving mode eDriveMode_Any.
 NetMessage_RespotRacer::NetMessage_RespotRacer()
-	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_RespotRacer), m_position(0)
+	: SumoNet::NetMessage(RaceNetMessageFactory::kMessage_RespotRacer), m_racerId(0), m_position(0)
 {
-	m_racerId = 0;
 	m_compressedForward = 0;
 	m_compressedUp = 0;
 	m_compressedSpeed = 0;

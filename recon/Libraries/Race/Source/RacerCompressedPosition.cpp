@@ -15,25 +15,26 @@
 #include <math.h>
 #include <stdio.h>
 
-void RacerCompressedPosition::Initialise()
+namespace
 {
-	m_relativeVector.Initialise();
-	m_relative = 0;
+	const unsigned int kWaypointBits = 11;
+	const unsigned int kMaxWaypoint = 2047;
+	const float kRelativeRange = 50.0f;
 }
 
 int RacerCompressedPosition::ms_trackSetup;  // 0x00C40080
 int RacerCompressedPosition::ms_allowRelative;  // 0x00C4007C
+
 // the box absolute positions are sent in: the default box (a point at the origin) until OnTrackSetup
 __declspec(align(16)) SlAABB_CE RacerCompressedPosition::ms_absoluteBox;  // 0x00C400D0
 unsigned int RacerCompressedPosition::ms_absoluteBitsZ;  // 0x00C40070
 unsigned int RacerCompressedPosition::ms_absoluteBitsY;  // 0x00C40074
 unsigned int RacerCompressedPosition::ms_absoluteBitsX;  // 0x00C40078
 
-namespace
+void RacerCompressedPosition::Initialise()
 {
-	const unsigned int kWaypointBits = 11;
-	const unsigned int kMaxWaypoint = 2047;
-	const float kRelativeRange = 50.0f;
+	m_relativeVector.Initialise();
+	m_relative = 0;
 }
 
 void RacerCompressedPosition::Write(SumoNet::NetOutPacket& packet) const
@@ -133,10 +134,10 @@ bool RacerCompressedPosition::CompressAbsolute(const SlSimdMath::SlVector4& vect
 	return m_worldVector.SetVector(offset);
 }
 
-void RacerCompressedPosition::SetVector(const SlSimdMath::SlVector4& vector)
+bool RacerCompressedPosition::SetVector(const SlSimdMath::SlVector4& vector)
 {
 	m_relative = 0;
-	CompressAbsolute(vector);
+	return CompressAbsolute(vector);
 }
 
 // near a waypoint the relative form is tried first; false when the absolute position had to be

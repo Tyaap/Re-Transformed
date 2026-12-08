@@ -52,36 +52,14 @@
 #include <new>
 #include <math.h>
 
-SePtr<JumboMapHUD> JumboMapHUD_Get();  // 0x00668490
-
 class SeMenu;
 class SlSceneManager;
+
+SePtr<JumboMapHUD> JumboMapHUD_Get();  // 0x00668490
 
 // the map's origin and its transform (the focus the scene task takes), both the identity until set.
 SlSimdMath::SlMatrix4 JumboMapInstanceNode::m_Origin(g_SlMatrix4_Identity);  // 0x00BC6FC0
 SlSimdMath::SlMatrix4 JumboMapInstanceNode::m_MapXForm(g_SlMatrix4_Identity);  // 0x00BC7000
-SePtr<JumboMapHUD> JumboMapInstanceNode::g_pTheHUD;  // 0x00BC6FB4
-SlSceneRef<JumboMapSceneTask> JumboMapInstanceNode::g_pTheRenderTask;  // 0x00BC6FBC
-SePtr<SeWindowNode> g_JumboMap_Window;  // 0x00BC7040
-
-int g_JumboMap_bShuttingDown;  // 0x00BC6F60
-
-int g_JumboMap_RenderTaskAdded;  // 0x00BC6F64
-
-int g_JumboMap_Redraw = 1;  // 0x00B62F2C
-
-// Starting the jumbo map: CheckToStart picks the racer (with a game type that allows it):
-// in map mode 1 or without a fixed map player (less than 0) the human whose pad is active, else for one local human that human,
-// and outside map mode 1 the first racer as an overview. Start shows the HUD (made once; its racer, its zoom = 150) and the map
-// on the second screen and queues the render task once.
-
-int g_MapMode;  // 0x00BC6F6C
-int JumboMapInstanceNode::m_bNoDRCPlayerMode;  // 0x00BC6F70
-
-// the unit quad's corners (x, 0, z, 1), copied before the focus transform
-static const __m128 g_JumboMapSceneTaskMini_corners[4] = {
-	{ -1.0f, 0.0f, -1.0f, 1.0f },{ -1.0f, 0.0f, 1.0f, 1.0f },{ 1.0f, 0.0f, -1.0f, 1.0f },{ 1.0f, 0.0f, 1.0f, 1.0f } };
-float g_JumboMapSceneTaskMini_viewportY = 170.0f;  // 0x00B63074  (170)
 
 // The jumbo map each frame: a game type in jumbo map mode 2 asks for map mode 1 (before the scene
 // task exists); with the second screen up the map starts once it has textures, then follows its
@@ -104,6 +82,29 @@ namespace
 	const SlSimdConst::Vec4 kBoxLow = { { -1.0f, 0.0f, -1.0f, 0.0f } };
 	const SlSimdConst::Vec4 kBoxHigh = { { 1.0f, 0.0f, 1.0f, 0.0f } };
 }
+
+SePtr<JumboMapHUD> JumboMapInstanceNode::g_pTheHUD;  // 0x00BC6FB4
+SlSceneRef<JumboMapSceneTask> JumboMapInstanceNode::g_pTheRenderTask;  // 0x00BC6FBC
+SePtr<SeWindowNode> g_JumboMap_Window;  // 0x00BC7040
+
+int g_JumboMap_bShuttingDown;  // 0x00BC6F60
+
+int g_JumboMap_RenderTaskAdded;  // 0x00BC6F64
+
+int g_JumboMap_Redraw = 1;  // 0x00B62F2C
+
+// Starting the jumbo map: CheckToStart picks the racer (with a game type that allows it):
+// in map mode 1 or without a fixed map player (less than 0) the human whose pad is active, else for one local human that human,
+// and outside map mode 1 the first racer as an overview. Start shows the HUD (made once; its racer, its zoom = 150) and the map
+// on the second screen and queues the render task once.
+
+int g_MapMode;  // 0x00BC6F6C
+int JumboMapInstanceNode::m_bNoDRCPlayerMode;  // 0x00BC6F70
+
+// the unit quad's corners (x, 0, z, 1), copied before the focus transform
+static const __m128 g_JumboMapSceneTaskMini_corners[4] = {
+	{ -1.0f, 0.0f, -1.0f, 1.0f },{ -1.0f, 0.0f, 1.0f, 1.0f },{ 1.0f, 0.0f, -1.0f, 1.0f },{ 1.0f, 0.0f, 1.0f, 1.0f } };
+float g_JumboMapSceneTaskMini_viewportY = 170.0f;  // 0x00B63074  (170)
 
 // a corner through the focus matrix: (w*row3 + z*row2) + (y*row1 + x*row0)
 static inline SlSimdMath::SlVec JumboMapMini_TransformCorner(const SlSimdMath::SlMatrix4& m, const SlSimdMath::SlVec& c)
@@ -727,8 +728,8 @@ void JumboMapSceneTask::DrawFullScreenQuad(SlRenderContext& context, const SlRes
 		corner3.u = 1.0f;
 		corner3.v = 1.0f;
 	}
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	vertices[0] = -1.0f - 1.0f / static_cast<float>(target->m_width);

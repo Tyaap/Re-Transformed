@@ -12,14 +12,14 @@
 #include "SlRender/Common/SlVertexDeclaration.h"
 #include <d3d9.h>
 
+extern const int g_SlTempPrimitive_D3DPrimitiveType[8] = { 1, 2, 3, 4, 5, 6, 1, 1 };  // 0x00A62110 (by primitive type)
+extern const unsigned int g_SlTempPrimitive_D3DPrimitiveCount[7][2] = { { 0, 0 },{ 1, 0 },{ 2, 0 },{ 1, 1 },{ 3, 0 },{ 1, 2 },{ 1, 2 } }; // 0x00A62130 (indices per primitive, extra indices)
+
 void SlTempPrimitive_Platform::Begin(SlRenderContext& context, void** vertices, void** indices)
 {
 	*vertices = m_pVertices;
 	*indices = m_pIndices;
 }
-
-extern const int g_SlTempPrimitive_D3DPrimitiveType[8] = { 1, 2, 3, 4, 5, 6, 1, 1 };  // 0x00A62110 (by primitive type)
-extern const unsigned int g_SlTempPrimitive_D3DPrimitiveCount[7][2] = { { 0, 0 },{ 1, 0 },{ 2, 0 },{ 1, 1 },{ 3, 0 },{ 1, 2 },{ 1, 2 } }; // 0x00A62130 (indices per primitive, extra indices)
 
 void SlTempPrimitive_Platform::End(SlRenderContext& context)
 {

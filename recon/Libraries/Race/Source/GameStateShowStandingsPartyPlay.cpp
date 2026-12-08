@@ -16,9 +16,6 @@
 #include "GameStateShowResultsGrandPrix.h"
 #include "VehicleAudioTweaks.h"
 
-CSceneHelper g_StandingsPartyPlay_stringsScene;  // 0x00C4FE40  "POST_RACE_STRINGS"
-static CSceneHelper g_StandingsPartyPlay;  // 0x00C4FEA0  "PARTY_PLAY"
-
 namespace
 {
 	const unsigned int kNumTextLists = 2;
@@ -40,6 +37,9 @@ namespace
 	const char* const kLeaderboardResource = "ui\\frontend\\Leaderboard\\Leaderboard";
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
+
+CSceneHelper g_StandingsPartyPlay_stringsScene;  // 0x00C4FE40  "POST_RACE_STRINGS"
+static CSceneHelper g_StandingsPartyPlay;  // 0x00C4FEA0  "PARTY_PLAY"
 
 void GameState_ShowStandingsPartyPlay::OnEnter()
 {

@@ -27,6 +27,19 @@
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
+namespace
+{
+	const unsigned int kCooldownWeapon = 3;
+	const unsigned int kNumModes = 128;
+	const int kNoItem = kWPN_MAX_TYPES;
+	// Guessed: the names.
+	enum
+	{
+		kWeapon_LateA = 23,
+		kWeapon_LateB = 38
+	};
+}
+
 extern const ItemAllocWeaponName g_ItemAllocation_weaponNames[50] = {
 	{ "Empty", 0x10ACFFAB, -1, 1 },
 	{ "DefaultRandom", 0xD85CDC48u, -1, 1 },
@@ -104,19 +117,6 @@ unsigned int ItemAllocation::GetGameModeHash()
 		return RaceHandler::m_pCurrentGame->m_mode;
 	}
 	return 0;
-}
-
-namespace
-{
-	const unsigned int kCooldownWeapon = 3;
-	const unsigned int kNumModes = 128;
-	const int kNoItem = kWPN_MAX_TYPES;
-	// Guessed: the names.
-	enum
-	{
-		kWeapon_LateA = 23,
-		kWeapon_LateB = 38
-	};
 }
 
 // the mode entry with the hash, 0 when none has it

@@ -113,11 +113,7 @@ void BehaviourAICarArena::AdjustSpeedForTarget(float& throttle, float& brake)
 		const SlVec c = Cross3(up, SlVec(m_targetPoint) - car->m_worldTransform.row[3]);
 		const SlVec e = SlVec::Zero() - Cross3(up, c);
 		const float sideways = fabsf(Dot3(Normalise3(e), SlVec(car->m_worldTransform.row[0])).X());
-		speed = 1.0f;
-		if (sideways < 1.0f)
-		{
-			speed = (maxSpeed - 1.0f) * (1.0f - sideways) + 1.0f;
-		}
+		speed = sideways > 1.0f ? 1.0f : (maxSpeed - 1.0f) * (1.0f - sideways) + 1.0f;
 		if (!(speed > 0.1f) || m_reverseTimer != 0.0f || car->GetCarPracticallyStill(0) == 0)
 		{
 			m_stuckTimer = 0.0f;

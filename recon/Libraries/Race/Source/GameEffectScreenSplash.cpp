@@ -51,6 +51,13 @@
 class SeMenu;
 class SlSceneManager;
 
+SlSceneRef<ScreenSplashRenderTask> ScreenSplashRenderTask_Create();  // 0x006560B0
+
+float ScreenSplash_PickByThreshold(float value, float above, float otherwise, float threshold);
+float ScreenSplash_EaseIn(float fromStart, float fromEnd, float toStart, float toEnd, float value);
+float SlRemapRange(float fromStart, float fromEnd, float toStart, float toEnd, float value);
+float ScreenSplash_SqrtRamp(float minimum, float maximum, float from, float to, float value);
+
 namespace
 {
 	// the vector's initial value
@@ -64,14 +71,7 @@ namespace
 	const unsigned int kSplashTextureSlots = 8;
 }
 
-SlSceneRef<ScreenSplashRenderTask> ScreenSplashRenderTask_Create();  // 0x006560B0
-
-float ScreenSplash_PickByThreshold(float value, float above, float otherwise, float threshold);
-float ScreenSplash_EaseIn(float fromStart, float fromEnd, float toStart, float toEnd, float value);
-float SlRemapRange(float fromStart, float fromEnd, float toStart, float toEnd, float value);
-
 ScreenSplashManager* ScreenSplashManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3F4
-float ScreenSplash_SqrtRamp(float minimum, float maximum, float from, float to, float value);
 
 // a value of one range mapped onto another
 float SlRemapRange(float fromStart, float fromEnd, float toStart, float toEnd, float value)
@@ -1218,68 +1218,20 @@ void ScreenSplashDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	effectType->AddEnumValue("LavaSplash", 1);
 	attributes->AddChild("---Refraction---", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("NormalMapTexture", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_normalTextureNodes[0], 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");
-	SeAttribute* const child4 = attributes->AddChild("refractionScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale, 1, -1, -1, 0);
-	child4->m_type.m_fStep = 0.00025f;
-	child4->m_type.m_fScale = 1.0f;
-	child4->m_type.m_fMin = -10000.0f;
-	child4->m_type.m_fMax = 10000.0f;
-	SeAttribute* const scrollSpeed = attributes->AddChild("ScrollSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fScrollSpeed, 1, -1, -1, 0);
-	scrollSpeed->m_type.m_fStep = 0.00025f;
-	scrollSpeed->m_type.m_fScale = 1.0f;
-	scrollSpeed->m_type.m_fMin = -10000.0f;
-	scrollSpeed->m_type.m_fMax = 10000.0f;
-	SeAttribute* const normalTileScale = attributes->AddChild("NormalTileScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalTileScale, 1, -1, -1, 0);
-	normalTileScale->m_type.m_fStep = 0.00025f;
-	normalTileScale->m_type.m_fScale = 1.0f;
-	normalTileScale->m_type.m_fMin = -10000.0f;
-	normalTileScale->m_type.m_fMax = 10000.0f;
-	SeAttribute* const uvStretch = attributes->AddChild("UVStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch, 1, -1, -1, 0);
-	uvStretch->m_type.m_fStep = 0.00025f;
-	uvStretch->m_type.m_fScale = 1.0f;
-	uvStretch->m_type.m_fMin = -10000.0f;
-	uvStretch->m_type.m_fMax = 10000.0f;
+	attributes->AddChild("refractionScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("ScrollSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fScrollSpeed, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("NormalTileScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalTileScale, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("UVStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
 	attributes->AddChild("NormalMapTexture2", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_normalTextureNodes[1], 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");
-	SeAttribute* const child9 = attributes->AddChild("refractionScale2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale2, 1, -1, -1, 0);
-	child9->m_type.m_fStep = 0.00025f;
-	child9->m_type.m_fScale = 1.0f;
-	child9->m_type.m_fMin = -10000.0f;
-	child9->m_type.m_fMax = 10000.0f;
-	SeAttribute* const scrollSpeed2 = attributes->AddChild("ScrollSpeed2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fScrollSpeed2, 1, -1, -1, 0);
-	scrollSpeed2->m_type.m_fStep = 0.00025f;
-	scrollSpeed2->m_type.m_fScale = 1.0f;
-	scrollSpeed2->m_type.m_fMin = -10000.0f;
-	scrollSpeed2->m_type.m_fMax = 10000.0f;
-	SeAttribute* const normalTileScale2 = attributes->AddChild("NormalTileScale2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalTileScale2, 1, -1, -1, 0);
-	normalTileScale2->m_type.m_fStep = 0.00025f;
-	normalTileScale2->m_type.m_fScale = 1.0f;
-	normalTileScale2->m_type.m_fMin = -10000.0f;
-	normalTileScale2->m_type.m_fMax = 10000.0f;
-	SeAttribute* const uvStretch2 = attributes->AddChild("UVStretch2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch2, 1, -1, -1, 0);
-	uvStretch2->m_type.m_fStep = 0.00025f;
-	uvStretch2->m_type.m_fScale = 1.0f;
-	uvStretch2->m_type.m_fMin = -10000.0f;
-	uvStretch2->m_type.m_fMax = 10000.0f;
+	attributes->AddChild("refractionScale2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale2, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("ScrollSpeed2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fScrollSpeed2, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("NormalTileScale2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalTileScale2, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("UVStretch2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch2, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
 	attributes->AddChild("NormalMapTexture3", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_normalTextureNodes[2], 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");
-	SeAttribute* const child14 = attributes->AddChild("refractionScale3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale3, 1, -1, -1, 0);
-	child14->m_type.m_fStep = 0.00025f;
-	child14->m_type.m_fScale = 1.0f;
-	child14->m_type.m_fMin = -10000.0f;
-	child14->m_type.m_fMax = 10000.0f;
-	SeAttribute* const scrollSpeed3 = attributes->AddChild("ScrollSpeed3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fScrollSpeed3, 1, -1, -1, 0);
-	scrollSpeed3->m_type.m_fStep = 0.00025f;
-	scrollSpeed3->m_type.m_fScale = 1.0f;
-	scrollSpeed3->m_type.m_fMin = -10000.0f;
-	scrollSpeed3->m_type.m_fMax = 10000.0f;
-	SeAttribute* const normalTileScale3 = attributes->AddChild("NormalTileScale3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalTileScale3, 1, -1, -1, 0);
-	normalTileScale3->m_type.m_fStep = 0.00025f;
-	normalTileScale3->m_type.m_fScale = 1.0f;
-	normalTileScale3->m_type.m_fMin = -10000.0f;
-	normalTileScale3->m_type.m_fMax = 10000.0f;
-	SeAttribute* const uvStretch3 = attributes->AddChild("UVStretch3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch3, 1, -1, -1, 0);
-	uvStretch3->m_type.m_fStep = 0.00025f;
-	uvStretch3->m_type.m_fScale = 1.0f;
-	uvStretch3->m_type.m_fMin = -10000.0f;
-	uvStretch3->m_type.m_fMax = 10000.0f;
+	attributes->AddChild("refractionScale3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale3, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("ScrollSpeed3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fScrollSpeed3, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("NormalTileScale3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNormalTileScale3, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("UVStretch3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch3, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
 	attributes->AddChild("-", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("m_fCentreFadeAlphaMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMin, 1, -1, -1, 0);
 	attributes->AddChild("m_fCentreFadeAlphaMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMax, 1, -1, -1, 0);
@@ -1289,42 +1241,14 @@ void ScreenSplashDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	attributes->AddChild("m_fVerticalFadeAlphaMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeAlphaMax, 1, -1, -1, 0);
 	attributes->AddChild("m_fVerticalFadeDistMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeDistMin, 1, -1, -1, 0);
 	attributes->AddChild("m_fVerticalFadeDistMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVerticalFadeDistMax, 1, -1, -1, 0);
-	SeAttribute* const animTime = attributes->AddChild("AnimTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fAnimTime, 1, -1, -1, 0);
-	animTime->m_type.m_fStep = 0.00025f;
-	animTime->m_type.m_fScale = 1.0f;
-	animTime->m_type.m_fMin = 0.0f;
-	animTime->m_type.m_fMax = 120.0f;
+	attributes->AddChild("AnimTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fAnimTime, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, 0.0f, 120.0f);
 	attributes->AddChild("---Lava_Splash---", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
-	SeAttribute* const rampUpStartFraction = attributes->AddChild("RampUpStartFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRampUpStartFraction, 1, -1, -1, 0);
-	rampUpStartFraction->m_type.m_fStep = 0.00025f;
-	rampUpStartFraction->m_type.m_fScale = 0.1f;
-	rampUpStartFraction->m_type.m_fMin = 0.0f;
-	rampUpStartFraction->m_type.m_fMax = 1.0f;
-	SeAttribute* const rampUpEndFraction = attributes->AddChild("RampUpEndFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRampUpEndFraction, 1, -1, -1, 0);
-	rampUpEndFraction->m_type.m_fStep = 0.00025f;
-	rampUpEndFraction->m_type.m_fScale = 0.1f;
-	rampUpEndFraction->m_type.m_fMin = 0.0f;
-	rampUpEndFraction->m_type.m_fMax = 1.0f;
-	SeAttribute* const basaltFadeEndFraction = attributes->AddChild("BasaltFadeEndFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fBasaltFadeEndFraction, 1, -1, -1, 0);
-	basaltFadeEndFraction->m_type.m_fStep = 0.00025f;
-	basaltFadeEndFraction->m_type.m_fScale = 0.1f;
-	basaltFadeEndFraction->m_type.m_fMin = 0.0f;
-	basaltFadeEndFraction->m_type.m_fMax = 1.0f;
-	SeAttribute* const lavaFadeEndFraction = attributes->AddChild("LavaFadeEndFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fLavaFadeEndFraction, 1, -1, -1, 0);
-	lavaFadeEndFraction->m_type.m_fStep = 0.00025f;
-	lavaFadeEndFraction->m_type.m_fScale = 0.1f;
-	lavaFadeEndFraction->m_type.m_fMin = 0.0f;
-	lavaFadeEndFraction->m_type.m_fMax = 1.0f;
-	SeAttribute* const maxTexcoordStretch = attributes->AddChild("MaxTexcoordStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fMaxTexcoordStretch, 1, -1, -1, 0);
-	maxTexcoordStretch->m_type.m_fStep = 0.00025f;
-	maxTexcoordStretch->m_type.m_fScale = 0.1f;
-	maxTexcoordStretch->m_type.m_fMin = -10.0f;
-	maxTexcoordStretch->m_type.m_fMax = 10.0f;
-	SeAttribute* const maxTexcoordScroll = attributes->AddChild("MaxTexcoordScroll", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fMaxTexcoordScroll, 1, -1, -1, 0);
-	maxTexcoordScroll->m_type.m_fStep = 0.00025f;
-	maxTexcoordScroll->m_type.m_fScale = 0.1f;
-	maxTexcoordScroll->m_type.m_fMin = -10.0f;
-	maxTexcoordScroll->m_type.m_fMax = 10.0f;
+	attributes->AddChild("RampUpStartFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRampUpStartFraction, 1, -1, -1, 0)->SetSteps(0.00025f, 0.1f, 0.0f, 1.0f);
+	attributes->AddChild("RampUpEndFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRampUpEndFraction, 1, -1, -1, 0)->SetSteps(0.00025f, 0.1f, 0.0f, 1.0f);
+	attributes->AddChild("BasaltFadeEndFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fBasaltFadeEndFraction, 1, -1, -1, 0)->SetSteps(0.00025f, 0.1f, 0.0f, 1.0f);
+	attributes->AddChild("LavaFadeEndFraction", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fLavaFadeEndFraction, 1, -1, -1, 0)->SetSteps(0.00025f, 0.1f, 0.0f, 1.0f);
+	attributes->AddChild("MaxTexcoordStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fMaxTexcoordStretch, 1, -1, -1, 0)->SetSteps(0.00025f, 0.1f, -10.0f, 10.0f);
+	attributes->AddChild("MaxTexcoordScroll", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fMaxTexcoordScroll, 1, -1, -1, 0)->SetSteps(0.00025f, 0.1f, -10.0f, 10.0f);
 	attributes->AddChild("LavaColorMultiplier", SeDataType(kDataType_Quaternion, 0, 0x7FFFFFFF), &m_lavaParams, 1, -1, -1, 0);
 	attributes->AddChild("TintColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_tintColour, 1, -1, -1, 0);
 	attributes->AddChild("ColorMapTexture", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_colourTextureNodes[0], 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");

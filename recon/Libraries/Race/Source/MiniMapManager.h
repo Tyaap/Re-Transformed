@@ -25,7 +25,7 @@ public:
 	SlResPtr<SlTexture> GetMapTexture() const;  // 0x0067B540
 	void Update(float);  // 0x0072F560
 	void SetRacerDisplay(unsigned int, unsigned int, unsigned int);  // 0x0072F580
-	bool GetRacerDisplay(unsigned int, unsigned int);  // 0x0072F5B0
+	int GetRacerDisplay(unsigned int, unsigned int);  // 0x0072F5B0
 	void Stop();  // 0x0072F5E0
 	int IsRunning() const;  // 0x0072F600
 	void SetSumoToolCallback(unsigned int);  // 0x0072FCB0

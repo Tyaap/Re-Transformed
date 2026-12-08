@@ -14,7 +14,6 @@ class NavRacingLineLocation
 {
 public:
 	Siff::NavData::NavRacingLineRef* FindRacingLineRef(const Siff::NavData::NavRacingLine*) const;  // 0x004E4640
-	NavRacingLineLocation(const NavRacingLineLocation& other) { *this = other; }
 	float EstimateTimeToLanding(const SlSimdMath::SlVector4& velocity, const SlSimdMath::SlVector4& gravity, float clearance) const;  // 0x004E5970
 	NavRacingLineLocation();  // 0x004E3990
 	void Clear();  // 0x004E39D0
@@ -27,7 +26,7 @@ public:
 	float GetTrackDistInMetres() const;  // 0x004E4020
 	NavRacingLineLocation* AdjustAcrossSeg(float*);  // 0x004E4050
 	float GetTrackWidth() const;  // 0x004E41D0
-	bool GetDistanceFromTrackEdges(float&, float&, unsigned int) const;  // 0x004E4240
+	int GetDistanceFromTrackEdges(float&, float&, unsigned int) const;  // 0x004E4240
 	float GetDistanceToClosestTrackEdge(unsigned int) const;  // 0x004E4290
 	void GetTrackDir(SlSimdMath::SlVector4*) const;  // 0x004E4310
 	void GetTrackUp(SlSimdMath::SlVector4*) const;  // 0x004E4400

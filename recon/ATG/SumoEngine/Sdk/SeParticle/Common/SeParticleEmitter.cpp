@@ -158,7 +158,7 @@ SE_RTTI* SeDefinitionParticleEmitterNode::GetSE_RTTIPtr() const
 }
 
 // 0x0051F460 folded into SeInstanceParticleAffectorNode::RemoveFromGraph on PC (identical code)
-void SeInstanceParticleEmitterNode::RemoveFromGraph(unsigned int deleting)
+long SeInstanceParticleEmitterNode::RemoveFromGraph(unsigned int deleting)
 {
 	if (deleting != 0 && InterlockedExchangeAdd(&SlParticle::ms_ParticleThreadsActive.m_value, 0) != 0)
 	{
@@ -167,10 +167,9 @@ void SeInstanceParticleEmitterNode::RemoveFromGraph(unsigned int deleting)
 			SePtr<SeNodeBase> self(this);
 			SeParticleManager::ms_pSE_RTTI_SINGLETON->AddDeletingNode(self);
 		}
-		m_refCount.Get();
-		return;
+		return m_refCount.Get();
 	}
-	SeGraphNode::RemoveFromGraph(deleting);
+	return SeGraphNode::RemoveFromGraph(deleting);
 }
 
 SeInstanceParticleEmitterNode::~SeInstanceParticleEmitterNode()
@@ -238,8 +237,8 @@ SlDefinitionParticleEmitter::SlDefinitionParticleEmitter()
 	if (m_pSystem != 0)
 	{
 		m_pSystem = 0;
-		m_padFC = 0xADADADAD;
 	}
+	m_padFC = 0xADADADAD;
 }
 
 void SeInstanceParticleEmitterNode::OnTrigger()

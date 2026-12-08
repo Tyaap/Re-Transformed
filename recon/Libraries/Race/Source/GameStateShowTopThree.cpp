@@ -17,8 +17,6 @@
 #include <stdio.h>
 #include <string.h>
 
-CSceneHelper s_sceneHelper;  // 0x00C50B68  only used by this file
-
 namespace
 {
 	enum
@@ -36,6 +34,8 @@ namespace
 
 	const unsigned int kNameBufferSize = 64;
 }
+
+CSceneHelper s_sceneHelper;  // 0x00C50B68  only used by this file
 
 void GameState_ShowTopThree::OnEnter()
 {

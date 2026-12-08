@@ -20,21 +20,6 @@ class SlAnimBlendBranch;
 class SlAnimBlendLeaf;
 class SlSkeletonPose;
 
-// The animation manager evaluates skeleton poses, on the calling thread or on up to two worker
-// threads. A queued evaluation (a job of six words in the per-frame temporary heap) goes into a
-// ring of slots (state word, job); the caller's completion word holds the slot and a tag so a
-// waiter can find, claim and run a job that no worker has taken yet. A semaphore counted in
-// software guards the ring; a gate bank wakes the workers and the frame sync. Three evaluators
-// (0x0C bytes each) serve the immediate evaluations, one per caller, chosen from a free bit mask.
-// The state's member names are descriptive guesses.
-
-int SlAnimManager::ms_nMaxThreads = 2;  // 0x00B0AF1C
-
-SlThread_Platform SlAnimManager::ms_tThread[2];  // 0x00BC4310 (two threads of 0x18 bytes)
-SlAnimEvaluateSumo SlAnimManager::ms_Evaluator[3];  // 0x00BC4340 (three evaluators of 0x0C bytes)
-
-SlAnimManager::State SlAnimManager::ms_State;  // 0x00BC4368 the job queue
-
 namespace
 {
 	// a ring slot's state: free, being retired, claimed by a waiter, or holding a tagged job (4 << n)
@@ -65,6 +50,21 @@ struct SlAnimManager::State::Slot
 	SlInterlockedS32 m_state;
 	Job* m_pJob;
 };
+
+// The animation manager evaluates skeleton poses, on the calling thread or on up to two worker
+// threads. A queued evaluation (a job of six words in the per-frame temporary heap) goes into a
+// ring of slots (state word, job); the caller's completion word holds the slot and a tag so a
+// waiter can find, claim and run a job that no worker has taken yet. A semaphore counted in
+// software guards the ring; a gate bank wakes the workers and the frame sync. Three evaluators
+// (0x0C bytes each) serve the immediate evaluations, one per caller, chosen from a free bit mask.
+// The state's member names are descriptive guesses.
+
+int SlAnimManager::ms_nMaxThreads = 2;  // 0x00B0AF1C
+
+SlThread_Platform SlAnimManager::ms_tThread[2];  // 0x00BC4310 (two threads of 0x18 bytes)
+SlAnimEvaluateSumo SlAnimManager::ms_Evaluator[3];  // 0x00BC4340 (three evaluators of 0x0C bytes)
+
+SlAnimManager::State SlAnimManager::ms_State;  // 0x00BC4368 the job queue
 
 // The pose evaluated now, on this thread, with a free evaluator (waiting for one when every
 // evaluator is in use).

@@ -510,7 +510,7 @@ void GameEffectParticleSystem::Restart()
 	m_reparentTimer = 0.0f;
 }
 
-bool GameEffectParticleSystem::GetSystemHasParticles(SeInstanceParticleSystemNode* node) const
+int GameEffectParticleSystem::GetSystemHasParticles(SeInstanceParticleSystemNode* node) const
 {
 	int inactive = 1;
 	if (node->m_pSystem != 0)

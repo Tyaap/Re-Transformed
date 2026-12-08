@@ -59,6 +59,52 @@ struct c3dManagerAssetEntry
 	unsigned int m_location;
 };
 
+// The materials the front end can change. A row names the material and the trophy model it is on (no model:
+// any model) and is given its slot in that model by OnMapMaterialSlots; no slot until then.
+struct c3dManagerMaterialRow
+{
+	unsigned int m_materialHash;
+	unsigned int m_modelHash;
+	unsigned int m_slot;
+};
+
+// SetAssetMaterial's render task: the model's material slot takes the material,
+// if the model has that slot. The record is the task's copy (12 bytes); the material reference it
+// names is the caller's, which keeps it while queueing.
+
+struct c3dManagerSetMaterialTaskData
+{
+	SlModel* m_pModel;
+	SlMaterial2* m_pMaterial;
+	unsigned int m_slot;
+};
+
+// SetAssetTexture's render task: the material's sampler with the name takes the texture. The record is
+// the task's copy (12 bytes).
+
+struct c3dManagerSetTextureTaskData
+{
+	SlMaterial2* m_pMaterial;
+	unsigned int m_samplerName;
+	SlTexture* m_pTexture;
+};
+
+// an asset's island audio: its event instance, the fade towards silence (0 for the island nearest
+// the listener) and the obstruction last given to the sound engine
+struct c3dManagerAssetAudio
+{
+	c3dManagerAssetAudio()  // 0x00741B20
+	{
+		m_pInstance = 0;
+		m_fade = 0.0f;
+		m_volume = 0.0f;
+	}
+
+	SePtr<SeAudio_Wwise_Event_InstanceNode> m_pInstance; // +0x0
+	float m_fade; // +0x8
+	float m_volume; // +0xC
+};
+
 namespace
 {
 	c3dManagerAssetEntry gAssetInfo[c3dManager::kNumAssets] =
@@ -126,35 +172,7 @@ namespace
 		{ "SpaceSky", 0, 0, 0 },
 		{ "PodiumSky", 0, 0, 0 }
 	};  // 0x00B7B398
-}
 
-// an asset's island audio: its event instance, the fade towards silence (0 for the island nearest
-// the listener) and the obstruction last given to the sound engine
-struct c3dManagerAssetAudio
-{
-	c3dManagerAssetAudio()  // 0x00741B20
-	{
-		m_pInstance = 0;
-		m_fade = 0.0f;
-		m_volume = 0.0f;
-	}
-
-	SePtr<SeAudio_Wwise_Event_InstanceNode> m_pInstance; // +0x0
-	float m_fade; // +0x8
-	float m_volume; // +0xC
-};
-
-// The materials the front end can change. A row names the material and the trophy model it is on (no model:
-// any model) and is given its slot in that model by OnMapMaterialSlots; no slot until then.
-struct c3dManagerMaterialRow
-{
-	unsigned int m_materialHash;
-	unsigned int m_modelHash;
-	unsigned int m_slot;
-};
-
-namespace
-{
 	const char kTrophySun[] = "assets/default/frontend/trophies/scenes/suntrophy.mb:se_entity_suntrophy|se_animator_suntrophy|se_locator_effects|se_entity_suntrophy.model";
 	const char kTrophyBlizzard[] = "assets/default/frontend/trophies/scenes/blizzardtrophy.mb:se_entity_blizzardtrophy|se_animator_blizzardtrophy|se_locator_effects|se_entity_blizzardtrophy.model";
 	const char kTrophyLava[] = "assets/default/frontend/trophies/scenes/lavatrophy.mb:se_entity_lavatrophy|se_animator_lavatrophy|se_locator_effects|se_entity_lavatrophy.model";
@@ -411,35 +429,11 @@ namespace
 		kAudio_Waiting = 3,
 		kAudio_Fading = 5
 	};
-}
-
-// SetAssetMaterial's render task: the model's material slot takes the material,
-// if the model has that slot. The record is the task's copy (12 bytes); the material reference it
-// names is the caller's, which keeps it while queueing.
-
-struct c3dManagerSetMaterialTaskData
-{
-	SlModel* m_pModel;
-	SlMaterial2* m_pMaterial;
-	unsigned int m_slot;
-};
-
-// SetAssetTexture's render task: the material's sampler with the name takes the texture. The record is
-// the task's copy (12 bytes).
-
-struct c3dManagerSetTextureTaskData
-{
-	SlMaterial2* m_pMaterial;
-	unsigned int m_samplerName;
-	SlTexture* m_pTexture;
-};
 
 // The loaded scene's nodes are looked up by name: each asset (its models' materials are mapped to the
 // table's slots, and it stays out of the graph until it is wanted), the two navigators and the locators
 // of the three islands.
 
-namespace
-{
 	const char* gFlyThruLocators[3] =
 	{
 		"se_locator_mainscreen_01_position_%02d",
@@ -1239,7 +1233,7 @@ void c3dManager::ResetLighting(unsigned int clearAsset)
 	SetLighting(55);
 }
 
-bool c3dManager::IsDOFEnabled() const
+int c3dManager::IsDOFEnabled() const
 {
 	return SeWindowManager::GetDefaultWindow().Get()->m_dofTask.Get() != 0;
 }
@@ -1289,7 +1283,7 @@ void c3dManager::PlayObjectAnimationOnDerivedNode(ObjectAnimation& held, const c
 	Se_TPointerArray<SeGraphNode> animators;
 	SeGraphNodeFindVisitor visitor;
 	visitor.m_pArray = &animators;
-	node->VisitDecendantsThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI, visitor, node->m_pFirstChild.Get());
+	root->VisitDecendantsThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI, visitor, node->m_pFirstChild.Get());
 	for (unsigned int i = 0; i < animators.GetSize(); ++i)
 	{
 		SePtr<SeInstanceAnimatorNode> animator(static_cast<SeInstanceAnimatorNode*>(animators[i]));

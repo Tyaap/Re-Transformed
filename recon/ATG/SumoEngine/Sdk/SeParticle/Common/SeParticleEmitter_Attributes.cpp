@@ -55,9 +55,7 @@ void SeInstanceParticleEmitterNode::OnRegisterAttributes(SeAttribute* attributes
 	attributes->AddChild("Velocity_Mul", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_velocityMul, 1, -1, -1, 0);
 	attributes->AddChild("OffsetU", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fOffsetU, 1, -1, -1, 0);
 	attributes->AddChild("OffsetV", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fOffsetV, 1, -1, -1, 0);
-	SeAttribute* const noiseOffset = attributes->AddChild("NoiseOffset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNoiseOffset, 1, -1, -1, 0);
-	noiseOffset->m_type.m_fMin = 0.0f;
-	noiseOffset->m_type.m_fMax = 3.4028235e+37f;
+	attributes->AddChild("NoiseOffset", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fNoiseOffset, 1, -1, -1, 0)->SetRange(0.0f, 3.4028235e+37f);
 	attributes->AddChild("m_AnimParams_m_iSpawnRateChannel", SeDataType(0x30005, 0, 0x7FFFFFFF), &m_iSpawnRateChannel, 1, -1, -1, 0);
 	attributes->AddChild("m_AnimParams_m_iSpawnSpeedChannel", SeDataType(0x30005, 0, 0x7FFFFFFF), &m_iSpawnSpeedChannel, 1, -1, -1, 0);
 }

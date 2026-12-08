@@ -67,9 +67,6 @@
 #include <string.h>
 #include <float.h>
 
-// the trailing members (from the row spacing on) are left to zero
-OvertakeSetup Race_GameTypeOvertake::m_Setup = { 30, 200, _mm_setr_ps(0.7f, 1.5f, 1.6f, 0.0f), 44.735146f, 1.0f, 2.0f, 3.0f, 4.0f, 30.0f, 1.0f, 0.2f, 0 };  // 0x00B891B0
-
 namespace
 {
 	const unsigned int kMiniMapIcon_Marker = 0xCD35B241;
@@ -112,6 +109,9 @@ namespace
 		return 0;
 	}
 }
+
+// the trailing members (from the row spacing on) are left to zero
+OvertakeSetup Race_GameTypeOvertake::m_Setup = { 30, 200, _mm_setr_ps(0.7f, 1.5f, 1.6f, 0.0f), 44.735146f, 1.0f, 2.0f, 3.0f, 4.0f, 30.0f, 1.0f, 0.2f, 0 };  // 0x00B891B0
 
 static const char* SetupSpreadsheetOT = "GameData\\Overtake_Tuning.dat"; // 0x00B89188  "GameData\\Overtake_Tuning.dat"
 static const char* WavesSpreadsheetOT = "GameData\\Overtake_Waves.dat";  // 0x00B8918C
@@ -1232,9 +1232,7 @@ void Race_GameTypeOvertake::SetupLoadInit()
 	void* data = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(setup));
 	if (data != 0)
 	{
-		excel.InitHashes();
-		excel.m_base = static_cast<ExcelDataHeader*>(data);
-		excel.FixupData();
+		excel.Load(data);
 		const unsigned int difficulty = g_GameConfig.m_difficulty;
 		const int event = GetWTEventId();
 		if (event != -1)
@@ -1246,9 +1244,7 @@ void Race_GameTypeOvertake::SetupLoadInit()
 	data = Race_GameTypeBase::m_GameModeResourcesReload.GetResourceData(SlStringT<char>(waves));
 	if (data != 0)
 	{
-		excel.InitHashes();
-		excel.m_base = static_cast<ExcelDataHeader*>(data);
-		excel.FixupData();
+		excel.Load(data);
 		SetupFromDatabase(&excel);
 	}
 	Reset();

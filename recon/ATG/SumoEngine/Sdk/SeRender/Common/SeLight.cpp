@@ -25,9 +25,31 @@
 #include <new>
 #include <math.h>
 
+// the argument block of the add and update tasks
+struct LightTaskData
+{
+	unsigned int m_0;
+	unsigned int m_4;
+	unsigned int m_8;
+	unsigned int m_C;
+	float m_world[16]; // +0x10, 16-aligned
+	SeLightData m_data; // +0x50
+};
+
 SlSceneRef<SlSceneLight> SlSceneLight_Create();  // 0x00548F40
 
-SeLightManager* SeLightManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A380
+// The library lights (SlLight, 0x80 bytes from the render allocator, counted): one per light type (1 ambient,
+// 2 directional, 3 point, 4 spot) with its default parameters (four floats each).
+
+SlResPtr<SlLight> SlLight_Create();  // 0x00549D90
+SlResPtr<SlLight> SlLight_CreateAmbient();  // 0x00549EF0
+SlResPtr<SlLight> SlLight_CreateDirectional();  // 0x00549F20
+SlResPtr<SlLight> SlLight_CreatePoint();  // 0x00549F60
+SlResPtr<SlLight> SlLight_CreateSpot();  // 0x00549FA0
+
+void SlLight_SetRange(SlRenderContext& context, SlResPtr<SlLight>* light, float range);  // 0x00548BA0
+void SlLight_UpdateSpotCone(SlResPtr<SlLight>* light);  // 0x00548C40
+void SlLight_SetSpotAngle(SlRenderContext& context, SlResPtr<SlLight>* light, float angle);  // 0x00548ED0
 
 namespace
 {
@@ -50,32 +72,9 @@ namespace
 	static const SlSimdConst::Vec4 kSpotParams2 = { { 0.0f, 0.4f, 1.0f, 0.0f } };
 }
 
-// The library lights (SlLight, 0x80 bytes from the render allocator, counted): one per light type (1 ambient,
-// 2 directional, 3 point, 4 spot) with its default parameters (four floats each).
-
-SlResPtr<SlLight> SlLight_Create();  // 0x00549D90
-SlResPtr<SlLight> SlLight_CreateAmbient();  // 0x00549EF0
-SlResPtr<SlLight> SlLight_CreateDirectional();  // 0x00549F20
-SlResPtr<SlLight> SlLight_CreatePoint();  // 0x00549F60
-SlResPtr<SlLight> SlLight_CreateSpot();  // 0x00549FA0
-
-void SlLight_SetRange(SlRenderContext& context, SlResPtr<SlLight>* light, float range);  // 0x00548BA0
-void SlLight_UpdateSpotCone(SlResPtr<SlLight>* light);  // 0x00548C40
-void SlLight_SetSpotAngle(SlRenderContext& context, SlResPtr<SlLight>* light, float angle);  // 0x00548ED0
-
+SeLightManager* SeLightManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A380
 float g_fSeLightRangeScale = 1.0f;  // 0x00B063D4 (1.0)
 float g_fSeLightSpotAngleScale = 1.0f;  // 0x00B063D8 (1.0)
-
-// the argument block of the add and update tasks
-struct LightTaskData
-{
-	unsigned int m_0;
-	unsigned int m_4;
-	unsigned int m_8;
-	unsigned int m_C;
-	float m_world[16]; // +0x10, 16-aligned
-	SeLightData m_data; // +0x50
-};
 
 SE_RTTI* SeInstanceLightNode::GetSE_RTTI() const
 {

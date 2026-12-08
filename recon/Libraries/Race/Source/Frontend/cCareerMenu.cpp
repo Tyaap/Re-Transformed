@@ -28,15 +28,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 
-unsigned int cCareerMenu::m_uiSelectedPos;  // 0x00C56890
-unsigned int g_cCareerMenu_helpText[4] =
-{
-	Hash("HIGHLIGHT_CAREER_WT"),
-	Hash("HIGHLIGHT_CAREER_GP"),
-	Hash("HIGHLIGHT_CAREER_TA"),
-	Hash("HIGHLIGHT_CAREER_SR")
-};  // 0x00C5693C
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered
@@ -69,6 +60,15 @@ namespace
 		kEntry_SingleRace
 	};
 }
+
+unsigned int cCareerMenu::m_uiSelectedPos;  // 0x00C56890
+unsigned int g_cCareerMenu_helpText[4] =
+{
+	Hash("HIGHLIGHT_CAREER_WT"),
+	Hash("HIGHLIGHT_CAREER_GP"),
+	Hash("HIGHLIGHT_CAREER_TA"),
+	Hash("HIGHLIGHT_CAREER_SR")
+};  // 0x00C5693C
 
 cCareerMenu::cCareerMenu()
 {

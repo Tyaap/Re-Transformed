@@ -48,7 +48,6 @@ public:
 	virtual ~SeInstanceParticleReferenceNode();
 	void UpdateEntity(SlRenderContext&, const SlSimdMath::SlMatrix4* matrix);  // 0x00516740
 	void OnUpdateTask(SlRenderContext&, void* data);  // 0x00516DF0
-	int GetSystemLayer() const;  // 0x005164F0
 	int GetLayer() const;  // 0x005167B0
 	SE_RTTI* GetSE_RTTIPtr() const;
 	static SE_RTTI m_SE_RTTI;  // 0x00EA5B58
@@ -70,7 +69,7 @@ public:
 	SlSceneRef<SeSceneManagerTask> m_sceneTask; // +0x160
 	unsigned int m_flags; // +0x164
 	unsigned int m_pad168; // +0x168
-	unsigned int m_layerBits; // +0x16C
+	unsigned int m_pad16C; // +0x16C
 	SlSimdMath::SlMatrix4 m_relativeToSystem; // +0x170
 	SlSimdMath::SlVector4 m_colourAdd; // +0x1B0
 	SlSimdMath::SlVector4 m_colourMul; // +0x1C0

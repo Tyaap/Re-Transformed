@@ -19,8 +19,6 @@
 #include <dxerr.h>
 #include <map>
 
-unsigned int g_SlTexture_Platform_cubeMapsSaved;  // 0x00EEC474 numbers the files of each cube map saved
-
 namespace
 {
 	typedef SlRenderDeviceListener DeviceListener;
@@ -40,6 +38,8 @@ namespace
 		}
 	}
 }
+
+unsigned int g_SlTexture_Platform_cubeMapsSaved;  // 0x00EEC474 numbers the files of each cube map saved
 
 void SlTexture_AdoptDeviceTexture(SlTexture* texture, const SlTexture* previous)
 {
@@ -551,7 +551,7 @@ void SlTexture_Platform::Lock(SlRenderContext& context, SlTextureLock* lock, uns
 
 // Writes the texture out under a lower case name. A format 1 texture goes to a .bmp, others to a .dds; a cube map
 // writes each face to a file of its own, numbered by how many cube maps were saved, then the whole map.
-void SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
+int SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 {
 	if (m_pOwner->m_cubeMap == 0)
 	{
@@ -570,13 +570,15 @@ void SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 			path += ".dds";
 			format = D3DXIFF_DDS;
 		}
-		D3DXSaveTextureToFileA(path.AsChar(), format, m_pTexture, 0);
+		const HRESULT result = D3DXSaveTextureToFileA(path.AsChar(), format, m_pTexture, 0);
 		m_pOwner->m_platform.Unlock(context, &lock, 0, 0);
+		return SUCCEEDED(result);
 	}
 	else
 	{
 		SlStringT<char> path(name);
 		path.SetToLower();
+		HRESULT result = S_OK;
 		const char* const faces[6] = { "_0_px", "_1_nx", "_2_py", "_3_ny", "_4_pz", "_5_nz" };
 		for (unsigned int i = 0; i < 6; ++i)
 		{
@@ -597,13 +599,14 @@ void SlTexture_Platform::SaveToFile(SlRenderContext& context, const char* name)
 				file += ".dds";
 				format = D3DXIFF_DDS;
 			}
-			D3DXSaveSurfaceToFileA(file.AsChar(), format, surface, 0, 0);
+			result |= D3DXSaveSurfaceToFileA(file.AsChar(), format, surface, 0, 0);
 			surface->Release();
 			m_pOwner->m_platform.Unlock(context, &lock, 0, i);
 		}
 		++g_SlTexture_Platform_cubeMapsSaved;
 		path += ".dds";
-		D3DXSaveTextureToFileA(path.AsChar(), D3DXIFF_DDS, m_pTexture, 0);
+		result |= D3DXSaveTextureToFileA(path.AsChar(), D3DXIFF_DDS, m_pTexture, 0);
+		return result == S_OK;
 	}
 }
 

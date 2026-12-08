@@ -10,7 +10,6 @@ class SeMenu;
 class SeColourGradingInstanceNode : public SeInstanceNode
 {
 public:
-	virtual ~SeColourGradingInstanceNode(); // 0x004038E0
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x00536C40
 	virtual int OnCreatedObjectFromFile() override; // 0x0052CCC0
 	virtual SE_RTTI* GetSE_RTTI() const override; // 0x00403660

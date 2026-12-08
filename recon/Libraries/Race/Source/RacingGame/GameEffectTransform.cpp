@@ -15,6 +15,7 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeParticle/Common/SeParticleSystem.h"
+#include "SeParticle/Common/SeParticleSystem_Attributes.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
@@ -254,11 +255,11 @@ void GameEffectTransform::Init()
 	}
 	for (unsigned int i = 0; i < 3; ++i)
 	{
-		const SePtr<SeDefinitionNode> particleDefinition = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pRacerInfo->m_pTransformParticleEffectObjects[i]);
+		const SePtr<SeDefinitionParticleSystemNode> particleDefinition = SeParticleManager::ms_pSE_RTTI_SINGLETON->FindDefinition(m_pRacerInfo->m_pTransformParticleEffectObjects[i]);
 		if (particleDefinition.Get() != 0)
 		{
-			const SePtr<SeInstanceNode> instance = particleDefinition->Instance(0, 0, 1);
-			m_particles[i] = static_cast<SeInstanceParticleSystemNode*>(instance.Get());
+			const SePtr<SeInstanceParticleSystemNode> instance = particleDefinition->Instance(0, 0, 1);
+			m_particles[i] = instance.Get();
 			m_pRacer->GetNode()->AddChildTail(SePtr<SeGraphNode>(instance.Get()));
 			ParticleSystemHelpers::SetActive(m_particles[i], 0);
 		}

@@ -39,7 +39,7 @@ public:
 	int CalculateBonusScore(unsigned int, unsigned int);  // 0x007A9000
 	void* RacerHitCollision(int, int);  // 0x007A9070
 	void PlayerAddScore(unsigned int, int);  // 0x007A90E0
-	void SetupTrackTargetsByFolder(char*);  // 0x007A9320
+	int SetupTrackTargetsByFolder(char*);  // 0x007A9320
 	void InitEnemyPool(char*, int);  // 0x007A9690
 	Race_GameTypePanza();  // 0x007A99B0
 	void UpdatePopupScores(float);  // 0x007ABC80

@@ -118,6 +118,9 @@
 
 class SeMenu;
 
+void SeThreadResumeRenderTask(SlRenderContext&, void*);  // 0x00675080
+void ResourceManager_FlushGlobalResources();  // 0x0072BB80
+
 const char* g_GameManager_configFile = "config\\config.txt";  // 0x00B63C18
 unsigned int GameManager::m_sThreshHit = 0x80000000;  // 0x00B63C1C  GameManager::m_sThreshHit
 unsigned int GameManager::m_sNoRepeat = 0x40000000;  // 0x00B63C20  GameManager::m_sNoRepeat
@@ -148,6 +151,28 @@ ResourceList g_ResourceList_Static;  // 0x00BC7428
 GameConfig g_GameConfig;  // 0x00BC7430
 static ResourceList m_GlobalAudioData;  // 0x00BC742C
 SlStringT<char> g_StatdataTxtName("statdata.txt");  // 0x00BC7548  only constructed and destroyed
+
+char g_GameManager_StickerName[64];  // 0x00BC75D0
+
+// debug toggles
+int g_PresenceDebugDrawEnabled;  // 0x00BC7384
+int g_SignInDebugDrawEnabled;  // 0x00BC7388
+
+int g_GameManager_debugResetNetwork;  // 0x00BC739C
+int g_GameManager_debugShowSignIn;  // 0x00BC7378
+int g_GameManager_debugShowOnlineSignIn;  // 0x00BC737C
+int g_GameManager_debugIssueAchievements;  // 0x00BC7380
+int g_GameManager_gameDatabaseLoaded;  // 0x00BC738C
+// the Wwise file packages: StreamsMulti, SoundBanks, then the streams of English, French, Italian,
+// German and Spanish; their ids beside them
+unsigned int g_GameManager_soundPackageIds[7];  // 0x00BC73A0
+// OnUpdate's pack_file: the gameassets, frontend and gamedata pack file systems
+SlFileSystemPackFile* g_GameManager_OnUpdate_packFile[3];  // 0x00BC7610
+
+int GameManager::m_bSoftResetToTitle;  // 0x00BC73C8
+
+GameManager* GameManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A408
+int GameManager::m_bPassingTitleScreen;  // 0x00BC73C4
 
 namespace
 {
@@ -221,33 +246,8 @@ namespace
 	}
 }
 
-char g_GameManager_StickerName[64];  // 0x00BC75D0
-
-// debug toggles
-int g_PresenceDebugDrawEnabled;  // 0x00BC7384
-int g_SignInDebugDrawEnabled;  // 0x00BC7388
-
-void SeThreadResumeRenderTask(SlRenderContext&, void*);  // 0x00675080
-
-int g_GameManager_debugResetNetwork;  // 0x00BC739C
-int g_GameManager_debugShowSignIn;  // 0x00BC7378
-int g_GameManager_debugShowOnlineSignIn;  // 0x00BC737C
-int g_GameManager_debugIssueAchievements;  // 0x00BC7380
-int g_GameManager_gameDatabaseLoaded;  // 0x00BC738C
-// the Wwise file packages: StreamsMulti, SoundBanks, then the streams of English, French, Italian,
-// German and Spanish; their ids beside them
-unsigned int g_GameManager_soundPackageIds[7];  // 0x00BC73A0
-// OnUpdate's pack_file: the gameassets, frontend and gamedata pack file systems
-SlFileSystemPackFile* g_GameManager_OnUpdate_packFile[3];  // 0x00BC7610
-void ResourceManager_FlushGlobalResources();  // 0x0072BB80
-
-int GameManager::m_bSoftResetToTitle;  // 0x00BC73C8
-
-GameManager* GameManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A408
-int GameManager::m_bPassingTitleScreen;  // 0x00BC73C4
-
 // the game data load is running
-bool GameManager::IsGameDataLoading() const
+int GameManager::IsGameDataLoading() const
 {
 	return m_state == kState_GameDataLoading;
 }
@@ -729,7 +729,7 @@ void GameManager::StartLoadResidentData()
 	m_state = kState_LoadResident;
 }
 
-bool GameManager::IsResidentDataLoaded()
+int GameManager::IsResidentDataLoaded()
 {
 	return m_state >= kState_Racing;
 }
@@ -1495,8 +1495,9 @@ int GameManager::ValidateGame(SePtr<SeInstanceEntityNode> entity, SlStringT<char
 SumoPresenceData PresenceCallBackFunc(SumoUser* user)
 {
 	SumoPresenceData presence;
+	const EControlTypes control = static_cast<EControlTypes>(user->m_pImpl->m_pad);
 	SlStringT<char> text(static_cast<const char*>(0));
-	if (RaceHandler::GetRacerOfControlType(static_cast<EControlTypes>(user->m_pImpl->m_pad)) != 0)
+	if (RaceHandler::GetRacerOfControlType(control) != 0)
 	{
 		switch (cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode)
 		{

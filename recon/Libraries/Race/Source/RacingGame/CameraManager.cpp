@@ -601,11 +601,11 @@ void CameraManager::SetPostProcessViewports()
 	{
 		window->m_scenes.remove(SePtr<SeInstanceSceneNode>(root));
 	}
+	m_savedWindowFlags = window->m_flags;
 	if (!hasRenderScene)
 	{
 		window->AddScene(m_renderScene);
 	}
-	m_savedWindowFlags = window->m_flags;
 	window->m_flags &= ~kViewportFlagsClear;
 	window->m_flags |= kViewportFlagsSet;
 	SlRenderer::AddRenderTask(window, &SeWindowNode::Set3DRenderingTask, 0, 0);

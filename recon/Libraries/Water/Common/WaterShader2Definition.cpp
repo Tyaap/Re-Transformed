@@ -25,6 +25,8 @@
 
 class SeMenu;
 
+SlResPtr<SlMaterial2> g_WaterShader2_Material;  // 0x00EC0038
+
 void WaterShader2DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiCubeEnv", &m_uiCubeEnv);
@@ -34,42 +36,16 @@ void WaterShader2DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, S
 	attributes->AddChild("ShallowColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_shallowColour, 1, -1, -1, 0);
 	attributes->AddChild("DeepColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_deepColour, 1, -1, -1, 0);
 	attributes->AddChild("FoamColour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_foamColour, 1, -1, -1, 0);
-	{
-		SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -1000.0f;
-		child->m_type.m_fMax = 1000.0f;
-	}
+	attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -1000.0f, 1000.0f);
 	attributes->AddChild("Refraction", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_refraction, 1, -1, -1, 0);
 	attributes->AddChild("Normal_Z_Scale", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_normalZScale, 1, -1, -1, 0);
+	attributes->AddChild("Normal_UV_Scale", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_normalUVScale, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -10000.0f, 10000.0f);
 	{
-		SeAttribute* const child = attributes->AddChild("Normal_UV_Scale", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_normalUVScale, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -10000.0f;
-		child->m_type.m_fMax = 10000.0f;
+		attributes->AddChild("Normal_UV_Speed", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_normalUVSpeed, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -10000.0f, 10000.0f);
 	}
+	attributes->AddChild("Foam_UV_Scale", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_foamUVScale, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -10000.0f, 10000.0f);
 	{
-		SeAttribute* const child = attributes->AddChild("Normal_UV_Speed", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_normalUVSpeed, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -10000.0f;
-		child->m_type.m_fMax = 10000.0f;
-	}
-	{
-		SeAttribute* const child = attributes->AddChild("Foam_UV_Scale", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_foamUVScale, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -10000.0f;
-		child->m_type.m_fMax = 10000.0f;
-	}
-	{
-		SeAttribute* const child = attributes->AddChild("Foam_UV_Speed", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_foamUVSpeed, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -10000.0f;
-		child->m_type.m_fMax = 10000.0f;
+		attributes->AddChild("Foam_UV_Speed", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_foamUVSpeed, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -10000.0f, 10000.0f);
 	}
 }
 
@@ -214,8 +190,6 @@ WaterShader2DefinitionNode::WaterShader2DefinitionNode()
 WaterShader2DefinitionNode::~WaterShader2DefinitionNode()
 {
 }
-
-SlResPtr<SlMaterial2> g_WaterShader2_Material;  // 0x00EC0038
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.

@@ -309,11 +309,11 @@ void Race_GameTypeItemCollect::OnNetMessage_RaceModeEvent(int racer, int event, 
 // the node is flagged (1) and its children walked: folders are searched in turn, and every locator
 // (while there is room for another target) gets a banana instanced under the track at its place, with the phantom's
 // collision. Locators named "...Move..." give a moving banana (speed 0.1).
-void Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
+int Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
 {
 	if (node.Get() == 0)
 	{
-		return;
+		return 0;
 	}
 	node.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	SePtr<SeGraphNode> child = node->m_pFirstChild;
@@ -357,6 +357,7 @@ void Race_GameTypeItemCollect::SpawnTargets(SePtr<SeGraphNode> node)
 		}
 		child = SePtr<SeGraphNode>(child->m_pNextSibling);
 	}
+	return 0;
 }
 
 Race_GameTypeItemCollect::Race_GameTypeItemCollect()

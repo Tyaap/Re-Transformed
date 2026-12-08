@@ -643,20 +643,19 @@ void PursuitVehicle::PickRandomSafeRacingLineForDriveMode(eDriveMode mode)
 	query.m_position = m_position;
 	query.m_lineMaskPicked = query.m_lineMask;
 	query.m_lineExcludeMaskPicked = query.m_lineExcludeMask;
-	NavRacingLineTracker* const tracker = this;
-	if (tracker->PickRandomSafeRacingLine(query) == 1)
+	if (PickRandomSafeRacingLine(query) == 1)
 	{
 		return;
 	}
 	query.m_lineExcludeMaskPicked = kAnyFlags;
 	query.m_lineExcludeMask = kAnyFlags;
-	if (tracker->PickRandomSafeRacingLine(query) != 0)
+	if (PickRandomSafeRacingLine(query) != 0)
 	{
 		return;
 	}
 	query.m_lineMaskPicked = 0xFFFFFFFFu;
 	query.m_lineMask = 0xFFFFFFFFu;
-	tracker->PickRandomSafeRacingLine(query);
+	PickRandomSafeRacingLine(query);
 }
 
 void PursuitVehicle::SetPhysicsOrientation(SlSimdMath::SlVector4& rowC, SlSimdMath::SlVector4& rowB, SlSimdMath::SlVector4& rowA)
@@ -1492,15 +1491,14 @@ bool PursuitVehicle::SetStartPos()
 	SlSimdMath::SlVector4 position;
 	position = first->GetPhysPosition();
 	PickRandomSafeRacingLineForDriveMode(eDriveMode_Car);
-	NavRacingLineTracker* const tracker = this;
-	tracker->UpdatePosition(position, 0);
+	UpdatePosition(position, 0);
 	NavRacingLineLocation location;
 	float adjust = 0.0f;
-	tracker->GetPointDownRacingLine(m_speedA, &location, &adjust, 0, 0);
+	GetPointDownRacingLine(m_speedA, &location, &adjust, 0, 0);
 	const SlSimdMath::SlVector4 start = location.GetPointOnCrossSection(kTrackMiddle, 0);
 	position = start;
 	position.W() = 1.0f;
-	tracker->UpdatePosition(position, 0);
+	UpdatePosition(position, 0);
 	SlBody* const phantom = m_pPhantom;
 	if (phantom != 0)
 	{

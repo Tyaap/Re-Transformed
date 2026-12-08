@@ -23,13 +23,13 @@
 #include <new>
 #include <string.h>
 
-float g_PlaneAvoid_RayStep = 20.0f;  // 0x00BB4884 (20)
-float g_PlaneAvoid_Cooldown = 0.05f;  // 0x00BB4944 (0.05)
-
 namespace
 {
 	const float g_PlaneAvoid_RatioLow = 0.707f;
 }
+
+float g_PlaneAvoid_RayStep = 20.0f;  // 0x00BB4884 (20)
+float g_PlaneAvoid_Cooldown = 0.05f;  // 0x00BB4944 (0.05)
 
 void RacerCollisionResponsePlaneAvoid::Reset()
 {

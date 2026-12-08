@@ -30,12 +30,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
 
-unsigned int cPartyPlayMiniGameModeSelect::m_uiSelectedPos;  // 0x00C52BE8
-// eight records of five strings: the game mode name ("Shinobi"), the icon texture
-// ("GameMode_Shinobi.tga"), the title text ("PLAYLIST_14"), the picture ("Mode_Ninjatag.tga")
-// and the help text ("HIGHLIGHT_PARTY_NINJATAG")
-extern const char* g_PartyPlayMiniGames[8][5] = { { "Shinobi", "GameMode_Shinobi.tga", "PLAYLIST_14", "Mode_Ninjatag.tga", "HIGHLIGHT_PARTY_NINJATAG" },{ "BillyHatcher", "GameMode_MonkeyBall.tga", "PLAYLIST_15", "Mode_Monkeyball.tga", "HIGHLIGHT_PARTY_MONKEYBALL" },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 } }; // 0x00BA5368
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -69,6 +63,12 @@ namespace
 		kGame_Help
 	};
 }
+
+unsigned int cPartyPlayMiniGameModeSelect::m_uiSelectedPos;  // 0x00C52BE8
+// eight records of five strings: the game mode name ("Shinobi"), the icon texture
+// ("GameMode_Shinobi.tga"), the title text ("PLAYLIST_14"), the picture ("Mode_Ninjatag.tga")
+// and the help text ("HIGHLIGHT_PARTY_NINJATAG")
+extern const char* g_PartyPlayMiniGames[8][5] = { { "Shinobi", "GameMode_Shinobi.tga", "PLAYLIST_14", "Mode_Ninjatag.tga", "HIGHLIGHT_PARTY_NINJATAG" },{ "BillyHatcher", "GameMode_MonkeyBall.tga", "PLAYLIST_15", "Mode_Monkeyball.tga", "HIGHLIGHT_PARTY_MONKEYBALL" },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 },{ 0, 0, 0, 0, 0 } }; // 0x00BA5368
 
 cPartyPlayMiniGameModeSelect::cPartyPlayMiniGameModeSelect()
 {

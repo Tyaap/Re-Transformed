@@ -166,7 +166,7 @@ float CameoBehaviourFlagman::UpdateMoveProgress()
 	return t;
 }
 
-bool CameoBehaviourFlagman::IsAnimationPlaying(int state)
+int CameoBehaviourFlagman::IsAnimationPlaying(int state)
 {
 	SeInstanceAnimationStreamNode* const animation = m_anims[state];
 	return animation != 0 && animation->m_playing != 0;

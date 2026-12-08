@@ -12,14 +12,13 @@ void SeWindowManager::SetPreRenderClearBackBuffer_Task(SlRenderContext&, void* d
 
 void SeWindowNode::OnUpdateCameraTask(SlRenderContext&, void* data)
 {
-	SeWindowNode* const window = this;
 	const SeWindowCameraPayload* const payload = static_cast<const SeWindowCameraPayload*>(data);
-	SlSimdMath::CopyMatrix(window->m_viewMatrix, payload->m_matrix);
-	window->m_cameraAspect = payload->m_aspect;
-	window->m_cameraFovY = payload->m_fovY;
-	window->m_cameraNear = payload->m_near;
-	window->m_cameraFar = payload->m_far;
-	window->m_cameraProjection = payload->m_projection;
+	SlSimdMath::CopyMatrix(m_viewMatrix, payload->m_matrix);
+	m_cameraAspect = payload->m_aspect;
+	m_cameraFovY = payload->m_fovY;
+	m_cameraNear = payload->m_near;
+	m_cameraFar = payload->m_far;
+	m_cameraProjection = payload->m_projection;
 }
 
 // The render thread's copy of the active list: each task changes it, then releases the

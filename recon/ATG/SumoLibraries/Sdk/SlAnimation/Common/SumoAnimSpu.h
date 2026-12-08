@@ -81,8 +81,13 @@ struct KeyFrameAccess
 
 struct KeyFrameOutput
 {
-	const unsigned char* data[2];       // the bracketing keys: data and bit offset
-	unsigned int bit[2];
+	struct Key
+	{
+		const unsigned char* data;
+		unsigned int bit;
+	};
+
+	Key key[2]; // the bracketing keys: data and bit offset
 	float weights[4];
 	unsigned int keyCount;
 };

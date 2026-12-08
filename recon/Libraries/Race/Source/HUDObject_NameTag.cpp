@@ -51,6 +51,13 @@ float g_NavTag_OffsetA = 31.0f;  // 0x00BA2738  (31)
 float g_NavTag_OffsetB = 23.0f;  // 0x00BA273C  (23)
 float g_NavTag_OffsetC = 23.0f;  // 0x00BA2740  (23)
 
+extern const int g_WeaponIconIndex[40] = { 4, -1, 4, 7, 4, -1, 4, -1, -1, 0, -1, 0, 0, -1, 0, -1, 15, 12, 12, -1, -1, 14, 3, 2, 5, 5, 10, -1, -1, -1, 6, 6, 8, 1, -1, -1, 4, 9, 11, 13 }; // 0x00A303C0
+extern const unsigned int g_WeaponIconHashes[17] = {
+	0xB3FD4EB0u, 0x616B578Cu, 0x82D094B2u, 0xFD069F09u, 0x88932C7u, 0xACFE538Eu, 0x63C30914u, 0x3B0051C1u,
+	0xD7868C81u, 0x1E1FA3ACu, 0xAA1AE7C2u, 0x4AC14A4u, 0x5FCAD096u, 0x1BBCD451u, 0xE4DB7EE5u, 0x30261ECAu,    // "Droplets_Weapon_Lock_Exclamation.tga"
+	0xABE448u
+};  // 0x00A30460
+
 namespace HUD
 {
 	// the viewport rectangle GetScreenSpacePositions returns (0..1 screen units)
@@ -65,6 +72,8 @@ namespace HUD
 	namespace
 	{
 		const char kWidestName[] = "WWWWWWWWWWWWWWWW";
+		const unsigned int kIcon_Targeted = 0x54C84FBC;
+		const unsigned int kIcon_Locked = 0x63C30914;
 
 		// the hash of a HUD object row in the tag's viewport column.
 		unsigned int ObjectHash(const HUDObject* tag, int row)
@@ -523,22 +532,6 @@ namespace HUD
 		m_nameColour = colour.m_packed;
 		m_has = hasLives;
 		m_count = params.m_lives;
-	}
-}
-
-extern const int g_WeaponIconIndex[40] = { 4, -1, 4, 7, 4, -1, 4, -1, -1, 0, -1, 0, 0, -1, 0, -1, 15, 12, 12, -1, -1, 14, 3, 2, 5, 5, 10, -1, -1, -1, 6, 6, 8, 1, -1, -1, 4, 9, 11, 13 }; // 0x00A303C0
-extern const unsigned int g_WeaponIconHashes[17] = {
-	0xB3FD4EB0u, 0x616B578Cu, 0x82D094B2u, 0xFD069F09u, 0x88932C7u, 0xACFE538Eu, 0x63C30914u, 0x3B0051C1u,
-	0xD7868C81u, 0x1E1FA3ACu, 0xAA1AE7C2u, 0x4AC14A4u, 0x5FCAD096u, 0x1BBCD451u, 0xE4DB7EE5u, 0x30261ECAu,    // "Droplets_Weapon_Lock_Exclamation.tga"
-	0xABE448u
-};  // 0x00A30460
-
-namespace HUD
-{
-	namespace
-	{
-		const unsigned int kIcon_Targeted = 0x54C84FBC;
-		const unsigned int kIcon_Locked = 0x63C30914;
 	}
 
 	void HUDObject_NameTag::UpdateIcon(const HUD::NameTagParams& params)

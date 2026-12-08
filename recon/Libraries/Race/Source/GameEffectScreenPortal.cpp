@@ -192,7 +192,7 @@ void ScreenPortalDefNode::StoreOrRestoreHashes(unsigned int store)
 		unsigned int i = 0;
 		for (;;)
 		{
-			if (i >= attribute->m_children.GetSize())
+			if (i >= root->m_children.GetSize())
 			{
 				return;
 			}
@@ -566,21 +566,9 @@ void ScreenPortalDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 	m_SE_RTTI.m_pszOpenIcon = "Icons/water1.bmp";
 	attributes->AddChild("---Refraction---", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("NormalMapTexture", SeDataType(0xA16, 0, 0x7FFFFFFF), &m_normalTextureNode, 1, -1, -1, 0)->AddPickerType("SeDefinitionTextureNode");
-	SeAttribute* const refractionScaleAttr = attributes->AddChild("refractionScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale, 1, -1, -1, 0);
-	refractionScaleAttr->m_type.m_fStep = 0.00025f;
-	refractionScaleAttr->m_type.m_fScale = 1.0f;
-	refractionScaleAttr->m_type.m_fMin = -10000.0f;
-	refractionScaleAttr->m_type.m_fMax = 10000.0f;
-	SeAttribute* const uvStretch = attributes->AddChild("UVStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch, 1, -1, -1, 0);
-	uvStretch->m_type.m_fStep = 0.00025f;
-	uvStretch->m_type.m_fScale = 1.0f;
-	uvStretch->m_type.m_fMin = -10000.0f;
-	uvStretch->m_type.m_fMax = 10000.0f;
-	SeAttribute* const rotationSpeed = attributes->AddChild("RotationSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRotationSpeed, 1, -1, -1, 0);
-	rotationSpeed->m_type.m_fStep = 0.00025f;
-	rotationSpeed->m_type.m_fScale = 1.0f;
-	rotationSpeed->m_type.m_fMin = -10000.0f;
-	rotationSpeed->m_type.m_fMax = 10000.0f;
+	attributes->AddChild("refractionScale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRefractionScale, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("UVStretch", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUVStretch, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
+	attributes->AddChild("RotationSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fRotationSpeed, 1, -1, -1, 0)->SetSteps(0.00025f, 1.0f, -10000.0f, 10000.0f);
 	attributes->AddChild("-", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, -1, -1, -1, 0);
 	attributes->AddChild("m_fCentreFadeAlphaMin", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMin, 1, -1, -1, 0);
 	attributes->AddChild("m_fCentreFadeAlphaMax", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fCentreFadeAlphaMax, 1, -1, -1, 0);

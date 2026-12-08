@@ -18,15 +18,15 @@
 
 class SeMenu;
 
-// the amplitude rate is not a member: the attribute shows this value (read only)
-static float s_amplitudeRate = FLT_MAX;  // 0x00B65F34
-
 // the sine and cosine of 256 angles round the circle, filled the first time a splash needs them
 struct WaterSinCos
 {
 	float m_cos;
 	float m_sin;
 };
+
+// the amplitude rate is not a member: the attribute shows this value (read only)
+static float s_amplitudeRate = FLT_MAX;  // 0x00B65F34
 
 WaterSinCos gSinCos[256];  // 0x00E99108
 
@@ -288,27 +288,11 @@ void WaveGenInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	attributes->AddChild("InitialAmplitude", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_amplitude, 1, -1, -1, 0);
 	attributes->AddChild("InitialRadius", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_phase, 1, -1, -1, 0);
-	SeAttribute* const width = attributes->AddChild("Width", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_length, 1, -1, -1, 0);
-	width->m_type.m_fStep = 0.01f;
-	width->m_type.m_fScale = 0.1f;
-	width->m_type.m_fMin = 0.1f;
-	width->m_type.m_fMax = 10000.0f;
-	SeAttribute* const fallOff = attributes->AddChild("FallOff", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_speed, 1, -1, -1, 0);
-	fallOff->m_type.m_fStep = 0.01f;
-	fallOff->m_type.m_fScale = 0.1f;
-	fallOff->m_type.m_fMin = 0.5f;
-	fallOff->m_type.m_fMax = 10000.0f;
+	attributes->AddChild("Width", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_length, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.1f, 10000.0f);
+	attributes->AddChild("FallOff", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_speed, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.5f, 10000.0f);
 	attributes->AddChild("RadiusRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_width, 1, -1, -1, 0);
-	SeAttribute* const lifeTime = attributes->AddChild("LifeTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_range, 1, -1, -1, 0);
-	lifeTime->m_type.m_fStep = 0.1f;
-	lifeTime->m_type.m_fScale = 1.0f;
-	lifeTime->m_type.m_fMin = 0.001f;
-	lifeTime->m_type.m_fMax = 2000.0f;
-	SeAttribute* const decelerateRate = attributes->AddChild("DecelerateRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_damping, 1, -1, -1, 0);
-	decelerateRate->m_type.m_fStep = 0.01f;
-	decelerateRate->m_type.m_fScale = 0.1f;
-	decelerateRate->m_type.m_fMin = 0.0f;
-	decelerateRate->m_type.m_fMax = 100.0f;
+	attributes->AddChild("LifeTime", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_range, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, 0.001f, 2000.0f);
+	attributes->AddChild("DecelerateRate", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_definition.m_damping, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.0f, 100.0f);
 	attributes->AddChild("Frequency", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_frequency, 1, -1, -1, 0);
 	attributes->AddChild("AmplitudeRate", SeDataType(0xA20007, 0, 0x7FFFFFFF), &s_amplitudeRate, 1, -1, -1, 0);
 }

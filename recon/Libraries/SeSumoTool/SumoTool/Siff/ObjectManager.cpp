@@ -18,9 +18,6 @@
 #include "QuickLookupManager.h"
 #include <new>
 
-ObjectManager g_object_manager;  // 0x00EC1F2C
-char* g_SumoToolObjectMemory;  // 0x00EC1F30
-
 namespace
 {
 	// Guessed: the names.
@@ -30,6 +27,9 @@ namespace
 		kType_Texture = 0x52545854  // 'TXTR'
 	};
 }
+
+ObjectManager g_object_manager;  // 0x00EC1F2C
+char* g_SumoToolObjectMemory;  // 0x00EC1F30
 
 CTextObject* ObjectManager::GetTextObject(unsigned int id)
 {

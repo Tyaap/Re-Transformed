@@ -19,7 +19,6 @@
 #include <new>
 #include <stdlib.h>
 
-template class std::map<unsigned int, WeaponFx::FxAssetRef>;
 template class std::map<unsigned int, WeaponFx::FxDefinitionGroup>;
 template class std::vector<WeaponFx::FxAsset>;
 template class std::vector<WeaponFx::FxDefinition>;
@@ -32,9 +31,7 @@ void WeaponFx::WeaponFxDatabase::SetupSpreadsheets(ResourceList& resources)
 	ExcelDataHeader* const data = static_cast<ExcelDataHeader*>(resources.GetResourceData(g_WeaponFx_resourceName));
 	if (data != 0)
 	{
-		InitHashes();
-		m_base = data;
-		FixupData();
+		Load(data);
 	}
 }
 
@@ -57,11 +54,8 @@ void WeaponFx::FxAsset::Create(Column* column, FxAssetRefMap& assets)
 	if (m_name.GetHash() != FxInvalidId)
 	{
 		const unsigned int hash = m_name.GetHash();
-		FxAssetRef ref;
-		ref.m_name = m_name;
-		ref.m_type = m_type;
-		ref.m_useCount = 0;
-		++assets.insert(FxAssetRefMap::value_type(hash, ref)).first->second.m_useCount;
+		const FxAssetRefMap::iterator ref = assets.insert(FxAssetRefMap::value_type(hash, FxAssetRef(m_name, m_type))).first;
+		++ref->second.m_useCount;
 	}
 }
 

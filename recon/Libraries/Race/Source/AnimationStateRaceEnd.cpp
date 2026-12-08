@@ -12,24 +12,6 @@
 #include "SuMTRand.h"
 #include "VehicleAudioTweaks.h"
 
-// 0x00BAB2B0
-GenHashTable_AnimationHashes g_RaceEndLoseAnimHashes[14] = {
-	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle),
-	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
-	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
-	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_03),
-	static_cast<GenHashTable_AnimationHashes>(0xA99C2DBCu),    // FNV "(root)"
-	static_cast<GenHashTable_AnimationHashes>(0x97F6E8C2u),    // FNV "(none)"
-	static_cast<GenHashTable_AnimationHashes>(0x90347E14u),    // FNV "Model"
-	static_cast<GenHashTable_AnimationHashes>(0xC05ACEE9u),    // FNV "Locator"
-	static_cast<GenHashTable_AnimationHashes>(0x348694E2),    // FNV "Common"
-	static_cast<GenHashTable_AnimationHashes>(0x217BE71A),    // FNV "Main"
-	static_cast<GenHashTable_AnimationHashes>(0x97F6E8C2u),    // FNV "(none)"
-	static_cast<GenHashTable_AnimationHashes>(0xA5A694),
-	static_cast<GenHashTable_AnimationHashes>(0),
-	static_cast<GenHashTable_AnimationHashes>(0x56413F2E)
-};  // 0x00BAB2B0
-
 namespace
 {
 	const int kNoStream = -1;
@@ -47,6 +29,24 @@ namespace
 	const int kLongListSize = 10;
 	const int kLastRerolledStream = 8;  // streams 4..8 are rolled again in a long list
 }
+
+// 0x00BAB2B0
+GenHashTable_AnimationHashes g_RaceEndLoseAnimHashes[14] = {
+	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle),
+	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
+	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
+	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_03),
+	static_cast<GenHashTable_AnimationHashes>(0xA99C2DBCu),    // FNV "(root)"
+	static_cast<GenHashTable_AnimationHashes>(0x97F6E8C2u),    // FNV "(none)"
+	static_cast<GenHashTable_AnimationHashes>(0x90347E14u),    // FNV "Model"
+	static_cast<GenHashTable_AnimationHashes>(0xC05ACEE9u),    // FNV "Locator"
+	static_cast<GenHashTable_AnimationHashes>(0x348694E2),    // FNV "Common"
+	static_cast<GenHashTable_AnimationHashes>(0x217BE71A),    // FNV "Main"
+	static_cast<GenHashTable_AnimationHashes>(0x97F6E8C2u),    // FNV "(none)"
+	static_cast<GenHashTable_AnimationHashes>(0xA5A694),
+	static_cast<GenHashTable_AnimationHashes>(0),
+	static_cast<GenHashTable_AnimationHashes>(0x56413F2E)
+};  // 0x00BAB2B0
 
 // AnimationStateRaceEnd
 

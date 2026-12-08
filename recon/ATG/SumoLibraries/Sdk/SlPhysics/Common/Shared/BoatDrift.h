@@ -21,11 +21,11 @@ class BoatDrift : public SlArcadeDriftBase
 public:
 	virtual void Reset();  // 0x004A83A0 (vtable 0x00AB0DCC slot 1)
 	void InternalReset();
-	bool IsDrifting() const;  // 0x004A82A0
+	int IsDrifting() const;  // 0x004A82A0
 	explicit BoatDrift(BoatPhysics* boat);  // 0x004A82C0
 	void CalcForces(float dt);  // 0x004A83F0
 	void CalcForcesPreUpdate();  // 0x004A8790
-	bool GetCanStartDrift();  // 0x004A9470
+	int GetCanStartDrift();  // 0x004A9470
 	void CalcForcesIsDrifting(float dt);  // 0x004A89C0
 	void CalculateMaintainSlideAngle();  // 0x004A93E0
 	void UpdateVelocity(float dt);  // 0x004A8BC0

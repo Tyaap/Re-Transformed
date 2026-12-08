@@ -14,17 +14,17 @@
 // file goes, the buffer is freed and the log is off.
 // The names are descriptive.
 
+namespace
+{
+	const unsigned int kBufferLimit = 0x1FFFFD;
+}
+
 int g_NetworkLog_Streaming;  // 0x00C4DE68
 int g_NetworkLog_Open;  // 0x00C4DE6C
 SlFileHandle* g_NetworkLog_File;  // 0x00C4DE70
 NetworkLogFileEvent g_NetworkLog_FileEvent;  // 0x00B94E84 (the file's event handler)
 char* g_NetworkLog_Buffer;  // 0x00C4DE74
 unsigned int g_NetworkLog_Used;  // 0x00C4DE78
-
-namespace
-{
-	const unsigned int kBufferLimit = 0x1FFFFD;
-}
 
 // A formatted network debug line: printed and added to the network log.
 void RaceNetDebugPrintf(const char* format, ...)
@@ -75,8 +75,8 @@ void NetworkLog_Close()
 		}
 		g_pGlobalAllocator->Free(buffer, 0);
 		g_NetworkLog_Buffer = 0;
+		g_NetworkLog_Used = 0;
 	}
-	g_NetworkLog_Used = 0;
 	g_NetworkLog_Open = 0;
 }
 

@@ -14,12 +14,13 @@
 #include "SlRender/Common/SlRendererStatics.h"
 #include <new>
 
+class SeMenu;
+
 // The SumoTool managers: the scene manager is a single static object; the texture
 // manager and the renderer are kept in the object.
 SceneManager g_SceneManager;  // 0x00EC1EC8 (descriptive name)
 EmSumoToolNode* g_pEmSumoToolNode = 0;  // 0x00E9A98C
-
-class SeMenu;
+EmSumoToolManager* EmSumoToolManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3FC
 
 SeManagerBase* EmSumoToolManager::GetManager() const
 {
@@ -66,8 +67,6 @@ SePtr<SeNodeBase> SeSceneManager::GetRootNode() const
 {
 	return m_root;
 }
-
-EmSumoToolManager* EmSumoToolManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3FC
 
 int EmSumoToolManager::OnOpen()
 {

@@ -123,29 +123,28 @@ void SeMessageBaseCallbackHandler::OnMessage(SeMessageBase* message)
 // every entry back on the free list, the array freed (unless not ours), then the free entries
 void SeTimedQueue::Clear()
 {
-	SeTimedQueue* const queue = this;
-	for (unsigned int i = 0; i < queue->m_entries.GetSize(); ++i)
+	for (unsigned int i = 0; i < m_entries.GetSize(); ++i)
 	{
-		SeTimedQueueEntry* const entry = queue->m_entries[i];
-		entry->m_pNext = queue->m_pFree;
-		queue->m_pFree = entry;
+		SeTimedQueueEntry* const entry = m_entries[i];
+		entry->m_pNext = m_pFree;
+		m_pFree = entry;
 		entry->m_pPrevious = 0;
 	}
-	queue->m_pUsed = 0;
-	queue->m_entries.m_count = 0;
-	if (queue->m_entries.m_ppItems != 0 && (queue->m_entries.m_flags & 0x20000) == 0)
+	m_pUsed = 0;
+	m_entries.m_count = 0;
+	if (m_entries.m_ppItems != 0 && (m_entries.m_flags & 0x20000) == 0)
 	{
-		delete[] queue->m_entries.m_ppItems;
-		queue->m_entries.m_ppItems = 0;
+		delete[] m_entries.m_ppItems;
+		m_entries.m_ppItems = 0;
 	}
-	queue->m_entries.m_count = 0;
-	queue->m_entries.m_capacity = 0;
-	while (queue->m_pFree != 0)
+	m_entries.m_count = 0;
+	m_entries.m_capacity = 0;
+	while (m_pFree != 0)
 	{
-		SeTimedQueueEntry* const entry = queue->m_pFree;
+		SeTimedQueueEntry* const entry = m_pFree;
 		SeTimedQueueEntry* const next = entry->m_pNext;
 		delete entry;
-		queue->m_pFree = next;
+		m_pFree = next;
 	}
 }
 
@@ -616,13 +615,12 @@ SeMessageBaseCallbackHandler::SeMessageBaseCallbackHandler(SeManagerBase* manage
 SeMessageManager::SeMessageManager()
 	: m_inHandler(this), m_outHandler(this), m_callbackHandler(this)
 {
-	SeMessageManager* const manager = this;
-	manager->m_queue.m_pUsed = 0;
-	manager->m_queue.m_pFree = 0;
-	manager->m_pHeap = 0;
-	manager->m_openFlags = 0;
-	manager->m_pMemory = 0;
-	manager->m_pListeners = 0;
+	m_queue.m_pUsed = 0;
+	m_queue.m_pFree = 0;
+	m_pHeap = 0;
+	m_openFlags = 0;
+	m_pMemory = 0;
+	m_pListeners = 0;
 }
 
 // the manager joins the application's update (callback 1), takes its message memory (0x19000

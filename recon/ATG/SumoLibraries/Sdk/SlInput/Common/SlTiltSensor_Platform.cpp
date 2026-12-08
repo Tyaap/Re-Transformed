@@ -25,18 +25,18 @@ struct IPortableDeviceValues;
 struct ISensor;
 struct ISensorDataReport;
 
-// the sensor map's order: the ids' bytes
-bool operator<(const GUID& a, const GUID& b)
-{
-	return memcmp(&a, &b, sizeof(GUID)) < 0;
-}
-
 namespace
 {
 	const ULONG kReportInterval = 30;
 
 	typedef SlTiltSensor_Platform::SensorMap SensorMap;
 	typedef SlTiltSensor_Platform::SensorTypeList SensorTypeList;
+}
+
+// the sensor map's order: the ids' bytes
+bool operator<(const GUID& a, const GUID& b)
+{
+	return memcmp(&a, &b, sizeof(GUID)) < 0;
 }
 
 ULONG __stdcall SlTiltSensor_Platform::AddRef()
@@ -300,7 +300,7 @@ long SlTiltSensor_Platform::Init(SlTiltSensor_Platform* sensor, int typeCount, .
 	{
 		return hr;
 	}
-	ISensorCollection* sensors = 0;
+	ISensorCollection* sensors;
 	hr = sensor->m_pManager->GetSensorsByCategory(SENSOR_CATEGORY_ALL, &sensors);
 	if (FAILED(hr))
 	{

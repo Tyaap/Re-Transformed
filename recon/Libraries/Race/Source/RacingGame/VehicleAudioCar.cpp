@@ -17,18 +17,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 
-float g_VehicleAudioCar_SkidThreshold = 0.2f;  // 0x00BA63A0  (VehicleAudioCar_Tweaks +0x4, 0.2)
-float g_VehicleAudioCar_RpmScale = 100.0f;  // 0x00BA63A4  (VehicleAudioCar_Tweaks +0x8, 100)
-float g_VehicleAudioCar_ContactScale = 1.0f;  // 0x00BA63AC  (VehicleAudioCar_Tweaks +0x10, 1)
-float g_VehicleAudioCar_DriftWobbleRange = 500.0f;  // 0x00BA63B0  (VehicleAudioCar_Tweaks +0x14, 500)
-float g_VehicleAudioCar_DriftWobbleRate = 0.0175f;  // 0x00BA63B4  (VehicleAudioCar_Tweaks +0x18, 0.0175)
-float g_VehicleAudioCar_DriftFullTime = 0.45f;  // 0x00BA63B8  (VehicleAudioCar_Tweaks +0x1C, 0.45)
-float g_VehicleAudioCar_DriftRpmScale = 0.85f;  // 0x00BA63BC  (VehicleAudioCar_Tweaks +0x20, 0.85)
-float g_VehicleAudioCar_BlendTime = 0.5f;  // 0x00BA63C0  (VehicleAudioCar_Tweaks +0x24, 0.5)
-float g_VehicleAudioCar_FadeTime = 300.0f;  // 0x00BA63C4  (VehicleAudioCar_Tweaks +0x28, 300 ms)
-float g_VehicleAudioCar_SoftCollision = 5.2f;  // 0x00BA63C8  (5.2)
-float g_VehicleAudioCar_HardCollision = 11.9f;  // 0x00BA63CC  (11.9)
-
 namespace
 {
 	const double kFiveStep = 0.2f;
@@ -56,6 +44,18 @@ namespace
 		kSimEvent_BOVStop
 	};
 }
+
+float g_VehicleAudioCar_SkidThreshold = 0.2f;  // 0x00BA63A0  (VehicleAudioCar_Tweaks +0x4, 0.2)
+float g_VehicleAudioCar_RpmScale = 100.0f;  // 0x00BA63A4  (VehicleAudioCar_Tweaks +0x8, 100)
+float g_VehicleAudioCar_ContactScale = 1.0f;  // 0x00BA63AC  (VehicleAudioCar_Tweaks +0x10, 1)
+float g_VehicleAudioCar_DriftWobbleRange = 500.0f;  // 0x00BA63B0  (VehicleAudioCar_Tweaks +0x14, 500)
+float g_VehicleAudioCar_DriftWobbleRate = 0.0175f;  // 0x00BA63B4  (VehicleAudioCar_Tweaks +0x18, 0.0175)
+float g_VehicleAudioCar_DriftFullTime = 0.45f;  // 0x00BA63B8  (VehicleAudioCar_Tweaks +0x1C, 0.45)
+float g_VehicleAudioCar_DriftRpmScale = 0.85f;  // 0x00BA63BC  (VehicleAudioCar_Tweaks +0x20, 0.85)
+float g_VehicleAudioCar_BlendTime = 0.5f;  // 0x00BA63C0  (VehicleAudioCar_Tweaks +0x24, 0.5)
+float g_VehicleAudioCar_FadeTime = 300.0f;  // 0x00BA63C4  (VehicleAudioCar_Tweaks +0x28, 300 ms)
+float g_VehicleAudioCar_SoftCollision = 5.2f;  // 0x00BA63C8  (5.2)
+float g_VehicleAudioCar_HardCollision = 11.9f;  // 0x00BA63CC  (11.9)
 
 // The car audio's tuning (VehicleAudioCar_Tweaks): thirteen floats, the last two the soft and hard collision thresholds.
 VehicleAudioCar_Tweaks::VehicleAudioCar_Tweaks()
@@ -314,11 +314,6 @@ VehicleAudioCar::VehicleAudioCar(Racer* racer, eVehicleTypes type) : VehicleAudi
 			}
 		}
 	}
-}
-
-// nothing of its own to release (the engine simulation goes with the member)
-VehicleAudioCar::~VehicleAudioCar()
-{
 }
 
 // the engine simulator runs on the frame time in milliseconds, the load (the speed over half the top speed, times

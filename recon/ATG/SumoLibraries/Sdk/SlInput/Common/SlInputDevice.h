@@ -33,14 +33,14 @@ public:
 	virtual void SetDefaultRemapTable() = 0;
 	virtual void SetDefaultAnalogConfig();  // 0x0060F8F0
 	virtual void SetFocusChannel(unsigned int);  // 0x0060F900
-	bool IsChannelDown(unsigned int, unsigned int) const;  // 0x00402620
-	bool IsChannelPressed(unsigned int, unsigned int) const;  // 0x00402650
+	int IsChannelDown(unsigned int, unsigned int) const;  // 0x00402620
+	int IsChannelPressed(unsigned int, unsigned int) const;  // 0x00402650
 	void SetChannelMappings(unsigned int, const unsigned int*, unsigned int, const unsigned int*);  // 0x0060F7B0
 	unsigned int GetCleanedFocusChannelRead(unsigned int) const;  // 0x0060F830
 	unsigned int GetCleanedFocusChannel(unsigned int) const;  // 0x0060F860
 	void SetButtonMappings(unsigned int, const unsigned int*);  // 0x0060F910
 	SlInputDevice();  // 0x0060F9C0
-	bool IsChannelRepeating(unsigned int, unsigned int) const;  // 0x0065C230
+	int IsChannelRepeating(unsigned int, unsigned int) const;  // 0x0065C230
 	bool IsChannelReleased(unsigned int, unsigned int) const;  // 0x0065C260
 	unsigned int GetChannelHeld(unsigned int) const;  // 0x007472B0
 

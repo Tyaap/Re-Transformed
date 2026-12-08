@@ -565,12 +565,12 @@ void JumboMapHUD::AddTouchObjects()
 	}
 }
 
-bool JumboMapHUD::CameraWindowIsOn()
+int JumboMapHUD::CameraWindowIsOn()
 {
 	return m_cameraWindow == kWindow_On;
 }
 
-bool JumboMapHUD::CameraWindowIsOff()
+int JumboMapHUD::CameraWindowIsOff()
 {
 	return m_cameraWindow == kWindow_Off;
 }
@@ -902,12 +902,17 @@ int JumboMapHUD::OnCreate()
 }
 
 // The SumoTool scene manager keeps its render callbacks in a tree. Adding a callback first takes
-// out one with the same key and inserts it (its links cleared); removing takes out the one with its
+// out one with the same key (returned) and inserts it (its links cleared); removing takes out the one with its
 // key.
-void SceneManager::AddToolCallback(CSumoToolCallbackClass* callback)
+CSumoToolCallbackClass* SceneManager::AddToolCallback(CSumoToolCallbackClass* callback)
 {
-	RemoveToolCallback(callback);
+	CSumoToolCallbackClass* const existing = m_callbacks.Find(callback->m_key);
+	if (existing != 0)
+	{
+		m_callbacks.Remove(existing);
+	}
 	m_callbacks.Insert(callback);
+	return existing;
 }
 
 // The jumbo map is shown once. Its weapon camera (render callback named

@@ -39,23 +39,24 @@
 #include <math.h>
 #include <new>
 
-SlSimdMath::SlVector4 g_Water_RenderTime;  // 0x00EC00A0
-SlResPtr<SlVertexDeclaration> g_WaterTrail_VertexDeclaration;  // 0x00EC009C
-SlSimdMath::SlVec g_WaterTrail_NewRowDistances(9.0f, 9.0f, -0.996f, 0.0f); // 0x00EC00B0 the distances that end a cross-section
-SlSimdMath::SlVec g_WaterTrail_SegmentLife(3.0f, 3.0f, 3.0f, 3.0f);  // 0x00EC00C0 a segment's life
-SlSimdMath::SlVec g_WaterTrail_SpreadRate(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00EC00D0 how fast the ribbon spreads
-SlSimdMath::SlVec g_WaterTrail_SpreadStart(0.2f, 0.2f, 0.2f, 0.2f);  // 0x00EC00E0 and from where
 void WaterTrailPool_PushFree(WaterTrailSegment* segment);  // 0x004625E0
 WaterTrailSegment* WaterTrailPool_PopFree(Water13Simulation* simulation); // 0x004625B0
-
-WaterTrailSegment* g_WaterTrailPool;  // 0x00E9A938
-WaterTrailSegment* g_WaterTrailPool_FreeList;  // 0x00E9A93C
 
 namespace
 {
 	const unsigned int kWaterTrailPoolSegments = 64;
 	const unsigned int kWaterTask_External = 0x80000000;
 }
+
+SlSimdMath::SlVector4 g_Water_RenderTime;  // 0x00EC00A0
+SlResPtr<SlVertexDeclaration> g_WaterTrail_VertexDeclaration;  // 0x00EC009C
+SlSimdMath::SlVec g_WaterTrail_NewRowDistances(9.0f, 9.0f, -0.996f, 0.0f); // 0x00EC00B0 the distances that end a cross-section
+SlSimdMath::SlVec g_WaterTrail_SegmentLife(3.0f, 3.0f, 3.0f, 3.0f);  // 0x00EC00C0 a segment's life
+SlSimdMath::SlVec g_WaterTrail_SpreadRate(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00EC00D0 how fast the ribbon spreads
+SlSimdMath::SlVec g_WaterTrail_SpreadStart(0.2f, 0.2f, 0.2f, 0.2f);  // 0x00EC00E0 and from where
+
+WaterTrailSegment* g_WaterTrailPool;  // 0x00E9A938
+WaterTrailSegment* g_WaterTrailPool_FreeList;  // 0x00E9A93C
 
 // the vertex layout, the pool of segments (all on the free list) and the streams
 void WaterTrail::OnCreateStaticData(SlRenderContext& context, void*)

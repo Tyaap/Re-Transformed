@@ -28,14 +28,14 @@
 #include <new>
 #include <string.h>
 
-unsigned int g_RacerCollisionResponseBoatAvoid_Mask = 0x80000u;  // 0x00BB4FAC
-float g_BoatAvoid_RayStep = 20.0f;  // 0x00BB506C (20)
-float g_BoatAvoid_Cooldown = 0.05f;  // 0x00BB50D8 (0.05)
-
 namespace
 {
 	const double kMinimumSpeed = 6.706136f;
 }
+
+unsigned int g_RacerCollisionResponseBoatAvoid_Mask = 0x80000u;  // 0x00BB4FAC
+float g_BoatAvoid_RayStep = 20.0f;  // 0x00BB506C (20)
+float g_BoatAvoid_Cooldown = 0.05f;  // 0x00BB50D8 (0.05)
 
 void RacerCollisionResponseBoatAvoid::Reset()
 {

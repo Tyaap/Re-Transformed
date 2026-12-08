@@ -6,8 +6,6 @@
 #include "SiffRenderList.h"
 #include <math.h>
 
-namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
-
 namespace
 {
 	enum
@@ -15,6 +13,8 @@ namespace
 		kLinearSearchLimit = 10
 	};
 }
+
+namespace Siff { namespace KeyFrame { class GouraudKeyFrameData; }}
 
 void CKeyFrameEntry::GetKeyFrameFromIndex(Siff::KeyFrame::KeyFrameData& data, Siff::KeyFrame::GouraudKeyFrameData& gouraud, float time, int playback, OverrideType flags, unsigned int listId) const
 {

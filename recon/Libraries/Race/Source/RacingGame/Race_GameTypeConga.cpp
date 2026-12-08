@@ -113,15 +113,6 @@
 
 class SlBody;
 
-extern const char* g_Conga_TuningFile = "GameData\\CrazyConga_Tuning.dat";  // 0x00B89904  "GameData\\CrazyConga_Tuning.dat"
-int Race_GameTypeConga::m_TimeLimit = 300;  // 0x00B899C4  "Time_limit"
-int Race_GameTypeConga::m_ScoreLimit = 1000;  // 0x00B89A40  "Score_target"
-int Race_GameTypeConga::m_TargetZoneSwitchTime = 30;  // 0x00B89A44
-int g_Conga_MaxChainLength = 32;  // 0x00B89A48
-int g_Conga_ScorePerDancer = 100;  // 0x00B89A4C
-int g_Conga_DancersMultiplier = 5;  // 0x00B89A50
-int g_Conga_ScoreMultiplier = 2;  // 0x00B89A54
-
 namespace
 {
 	// the mode's race mode events. Guessed: the names.
@@ -190,6 +181,15 @@ namespace
 		return SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(definition->Instance(0, root, 1).Get()));
 	}
 }
+
+extern const char* g_Conga_TuningFile = "GameData\\CrazyConga_Tuning.dat";  // 0x00B89904  "GameData\\CrazyConga_Tuning.dat"
+int Race_GameTypeConga::m_TimeLimit = 300;  // 0x00B899C4  "Time_limit"
+int Race_GameTypeConga::m_ScoreLimit = 1000;  // 0x00B89A40  "Score_target"
+int Race_GameTypeConga::m_TargetZoneSwitchTime = 30;  // 0x00B89A44
+int g_Conga_MaxChainLength = 32;  // 0x00B89A48
+int g_Conga_ScorePerDancer = 100;  // 0x00B89A4C
+int g_Conga_DancersMultiplier = 5;  // 0x00B89A50
+int g_Conga_ScoreMultiplier = 2;  // 0x00B89A54
 
 unsigned short g_Conga_NetCollisionKey;  // 0x00C4AFE8
 
@@ -776,9 +776,7 @@ void Race_GameTypeConga::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	PopulateSetup(&excel, "CrazyConga_Events", g_GameConfig.m_difficulty);
 }
 

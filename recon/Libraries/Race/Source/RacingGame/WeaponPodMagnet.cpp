@@ -142,7 +142,7 @@ PickupMagnet::~PickupMagnet()
 void PickupMagnet::UpdateLateralAttraction(float)
 {
 	const WeaponPodMagnetSetup* const setup = m_pSetup;
-	if (!(m_attractTime > setup->m_attractTimeLat0))
+	if (m_attractTime <= setup->m_attractTimeLat0)
 	{
 		m_lateral = 0.0f;
 		m_podPosition = m_podMatrix.row[3];
@@ -155,7 +155,7 @@ void PickupMagnet::UpdateLateralAttraction(float)
 	const float done = powf(m_attractTime - setup->m_attractTimeLat0 * k, setup->m_accelExpLat);
 	const float whole = powf((setup->m_attractTimeLat1 - setup->m_attractTimeLat0) * k, setup->m_accelExpLat);
 	const float share = done / whole;
-	m_lateral = share >= 0.0f ? (share <= 1.0f ? share : 1.0f) : 0.0f;
+	m_lateral = share < 0.0f ? 0.0f : (share > 1.0f ? 1.0f : share);
 	(SlSimdMath::SlVec::Splat(m_lateral) * m_offset + SlSimdMath::SlVec(m_podMatrix.row[3])).Store(m_podPosition);
 }
 

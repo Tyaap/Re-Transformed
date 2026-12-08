@@ -31,42 +31,6 @@
 
 class SlBody;
 
-// the route's copy when an attacker route is added
-NavRacingLineTracker::NavRacingLineTracker(const NavRacingLineTracker& other)
-	: m_location(other.m_location),
-	m_lastLocation(other.m_lastLocation),
-	m_canRespot(other.m_canRespot),
-	m_respotSet(other.m_respotSet),
-	m_pFixedLine(other.m_pFixedLine),
-	m_fixedSegment(other.m_fixedSegment),
-	m_fixedLimitSearch(other.m_fixedLimitSearch),
-	m_pLastLine(other.m_pLastLine),
-	m_lineMask(other.m_lineMask),
-	m_maxSpeedMps(other.m_maxSpeedMps),
-	m_unknownD8(other.m_unknownD8),
-	m_navObjectInfo(other.m_navObjectInfo),
-	m_respotPending(other.m_respotPending),
-	m_heightLimit(other.m_heightLimit),
-	m_useWaypointHeights(other.m_useWaypointHeights),
-	m_lookAhead(other.m_lookAhead),
-	m_targetWaypoint(other.m_targetWaypoint),
-	m_randomPickPhase(other.m_randomPickPhase),
-	m_randomPickInterval(other.m_randomPickInterval),
-	m_lastUpdateTick(other.m_lastUpdateTick),
-	m_pPrevInLink(other.m_pPrevInLink),
-	m_pNextInLink(other.m_pNextInLink),
-	m_pSpatialGroup(other.m_pSpatialGroup),
-	m_pPrevInGroup(other.m_pPrevInGroup),
-	m_pNextInGroup(other.m_pNextInGroup),
-	m_pNext(other.m_pNext)
-{
-	SlSimdMath::SlVec(other.m_respotPosition).Store(m_respotPosition);
-	SlSimdMath::SlVec(other.m_lastPosition).Store(m_lastPosition);
-	SlSimdMath::SlVec(other.m_frameMovement).Store(m_frameMovement);
-	memcpy(m_ignoreTimers, other.m_ignoreTimers, sizeof(m_ignoreTimers));
-	memcpy(m_ignoreFlags, other.m_ignoreFlags, sizeof(m_ignoreFlags));
-}
-
 using SlSimdMath::SlMat;
 using SlSimdMath::SlMatrix4;
 using SlSimdMath::SlVec;

@@ -342,7 +342,7 @@ const WTBaseNodeInfo* FeGameDatabaseHelpers::GetWTEventInChapter(unsigned int ch
 	return 0;
 }
 
-bool FeGameDatabaseHelpers::IsWTChapterCompleted(unsigned int chapterIndex)
+int FeGameDatabaseHelpers::IsWTChapterCompleted(unsigned int chapterIndex)
 {
 	const int withStars = GetNumRealEventsInChapterIndex(static_cast<int>(chapterIndex));
 	const int all = GetNumRealEventsCompletedInChapterIndex(static_cast<int>(chapterIndex));

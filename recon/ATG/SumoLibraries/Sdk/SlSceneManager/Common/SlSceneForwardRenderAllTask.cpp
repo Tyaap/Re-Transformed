@@ -22,12 +22,12 @@
 #include <new>
 #include <malloc.h>
 
-unsigned int g_SlSceneForwardRenderAll_Passes = 7u;  // 0x00B192E8 (7: all three passes)
-
 namespace
 {
 	const char* const kSortListFile = "Z:\\ASR2\\Trunk\\Code\\ATG\\SumoLibraries\\Sdk\\SlCore\\PcDx9\\PropertySheets\\..\\..\\..\\SlSceneManager/Common/SlSceneSortList.h";
 }
+
+unsigned int g_SlSceneForwardRenderAll_Passes = 7u;  // 0x00B192E8 (7: all three passes)
 
 SlSceneForwardRenderAllTask::SlSceneForwardRenderAllTask()
 {

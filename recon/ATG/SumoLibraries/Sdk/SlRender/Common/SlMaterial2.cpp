@@ -30,6 +30,8 @@ namespace
 	const unsigned int kNumSamplers = 8;
 }
 
+SlResourceCounter g_SlSamplerCounter("SlSampler");  // 0x00EBFFD0
+
 void SlMaterial2::Set(SlRenderContext& context, unsigned int pass, unsigned int flags)
 {
 	SlMaterial2_Platform::Set(context, &m_platform, pass, flags, false);
@@ -141,8 +143,6 @@ SlResPtr<SlConstantBuffer> SlMaterial2::GetConstantBuffer(unsigned int index) co
 	}
 	return SlResPtr<SlConstantBuffer>();
 }
-
-SlResourceCounter g_SlSamplerCounter("SlSampler");  // 0x00EBFFD0
 
 // A material's sampler array: each sampler destroyed, then the memory freed.
 void SlSamplerArray_Destroy(SlRenderAllocator* allocator, void* memory, unsigned int count)

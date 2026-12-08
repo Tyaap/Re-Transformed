@@ -98,8 +98,7 @@ void ManagedParticleSystem::Trigger(unsigned int attach)
 		if (entity != m_pEntity && attach != 0)
 		{
 			m_pSystem.Get()->RemoveFromGraph(1);
-			const SePtr<SeGraphNode> child(m_pSystem);
-			entity->AddChildTail(child);
+			entity->AddChildTail(SePtr<SeGraphNode>(m_pSystem));
 			m_pEntity = entity;
 		}
 		m_pSystem->OnReset();

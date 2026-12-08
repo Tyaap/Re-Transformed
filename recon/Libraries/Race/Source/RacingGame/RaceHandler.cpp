@@ -165,31 +165,13 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-Driver** RaceHandler::m_ppDrivers;  // 0x00BCE928
-int RaceHandler::m_iNumFinishers;  // 0x00BCE904
-Race_GameTypeBase* RaceHandler::m_pGameSecondaryType; // 0x00BCE90C
-EventInfo* RaceHandler::m_pCurrentEvent;  // 0x00BCE918
-GameInfo* RaceHandler::m_pCurrentGame;  // 0x00BCE914
-RaceHandlerObject* RaceHandler::m_pRaceHandler;  // 0x00BCE95C
-RacePosition* RaceHandler::m_pRacePositions;  // 0x00BCE82C
-RacePosition RaceHandler::m_PreviousRacePositions[kMaxRacers];  // 0x00BCE830
+struct RaceTriggeredNode
+{
+	bool m_isOff;
+	unsigned int m_uid;
+};
 
-Finisher RaceHandler::m_FinalPositions[kMaxRacers];  // 0x00BCE8B0
-unsigned int RaceHandler::m_EliminatedRacers[kMaxRacers];  // 0x00BCE880
-unsigned int RaceHandler::m_SetupState;  // 0x00BCE948
-int RaceHandler::m_eGameResult;  // 0x00BCE930
-char RaceHandler::m_bIsRaceTimerActive;  // 0x00BCE939
-char RaceHandler::m_bInPostRaceTimer;  // 0x00BCE958
-int RaceHandler::m_iNumLaps;  // 0x00BCE908
-int RaceHandler::m_iNumEliminated;  // 0x00BCE900
-float RaceHandler::m_fTimeLimit;  // 0x00BCE8A8
-StopWatchTimer RaceHandler::m_RaceTime;  // 0x00BCE97C
-StopWatchTimer RaceHandler::m_PostRaceTimer;  // 0x00BCE988
-int RaceHandler::m_bPauseAsSoonAsReady;  // 0x00BCE968
-int RaceHandler::m_bDontEstimateTimes;  // 0x00BCE964
-
-RaceHandlerScenicCamera RaceHandler::m_CameraRequest = { 0, 1, -1 };  // 0x00B67B18
-RaceHandlerScenicCamera RaceHandler::m_CurrentCamera = { 0, 1, -1 };  // 0x00B67B24
+typedef std::vector<RaceTriggeredNode> RaceTriggeredNodes;
 
 namespace
 {
@@ -246,15 +228,33 @@ namespace
 	}
 }
 
+Driver** RaceHandler::m_ppDrivers;  // 0x00BCE928
+int RaceHandler::m_iNumFinishers;  // 0x00BCE904
+Race_GameTypeBase* RaceHandler::m_pGameSecondaryType; // 0x00BCE90C
+EventInfo* RaceHandler::m_pCurrentEvent;  // 0x00BCE918
+GameInfo* RaceHandler::m_pCurrentGame;  // 0x00BCE914
+RaceHandlerObject* RaceHandler::m_pRaceHandler;  // 0x00BCE95C
+RacePosition* RaceHandler::m_pRacePositions;  // 0x00BCE82C
+RacePosition RaceHandler::m_PreviousRacePositions[kMaxRacers];  // 0x00BCE830
+
+Finisher RaceHandler::m_FinalPositions[kMaxRacers];  // 0x00BCE8B0
+unsigned int RaceHandler::m_EliminatedRacers[kMaxRacers];  // 0x00BCE880
+unsigned int RaceHandler::m_SetupState;  // 0x00BCE948
+int RaceHandler::m_eGameResult;  // 0x00BCE930
+char RaceHandler::m_bIsRaceTimerActive;  // 0x00BCE939
+char RaceHandler::m_bInPostRaceTimer;  // 0x00BCE958
+int RaceHandler::m_iNumLaps;  // 0x00BCE908
+int RaceHandler::m_iNumEliminated;  // 0x00BCE900
+float RaceHandler::m_fTimeLimit;  // 0x00BCE8A8
+StopWatchTimer RaceHandler::m_RaceTime;  // 0x00BCE97C
+StopWatchTimer RaceHandler::m_PostRaceTimer;  // 0x00BCE988
+int RaceHandler::m_bPauseAsSoonAsReady;  // 0x00BCE968
+int RaceHandler::m_bDontEstimateTimes;  // 0x00BCE964
+
+RaceHandlerScenicCamera RaceHandler::m_CameraRequest = { 0, 1, -1 };  // 0x00B67B18
+RaceHandlerScenicCamera RaceHandler::m_CurrentCamera = { 0, 1, -1 };  // 0x00B67B24
+
 void* m_QaGroupHandle;  // 0x00BCE96C
-
-struct RaceTriggeredNode
-{
-	bool m_isOff;
-	unsigned int m_uid;
-};
-
-typedef std::vector<RaceTriggeredNode> RaceTriggeredNodes;
 
 RaceTriggeredNodes* g_RaceHandler_TriggeredNodes;  // 0x00BCE970
 RaceTriggeredNodes* g_RaceHandler_TriggeredNodesLate;  // 0x00BCE974
@@ -1923,14 +1923,16 @@ void RaceHandler::StopRace()
 		{
 			timer->Stop();
 		}
-		SlStringT<char> track(racer->m_pTrack->m_pInfo->m_pTrackEntity);
-		track.SetToUpper();
-		SlStringT<char> trackStat("Track completed race: STAT_TRACK_");
-		trackStat += track.AsChar();
-		StatSimple* const stat = static_cast<StatSimple*>(stats->Get(trackStat.GetHash(), 0));
-		if (stat != 0)
 		{
-			stat->m_params.m_value += 1;
+			SlStringT<char> track(racer->m_pTrack->m_pInfo->m_pTrackEntity);
+			track.SetToUpper();
+			SlStringT<char> trackStat("Track completed race: STAT_TRACK_");
+			trackStat += track;
+			StatSimple* const stat = static_cast<StatSimple*>(stats->Get(trackStat.GetHash(), 0));
+			if (stat != 0)
+			{
+				stat->m_params.m_value += 1;
+			}
 		}
 		for (unsigned int move = 0; move < kNumScoringMoves; ++move)
 		{

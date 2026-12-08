@@ -66,13 +66,6 @@
 
 class Message;
 
-// A stack of states: the active state, the state below each one is kept in it, the depth, flag bits (1 = a state callback
-// is running, 4 = a goto is pending), the state requested by ReqGoto, the target of FlushToState / FlushXLevels, and the
-// clock sampled at the start of OnUpdate. All machines are chained in a global list (its head is a global). A state's id
-// and the machine that owns it.
-
-StateMachine* g_StateMachineHead;  // 0x00BD13F0
-
 namespace
 {
 	// Guessed: the names.
@@ -89,6 +82,13 @@ namespace
 
 	const unsigned int kMachine_NameLength = 31;
 }
+
+// A stack of states: the active state, the state below each one is kept in it, the depth, flag bits (1 = a state callback
+// is running, 4 = a goto is pending), the state requested by ReqGoto, the target of FlushToState / FlushXLevels, and the
+// clock sampled at the start of OnUpdate. All machines are chained in a global list (its head is a global). A state's id
+// and the machine that owns it.
+
+StateMachine* g_StateMachineHead;  // 0x00BD13F0
 
 StateBase::StateBase()
 {

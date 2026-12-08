@@ -125,7 +125,7 @@ public:
 	void SetupBarriers(SlSimdMath::SlVector4&, NavRacingLineLocation&);  // 0x00896110
 	void TriggerBarrierWave(float);  // 0x00896340
 	void ReleaseBarrier(int);  // 0x00896470
-	void CreateBarrierObjects();  // 0x00896580
+	bool CreateBarrierObjects();  // 0x00896580
 	void BarrierCollision(int, int);  // 0x00896900
 	void BarrierCollisionWeapon(int, int);  // 0x00896AE0
 	void AgeBarrier(unsigned int);  // 0x00896C20

@@ -22,13 +22,13 @@
 
 using namespace SlSimdMath;
 
-float g_SlCarSuspension_rayStartOffset = -0.5f;  // 0x00BC1CF0  -0.5: the ray starts this far along the down axis (above the hard point)
-
 namespace
 {
 	const float kRayStartLift = 0.5f;
 	const float kRayExtraLength = 10.0f;
 }
+
+float g_SlCarSuspension_rayStartOffset = -0.5f;  // 0x00BC1CF0  -0.5: the ray starts this far along the down axis (above the hard point)
 
 // the velocity of a point fixed to a body, less that of the same point on another body (when given)
 SlVector4 GetRelativeVelocity(const SlVector4& point, SlBody* body, SlBody* other)

@@ -46,13 +46,13 @@ namespace HUD
 		ToolSceneManager()->PlayObjectAnimByHash(object, kHash_HideAnim, kHash_ShowAnimA, PLAYBACK_LINEAR, true);
 	}
 
-// 0x00714540 folded on PC with HUD::HUDObject_GMCentralTextString::Reset
+	// 0x00714540 folded on PC with HUD::HUDObject_GMCentralTextString::Reset
 	void HUDObject_GMRevive::Reset()
 	{
 		HUD::HUDObject::Reset();
 	}
 
-// 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)
+	// 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)
 	void HUDObject_GMRevive::Update(float deltaTime)
 	{
 		if (m_on != 0)

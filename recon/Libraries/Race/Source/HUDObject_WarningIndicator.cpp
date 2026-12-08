@@ -14,11 +14,10 @@
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 
-// Resetting the warning indicator resets the HUD object and then its own state.
-void HUD::HUDObject_WarningIndicator::Reset()
+namespace
 {
-	HUDObject::Reset();
-	InternalReset();
+	const unsigned int kNumMarkers = 8;
+	const int kNoObject = 553;                // the spare HUD object: a marker that shows nothing
 }
 
 float g_HUD_IncomingOffsetX = 44.0f;  // 0x00B77874
@@ -29,10 +28,11 @@ float g_HUD_WarningFlashTime = 1.0f;  // 0x00B779A8
 unsigned int g_HUD_LockOnColourBreaking = 0xFF2AFA00;  // 0x00B779C8
 unsigned int g_HUD_LockOnColourLocked = 0xFF002AE5u;  // 0x00B779CC
 
-namespace
+// Resetting the warning indicator resets the HUD object and then its own state.
+void HUD::HUDObject_WarningIndicator::Reset()
 {
-	const unsigned int kNumMarkers = 8;
-	const int kNoObject = 553;                // the spare HUD object: a marker that shows nothing
+	HUDObject::Reset();
+	InternalReset();
 }
 
 // the eight markers' flash timers and the indicator's flash

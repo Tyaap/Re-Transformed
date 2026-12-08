@@ -12,6 +12,24 @@
 #include <string.h>
 #include <new>
 
+// A score board shows one of three tables: 0 and 1 are read through the rank reader, 2 through the
+// friends reader. A record of either reader keeps its flags (bit 0: it has a game clip). The first record's
+// first word is its rank (1-based) on the rank board and the start index itself on the friends board.
+namespace
+{
+	// the views (Read's mode); Guessed: the names, after cFriendsMenu's filters
+	enum Board
+	{
+		kBoard_Top,
+		kBoard_Mine,
+		kBoard_Friends
+	};
+	const unsigned char kRecordFlag_GameClip = 1;
+}
+
+unsigned int g_ScoreBoards_ClipBoard;  // 0x00C4EEC8 (the board of the clip being read)
+unsigned int g_ScoreBoards_UploadClipBoard;  // 0x00C4EEC4 (the board of the clip being written)
+
 ScoreBoardsBase::~ScoreBoardsBase()
 {
 	Release();
@@ -29,25 +47,6 @@ ScoreBoardsBase::ScoreBoardsBase()
 	m_pClipBuffer = 0;
 	m_clipSize = 0;
 }
-
-// A score board shows one of three tables: 0 and 1 are read through the rank reader, 2 through the
-// friends reader. A record of either reader keeps its flags (bit 0: it has a game clip). The first record's
-// first word is its rank (1-based) on the rank board and the start index itself on the friends board.
-namespace
-{
-	// the views (Read's mode); Guessed: the names, after cFriendsMenu's filters
-	enum Board
-	{
-		kBoard_Top,
-		kBoard_Mine,
-		kBoard_Friends
-	};
-	const unsigned char kRecordFlag_GameClip = 1;
-}
-
-unsigned int g_ScoreBoards_ClipBoard;  // 0x00C4EEC8 (the board of the clip being read)
-
-unsigned int g_ScoreBoards_UploadClipBoard;  // 0x00C4EEC4 (the board of the clip being written)
 
 void ScoreBoardsBase::Init()
 {

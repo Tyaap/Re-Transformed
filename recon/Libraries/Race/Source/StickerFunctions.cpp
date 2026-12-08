@@ -48,7 +48,8 @@ void RewardProcessing::AwardEndOfRaceStickers(Racer* racer, int place)
 	}
 	if (racer->m_pUser != 0)
 	{
-		if (GameManager::ms_pSE_RTTI_SINGLETON->CountAwardedStickers(racer->m_pUser) >= GameManager::ms_pSE_RTTI_SINGLETON->GetStickerCriteria("System Master"))
+		const int criteria = GameManager::ms_pSE_RTTI_SINGLETON->GetStickerCriteria("System Master");
+		if (GameManager::ms_pSE_RTTI_SINGLETON->CountAwardedStickers(racer->m_pUser) >= criteria)
 		{
 			GameManager::ms_pSE_RTTI_SINGLETON->ModifySticker(racer->m_pUser, "System Master", 1, 0);
 		}

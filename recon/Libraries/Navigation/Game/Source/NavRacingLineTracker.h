@@ -66,8 +66,7 @@ public:
 	void UpdateIgnoreFlags();  // 0x004E36D0
 	float GetDistanceOnTargetRacingLine(const Siff::NavData::NavRacingLine*) const;  // 0x004E3720
 	void SelectShortestRacingLineFromCurrentLink(unsigned int, unsigned int);  // 0x004E3730
-	void PickRandomRacingLineFromCurrentWaypoint(unsigned int, unsigned int);  // 0x004E37C0
-	NavRacingLineTracker(const NavRacingLineTracker&);  // 0x0082CA20
+	int PickRandomRacingLineFromCurrentWaypoint(unsigned int, unsigned int);  // 0x004E37C0
 
 	NavRacingLineLocation m_location; // +0x0
 	NavRacingLineLocation m_lastLocation; // +0x50
@@ -80,7 +79,7 @@ public:
 	const Siff::NavData::NavRacingLine* m_pLastLine; // +0xCC
 	unsigned int m_lineMask; // +0xD0
 	float m_maxSpeedMps; // +0xD4
-	unsigned int m_unknownD8; // +0xD8
+	float m_unknownD8; // +0xD8
 	NavObjectInfo m_navObjectInfo; // +0xE0
 	unsigned int m_respotPending; // +0x130
 	float m_heightLimit; // +0x134

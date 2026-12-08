@@ -801,7 +801,7 @@ void cTitleScreen::Update()
 	else
 	{
 		chosen = Network_GetInviteAcceptedPad();
-		invitePads = Network_GetAllInvitePads();
+		invitePads = Network_GetAllInvitePads() | 1 << chosen;
 	}
 	if (chosen == 0)
 	{

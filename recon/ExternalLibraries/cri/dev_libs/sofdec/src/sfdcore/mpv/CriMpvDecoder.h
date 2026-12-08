@@ -745,7 +745,7 @@ struct CriMvFrameInfo
 	unsigned int m_poolNumber;  // the frame's number counted in the pool when it was decoded
 	int m_concatIndex;  // the concatenated movie it belongs to
 	int m_cscFlag;  // the colour-space flag of the picture's user data
-	unsigned int m_playingRecord;  // read by the player as its playing record (criMvPly_GetFrameARGB8888); this decoder never writes it
+	unsigned char m_unused8C[0x4];
 };
 
 // a frame of the pool: its buffer, then the decoded frame's information

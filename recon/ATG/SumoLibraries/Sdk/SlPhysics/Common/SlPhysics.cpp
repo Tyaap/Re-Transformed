@@ -20,16 +20,17 @@
 
 class SlRcListener;
 
+void* MemAllocTemp(unsigned int size, unsigned int alignment);  // 0x0042C660
+// SlPhysicsAllocator::ms_pAllocateFunc / ms_pFreeFunc (SlPhysicsArray.h): the temporary heap
+void* (*SlPhysicsAllocator::ms_pAllocateFunc)(unsigned int size, unsigned int alignment) = &MemAllocTemp;  // 0x00BC1344
+void (*SlPhysicsAllocator::ms_pFreeFunc)(void* memory) = &MemFreeTemp;  // 0x00BC1348
+
 SlRcListener* SlPhysicsManager::ms_pConnectionListener;  // 0x00E9A46C
 
 int g_SlPhysics_MaxBodies = 256;  // 0x00BC1B40
 unsigned int g_SlCollisionWorld_maxPairs = 64u;  // 0x00BC1B48
 unsigned int g_SlPhysics_MaxSolverBodies = 128;  // 0x00BC1B4C  the solver's reserve (Reset)
 unsigned int g_SlPhysics_MaxConstraints = 16;  // 0x00BC1B50
-void* MemAllocTemp(unsigned int size, unsigned int alignment);  // 0x0042C660
-// SlPhysicsAllocator::ms_pAllocateFunc / ms_pFreeFunc (SlPhysicsArray.h): the temporary heap
-void* (*SlPhysicsAllocator::ms_pAllocateFunc)(unsigned int size, unsigned int alignment) = &MemAllocTemp;  // 0x00BC1344
-void (*SlPhysicsAllocator::ms_pFreeFunc)(void* memory) = &MemFreeTemp;  // 0x00BC1348
 
 // the solver, the collision world and the lock made, the arrays sized (Reset) and the update
 // defaults set

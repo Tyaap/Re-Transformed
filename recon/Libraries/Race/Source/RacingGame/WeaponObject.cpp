@@ -111,6 +111,8 @@
 
 namespace SMS { class MsgParam; }
 
+extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
+
 // Collisions: the collision helper does the phantom check; a racer that is hit is kept
 // once in the hit list (at most ten) while every hit is counted. Racers with the flags
 // 0x2000000 or 0x1000000 cannot be hit; rockets and the RC vehicle (type 0x24) decide
@@ -160,8 +162,6 @@ unsigned int g_SeEntityBombModelHash = FnvHashString("assets/default/weapons/sce
 unsigned int g_WeaponObject_RocketModelHash = FnvHashString("assets/default/weapons/scenes/weapons.mb:em_entity_weapons|se_entity_homing_projectile.model");  // 0x00BCF798
 unsigned int g_SeEntityRcBombModelHash = FnvHashString("assets/default/weapons/scenes/rc_bomb_entity.mb:se_entity_rc_bomb.model");  // 0x00BCF79C
 unsigned int g_WeaponObject_MineModelHash = FnvHashString("assets/default/weapons/scenes/firework_entity.mb:se_entity_root_firework.model");  // 0x00BCF7A0
-
-extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
 
 // WeaponLaunchProperties(): an empty launch (type -1, no owner or target, position and the second position NaN, firing
 // along +Z with +Y up, one launch, the launcher slot 0, flags 1, source type -1).
@@ -1581,7 +1581,7 @@ void WeaponObject::OnCollisionNetMessage(Racer* racer)
 				{
 					OverrideStatusEffectParticles(effect, m_pOwnerRacer);
 				}
-				level = effect->DetermineHitLevel() ? 1 : 0;
+				level = effect->DetermineHitLevel();
 			}
 			const float anim = m_pBlast->GetDriverStatusAnim();
 			const int duration = m_pBlast->GetDriverStatusDuration();

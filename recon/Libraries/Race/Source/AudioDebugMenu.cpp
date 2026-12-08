@@ -21,6 +21,11 @@
 #include <stdio.h>
 #include <xmmintrin.h>
 
+namespace
+{
+	const int kMenuChannel = 10;
+}
+
 int AudioDebugMenu::m_ResponseTime = -1;  // 0x00BA2DFC
 float g_AudioDebugMenu_LineHeight = 1.0f;  // 0x00BA2EBC
 // the screen rows of the tables' lines, a line apart (each table counts on from its counter)
@@ -120,11 +125,6 @@ AudioDebugMenuPage g_AudioDebugMenuPages[8] = {
 };  // 0x00BA2F78 (descriptive name)
 
 AudioDebugMenuTweakData TweakData;  // 0x00C52060
-
-namespace
-{
-	const int kMenuChannel = 10;
-}
 
 // The line tables' rows: each line one line height below the last, counted by the table's line counter.
 AudioDebugMenuLine g_AudioDebugMenuLines1[41] = {

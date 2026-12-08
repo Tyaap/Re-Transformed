@@ -81,14 +81,6 @@
 class RacePosition;
 class SlXMLAttribute;
 
-unsigned int gPursuitDisableAttacks;  // 0x00C4AEB8
-unsigned int g_Race_GameTypePursuit_weaponSlowdownLevel[3];  // 0x00C4AEBC  Slowdown_Mine, _Barrier, _Impulse
-
-extern const char* g_Pursuit_SoundBank = "TankPursuit.bnk";  // 0x00B896A8  "TankPursuit.bnk"
-int g_Pursuit_MineWeaponType = 48;  // 0x00B896AC
-int g_Race_GameTypePursuit_BarrierWeaponType = 50;  // 0x00B896B0  (0x32)
-int g_Race_GameTypePursuit_ImpulseWeaponType = 51;  // 0x00B896B4
-
 namespace
 {
 	const unsigned int kNumFormationColumns = 5;
@@ -120,6 +112,14 @@ namespace
 
 	const int kEvent_HitByWeapon = -0x3E85CFEC;
 }
+
+unsigned int gPursuitDisableAttacks;  // 0x00C4AEB8
+unsigned int g_Race_GameTypePursuit_weaponSlowdownLevel[3];  // 0x00C4AEBC  Slowdown_Mine, _Barrier, _Impulse
+
+extern const char* g_Pursuit_SoundBank = "TankPursuit.bnk";  // 0x00B896A8  "TankPursuit.bnk"
+int g_Pursuit_MineWeaponType = 48;  // 0x00B896AC
+int g_Race_GameTypePursuit_BarrierWeaponType = 50;  // 0x00B896B0  (0x32)
+int g_Race_GameTypePursuit_ImpulseWeaponType = 51;  // 0x00B896B4
 
 int g_Race_GameTypePursuit_playerHealth = 100;  // 0x00B896C0  Player_Health
 int g_Race_GameTypePursuit_pickupHealth = 1;  // 0x00B896C4  Pickup_Health
@@ -1203,9 +1203,7 @@ void Race_GameTypePursuit::SetupLoadInit()
 			sheet = GameDatabase::m_pWTEventsInfo[event].m_modeSetupSheet;
 		}
 		const unsigned int difficulty = GetWtEventDiff();
-		excel.InitHashes();
-		excel.m_base = static_cast<ExcelDataHeader*>(data);
-		excel.FixupData();
+		excel.Load(data);
 		PopulateSetup(&excel, sheet, difficulty);
 		ResetState();
 	}

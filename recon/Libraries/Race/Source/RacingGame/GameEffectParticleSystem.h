@@ -47,7 +47,7 @@ public:
 	float GetSystemDuration();  // 0x006EEEC0
 	void SetParticleSystemWorldTransform(const SlSimdMath::SlVector4&, unsigned int);  // 0x006EF0C0
 	void SetParticleSystemWorldTransform(const SlSimdMath::SlMatrix4&, unsigned int);  // 0x006EF150
-	bool GetSystemHasParticles(SeInstanceParticleSystemNode*) const;  // 0x006EF1F0
+	int GetSystemHasParticles(SeInstanceParticleSystemNode*) const;  // 0x006EF1F0
 	SeInstanceParticleEmitterNode* GetEngineEmitter(SeInstanceParticleSystemNode*, unsigned int);  // 0x006EF260
 	void SetLocalMatrix(SeInstanceParticleSystemNode*, unsigned int, SlSimdMath::SlMatrix4&);  // 0x006EF310
 	void CalcLocalMatrix(SeInstanceParticleSystemNode*, unsigned int, SeInstanceTransformNode*);  // 0x006EF5D0

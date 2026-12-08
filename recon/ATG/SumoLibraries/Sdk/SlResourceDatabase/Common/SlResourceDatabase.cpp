@@ -25,12 +25,7 @@
 // tables are made, and the engine's resource types are named. A type is its name's FNV hash, down
 // 4 bits; SlModel and SlAnim are written as the numbers.
 
-SlMutex SlResourceDatabase::m_tMutex;  // 0x00BC68F8 SlResourceDatabase::m_tMutex
-SlResourceSyncHandler* SlResourceDatabase::ms_pSyncHandlers;  // 0x00BC68F0 SlResourceDatabase::ms_pSyncHandlers
-
-SlResourceEntryTable* SlResourceDatabase::m_pDatabase;  // 0x00BC68E0
-SlResourceHandlerTable* SlResourceDatabase::m_pUnregisterHandlers;  // 0x00BC68E4
-SlResourceHandlerTable* SlResourceDatabase::m_pRegisterHandlers;  // 0x00BC68E8
+class SlRenderContext;
 
 // the resource names by key (a debug table)
 struct SlResourceNameEntry
@@ -46,13 +41,8 @@ struct SlResourceNameEntry
 	SlStringT<char> name;
 };
 typedef std::map<unsigned int, SlResourceNameEntry> SlResourceNameMap;
-SlResourceNameMap* g_SlResource_Names;  // 0x00BC68F4
 
-SlResourceCounter* g_SlResourceCounterList;  // 0x00BC6914  the counters, last made first
-
-class SlRenderContext;
-
-unsigned int g_SlResourceDatabase_TextureType;  // 0x00BC68EC
+void SlResource_AddName(unsigned int key, const char* name);  // 0x00627CF0
 
 namespace
 {
@@ -90,7 +80,17 @@ namespace
 	};
 }
 
-void SlResource_AddName(unsigned int key, const char* name);  // 0x00627CF0
+SlMutex SlResourceDatabase::m_tMutex;  // 0x00BC68F8 SlResourceDatabase::m_tMutex
+SlResourceSyncHandler* SlResourceDatabase::ms_pSyncHandlers;  // 0x00BC68F0 SlResourceDatabase::ms_pSyncHandlers
+
+SlResourceEntryTable* SlResourceDatabase::m_pDatabase;  // 0x00BC68E0
+SlResourceHandlerTable* SlResourceDatabase::m_pUnregisterHandlers;  // 0x00BC68E4
+SlResourceHandlerTable* SlResourceDatabase::m_pRegisterHandlers;  // 0x00BC68E8
+SlResourceNameMap* g_SlResource_Names;  // 0x00BC68F4
+
+SlResourceCounter* g_SlResourceCounterList;  // 0x00BC6914  the counters, last made first
+
+unsigned int g_SlResourceDatabase_TextureType;  // 0x00BC68EC
 
 #define SL_NAME_RESOURCE_TYPE(type, name)                                       \
 	SlResource_AddName((type), (name));                                         \

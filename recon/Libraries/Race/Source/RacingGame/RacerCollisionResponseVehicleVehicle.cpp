@@ -174,7 +174,7 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 		const SlVec apart = positionA - positionB;
 		const float radiusA = Sqrt(Dot3(sizeA, sizeA)).X();
 		const float radiusB = Sqrt(Dot3(sizeB, sizeB)).X();
-		if (!(Sqrt(Dot3(apart, apart)).X() - (radiusA + radiusB) > 0.0f))
+		if (Sqrt(Dot3(apart, apart)).X() - (radiusA + radiusB) <= 0.0f)
 		{
 			moved = true;
 			const SlVec upVector(up);
@@ -316,7 +316,7 @@ unsigned int RacerCollisionResponseVehicleVehicle::Process(SlCollisionPoint* poi
 	point->m_impulseScale[1] = shareB;
 
 	// the pusher on the ground is shoved sideways off the other car
-	if (!(pusherRacer->GetTimeInAir() > 0.0f))
+	if (pusherRacer->GetTimeInAir() <= 0.0f)
 	{
 		const SlVec upVector(up);
 		const SlVec positionApart = SlVec(bodyA->m_shapeTransform.row[3]) - bodyB->m_shapeTransform.row[3];

@@ -55,6 +55,8 @@ namespace
 	};
 }
 
+ResourceList g_StartupResources;  // 0x00BE2528
+
 cStartup::cStartup()
 {
 	m_timer = 0.0f;
@@ -119,8 +121,6 @@ void cStartup::PreUpdate()
 		NextState();
 	}
 }
-
-ResourceList g_StartupResources;  // 0x00BE2528
 
 // Update (the movie runs every frame, the timer counts real time):
 //   0  when the logo movie stops, shut it down;

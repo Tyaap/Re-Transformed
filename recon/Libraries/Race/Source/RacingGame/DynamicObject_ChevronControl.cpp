@@ -22,8 +22,6 @@
 // racer inside the trigger radius), the near one (inside the trigger radius) and the close one
 // (inside the release radius).
 
-int g_DynamicObject_ChevronsByDistance;  // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
-
 namespace
 {
 	enum EChevron
@@ -37,6 +35,8 @@ namespace
 	const unsigned int kNearChevronHash = 0x74B9A459;
 	const unsigned int kCloseChevronHash = 0x2D3C9837;
 }
+
+int g_DynamicObject_ChevronsByDistance;  // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
 
 unsigned int g_DefaultFolderHash = FnvHashString("DefaultFolder");  // 0x00BDF284
 

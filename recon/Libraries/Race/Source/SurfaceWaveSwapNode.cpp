@@ -173,15 +173,9 @@ SePtr<SeInstanceNode> SurfaceWaveSwapDefinitionNode::Instance(const char* name, 
 
 void SurfaceWaveSwapInstanceNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
-	SeAttribute* const waterInstance = attributes->AddChild("WaterInstance", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_waterInstance, 1, -1, -1, 0);
-	waterInstance->AddPickerType(Water13InstanceNode::m_SE_RTTI.m_pName);
-	SeAttribute* const surfaceWaves = attributes->AddChild("SurfaceWaves", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_surfaceWaves, 1, -1, -1, 0);
-	surfaceWaves->AddPickerType(Water13SurfaceWavesDefNode::m_SE_RTTI.m_pName);
-	SeAttribute* const blendTime = attributes->AddChild("Blend_Time", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fBlendTime, 1, -1, -1, 0);
-	blendTime->m_type.m_fStep = 0.1f;
-	blendTime->m_type.m_fScale = 1.0f;
-	blendTime->m_type.m_fMin = 0.0f;
-	blendTime->m_type.m_fMax = 1000.0f;
+	attributes->AddChild("WaterInstance", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_waterInstance, 1, -1, -1, 0)->AddPickerType(Water13InstanceNode::m_SE_RTTI.m_pName);
+	attributes->AddChild("SurfaceWaves", SeDataType(0x10016, 0, 0x7FFFFFFF), &m_surfaceWaves, 1, -1, -1, 0)->AddPickerType(Water13SurfaceWavesDefNode::m_SE_RTTI.m_pName);
+	attributes->AddChild("Blend_Time", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fBlendTime, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, 0.0f, 1000.0f);
 	attributes->AddChild("m_uiWaterInstanceUid", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_uiWaterInstanceUid, 1, -1, -1, 0);
 	attributes->AddChild("m_uiWaveDefinitionUid", SeDataType(0x8040005, 0, 0x7FFFFFFF), &m_uiWaveDefinitionUid, 1, -1, -1, 0);
 }

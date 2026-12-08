@@ -32,13 +32,6 @@
 #include <stdio.h>
 #include <float.h>
 
-unsigned int DiffMenuHelpHashes[4] =
-{
-	Hash("HIGHLIGHT_GP_CCLASS"),
-	Hash("HIGHLIGHT_GP_BCLASS"),
-	Hash("HIGHLIGHT_GP_ACLASS"),
-	Hash("HIGHLIGHT_GP_ASCLASS")
-};  // 0x00C56B0C
 // the locators the events' assets attach to (by event)
 namespace
 {
@@ -69,6 +62,14 @@ namespace
 	const unsigned int kShortTextSize = 10;
 	const unsigned int kBestTimeTextSize = 30;
 }
+
+unsigned int DiffMenuHelpHashes[4] =
+{
+	Hash("HIGHLIGHT_GP_CCLASS"),
+	Hash("HIGHLIGHT_GP_BCLASS"),
+	Hash("HIGHLIGHT_GP_ACLASS"),
+	Hash("HIGHLIGHT_GP_ASCLASS")
+};  // 0x00C56B0C
 
 cGrandPrixDiffSelect::cGrandPrixDiffSelect()
 {

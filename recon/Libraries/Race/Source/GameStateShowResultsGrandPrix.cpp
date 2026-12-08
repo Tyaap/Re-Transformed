@@ -24,13 +24,6 @@
 #include "SceneHelper.h"
 #include "VehicleAudioTweaks.h"
 
-CSceneHelper g_ResultsGrandPrix_stringsScene;  // 0x00C4F738  "POST_RACE_STRINGS"
-static CSceneHelper g_LeaderBoard;  // 0x00C4F798  "LEADERBOARD_RESULTS"
-extern const unsigned char g_ResultsColour_AI[4] = { 255, 255, 255, 255 };  // 0x00A317A4
-extern const unsigned char g_ResultsColour_Player[5][4] = {    // one per local player (RGBA)
-	{ 0xFF, 0x00, 0xE3, 0xFF },{ 0xFF, 0xFF, 0x00, 0xE3 },{ 0xFF, 0xFF, 0xE3, 0x00 },{ 0xFF, 0x00, 0xFF, 0x00 },{ 0xFF, 0x00, 0x11, 0x88 }
-};  // 0x00A317A8
-
 namespace
 {
 	// m_texts: the times (0..9), the points (10..19) and the names (20..29)
@@ -55,6 +48,13 @@ namespace
 
 	const char* const kLeaderboardResource = "ui\\frontend\\Leaderboard\\Leaderboard";
 }
+
+CSceneHelper g_ResultsGrandPrix_stringsScene;  // 0x00C4F738  "POST_RACE_STRINGS"
+static CSceneHelper g_LeaderBoard;  // 0x00C4F798  "LEADERBOARD_RESULTS"
+extern const unsigned char g_ResultsColour_AI[4] = { 255, 255, 255, 255 };  // 0x00A317A4
+extern const unsigned char g_ResultsColour_Player[5][4] = {    // one per local player (RGBA)
+	{ 0xFF, 0x00, 0xE3, 0xFF },{ 0xFF, 0xFF, 0x00, 0xE3 },{ 0xFF, 0xFF, 0xE3, 0x00 },{ 0xFF, 0x00, 0xFF, 0x00 },{ 0xFF, 0x00, 0x11, 0x88 }
+};  // 0x00A317A8
 
 void GameState_ShowResultsGrandPrix::OnEnter()
 {

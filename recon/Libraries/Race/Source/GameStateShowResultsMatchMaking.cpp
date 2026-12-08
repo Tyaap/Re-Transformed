@@ -19,9 +19,6 @@
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 
-CSceneHelper g_ResultsMatchMaking_stringsScene;  // 0x00C4F8A0  "POST_RACE_STRINGS"
-static CSceneHelper g_MatchMaking;  // 0x00C4F900  "RESULTS_GENERIC"
-
 namespace
 {
 	const unsigned int kNumTextLists = 3;
@@ -43,6 +40,9 @@ namespace
 	const char* const kResultsResource = "ui\\frontend\\ResultsStandard\\ResultsStandard";
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
+
+CSceneHelper g_ResultsMatchMaking_stringsScene;  // 0x00C4F8A0  "POST_RACE_STRINGS"
+static CSceneHelper g_MatchMaking;  // 0x00C4F900  "RESULTS_GENERIC"
 
 void GameState_ShowResultsMatchMaking::OnEnter()
 {

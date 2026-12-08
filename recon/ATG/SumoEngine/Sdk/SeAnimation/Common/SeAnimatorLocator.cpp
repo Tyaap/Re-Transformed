@@ -25,6 +25,8 @@
 #include <new>
 #include <math.h>
 
+SeAnimatorLocatorManager* SeAnimatorLocatorManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3D4
+
 SeAnimatorLocatorManager::SeAnimatorLocatorManager()
 {
 }
@@ -40,8 +42,6 @@ SeInstanceAnimatorLocatorNode::SeInstanceAnimatorLocatorNode()
 	m_pad168 = 0xBADF00D;
 	m_pad16C = 0xBADF00D;
 }
-
-SeAnimatorLocatorManager* SeAnimatorLocatorManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3D4
 
 int SeInstanceAnimatorLocatorNode::GetChannel() const
 {

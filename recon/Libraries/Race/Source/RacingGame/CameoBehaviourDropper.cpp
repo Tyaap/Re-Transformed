@@ -15,6 +15,11 @@
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
+namespace
+{
+	const int kDropper_MaxDropItems = 32;
+}
+
 unsigned int g_CameoDropper_IdleTimeLine = Hash("Idle");  // 0x00C50D50 (a hash made at start-up)
 unsigned int g_CameoDropper_WarnTimeLine = Hash("ActiveStart");  // 0x00C50D54 (a hash made at start-up)
 unsigned int g_ActiveIdleHash = Hash("ActiveIdle");  // 0x00C50D58
@@ -24,11 +29,6 @@ unsigned int g_CameoDropper_MoveTimeLine = Hash("Move");  // 0x00C50D64 (a hash 
 unsigned int g_ActiveMoveHash = Hash("ActiveMove");  // 0x00C50D68
 unsigned int g_CameoDropper_DropTimeLine = Hash("Drop");  // 0x00C50D6C (a hash made at start-up)
 unsigned int g_CameoDropper_MoveAnim = Hash("DropControl");  // 0x00C50D70 (a hash made at start-up)
-
-namespace
-{
-	const int kDropper_MaxDropItems = 32;
-}
 
 CameoBehaviourDropper::CameoBehaviourDropper()
 {

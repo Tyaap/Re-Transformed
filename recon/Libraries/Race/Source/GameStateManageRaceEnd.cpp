@@ -41,8 +41,6 @@
 // Stopping the game music switches the mixing to the post-race audio state and stops the music. A viewport's racer
 // view is hidden or shown through the viewport manager.
 
-CSceneHelper g_ManageRaceEnd_SceneHelper;  // 0x00C50520 (descriptive name)
-
 namespace
 {
 	// Guessed: the names (the step comment above OnUpdate). The race end step, in m_step; 4 has no writer and
@@ -65,6 +63,8 @@ namespace
 		kStep_CreateScene = 14
 	};
 }
+
+CSceneHelper g_ManageRaceEnd_SceneHelper;  // 0x00C50520 (descriptive name)
 
 RewardProcessing gRewardProcess;  // 0x00C56528
 

@@ -28,16 +28,16 @@
 #include <string.h>
 #include <new>
 
-unsigned int g_SlVector4_SignMask[4] = { 0x80000000u, 0x80000000u, 0x80000000u, 0x80000000u };  // 0x00BC1B30
-int g_SlScene_InstanceBatches;  // 0x00BC6A94
-unsigned int g_GameModeHash;  // 0x00BCC530
-
 namespace
 {
 	const unsigned int kMaxSplits = 4;
 	const unsigned int kMaxInstances = 512;
 	const unsigned int kShadowConstants = 7;                 // the constant buffer slot of the shadow constants
 }
+
+unsigned int g_SlVector4_SignMask[4] = { 0x80000000u, 0x80000000u, 0x80000000u, 0x80000000u };  // 0x00BC1B30
+int g_SlScene_InstanceBatches;  // 0x00BC6A94
+unsigned int g_GameModeHash;  // 0x00BCC530
 
 void SlScenePSSMTask::Invalidate()
 {
@@ -168,10 +168,9 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 	{
 		spread = 1.0f;
 	}
-	const unsigned int splits = m_maxCascades;
 	const float lambda = m_lambda;
 	using namespace SlSimdMath;
-	for (unsigned int i = 0; i < splits; ++i)
+	for (unsigned int i = 0; i < m_maxCascades; ++i)
 	{
 		float splitNear;
 		float splitFar;
@@ -182,7 +181,7 @@ void SlScenePSSMTask::UpdateSplits(SlRenderContext&, SlSceneManager*)
 		}
 		else
 		{
-			const float count = static_cast<float>(splits);
+			const float count = static_cast<float>(m_maxCascades);
 			const float from = static_cast<float>(i) / count;
 			const float to = static_cast<float>(i + 1) / count;
 			const float ratio = farthest / nearest;

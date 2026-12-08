@@ -49,10 +49,6 @@
 #include <string.h>
 #include <vector>
 
-bool cUnlockPopupHelper::m_bJustTriggeredUnlockPopup;  // 0x00C560B9
-bool cUnlockPopupHelper::m_bTriggeredUnlockPopup;  // 0x00C560B8
-unsigned int cUnlockPopupHelper::m_FromScreenHash;  // 0x00C560BC
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the unlocks gathered and their resources loading started,
@@ -79,6 +75,10 @@ namespace
 		return true;
 	}
 }
+
+bool cUnlockPopupHelper::m_bJustTriggeredUnlockPopup;  // 0x00C560B9
+bool cUnlockPopupHelper::m_bTriggeredUnlockPopup;  // 0x00C560B8
+unsigned int cUnlockPopupHelper::m_FromScreenHash;  // 0x00C560BC
 
 void cUnlockPopupHelper::PostUpdate()
 {

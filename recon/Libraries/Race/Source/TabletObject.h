@@ -63,7 +63,7 @@ public:
 	virtual unsigned int GetTexture() override; // 0x00712B60
 
 	HUDObject_TabletSteering(unsigned int);  // 0x00712B00
-	bool IsPointInside(float, float);  // 0x00712C10
+	int IsPointInside(float, float);  // 0x00712C10
 	void SetStickPosition(float, float);  // 0x00712DC0
 
 	int m_areaObject; // +0x4C

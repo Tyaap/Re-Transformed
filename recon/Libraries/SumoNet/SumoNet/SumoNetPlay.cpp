@@ -11,6 +11,21 @@
 #include "Libraries/Race/Source/NetUtilAppImpl.h"
 #include <windows.h>
 
+namespace
+{
+	const unsigned int kPeerFlag_Started = 1;
+
+	enum
+	{
+		kMessage_Join = 0,
+		kMessage_PreTurn = 1,
+		kMessage_MidTurn = 2,
+		kMessage_PostTurn = 3
+	};
+
+	typedef SumoNet::NetPlay::Peer PreTurnPeer;
+}
+
 namespace SumoNet
 {
 	void NetPlay::StartTurn(int turn)
@@ -52,24 +67,6 @@ namespace SumoNet
 	{
 		return const_cast<Peer*>(&m_preTurnPeers[peer]);
 	}
-}   // namespace SumoNet
-namespace
-{
-	const unsigned int kPeerFlag_Started = 1;
-
-	enum
-	{
-		kMessage_Join = 0,
-		kMessage_PreTurn = 1,
-		kMessage_MidTurn = 2,
-		kMessage_PostTurn = 3
-	};
-
-	typedef SumoNet::NetPlay::Peer PreTurnPeer;
-}
-
-namespace SumoNet
-{
 	NetPlay::NetPlay(int reliableChannel, int unreliableChannel)
 	{
 		m_channelA = static_cast<unsigned char>(reliableChannel);

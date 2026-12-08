@@ -46,8 +46,8 @@ public:
 	int GetWeaponTextureHash(int);  // 0x006A3BB0
 	void UpdateWeaponMarkers();  // 0x006A3CA0
 	void AddTouchObjects();  // 0x006A4470
-	bool CameraWindowIsOn();  // 0x006A44D0
-	bool CameraWindowIsOff();  // 0x006A44E0
+	int CameraWindowIsOn();  // 0x006A44D0
+	int CameraWindowIsOff();  // 0x006A44E0
 	int RearViewWindowIsOn();  // 0x006A44F0
 	int RearViewWindowIsOff();  // 0x006A4500
 	void StartTeleport();  // 0x006A4510

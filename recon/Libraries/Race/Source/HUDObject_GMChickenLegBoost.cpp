@@ -74,7 +74,7 @@ namespace HUD
 	{
 	}
 
-// 0x0071AB90 folded into HUD::HUDObject_GMChickenLegHealth::Reset on PC (identical code)
+	// 0x0071AB90 folded into HUD::HUDObject_GMChickenLegHealth::Reset on PC (identical code)
 	void HUDObject_GMChickenLegBoost::Reset()
 	{
 		HUD::HUDObject::Reset();

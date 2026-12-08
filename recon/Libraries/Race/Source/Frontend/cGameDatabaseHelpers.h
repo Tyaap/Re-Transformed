@@ -34,7 +34,7 @@ namespace FeGameDatabaseHelpers
 	int GetNumRealEventsCompletedInChapterIndex(int);  // 0x007082A0
 	int GetNumRealEventsInChapterIndex(int);  // 0x007082F0
 	const WTBaseNodeInfo* GetWTEventInChapter(unsigned int, unsigned int);  // 0x00708340
-	bool IsWTChapterCompleted(unsigned int);  // 0x00708390
+	int IsWTChapterCompleted(unsigned int);  // 0x00708390
 	PPEventInfo* GetPartyPlayEventForGameModeAndTrack(unsigned int, unsigned int, bool);  // 0x007083C0
 	unsigned int GetPartyPlayEventIndex(PPEventInfo*);  // 0x00708410
 	PPEventInfo* GetPartyPlayEventByIndex(unsigned int);  // 0x00708440

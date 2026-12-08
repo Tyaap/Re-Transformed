@@ -32,14 +32,14 @@ namespace
 	typedef int (WINAPI* GetUserDefaultLocaleNameFn)(wchar_t*, int);
 }
 
-bool SumoUser::IsConnectionLost()
+int SumoUser::IsConnectionLost()
 {
 	const SumoUser_Platform* const impl = m_pImpl;
 	if (impl != 0 && impl->m_status != SumoUser::kStatus_NotSignedIn && impl->m_status != SumoUser::kStatus_ConnectionLost)
 	{
-		return false;
+		return 0;
 	}
-	return true;
+	return 1;
 }
 
 // the platform object asked Steam for the user's stats

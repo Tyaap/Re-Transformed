@@ -24,6 +24,22 @@
 #include <math.h>
 #include <string.h>
 
+extern const SlSimdMath::SlVector4 g_SlVector4_YAxis(0.0f, 1.0f, 0.0f, 0.0f); // 0x00AA27A0
+
+namespace
+{
+	const float kDampingTime = 60.0f;
+
+	const double kAeroplaneDragMph = static_cast<double>(2.2367573f);
+
+	const float kTrackUpEpsilon = 0.0001f;
+}
+
+SlSimdMath::SlMatrix4 g_SlMatrix4_Identity = { {
+	SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f),
+	SlSimdMath::SlVec(0.0f, 0.0f, 1.0f, 0.0f), SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1.0f)
+} };  // 0x00BC13B0
+
 void SlAeroplane::SetTopSpeedMul(float multiplier)
 {
 	m_multiplier = multiplier;
@@ -63,12 +79,6 @@ void SlAeroplane::UpdateSetup()
 		Make4(b, SplatY(a), SplatZ(a), SplatW(a)).Store(&m_bodyCorners[2].X());
 	}
 }
-
-SlSimdMath::SlMatrix4 g_SlMatrix4_Identity = { {
-	SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f), SlSimdMath::SlVec(0.0f, 1.0f, 0.0f, 0.0f),
-	SlSimdMath::SlVec(0.0f, 0.0f, 1.0f, 0.0f), SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, 1.0f)
-} };  // 0x00BC13B0
-extern const SlSimdMath::SlVector4 g_SlVector4_YAxis(0.0f, 1.0f, 0.0f, 0.0f); // 0x00AA27A0
 
 void SlAeroplane::Reset()
 {
@@ -117,19 +127,9 @@ void SlAeroplane::OnRemoveFromWorld()
 	m_bulletCollision.m_ray.m_pWorld->Remove(&m_bulletCollision.m_ray);
 }
 
-namespace
-{
-	const float kDampingTime = 60.0f;
-
-	const double kAeroplaneDragMph = static_cast<double>(2.2367573f);
-
-	const float kTrackUpEpsilon = 0.0001f;
-}
-
 void SlAeroplane::UpdateVelocity(float time)
 {
 	SlBody::UpdateVelocity(time);
-	SlBody* const body = this;
 	float damping = 1.0f - m_setup.m_main.m_angularDrag / kDampingTime;
 	if (damping < 0.0f)
 	{
@@ -139,7 +139,7 @@ void SlAeroplane::UpdateVelocity(float time)
 	{
 		damping = 1.0f;
 	}
-	body->SetAngularVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec::Splat(damping) * SlSimdMath::SlVec(m_velocity.m_angular)));
+	SetAngularVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec::Splat(damping) * SlSimdMath::SlVec(m_velocity.m_angular)));
 }
 
 void SlAeroplane::UpdatePosition(float time)

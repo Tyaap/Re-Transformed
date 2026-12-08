@@ -94,7 +94,7 @@ public:
 
 	static SE_RTTI m_SE_RTTI;  // 0x00EB2C58
 
-	bool IsPlaying();  // 0x004FC460
+	int IsPlaying();  // 0x004FC460
 	void FadeEvent(int);  // 0x004FC490
 	void SetActiveListeners(unsigned int);  // 0x004FC550
 	SeAudio_Wwise_Event_InstanceNode();  // 0x004FC680

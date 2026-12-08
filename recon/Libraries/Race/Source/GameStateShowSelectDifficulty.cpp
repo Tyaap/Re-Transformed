@@ -34,18 +34,6 @@
 #include <string.h>
 #include <float.h>
 
-CSceneHelper g_PostRaceOptions;  // 0x00C50278  "DIFFICULTY_SELECT"
-const unsigned int g_SelectDifficulty_helpHashes[8] = {  // 0x00C5033C
-	Hash("HIGHLIGHT_GP_CCLASS"),
-	Hash("HIGHLIGHT_GP_BCLASS"),
-	Hash("HIGHLIGHT_GP_ACLASS"),
-	Hash("HIGHLIGHT_GP_ASCLASS"),
-	Hash("HIGHLIGHT_WT_CCLASS_NO_AI"),
-	Hash("HIGHLIGHT_WT_BCLASS_NO_AI"),
-	Hash("HIGHLIGHT_WT_ACLASS_NO_AI"),
-	Hash("HIGHLIGHT_WT_SCLASS_NO_AI")
-};  // 0x00C5033C (per class; +4 with only humans)
-
 namespace
 {
 	const unsigned int kNumTexts = 2;
@@ -62,6 +50,18 @@ namespace
 		kStep_RestartGrandPrix
 	};
 }
+
+CSceneHelper g_PostRaceOptions;  // 0x00C50278  "DIFFICULTY_SELECT"
+const unsigned int g_SelectDifficulty_helpHashes[8] = {  // 0x00C5033C
+	Hash("HIGHLIGHT_GP_CCLASS"),
+	Hash("HIGHLIGHT_GP_BCLASS"),
+	Hash("HIGHLIGHT_GP_ACLASS"),
+	Hash("HIGHLIGHT_GP_ASCLASS"),
+	Hash("HIGHLIGHT_WT_CCLASS_NO_AI"),
+	Hash("HIGHLIGHT_WT_BCLASS_NO_AI"),
+	Hash("HIGHLIGHT_WT_ACLASS_NO_AI"),
+	Hash("HIGHLIGHT_WT_SCLASS_NO_AI")
+};  // 0x00C5033C (per class; +4 with only humans)
 
 void GameState_ShowSelectDifficulty::OnEnter()
 {

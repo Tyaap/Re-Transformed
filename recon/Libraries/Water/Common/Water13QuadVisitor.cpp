@@ -19,6 +19,19 @@
 #include <malloc.h>
 #include <stdlib.h>
 
+namespace
+{
+	struct __declspec(align(16)) WaterMask4
+	{
+		unsigned int u[4];
+	};
+	const WaterMask4 kWaterMaskXW = { { 0xFFFFFFFFu, 0u, 0u, 0xFFFFFFFFu } };
+	const WaterMask4 kWaterMaskZW = { { 0u, 0u, 0xFFFFFFFFu, 0xFFFFFFFFu } };
+	const SlSimdConst::Vec4 kWaterThree = { { 3.0f, 3.0f, 3.0f, 3.0f } };
+}
+
+extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4];  // 0x00AA33A0 (Water13CircularSplash.cpp)
+
 bool Water13Visitors::WaterPropertiesQuadVisitor::Visit()
 {
 	if (static_cast<WaterSurfaceProperties*>(m_pProperties)->m_noFlow != 0)
@@ -476,19 +489,6 @@ bool Water13Visitors::WaterPropertiesQuadVisitor::VisitQuick()
 // quad when the simulation uses flow speed), plus the vertical speed along its plane normal -
 // and the surface normal tilted by the slopes in the frame of the cell's axis and the plane
 // normal, all taken into world space.
-namespace
-{
-	struct __declspec(align(16)) WaterMask4
-	{
-		unsigned int u[4];
-	};
-	const WaterMask4 kWaterMaskXW = { { 0xFFFFFFFFu, 0u, 0u, 0xFFFFFFFFu } };
-	const WaterMask4 kWaterMaskZW = { { 0u, 0u, 0xFFFFFFFFu, 0xFFFFFFFFu } };
-	const SlSimdConst::Vec4 kWaterThree = { { 3.0f, 3.0f, 3.0f, 3.0f } };
-}
-
-extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4];  // 0x00AA33A0 (Water13CircularSplash.cpp)
-
 bool Water13Visitors::WaterPropertiesQuadVisitor::VisitFull()
 {
 	using namespace SlSimdMath;

@@ -59,23 +59,6 @@
 
 class SeMenu;
 
-namespace
-{
-	// the viewer's steps (OnUpdate); guessed names
-	enum State
-	{
-		kState_WaitDatabase = 1,
-		kState_LoadUI = 2,
-		kState_WaitUI = 3,
-		kState_Setup = 4,
-		kState_Menu = 5,
-		kState_CharacterItems = 6,
-		kState_EnvironmentItems = 7
-	};
-}
-
-extern const unsigned int g_ModelViewer_TooltipObjects[6][3] = { { 0x665E642B, 0x33AB2970, 0xEA25F11E },{ 0x933B4F30, 0x45A7C380, 0x70229B72 },{ 0xC9EC7C8, 0x783C95DB, 0x3E12CC },{ 0xCF4E6F64, 0x86A98987, 0x41D7937F },{ 0x472F6BFB, 0x77460C89, 0x286B768E },{ 0xFDA97ABD, 0xF513BA21, 0xFC2E0403 } }; // 0x009FBFE0
-
 struct ModelViewerTooltip
 {
 	unsigned char m_shown;
@@ -83,14 +66,6 @@ struct ModelViewerTooltip
 	unsigned int m_texture;
 	unsigned int m_text;
 };
-ModelViewerTooltip g_ModelViewer_Tooltips[6] = {
-	{ 0,{ 0, 0, 0 }, 0xB20EB64Au, 0xBBB9A874u },    // "Btn_360A.tga"
-	{ 0,{ 0, 0, 0 }, 0xA2DF74CEu, 0x9756E2A5u },
-	{ 0,{ 0, 0, 0 }, 0xFF2BC750u, 0xB117E52Eu },
-	{ 0,{ 0, 0, 0 }, 0x45676FF0, 0xB971AA92u },
-	{ 1,{ 0, 0, 0 }, Hash("Btn_360A.tga"), Hash("TOOL_TIP_18") },
-	{ 1,{ 0, 0, 0 }, Hash("Btn_360B.tga"), Hash("TOOL_TIP_19") }
-};  // 0x00B65958
 
 // one line of a menu's sub item list: the line's object in the tool's scene and its text
 struct ModelViewerMenuItem
@@ -121,6 +96,32 @@ struct ModelViewerMenu
 	unsigned int m_listObject; // +0x20  the sub item list (ANIM_ON_START / _END)
 	CSizedStringGen* m_pText; // +0x24  made by OnUpdate
 };
+
+namespace
+{
+	// the viewer's steps (OnUpdate); guessed names
+	enum State
+	{
+		kState_WaitDatabase = 1,
+		kState_LoadUI = 2,
+		kState_WaitUI = 3,
+		kState_Setup = 4,
+		kState_Menu = 5,
+		kState_CharacterItems = 6,
+		kState_EnvironmentItems = 7
+	};
+}
+
+extern const unsigned int g_ModelViewer_TooltipObjects[6][3] = { { 0x665E642B, 0x33AB2970, 0xEA25F11E },{ 0x933B4F30, 0x45A7C380, 0x70229B72 },{ 0xC9EC7C8, 0x783C95DB, 0x3E12CC },{ 0xCF4E6F64, 0x86A98987, 0x41D7937F },{ 0x472F6BFB, 0x77460C89, 0x286B768E },{ 0xFDA97ABD, 0xF513BA21, 0xFC2E0403 } }; // 0x009FBFE0
+
+ModelViewerTooltip g_ModelViewer_Tooltips[6] = {
+	{ 0,{ 0, 0, 0 }, 0xB20EB64Au, 0xBBB9A874u },    // "Btn_360A.tga"
+	{ 0,{ 0, 0, 0 }, 0xA2DF74CEu, 0x9756E2A5u },
+	{ 0,{ 0, 0, 0 }, 0xFF2BC750u, 0xB117E52Eu },
+	{ 0,{ 0, 0, 0 }, 0x45676FF0, 0xB971AA92u },
+	{ 1,{ 0, 0, 0 }, Hash("Btn_360A.tga"), Hash("TOOL_TIP_18") },
+	{ 1,{ 0, 0, 0 }, Hash("Btn_360B.tga"), Hash("TOOL_TIP_19") }
+};  // 0x00B65958
 
 // the character menus' lines and the environment menu's (object, text object, text)
 ModelViewerMenuItem g_ModelViewer_CharacterItems[5] = {

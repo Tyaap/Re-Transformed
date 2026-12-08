@@ -118,13 +118,12 @@ void SeInstanceTimeLineFlowControlEvent::OnUpdate()
 		return;
 	}
 	const float now = timeline->GetTime();
-	const SeInstanceTimeLineEventNodeBase* const event = this;
-	if (event->GetActivationTime() < now && now < event->GetActivationTime() + event->GetDurationTime() && m_fired == 0)
+	if (GetActivationTime() < now && now < GetActivationTime() + GetDurationTime() && m_fired == 0)
 	{
 		m_fired = 1;
 	}
-	const bool passed = now > event->GetDurationTime() + event->GetActivationTime() && m_fired == 1;
-	if (!passed && !(now < event->GetActivationTime() && m_fired == 1))
+	const bool passed = now > GetDurationTime() + GetActivationTime() && m_fired == 1;
+	if (!passed && !(now < GetActivationTime() && m_fired == 1))
 	{
 		return;
 	}
@@ -135,7 +134,7 @@ void SeInstanceTimeLineFlowControlEvent::OnUpdate()
 		++m_loops;
 		if (GetParent().Get() != 0)
 		{
-			timeline->m_time = event->GetActivationTime();
+			timeline->m_time = GetActivationTime();
 		}
 	}
 	else if (definition->m_autoLoopCountReset != 0)

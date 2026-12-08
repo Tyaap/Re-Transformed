@@ -61,17 +61,6 @@
 #include <stdio.h>
 #include <string.h>
 
-TimeAttackBoardCache cTimeAttackSelect::m_SelectedLeaderboardCache;  // 0x00C52D60  a copy of the chosen board's cache
-
-unsigned int cTimeAttackSelect::m_uiSelectedTA;  // 0x00C52D58
-unsigned int cTimeAttackSelect::m_uiSelectedTATrack;  // 0x00C52D5C
-HotLapSpectre g_HotLapSpectre[1];  // 0x00C53080  the ghost the hot lap races
-unsigned int TimeAttackHelpHashes[2] =
-{
-	Hash("HIGHLIGHT_TIMEATTACK_OFFLINE"),
-	Hash("HIGHLIGHT_TIMEATTACK_ONLINE")
-};  // 0x00C53704  offline, online
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -125,6 +114,17 @@ namespace
 
 	const int kMirrorBoardOffset = 21;
 }
+
+TimeAttackBoardCache cTimeAttackSelect::m_SelectedLeaderboardCache;  // 0x00C52D60  a copy of the chosen board's cache
+
+unsigned int cTimeAttackSelect::m_uiSelectedTA;  // 0x00C52D58
+unsigned int cTimeAttackSelect::m_uiSelectedTATrack;  // 0x00C52D5C
+HotLapSpectre g_HotLapSpectre[1];  // 0x00C53080  the ghost the hot lap races
+unsigned int TimeAttackHelpHashes[2] =
+{
+	Hash("HIGHLIGHT_TIMEATTACK_OFFLINE"),
+	Hash("HIGHLIGHT_TIMEATTACK_ONLINE")
+};  // 0x00C53704  offline, online
 
 // whether a grand prix's track (or its mirrored version) is unlocked
 bool cTimeAttackSelect::IsTrackSelectable(unsigned int gp, unsigned int track)
@@ -232,7 +232,7 @@ void cTimeAttackSelect::PopulateFriendTimesList()
 	}
 	for (int record = 0; record < ahead; ++record)
 	{
-		g_online_friend_times[record].m_time = static_cast<float>(static_cast<__int64>(Leaderboards_GetScore(m_list, record))) / 1000.0f;
+		g_online_friend_times[record].m_time = static_cast<float>(Leaderboards_GetScore(m_list, record)) / 1000.0f;
 		strcpy_s(g_online_friend_times[record].m_name, 128, Leaderboards_GetName(m_list, record));
 	}
 }
@@ -1119,7 +1119,7 @@ void cTimeAttackSelect::LeaderboardUpdate()
 		const int ghost = m_ghostRecord;
 		m_boardState = result != -1 ? kBoard_ReadingGhost : kBoard_Failed;
 		HotLapSpectre* const spectre = g_HotLapSpectre;
-		spectre->m_time = static_cast<float>(static_cast<__int64>(Leaderboards_GetScore(m_list, ghost))) / 1000.0f;
+		spectre->m_time = static_cast<float>(Leaderboards_GetScore(m_list, ghost)) / 1000.0f;
 		spectre->m_character = Leaderboards_GetCharacter(m_list, m_ghostRecord);
 		spectre->m_rank = Leaderboards_GetRank(m_list, m_ghostRecord);
 		spectre->m_racer = 0;

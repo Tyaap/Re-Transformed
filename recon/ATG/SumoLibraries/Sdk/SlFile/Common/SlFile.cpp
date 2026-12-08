@@ -43,6 +43,14 @@
 // and spare jobs, reports and deletes the handles still alive, frees the lists and the set, shuts the platform layer
 // down and removes every file system (deleting it).
 
+typedef std::vector<SlStringT<char> > SlStringVectorT;
+
+template class std::_Tree<std::_Tset_traits<SlFileHandle*, std::less<SlFileHandle*>, std::allocator<SlFileHandle*>, false> >;
+template class std::set<SlFileHandle*>;
+template class std::vector<SlStringT<char> >;   // _Tidy
+
+extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long);
+
 SlMutex g_SlFile_isReadyLock;  // 0x00BC59E4  SlFile::ms_IsReadyClassMutex
 SlMutex SlFile::ms_ClassMutex;  // 0x00BC59C8  the mutex guarding the job lists
 unsigned int g_SlFile_defaultChunkSize;  // 0x00BC5998  SlFile::ms_uiDefaultChunkSize
@@ -59,14 +67,6 @@ SlFileJobList* g_SlFile_jobQueues;  // 0x00BC5980  one list per job priority (12
 SlSemaphoreSlow g_SlFile_doneSemaphore;  // 0x00BC5DF8  the file thread signals it when it ends
 SlInterlockedS32 SlFile::ms_JobsToProcess;  // 0x00BC5DE8
 unsigned long long g_SlFile_bytesRead;  // 0x00BC59A0  SlFile::GetBytesRead
-
-typedef std::vector<SlStringT<char> > SlStringVectorT;
-
-template class std::_Tree<std::_Tset_traits<SlFileHandle*, std::less<SlFileHandle*>, std::allocator<SlFileHandle*>, false> >;
-template class std::set<SlFileHandle*>;
-template class std::vector<SlStringT<char> >;   // _Tidy
-
-extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long);
 
 SlFile::FileSystem SlFile::ms_aaFileSystems[5][25];  // 0x00BC5A00
 int g_SlFile_running;  // 0x00BC59A8

@@ -39,7 +39,7 @@ public:
 	SlSimdMath::SlVector4 Distance(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int);  // 0x007DB340
 	void CheckTurnToTargetThreshold(float);  // 0x007DB390
 	int GetSplineBasis(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*);  // 0x007DB640
-	void GetTargetSplineBasis(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*);  // 0x007DB760
+	int GetTargetSplineBasis(SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*, SlSimdMath::SlVector4*);  // 0x007DB760
 	void UpdateDirectionToTarget(const SlSimdMath::SlVector4&, float);  // 0x007DB870
 	float GetTrackDistInMeters(NavRacingLineTracker*);  // 0x007DBA10
 	int AllowLockOn(Racer*);  // 0x007DBBA0
@@ -57,7 +57,7 @@ public:
 	void AddIgnoreRacer(Racer*);  // 0x007DC170
 	void RemoveIgnoreRacer(Racer*);  // 0x007DC1B0
 	int ShouldIgnoreRacer(Racer*);  // 0x007DC1E0
-	bool GetIsRearFiring() const;  // 0x007DC210
+	int GetIsRearFiring() const;  // 0x007DC210
 	void InitVelocityDirection();  // 0x007DC270
 	void InitIgnoreTargets(WeaponLaunchProperties*);  // 0x007DC530
 	void RespotWeapon();  // 0x007DC5D0
@@ -77,7 +77,7 @@ public:
 	int AllowCollision(Racer*);  // 0x007DD4B0
 	void ChangeLaunchGroupTargetting(Racer*, unsigned int);  // 0x007DD5D0
 	void ProcessTransform(TriggerPhantomCollisionListener*);  // 0x007DD670
-	bool HandleCollisionWithSurface(const SlCollisionPoint&, const SlCollisionObject&);  // 0x007DD780
+	int HandleCollisionWithSurface(const SlCollisionPoint&, const SlCollisionObject&);  // 0x007DD780
 	void Init_Rocket(WeaponLaunchProperties*, SlSimdMath::SlVector4*);  // 0x007DD7B0
 	void UpdateRespot(float);  // 0x007DE180
 	void MoveAboveGround(float);  // 0x007DE320

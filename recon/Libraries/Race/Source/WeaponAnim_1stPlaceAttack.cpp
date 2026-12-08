@@ -15,17 +15,17 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "VehicleAudioTweaks.h"
 
-unsigned int g_SeEntityFirstplaceprojectileModelHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile.model");  // 0x00C55768
-unsigned int g_SeAnimClipFirstplaceattackonAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackon.anim");  // 0x00C5576C
-unsigned int g_SeAnimClipFirstplaceattackloopAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackloop.anim");  // 0x00C55770
-unsigned int g_SeAnimClipFirstplaceattackoffAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackoff.anim");  // 0x00C55774
-
 namespace
 {
 	const int kEffectCount = 2;
 	const float kAnimationEndTime = 4.0f;
 	const float kEndFadeTime = 0.1f;
 }
+
+unsigned int g_SeEntityFirstplaceprojectileModelHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile.model");  // 0x00C55768
+unsigned int g_SeAnimClipFirstplaceattackonAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackon.anim");  // 0x00C5576C
+unsigned int g_SeAnimClipFirstplaceattackloopAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackloop.anim");  // 0x00C55770
+unsigned int g_SeAnimClipFirstplaceattackoffAnimHash = FnvHashString("assets/default/weapons/scenes/firstplaceattack_projectile_entity.mb:se_entity_firstplaceprojectile|se_animator_firstplaceprojectile|se_anim_stream_firstplaceprojectile|se_anim_clip_firstplaceattackoff.anim");  // 0x00C55774
 
 // each running effect follows the weapon, scaled uniformly by the weapon's scale
 // and placed at its position.

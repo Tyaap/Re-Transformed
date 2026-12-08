@@ -32,9 +32,6 @@
 #include <math.h>
 #include <stdio.h>
 
-int g_HUDVersusBarFaces[5] = { 405, 410, 411, 412, 413 };  // 0x00B75EBC
-int g_HUDVersusBarMarkers[5] = { 404, 406, 407, 408, 409 };  // 0x00B75F8C
-
 namespace
 {
 	const unsigned int kStringSize = 64;
@@ -42,6 +39,9 @@ namespace
 	const unsigned int kKeyframe_Shown = HUDHash_ON;
 	const unsigned int kKeyframe_MarkerB = 0x3AC155D2;
 }
+
+int g_HUDVersusBarFaces[5] = { 405, 410, 411, 412, 413 };  // 0x00B75EBC
+int g_HUDVersusBarMarkers[5] = { 404, 406, 407, 408, 409 };  // 0x00B75F8C
 
 // a racer's big icon, or 0 when there is no such racer
 unsigned int VersusGetFaceHash(unsigned int racer)
@@ -372,7 +372,7 @@ namespace HUD
 	{
 	}
 
-// 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)
+	// 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)
 	void HUDObject_GMVersusScore::Update(float deltaTime)
 	{
 		if (m_on != 0)

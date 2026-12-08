@@ -36,7 +36,7 @@ public:
 	float GetMinSpeed() const;  // 0x007D7380
 	void ApplySpin(float, float progress, float baseY, float x, float y, float z);  // 0x007D73D0
 	float GetTotalTime() const;  // 0x007D7350
-	void GetLiftAxis(SlSimdMath::SlVector4& axis);  // 0x007D75D0
+	SlSimdMath::SlVector4 GetLiftAxis();  // 0x007D75D0
 	void SetFlipMode(unsigned int flip);
 
 	void StopFlipEffect();  // 0x007D74B0

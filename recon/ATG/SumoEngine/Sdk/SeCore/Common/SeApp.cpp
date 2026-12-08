@@ -1164,7 +1164,7 @@ SeApp::~SeApp()
 // double quote runs to the next one; the first word and every unquoted word with a '-' or '+'
 // (which are dropped) start an argument, the other words are values of the last argument. Words
 // are lower-cased, except the last one. The arguments found are printed.
-void SeApp::ReadCommandLineArgs()
+int SeApp::ReadCommandLineArgs()
 {
 	SlDebugPrintfNoLevel("Command line is:%s\n", m_commandLine.AsChar());
 	if (m_commandLine.m_pData != 0 && *m_commandLine.m_pData != 0)
@@ -1264,6 +1264,7 @@ void SeApp::ReadCommandLineArgs()
 		}
 		SlDebugPrintfNoLevel("------------------\n");
 	}
+	return 1;
 }
 
 // the managers started: the file systems mounted, the RTTI objects created (in tool mode the

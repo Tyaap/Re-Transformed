@@ -21,9 +21,6 @@
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 
-CSceneHelper g_ResultsPartyPlay_stringsScene;  // 0x00C4FA08  "POST_RACE_STRINGS"
-static CSceneHelper g_ResultsPartyPlay;  // 0x00C4FA68  "RESULTS_GENERIC"
-
 namespace
 {
 	const unsigned int kNumTextLists = 3;
@@ -45,6 +42,9 @@ namespace
 	const char* const kResultsResource = "ui\\frontend\\ResultsStandard\\ResultsStandard";
 	const char* const kStickersResource = "ui\\frontend\\Stickers\\Stickers";
 }
+
+CSceneHelper g_ResultsPartyPlay_stringsScene;  // 0x00C4FA08  "POST_RACE_STRINGS"
+static CSceneHelper g_ResultsPartyPlay;  // 0x00C4FA68  "RESULTS_GENERIC"
 
 void GameState_ShowResultsPartyPlay::OnEnter()
 {

@@ -49,6 +49,8 @@
 
 class SeMenu;
 
+unsigned int VapourTrailParams_Hash(const void* params, unsigned int hash);
+
 // The trail node's attachment, node ring and scene tasks: the world matrix, the attachment offset, the scene object,
 // the ring's write index and node count (at most 20), the texture repeat, the start time, the texture size, the node
 // attached to, the second node, destroyed. Guessed: m_pRacer (cleared on Destroy; its speed fades the trail), m_time /
@@ -79,7 +81,6 @@ namespace
 	};
 }
 
-unsigned int VapourTrailParams_Hash(const void* params, unsigned int hash);
 unsigned int SeInstanceNodeVapourTrail::DefaultTextureHash = VapourTrailParams_Hash("assets/default/genericfx/sourceimages/contrail_diff.tga.texture", kFnvOffsetBasis);  // 0x00BC8EDC
 
 char g_VapourTrail_KeepFacing;  // 0x00BC8E94

@@ -6,17 +6,17 @@
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "GenHashTableAnimationHashes.h"
 
+namespace
+{
+	const int kAnimTableCount = 4;
+}
+
 GenHashTable_AnimationHashes g_PreRaceAnimHashes[4] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Idle),
 	static_cast<GenHashTable_AnimationHashes>(0xC1B09C),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_02),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_03)
 };  // 0x00BAC36C
-
-namespace
-{
-	const int kAnimTableCount = 4;
-}
 
 AnimationStatePreRace::AnimationStatePreRace(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_Probability)

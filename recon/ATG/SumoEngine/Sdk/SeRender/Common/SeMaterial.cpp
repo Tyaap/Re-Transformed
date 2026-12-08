@@ -25,6 +25,8 @@
 
 class SeMenu;
 
+void SlMaterial2_ReleaseRef(SlRenderContext&, void* data);  // 0x0053EAC0
+
 SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"
 SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugPosColMaterial;  // 0x00BC40C4  "SeDebug_PosColMaterial"
 
@@ -33,8 +35,6 @@ struct __declspec(align(16)) SeMaterialManagerTimePayload
 {
 	SlSimdMath::SlVector4 m_time;
 };
-
-void SlMaterial2_ReleaseRef(SlRenderContext&, void* data);  // 0x0053EAC0
 
 SeMaterialManager* SeMaterialManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A38C
 

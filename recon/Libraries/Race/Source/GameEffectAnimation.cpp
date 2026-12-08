@@ -238,11 +238,11 @@ void GameEffectAnimation::SetLocalTransform(const SlSimdMath::SlVector4& positio
 	root->OnUpdateWorldTransform();
 }
 
-void GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
+bool GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
 {
 	if (m_pRoot == 0 || uid == 0)
 	{
-		return;
+		return false;
 	}
 	SeDefinitionNode* definition;
 	{
@@ -251,7 +251,7 @@ void GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
 	}
 	if (definition == 0 || m_pAnimator == 0 || m_streamCount >= kMaxStreams)
 	{
-		return;
+		return false;
 	}
 	m_streams[m_streamCount] = FindAnimationStream(uid);
 	if (m_streams[m_streamCount] == 0)
@@ -261,14 +261,16 @@ void GameEffectAnimation::AddAnimation(unsigned int uid, int loop)
 		m_streams[m_streamCount] = stream;
 	}
 	SeInstanceAnimationStreamNode* const stream = m_streams[m_streamCount];
-	if (stream != 0)
+	if (stream == 0)
 	{
-		stream->OnUpdate();
-		m_streams[m_streamCount]->m_playLooped = static_cast<unsigned int>(loop);
-		m_streams[m_streamCount]->Stop();
-		m_streams[m_streamCount]->m_weight = 0.0f;
-		++m_streamCount;
+		return false;
 	}
+	stream->OnUpdate();
+	m_streams[m_streamCount]->m_playLooped = static_cast<unsigned int>(loop);
+	m_streams[m_streamCount]->Stop();
+	m_streams[m_streamCount]->m_weight = 0.0f;
+	++m_streamCount;
+	return true;
 }
 
 SePtr<SeNodeBase> GameEffectAnimation::GetAnimInstanceForStreamID(int index)

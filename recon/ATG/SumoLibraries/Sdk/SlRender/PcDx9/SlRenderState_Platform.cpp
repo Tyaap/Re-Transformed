@@ -12,15 +12,6 @@
 #include <d3d9.h>
 #include <windows.h>
 
-// lookup tables of D3D enum values for the packed fields
-unsigned int g_RenderStateTableA[16] = {
-	1u, 2u, 3u, 4u, 5u, 6u, 9u, 10u,
-	7u, 8u, 1u, 1u, 2u, 3u, 1u, 0u
-};  // 0x00BC12D8
-// the blend operation field (3 bits) -> D3DBLENDOP; only 0..4 are used (5..7: no entry, 0)
-unsigned int g_RenderStateTableB[8] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT, 0u, 0u, 0u };  // 0x00BC0C1C
-unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };  // 0x00BC1300
-
 namespace
 {
 	// The value is cached in the context (its last value for each D3D render state) and set on the
@@ -34,6 +25,15 @@ namespace
 		}
 	}
 }
+
+// lookup tables of D3D enum values for the packed fields
+unsigned int g_RenderStateTableA[16] = {
+	1u, 2u, 3u, 4u, 5u, 6u, 9u, 10u,
+	7u, 8u, 1u, 1u, 2u, 3u, 1u, 0u
+};  // 0x00BC12D8
+// the blend operation field (3 bits) -> D3DBLENDOP; only 0..4 are used (5..7: no entry, 0)
+unsigned int g_RenderStateTableB[8] = { D3DBLENDOP_ADD, D3DBLENDOP_SUBTRACT, D3DBLENDOP_MIN, D3DBLENDOP_MAX, D3DBLENDOP_REVSUBTRACT, 0u, 0u, 0u };  // 0x00BC0C1C
+unsigned int g_RenderStateTableC[4] = { 1, 1, 2, 3 };  // 0x00BC1300
 
 void SlRenderStateManager_Platform::SetState(SlRenderContext& context, SlRenderStateBlock& block, unsigned int applyAll)
 {

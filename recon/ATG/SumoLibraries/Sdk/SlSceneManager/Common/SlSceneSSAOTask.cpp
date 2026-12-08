@@ -176,8 +176,8 @@ void SlSceneSSAOTask::DrawFullScreenQuadOff(SlRenderContext& context, const Text
 		rect.m_u1 = 1.0f;
 		rect.m_v1 = 1.0f;
 	}
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	const SlTexture* const texture = target.Get();
@@ -227,8 +227,8 @@ void SlSceneSSAOTask::DrawFullScreenQuad(SlRenderContext& context, const Texture
 		rect.m_u1 = 1.0f;
 		rect.m_v1 = 1.0f;
 	}
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	const SlTexture* const texture = target.Get();

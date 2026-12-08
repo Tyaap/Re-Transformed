@@ -182,7 +182,7 @@ int SeSceneManager::OnCreateObjects()
 
 // A scene leaving the graph first tells the window manager, if there is one, to take it out of
 // its windows ("RemoveSceneFromWindows" aimed at the scene), then leaves like any graph node.
-void SeInstanceSceneNode::RemoveFromGraph(unsigned int recursive)
+long SeInstanceSceneNode::RemoveFromGraph(unsigned int recursive)
 {
 	static const unsigned int s_windowManagerId = FnvHashString("SeWindowManager");
 	static const unsigned int s_removeSceneId = FnvHashString("RemoveSceneFromWindows");
@@ -196,5 +196,5 @@ void SeInstanceSceneNode::RemoveFromGraph(unsigned int recursive)
 		message.m_group = 1;
 		manager->OnMessage(&message);
 	}
-	SeGraphNode::RemoveFromGraph(recursive);
+	return SeGraphNode::RemoveFromGraph(recursive);
 }

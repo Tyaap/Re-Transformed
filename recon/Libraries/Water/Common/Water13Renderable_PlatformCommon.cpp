@@ -26,6 +26,13 @@
 #include <new>
 #include <stdlib.h>
 
+float g_Water13Renderable_DetailScale = 1.0f;  // 0x00BC0A70 (1.0)
+signed char g_Water13Quad_ForcedLevel = -1;  // 0x00BC0A74 (debug: every visible quad's level when not negative)
+unsigned int g_Water13Quad_DebugOrder[4] = { 29u, 88u, 89u, 90u };  // 0x00BC0A78
+bool g_Water13Quad_UseDebugOrder = false;  // 0x00BC0A88
+float g_Water13Quad_MantissaScale = 8388608.0f;  // 0x00BC0A8C (2^23)
+SlSimdMath::SlVector4 g_SlVector4_Origin(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00AA27C0 (0, 0, 0, 1)
+
 // the grid update's qsort order for the visible quads (pointers): the highest detail first
 int Water13Quad_CompareDetail(const void* a, const void* b)
 {
@@ -128,13 +135,6 @@ void ClosestPointOnQuadToPoint(const SlSimdMath::SlVector4& a, const SlSimdMath:
 		secondPoint.Store(closest);
 	}
 }
-
-float g_Water13Renderable_DetailScale = 1.0f;  // 0x00BC0A70 (1.0)
-signed char g_Water13Quad_ForcedLevel = -1;  // 0x00BC0A74 (debug: every visible quad's level when not negative)
-unsigned int g_Water13Quad_DebugOrder[4] = { 29u, 88u, 89u, 90u };  // 0x00BC0A78
-bool g_Water13Quad_UseDebugOrder = false;  // 0x00BC0A88
-float g_Water13Quad_MantissaScale = 8388608.0f;  // 0x00BC0A8C (2^23)
-SlSimdMath::SlVector4 g_SlVector4_Origin(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00AA27C0 (0, 0, 0, 1)
 
 // The grid update for one renderable and view. Every quad of the renderable (in the debug order
 // when that is on) is tested against the four frustum planes (its bounds' centre and radius). A

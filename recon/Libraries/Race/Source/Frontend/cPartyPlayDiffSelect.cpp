@@ -38,13 +38,6 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>
 
-const unsigned int PPDiffMenuHelpHashes[4] = {
-	Hash("HIGHLIGHT_GP_CCLASS"),
-	Hash("HIGHLIGHT_GP_BCLASS"),
-	Hash("HIGHLIGHT_GP_ACLASS"),
-	Hash("HIGHLIGHT_GP_ASCLASS")
-};  // 0x00C56BC4
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), its parts triggered
@@ -71,6 +64,13 @@ namespace
 
 	const unsigned int kTextSize = 10;
 }
+
+const unsigned int PPDiffMenuHelpHashes[4] = {
+	Hash("HIGHLIGHT_GP_CCLASS"),
+	Hash("HIGHLIGHT_GP_BCLASS"),
+	Hash("HIGHLIGHT_GP_ACLASS"),
+	Hash("HIGHLIGHT_GP_ASCLASS")
+};  // 0x00C56BC4
 
 // the lost connection pop-up's callback (shared by the party play screens): leave to the net type
 // selection

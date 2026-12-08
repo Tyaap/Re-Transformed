@@ -88,7 +88,7 @@ public:
 	static int m_bSoftResetToTitle;  // 0x00BC73C8
 	static int m_bPastTitleScreen;  // 0x00BC73C0
 
-	bool IsGameDataLoading() const;  // 0x004F3BE0
+	int IsGameDataLoading() const;  // 0x004F3BE0
 	unsigned int IsE3Demo();  // 0x006750F0
 	void SetE3Demo(unsigned int);  // 0x00675100
 	int CountAwardedStickers(::User*);  // 0x00675110
@@ -107,7 +107,7 @@ public:
 	static void DLCUpdate();  // 0x006756C0
 	int IsPreLoadComplete();  // 0x00675710
 	void StartLoadResidentData();  // 0x00675730
-	bool IsResidentDataLoaded();  // 0x00675740
+	int IsResidentDataLoaded();  // 0x00675740
 	void ReturnToFrontEnd();  // 0x00675750
 	void ChangeTagString(const char*);  // 0x00675810
 	static int IsGameTournament();  // 0x00675870

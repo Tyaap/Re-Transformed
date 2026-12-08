@@ -31,8 +31,6 @@
 class RacePosition;
 class SlXMLAttribute;
 
-static int QuestionScore = 100;  // 0x00B887B0
-
 namespace
 {
 	// Guessed: the names.
@@ -44,6 +42,8 @@ namespace
 
 	const int kRaceEvent_QuestionGate = static_cast<int>(HASH_TargetSmash);
 }
+
+static int QuestionScore = 100;  // 0x00B887B0
 
 void Race_GameTypeCheckpointChallenge::SerialiseModeXmlData(SlXMLAttribute* attribute, unsigned int mode)
 {

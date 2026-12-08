@@ -13,6 +13,11 @@
 #include <vector>
 #include <string.h>
 
+namespace
+{
+	typedef std::vector<SlGamepadMapping> MappingVector;
+}
+
 unsigned int g_SlGamepadMenu_ButtonPairs[24] = { 1, 1, 2, 2, 4, 4, 8, 8, 0x10, 0x10, 0x20, 0x20, 0x40, 0x40, 0x80, 0x80, 0x100, 0x4000, 0x200, 0x400, 0x400, 0x1000, 0x800, 0x100 }; // 0x00B14840
 unsigned int g_SlGamepadMenu_AnalogPairs[20] = { 0, 14, 1, 16, 2, 0, 3, 1, 4, 3, 5, 4, 6, 10, 7, 11, 8, 12, 9, 13 }; // 0x00B148A0
 unsigned int g_SlGamepadMenu_AnalogMappings[40] =
@@ -39,11 +44,6 @@ unsigned int g_SlGamepadVirtual_AnalogMappings[24] =
 	3, SlInputAnalogMapping::kShape_Direct, 0, 0,
 	4, SlInputAnalogMapping::kShape_Direct, 0, 0,
 }; // 0x00B14A40
-
-namespace
-{
-	typedef std::vector<SlGamepadMapping> MappingVector;
-}
 
 // the menu gamepad
 SlGamepadMenu_Platform::SlGamepadMenu_Platform()

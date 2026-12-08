@@ -26,8 +26,6 @@
 #include <new>
 #include <stdio.h>
 
-unsigned int cLicenceStickerAssign::m_uiSelectedPos = 1u;  // 0x00BB3C50
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -46,6 +44,8 @@ namespace
 
 	const unsigned int kNumStickersShown = 120;    // 100 and the 20 DLC ones
 }
+
+unsigned int cLicenceStickerAssign::m_uiSelectedPos = 1u;  // 0x00BB3C50
 
 // 8 left, 0x10 right, 0 just show the cursor
 void cLicenceStickerAssign::HandleMovement(unsigned int direction)

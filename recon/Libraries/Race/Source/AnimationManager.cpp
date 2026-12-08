@@ -12,13 +12,6 @@
 #include <vector>
 #include <string.h>
 
-// The animation database: a std::vector of AnimationDatabaseEntry (AnimStateInfo.h), one per
-// racer, vehicle type and animation file prefix, holding the state definitions made for it.
-// AddStream fills one stream's description from the animation sheet's row (its name hash,
-// "AnimName") and the optional parameter row (priority, looping, queue time). The vector's
-// helpers are the MSVC 2010 library's, instantiated here.
-std::vector<AnimationDatabaseEntry> g_AnimationManager_Database;  // 0x00C4C74C
-
 namespace
 {
 	// one row of the state table (0x5C bytes)
@@ -30,6 +23,13 @@ namespace
 		unsigned int m_columns[20];
 	};
 }
+
+// The animation database: a std::vector of AnimationDatabaseEntry (AnimStateInfo.h), one per
+// racer, vehicle type and animation file prefix, holding the state definitions made for it.
+// AddStream fills one stream's description from the animation sheet's row (its name hash,
+// "AnimName") and the optional parameter row (priority, looping, queue time). The vector's
+// helpers are the MSVC 2010 library's, instantiated here.
+std::vector<AnimationDatabaseEntry> g_AnimationManager_Database;  // 0x00C4C74C
 
 // the states: hash, two priorities, the stream column hashes (ended by ::HASH_Anim_Unknown); the ::HASH_AnimStateUnknown row ends it
 AnimStateTableRow g_AnimationManager_StateTable[27] =

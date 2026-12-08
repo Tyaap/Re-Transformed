@@ -95,6 +95,14 @@ namespace
 	}
 }
 
+// The navigation code's random numbers: a Mersenne twister of 624 words (the next
+// word's index, NavRandom_Next in NavRacingLineTracker.cpp draws them). Seeding
+// fills the words from the seed and regenerates them; each word is regenerated from itself, the
+// next word and the word 397 on.
+unsigned int g_NavRandom_State[kNavRandom_Words];  // 0x00E99940
+int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequests;  // 0x00E9A9F8
+int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequestRecentPeak;  // 0x00E9AA00
+
 namespace Siff
 {
 	namespace NavData
@@ -329,12 +337,6 @@ namespace Siff
 		return count;
 	}
 }
-
-// The navigation code's random numbers: a Mersenne twister of 624 words (the next
-// word's index, NavRandom_Next in NavRacingLineTracker.cpp draws them). Seeding
-// fills the words from the seed and regenerates them; each word is regenerated from itself, the
-// next word and the word 397 on.
-unsigned int g_NavRandom_State[kNavRandom_Words];  // 0x00E99940
 
 void NavRandom_Refill()
 {
@@ -601,13 +603,7 @@ namespace Siff
 			return count;
 		}
 	}
-}
 
-int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequests;  // 0x00E9A9F8
-int Siff::NavData::Navigation::ms_iNearestWaypointSearchRequestRecentPeak;  // 0x00E9AA00
-
-namespace Siff
-{
 	namespace NavData
 	{
 		int NavRacingLine::GetNext(int index) const

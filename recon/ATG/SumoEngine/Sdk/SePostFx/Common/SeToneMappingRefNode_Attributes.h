@@ -11,7 +11,6 @@ class SeMenu;
 class SeToneMappingRefInstanceNode : public SeInstanceNode
 {
 public:
-	virtual ~SeToneMappingRefInstanceNode(); // 0x00403E40
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0052E510
 	virtual int OnCreate() override; // 0x00536700
 	virtual int OnScheduledForDeletion() override; // 0x0052E0C0

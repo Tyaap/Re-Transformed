@@ -31,6 +31,16 @@
 
 class SeMenu;
 
+// The pop-up scenes' resources (a table of resource name and scene hash pairs): loaded into a
+// resource list, or straight through the resource manager; once none is loading any more the
+// scenes not created yet are created (in no viewport).
+
+struct PopUpSceneResource
+{
+	const char* m_resource;
+	unsigned int m_sceneHash;
+};
+
 // PopUpManager: a queue of dialog requests (records of 0x2C bytes, a count, a capacity, flags (bit 0: the index list is
 // sorted by priority) and an index capacity), the close requests (a count and a list) and the dialog shown, copied from
 // its record: the dialog's definition (the type, the title and text hashes, five button texts), the close callback, its
@@ -146,15 +156,6 @@ PopUpDialogDef PopupList[83] = {
 	{ Hash("kQUIT_APP"), Hash("HEADER"), 0, Hash("QUIT_HEADER"), Hash("CONFIRM_QUIT"),{ Hash("NO"), Hash("YES"), 0, 0, 0 } }
 };  // 0x00BC7F28
 
-// The pop-up scenes' resources (a table of resource name and scene hash pairs): loaded into a
-// resource list, or straight through the resource manager; once none is loading any more the
-// scenes not created yet are created (in no viewport).
-
-struct PopUpSceneResource
-{
-	const char* m_resource;
-	unsigned int m_sceneHash;
-};
 int g_PopUpDialogCount = 83;  // 0x00B66680
 int g_PopUpSceneResourceCount = 2;  // 0x00B66684
 PopUpSceneResource g_PopUpSceneResources[2] =
@@ -282,7 +283,7 @@ void PopUpManager::MouseMenu_Progress()
 }
 
 // takes the close request for the dialog out of the list (swapping the last one in)
-bool PopUpManager::PopCloseRequest(unsigned int dialog)
+int PopUpManager::PopCloseRequest(unsigned int dialog)
 {
 	for (unsigned int i = 0; i < m_closeList.GetSize(); ++i)
 	{
@@ -290,10 +291,10 @@ bool PopUpManager::PopCloseRequest(unsigned int dialog)
 		{
 			m_closeList.RemoveAtSwap(i);
 			++m_closesDone;
-			return true;
+			return 1;
 		}
 	}
-	return false;
+	return 0;
 }
 
 // the focus to give back once the dialogs are done (the queued ones too)

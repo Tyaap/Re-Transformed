@@ -42,7 +42,7 @@ extern "C"
 	// a chunk's header read (when the chunk holds it); the header's size
 	unsigned int criUsfCmn_ParseUsfHeaderStd(const unsigned char* data, unsigned int len, CriUsfHeader* header)
 	{
-		unsigned char size;
+		unsigned char size = 0;
 		criUsfCmn_GetHeaderSize(data, len, &size);
 		unsigned int result;
 		if (size == 0 || (result = size, len < result))

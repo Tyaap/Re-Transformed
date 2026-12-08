@@ -25,6 +25,13 @@
 
 class SlXMLAttribute;
 
+namespace
+{
+	const float kQuarterTurn = 1.5707964f;
+}
+
+int g_GameCameraChase_UseElevation;  // 0x00C4E46C
+
 // the look-steer, drift and weapon values
 GameCameraChaseDef::GameCameraChaseDef()
 {
@@ -64,16 +71,8 @@ void GameCameraChaseDef::Serialise(SlXMLAttribute* parent, unsigned int flags)
 
 // The camera's collision ray is in the physics world for the camera's lifetime.
 GameCameraChase::GameCameraChase(const char* name, Racer* racer, int index)
-	: SlCameraChase(name)
+	: SlCameraChase(name), m_yawLook(0.0f), m_lastHitState(0)
 {
-	m_yawLook = 0.0f;
-	m_lastHitState = 0;
-	m_tiltRollSpring.m_stiffness = 1.0f;
-	m_tiltRollSpring.m_damping = 1.0f;
-	m_tiltRollSpring.m_maxSpeed = 3.4028235e+37f;
-	m_tiltRollSpring.m_maxOffset = 3.4028235e+37f;
-	m_tiltRollSpring.m_speed = 0.0f;
-	m_tiltRollSpring.m_offset = 0.0f;
 	m_info.m_nearClip = 0.2f;
 	m_pRacer = racer;
 	m_info.m_farClip = 20000.0f;
@@ -87,13 +86,6 @@ GameCameraChase::~GameCameraChase()
 	{
 		m_ray.m_pWorld->Remove(&m_ray);
 	}
-}
-
-int g_GameCameraChase_UseElevation;  // 0x00C4E46C
-
-namespace
-{
-	const float kQuarterTurn = 1.5707964f;
 }
 
 void GameCameraChase::OnUpdate(float dt)

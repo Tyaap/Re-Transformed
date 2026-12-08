@@ -73,14 +73,6 @@
 class RacePosition;
 class SlXMLAttribute;
 
-extern const char* g_HotLap_GhostNames[4] = { "ghost_class_c.dat", "ghost_class_b.dat", "ghost_class_a.dat", "ghost_class_as.dat" };  // 0x00B8AA08  "ghost_class_c.dat", B, C, D
-extern const char* g_HotLap_GhostNamesWT[4] = { "ghost_wt_class_c.dat", "ghost_wt_class_b.dat", "ghost_wt_class_a.dat", "ghost_wt_class_as.dat" };  // 0x00B8AA18  "ghost_wt_class_c.dat", B, C, D
-float Race_GameTypeHotLap::m_Frequency = 5.0f;  // 0x00B8AA2C
-extern const char* g_HotLapSoundBank = "HotLap.bnk";  // 0x00B8AA30  "HotLap.bnk"
-unsigned int Race_GameTypeHotLap::m_UpdateAlways;  // 0x00C4B498
-
-static const char* SetupSpreadsheet = "GameData\\HotLapWT_Tuning.dat";  // 0x00B8AA28  "GameData\\HotLapWT_Tuning.dat"
-
 namespace
 {
 	const unsigned int kNumStaff = 4;
@@ -130,6 +122,14 @@ namespace
 		return first - second;
 	}
 }
+
+extern const char* g_HotLap_GhostNames[4] = { "ghost_class_c.dat", "ghost_class_b.dat", "ghost_class_a.dat", "ghost_class_as.dat" };  // 0x00B8AA08  "ghost_class_c.dat", B, C, D
+extern const char* g_HotLap_GhostNamesWT[4] = { "ghost_wt_class_c.dat", "ghost_wt_class_b.dat", "ghost_wt_class_a.dat", "ghost_wt_class_as.dat" };  // 0x00B8AA18  "ghost_wt_class_c.dat", B, C, D
+float Race_GameTypeHotLap::m_Frequency = 5.0f;  // 0x00B8AA2C
+extern const char* g_HotLapSoundBank = "HotLap.bnk";  // 0x00B8AA30  "HotLap.bnk"
+unsigned int Race_GameTypeHotLap::m_UpdateAlways;  // 0x00C4B498
+
+static const char* SetupSpreadsheet = "GameData\\HotLapWT_Tuning.dat";  // 0x00B8AA28  "GameData\\HotLapWT_Tuning.dat"
 
 HotLapFriendTime g_online_friend_times[kNumFriends];  // 0x00C53138  friends faster than the player
 

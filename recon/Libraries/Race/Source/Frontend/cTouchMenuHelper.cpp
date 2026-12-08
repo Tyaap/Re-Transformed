@@ -32,9 +32,6 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-SlSingleTouchTracker g_FrontEndTouchTracker;  // 0x00BDFF98
-unsigned int g_MouseCursorSceneHash = Hash("CURSOR");  // 0x00BE0034
-
 namespace
 {
 	const unsigned int kMaxAreas = 64;
@@ -55,6 +52,9 @@ namespace
 
 	const double kTouchRange = 1000.0;              // the pad's touch area (Start)
 }
+
+SlSingleTouchTracker g_FrontEndTouchTracker;  // 0x00BDFF98
+unsigned int g_MouseCursorSceneHash = Hash("CURSOR");  // 0x00BE0034
 
 // cTouchMenuHelper
 
@@ -186,7 +186,7 @@ void cTouchMenuHelper::SetDefaultPadAndTracker()
 	m_pAreas = cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchAreaList;
 	m_pTracker = &g_FrontEndTouchTracker;
 	SlInputDevice* device = 0;
-	if (static_cast<unsigned int>(g_pInputDevices->size()) > 0)      // the vector's size()
+	if (g_pInputDevices->size() > 0)
 	{
 		device = (*g_pInputDevices)[0];
 	}
@@ -1018,15 +1018,15 @@ cTouchAreaList::cTouchAreaList()
 	ResetAreaStates();
 }
 
-bool cTouchAreaList::AddArea(unsigned int hash, unsigned int id, unsigned int kind, unsigned int flags)
+int cTouchAreaList::AddArea(unsigned int hash, unsigned int id, unsigned int kind, unsigned int flags)
 {
 	if (m_count >= kMaxAreas)
 	{
-		return false;
+		return 0;
 	}
 	m_areas[m_count] = TouchArea(hash, id, kind, flags);
 	++m_count;
-	return true;
+	return 1;
 }
 
 int cTouchAreaList::AddArea(const TouchAreaRect& rect, const TouchAreaTransform& transformA, const TouchAreaTransform& transformB, unsigned int id,
@@ -1042,18 +1042,20 @@ int cTouchAreaList::AddArea(const TouchAreaRect& rect, const TouchAreaTransform&
 }
 
 // areas for objects named by a format with a number (ids first id .. first id + count - 1)
-void cTouchAreaList::AddAreas(char* format, unsigned int firstId, unsigned int firstNumber, ::cTouchMenuArea::AreaType kind, unsigned int count,
+int cTouchAreaList::AddAreas(char* format, unsigned int firstId, unsigned int firstNumber, ::cTouchMenuArea::AreaType kind, unsigned int count,
 	unsigned int flags)
 {
 	char name[256];
+	int added = 1;
 	const int numberOffset = static_cast<int>(firstNumber - firstId);
 	for (unsigned int i = 0; i < count; ++i)
 	{
 		sprintf_s(name, sizeof(name), format, numberOffset + firstId);
 		const unsigned int hash = Hash(name);
-		AddArea(hash, firstId, static_cast<unsigned int>(kind), flags);
+		added &= AddArea(hash, firstId, static_cast<unsigned int>(kind), flags);
 		++firstId;
 	}
+	return added;
 }
 
 void cTouchAreaList::Clear()

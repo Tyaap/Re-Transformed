@@ -21,7 +21,7 @@ public:
 	int GetCanSeeTarget();  // 0x004C1200
 
 	SlCameraTrackSide();  // 0x004C0880
-	bool IsHoldingShot() const;  // 0x007643F0
+	int IsHoldingShot() const;  // 0x007643F0
 
 	float m_hold; // +0x80
 	float m_timeOnShot; // +0x84

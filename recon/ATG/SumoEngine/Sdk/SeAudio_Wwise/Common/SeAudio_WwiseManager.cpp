@@ -34,6 +34,8 @@
 #include <malloc.h>
 #include <stdio.h>
 
+void SeAudio_WwiseManager_UpdateEventPicker(SeAudio_WwiseManager* manager, SeDefinitionNode* definition);  // 0x004FEE30
+
 namespace
 {
 	const unsigned int kNum2DParameters = 13;
@@ -48,8 +50,6 @@ namespace
 		kCallBack_BankFailed = 2
 	};
 }
-
-void SeAudio_WwiseManager_UpdateEventPicker(SeAudio_WwiseManager* manager, SeDefinitionNode* definition);  // 0x004FEE30
 
 SeAudio_WwiseManager* SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3E4
 

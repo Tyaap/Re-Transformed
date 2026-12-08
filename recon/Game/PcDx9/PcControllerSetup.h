@@ -21,7 +21,7 @@ public:
 	int ReadDigitalChannels(SlGamepadVirtual_Platform* pad, SlXMLAttribute* digital);  // 0x00415720
 	int ReadAnalogueChannels(SlGamepadVirtual_Platform* pad, SlXMLAttribute* analogue);  // 0x00415AD0
 	static GUID ReadGuid(SlXMLAttribute* parent, const char* name);  // 0x004164A0
-	static void ReadMenuController(SlXMLAttribute* root, unsigned int index);  // 0x00416610
+	static int ReadMenuController(SlXMLAttribute* root, unsigned int index);  // 0x00416610
 
 	std::vector<SlInputDevice*> m_unmappedDevices; // +0x00
 	unsigned int m_numVirtualGamepads; // +0x10

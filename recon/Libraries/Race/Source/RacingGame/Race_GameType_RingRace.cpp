@@ -72,9 +72,6 @@
 
 class RacePosition;
 
-// the trailing members (from the checkpoint radius on) are left to zero
-RingRaceSetup Race_GameTypeRingRace::m_Setup = { 10.0f, 50, 5, 15.0f };  // 0x00B89CF8
-
 namespace
 {
 	// Guessed: the names.
@@ -84,6 +81,9 @@ namespace
 		kIcon_TimeGate = 0x4708DB42
 	};
 }
+
+// the trailing members (from the checkpoint radius on) are left to zero
+RingRaceSetup Race_GameTypeRingRace::m_Setup = { 10.0f, 50, 5, 15.0f };  // 0x00B89CF8
 
 static const char* SetupSpreadsheetRR = "GameData\\RingRace_Tuning.dat"; // 0x00B89D50
 extern const char* g_RingRace_SoundBank = "RingRace.bnk";  // 0x00B89D54
@@ -334,9 +334,7 @@ void Race_GameTypeRingRace::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	const int difficulty = g_GameConfig.m_difficulty;
 	const char* sheet = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTuningSheet();
 	if (sheet == 0)

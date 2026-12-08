@@ -67,6 +67,26 @@
 class SeMenu;
 class Track;
 
+namespace
+{
+	const unsigned int kNumMessageHashes = 8;
+	const unsigned int kAllRacers = 0x3F;
+	const float kMinPredictionSpeed = 30.0f;
+
+	const unsigned int kNumLinkedNodes = 8;
+
+	unsigned int g_PickupLightHash;  // 0x00EECAA0 (guard 0x00EECAA4 bit 0)
+	bool g_PickupLightHashSet;
+
+	// the boost pad glow is scaled up three times along x only
+	__declspec(align(16)) const float kGlowScale[4][4] = {
+		{ 3.0f, 0.0f, 0.0f, 0.0f },{ 0.0f, 1.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 1.0f, 0.0f },{ 0.0f, 0.0f, 0.0f, 1.0f } };
+}
+
+// the shape names, indexed by the shape value
+extern const char* g_TriggerPhantom_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };  // 0x00BC0B4C
+unsigned short g_TriggerPhantom_NetCollisionKey;  // 0x00EBFFE8 (never written: 0)
+
 void TriggerPhantomInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 {
 	m_SE_RTTI.m_metaFileSerialise = serialise;
@@ -235,22 +255,6 @@ void CameraShakeParamsInstance::OnRegisterAttributes(SeAttribute* attributes, Se
 // trigger it, a cameo, the racers (bits 0-15) and weapon owners (bits 16-31) that hit it, the triggers
 // left (-1: none left, 0: unlimited), its flags (0x40 predicted, 0x80 a prediction is pending, 0x200 once
 // per racer), its racing line tracker, the prediction time and the tracker the prediction measures to.
-
-namespace
-{
-	const unsigned int kNumMessageHashes = 8;
-	const unsigned int kAllRacers = 0x3F;
-	const float kMinPredictionSpeed = 30.0f;
-
-	const unsigned int kNumLinkedNodes = 8;
-
-	unsigned int g_PickupLightHash;  // 0x00EECAA0 (guard 0x00EECAA4 bit 0)
-	bool g_PickupLightHashSet;
-
-	// the boost pad glow is scaled up three times along x only
-	__declspec(align(16)) const float kGlowScale[4][4] = {
-		{ 3.0f, 0.0f, 0.0f, 0.0f },{ 0.0f, 1.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 1.0f, 0.0f },{ 0.0f, 0.0f, 0.0f, 1.0f } };
-}
 
 int TriggerPhantomInstanceNode::OnCreate()
 {
@@ -465,9 +469,6 @@ void CameraShakeParamsInstance::OnTrigger()
 	}
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, SeNodeBaseFlag_Paused);
 }
-
-// the shape names, indexed by the shape value
-extern const char* g_TriggerPhantom_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };  // 0x00BC0B4C
 
 // TriggerPhantomDefinitionNode::OnRegisterAttributes: the editor icons, the shape's size (width /
 // radius, height, depth), whether messages go to the children and the shape (an enumeration).
@@ -893,8 +894,6 @@ void TriggerPhantomInstanceNode::SendTransformMessages(Racer* racer)
 	}
 	ReallySendMessage(racer);
 }
-
-unsigned short g_TriggerPhantom_NetCollisionKey;  // 0x00EBFFE8 (never written: 0)
 
 void TriggerPhantomInstanceNode::UpdateShape(unsigned int kind)
 {

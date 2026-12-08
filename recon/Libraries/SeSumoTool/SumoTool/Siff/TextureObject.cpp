@@ -8,6 +8,15 @@
 #include "SiffObjectTransform.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmRenderer.h"
 
+namespace
+{
+	struct Corner
+	{
+		float x;
+		float y;
+	};
+}
+
 // The object's record is the table entry's data: after the pointers are fixed up, its key frames and
 // its parent are looked up by their ids, then the object is reset.
 CTextureObject::CTextureObject(const Siff::Object::TableEntry* entry)
@@ -110,15 +119,6 @@ bool CTextureObject::SetNewTexture(unsigned int id, const SiffLoadSet* scene)
 	m_pData->m_pTexture = texture;
 	m_dirty = 1;
 	return true;
-}
-
-namespace
-{
-	struct Corner
-	{
-		float x;
-		float y;
-	};
 }
 
 // GetCornerVerts / IsPointInsideObject: the object's quad from its texture data (its image's

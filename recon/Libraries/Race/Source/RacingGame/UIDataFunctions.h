@@ -41,7 +41,7 @@ const char* GetAwardsAwardSticker(int award);  // 0x0085CDD0
 unsigned char GetTimeTrialBeatenStaffGhosts();  // 0x0085CF50
 float GetOldBestCurrentTimeTrialTime();  // 0x0085CF80
 int GetPlayerTimeTrialPosition(unsigned int board);  // 0x0085CFB0
-bool GetIsPlayerTimeTrialPosition(int position, unsigned int board);  // 0x0085D080
+int GetIsPlayerTimeTrialPosition(int position, unsigned int board);  // 0x0085D080
 unsigned int GetPartyPlayScoreHeading();  // 0x0085D120
 void GetPartyPlayScoreValue(int racerIndex, CSizedStringGen* out);  // 0x0085D1B0
 int GetXPNeededForFullLevel(unsigned int level);  // 0x0085D440

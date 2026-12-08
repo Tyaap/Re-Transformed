@@ -23,7 +23,7 @@ public:
 	void Create(SlRenderContext&, const SlTextureCreationParams*);  // 0x00444360
 	void Lock(SlRenderContext&, SlTextureLock*, unsigned int, unsigned int, unsigned int);  // 0x004447E0
 	void Unlock(SlRenderContext&, SlTextureLock*, unsigned int, unsigned int);  // 0x00444A00
-	void SaveToFile(SlRenderContext&, const char*);  // 0x00444C60
+	int SaveToFile(SlRenderContext&, const char*);  // 0x00444C60
 
 	SlTexture* m_pOwner; // +0x0
 	union

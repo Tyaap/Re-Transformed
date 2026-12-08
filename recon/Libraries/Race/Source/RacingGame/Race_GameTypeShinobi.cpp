@@ -103,8 +103,6 @@ struct ShinobiEventRow
 	ShinobiScoreRow m_scores; // +0x10
 };
 
-ShinobiEventRow g_Shinobi_EventTable[4];  // 0x00C4B1B8 (the scores at +0x10: 0x00C4B1C8)
-
 namespace
 {
 	const int kMaxRacers = 5;
@@ -157,6 +155,8 @@ namespace
 		}
 	}
 }
+
+ShinobiEventRow g_Shinobi_EventTable[4];  // 0x00C4B1B8 (the scores at +0x10: 0x00C4B1C8)
 
 static const char* SetupSpreadsheet = "GameData\\Shinobi_Tuning.dat";  // 0x00B8A214  "GameData\\Shinobi_Tuning.dat"
 extern const char* g_Shinobi_SoundBank = "Shinobi.bnk";  // 0x00B8A218  "Shinobi.bnk"
@@ -879,9 +879,7 @@ void Race_GameTypeShinobi::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	Worksheet* const sheet = excel.GetWorksheet("Shinobi_Events");
 	if (sheet == 0 || sheet->m_columnCount != kShinobi_NumEvents)
 	{

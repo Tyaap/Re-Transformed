@@ -17,13 +17,13 @@
 
 class SlXMLAttribute;
 
+extern const SlSimdMath::SlVector4 g_SlVector4_ZAxis(0.0f, 0.0f, 1.0f, 0.0f);  // 0x00AA27B0 (0, 0, 1, 0)
+
 namespace
 {
 	const float kSteeringDeadZone = 0.01f;
 	const double kPerHour = 0.00027777778f;
 }
-
-extern const SlSimdMath::SlVector4 g_SlVector4_ZAxis(0.0f, 0.0f, 1.0f, 0.0f);  // 0x00AA27B0 (0, 0, 1, 0)
 
 // The default tuning, before the XML is read.
 WeaponSetupChaseMode::WeaponSetupChaseMode()

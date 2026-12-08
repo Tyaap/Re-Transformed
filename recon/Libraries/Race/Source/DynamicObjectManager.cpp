@@ -8,13 +8,13 @@
 
 class SeMenu;
 
-DynamicObjectManager* DynamicObjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3E8
-
 namespace
 {
 	// Second argument of SeApp::AddCallback: selects the post-update callback.
 	const int kSeAppCallback_PostUpdate = 2;
 }
+
+DynamicObjectManager* DynamicObjectManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3E8
 
 DynamicObjectManager::DynamicObjectManager()
 {

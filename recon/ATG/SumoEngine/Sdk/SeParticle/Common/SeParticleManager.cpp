@@ -50,13 +50,13 @@
 class SeDefinitionParticleStyleNode;
 class SlParticleStyle;
 
-SeParticleManager* SeParticleManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C0
+// The particle heap: the library's allocators work on it under a mutex and report to the debug
+// heap when one was set at creation. The heap's three parts are separate cells of the image.
+// __stdcall: the original pops its argument (ret 4)
+void __stdcall SeRender_GetDefaultFlags(int* flags);  // 0x00529C00
 
-// three zero vectors
-SlSimdMath::SlVec g_SeParticleManager_ZeroVectors[3] = {
-	SlSimdMath::SlVec::Zero(), SlSimdMath::SlVec::Zero(), SlSimdMath::SlVec::Zero() };  // 0x00BC3FC0
-SlSemaphoreSlow g_SeParticleManager_UpdateDone;  // 0x00BC4000
-SlSemaphoreSlow g_SeParticleManager_RenderingDone;  // 0x00BC400C
+// the particle heap: a free-list over the block the manager binds at start-up.
+extern "C" SlMemoryManager_FasterList g_SeParticleHeap("SeParticleHeap", false);  // 0x00AF00B0
 
 namespace
 {
@@ -78,10 +78,13 @@ namespace
 	typedef void (*UpdateCallback)(SeInstanceParticleSystemNode* system);
 }
 
-// The particle heap: the library's allocators work on it under a mutex and report to the debug
-// heap when one was set at creation. The heap's three parts are separate cells of the image.
-// __stdcall: the original pops its argument (ret 4)
-void __stdcall SeRender_GetDefaultFlags(int* flags);  // 0x00529C00
+SeParticleManager* SeParticleManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C0
+
+// three zero vectors
+SlSimdMath::SlVec g_SeParticleManager_ZeroVectors[3] = {
+	SlSimdMath::SlVec::Zero(), SlSimdMath::SlVec::Zero(), SlSimdMath::SlVec::Zero() };  // 0x00BC3FC0
+SlSemaphoreSlow g_SeParticleManager_UpdateDone;  // 0x00BC4000
+SlSemaphoreSlow g_SeParticleManager_RenderingDone;  // 0x00BC400C
 
 // the particle heap's lock and the debug heap told about its blocks (none until tracking starts)
 struct SeParticleHeapLock
@@ -95,8 +98,6 @@ struct SeParticleHeapLock
 	bool m_bTrackHigh; // +0x20
 };
 
-// the particle heap: a free-list over the block the manager binds at start-up.
-extern "C" SlMemoryManager_FasterList g_SeParticleHeap("SeParticleHeap", false);  // 0x00AF00B0
 SeParticleHeapLock g_SeParticleHeap_Lock;  // 0x00AF0108 (constructed at start-up)
 
 unsigned int g_SeParticleManager_HeapSize = 0xC00000;  // 0x00BC18F0
@@ -225,7 +226,7 @@ void SeParticleSystemSceneTask::GatherRenderables(SlRenderContext& context, unsi
 		return;
 	}
 	const float depth = -position.Z();
-	const int layer = static_cast<SeInstanceParticleReferenceNode*>(m_pNode.Get())->GetSystemLayer();
+	const int layer = static_cast<SeInstanceParticleSystemNode*>(m_pNode.Get())->GetLayer();
 	const float key = reverse == 0 ? (depth + 1000000.0f) : (1000000.0f - depth);
 	entry->m_depthKey = key;
 	entry->m_key[1] = layer - 21;

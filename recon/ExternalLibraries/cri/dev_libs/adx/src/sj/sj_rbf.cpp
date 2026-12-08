@@ -243,7 +243,7 @@ extern "C"
 				const SjPutCallbackFn callback = sj->m_putCallback;
 				if (callback != 0)
 				{
-					callback(sj->m_putObject);
+					callback(sj->m_putObject, chunk);
 				}
 				const int offset = static_cast<int>(chunk->data - sj->m_buffer);
 				if (offset < sj->m_extra)

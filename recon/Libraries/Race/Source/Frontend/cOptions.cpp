@@ -16,8 +16,6 @@
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-unsigned int cOptions::m_uiSelectedPos;  // 0x00C567E0
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -44,6 +42,8 @@ namespace
 
 	const unsigned int kRow_ResetDefaults = 3;
 }
+
+unsigned int cOptions::m_uiSelectedPos;  // 0x00C567E0
 
 cOptions::cOptions()
 {

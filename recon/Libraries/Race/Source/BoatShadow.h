@@ -64,7 +64,6 @@ class WaterSceneObject : public SlSceneEntity
 {
 public:
 	WaterSceneObject() : m_layer(0) {}
-	virtual ~WaterSceneObject();
 	// the class id (made on first use)
 	static int ClassId()
 	{

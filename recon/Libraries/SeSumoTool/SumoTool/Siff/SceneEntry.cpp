@@ -11,6 +11,8 @@
 #include "SiffKeyFrame.h"
 #include <math.h>
 
+SmoToolRenderList* SiffObject_FindByLayer();  // 0x004984A0
+
 // every object of the scene is found again and shown (active) or hidden
 void CSceneEntry::SetSceneActive(bool active)
 {
@@ -63,8 +65,6 @@ void CSceneEntry::KillScene()
 		m_pAllocation = 0;
 	}
 }
-
-SmoToolRenderList* SiffObject_FindByLayer();  // 0x004984A0
 
 namespace
 {

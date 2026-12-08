@@ -249,19 +249,19 @@ GUID PcControllerSetup::ReadGuid(SlXMLAttribute* parent, const char* name)
 	return *PcGameSettings_ParseGuid(&parsed, text);
 }
 
-void PcControllerSetup::ReadMenuController(SlXMLAttribute* root, unsigned int index)
+int PcControllerSetup::ReadMenuController(SlXMLAttribute* root, unsigned int index)
 {
 	char name[128];
 	_snprintf(name, sizeof(name), "menuController_%d", index);
 	SlXMLAttribute* const controller = root->FindChildConst(name);
 	if (controller == 0)
 	{
-		return;
+		return 1;
 	}
 	SlXMLAttribute* const instance = controller->FindChildConst("menuDevice_instance");
 	if (instance == 0)
 	{
-		return;
+		return 0;
 	}
 	SlStringT<char> text;
 	text = instance->m_value;
@@ -271,12 +271,12 @@ void PcControllerSetup::ReadMenuController(SlXMLAttribute* root, unsigned int in
 	SlInputDevice* const device = SlInput_Platform::FindDevice(*PcGameSettings_ParseGuid(&parsed, text));
 	if (device == 0)
 	{
-		return;
+		return 1;
 	}
 	SlGamepadMenu_Platform* const menu = static_cast<SlGamepadMenu_Platform*>(g_InputDevicesByPad[index]);
 	if (menu == 0)
 	{
-		return;
+		return 0;
 	}
 	switch (device->GetType())
 	{
@@ -301,6 +301,7 @@ void PcControllerSetup::ReadMenuController(SlXMLAttribute* root, unsigned int in
 			menu->SetKeyboard(motion);
 		}
 	}
+	return 1;
 }
 
 int PcControllerSetup::ReadSetup(SlXMLAttribute* root)

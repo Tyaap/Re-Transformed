@@ -536,8 +536,8 @@ void SlSceneTonalBloomColourGradingTask::DrawFullScreenQuad(SlRenderContext& con
 		u1 = rectangle[2];
 		v1 = rectangle[3];
 	}
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	const float left = -1.0f - 1.0f / static_cast<float>(target.Get()->m_width);

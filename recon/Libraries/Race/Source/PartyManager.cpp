@@ -29,14 +29,14 @@ struct PartyManager::MemberData
 	int m_offlineScore;
 };
 
+void PartyManager_OnUserEvent(SumoUserEvent* event);  // 0x00703A60
+
 bool PartyManager::ms_bInitialised;  // 0x00BD0F38
 int PartyManager::ms_masterMember;  // 0x00BD0F3C
 unsigned char PartyManager::ms_padEnabled[4];  // 0x00BD0F40
 PartyManager::MemberData PartyManager::ms_memberData[4];  // 0x00BD0E88
 
 char PartyManager::DEFAULT_NAME[4][32] = { "Player 1", "Player 2", "Player 3", "Player 4" };  // 0x00B72998
-
-void PartyManager_OnUserEvent(SumoUserEvent* event);  // 0x00703A60
 
 PartyManager::MemberData* PartyManager::GetEnabledMemberData(unsigned int pad)
 {
@@ -448,10 +448,10 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 {
 	const unsigned int members = CountMemberNum();
 	unsigned int highest = 0;
-	int online = 0;
-	int signedIn = 0;
-	int signedOut = 0;
-	int other = 0;
+	unsigned int online = 0;
+	unsigned int signedIn = 0;
+	unsigned int signedOut = 0;
+	unsigned int other = 0;
 	SumoPlatform* const platform = SumoPlatform::GetInstance();
 	SumoUserManager& users = platform->m_userManager;
 	for (int i = 0; i < static_cast<int>(members); ++i)
@@ -479,9 +479,8 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 			++other;
 		}
 	}
-	int extra = 0;
-	const int numUsers = platform->m_userManager.m_count;
-	for (int i = 0; i < numUsers; ++i)
+	unsigned int extra = 0;
+	for (int i = 0; i < static_cast<int>(users.m_count); ++i)
 	{
 		SumoUser* const user = users.GetUser(static_cast<unsigned int>(i));
 		if (user == 0)
@@ -494,8 +493,8 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 			++extra;
 		}
 	}
-	int shown = static_cast<int>(highest) + 1 + extra;
-	if (shown == 3 || 4 < shown)
+	unsigned int shown = highest + 1 + extra;
+	if (shown == 3 || shown > 4)
 	{
 		shown = 4;
 	}
@@ -526,7 +525,8 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 	if (master != 0)
 	{
 		const bool signedInMaster = master->GetStatus() == SumoUser::kStatus_Online || master->GetStatus() == SumoUser::kStatus_Local;
-		if (!signedInMaster || (master->IsAllowedOnlinePlay() == 0 && master->GetStatus() == SumoUser::kStatus_Online))
+		const int allowed = master->IsAllowedOnlinePlay();
+		if (!signedInMaster || (allowed == 0 && master->GetStatus() == SumoUser::kStatus_Online))
 		{
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kDIALOG_NOTGOLDENABLED"), callback, 0, -1, 0, 0, -1, 0);
 			return kSignIn_Stopped;
@@ -563,7 +563,7 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 				return kSignIn_Stopped;
 			}
 			mode = quiet + 2;
-			const int result = platform->ShowSignInUI(static_cast<unsigned int>(shown), mode);
+			const int result = platform->ShowSignInUI(shown, mode);
 			return SignInErrorReport(result, reinterpret_cast<void*>(callback));
 		}
 		if (online != 0)
@@ -576,7 +576,7 @@ int PartyManager::SignInFlow(int flow, bool silent, void (*callback)(void*, int)
 	{
 		mode = quiet + 6;
 	}
-	const int result = platform->ShowSignInUI(static_cast<unsigned int>(shown), mode);
+	const int result = platform->ShowSignInUI(shown, mode);
 	return SignInErrorReport(result, reinterpret_cast<void*>(callback));
 }
 

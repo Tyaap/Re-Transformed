@@ -4,10 +4,6 @@
 #include <string.h>
 #include <windows.h>
 
-// the debug heap's skip switch (SlDebugHeap.h): no tracking at all while set. Its owner: this object
-// (beside its ValidateError statics).
-bool gFastRun;  // 0x00E9A466
-
 namespace
 {
 	const unsigned int kGuardBegin = 0x7B474154;        // "TAG{"
@@ -33,6 +29,12 @@ namespace
 		kMerge_Both = 3
 	};
 }
+
+// the debug heap's skip switch (SlDebugHeap.h): no tracking at all while set. Its owner: this object
+// (beside its ValidateError statics).
+bool gFastRun;  // 0x00E9A466
+
+unsigned int SlMemoryManagerBase::m_sAllocTime;  // 0x00E98EC8
 
 void SlMemoryManager_FasterList::Bind(void* memory, unsigned int size)
 {
@@ -86,8 +88,6 @@ bool SlMemoryManager_FasterList::FullSanityCheck() const
 {
 	return CheckIntegrity(this);
 }
-
-unsigned int SlMemoryManagerBase::m_sAllocTime;  // 0x00E98EC8
 
 // from the bottom: the first free chunk (lowest address) that is big enough
 void* SlMemoryManager_FasterList::AllocLow(unsigned int size)

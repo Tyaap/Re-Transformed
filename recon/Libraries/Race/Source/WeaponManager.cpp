@@ -58,10 +58,6 @@
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 
-namespace Siff { namespace NavData { class NavRacingLine; }}
-
-WeaponSetupManager* WeaponManager::m_weaponSetupManager;  // 0x00BCF940
-
 namespace
 {
 	typedef WeaponFixedPoolItem<WeaponObject> PoolEntry;
@@ -79,6 +75,8 @@ namespace
 	const unsigned int kRacerFlags_NoWeapons = 0x0A000000;
 }
 
+WeaponSetupManager* WeaponManager::m_weaponSetupManager;  // 0x00BCF940
+
 extern const char* g_WeaponTypeNames[48] =
 {
 	"kWPN_ROCKET", "kWPN_ROCKET_ALT", "kWPN_ARENA_ROCKET", "kWPN_1ST_PLACE_ATTACK_PROJECTILE",
@@ -94,6 +92,7 @@ extern const char* g_WeaponTypeNames[48] =
 	"kWPN_MAX_TYPES", "kWPN_EXPLOSION_BOMB", "kWPN_EXPLOSION_ROCKET", "kWPN_EXPLOSION_NON_HOMING_ROCKET",
 	"kWPN_EXPLOSION_PUFFERFISH", "kWPN_EXPLOSION_ALL_STAR_ROCKET", "kWPN_EXPLOSION_ALL_STAR_MINE", "weapons\\weapons",
 }; // 0x00B69318 (descriptive name)
+
 // the weapon setups' names by WeaponType, this file's own copy (WeaponSetupManager has g_WeaponSetupTypeNames)
 static const char* s_WeaponManager_WeaponSetupNames[47] =
 {
@@ -108,12 +107,11 @@ static const char* s_WeaponManager_WeaponSetupNames[47] =
 };  // 0x00B693D8 (descriptive name)
 
 static int stopped;  // 0x00BCF944 ("stopped", a static of the file)
-
 unsigned int g_NetCollisionManager_SessionKey;  // 0x00BCF988
-
 float g_WeaponManager_DefaultReloadTime[3] = { 0.0f, 0.001f, 0.0f };  // 0x00B69494  per drive mode (car, plane, boat)
-
 float WeaponManager::m_fPushAndHoldTriggerTime = 0.5f;  // 0x00B69518
+
+namespace Siff { namespace NavData { class NavRacingLine; }}
 
 // the two unique weapons (one per owner, extended instead of fired again)
 int WeaponManager::IsUniqueWeapon(unsigned int type)
@@ -886,7 +884,7 @@ WeaponObject* WeaponManager::GetNextActiveWeapon(unsigned int& index)
 
 void WeaponManager::OnNetMessage_EvadeWeapon(NetMessage_EvadeWeapon* message)
 {
-	int racerId = 0;
+	int racerId;
 	NetCollidable::NetCollidableObject* collidable = 0;
 	message->GetParameters(racerId, collidable);
 	if (RaceHandler::m_ppCar == 0 || racerId < 0 || racerId >= RaceHandler::m_iNumCarsInRace)

@@ -25,6 +25,17 @@ int NavObjectRouteNode::ms_bInitalised;  // 0x00E9AA54
 int NavObjectRouteNode::ms_iAllocated;  // 0x00E9AA48
 int NavObjectRouteNode::ms_iAllocatedMax;  // 0x00E9AA4C
 
+__declspec(align(16)) NavObjectSearchSlice NavObjectSearchSlice::ms_aPool[256];  // 0x00ED1050
+unsigned int NavObjectSearchSlice::ms_uiAllocatedSlices;  // 0x00E9AA34
+unsigned int NavObjectSearchSlice::ms_uiAllocatedSlicesMax;  // 0x00E9AA38
+__declspec(align(16)) NavObjectSearchNode NavObjectSearchNode::ms_aPool[256];  // 0x00EDE050 (each constructed at start-up)
+__declspec(align(16)) NavObjectRouteNode NavObjectRouteNode::ms_aRouteNodes[1024];  // 0x00EE0450 (each constructed at start-up)
+unsigned int NavObjectSearchNode::ms_uiAllocatedNodes;  // 0x00E9AA40
+unsigned int NavObjectSearchNode::ms_uiAllocatedNodesMax;  // 0x00E9AA44
+int NavObjectSearchNode::ms_iNextValidationPass;  // 0x00E9AA3C
+unsigned int NavObjectInstance::ms_uiAllocatedInstances;  // 0x00E9AA28
+unsigned int NavObjectInstance::ms_uiAllocatedInstancesMax;  // 0x00E9AA2C
+
 // A slice starts out unlinked and with everything zero (the up and heading vectors are set when it is used).
 inline NavObjectSearchSlice::NavObjectSearchSlice()
 {
@@ -43,15 +54,6 @@ inline NavObjectSearchSlice::NavObjectSearchSlice()
 	m_pNext = 0;
 }
 
-__declspec(align(16)) NavObjectSearchSlice NavObjectSearchSlice::ms_aPool[256];  // 0x00ED1050
-unsigned int NavObjectSearchSlice::ms_uiAllocatedSlices;  // 0x00E9AA34
-unsigned int NavObjectSearchSlice::ms_uiAllocatedSlicesMax;  // 0x00E9AA38
-__declspec(align(16)) NavObjectSearchNode NavObjectSearchNode::ms_aPool[256];  // 0x00EDE050 (each constructed at start-up)
-__declspec(align(16)) NavObjectRouteNode NavObjectRouteNode::ms_aRouteNodes[1024];  // 0x00EE0450 (each constructed at start-up)
-unsigned int NavObjectSearchNode::ms_uiAllocatedNodes;  // 0x00E9AA40
-unsigned int NavObjectSearchNode::ms_uiAllocatedNodesMax;  // 0x00E9AA44
-int NavObjectSearchNode::ms_iNextValidationPass;  // 0x00E9AA3C
-
 using SlSimdMath::SlVec;
 using SlSimdMath::SlVector4;
 using SlSimdMath::cZero;
@@ -69,9 +71,6 @@ using SlSimdMath::CmpLe;
 using SlSimdMath::AndNot;
 using SlSimdMath::SignMask;
 using SlSimdMath::cEpsilon;
-
-unsigned int NavObjectInstance::ms_uiAllocatedInstances;  // 0x00E9AA28
-unsigned int NavObjectInstance::ms_uiAllocatedInstancesMax;  // 0x00E9AA2C
 
 // a navigation object as one tracker sees it (projected on to the tracker's own
 // racing line), taken from a pool of 256 (high water kept).

@@ -20,6 +20,22 @@
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 
+namespace
+{
+	const unsigned int kNumItems = 26;
+	const unsigned int kItemType_First = HUD::HUD_OBJ_MINI_MAP_ICON_00;
+
+	const unsigned int kAnim_Flash = HUDHash_KEYFRAME_8;
+	const unsigned int kAnim_FlashTrack = HUDHash_KEYFRAME_9;
+}
+
+// The icons (26 items of 0x40 bytes: the type, the scene object hash (the hex back by default), shown, scale, offset, colour,
+// opacity). InternalReset also clears the map viewport. Update (while the HUD object is on and no full screen map shows): the
+// map viewport is worked out, the game type fills the icons (at most 26) and sets the clip radius (1 without a game type);
+// every icon is updated, those past the filled ones hidden first. An icon's opacity eases to 1 while shown and to 0 otherwise
+// at the HUD setup's in and out rates.
+static float clipRadiusScale = 1.0f;  // 0x00B7849C
+
 namespace HUD
 {
 	void HUDObject_MiniMap::CalcClipPos(SlSimdMath::SlVector4& clip, const SlSimdMath::SlVector4& world)
@@ -90,25 +106,6 @@ namespace HUD
 				OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
 		}
 	}
-}   // namespace HUD
-// The icons (26 items of 0x40 bytes: the type, the scene object hash (the hex back by default), shown, scale, offset, colour,
-// opacity). InternalReset also clears the map viewport. Update (while the HUD object is on and no full screen map shows): the
-// map viewport is worked out, the game type fills the icons (at most 26) and sets the clip radius (1 without a game type);
-// every icon is updated, those past the filled ones hidden first. An icon's opacity eases to 1 while shown and to 0 otherwise
-// at the HUD setup's in and out rates.
-static float clipRadiusScale = 1.0f;  // 0x00B7849C
-
-namespace
-{
-	const unsigned int kNumItems = 26;
-	const unsigned int kItemType_First = HUD::HUD_OBJ_MINI_MAP_ICON_00;
-
-	const unsigned int kAnim_Flash = HUDHash_KEYFRAME_8;
-	const unsigned int kAnim_FlashTrack = HUDHash_KEYFRAME_9;
-}
-
-namespace HUD
-{
 	void Minimap_Item::UpdateOpacityMul(unsigned int hide, float dt)
 	{
 		if (hide == 0 && m_shown != 0)

@@ -118,7 +118,7 @@ int WeaponEffect_Blast::GetPlayFlipAnim()
 	return m_bPlayFlipAnim;
 }
 
-bool WeaponEffect_Blast::DetermineHitLevel()
+int WeaponEffect_Blast::DetermineHitLevel()
 {
 	using namespace SlSimdMath;
 	const SlVector4 origin = m_blastOrigin;

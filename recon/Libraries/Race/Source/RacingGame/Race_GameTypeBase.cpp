@@ -94,9 +94,6 @@
 
 class Finisher;
 
-ResourceList Race_GameTypeBase::m_GameModeResources;  // 0x00BD5144
-ResourceList Race_GameTypeBase::m_GameModeResourcesReload;  // 0x00BD5148
-
 namespace
 {
 	const int kNumSwipeTimers = 10;
@@ -111,6 +108,8 @@ namespace
 	const unsigned int kIcon_Target = 0x7D65CAFC;
 }
 
+ResourceList Race_GameTypeBase::m_GameModeResources;  // 0x00BD5144
+ResourceList Race_GameTypeBase::m_GameModeResourcesReload;  // 0x00BD5148
 static const char* SetupHud = "ui\\frontend\\gamemodes_hud\\gamemodes_hud";  // 0x00B77C28
 
 SlCameraBase* Race_GameTypeBase::CreateCustomCamera(Racer*)
@@ -676,11 +675,6 @@ void Race_GameTypeBase::UpdateEliminated(float dt)
 	}
 }
 
-// The free play mode has nothing of its own to release.
-Race_GameTypeFree::~Race_GameTypeFree()
-{
-}
-
 // a restart reloads the game mode's resources (except the first time) and drops the ghosts
 void Race_GameTypeBase::OnRestart()
 {
@@ -994,7 +988,7 @@ unsigned int Race_GameTypeBase::UpdateMiniMapIcons(HUD::Minimap_Item* items, uns
 				continue;
 			}
 			const int index = racer->m_index;
-			int shown = RaceHandler::m_pWorld->m_pMiniMapManager->GetRacerDisplay(viewer, index) ? 1 : 0;
+			int shown = RaceHandler::m_pWorld->m_pMiniMapManager->GetRacerDisplay(viewer, index);
 			if (shown != 0 && ((racer->m_statusController.m_activeStatusMask & (status_Ghost | status_Eliminated)) != 0 || racer->m_alphaMul < 0.01f))
 			{
 				shown = 0;

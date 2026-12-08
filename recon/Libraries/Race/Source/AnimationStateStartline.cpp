@@ -8,17 +8,17 @@
 #include "GenHashTableAnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
+namespace
+{
+	const int kAnimTableCount = 4;
+}
+
 GenHashTable_AnimationHashes g_StartLineAnimHashes[4] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_03)
 };  // 0x00BAB070
-
-namespace
-{
-	const int kAnimTableCount = 4;
-}
 
 AnimationStateStartLine::AnimationStateStartLine(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_Probability)

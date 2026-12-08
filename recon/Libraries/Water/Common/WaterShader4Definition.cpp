@@ -30,17 +30,20 @@
 
 class SeMenu;
 
+namespace
+{
+	const unsigned int kNoFlowMapHash = 0xA4C77627; // the flow map name that means "none"
+}
+
+SlResPtr<SlMaterial2> g_WaterShader4_Material;  // 0x00EC002C
+
 void WaterShader4DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiCubeEnv", &m_uiCubeEnv);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiNormal", &m_uiNormal);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiDepthFog", &m_uiDepthFog);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFlowMap", &m_uiFlowMap);
-	SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_vFresnel, 1, -1, -1, 0);
-	child->m_type.m_fStep = 0.1f;
-	child->m_type.m_fScale = 1.0f;
-	child->m_type.m_fMin = -1000.0f;
-	child->m_type.m_fMax = 1000.0f;
+	attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_vFresnel, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -1000.0f, 1000.0f);
 	attributes->AddChild("FlowSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fFlowSpeed, 1, -1, -1, 0);
 	attributes->AddChild("U_Scaling", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fUScaling, 1, -1, -1, 0);
 	attributes->AddChild("V_Scaling", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_fVScaling, 1, -1, -1, 0);
@@ -53,11 +56,6 @@ void WaterShader4DefinitionNode::OnRegisterAttributes(SeAttribute* attributes, S
 	attributes->AddChild("m_vWhiteWaterParams", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_vWhiteWaterParams, 1, -1, -1, 0);
 	attributes->AddChild("m_vVelocityParams", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_vVelocityParams, 1, -1, -1, 0);
 	attributes->AddChild("m_vSparkleParams", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_vSparkleParams, 1, -1, -1, 0);
-}
-
-namespace
-{
-	const unsigned int kNoFlowMapHash = 0xA4C77627; // the flow map name that means "none"
 }
 
 // The defaults: no textures, flow speed 0.3, U scale 3, V and the UV scales 1, the normal map's
@@ -237,8 +235,6 @@ void WaterShader4DefinitionNode::SetColourShader(SlRenderContext& context)
 	WaterUtils_EndPixelConstants(m_pMaterial.Get());
 	m_pMaterial->Set(context, m_uiFlowMap == kNoFlowMapHash ? 2 : 1, 0);
 }
-
-SlResPtr<SlMaterial2> g_WaterShader4_Material;  // 0x00EC002C
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.

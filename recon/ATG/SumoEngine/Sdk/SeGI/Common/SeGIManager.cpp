@@ -16,13 +16,18 @@
 #include <string.h>
 #include <xmmintrin.h>
 
-SeGIManager* SeGIManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C8
-
 struct SeGiArrayHeap
 {
 };
 
 static const SeGiArrayHeap g_SeGiArrayHeap = SeGiArrayHeap();
+
+namespace
+{
+	typedef SeNodeBase* NodePointer;
+}
+
+SeGIManager* SeGIManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3C8
 
 inline void* operator new[](size_t size, SeGiArrayHeap)
 {
@@ -31,11 +36,6 @@ inline void* operator new[](size_t size, SeGiArrayHeap)
 		g_pGlobalAllocator = GetGlobalAllocator();
 	}
 	return g_pGlobalAllocator->Alloc(size, 16, 1, 0);
-}
-
-namespace
-{
-	typedef SeNodeBase* NodePointer;
 }
 
 void SeGIManager::AddVolume(SeGiInstanceVolume* volume)

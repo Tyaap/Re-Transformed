@@ -37,6 +37,8 @@ struct MatchmakingRank
 	unsigned int m_rank;
 	unsigned int m_skill;
 };
+int Rank_RatingChange(unsigned long long rank, unsigned long long otherRank, float skill, float otherSkill, float won);  // 0x004821F0
+
 namespace
 {
 	const unsigned int kNumRanks = 10;
@@ -48,8 +50,6 @@ namespace
 }
 
 MatchmakingRank g_PostResultsOnline_Ranks[kNumRanks];  // 0x00C4EC68
-
-int Rank_RatingChange(unsigned long long rank, unsigned long long otherRank, float skill, float otherSkill, float won);  // 0x004821F0
 
 GameState_PostResultsOnline::GameState_PostResultsOnline()
 {

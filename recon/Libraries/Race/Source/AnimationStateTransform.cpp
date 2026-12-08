@@ -13,6 +13,11 @@ struct TransformAnimEntry
 	int animHash;       // value returned by SelectAnimToPlay
 };
 
+namespace
+{
+	const int kNoAnim = -1;
+}
+
 int g_transformAnimTableSpecialCount = 6;  // 0x00BAC16C
 int g_transformAnimTableCount = 6;  // 0x00BAC22C
 TransformAnimEntry g_transformAnimTable[6] = {
@@ -31,11 +36,6 @@ TransformAnimEntry g_transformAnimTableSpecial[6] = {
 	{ 2, 1, HASH_Anim_Transform_Boat_Plane },
 	{ 2, 0, HASH_Anim_Transform_Boat_Car }
 };  // 0x00BAC2E0, used for the ApprovalsViewer event
-
-namespace
-{
-	const int kNoAnim = -1;
-}
 
 AnimationStateTransform::AnimationStateTransform(GenHashTable_AnimationHashes stateHash, char* name)
 	: AnimationStateSelector(stateHash, name, kSelectMode_SelectAnimToPlay)

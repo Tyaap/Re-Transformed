@@ -35,16 +35,6 @@
 #include <stdio.h>
 #include <string.h>
 
-CSceneHelper g_FinalOptions_stringsScene;  // 0x00C50110  "POST_RACE_STRINGS"
-CSceneHelper g_NextRaceGP;  // 0x00C50170  "GP_NEXT_RACE"
-// the menus' items, each list ended by 0
-const char* g_FinalOptions_worldTourPassed[3] = { "CONTINUE", "PLAY_AGAIN", 0 };  // 0x00B9C250  CONTINUE, PLAY_AGAIN
-extern const char* g_FinalOptions_worldTour[3] = { "RETRY", "QUIT", 0 };  // 0x00B9C25C  RETRY, QUIT
-extern const char* g_FinalOptions_worldTourSkip[4] = { "RETRY", "QUIT", "SKIP", 0 };  // 0x00B9C268  RETRY, QUIT, SKIP
-const char* g_FinalOptions_singleRace[3] = { "REPLAY_RACE", "QUIT", 0 };  // 0x00B9C278  REPLAY_RACE, QUIT
-const char* g_FinalOptions_grandPrix[4] = { "NEXT_RACE", "RESTART_GP", "QUIT", 0 };  // 0x00B9C284  NEXT_RACE, RESTART_GP, QUIT
-const char* g_FinalOptions_grandPrixOver[3] = { "CONTINUE", "RESTART_GP", 0 };  // 0x00B9C294  CONTINUE, RESTART_GP
-
 namespace
 {
 	// m_selected in each menu: the index of the item picked. Guessed: the type names and the enumerator spelling.
@@ -96,6 +86,16 @@ namespace
 		kStep_Failed = 12
 	};
 }
+
+CSceneHelper g_FinalOptions_stringsScene;  // 0x00C50110  "POST_RACE_STRINGS"
+CSceneHelper g_NextRaceGP;  // 0x00C50170  "GP_NEXT_RACE"
+// the menus' items, each list ended by 0
+const char* g_FinalOptions_worldTourPassed[3] = { "CONTINUE", "PLAY_AGAIN", 0 };  // 0x00B9C250  CONTINUE, PLAY_AGAIN
+extern const char* g_FinalOptions_worldTour[3] = { "RETRY", "QUIT", 0 };  // 0x00B9C25C  RETRY, QUIT
+extern const char* g_FinalOptions_worldTourSkip[4] = { "RETRY", "QUIT", "SKIP", 0 };  // 0x00B9C268  RETRY, QUIT, SKIP
+const char* g_FinalOptions_singleRace[3] = { "REPLAY_RACE", "QUIT", 0 };  // 0x00B9C278  REPLAY_RACE, QUIT
+const char* g_FinalOptions_grandPrix[4] = { "NEXT_RACE", "RESTART_GP", "QUIT", 0 };  // 0x00B9C284  NEXT_RACE, RESTART_GP, QUIT
+const char* g_FinalOptions_grandPrixOver[3] = { "CONTINUE", "RESTART_GP", 0 };  // 0x00B9C294  CONTINUE, RESTART_GP
 
 void GameState_ShowFinalOptionsMenu_PopupCallBack(void* data, int button)
 {

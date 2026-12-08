@@ -196,7 +196,7 @@ T* SumoAVLTree<Key, T, Hook, B>::RotateRL(T** link)
 	return top;
 }
 
-// From the node up to the root: depths again, and a rotation where the sides differ by more than one.
+// From the node up to the root: depths again, and rotations while the sides differ by more than one.
 template <class Key, class T, class Hook, bool B>
 void SumoAVLTree<Key, T, Hook, B>::BalanceNodes(T* node)
 {
@@ -208,28 +208,32 @@ void SumoAVLTree<Key, T, Hook, B>::BalanceNodes(T* node)
 		{
 			link = Hook::GetLeft(parent) == node ? &Hook::GetLeft(parent) : &Hook::GetRight(parent);
 		}
-		const int balance = GetBalance(node);
-		if (balance < -1)
+		int balance = GetBalance(node);
+		while (balance < -1 || balance > 1)
 		{
-			if (GetBalance(Hook::GetRight(node)) <= 0)
+			if (balance > 1)
 			{
-				node = RotateRR(link);
+				if (GetBalance(Hook::GetLeft(node)) < 0)
+				{
+					node = RotateLR(link);
+				}
+				else
+				{
+					node = RotateLL(link);
+				}
 			}
 			else
 			{
-				node = RotateRL(link);
+				if (GetBalance(Hook::GetRight(node)) > 0)
+				{
+					node = RotateRL(link);
+				}
+				else
+				{
+					node = RotateRR(link);
+				}
 			}
-		}
-		else if (balance > 1)
-		{
-			if (GetBalance(Hook::GetLeft(node)) < 0)
-			{
-				node = RotateLR(link);
-			}
-			else
-			{
-				node = RotateLL(link);
-			}
+			balance = GetBalance(node);
 		}
 		node = Hook::GetParent(node);
 	}

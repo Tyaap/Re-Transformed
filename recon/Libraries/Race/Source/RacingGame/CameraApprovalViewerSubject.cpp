@@ -14,13 +14,6 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
-float g_approvalViewerYaw = -0.13f;  // 0x00BA7894
-float g_approvalViewerPitch = 0.28f;  // 0x00BA7954
-float g_approvalViewerZoom = -7.5f;  // 0x00BA79C0
-float g_approvalViewerPanUp = 0.6f;  // 0x00BA79C4
-float g_approvalViewerPanSide = 1.26f;  // 0x00BA79C8
-float CameraApprovalViewerSubject::m_fRoll;  // 0x00C540F8
-
 namespace
 {
 	enum EViewerAnalog
@@ -33,6 +26,13 @@ namespace
 		kAnalog_RightTrigger = 16
 	};
 }
+
+float g_approvalViewerYaw = -0.13f;  // 0x00BA7894
+float g_approvalViewerPitch = 0.28f;  // 0x00BA7954
+float g_approvalViewerZoom = -7.5f;  // 0x00BA79C0
+float g_approvalViewerPanUp = 0.6f;  // 0x00BA79C4
+float g_approvalViewerPanSide = 1.26f;  // 0x00BA79C8
+float CameraApprovalViewerSubject::m_fRoll;  // 0x00C540F8
 
 void SlCameraSubject::ResetFrameVars()
 {

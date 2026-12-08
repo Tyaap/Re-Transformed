@@ -5,13 +5,9 @@
 #include "Libraries/Race/Source/Frontend/cScoreBoards.h"
 #include "ScoreBoardInfo.h"
 #include "VehicleAudioTweaks.h"
-#include <new>
 
 namespace SumoNet { class NetOnlineId; }
 
-ScoreBoards* ScoreBoards::s_pInstance;  // 0x00C4EE18
-ScoreBoards* g_ScoreBoards_Owned;  // 0x00BD0F48  the instance Leaderboards_Init created
-unsigned int g_LeaderboardDifficultyFlags[4] = { 0x30000000u, 0x20000000u, 0x10000000u, 0u };  // 0x00B72C08
 // the board ids of each kind of leaderboard, by board index (kind 0, 2 and the rest)
 namespace
 {
@@ -27,9 +23,11 @@ namespace
 	const unsigned int kBoards_Kind2[3] = {
 		45, 46, 47
 	};  // 0x00A2B830
-
-	const unsigned int kScoreBoardsSize = 176;
 }
+
+ScoreBoards* ScoreBoards::s_pInstance;  // 0x00C4EE18
+ScoreBoards* g_ScoreBoards_Owned;  // 0x00BD0F48  the instance Leaderboards_Init created
+unsigned int g_LeaderboardDifficultyFlags[4] = { 0x30000000u, 0x20000000u, 0x10000000u, 0u };  // 0x00B72C08
 
 extern const unsigned int* const g_ScoreBoards_BoardsByKind[3] = {
 	kBoards_Kind0, kBoards_Kind1, kBoards_Kind2
@@ -40,13 +38,10 @@ ScoreBoards::~ScoreBoards()
 	ScoreBoards::s_pInstance = 0;
 }
 
-// creates the score boards singleton (0xB0 bytes) and initialises it
+// creates the score boards singleton and initialises it
 void Leaderboards_Init()
 {
-	void* const memory = ::operator new(kScoreBoardsSize);
-	ScoreBoards* const boards = ::new (memory) ScoreBoards();
-	ScoreBoards::s_pInstance = boards;
-	g_ScoreBoards_Owned = boards;
+	g_ScoreBoards_Owned = new ScoreBoards();
 	ScoreBoards::s_pInstance->Init();
 }
 
@@ -170,14 +165,14 @@ SumoNet::NetOnlineId* Leaderboards_GetOnlineId(int board, int record)
 }
 
 // the record's 64 bit score (the time in milliseconds)
-unsigned __int64 Leaderboards_GetScore(int board, int record)
+__int64 Leaderboards_GetScore(int board, int record)
 {
 	const ScoreBoardInfo copy = *ScoreBoards::s_pInstance->GetInfo(board, record);
-	return static_cast<unsigned __int64>(static_cast<unsigned int>(copy.m_scoreLow)) | (static_cast<unsigned __int64>(static_cast<unsigned int>(copy.m_scoreHigh)) << 32);
+	return static_cast<__int64>(static_cast<unsigned int>(copy.m_scoreLow)) | (static_cast<__int64>(copy.m_scoreHigh) << 32);
 }
 
 // the grand prix score without the difficulty bits (returned widened to 64 bits)
-unsigned __int64 Leaderboards_GetScoreGrandPrix(int board, int record)
+__int64 Leaderboards_GetScoreGrandPrix(int board, int record)
 {
 	const ScoreBoardInfo copy = *ScoreBoards::s_pInstance->GetInfo(board, record);
 	return copy.m_scoreLow & 0x0FFFFFFF;

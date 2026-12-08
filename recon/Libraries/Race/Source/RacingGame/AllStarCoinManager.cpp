@@ -33,11 +33,11 @@
 class GameEffectParticleSystem;
 class SlXMLAttribute;
 
-// the setup the "AllStarCoins" group edits (its constructor's defaults)
-AllStarCoinSetup AllStarCoinManager::m_setup;  // 0x00B69A20
-
 using SlSimdMath::SlVec;
 using SlSimdMath::SlMatN;
+
+// the setup the "AllStarCoins" group edits (its constructor's defaults)
+AllStarCoinSetup AllStarCoinManager::m_setup;  // 0x00B69A20
 
 void AllStarCoinSetup::Serialise(SlXMLAttribute* parent, unsigned int flags)
 {

@@ -14,8 +14,6 @@
 // (m_bForward) and, when every star is earned, the star's animation. Table entry (0x1C bytes): the default layer, the
 // header scene, the first and second text objects, the arrow object, the scene with the star, and the star object.
 
-const int kHeaderCount = 2;
-
 struct HeaderEntry
 {
 	unsigned int m_defaultLayer; // +0x00 (0x00BDF7F4)
@@ -26,6 +24,8 @@ struct HeaderEntry
 	unsigned int m_starScene; // +0x14
 	unsigned int m_starObject; // +0x18
 };
+
+const int kHeaderCount = 2;
 
 // the PC header, and the second layout on the secondary screen's viewport
 static HeaderEntry Hashes[kHeaderCount] =

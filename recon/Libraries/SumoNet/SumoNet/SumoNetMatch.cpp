@@ -53,6 +53,9 @@ namespace
 	const int kPeerDataType = 14;
 }
 
+unsigned long long SumoNet::g_uNetStartTime;  // 0x00E9A960
+unsigned short g_SumoNet_NextPeerBase;  // 0x00E9A95C
+
 namespace SumoNet
 {
 	bool NetMatch::IsRunning() const
@@ -276,12 +279,7 @@ namespace SumoNet
 			}
 		}
 	}
-}
 
-unsigned long long SumoNet::g_uNetStartTime;  // 0x00E9A960
-
-namespace SumoNet
-{
 	// the first of the match's peers that is connected (state 2 or 3), not
 	// leaving (flag 4) and not the current host: my peer at once, any other only when heard from in
 	// the last four seconds of the net clock; else none (and a debug line).
@@ -309,8 +307,6 @@ namespace SumoNet
 		return 0;
 	}
 }
-
-unsigned short g_SumoNet_NextPeerBase;  // 0x00E9A95C
 
 // the options state copied: the member-wise assignment (the host manager, the bit fields of the options member by member, the lobby name).
 SumoNet::NetMatchOptionsState& SumoNet::NetMatchOptionsState::operator=(const SumoNet::NetMatchOptionsState& other)

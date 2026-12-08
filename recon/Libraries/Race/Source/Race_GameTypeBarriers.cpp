@@ -36,25 +36,6 @@
 
 class SlXMLAttribute;
 
-static float BarrierHandicapTime = 0.3f;  // 0x00B8BE98
-static float BarrierLife = 15.0f;  // 0x00B8BE9C
-static float BarrierSeparationMin = 70.0f;  // 0x00B8BEA0
-static float BarrierSeparationMax = 200.0f;  // 0x00B8BEA4
-static float BarrierSpawnDistMin = 100.0f;  // 0x00B8BEA8
-static float BarrierSpawnDistMax = 200.0f;  // 0x00B8BEAC
-
-// The mode's bookkeeping: a player record per racer, 200 barrier objects (state: 1 free, 2 in use),
-// the elapsed time, whether the game nodes are on, the leader's track distance and a seed (1234).
-// The barrier spacing and spawn distance shrink from their maxima to
-// their minima over the first three minutes.
-//
-// Events: a weapon that hits a barrier sends RaceEventInterface event 0x40A075DE (mode event 0x10,
-// barrier hit by a weapon), a racer that hits one 0xC17A3014 (mode event 4); mode event 8 ends the
-// game; mode event 1 is the base class's.
-
-static float BarrierSeparation = BarrierSeparationMax;  // 0x00C4BA04
-static float BarrierSpawnDist = BarrierSpawnDistMax;  // 0x00C4BA08
-
 namespace
 {
 	const unsigned int kNumScores = 8;
@@ -87,6 +68,25 @@ namespace
 
 	const double kBarrierSpacing = 4.1f;
 }
+
+static float BarrierHandicapTime = 0.3f;  // 0x00B8BE98
+static float BarrierLife = 15.0f;  // 0x00B8BE9C
+static float BarrierSeparationMin = 70.0f;  // 0x00B8BEA0
+static float BarrierSeparationMax = 200.0f;  // 0x00B8BEA4
+static float BarrierSpawnDistMin = 100.0f;  // 0x00B8BEA8
+static float BarrierSpawnDistMax = 200.0f;  // 0x00B8BEAC
+
+// The mode's bookkeeping: a player record per racer, 200 barrier objects (state: 1 free, 2 in use),
+// the elapsed time, whether the game nodes are on, the leader's track distance and a seed (1234).
+// The barrier spacing and spawn distance shrink from their maxima to
+// their minima over the first three minutes.
+//
+// Events: a weapon that hits a barrier sends RaceEventInterface event 0x40A075DE (mode event 0x10,
+// barrier hit by a weapon), a racer that hits one 0xC17A3014 (mode event 4); mode event 8 ends the
+// game; mode event 1 is the base class's.
+
+static float BarrierSeparation = BarrierSeparationMax;  // 0x00C4BA04
+static float BarrierSpawnDist = BarrierSpawnDistMax;  // 0x00C4BA08
 
 // A row of barriers across the track: one in the middle and pairs either side every 4.1 units out
 // to half the track's width, leaving one random gap (from the seed; the middle is

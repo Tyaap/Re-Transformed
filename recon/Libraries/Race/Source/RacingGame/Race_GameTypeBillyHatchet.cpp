@@ -88,6 +88,14 @@
 class SlBodyTimeStep;
 namespace HUD { class Minimap_Item; }
 
+struct BillyHatchetShout
+{
+	unsigned int m_character;
+	unsigned int m_shout;
+};
+
+extern const SlSimdMath::SlVector4 g_SlVector4_ZeroPoint(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00A219D0  (0, 0, 0, 1)
+
 namespace
 {
 	const int kPointsPerPlace = 10;
@@ -127,11 +135,6 @@ extern const char* g_BillyHatchet_BallEntityPath = "assets/default/gamemodes/sce
 extern const char* g_BillyHatchet_BananaEntityPath = "assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model";  // 0x00B8AC78 ("assets/default/gamemodes/scenes/monkeyball_banana_entity.mb:se_entity_monkeyball_banana.model")
 extern const char* g_BillyHatchet_SoundBank = "MonkeyBall.bnk";  // 0x00B8AC80  "MonkeyBall.bnk"
 
-struct BillyHatchetShout
-{
-	unsigned int m_character;
-	unsigned int m_shout;
-};
 BillyHatchetShout g_BillyHatchet_CaptureShouts[33] = {
 	{ HASH_segabot, 0x7F53118 },
 	{ HASH_aiai, HASH_aiai_Crushed },
@@ -167,8 +170,6 @@ BillyHatchetShout g_BillyHatchet_CaptureShouts[33] = {
 	{ Hash("yogscast"), Hash("yogscast_Crushed") },
 	{ Hash("dragon"), Hash("dragon_Crushed") }
 };  // 0x00B8ACA0
-
-extern const SlSimdMath::SlVector4 g_SlVector4_ZeroPoint(0.0f, 0.0f, 0.0f, 1.0f);  // 0x00A219D0  (0, 0, 0, 1)
 
 BallPhysics::~BallPhysics()
 {
@@ -718,9 +719,7 @@ void Race_GameTypeBillyHatchet::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	Worksheet* const sheet = excel.GetWorksheet("BillyHatcher_Events");
 	if (sheet == 0 || sheet->m_columnCount != kBH_NumEvents)
 	{
@@ -1381,12 +1380,8 @@ void Race_GameTypeBillyHatchet::SetBallScale()
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);
 	}
 	Se_TPointerArray<SeGraphNode> streams;
-	SeGraphNode* const model = m_pBall->m_pNode.Get();
-	if (model != 0)
-	{
-		SeGraphNodeFindVisitor visitor = { &streams };
-		model->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, visitor, 0);
-	}
+	SeGraphNodeFindVisitor visitor = { &streams };
+	m_pBall->m_pNode->VisitDecendantsThatDeriveFrom(SeInstanceAnimationStreamNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < streams.GetSize(); ++i)
 	{
 		const SePtr<SeInstanceAnimationStreamNode> stream(static_cast<SeInstanceAnimationStreamNode*>(streams[i]));

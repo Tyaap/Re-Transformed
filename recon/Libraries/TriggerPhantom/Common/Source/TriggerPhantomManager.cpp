@@ -22,8 +22,15 @@
 
 class SeMenu;
 
+namespace
+{
+	const int kActivations_LastOne = 1;
+}
+
 // the debug toggle RaceHandler exposes (the original's g_bShowTriggerPhantoms); nothing reads it
 int g_bShowTriggerPhantoms;  // 0x00E9A918
+
+TriggerPhantomManager* TriggerPhantomManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3D8  (TriggerPhantomManager *)
 
 void TriggerPhantomManager::SetMetaFileSerialise(unsigned int serialise)
 {
@@ -97,11 +104,6 @@ void TriggerPhantomManager::OnPostIntegrate(float)
 	m_instanceLock.Unlock();
 }
 
-namespace
-{
-	const int kActivations_LastOne = 1;
-}
-
 // Skipping to a lap: for each lap before it, the first car's lap is set and the track is swept in
 // 200 steps; at each step every lap trigger phantom (an active one, not disabled, enabled for that
 // lap, the start trigger or flagged 0x200, not flagged 0x20, with a tracker) whose tracker lies
@@ -157,8 +159,6 @@ TriggerPhantomManager::~TriggerPhantomManager()
 {
 	delete m_pParticleCloner;
 }
-
-TriggerPhantomManager* TriggerPhantomManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3D8  (TriggerPhantomManager *)
 
 // On load, every trigger phantom instance flagged to fire on load (0x20) fires: first those of the
 // trigger phantom definitions not tagged "GameMode", then the tagged ones (both locks held).

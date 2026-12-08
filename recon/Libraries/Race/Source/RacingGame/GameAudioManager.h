@@ -100,7 +100,7 @@ public:
 	void UpdatePlayStartLineBlips(float);  // 0x0068CB30 (empty; called by GameState_ShowGrid::OnUpdate)
 	int IsInListenerView(const SlSimdMath::SlVector4& point);  // 0x006F40A0
 	void AddTaggedSoundsToDoppler();  // 0x006F41C0
-	void SetupAutoAudioNode(AutoGenType, SePtr<SeInstanceNode>, SeAudio_Wwise_Event_InstanceNode*);  // 0x006F5070
+	int SetupAutoAudioNode(AutoGenType, SePtr<SeInstanceNode>, SeAudio_Wwise_Event_InstanceNode*);  // 0x006F5070
 	OutputRouting GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlTypes control, int soundCategory);
 	int GetLiquidSwitch();  // 0x006F01D0
 	static float sfMaxIntroTime;  // 0x00B6ACC4

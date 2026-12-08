@@ -28,6 +28,8 @@ namespace
 	const float kBeamLife = 2.0f;
 }
 
+WeaponSetup_UFO WeaponObject_UFO::m_Setup[2];  // 0x00C4CEB8
+
 // What a setup holds until the weapon setups are read.
 WeaponSetup_UFOAnim::WeaponSetup_UFOAnim()
 {
@@ -587,8 +589,6 @@ void WeaponObject_UFO::Update(float dt)
 	UpdateMovement(dt);
 	UpdateAnimation(dt);
 }
-
-WeaponSetup_UFO WeaponObject_UFO::m_Setup[2];  // 0x00C4CEB8
 
 void WeaponObject_UFO::AddEffects()
 {

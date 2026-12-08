@@ -396,8 +396,8 @@ void CameoBehaviourBase::OnEnter()
 		else
 		{
 			m_phantoms.Add(trigger);
+			trigger->m_pCameo = m_object;
 		}
-		trigger->m_pCameo = m_object;
 	}
 	for (unsigned int i = 0; i < m_phantoms.GetSize(); ++i)
 	{

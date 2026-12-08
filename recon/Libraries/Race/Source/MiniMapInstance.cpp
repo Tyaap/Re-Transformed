@@ -84,6 +84,13 @@
 
 class SlSceneManager;
 
+namespace
+{
+	const unsigned int kTrackGenAlignment = 16;
+
+	const unsigned int kConstants_Buffer = 1;
+}
+
 SE_RTTI* MiniMap::InstanceNode::GetSE_RTTI() const
 {
 	return &MiniMap::InstanceNode::m_SE_RTTI;
@@ -117,13 +124,6 @@ SeManagerBase* MiniMap::InstanceNode::GetManager() const
 		return *handle;
 	}
 	return 0;
-}
-
-namespace
-{
-	const unsigned int kTrackGenAlignment = 16;
-
-	const unsigned int kConstants_Buffer = 1;
 }
 
 // the generator goes, then the render data on the render thread

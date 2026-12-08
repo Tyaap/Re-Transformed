@@ -77,11 +77,6 @@
 // point (marking the node's matrix dirty) and returns the step; a bullet flies at 20 m/s at racer 0 facing it
 // and, once moving with the track 10 m beyond racer 0 (their dot above 0.2), takes the Done behaviour.
 
-int g_AllStarMechanic_Waves = 4;  // 0x00B8C124
-float g_AllStarMechanic_BulletSpeed = 20.0f;  // 0x00B8C184  (20)
-float g_AllStarMechanic_GhostSpeed = 40.0f;  // 0x00B8C188
-float g_AllStarMechanic_GruntSpeed = 40.0f;  // 0x00B8C18C
-
 namespace
 {
 	const float kStunTime = 2.0f;
@@ -107,6 +102,11 @@ namespace
 
 	const int kNumWaveObjects = 100;
 }
+
+int g_AllStarMechanic_Waves = 4;  // 0x00B8C124
+float g_AllStarMechanic_BulletSpeed = 20.0f;  // 0x00B8C184  (20)
+float g_AllStarMechanic_GhostSpeed = 40.0f;  // 0x00B8C188
+float g_AllStarMechanic_GruntSpeed = 40.0f;  // 0x00B8C18C
 
 static const char* SetupSpreadsheet = "GameData\\AllStarMechanic_Tuning.dat";  // 0x00B8C128  "GameData\\AllStarMechanic_Tuning.dat"
 
@@ -390,9 +390,7 @@ void Race_GameTypeAllStarsMechanic::SetupLoadInit()
 	{
 		return;
 	}
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	const char* sheetName = cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetTuningSheet();
 	if (sheetName == 0)
 	{
@@ -1045,7 +1043,7 @@ SeDefinitionNode* Race_GameTypeAllStarsMechanic::GetEntityDefinitionForType(cons
 
 // On this track the targets go and the pickups come: the target folder hidden, the pickup folder
 // and the weapons instance shown, and the instance with the hash below hidden.
-void Race_GameTypeAllStarsMechanic::SetupTrackTargetsByFolder(const char* trackName)
+int Race_GameTypeAllStarsMechanic::SetupTrackTargetsByFolder(const char* trackName)
 {
 	const SePtr<SeInstanceNode > targets = FindTrackFolder(trackName, "Targets/");
 	if (targets.Get() != 0)
@@ -1067,6 +1065,7 @@ void Race_GameTypeAllStarsMechanic::SetupTrackTargetsByFolder(const char* trackN
 	{
 		hidden.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
+	return 0;
 }
 
 void Race_GameTypeAllStarsMechanic::InitBullets()

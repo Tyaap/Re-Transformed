@@ -6,16 +6,16 @@
 #include "SeNodeBase_ExtraData.h"
 #include <string.h>
 
+namespace
+{
+	const unsigned int kPlatformIndex_Unset = 100;
+}
+
 // the suffix that marks a platform-specific attribute name (constructed at start-up)
 SlStringT<char> g_PlatformName("Platform");  // 0x00BC3ED4
 unsigned int g_SePlatformIndex;  // 0x00BC3ED0 the running platform (index into g_SePlatformSuffixes)
 // the platform name suffixes, indexed by platform (0 is the default)
 extern const char* g_SePlatformSuffixes[7] = { "Default", "PcDx9", "Xb360", "Ps3", "WiiU", "Vita", "3DS" };  // 0x00AF0084
-
-namespace
-{
-	const unsigned int kPlatformIndex_Unset = 100;
-}
 
 SeAttribute::SeAttribute()
 {

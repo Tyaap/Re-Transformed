@@ -40,9 +40,6 @@
 //
 // Guesses: the k* names, the locals, the names of the new members (link nodes and transforms, pivots).
 
-static SlSimdMath::SlVector4 s_vBallInertia = SlSimdMath::SlVec(0.1f, 1.0f, 0.1f, 0.0f);  // 0x00C54EB0
-static SlSimdMath::SlVector4 s_vChainLinkInertia = SlSimdMath::SlVec(0.01f, 20.0f, 0.01f, 0.0f);  // 0x00C54EC0
-
 namespace
 {
 	const unsigned int kMaxLinks = 4;
@@ -65,6 +62,9 @@ namespace
 	const float kFallDamping = 0.75f;
 	const float kSideDamping = 0.75f;
 }
+
+static SlSimdMath::SlVector4 s_vBallInertia = SlSimdMath::SlVec(0.1f, 1.0f, 0.1f, 0.0f);  // 0x00C54EB0
+static SlSimdMath::SlVector4 s_vChainLinkInertia = SlSimdMath::SlVec(0.01f, 20.0f, 0.01f, 0.0f);  // 0x00C54EC0
 
 // into the world: the five constraints, the four chain link bodies and the ball's body
 void BallOnChain::AddToWorld()

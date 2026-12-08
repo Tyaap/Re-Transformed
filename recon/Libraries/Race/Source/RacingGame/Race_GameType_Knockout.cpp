@@ -77,33 +77,13 @@
 // The chaser's states: 0 waits for a target, 1 stops the effects, 2 starts them, 3 waits for its time, 4 executes.
 // The state to run is the chaser's own, whatever the caller passes.
 
-static float BackMarkerSpeedAffect = 1.1f;  // 0x00B8A7A0  BackMarkerSpeedAffect
-static float LeaderSpeedAffect = 0.9f;  // 0x00B8A7A4  LeaderSpeedAffect
-static float AI_SpeedMul = 0.9f;  // 0x00B8A7B4  AI_SpeedMul
-float g_Race_GameTypeKnockout_roundTimeLimit[9] = {
-	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
-	10.0f
-};  // 0x00B8A73C
-float g_Race_GameTypeKnockout_lastPlaceSwapTime[9] = {
-	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
-	10.0f
-};  // 0x00B8A76C
-int Race_GameTypeKnockout::m_BackMarkerTarget = -1;  // 0x00B8A79C
-float g_Race_GameTypeKnockout_warmupTime = 10.0f;  // 0x00B8A7A8
-float g_BackMarker_Height = 1.5f;  // 0x00B8A7D4
-float g_BackMarker_Distance = -1.6f;  // 0x00B8A7D8
-float g_BackMarker_WeaveY = 0.5f;  // 0x00B8A7DC
-float g_BackMarker_WeaveX = 2.0f;  // 0x00B8A7E0
-float g_BackMarker_PhaseRateY = 3.0f;  // 0x00B8A7E4
-float g_BackMarker_PhaseRateX = 5.0f;  // 0x00B8A7E8
-float g_BackMarkerChaser_executeSpeed = 80.0f;  // 0x00B8A7EC (80; descriptive name)
-float g_BackMarkerChaser_ResetHeight = 10.0f;  // 0x00B8A7F0  (10)
-float g_BackMarkerChaser_ResetDistance = -50.0f;  // 0x00B8A7F4  (-50)
-static float Victim_SpeedMul = 1.1f;  // 0x00B8A7B0
-float g_Race_GameTypeKnockout_roundStartDelay[9];  // 0x00C4B384
-int g_Race_GameTypeKnockout_roundAIProfile[9];  // 0x00C4B3B4
-static int SuccessPosition;  // 0x00C4B3E4
-int g_BOMB_TAG_MODE;  // 0x00C4B380
+// Bomb tag: when the bomb carrier touches another racer (and the 2 s guard has run out) the host passes the bomb: the
+// round timer is reset for the other racer and the carrier gets scoring message HASH_Score_KnockoutLatepass with the
+// time that was left. The mini map: the racers out (and the back marker) are drawn as such, and the back marker gets
+// an extra pulsing face icon (the face, shown, the position and the scale; items are 0x40 bytes); the pulse phase
+// runs at 4 / s of the clock.
+
+int __cdecl KnockoutPositionCompare(const void* a, const void* b);  // 0x00795880
 
 namespace
 {
@@ -158,18 +138,38 @@ namespace
 	}
 }
 
+static float BackMarkerSpeedAffect = 1.1f;  // 0x00B8A7A0  BackMarkerSpeedAffect
+static float LeaderSpeedAffect = 0.9f;  // 0x00B8A7A4  LeaderSpeedAffect
+static float AI_SpeedMul = 0.9f;  // 0x00B8A7B4  AI_SpeedMul
+float g_Race_GameTypeKnockout_roundTimeLimit[9] = {
+	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
+	10.0f
+};  // 0x00B8A73C
+float g_Race_GameTypeKnockout_lastPlaceSwapTime[9] = {
+	10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
+	10.0f
+};  // 0x00B8A76C
+int Race_GameTypeKnockout::m_BackMarkerTarget = -1;  // 0x00B8A79C
+float g_Race_GameTypeKnockout_warmupTime = 10.0f;  // 0x00B8A7A8
+float g_BackMarker_Height = 1.5f;  // 0x00B8A7D4
+float g_BackMarker_Distance = -1.6f;  // 0x00B8A7D8
+float g_BackMarker_WeaveY = 0.5f;  // 0x00B8A7DC
+float g_BackMarker_WeaveX = 2.0f;  // 0x00B8A7E0
+float g_BackMarker_PhaseRateY = 3.0f;  // 0x00B8A7E4
+float g_BackMarker_PhaseRateX = 5.0f;  // 0x00B8A7E8
+float g_BackMarkerChaser_executeSpeed = 80.0f;  // 0x00B8A7EC (80; descriptive name)
+float g_BackMarkerChaser_ResetHeight = 10.0f;  // 0x00B8A7F0  (10)
+float g_BackMarkerChaser_ResetDistance = -50.0f;  // 0x00B8A7F4  (-50)
+static float Victim_SpeedMul = 1.1f;  // 0x00B8A7B0
+float g_Race_GameTypeKnockout_roundStartDelay[9];  // 0x00C4B384
+int g_Race_GameTypeKnockout_roundAIProfile[9];  // 0x00C4B3B4
+static int SuccessPosition;  // 0x00C4B3E4
+int g_BOMB_TAG_MODE;  // 0x00C4B380
+
 static float WarmupTime = 10.0f;  // 0x00B8A7AC (the warm-up time copied by ResetState; descriptive name)
 
 // The tuning sheet the setup is loaded from.
 static const char* SetupSpreadsheet = "GameData\\Knockout_Tuning.dat"; // 0x00B8A738  "GameData\\Knockout_Tuning.dat"
-
-// Bomb tag: when the bomb carrier touches another racer (and the 2 s guard has run out) the host passes the bomb: the
-// round timer is reset for the other racer and the carrier gets scoring message HASH_Score_KnockoutLatepass with the
-// time that was left. The mini map: the racers out (and the back marker) are drawn as such, and the back marker gets
-// an extra pulsing face icon (the face, shown, the position and the scale; items are 0x40 bytes); the pulse phase
-// runs at 4 / s of the clock.
-
-int __cdecl KnockoutPositionCompare(const void* a, const void* b);  // 0x00795880
 
 // whether the racer has been knocked out
 bool Race_GameTypeKnockout::IsEliminated(unsigned int racer)
@@ -1328,9 +1328,7 @@ void Race_GameTypeKnockout::SetupLoadInit()
 		sheet = GameDatabase::m_pWTEventsInfo[event].m_modeSetupSheet;
 	}
 	const unsigned int difficulty = static_cast<unsigned int>(GetWtEventDiff());
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	PopulateSetup(&excel, sheet, difficulty);
 	ResetState();
 }

@@ -20,7 +20,6 @@ public:
 		kProperty_RemovePeer = 1
 	};
 
-	virtual ~NetPeerListState(); // 0x00477960
 	virtual void Write(SumoNet::NetOutPacket&) const override; // 0x004779F0
 	virtual void Read(SumoNet::NetInPacket&) override; // 0x00477A70
 	virtual void WriteProperty(unsigned int, SumoNet::NetOutPacket&) const override; // 0x00477BA0

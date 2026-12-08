@@ -60,7 +60,7 @@ void RacerCollisionSphere::UpdateService(float deltaTime)
 				}
 				else
 				{
-					secondaryType->ProcessVehicleTovehicleCollision(m_pRacer, 0);
+					secondaryType->ProcessVehicleTovehicleCollision(m_pRacer, other);
 				}
 			}
 			else if (m_fRadius < distance && m_bTouching[i] != 0)

@@ -24,17 +24,6 @@
 // seven rows (effects, music, voice and crowd volumes, microphone on / off, microphone volume, push to talk), its
 // values and the way out.
 
-unsigned int cOptionsAudio::m_uiSelectedPos;  // 0x00C57810
-
-// the RTPC ids of the volume sliders: effects, announcer, audience, music (the name is a guess)
-unsigned int g_RtpcSliders[4] =
-{
-	SlAudio_Wwise::GetIDFromString("Slider_SFX"),
-	SlAudio_Wwise::GetIDFromString("Slider_Announcer"),
-	SlAudio_Wwise::GetIDFromString("Slider_Audience"),
-	SlAudio_Wwise::GetIDFromString("Slider_Music")
-};  // 0x00C578BC
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -62,6 +51,17 @@ namespace
 	const unsigned int kMaxVolume = 100;
 	const unsigned int kRows = 7;
 }
+
+unsigned int cOptionsAudio::m_uiSelectedPos;  // 0x00C57810
+
+// the RTPC ids of the volume sliders: effects, announcer, audience, music (the name is a guess)
+unsigned int g_RtpcSliders[4] =
+{
+	SlAudio_Wwise::GetIDFromString("Slider_SFX"),
+	SlAudio_Wwise::GetIDFromString("Slider_Announcer"),
+	SlAudio_Wwise::GetIDFromString("Slider_Audience"),
+	SlAudio_Wwise::GetIDFromString("Slider_Music")
+};  // 0x00C578BC
 
 cOptionsAudio::cOptionsAudio()
 {

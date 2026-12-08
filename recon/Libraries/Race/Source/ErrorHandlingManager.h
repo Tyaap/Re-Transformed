@@ -68,7 +68,7 @@ public:
 	void CloseDialog();  // 0x00699F70
 	int FindDialog(unsigned int, const void**);  // 0x00699FA0
 	void DialogComplete();  // 0x00699FF0
-	bool PopCloseRequest(unsigned int);  // 0x0069A180
+	int PopCloseRequest(unsigned int);  // 0x0069A180
 	void SetReturnFocus(unsigned int);  // 0x0069A1E0
 	void LoadPopupResources(ResourceList*);  // 0x0069A220
 	static int CreatePopupScenes();  // 0x0069A370

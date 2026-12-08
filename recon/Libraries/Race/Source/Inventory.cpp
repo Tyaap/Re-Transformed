@@ -14,6 +14,17 @@
 #include "ServiceHash.h"
 #include "VehicleAudioTweaks.h"
 
+namespace
+{
+	const int kContextCount = 4;
+	const int kSlotsPerContext = 5;
+	const int kSharedContext = 3;
+	const int kWeaponNone = -1;
+
+	const unsigned int kHudMessage_WeaponParams = 2;
+	const int kScoringMessage_Shared = -0x7BC89635;
+}
+
 // the weapon one context turns into in another: [weapon * 4 + context], -1 for none
 int g_Inventory_ContextWeaponMap[160] = {
 	0, 0, 4, 0, -1, -1, -1, 0,
@@ -40,17 +51,6 @@ int g_Inventory_ContextWeaponMap[160] = {
 
 // the weapon racers in co-op pass between them (empty to start)
 InventorySlot Inventory::m_sSharedSlot;  // 0x00B692D4
-
-namespace
-{
-	const int kContextCount = 4;
-	const int kSlotsPerContext = 5;
-	const int kSharedContext = 3;
-	const int kWeaponNone = -1;
-
-	const unsigned int kHudMessage_WeaponParams = 2;
-	const int kScoringMessage_Shared = -0x7BC89635;
-}
 
 void Inventory::Reset()
 {

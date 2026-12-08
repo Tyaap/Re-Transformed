@@ -64,7 +64,7 @@ public:
 
 	int FindLightSetEndMarker(LightSet*, LightSet*, unsigned int);  // 0x00862250
 	void FirstTimeInit();  // 0x00862310
-	bool FindTransitionAt(const LightSetData*, float, unsigned int*, unsigned int*);  // 0x008623A0
+	int FindTransitionAt(const LightSetData*, float, unsigned int*, unsigned int*);  // 0x008623A0
 	void DisableFolderForWindow(SeWindowNode*, SeGraphNode*, FolderSetFlags*);  // 0x00862A90
 	void SwitchSet(SeWindowNode*, unsigned int, LightSetData*, bool, bool);  // 0x00862BA0
 	void ResetLightBlendVisible();  // 0x008649E0

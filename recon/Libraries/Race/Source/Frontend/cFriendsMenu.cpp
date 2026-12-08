@@ -42,20 +42,6 @@
 #include <string.h>
 #include <vector>
 
-bool cFriendsMenu::m_bTriggeredFriends;                                     // cFriendsMenu::m_bTriggeredFriends
-
-unsigned int cFriendsMenu::m_uLeaderboardMode;  // 0x00BE03A4
-unsigned int cFriendsMenu::m_uLeaderboardID;  // 0x00BE03A8
-// by mode: "LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP" (the matchmaking
-// boards' names), then the subtitle text objects of modes 3..5
-extern const char* g_LeaderboardNames[6] = {
-	"LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP", "FRIENDSMENU\\GP_MAINSUB_TITLE_TEXT",
-	"FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT", "FRIENDSMENU\\MAINSUB_TITLE_TEXT"
-};  // 0x00B7CD90
-extern const char* g_LeaderboardSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS" };  // 0x00B7CDA8  "LEADERBOARD_SUBTITLE_TOP", ..._ME, ..._FRIENDS
-extern const char* g_LeaderboardOnlineSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS_ONLINE" }; // 0x00B7CDB4  ..._TOP, ..._ME, ..._FRIENDS_ONLINE
-extern const char* g_LeaderboardToggles[3] = { "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS" };  // 0x00B7CDC0  "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS"
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the next filter's leaderboard read started, waiting for it
@@ -88,6 +74,20 @@ namespace
 		kNumFilters = 3
 	};
 }
+
+bool cFriendsMenu::m_bTriggeredFriends;                                     // cFriendsMenu::m_bTriggeredFriends
+
+unsigned int cFriendsMenu::m_uLeaderboardMode;  // 0x00BE03A4
+unsigned int cFriendsMenu::m_uLeaderboardID;  // 0x00BE03A8
+// by mode: "LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP" (the matchmaking
+// boards' names), then the subtitle text objects of modes 3..5
+extern const char* g_LeaderboardNames[6] = {
+	"LEADERBOARD_RACE", "LEADERBOARD_BATTLE", "LEADERBOARD_LUCKYDIP", "FRIENDSMENU\\GP_MAINSUB_TITLE_TEXT",
+	"FRIENDSMENU\\TIME_MAINSUB_TITLE_TEXT", "FRIENDSMENU\\MAINSUB_TITLE_TEXT"
+};  // 0x00B7CD90
+extern const char* g_LeaderboardSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS" };  // 0x00B7CDA8  "LEADERBOARD_SUBTITLE_TOP", ..._ME, ..._FRIENDS
+extern const char* g_LeaderboardOnlineSubtitles[3] = { "LEADERBOARD_SUBTITLE_TOP", "LEADERBOARD_SUBTITLE_ME", "LEADERBOARD_SUBTITLE_FRIENDS_ONLINE" }; // 0x00B7CDB4  ..._TOP, ..._ME, ..._FRIENDS_ONLINE
+extern const char* g_LeaderboardToggles[3] = { "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS" };  // 0x00B7CDC0  "TOGGLE_TOP", "TOGGLE_MY_POS", "TOGGLE_FRIENDS"
 
 // slides the highlight one row towards 'row' (the rows of the three lists move as one)
 void cFriendsMenu::ChangeSelection(unsigned int row)
@@ -249,7 +249,7 @@ void cFriendsMenu::OverrideInfo()
 		{
 		case LeaderboardMode_GrandPrix:
 		{
-			const float time = static_cast<float>(static_cast<double>(static_cast<__int64>(Leaderboards_GetScoreGrandPrix(m_filter, record))) / 1000.0f);
+			const float time = static_cast<float>(static_cast<double>(Leaderboards_GetScoreGrandPrix(m_filter, record)) / 1000.0f);
 			sprintf_s(score->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(time, false, false));
 			ToolSceneManager()->ChangeTextObjectString(Hash(column), score);
 			const unsigned int character = Leaderboards_GetCharacter(m_filter, record);
@@ -283,7 +283,7 @@ void cFriendsMenu::OverrideInfo()
 		}
 		case LeaderboardMode_TimeAttack:
 		{
-			const float time = static_cast<float>(static_cast<double>(static_cast<__int64>(Leaderboards_GetScore(m_filter, record))) / 1000.0f);
+			const float time = static_cast<float>(static_cast<double>(Leaderboards_GetScore(m_filter, record)) / 1000.0f);
 			sprintf_s(score->m_pBuffer, kTextSize, "%s", CreateStringFromTimeMS(time, false, true));
 			const unsigned int character = Leaderboards_GetCharacter(m_filter, record);
 			sprintf_s(difficulty, sizeof(difficulty), "FRIENDSMENU\\%sP_R_PLAYER_ICON_%d", prefix, number);

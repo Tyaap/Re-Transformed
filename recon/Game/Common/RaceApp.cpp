@@ -33,6 +33,8 @@ namespace
 	const unsigned int kOutputHandler_RaceApp = 2;
 }
 
+RaceApp g_RaceApp;  // 0x00EA12E8
+
 // Empty.
 void RaceApp::ThreadTweakFunc(SlThreadCreationParams& params, const char* name)  // 0x0075B850 folded
 {
@@ -50,8 +52,6 @@ RaceApp::RaceApp()
 RaceApp::~RaceApp()
 {
 }
-
-RaceApp g_RaceApp;  // 0x00EA12E8
 
 void RaceApp::PreExecute()
 {

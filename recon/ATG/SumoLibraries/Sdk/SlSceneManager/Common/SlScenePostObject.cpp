@@ -34,15 +34,11 @@ SlSceneRef<SlScenePostObject> SlScenePostObject_Create()
 	return SlSceneRef<SlScenePostObject>(object);
 }
 
-SlScenePostObject::~SlScenePostObject()
-{
-}
-
 // One quad over the current viewport in pixels with the post material (when drawn and there
 // is a material).
 void SlScenePostObject::Process(SlRenderContext& context, SlSceneManager* manager)
 {
-	if (m_enabled == 0 || SlResPtr<SlMaterial2>(m_material).Get() == 0)
+	if (m_enabled == 0 || m_material == SlResPtr<SlMaterial2>())
 	{
 		return;
 	}
@@ -56,8 +52,8 @@ void SlScenePostObject::Process(SlRenderContext& context, SlSceneManager* manage
 	params.m_declaration = manager->m_vertexDeclaration;
 	SlTempPrimitive primitive;
 	primitive.Create(context, params);
-	float* vertices = 0;
-	unsigned short* indices = 0;
+	float* vertices;
+	unsigned short* indices;
 	SlTempPrimitive_Platform* const platform = &primitive.m_platform;
 	platform->Begin(context, reinterpret_cast<void**>(&vertices), reinterpret_cast<void**>(&indices));
 	// the full screen quad: x, y, z, u, v

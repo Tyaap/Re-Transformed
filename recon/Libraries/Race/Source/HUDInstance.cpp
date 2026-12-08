@@ -86,15 +86,6 @@
 #include <string.h>
 #include <float.h>
 
-extern const unsigned int g_HUD_ElementFlags[HUD::HUDElement_Count] = {
-	1u, 2u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u,
-	0x100u, 0x200u, 0x400u, 0x800u, 0x1000u, 0x2000u, 0x4000u, 0x4000u,
-	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x8000u, 0x4000u, 0x4000u,
-	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u,
-	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x10000u, 0x10000u,
-	0x80000u, 0x20000u, 0x10000u, 0x20000u, 0x40000u, 0x40000u
-};  // 0x009F9350  each HUD element's flag
-
 namespace
 {
 	const unsigned int kAnim_Slide = 0xCE343228;
@@ -112,6 +103,15 @@ namespace
 
 	const int kSndCat_Hud = 7;              // the sound category of the lap jingles
 }
+
+extern const unsigned int g_HUD_ElementFlags[HUD::HUDElement_Count] = {
+	1u, 2u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u,
+	0x100u, 0x200u, 0x400u, 0x800u, 0x1000u, 0x2000u, 0x4000u, 0x4000u,
+	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x8000u, 0x4000u, 0x4000u,
+	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u,
+	0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x4000u, 0x10000u, 0x10000u,
+	0x80000u, 0x20000u, 0x10000u, 0x20000u, 0x40000u, 0x40000u
+};  // 0x009F9350  each HUD element's flag
 
 int g_HUDInstance_SkipIntro;  // 0x00BD0BA4
 
@@ -261,17 +261,17 @@ void HUD::HUDInstance::StartTransition(unsigned int transition)
 	}
 }
 
-bool HUD::HUDInstance::IsTransitionActive() const
+int HUD::HUDInstance::IsTransitionActive() const
 {
 	for (unsigned int i = 0; i < HUDElement_Count; ++i)
 	{
 		const HUD::HUDObject* const element = m_elements[i];
 		if (element != 0 && element->m_on != 0 && element->IsTransitionActive() != 0)
 		{
-			return true;
+			return 1;
 		}
 	}
-	return false;
+	return 0;
 }
 
 void HUD::DisplayListNode::RemoveDisplayList()
@@ -1873,7 +1873,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD::HUDObject_TabletSteering* const pad = static_cast<HUD::HUDObject_TabletSteering*>(m_elements[HUDElement_TabletSteering]);
 			if (pad != 0 && pad->m_on != 0)
 			{
-				*inside = pad->IsPointInside(params[0].m_float, params[1].m_float) ? 1 : 0;
+				*inside = pad->IsPointInside(params[0].m_float, params[1].m_float);
 			}
 		}
 		break;

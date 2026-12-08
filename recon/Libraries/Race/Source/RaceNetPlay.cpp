@@ -17,12 +17,12 @@
 #include "ServiceHash.h"
 #include "VehicleAudioTweaks.h"
 
+void RaceNetPlay_OnPacket(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);  // 0x0070ED00
+
 namespace
 {
 	const unsigned int kMaxPacketsPerTurn = 2;
 }
-
-void RaceNetPlay_OnPacket(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);  // 0x0070ED00
 
 RaceNetPlay::RaceNetPlay(int a, int b, int localIndex) : SumoNet::NetPlay(a, b)
 {

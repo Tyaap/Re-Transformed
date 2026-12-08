@@ -42,7 +42,7 @@ public:
 	int m_active; // +0x0
 	Water13Simulation* m_pSimulation; // +0x4
 	Water13Splash* m_pSplash; // +0x8
-	float m_unknownC[10]; // +0xC
+	Water13TidalWave::Definition m_tidalDefinition; // +0xC
 	Water13CircularSplash::Definition m_definition; // +0x34
 	int m_state; // +0x50
 	SlSimdMath::SlVector4 m_position; // +0x60

@@ -372,7 +372,7 @@ void AllStarFX::CameraEffectNode::Setup(Racer* racer)
 			}
 			{
 				const SePtr<SeGraphNode> child(m_model);
-				this->AddChildTail(child);
+				AddChildTail(child);
 			}
 			SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_model.Get());
 			SlSimdMath::CopyMatrix(node->m_local, g_SlMatrix4_Identity);

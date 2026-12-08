@@ -45,12 +45,6 @@
 #include <stdio.h>
 #include <string.h>
 
-bool cLicence::m_bTriggeredLicence;                                         // cLicence::m_bTriggeredLicence
-
-bool cLicence::m_bIsNetworkEntry;  // 0x00BE0459
-unsigned int cLicence::m_uiIndex;  // 0x00BE045C
-bool g_cLicence_bNoLicence = true;  // 0x00BA4AC0  cleared while a licence screen exists
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_updateStep: the licence built and triggered on, waiting for it, taking input.
@@ -100,6 +94,12 @@ namespace
 	const unsigned int kTextSize = 50;
 	const float kUnknownValue = -1.0f;
 }
+
+bool cLicence::m_bTriggeredLicence;                                         // cLicence::m_bTriggeredLicence
+
+bool cLicence::m_bIsNetworkEntry;  // 0x00BE0459
+unsigned int cLicence::m_uiIndex;  // 0x00BE045C
+bool g_cLicence_bNoLicence = true;  // 0x00BA4AC0  cleared while a licence screen exists
 
 void cLicence::PostUpdate()
 {

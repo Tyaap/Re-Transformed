@@ -552,23 +552,23 @@ void AnimSequenceManager::OnExit()
 // nodes below it are gathered (the list is not used); its animator gets the end and the idle
 // animation streams, and the main window's Flip3DWindingEnabled is cleared. False when the model, the
 // racer, the camera, the animator or the end animation is missing.
-bool AnimSequenceManager::CreateCameraAnim(unsigned int)
+int AnimSequenceManager::CreateCameraAnim(unsigned int)
 {
 	const SePtr<SeDefinitionEntityNode> model(SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WinnerCameraModel));
 	if (model.Get() == 0)
 	{
-		return false;
+		return 0;
 	}
 	const int index = m_racers[0];
 	if (index < 0 || RaceHandler::m_ppCar == 0 || index >= RaceHandler::m_iNumCarsInRace || RaceHandler::m_ppCar[index] == 0)
 	{
-		return false;
+		return 0;
 	}
 	m_camera = model.Get()->Instance("AnimSequenceCamera", RaceHandler::m_ppCar[index]->GetNode().Get(), 1);
 	SeGraphNode* const camera = m_camera.Get();
 	if (camera == 0)
 	{
-		return false;
+		return 0;
 	}
 	Se_TPointerArray<SeGraphNode> cameras;
 	SeGraphNodeFindVisitor visitor = { &cameras };
@@ -576,13 +576,13 @@ bool AnimSequenceManager::CreateCameraAnim(unsigned int)
 	const SePtr<SeInstanceAnimatorNode> animator(camera->FindFirstDecendantInternalThatDeriveFrom(SeInstanceAnimatorNode::m_SE_RTTI));
 	if (animator.Get() == 0)
 	{
-		return false;
+		return 0;
 	}
 	m_pAnimator = animator.Get();
 	SeDefinitionNode* const endAnim = SeAnimationManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WinnerCameraEndAnim).Get();
 	if (endAnim == 0 || m_pAnimator == 0)
 	{
-		return false;
+		return 0;
 	}
 	m_streams[0] = static_cast<SeInstanceAnimationStreamNode*>(endAnim->Instance(0, m_pAnimator, 1).Get());
 	SeDefinitionNode* const idleAnim = SeAnimationManager::ms_pSE_RTTI_SINGLETON->FindDefinition(g_WinnerCameraIdleAnim).Get();
@@ -595,7 +595,7 @@ bool AnimSequenceManager::CreateCameraAnim(unsigned int)
 	{
 		window.Get()->m_bFlip3DWindingEnabled = 0;
 	}
-	return true;
+	return 1;
 }
 
 // The winner camera starts (the camera made first when there is none): with an end stream and a

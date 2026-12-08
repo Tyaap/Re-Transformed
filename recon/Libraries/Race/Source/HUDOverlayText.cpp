@@ -12,12 +12,6 @@
 #include <stdio.h>
 #include <math.h>
 
-unsigned int g_HUDOverlayText_k_CENTRAL_TEXT_GROUP = Hash("HUD_OVERLAY_SCENE\\CENTRAL_INFO_SCROLL_TEXT");  // 0x00C563C4
-unsigned int g_HUDOverlayText_k_CENTRAL_TEXT = Hash("HUD_OVERLAY_SCENE\\MESSAGE_TEXT");  // 0x00C563C8
-unsigned int g_HUDOverlayText_FadeObject = Hash("HUD_OVERLAY_SCENE\\BGBAR");  // 0x00C563CC
-unsigned int g_HUDOverlayText_FadeKeyframeSet = Hash("KEYFRAME_OFF");  // 0x00C563D0
-unsigned int g_HUDOverlayText_FadeKeyframe = Hash("KEYFRAME_ON");  // 0x00C563D4
-
 namespace
 {
 	const int kNumEntries = 8;
@@ -29,6 +23,12 @@ namespace
 	const unsigned int kKeyframe_Scrolling = HUDHash_ON;
 	const unsigned int kKeyframe_Done = HUDHash_OFF;
 }
+
+unsigned int g_HUDOverlayText_k_CENTRAL_TEXT_GROUP = Hash("HUD_OVERLAY_SCENE\\CENTRAL_INFO_SCROLL_TEXT");  // 0x00C563C4
+unsigned int g_HUDOverlayText_k_CENTRAL_TEXT = Hash("HUD_OVERLAY_SCENE\\MESSAGE_TEXT");  // 0x00C563C8
+unsigned int g_HUDOverlayText_FadeObject = Hash("HUD_OVERLAY_SCENE\\BGBAR");  // 0x00C563CC
+unsigned int g_HUDOverlayText_FadeKeyframeSet = Hash("KEYFRAME_OFF");  // 0x00C563D0
+unsigned int g_HUDOverlayText_FadeKeyframe = Hash("KEYFRAME_ON");  // 0x00C563D4
 
 void HUD::HUDOverlay_Text::Show()
 {

@@ -43,6 +43,20 @@ struct TimeTrialTrackFactor
 	float m_factor;
 };
 
+namespace
+{
+	const float kMaxTime = 300.0f;
+	const float kDefaultMinimum = 21.80175f;
+
+	const unsigned int kRecordingSize = 12288;
+
+	// the popup's close callback (pushed by OnUpdate).
+	void OnUnableToPostClosed(void* data, int)
+	{
+		static_cast<GameState_PostResults*>(data)->m_stage = GameState_PostResults::kStage_Done;
+	}
+}
+
 TimeTrialTrackFactor g_TimeTrialTrackFactors[25] =
 {
 	{ Hash("afterburner"), 56.112f },
@@ -71,20 +85,6 @@ TimeTrialTrackFactor g_TimeTrialTrackFactors[25] =
 	{ 0, 0 },
 	{ 0, 0 }
 };  // 0x00C51828
-
-namespace
-{
-	const float kMaxTime = 300.0f;
-	const float kDefaultMinimum = 21.80175f;
-
-	const unsigned int kRecordingSize = 12288;
-
-	// the popup's close callback (pushed by OnUpdate).
-	void OnUnableToPostClosed(void* data, int)
-	{
-		static_cast<GameState_PostResults*>(data)->m_stage = GameState_PostResults::kStage_Done;
-	}
-}
 
 GameState_PostResults::GameState_PostResults()
 {

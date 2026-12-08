@@ -8,6 +8,8 @@
 
 class SeMenu;
 
+SeManagerBase* RaceNodeManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A43C (RaceNodeManager; also the JumboMap nodes' manager)
+
 RaceNodeManager::RaceNodeManager()
 {
 	SetUidName("RaceNodeManager", 1);
@@ -58,8 +60,6 @@ SeManagerBase* RaceNodeManager::GetManager() const
 RaceNodeManager::~RaceNodeManager()
 {
 }
-
-SeManagerBase* RaceNodeManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A43C (RaceNodeManager; also the JumboMap nodes' manager)
 
 // Every instance not flagged 0x4000 gets its post update, under the instance lock.
 void RaceNodeManager::OnPostUpdate()

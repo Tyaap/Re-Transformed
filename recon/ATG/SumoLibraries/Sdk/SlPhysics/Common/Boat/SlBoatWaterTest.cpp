@@ -16,13 +16,13 @@
 
 using namespace SlSimdMath;
 
-// BoatPhysicsDebugToggles, "Flow Forwards Only"
-unsigned int g_BoatFlowForwardsOnly;  // 0x00EC2024
-
 namespace
 {
 	const float kFlowFadeMph = 20.0f;
 }
+
+// BoatPhysicsDebugToggles, "Flow Forwards Only"
+unsigned int g_BoatFlowForwardsOnly;  // 0x00EC2024
 
 // the drag of a speed: the speed times the density and the coefficient
 float GetDragForceV(float speed, float density, float coefficient)

@@ -832,24 +832,20 @@ void CarSkidMarks::CreateVertexBuffers(SlRenderContext& context)
 		{
 			continue;
 		}
-		struct StreamParams
-		{
-			unsigned int m_unknown0;
-			unsigned int m_count;
-			unsigned int m_stride;
-			unsigned int m_dynamic;
-			unsigned int m_unknown10;
-		} params = { 0, m_hasMarks << 7, kStreamVertexSize, 0, 0 };
+		SlVertexStreamCreationParams params;
+		params.vertexCount = m_hasMarks << 7;
+		params.stride = kStreamVertexSize;
+		params.dynamic = 0;
 		stream = SlVertexStream_Create();
 		stream.Get()->Create(context, &params);
-		SlDebugPrintf(SlDebugLevel_Info, "CarSkidMarks: vertex buffer size=%dK", static_cast<int>((params.m_count * params.m_stride) >> 10));
+		SlDebugPrintf(SlDebugLevel_Info, "CarSkidMarks: vertex buffer size=%dK", static_cast<int>((params.vertexCount * params.stride) >> 10));
 		SlPrimitiveCreationParams creation;
 		creation.m_type = SlPrimitiveType_TriangleStrip;
 		creation.m_baseVertex = 0;
 		creation.m_minIndex = 0;
-		creation.m_vertexCount = params.m_count;
+		creation.m_vertexCount = params.vertexCount;
 		creation.m_startIndex = 0;
-		creation.m_indexCount = params.m_count;
+		creation.m_indexCount = params.vertexCount;
 		creation.m_pass = 0;
 		creation.m_material = SlResPtr<SlMaterial2>();
 		creation.m_declaration = m_declaration;
@@ -868,19 +864,13 @@ void CarSkidMarks::CreateIndexBuffer(SlRenderContext& context)
 	{
 		return;
 	}
-	struct IndexParams
-	{
-		unsigned int m_unknown0;
-		unsigned int m_count;
-		unsigned int m_format;
-		unsigned int m_unknownC;
-		unsigned int m_unknown10;
-	} params = { 0, kVerticesPerSegment, 2, 0, 0 };
+	SlIndexStreamCreationParams params;
+	params.indexCount = kVerticesPerSegment;
+	params.dynamic = 0;
 	m_indices = SlIndexStream_Create();
 	m_indices.Get()->Create(context, &params);
 	SlIndexStreamLockResult lock;
 	lock.indexSize = m_indices->m_indexSize;
-	lock.data = 0;
 	m_indices->m_platform.Lock(context, 0, 0, &lock);
 	unsigned short* const data = static_cast<unsigned short*>(lock.data);
 	for (unsigned int i = 0; i < kVerticesPerSegment; ++i)
@@ -888,7 +878,7 @@ void CarSkidMarks::CreateIndexBuffer(SlRenderContext& context)
 		data[i] = static_cast<unsigned short>(i);
 	}
 	m_indices->m_platform.Unlock(context);
-	SlDebugPrintf(SlDebugLevel_Info, "CarSkidMarks: index buffer size=%dK", static_cast<int>((params.m_format * params.m_count) >> 10));
+	SlDebugPrintf(SlDebugLevel_Info, "CarSkidMarks: index buffer size=%dK", static_cast<int>((params.indexSize * params.indexCount) >> 10));
 }
 
 // A surface's material (once): the marks material (solid or faded) instanced with the surface's two

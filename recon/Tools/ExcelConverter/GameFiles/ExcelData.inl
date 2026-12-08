@@ -22,6 +22,14 @@ inline ExcelData::ExcelData()
 	InitHashes();
 }
 
+// attach the data blob and fix up its pointers
+inline void ExcelData::Load(void* data)
+{
+	InitHashes();
+	m_base = static_cast<ExcelDataHeader*>(data);
+	FixupData();
+}
+
 // the cell of a column whose name hash is the one given (0 when none)
 inline ColumnCell* FindColumnCell(Column* column, unsigned int hash)
 {

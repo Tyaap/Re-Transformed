@@ -14,8 +14,6 @@
 #include <new>
 #include <string.h>
 
-SlMutex g_SlCollisionSweepAndPrune_Lock;  // 0x00EBEED4
-
 void SAPBoxArray_GrowTo(SlCoreArray<SAPBox>* boxes, unsigned int capacity);
 unsigned int SAPBoxArray_Add(SlCoreArray<SAPBox>* boxes, const SAPBox& box);
 
@@ -77,6 +75,8 @@ namespace
 		}
 	}
 }
+
+SlMutex g_SlCollisionSweepAndPrune_Lock;  // 0x00EBEED4
 
 // The pair-add interface: a pair of two different objects goes to (or leaves) its pair manager
 void SlCollisionSAPPairAddInterface::AddPair(unsigned short idA, unsigned short idB, SlSAPObject* objectA, SlSAPObject* objectB)

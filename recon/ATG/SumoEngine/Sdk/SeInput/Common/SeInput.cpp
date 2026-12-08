@@ -9,9 +9,10 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SlCore/Common/SlDebug.h"
 
+int SlInput_GetMouseCount();  // 0x00515930
+
 // the SE_RTTI singleton of SeInputManager (set by SE_RTTI when the manager is created; nothing reads it)
 SeManagerBase* SeInputManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A3BC
-int SlInput_GetMouseCount();  // 0x00515930
 
 void SeInputManager::OnClose()
 {

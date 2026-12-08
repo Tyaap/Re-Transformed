@@ -6,8 +6,6 @@
 #include "SiffRelocation.h"
 #include <map>
 
-std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00EEC450
-
 template class std::_Tree<std::_Tmap_traits<unsigned int, KSiffChunkHandler*, std::less<unsigned int>, std::allocator<std::pair<const unsigned int, KSiffChunkHandler*> >, false> >;
 template class std::map<unsigned int, KSiffChunkHandler*>;
 
@@ -37,6 +35,8 @@ namespace
 		}
 	};
 }
+
+std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00EEC450
 
 // Each chunk with a handler is relocated and linked.
 void __stdcall KSiffLoader_LinkFile(NavFileHandle file)

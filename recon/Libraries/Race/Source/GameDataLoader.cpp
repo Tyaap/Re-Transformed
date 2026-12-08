@@ -30,6 +30,11 @@
 #include <new>
 #include <stdlib.h>
 
+namespace
+{
+	const unsigned int kMode_Swag = 0x08F27C02;
+}
+
 // the race user interface scenes every race loads
 sGameFile g_GameDataLoader_GameResourceTable[6] =
 {
@@ -78,11 +83,6 @@ ResourceName GameDataLoader::m_animPath[100][4];  // 0x00BDA088
 ResourceName GameDataLoader::m_DriverPath[100];  // 0x00BDD288
 
 ResourceName GameDataLoader::m_transformEffectPath[100];  // 0x00BDDF08
-
-namespace
-{
-	const unsigned int kMode_Swag = 0x08F27C02;
-}
 
 void GameDataLoader::StartLoadDynamicUIResources()
 {

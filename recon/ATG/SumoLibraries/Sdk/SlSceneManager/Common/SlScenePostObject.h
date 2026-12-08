@@ -10,7 +10,6 @@ class SlSceneManager;
 class SlScenePostObject : public SlSceneRtti
 {
 public:
-	virtual ~SlScenePostObject(); // 0x004DC710
 	virtual int Id() const override; // 0x004DC600
 	virtual int Is(unsigned int) override; // 0x004DC630
 	virtual void Process(SlRenderContext&, SlSceneManager*); // 0x00929140

@@ -2,6 +2,8 @@
 // so the table is static data.
 #include "SlResourceAllocator.h"
 
+SlAllocator::HeapAllocator SlResourceAllocator::ms_tGpuAllocator;  // 0x00BC6918
+
 static void* InternalAlloc(unsigned int size, unsigned int)
 {
 	return malloc(size);
@@ -13,4 +15,3 @@ static void InternalFree(void* memory)
 }
 
 SlAllocator::HeapAllocator SlResourceAllocator::ms_tCpuAllocator = { InternalAlloc, InternalAlloc, InternalFree };  // 0x00B192B8
-SlAllocator::HeapAllocator SlResourceAllocator::ms_tGpuAllocator;  // 0x00BC6918

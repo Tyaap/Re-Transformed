@@ -60,9 +60,6 @@
 
 class SeMenu;
 
-int g_SlLensFlareWaitForQuery;  // 0x00BC4058 (never set in this build)
-int g_SlLensFlareTaskNumber;  // 0x00BC4064
-
 // The resources every lens flare task shares: a vertex declaration and a material
 namespace
 {
@@ -82,6 +79,9 @@ namespace
 		float v;
 	};
 }
+
+int g_SlLensFlareWaitForQuery;  // 0x00BC4058 (never set in this build)
+int g_SlLensFlareTaskNumber;  // 0x00BC4064
 
 int SeDefinitionLensFlareNode::OnCreatedObjectFromFile()
 {

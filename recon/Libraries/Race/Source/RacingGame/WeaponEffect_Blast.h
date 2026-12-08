@@ -27,7 +27,7 @@ public:
 	void SetBlastParameters(const BlastParameters& parameters, WeaponSetup_Blast* setup);  // 0x006C1F40
 
 	int GetPlayFlipAnim();  // 0x007F80E0
-	bool DetermineHitLevel();  // 0x007F80F0
+	int DetermineHitLevel();  // 0x007F80F0
 	WeaponEffect_Blast()  // 0x007F9240
 		: WeaponEffect_Base(GameEffectHash_TNT_Status_01)
 	{

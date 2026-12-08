@@ -22,7 +22,7 @@ public:
 	void PlayFinishAnimation();  // 0x00758B60
 	float GetFloatHeight();  // 0x00758BB0
 	float UpdateMoveProgress();  // 0x00758CE0
-	bool IsAnimationPlaying(int);  // 0x00758D40
+	int IsAnimationPlaying(int);  // 0x00758D40
 	void UpdateFloatyBob();  // 0x00759080
 	void UpdateScailing();  // 0x007592A0
 	void EnsureNoRotationOnModel();  // 0x00759790

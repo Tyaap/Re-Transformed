@@ -37,9 +37,6 @@
 #include <stdio.h>
 #include <string.h>
 
-extern const char* g_PodiumScene = "frontend\\podium\\podium";  // 0x00B7DB08  "frontend\\podium\\podium"
-extern const char* g_PodiumCharacterFormat = "fecharacters\\%s_fe\\%s_fe";  // 0x00B7DB0C  "fecharacters\\%s_fe\\%s_fe"
-
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: the first frame (the island camera off), the podium scene
@@ -74,6 +71,9 @@ namespace
 		"se_locator_ninthplace", "se_locator_tenthplace"
 	};  // 0x00B7DB24
 }
+
+extern const char* g_PodiumScene = "frontend\\podium\\podium";  // 0x00B7DB08  "frontend\\podium\\podium"
+extern const char* g_PodiumCharacterFormat = "fecharacters\\%s_fe\\%s_fe";  // 0x00B7DB0C  "fecharacters\\%s_fe\\%s_fe"
 
 cGrandPrixPodium::Character::Character()
 {

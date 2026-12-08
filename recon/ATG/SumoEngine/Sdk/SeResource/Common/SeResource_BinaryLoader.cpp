@@ -174,12 +174,11 @@ int SeResourceManager::LoadMuxFile(SePtr<SeBinaryFile>& file, SlStringT<char> na
 	do
 	{
 		const unsigned __int64 completed = progress->GetCompleted();
-		double fraction = static_cast<double>(static_cast<__int64>(completed & 0x7FFFFFFFFFFFFFFFull)) +
-			-static_cast<double>(static_cast<__int64>(completed & 0x8000000000000000ull));
+		double fraction = static_cast<double>(completed);
 		if (fraction != 0.0)
 		{
 			const unsigned __int64 queued = progress->GetQueued();
-			fraction /= static_cast<double>(static_cast<__int64>(queued & 0x7FFFFFFFFFFFFFFFull)) + -static_cast<double>(static_cast<__int64>(queued & 0x8000000000000000ull));
+			fraction /= static_cast<double>(queued);
 		}
 		const int percent = static_cast<int>(floor(fraction * 100.0f + 0.5));
 		if (percent != shown)

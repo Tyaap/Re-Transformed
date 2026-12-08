@@ -31,15 +31,15 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <float.h>
 
-unsigned int g_WeaponOnAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_on.anim");  // 0x00C5461C
-unsigned int g_WeaponIdleAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_idle.anim");  // 0x00C54620
-unsigned int g_WeaponOffAnimHash_3 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_off.anim");  // 0x00C54624
-
 namespace
 {
 	float kImpulseLookAhead = -1.0f;  // 0x00BA92D4
 	float kImpulseRemoteLookAhead = -1.0f;  // 0x00BA92D8
 }
+
+unsigned int g_WeaponOnAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_on.anim");  // 0x00C5461C
+unsigned int g_WeaponIdleAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_idle.anim");  // 0x00C54620
+unsigned int g_WeaponOffAnimHash_3 = FnvHashString("assets/default/gamemodes/scenes/impulsesmall_entity.mb:se_entity_root_impulse_small|se_animator_impulse_small|se_anim_stream_impulse_small|weapon_off.anim");  // 0x00C54624
 
 static int ImpulseHits;  // 0x00C545D4
 
@@ -420,8 +420,8 @@ void Race_GameTypePursuit::InitImpulse()
 			SeAudio_Wwise_Event_DefinitionNode* const definition = SeCreateNode<SeAudio_Wwise_Event_DefinitionNode>();
 			definition->m_environmental = 1;
 			definition->m_simultaneousPlay = 1;
-			SePtr<SeInstanceNode> instance(definition->Instance(0, impulse.m_node.Get(), 1));
-			impulse.m_pAudio = static_cast<SeAudio_Wwise_Event_InstanceNode*>(instance.Get());
+			impulse.m_pAudio = SePtr<SeAudio_Wwise_Event_InstanceNode>(
+				static_cast<SeAudio_Wwise_Event_InstanceNode*>(definition->Instance(0, impulse.m_node.Get(), 1).Get()));
 			impulse.m_pAudio->OnUpdate();
 		}
 	}

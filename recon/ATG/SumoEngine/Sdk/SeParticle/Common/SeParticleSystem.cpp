@@ -91,6 +91,31 @@ namespace
 	};
 }
 
+// layers are small signed fields: 0..8 around a middle of 4
+// Guessed: the name.
+int SeInstanceParticleSystemNode::GetLayer() const
+{
+	int layer;
+	if (GetDefinitionPtr() != 0)
+	{
+		layer = (static_cast<int>(m_layer << 16) >> 28) + 4
+			+ (static_cast<int>(static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags << 26) >> 28);
+	}
+	else
+	{
+		layer = (static_cast<int>(m_layer << 16) >> 28) + 4;
+	}
+	if (layer < 0)
+	{
+		return 0;
+	}
+	if (layer > 8)
+	{
+		layer = 8;
+	}
+	return layer;
+}
+
 // the draw info of one container, or none past the array's end
 SeParticleSystemDrawInfo* SeInstanceParticleSystemNode::GetDrawInfo(SlRenderContext&, unsigned int index)
 {
@@ -850,7 +875,10 @@ void SeInstanceParticleSystemNode::SetupParticleDrawInfo(SlRenderContext&, SeWin
 		drawInfo->m_technique += 56;
 	}
 
-	drawInfo->m_texture = SlResPtr<SlTexture>(userData->m_texture.Get());
+	if (userData->m_texture.Get() != 0)
+	{
+		drawInfo->m_texture = SlResPtr<SlTexture>(userData->m_texture.Get());
+	}
 	drawInfo->m_texture2 = SlResPtr<SlTexture>();
 	if (materialMode == SlParticleMaterialMode_SoftParticles)
 	{

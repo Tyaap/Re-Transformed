@@ -245,13 +245,13 @@ namespace HUD
 		}
 	}
 
-	bool HUDObject_TabletSteering::IsPointInside(float x, float y)
+	int HUDObject_TabletSteering::IsPointInside(float x, float y)
 	{
 		const unsigned int areaHash = g_HUDObjectNames[m_areaObject].m_hashes[m_viewColumn];
 		CObjectEntry* const area = ToolSceneManager()->GetSumoObject(areaHash);
 		if (area == 0)
 		{
-			return false;
+			return 0;
 		}
 		float corners[8];
 		area->GetCornerVerts(corners);

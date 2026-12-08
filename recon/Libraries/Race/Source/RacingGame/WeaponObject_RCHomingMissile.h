@@ -53,7 +53,7 @@ public:
 	void UpdateChaseMode(float);  // 0x007E53D0
 	float GetDistanceToTarget(Racer*);  // 0x007E5450
 	void UpdateRacingLineOffset(float);  // 0x007E5780
-	bool GetTargetSplinePoint(SlSimdMath::SlVector4&);  // 0x007E5800
+	int GetTargetSplinePoint(SlSimdMath::SlVector4&);  // 0x007E5800
 	int GetTargetPointInZDirection(SlSimdMath::SlVector4&);  // 0x007E58A0
 	void UpdateMatchSpeed();  // 0x007E58E0
 	void Detonate_RCHomingMissile(Racer*);  // 0x007E5970

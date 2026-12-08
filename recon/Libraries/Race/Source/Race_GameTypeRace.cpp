@@ -116,8 +116,3 @@ int Race_GameTypeRace::GetJumboMapMode()
 {
 	return 1;
 }
-
-// The class has nothing of its own to free.
-Race_GameTypeRace::~Race_GameTypeRace()
-{
-}

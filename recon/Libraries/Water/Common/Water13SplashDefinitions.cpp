@@ -18,26 +18,14 @@
 
 class SeMenu;
 
-namespace
-{
-	// a float attribute's steps and range, set inside the AddChild expression.
-	inline void SetSteps(SeAttribute* attribute, float smallStep, float largeStep, float minValue, float maxValue)
-	{
-		attribute->m_type.m_fStep = smallStep;
-		attribute->m_type.m_fScale = largeStep;
-		attribute->m_type.m_fMin = minValue;
-		attribute->m_type.m_fMax = maxValue;
-	}
-}
-
 void Water13SurfaceWavesDefNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	attributes->AddChild("Wave_0", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, 1, -1, -1, 0);
 	attributes->AddChild("Enabled_0", SeDataType(0x305, 0, 0x7FFFFFFF), &m_sources[0].m_enabled, 1, -1, -1, 0);
-	SetSteps(attributes->AddChild("Wavelength_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_wavelength, 1, -1, -1, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(attributes->AddChild("Direction_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_direction, 1, -1, -1, 0), 0.1f, 10.0f, 0.0f, 360.0f);
-	SetSteps(attributes->AddChild("Amplitude_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_amplitude, 1, -1, -1, 0), 0.01f, 0.1f, 0.0f, 100.0f);
-	SetSteps(attributes->AddChild("Speed_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_speed, 1, -1, -1, 0), 1.0f, 100.0f, -100000.0f, 100000.0f);
+	attributes->AddChild("Wavelength_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_wavelength, 1, -1, -1, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	attributes->AddChild("Direction_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_direction, 1, -1, -1, 0)->SetSteps(0.1f, 10.0f, 0.0f, 360.0f);
+	attributes->AddChild("Amplitude_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_amplitude, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.0f, 100.0f);
+	attributes->AddChild("Speed_0", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[0].m_speed, 1, -1, -1, 0)->SetSteps(1.0f, 100.0f, -100000.0f, 100000.0f);
 	SeAttribute* const steepness0 = attributes->AddChild("Steepness_0", SeDataType(0x505, 0, 0x7FFFFFFF), &m_sources[0].m_steepness, 1, -1, -1, 0);
 	steepness0->AddEnumValue("1", 1);
 	steepness0->AddEnumValue("2", 2);
@@ -45,10 +33,10 @@ void Water13SurfaceWavesDefNode::OnRegisterAttributes(SeAttribute* attributes, S
 	steepness0->AddEnumValue("8", 8);
 	attributes->AddChild("Wave_1", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, 1, -1, -1, 0);
 	attributes->AddChild("Enabled_1", SeDataType(0x305, 0, 0x7FFFFFFF), &m_sources[1].m_enabled, 1, -1, -1, 0);
-	SetSteps(attributes->AddChild("Wavelength_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_wavelength, 1, -1, -1, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(attributes->AddChild("Direction_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_direction, 1, -1, -1, 0), 0.1f, 10.0f, 0.0f, 360.0f);
-	SetSteps(attributes->AddChild("Amplitude_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_amplitude, 1, -1, -1, 0), 0.01f, 0.1f, 0.0f, 100.0f);
-	SetSteps(attributes->AddChild("Speed_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_speed, 1, -1, -1, 0), 1.0f, 100.0f, -100000.0f, 100000.0f);
+	attributes->AddChild("Wavelength_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_wavelength, 1, -1, -1, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	attributes->AddChild("Direction_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_direction, 1, -1, -1, 0)->SetSteps(0.1f, 10.0f, 0.0f, 360.0f);
+	attributes->AddChild("Amplitude_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_amplitude, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.0f, 100.0f);
+	attributes->AddChild("Speed_1", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[1].m_speed, 1, -1, -1, 0)->SetSteps(1.0f, 100.0f, -100000.0f, 100000.0f);
 	SeAttribute* const steepness1 = attributes->AddChild("Steepness_1", SeDataType(0x505, 0, 0x7FFFFFFF), &m_sources[1].m_steepness, 1, -1, -1, 0);
 	steepness1->AddEnumValue("1", 1);
 	steepness1->AddEnumValue("2", 2);
@@ -56,10 +44,10 @@ void Water13SurfaceWavesDefNode::OnRegisterAttributes(SeAttribute* attributes, S
 	steepness1->AddEnumValue("8", 8);
 	attributes->AddChild("Wave_2", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, 1, -1, -1, 0);
 	attributes->AddChild("Enabled_2", SeDataType(0x305, 0, 0x7FFFFFFF), &m_sources[2].m_enabled, 1, -1, -1, 0);
-	SetSteps(attributes->AddChild("Wavelength_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_wavelength, 1, -1, -1, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(attributes->AddChild("Direction_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_direction, 1, -1, -1, 0), 0.1f, 10.0f, 0.0f, 360.0f);
-	SetSteps(attributes->AddChild("Amplitude_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_amplitude, 1, -1, -1, 0), 0.01f, 0.1f, 0.0f, 100.0f);
-	SetSteps(attributes->AddChild("Speed_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_speed, 1, -1, -1, 0), 1.0f, 100.0f, -100000.0f, 100000.0f);
+	attributes->AddChild("Wavelength_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_wavelength, 1, -1, -1, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	attributes->AddChild("Direction_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_direction, 1, -1, -1, 0)->SetSteps(0.1f, 10.0f, 0.0f, 360.0f);
+	attributes->AddChild("Amplitude_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_amplitude, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.0f, 100.0f);
+	attributes->AddChild("Speed_2", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[2].m_speed, 1, -1, -1, 0)->SetSteps(1.0f, 100.0f, -100000.0f, 100000.0f);
 	SeAttribute* const steepness2 = attributes->AddChild("Steepness_2", SeDataType(0x505, 0, 0x7FFFFFFF), &m_sources[2].m_steepness, 1, -1, -1, 0);
 	steepness2->AddEnumValue("1", 1);
 	steepness2->AddEnumValue("2", 2);
@@ -67,10 +55,10 @@ void Water13SurfaceWavesDefNode::OnRegisterAttributes(SeAttribute* attributes, S
 	steepness2->AddEnumValue("8", 8);
 	attributes->AddChild("Wave_3", SeDataType(kAttributeType_Group, 0, 0x7FFFFFFF), 0, 1, -1, -1, 0);
 	attributes->AddChild("Enabled_3", SeDataType(0x305, 0, 0x7FFFFFFF), &m_sources[3].m_enabled, 1, -1, -1, 0);
-	SetSteps(attributes->AddChild("Wavelength_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_wavelength, 1, -1, -1, 0), 1.0f, 10.0f, 0.0f, 10000.0f);
-	SetSteps(attributes->AddChild("Direction_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_direction, 1, -1, -1, 0), 0.1f, 10.0f, 0.0f, 360.0f);
-	SetSteps(attributes->AddChild("Amplitude_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_amplitude, 1, -1, -1, 0), 0.01f, 0.1f, 0.0f, 100.0f);
-	SetSteps(attributes->AddChild("Speed_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_speed, 1, -1, -1, 0), 1.0f, 100.0f, -100000.0f, 100000.0f);
+	attributes->AddChild("Wavelength_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_wavelength, 1, -1, -1, 0)->SetSteps(1.0f, 10.0f, 0.0f, 10000.0f);
+	attributes->AddChild("Direction_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_direction, 1, -1, -1, 0)->SetSteps(0.1f, 10.0f, 0.0f, 360.0f);
+	attributes->AddChild("Amplitude_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_amplitude, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, 0.0f, 100.0f);
+	attributes->AddChild("Speed_3", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sources[3].m_speed, 1, -1, -1, 0)->SetSteps(1.0f, 100.0f, -100000.0f, 100000.0f);
 	SeAttribute* const steepness3 = attributes->AddChild("Steepness_3", SeDataType(0x505, 0, 0x7FFFFFFF), &m_sources[3].m_steepness, 1, -1, -1, 0);
 	steepness3->AddEnumValue("1", 1);
 	steepness3->AddEnumValue("2", 2);

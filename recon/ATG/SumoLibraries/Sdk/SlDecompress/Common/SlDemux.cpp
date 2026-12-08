@@ -11,6 +11,28 @@
 #include <windows.h>
 #include <string.h>
 
+namespace
+{
+	const unsigned int kMuxMagic0 = 0x4678754D;     // "MuxF"
+	const unsigned int kMuxMagic1 = 0x01524D44;     // "DMR\1"
+
+	// the mux file's header as it is stored, a record per file after it, then a size per chunk
+	struct SlDemuxFileHeader
+	{
+		unsigned int m_magic0;
+		unsigned int m_magic1;
+		unsigned int m_skip;
+		unsigned int m_sizes;   // interleave KB (low 16 bits), type group (top byte)
+		unsigned int m_counts;  // decompressors, files, chunks (bytes 0, 1, 2)
+	};
+
+	struct SlDemuxFileRecord
+	{
+		unsigned int m_size;
+		unsigned int m_layout;  // pieces, type, byte 2, piece alignment bits (bytes 0 .. 3)
+	};
+}
+
 // where a chunk's piece goes: the element of its file (returned), the piece's start and size (the
 // last piece gets what is left) and the chunk's size
 SlDecompBufferSetEl* SlDemux::GetBufferForFragment(unsigned char chunk, unsigned char*& out, unsigned int& size, unsigned int* base)
@@ -72,7 +94,7 @@ int SlDemux::Dispatch(SlDemuxBuffer* record, unsigned int index)
 		}
 		unsigned char* out = 0;
 		unsigned int size = 0;
-		unsigned int base;
+		unsigned int base = 0;
 		SlDecompBufferSetEl* const element = GetBufferForFragment(fragment->m_chunk, out, size, &base);
 		if (element == 0)
 		{
@@ -138,28 +160,6 @@ int SlDecomp_Default_AllocateFunc(SlDecompBufferSetEl& element, unsigned int, un
 	}
 	element.m_pMemory = static_cast<unsigned char*>(memory);
 	return memory != 0 ? 0 : -99;
-}
-
-namespace
-{
-	const unsigned int kMuxMagic0 = 0x4678754D;     // "MuxF"
-	const unsigned int kMuxMagic1 = 0x01524D44;     // "DMR\1"
-
-	// the mux file's header as it is stored, a record per file after it, then a size per chunk
-	struct SlDemuxFileHeader
-	{
-		unsigned int m_magic0;
-		unsigned int m_magic1;
-		unsigned int m_skip;
-		unsigned int m_sizes;   // interleave KB (low 16 bits), type group (top byte)
-		unsigned int m_counts;  // decompressors, files, chunks (bytes 0, 1, 2)
-	};
-
-	struct SlDemuxFileRecord
-	{
-		unsigned int m_size;
-		unsigned int m_layout;  // pieces, type, byte 2, piece alignment bits (bytes 0 .. 3)
-	};
 }
 
 // the demux takes its memory from the decompression allocator

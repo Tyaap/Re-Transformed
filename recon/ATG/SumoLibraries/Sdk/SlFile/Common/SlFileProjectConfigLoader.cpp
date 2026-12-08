@@ -33,14 +33,14 @@ struct SlRuntimeConfigCategory
 	std::vector<SlRuntimeConfigProperty> m_properties; // +0x20
 };
 
-int g_SlRuntimeConfig_loaded;  // 0x00BC5E08
-SlStringT<char> g_SlRuntimeConfig_script;  // 0x00BC5E0C
-std::vector<SlRuntimeConfigCategory> g_SlRuntimeConfig_categories;  // 0x00BC5E2C
-
 namespace
 {
 	const char kConfigFile[] = "runtimesumoengine.config";
 }
+
+int g_SlRuntimeConfig_loaded;  // 0x00BC5E08
+SlStringT<char> g_SlRuntimeConfig_script;  // 0x00BC5E0C
+std::vector<SlRuntimeConfigCategory> g_SlRuntimeConfig_categories;  // 0x00BC5E2C
 
 // the category of a name (by its hash), 0 when there is none
 SlRuntimeConfigCategory* SlRuntimeProjectConfigLoader::FindCategory(const SlStringT<char>& name)
@@ -81,7 +81,7 @@ void SlRuntimeProjectConfigLoader::AddProperty(const SlStringT<char>& category, 
 	}
 }
 
-void SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& script)
+int SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& script)
 {
 	SlStringT<char> fields[3];
 	// the parser's states: the character each one waits for and the field it collects (built on the stack)
@@ -89,6 +89,7 @@ void SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& scri
 	const int kField[5] = { -1, 0, -1, 1, 2 };
 	int state = 0;
 	unsigned int collected = 0;
+	int count = 0;
 	for (unsigned int i = 0; i < script.GetLength(); ++i)
 	{
 		const char c = script.AsChar()[i];
@@ -142,11 +143,13 @@ void SlRuntimeProjectConfigLoader::ParseConfigScript(const SlStringT<char>& scri
 				AddProperty(fields[0], fields[1], fields[2]);
 			}
 			state = 0;
+			++count;
 		}
 	}
+	return count;
 }
 
-void SlRuntimeProjectConfigLoader::LoadProjectConfig()
+int SlRuntimeProjectConfigLoader::LoadProjectConfig()
 {
 	Clear();
 	g_SlRuntimeConfig_loaded = 0;
@@ -156,14 +159,14 @@ void SlRuntimeProjectConfigLoader::LoadProjectConfig()
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Common\\SlFileProjectConfigLoader.cpp", 86);
 		SlDebugPrintf(SlDebugLevel_Error, "SlRuntimeProjectConfigLoader::LoadProjectConfig Failed to find runtime config file RuntimeSumoEngine.Config in default working path");
-		return;
+		return 0;
 	}
 	SlFileHandle* const handle = SlFile::OpenBinary(SlStringT<char>(kConfigFile), SlFileHandle::kFlag_Read | SlFileHandle::kFlag_Unknown2, device, 2, 0);
 	const unsigned int size = handle->GetSize();
 	if (size == 0)
 	{
 		SlDebugPrintfNoLevel("SlRuntimeProjectConfigLoader::LoadProject Warning: Failed to find RuntimeSumoEngine.config in Root\n");
-		return;
+		return 0;
 	}
 	char* const text = static_cast<char*>(malloc(size + 1));
 	if (text != 0)
@@ -178,4 +181,5 @@ void SlRuntimeProjectConfigLoader::LoadProjectConfig()
 	}
 	g_SlRuntimeConfig_loaded = 1;
 	SlDebugPrintfNoLevel("SlRuntimeProjectConfigLoader::LoadProject Success.\n");
+	return 1;
 }

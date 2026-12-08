@@ -79,7 +79,7 @@ public:
 	void Setup(unsigned int);  // 0x0066F790
 	void Destroy(SlRenderContext&, void*);  // 0x0066F7D0
 	void StartTransition(unsigned int);  // 0x0066F800
-	bool IsTransitionActive() const;  // 0x0066F840
+	int IsTransitionActive() const;  // 0x0066F840
 	void OnTransform(Racer&);  // 0x0066F880
 	void KillScene();  // 0x0066FB80
 	HUDInstance(unsigned int);  // 0x0066FDF0

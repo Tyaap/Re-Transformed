@@ -12,6 +12,18 @@
 #include <string.h>
 #include <malloc.h>
 
+namespace
+{
+	const unsigned int kBadFood = 0xBADF00D;
+
+	struct StripCandidate
+	{
+		unsigned int m_first : 31;      // where its vertices start
+		unsigned int m_flip : 1;        // its first two vertices swap
+		unsigned int m_triangle;        // its number in the leaf
+	};
+}
+
 SlCollShapeMesh::SlCollShapeMesh()
 {
 	m_shapeType = kShape_Mesh;
@@ -206,18 +218,6 @@ unsigned int SlCollShapeMesh::FindHandle(const unsigned short& sapHandle) const
 		middle = (low + high) >> 1;
 	}
 	return middle;
-}
-
-namespace
-{
-	const unsigned int kBadFood = 0xBADF00D;
-
-	struct StripCandidate
-	{
-		unsigned int m_first : 31;      // where its vertices start
-		unsigned int m_flip : 1;        // its first two vertices swap
-		unsigned int m_triangle;        // its number in the leaf
-	};
 }
 
 // the query box against a compact node's six floats

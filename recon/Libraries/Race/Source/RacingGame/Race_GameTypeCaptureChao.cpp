@@ -92,6 +92,15 @@
 #include <stdlib.h>
 #include <new>
 
+class Finisher;
+
+// The saved tuning values of this file's setup classes.
+
+// The capture-the-chao announcement hash lists: static std::map<unsigned int, unsigned int> objects (character
+// name hash -> announcement hash) filled by the Populate functions below (static initialisers).
+
+typedef std::map<unsigned int, unsigned int> HashToHashMap;
+
 namespace
 {
 	int __cdecl CompareChaoPositions(const void* left, const void* right);  // 0x0076DCE0 (defined after its user)
@@ -196,10 +205,6 @@ namespace
 	}
 }
 
-class Finisher;
-
-// The saved tuning values of this file's setup classes.
-
 static const char* CaptureChaoSounds = "CaptureTheChao.bnk";  // 0x00B88AEC  "CaptureTheChao.bnk"
 float g_Race_GameTypeCaptureChao_00B88BAC = 3.0f;  // 0x00B88BAC  (3.0: a node radius)
 float g_k_TEXT_DISPLAY_TIME = 2.0f;  // 0x00B88C28
@@ -236,11 +241,6 @@ float Race_GameTypeCaptureChao::m_fUFOHeight = 4.5f;  // 0x00B88CA0
 float Race_GameTypeCaptureChao::m_fUFOMarkerOffset = 2.75f;  // 0x00B88CA4
 
 unsigned int Race_GameTypeCaptureChao::m_bCarrierCantFire;  // 0x00C4A320
-
-// The capture-the-chao announcement hash lists: static std::map<unsigned int, unsigned int> objects (character
-// name hash -> announcement hash) filled by the Populate functions below (static initialisers).
-
-typedef std::map<unsigned int, unsigned int> HashToHashMap;
 
 HashToHashMap g_ChaoScoredHashes;  // 0x00C4A368
 HashToHashMap g_ChaoScoredHashes2;  // 0x00C4A378
@@ -2161,9 +2161,8 @@ void Race_GameTypeCaptureChao::Drop(float time, const SlSimdMath::SlVector4& poi
 	m_carrier = -1;
 	m_flightTarget = point;
 	// the node is asked for twice (the test and the read)
-	const SlVector4& start = m_groundArena.GetNode().Get() != 0 ?
+	m_flightStart = m_groundArena.GetNode().Get() != 0 ?
 		static_cast<SeInstanceTransformNode*>(m_groundArena.GetNode().Get())->m_world.row[3] : m_flightTarget;
-	m_flightStart = start;
 	const SlVec offset = SlVec(point) - m_flightStart;
 	SlVec up = SlVec(g_SlVector4_YAxis);
 	if (racer != 0 && racer->m_driveMode != eDriveMode_Car)

@@ -41,6 +41,41 @@ namespace
 	};
 }
 
+int g_NumReactionDefinitions = 30;  // 0x00B8E544
+
+ReactionDefinition g_ReactionDefinitions[30] = {
+	{ HASH_React_FailedStunt, 0, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_SuccessfulStunt_Lvl_2, 1, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_SuccessfulStunt_Lvl_3, 2, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_HitByWeapon, 3, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_Respot, 4, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_CleanLap, 5, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_NewLapAndLast, 6, 0, 1.0f, 4.0f, 1.0f },
+	{ HASH_React_Finish1st, 7, 0, 1.0f, 4.0f, 1.0f },
+	{ HASH_React_FinishLast, 8, 0, 1.0f, 4.0f, 1.0f },
+	{ HASH_React_Finish2ndOr3rd, 9, 0, 1.0f, 4.0f, 1.0f },
+	{ HASH_React_FinishLower, 10, 0, 1.0f, 4.0f, 1.0f },
+	{ HASH_React_Jump_Lvl_3, 11, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_Collision, 12, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_TechnicalBlock, 13, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_WeaponCaught, 14, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_TechnicalEvade, 15, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_Gain1stPlace, 16, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_AggressiveRevenge, 17, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_Aggressive5InaRow, 18, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_WeaponHitAnotherPlayer, 19, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_WeaponHitMe, 20, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_OwnWeaponHitMe, 21, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_React_GenericScoringMove, 22, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_Reaction_OvertakeLeft, kType_Overtake, HASH_Anim_Overtake_Left, 0.35f, 0.5f, 0.45f },
+	{ HASH_Reaction_OvertakeRight, kType_Overtake, HASH_Anim_Overtake_Right, 0.35f, 0.5f, 0.45f },
+	{ HASH_Reaction_Fidget, kType_Taunt, 0, 0.25f, 0.25f, 0.25f },
+	{ HASH_Reaction_Sad, 12, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_Reaction_HappyBig, 22, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_Reaction_Happy, 22, 0, 0.8f, 2.5f, 1.0f },
+	{ HASH_Reaction_GetReadyCheer, 23, 0, 1.0f, 2.5f, 1.0f }
+};  // 0x00B8E668
+
 void RacerReactionService::SetServiceObject(void* racer)
 {
 	m_pRacer = static_cast<Racer*>(racer);
@@ -153,40 +188,6 @@ void RacerReactionService::UpdateReactionStack(float deltaTime)
 // to having passed it on the left or right (by the side of the plane through the racer along its body's axis) and both get the
 // overtake scoring messages; every 3 s it may taunt, the chance halving when it does and growing by half when it does not (at
 // least 0.01).
-
-int g_NumReactionDefinitions = 30;  // 0x00B8E544
-ReactionDefinition g_ReactionDefinitions[30] = {
-	{ HASH_React_FailedStunt, 0, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_SuccessfulStunt_Lvl_2, 1, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_SuccessfulStunt_Lvl_3, 2, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_HitByWeapon, 3, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_Respot, 4, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_CleanLap, 5, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_NewLapAndLast, 6, 0, 1.0f, 4.0f, 1.0f },
-	{ HASH_React_Finish1st, 7, 0, 1.0f, 4.0f, 1.0f },
-	{ HASH_React_FinishLast, 8, 0, 1.0f, 4.0f, 1.0f },
-	{ HASH_React_Finish2ndOr3rd, 9, 0, 1.0f, 4.0f, 1.0f },
-	{ HASH_React_FinishLower, 10, 0, 1.0f, 4.0f, 1.0f },
-	{ HASH_React_Jump_Lvl_3, 11, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_Collision, 12, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_TechnicalBlock, 13, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_WeaponCaught, 14, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_TechnicalEvade, 15, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_Gain1stPlace, 16, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_AggressiveRevenge, 17, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_Aggressive5InaRow, 18, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_WeaponHitAnotherPlayer, 19, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_WeaponHitMe, 20, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_OwnWeaponHitMe, 21, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_React_GenericScoringMove, 22, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_Reaction_OvertakeLeft, kType_Overtake, HASH_Anim_Overtake_Left, 0.35f, 0.5f, 0.45f },
-	{ HASH_Reaction_OvertakeRight, kType_Overtake, HASH_Anim_Overtake_Right, 0.35f, 0.5f, 0.45f },
-	{ HASH_Reaction_Fidget, kType_Taunt, 0, 0.25f, 0.25f, 0.25f },
-	{ HASH_Reaction_Sad, 12, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_Reaction_HappyBig, 22, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_Reaction_Happy, 22, 0, 0.8f, 2.5f, 1.0f },
-	{ HASH_Reaction_GetReadyCheer, 23, 0, 1.0f, 2.5f, 1.0f }
-};  // 0x00B8E668
 
 void RacerReactionService::Reset()
 {

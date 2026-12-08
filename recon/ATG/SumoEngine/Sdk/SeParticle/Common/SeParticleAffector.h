@@ -63,7 +63,7 @@ public:
 	virtual unsigned int GetMetaFileSerialise() const override; // 0x00402C90
 	virtual void SetMetaFileSerialise(unsigned int) override; // 0x00402CA0
 	virtual void SetParent(const SePtr<SeGraphNode>&) override; // 0x005297D0
-	virtual void RemoveFromGraph(unsigned int) override; // 0x0051F460
+	virtual long RemoveFromGraph(unsigned int) override; // 0x0051F460
 	virtual void OnRemovedFromGraph() override; // 0x00529140
 	virtual void OnAddedToGraph() override; // 0x005297C0
 	virtual void OnUpdatedWorldMatrix() override; // 0x00529160

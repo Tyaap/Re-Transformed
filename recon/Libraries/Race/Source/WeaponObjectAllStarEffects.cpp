@@ -16,6 +16,9 @@
 
 namespace WeaponFx { class FxDefinitionGroup; }
 
+// this object file's copy of the WeaponFx main effect context
+unsigned int g_WeaponObjectAllStarEffects_FxContext = 0x217BE71Au;  // 0x00B91D04
+
 void WeaponObjectAllStarEffects::Update(const SlSimdMath::SlMatrix4& matrix, float distance)
 {
 	Racer* const racer = m_pRacer;
@@ -42,9 +45,6 @@ void WeaponObjectAllStarEffects::Destroy()
 		m_first.Destroy();
 	}
 }
-
-// this object file's copy of the WeaponFx main effect context
-unsigned int g_WeaponObjectAllStarEffects_FxContext = 0x217BE71Au;  // 0x00B91D04
 
 // The two effects made, no racer and no distance yet.
 WeaponObjectAllStarEffects::WeaponObjectAllStarEffects()

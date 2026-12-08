@@ -200,16 +200,6 @@ void SeDefinitionSplineNode::SetMetaFileSerialise(unsigned int serialise)
 	m_SE_RTTI.m_metaFileSerialise = serialise;
 }
 
-// 0x0056A9F0
-SeDefinitionSplineNode::~SeDefinitionSplineNode()
-{
-}
-
-// 0x0056AA00
-SeInstanceSplinePoint::~SeInstanceSplinePoint()
-{
-}
-
 // the segment count: one per point when the spline is closed, else one fewer
 int SeInstanceSplineNode::GetSegmentCount() const
 {
@@ -411,10 +401,6 @@ void SeInstanceSplineNode::SetMetaFileSerialise(unsigned int serialise)  // 0x00
 int SeInstanceSplinePoint::OnCreatedObjectFromFile()
 {
 	return 1;
-}
-
-SeInstanceSplineNode::~SeInstanceSplineNode()
-{
 }
 
 // The world frame at a fraction of the whole spline. The position and direction come from the

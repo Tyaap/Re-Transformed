@@ -28,19 +28,15 @@
 
 class SeMenu;
 
+SlResPtr<SlMaterial2> g_AfterburnerWaterShader_Material;  // 0x00EC0034
+
 void AfterburnerWaterShaderDefinitionNode::OnRegisterAttributes(SeAttribute* attributes, SeMenu*)
 {
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiCubeEnv", &m_uiCubeEnv);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiNormal", &m_uiNormal);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFoamTexture", &m_uiFoamTexture);
 	WaterUtils_RegisterNodeAttribute(attributes, "m_uiFoamMapping", &m_uiFoamMapping);
-	{
-		SeAttribute* const child = attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.1f;
-		child->m_type.m_fScale = 1.0f;
-		child->m_type.m_fMin = -1000.0f;
-		child->m_type.m_fMax = 1000.0f;
-	}
+	attributes->AddChild("Fresnel", SeDataType(kDataType_Vector4, 0, 0x7FFFFFFF), &m_fresnel, 1, -1, -1, 0)->SetSteps(0.1f, 1.0f, -1000.0f, 1000.0f);
 	attributes->AddChild("Shallow_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_shallowColour, 1, -1, -1, 0);
 	attributes->AddChild("Deep_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_deepColour, 1, -1, -1, 0);
 	attributes->AddChild("FlowSpeed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_flowSpeed, 1, -1, -1, 0);
@@ -54,19 +50,9 @@ void AfterburnerWaterShaderDefinitionNode::OnRegisterAttributes(SeAttribute* att
 	attributes->AddChild("Foam_Speed", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_foamSpeed, 1, -1, -1, 0);
 	attributes->AddChild("Foam_Brightness", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_foamBrightness, 1, -1, -1, 0);
 	attributes->AddChild("Sparkle_Colour", SeDataType(kDataType_Colour, 0, 0x7FFFFFFF), &m_sparkleColour, 1, -1, -1, 0);
+	attributes->AddChild("Sparkle_Normal_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sparkleNormalScale, 1, -1, -1, 0)->SetSteps(0.01f, 0.1f, -100.0f, 100.0f);
 	{
-		SeAttribute* const child = attributes->AddChild("Sparkle_Normal_Scale", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sparkleNormalScale, 1, -1, -1, 0);
-		child->m_type.m_fStep = 0.01f;
-		child->m_type.m_fScale = 0.1f;
-		child->m_type.m_fMin = -100.0f;
-		child->m_type.m_fMax = 100.0f;
-	}
-	{
-		SeAttribute* const child = attributes->AddChild("Sparkle_Power", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sparklePower, 1, -1, -1, 0);
-		child->m_type.m_fStep = 1.0f;
-		child->m_type.m_fScale = 10.0f;
-		child->m_type.m_fMin = 0.0001f;
-		child->m_type.m_fMax = 1000.0f;
+		attributes->AddChild("Sparkle_Power", SeDataType(kDataType_Float, 0, 0x7FFFFFFF), &m_sparklePower, 1, -1, -1, 0)->SetSteps(1.0f, 10.0f, 0.0001f, 1000.0f);
 	}
 	attributes->AddChild("Refraction", SeDataType(0x20010, 0, 0x7FFFFFFF), &m_refraction, 1, -1, -1, 0);
 }
@@ -233,8 +219,6 @@ AfterburnerWaterShaderDefinitionNode::AfterburnerWaterShaderDefinitionNode()
 AfterburnerWaterShaderDefinitionNode::~AfterburnerWaterShaderDefinitionNode()
 {
 }
-
-SlResPtr<SlMaterial2> g_AfterburnerWaterShader_Material;  // 0x00EC0034
 
 // The shared material: its data is registered and the material found and given its pass and
 // sampler states when the first node of the class is made.

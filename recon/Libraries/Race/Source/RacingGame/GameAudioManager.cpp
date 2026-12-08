@@ -84,6 +84,10 @@
 #include <string.h>
 #include <float.h>
 
+template class WeaponFixedPool<AudioFixedPoolItem>;
+template WeaponObject* WeaponFixedPool<WeaponObject>::UseType(int);
+template WeaponLauncherBase* WeaponFixedPool<WeaponLauncherBase>::UseType(int);
+
 // The race's audio front: music state and its timer, the four ambience loops, the distance mixer, the all star music,
 // twelve priority queues of crowd / announcer events (0x18 bytes each) and the restart state. The g_* names of the
 // two tuning values are descriptive. The liquid kinds in GetLiquidSwitch are hashes of the track's liquid name.
@@ -167,15 +171,10 @@ extern const char* g_GameAudioManager_AudienceEventNames[31] = {
 	"Play_Aud_ScoringSystemL1", "Play_Aud_ScoringSystemL2", "Play_Aud_ScoringSystemL3"
 };  // 0x00B983F8  "Play_Aud_PlNewLapLast", ...
 
-template class WeaponFixedPool<AudioFixedPoolItem>;
-
 unsigned int g_GameAudioManager_EnvironmentEffectCount = sizeof(g_GameAudioManager_EnvironmentEffects) / sizeof(g_GameAudioManager_EnvironmentEffects[0]);  // 0x00B6ACC0
 float GameAudioManager::sfMaxIntroTime = 13.0f;  // 0x00B6ACC4
 int g_GameAudio_AmbienceFadeTime = 200;  // 0x00B6ACC8
 int g_GameAudioManager_WeaponAudioPoolCount = 100;  // 0x00B6ACCC
-
-template WeaponObject* WeaponFixedPool<WeaponObject>::UseType(int);
-template WeaponLauncherBase* WeaponFixedPool<WeaponLauncherBase>::UseType(int);
 
 // after the physics step: the Doppler calculator brought up to date (the step time is not used)
 void GameAudioManager::OnPostIntegrate(float)
@@ -803,8 +802,7 @@ void GameAudioManager::StopMusic()
 	{
 		return;
 	}
-	const SlStringT<char> event(g_GameConfig.m_pTrack->m_pMusicStop);
-	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(event.AsChar(), 0, 0);
+	SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound(SlStringT<char>(g_GameConfig.m_pTrack->m_pMusicStop).AsChar(), 0, 0);
 	m_musicPlaying = 0;
 }
 
@@ -944,7 +942,7 @@ void GameAudioManager_ReleaseCharacterVoices(GameAudioManager* manager)
 void GameAudioManager::ReleaseRacerSounds()
 {
 	m_weaponAudioDefinition = 0;
-	for (int slot = 0; slot <RaceHandler::kMaxRacers; ++slot)
+	for (int slot = 0; slot < RaceHandler::kMaxRacers; ++slot)
 	{
 		for (int emitter = 0; emitter < 2; ++emitter)
 		{
@@ -1957,7 +1955,7 @@ void GameAudioManager::CreateAudioInstances()
 		}
 	}
 
-	for (int slot = 0; slot <RaceHandler::kMaxRacers; ++slot)
+	for (int slot = 0; slot < RaceHandler::kMaxRacers; ++slot)
 	{
 		for (int emitter = 0; emitter < 2; ++emitter)
 		{
@@ -2152,11 +2150,11 @@ float GetEntityRadiusWithChildren(SeInstanceEntityNode* entity)
 
 // A transform gate's sound is turned to face through the gate; an asteroid's is heard out to
 // beyond the asteroid (and whatever hangs off it). Both go to the first controller.
-void GameAudioManager::SetupAutoAudioNode(AutoGenType type, SePtr<SeInstanceNode> source, SeAudio_Wwise_Event_InstanceNode* node)
+int GameAudioManager::SetupAutoAudioNode(AutoGenType type, SePtr<SeInstanceNode> source, SeAudio_Wwise_Event_InstanceNode* node)
 {
 	if (source.Get() == 0 || node == 0)
 	{
-		return;
+		return 0;
 	}
 	switch (type)
 	{
@@ -2179,6 +2177,7 @@ void GameAudioManager::SetupAutoAudioNode(AutoGenType type, SePtr<SeInstanceNode
 		SlAudio_Wwise::SetGameObjControllerMask(node->m_gameObject, 1);
 		break;
 	}
+	return 0;
 }
 
 // every local racer's animation events reach the audio (once)

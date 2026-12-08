@@ -7,9 +7,9 @@
 #include "SiffLoader.h"
 #include "SiffFont.h"
 
-namespace Siff { namespace Font { class Header; }}
-
 FontManager g_font_manager;  // 0x00EC1F44
+
+namespace Siff { namespace Font { class Header; }}
 
 void FontManager::RegisterFontPack(Siff::Font::Header* header, SiffLoadSet* loadSet)
 {

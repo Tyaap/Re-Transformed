@@ -35,7 +35,6 @@
 #include <stdio.h>
 #include <vector>
 
-unsigned int cLobbyVote::m_uiSelectedPos[5];  // 0x00C52C98  each pad's highlighted option
 namespace
 {
 	// Guessed: the names. The scene's steps in m_preUpdateStep: its parts triggered on, waiting for them.
@@ -63,6 +62,8 @@ namespace
 	const unsigned int kOptions = 3;
 	const unsigned int kMaxPlayers = 5;
 }
+
+unsigned int cLobbyVote::m_uiSelectedPos[5];  // 0x00C52C98  each pad's highlighted option
 
 // the quit popup's answer: stay, or leave for the main menu
 void cLobbyVote_NotOnlineCallback(void* data, int answer)

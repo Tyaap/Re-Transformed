@@ -102,7 +102,7 @@ public:
 	SePtr<SeInstanceEntityNode> EnableRenerForDifficulty(SeInstanceSplineNode*, unsigned int);  // 0x0078EB00
 	bool CreateSplinesFromPhantom(SeInstanceSplineNode*, char*);  // 0x0078ED90
 	void SetupSplines(SePtr<SeInstanceNode>);  // 0x0078EEE0
-	void SetupTrackByFolder(char*);  // 0x0078F020
+	int SetupTrackByFolder(char*);  // 0x0078F020
 	void SetupTrack();  // 0x0078F3E0
 	void ResetZones();  // 0x0078F560
 	void ResetRacers();  // 0x0078F7E0

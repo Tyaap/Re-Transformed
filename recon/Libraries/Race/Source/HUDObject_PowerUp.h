@@ -14,7 +14,7 @@ public:
 
 	HUDObject_PowerUp(unsigned int);  // 0x0071FC30
 	void ShowPowerUP(unsigned int);  // 0x0071FC90
-	bool ChangeWeaponTexture(HUD::ObjectID, unsigned int);  // 0x0071FE70
+	int ChangeWeaponTexture(HUD::ObjectID, unsigned int);  // 0x0071FE70
 	void ChangeMultTexture(HUD::ObjectID, unsigned int);  // 0x007200F0
 	void OverrideWeapon(unsigned int, unsigned int);  // 0x007201C0
 	void SetPrimaryWeapon(unsigned int, unsigned int, unsigned int);  // 0x007204A0

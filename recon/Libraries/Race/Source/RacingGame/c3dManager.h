@@ -69,7 +69,7 @@ public:
 	void SetNodeRotation(const char*, float);  // 0x007433B0
 	void RotateNode(const char*, float);  // 0x00743740
 	void ResetLighting(unsigned int);  // 0x00743C70
-	bool IsDOFEnabled() const;  // 0x00743C90
+	int IsDOFEnabled() const;  // 0x00743C90
 	void EnableDOF();  // 0x00743CE0
 	void DisableDOF();  // 0x00743D60
 	void PlayCameraAnimation(const char*, const char*, const char*, const char*, bool, bool);  // 0x00743EB0

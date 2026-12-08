@@ -36,15 +36,6 @@
 #include <string.h>
 #include <windows.h>
 
-// what the update thread sends the render thread's OnUpdateWorldMatrixTask
-struct __declspec(align(16)) SeEntityWorldMatrixPayload
-{
-	SlSimdMath::SlMatrix4 m_world;
-	SlSimdMath::SlMatrix4* m_pBoneMatrices;
-	float* m_pUserFloats;
-	unsigned int m_reserved[2];
-};
-
 namespace
 {
 	// a colour change for the render thread: the colour, multiply (0) or add (1), and the mask
@@ -55,6 +46,15 @@ namespace
 		unsigned int mask;
 	};
 }
+
+// what the update thread sends the render thread's OnUpdateWorldMatrixTask
+struct __declspec(align(16)) SeEntityWorldMatrixPayload
+{
+	SlSimdMath::SlMatrix4 m_world;
+	SlSimdMath::SlMatrix4* m_pBoneMatrices;
+	float* m_pUserFloats;
+	unsigned int m_reserved[2];
+};
 
 SeManagerBase* SeEntityManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A390
 
@@ -456,7 +456,7 @@ void SeInstanceEntityNode::OnRemoveFromSceneManagerTask(SlRenderContext& context
 
 // render thread: a colour change (see SetColour) applied to the entity's materials. The entity
 // first gets a model (draw mask bit 13) and materials (bit 14) of its own; then each of its
-// materials takes the definition model's colours: a change with no mask sets the multiply (and,
+// materials takes the definition model's colours: a change with no mask sets the multiply (or,
 // when adding, the add) colour; otherwise the model's multiply colour is multiplied, or its add
 // colour added to. A material that becomes see-through (alpha under 0.99) blends; an opaque one
 // takes the model's render state again. The node remembers whether it is see-through (entity
@@ -472,15 +472,13 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 	{
 		return;
 	}
-	const float* const change = static_cast<const float*>(data);
-	const bool add = change[4] != 0.0f;
-	const bool relative = change[5] != 0.0f;
+	const ColourChange* const change = static_cast<const ColourChange*>(data);
 	if ((m_drawMask & 0x6000) != 0x6000)
 	{
 		if ((m_drawMask & 0x2000) == 0)
 		{
-			m_drawMask |= 0x2000;
 			SlResPtr<SlModel> old = m_pSceneEntity->GetModel();
+			m_drawMask |= 0x2000;
 			SlResPtr<SlModel> unique;
 			unique = SlModel::Create();
 			unique->Instance(context, old, 0);
@@ -488,76 +486,90 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 		}
 		if ((m_drawMask & 0x4000) == 0)
 		{
+			SlResPtr<SlModel> unique = m_pSceneEntity->GetModel();
 			m_drawMask |= 0x4000;
-			m_pSceneEntity->GetModel()->InstanceMaterials(context);
+			unique->InstanceMaterials(context);
 		}
 	}
 	SlModel* const instance = m_pSceneEntity->GetModel().Get();
-	if (instance != 0 && model->m_materialCount == instance->m_materialCount)
+	if (instance == 0 || model->m_materialCount != instance->m_materialCount)
 	{
-		for (unsigned int i = 0; i < model->m_materialCount; ++i)
+		return;
+	}
+	for (unsigned int i = 0; i < model->m_materialCount; ++i)
+	{
+		SlMaterial2* const source = model->GetMaterial(context, i).Get();
+		SlMaterial2* const target = instance->GetMaterial(context, i).Get();
+		if (source == target)
 		{
-			SlMaterial2* const source = model->GetMaterial(context, i).Get();
-			SlMaterial2* const target = instance->GetMaterial(context, i).Get();
-			if (source == target)
+			continue;
+		}
+		float* from = 0;
+		SlConstantBuffer* const sourceBuffer = source->m_pConstantBuffers[2];
+		if (sourceBuffer != 0)
+		{
+			from = sourceBuffer->Lock(context);
+		}
+		if (from != 0)
+		{
+			float* to = 0;
+			SlConstantBuffer* const targetBuffer = target->m_pConstantBuffers[2];
+			if (targetBuffer != 0)
 			{
-				continue;
+				to = targetBuffer->Lock(context);
 			}
-			float* from = 0;
-			SlConstantBuffer* const sourceBuffer = source->m_pConstantBuffers[2];
-			if (sourceBuffer != 0)
+			if (to != 0)
 			{
-				from = sourceBuffer->Lock(context);
-			}
-			if (from != 0)
-			{
-				float* to = 0;
-				SlConstantBuffer* const targetBuffer = target->m_pConstantBuffers[2];
-				if (targetBuffer != 0)
+				if (change->mask != 0)
 				{
-					to = targetBuffer->Lock(context);
-				}
-				if (to != 0)
-				{
-					for (int c = 0; c < 4; ++c)
+					if (change->add == 0)
 					{
-						if (!relative)
+						for (int c = 0; c < 4; ++c)
 						{
-							to[c] = change[c];
-							if (add)
-							{
-								to[4 + c] = change[c];
-							}
+							to[c] = from[c] * change->colour[c];
 						}
-						else if (!add)
-						{
-							to[c] = from[c] * change[c];
-						}
-						else
-						{
-							to[4 + c] = from[4 + c] + change[c];
-						}
-					}
-					SlRenderState* const state = target->m_stateCount != 0 ? target->m_pStates : 0;
-					if (to[3] >= 0.99f)
-					{
-						*state = *(source->m_stateCount != 0 ? source->m_pStates : 0);
 					}
 					else
 					{
-						state->m_masks[0] |= 0xF;
-						state->m_bits.m_blendEnable = 1;
-						state->m_bits2.m_blendEnable = 0;
-						state->SetSrcBlend(4, 0);
-						if ((state->m_values[0] & 0xF00) == 0)
+						for (int c = 0; c < 4; ++c)
 						{
-							state->SetDestBlend(5, 0);
+							to[4 + c] = from[4 + c] + change->colour[c];
 						}
 					}
-					if (targetBuffer != 0)
+				}
+				else if (change->add == 0)
+				{
+					for (int c = 0; c < 4; ++c)
 					{
-						targetBuffer->Unlock();
+						to[c] = change->colour[c];
 					}
+				}
+				else
+				{
+					for (int c = 0; c < 4; ++c)
+					{
+						to[4 + c] = change->colour[c];
+					}
+				}
+				SlRenderState* const state = target->m_stateCount != 0 ? target->m_pStates : 0;
+				if (to[3] < 0.99f)
+				{
+					state->m_masks[0] |= 0xF;
+					state->m_bits.m_blendEnable = 1;
+					state->m_bits2.m_blendEnable = 0;
+					state->SetSrcBlend(4, 0);
+					if ((state->m_values[0] & 0xF00) == 0)
+					{
+						state->SetDestBlend(5, 0);
+					}
+				}
+				else
+				{
+					*state = *(source->m_stateCount != 0 ? source->m_pStates : 0);
+				}
+				if (targetBuffer != 0)
+				{
+					targetBuffer->Unlock();
 				}
 			}
 			if (sourceBuffer != 0)
@@ -566,7 +578,7 @@ void SeInstanceEntityNode::OnSetColourTask(SlRenderContext& context, void* data)
 			}
 		}
 	}
-	const bool seeThrough = change[3] < 0.99f;
+	const bool seeThrough = change->colour[3] < 0.99f;
 	m_entityFlags.m_forceForwardRender = seeThrough;
 }
 
@@ -751,7 +763,7 @@ void SeInstanceEntityNode::SetColourMul(const SlColourfRGBA& colour, unsigned in
 	}
 	Se_TPointerArray<SeGraphNode> array;
 	SeGraphNodeFindVisitor visitor = { &array };
-	this->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
+	VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < array.GetSize(); ++i)
 	{
 		static_cast<SeInstanceEntityNode*>(array[i])->SetColourMul(colour, mask, 1);
@@ -813,7 +825,7 @@ void SeInstanceEntityNode::SetColourAdd(const SlColourfRGBA& colour, unsigned in
 	}
 	Se_TPointerArray<SeGraphNode> array;
 	SeGraphNodeFindVisitor visitor = { &array };
-	this->VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
+	VisitDecendantsThatDeriveFrom(SeInstanceEntityNode::m_SE_RTTI, visitor, 0);
 	for (unsigned int i = 0; i < array.GetSize(); ++i)
 	{
 		static_cast<SeInstanceEntityNode*>(array[i])->SetColourAdd(colour, mask, 1);

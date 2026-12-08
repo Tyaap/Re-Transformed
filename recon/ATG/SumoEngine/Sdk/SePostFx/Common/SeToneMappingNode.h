@@ -10,7 +10,6 @@ class SeMenu;
 class SeToneMappingInstanceNode : public SeInstanceNode
 {
 public:
-	virtual ~SeToneMappingInstanceNode(); // 0x004038E0
 	virtual void OnRegisterAttributes(SeAttribute*, SeMenu*) override; // 0x0052CFE0
 	virtual int OnCreatedObjectFromFile() override; // 0x0052CCC0
 	virtual SE_RTTI* GetSE_RTTI() const override; // 0x004035A0

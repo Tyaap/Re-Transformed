@@ -54,7 +54,7 @@ namespace MiniMap
 		m_racerDisplay[viewer] &= ~bit;
 	}
 
-	bool MiniMapManager::GetRacerDisplay(unsigned int viewer, unsigned int racer)
+	int MiniMapManager::GetRacerDisplay(unsigned int viewer, unsigned int racer)
 	{
 		return (m_racerDisplay[viewer] & (1u << racer)) != 0;
 	}

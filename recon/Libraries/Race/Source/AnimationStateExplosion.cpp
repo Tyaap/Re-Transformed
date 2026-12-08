@@ -9,9 +9,9 @@
 #include "GenHashTableAnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
-inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
+namespace
 {
-	return static_cast<GenHashTable_AnimationHashes>(value);
+	const unsigned int kNone = 0xFFFFFFFF;
 }
 
 unsigned int g_ExplosionAnim_04 = HASH_Anim_Explosion_Right;  // 0x00BAAD04  bit 0
@@ -20,9 +20,9 @@ unsigned int g_ExplosionAnim_0C = HASH_Anim_Shunt_Front_Medium;  // 0x00BAAD0C  
 unsigned int g_ExplosionAnim_10 = HASH_Anim_Shunt_Back_Medium;  // 0x00BAAD10  bit 3
 unsigned int g_ExplosionAnim_14 = HASH_Anim_Flipout;  // 0x00BAAD14  bit 4
 
-namespace
+inline GenHashTable_AnimationHashes AnimationHash(unsigned int value)
 {
-	const unsigned int kNone = 0xFFFFFFFF;
+	return static_cast<GenHashTable_AnimationHashes>(value);
 }
 
 AnimationStateExplosion::AnimationStateExplosion(GenHashTable_AnimationHashes stateHash, char* name)

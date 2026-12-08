@@ -46,6 +46,11 @@
 //
 // The statics' names are descriptive.
 
+namespace
+{
+	const unsigned int kNumGates = 64;
+}
+
 static unsigned int RandBarrierOffset;  // 0x00C5468C
 static unsigned int BarrierHits;  // 0x00C54690
 static float BarrierWidth = 4.0f;  // 0x00BA95B4
@@ -57,11 +62,6 @@ float g_Pursuit_BarrierDistance = -2.0f;  // 0x00BA9710
 unsigned int g_WeaponOnAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_on.anim");  // 0x00C546D8
 unsigned int g_WeaponIdleAnimHash_5 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_idle.anim");  // 0x00C546DC
 unsigned int g_WeaponOffAnimHash_4 = FnvHashString("assets/default/gamemodes/scenes/barrier_entity.mb:se_entity_root_barrier|se_animator_barrier|se_anim_stream_barrier|weapon_off.anim");  // 0x00C546E0
-
-namespace
-{
-	const unsigned int kNumGates = 64;
-}
 
 void Race_GameTypePursuit::SetRandomOffsetBarrier(unsigned int offset)
 {
@@ -220,13 +220,13 @@ static bool ListContains(unsigned int* list, unsigned int value, unsigned int co
 // no owner) to the network (the message factory and sender of the network manager).
 void Race_GameTypePursuit::SetupBarriers(SlSimdMath::SlVector4& point, NavRacingLineLocation& location)
 {
-	SlSimdMath::SlVector4 crossSection;
-	SlSimdMath::SlVector4 dir;
 	SlSimdMath::SlVector4 up;
-	location.GetTrackUp(&crossSection);
+	SlSimdMath::SlVector4 dir;
+	SlSimdMath::SlVector4 side;
+	location.GetTrackUp(&up);
 	location.GetTrackDir(&dir);
-	location.GetTrackSide(&up);
-	const int sides = static_cast<int>(location.GetTrackWidth());
+	location.GetTrackSide(&side);
+	const int sides = static_cast<int>(location.GetTrackWidth() * 0.5f / 5.0f);
 	const unsigned int lanes = static_cast<unsigned int>(sides * 2 + 1);
 	unsigned int gaps[33];
 	GetGapLocations(location, gaps, lanes);
@@ -234,19 +234,16 @@ void Race_GameTypePursuit::SetupBarriers(SlSimdMath::SlVector4& point, NavRacing
 	{
 		TriggerBarrierEX(point);
 	}
-	const SlSimdMath::SlVector4& centre = point;
-	const SlSimdMath::SlVector4& u = up;
 	unsigned int lane = 2;
 	for (int step = 1; step <= sides; ++step, lane += 2)
 	{
 		const float distance = static_cast<float>(step) * 5.0f;
+		const SlSimdMath::SlVec centre(point);
+		const SlSimdMath::SlVec offset = SlSimdMath::SlVec(side) * distance;
 		SlSimdMath::SlVector4 left;
 		SlSimdMath::SlVector4 right;
-		for (int i = 0; i < 4; ++i)
-		{
-			left[i] = centre[i] + distance * u[i];
-			right[i] = centre[i] - distance * u[i];
-		}
+		(centre + offset).Store(left);
+		(centre - offset).Store(right);
 		if (!ListContains(gaps, lane - 1, lanes))
 		{
 			TriggerBarrierEX(left);
@@ -323,7 +320,7 @@ void Race_GameTypePursuit::ReleaseBarrier(int index)
 // The gates of the pool: each an instance of the barrier entity under the track with its three
 // animations, a sound, the barrier colour and the trigger phantom (whose size the barrier tweaks
 // follow), and hidden until it is used.
-void Race_GameTypePursuit::CreateBarrierObjects()
+bool Race_GameTypePursuit::CreateBarrierObjects()
 {
 	SeDefinitionNode* entity;
 	{
@@ -333,12 +330,12 @@ void Race_GameTypePursuit::CreateBarrierObjects()
 	}
 	if (entity == 0 || RaceHandler::m_pTrack == 0)
 	{
-		return;
+		return false;
 	}
 	SeGraphNode* const root = RaceHandler::m_pTrack->m_pRoot.Get();
 	if (root == 0)
 	{
-		return;
+		return false;
 	}
 	for (unsigned int i = 0; i < kNumGates; ++i)
 	{
@@ -384,6 +381,7 @@ void Race_GameTypePursuit::CreateBarrierObjects()
 		}
 		gate.m_state = PoolObjectState_Free;
 	}
+	return true;
 }
 
 // A racer drove into a barrier while the tank lives: the barrier goes, and unless the racer is

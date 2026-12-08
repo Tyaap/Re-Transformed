@@ -243,7 +243,7 @@ namespace HUD
 		m_modGroupEnabled = 0;
 	}
 
-// 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)
+	// 0x007168C0 folded into HUD::HUDObject_GMChao::Update on PC (identical code)
 	void HUDObject_ModThing::Update(float deltaTime)
 	{
 		if (m_on != 0)

@@ -344,7 +344,7 @@ int SeInstanceTransformNode::OnPostLoadResolve()
 int SeInstanceTransformNode::OnReset()
 {
 	SlSimdMath::CopyMatrix(m_local, m_initialMatrix);
-	this->SignalDirty();
+	SignalDirty();
 	m_time = 0.0f;
 	return SeGraphNode::OnReset();
 }

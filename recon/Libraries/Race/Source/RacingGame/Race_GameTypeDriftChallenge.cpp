@@ -92,18 +92,6 @@
 
 // The saved tuning values of this file's setup classes.
 
-static unsigned int EnableCollision = 1;  // 0x00B89FA8
-static float BackMarkerSpeedAffect = 1.1f;  // 0x00B89FAC  BackMarkerSpeedAffect
-static float LeaderSpeedAffect = 0.9f;  // 0x00B89FB0  LeaderSpeedAffect
-float g_Race_GameTypeDriftChallenge_timeLimit = 180.0f;  // 0x00B89F90  time_limit
-static int ZoneTargetCount = 10;  // 0x00B89F94  target_score + 1
-float g_Race_GameTypeDriftChallenge_zoneWidthLand = 10.0f;  // 0x00B89F98  zone_width_land
-float g_Race_GameTypeDriftChallenge_zoneWidthWater = 10.0f;  // 0x00B89F9C  zone_width_water
-float g_Race_GameTypeDriftChallenge_zoneTimeStepSize = 10.0f;  // 0x00B89FA0  ZonetimeStepSize
-float g_Race_GameTypeDriftChallenge_zoneTimePerStep = 1.0f;  // 0x00B89FA4  ZonetimePerStep
-
-unsigned char g_Race_GameTypeDriftChallenge_driftScoreActive[56];  // 0x00C4B100  driftScoreActive, per viewport
-
 namespace
 {
 	const unsigned int kNumZones = 256;
@@ -144,6 +132,18 @@ namespace
 		float distance;
 	};
 }
+
+static unsigned int EnableCollision = 1;  // 0x00B89FA8
+static float BackMarkerSpeedAffect = 1.1f;  // 0x00B89FAC  BackMarkerSpeedAffect
+static float LeaderSpeedAffect = 0.9f;  // 0x00B89FB0  LeaderSpeedAffect
+float g_Race_GameTypeDriftChallenge_timeLimit = 180.0f;  // 0x00B89F90  time_limit
+static int ZoneTargetCount = 10;  // 0x00B89F94  target_score + 1
+float g_Race_GameTypeDriftChallenge_zoneWidthLand = 10.0f;  // 0x00B89F98  zone_width_land
+float g_Race_GameTypeDriftChallenge_zoneWidthWater = 10.0f;  // 0x00B89F9C  zone_width_water
+float g_Race_GameTypeDriftChallenge_zoneTimeStepSize = 10.0f;  // 0x00B89FA0  ZonetimeStepSize
+float g_Race_GameTypeDriftChallenge_zoneTimePerStep = 1.0f;  // 0x00B89FA4  ZonetimePerStep
+
+unsigned char g_Race_GameTypeDriftChallenge_driftScoreActive[56];  // 0x00C4B100  driftScoreActive, per viewport
 
 static const char* DriftChallenge_FolderName = "DriftChallenge_InstanceData"; // 0x00B89FB4 ("DriftChallenge_InstanceData")
 
@@ -1030,9 +1030,7 @@ void Race_GameTypeDriftChallenge::SetupLoadInit()
 		}
 	}
 	const unsigned int difficulty = static_cast<unsigned int>(GetWtEventDiff());
-	excel.InitHashes();
-	excel.m_base = static_cast<ExcelDataHeader*>(data);
-	excel.FixupData();
+	excel.Load(data);
 	PopulateSetup(&excel, sheet, difficulty);
 	m_unknownD06C = 0.0f;
 	m_nodesOn = 0;
@@ -1564,7 +1562,7 @@ void Race_GameTypeDriftChallenge::SetupSplines(SePtr<SeInstanceNode> folder)
 	}
 }
 
-void Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
+int Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
 {
 	m_numGates = 0;
 	// one folder pointer serves the track, the weapons and the hidden folder; another the targets and pickups
@@ -1598,6 +1596,7 @@ void Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
 	{
 		folder.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);
 	}
+	return 0;
 }
 
 // Setting up the track: the first time the instance data is loaded (ghosts unless disabled)

@@ -13,12 +13,13 @@
 Se_TDataArray<NavAStarNode> AStar::t_nodePool;  // 0x00BC1CF8
 NavAStarLinkedList AStar::t_Open(AStar::t_nodePool);  // 0x00BC1D18
 NavAStarLinkedList AStar::t_Closed(AStar::t_nodePool);  // 0x00BC1D20
-INavigable* AStar::t_pCurrNavObj;  // 0x00E9A358
 
 namespace
 {
 	const unsigned int kNone = 0xFFFFFFFF;
 }
+
+INavigable* AStar::t_pCurrNavObj;  // 0x00E9A358
 
 // Puts a node at the head of the list.
 inline void NavAStarLinkedList::AddHead(unsigned int index)

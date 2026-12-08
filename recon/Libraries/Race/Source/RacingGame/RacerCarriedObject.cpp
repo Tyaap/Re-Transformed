@@ -20,8 +20,6 @@
 // phase at 8 radians a second). The node's local matrix is that uniform scale at that height (copied
 // to the initial matrix in edit mode). Disabling removes the node from the graph and lets it go.
 
-float g_RacerCarriedObject_Height = 2.5f;  // 0x00BA9A14  (2.5)
-
 namespace
 {
 	const float kBobHeight = 0.1f;
@@ -29,6 +27,8 @@ namespace
 	const float kPulseSize = 0.15f;
 	const float kPulseRate = 8.0f;
 }
+
+float g_RacerCarriedObject_Height = 2.5f;  // 0x00BA9A14  (2.5)
 
 void RacerCarriedObject::UpdateService(float dt)
 {

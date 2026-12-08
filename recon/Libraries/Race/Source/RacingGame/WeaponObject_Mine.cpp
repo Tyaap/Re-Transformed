@@ -41,9 +41,6 @@
 #include <new>
 #include <xmmintrin.h>
 
-unsigned int g_Mine_Model = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish.model");  // 0x00BDF424
-unsigned int g_WeaponOnAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_on.anim");  // 0x00BDF428
-
 namespace
 {
 	__declspec(align(16)) const float kTwoVector[4] = { 2.0f, 2.0f, 2.0f, 2.0f };
@@ -59,6 +56,9 @@ namespace
 		kMove_Air = 2
 	};
 }
+
+unsigned int g_Mine_Model = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish.model");  // 0x00BDF424
+unsigned int g_WeaponOnAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_on.anim");  // 0x00BDF428
 
 unsigned int g_WeaponIdleAnimHash_3 = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|weapon_idle.anim");  // 0x00BDF42C
 unsigned int g_IntoIdle01AnimHash = FnvHashString("assets/default/weapons/scenes/puffer_entity.mb:se_entity_root_pufferfish|se_animator_puffer|se_anim_stream_puffer|into_idle01.anim");  // 0x00BDF430
@@ -220,10 +220,10 @@ int WeaponObject_Mine::RepositionOnLand(SlSimdMath::SlVector4* position)
 	const SlVector4 probeRange = SimdFloat(range);
 	SlVector4 hit = start;
 	SlVector4 hitNormal;
-	const int found = m_pWeapon->GetSurfacePoint(*position, down, probeRange, probeBelow, hit, hitNormal);
 	SlVec result;
 	SlVec resultNormal;
-	if (found != 0)
+	int found = 0;
+	if (m_pWeapon->GetSurfacePoint(*position, down, probeRange, probeBelow, hit, hitNormal) != 0)
 	{
 		m_fallSpeed = 0.0f;
 		const SlVec side = Cross3(SlVec(hitNormal), SlVec(m_direction));
@@ -231,6 +231,7 @@ int WeaponObject_Mine::RepositionOnLand(SlSimdMath::SlVector4* position)
 		Normalise3(SlVec(m_direction)).Store(m_direction);
 		result = SlVec(hit);
 		resultNormal = SlVec(hitNormal);
+		found = 1;
 	}
 	else
 	{

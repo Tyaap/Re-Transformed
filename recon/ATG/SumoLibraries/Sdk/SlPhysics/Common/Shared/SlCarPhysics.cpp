@@ -50,6 +50,14 @@
 #include <string.h>
 #include <new>
 
+// the wheels' debug colours, one per wheel
+SlColourRGBA k_WHEEL_DEBUG_COLOURS[4] = {
+	SlColourStatic<SlColourRGBA>::RED,
+	SlColourStatic<SlColourRGBA>::ORANGE,
+	SlColourStatic<SlColourRGBA>::GREEN,
+	SlColourStatic<SlColourRGBA>::YELLOW
+};  // 0x00EC1FB0
+
 void CarControls::SetHandbrake(float value)
 {
 	m_handbrake = value;
@@ -83,12 +91,11 @@ void CarPhysics::UpdatePosition(float dt)
 
 void CarPhysics::UpdateSAPVisibility(unsigned int visible)
 {
-	CarPhysics* const car = this;
-	car->::SlCollisionObject::UpdateSAPVisibility(visible);
-	car->m_rayGroup.UpdateSAPVisibility(visible);
-	car->m_ray.UpdateSAPVisibility(visible);
-	car->m_bulletCollision.UpdateSAPVisibility(visible);
-	car->m_pDamage->UpdateSAPVisibility(visible);
+	::SlCollisionObject::UpdateSAPVisibility(visible);
+	m_rayGroup.UpdateSAPVisibility(visible);
+	m_ray.UpdateSAPVisibility(visible);
+	m_bulletCollision.UpdateSAPVisibility(visible);
+	m_pDamage->UpdateSAPVisibility(visible);
 }
 
 void CarPhysics::UserCollisionDetect()
@@ -712,14 +719,6 @@ CarPhysics::~CarPhysics()
 	}
 	m_pShapeGroup = 0;
 }
-
-// the wheels' debug colours, one per wheel
-SlColourRGBA k_WHEEL_DEBUG_COLOURS[4] = {
-	SlColourStatic<SlColourRGBA>::RED,
-	SlColourStatic<SlColourRGBA>::ORANGE,
-	SlColourStatic<SlColourRGBA>::GREEN,
-	SlColourStatic<SlColourRGBA>::YELLOW
-};  // 0x00EC1FB0
 
 // every part takes its piece of the setup. Each suspension its wheel's setup (and the ray
 // group); each wheel its setup, its axle's tyre setup and tyre model

@@ -5,6 +5,9 @@
 #include "World.h"
 #include "VehicleAudioTweaks.h"
 
+// The one manager: its views are built at start up and destroyed at exit.
+CViewPortManager g_ViewportManager;
+
 // the number of views comes from the camera manager;
 // with more than one, the views are laid out for one fewer when some racer is a GamePad player
 // (Racer::IsDRCPlayer). Every racer with a local view then has
@@ -123,6 +126,3 @@ void CRacerView::SetSceneVisible(int visible)
 {
 	m_sceneVisible = visible;
 }
-
-// The one manager: its views are built at start up and destroyed at exit.
-CViewPortManager g_ViewportManager;

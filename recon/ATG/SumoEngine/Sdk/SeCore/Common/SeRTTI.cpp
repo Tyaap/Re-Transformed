@@ -15,8 +15,6 @@
 // A class with a resource handler registers it with the resource database under its resource type (whose low four
 // bits are flags).
 
-SE_RTTI* SE_RTTI::ms_pFirstRTTI = 0;  // 0x00BC3D28 (descriptive name)
-
 namespace
 {
 	// the object kinds (the constructor's tag type: SeNodeBase*, SeManagerBase*, SeBaseClass*)
@@ -28,6 +26,7 @@ namespace
 	};
 }
 
+SE_RTTI* SE_RTTI::ms_pFirstRTTI = 0;  // 0x00BC3D28 (descriptive name)
 int g_RttiSlRegisterHandler_count = 0;  // 0x00BC3D30 (descriptive name)
 
 int SE_RTTI::IsA(const SE_RTTI& other) const
