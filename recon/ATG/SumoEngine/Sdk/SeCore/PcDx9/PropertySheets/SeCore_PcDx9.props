@@ -10,12 +10,13 @@
   </ItemDefinitionGroup>
   <PropertyGroup>
     <SartRepoDir>$(MSBuildThisFileDirectory)..\..\..\..\..\..\..\</SartRepoDir>
+    <SartPath>$(Path)</SartPath>
   </PropertyGroup>
   <Target Name="SartBuildStamp" BeforeTargets="ClCompile" Condition="'$(SartBuildStamp)'!='false'">
     <ItemGroup>
       <SartStampedFile Include="@(ClCompile)" Condition="'%(Filename)'=='SeApp' Or '%(Filename)'=='GameManager' Or '%(Filename)'=='RaceApp'" />
     </ItemGroup>
-    <Exec Command="git -C &quot;$(SartRepoDir).&quot; rev-list --count HEAD 2&gt;nul" ConsoleToMSBuild="true"
+    <Exec Command="set &quot;PATH=$(SartPath)&quot;&amp;git -C &quot;$(SartRepoDir).&quot; rev-list --count HEAD 2&gt;nul" ConsoleToMSBuild="true"
           IgnoreExitCode="true" StandardOutputImportance="low" Condition="'@(SartStampedFile)'!=''">
       <Output TaskParameter="ConsoleOutput" PropertyName="SartBuildNumber" />
     </Exec>
