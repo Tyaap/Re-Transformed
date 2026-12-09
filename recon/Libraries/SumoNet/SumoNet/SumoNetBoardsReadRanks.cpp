@@ -81,6 +81,10 @@ namespace SumoNet
 		StartRead();
 	}
 
+	void NetBoardsReadRanks::Update()
+	{
+	}
+
 	// the local user's record among those read
 	bool NetBoardsReadRanks::GetLocalRecord(int& index) const
 	{

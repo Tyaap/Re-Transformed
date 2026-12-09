@@ -329,6 +329,7 @@ void __stdcall SlModel_DrawCullTree(const SlMeshCullTree& tree, SlRenderContext&
 	const SlVec absRow0 = Abs(SlVec(viewProjection.row[0]));
 	const SlVec absRow1 = Abs(SlVec(viewProjection.row[1]));
 	const SlVec absRow2 = Abs(SlVec(viewProjection.row[2]));
+	const SlVec zero = SlVec(g_SlVector4_Zero);
 	const SlMeshCullNode* stack[67];
 	stack[0] = tree.m_pNodes;
 	int top = 0;
@@ -340,7 +341,7 @@ void __stdcall SlModel_DrawCullTree(const SlMeshCullTree& tree, SlRenderContext&
 			SlVec(viewProjection.row[1]) + SlVec::Splat(node->m_centre[2]) * SlVec(viewProjection.row[2]) + SlVec(viewProjection.row[3]);
 		int next = top - 1;
 		bool draw = _mm_movemask_ps(CmpLe(radius, centre).m) == 0xF;
-		if (!draw && _mm_movemask_ps(CmpLe(SlVec(g_SlVector4_Zero), centre + radius).m) == 0xF)
+		if (!draw && _mm_movemask_ps(CmpLe(zero, centre + radius).m) == 0xF)
 		{
 			if (node->m_left == -1 && node->m_right == -1)
 			{
@@ -375,6 +376,7 @@ void __fastcall SlModel_DrawCullTreeList(SlRenderContext& context, const unsigne
 	const SlVec absRow0 = Abs(SlVec(viewProjection.row[0]));
 	const SlVec absRow1 = Abs(SlVec(viewProjection.row[1]));
 	const SlVec absRow2 = Abs(SlVec(viewProjection.row[2]));
+	const SlVec zero = SlVec(g_SlVector4_Zero);
 	const unsigned short kNone = 0xFFFF;
 	unsigned short root = *roots++;
 	while (root != kNone)
@@ -391,7 +393,7 @@ void __fastcall SlModel_DrawCullTreeList(SlRenderContext& context, const unsigne
 				SlVec(viewProjection.row[3]);
 			int next = top - 1;
 			bool draw = _mm_movemask_ps(CmpLe(radius, centre).m) == 0xF;
-			if (!draw && _mm_movemask_ps(CmpLe(SlVec(g_SlVector4_Zero), centre + radius).m) == 0xF)
+			if (!draw && _mm_movemask_ps(CmpLe(zero, centre + radius).m) == 0xF)
 			{
 				const unsigned short left = static_cast<unsigned short>(node->m_left);
 				const unsigned short right = static_cast<unsigned short>(node->m_right);

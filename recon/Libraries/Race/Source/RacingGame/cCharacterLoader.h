@@ -27,7 +27,7 @@ public:
 		StateType_Zoom = 7
 	};
 	SePtr<SeDefinitionNode> FindDefBySubString(SeProject*, const char*);  // 0x008C7C10
-	SePtr<SeDefinitionNode> FindDefByTag(SeProject*, const char*);
+	SePtr<SeDefinitionNode> FindDefByTag(SeProject*, const char*);  // 0x008C7D00
 	void TriggerZoomIn();  // 0x008C73C0
 	void TriggerZoomOut();  // 0x008C73D0
 	void PerformZoomIn();  // 0x008C73E0

@@ -321,6 +321,11 @@ void WaterManager::OnDeleteObjects()
 	WaterRegistration::Destroy();
 }
 
+void WaterManager::OnDelete()
+{
+	SeManagerBase::OnDelete();
+}
+
 // Once every manager exists: the water resources' handlers go in, the static render data is made
 // on the render thread, and the water scene task gets its default settings.
 void WaterManager::OnPostManagersInitialised()

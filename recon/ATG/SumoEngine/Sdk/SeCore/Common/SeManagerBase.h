@@ -61,7 +61,7 @@ public:
 	virtual void OnPostOnRenderTraversal() {} // 0x0075B850
 	virtual void OnPostRenderDisplayLists() {} // 0x0075B850
 
-	int OnCreateObjects() { return 1; }
+	virtual int OnCreateObjects();
 	int RegisterManagedNode(SeManagedNode*, SeManagedNodeMap*);  // 0x0050B590
 	int UnRegisterManagedNode(SeManagedNode*, SeManagedNodeMap*);
 	int UnRegisterManagedNode(SeManagedNode*);

@@ -21,6 +21,10 @@ extern "C"
 		g_criAdec_VersionString = "\ncriAdec/PCx86 Ver.1.06 Build:Mar 20 2009 19:32:58\n\0Append: MSC1400\n";
 	}
 
+	void criAdec_Finalize()
+	{
+	}
+
 	void criAdec_Destroy(CriAdec* adec)
 	{
 		if (adec != 0)

@@ -195,6 +195,11 @@ void SlGamepadMenu_Platform::Update()
 	SlGamepad::Update();
 }
 
+void SlGamepadMenu_Platform::ResetStates()
+{
+	SlGamepad::ResetStates();
+}
+
 void SlGamepadMenu_Platform::ProcessState()
 {
 	float analogs[32];
@@ -295,6 +300,21 @@ void SlGamepadVirtual_Platform::Update()
 {
 	ProcessState();
 	SlGamepad::Update();
+}
+
+void SlGamepadVirtual_Platform::ResetStates()
+{
+	SlGamepad::ResetStates();
+}
+
+void SlGamepadVirtual_Platform::Open()
+{
+	SlGamepad::Open();
+}
+
+void SlGamepadVirtual_Platform::Close()
+{
+	SlGamepad::Close();
 }
 
 // a keyboard's key down word on a channel

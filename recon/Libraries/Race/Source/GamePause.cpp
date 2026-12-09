@@ -113,15 +113,6 @@ int g_UsePadSlots;  // 0x00BC7B6C
 
 // Building the menus: the rows, the handler's nine menus and their texts
 
-int PauseHandler::GetRenderListHash()
-{
-	if (RaceHandler::m_pWorld != 0)
-	{
-		return RaceHandler::m_pWorld->m_pCameraManager->m_isFullScreen;
-	}
-	return 1;
-}
-
 PauseMenu::PauseMenu()
 	: m_initCallback(0), m_exitCallback(0), m_numOptions(0), m_selected(0), m_firstTouchObject(0), m_saveOnRelease(0),
 	m_primaryGoesBack(0), m_hibernating(0), m_canUnpause(0), m_goingBack(0), m_pMenuHelper(0), m_pHandler(0),
@@ -881,7 +872,7 @@ void PauseHandler::DisplaySRInfo()
 
 unsigned int PauseHandler::GetPauseRenderList()
 {
-	if (GetRenderListHash() == 0 && RaceHandler::m_pWorld != 0)
+	if (RaceHandler::IsFullScreen() == 0 && RaceHandler::m_pWorld != 0)
 	{
 		return RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
 	}
@@ -1228,7 +1219,7 @@ void PauseHandler::SetupControllers(unsigned int device)
 	if (ToolSceneManager()->IsSceneCreated(Hash("CONTROLLER_OPTIONS")) == 0)
 	{
 		unsigned int renderList = 0;
-		if (GetRenderListHash() == 0 && RaceHandler::m_pWorld != 0)
+		if (RaceHandler::IsFullScreen() == 0 && RaceHandler::m_pWorld != 0)
 		{
 			renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
 		}
@@ -1473,7 +1464,7 @@ void PauseMenu::Init(PauseHandler* handler, PauseMenu* parent, bool animate, boo
 		}
 	}
 	const unsigned int renderList = PauseHandler::GetPauseRenderList();
-	::cVerticalMenuHelper::SetDetails(m_pMenuHelper, renderList != 0, small, 1, 0, static_cast<int>(Hash("HEADER")), 0, 0);
+	::cVerticalMenuHelper::SetDetails(m_pMenuHelper, renderList, small, 1, 0, static_cast<int>(Hash("HEADER")), 0, 0);
 	if (m_initCallback != 0)
 	{
 		(handler->*m_initCallback)(this, 0);
@@ -1661,7 +1652,7 @@ void PauseHandler::StartPause(int racerIndex, unsigned int takeFocus, unsigned i
 		}
 	}
 	unsigned int renderList = 0;
-	if (GetRenderListHash() == 0 && RaceHandler::m_pWorld != 0)
+	if (RaceHandler::IsFullScreen() == 0 && RaceHandler::m_pWorld != 0)
 	{
 		renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
 	}

@@ -6,7 +6,7 @@
 
 unsigned int SlFileHandleDefault::GetSize() const
 {
-	return m_entry.m_size;
+	return m_entry.GetSize();
 }
 
 SlFileDevice SlFileHandleDefault::GetDevice() const

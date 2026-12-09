@@ -1953,9 +1953,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\PopupHelper_functions.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClCompile Include="..\recon\Libraries\Race\Source\PopUpManagerRenderLists.cpp">
-      <Filter>Source</Filter>
-    </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\PopUpManagerTypes.h">
       <Filter>Source</Filter>
     </ClInclude>

@@ -38,10 +38,9 @@ public:
 	{
 		for (unsigned int i = 0; i < *m_pNumObjects; ++i)
 		{
-			CObjectEntry* const object = m_pObjects[i].m_pObject;
-			if (object != 0)
+			if (m_pObjects[i].m_pObject != 0)
 			{
-				object->ActivateObject();
+				m_pObjects[i].m_pObject->ActivateObject();
 			}
 		}
 		return true;
@@ -50,10 +49,9 @@ public:
 	{
 		for (unsigned int i = 0; i < *m_pNumObjects; ++i)
 		{
-			CObjectEntry* const object = m_pObjects[i].m_pObject;
-			if (object != 0)
+			if (m_pObjects[i].m_pObject != 0)
 			{
-				object->DeactivateObject();
+				m_pObjects[i].m_pObject->DeactivateObject();
 			}
 		}
 		return true;

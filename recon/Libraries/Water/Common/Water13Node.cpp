@@ -115,6 +115,11 @@ int Water13InstanceNode::OnScheduledForDeletion()
 	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
 
+void Water13InstanceNode::OnDelete()
+{
+	SeInstanceTransformNode::OnDelete();
+}
+
 // The water's resource lookups (the database's template for the renderable and the simulation,
 // out of line here; the flags argument is 0 and 1).
 template SlResPtr<Water13Renderable> SlResourceDatabase::FindResourceByHash<Water13Renderable>(unsigned int, unsigned int, int);

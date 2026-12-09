@@ -419,6 +419,16 @@ int ScoreBoardsBase::ReadGameClip(int kind, int board, int, SumoNet::NetOnlineId
 	return 1;
 }
 
+unsigned int ScoreBoardsBase::GetGameClipSize()
+{
+	return m_clipSize;
+}
+
+char* ScoreBoardsBase::GetGameClipBuffer()
+{
+	return m_pClipBuffer;
+}
+
 // a leaderboard row's attachment id: rows of kinds 0 and 1 from the ranks reader, kind 2 from
 // the friends reader
 SumoNet::NetOnlineId* ScoreBoardsBase::GetRecordOnlineID(int, int table, int kind, int row)

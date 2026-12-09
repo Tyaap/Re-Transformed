@@ -69,6 +69,16 @@ cLoadingScreen::cLoadingScreen()
 	m_frontEndKilled = 0;
 }
 
+void cLoadingScreen::PreUpdate()
+{
+	NextState();
+}
+
+void cLoadingScreen::PostUpdate()
+{
+	NextState();
+}
+
 // blanks the five rows of the loading card
 void cLoadingScreen::ClearSlots()
 {

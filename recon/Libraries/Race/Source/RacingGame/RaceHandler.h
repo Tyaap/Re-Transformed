@@ -21,6 +21,7 @@ class MessageManager;
 class NetMessage_RaceComplete;
 class NetMessage_RacerFinished;
 class RaceDirector;
+class SeMessageBase;
 class RacePosition;
 class Race_GameTypeBase;
 class Racer;
@@ -95,6 +96,8 @@ public:
 	static void StartShake();  // 0x006A7580
 	static int GetCurrentStateID();  // 0x006A75D0
 	static void SetFullScreen(bool);  // 0x006A75F0
+	static int IsFullScreen();  // 0x006A7620
+	static void EmOnMessage(SeMessageBase*);  // 0x0075B850
 	static void SetGameViewports();  // 0x006A7640
 	static int StartGame(GameConfig*);  // 0x006A7660
 	static int IsGameStopped();  // 0x006A76B0

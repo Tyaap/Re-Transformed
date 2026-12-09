@@ -13,6 +13,21 @@ cWarpGate::cWarpGate()
 {
 }
 
+void cWarpGate::PreUpdate()
+{
+	NextState();
+}
+
+void cWarpGate::Update()
+{
+	NextState();
+}
+
+void cWarpGate::PostUpdate()
+{
+	NextState();
+}
+
 void cWarpGate::Finish()
 {
 	const unsigned int chapter = cWorldTourChapterSelect::m_uiSelectedChapter;

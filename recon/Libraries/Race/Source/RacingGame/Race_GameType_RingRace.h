@@ -8,6 +8,7 @@ class SeInstanceEntityNode;
 void StartAnim(SePtr<SeInstanceEntityNode> entity);  // 0x0078A820
 
 class ExcelData;
+class SlXMLAttribute;
 class NavRacingLineLocation;
 class RacePosition;
 namespace HUD { class Minimap_Item; }
@@ -31,6 +32,7 @@ public:
 	virtual void ModeUpdate(float) override; // 0x00789F70
 
 	static RingRaceSetup m_Setup;  // 0x00B89CF8
+	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0075B850 (empty body)
 
 	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x00788220
 	void ShowCheckPointCount(unsigned int);  // 0x00788360

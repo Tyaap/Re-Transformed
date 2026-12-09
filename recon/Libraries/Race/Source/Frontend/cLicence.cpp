@@ -489,6 +489,11 @@ cLicence::cLicence()
 	}
 }
 
+void cLicence::PreUpdate()
+{
+	NextState();
+}
+
 void cLicence::Update()
 {
 	char object[52];

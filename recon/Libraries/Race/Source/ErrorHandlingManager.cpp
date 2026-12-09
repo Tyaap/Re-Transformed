@@ -638,7 +638,7 @@ int PopUpManager::PostOpenRequest(unsigned int id, void (*onClose)(void*, int), 
 				return 0;
 			}
 		}
-		if (PauseHandler::GetRenderListHash() == 0 && RaceHandler::m_pWorld != 0)
+		if (RaceHandler::IsFullScreen() == 0 && RaceHandler::m_pWorld != 0)
 		{
 			if (defaultButton == -1)
 			{
@@ -830,6 +830,42 @@ void PopUpManager::OnUpdate()
 		}
 		break;
 	}
+}
+
+void PopUpManager::UpdateRenderLists()
+{
+	if (RaceHandler::m_pWorld == 0)
+	{
+		return;
+	}
+	m_pKeptGamepad = m_pGamepad;
+	m_pGamepad = 0;
+	const unsigned int renderList = RaceHandler::m_pWorld->m_pCameraManager->m_renderList;
+	for (unsigned int i = 0; i < m_requests.GetSize(); ++i)
+	{
+		m_requests[i].m_defaultButton = renderList;
+	}
+	if (m_current.m_displayed != 0)
+	{
+		m_current.m_defaultButton = renderList;
+		RequeueShownDialog();
+	}
+}
+
+void PopUpManager::FlushRequests()
+{
+	for (unsigned int i = 0; i < m_requests.GetSize(); ++i)
+	{
+		m_requests[i].m_defaultButton = 0;
+	}
+	if (m_current.m_displayed != 0)
+	{
+		m_current.m_defaultButton = 0;
+		RequeueShownDialog();
+	}
+	SlInputDevice* const kept = m_pKeptGamepad;
+	m_pKeptGamepad = 0;
+	m_pGamepad = kept;
 }
 
 void PopUpManager::OnRegisterAttributes(SeAttribute*, SeMenu*)

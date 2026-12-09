@@ -7,7 +7,6 @@ class Racer;
 class PauseHandler
 {
 public:
-	static int GetRenderListHash();  // 0x006A7620
 	void Render();  // 0x00724200
 	bool IsPaused();  // 0x00724230
 	void AudioStartPause();  // 0x00724260

@@ -58,12 +58,14 @@ public:
 	void RemoveActiveParticleSystem(SeInstanceParticleSystemNode*);  // 0x0051A0E0
 	void AddActiveParticleSystem(SeInstanceParticleSystemNode*);  // 0x0051A180
 	int OnOpen();  // 0x0051A2A0
+	void OnClose();  // 0x00519B60
 	void AddFlushSystemTask(SlInstanceParticleSystem*);  // 0x0051A5A0
 	void ResetSystem(SlInstanceParticleSystem*);  // 0x0051A630
 	void AddStyleChange(SeGraphNode*, SeDefinitionParticleEmitterNode*, SlParticleStyle*);  // 0x0051A6C0
 	void DestroyResources_Task(SlRenderContext&, void*);  // 0x0051A7D0
 	void AddDeletingNode(const SePtr<SeNodeBase>&);  // 0x0051A8F0
 	void OnRender();  // 0x0051AAC0
+	void OnPostOnRenderTraversal();  // 0x0082AA10
 	void OnPostRenderDisplayLists();  // 0x0051AAE0
 	void DoFrameEndThreadSafeJobs();  // 0x0051AB00
 	void OnSynchronisedUpdate();  // 0x0051AE50

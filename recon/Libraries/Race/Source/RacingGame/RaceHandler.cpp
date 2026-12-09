@@ -370,12 +370,21 @@ void RaceHandler::SetFullScreen(bool useGameCamera)
 {
 	if (m_pWorld != 0)
 	{
-		RaceHandler::m_pWorld->m_pCameraManager->SetFullScreen();
+		m_pWorld->m_pCameraManager->SetFullScreen();
 		if (useGameCamera)
 		{
-			RaceHandler::m_pWorld->m_pCameraManager->SetFullscreenCameraToGameCamera(0);
+			m_pWorld->m_pCameraManager->SetFullscreenCameraToGameCamera(0);
 		}
 	}
+}
+
+int RaceHandler::IsFullScreen()
+{
+	if (m_pWorld != 0)
+	{
+		return m_pWorld->m_pCameraManager->m_isFullScreen;
+	}
+	return 1;
 }
 
 void RaceHandler::SetGameViewports()
@@ -427,13 +436,12 @@ void RaceHandler::ResetGameCameras()
 	const int views = m_pWorld->m_pCameraManager->m_numViewsInUse;
 	for (int i = 0; i < g_GameConfig.m_numCars; ++i)
 	{
-		Racer* const racer = m_ppCar[i];
-		if (racer != 0)
+		if (m_ppCar[i] != 0)
 		{
-			const int view = static_cast<int>(racer->m_view);
+			const int view = static_cast<int>(m_ppCar[i]->m_view);
 			if (view >= 0 && view < views)
 			{
-				racer->SetDefaultGameCamera(0.0f);
+				m_ppCar[i]->SetDefaultGameCamera(0.0f);
 			}
 		}
 	}
@@ -1071,10 +1079,9 @@ Racer* RaceHandler::GetCarForViewport(int viewport)
 	{
 		for (int i = 0; i < m_iNumCarsInRace; ++i)
 		{
-			Racer* const racer = m_ppCar[i];
-			if (racer != 0 && static_cast<int>(racer->m_view) == viewport)
+			if (m_ppCar[i] != 0 && static_cast<int>(m_ppCar[i]->m_view) == viewport)
 			{
-				return racer;
+				return m_ppCar[i];
 			}
 		}
 	}
@@ -1082,9 +1089,13 @@ Racer* RaceHandler::GetCarForViewport(int viewport)
 }
 
 // the data pointer is the new state (1 on, 0 off).
-void SeWindowNode::Set3DRenderingTask(SlRenderContext&, void* data)
+void SeWindowNode::SetUseSceneManagerTasks(SlRenderContext& context, void* data)
 {
-	m_bRender3D = reinterpret_cast<unsigned int>(data);
+	if (m_bUseSceneManagerTasks && data == 0)
+	{
+		OnDeactivateTaskList(context, 0);
+	}
+	m_bUseSceneManagerTasks = reinterpret_cast<unsigned int>(data);
 }
 
 void RaceHandler::ExposeVariables()
@@ -2714,16 +2725,16 @@ int RaceHandler::PlayAnimationStream(SePtr<SeInstanceAnimationStreamNode> stream
 }
 
 // 3D rendering on and off: the default window's flag is changed on the render thread
-// (SeWindowNode::Set3DRenderingTask, queued with SlRenderer::AddRenderTask, which takes the address of the
+// (SeWindowNode::SetUseSceneManagerTasks, queued with SlRenderer::AddRenderTask, which takes the address of the
 // member function; the new state rides as the data pointer).
 void RaceHandler::Disable3DRendering()
 {
-	SlRenderer::AddRenderTask(SeWindowManager::GetDefaultWindow().Get(), &SeWindowNode::Set3DRenderingTask, reinterpret_cast<const void*>(0), 0);
+	SlRenderer::AddRenderTask(SeWindowManager::GetDefaultWindow().Get(), &SeWindowNode::SetUseSceneManagerTasks, reinterpret_cast<const void*>(0), 0);
 }
 
 void RaceHandler::Enable3DRendering()
 {
-	SlRenderer::AddRenderTask(SeWindowManager::GetDefaultWindow().Get(), &SeWindowNode::Set3DRenderingTask, reinterpret_cast<const void*>(1), 0);
+	SlRenderer::AddRenderTask(SeWindowManager::GetDefaultWindow().Get(), &SeWindowNode::SetUseSceneManagerTasks, reinterpret_cast<const void*>(1), 0);
 }
 
 // On a restart the water is emptied, the dynamic objects and time lines reset, and the three lists of things the
@@ -3370,4 +3381,9 @@ int RaceHandler::SetupGameWorld(bool immediately)
 bool RaceHandler_PostRaceTimeUp()
 {
 	return RaceHandler::m_bInPostRaceTimer != 0 && RaceHandler::m_PostRaceTimer.m_fTime >= RaceHandler::m_PostRaceTimer.m_fEndTime;
+}
+
+// empty on PC
+void RaceHandler::EmOnMessage(SeMessageBase*)
+{
 }

@@ -1137,6 +1137,7 @@ void SeApp::ExecuteFinish()
 	SlDebugPrintfNoLevel(kRule2);
 	SetAppState(SeAppState_Closed);
 	m_args.Clear();
+	SeMemoryManager::Report();
 }
 
 SeApp::SeApp() : m_platform(this)

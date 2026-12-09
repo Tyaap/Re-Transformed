@@ -52,8 +52,6 @@ class SlParticleStyle;
 
 // The particle heap: the library's allocators work on it under a mutex and report to the debug
 // heap when one was set at creation. The heap's three parts are separate cells of the image.
-// __stdcall: the original pops its argument (ret 4)
-void __stdcall SeRender_GetDefaultFlags(int* flags);  // 0x00529C00
 
 // the particle heap: a free-list over the block the manager binds at start-up.
 extern "C" SlMemoryManager_FasterList g_SeParticleHeap("SeParticleHeap", false);  // 0x00AF00B0
@@ -340,6 +338,11 @@ int SeParticleManager::OnOpen()
 	return SeManagerBase::OnOpen();
 }
 
+void SeParticleManager::OnClose()
+{
+	SeManagerBase::OnClose();
+}
+
 void SeParticleManager::AddFlushSystemTask(SlInstanceParticleSystem* system)
 {
 	m_locks[kFlushLock].Lock();
@@ -431,6 +434,11 @@ void SeParticleManager::OnRender()
 {
 	SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnRender, 0, 0);
 	SlParticle_Platform::StartRender();
+}
+
+void SeParticleManager::OnPostOnRenderTraversal()
+{
+	SlParticle_Platform::EndRender();
 }
 
 void SeParticleManager::OnPostRenderDisplayLists()
@@ -697,9 +705,7 @@ int SeParticleManager::OnCreateObjects()
 	allocators.m_pFree = SeParticleHeap_Free;
 	params.m_numThreads = g_SeParticleManager_NumThreads;
 	params.m_taskCapacity = 2048;
-	int memorySize;
-	SeRender_GetDefaultFlags(&memorySize);
-	params.m_memorySize = memorySize;
+	m_tPlatform.PlatformInit(params);
 	SlParticle::Init(params);
 	m_flushSystems.Reserve(128);
 	m_flushSystems.m_uGrowBy = 128;
@@ -712,9 +718,4 @@ int SeParticleManager::OnCreateObjects()
 	SlRenderer::AddRenderTask(this, &SeParticleManager::RegisterMaterial_Task, 0, 0);
 	SlRenderer::AddRenderTask(this, &SeParticleManager::CreateResources_Task, 0, 0);
 	return SeManagerBase::OnCreateObjects();
-}
-
-void __stdcall SeRender_GetDefaultFlags(int* flags)
-{
-	*flags = 0x2000;
 }

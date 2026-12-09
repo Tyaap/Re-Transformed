@@ -10,8 +10,10 @@ namespace SlSimdMath { class SlVector4; }
 class SlParticleStyle : public SlParticleStyleBasics
 {
 public:
-	~SlParticleStyle();
 	SlParticleStyle();  // 0x0061E9E0
+	void Init();  // 0x0075B850 (empty body)
+	void Update();  // empty on PC
+	void Shutdown();  // 0x0075B850 (empty body)
 
 	SlParticleStyleParams m_params; // +0x50
 	SlSimdMath::SlVector4 m_cameraOffset; // +0xC0

@@ -150,6 +150,10 @@ namespace SumoNet
 		m_leaderboard = 0;
 	}
 
+	void NetBoardsReadFriends::Update()
+	{
+	}
+
 	bool NetBoardsReadFriends::IsBusy() const
 	{
 		return m_eState != kState_Failed && (m_eState == kState_Finding || m_eState == kState_Reading);

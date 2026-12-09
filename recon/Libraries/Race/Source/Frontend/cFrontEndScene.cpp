@@ -110,16 +110,12 @@ void cFrontEndScene::NextState()
 
 void cFrontEndScene::PreUpdate()
 {
-	NextState();
 }
 
 void cFrontEndScene::Update()
 {
-	NextState();
 }
 
-// 0x00754DE0
 void cFrontEndScene::PostUpdate()
 {
-	NextState();
 }

@@ -10,7 +10,7 @@
 #include "SlAnimation.h"
 #include "SlSkeleton/Common/SlSkeleton.h"
 
-struct SumoAnimSpuContext
+struct __declspec(align(16)) SumoAnimSpuContext
 {
 	unsigned int flags; // +0x00
 	char* buffers[3]; // +0x04 the staging buffers
@@ -24,13 +24,15 @@ struct SumoAnimSpuContext
 	unsigned int alignment; // +0x2C 0x10
 	int depth; // +0x30 poses pushed
 	unsigned int top; // +0x34 the top pose
+	char unknown38[0x8]; // +0x38 up to the size 0x40
 };
 
-struct SumoAnimPoseInfo
+struct __declspec(align(16)) SumoAnimPoseInfo
 {
 	char* joints;
 	float* floats;
 	char* extra;
+	char unknownC[0x14]; // +0xC up to the size 0x20
 };
 
 // Guessed: the names. The step a SumoAnimCommand takes, in its type.

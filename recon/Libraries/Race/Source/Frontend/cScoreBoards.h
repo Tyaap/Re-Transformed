@@ -41,6 +41,8 @@ public:
 	int UploadScore(int, int, int, SumoNet::NetBoards::UserData*, double);  // 0x008192A0
 	int UploadScoreUpdate(bool);  // 0x008193E0
 	int WriteGameClip(int, int, int, void*, int);  // 0x008194B0
+	unsigned int GetGameClipSize();  // 0x00819780
+	char* GetGameClipBuffer();
 	SumoNet::NetOnlineId* GetRecordOnlineID(int, int, int, int);  // 0x00819790
 	int WriteGameClipUpdate();  // 0x00819880
 

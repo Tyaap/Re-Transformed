@@ -81,27 +81,3 @@ void SlAnimEvaluateSumo::Evaluate2(SlSkeletonPose* pose, unsigned int branchCoun
 		_InterlockedOr(&completion->m_state, 1);
 	}
 }
-
-// the platform half does nothing: its constructor, destructor, Init and Shutdown are empty
-SlAnimEvaluateSumoPlatform::SlAnimEvaluateSumoPlatform()
-{
-}
-
-SlAnimEvaluateSumoPlatform::~SlAnimEvaluateSumoPlatform()
-{
-}
-
-void SlAnimEvaluateSumoPlatform::Init(SlAnimManagerInitParams*)
-{
-}
-
-void SlAnimEvaluateSumoPlatform::Shutdown()
-{
-}
-
-// nothing done here: the reference evaluation runs
-int SlAnimEvaluateSumoPlatform::Evaluate2(SlSkeletonPose*, unsigned int, SlAnimBlendBranch*, unsigned int,
-	SlAnimBlendLeaf*, SlAnimCompletion*)
-{
-	return 0;
-}

@@ -910,6 +910,7 @@
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumo.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumoSpu.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimRegistration.obj" />
+    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumoPlatform.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAnimation\SlAnimEvaluateSumoSpuEvaluate_Ref.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\AkFilePackage.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\SlAudio_Wwise\AkFilePackageLUT.obj" />
@@ -1431,7 +1432,6 @@
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\NovicePilotDetector.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\OrbitalCamera.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\PartyManager.obj" />
-    <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\PopUpManagerRenderLists.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\Progress.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNetMessageFactory.obj" />
     <SartLinkObject Include="$(SartRoot)build\PcDx9\$(Configuration)\obj\Race\RaceNetPlay.obj" />

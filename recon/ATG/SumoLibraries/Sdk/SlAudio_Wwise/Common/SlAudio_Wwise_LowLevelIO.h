@@ -59,7 +59,7 @@ public:
 	virtual AKRESULT Write(AkFileDesc& fileDesc, const AkIoHeuristics& heuristics, AkAsyncIOTransferInfo& transferInfo);  // 0x0059FE30
 	virtual void Cancel(AkFileDesc& fileDesc, AkAsyncIOTransferInfo& transferInfo, bool& cancelAllTransfersForThisFile);  // 0x0059FE70
 	virtual AKRESULT Close(AkFileDesc& fileDesc);  // 0x0059FEA0
-	virtual AkUInt32 GetBlockSize(AkFileDesc&) { return 1; }
+	virtual AkUInt32 GetBlockSize(AkFileDesc& fileDesc);
 	virtual void GetDeviceDesc(AkDeviceDesc&) {}
 	virtual AkUInt32 GetDeviceData() { return 1; }
 
@@ -90,7 +90,7 @@ public:
 	virtual AKRESULT Read(AkFileDesc& fileDesc, const AkIoHeuristics& heuristics, void* buffer, AkIOTransferInfo& transferInfo);  // 0x005A10A0
 	virtual AKRESULT Write(AkFileDesc& fileDesc, const AkIoHeuristics& heuristics, void* data, AkIOTransferInfo& transferInfo);  // 0x005A1100
 	virtual AKRESULT Close(AkFileDesc& fileDesc);  // 0x005A1150
-	virtual AkUInt32 GetBlockSize(AkFileDesc&) { return 1; }
+	virtual AkUInt32 GetBlockSize(AkFileDesc& fileDesc);
 	virtual void GetDeviceDesc(AkDeviceDesc&) {}
 	virtual AkUInt32 GetDeviceData() { return 1; }
 

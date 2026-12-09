@@ -38,6 +38,11 @@ AKRESULT SlAudio_Wwise_AkIOHookBlocking::Write(AkFileDesc& fileDesc, const AkIoH
 	return AK_Success;
 }
 
+AkUInt32 SlAudio_Wwise_AkIOHookBlocking::GetBlockSize(AkFileDesc&)
+{
+	return 1;
+}
+
 AKRESULT SlAudio_Wwise_AkIOHookBlocking::Close(AkFileDesc& fileDesc)
 {
 	SlFileHandle* const file = static_cast<SlFileHandle*>(fileDesc.pCustomParam);

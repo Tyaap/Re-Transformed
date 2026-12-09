@@ -831,33 +831,33 @@ void Race_GameTypeDriftChallenge::SetGhostMode(unsigned int ghost)
 			continue;
 		}
 		unsigned int flags = racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
-		if (ghost == 0)
+		if (ghost != 0)
 		{
-			flags |= kGhostCollisionTypes;
+			flags &= ~kGhostCollisionTypes;
 		}
 		else
 		{
-			flags &= ~kGhostCollisionTypes;
+			flags |= kGhostCollisionTypes;
 		}
 		racer->m_models[eVehicleType_Car].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
 		flags = racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
-		if (ghost == 0)
+		if (ghost != 0)
 		{
-			flags |= kGhostCollisionTypes;
+			flags &= ~kGhostCollisionTypes;
 		}
 		else
 		{
-			flags &= ~kGhostCollisionTypes;
+			flags |= kGhostCollisionTypes;
 		}
 		racer->m_models[eVehicleType_Boat].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
 		flags = racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags;
-		if (ghost == 0)
+		if (ghost != 0)
 		{
-			flags |= kGhostCollisionTypes;
+			flags &= ~kGhostCollisionTypes;
 		}
 		else
 		{
-			flags &= ~kGhostCollisionTypes;
+			flags |= kGhostCollisionTypes;
 		}
 		racer->m_models[eVehicleType_Plane].m_pBody->GetAsPhysicsBody()->m_pShape->m_collisionFlags = flags;
 		SeInstanceTransformNode* const entity = racer->GetEntity(eVehicleType_Current);

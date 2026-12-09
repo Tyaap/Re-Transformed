@@ -169,6 +169,10 @@ void CameoBehaviourBase::OnExit()
 	m_pNextClosestRacer = 0;
 }
 
+void CameoBehaviourBase::Reset()
+{
+}
+
 void CameoBehaviourBase::UpdateVisibility(float distanceSq)
 {
 	if (SeApp::ms_pSingleton->m_settings.m_toolMode == 1 || m_pClosestRacer == 0)

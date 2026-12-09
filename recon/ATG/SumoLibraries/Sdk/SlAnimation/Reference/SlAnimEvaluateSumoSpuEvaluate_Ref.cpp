@@ -275,7 +275,7 @@ void SumoAnimEvaluateConstants(char* pose, unsigned int stride, unsigned int cou
 // block's first key) and the next key after it (or the value after its last key), and the
 // interpolation weight between them per component group (0 where a step flag holds the earlier
 // value). `window` masks the block's frames, `upTo` the frames up to this one.
-void SumoAnimGetBracketingKeyframes(KeyFrameOutput& out, const KeyFrameAccess& access, unsigned int frame, float t,
+static void SumoAnimGetBracketingKeyframes(KeyFrameOutput& out, const KeyFrameAccess& access, unsigned int frame, float t,
 	const unsigned int* window, const unsigned int* upTo)
 {
 	unsigned int keys[4];

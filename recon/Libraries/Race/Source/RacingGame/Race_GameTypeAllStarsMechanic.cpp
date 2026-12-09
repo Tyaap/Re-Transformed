@@ -258,7 +258,7 @@ int Race_GameTypeAllStarsMechanic::FindFreeObject()
 	return -1;
 }
 
-unsigned int __stdcall AllStarMechanics_SetupWavePhantom(AllStarMechanics_WaveObject* waves, int index, const char* name)
+unsigned int Race_GameTypeAllStarsMechanic::AddPhantomForType(AllStarMechanics_WaveObject* waves, unsigned int index, const char* name)
 {
 	unsigned int definition = 0;
 	unsigned int message = 0;
@@ -1087,7 +1087,7 @@ void Race_GameTypeAllStarsMechanic::InitBullets()
 		{
 			continue;
 		}
-		AllStarMechanics_SetupWavePhantom(m_waves, index, "Panza_Bullet");
+		AddPhantomForType(m_waves, index, "Panza_Bullet");
 		const SlSimdMath::SlMat identity = SlSimdMath::SlMat::Identity();
 		identity.Store(m_waves[index].m_matrix);
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_waves[index].m_node.Get());
@@ -1124,7 +1124,7 @@ void Race_GameTypeAllStarsMechanic::InitGrunts()
 		{
 			continue;
 		}
-		AllStarMechanics_SetupWavePhantom(m_waves, index, "Panza_Grunt");
+		AddPhantomForType(m_waves, index, "Panza_Grunt");
 		const SlSimdMath::SlMat identity = SlSimdMath::SlMat::Identity();
 		identity.Store(m_waves[index].m_matrix);
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_waves[index].m_node.Get());
@@ -1161,7 +1161,7 @@ void Race_GameTypeAllStarsMechanic::InitGhosts()
 		{
 			continue;
 		}
-		AllStarMechanics_SetupWavePhantom(m_waves, index, "Panza_Ghost");
+		AddPhantomForType(m_waves, index, "Panza_Ghost");
 		const SlSimdMath::SlMat identity = SlSimdMath::SlMat::Identity();
 		identity.Store(m_waves[index].m_matrix);
 		SeInstanceTransformNode* const node = static_cast<SeInstanceTransformNode*>(m_waves[index].m_node.Get());

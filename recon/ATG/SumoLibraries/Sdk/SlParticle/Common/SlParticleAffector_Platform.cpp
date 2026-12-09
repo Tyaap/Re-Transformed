@@ -189,7 +189,7 @@ SlSimdMath::SlVector4 GetFalloff(float distance, float range, float exponent)
 }
 
 // where a ray (origin + t * direction) first meets a sphere; false when it misses
-bool SlParticle_RaySphere(const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& centre, float radius, const SlSimdMath::SlVector4& direction, float* t)
+static bool SlParticle_RaySphere(const SlSimdMath::SlVector4& origin, const SlSimdMath::SlVector4& centre, float radius, const SlSimdMath::SlVector4& direction, float* t)
 {
 	using namespace SlSimdMath;
 	const SlVec d = SlVec(origin) - SlVec(centre);

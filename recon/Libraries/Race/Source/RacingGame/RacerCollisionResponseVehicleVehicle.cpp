@@ -32,7 +32,7 @@ RacerCollisionResponseVehicleVehicle::RacerCollisionResponseVehicleVehicle(unsig
 }
 
 // the point's offsets along the ground only, as its local points
-void VehicleVehicle_FlattenPoint(SlCollisionPoint* point, const SlSimdMath::SlVector4& up)
+static void VehicleVehicle_FlattenPoint(SlCollisionPoint* point, const SlSimdMath::SlVector4& up)
 {
 	using namespace SlSimdMath;
 	const SlVec upVector(up);

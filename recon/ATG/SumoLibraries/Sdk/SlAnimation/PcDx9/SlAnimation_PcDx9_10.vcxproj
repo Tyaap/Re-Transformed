@@ -78,6 +78,7 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimEvaluateSumo.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimEvaluateSumoSpu.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimRegistration.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlAnimation\PcDx9\SlAnimEvaluateSumoPlatform.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlAnimation\Reference\SlAnimEvaluateSumoSpuEvaluate_Ref.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)Microsoft.Cpp.targets" />

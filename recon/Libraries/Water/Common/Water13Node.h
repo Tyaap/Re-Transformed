@@ -69,6 +69,7 @@ public:
 	int OnReset();  // 0x0045C2A0
 	int OnCreateObjects();  // 0x0045C2F0
 	int OnScheduledForDeletion();  // 0x0045C940
+	void OnDelete();  // 0x0044C020
 	void OnCleanupTask(SlRenderContext&, void*);  // 0x0045C980
 	void OnUpdatedWorldMatrix();  // 0x0045CA10
 	void OnRemovedFromGraph();  // 0x0045CA80

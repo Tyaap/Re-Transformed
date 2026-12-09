@@ -653,3 +653,8 @@ void Race_GameTypeTargetSmash::UpdateCurrentPositions(RacePosition* positions)
 	m_sortAscending = 0;
 	Race_GameTypeBase::UpdateCurrentPositions(positions);
 }
+
+// nothing to write on PC
+void Race_GameTypeTargetSmash::SerialiseModeXmlData(SlXMLAttribute*, unsigned int)
+{
+}

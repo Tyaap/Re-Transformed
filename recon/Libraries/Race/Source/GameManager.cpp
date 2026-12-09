@@ -1054,6 +1054,7 @@ void GameManager::OnMessage(SeMessageBase* message)
 	const char* name = trigger->GetName();
 	const char* const car = message->m_name.AsChar();
 	SlDebugPrintf(SlDebugLevel_Info, "Race Manager got Message Id:%d from Trigger:%s Caused by Car:%s With Tag:%s", message->m_value, car, name, tag);
+	RaceHandler::EmOnMessage(message);
 }
 
 void GameManager::QuitGame()

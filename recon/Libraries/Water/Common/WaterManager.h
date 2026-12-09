@@ -39,6 +39,7 @@ public:
 	~WaterManager();  // 0x00454BB0
 	int OnOpen();  // 0x00454CD0
 	void OnDeleteObjects();  // 0x00454D70
+	void OnDelete();  // 0x0050CA90
 	void OnPostManagersInitialised();  // 0x00454D90
 	void OnCreateStaticData(SlRenderContext&, void*);  // 0x00454DC0
 	void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00454E20

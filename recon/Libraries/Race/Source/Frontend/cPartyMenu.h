@@ -5,7 +5,9 @@ class cPartyMenu : public cFrontEndScene
 {
 public:
 	virtual ~cPartyMenu(); // 0x007565D0
+	virtual void PreUpdate() override; // 0x00754DE0
 	virtual void Update() override; // 0x00867150
+	virtual void PostUpdate() override; // 0x00754DE0
 	virtual void Finish() override; // 0x0075B850
 
 	static bool m_Disabled;  // 0x00C52918

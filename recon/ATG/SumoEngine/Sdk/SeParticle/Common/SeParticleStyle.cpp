@@ -142,6 +142,7 @@ int SeDefinitionParticleStyleNode::OnCreate()
 	{
 		return 0;
 	}
+	m_pStyle->Init();
 	m_pStyle->m_pRenderParams = &m_render;
 	return 1;
 }
@@ -261,7 +262,7 @@ void SeDefinitionParticleStyleNode::OnDelete()
 	if (m_pStyle != 0)
 	{
 		m_pStyle->m_pRenderParams = 0;
-		m_pStyle->~SlParticleStyle();
+		m_pStyle->Shutdown();
 		if (m_pStyle != 0)
 		{
 			g_SlParticleAllocator.m_pFree(m_pStyle);

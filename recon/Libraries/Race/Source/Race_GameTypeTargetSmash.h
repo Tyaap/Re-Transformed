@@ -4,6 +4,7 @@
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeArenaBase.h"
 
 class ExcelData;
+class SlXMLAttribute;
 class RacePosition;
 class SeInstanceNode;
 class TargetSmash_Target;
@@ -25,6 +26,7 @@ public:
 	virtual void ModeUpdate(float) override; // 0x0077F5B0
 
 	static TargetSmashSetup m_Setup;  // 0x00B89420
+	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0075B850 (empty body)
 	void Eliminated(int);
 
 	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x0077DFC0

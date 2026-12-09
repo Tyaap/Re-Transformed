@@ -7,7 +7,9 @@ class cStartGame : public cFrontEndScene
 {
 public:
 	virtual ~cStartGame(); // 0x007565D0
+	virtual void PreUpdate() override; // 0x00754DE0
 	virtual void Update() override; // 0x008C6080
+	virtual void PostUpdate() override; // 0x00754DE0
 	virtual void Finish() override; // 0x008C35A0
 
 	RacerInfo* GetRandomAvailableUnlockedCharacter(std::vector<RacerInfo*>* characters, unsigned int exclude);  // 0x008C3720

@@ -284,6 +284,11 @@ void SlParticle_Platform::StartRender()
 {
 }
 
+// the end of the particle render: nothing to finish
+void SlParticle_Platform::EndRender()
+{
+}
+
 // a game starting: nothing to reset
 void SlParticle_Platform::GameStart()
 {

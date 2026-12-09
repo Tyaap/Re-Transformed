@@ -4,6 +4,9 @@
     <Filter Include="Common">
       <UniqueIdentifier>{ae093f71-6865-50be-82d5-fdfe73fc2f7a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="PcDx9">
+      <UniqueIdentifier>{58fcb73d-c64a-5de6-9f66-453432055ccc}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Reference">
       <UniqueIdentifier>{024ef773-3b7d-5004-98f0-90b6a9d8e05f}</UniqueIdentifier>
     </Filter>
@@ -54,6 +57,9 @@
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SumoAnimSpu.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\PcDx9\SlAnimEvaluateSumoPlatform.cpp">
+      <Filter>PcDx9</Filter>
+    </ClCompile>
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Reference\SlAnimEvaluateSumoSpuEvaluate_Ref.cpp">
       <Filter>Reference</Filter>
     </ClCompile>

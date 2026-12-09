@@ -249,10 +249,10 @@ bool Leaderboards_HasAttachment(int board, int record)
 // the game clip just read
 unsigned int Leaderboards_GetAttachmentSize()
 {
-	return ScoreBoards::s_pInstance->m_clipSize;
+	return ScoreBoards::s_pInstance->GetGameClipSize();
 }
 
 void* Leaderboards_GetAttachmentPtr()
 {
-	return ScoreBoards::s_pInstance->m_pClipBuffer;
+	return ScoreBoards::s_pInstance->GetGameClipBuffer();
 }

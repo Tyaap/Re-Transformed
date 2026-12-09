@@ -20,6 +20,8 @@ public:
 	const char* GetClassName() const;  // 0x006162C0
 	void Open();  // 0x006162D0
 	void SetSensorA(_GUID);  // 0x006164A0
+	void Close();  // 0x0082AA10
+	void ResetStates();  // 0x00611180
 
 	SlSensorId m_accelerometerId; // +0x598
 	SlSensorId m_orientationId; // +0x5A8

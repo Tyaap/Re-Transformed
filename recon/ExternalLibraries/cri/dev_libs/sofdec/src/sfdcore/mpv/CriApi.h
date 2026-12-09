@@ -42,6 +42,7 @@ extern "C"
 	int criAdec_Execute(CriAdec* adec);
 	int criAdec_GetStatus(const CriAdec* adec);
 	void criAdec_Initialize();
+	void criAdec_Finalize();  // 0x0075B850 (empty body)
 	void criAdec_SetInputSj(CriAdec* adec, CriSjObject* sj);
 	void criAdec_InsertDummyHeader(CriAdec* adec, int channels, unsigned int rate, unsigned int samples);
 	void criAdec_SetInputEnd(CriAdec* adec);

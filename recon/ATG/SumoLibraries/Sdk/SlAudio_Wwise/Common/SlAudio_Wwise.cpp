@@ -595,7 +595,7 @@ void SlAudio_Wwise::Update()
 }
 
 // a listener position {front, top, position} from a matrix
-void SlAudio_Wwise_MatrixToListenerPosition(const SlSimdMath::SlMatrix4& matrix, AkListenerPosition* listenerPosition)
+static void SlAudio_Wwise_MatrixToListenerPosition(const SlSimdMath::SlMatrix4& matrix, AkListenerPosition* listenerPosition)
 {
 	listenerPosition->Position.X = matrix.row[3].X();
 	listenerPosition->Position.Y = matrix.row[3].Y();

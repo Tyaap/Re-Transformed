@@ -11,6 +11,7 @@ public:
 	static SlParticle_TaskListThread ms_TaskThread[4];  // 0x00BC6650
 	static SePointerArray ms_UpdatingContainers;  // 0x00B154B0
 	static void StartRender();  // 0x0075B850 (empty body)
+	static void EndRender();  // 0x0075B850 (empty body)
 	static void GameStart();  // Guessed name; 0x0075B850 (empty on PC; called by SeInstanceParticleSystemNode::OnGameStart)
 	static void EndRenderPrepare();  // empty on PC
 	static void StartRenderPrepare();  // 0x0061BCF0

@@ -19,6 +19,9 @@
 #include "Race_GameType_Knockout.h"
 #include "Libraries/Race/Source/Race_GameTypePanza.h"
 #include "Race_GameType_Pursuit.h"
+#include "Race_GameType_Overtake.h"
+#include "Race_GameType_RingRace.h"
+#include "Libraries/Race/Source/Race_GameTypeTargetSmash.h"
 #include "Race_GameTypeTilt.h"
 #include "Race_GameType_Versus.h"
 #include "Libraries/Race/Source/Racer.h"
@@ -533,6 +536,7 @@ void Race_GameTypeBase::SerialiseXmlData(SlXMLAttribute* parent, unsigned int fl
 	{
 		return;
 	}
+	Race_GameTypeTargetSmash::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeBarriers::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeBoostChallenge::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeCheckpointChallenge::SerialiseModeXmlData(parent, flags);
@@ -540,10 +544,12 @@ void Race_GameTypeBase::SerialiseXmlData(SlXMLAttribute* parent, unsigned int fl
 	Race_GameTypeDestruction::SerialiseModeXmlData(parent, flags);
 	Race_GameTypePursuit::SerialiseModeXmlData(parent, flags);
 	Race_GameTypePanza::SerialiseModeXmlData(parent, flags);
+	Race_GameTypeOvertake::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeItemCollect::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeKnockout::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeVersus::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeDriftChallenge::SerialiseModeXmlData(parent, flags);
+	Race_GameTypeRingRace::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeHotLap::SerialiseModeXmlData(parent, flags);
 	Race_GameTypeCaptureChao::SerialiseModeXmlData(parent, flags);
 }

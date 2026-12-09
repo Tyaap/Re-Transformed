@@ -340,8 +340,7 @@ void GameEffectAnimation::SetLocalTransform(const SlSimdMath::SlVector4& positio
 	m_pRoot->OnUpdateWorldTransform();
 }
 
-// 0x00758460 folded on PC with GameEffect::Stop
 void GameEffectAnimation::Kill()
 {
-	m_isActive = false;
+	GameEffect::Stop();
 }

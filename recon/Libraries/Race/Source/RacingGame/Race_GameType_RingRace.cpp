@@ -1079,3 +1079,8 @@ void Race_GameTypeRingRace::LoadedInit()
 	Race_GameTypeBase::LoadedInit();
 	SetupRings();
 }
+
+// nothing to write on PC
+void Race_GameTypeRingRace::SerialiseModeXmlData(SlXMLAttribute*, unsigned int)
+{
+}

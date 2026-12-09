@@ -8,7 +8,7 @@ class SlFileHandle;
 class SlFileSystem
 {
 public:
-	virtual ~SlFileSystem(); // 0x008F3524
+	virtual ~SlFileSystem() = 0;  // 0x0060D440
 	virtual const char* GetName() const = 0;
 	virtual void OnAddFileSystem() {} // 0x0075B850
 	virtual bool IsReady() { return true; } // 0x005FE060

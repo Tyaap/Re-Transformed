@@ -158,10 +158,14 @@ void GameCamera::OnAddPoint(SlCollisionPoint* point)
 
 bool GameCamera::OnRayHit(const SlCollisionRayCastResult& result)
 {
-	unsigned int material = result.m_material[0];
-	const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer);
-	material = RacerCollisionListener::RemoveIgnoredFlags(material);
-	return (interested & 0xFFF6FFDF & material) != 0;
+	int ignored = 0;
+	const unsigned int material = result.m_material[0];
+	const unsigned int interested = RacerCollisionListener::GetVehicleInterestedCollisionMaterials(m_pRacer) & 0xFFF6FFDF;
+	if ((interested & RacerCollisionListener::RemoveIgnoredFlags(material)) == 0)
+	{
+		ignored = 1;
+	}
+	return ignored == 0;
 }
 
 void GameCamera::OnCustomCollision(SlCameraInfo* info, SlCameraComponentCollisionInstance* collision)

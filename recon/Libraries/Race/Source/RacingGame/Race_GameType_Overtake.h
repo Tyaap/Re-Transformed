@@ -4,6 +4,7 @@
 #include "Race_GameTypeTrackBase.h"
 
 class ExcelData;
+class SlXMLAttribute;
 class RacePosition;
 class Racer;
 class SeInstanceTransformNode;
@@ -34,6 +35,7 @@ public:
 	virtual void ModeUpdate(float) override; // 0x0077B890
 
 	static OvertakeSetup m_Setup;  // 0x00B891B0
+	static void SerialiseModeXmlData(SlXMLAttribute*, unsigned int);  // 0x0075B850 (empty body)
 	Traffic* GetLeadingTraffic();  // 0x0077B120
 
 	void PopulateSetup(ExcelData*, const char*, unsigned int);  // 0x0077ACD0

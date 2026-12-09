@@ -526,7 +526,7 @@ static int ConvertWorldPosToScreen(SeInstanceCameraNode* camera, const SlSimdMat
 // How far a position lies outside the view, 0..1: the worse of the angles off the camera's forward
 // axis around up (against half the horizontal field of view) and around right (against half the
 // vertical one), each running out at 90 degrees.
-float RacerMarkers_CalcEdgeFade(const SlSimdMath::SlVector4& worldPos, SeInstanceCameraNode* camera)
+static float RacerMarkers_CalcEdgeFade(const SlSimdMath::SlVector4& worldPos, SeInstanceCameraNode* camera)
 {
 	using namespace SlSimdMath;
 	const SlVec d = SlVec(worldPos) - SlVec(camera->m_world.row[3]);

@@ -90,7 +90,7 @@ int SlideWall_IsBehind(const SlSimdMath::SlVector4* triangle, const SlSimdMath::
 
 // the point's normal turned to face the body; without up/down movement the part of it pointing
 // down along the up vector is taken out; normalised (zero when too short)
-SlSimdMath::SlVector4 GetNormal(SlCollisionPoint* point, SlBody* body, unsigned int allowUpDown, const SlSimdMath::SlVector4& up)
+static SlSimdMath::SlVector4 GetNormal(SlCollisionPoint* point, SlBody* body, unsigned int allowUpDown, const SlSimdMath::SlVector4& up)
 {
 	using namespace SlSimdMath;
 	SlVec normal(point->m_normal);

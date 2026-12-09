@@ -518,7 +518,7 @@ ControlMappingTable::ControlMappingTable()
 // One mapping's input, by its kind: 1 a gamepad's analog value; 2 a coordinate of a touch, or
 // whether there is one (the input's bytes: pad, touch, axis); 3-5 a touch control; else a button on
 // a gamepad or a key on a keyboard, 1 or 0. The source is the mapping's own part for the kind.
-float ControlMapping_ReadInput(const void* source, eControlType kind, eControlButtonType type, SlInputDevice* device,
+static float ControlMapping_ReadInput(const void* source, eControlType kind, eControlButtonType type, SlInputDevice* device,
 	const SlSingleTouchTracker* tracker)
 {
 	const unsigned int input = *static_cast<const unsigned int*>(source);
@@ -636,7 +636,7 @@ float ControlMapping_ReadInput(const void* source, eControlType kind, eControlBu
 	return down != 0 ? 1.0f : 0.0f;
 }
 
-float ControlScheme_GetFunctionAmount(int function, const ControlMappingTable* mappings, const ControlMappingTable* secondMappings,
+static float ControlScheme_GetFunctionAmount(int function, const ControlMappingTable* mappings, const ControlMappingTable* secondMappings,
 	const SlSingleTouchTracker* tracker, SlInputDevice* device, eControlButtonType type)
 {
 	const ControlMapping& mapping = mappings->m_entries[function];

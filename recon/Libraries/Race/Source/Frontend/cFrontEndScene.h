@@ -67,9 +67,9 @@ public:
 		kSound_FruitMachineStop03 = 36
 	};
 
-	virtual void PreUpdate(); // 0x00754DE0
-	virtual void Update(); // 0x00754DE0
-	virtual void PostUpdate(); // 0x00754DE0
+	virtual void PreUpdate();
+	virtual void Update();
+	virtual void PostUpdate();
 	virtual void ClearData() {} // 0x0075B850
 	virtual void Finish() = 0; // 0x00000000
 	virtual void RenderDebug() {} // 0x0075B850

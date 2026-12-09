@@ -45,6 +45,14 @@ SlParticleStyle::SlParticleStyle()
 	m_padFC = kFill;
 }
 
-SlParticleStyle::~SlParticleStyle()
+void SlParticleStyle::Init()
+{
+}
+
+void SlParticleStyle::Update()
+{
+}
+
+void SlParticleStyle::Shutdown()
 {
 }

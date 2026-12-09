@@ -63,6 +63,7 @@ public:
 	int OnPostLoadResolve();  // 0x004F3190
 	int OnCreate();  // 0x004F31E0
 	void OnDelete();  // 0x004F32B0
+	int OnScheduledForDeletion();  // 0x0044C030
 	void AddNodeToUpdate(const SePtr<SeInstanceNode>&, float, float, bool);  // 0x004F3360
 	float GetChannelValue(unsigned int);  // 0x0051E1A0
 

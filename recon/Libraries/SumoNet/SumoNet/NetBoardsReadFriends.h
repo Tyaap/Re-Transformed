@@ -11,7 +11,7 @@ class NetBoardsReadFriends
 public:
 	void OnFindLeaderboard(LeaderboardFindResult_t*, bool);  // 0x004ED120
 	void OnEntriesDownloaded(LeaderboardScoresDownloaded_t*, bool);  // 0x004ED190
-	void Update() {}  // 0x0075B850 (empty body)
+	void Update();  // 0x0075B850 (empty body)
 	NetBoardsRecord* GetRecord(int index) const;  // 0x004ED890
 	NetBoardsReadFriends();  // 0x004ECC00
 	~NetBoardsReadFriends();  // 0x004ECC90

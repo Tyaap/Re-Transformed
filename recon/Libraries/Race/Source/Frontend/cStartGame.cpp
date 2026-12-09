@@ -70,6 +70,16 @@ cStartGame::cStartGame()
 	}
 }
 
+void cStartGame::PreUpdate()
+{
+	NextState();
+}
+
+void cStartGame::PostUpdate()
+{
+	NextState();
+}
+
 // the local players' cars get the stats of the mod they chose in the character select
 void cStartGame::PassOnModsToGame()
 {

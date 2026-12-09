@@ -21,6 +21,7 @@ public:
 	int Init(int);  // 0x006110D0
 	void SetDefaultRemapTable();  // 0x00611100
 	void Update();  // 0x00611160
+	void ResetStates();  // 0x00611180
 	int IsMappedButtonDown(int);  // 0x00611200
 	float GetMappedAnalog(int);  // 0x006112C0
 	void ProcessState();  // 0x006113C0
@@ -30,6 +31,8 @@ public:
 	const char* GetClassName() const;  // 0x006119E0
 	int MapButton(SlInputDevice*, unsigned int, unsigned int, unsigned int, int);  // 0x00611B20
 	int MapAnalog(SlInputDevice*, unsigned int, unsigned int, unsigned int, int);  // 0x00611C80
+	void Open();  // 0x0082AA10
+	void Close();  // 0x0082AA10
 
 	std::vector<SlGamepadMapping> m_analogMappings; // +0x598
 	std::vector<SlGamepadMapping> m_buttonMappings; // +0x5A8
@@ -56,6 +59,7 @@ public:
 	void Open();  // 0x00610CC0
 	void Update();  // 0x00610CF0
 	void ProcessState();  // 0x00610D80
+	void ResetStates();  // 0x00611180
 
 	SlGamepadVirtual_Platform* m_pSubPads[2]; // +0x598
 	unsigned int m_subPadActive[2]; // +0x5A0

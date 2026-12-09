@@ -7,6 +7,7 @@ class NetInPacket
 {
 public:
 	NetInPacket() {}
+	~NetInPacket();  // 0x0075B850 (empty body)
 	void Discard();  // 0x0075B850
 	NetInPacket(const SumoNet::NetOutPacket& packet) : m_bitStart(0), m_numBits(packet.m_bitPos), m_bitPos(0), m_pData(packet.m_pData) {}
 	void Init(const SumoNet::NetInPacket& packet, int bits)

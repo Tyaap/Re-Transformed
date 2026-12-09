@@ -46,7 +46,7 @@ public:
 	virtual unsigned int FileThread_Write(const void*, unsigned int) = 0;
 	virtual unsigned int FileThread_Seek(unsigned int) = 0;
 	virtual unsigned int FileThread_Close() = 0;
-	virtual ~SlFileHandle(); // 0x008F3524
+	virtual ~SlFileHandle() = 0;  // 0x006096B0
 
 	static void* operator new(unsigned int size);  // 0x00609500
 	static void operator delete(void* memory);  // 0x00609520

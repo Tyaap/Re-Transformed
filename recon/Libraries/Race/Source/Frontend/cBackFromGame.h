@@ -6,6 +6,8 @@ class cBackFromGame : public cFrontEndScene
 public:
 	virtual ~cBackFromGame(); // 0x007565D0
 	virtual void PreUpdate() override; // 0x00755170
+	virtual void Update() override; // 0x00754DE0
+	virtual void PostUpdate() override; // 0x00754DE0
 	virtual void Finish() override; // 0x00755FF0
 
 	cBackFromGame();  // 0x00754CE0

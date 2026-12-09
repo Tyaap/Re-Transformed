@@ -104,6 +104,11 @@ int SeManagerBase::OnCreatedObjectFromFile()
 	return 1;
 }
 
+int SeManagerBase::OnCreateObjects()
+{
+	return 1;
+}
+
 void SeManagerBase::OnEndUpdate()
 {
 }

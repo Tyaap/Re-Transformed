@@ -181,7 +181,7 @@ public:
 	void UpdateRenderTasks(SlRenderContext&, void*);  // 0x00560660
 	void End2DScene(SlRenderContext&);  // 0x00561AD0
 	void Begin2DScene(SlRenderContext&);  // 0x00561AF0
-	void Set3DRenderingTask(SlRenderContext&, void*);  // 0x006A8840
+	void SetUseSceneManagerTasks(SlRenderContext&, void*);  // 0x006A8840
 
 	// the word (registered whole as "m_uiSeWindowNodeFlags") and its bits (each registered by name as a one-bit field)
 	union
@@ -204,7 +204,7 @@ public:
 			unsigned int m_bRenderTaskShadowMaps : 1;
 			unsigned int m_bRenderTaskPostProcessing : 1;
 			unsigned int m_bForceRenderWireFrame : 1;
-			unsigned int m_bRender3D : 1;  // guessed: Set3DRenderingTask's bit
+			unsigned int m_bUseSceneManagerTasks : 1;  // guessed: SetUseSceneManagerTasks's bit
 			unsigned int m_bRenderUnkeyedPrims : 1;  // guessed: the 3D runtime prims of no window drawn, with the render debug bit
 			unsigned int m_bNoPresent : 1;  // guessed: the display list ends before BeginScene
 			unsigned int m_bFlip3DWindingEnabled : 1;

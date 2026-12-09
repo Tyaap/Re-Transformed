@@ -306,7 +306,7 @@ SePtr<SeWindowNode> CameraManager::GetViewportForRacer(const Racer* racer)
 }
 
 // Whether the window renders the scene.
-bool __stdcall CameraManager_WindowHasScene(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene)
+bool CameraManager::WindowHasScene(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene)
 {
 	bool found = false;
 	for (SeSceneGraphCache_v25::SceneList::const_iterator it =
@@ -572,8 +572,8 @@ void CameraManager::SetPostProcessFullScreen()
 	const SePtr<SeNodeBase> rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 	SeWindowNode* const window = mainNode.Get();
 	SeInstanceSceneNode* const root = static_cast<SeInstanceSceneNode*>(rootNode.Get());
-	const bool hasRenderScene = CameraManager_WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
-	const bool hasRoot = CameraManager_WindowHasScene(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
+	const bool hasRenderScene = WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
+	const bool hasRoot = WindowHasScene(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
 	if (hasRenderScene)
 	{
 		window->m_scenes.remove(SePtr<SeInstanceSceneNode>(m_renderScene.Get()));
@@ -584,7 +584,7 @@ void CameraManager::SetPostProcessFullScreen()
 	}
 	window->m_flags |= kFullScreenFlagsSet;
 	window->m_flags &= ~kFullScreenFlagsClear;
-	SlRenderer::AddRenderTask(window, &SeWindowNode::Set3DRenderingTask, reinterpret_cast<const void*>(1), 0);
+	SlRenderer::AddRenderTask(window, &SeWindowNode::SetUseSceneManagerTasks, reinterpret_cast<const void*>(1), 0);
 	m_postProcessViewports = 0;
 }
 
@@ -595,8 +595,8 @@ void CameraManager::SetPostProcessViewports()
 	const SePtr<SeNodeBase> rootNode(SeSceneManager::ms_pSE_RTTI_SINGLETON->GetRootNode().Get());
 	SeWindowNode* const window = mainNode.Get();
 	SeInstanceSceneNode* const root = static_cast<SeInstanceSceneNode*>(rootNode.Get());
-	const bool hasRenderScene = CameraManager_WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
-	const bool hasRoot = CameraManager_WindowHasScene(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
+	const bool hasRenderScene = WindowHasScene(SePtr<SeWindowNode>(window), m_renderScene);
+	const bool hasRoot = WindowHasScene(SePtr<SeWindowNode>(window), SePtr<SeInstanceSceneNode>(root));
 	if (hasRoot)
 	{
 		window->m_scenes.remove(SePtr<SeInstanceSceneNode>(root));
@@ -608,7 +608,7 @@ void CameraManager::SetPostProcessViewports()
 	}
 	window->m_flags &= ~kViewportFlagsClear;
 	window->m_flags |= kViewportFlagsSet;
-	SlRenderer::AddRenderTask(window, &SeWindowNode::Set3DRenderingTask, 0, 0);
+	SlRenderer::AddRenderTask(window, &SeWindowNode::SetUseSceneManagerTasks, 0, 0);
 }
 
 void CameraManager::SetFullScreen()

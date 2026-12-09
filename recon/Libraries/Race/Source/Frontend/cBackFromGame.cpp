@@ -101,6 +101,16 @@ cBackFromGame::cBackFromGame()
 	SlAudio_Wwise::SetState(AudioGameSyncs::GetGameState(AudioState_MixStates), value);
 }
 
+void cBackFromGame::Update()
+{
+	NextState();
+}
+
+void cBackFromGame::PostUpdate()
+{
+	NextState();
+}
+
 // takes every racer's mods off
 void cBackFromGame::ClearAllMods()
 {

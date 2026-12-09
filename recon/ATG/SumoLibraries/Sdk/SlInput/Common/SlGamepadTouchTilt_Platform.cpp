@@ -56,6 +56,16 @@ void SlGamepadTouchTilt_Platform::Update()
 	SlGamepad::Update();
 }
 
+void SlGamepadTouchTilt_Platform::Close()
+{
+	SlGamepad::Close();
+}
+
+void SlGamepadTouchTilt_Platform::ResetStates()
+{
+	SlGamepad::ResetStates();
+}
+
 // the tilt calibration
 void SlGamepadTouchTilt_Platform::CalibrateTilt()
 {

@@ -89,8 +89,8 @@ Driver* DriverManager::AddDriver(RacerInfo* info, const SlStringT<char>& name)
 		if (m_pDrivers[i] == 0)
 		{
 			DriverCreation creation;
-			SeNodeRelease::Release(creation.m_file);
 			ResourceManager* const resources = g_pResourceManager;
+			SeNodeRelease::Release(creation.m_file);
 			if (resources->GetResource(name) != 0)
 			{
 				creation.m_file = static_cast<SeFile*>(resources->GetResource(name)->m_data);

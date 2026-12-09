@@ -46,6 +46,16 @@ cPartyMenu::cPartyMenu()
 	m_padMask = 0;
 }
 
+void cPartyMenu::PreUpdate()
+{
+	NextState();
+}
+
+void cPartyMenu::PostUpdate()
+{
+	NextState();
+}
+
 // the pads present; the button bar's party members are redrawn when that changes
 void cPartyMenu::UpdatePadMask()
 {

@@ -39,6 +39,7 @@
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimEvaluateSumoSpu.cpp" />
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimManager.cpp" />
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Common\SlAnimRegistration.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\PcDx9\SlAnimEvaluateSumoPlatform.cpp" />
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlAnimation\Reference\SlAnimEvaluateSumoSpuEvaluate_Ref.cpp" />
   </ItemGroup>
   <ItemGroup>

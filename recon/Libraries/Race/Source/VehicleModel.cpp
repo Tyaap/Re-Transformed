@@ -411,7 +411,7 @@ void* SlPhysicsAllocator_ConstructAeroplane()
 // material word 0 (bit 0) that hit something puts it at the hit (no nearer than the minimum fraction
 // along the ray) moved along the hit normal; otherwise it is at the ray's end. Either way it is then
 // pulled back up the ray by the radius.
-SlSimdMath::SlVector4 GetWheelPosFromRay(SlCollisionRayGroup& group, const unsigned int& index, float radius, float minFraction, float normalOffset)
+static SlSimdMath::SlVector4 GetWheelPosFromRay(SlCollisionRayGroup& group, const unsigned int& index, float radius, float minFraction, float normalOffset)
 {
 	using namespace SlSimdMath;
 	SlVector4 result;

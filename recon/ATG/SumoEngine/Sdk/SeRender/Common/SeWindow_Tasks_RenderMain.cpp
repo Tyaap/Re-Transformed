@@ -617,7 +617,7 @@ void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
 	{
 		UpdateRenderTasks(context, data);
 	}
-	if (m_bRender3D)
+	if (m_bUseSceneManagerTasks)
 	{
 		SeLightManager::ms_pSE_RTTI_SINGLETON->SetSceneLights(context, this);
 		SeWindowManager::ms_pSceneManager->CountRender(context, data);

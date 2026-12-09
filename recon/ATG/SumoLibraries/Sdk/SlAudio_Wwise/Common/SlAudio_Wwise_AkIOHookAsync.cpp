@@ -110,6 +110,11 @@ void SlAudio_Wwise_AkIOHookAysnc::Cancel(AkFileDesc& fileDesc, AkAsyncIOTransfer
 	}
 }
 
+AkUInt32 SlAudio_Wwise_AkIOHookAysnc::GetBlockSize(AkFileDesc&)
+{
+	return 1;
+}
+
 // the close is a job too: the event handler queues the file for deletion when it is done
 AKRESULT SlAudio_Wwise_AkIOHookAysnc::Close(AkFileDesc& fileDesc)
 {

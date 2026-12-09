@@ -188,7 +188,7 @@ int SeAudio_Wwise_Listener_InstanceNode::OnCreate()
 	ModifyNodeBaseFlags(0, SeNodeBaseFlag_NoUpdateCallback);
 	ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender | SeNodeBaseFlag_EnableUpdate, 0);
 	m_bInheritTransforms = 0;
-	return 1;
+	return SeInstanceTransformNode::OnCreate();
 }
 
 // Every render the listener takes the followed window camera's place (a frame looking down the

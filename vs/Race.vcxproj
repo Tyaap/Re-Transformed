@@ -293,7 +293,6 @@
     <ClCompile Include="..\recon\Libraries\Race\Source\NovicePilotDetector.cpp" />
     <ClCompile Include="..\recon\Libraries\Race\Source\OrbitalCamera.cpp" />
     <ClCompile Include="..\recon\Libraries\Race\Source\PartyManager.cpp" />
-    <ClCompile Include="..\recon\Libraries\Race\Source\PopUpManagerRenderLists.cpp" />
     <ClCompile Include="..\recon\Libraries\Race\Source\Progress.cpp" />
     <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameType_GrandPrixRace.cpp" />
     <ClCompile Include="..\recon\Libraries\Race\Source\Race_GameType_HotLap.cpp" />

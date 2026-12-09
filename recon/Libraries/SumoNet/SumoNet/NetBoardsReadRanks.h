@@ -12,7 +12,7 @@ public:
 	void OnFindLeaderboard(LeaderboardFindResult_t*, bool);  // 0x004EDB20
 	void OnUserEntryDownloaded(LeaderboardScoresDownloaded_t*, bool);  // 0x004EDBB0
 	void OnEntriesDownloaded(LeaderboardScoresDownloaded_t*, bool);  // 0x004EDD80
-	void Update() {}  // 0x0075B850
+	void Update();  // 0x0075B850 (empty body)
 	void ReadAroundUser(const SumoNet::NetLocals&, const NetBoardsUserId*, int, int, unsigned char, bool);  // 0x004ED6C0
 	NetBoardsReadRanks(NetBoardsRankingsData*);  // 0x004ED3D0
 	~NetBoardsReadRanks();  // 0x004ED4A0

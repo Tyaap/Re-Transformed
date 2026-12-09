@@ -25,7 +25,7 @@ public:
 	virtual ~CameoBehaviourBase(); // 0x0087D930
 	virtual void OnEnter() override; // 0x0087DBD0
 	virtual void OnExit() override; // 0x0087C310
-	virtual void Reset() {} // 0x0075B850
+	virtual void Reset(); // 0x0075B850
 	virtual void UpdateVisibility(SeInstanceEntityNode*, SlColourf<0, 1, 2, 3>&) {} // 0x0079C370
 
 	void BuildTimeLines();  // 0x0087D970

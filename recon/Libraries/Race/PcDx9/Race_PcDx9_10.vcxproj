@@ -388,7 +388,6 @@
     <ClCompile Include="$(SartRecon)Libraries\Race\Source\NovicePilotDetector.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Race\Source\OrbitalCamera.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Race\Source\PartyManager.cpp" />
-    <ClCompile Include="$(SartRecon)Libraries\Race\Source\PopUpManagerRenderLists.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Race\Source\Progress.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNetMessageFactory.cpp" />
     <ClCompile Include="$(SartRecon)Libraries\Race\Source\RaceNetPlay.cpp" />

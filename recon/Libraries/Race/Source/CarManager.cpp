@@ -141,13 +141,13 @@ Racer* CarManager::AddPlayerCar(RacerInfo* info, const ResourceName* files)
 		if (m_pCars[i] == 0)
 		{
 			CarCreation creation;
+			ResourceManager* const resources = g_pResourceManager;
 			// the creation clears its files first; nothing is held yet
 			SeNodeRelease::Release(creation.m_carFile);
 			SeNodeRelease::Release(creation.m_boatFile);
 			SeNodeRelease::Release(creation.m_planeFile);
 			SeNodeRelease::Release(creation.m_transformFile);
 			creation.m_flags = 1;
-			ResourceManager* const resources = g_pResourceManager;
 			// a file that is not loaded leaves the car's file in its place (a loaded resource is taken as it is)
 			const ResourceData* resource = resources->GetResource(files[0].name);
 			if (resource != 0)
@@ -202,13 +202,13 @@ Racer* CarManager::AddCar(RacerInfo* info, const ResourceName* files)
 		if (m_pCars[i] == 0)
 		{
 			CarCreation creation;
+			ResourceManager* const resources = g_pResourceManager;
 			// the creation clears its files first; nothing is held yet
 			SeNodeRelease::Release(creation.m_carFile);
 			SeNodeRelease::Release(creation.m_boatFile);
 			SeNodeRelease::Release(creation.m_planeFile);
 			SeNodeRelease::Release(creation.m_transformFile);
 			creation.m_flags = 0;
-			ResourceManager* const resources = g_pResourceManager;
 			// a file that is not loaded leaves the car's file in its place (a loaded resource is taken as it is)
 			const ResourceData* resource = resources->GetResource(files[0].name);
 			if (resource != 0)

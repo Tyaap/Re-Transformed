@@ -25,9 +25,9 @@ extern "C"
 		criAdec_Initialize();
 	}
 
-	// nothing to finalize in this version
 	void criMvPlyAmng_Finalize()
 	{
+		criAdec_Finalize();
 	}
 
 	// an audio decoder of the manager destroyed with its output joints

@@ -35,6 +35,7 @@ public:
 	void CreateViewports(int, unsigned int);  // 0x006C8730
 	void SetPostProcessFullScreen();  // 0x006C8F10
 	void SetPostProcessViewports();  // 0x006C9120
+	bool WindowHasScene(SePtr<SeWindowNode> window, SePtr<SeInstanceSceneNode> scene);  // 0x006C8150
 	void SetFullScreen();  // 0x006C9320
 	void SetGameViewports();  // 0x006C93F0
 	void ResetViewports();  // 0x006C9820

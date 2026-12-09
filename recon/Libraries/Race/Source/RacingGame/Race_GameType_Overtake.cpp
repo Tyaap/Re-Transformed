@@ -150,30 +150,9 @@ void Race_GameTypeOvertake::PopulateSetup(ExcelData* data, const char* sheetName
 
 void Race_GameTypeOvertake::UpdateCurrentPositions(RacePosition* positions)
 {
-	if (positions == 0)
+	if (positions != 0)
 	{
-		return;
-	}
-
-	const int numRacers = RaceHandler::m_iNumActiveRacers;
-	for (int i = 0; i < numRacers; ++i)
-	{
-		const Racer* const racer = RaceHandler::GetCar(i);
-		float distance = racer->m_pRacerStats->GetCurrentTrackDistance(1);
-		if ((racer->m_statusController.m_activeStatusMask & status_Ghost) != 0)
-		{
-			distance = 1.0f;
-		}
-		positions[i].m_racer = i;
-		positions[i].m_key = distance;
-	}
-	Race_GameTypeBase::UpdateCurrentPositions(positions);
-
-	// flag the racer in last place
-	const Racer* const last = RaceHandler::GetCar(positions[numRacers - 1].m_racer);
-	if (last != 0)
-	{
-		last->m_pRacerStats->m_isLast = 1;
+		Race_GameTypeRace::UpdateCurrentPositions(positions);
 	}
 }
 
@@ -1248,4 +1227,9 @@ void Race_GameTypeOvertake::SetupLoadInit()
 		SetupFromDatabase(&excel);
 	}
 	Reset();
+}
+
+// nothing to write on PC
+void Race_GameTypeOvertake::SerialiseModeXmlData(SlXMLAttribute*, unsigned int)
+{
 }

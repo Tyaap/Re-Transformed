@@ -12,6 +12,7 @@ class cLicence : public cFrontEndScene
 {
 public:
 	virtual ~cLicence(); // 0x00751C00
+	virtual void PreUpdate() override; // 0x00754DE0
 	virtual void Update() override; // 0x00751C40
 	virtual void PostUpdate() override; // 0x007501D0
 	virtual void ClearData() override; // 0x007502F0

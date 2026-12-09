@@ -30,6 +30,7 @@ public:
 	int SetupTrackTargetsByFolder(const char*);  // 0x007ADD80
 	void UpdateControls();  // 0x007ADA10
 	int FindFreeObject();  // 0x007ABBB0
+	unsigned int AddPhantomForType(AllStarMechanics_WaveObject* waves, unsigned int index, const char* name);  // 0x007ABBD0
 	int FindInactiveObject(unsigned int type);
 	void InitBullets();  // 0x007AE020
 	void InitGrunts();  // 0x007AE250

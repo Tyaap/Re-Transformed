@@ -133,4 +133,8 @@ namespace SumoNet
 	void NetInPacket::Discard()
 	{
 	}
+
+	NetInPacket::~NetInPacket()
+	{
+	}
 }

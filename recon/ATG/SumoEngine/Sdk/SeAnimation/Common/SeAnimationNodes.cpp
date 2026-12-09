@@ -266,6 +266,11 @@ void SeInstanceAnimatorNode::OnDelete()
 	SeInstanceNode::OnDelete();
 }
 
+int SeInstanceAnimatorNode::OnScheduledForDeletion()
+{
+	return SeInstanceTransformNode::OnScheduledForDeletion();
+}
+
 // a stream with an animation joins the streams updated this frame (the list grows by half again
 // up to 0xFFFF a step), with its time and weight; one that has just stopped sets update flag 2
 void SeInstanceAnimatorNode::AddNodeToUpdate(const SePtr<SeInstanceNode>& stream, float time, float weight, bool blend)
