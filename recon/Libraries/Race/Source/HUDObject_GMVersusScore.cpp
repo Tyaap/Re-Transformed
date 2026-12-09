@@ -37,7 +37,6 @@ namespace
 	const unsigned int kStringSize = 64;
 	const unsigned int kKeyframe_Hidden = HUDHash_OFF;
 	const unsigned int kKeyframe_Shown = HUDHash_ON;
-	const unsigned int kKeyframe_MarkerB = 0x3AC155D2;
 }
 
 int g_HUDVersusBarFaces[5] = { 405, 410, 411, 412, 413 };  // 0x00B75EBC
@@ -355,7 +354,7 @@ namespace HUD
 				value = -1.0f;
 			}
 			const unsigned int marker = g_HUDObjectNames[g_HUDVersusBarMarkers[slot]].m_hashes[m_viewColumn];
-			ToolSceneManager()->SetObjectKeyframeByHash(marker, HUDHash_KEYFRAME_1, kKeyframe_MarkerB,
+			ToolSceneManager()->SetObjectKeyframeByHash(marker, HUDHash_KEYFRAME_1, DESC_KEYFRAME_RATIO_END,
 				((value + 1.0f) * 0.5f), true);
 			if (m_blink[slot] != 0 && static_cast<float>(fmod(static_cast<double>(m_timer), 0.25)) > 0.125f)
 			{

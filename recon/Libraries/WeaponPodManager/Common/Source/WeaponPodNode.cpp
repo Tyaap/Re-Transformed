@@ -12,7 +12,7 @@
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SeCore/Common/SeCreateNode.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_WeaponPodHashes.h"
 #include "Libraries/Race/Source/NetCollisionManager.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
@@ -55,7 +55,6 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
 #include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
@@ -67,8 +66,6 @@ class SeMenu;
 
 namespace
 {
-	const unsigned int kAllStarCoinHash = 0x54D8412F;
-
 	const unsigned int kPickupMask_All = 0x3F;
 
 	static const SlSimdConst::Vec4 kPodVector190Default = { { 1.0f, 1.0f, 0.5f, 0.0f } };
@@ -87,56 +84,56 @@ unsigned short g_WeaponPod_NetCollisionKey;  // 0x00EC1BE4 (never written: 0)
 
 // the weapon name table
 extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
-	{ "Empty", 0x10ACFFAB, -1, 1 },
-	{ "DefaultRandom", 0xD85CDC48u, -1, 1 },
-	{ "Homing_Land", 0xB013AC72u, 0, 1 },
-	{ "Homing_Water", 0x24A6DA1, 4, 1 },
-	{ "Homing_Air", 0xB013AC72u, 0, 1 },
-	{ "Boost_Land", 0x26B9746A, 22, 1 },
-	{ "Boost_Water", 0x26B9746A, 22, 1 },
-	{ "Boost_Air", 0x26B9746A, 22, 1 },
-	{ "Boost_x2_Land", 0x26B9746A, 22, 2 },
-	{ "Boost_x2_Water", 0x26B9746A, 22, 2 },
-	{ "Boost_x2_Air", 0x26B9746A, 22, 2 },
-	{ "Blast_Land", 0x4ED09E89, 30, 1 },
-	{ "Blast_Water", 0x4ED09E89, 30, 1 },
-	{ "Blast_Air", 0x4ED09E89, 30, 1 },
-	{ "Cannon_Land", 0x9004E1D9u, 9, 3 },
-	{ "Cannon_Water", 0xBFB9A731u, 12, 3 },
-	{ "Cannon_Air", 0x520F93AA, 14, 3 },
-	{ "Mine_Land", 0x9B7B597Au, 24, 1 },
-	{ "Mine_Water", 0xD8CA2E76u, 24, 1 },
-	{ "Mine_Air", 0x877B8372u, 24, 1 },
-	{ "Mine_x2_Land", 0x9B7B597Au, 24, 2 },
-	{ "Mine_x2_Water", 0xD8CA2E76u, 24, 2 },
-	{ "Mine_x2_Air", 0x877B8372u, 24, 2 },
-	{ "Shield_Land", 0x4A7409DD, 23, 1 },
-	{ "Shield_Water", 0x4A7409DD, 23, 1 },
-	{ "Shield_Air", 0x4A7409DD, 23, 1 },
-	{ "Warp_Land", 0x9EF371D7u, 32, 1 },
-	{ "Warp_Water", 0x9EF371D7u, 32, 1 },
-	{ "Warp_Air", 0x9EF371D7u, 32, 1 },
-	{ "FirstPlace_Land", 0x5205B04B, 3, 1 },
-	{ "FirstPlace_Water", 0x5205B04B, 3, 1 },
-	{ "FirstPlace_Air", 0x5205B04B, 3, 1 },
-	{ "Flippy_Land", 0x2405E1CA, 17, 1 },
-	{ "Flippy_Water", 0x2405E1CA, 17, 1 },
-	{ "Flippy_Air", 0x2405E1CA, 17, 1 },
-	{ "RCVehicle_Land", 0x63E899BF, 36, 1 },
-	{ "RCVehicle_Water", 0x63E899BF, 36, 1 },
-	{ "RCVehicle_Air", 0x63E899BF, 36, 1 },
-	{ "RCVehicle_x2_Land", 0x63E899BF, 36, 2 },
-	{ "RCVehicle_x2_Water", 0x63E899BF, 36, 2 },
-	{ "RCVehicle_x2_Air", 0x63E899BF, 36, 2 },
-	{ "SuperGlove_Land", 0x8318C494u, 38, 1 },
-	{ "SuperGlove_Water", 0x8318C494u, 38, 1 },
-	{ "SuperGlove_Air", 0x8318C494u, 38, 1 },
-	{ "Firework_Land", 0x9D7DE07, 26, 1 },
-	{ "Firework_Water", 0x9D7DE07, 26, 1 },
-	{ "Firework_Air", 0x9D7DE07, 26, 1 },
-	{ "AllStarMedal", 0x54D8412F, -1, 1 },
-	{ "Pursuit", 0xA4335CA9u, 39, 2 },
-	{ "Time", 0x6012F6BA, 37, 1 }
+	{ "Empty", HASH_WeaponPod_Empty, -1, 1 },
+	{ "DefaultRandom", HASH_WeaponPod_DefaultRandom, -1, 1 },
+	{ "Homing_Land", HASH_WeaponPod_Rocket, 0, 1 },
+	{ "Homing_Water", HASH_WeaponPod_Torpedo, 4, 1 },
+	{ "Homing_Air", HASH_WeaponPod_Rocket, 0, 1 },
+	{ "Boost_Land", HASH_WeaponPod_Boost, 22, 1 },
+	{ "Boost_Water", HASH_WeaponPod_Boost, 22, 1 },
+	{ "Boost_Air", HASH_WeaponPod_Boost, 22, 1 },
+	{ "Boost_x2_Land", HASH_WeaponPod_Boost, 22, 2 },
+	{ "Boost_x2_Water", HASH_WeaponPod_Boost, 22, 2 },
+	{ "Boost_x2_Air", HASH_WeaponPod_Boost, 22, 2 },
+	{ "Blast_Land", HASH_WeaponPod_Blast, 30, 1 },
+	{ "Blast_Water", HASH_WeaponPod_Blast, 30, 1 },
+	{ "Blast_Air", HASH_WeaponPod_Blast, 30, 1 },
+	{ "Cannon_Land", HASH_WeaponPod_NonHomingRocket, 9, 3 },
+	{ "Cannon_Water", HASH_WeaponPod_WaterIceCannon, 12, 3 },
+	{ "Cannon_Air", HASH_WeaponPod_AirIceCannon, 14, 3 },
+	{ "Mine_Land", HASH_WeaponPod_Mine, 24, 1 },
+	{ "Mine_Water", HASH_WeaponPod_WaterMine, 24, 1 },
+	{ "Mine_Air", HASH_WeaponPod_AirMine, 24, 1 },
+	{ "Mine_x2_Land", HASH_WeaponPod_Mine, 24, 2 },
+	{ "Mine_x2_Water", HASH_WeaponPod_WaterMine, 24, 2 },
+	{ "Mine_x2_Air", HASH_WeaponPod_AirMine, 24, 2 },
+	{ "Shield_Land", HASH_WeaponPod_Shield, 23, 1 },
+	{ "Shield_Water", HASH_WeaponPod_Shield, 23, 1 },
+	{ "Shield_Air", HASH_WeaponPod_Shield, 23, 1 },
+	{ "Warp_Land", HASH_WeaponPod_Warp, 32, 1 },
+	{ "Warp_Water", HASH_WeaponPod_Warp, 32, 1 },
+	{ "Warp_Air", HASH_WeaponPod_Warp, 32, 1 },
+	{ "FirstPlace_Land", HASH_WeaponPod_FirstPlaceAttack, 3, 1 },
+	{ "FirstPlace_Water", HASH_WeaponPod_FirstPlaceAttack, 3, 1 },
+	{ "FirstPlace_Air", HASH_WeaponPod_FirstPlaceAttack, 3, 1 },
+	{ "Flippy_Land", HASH_WeaponPod_Flippy, 17, 1 },
+	{ "Flippy_Water", HASH_WeaponPod_Flippy, 17, 1 },
+	{ "Flippy_Air", HASH_WeaponPod_Flippy, 17, 1 },
+	{ "RCVehicle_Land", DESC_WeaponPod_RCVehicle, 36, 1 },
+	{ "RCVehicle_Water", DESC_WeaponPod_RCVehicle, 36, 1 },
+	{ "RCVehicle_Air", DESC_WeaponPod_RCVehicle, 36, 1 },
+	{ "RCVehicle_x2_Land", DESC_WeaponPod_RCVehicle, 36, 2 },
+	{ "RCVehicle_x2_Water", DESC_WeaponPod_RCVehicle, 36, 2 },
+	{ "RCVehicle_x2_Air", DESC_WeaponPod_RCVehicle, 36, 2 },
+	{ "SuperGlove_Land", HASH_WeaponPod_SuperGlove, 38, 1 },
+	{ "SuperGlove_Water", HASH_WeaponPod_SuperGlove, 38, 1 },
+	{ "SuperGlove_Air", HASH_WeaponPod_SuperGlove, 38, 1 },
+	{ "Firework_Land", HASH_WeaponPod_Firework, 26, 1 },
+	{ "Firework_Water", HASH_WeaponPod_Firework, 26, 1 },
+	{ "Firework_Air", HASH_WeaponPod_Firework, 26, 1 },
+	{ "AllStarMedal", HASH_WeaponPod_AllStarMedal, -1, 1 },
+	{ "Pursuit", HASH_WeaponPod_Pursuit, 39, 2 },
+	{ "Time", HASH_WeaponPod_Time, 37, 1 }
 };  // 0x00A613F0
 
 SeManagerBase* WeaponPodDefinitionNode::GetManager() const
@@ -333,7 +330,7 @@ int WeaponPodInstanceNode::IsAttractable() const
 
 int WeaponPodInstanceNode::IsAllStarCoin() const
 {
-	return m_typeHash == kAllStarCoinHash;
+	return m_typeHash == HASH_WeaponPod_AllStarMedal;
 }
 
 // a new type: the old behaviour goes and the new one is made
@@ -732,7 +729,7 @@ void WeaponPodInstanceNode::OnPickedUp(Racer* racer, unsigned __int64 time)
 	PickupBehaviour* const pickup = m_pBehaviour;
 	if (pickup != 0)
 	{
-		if (m_typeHash == kAllStarCoinHash)
+		if (m_typeHash == HASH_WeaponPod_AllStarMedal)
 		{
 			StopAnimations();
 			Disable();
@@ -805,7 +802,7 @@ void WeaponPodInstanceNode::InitialisePickupBehaviour()
 	{
 		return;
 	}
-	if (m_typeHash == kAllStarCoinHash)
+	if (m_typeHash == HASH_WeaponPod_AllStarMedal)
 	{
 		m_pBehaviour = new PickupBehaviour_AllStarMedal(this);
 		m_respawnDelay = AllStarCoinManager::m_setup.m_staticCoinRespawnTime;
@@ -856,7 +853,7 @@ void WeaponPodInstanceNode::OnCollision(Racer& racer)
 	{
 		::MessageManager::Send(MSG_HIT_WEAPONPOD, 0, &RaceHandler::m_RaceDirector.m_weaponManagers[racer.m_index], 0, 1);
 	}
-	if (racer.m_control == EControlType_AI || racer.m_control == EControlType_RemoteAI || m_typeHash == kAllStarCoinHash)
+	if (racer.m_control == EControlType_AI || racer.m_control == EControlType_RemoteAI || m_typeHash == HASH_WeaponPod_AllStarMedal)
 	{
 		return;
 	}

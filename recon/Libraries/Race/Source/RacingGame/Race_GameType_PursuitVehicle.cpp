@@ -42,7 +42,7 @@
 #include "Libraries/Race/Source/Driver.h"
 #include "WeaponType.h"
 #include "Race_GameType_Pursuit.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "eRaceModeEvent.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlMaths/Common/SlMathsConstants.h"

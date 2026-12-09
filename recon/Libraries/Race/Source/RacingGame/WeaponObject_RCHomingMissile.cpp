@@ -3,7 +3,7 @@
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SmsMsgParam.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "GameEffectParticleSystem.h"
 #include "GameEffectsManager.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -47,6 +47,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 // Set-up and tracking. The setup of the missile's variant (the launch kind) gives the
 // weapon's timings and, by drive mode, the vehicle setup (land, air, water). The travel timer
@@ -86,9 +87,9 @@ namespace
 	}
 }
 
-unsigned int g_WeaponObject_RCHomingMissile_effectModelA = 0x3A47F19D;  // 0x00B929B4 the vehicle model of m_pEffectA
-unsigned int g_WeaponObject_RCHomingMissile_effectModelB = 0xCD8A8C8F;  // 0x00B929B8 the vehicle model of m_pEffectB
-unsigned int g_WeaponObject_RCHomingMissile_effectModelC = 0x8702117D;  // 0x00B929BC the vehicle model of m_pEffectC
+unsigned int g_WeaponObject_RCHomingMissile_effectModelA = FNVHASH_Car;  // 0x00B929B4 the vehicle model of m_pEffectA
+unsigned int g_WeaponObject_RCHomingMissile_effectModelB = FNVHASH_Boat;  // 0x00B929B8 the vehicle model of m_pEffectB
+unsigned int g_WeaponObject_RCHomingMissile_effectModelC = FNVHASH_Plane;  // 0x00B929BC the vehicle model of m_pEffectC
 
 void WeaponObject_RCHomingMissile::UpdateChaseMode(float dt)
 {

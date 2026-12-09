@@ -3,7 +3,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "HUDObject_Reticule.h"
 #include "HUDObjectNames.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "HUDObject.h"
 #include "WeaponFx.h"
 
@@ -22,7 +22,8 @@ namespace HUD
 			{
 				m_state = ReticuleState_Acquiring;
 				const unsigned int reticuleMain = g_HUDObjectNames[HUD::HUD_OBJ_RETICULE_MAIN].m_hashes[m_viewColumn];
-				ToolSceneManager()->PlayObjectAnimByHash(reticuleMain, HASH_TARGET_START, kLockTo, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(reticuleMain, HASH_TARGET_START, HASH_TARGET_ON_END,
+					PLAYBACK_LINEAR, true);
 				return;
 			}
 			if (m_state == ReticuleState_Losing)

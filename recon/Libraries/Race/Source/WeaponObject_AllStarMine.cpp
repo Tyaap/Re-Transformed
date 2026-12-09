@@ -13,7 +13,7 @@
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 class GameEffectAnimation;

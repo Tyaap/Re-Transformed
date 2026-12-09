@@ -12,7 +12,7 @@
 #include "HUDObject_GMTimeAttackWT.h"
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlColour.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "GenHashTable_HUDHashes.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include <math.h>
@@ -22,7 +22,7 @@ namespace HUD
 {
 	namespace
 	{
-		const unsigned int kTexture_Blank = 0xA7BB42A2;
+		const unsigned int kTexture_Blank = DESC_Ring_Dot_Small;
 	}
 
 	namespace

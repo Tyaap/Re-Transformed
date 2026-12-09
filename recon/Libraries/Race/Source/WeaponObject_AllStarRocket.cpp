@@ -8,7 +8,7 @@
 #include "WeaponObjectAllStarEffects.h"
 #include "WeaponObject_AllStarRocket.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 void WeaponObject_AllStarRocket::UpdateEffects(const SlSimdMath::SlMatrix4& matrix)

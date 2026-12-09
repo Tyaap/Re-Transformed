@@ -60,7 +60,7 @@ void SeDefinitionAnimationStreamNode::OnRegisterAttributes(SeAttribute*, SeMenu*
 }
 
 // Once loaded, an animator definition finds its skeleton (an SlSkeleton named by the node's
-// hash) and keeps it; an animation stream definition finds its animation (type hash 0x0A8F3129)
+// hash) and keeps it; an animation stream definition finds its animation (the type hash of "SlAnim")
 // and keeps it. A missing one is reported with the node's name.
 int SeDefinitionAnimatorNode::OnCreatedObjectFromFile()
 {
@@ -80,7 +80,8 @@ int SeDefinitionAnimatorNode::OnCreatedObjectFromFile()
 
 int SeDefinitionAnimationStreamNode::OnCreatedObjectFromFile()
 {
-	const SlResPtr<SlAnimation> animation = SlResourceDatabase::FindResourceByHash<SlAnimation>(m_uid, 0x0A8F3129, 1);
+	const SlResPtr<SlAnimation> animation = SlResourceDatabase::FindResourceByHash<SlAnimation>(m_uid,
+		SlStringIdHash<7>::Calc("SlAnim", kFnvOffsetBasis) >> 4, 1);
 	if (animation.Get() != 0)
 	{
 		m_animation = SlResPtr<SlAnimation>(animation);

@@ -2,7 +2,7 @@
 #include "Libraries/Race/Source/RacingGame/eDriveMode.h"
 #include "status_type.h"
 #include "Libraries/Race/Source/RacingGame/WeaponEffect_Base.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 
 class GameEffectParticleSystem;
 class WeaponSetup_Rocket;

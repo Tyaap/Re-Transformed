@@ -30,8 +30,6 @@ namespace HUD
 
 		const unsigned int kKeyframe_BarA = HUDHash_100;
 		const unsigned int kKeyframe_BarB = HUDHash_0;
-		const unsigned int kAnim_Play = 0xFC6DB270;
-		const unsigned int kAnim_Loop = 0x6BE98721;
 	}
 
 	HUDObject_GMTimer::HUDObject_GMTimer(unsigned int index)
@@ -69,7 +67,7 @@ namespace HUD
 		HUDObject::Reset();
 		InternalReset();
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetToKeyframe(object, kKeyframe_Reset, true);
+		ToolSceneManager()->SetToKeyframe(object, DESC_KEYFRAME_RESET, true);
 	}
 
 	void HUDObject_GMTimer::Update(float deltaTime)
@@ -146,7 +144,8 @@ namespace HUD
 			if (left <= 0.0f)
 			{
 				const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL].m_hashes[m_viewColumn];
-				ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_FLASH_LOOP_ANIM_START,
+					HUDHash_FLASH_LOOP_ANIM_START, PLAYBACK_LINEAR, true);
 			}
 		}
 
@@ -156,7 +155,8 @@ namespace HUD
 			if (m_warningShown == 0)
 			{
 				const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_COUNT_CENTRAL_2].m_hashes[m_viewColumn];
-				ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, kAnim_Loop, PLAYBACK_LINEAR, -1, true);
+				ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_FLASH_LOOP_ANIM_START,
+					HUDHash_FLASH_LOOP_ANIM_START, HUDHash_FLASH_LOOP_ANIM_END, PLAYBACK_LINEAR, -1, true);
 			}
 			m_warningShown = 1;
 		}
@@ -165,7 +165,8 @@ namespace HUD
 			if (m_warningShown != 0)
 			{
 				const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_COUNT_CENTRAL_2].m_hashes[m_viewColumn];
-				ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_FLASH_LOOP_ANIM_START,
+					HUDHash_FLASH_LOOP_ANIM_START, PLAYBACK_LINEAR, true);
 			}
 			m_warningShown = 0;
 		}
@@ -229,6 +230,7 @@ namespace HUD
 	{
 		m_flashTime = 3.0f;
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL].m_hashes[m_viewColumn];
-		ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_Play, kAnim_Play, kAnim_Loop, PLAYBACK_LINEAR, -1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_FLASH_LOOP_ANIM_START, HUDHash_FLASH_LOOP_ANIM_START,
+			HUDHash_FLASH_LOOP_ANIM_END, PLAYBACK_LINEAR, -1, true);
 	}
 }

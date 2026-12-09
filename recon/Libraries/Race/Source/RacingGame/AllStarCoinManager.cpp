@@ -29,6 +29,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <math.h>
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 
 class GameEffectParticleSystem;
 class SlXMLAttribute;
@@ -305,7 +306,7 @@ void AllStarCoinManager::CreateCoinPool()
 			const SePtr<WeaponPodInstanceNode> pod = podDefinition->Instance(name.AsChar(), 0, 1);
 			if (pod.Get() != 0)
 			{
-				pod->SetWeaponPodHash(0x54D8412F);
+				pod->SetWeaponPodHash(HASH_WeaponPod_AllStarMedal);
 				pod->CreateLightColumnParticles();
 				name.Sprintf("DroppedAllStarCoin_Model_%u", i);
 				const SePtr<SeInstanceTransformNode> model = modelDefinition->Instance(name.AsChar(), pod.Get(), 1);

@@ -35,7 +35,7 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "RacerPhysicsOverrides.h"
 #include "HUDSetup.h"
 #include "BoostSetup.h"
@@ -269,10 +269,6 @@ unsigned int GameDatabase::m_uNumPPEvents;  // 0x00BD0338
 
 namespace
 {
-	// 32-bit FNV-1 of a string
-
-	const unsigned int kAllStarWeapon_66B96BA3 = 0x66B96BA3;
-
 	const unsigned int kMaxNumberedFiles = 30;     // WTChapter%d / GP_%d are tried for 1..29
 
 	// the .zat files: the two halves are swapped, then every byte (mirrored pairs from both ends) has the
@@ -2388,7 +2384,7 @@ void RacerInfo::Populate(Column* column)
 	case HASH_Blast:
 		m_allStarBaseWeaponType = kWPN_BLAST_ALLSTAR;
 		break;
-	case kAllStarWeapon_66B96BA3:
+	case DESC_WeaponName_AllStarMine:
 	case HASH_Mine:
 		m_allStarBaseWeaponType = kWPN_MINE_ALLSTAR;
 		break;

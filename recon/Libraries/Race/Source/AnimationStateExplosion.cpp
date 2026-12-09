@@ -6,7 +6,7 @@
 #include "AnimationStateExplosion.h"
 #include "AnimationStateSelector.h"
 #include "Animator.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 namespace

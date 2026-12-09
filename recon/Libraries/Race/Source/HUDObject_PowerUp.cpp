@@ -14,6 +14,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace HUD
 {
@@ -22,11 +23,8 @@ namespace HUD
 		const unsigned int kNoWeapon = 0xFFFFFFFF;
 		const unsigned int kWeapon_Special = 54;
 
-		const unsigned int kTexture_Empty = 0xD013B903;
-		const unsigned int kTexture_Default = 0xEBEC9A6C;
-
-		const unsigned int kBadgeFadeA = 0x78ACADB9;
-		const unsigned int kBadgeFadeB = 0xED5FEB19;
+		const unsigned int kTexture_Empty = HASH_HUD_Power_Up_blank_weapon_tga;
+		const unsigned int kTexture_Default = DESC_Power_Up_Red_Button;
 	}
 
 	HUDObject_PowerUp::HUDObject_PowerUp(unsigned int index)
@@ -113,14 +111,14 @@ namespace HUD
 			return changed;
 		}
 		case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-			SetObjectTextureByRow(view, row, 0x32241CAF);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Hornet);
 			return changed;
 		case kWPN_NON_HOMING_ROCKET:
 		case kWPN_NON_HOMING_ROCKET_ALT:
 		case kWPN_ARENA_NON_HOMING_ROCKET:
 		case kWPN_WATER_ICE_CANNON:
 		case kWPN_AIR_ICE_CANNON:
-			SetObjectTextureByRow(view, row, 0x599BF8BD);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Snowball);
 			return changed;
 		case kWPN_ROCKET_ALLSTAR:
 		case kWPN_ALLSTAR:
@@ -129,40 +127,40 @@ namespace HUD
 			changed = 0;
 			break;
 		case kWPN_FLIPPY:
-			SetObjectTextureByRow(view, row, 0x58564BBA);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_Twister_tga);
 			return changed;
 		case kWPN_FLIPPY_ALT:
-			SetObjectTextureByRow(view, row, 0x58564BBA);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_Twister_tga);
 			return changed;
 		case kWPN_BOOST:
-			SetObjectTextureByRow(view, row, 0xA9C2AA2D);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_Boost_tga);
 			return changed;
 		case kWPN_SHIELD:
-			SetObjectTextureByRow(view, row, 0x8F65CB89);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_Shield_tga);
 			return changed;
 		case kWPN_MINE:
-			SetObjectTextureByRow(view, row, 0x5498EF80);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Blowfish);
 			return changed;
 		case kWPN_FIREWORK:
-			SetObjectTextureByRow(view, row, 0x1CBBCD44);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_Firework_tga);
 			return changed;
 		case kWPN_BLAST:
-			SetObjectTextureByRow(view, row, 0x97438DAE);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Drone);
 			return changed;
 		case kWPN_WARP:
-			SetObjectTextureByRow(view, row, 0xBDD97F9C);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_UFO_tga);
 			return changed;
 		case kWPN_TIME:
-			SetObjectTextureByRow(view, row, 0x7DFC2858);
+			SetObjectTextureByRow(view, row, HASH_HUD_Power_Up_Air_Gun_tga);
 			return changed;
 		case kWPN_SUPER_GLOVE:
-			SetObjectTextureByRow(view, row, 0xA5AEF56B);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Glove);
 			return changed;
 		case kWPN_PURSUIT:
-			SetObjectTextureByRow(view, row, 0x4D266539);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Rocket);
 			return changed;
 		case kWeapon_Special:
-			SetObjectTextureByRow(view, row, 0x24C39249);
+			SetObjectTextureByRow(view, row, DESC_Power_Up_Drone_Thrusters);
 			return changed;
 		default:
 			break;
@@ -178,14 +176,14 @@ namespace HUD
 		unsigned int texture;
 		switch (multiplier)
 		{
-		case 2: texture = 0x452F2A61; break;
-		case 3: texture = 0x51290439; break;
-		case 4: texture = 0x5EDDFA73; break;
-		case 5: texture = 0xF7E2F11C; break;
-		case 6: texture = 0x37F4C378; break;
-		case 7: texture = 0x8F2B810E; break;
-		case 8: texture = 0x61B2CCC4; break;
-		case 9: texture = 0x7C3EF963; break;
+		case 2: texture = DESC_Mult_x2; break;
+		case 3: texture = DESC_Mult_x3; break;
+		case 4: texture = DESC_Mult_x4; break;
+		case 5: texture = DESC_Mult_x5; break;
+		case 6: texture = DESC_Mult_x6; break;
+		case 7: texture = DESC_Mult_x7; break;
+		case 8: texture = DESC_Mult_x8; break;
+		case 9: texture = DESC_Mult_x9; break;
 		default:
 		{
 			const unsigned int hidden = g_HUDObjectNames[static_cast<unsigned int>(object)].m_hashes[m_viewColumn];
@@ -248,7 +246,8 @@ namespace HUD
 		{
 			ChangeMultTexture(HUD::HUD_OBJ_WEAPON_MULTIPLE, m_count);
 			const unsigned int weaponMultiple = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_MULTIPLE].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(weaponMultiple, kBadgeFadeA, kBadgeFadeB, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(weaponMultiple, DESC_WEAPON_MULTIPLE_FADE_START,
+				DESC_WEAPON_MULTIPLE_FADE_END, PLAYBACK_LINEAR, true);
 			return;
 		}
 		ToolSceneManager()->HideObject(g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_MULTIPLE].m_hashes[m_viewColumn], true);
@@ -403,7 +402,7 @@ namespace HUD
 					{
 						ToolSceneManager()->ShowObject(g_HUDObjectNames[m_overrideHideObjectA].m_hashes[m_viewColumn], true);
 						ToolSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_MULTIPLE].m_hashes[m_viewColumn],
-							0x73934B35, 0x315BEE8D, PLAYBACK_LINEAR, true);
+							DESC_WEAPON_MULTIPLE_START, DESC_WEAPON_MULTIPLE_END, PLAYBACK_LINEAR, true);
 						m_badgeAnimating = 1;
 					}
 					else

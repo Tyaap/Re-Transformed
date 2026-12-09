@@ -14,7 +14,7 @@
 // cup's node, the event grid's position on entry, a flag for the grid scroll finished / started, its target
 // (y, x), its time and length, its step, the grid back in place, a touch, the touch helper, the mouse
 // helper, the area list, and the upgrade's "finished" callback.
-#include "UnlockHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "cUnlockPopupHelper.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectEntry.h"
@@ -40,7 +40,7 @@
 #include "Libraries/Race/Source/CurrentKeyFrameState.h"
 #include "WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"

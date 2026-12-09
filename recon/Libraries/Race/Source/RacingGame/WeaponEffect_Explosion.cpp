@@ -8,7 +8,7 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "WeaponType.h"
-#include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
+#include "Libraries/Race/Source/GenHashTable_FruitMachineAwardHashes.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "GameEffectsManager.h"
 #include "Libraries/Race/Source/World.h"

@@ -68,6 +68,7 @@
     <ClCompile Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\PcDx9\SlSceneTaskHelper_Platform.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\GenHashTable_SceneManagerHashes.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlModelWorkInstance.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlResPtr.h" />
     <ClInclude Include="..\recon\ATG\SumoLibraries\Sdk\SlSceneManager\Common\SlSamplerState.h" />

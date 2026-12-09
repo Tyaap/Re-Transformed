@@ -1,6 +1,6 @@
 #include "SeCore/Common/SeNodeRelease.h"
 #include "CollisionTypes.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerAnimation.h"
@@ -32,7 +32,6 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "WeaponType.h"
-#include "GameStringHashes.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeBase.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
@@ -97,9 +96,9 @@
 #include "Libraries/Race/Source/DriftBoostService.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/WeaponFx_functions.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
@@ -128,7 +127,6 @@ namespace
 
 	const unsigned int kCollisionMask = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Racer | CollisionTypes_Weapon | CollisionTypes_Trigger;
 
-	const unsigned int kTrigger_KillWeaponAlt = 0x40A075DE;
 	const unsigned int kBodySize = 0x2F0;
 
 	// a weapon hit's coins dropped by the racer
@@ -2444,7 +2442,7 @@ void WeaponObject::RessolveCollisionForObject(const SlCollisionPoint* point, con
 		for (unsigned int i = 0; i < 8; ++i)
 		{
 			const unsigned int hash = hashes[i];
-			if (hash == HASH_TimedTeleport || hash == kTrigger_KillWeaponAlt)
+			if (hash == HASH_TimedTeleport || hash == HASH_Teleport)
 			{
 				m_age = -1.0f;
 			}

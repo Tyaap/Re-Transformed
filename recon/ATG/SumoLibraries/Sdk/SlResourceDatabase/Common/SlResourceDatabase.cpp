@@ -617,7 +617,7 @@ void SlResourceDatabase::Init(const SlResourceDatabaseInitParams& params)
 	m_pRegisterHandlers = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(sizeof(SlResourceHandlerTable), 16)) SlResourceHandlerTable(params.m_handlerTableSize);
 	m_pUnregisterHandlers = new (SlResourceAllocator::ms_tCpuAllocator.m_pAllocLow(sizeof(SlResourceHandlerTable), 16)) SlResourceHandlerTable(params.m_handlerTableSize);
 	SlDebugPrintfNoLevel("\n");
-	SL_NAME_RESOURCE_TYPE(0x31912CA, "SlModel");
+	SL_NAME_RESOURCE("SlModel");
 	SL_NAME_RESOURCE("SlModelResource");
 	SL_NAME_RESOURCE("SlLightBase");
 	SL_NAME_RESOURCE("SlCamera");
@@ -632,7 +632,7 @@ void SlResourceDatabase::Init(const SlResourceDatabaseInitParams& params)
 	SL_NAME_RESOURCE("SlIndexStream");
 	SL_NAME_RESOURCE("SlConstantBuffer");
 	SL_NAME_RESOURCE("SlConstantBufferDesc");
-	SL_NAME_RESOURCE_TYPE(0xA8F3129, "SlAnim");
+	SL_NAME_RESOURCE("SlAnim");
 	SL_NAME_RESOURCE("SlSkeleton");
 }
 

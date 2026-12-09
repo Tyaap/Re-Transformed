@@ -7,7 +7,7 @@
 #include "GenHashTable_HUDHashes.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "ToolSceneManager.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "SecondaryScreenManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/Race/Source/RacingGame/Race_GameTypeBase.h"
@@ -68,7 +68,7 @@
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "VehicleAudioTweaks.h"
 #include <math.h>
@@ -98,29 +98,39 @@ namespace
 		kTeleport_Closed = 1,
 		kTeleport_Stopped = 2
 	};
-	const unsigned int kScene_PadScreen = 0x836C7713;
-	const unsigned int kScene_Windows = 0x87F0FC20;
-	const unsigned int kScene_RearView = 0xF0092EA8;
-
-	const unsigned int kObject_PlayerHiLight = 0x9EA9E259;
 }
 
 JumboMapPlacingEntry g_JumboMapHUD_PlacingEntries[10] = {
-	{ 0x81838153u, HASH_JUMBOMAP_ICON_0, 0x4A2B76D1, HASH_JUMBOMAP_WEAPON_0, 0xD223FB3Cu, 0, -1, 0, 0, 0, 0 },
-	{ 0xF75DBBA0u, HASH_JUMBOMAP_ICON_1, 0xA51A6167u, HASH_JUMBOMAP_WEAPON_1, 0x6CF57C20, 0, -1, 0, 0, 0, 0 },
-	{ 0x395E6C04, HASH_JUMBOMAP_ICON_2, 0xB5DD6568u, HASH_JUMBOMAP_WEAPON_2, 0x6B03149E, 0, -1, 0, 0, 0, 0 },
-	{ 0x5681AC7, HASH_JUMBOMAP_ICON_3, 0x364021CC, HASH_JUMBOMAP_WEAPON_3, 0x5008C46A, 0, -1, 0, 0, 0, 0 },
-	{ 0x43FF1D8D, HASH_JUMBOMAP_ICON_4, 0x23AD9F2A, HASH_JUMBOMAP_WEAPON_4, 0xE2E74D91u, 0, -1, 0, 0, 0, 0 },
-	{ 0x28685DFD, HASH_JUMBOMAP_ICON_5, 0x5EFA105E, HASH_JUMBOMAP_WEAPON_5, 0x339F8DF5, 0, -1, 0, 0, 0, 0 },
-	{ 0x41D58AE8, HASH_JUMBOMAP_ICON_6, 0xBFD7B24, HASH_JUMBOMAP_WEAPON_6, 0x3D18CDD9, 0, -1, 0, 0, 0, 0 },
-	{ 0x71BD23C6, HASH_JUMBOMAP_ICON_7, 0xA5473F82u, HASH_JUMBOMAP_WEAPON_7, 0x71E2305A, 0, -1, 0, 0, 0, 0 },
-	{ 0x5E536998, HASH_JUMBOMAP_ICON_8, 0x3EEBB8A6, HASH_JUMBOMAP_WEAPON_8, 0xA1C4C3B3u, 0, -1, 0, 0, 0, 0 },
-	{ 0x1E1120B4, HASH_JUMBOMAP_ICON_9, 0x3505CCD9, HASH_JUMBOMAP_WEAPON_9, 0x4EB54A5B, 0, -1, 0, 0, 0, 0 }
+	{ HASH_JUMBOMAP_PLACE_0, HASH_JUMBOMAP_ICON_0, DESC_JUMBOMAP_HILIGHT_0, HASH_JUMBOMAP_WEAPON_0,
+		DESC_JUMBOMAP_TOUCH_0, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_1, HASH_JUMBOMAP_ICON_1, DESC_JUMBOMAP_HILIGHT_1, HASH_JUMBOMAP_WEAPON_1,
+		DESC_JUMBOMAP_TOUCH_1, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_2, HASH_JUMBOMAP_ICON_2, DESC_JUMBOMAP_HILIGHT_2, HASH_JUMBOMAP_WEAPON_2,
+		DESC_JUMBOMAP_TOUCH_2, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_3, HASH_JUMBOMAP_ICON_3, DESC_JUMBOMAP_HILIGHT_3, HASH_JUMBOMAP_WEAPON_3,
+		DESC_JUMBOMAP_TOUCH_3, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_4, HASH_JUMBOMAP_ICON_4, DESC_JUMBOMAP_HILIGHT_4, HASH_JUMBOMAP_WEAPON_4,
+		DESC_JUMBOMAP_TOUCH_4, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_5, HASH_JUMBOMAP_ICON_5, DESC_JUMBOMAP_HILIGHT_5, HASH_JUMBOMAP_WEAPON_5,
+		DESC_JUMBOMAP_TOUCH_5, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_6, HASH_JUMBOMAP_ICON_6, DESC_JUMBOMAP_HILIGHT_6, HASH_JUMBOMAP_WEAPON_6,
+		DESC_JUMBOMAP_TOUCH_6, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_7, HASH_JUMBOMAP_ICON_7, DESC_JUMBOMAP_HILIGHT_7, HASH_JUMBOMAP_WEAPON_7,
+		DESC_JUMBOMAP_TOUCH_7, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_8, HASH_JUMBOMAP_ICON_8, DESC_JUMBOMAP_HILIGHT_8, HASH_JUMBOMAP_WEAPON_8,
+		DESC_JUMBOMAP_TOUCH_8, 0, -1, 0, 0, 0, 0 },
+	{ HASH_JUMBOMAP_PLACE_9, HASH_JUMBOMAP_ICON_9, DESC_JUMBOMAP_HILIGHT_9, HASH_JUMBOMAP_WEAPON_9,
+		DESC_JUMBOMAP_TOUCH_9, 0, -1, 0, 0, 0, 0 }
 };  // 0x00B67518
 
-unsigned int g_JumboMapHUD_IconObjects[22] = { 0x5E62E921, 0xB0F06FF5, 0x6B906C4E, 0x5C796068, 0x3E0CBDBC, 0xA277C67A, 0x84704CAD, 0xA08462BE,
-	0xAEC8FEA2, 0x741907E5, 0x64690D5D, 0x00CBB151, 0x1E2A2F76, 0xEBC3D564, 0x9C00DD5C, 0x0F9498A9,
-	0x6597F692, 0xBFC54A88, 0x5470EBF8, 0x9B2DF9B7, 0xE6AA7011, 0x4C486D6A };  // 0x00B674A0
+unsigned int g_JumboMapHUD_IconObjects[22] = { HASH_JUMBOMAP_WEAPON_ICON_0, HASH_JUMBOMAP_WEAPON_ICON_1,
+	HASH_JUMBOMAP_WEAPON_ICON_2, HASH_JUMBOMAP_WEAPON_ICON_3, HASH_JUMBOMAP_WEAPON_ICON_4, HASH_JUMBOMAP_WEAPON_ICON_5,
+	HASH_JUMBOMAP_WEAPON_ICON_6, HASH_JUMBOMAP_WEAPON_ICON_7,
+	HASH_JUMBOMAP_WEAPON_ICON_8, HASH_JUMBOMAP_WEAPON_ICON_9, HASH_JUMBOMAP_WEAPON_ICON_10,
+	HASH_JUMBOMAP_WEAPON_ICON_11, HASH_JUMBOMAP_WEAPON_ICON_12, HASH_JUMBOMAP_WEAPON_ICON_13,
+	HASH_JUMBOMAP_WEAPON_ICON_14, HASH_JUMBOMAP_WEAPON_ICON_15,
+	HASH_JUMBOMAP_WEAPON_ICON_16, HASH_JUMBOMAP_WEAPON_ICON_17, HASH_JUMBOMAP_WEAPON_ICON_18,
+	HASH_JUMBOMAP_WEAPON_ICON_19, HASH_JUMBOMAP_WEAPON_ICON_20, HASH_JUMBOMAP_WEAPON_ICON_21 };  // 0x00B674A0
 
 JumboMapWeaponMarker g_JumboMapHUD_WeaponMarkers[12];  // 0x00BC8FA0
 
@@ -236,8 +246,6 @@ void JumboMapHUD::InitPlacingDisplay()
 // finished the two places swap what they show.
 void JumboMapHUD::UpdatePlacingOrder()
 {
-	const unsigned int kUpperAnimGroup = 0xCC2445A5;
-	const unsigned int kLowerAnimGroup = 0x75CABB5B;
 	unsigned int racers = RaceHandler::m_iNumActiveRacers;
 	if (RaceHandler::m_pGameType != 0)
 	{
@@ -285,8 +293,10 @@ void JumboMapHUD::UpdatePlacingOrder()
 			{
 				upper.m_swapping = 1;
 				lower.m_swapping = 1;
-				upperObject->PlayAnimByHash(kUpperAnimGroup, kUpperAnimGroup, 0xF0F37ED3, PLAYBACK_LINEAR, 1, true);
-				lowerObject->PlayAnimByHash(kLowerAnimGroup, kLowerAnimGroup, 0xF195964B, PLAYBACK_LINEAR, 1, true);
+				upperObject->PlayAnimByHash(HUDHash_BACK_ANIM_START, HUDHash_BACK_ANIM_START, HUDHash_BACK_ANIM_END,
+					PLAYBACK_LINEAR, 1, true);
+				lowerObject->PlayAnimByHash(HUDHash_FORWARD_ANIM_START, HUDHash_FORWARD_ANIM_START,
+					HUDHash_FORWARD_ANIM_END, PLAYBACK_LINEAR, 1, true);
 				++place;
 			}
 		}
@@ -303,8 +313,9 @@ void JumboMapHUD::UpdatePlacingOrder()
 			{
 				upper.m_swapping = 0;
 				lower.m_swapping = 0;
-				upperObject->SetObjectKeyframeByHash(kUpperAnimGroup, kUpperAnimGroup, 1.0f, true);
-				lowerObject->SetObjectKeyframeByHash(kLowerAnimGroup, kLowerAnimGroup, 1.0f, true);
+				upperObject->SetObjectKeyframeByHash(HUDHash_BACK_ANIM_START, HUDHash_BACK_ANIM_START, 1.0f, true);
+				lowerObject->SetObjectKeyframeByHash(HUDHash_FORWARD_ANIM_START, HUDHash_FORWARD_ANIM_START, 1.0f,
+					true);
 				const int racer = upper.m_racer;
 				const int bigIcon = upper.m_bigIcon;
 				const int weaponIcon = upper.m_weaponIcon;
@@ -334,7 +345,7 @@ void JumboMapHUD::UpdatePlayerHiLight()
 	}
 	if (racers == 0)
 	{
-		ToolSceneManager()->HideObject(0x84FD92FB, true);
+		ToolSceneManager()->HideObject(DESC_JUMBOMAP_PLAYER_HILIGHT, true);
 		return;
 	}
 	if (m_pRacer == 0)
@@ -355,7 +366,8 @@ void JumboMapHUD::UpdatePlayerHiLight()
 		frames[7] = HUDHash_POS_8;
 		frames[8] = HUDHash_POS_9;
 		frames[9] = HUDHash_POS_10;
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(0x84FD92FB, frames[place], true);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetToKeyframe(DESC_JUMBOMAP_PLAYER_HILIGHT,
+			frames[place], true);
 	}
 }
 
@@ -371,39 +383,39 @@ int JumboMapHUD::GetWeaponTextureHash(int weapon)
 	case kWPN_TORPEDO_ALT:
 	case kWPN_ARENA_TORPEDO:
 	case KWPN_RC_HOMING_MISSILE:
-		return 0x088932C7;
+		return HASH_HUD_Weapon_Homing_tga;
 	case kWPN_1ST_PLACE_ATTACK_PROJECTILE:
-		return 0x3B0051C1;
+		return DESC_Weapon_Hornet;
 	case kWPN_NON_HOMING_ROCKET:
 	case kWPN_NON_HOMING_ROCKET_ALT:
 	case kWPN_ARENA_NON_HOMING_ROCKET:
 	case kWPN_WATER_ICE_CANNON:
 	case kWPN_AIR_ICE_CANNON:
-		return static_cast<int>(0xB3FD4EB0);
+		return static_cast<int>(HASH_HUD_Weapon_Ice_tga);
 	case kWPN_ROCKET_ALLSTAR:
 	case kWPN_ALLSTAR:
 	case kWPN_MINE_ALLSTAR:
 	case kWPN_BLAST_ALLSTAR:
-		return static_cast<int>(0x94070E16);
+		return static_cast<int>(HASH_HUD_Weapon_Warp_tga);
 	case kWPN_FLIPPY:
 	case kWPN_FLIPPY_ALT:
-		return 0x5FCAD096;
+		return HASH_HUD_Weapon_Twister_tga;
 	case kWPN_BOOST:
-		return static_cast<int>(0xFD069F09);
+		return static_cast<int>(HASH_HUD_Weapon_Boost_tga);
 	case kWPN_SHIELD:
-		return static_cast<int>(0x82D094B2);
+		return static_cast<int>(HASH_HUD_Weapon_Shield_tga);
 	case kWPN_MINE:
-		return static_cast<int>(0xACFE538E);
+		return static_cast<int>(HASH_HUD_Weapon_Mine_tga);
 	case kWPN_FIREWORK:
-		return static_cast<int>(0xAA1AE7C2);
+		return static_cast<int>(HASH_HUD_Weapon_Firework_tga);
 	case kWPN_BLAST:
-		return 0x63C30914;
+		return DESC_Weapon_Drone;
 	case kWPN_WARP:
-		return static_cast<int>(0xD7868C81);
+		return static_cast<int>(HASH_HUD_Weapon_UFO_tga);
 	case kWPN_TIME:
-		return 0x7DFC2858;
+		return HASH_HUD_Power_Up_Air_Gun_tga;
 	case kWPN_SUPER_GLOVE:
-		return 0x04AC14A4;
+		return DESC_Weapon_Glove_Faded;
 	default:
 		return 0;
 	}
@@ -588,21 +600,22 @@ int JumboMapHUD::RearViewWindowIsOff()
 void JumboMapHUD::StartTeleport()
 {
 	SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->ShowSumoToolScene(HASH_TELEPORT, 1);
-	ToolSceneManager()->PlayObjectAnimByHash(kScene_PadScreen, HUDHash_ANIM_START, HUDHash_KEYFRAME_0,
+	ToolSceneManager()->PlayObjectAnimByHash(DESC_JUMBOMAP_PAD_SCREEN, HUDHash_ANIM_START, HUDHash_KEYFRAME_0,
 		HUDHash_KEYFRAME_1, PLAYBACK_LINEAR, -1, true);
 	m_teleport = kTeleport_Open;
 }
 
 void JumboMapHUD::StopTeleport()
 {
-	ToolSceneManager()->PlayObjectAnimByHash(kScene_PadScreen, HUDHash_KEYFRAME_1, HUDHash_ANIM_END, PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(DESC_JUMBOMAP_PAD_SCREEN, HUDHash_KEYFRAME_1, HUDHash_ANIM_END,
+		PLAYBACK_LINEAR, true);
 	m_teleport = kTeleport_Stopped;
 }
 
 void JumboMapHUD::OnUpdate()
 {
 	// the window panels finish opening (2 -> 0) or closing (3 -> 1)
-	const bool cameraFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(kScene_Windows)) != 0;
+	const bool cameraFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(DESC_JUMBOMAP_WINDOWS)) != 0;
 	if (m_cameraWindow == kWindow_Opening)
 	{
 		if (cameraFinished)
@@ -614,7 +627,8 @@ void JumboMapHUD::OnUpdate()
 	{
 		m_cameraWindow = kWindow_Off;
 	}
-	const bool rearViewFinished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(kScene_RearView)) != 0;
+	const bool rearViewFinished =
+		static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(DESC_JUMBOMAP_REAR_VIEW)) != 0;
 	if (m_rearViewWindow == kWindow_Opening)
 	{
 		if (rearViewFinished)
@@ -626,7 +640,7 @@ void JumboMapHUD::OnUpdate()
 	{
 		m_rearViewWindow = kWindow_Off;
 	}
-	const bool finished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(kScene_PadScreen)) != 0;
+	const bool finished = static_cast<char>(ToolSceneManager()->IsObjectAnimFinished(DESC_JUMBOMAP_PAD_SCREEN)) != 0;
 	if (m_teleport == kTeleport_Stopped && finished)
 	{
 		m_teleport = kTeleport_Closed;
@@ -788,7 +802,8 @@ void JumboMapHUD::CameraWindowOn()
 		return;
 	}
 	m_cameraWindow = kWindow_Opening;
-	ToolSceneManager()->PlayObjectAnimByHash(kScene_Windows, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(DESC_JUMBOMAP_WINDOWS, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
+		PLAYBACK_LINEAR, true);
 }
 
 void JumboMapHUD::CameraWindowOff()
@@ -798,7 +813,8 @@ void JumboMapHUD::CameraWindowOff()
 		return;
 	}
 	m_cameraWindow = kWindow_Closing;
-	ToolSceneManager()->PlayObjectAnimByHash(kScene_Windows, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(DESC_JUMBOMAP_WINDOWS, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END,
+		PLAYBACK_LINEAR, true);
 }
 
 void JumboMapHUD::RearViewWindowOn()
@@ -808,7 +824,8 @@ void JumboMapHUD::RearViewWindowOn()
 		return;
 	}
 	m_rearViewWindow = kWindow_Opening;
-	ToolSceneManager()->PlayObjectAnimByHash(kScene_RearView, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(DESC_JUMBOMAP_REAR_VIEW, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END,
+		PLAYBACK_LINEAR, true);
 }
 
 void JumboMapHUD::RearViewWindowOff()
@@ -818,7 +835,8 @@ void JumboMapHUD::RearViewWindowOff()
 		return;
 	}
 	m_rearViewWindow = kWindow_Closing;
-	ToolSceneManager()->PlayObjectAnimByHash(kScene_RearView, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END, PLAYBACK_LINEAR, true);
+	ToolSceneManager()->PlayObjectAnimByHash(DESC_JUMBOMAP_REAR_VIEW, HUDHash_ANIM_OFF_START, HUDHash_ANIM_OFF_END,
+		PLAYBACK_LINEAR, true);
 }
 
 void JumboMapHUD::UpdateHUD(bool showPlacings)
@@ -852,7 +870,7 @@ void JumboMapHUD::UpdateHUD(bool showPlacings)
 	{
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(g_JumboMapHUD_IconObjects[i], true);
 	}
-	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(kObject_PlayerHiLight, true);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->HideObject(HASH_JUMBOMAP_PLACINGS, true);
 }
 
 // Scheduled for deletion: both cameras let go; the HUD may go once it is no longer shown.

@@ -2,8 +2,8 @@
 #include "WeaponEffectBlastTypes.h"
 #include "Libraries/Race/Source/status_type.h"
 #include "WeaponEffect_Base.h"
-#include "GenHashTable_GameEffectHashes.h"
-#include "Libraries/Race/Source/GenHashTable_FruitMachineAwards.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_FruitMachineAwardHashes.h"
 
 class SlBody;
 class WeaponSetup_Blast;

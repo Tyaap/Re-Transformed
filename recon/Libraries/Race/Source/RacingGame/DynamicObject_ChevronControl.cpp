@@ -16,6 +16,7 @@
 #include "SeRender/Common/SeEntity.h"
 #include "SeSceneGraph/Common/SeInstanceFolderNode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 // Chevron control: the object's first child is the folder of the chevron models; past it come three
 // siblings, shown one at a time by how near the nearest human racer is: the far one (no human
@@ -30,10 +31,6 @@ namespace
 		kChevron_Near = 1,
 		kChevron_Close = 2
 	};
-
-	const unsigned int kFarChevronHash = 0xA1672E83;
-	const unsigned int kNearChevronHash = 0x74B9A459;
-	const unsigned int kCloseChevronHash = 0x2D3C9837;
 }
 
 int g_DynamicObject_ChevronsByDistance;  // 0x00BDF240 (first dword of 0x38 bytes; InitChevronControl reads it too)
@@ -62,9 +59,12 @@ int DynamicObjectInstanceNode::InitChevronControl()
 	{
 		return 0;
 	}
-	SeDefinitionNode* const farChevron = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(kFarChevronHash).Get();
-	SeDefinitionNode* const nearChevron = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(kNearChevronHash).Get();
-	SeDefinitionNode* const closeChevron = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(kCloseChevronHash).Get();
+	SeDefinitionNode* const farChevron =
+		SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(DESC_Definition_Chevron_Far).Get();
+	SeDefinitionNode* const nearChevron =
+		SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(DESC_Definition_Chevron_Near).Get();
+	SeDefinitionNode* const closeChevron =
+		SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(DESC_Definition_Chevron_Close).Get();
 	if (farChevron == 0 || nearChevron == 0 || closeChevron == 0)
 	{
 		return 0;

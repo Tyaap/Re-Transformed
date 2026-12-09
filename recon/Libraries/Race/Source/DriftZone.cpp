@@ -243,9 +243,9 @@ SeInstanceNodeDriftZone::SeInstanceNodeDriftZone()
 	m_pairCount = 0;
 	m_pairsLeft = 0;
 	m_vertexCount = 0;
-	m_unknown168 = 64.0f;
+	m_textureLength = 64.0f;
 	m_vertexColour = SlColourStatic<SlColourRGBA>::WHITE_AOVR2.m_packed;
-	m_unknown16C = 2048.0f;
+	m_textureScale = 2048.0f;
 	m_unknown68B0 = 0;
 	m_materialHash = 0;
 	m_pTexture.Reset();

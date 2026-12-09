@@ -15,7 +15,7 @@
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "GameAudioManager.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/ServiceList.h"
 #include "WeaponObject.h"
 #include "GameEffectParticleSystem.h"
@@ -30,7 +30,7 @@
 #include "Libraries/Race/Source/WeaponEffect_SpinOut.h"
 #include "Libraries/Race/Source/WeaponEffect_Stun.h"
 #include "Libraries/Race/Source/WeaponEffect_UFO.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
@@ -369,7 +369,7 @@ namespace
 {
 	// the racer's effect of a class cancelled, when it has one
 	template <class T>
-	void CancelRacerWeaponEffect(Racer& racer, ServiceHash hash)
+	void CancelRacerWeaponEffect(Racer& racer, GenHashTable_ServiceHashes hash)
 	{
 		T* const effect = static_cast<T*>(racer.m_services.GetService(hash));
 		if (effect != 0)
@@ -388,7 +388,7 @@ void WeaponEffectHelpers::CancelRacerWeaponEffects(Racer& racer)
 	CancelRacerWeaponEffect<WeaponEffect_HomingMissile>(racer, ServiceHash_EFFECT_HOMINGMISSILE);
 	CancelRacerWeaponEffect<WeaponEffect_IceCannon>(racer, ServiceHash_EFFECT_ICECANNON);
 	// WeaponEffect_AirMachineGun and WeaponEffect_ChargeLaser have no class of their own, so their base class stands for them.
-	CancelRacerWeaponEffect<WeaponEffect_Base>(racer, static_cast<ServiceHash>(0x077920DE));
+	CancelRacerWeaponEffect<WeaponEffect_Base>(racer, ServiceHash_EFFECT_AIRMACHINEGUN);
 	CancelRacerWeaponEffect<WeaponEffect_Blast>(racer, ServiceHash_EFFECT_BLAST);
 	CancelRacerWeaponEffect<WeaponEffect_Base>(racer, ServiceHash_EFFECT_CHARGELASER);
 	CancelRacerWeaponEffect<WeaponEffect_Squash>(racer, ServiceHash_EFFECT_SQUASH);

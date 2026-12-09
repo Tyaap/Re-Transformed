@@ -1,4 +1,4 @@
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeRTTI.h"
 #include "SeRender/Common/SeCamera.h"

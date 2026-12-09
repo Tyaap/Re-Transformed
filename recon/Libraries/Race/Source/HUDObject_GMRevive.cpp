@@ -14,17 +14,13 @@
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_HUDHashes.h"
 
 namespace HUD
 {
 	namespace
 	{
 		const ObjectID kObjectID_GMRevive = HUD::HUD_OBJ_MONKEYBALL_REVIVE;
-
-		const unsigned int kHash_ShowAnimA = 0xA90D9329;    // also the third argument when hiding
-		const unsigned int kHash_ShowAnimB = 0xA0413973;
-		const unsigned int kHash_ShowAnimC = 0xCBFD8F31;
-		const unsigned int kHash_HideAnim = 0xFF5834F3;
 	}
 
 	HUDObject_GMRevive::HUDObject_GMRevive(unsigned int index)
@@ -36,14 +32,15 @@ namespace HUD
 	{
 		// PlayObjectAnimByHash does not use the scene manager object, but it is still fetched before the call
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_MONKEYBALL_REVIVE].m_hashes[m_viewColumn];
-		ToolSceneManager()->PlayObjectAnimByHash(object, kHash_ShowAnimA, kHash_ShowAnimB, kHash_ShowAnimC,
-			PLAYBACK_LINEAR, -1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_REVIVE_ANIM_ON_START, HUDHash_REVIVE_LOOP_START,
+			HUDHash_REVIVE_LOOP_END, PLAYBACK_LINEAR, -1, true);
 	}
 
 	void HUDObject_GMRevive::HideObject()
 	{
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_MONKEYBALL_REVIVE].m_hashes[m_viewColumn];
-		ToolSceneManager()->PlayObjectAnimByHash(object, kHash_HideAnim, kHash_ShowAnimA, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_REVIVE_ANIM_ON_END, HUDHash_REVIVE_ANIM_ON_START,
+			PLAYBACK_LINEAR, true);
 	}
 
 	// 0x00714540 folded on PC with HUD::HUDObject_GMCentralTextString::Reset

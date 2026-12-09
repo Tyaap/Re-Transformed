@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/WTEventInfo.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Race_GameType_Pursuit.h"
 #include "CameraBase.inl"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.inl"
@@ -30,7 +30,7 @@
 #include "WeaponObject.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "cFrontEndManager.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
 #include "HudMsgParam.h"
@@ -40,7 +40,6 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
-#include "GameStringHashes.h"
 #include "SlowdownSeverity.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -67,10 +66,9 @@
 #include "Track.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/HUDObject_GMVersusScore.h"
 #include "Race_GameType_PursuitBarriers.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
@@ -110,7 +108,7 @@ namespace
 	float kDerezDistance = 500.0f;  // 0x00B896B8 (writable)
 	float kDerezTime = 3.0f;  // 0x00B896BC (writable)
 
-	const int kEvent_HitByWeapon = -0x3E85CFEC;
+	const int kEvent_HitByWeapon = static_cast<int>(HASH_TargetSmash);
 }
 
 unsigned int gPursuitDisableAttacks;  // 0x00C4AEB8

@@ -30,6 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "GenHashTable_TextHashes.h"
 
 float g_NameTag_FrameOffsetY = 47.0f;  // 0x00BA2690  (47)
 float g_NameTag_IconCharWidth = 37.0f;  // 0x00BA2694  (37)
@@ -53,9 +54,11 @@ float g_NavTag_OffsetC = 23.0f;  // 0x00BA2740  (23)
 
 extern const int g_WeaponIconIndex[40] = { 4, -1, 4, 7, 4, -1, 4, -1, -1, 0, -1, 0, 0, -1, 0, -1, 15, 12, 12, -1, -1, 14, 3, 2, 5, 5, 10, -1, -1, -1, 6, 6, 8, 1, -1, -1, 4, 9, 11, 13 }; // 0x00A303C0
 extern const unsigned int g_WeaponIconHashes[17] = {
-	0xB3FD4EB0u, 0x616B578Cu, 0x82D094B2u, 0xFD069F09u, 0x88932C7u, 0xACFE538Eu, 0x63C30914u, 0x3B0051C1u,
-	0xD7868C81u, 0x1E1FA3ACu, 0xAA1AE7C2u, 0x4AC14A4u, 0x5FCAD096u, 0x1BBCD451u, 0xE4DB7EE5u, 0x30261ECAu,    // "Droplets_Weapon_Lock_Exclamation.tga"
-	0xABE448u
+	HASH_HUD_Weapon_Ice_tga, HASH_HUD_Weapon_Charge_tga, HASH_HUD_Weapon_Shield_tga, HASH_HUD_Weapon_Boost_tga,
+	HASH_HUD_Weapon_Homing_tga, HASH_HUD_Weapon_Mine_tga, DESC_Weapon_Drone, DESC_Weapon_Hornet,
+	HASH_HUD_Weapon_UFO_tga, HASH_HUD_Weapon_Arrow_tga, HASH_HUD_Weapon_Firework_tga, DESC_Weapon_Glove_Faded,
+	HASH_HUD_Weapon_Twister_tga, HASH_HUD_Weapon_Pursuit_tga, DESC_Weapon_Star,
+	HASH_Droplets_Weapon_Lock_Exclamation_tga, DESC_Weapon_Icon_Unused
 };  // 0x00A30460
 
 namespace HUD
@@ -72,8 +75,8 @@ namespace HUD
 	namespace
 	{
 		const char kWidestName[] = "WWWWWWWWWWWWWWWW";
-		const unsigned int kIcon_Targeted = 0x54C84FBC;
-		const unsigned int kIcon_Locked = 0x63C30914;
+		const unsigned int kIcon_Targeted = HASH_HUD_Map_Chao_tga;
+		const unsigned int kIcon_Locked = DESC_Weapon_Drone;
 
 		// the hash of a HUD object row in the tag's viewport column.
 		unsigned int ObjectHash(const HUDObject* tag, int row)
@@ -264,7 +267,8 @@ namespace HUD
 		}
 
 		ToolSceneManager()->ShowObject(ObjectHash(this, m_hashes.m_lockOnPulse), true);
-		ToolSceneManager()->PlayObjectAnimByHash(ObjectHash(this, m_hashes.m_lockOnPulse), HUDHash_LOCK_ON, 0x49416F04, PLAYBACK_LINEAR, true);
+		ToolSceneManager()->PlayObjectAnimByHash(ObjectHash(this, m_hashes.m_lockOnPulse), HUDHash_LOCK_ON,
+			HUDHash_LOCK_ACTIVE, PLAYBACK_LINEAR, true);
 		m_lockMissing = count;
 	}
 	void HUDObject_NameTag::OverrideScale(HUD::ObjectID object, float scale) const
@@ -442,7 +446,8 @@ namespace HUD
 					const SlColour<0, 1, 2, 3> tint = HUD::HUDObject_GMBattle::GetHealthColourFromRatio(ratio, 1);
 					m_plainColour = HUD::HUDObject_GMBattle::GetHealthColourFromRatio(ratio, 0);
 					const unsigned int bar = ObjectHash(this, m_hashes.m_bar);
-					ToolSceneManager()->SetObjectKeyframeByHash(bar, HUDHash_KEYFRAME_1, 0x3AC155D2, ratio, true);
+					ToolSceneManager()->SetObjectKeyframeByHash(bar, HUDHash_KEYFRAME_1, DESC_KEYFRAME_RATIO_END, ratio,
+						true);
 					OverrideColour(static_cast<HUD::ObjectID>(m_hashes.m_bar), tint);
 					for (unsigned int i = 0; i < 3; ++i)
 					{
@@ -668,8 +673,8 @@ namespace HUD
 			ToolSceneManager()->SetOverrideType(ObjectHash(this, m_icon), OverrideType_Rotation);
 		}
 		Show(1);
-		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_marker), 0xD777391A);
-		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_markerOutline), 0xBE7EDC6B);
+		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_marker), DESC_Pin_Outline);
+		ToolSceneManager()->SetNewTexture(ObjectHash(this, m_markerOutline), HASH_Droplets_Weapon_Lock_Back_tga);
 	}
 
 	void HUDObject_NameTag::UpdateMainObject(const HUD::NameTagParams& params, CurrentKeyFrameState* keyframe)

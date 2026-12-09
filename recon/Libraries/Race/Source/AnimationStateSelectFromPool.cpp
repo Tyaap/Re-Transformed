@@ -8,7 +8,7 @@
 #include "Racer.h"
 #include "RacerAnimParams.h"
 #include "GameConfig.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 namespace

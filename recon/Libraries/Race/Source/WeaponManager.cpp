@@ -27,7 +27,7 @@
 #include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "GenHashTable_AnnouncerHashes.h"
 #include "Inventory.h"
 #include "ServiceList.h"
 #include "Libraries/Race/Source/RacingGame/WeaponLauncherManager.h"
@@ -53,8 +53,8 @@
 #include "NetworkFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
 #include "NetworkLogFileEvent.h"
-#include "ServiceHash.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_ServiceHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 

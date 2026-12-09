@@ -8,9 +8,9 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Racer.h"
 #include "User.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "SuMTRand.h"
-#include "GenHashTable_FruitMachineAwards.h"
+#include "GenHashTable_FruitMachineAwardHashes.h"
 #include "GameDatabase.h"
 #include "GameInfo.h"
 #include "CarRaceStats.h"
@@ -379,7 +379,7 @@ BoostStart::BoostStart(Racer* racer)
 	m_numHits = 0;
 	m_pRacer = racer;
 	DetermineAutoBoost();
-	m_unknown30 = -1.0f;
+	m_lastTimeRemaining = -1.0f;
 }
 
 // the destructor has an empty body.

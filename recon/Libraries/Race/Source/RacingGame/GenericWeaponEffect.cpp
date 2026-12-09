@@ -31,10 +31,11 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <vector>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 int GenericWeaponEffect_IsAssetHash(unsigned int hash, const GenericWeaponEffectSlot* slot);  // 0x007D91B0
 
-unsigned int g_SlStringT_EmptyHash = 0x97F6E8C2u;  // 0x00B916C0 (the hash of an empty name)
+unsigned int g_SlStringT_EmptyHash = FNVHASH_none;  // 0x00B916C0
 
 GenericWeaponEffectSlot* GenericWeaponEffect::AllocAsset()
 {

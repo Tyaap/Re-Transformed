@@ -38,6 +38,7 @@
     <ClCompile Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomNode.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\GenHashTable_TriggerHashes.h" />
     <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomManager.h" />
     <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomNode.h" />
     <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomTypes.h" />

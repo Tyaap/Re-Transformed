@@ -3,7 +3,7 @@
 #include "SeCore/Common/SePtrBase.h"
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponPodManager.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "GenHashTable_WeaponPodHashes.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
 #include "SeCore/Common/SeApp.h"
@@ -23,7 +23,6 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeCore/Common/SeManagerBase.h"
-#include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 

@@ -20,7 +20,7 @@
 #include "cTimeAttackSelect.h"
 #include "cWorldTourChapterSelect.h"
 #include "SlCore/Common/MemAllocNew.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "cPartyPlayChooseNetType.h"

@@ -32,7 +32,7 @@
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/eDifficultyClass.h"

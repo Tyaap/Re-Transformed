@@ -40,7 +40,7 @@
 #include "WeaponObject.h"
 #include "Libraries/Race/Source/World.h"
 #include "cFrontEndManager.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
@@ -50,7 +50,7 @@
 #include "SlowdownSeverity.h"
 #include "SmsMsgParam.h"
 #include "Libraries/SumoNet/SumoNet/NetMessageManager.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/MiniMapSetup.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
@@ -85,10 +85,11 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/NetworkLogFileEvent.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "eRaceModeEvent.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 #include <stdlib.h>
 #include <string.h>
 #include <new>
@@ -108,7 +109,7 @@ namespace
 	const unsigned int kNumFinishReasons = 6;
 	const unsigned int kSwipeShoutTime = 2000;
 
-	const unsigned int kIcon_Target = 0x7D65CAFC;
+	const unsigned int kIcon_Target = DESC_Red_Disc;
 }
 
 ResourceList Race_GameTypeBase::m_GameModeResources;  // 0x00BD5144

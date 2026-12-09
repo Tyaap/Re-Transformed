@@ -16,7 +16,7 @@
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "NetworkLogFileEvent.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "VehicleAudioTweaks.h"
 

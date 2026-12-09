@@ -11,9 +11,8 @@
 #include "Libraries/Race/Source/ServiceList.h"
 #include "WeaponPodNode.h"
 #include "WeaponPodManager.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_WeaponPodHashes.h"
 #include "Libraries/Race/Source/RacingGame/WeaponType.h"
-#include "Libraries/Race/Source/ServiceHash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
 
@@ -23,12 +22,6 @@ namespace
 {
 	const unsigned int kSpecialWeapon = kWPN_PURSUIT;
 
-	// two pod kinds whose names are not found. Guessed: the names (what they give).
-	enum
-	{
-		kPodHash_NoWeapon = 0x54D8412F,
-		kPodHash_RcHomingMissile = 0x63E899BF
-	};
 	const unsigned int kNoWeapon = 0xFFFFFFFF;
 
 	const char kHighlightParticleName[] = "SeDefinitionParticleSystem_PickupLight_01";    // 0x00AAA128
@@ -60,9 +53,9 @@ void PickupBehaviour_WeaponPod::OnCollision(Racer& racer, unsigned int hash, uns
 	case HASH_WeaponPod_Blast: weapon = kWPN_BLAST; return;
 	case HASH_WeaponPod_FirstPlaceAttack: weapon = kWPN_1ST_PLACE_ATTACK_PROJECTILE; return;
 	case HASH_WeaponPod_AirIceCannon: weapon = kWPN_AIR_ICE_CANNON; return;
-	case kPodHash_NoWeapon: weapon = kNoWeapon; return;
+	case HASH_WeaponPod_AllStarMedal: weapon = kNoWeapon; return;
 	case HASH_WeaponPod_Time: weapon = kWPN_TIME; return;
-	case kPodHash_RcHomingMissile: weapon = KWPN_RC_HOMING_MISSILE; return;
+	case DESC_WeaponPod_RCVehicle: weapon = KWPN_RC_HOMING_MISSILE; return;
 	case HASH_WeaponPod_ChargeLaser: weapon = kWPN_CHARGELASER; return;
 	case HASH_WeaponPod_SuperGlove: weapon = kWPN_SUPER_GLOVE; return;
 	case HASH_WeaponPod_AirMine: weapon = kWPN_MINE; return;

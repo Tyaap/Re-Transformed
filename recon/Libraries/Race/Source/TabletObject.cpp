@@ -24,12 +24,13 @@
 #include "HUDObject_TabletWeaponBack.h"
 #include "HUDObject_TabletWeaponForward.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace HUD
 {
 	namespace
 	{
-		const unsigned int kTexture_Pressed = 0x66699CC5;
+		const unsigned int kTexture_Pressed = DESC_Bubble_Cyan;
 	}
 
 	void HUDObject::OffsetObjectPosition(float dx, float dy)
@@ -71,7 +72,7 @@ namespace HUD
 
 	unsigned int TabletObject::GetTexture()
 	{
-		return 0xFF3631E9;
+		return DESC_Bubble_Dark_Blue;
 	}
 
 	void TabletObject::Reset()
@@ -220,7 +221,7 @@ namespace HUD
 
 	unsigned int HUDObject_TabletSteering::GetTexture()
 	{
-		return 0xBDDFB5B4;
+		return DESC_Bubble_Green;
 	}
 
 	void HUDObject_TabletSteering::Show(unsigned int immediate)
@@ -342,22 +343,22 @@ namespace HUD
 
 	unsigned int HUDObject_TabletWeapon::GetTexture()
 	{
-		return 0x467EFED5;
+		return DESC_Bubble_Red;
 	}
 
 	unsigned int HUDObject_TabletStunt::GetTexture()
 	{
-		return 0xDE6B05CB;
+		return DESC_Bubble_Purple;
 	}
 
 	unsigned int HUDObject_TabletRearView::GetTexture()
 	{
-		return 0x642A1336;
+		return DESC_Bubble_Yellow;
 	}
 
 	unsigned int HUDObject_TabletAcceleration::GetTexture()
 	{
-		return 0xE29E45F5;
+		return DESC_Bubble_Blue;
 	}
 
 	HUDObject_TabletAcceleration::HUDObject_TabletAcceleration(unsigned int index)

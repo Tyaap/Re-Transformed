@@ -7,14 +7,14 @@
 #include "Libraries/Race/Source/CarRaceStats.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "Libraries/Race/Source/World.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
 #include "SmsMsgParam.h"
-#include "GameStringHashes.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "Libraries/Race/Source/ResourceList.h"
@@ -62,7 +62,7 @@
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/HUDObject_GMVersusScore.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "eRaceModeEvent.h"
@@ -165,12 +165,16 @@ unsigned int g_ShinobiUI_Objects[12] = {
 		HASH_JUMBOMAP_PLAYER_HEAD_4, HASH_JUMBOMAP_PLAYER_HEAD_5, HASH_JUMBOMAP_PLAYER_HEAD_6, HASH_JUMBOMAP_PLAYER_HEAD_7,
 	HASH_JUMBOMAP_PLAYER_HEAD_8, HASH_JUMBOMAP_PLAYER_HEAD_9, HASH_JUMBOMAP_PLAYER_HEAD_10, HASH_JUMBOMAP_PLAYER_HEAD_11
 };  // 0x00B8A21C
-unsigned int g_ShinobiUI_CaughtIcon = 0xF9280FA7;  // 0x00B8A24C
-unsigned int g_ShinobiUI_TargetIcon = 0x7D65CAFC;  // 0x00B8A250
+unsigned int g_ShinobiUI_CaughtIcon = DESC_Icon_Shinobi_Caught;  // 0x00B8A24C
+unsigned int g_ShinobiUI_TargetIcon = DESC_Red_Disc;  // 0x00B8A250
 unsigned int g_ShinobiUI_PlayerObjects[22] = {
-	0x5E62E921u, 0xB0F06FF5u, 0x6B906C4Eu, 0x5C796068u, 0x3E0CBDBCu, 0xA277C67Au, 0x84704CADu, 0xA08462BEu,
-	0xAEC8FEA2u, 0x741907E5u, 0x64690D5Du, 0xCBB151u, 0x1E2A2F76u, 0xEBC3D564u, 0x9C00DD5Cu, 0xF9498A9u,
-	0x6597F692u, 0xBFC54A88u, 0x5470EBF8u, 0x9B2DF9B7u, 0xE6AA7011u, 0x4C486D6Au
+	HASH_JUMBOMAP_WEAPON_ICON_0, HASH_JUMBOMAP_WEAPON_ICON_1, HASH_JUMBOMAP_WEAPON_ICON_2, HASH_JUMBOMAP_WEAPON_ICON_3,
+	HASH_JUMBOMAP_WEAPON_ICON_4, HASH_JUMBOMAP_WEAPON_ICON_5, HASH_JUMBOMAP_WEAPON_ICON_6, HASH_JUMBOMAP_WEAPON_ICON_7,
+	HASH_JUMBOMAP_WEAPON_ICON_8, HASH_JUMBOMAP_WEAPON_ICON_9, HASH_JUMBOMAP_WEAPON_ICON_10,
+	HASH_JUMBOMAP_WEAPON_ICON_11, HASH_JUMBOMAP_WEAPON_ICON_12, HASH_JUMBOMAP_WEAPON_ICON_13,
+	HASH_JUMBOMAP_WEAPON_ICON_14, HASH_JUMBOMAP_WEAPON_ICON_15,
+	HASH_JUMBOMAP_WEAPON_ICON_16, HASH_JUMBOMAP_WEAPON_ICON_17, HASH_JUMBOMAP_WEAPON_ICON_18,
+	HASH_JUMBOMAP_WEAPON_ICON_19, HASH_JUMBOMAP_WEAPON_ICON_20, HASH_JUMBOMAP_WEAPON_ICON_21
 };  // 0x00B8A258
 
 static int oponentId = -1;  // 0x00B8A210
@@ -663,7 +667,8 @@ float Race_GameTypeShinobi::GetMiniMapClipRadius()
 
 void ShinobiUI::Reset()
 {
-	CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(0x9EA9E259);
+	CObjectEntry* const object =
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(HASH_JUMBOMAP_PLACINGS);
 	if (object != 0)
 	{
 		object->HideObject();
@@ -697,7 +702,8 @@ void ShinobiUI::InitDRC()
 	{
 		SecondaryScreenManager::ms_pSE_RTTI_SINGLETON->AddTouchObject(g_ShinobiUI_Icons[i], this);
 	}
-	CObjectEntry* const object = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(0x9EA9E259);
+	CObjectEntry* const object =
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(HASH_JUMBOMAP_PLACINGS);
 	if (object != 0)
 	{
 		object->HideObject();

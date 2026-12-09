@@ -37,5 +37,6 @@ public:
 	unsigned int m_autoMask; // +0x24
 	float m_autoSlack; // +0x28
 	float m_boostDuration; // +0x2C
-	float m_unknown30; // +0x30
+	float m_lastTimeRemaining; // +0x30  the countdown time left at the last trigger check (matched symbol
+		// CheckForMissedTriggers)
 };

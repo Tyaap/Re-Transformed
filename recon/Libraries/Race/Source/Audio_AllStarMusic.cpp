@@ -15,7 +15,7 @@
 #include "SlCore/Common/SlStringT.h"
 #include "Audio_Announcer.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
 #include "VehicleAudioTweaks.h"
 #include <float.h>

@@ -3,7 +3,7 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "TrafficManager.h"
 #include "SeCore/Common/SeCreateNode.h"
-#include "Libraries/Race/Source/RacingGame/TrackHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "World.h"
 #include "SeUtils/Common/SeSpline.h"

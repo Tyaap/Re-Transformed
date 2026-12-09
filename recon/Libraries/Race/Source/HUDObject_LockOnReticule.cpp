@@ -13,12 +13,6 @@
 
 namespace HUD
 {
-	namespace
-	{
-		const unsigned int kFlashFrom = 0x2225D67A;
-		const unsigned int kFlashTo = 0xA692600C;
-	}
-
 	void HUDObject_LockOnReticule::SetPosition(const HUD::Point& position)
 	{
 		if (m_on != 0)
@@ -39,7 +33,8 @@ namespace HUD
 		{
 			m_flashing = 1;
 			unsigned int object = g_HUDObjectNames[m_eObjectID].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(object, kFlashFrom, kFlashTo, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_LOCK_ON_START, HUDHash_LOCK_ON_END,
+				PLAYBACK_LINEAR, true);
 
 			// the pip animation: pip N plays key frame N-1 -> N
 			switch (count)

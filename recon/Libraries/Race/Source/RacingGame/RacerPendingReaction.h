@@ -1,6 +1,6 @@
 #pragma once
 // A reaction definition (0x18 bytes each) and one queued on a racer's reaction service.
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 
 class Racer;
 

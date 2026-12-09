@@ -9,6 +9,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\TriggerPhantom\Common\Source\GenHashTable_TriggerHashes.h">
+      <Filter>Common\Source</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\TriggerPhantom\Common\Source\TriggerPhantomManager.cpp">
       <Filter>Common\Source</Filter>
     </ClCompile>

@@ -7,7 +7,7 @@
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace

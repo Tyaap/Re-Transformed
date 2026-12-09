@@ -31,7 +31,7 @@ public:
 #include "EControlTypes.h"
 #include "status_type.h"
 #include "kRumbleType.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "GameDatabase.h"
 #include "MessageReceiver.h"
 #include "Libraries/Race/Source/RacingGame/uAnimFlags.h"

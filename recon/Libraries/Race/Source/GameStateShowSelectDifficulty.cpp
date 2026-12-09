@@ -18,7 +18,7 @@
 #include "Libraries/Race/Source/Frontend/cTouchAreaList.h"
 #include "Libraries/Race/Source/Frontend/cTouchMenuHelper.h"
 #include "SlCore/Common/SlStringT.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
 #include "GameConfig.h"
 #include "GrandPrixTournament.h"

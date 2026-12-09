@@ -4,7 +4,7 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "SeCore/Common/SeCreateNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"

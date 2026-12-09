@@ -9,7 +9,7 @@
 #include "ServiceList.h"
 #include "GameConfig.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 class SlXMLAttribute;

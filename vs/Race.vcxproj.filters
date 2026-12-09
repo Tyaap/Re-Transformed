@@ -633,9 +633,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\FirstPlaceAttackVarients.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\AnnouncerShoutHashes.h">
-      <Filter>Source\Frontend</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\ButtonGlyph.h">
       <Filter>Source\Frontend</Filter>
     </ClInclude>
@@ -996,9 +993,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\TouchMenuAreaType.h">
       <Filter>Source\Frontend</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\UnlockHashes.h">
-      <Filter>Source\Frontend</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\Frontend\WTBaseNodeInfo.h">
       <Filter>Source\Frontend</Filter>
     </ClInclude>
@@ -1075,9 +1069,6 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\GameEffectSlipstream.h">
-      <Filter>Source</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\GameEventTypeHashes.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\GameInfo.h">
@@ -1248,13 +1239,28 @@
     <ClCompile Include="..\recon\Libraries\Race\Source\GameStateSyncNetwork.cpp">
       <Filter>Source</Filter>
     </ClCompile>
-    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_FruitMachineAwards.h">
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_AnimationHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_AnnouncerHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_FruitMachineAwardHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_GameEffectHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_GameHashes.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_HUDHashes.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTableAnimationHashes.h">
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_ServiceHashes.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Race\Source\GenHashTable_TextHashes.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\GrandPrixTournament.h">
@@ -2064,9 +2070,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RaceDirector.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RaceEventHashes.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RaceHandlerScenicCamera.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -2256,9 +2259,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AudioNodesType.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AudioSwooshHashes.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\AutoGenType.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -2413,9 +2413,6 @@
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\cFrontEndManager.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CharacterHashes.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\CollisionSeverity.h">
@@ -2619,16 +2616,10 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameStateViewer.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GameStringHashes.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\RacingGame\GenericWeaponEffect.cpp">
       <Filter>Source\RacingGame</Filter>
     </ClCompile>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GenericWeaponEffect.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\GenHashTable_GameEffectHashes.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\HudMsgParam.h">
@@ -3123,9 +3114,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackCameraRail.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackHashes.h">
-      <Filter>Source\RacingGame</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\RacingGame\TrackParts.h">
       <Filter>Source\RacingGame</Filter>
     </ClInclude>
@@ -3606,9 +3594,6 @@
     <ClInclude Include="..\recon\Libraries\Race\Source\ServiceFactory.h">
       <Filter>Source</Filter>
     </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\ServiceHash.h">
-      <Filter>Source</Filter>
-    </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\ServiceItem.h">
       <Filter>Source</Filter>
     </ClInclude>
@@ -3730,9 +3715,6 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="..\recon\Libraries\Race\Source\TargetSmashDifficulty.h">
-      <Filter>Source</Filter>
-    </ClInclude>
-    <ClInclude Include="..\recon\Libraries\Race\Source\TextHashes.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClCompile Include="..\recon\Libraries\Race\Source\TickerMessage.cpp">

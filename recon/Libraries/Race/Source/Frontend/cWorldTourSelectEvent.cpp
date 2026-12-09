@@ -8,7 +8,7 @@
 #include "cHeaderHelper.h"
 #include "cWorldTourSelectEvent.h"
 #include "SlCore/Common/MemAllocNew.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "cWorldTourChapterSelect.h"
 #include "cGameDatabaseHelpers.h"
 #include "cProgressUnlockHelpers.h"

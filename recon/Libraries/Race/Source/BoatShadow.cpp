@@ -455,7 +455,8 @@ void BoatShadow::OnCreate(SlRenderContext& context, void* payload)
 	const char* const name = static_cast<const char*>(payload);
 	char path[1024];
 	sprintf_s(path, sizeof(path), "assets/default/characters/%s/scenes/%s_boat_shadow.mb:se_entity_%s_boat_shadow.model", name, name, name);
-	const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(FnvHashString(path), 0x31912CA, 1);
+	const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(FnvHashString(path),
+		SlStringIdHash<8>::Calc("SlModel", kFnvOffsetBasis) >> 4, 1);
 	if (model.Get() == 0)
 	{
 		SlDebugPrintfNoLevel("%s(%d)\n", "..\\..\\Libraries\\Race\\Source\\BoatShadow.cpp", 502);

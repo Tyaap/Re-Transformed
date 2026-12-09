@@ -4,7 +4,7 @@
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "GameDatabase.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "GameConfig.h"
 #include "SlCore/Common/SlStringT.h"
@@ -49,9 +49,14 @@ AnimStateTableRow g_AnimationManager_StateTable[27] =
 	{ HASH_AnimStateDancing, 0, 2,{ HASH_Anim_In_Dancing, HASH_Anim_Dancing, HASH_Anim_Out_Dancing, HASH_Anim_Unknown } },
 	{ HASH_AnimStateElectrocuted, 0, 2,{ HASH_Anim_In_Electrocuted, HASH_Anim_Electrocuted, HASH_Anim_Out_Electrocuted, HASH_Anim_Unknown } },
 	{ HASH_AnimStateSleepy, 0, 2,{ HASH_Anim_In_Sleepy, HASH_Anim_Sleepy, HASH_Anim_Out_Sleepy, HASH_Anim_Unknown } },
-	{ HASH_AnimStateReaction, 0, 2,{ HASH_Anim_WinRace_01, 0x7E1D263B, 0xA4110A2B, 0xC6B13057, HASH_Anim_LoseRace_01, HASH_Anim_LoseRace_02, HASH_Anim_LoseRace_03, HASH_Anim_LoseRace_04, HASH_Anim_Happy_01, HASH_Anim_Happy_02, HASH_Anim_Happy_03, HASH_Anim_Happy_04, HASH_Anim_Sad_01, HASH_Anim_Sad_02, HASH_Anim_Sad_03, HASH_Anim_Sad_04, HASH_Anim_Taunt_01, HASH_Anim_Taunt_02, HASH_Anim_Taunt_03, HASH_Anim_Taunt_04 } },
+	{ HASH_AnimStateReaction, 0, 2,{ HASH_Anim_WinRace_01, HASH_Anim_WinRace_02, HASH_Anim_WinRace_03,
+		HASH_Anim_WinRace_04, HASH_Anim_LoseRace_01, HASH_Anim_LoseRace_02, HASH_Anim_LoseRace_03,
+		HASH_Anim_LoseRace_04, HASH_Anim_Happy_01, HASH_Anim_Happy_02, HASH_Anim_Happy_03, HASH_Anim_Happy_04,
+		HASH_Anim_Sad_01, HASH_Anim_Sad_02, HASH_Anim_Sad_03, HASH_Anim_Sad_04, HASH_Anim_Taunt_01, HASH_Anim_Taunt_02,
+		HASH_Anim_Taunt_03, HASH_Anim_Taunt_04 } },
 	{ HASH_AnimStateOvertakeReaction, 0, 2,{ HASH_Anim_Overtake_Left, HASH_Anim_Overtake_Left_02, HASH_Anim_Overtake_Right, HASH_Anim_Overtake_Right_02, HASH_Anim_Unknown } },
-	{ HASH_AnimStatePreRace, 0, 0,{ HASH_Anim_PreRace_Idle, 0x00C1B09C, HASH_Anim_PreRace_Anim_02, HASH_Anim_PreRace_Anim_03, HASH_Anim_Unknown } },
+	{ HASH_AnimStatePreRace, 0, 0,{ HASH_Anim_PreRace_Idle, HASH_Anim_PreRace_Anim_01, HASH_Anim_PreRace_Anim_02,
+		HASH_Anim_PreRace_Anim_03, HASH_Anim_Unknown } },
 	{ HASH_AnimStateStartLine, 0, 0,{ HASH_Anim_Startline_Idle, HASH_Anim_Startline_Idle_01, HASH_Anim_Startline_Idle_02, HASH_Anim_Startline_Idle_03, HASH_Anim_Unknown } },
 	{ HASH_AnimStateExplosion, 2, 0,{ HASH_Anim_Explosion_Left, HASH_Anim_Explosion_Right, HASH_Anim_Shunt_Front_Medium, HASH_Anim_Shunt_Back_Medium, HASH_Anim_Flipout, HASH_Anim_Unknown } },
 	{ HASH_AnimStateTwoWheels, 2, 0,{ HASH_Anim_Into_Explosion_Left, HASH_Anim_Explosion_Left, HASH_Anim_Outof_Explosion_Left, HASH_Anim_Into_Explosion_Right, HASH_Anim_Explosion_Right, HASH_Anim_Outof_Explosion_Right, HASH_Anim_Unknown } },

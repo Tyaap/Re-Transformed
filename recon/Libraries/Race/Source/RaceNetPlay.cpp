@@ -14,7 +14,7 @@
 #include "Libraries/SumoNet/SumoNet/SumoNetSizedOutPacket.h"
 #include "NetworkFEHelpers.h"
 #include "NetworkLogFileEvent.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 void RaceNetPlay_OnPacket(int channel, SumoNet::NetInPacket& packet, void* sender, void* context);  // 0x0070ED00

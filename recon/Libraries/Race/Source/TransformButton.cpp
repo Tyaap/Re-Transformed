@@ -3,7 +3,7 @@
 #include "SeCore/Common/SeDebugRenderManager.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "TransformButton.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "Racer.h"
 #include "SlInput/Common/SlInputDevice.h"
 #include "SlMaths/Common/SlVector4.h"

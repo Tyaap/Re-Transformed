@@ -1,6 +1,6 @@
 #pragma once
 #include "SeCore/Common/SePtr.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/RacingGame/WeaponEffect_Base.h"
 
 class GameEffectAnimation;

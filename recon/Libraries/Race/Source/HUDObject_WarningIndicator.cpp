@@ -13,6 +13,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
 #include <math.h>
+#include "GenHashTable_TextHashes.h"
 
 namespace
 {
@@ -165,8 +166,10 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 	const unsigned int colour = m_lockState == WarningIndicatorLockState_On ? g_HUD_LockOnColourLocked : g_HUD_LockOnColourBreaking;
 	if (m_lockState == WarningIndicatorLockState_Breaking)
 	{
-		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn], 0x44D15374);
-		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_ARROW_BACK].m_hashes[m_viewColumn], 0x759F4E52);
+		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn],
+			HASH_Droplets_Weapon_Lock_Ring_tga);
+		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_ARROW_BACK].m_hashes[m_viewColumn],
+			HASH_Droplets_Weapon_Lock_Ring_Back_tga);
 		if (m_blinkTimer > g_HUD_WarningBlinkTime * 0.5f)
 		{
 			ToolSceneManager()->HideObject(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn], true);
@@ -180,13 +183,16 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 	{
 		if (index != -1 && m_markers[index].IsFlashOn())
 		{
-			ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn], 0xF31FDDE3);
+			ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn],
+				DESC_Pin_Hole);
 		}
 		else
 		{
-			ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn], 0xD777391A);
+			ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn],
+				DESC_Pin_Outline);
 		}
-		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_ARROW_BACK].m_hashes[m_viewColumn], 0xBE7EDC6B);
+		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_ARROW_BACK].m_hashes[m_viewColumn],
+			HASH_Droplets_Weapon_Lock_Back_tga);
 		ToolSceneManager()->ShowObject(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn], true);
 	}
 
@@ -380,15 +386,15 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 			if (params.m_droplet != 0)
 			{
 				const unsigned int arrow = g_HUDObjectNames[m_arrow].m_hashes[m_view];
-				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(arrow, 0x74F65BB8);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->SetNewTexture(arrow, DESC_Pin_Solid);
 			}
 			else if (IsFlashOn())
 			{
-				HUD::SetObjectTextureByRow(m_view, m_arrow, 0xF31FDDE3);
+				HUD::SetObjectTextureByRow(m_view, m_arrow, DESC_Pin_Hole);
 			}
 			else
 			{
-				HUD::SetObjectTextureByRow(m_view, m_arrow, 0x9CF7CA35);
+				HUD::SetObjectTextureByRow(m_view, m_arrow, DESC_Pin_Outline_Thin);
 			}
 			CurrentKeyFrameState* const arrowState = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_arrow].m_hashes[m_view]);
 			const unsigned int colour = g_HUD_LockOnColourLocked;

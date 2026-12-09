@@ -19,7 +19,7 @@
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/ResourceList.h"
@@ -53,10 +53,10 @@
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "CameoObject.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "eRaceModeEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
@@ -69,22 +69,15 @@
 
 namespace
 {
-	const unsigned int kMiniMapIcon_Marker = 0xCD35B241;
+	const unsigned int kMiniMapIcon_Marker = DESC_Stopwatch;
 
 	// members
 	const int kNumTraffic = 128;
 	const int kNumMarkerNodes = 16;
 
-	// Guessed: the names.
-	enum
-	{
-		kEvent_Crash = 0x041469DD,
-		kEvent_Checkpoint = 0x19839674
-	};
-
 	const unsigned int kNumTrafficCars = 128;
 
-	const unsigned int kText_TargetsLeft = 0x88A4B3C4;
+	const unsigned int kText_TargetsLeft = HASH_WAVES_LEFT;
 
 	const int kNumLoudTraffic = 4;
 
@@ -370,7 +363,7 @@ void Race_GameTypeOvertake::RaceEventInterface(int racerIndex, int event, int, v
 	{
 		return;
 	}
-	if (event == kEvent_Crash)
+	if (event == kRaceEvent_Crash)
 	{
 		m_crashed[racerIndex] = 1;
 		m_crashFlags[racerIndex] = 1;
@@ -381,7 +374,7 @@ void Race_GameTypeOvertake::RaceEventInterface(int racerIndex, int event, int, v
 		}
 		return;
 	}
-	if (event != kEvent_Checkpoint || m_gameOverSent != 0)
+	if (event != kRaceEvent_Checkpoint || m_gameOverSent != 0)
 	{
 		return;
 	}

@@ -15,6 +15,9 @@
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SaveDetail.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SaveGameCommandHashes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SaveGameErrorHashes.h">
       <Filter>Common</Filter>
     </ClInclude>

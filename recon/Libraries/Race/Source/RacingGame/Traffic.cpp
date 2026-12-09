@@ -15,7 +15,7 @@
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "TrackHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "SeUtils/Common/SeSpline.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlMaths/Common/SlMatrix4.h"
@@ -43,7 +43,7 @@
 #include "CameoObject.h"
 #include "Race_GameType_RingRace.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
@@ -54,8 +54,6 @@ class SeInstanceParticleSystemNode;
 namespace
 {
 	const int kFadeTime = 100;
-
-	const unsigned int kTrafficCollisionGroup = 0x1686FE19;
 
 	// the models' scale in the Classic B set, and their turns about y
 	const float kClassicScale = 0.5f;
@@ -354,8 +352,8 @@ void Traffic::SetActive(unsigned int active)
 // while exploding the car spins about its up axis (a full turn over the timer) and
 // the timer runs down 1.5 a second, the model node blinking six times a second;
 // when it runs out the car leaves the road and is shown unexploded. Otherwise a racer touching the
-// phantom blows it up: a racer hitting it (event 0xDDB7903D with the kind), or one running into it
-// (event 0x041469DD; it counts as passed and no longer flags the linked pair, which unlinks once no
+// phantom blows it up: a racer hitting it (kRaceEvent_TrafficHit with the kind), or one running into it
+// (kRaceEvent_Crash; it counts as passed and no longer flags the linked pair, which unlinks once no
 // racer is flagged). The phantom then takes the car's frame and the engine sound follows.
 void Traffic::UpdatePhantom(float dt)
 {
@@ -398,13 +396,13 @@ void Traffic::UpdatePhantom(float dt)
 			const int hitter = m_node->GetFirstRacerIndexInHitMask();
 			if (hitter != -1)
 			{
-				RaceHandler::RaceEventInterface(hitter, static_cast<int>(0xDDB7903D), m_kind, 0);
+				RaceHandler::RaceEventInterface(hitter, kRaceEvent_TrafficHit, m_kind, 0);
 				Explode(1);
 			}
 			else
 			{
 				const int racer = m_node->GetCollidedRacer();
-				RaceHandler::RaceEventInterface(racer, 0x041469DD, 0, 0);
+				RaceHandler::RaceEventInterface(racer, kRaceEvent_Crash, 0, 0);
 				const unsigned int bit = 1u << racer;
 				m_passedMask |= bit;
 				Explode(1);
@@ -446,7 +444,7 @@ void Traffic::Init(unsigned int definitionHash, unsigned int visible)
 			}
 			m_node->m_editFlags = m_node->m_nodeFlags;
 			m_node->m_flags |= 8;
-			m_node->m_messageHashes[0] = kTrafficCollisionGroup;
+			m_node->m_messageHashes[0] = kTrig_SpinOutIfLanded;
 		}
 	}
 	SlCollisionWorld* const world = &SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_world;
@@ -784,7 +782,7 @@ void Traffic::Update(float dt)
 			if (passed && (m_passedMask & (1 << i)) == 0)
 			{
 				m_passedMask |= (1 << i);
-				RaceHandler::RaceEventInterface(racer->m_index, 0x1686FE19, m_kind, 0);
+				RaceHandler::RaceEventInterface(racer->m_index, kTrig_SpinOutIfLanded, m_kind, 0);
 				m_pEngine->PostEvent("Play_Overtake", 1);
 			}
 		}
@@ -807,7 +805,7 @@ void Traffic::Update(float dt)
 			{
 				if (m_link == 1)
 				{
-					RaceHandler::RaceEventInterface(racer->m_index, 0x19839674, 0, 0);
+					RaceHandler::RaceEventInterface(racer->m_index, kRaceEvent_Checkpoint, 0, 0);
 					m_flaggedMask &= ~(1 << i);
 					m_pLinked->Explode(1);
 					Explode(1);

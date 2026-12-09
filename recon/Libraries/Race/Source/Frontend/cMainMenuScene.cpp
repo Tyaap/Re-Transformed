@@ -21,7 +21,7 @@
 #include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/PopupHelper_functions.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/PartyManager.h"
 #include "Libraries/Race/Source/ErrorHandlingManager.h"
 #include "SlInput/Common/SlInput.h"

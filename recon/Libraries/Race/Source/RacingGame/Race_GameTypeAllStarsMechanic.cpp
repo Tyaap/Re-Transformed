@@ -1,5 +1,5 @@
 #include "AllStarMechanics_WaveObject.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Race_GameTypeAllStarsMechanic.h"
 #include "Race_GameTypeTrackBase.h"
@@ -13,7 +13,6 @@
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "GameStringHashes.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
@@ -69,6 +68,7 @@
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 // The mechanic all-star mode: a fault is drawn with the game's random number generator from the weights of drift,
 // steering, view and weapon breaks out of the given total (kFault_None past all of them). A racer hitting wave
@@ -1060,7 +1060,7 @@ int Race_GameTypeAllStarsMechanic::SetupTrackTargetsByFolder(const char* trackNa
 	{
 		weapons.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	}
-	const SePtr<SeInstanceNode > hidden = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(0x63867D3C);    // FNV "PickUps"
+	const SePtr<SeInstanceNode > hidden = SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(FNVHASH_PickUps);
 	if (hidden.Get() != 0)
 	{
 		hidden.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);

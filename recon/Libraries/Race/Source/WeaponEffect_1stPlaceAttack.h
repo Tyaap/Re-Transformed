@@ -1,7 +1,7 @@
 #pragma once
 #include "Libraries/Race/Source/RacingGame/WeaponEffect_Base.h"
-#include "GenHashTable_FruitMachineAwards.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_FruitMachineAwardHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 
 class WeaponEffectSetup;
 

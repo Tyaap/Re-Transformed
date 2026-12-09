@@ -10,8 +10,8 @@
 #include "World.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
-#include "TextHashes.h"
+#include "GenHashTable_GameHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cVerticalMenuHelper.h"
 #include "PartyManager.h"
@@ -66,7 +66,7 @@
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
 #include "SceneHelper.h"
 #include "SlCore/Common/SlDebug.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SlInput/PcDx9/SlInput_Platform.h"
 #include "RaceNetworkManager.h"
 #include "VehicleAudioTweaks.h"
@@ -86,11 +86,11 @@ namespace
 
 	const unsigned int kNumFinishPositions = 10;
 
-	const unsigned int kOption_SoundEffects = 0x7F5A6A80;
+	const unsigned int kOption_SoundEffects = DESC_Text_Sound_Effects;
 	const unsigned int kDefaultBrightness = 75;
 	const unsigned int kDefaultVolume = 75;
 
-	const unsigned int kOptionHash_TiltCalibration = 0x67999C17;
+	const unsigned int kOptionHash_TiltCalibration = HASH_CONFIGURE_TILT;
 
 	// m_tiltChoice: the tilt calibration choices (the touch areas): the TILT_CALIBRATION OPTION_SET_LEFT,
 	// OPTION_CANCEL and OPTION_SET_RIGHT objects. Guessed: the names.
@@ -2904,7 +2904,7 @@ PauseHandler::PauseHandler()
 	m_controllerMenu.AddOption(&PauseHandler::ChangeInverseYValue, HASH_OPTIONS_INVERT_FLIGHT, 0, PauseMenuOptionType_Toggle, HASH_INVERT_Y_DESC);    // OPTIONS_INVERT_FLIGHT, INVERT_Y_DESC
 	m_controllerMenu.AddOption(&PauseHandler::ChangeRumbleValue, HASH_RUMBLE, 0, PauseMenuOptionType_Toggle, HASH_RUMBLE_DESC);      // RUMBLE, RUMBLE_DESC
 	m_controllerMenu.AddOption(&PauseHandler::ChangeStuntInverse, HASH_OPTIONS_INVERT_STUNTS, 0, PauseMenuOptionType_Toggle, HASH_INVERT_STUNT_DESC);     // OPTIONS_INVERT_STUNTS, INVERT_STUNT_DESC
-	m_controllerMenu.AddOption(&PauseHandler::ChangeFlightAssist, HASH_FLIGHT_ASSIST, 0, PauseMenuOptionType_Toggle, 0xABB66004);     // FLIGHT_ASSIST
+	m_controllerMenu.AddOption(&PauseHandler::ChangeFlightAssist, HASH_FLIGHT_ASSIST, 0, PauseMenuOptionType_Toggle, HASH_FLIGHT_ASSIST_DESC);
 	m_controllerMenu.AddOption(&PauseHandler::ChangeConfiguration, HASH_OPTIONS_CONTROLLERTYPE, 0, PauseMenuOptionType_Three, HASH_CONFIGURATION_DESC);    // OPTIONS_CONTROLLERTYPE, CONFIGURATION_DESC
 	m_controllerMenu.AddOption(&PauseHandler::ChangeButtonPosition, HASH_BUTTON_POS, 0, PauseMenuOptionType_Three, HASH_BUTTON_POS_DESC);   // BUTTON_POS, BUTTON_POS_DESC
 	m_controllerMenu.AddOption(&PauseHandler::ChangePilotAid, HASH_STEERING_ASSIST, 0, PauseMenuOptionType_Three, HASH_STEERING_ASSIST_DESC);         // STEERING_ASSIST, STEERING_ASSIST_DESC
@@ -2981,7 +2981,7 @@ PauseHandler::PauseHandler()
 	m_displayMenu.m_saveOnRelease = 1;
 	m_displayMenu.m_primaryGoesBack = 1;
 
-	m_optionsMenu.AddOption(0xAFFAEA0F, &m_controllerMenu, 0x4BF858F0);
+	m_optionsMenu.AddOption(DESC_Text_Control_Options, &m_controllerMenu, DESC_Text_Control_Options_Info);
 	m_optionsMenu.AddOption(HASH_AUDIO, &m_audioMenu, HASH_AUDIO_OPTIONS_DESC);                                                    // AUDIO, AUDIO_OPTIONS_DESC
 
 	m_raceMenu.AddOption(&PauseHandler::EndPause, HASH_RESUME, 0, PauseMenuOptionType_Action, HASH_RESUME_DESC);                     // RESUME, RESUME_DESC
@@ -2995,7 +2995,7 @@ PauseHandler::PauseHandler()
 	m_raceMenu.m_canUnpause = 1;
 
 	m_cupMenu.AddOption(&PauseHandler::EndPause, HASH_RESUME, 0, PauseMenuOptionType_Action, HASH_RESUME_DESC);
-	m_cupMenu.AddOption(&PauseHandler::RestartRace, HASH_RESTART_CUP, 0, PauseMenuOptionType_SubMenu, 0x4C79947E);                  // RESTART_CUP(_DESC)
+	m_cupMenu.AddOption(&PauseHandler::RestartRace, HASH_RESTART_CUP, 0, PauseMenuOptionType_SubMenu, HASH_RESTART_CUP_DESC);
 	m_cupMenu.AddOption(HASH_OPTIONS, &m_optionsMenu, HASH_OPTIONS_DESC);
 	m_cupMenu.AddOption(&PauseHandler::QuitRace, HASH_QUIT_GAME, 0, PauseMenuOptionType_SubMenu, HASH_QUIT_DESC);
 	m_cupMenu.m_options[1].m_needsConfirm = 1;
@@ -3024,7 +3024,7 @@ PauseHandler::PauseHandler()
 	m_timeTrialMenu.AddOption(&PauseHandler::EndPause, HASH_RESUME, 0, PauseMenuOptionType_Action, HASH_RESUME_DESC);
 	m_timeTrialMenu.AddOption(&PauseHandler::RestartRace, HASH_RESTART, 0, PauseMenuOptionType_SubMenu, HASH_RESTART_DESC);
 	m_timeTrialMenu.AddOption(HASH_OPTIONS, &m_optionsMenu, HASH_OPTIONS_DESC);
-	m_timeTrialMenu.AddOption(&PauseHandler::TimeTrialEnd, HASH_END_SESSION, 0, PauseMenuOptionType_SubMenu, 0x3574D28F);           // END_SESSION(_DESC)
+	m_timeTrialMenu.AddOption(&PauseHandler::TimeTrialEnd, HASH_END_SESSION, 0, PauseMenuOptionType_SubMenu, HASH_END_SESSION_DESC);
 	m_timeTrialMenu.m_options[1].m_needsConfirm = 1;
 	m_timeTrialMenu.m_options[1].m_confirmText = Hash("kRESTART");
 	m_timeTrialMenu.m_options[3].m_needsConfirm = 1;

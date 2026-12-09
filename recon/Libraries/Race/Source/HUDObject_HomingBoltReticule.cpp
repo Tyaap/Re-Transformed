@@ -7,7 +7,7 @@
 #include "HUDObject_HomingBoltReticule.h"
 #include "HUDObject_LockOnReticule.h"
 #include "HUDObjectNames.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "HUDObject.h"
 #include "VehicleAudioTweaks.h"
 
@@ -32,7 +32,8 @@ namespace HUD
 			{
 				m_state = HomingBoltReticuleState_Acquiring;
 				const unsigned int object = g_HUDObjectNames[m_objectRow].m_hashes[m_viewColumn];
-				ToolSceneManager()->PlayObjectAnimByHash(object, HASH_TARGET_START, kLockTo, PLAYBACK_LINEAR, true);
+				ToolSceneManager()->PlayObjectAnimByHash(object, HASH_TARGET_START, HASH_TARGET_ON_END, PLAYBACK_LINEAR,
+					true);
 
 				HUD::HUDManager* const manager = RaceHandler::m_pWorld->m_pHUDManager;
 				manager->HandleMessage(HUD::HUD_MSG_SOUND_AIR_LOCK_HIGHLIGHT, m_viewColumn, 0, 0);

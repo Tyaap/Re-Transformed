@@ -106,7 +106,7 @@
 #include "SlCore/Common/SlString.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "SlRender/Common/SlThreadScratch.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
 #include "SeCore/Common/SeBuildStamp.h"
 #include <new>

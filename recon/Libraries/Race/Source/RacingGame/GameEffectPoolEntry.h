@@ -1,5 +1,5 @@
 #pragma once
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 
 // One slot of GameEffectsManager's effect pool: the effect type's hash
 // (GenHashTable_GameEffectHashes; GameEffectHash_None marks a free slot) and the pooled effect.

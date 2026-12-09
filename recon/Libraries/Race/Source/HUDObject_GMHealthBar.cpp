@@ -34,8 +34,6 @@ namespace HUD
 		const unsigned int kKeyframe_A = HUDHash_100;
 		const unsigned int kKeyframe_B = HUDHash_0;
 		const unsigned int kKeyframe_C = HUDHash_1;
-		const unsigned int kAnim_PulseA = 0xE1CD2D82;
-		const unsigned int kAnim_PulseB = 0x089379F7;
 		const unsigned int kColour_Flash = 0x010000FF;
 		const float kFlashTime = 0.15f;
 	}
@@ -72,7 +70,7 @@ namespace HUD
 		HUDObject::Reset();
 		InternalReset();
 		const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetToKeyframe(object, kKeyframe_Reset, true);
+		ToolSceneManager()->SetToKeyframe(object, DESC_KEYFRAME_RESET, true);
 	}
 
 	void HUDObject_GMHealthBar::Update(float deltaTime)
@@ -96,7 +94,8 @@ namespace HUD
 				if (m_lastBarCount != kNoCount)
 				{
 					const unsigned int timerMain = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewColumn];
-					ToolSceneManager()->PlayObjectAnimByHash(timerMain, kAnim_PulseA, kAnim_PulseB, PLAYBACK_LINEAR, false);
+					ToolSceneManager()->PlayObjectAnimByHash(timerMain, HUDHash_HIT_ANIM_START, HUDHash_HIT_ANIM_STOP,
+						PLAYBACK_LINEAR, false);
 				}
 				m_lastBarCount = m_barCount;
 			}
@@ -110,7 +109,8 @@ namespace HUD
 			{
 				m_lastBarSize = m_barSize;
 				const unsigned int timerMain = g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewColumn];
-				ToolSceneManager()->PlayObjectAnimByHash(timerMain, kAnim_PulseA, kAnim_PulseB, PLAYBACK_LINEAR, false);
+				ToolSceneManager()->PlayObjectAnimByHash(timerMain, HUDHash_HIT_ANIM_START, HUDHash_HIT_ANIM_STOP,
+					PLAYBACK_LINEAR, false);
 			}
 		}
 	}
@@ -225,7 +225,8 @@ namespace HUD
 		{
 			m_lastBarSize = m_barSize;
 			const unsigned int anim = g_HUDObjectNames[HUD::HUD_OBJ_PLAYER_LIFE_BAR].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(anim, kAnim_PulseA, kAnim_PulseB, PLAYBACK_LINEAR, false);
+			ToolSceneManager()->PlayObjectAnimByHash(anim, HUDHash_HIT_ANIM_START, HUDHash_HIT_ANIM_STOP,
+				PLAYBACK_LINEAR, false);
 			m_flashTime = kFlashTime;
 			SlStringT<char> sound("Play_Timer_Count_final");
 			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);
@@ -298,7 +299,8 @@ namespace HUD
 		{
 			m_lastBarSize = m_barSize;
 			const unsigned int anim = g_HUDObjectNames[HUD::HUD_OBJ_ENEMY_HEALTH_02].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(anim, kAnim_PulseA, kAnim_PulseB, PLAYBACK_LINEAR, false);
+			ToolSceneManager()->PlayObjectAnimByHash(anim, HUDHash_HIT_ANIM_START, HUDHash_HIT_ANIM_STOP,
+				PLAYBACK_LINEAR, false);
 			m_flashTime = kFlashTime;
 			SlStringT<char> sound("Play_Timer_Count_final");
 			RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(sound, 0, 0);

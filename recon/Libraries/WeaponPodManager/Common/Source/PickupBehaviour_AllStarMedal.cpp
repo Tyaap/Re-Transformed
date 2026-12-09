@@ -10,9 +10,8 @@
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/RacingGame/stFrontEndExposedGlobals.inl"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "GenHashTable_WeaponPodHashes.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 namespace

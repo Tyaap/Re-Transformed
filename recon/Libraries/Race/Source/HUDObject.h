@@ -54,7 +54,5 @@ public:
 }
 
 // shared by the HUD objects (Guessed: names)
-const unsigned int kKeyframe_Reset = 0xCE343228;
 const unsigned int kColour_White = 0xFFFFFFFF;
-const unsigned int kLockTo = 0x671E7C7F;
 const float kUnitsToScene = 0.001f;

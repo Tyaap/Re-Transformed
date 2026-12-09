@@ -16,7 +16,7 @@
 #include "SeCore/Common/SeApp.h"
 #include "SlFile/Common/SlFile.h"
 #include "VehicleAudioInfo.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "sGameFile.h"
 #include "ResourceName.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
@@ -29,11 +29,6 @@
 #include <list>
 #include <new>
 #include <stdlib.h>
-
-namespace
-{
-	const unsigned int kMode_Swag = 0x08F27C02;
-}
 
 // the race user interface scenes every race loads
 sGameFile g_GameDataLoader_GameResourceTable[6] =
@@ -279,7 +274,7 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 	m_GameModePath.Clear();
 	if (track->m_arena == 0)
 	{
-		if (RaceHandler::m_pCurrentGame->m_subMode == kMode_Swag)
+		if (RaceHandler::m_pCurrentGame->m_subMode == DESC_Event_Swag)
 		{
 			modeName = "Swag";
 		}
@@ -292,7 +287,7 @@ void GameDataLoader::LoadTrack(TrackInfo* track)
 	else
 	{
 		// an arena shares the data of its base name (up to the last '_')
-		if (RaceHandler::m_pCurrentGame->m_subMode == kMode_Swag)
+		if (RaceHandler::m_pCurrentGame->m_subMode == DESC_Event_Swag)
 		{
 			modeName = "Swag";
 		}

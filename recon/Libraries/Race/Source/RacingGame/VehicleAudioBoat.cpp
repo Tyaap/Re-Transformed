@@ -23,7 +23,7 @@
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
 #include "RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>

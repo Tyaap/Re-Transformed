@@ -126,6 +126,9 @@
     <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterHandle.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterHashes.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClCompile Include="..\recon\Libraries\Water\Common\WaterManager.cpp">
       <Filter>Common</Filter>
     </ClCompile>

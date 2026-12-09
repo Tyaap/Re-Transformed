@@ -14,7 +14,7 @@
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Navigation/Game/Source/NavPath.h"
 #include "Libraries/Navigation/Game/Source/NavAStar.h"
 #include "SlMaths/Common/SlVector4.h"

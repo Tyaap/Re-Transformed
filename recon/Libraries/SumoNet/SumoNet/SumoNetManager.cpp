@@ -99,7 +99,7 @@ void SumoNet::NetManager::SoftReset(bool resetParty)
 		}
 		m_pMatch->Reset();
 	}
-	m_unknown38 = 0;
+	m_internetError = 0;
 	SumoNet::ClearNetTime();
 }
 

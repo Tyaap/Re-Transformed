@@ -1,6 +1,6 @@
 #include "RacerTransformService.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/StateBase.h"
 #include "TransformCommand.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -27,7 +27,7 @@
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
 #include "SlPhysics/Common/Shared/SlBarrelRoll.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 

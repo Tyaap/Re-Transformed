@@ -1,6 +1,6 @@
 #include "Race_GameType_HotLap.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
-#include "RaceEventHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
@@ -22,7 +22,6 @@
 #include "World.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
-#include "GameEventTypeHashes.h"
 #include "HUDObject_MiniMap.h"
 #include "Libraries/Race/Source/Frontend/HotLapGhostData.h"
 #include "ZeitgeistFile.h"
@@ -32,11 +31,8 @@
 #include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlCore/Common/SlStringT.h"
-#include "TextHashes.h"
-#include "Libraries/Race/Source/RacingGame/TrackHashes.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "Libraries/Race/Source/RacingGame/CharacterHashes.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_TextHashes.h"
+#include "GenHashTable_AnnouncerHashes.h"
 #include "GameInfo.h"
 #include "GameConfig.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -58,7 +54,7 @@
 #include "GameModeInformation.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/Frontend/cTimeAttackSelect.h"
 #include "RaceNetworkManager.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
@@ -185,7 +181,8 @@ void Race_GameTypeHotLap::SortFinalPositions(Finisher* finishers, int count)
 void Race_GameTypeHotLap::ShowBeatenMessage(const char* name, int player)
 {
 	char text[256];
-	const char* format = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(HASH_HUD_1PLAYER_P1, 0x0198C4FF);
+	const char* format = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetTextString(
+		HASH_HUD_1PLAYER_P1, DESC_Text_You_Beat);
 	if (format == 0)
 	{
 		format = "";
@@ -328,7 +325,7 @@ SlSimdMath::SlMatrix4 Race_GameTypeHotLap::GetSpectreMatrix(Racer* racer)
 const char* Race_GameTypeHotLap::GetSpectreName(Racer* racer)
 {
 	SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
-	return scenes->GetTextString(HASH_HUD_1PLAYER_P1, 0xEE154727);
+	return scenes->GetTextString(HASH_HUD_1PLAYER_P1, HASH_PB_TIME_HEADER);
 }
 
 RacerInfo* Race_GameTypeHotLap::GetSpectreRacerInfo(Racer* racer)

@@ -31,7 +31,7 @@
 #include "SlCore/Common/MemAllocNew.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/eDifficultyClass.h"

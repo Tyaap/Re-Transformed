@@ -50,7 +50,7 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"

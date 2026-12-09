@@ -8,7 +8,7 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;

@@ -1,5 +1,5 @@
 #include "Libraries/Race/Source/RacingGame/Race_GameTypePanzaEnemy.h"
-#include "RaceEventHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Race_GameTypePanza.h"
 #include "Racer.h"
@@ -12,7 +12,6 @@
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Race_GameTypePanzaSpawner.h"
 #include "Libraries/Race/Source/RacingGame/WeaponObject.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
@@ -44,10 +43,10 @@
 #include "SeSceneGraph/Common/SeLocator.h"
 #include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
 #include "VehicleAudioTweaks.h"
 #include <string.h>
+#include "GenHashTable_TextHashes.h"
 
 class SlXMLAttribute;
 
@@ -65,7 +64,7 @@ namespace
 		kModeEvent_RacerHit = 0x200
 	};
 
-	const unsigned int kHash_DefaultTargetsFolder = 0x63867D3C;
+	const unsigned int kHash_DefaultTargetsFolder = FNVHASH_PickUps;
 }
 
 static int BoostBonus = 3;  // 0x00B8BA20  "BoostBonus"

@@ -44,7 +44,7 @@ namespace
 	const unsigned int kNumRanks = 10;
 	const unsigned int kRankMin = 100000000;
 	const unsigned int kRankLimit = 1000000000;
-	const int kRankCap = 0x3B994360;
+	const int kRankCap = 999900000;
 	const int kChangeLimit = 10000000;
 	const int kBoard_Rank = 2;
 }

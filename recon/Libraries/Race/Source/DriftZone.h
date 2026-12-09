@@ -80,8 +80,9 @@ public:
 
 	int m_started; // +0x160
 	SlSceneRef<SeSceneManagerTask> m_sceneTask; // +0x164
-	float m_unknown168; // +0x168
-	float m_unknown16C; // +0x16C
+	// as SeInstanceNodeVapourTrail's: the matched symbol GetTextureUAt uses them the same way
+	float m_textureLength; // +0x168
+	float m_textureScale; // +0x16C
 	DriftZoneVertPair m_pairs[100]; // +0x170
 	unsigned int m_renderBuffer; // +0x1430
 	unsigned int m_renderBuffer1; // +0x1434

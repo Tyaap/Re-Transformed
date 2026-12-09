@@ -10,13 +10,11 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeCore/Common/SePtrBase.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "GenHashTable_TriggerHashes.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacingGame/AudioSwooshHashes.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "SlPhysics/Common/SlCollShapeClasses.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
@@ -500,10 +498,10 @@ TriggerPhantomMessageName g_TriggerPhantom_MessageNames[77] = {
 	{ HASH_TransformCar, "TransformCar" },
 	{ HASH_TransformPlane, "TransformPlane" },
 	{ HASH_TransformBoat, "TransformBoat" },
-	{ static_cast<int>(0x9023981D), "LandPlane" },
+	{ HASH_LandPlane, "LandPlane" },
 	{ HASH_SpinOut, "SpinOut" },
 	{ HASH_SpinOutHeavy, "SpinOutHeavy" },
-	{ static_cast<int>(0xA4300CF0), "SecondaryWeaponEffect" },
+	{ HASH_SecondaryWeaponEffect, "SecondaryWeaponEffect" },
 	{ HASH_Respot, "Respot" },
 	{ HASH_MineExplosionFX, "MineExplosionFX" },
 	{ HASH_Explosion, "Explosion" },

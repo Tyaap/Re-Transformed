@@ -1,7 +1,7 @@
 #pragma once
 #include "SeCore/Common/SePtr.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/WeaponFxDefinitionType.h"
 #include "WeaponType.h"
 #include "WeaponSurfaceTypes.h"

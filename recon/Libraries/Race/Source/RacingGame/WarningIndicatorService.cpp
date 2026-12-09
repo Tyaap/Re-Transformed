@@ -23,13 +23,14 @@
 #include "HudMsgParam.h"
 #include "ScreenMarkerBase.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
 #include <math.h>
 #include <algorithm>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 // The service keeps eight warning markers for the racer it belongs to. Reset clears them and the shinobi and blocking state.
 // GetFreeMarker reuses the marker of the same weapon (or, without one, of the same racer), else takes the first dead one.
@@ -57,8 +58,8 @@ namespace
 	const unsigned int kShinobiMode_Blocking = 2;
 
 	const float kNoMarker = 3.4028235e37f;     // a tenth of FLT_MAX
-	const unsigned int kShinobiIcon_Mode1 = 0x1B7A3C65;
-	const unsigned int kShinobiIcon = 0x677B22B8;
+	const unsigned int kShinobiIcon_Mode1 = HASH_HUD_Map_Shinobi_Disk_tga;
+	const unsigned int kShinobiIcon = DESC_Ball_Red_White;
 }
 
 extern const int g_WarningIndicator_IconIndex[40] = {
@@ -69,8 +70,11 @@ extern const int g_WarningIndicator_IconIndex[40] = {
 	8, 1, -1, -1, 4, 9, 11, 13
 };  // 0x00A34F88 (by weapon type, -1: none)
 extern const unsigned int g_WarningIndicator_IconHashes[16] = {
-	0xB3FD4EB0u, 0x616B578Cu, 0x82D094B2u, 0xFD069F09u, 0x88932C7u, 0xACFE538Eu, 0x63C30914u, 0x3B0051C1u,
-	0xD7868C81u, 0x1E1FA3ACu, 0xAA1AE7C2u, 0x4AC14A4u, 0x5FCAD096u, 0x1BBCD451u, 0xE4DB7EE5u, 0x30261ECAu    // "Droplets_Weapon_Lock_Exclamation.tga"
+	HASH_HUD_Weapon_Ice_tga, HASH_HUD_Weapon_Charge_tga, HASH_HUD_Weapon_Shield_tga, HASH_HUD_Weapon_Boost_tga,
+	HASH_HUD_Weapon_Homing_tga, HASH_HUD_Weapon_Mine_tga, DESC_Weapon_Drone, DESC_Weapon_Hornet,
+	HASH_HUD_Weapon_UFO_tga, HASH_HUD_Weapon_Arrow_tga, HASH_HUD_Weapon_Firework_tga, DESC_Weapon_Glove_Faded,
+	HASH_HUD_Weapon_Twister_tga, HASH_HUD_Weapon_Pursuit_tga, DESC_Weapon_Star,
+	HASH_Droplets_Weapon_Lock_Exclamation_tga
 };  // 0x00A35028
 
 void WarningIndicatorService::Reset()

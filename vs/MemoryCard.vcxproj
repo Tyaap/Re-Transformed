@@ -41,6 +41,7 @@
   <ItemGroup>
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\LoadSaveErrorHash.h" />
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SaveDetail.h" />
+    <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SaveGameCommandHashes.h" />
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SaveGameErrorHashes.h" />
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SeMemoryCardBuffer.h" />
     <ClInclude Include="..\recon\Libraries\MemoryCard\Common\SeMemoryCardManager.h" />

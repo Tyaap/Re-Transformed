@@ -12,6 +12,7 @@
 #include "HUDObjectNames.h"
 #include "HUDObject.h"
 #include "WeaponFx.h"
+#include "GenHashTable_HUDHashes.h"
 
 float g_HUDScreenOffsetX;  // 0x00BD4FB0
 float g_HUDScreenOffsetY;  // 0x00BD4FAC
@@ -20,9 +21,6 @@ namespace HUD
 {
 	namespace
 	{
-		const unsigned int kHash_RangeKeyframeFrom = 0xD1B772B9;
-		const unsigned int kHash_RangeKeyframeTo = 0xF0B36A04;
-
 		const int kReticuleObjectID = 267;        // scene object row used by ApplyScaling
 	}
 
@@ -88,7 +86,7 @@ namespace HUD
 		}
 
 		unsigned int object = g_HUDObjectNames[m_reticuleObjectID].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetObjectKeyframeByHash(object, kHash_RangeKeyframeFrom, kHash_RangeKeyframeTo,
+		ToolSceneManager()->SetObjectKeyframeByHash(object, DESC_RANGE_KEY_FROM, DESC_RANGE_KEY_TO,
 			1.0f - (range - rangeMin) / (rangeMax - rangeMin), true);
 
 		object = g_HUDObjectNames[m_reticuleObjectID].m_hashes[m_viewColumn];

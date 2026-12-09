@@ -1,5 +1,5 @@
 #pragma once
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "AnimationStateStatusEffect.h"
 
 class AnimationStateReverse : public AnimationStateStatusEffect

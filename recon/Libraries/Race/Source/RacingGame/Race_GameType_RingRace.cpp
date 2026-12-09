@@ -1,5 +1,5 @@
 #include "Race_GameType_RingRace.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Tools/ExcelConverter/GameFiles/Column.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/GameManager.h"
@@ -11,17 +11,15 @@
 #include "Libraries/Race/Source/WTEventInfo.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "Libraries/Race/Source/World.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
 #include "HudMsgParam.h"
 #include "RingRaceTypes.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/TextHashes.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "CharacterHashes.h"
-#include "TrackHashes.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/ResourceList.h"
@@ -57,10 +55,9 @@
 #include "SeRender/Common/SeEntityManager.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "SlPhysics/Common/Shared/SlAeroplane.h"
-#include "GameStringHashes.h"
 #include "CameoObject.h"
 #include "eRaceModeEvent.h"
 #include "WeaponType.h"
@@ -77,8 +74,8 @@ namespace
 	// Guessed: the names.
 	enum
 	{
-		kIcon_Ring = 0x0D5FF5C0,
-		kIcon_TimeGate = 0x4708DB42
+		kIcon_Ring = HASH_HUD_Map_Gate_tga,
+		kIcon_TimeGate = DESC_Cyan_Ring
 	};
 }
 
@@ -427,7 +424,7 @@ void Race_GameTypeRingRace::RingTest(int racerIndex)
 		return;
 	}
 	RaceHandler::m_pWorld->m_pHUDManager->HandleMessage(HUD::HUD_MSG_TIMER_FLASH, racer->m_view, 0, 0);
-	const char* const text = GetSceneManager()->GetTextString(HASH_HUD_1PLAYER_P1, 0x1A8803DC);
+	const char* const text = GetSceneManager()->GetTextString(HASH_HUD_1PLAYER_P1, HASH_RING_MISSED);
 	Race_GameTypeBase::ShowMessageText(text, 1.0f, racerIndex, 0, 0, 1);
 	racer->RequestRacerReaction(HASH_React_FailedStunt, 0.0f, 1);
 	Announcer::PlayAnnouncerShout(HASH_RingRace_Missed, 1, 0, 2000);

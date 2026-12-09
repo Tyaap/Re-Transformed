@@ -4,9 +4,10 @@
 // (ServiceList::CreateService(const char*, ...)). The class is the one ServiceFactory::Create makes for the id.
 //
 // Guessed: the enum name and the ServiceHash_ prefix.
-enum ServiceHash
+enum GenHashTable_ServiceHashes
 {
 	ServiceHash_EFFECT_1STPLACEATTACK = 0x01A3B9B7,  // WeaponEffect_1stPlaceAttack
+	ServiceHash_EFFECT_AIRMACHINEGUN = 0x077920DE,   // WeaponEffect_AirMachineGun
 	ServiceHash_RACERCARRIEDOBJECT = 0x07D6AE53,  // RacerCarriedObject
 	ServiceHash_DRIFTBOOSTSERVICE = 0x0C86EB0B,  // DriftBoostService
 	ServiceHash_WEAPONPODMAGNET = 0x0DA7131D,  // WeaponPodMagnet

@@ -9,7 +9,7 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMaths/Common/SlSoftwareHalf.h"
 #include "SlRender/Common/SlStreamLock.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlSceneManager/Common/SlSceneRef.h"
 #include "SeCore/Common/SeRTTI.h"

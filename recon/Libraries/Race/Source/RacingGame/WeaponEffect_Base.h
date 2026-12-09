@@ -3,7 +3,7 @@
 #include "SlowdownOriginator.h"
 #include "SlowdownSeverity.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/status_type.h"
 #include "Libraries/Race/Source/ServiceBase.h"
 

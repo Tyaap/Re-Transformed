@@ -5,7 +5,7 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "ToolSceneManager.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "SeCore/Common/SePtr.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SeRender/Common/SeWindowManager.inl"
@@ -112,43 +112,50 @@ namespace
 	};
 }
 
-extern const unsigned int g_ModelViewer_TooltipObjects[6][3] = { { 0x665E642B, 0x33AB2970, 0xEA25F11E },{ 0x933B4F30, 0x45A7C380, 0x70229B72 },{ 0xC9EC7C8, 0x783C95DB, 0x3E12CC },{ 0xCF4E6F64, 0x86A98987, 0x41D7937F },{ 0x472F6BFB, 0x77460C89, 0x286B768E },{ 0xFDA97ABD, 0xF513BA21, 0xFC2E0403 } }; // 0x009FBFE0
+extern const unsigned int g_ModelViewer_TooltipObjects[6][3] = {
+	{ HASH_SCREEN_2_TIP_1_GROUP, HASH_SCREEN_2_BUTTON_IMG_1, HASH_SCREEN_2_TIP_TEXT_1 },
+	{ HASH_SCREEN_2_TIP_2_GROUP, HASH_SCREEN_2_BUTTON_IMG_2, HASH_SCREEN_2_TIP_TEXT_2 },
+	{ HASH_SCREEN_2_TIP_3_GROUP, HASH_SCREEN_2_BUTTON_IMG_3, HASH_SCREEN_2_TIP_TEXT_3 },
+	{ HASH_SCREEN_2_TIP_4_GROUP, HASH_SCREEN_2_BUTTON_IMG_4, HASH_SCREEN_2_TIP_TEXT_4 },
+	{ HASH_SCREEN_2_TIP_5_GROUP, HASH_SCREEN_2_BUTTON_IMG_5, HASH_SCREEN_2_TIP_TEXT_5 },
+	{ HASH_SCREEN_2_TIP_6_GROUP, HASH_SCREEN_2_BUTTON_IMG_6, HASH_SCREEN_2_TIP_TEXT_6 }
+}; // 0x009FBFE0
 
 ModelViewerTooltip g_ModelViewer_Tooltips[6] = {
-	{ 0,{ 0, 0, 0 }, 0xB20EB64Au, 0xBBB9A874u },    // "Btn_360A.tga"
-	{ 0,{ 0, 0, 0 }, 0xA2DF74CEu, 0x9756E2A5u },
-	{ 0,{ 0, 0, 0 }, 0xFF2BC750u, 0xB117E52Eu },
-	{ 0,{ 0, 0, 0 }, 0x45676FF0, 0xB971AA92u },
+	{ 0,{ 0, 0, 0 }, HASH_Btn_360A_tga, HASH_TOOLTIP_PLAYANIM },
+	{ 0,{ 0, 0, 0 }, HASH_Btn_360_leftright_tga, HASH_TOOLTIP_CHARACTER },
+	{ 0,{ 0, 0, 0 }, HASH_Btn_360_left_bumper_tga, HASH_TOOLTIP_CHARANIMS },
+	{ 0,{ 0, 0, 0 }, HASH_Btn_360Y_tga, HASH_TOOLTIP_TRANSFORM },
 	{ 1,{ 0, 0, 0 }, Hash("Btn_360A.tga"), Hash("TOOL_TIP_18") },
 	{ 1,{ 0, 0, 0 }, Hash("Btn_360B.tga"), Hash("TOOL_TIP_19") }
 };  // 0x00B65958
 
 // the character menus' lines and the environment menu's (object, text object, text)
 ModelViewerMenuItem g_ModelViewer_CharacterItems[5] = {
-	{ 0x1AD76B96, 0x3BDF7155, 0 },
-	{ 0x9421D47F, 0x0136B506, 0 },
-	{ 0xA4EDF840, 0xA9BCE964, 0 },
-	{ 0xB3CF89B0, 0x4ECDFD73, 0 },
-	{ 0xEC3524F2, 0x10265E34, 0 },
+	{ HASH_SCREEN_1_SUB_CHAR_1, HASH_SCREEN_1_SUB_CHAR_TEXT_1, 0 },
+	{ HASH_SCREEN_1_SUB_CHAR_2, HASH_SCREEN_1_SUB_CHAR_TEXT_2, 0 },
+	{ HASH_SCREEN_1_SUB_CHAR_3_SELECTED, HASH_SCREEN_1_SUB_CHAR_3_TEXT, 0 },
+	{ HASH_SCREEN_1_SUB_CHAR_4, HASH_SCREEN_1_SUB_CHAR_TEXT_4, 0 },
+	{ HASH_SCREEN_1_SUB_CHAR_5, HASH_SCREEN_1_SUB_CHAR_TEXT_5, 0 },
 };  // 0x00B65730
 ModelViewerMenuItem g_ModelViewer_EnvironmentItems[5] = {
-	{ 0x4FAB4F75, 0x92F99850, 0 },
-	{ 0x2D82C116, 0xACB15F33, 0 },
-	{ 0x62B7507B, 0x7DD4A036, 0 },
-	{ 0x868B8ADE, 0x2ACE05C5, 0 },
-	{ 0x756E3B72, 0x7D4401AB, 0 },
+	{ HASH_SCREEN_1_SUB_ENVIRO_1, HASH_SCREEN_1_SUB_ENVIRO_TEXT_1, 0 },
+	{ HASH_SCREEN_1_SUB_ENVIRO_2, HASH_SCREEN_1_SUB_ENVIRO_TEXT_2, 0 },
+	{ HASH_SCREEN_1_SUB_ENVIRO_3_SELECTED, HASH_SCREEN_1_SUB_ENVIRO_3_TEXT, 0 },
+	{ HASH_SCREEN_1_SUB_ENVIRO_4, HASH_SCREEN_1_SUB_ENVIRO_TEXT_4, 0 },
+	{ HASH_SCREEN_1_SUB_ENVIRO_5, HASH_SCREEN_1_SUB_ENVIRO_TEXT_5, 0 },
 };  // 0x00B6576C
 // the ten menus: eight character slots, the environment and the start menu
 ModelViewerMenu g_ModelViewer_Menus[10] = {
-	{ ModelViewerMenu::kType_Character, 0, 0xED43BE45, 0xB8F33E30, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS1, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 1, 0xD4DD6BB4, 0xE5A146A6, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS2, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 2, 0xE1EC3079, 0xC51E9ED1, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS3, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 3, 0x9F722DFC, 0x8175A468, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS4, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 4, 0x36FB8B53, 0x3F5EBA1E, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS5, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 5, 0xB251549E, 0x586E728A, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS6, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 6, 0x73F86C98, 0x4AFA2DF1, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS7, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Character, 7, 0x194710A3, 0xA79EDC06, 5, g_ModelViewer_CharacterItems, 0xD921237F, HASH_POS8, 0xE9B49B27, 0 },
-	{ ModelViewerMenu::kType_Environment, 0, 0x0E0EE7AB, 0x3974A1D7, 5, g_ModelViewer_EnvironmentItems, 0, 0, 0xF45F2EF6, 0 },
+	{ ModelViewerMenu::kType_Character, 0, HASH_SCREEN_1_CHAR_BAR_1_GROUP, HASH_SCREEN_1_CHAR_TEXT_1, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS1, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 1, HASH_SCREEN_1_CHAR_BAR_2_GROUP, HASH_SCREEN_1_CHAR_TEXT_2, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS2, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 2, HASH_SCREEN_1_CHAR_BAR_3_GROUP, HASH_SCREEN_1_CHAR_TEXT_3, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS3, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 3, HASH_SCREEN_1_CHAR_BAR_4_GROUP, HASH_SCREEN_1_CHAR_TEXT_4, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS4, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 4, HASH_SCREEN_1_CHAR_BAR_5_GROUP, HASH_SCREEN_1_CHAR_TEXT_5, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS5, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 5, HASH_SCREEN_1_CHAR_BAR_6_GROUP, HASH_SCREEN_1_CHAR_TEXT_6, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS6, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 6, HASH_SCREEN_1_CHAR_BAR_7_GROUP, HASH_SCREEN_1_CHAR_TEXT_7, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS7, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Character, 7, HASH_SCREEN_1_CHAR_BAR_8_GROUP, HASH_SCREEN_1_CHAR_TEXT_8, 5, g_ModelViewer_CharacterItems, HASH_SCREEN_1_SUB_MENU_POS, HASH_POS8, HASH_SCREEN_1_SUB_MENU_CHAR_GROUP, 0 },
+	{ ModelViewerMenu::kType_Environment, 0, HASH_SCREEN_1_ENVIRO_BAR_1_GROUP, HASH_SCREEN_1_ENVIRO_TEXT_1, 5, g_ModelViewer_EnvironmentItems, 0, 0, HASH_SCREEN_1_SUB_MENU_ENVIRO_GROUP, 0 },
 	{ ModelViewerMenu::kType_Start, 0, HASH_SCREEN_1_START_GROUP, 0, 0, 0, 0, 0, 0, 0 },
 };  // 0x00B657A8
 

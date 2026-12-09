@@ -14,6 +14,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 
 namespace
 {
@@ -185,7 +186,7 @@ void CameoBehaviourDropper::DropItem()
 			{
 				pod->SetLocalMatrix(m_object->m_world);
 			}
-			pod->SetWeaponPodHash(0x54D8412F);
+			pod->SetWeaponPodHash(HASH_WeaponPod_AllStarMedal);
 			pod->OnUpdateWorldTransform();
 		}
 		++m_nextDropItem;

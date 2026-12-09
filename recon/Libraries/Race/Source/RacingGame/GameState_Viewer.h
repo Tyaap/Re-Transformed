@@ -1,6 +1,6 @@
 #pragma once
 #include "AnimList.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/StateBase.h"
 
 class AnimationControllerStream;

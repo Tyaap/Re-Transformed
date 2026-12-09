@@ -7,7 +7,7 @@
 #include "BoostTypeSetup.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "SlPhysics/Common/SlXML.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "GameDatabase.h"
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>

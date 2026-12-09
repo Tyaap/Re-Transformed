@@ -22,9 +22,8 @@
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "NetworkFEHelpers.h"
-#include "GameEventTypeHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
 #include "VehicleAudioTweaks.h"
 

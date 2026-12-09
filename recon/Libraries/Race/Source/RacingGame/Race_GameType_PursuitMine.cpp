@@ -34,7 +34,7 @@
 #include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Race_GameType_Pursuit.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>

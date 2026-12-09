@@ -13,13 +13,13 @@
 #include "WTEventInfo.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"
 #include "World.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "HUDManager.h"
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "Libraries/Race/Source/RacingGame/RacePosition.h"
 #include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
 #include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "GenHashTable_AnnouncerHashes.h"
 #include "GameManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -39,9 +39,8 @@
 #include "GameModeInformation.h"
 #include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SceneHelper.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
 #include "VehicleAudioTweaks.h"
 #include <map>
@@ -72,7 +71,6 @@ namespace
 		kBattleEvent_Eliminated = 0x80,
 		kBattleEvent_Hit = 0x100,
 		kBattleEvent_Resurrected = 0x200,
-		kBattleEvent_Score = 0x0E362F4A,
 	};
 
 	// The qsort callback (passed by SortFinalPositions):
@@ -924,7 +922,7 @@ void PopulateYouHitHashes()
 	g_YouHitHashes[Hash("danicapatrick")] = HASH_danicapatrick_YouHit;
 	g_YouHitHashes[Hash("eggman")] = HASH_eggman_YouHit;
 	g_YouHitHashes[Hash("footballmanager")] = HASH_footballmanager_YouHit;
-	g_YouHitHashes[Hash("gilius")] = 0x350DD56A;
+	g_YouHitHashes[Hash("gilius")] = HASH_gilius_YouHit;
 	g_YouHitHashes[Hash("gum")] = HASH_gum_YouHit;
 	g_YouHitHashes[Hash("joemusashi")] = HASH_joemusashi_YouHit;
 	g_YouHitHashes[Hash("knuckles")] = HASH_knuckles_YouHit;
@@ -934,7 +932,7 @@ void PopulateYouHitHashes()
 	g_YouHitHashes[Hash("nights")] = HASH_nights_YouHit;
 	g_YouHitHashes[Hash("pudding")] = HASH_pudding_YouHit;
 	g_YouHitHashes[Hash("reala")] = HASH_reala_YouHit;
-	g_YouHitHashes[Hash("segabot")] = 0x409BBF0F;
+	g_YouHitHashes[Hash("segabot")] = HASH_segabot_YouHit;
 	g_YouHitHashes[Hash("shadow")] = HASH_shadow_YouHit;
 	g_YouHitHashes[Hash("shogun")] = HASH_shogun_YouHit;
 	g_YouHitHashes[Hash("sonic")] = HASH_sonic_YouHit;
@@ -1121,7 +1119,7 @@ void Race_GameTypeBattle::RaceEventInterface(int player, int event, int param, v
 		RaceHandler::m_pWorld->m_pAudioManager->Play2DSound(SlStringT<char>("Play_GM_Battle_ReSpawn"), 0, 0);
 		break;
 	}
-	case kBattleEvent_Score:
+	case kRaceEvent_ShooterHit:
 		if (racer->IsLocallyControlled())
 		{
 			int score = param;

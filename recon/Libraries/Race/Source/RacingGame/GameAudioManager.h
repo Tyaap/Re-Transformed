@@ -12,7 +12,7 @@
 #include "GAMAE.h"
 #include "SeAudio_Wwise/Common/kTriggerType.h"
 #include "AutoGenType.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "NavTrackMarker.h"
 
 class DynamicGameLoader

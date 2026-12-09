@@ -6,7 +6,7 @@
 #include "GameDatabase.h"
 #include "WeaponFxDefinitionType.h"
 #include "SlCore/Common/SlColour.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 
 class RacerInfo;
 class TrackInfo;

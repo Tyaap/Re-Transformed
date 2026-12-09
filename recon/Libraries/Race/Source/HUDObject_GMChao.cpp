@@ -11,7 +11,7 @@
 #include "HUDObject_GMChao.h"
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "HUDInstance.h"
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>

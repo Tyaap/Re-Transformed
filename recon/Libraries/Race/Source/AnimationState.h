@@ -3,7 +3,7 @@
 #include "vector"
 #include "SeCore/Common/SePtr.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 
 class AnimationControllerStream;
 class AnimationControllerStreamInfo;

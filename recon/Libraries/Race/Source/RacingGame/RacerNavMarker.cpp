@@ -20,14 +20,13 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 // The marker keeps five sets of target, icon, colour and so on (RacerMarkerService shows them), and
 // one arrow node in the world above the first target.
 
 namespace
 {
-	const unsigned int kArrowDefinitionHash = 0xC0A7A48A;
-
 	const unsigned int kNumPlayers = 5;
 	const float kSpinRate = 4.0f;
 }
@@ -165,7 +164,8 @@ int RacerNavMarker::CreateObject(unsigned int instance)
 	{
 		SeDefinitionNode* definition;
 		{
-			const SePtr<SeDefinitionNode> found = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(kArrowDefinitionHash);
+			const SePtr<SeDefinitionNode> found =
+				SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(FNVHASH_generictargetarrow_entity_root_model);
 			definition = found.Get();
 		}
 		SeInstanceNode* const model = m_pRacer->m_pDriver->GetDriverModel();

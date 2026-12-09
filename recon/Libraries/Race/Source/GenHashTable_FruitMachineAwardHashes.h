@@ -4,7 +4,7 @@
 // strings of the game data (GameData), not of the image.
 //
 // Guessed: the enum and enumerator spelling.
-enum GenHashTable_FruitMachineAwards
+enum GenHashTable_FruitMachineAwardHashes
 {
 	FM_ACCELERATIONUPGRADE = 0xD39FCFB6,
 	FM_AGGRESSIVE_REVENGE = 0x1848C6B5,

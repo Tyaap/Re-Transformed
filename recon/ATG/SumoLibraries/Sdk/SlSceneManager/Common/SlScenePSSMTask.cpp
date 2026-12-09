@@ -23,7 +23,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlSceneManager.inl"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/RacingGame/TrackHashes.h"
+#include "GenHashTable_SceneManagerHashes.h"
 #include <math.h>
 #include <string.h>
 #include <new>

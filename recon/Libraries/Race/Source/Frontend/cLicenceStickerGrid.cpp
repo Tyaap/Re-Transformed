@@ -22,7 +22,7 @@
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"

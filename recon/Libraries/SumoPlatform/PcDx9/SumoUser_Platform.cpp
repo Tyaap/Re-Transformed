@@ -56,8 +56,8 @@ void SumoUser_Platform::PlatformUpdate()
 	m_isAllowedToViewFriendsProfiles = 1;
 	m_isAllowedCommunicationWithFriends = 1;
 	m_isAllowedToPurchaseContent = 1;
-	m_unknown74 = 1;
-	m_unknown78 = 1;
+	m_isAllowedToBroadcastPresence = 1;
+	m_isAllowedToBroadcastPresenceToFriends = 1;
 }
 
 SumoUser_Platform::SumoUser_Platform(int index)

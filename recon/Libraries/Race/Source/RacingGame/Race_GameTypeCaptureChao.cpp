@@ -1,6 +1,6 @@
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "CollisionTypes.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "ArenaObject.inl"
 #include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"
@@ -22,7 +22,7 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "WeaponObject.h"
 #include "Libraries/Race/Source/World.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "Libraries/Race/Source/HUDObject_MiniMap.h"
 #include "HudMsgParam.h"
@@ -37,8 +37,7 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "GameEffectParticleSystem.h"
 #include "SlPhysics/Common/SlCollisionPhantomClasses.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
@@ -80,7 +79,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "eRaceModeEvent.h"
 #include "SlMaths/Common/SlMathsConstants.h"
@@ -91,6 +90,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <new>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 class Finisher;
 
@@ -139,8 +139,8 @@ namespace
 	const float kChaoSpinRate = 3.0f;
 	const float kCarrierCantFireTime = 3.4028235e+37f;
 	// marker icon hashes
-	const unsigned int kIcon_Deposit = 0xA08BEA37;
-	const unsigned int kIcon_Chao = 0x3BBED5F5;
+	const unsigned int kIcon_Deposit = HASH_HUD_Weapon_UFO_Large_tga;
+	const unsigned int kIcon_Chao = HASH_HUD_Map_Chao_Large_tga;
 
 	// Race_GameTypeBase
 	const unsigned int kNumBalloonSways = 5;
@@ -1830,7 +1830,7 @@ void PopulateChaoScoredHashes()
 	g_ChaoScoredHashes[Hash("nights")] = HASH_nights_ChaoScored;
 	g_ChaoScoredHashes[Hash("pudding")] = HASH_pudding_ChaoScored;
 	g_ChaoScoredHashes[Hash("reala")] = HASH_reala_ChaoScored;
-	g_ChaoScoredHashes[Hash("segabot")] = 0xE61E5F85;
+	g_ChaoScoredHashes[Hash("segabot")] = HASH_segabot_ChaoScored;
 	g_ChaoScoredHashes[Hash("shadow")] = HASH_shadow_ChaoScored;
 	g_ChaoScoredHashes[Hash("shogun")] = HASH_shogun_ChaoScored;
 	g_ChaoScoredHashes[Hash("sonic")] = HASH_sonic_ChaoScored;
@@ -1966,8 +1966,8 @@ void PopulateChaoHasHashes()
 	g_ChaoHasHashes[Hash("beat")] = HASH_beat_HasChao;
 	g_ChaoHasHashes[Hash("danicapatrick")] = HASH_danicapatrick_HasChao;
 	g_ChaoHasHashes[Hash("eggman")] = HASH_eggman_HasChao;
-	g_ChaoHasHashes[Hash("footballmanager")] = 0xC032F68C;
-	g_ChaoHasHashes[Hash("gilius")] = 0x46808D2B;
+	g_ChaoHasHashes[Hash("footballmanager")] = HASH_footballmanager_HasChao;
+	g_ChaoHasHashes[Hash("gilius")] = HASH_gilius_HasChao;
 	g_ChaoHasHashes[Hash("gum")] = HASH_gum_HasChao;
 	g_ChaoHasHashes[Hash("joemusashi")] = HASH_joemusashi_HasChao;
 	g_ChaoHasHashes[Hash("knuckles")] = HASH_knuckles_HasChao;

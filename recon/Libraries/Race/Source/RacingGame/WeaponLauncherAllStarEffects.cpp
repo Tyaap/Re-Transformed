@@ -32,6 +32,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <float.h>
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 
 // The launcher part of an All-Star move that owns its visual effects: the racer and four generic weapon effects.
 // When the character's All-Star setup says so the driver model is hidden while the move runs.
@@ -44,8 +45,6 @@
 
 namespace
 {
-	const unsigned int kNoAnim = 0x9C5034C8;
-
 	const float kExpireTime = 2.0f;
 	const float kNotExpiring = -1.0f;
 
@@ -152,7 +151,7 @@ int WeaponLauncherAllStarEffects::OnLaunchRequested()
 	{
 		// queue the character's transformation animation and tell the HUD
 		const RacerInfo* const record = racer->m_pRacerInfo;
-		if (record != 0 && static_cast<unsigned int>(record->m_allStarAttackAnimHash) != kNoAnim)
+		if (record != 0 && static_cast<unsigned int>(record->m_allStarAttackAnimHash) != HASH_Anim_None)
 		{
 			racer->m_pendingAllStarAnim = static_cast<unsigned int>(record->m_allStarAttackAnimHash);
 		}

@@ -11,7 +11,7 @@
 #include "RacePosition.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
 #include "Race_GameTypeBase.h"
@@ -23,7 +23,6 @@
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeLocator.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <string.h>

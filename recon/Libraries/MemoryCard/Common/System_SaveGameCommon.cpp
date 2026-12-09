@@ -10,6 +10,7 @@
 #include "SlFile/Common/SlHeapAllocator.h"
 #include "SeMemoryCardManager.h"
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
+#include "SaveGameCommandHashes.h"
 
 void SaveGameFileSystemCommon::ChangeState(unsigned int state)
 {
@@ -202,7 +203,7 @@ void SaveGameFileSystemCommon::SetErrorState(unsigned int message, bool closeDev
 	m_messageTime = 180;
 	m_saveChecksum = -1;
 	ChangeState(kState_Error);
-	if (message == 0x09EAA31C || message == 0x93D2A880)
+	if (message == HASH_ERROR_DEVICE_REMOVED_SAVE || message == HASH_ERROR_DEVICE_REMOVED_LOAD)
 	{
 		m_profileOk = 0;
 	}
@@ -370,28 +371,28 @@ void SaveGameFileSystemCommon::SetCmd(unsigned int command)
 	m_errorShown = 0;
 	switch (command)
 	{
-	case 0x5E216227: Command_CheckSaveFileExists(); break;
-	case 0x2D3C67E9: Command_LoadProfile(); break;
-	case 0x27471F0C: Command_SelectMediaLoad(true); break;
-	case 0x0B6D395D: Command_SaveProfile(); break;
-	case 0x26061394:
-	case 0x8CC055F1: Command_AsyncCheckFreeSpace(); break;
-	case 0x2835F172: Command_CreateProfile(); break;
-	case 0x56A37D1E: Command_RecheckUserSignIn(); break;
-	case 0x32603D69:
+	case DESC_Command_CheckSaveFileExists: Command_CheckSaveFileExists(); break;
+	case DESC_Command_LoadProfile: Command_LoadProfile(); break;
+	case DESC_Command_SelectMediaLoad: Command_SelectMediaLoad(true); break;
+	case DESC_Command_SaveProfile: Command_SaveProfile(); break;
+	case DESC_Command_AsyncCheckFreeSpaceA:
+	case DESC_Command_AsyncCheckFreeSpaceB: Command_AsyncCheckFreeSpace(); break;
+	case DESC_Command_CreateProfile: Command_CreateProfile(); break;
+	case DESC_Command_RecheckUserSignIn: Command_RecheckUserSignIn(); break;
+	case DESC_Command_Format:
 		ChangeState(kState_StartOperation);
 		m_operation = kState_Format;
 		m_operationStep = 0;
 		break;
-	case 0x4DCF8C97: Command_SelectMediaSave(false); break;
-	case 0x57A36CB2: SetErrorState(HASH_ERROR_FORCE_AUTOSAVE_OFF, true); break;
-	case 0x975B6370: Command_DeleteFreeUpSpace(); break;
-	case 0x718D764E: Command_ForceSelectMedia(); break;
-	case 0x8BE46CC2: Command_CheckUserSignIn(); break;
-	case 0x940A8FDF: Command_VerifyProfileTime(); break;
-	case 0xC9FE1F8D: Command_Repair(); break;
-	case 0xD803FEB3: Command_DeleteProfile(); break;
-	case 0xED71BD66: Command_CheckFreeSpace(); break;
+	case DESC_Command_SelectMediaSave: Command_SelectMediaSave(false); break;
+	case DESC_Command_ContinueWithoutSaving: SetErrorState(HASH_ERROR_FORCE_AUTOSAVE_OFF, true); break;
+	case DESC_Command_DeleteFreeUpSpace: Command_DeleteFreeUpSpace(); break;
+	case DESC_Command_ForceSelectMedia: Command_ForceSelectMedia(); break;
+	case DESC_Command_CheckUserSignIn: Command_CheckUserSignIn(); break;
+	case DESC_Command_VerifyProfileTime: Command_VerifyProfileTime(); break;
+	case DESC_Command_Repair: Command_Repair(); break;
+	case DESC_Command_DeleteProfile: Command_DeleteProfile(); break;
+	case DESC_Command_CheckFreeSpace: Command_CheckFreeSpace(); break;
 	}
 }
 

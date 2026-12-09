@@ -6,7 +6,7 @@
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/VehicleModel.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/AnimationManager.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/GameConfig.h"
@@ -40,7 +40,7 @@
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
-#include "Libraries/Race/Source/TextHashes.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
@@ -86,31 +86,31 @@ namespace
 int g_iViewEndSequenceFor = -1;  // 0x00BA173C
 
 ViewerMenuRow g_ViewerMenuRows[9] = {
-	{ 0xD2961A52u, 0x7A5BA880, 0 },
-	{ 0xB5B6FC7Cu, 0xB1A52D1Au, 0 },
-	{ 0x759AF91B, 0xF68F87E5u, 0 },
-	{ 0x6EB4E2E1, 0xCCE4CC10u, 0 },
-	{ 0x91BC1398u, 0x7F241E40, 0 },
-	{ 0x76CFF841, 0xC4BEE94Eu, 0 },
-	{ 0xBBC39227u, 0x87D540D, 0 },
-	{ 0xB9DAF41Cu, 0x5E271B4C, 0 },
-	{ 0xF4DFC185u, 0x8670F0D3u, 0 }
+	{ HASH_SCREEN_2_ANIM_BAR_1_GROUP, HASH_SCREEN_2_ANIM_TEXT_1, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_2_GROUP, HASH_SCREEN_2_ANIM_TEXT_2, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_3_GROUP, HASH_SCREEN_2_ANIM_TEXT_3, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_4_GROUP, HASH_SCREEN_2_ANIM_TEXT_4, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_5_GROUP, HASH_SCREEN_2_ANIM_TEXT_5, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_6_GROUP, HASH_SCREEN_2_ANIM_TEXT_6, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_7_GROUP, HASH_SCREEN_2_ANIM_TEXT_7, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_8_GROUP, HASH_SCREEN_2_ANIM_TEXT_8, 0 },
+	{ HASH_SCREEN_2_ANIM_BAR_9_GROUP, HASH_SCREEN_2_ANIM_TEXT_9, 0 }
 };  // 0x00BA1868
 ViewerTooltipObjects g_ViewerTooltipObjects[6] = {
-	{ 0x665E642B, 0x33AB2970, 0xEA25F11Eu },
-	{ 0x933B4F30u, 0x45A7C380, 0x70229B72 },
-	{ 0xC9EC7C8, 0x783C95DB, 0x3E12CC },
-	{ 0xCF4E6F64u, 0x86A98987u, 0x41D7937F },
-	{ 0x472F6BFB, 0x77460C89, 0x286B768E },
-	{ 0xFDA97ABDu, 0xF513BA21u, 0xFC2E0403u }
+	{ HASH_SCREEN_2_TIP_1_GROUP, HASH_SCREEN_2_BUTTON_IMG_1, HASH_SCREEN_2_TIP_TEXT_1 },
+	{ HASH_SCREEN_2_TIP_2_GROUP, HASH_SCREEN_2_BUTTON_IMG_2, HASH_SCREEN_2_TIP_TEXT_2 },
+	{ HASH_SCREEN_2_TIP_3_GROUP, HASH_SCREEN_2_BUTTON_IMG_3, HASH_SCREEN_2_TIP_TEXT_3 },
+	{ HASH_SCREEN_2_TIP_4_GROUP, HASH_SCREEN_2_BUTTON_IMG_4, HASH_SCREEN_2_TIP_TEXT_4 },
+	{ HASH_SCREEN_2_TIP_5_GROUP, HASH_SCREEN_2_BUTTON_IMG_5, HASH_SCREEN_2_TIP_TEXT_5 },
+	{ HASH_SCREEN_2_TIP_6_GROUP, HASH_SCREEN_2_BUTTON_IMG_6, HASH_SCREEN_2_TIP_TEXT_6 }
 };  // 0x00A2E120
 ViewerTooltipSettings g_ViewerTooltipSettings[6] = {
-	{ 1,{ 0, 0, 0 }, 0xA2DF74CEu, 0x9756E2A5u },
-	{ 1,{ 0, 0, 0 }, 0xFF2BC750u, 0xB117E52Eu },
-	{ 1,{ 0, 0, 0 }, 0x45676FF0, 0xB971AA92u },
-	{ 1,{ 0, 0, 0 }, 0xB20EB64Au, 0xBBB9A874u },    // "Btn_360A.tga"
-	{ 1,{ 0, 0, 0 }, 0xCFC53CD3u, 0x94691E3Du },
-	{ 1,{ 0, 0, 0 }, 0x5A5CAB43, 0x1997FA7F }
+	{ 1,{ 0, 0, 0 }, HASH_Btn_360_leftright_tga, HASH_TOOLTIP_CHARACTER },
+	{ 1,{ 0, 0, 0 }, HASH_Btn_360_left_bumper_tga, HASH_TOOLTIP_CHARANIMS },
+	{ 1,{ 0, 0, 0 }, HASH_Btn_360Y_tga, HASH_TOOLTIP_TRANSFORM },
+	{ 1,{ 0, 0, 0 }, HASH_Btn_360A_tga, HASH_TOOLTIP_PLAYANIM },
+	{ 1,{ 0, 0, 0 }, HASH_Btn_360_back_tga, HASH_TOOLTIP_DRIVE },
+	{ 1,{ 0, 0, 0 }, HASH_Btn_360_start_tga, HASH_TOOLTIP_HELP }
 };  // 0x00A2E168
 
 int g_AnimViewMode;  // 0x00C51900

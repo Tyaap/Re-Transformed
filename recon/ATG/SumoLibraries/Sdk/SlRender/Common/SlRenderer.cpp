@@ -510,7 +510,7 @@ void SlRenderer_RenderTaskInit(SlRenderContext& context, void* payload)
 	g_SlRenderDevice = new SlRenderDevice(command->m_renderer.m_listenerCount);
 	SlThreadScratch_Init(command->m_renderer.m_scratchCount, command->m_renderer.m_scratchSize);
 	context.CreateDevice(command->m_display);
-	const unsigned int kTextureType = 0x0C82D1D6;   // the hash of "SlTexture" >> 4
+	const unsigned int kTextureType = SlStringIdHash<10>::Calc("SlTexture", kFnvOffsetBasis) >> 4;
 	SlResourceDatabase::AddRegisterHandler(kTextureType, &SlTextureRegistration::RegisterTexture);
 	SlResourceDatabase::AddUnRegisterHandler(kTextureType, &SlTextureRegistration::UnRegisterTexture);
 	g_SlRenderer_DefaultTexture.m_pRegistered = SlMaterialRegistration::RegisterUserDefaultMaterial(

@@ -66,7 +66,7 @@
 #include "SlCore/Common/SlDebug.h"
 #include "Driver.h"
 #include "Libraries/Race/Source/RacingGame/CarSkidMarks.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/RacingGame/SurfaceType.h"
 #include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
@@ -77,6 +77,7 @@
 #include <windows.h>
 #include <string.h>
 #include <stdio.h>
+#include "GenHashTable_TextHashes.h"
 
 class half;
 class sAnimStateInfo;
@@ -123,7 +124,7 @@ int g_VehicleModel_SkidMarkWheels[10] = {
 	4, 4
 };  // 0x00B8D490
 int g_VehicleModel_WheelPairs[10][2] = { { 0, 4 },{ 1, 4 },{ 2, 4 },{ 3, 4 },{ 0, 1 },{ 2, 3 },{ 2, 0 },{ 3, 1 },{ 2, 0 },{ 3, 1 } }; // 0x00B8D4B8
-unsigned int g_SuspensionType3Hash = 0x2EBD8896u;  // 0x00B8D524 (0x2EBD8896)
+unsigned int g_SuspensionType3Hash = DESC_Suspension_Type3;  // 0x00B8D524
 float g_VehicleModel_TurnRate = 5.0f;  // 0x00B8D528
 float g_VehicleModel_YawCounterSteer = 0.17453292f;  // 0x00B8D52C
 

@@ -28,7 +28,7 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SeCore/Common/SeCreateNode.h"
 #include "SlCore/Common/SlColourStatic.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/RacingGame/SurfaceType.h"
 #include "VehicleAudioTweaks.h"
@@ -322,7 +322,7 @@ void RacerEffects::DisableAirEffects()
 	{
 		m_pCollisionImpact->Stop();
 	}
-	m_unknownB4 = 0;
+	m_aircraftSplashCreated = 0;
 	m_boat.ToggleAirEffects(0);
 	m_boost.ToggleAirEffects(0);
 }
@@ -404,9 +404,9 @@ void RacerEffects::UpdateEffects(float dt)
 				m_pStuntEffectB->Stop();
 			}
 		}
-		m_unknownA8 = 0;
-		m_unknownAC = 0;
-		m_unknownB0 = 0;
+		m_pSplashFizz = 0;
+		m_pLargeSplash = 0;
+		m_pWaterSplash = 0;
 	}
 	float speed = m_pRacer->GetVehicleSpeedMps();
 	const float topSpeed = static_cast<float>(m_pRacer->m_topSpeed * static_cast<double>(kMphToMetresPerSecond));
@@ -479,9 +479,9 @@ void RacerEffects::DestroyEffects()
 		m_pAircraftWake->RemoveFromGraph(1);
 		m_pAircraftWake = static_cast<SeInstanceTransformNode*>(0);
 	}
-	m_unknownA8 = 0;
-	m_unknownAC = 0;
-	m_unknownB0 = 0;
+	m_pSplashFizz = 0;
+	m_pLargeSplash = 0;
+	m_pWaterSplash = 0;
 }
 
 // The wake's node is made when first wanted and goes under the world's effects node.
@@ -527,10 +527,10 @@ RacerEffects::RacerEffects()
 	m_blurOn = 0;
 	m_unknown74 = 0;
 	m_nodeA0 = static_cast<SeNodeBase*>(0);
-	m_unknownA8 = 0;
-	m_unknownAC = 0;
-	m_unknownB0 = 0;
-	m_unknownB4 = 0;
+	m_pSplashFizz = 0;
+	m_pLargeSplash = 0;
+	m_pWaterSplash = 0;
+	m_aircraftSplashCreated = 0;
 }
 
 void RacerEffects::InitEffects()

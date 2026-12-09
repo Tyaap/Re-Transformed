@@ -2,7 +2,7 @@
 #include "GenericWeaponEffect.h"
 #include "WeaponEffect_Base.h"
 #include "WeaponType.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 
 class Racer;
 class WeaponEffectSetup;

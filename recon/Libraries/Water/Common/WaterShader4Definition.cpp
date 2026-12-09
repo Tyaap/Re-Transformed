@@ -27,13 +27,9 @@
 #include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "WaterSceneTaskHD.h"
 #include <math.h>
+#include "WaterHashes.h"
 
 class SeMenu;
-
-namespace
-{
-	const unsigned int kNoFlowMapHash = 0xA4C77627; // the flow map name that means "none"
-}
 
 SlResPtr<SlMaterial2> g_WaterShader4_Material;  // 0x00EC002C
 
@@ -159,7 +155,7 @@ void WaterShader4DefinitionNode::OnCreateTask(SlRenderContext& context, void*)
 	c[26] = m_vSparkleParams[2];
 	c[27] = m_vSparkleParams[3];
 	c[24] = m_vSparkleParams[0] > static_cast<double>(0.0001f) ? m_vSparkleParams[0] : 0.0001f;   // a NaN power floored too
-	if (m_uiFlowMap == kNoFlowMapHash)
+	if (m_uiFlowMap == DESC_FlowMap_None)
 	{
 		c[28] = -0.75f;
 		c[29] = 0.0f;
@@ -233,7 +229,7 @@ void WaterShader4DefinitionNode::SetColourShader(SlRenderContext& context)
 	c[14] = sparkleColour.Z();
 	c[15] = sparkleColour.W();
 	WaterUtils_EndPixelConstants(m_pMaterial.Get());
-	m_pMaterial->Set(context, m_uiFlowMap == kNoFlowMapHash ? 2 : 1, 0);
+	m_pMaterial->Set(context, m_uiFlowMap == DESC_FlowMap_None ? 2 : 1, 0);
 }
 
 // The shared material: its data is registered and the material found and given its pass and

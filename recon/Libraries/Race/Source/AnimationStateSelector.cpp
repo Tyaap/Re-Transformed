@@ -2,7 +2,7 @@
 #include "AnimationStateSelector.h"
 #include "RacerAnimParams.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SuMTRand.h"
 #include "VehicleAudioTweaks.h"
 

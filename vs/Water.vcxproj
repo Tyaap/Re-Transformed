@@ -90,6 +90,7 @@
     <ClInclude Include="..\recon\Libraries\Water\Common\Water13TidalWave.h" />
     <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterData.h" />
     <ClInclude Include="..\recon\Libraries\Water\Common\WaterFloaterHandle.h" />
+    <ClInclude Include="..\recon\Libraries\Water\Common\WaterHashes.h" />
     <ClInclude Include="..\recon\Libraries\Water\Common\WaterManager.h" />
     <ClInclude Include="..\recon\Libraries\Water\Common\WaterNodes.h" />
     <ClInclude Include="..\recon\Libraries\Water\Common\WaterPropertiesQuadVisitor.h" />

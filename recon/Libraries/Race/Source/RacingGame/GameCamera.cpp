@@ -36,7 +36,7 @@
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "RacerCollisionListener.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "SlMaths/Common/SlVector4.h"
@@ -45,7 +45,7 @@
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>

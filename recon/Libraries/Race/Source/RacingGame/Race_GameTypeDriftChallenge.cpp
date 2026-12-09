@@ -26,13 +26,13 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SmsMsgParam.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "GameEffectParticleSystem.h"
 #include "Libraries/Race/Source/Race_GameTypeBoostChallenge.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "GameEffectsManager.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/SlCollShapeClasses.h"
@@ -80,15 +80,15 @@
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdlib.h>
 #include <new>
 #include <string.h>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 // The saved tuning values of this file's setup classes.
 
@@ -1591,7 +1591,7 @@ int Race_GameTypeDriftChallenge::SetupTrackByFolder(char* trackName)
 	{
 		folder.Get()->ModifyNodeBaseFlags(SeNodeBaseFlag_Enabled, 0);
 	}
-	folder = SePtr<SeInstanceNode>(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(0x63867D3Cu).Get());    // FNV "PickUps"
+	folder = SePtr<SeInstanceNode>(SeFolderManager::ms_pSE_RTTI_SINGLETON->FindInstance(FNVHASH_PickUps).Get());
 	if (folder.Get() != 0)
 	{
 		folder.Get()->ModifyNodeBaseFlags(0, SeNodeBaseFlag_Enabled);

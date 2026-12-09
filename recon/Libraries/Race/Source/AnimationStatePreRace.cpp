@@ -4,7 +4,7 @@
 #include "AnimationControllerStream.h"
 #include "AnimationStatePreRace.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 
 namespace
 {
@@ -13,7 +13,7 @@ namespace
 
 GenHashTable_AnimationHashes g_PreRaceAnimHashes[4] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Idle),
-	static_cast<GenHashTable_AnimationHashes>(0xC1B09C),
+	HASH_Anim_PreRace_Anim_01,
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_02),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_PreRace_Anim_03)
 };  // 0x00BAC36C

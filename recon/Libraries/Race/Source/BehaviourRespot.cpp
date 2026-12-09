@@ -7,7 +7,7 @@
 #include "HUDInstance.h"
 #include "HUDManager.h"
 #include "SlMaths/Common/SlSimd.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "GenHashTable_AnnouncerHashes.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
@@ -24,8 +24,9 @@
 #include "GenHashTable_HUDHashes.h"
 #include "GameModeInformation.h"
 #include "NetworkFEHelpers.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace
 {
@@ -78,7 +79,7 @@ unsigned int BehaviourRespot::GetSceneHash()
 {
 	if (m_pRacer->IsDRCPlayer())
 	{
-		return RaceHandler::GetNumLocalHumanRacers() == 1 ? 0xE15264D8u : 0x871BCBF3u;
+		return RaceHandler::GetNumLocalHumanRacers() == 1 ? DESC_Respot_Full : DESC_Respot_DRC_Shared;
 	}
 	unsigned int count = 0;     // the racers sharing the screen (no AI, remote or DRC ones)
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -92,22 +93,23 @@ unsigned int BehaviourRespot::GetSceneHash()
 	}
 	if (count >= 3)
 	{
-		const unsigned int hashes[4] = { 0x26AE06B0u, 0xF07ACEFBu, 0xF80C2520u, 0xA2849854u };
+		const unsigned int hashes[4] = { DESC_Respot_4P_View1, DESC_Respot_4P_View2, DESC_Respot_4P_View3,
+			DESC_Respot_4P_View4 };
 		return hashes[m_pRacer->m_view];
 	}
 	if (count == 2)
 	{
-		const unsigned int hashes[2] = { 0x50A1991Cu, 0x684331F4u };
+		const unsigned int hashes[2] = { DESC_Respot_2P_View1, DESC_Respot_2P_View2 };
 		return hashes[m_pRacer->m_view];
 	}
-	return 0xE15264D8u;
+	return DESC_Respot_Full;
 }
 
 unsigned int BehaviourRespot::GetAnimHash()
 {
 	if (m_pRacer->IsDRCPlayer())
 	{
-		return RaceHandler::GetNumLocalHumanRacers() == 1 ? 0x8061479Fu : 0xC3CD1FB0u;
+		return RaceHandler::GetNumLocalHumanRacers() == 1 ? DESC_Reset_Full : DESC_Reset_DRC_Shared;
 	}
 	unsigned int count = 0;     // the racers sharing the screen (no AI, remote or DRC ones)
 	for (int i = 0; i < RaceHandler::m_iNumActiveRacers; ++i)
@@ -121,15 +123,17 @@ unsigned int BehaviourRespot::GetAnimHash()
 	}
 	if (count >= 3)
 	{
-		const unsigned int hashes[4] = { 0xE0726311u, 0x39C0DF58u, 0xD21244F0u, 0x1DD0CE0Du };
+		const unsigned int hashes[4] = {
+			DESC_Reset_4P_View1, DESC_Reset_4P_View2, DESC_Reset_4P_View3, DESC_Reset_4P_View4
+		};
 		return hashes[m_pRacer->m_view];
 	}
 	if (count == 2)
 	{
-		const unsigned int hashes[2] = { 0x96AE2676u, 0xADEE0B05u };
+		const unsigned int hashes[2] = { DESC_Reset_2P_View1, DESC_Reset_2P_View2 };
 		return hashes[m_pRacer->m_view];
 	}
-	return 0x8061479Fu;
+	return DESC_Reset_Full;
 }
 
 void BehaviourRespot::ChangeSubState(int subState)

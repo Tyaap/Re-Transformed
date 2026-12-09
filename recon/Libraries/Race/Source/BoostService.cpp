@@ -8,7 +8,7 @@
 #include "SlPhysics/Common/Camera/SlCameraBase.h"
 #include "Libraries/Race/Source/RacingGame/CameraApprovalViewerSubject.h"
 #include "World.h"
-#include "GenHashTable_FruitMachineAwards.h"
+#include "GenHashTable_FruitMachineAwardHashes.h"
 #include "BoostSetup.h"
 #include "CarRaceStats.h"
 #include "GameDatabase.h"

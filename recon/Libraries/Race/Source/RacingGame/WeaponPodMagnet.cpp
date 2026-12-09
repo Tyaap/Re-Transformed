@@ -23,7 +23,7 @@
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SlCore/Common/SlColourStatic.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"

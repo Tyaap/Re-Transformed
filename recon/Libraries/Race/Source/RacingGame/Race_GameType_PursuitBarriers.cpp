@@ -1,5 +1,5 @@
 #include "Race_GameType_PursuitBarriers.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/RaceNetMessageFactory.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
@@ -37,7 +37,6 @@
 #include "SeCore/Common/SeCreateNode.h"
 #include "Libraries/Race/Source/GameEffectAnimation.h"
 #include "Race_GameType_Pursuit.h"
-#include "GameStringHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 

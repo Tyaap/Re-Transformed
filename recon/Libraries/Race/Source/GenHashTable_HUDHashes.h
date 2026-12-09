@@ -51,4 +51,47 @@ enum GenHashTable_HUDHashes
 	HUDHash_POS_8 = 0x8BCF9AC2,
 	HUDHash_POS_9 = 0x71C88B30,
 	HUDHash_SINGLE = 0xF45FC16E,
+	HUDHash_BAR_ANIM_START = 0x994A4DA9,
+	HUDHash_BAR_ANIM_END = 0x24F71422,
+	HUDHash_BAR_FULL_LOOP_START = 0xC5FE0643,
+	HUDHash_BAR_FULL_LOOP_END = 0x733E9AA5,
+	HUDHash_PULSE_LOOP_ANIM_START = 0x93A28ACD,
+	HUDHash_PULSE_LOOP_ANIM_END = 0x52740621,
+	HUDHash_LOCK_ACTIVE = 0x49416F04,
+	HUDHash_HIT_ANIM_START = 0xE1CD2D82,
+	HUDHash_HIT_ANIM_STOP = 0x089379F7,
+	HUDHash_SPIN_ANIM_START = 0x4DA344FA,
+	HUDHash_SPIN_ANIM_STOP = 0x5F06C5E9,
+	HUDHash_FLASH_LOOP_ANIM_START = 0xFC6DB270,
+	HUDHash_FLASH_LOOP_ANIM_END = 0x6BE98721,
+	HUDHash_LOCK_ON_START = 0x2225D67A,
+	HUDHash_LOCK_ON_END = 0xA692600C,
+	HUDHash_REVIVE_ANIM_ON_START = 0xA90D9329,
+	HUDHash_REVIVE_ANIM_ON_END = 0xFF5834F3,
+	HUDHash_REVIVE_LOOP_START = 0xA0413973,
+	HUDHash_REVIVE_LOOP_END = 0xCBFD8F31,
+	HUDHash_SCALE_END = 0x2E9A7B52,
+	HUDHash_LASTMANSTANDING_PASSALL_START = 0x4EE8F54A,
+	HUDHash_BACK_ANIM_START = 0xCC2445A5,
+	HUDHash_BACK_ANIM_END = 0xF0F37ED3,
+	HUDHash_FORWARD_ANIM_START = 0x75CABB5B,
+	HUDHash_FORWARD_ANIM_END = 0xF195964B,
+
+	// HUD key frames whose names are not known, given descriptive names from their use. These names do NOT hash to the
+	// values: replace an entry with a HUDHash_ enumerator when its real name is found.
+	//
+	// Guessed: enumerators.
+	// the end key of a bar set to a ratio from KEYFRAME_1 (life bar, marker, name tag)
+	DESC_KEYFRAME_RATIO_END = 0x3AC155D2,
+	DESC_CHAO_PANEL_ON_END = 0xB8FE8137,    // end of the shinobi / chao panel opening (from ANIM_ON_START)
+	DESC_WEAPON_MULTIPLE_START = 0x73934B35,    // start of the weapon multiplier badge animation
+	DESC_WEAPON_MULTIPLE_END = 0x315BEE8D,    // end of the weapon multiplier badge animation
+	DESC_KEYFRAME_RESET = 0xCE343228,        // reset key of the timer / health bar; start of the health bar slide
+	DESC_SCALE_START = 0x72D7DF05,           // start of the place counter slide (played to SCALE_END and back)
+	DESC_RANGE_KEY_FROM = 0xD1B772B9,        // homing reticule: the range blend, from key
+	DESC_RANGE_KEY_TO = 0xF0B36A04,          // homing reticule: the range blend, to key
+	DESC_WEAPON_MULTIPLE_FADE_START = 0x78ACADB9, // start of the weapon multiplier badge fade
+	DESC_WEAPON_MULTIPLE_FADE_END = 0xED5FEB19, // end of the weapon multiplier badge fade
+	DESC_STAR_BAR_FIRED = 0xB842F4B7,        // star bar: the key of the all-star object once fired
+	DESC_TUTORIAL_TICK = 0x60B3298D           // tutorial icon: the ticked key
 };

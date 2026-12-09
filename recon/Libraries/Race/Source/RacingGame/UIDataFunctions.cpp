@@ -17,7 +17,7 @@
 #include "Libraries/Race/Source/Frontend/cASNProfile.h"
 #include "cFrontEndManager.h"
 #include "Libraries/Race/Source/Frontend/cProgressUnlockHelpers.h"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "RacePosition.h"
 #include "eFinishReason.h"
 #include "Libraries/Race/Source/Frontend/WTBaseNodeInfo.h"
@@ -43,7 +43,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/LeaderboardFEHelpers.h"
 #include "Libraries/Race/Source/SceneHelper.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/RaceNetworkManager.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <stdio.h>

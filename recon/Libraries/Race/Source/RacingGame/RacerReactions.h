@@ -1,7 +1,7 @@
 #pragma once
 #include "RacerPendingReaction.h"
 #include "SeCore/Common/SePtr.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/ServiceBase.h"
 
 class Message;

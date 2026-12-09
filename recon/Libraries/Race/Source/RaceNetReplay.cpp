@@ -26,7 +26,7 @@
 #include "SlPhysics/Common/SlXML.h"
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlFile/Common/SlFileDevice.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 #include <math.h>
 #include <xmmintrin.h>

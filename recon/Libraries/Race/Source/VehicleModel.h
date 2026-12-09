@@ -14,7 +14,7 @@ enum WheelMount
 	WheelMount_None = 0,  // moved to the hit in its rest frame (any other mount too)
 	WheelMount_Swingarm = 1,  // "Swingarm": swung about its x axis
 	WheelMount_Wishbone = 2,  // "Wishbone": swung about its z axis, its strut turned back
-	WheelMount_Type3 = 3,  // (hash 0x2EBD8896): swung about its x axis
+	WheelMount_Type3 = 3,  // (DESC_Suspension_Type3): swung about its x axis
 	WheelMount_DoubleForkBase = 4,  // "DoubleForkBase": between two wheels' hits, rolled to their line
 };
 

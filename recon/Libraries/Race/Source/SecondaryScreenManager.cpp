@@ -15,7 +15,7 @@
 #include "SeSceneGraph/Common/SeSceneGraphCache.h"
 #include "SlInput/Common/SlInputDevices.h"
 #include "SuMTRand.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "ToolSceneManager.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -49,14 +49,6 @@
 #include <math.h>
 
 class SeMenu;
-
-namespace
-{
-	const unsigned int kSwipeLeftScene = 0x323E344E;
-	const unsigned int kSwipeLeftObject = 0x0F33C3CC;
-	const unsigned int kSwipeRightScene = 0xD90E3FD7;
-	const unsigned int kSwipeRightObject = 0xF733B4AE;
-}
 
 unsigned int g_SecondaryScreen_Viewport = SlStringIdHash<16>::Calc("SecondaryScreen", kFnvOffsetBasis);  // 0x00BC8F30  the pad screen's viewport
 SecondaryScreenManager* SecondaryScreenManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A40C
@@ -224,13 +216,13 @@ void SecondaryScreenManager::SetMode(int mode)
 // cloned) or the left one
 void SecondaryScreenManager::SetSwipeScene(int side)
 {
-	if (ToolSceneManager()->IsSceneCreated(kSwipeLeftScene))
+	if (ToolSceneManager()->IsSceneCreated(DESC_Swipe_Left_Scene))
 	{
-		ToolSceneManager()->KillScene(kSwipeLeftScene);
+		ToolSceneManager()->KillScene(DESC_Swipe_Left_Scene);
 	}
-	if (ToolSceneManager()->IsSceneCreated(kSwipeRightScene))
+	if (ToolSceneManager()->IsSceneCreated(DESC_Swipe_Right_Scene))
 	{
-		ToolSceneManager()->KillScene(kSwipeRightScene);
+		ToolSceneManager()->KillScene(DESC_Swipe_Right_Scene);
 	}
 	if (side == 1)
 	{
@@ -239,20 +231,21 @@ void SecondaryScreenManager::SetSwipeScene(int side)
 		{
 			cloned = true;
 		}
-		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(kSwipeRightScene))
+		if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(DESC_Swipe_Right_Scene))
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(kSwipeRightScene, false, cloned ? 0 : g_SecondaryScreen_Viewport);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(DESC_Swipe_Right_Scene, false,
+				cloned ? 0 : g_SecondaryScreen_Viewport);
 		}
-		m_swipeScene = kSwipeRightScene;
-		m_swipeObject = kSwipeRightObject;
+		m_swipeScene = DESC_Swipe_Right_Scene;
+		m_swipeObject = DESC_Swipe_Right_Object;
 		return;
 	}
-	if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(kSwipeLeftScene))
+	if (!EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(DESC_Swipe_Left_Scene))
 	{
-		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(kSwipeLeftScene, false, 0);
+		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(DESC_Swipe_Left_Scene, false, 0);
 	}
-	m_swipeScene = kSwipeLeftScene;
-	m_swipeObject = kSwipeLeftObject;
+	m_swipeScene = DESC_Swipe_Left_Scene;
+	m_swipeObject = DESC_Swipe_Left_Object;
 }
 
 // shows the swipe prompt at a position
@@ -720,7 +713,7 @@ void SecondaryScreenManager::UpdateCommon()
 			if (time > 4.0f)
 			{
 				m_pauseTime = 0.0f;
-				CObjectEntry* const sparkle = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(0xA0F5E2F0);
+				CObjectEntry* const sparkle = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetSumoObject(DESC_DRC_Pause_Sparkle);
 				if (sparkle != 0)
 				{
 					const unsigned char colours[8][3] = {
@@ -754,9 +747,12 @@ void SecondaryScreenManager::UpdateCommon()
 		{
 			m_pauseTime = 0.0f;
 			m_pauseFrame = 1;
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(0x013C51CE, HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_2, PLAYBACK_SMOOTH, true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(0xD579B0EA, HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_SMOOTH, true);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(0xA0F5E2F0, HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_SMOOTH, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(DESC_DRC_Pause_Object_A,
+				HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_2, PLAYBACK_SMOOTH, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(DESC_DRC_Pause_Object_B,
+				HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_SMOOTH, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(DESC_DRC_Pause_Sparkle,
+				HUDHash_KEYFRAME_0, HUDHash_KEYFRAME_1, PLAYBACK_SMOOTH, true);
 		}
 	}
 	CheckTouch();

@@ -32,7 +32,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/UIDataFunctions.h"
 #include "LeaderboardFEHelpers.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SlPhysics/Common/Shared/SlPhysicsManager.h"
 #include "RaceNetworkManager.h"
 #include "VehicleAudioTweaks.h"

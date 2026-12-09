@@ -30,7 +30,7 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SlInput/Common/SlGamepad.h"

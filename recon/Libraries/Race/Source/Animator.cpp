@@ -29,7 +29,7 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SeCore/Common/SeNodeRelease.h"
 #include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"

@@ -32,7 +32,7 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
 #include "Libraries/Race/Source/ToolSceneManager.h"
 #include "SlCore/Common/FnvHashLiteral.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"

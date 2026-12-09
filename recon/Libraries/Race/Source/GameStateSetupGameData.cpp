@@ -20,7 +20,7 @@
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "World.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
 
 // GameState_SetupGameData::OnUpdate's steps, one a frame (Done: nothing left). Guessed: the names.

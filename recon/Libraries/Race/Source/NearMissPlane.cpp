@@ -14,7 +14,7 @@
 #include "SlMaths/Common/SlVector4.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/SlCollisionObjectClasses.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
 #include <string.h>

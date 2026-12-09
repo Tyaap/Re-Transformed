@@ -2,7 +2,7 @@
 #include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "cASNProfile.h"
-#include "UnlockHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "WTBaseNodeInfo.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "Libraries/Race/Source/GameManager.h"

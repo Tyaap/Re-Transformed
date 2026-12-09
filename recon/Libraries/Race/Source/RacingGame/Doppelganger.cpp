@@ -403,7 +403,8 @@ void Doppelganger::CreateAssets_Task(SlRenderContext& context, void*)
 		{
 			hash = hash * kFnvPrime ^ static_cast<int>(*text);
 		}
-		const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(hash, 0x31912CA, 1);
+		const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(hash,
+			SlStringIdHash<8>::Calc("SlModel", kFnvOffsetBasis) >> 4, 1);
 		if (model.Get() != 0)
 		{
 			for (unsigned int i = 0; i < model->m_materialCount; ++i)

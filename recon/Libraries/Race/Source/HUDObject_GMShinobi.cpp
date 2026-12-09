@@ -15,7 +15,7 @@
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlColour.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "HUDInstance.h"
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>

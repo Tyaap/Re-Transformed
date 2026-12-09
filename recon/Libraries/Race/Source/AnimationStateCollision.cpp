@@ -3,7 +3,7 @@
 #include "AnimationStateCollision.h"
 #include "Animator.h"
 #include "RacerAnimParams.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 namespace

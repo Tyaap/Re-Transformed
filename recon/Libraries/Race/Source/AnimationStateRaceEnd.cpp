@@ -8,9 +8,10 @@
 #include "AnimationStateRaceEndLose.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SuMTRand.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace
 {
@@ -36,13 +37,13 @@ GenHashTable_AnimationHashes g_RaceEndLoseAnimHashes[14] = {
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_01),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_02),
 	static_cast<GenHashTable_AnimationHashes>(HASH_Anim_Startline_Idle_03),
-	static_cast<GenHashTable_AnimationHashes>(0xA99C2DBCu),    // FNV "(root)"
-	static_cast<GenHashTable_AnimationHashes>(0x97F6E8C2u),    // FNV "(none)"
-	static_cast<GenHashTable_AnimationHashes>(0x90347E14u),    // FNV "Model"
-	static_cast<GenHashTable_AnimationHashes>(0xC05ACEE9u),    // FNV "Locator"
-	static_cast<GenHashTable_AnimationHashes>(0x348694E2),    // FNV "Common"
-	static_cast<GenHashTable_AnimationHashes>(0x217BE71A),    // FNV "Main"
-	static_cast<GenHashTable_AnimationHashes>(0x97F6E8C2u),    // FNV "(none)"
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_root),
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_none),
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_Model),
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_Locator),
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_Common),
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_Main),
+	static_cast<GenHashTable_AnimationHashes>(FNVHASH_none),
 	static_cast<GenHashTable_AnimationHashes>(0xA5A694),
 	static_cast<GenHashTable_AnimationHashes>(0),
 	static_cast<GenHashTable_AnimationHashes>(0x56413F2E)

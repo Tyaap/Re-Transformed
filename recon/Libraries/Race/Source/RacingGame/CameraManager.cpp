@@ -4,7 +4,7 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "RaceHandler.h"
 #include "Libraries/Race/Source/RacerEffects.h"
@@ -42,7 +42,7 @@
 #include "GameAudioManager.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlRender/Common/SlRendererStatics.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>

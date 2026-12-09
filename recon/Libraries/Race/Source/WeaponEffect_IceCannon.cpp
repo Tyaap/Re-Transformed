@@ -12,14 +12,14 @@
 #include "WeaponEffect_IceCannon.h"
 #include "WeaponManager.h"
 #include "World.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SeCore/Common/SePtr.h"
 #include "SlMemory/Common/SlMemory.h"
-#include "GenHashTable_FruitMachineAwards.h"
+#include "GenHashTable_FruitMachineAwardHashes.h"
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
 

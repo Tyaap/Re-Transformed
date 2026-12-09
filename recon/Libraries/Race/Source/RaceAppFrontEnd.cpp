@@ -17,7 +17,7 @@
 #include "GameConfig.h"
 #include "SlCore/Common/SlStringT.h"
 #include "GameDatabase.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"
 #include "FrontEndManager.h"
 #include "SeSceneGraph/Common/SeScene.h"
@@ -328,7 +328,7 @@ int g_RaceApp_EventCount = 29;  // 0x00B61DB8
 int g_RaceApp_DemoEventCount = 6;  // 0x00B61DBC
 
 RaceAppGameType g_RaceApp_GameTypes[kNumGameTypes] = {
-	{ "FreeDriveNoAI", 0x0243018E, 0, "", "" },
+	{ "FreeDriveNoAI", HASH_FreeDriveNoAI, 0, "", "" },
 	{ "SingleRace", HASH_SingleRace, 0, "", "" },
 	{ "BattleArena", HASH_BattleArena, 1, "", "arena_jetsetradio_ld" },
 	{ "BattleRace", HASH_BattleRace, 0, "", "" },

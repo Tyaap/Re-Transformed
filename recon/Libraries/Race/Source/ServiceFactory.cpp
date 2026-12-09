@@ -51,7 +51,7 @@
 #include "Libraries/Race/Source/RacingGame/WeaponPodMagnet.h"
 #include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/RacingGame/RacerMarkerService.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
 

@@ -31,6 +31,7 @@
 #include "MsgID.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
+#include "GenHashTable_TextHashes.h"
 
 namespace
 {
@@ -301,7 +302,7 @@ namespace HUD
 			numbers[players - 1] = 0xFFFFFFFF;
 		}
 		HUD::HUDHashMap::Initialise(names, numbers, players);
-		RaceHandler::m_pWorld->m_pMiniMapManager->SetSumoToolCallback(0xA40BB883);
+		RaceHandler::m_pWorld->m_pMiniMapManager->SetSumoToolCallback(DESC_MiniMap_Callback);
 		for (int i = 0; i < 5; ++i)
 		{
 			m_instances[i] = 0;

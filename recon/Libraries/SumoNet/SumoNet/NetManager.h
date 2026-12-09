@@ -59,7 +59,7 @@ public:
 	SumoNet::NetBandwidthStats* m_pBandwidthStats; // +0x2C
 	SumoNet::NetTestBed* m_pTestBed; // +0x30
 	int m_unknown34; // +0x34
-	unsigned int m_unknown38; // +0x38
+	unsigned int m_internetError; // +0x38  the matched symbol LogInternetError(unsigned int) stores it
 	unsigned int m_gameId; // +0x3C
 	bool m_platformOnline; // +0x40
 };

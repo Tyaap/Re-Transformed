@@ -1,6 +1,6 @@
 #include "GameAudioManager.h"
 #include "CollisionTypes.h"
-#include "AudioSwooshHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/Audio_AllStarMusic.h"
 #include "Libraries/Race/Source/AudioDistanceBaseMixing.h"
 #include "Libraries/Race/Source/AudioFixedPoolItem.h"
@@ -32,9 +32,8 @@
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "SeAudio_Wwise/Common/Wwise_ControlEvent.h"
 #include "Libraries/Race/Source/iSAudience/iSQueuePriTTL.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "SlAudio_Wwise/Common/WwiseSdk.h"  // AK::SoundEngine::StopPlayingID
-#include "GameStringHashes.h"
 #include "SlAudio_Wwise/Common/SpeakerVolumes.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "Libraries/Race/Source/World.h"
@@ -74,7 +73,7 @@
 #include "SlCore/Common/FnvHashLiteral.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "NavTrackMarker.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include "SlMaths/Common/SlMathsConstants.h"
@@ -429,7 +428,7 @@ int GameAudioManager::GetLiquidSwitch()
 	{
 		switch (Hash(g_GameConfig.m_pTrack->m_pLiquid))
 		{
-		case 0x534C4417:
+		case HASH_ASN_Liquid_Cheese:
 			return static_cast<int>(AudioGameSyncs::GetGameSync(AudioSwitch_Chili_and_Chilli));
 		case HASH_ASN_Liquid_Lava:
 			return static_cast<int>(AudioGameSyncs::GetGameSync(AudioSwitch_Lava));
@@ -1228,7 +1227,7 @@ int GameAudioManager::ShouldCreateNode(AutoGenType kind, SePtr<SeInstanceNode> n
 	}
 	if (kind == AutoGenType_WeaponPod)
 	{
-		if (n->GetSE_RTTIPtr()->IsA(WeaponPodInstanceNode::m_SE_RTTI) && static_cast<WeaponPodInstanceNode*>(n)->m_typeHash != 0x54D8412F)
+		if (n->GetSE_RTTIPtr()->IsA(WeaponPodInstanceNode::m_SE_RTTI) && static_cast<WeaponPodInstanceNode*>(n)->m_typeHash != HASH_WeaponPod_AllStarMedal)
 		{
 			if (n->GetDefinitionPtr() != 0)
 			{

@@ -1,5 +1,5 @@
 #include "Tools/ExcelConverter/GameFiles/Column.h"
-#include "Libraries/Race/Source/RaceEventHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Tools/ExcelConverter/GameFiles/ExcelData.h"
 #include "Libraries/Race/Source/Race_GameTypePanza.h"
 #include "Tools/ExcelConverter/GameFiles/Worksheet.h"

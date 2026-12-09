@@ -19,7 +19,7 @@
 #include "cTouchMenuHelper.h"
 #include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"

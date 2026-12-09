@@ -10,6 +10,7 @@
 #include "Libraries/Race/Source/Frontend/cCharacterSelectMulti.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_TextHashes.h"
 
 char g_RacerModService_EmptyTable = 0;  // 0x00BAF4F4
 
@@ -82,14 +83,14 @@ void RacerModService::UpdateService(float)
 			const unsigned int mod = selected == 1 ? info->m_challengeMod : info->m_levelUpMods[selected - 2];
 			unsigned int icon;
 			if (mod == Hash("Balanced") || mod == Hash("BalancedSuper")) icon = 0;
-			else if (mod == Hash("Acceleration")) icon = 0x7217AAA3;
-			else if (mod == Hash("AccelerationSuper")) icon = 0xCB1C13E0;
-			else if (mod == Hash("Boost")) icon = 0x8BD596F9;
-			else if (mod == Hash("BoostSuper")) icon = 0xF33AD2DB;
-			else if (mod == Hash("Speed")) icon = 0x614AA03A;
-			else if (mod == Hash("SpeedSuper")) icon = 0x25ECD01C;
-			else if (mod == Hash("Handling")) icon = 0x6CE36A95;
-			else if (mod == Hash("HandlingSuper")) icon = 0x60008A96;
+			else if (mod == Hash("Acceleration")) icon = HASH_HUD_Mod_Acc_tga;
+			else if (mod == Hash("AccelerationSuper")) icon = HASH_HUD_Mod_Super_Acceleration_tga;
+			else if (mod == Hash("Boost")) icon = HASH_HUD_Mod_Boost_tga;
+			else if (mod == Hash("BoostSuper")) icon = HASH_HUD_Mod_Super_Boost_tga;
+			else if (mod == Hash("Speed")) icon = HASH_HUD_Mod_Speed_tga;
+			else if (mod == Hash("SpeedSuper")) icon = HASH_HUD_Mod_Super_Speed_tga;
+			else if (mod == Hash("Handling")) icon = HASH_HUD_Mod_Handling_tga;
+			else if (mod == Hash("HandlingSuper")) icon = HASH_HUD_Mod_Super_Handling_tga;
 			else icon = 0;
 			if (icon != 0)
 			{

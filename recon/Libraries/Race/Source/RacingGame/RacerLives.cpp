@@ -29,9 +29,10 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 
 // The lives of a racer in the battle modes, kept in the racer's race stats. A hit by a team mate is not counted
-// when team damage is off; a locally controlled shooter then hears kEvent_Hit with -1 for it, and with 0 for
+// when team damage is off; a locally controlled shooter then hears kRaceEvent_ShooterHit with -1 for it, and with 0 for
 // any other hit. A counted hit is sent on as eRacerEvent_LoseLife with the attacker (the weapon's last owner, else
 // its racer), by the host only in a network game. Losing the last life eliminates the racer: eRacerEvent_Eliminated
 // when the racer is AI or the modes do not eliminate, otherwise eRacerEvent_Ghost, or eRacerEvent_GhostHittable
@@ -40,8 +41,6 @@
 namespace
 {
 	const float kThirtyDegrees = 0.5235988f;
-
-	const int kEvent_Hit = 0x0E362F4A;
 
 	enum
 	{
@@ -62,13 +61,13 @@ void RacerLives::Damage(float, WeaponObject* weapon, int attacker)
 		{
 			if (shooter->IsLocallyControlled() != 0)
 			{
-				RaceHandler::RaceEventInterface(shooter->m_index, kEvent_Hit, -1, 0);
+				RaceHandler::RaceEventInterface(shooter->m_index, kRaceEvent_ShooterHit, -1, 0);
 			}
 			return;
 		}
 		if (shooter->IsLocallyControlled())
 		{
-			RaceHandler::RaceEventInterface(shooter->m_index, kEvent_Hit, 0, 0);
+			RaceHandler::RaceEventInterface(shooter->m_index, kRaceEvent_ShooterHit, 0, 0);
 		}
 	}
 	if (m_takesDamage == 0)

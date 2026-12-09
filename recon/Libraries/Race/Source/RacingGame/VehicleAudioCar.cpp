@@ -13,7 +13,7 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "SlPhysics/Common/Car/SlCarWheel.h"
 #include "SeAudio_Wwise/Common/SeAudio_Event_ParamControl.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "AnimationState.h"
 
 // Guessed: the names (behaviour). The phase of the animation state in m_phase.

@@ -11,8 +11,9 @@
 #include "Libraries/Race/Source/RacingGame/HudMsgParam.h"
 #include "SlPhysics/Common/Shared/SlRcListener.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_GameHashes.h"
 
 namespace
 {
@@ -22,7 +23,6 @@ namespace
 	const int kWeaponNone = -1;
 
 	const unsigned int kHudMessage_WeaponParams = 2;
-	const int kScoringMessage_Shared = -0x7BC89635;
 }
 
 // the weapon one context turns into in another: [weapon * 4 + context], -1 for none
@@ -547,8 +547,8 @@ void Inventory::GetFromShared(InventorySlot* record, int clear)
 	{
 		// the racer that held the weapon (through its launcher) and this one both score for the pass
 		Racer* const previous = record->m_pLauncher->m_pOwner;
-		previous->HandleScoringMessage(kScoringMessage_Shared, 0, 1);
-		m_pOwner->HandleScoringMessage(kScoringMessage_Shared, 0, 1);
+		previous->HandleScoringMessage(HASH_Score_EndingCoopTeamwork, 0, 1);
+		m_pOwner->HandleScoringMessage(HASH_Score_EndingCoopTeamwork, 0, 1);
 	}
 
 	if (clear != 0)

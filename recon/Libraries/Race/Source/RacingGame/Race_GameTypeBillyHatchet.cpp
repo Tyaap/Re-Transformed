@@ -1,21 +1,20 @@
 #include "ArenaObject.inl"
 #include "CollisionTypes.h"
 #include "CameraBase.inl"
-#include "CharacterHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "CameraManager.h"
 #include "RaceHandler.h"
 #include "Race_GameTypeBillyHatchet.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "Libraries/Race/Source/World.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/GenHashTable_HUDHashes.h"
 #include "Libraries/Race/Source/HUDOverlay.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/User.h"
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomNode.h"
@@ -77,9 +76,10 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "SlCore/Common/SlDebug.h"
 #include "Libraries/Race/Source/Driver.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 #include <new>
 #include <string.h>
 #include <stdio.h>
@@ -114,10 +114,9 @@ namespace
 	const float kStunTime = 2.0f;
 	const float kCrushedMessageTime = 2.0f;
 
-	const unsigned int kScene_Overlay = 0x8061479F;
+	const unsigned int kScene_Overlay = DESC_Reset_Full;
 	const float kRespotHeight = 4.0f;
 
-	const unsigned int kScene_HUDOverlay = 0xE15264D8;
 	const float kRespotDelay = 0.5f;
 
 	const unsigned int kNumLinks = 8;
@@ -136,35 +135,35 @@ extern const char* g_BillyHatchet_BananaEntityPath = "assets/default/gamemodes/s
 extern const char* g_BillyHatchet_SoundBank = "MonkeyBall.bnk";  // 0x00B8AC80  "MonkeyBall.bnk"
 
 BillyHatchetShout g_BillyHatchet_CaptureShouts[33] = {
-	{ HASH_segabot, 0x7F53118 },
+	{ HASH_segabot, HASH_segabot_Crushed },
 	{ HASH_aiai, HASH_aiai_Crushed },
-	{ HASH_alexkidd, 0xCE91F065u },
+	{ HASH_alexkidd, HASH_alexkidd_Crushed },
 	{ HASH_amigo, HASH_amigo_Crushed },
 	{ HASH_amy, HASH_amy_Crushed },
-	{ HASH_avatar, 0xF6DA8F3Fu },
+	{ HASH_avatar, HASH_avatar_Crushed },
 	{ HASH_bdjoe, HASH_bdjoe_Crushed },
-	{ HASH_beat, 0xD337EA36u },
+	{ HASH_beat, HASH_beat_Crushed },
 	{ HASH_danicapatrick, HASH_danicapatrick_Crushed },
-	{ HASH_eggman, 0x4041984C },
-	{ HASH_footballmanager, 0xB5334653u },
-	{ HASH_gilius, 0xA681814Au },
-	{ HASH_gum, 0x8651EE38u },
+	{ HASH_eggman, HASH_eggman_Crushed },
+	{ HASH_footballmanager, HASH_footballmanager_Crushed },
+	{ HASH_gilius, HASH_gilius_Crushed },
+	{ HASH_gum, HASH_gum_Crushed },
 	{ HASH_knuckles, HASH_knuckles_Crushed },
 	{ HASH_meemee, HASH_meemee_Crushed },
 	{ HASH_metalsonic, HASH_metalsonic_Crushed },
 	{ HASH_mii, HASH_mii_Crushed },
 	{ HASH_nights, HASH_nights_Crushed },
 	{ HASH_pudding, HASH_pudding_Crushed },
-	{ HASH_reala, 0xA6963E44u },
-	{ HASH_shadow, 0x95998009u },
-	{ HASH_joemusashi, 0x81B2A02Fu },
-	{ HASH_shogun, 0xA17EE4AEu },
-	{ HASH_sonic, 0xC3814743u },
+	{ HASH_reala, HASH_reala_Crushed },
+	{ HASH_shadow, HASH_shadow_Crushed },
+	{ HASH_joemusashi, HASH_joemusashi_Crushed },
+	{ HASH_shogun, HASH_shogun_Crushed },
+	{ HASH_sonic, HASH_sonic_Crushed },
 	{ HASH_tails, HASH_tails_Crushed },
 	{ HASH_teamfortress, HASH_teamfortress_Crushed },
 	{ HASH_ulala, HASH_ulala_Crushed },
 	{ HASH_vyse, HASH_vyse_Crushed },
-	{ HASH_wreckitralph, 0x2908A5E },
+	{ HASH_wreckitralph, HASH_wreckitralph_Crushed },
 	{ Hash("winter"), Hash("winter_Crushed") },
 	{ Hash("summer"), Hash("summer_Crushed") },
 	{ Hash("yogscast"), Hash("yogscast_Crushed") },
@@ -435,7 +434,7 @@ void Ball::StartRespot()
 	const int view = first == 0 ? 0 : static_cast<int>(first->m_view);
 	const HUD::DisplayListNode* const window = RaceHandler::m_pWorld->m_pHUDManager->m_instances[view]->m_displayList.Get();
 	const unsigned int layer = window == 0 ? 0 : window->m_renderList;
-	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(kScene_HUDOverlay, true, layer);
+	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->CreateScene(DESC_Respot_Full, true, layer);
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()
 		->PlayObjectAnimByHash(kScene_Overlay, HUDHash_ANIM_ON_START, HUDHash_ANIM_ON_END, PLAYBACK_LINEAR, true);
 	GameAudioManager* const audio = RaceHandler::m_pWorld->m_pAudioManager;

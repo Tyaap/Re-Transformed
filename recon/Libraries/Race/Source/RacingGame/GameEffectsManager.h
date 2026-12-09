@@ -3,7 +3,7 @@
 #include "GameEffectPoolEntry.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/Common/SlPrimitive.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/WeaponFxDefinitionType.h"
 #include <list>
 

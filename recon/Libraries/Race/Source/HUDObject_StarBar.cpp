@@ -12,13 +12,7 @@ namespace HUD
 	namespace
 	{
 		// animation hashes for the star power and all star icon effects
-
-		const unsigned int kHash_EnableFrom = 0xFC6DB270;       // StarBar, EnableStarPower
-		const unsigned int kHash_EnableTo = 0x6BE98721;
-		const unsigned int kHash_ECFrom = 0x4DA344FA;           // object EC, Activate / Reload
-		const unsigned int kHash_ECTo = 0x5F06C5E9;
 		const unsigned int kAnim_KEYFRAME_2 = HUDHash_KEYFRAME_2;   // object ED, Enable / Reload
-		const unsigned int kHash_KeyframeFired = 0xB842F4B7;    // object ED, FireAllStar
 
 		const int kPlayCount_Minus1 = -1;   // sixth argument of the 7-argument PlayObjectAnimByHash
 	}
@@ -42,8 +36,8 @@ namespace HUD
 		if (m_on != 0)
 		{
 			unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_STARBAR_V2].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(object, kHash_EnableFrom, kHash_EnableFrom, kHash_EnableTo,
-				PLAYBACK_LINEAR, kPlayCount_Minus1, true);
+			ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_FLASH_LOOP_ANIM_START,
+				HUDHash_FLASH_LOOP_ANIM_START, HUDHash_FLASH_LOOP_ANIM_END, PLAYBACK_LINEAR, kPlayCount_Minus1, true);
 			object = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_ALLSTAR_ICON_GROUP].m_hashes[m_viewColumn];
 			ToolSceneManager()->ShowObject(object, true);
 			object = g_HUDObjectNames[HUD::HUD_OBJ_STARBAR_RING_LARGE_V2].m_hashes[m_viewColumn];
@@ -72,8 +66,8 @@ namespace HUD
 			object = g_HUDObjectNames[HUD::HUD_OBJ_STARBAR_V2].m_hashes[m_viewColumn];
 			ToolSceneManager()->StopObjectAnim(object);
 			object = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_ALLSTAR_ICON].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(object, kHash_ECFrom, kHash_ECFrom, kHash_ECTo,
-				PLAYBACK_LINEAR, kPlayCount_Minus1, true);
+			ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_SPIN_ANIM_START, HUDHash_SPIN_ANIM_START,
+				HUDHash_SPIN_ANIM_STOP, PLAYBACK_LINEAR, kPlayCount_Minus1, true);
 			object = g_HUDObjectNames[HUD::HUD_OBJ_SPINNING_STARS_GROUP].m_hashes[m_viewColumn];
 			ToolSceneManager()->HideObject(object, true);
 			object = g_HUDObjectNames[HUD::HUD_OBJ_SPINNING_STARS_GROUP].m_hashes[m_viewColumn];
@@ -100,7 +94,7 @@ namespace HUD
 	void HUDObject_StarBar::FireAllStar()
 	{
 		unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_ALLSTAR_ICON_GROUP].m_hashes[m_viewColumn];
-		ToolSceneManager()->SetToKeyframe(object, kHash_KeyframeFired, true);
+		ToolSceneManager()->SetToKeyframe(object, DESC_STAR_BAR_FIRED, true);
 		object = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_ALLSTAR_ICON].m_hashes[m_viewColumn];
 		ToolSceneManager()->StopObjectAnim(object);
 	}
@@ -110,8 +104,8 @@ namespace HUD
 		unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_ALLSTAR_ICON_GROUP].m_hashes[m_viewColumn];
 		ToolSceneManager()->SetToKeyframe(object, kAnim_KEYFRAME_2, true);
 		object = g_HUDObjectNames[HUD::HUD_OBJ_WEAPON_ALLSTAR_ICON].m_hashes[m_viewColumn];
-		ToolSceneManager()->PlayObjectAnimByHash(object, kHash_ECFrom, kHash_ECFrom, kHash_ECTo,
-			PLAYBACK_LINEAR, kPlayCount_Minus1, true);
+		ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_SPIN_ANIM_START, HUDHash_SPIN_ANIM_START,
+			HUDHash_SPIN_ANIM_STOP, PLAYBACK_LINEAR, kPlayCount_Minus1, true);
 	}
 
 	HUDObject_ModThing::HUDObject_ModThing(unsigned int index)

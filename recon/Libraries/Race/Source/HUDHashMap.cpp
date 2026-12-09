@@ -3,7 +3,7 @@
 // battle variant HASH_BattleRace) and then hashes "<scene>\<object>" (or
 // "<scene>_P<player>\<object>" for a player's copy of the scene) for every scene passed in. The object names are the
 // original's strings; records not mentioned keep their previous names.
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "HUDHashMap.h"
 #include "HUDObjectNames.h"
 #include "SlCore/Common/SlStringT.h"

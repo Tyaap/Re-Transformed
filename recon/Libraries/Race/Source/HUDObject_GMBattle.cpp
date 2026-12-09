@@ -10,7 +10,7 @@
 #include "SlCore/Common/SlColourStatic.h"
 #include "GenHashTable_HUDHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include <stdio.h>
 
 int g_HUDBattleLifeRows[3] = { 481, 482, 483 };  // 0x00A0FDB8  object rows of the three life icons
@@ -26,7 +26,6 @@ namespace HUD
 		const float kBlinkInterval = 0.1f;
 		const unsigned int kLifeIcons = 3;
 		const unsigned int kBlinkFrames = 30;
-		const unsigned int kLifeBarKeyframe = 0x3AC155D2;
 	}
 
 	void HUDObject_GMBattle::SetLap(unsigned int lap)
@@ -271,7 +270,8 @@ namespace HUD
 				ToolSceneManager()->ShowObject(lifeBar, true);
 				const float ratio = maxLives != 0 ? static_cast<float>(lives) / static_cast<float>(maxLives) : 0.0f;
 				const unsigned int lifeBarKey = g_HUDObjectNames[HUD::HUD_OBJ_BR_LIFE_BAR].m_hashes[m_viewColumn];
-				ToolSceneManager()->SetObjectKeyframeByHash(lifeBarKey, HUDHash_KEYFRAME_1, kLifeBarKeyframe, ratio, true);
+				ToolSceneManager()->SetObjectKeyframeByHash(lifeBarKey, HUDHash_KEYFRAME_1, DESC_KEYFRAME_RATIO_END,
+					ratio, true);
 				for (unsigned int i = 0; i < kLifeIcons; ++i)
 				{
 					const unsigned int icon = g_HUDObjectNames[g_HUDBattleLifeRows[i]].m_hashes[m_viewColumn];

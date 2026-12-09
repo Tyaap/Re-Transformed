@@ -22,7 +22,7 @@
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "ViewportOverlayNodeRenderTaskData.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/StatusEffect.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 

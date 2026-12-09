@@ -22,7 +22,8 @@ public:
 	int m_isAllowedCommunicationWithFriends; // +0x64
 	int m_isAllowedToViewOthersProfiles; // +0x68
 	int m_isAllowedToViewFriendsProfiles; // +0x6C
-	int m_isAllowedToPurchaseContent; // +0x70  Guessed: the name.
-	int m_unknown74; // +0x74
-	int m_unknown78; // +0x78
+	// +0x70..+0x78: the names follow the matched SumoUser accessors that read them
+	int m_isAllowedToPurchaseContent; // +0x70
+	int m_isAllowedToBroadcastPresence; // +0x74
+	int m_isAllowedToBroadcastPresenceToFriends; // +0x78
 };

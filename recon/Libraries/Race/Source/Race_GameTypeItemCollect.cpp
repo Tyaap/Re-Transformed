@@ -37,7 +37,7 @@
 #include "GameConfig.h"
 #include "GameDatabase.h"
 #include "NetworkFEHelpers.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
 #include "StatusEffect.h"
 #include "VehicleAudioTweaks.h"

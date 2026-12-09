@@ -4,7 +4,7 @@
 #include "Libraries/Race/Source/Racer.h"
 #include "RacerReactions.h"
 #include "Libraries/Race/Source/CarRaceStats.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "RacePosition.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SmsMsgParam.h"
@@ -15,7 +15,7 @@
 #include "SeCore/Common/SePtr.h"
 #include "Libraries/Race/Source/GameManager.h"
 #include "SlCore/Common/SlCore.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
 #include <math.h>

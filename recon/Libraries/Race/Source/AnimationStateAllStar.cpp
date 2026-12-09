@@ -1,7 +1,7 @@
 #include "AnimationStateAllStar.h"
 #include "Racer.h"
 #include "RacerAnimParams.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 extern const float g_AnimationStateAllStarAttack_QueueTime = 0.1f;  // 0x009C51C4

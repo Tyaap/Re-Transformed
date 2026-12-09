@@ -9,7 +9,7 @@
 #include "WeaponObject_AllStarBlast.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 using SlSimdMath::SlVector4;

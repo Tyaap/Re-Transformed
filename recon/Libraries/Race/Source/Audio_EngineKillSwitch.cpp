@@ -2,7 +2,7 @@
 #include "Racer.h"
 #include "RacerAudio.h"
 #include "ServiceList.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 float g_EngineKillSwitch_Step = 0.075f;  // 0x00B971CC

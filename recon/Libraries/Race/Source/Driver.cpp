@@ -7,7 +7,7 @@
 #include "SeResource/Common/SeFile.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SeCore/Common/SeNodeBase.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMaths/Common/SlMatrix4.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -391,19 +391,19 @@ inline void HeadTrackingProcNode::Init(SePtr<SeInstanceTransformNode>, SePtr<SeI
 HeadTrackingProcNode::HeadTrackingProcNode()
 {
 	m_animatorNode = static_cast<SeInstanceAnimatorNode*>(0);
-	m_unknown38 = 0;
-	m_unknown3C = 0;
+	m_pitch = 0.0f;
+	m_yaw = 0.0f;
 	m_boneIndex = -1;
-	m_unknown40 = 1.0f;
+	m_pitchRate = 1.0f;
 	SlSimdMath::SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(m_target);
-	m_unknown44 = 1.0f;
+	m_yawRate = 1.0f;
 	m_active = 0;
 	m_hasTarget = 0;
 	m_pitchLimit = kQuarterPi;
 	m_unknown30 = -1.0f;
 	m_yawLimit = 1.3962634f;
-	m_unknown24 = 0.0f;
-	m_unknown28 = 0.1f;
+	m_blendWeight = 0.0f;
+	m_blendRate = 0.1f;
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f)).Store(m_localSpace.row[0]);
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f)).Store(m_localSpace.row[1]);
 	SlSimdMath::SlVec(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f)).Store(m_localSpace.row[2]);

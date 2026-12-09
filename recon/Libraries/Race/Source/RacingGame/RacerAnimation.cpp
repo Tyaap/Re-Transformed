@@ -23,7 +23,7 @@
 #include "Libraries/Race/Source/WeaponEffect_Squash.h"
 #include "Libraries/Race/Source/WeaponEffect_Stun.h"
 #include "Libraries/Race/Source/WeaponEffect_UFO.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "SlPhysics/Common/Shared/BoatDrift.h"
 #include "SlPhysics/Common/Boat/SlBoatOutboardMotor.h"
@@ -41,15 +41,13 @@
 #include "Libraries/Race/Source/AnimSequenceManager.h"
 #include "RaceHandler.h"
 #include "SlMaths/Common/SlMathUtils.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 
 namespace
 {
 	const unsigned int kNumVehicleModels = 4;
-
-	const unsigned int kService_B8 = 0x077920DE;
 }
 
 void RacerAnimation::InitialiseService()
@@ -62,7 +60,8 @@ void RacerAnimation::InitialiseService()
 		m_pExplosion = static_cast<WeaponEffect_Explosion*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_EXPLOSION));
 		m_pHomingMissile = static_cast<WeaponEffect_HomingMissile*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_HOMINGMISSILE));
 		m_pIceCannon = static_cast<WeaponEffect_IceCannon*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_ICECANNON));
-		m_pExtraEffect = static_cast<WeaponEffect_Base*>(m_pRacer->m_services.GetService(kService_B8));
+		m_pExtraEffect = static_cast<WeaponEffect_Base*>(
+			m_pRacer->m_services.GetService(ServiceHash_EFFECT_AIRMACHINEGUN));
 		m_pBlast = static_cast<WeaponEffect_Blast*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_BLAST));
 		m_pStatus2Effect = static_cast<WeaponEffect_Base*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_CHARGELASER));
 		m_pFlippy = static_cast<WeaponEffect_Flippy*>(m_pRacer->m_services.GetService(ServiceHash_EFFECT_FLIPPY));

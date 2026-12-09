@@ -3,7 +3,7 @@
 #include "AnimationControllerStream.h"
 #include "AnimationStateSquash.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 // the time stream 1 (the hold) lasts

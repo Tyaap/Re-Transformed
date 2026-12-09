@@ -6,7 +6,7 @@
 #include "HUDObject_GMDRCReticule.h"
 #include "HUDObjectNames.h"
 #include "CurrentKeyFrameState.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace HUD
 {

@@ -9,8 +9,8 @@
 #include "GameDatabase.h"
 #include "GameConfig.h"
 #include "RacerAnimParams.h"
-#include "GenHashTableAnimationHashes.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_AnimationHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "AnimSequenceManager.h"
 #include "VehicleAudioTweaks.h"
 

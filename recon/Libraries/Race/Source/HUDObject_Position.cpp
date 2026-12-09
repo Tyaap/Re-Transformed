@@ -6,7 +6,7 @@
 #include "ToolSceneManager.h"
 #include "Libraries/SeSumoTool/SumoToolEm/ST_EmSumoToolManager.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "HUDObject_Position.h"
 #include "HUDObjectNames.h"
 #include "SlMemory/Common/SlMemory.h"
@@ -15,7 +15,7 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "GenHashTable_HUDHashes.h"
 #include "NetworkFEHelpers.h"
-#include "TextHashes.h"
+#include "GenHashTable_TextHashes.h"
 #include "VehicleAudioTweaks.h"
 #include <stdio.h>
 
@@ -28,8 +28,6 @@ namespace HUD
 		const unsigned int kKeyframe_Good = HUDHash_SINGLE;
 		const unsigned int kKeyframe_LapStart = HUDHash_0;
 		const unsigned int kKeyframe_LapEnd = HUDHash_20;
-		const unsigned int kAnim_SlideUpFrom = 0x72D7DF05;
-		const unsigned int kAnim_SlideUpTo = 0x2E9A7B52;
 
 		const int kWorstPosition = 10;
 		const int kGoodPositions = 9;       // better than this selects the "good" colour keyframe
@@ -303,7 +301,8 @@ namespace HUD
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(ownObject, HUDHash_ANIM_START, HUDHash_ANIM_END, PLAYBACK_LINEAR, true);
 			const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_LAP_GROUP].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_SlideUpFrom, kAnim_SlideUpTo, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(object, DESC_SCALE_START, HUDHash_SCALE_END, PLAYBACK_LINEAR,
+				true);
 			SetPositionString(m_positionString, HUD::HUD_OBJ_POS_TITLE_TEXT_1, m_uPosition);
 			SetPositionString(m_previousString, HUD::HUD_OBJ_POS_TITLE_TEXT_2, position);
 
@@ -326,7 +325,8 @@ namespace HUD
 		{
 			ToolSceneManager()->PlayObjectAnimByHash(ownObject, HUDHash_ANIM_END, HUDHash_ANIM_START, PLAYBACK_LINEAR, true);
 			const unsigned int object = g_HUDObjectNames[HUD::HUD_OBJ_LAP_GROUP].m_hashes[m_viewColumn];
-			ToolSceneManager()->PlayObjectAnimByHash(object, kAnim_SlideUpTo, kAnim_SlideUpFrom, PLAYBACK_LINEAR, true);
+			ToolSceneManager()->PlayObjectAnimByHash(object, HUDHash_SCALE_END, DESC_SCALE_START, PLAYBACK_LINEAR,
+				true);
 			if (position == static_cast<unsigned int>(kWorstPosition))
 			{
 				firstOfRace = true;

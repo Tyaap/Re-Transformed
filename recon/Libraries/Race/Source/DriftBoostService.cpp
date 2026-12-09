@@ -11,7 +11,7 @@
 #include "ServiceList.h"
 #include "SlMaths/Common/SlMathUtils.h"
 #include "Libraries/Race/Source/RacingGame/SmsMsgParam.h"
-#include "GenHashTable_FruitMachineAwards.h"
+#include "GenHashTable_FruitMachineAwardHashes.h"
 #include "BoostSetup.h"
 #include "BoostTypeSetup.h"
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
@@ -26,7 +26,7 @@
 #include "AudioGameSyncs.h"
 #include "NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "VehicleAudioTweaks.h"
 
 namespace

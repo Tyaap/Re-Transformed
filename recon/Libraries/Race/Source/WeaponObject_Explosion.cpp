@@ -12,19 +12,14 @@
 #include "WeaponSetupManager.h"
 #include "World.h"
 #include "SlMaths/Common/SlVector4.h"
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "GenHashTable_GameEffectHashes.h"
 #include "VehicleAudioTweaks.h"
+#include "GenHashTable_GameHashes.h"
 
 using SlSimdMath::SlVector4;
 
 namespace
 {
-	// Scoring messages sent to the racer that fired the weapon (name hashes)
-	const int kScoringMessage_TwoHits = 0x276CDF00;
-	const int kScoringMessage_OtherHits = static_cast<int>(0xA67174BA);
-
-	// Effect name hashes (GenHashTable_GameEffectHashes values)
-
 	// bit 2 of WeaponObject::m_launchDeflector: when set the surface type stays 0
 	const unsigned int kWeaponFlagBit_NoSurfaceType = 2;
 
@@ -48,11 +43,11 @@ void WeaponObject_Explosion::SendBlastScoringMoveMessage()
 			{
 				if (count == 2)
 				{
-					firingRacer->HandleScoringMessage(kScoringMessage_TwoHits, 0, 1);
+					firingRacer->HandleScoringMessage(DESC_Score_ExplosionTwoHits, 0, 1);
 				}
 				else
 				{
-					firingRacer->HandleScoringMessage(kScoringMessage_OtherHits, 0, 1);
+					firingRacer->HandleScoringMessage(DESC_Score_ExplosionOtherHits, 0, 1);
 				}
 			}
 		}

@@ -4,7 +4,7 @@
 #include "SlInput/Common/SlGamepad.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "sGameFile.h"
-#include "Libraries/Race/Source/RacingGame/GameStringHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "GameConfig.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"

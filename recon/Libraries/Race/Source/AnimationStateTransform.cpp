@@ -2,7 +2,7 @@
 #include "GameDatabase.h"
 #include "GameConfig.h"
 #include "RacerAnimParams.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 // One row of the two lookup tables: an animation is chosen when both keys match the owner.

@@ -7,8 +7,7 @@
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/World.h"
 #include "GameEffectsManager.inl"
-#include "Libraries/Race/Source/GameEventTypeHashes.h"
-#include "TrackHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/Racer.h"
 #include "SeCore/Common/SeApp.h"
 #include "Libraries/Race/Source/GameInfo.h"
@@ -32,7 +31,7 @@
 #include "Libraries/Race/Source/GameConfig.h"
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "SlCore/Common/SlDebug.h"
-#include "GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <new>
 #include <map>

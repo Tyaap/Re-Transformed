@@ -16,7 +16,7 @@
 #include "cUnlockPopupHelper.h"
 #include "SlInput/Common/SlInputDevices.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"

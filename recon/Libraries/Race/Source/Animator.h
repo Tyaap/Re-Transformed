@@ -3,7 +3,7 @@
 #include "SeCore/Common/SePtr.h"
 #include "AnimStateQueueItem.h"
 #include "RacerAnimParams.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "eAnimatorPriorityLevel.h"
 
 class AnimationControllerStream;

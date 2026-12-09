@@ -24,15 +24,18 @@ public:
 	int m_boneIndex; // +0x8
 	SlSimdMath::SlVector4 m_target; // +0x10
 	unsigned int m_hasTarget; // +0x20
-	float m_unknown24; // +0x24
-	float m_unknown28; // +0x28
+	// the names of +0x24..+0x44 follow the matched symbols' code: BlendIn/BlendOut move m_blendWeight by
+	// m_blendRate, ApplyBlend scales m_pitch and m_yaw by it, Update eases them toward the target angles at
+	// m_pitchRate and m_yawRate
+	float m_blendWeight; // +0x24
+	float m_blendRate; // +0x28
 	float m_pitchLimit; // +0x2C
 	float m_unknown30; // +0x30
 	float m_yawLimit; // +0x34
-	unsigned int m_unknown38; // +0x38
-	unsigned int m_unknown3C; // +0x3C
-	float m_unknown40; // +0x40
-	float m_unknown44; // +0x44
+	float m_pitch; // +0x38
+	float m_yaw; // +0x3C
+	float m_pitchRate; // +0x40
+	float m_yawRate; // +0x44
 	char m_unknown48[0x38];
 	SlSimdMath::SlVector4 m_headPosition; // +0x80
 	char m_unknown90[0x40];
@@ -59,7 +62,7 @@ public:
 namespace SlSimdMath { class SlVector4; }
 
 #include "Libraries/Race/Source/RacingGame/eVehicleTypes.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 
 class DriverCreation;
 class Racer;

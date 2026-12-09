@@ -27,7 +27,7 @@
 #include "WeaponObject_Rocket.h"
 #include "Libraries/Race/Source/World.h"
 #include "Libraries/Race/Source/Frontend/cFrontEndScene.h"
-#include "Libraries/Race/Source/GenHashTableAnimationHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/HUDManager.h"
 #include "HudMsgParam.h"
 #include "RacePosition.h"
@@ -41,11 +41,11 @@
 #include "Libraries/Race/Source/GameModeInformation.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SeAudio_Wwise/Common/SeAudio_Wwise_Environment_Node.h"
 #include "Libraries/Race/Source/BehaviourAIPlaneBase.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <float.h>
 #include <math.h>

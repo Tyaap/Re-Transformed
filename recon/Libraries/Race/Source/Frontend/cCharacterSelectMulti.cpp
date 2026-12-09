@@ -13,7 +13,7 @@
 #include "cPartyPlayGameModeSelect.h"
 #include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "cGameDatabaseHelpers.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "Libraries/Race/Source/CSizedStringGen.h"

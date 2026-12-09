@@ -15,7 +15,7 @@
 #include "SlPhysics/Common/SlXMLAttribute.h"
 #include "SlPhysics/Common/Shared/SlSlowDown.h"
 #include "Libraries/Race/Source/RacingGame/SlowdownSeverity.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
 #include <new>

@@ -14,7 +14,7 @@
 #include "SlPhysics/Common/SlCollisionObjectClasses.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlMaths/Common/SlMathUtils.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 
 void RacerGhost::SetServiceObject(void* object)

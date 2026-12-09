@@ -3,7 +3,7 @@
 // the id 0 and the id 0x4A are not serialised.
 // Guessed: the move record's member names, kNumScoringMoves (ScoringMove::Move is named from the table's own move names).
 #include "SlMemory/Common/SlMemory.h"
-#include "Libraries/Race/Source/Frontend/AnnouncerShoutHashes.h"
+#include "GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/RacingGame/ScoringMove.h"
 #include "ScoringMoveSetup.h"
 #include "SlPhysics/Common/SlXML.h"

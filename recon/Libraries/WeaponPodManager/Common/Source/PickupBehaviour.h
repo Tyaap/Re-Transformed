@@ -1,5 +1,5 @@
 #pragma once
-#include "Libraries/Race/Source/RacingGame/GenHashTable_GameEffectHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameEffectHashes.h"
 
 class Racer;
 class WeaponPodInstanceNode;

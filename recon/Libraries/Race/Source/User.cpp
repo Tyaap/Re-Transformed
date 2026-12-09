@@ -32,11 +32,6 @@
 #include <stdio.h>
 #include <vector>
 
-namespace
-{
-	const unsigned int kTutorial_KeyframeTick = 0x60B3298Du;
-}
-
 // the tutorials' names by index (their icon and screen names)
 extern const char g_User_TutorialNames[32][32] =
 {
@@ -258,7 +253,7 @@ void User::SetTutorialState(int tutorial, unsigned int passed)
 		SceneManager* const scene = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
 		if (scene != 0)
 		{
-			scene->SetToKeyframe(GetTutorialIcon(), kTutorial_KeyframeTick, true);
+			scene->SetToKeyframe(GetTutorialIcon(), DESC_TUTORIAL_TICK, true);
 			scene->ShowObject(GetTutorialTick(), true);
 		}
 		const unsigned int sound = SlAudio_Wwise::GetIDFromString("Play_HUD_MSG_Tut_Success");
@@ -363,8 +358,8 @@ void User::UpdateTutorials()
 				}
 				if (scenes->IsSceneCreated(m_tutorialScene))
 				{
-					scenes->PlayObjectAnimByHash(GetTutorialIcon(), HUDHash_ANIM_START, HUDHash_KEYFRAME_1, kTutorial_KeyframeTick,
-						PLAYBACK_LINEAR, -1, true);
+					scenes->PlayObjectAnimByHash(GetTutorialIcon(), HUDHash_ANIM_START, HUDHash_KEYFRAME_1,
+						DESC_TUTORIAL_TICK, PLAYBACK_LINEAR, -1, true);
 					scenes->HideObject(GetTutorialTick(), true);
 				}
 			}

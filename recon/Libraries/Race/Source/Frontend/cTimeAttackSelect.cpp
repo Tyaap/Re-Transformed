@@ -24,7 +24,7 @@
 #include "cCareerMenu.h"
 #include "cMiniLeaderboard.h"
 #include "Libraries/Race/Source/ToolSceneManager.h"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "cLicence.h"
 #include "cASNProfile.h"
 #include "Libraries/Race/Source/RacingGame/cFrontEndManager.h"

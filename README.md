@@ -19,10 +19,10 @@ To run the built executable you will need your own copy of *Transformed* for PC 
 
 | Area | MSBuild projects | Source files | Headers | Functions | Code lines |
 |---|--:|--:|--:|--:|--:|
-| Engine (`ATG\SumoEngine`) | 13 | 149 | 197 | 3,156 | 50,397 |
-| Engine libraries (`ATG\SumoLibraries`) | 19 | 271 | 408 | 3,390 | 103,161 |
-| Game libraries (`Libraries\`) | 13 | 697 | 1,128 | 12,267 | 322,850 |
+| Engine (`ATG\SumoEngine`) | 13 | 149 | 197 | 3,156 | 50,400 |
+| Engine libraries (`ATG\SumoLibraries`) | 19 | 271 | 409 | 3,390 | 103,166 |
+| Game libraries (`Libraries\`) | 13 | 697 | 1,126 | 12,267 | 323,368 |
 | Game (`Game\`) | 1 | 138 | 4 | 34 | 1,980 |
 | External libraries (`ExternalLibraries\`) | 3 | 81 | 28 | 950 | 32,877 |
 | Tools (`Tools\`) | 0 | 1 | 5 | 19 | 232 |
-| **Total** | **49** | **1,337** | **1,770** | **19,816** | **511,497** |
+| **Total** | **49** | **1,337** | **1,769** | **19,816** | **512,023** |

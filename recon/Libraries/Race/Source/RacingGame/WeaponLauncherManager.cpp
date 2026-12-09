@@ -43,7 +43,7 @@
 #include "WeaponLauncher_RCHomingMissile.h"
 #include "WeaponLauncher_Rocket.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>
 #include <math.h>

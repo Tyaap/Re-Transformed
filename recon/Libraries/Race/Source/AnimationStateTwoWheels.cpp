@@ -6,7 +6,7 @@
 #include "AnimationStateTwoWheels.h"
 #include "RacerAnimParams.h"
 #include "SeAnimation/Common/SeAnimationStreamNode.h"
-#include "GenHashTableAnimationHashes.h"
+#include "GenHashTable_AnimationHashes.h"
 #include "VehicleAudioTweaks.h"
 
 namespace

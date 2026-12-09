@@ -18,6 +18,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <vector>
 #include <string.h>
+#include "SaveGameCommandHashes.h"
 
 class SeMenu;
 
@@ -25,18 +26,6 @@ namespace
 {
 	const int kDialogResult_None = -2;
 	const int kDialogResult_Cancelled = -1;
-
-	// SaveGameFileSystemCommon::SetCmd commands (hashed names)
-	const unsigned int kCommand_ForceSelectMedia = 0x718D764E;
-	const unsigned int kCommand_SelectMediaLoad = 0x27471F0C;
-	const unsigned int kCommand_SelectMediaSave = 0x4DCF8C97;  // the select-media-save command.
-	const unsigned int kCommand_CheckSaveFileExists = 0x5E216227;
-	const unsigned int kCommand_CreateProfile = 0x2835F172;
-	const unsigned int kCommand_SaveProfile = 0x0B6D395D;
-	const unsigned int kCommand_LoadProfile = 0x2D3C67E9;
-	const unsigned int kCommand_DeleteProfile = 0xD803FEB3;
-	const unsigned int kCommand_VerifyProfileTime = 0x940A8FDF;
-	const unsigned int kCommand_ContinueWithoutSaving = 0x57A36CB2;
 
 	enum SaveFlow
 	{
@@ -173,7 +162,7 @@ int SeMemoryCardManager::GetErrorDialog()
 	{
 	case HASH_ERROR_DELETE_SUCCESS:
 		return kDIALOG_DELETE_SUCCESS;
-	case 0x09EAA31C:
+	case HASH_ERROR_DEVICE_REMOVED_SAVE:
 		return kDIALOG_WARN_DEVICE_REMOVED;
 	case HASH_ERROR_CONTENT_CREATE_FAILED:
 		return kDIALOG_LOAD_CORRUPT_SAVE;
@@ -183,25 +172,25 @@ int SeMemoryCardManager::GetErrorDialog()
 		return kDIALOG_LOAD_NO_MEMORY_STICK;
 	case HASH_ERROR_CONTENT_CREATE_FILE_CORRUPT:
 		return kDIALOG_LOAD_CORRUPT_SAVE;
-	case 0x71B25EBC:
+	case DESC_ERROR_DEVICE_ERROR_LOAD:
 		return kDIALOG_DEVICE_ERROR_LOAD;
-	case 0x742CDB85:
+	case DESC_ERROR_LOAD_CORRUPT:
 		return kDIALOG_LOAD_CORRUPT_SAVE;
 	case HASH_ERROR_NOT_ENOUGH_SPACE:
 		return kDIALOG_NOT_ENOUGH_SPACE;
 	case HASH_ERROR_DELETE_FAILED:
 		return kDIALOG_DELETE_ERROR;
-	case 0x920E95D2:
+	case DESC_ERROR_DEVICE_ERROR:
 		return kDIALOG_DEVICE_ERROR;
-	case 0x93D2A880:
+	case HASH_ERROR_DEVICE_REMOVED_LOAD:
 		return kDIALOG_WARN_DEVICE_REMOVED_LOAD;
 	case HASH_ERROR_GET_FILE_TIME:
 		return kDIALOG_SAVE_NOT_CURRENT;
-	case 0xA3406018:
+	case HASH_ERROR_CORRUPT_SAVE:
 		return kDIALOG_LOAD_CORRUPT_SAVE;
 	case HASH_ERROR_READFILE_BAD_VERSION_NUMBER:
 		return kDIALOG_LOAD_CORRUPT_SAVE;
-	case 0xC8DCB948:
+	case DESC_ERROR_SAVE_CORRUPT:
 		return kDIALOG_SAVE_CORRUPT_SAVE;
 	case HASH_ERROR_READFILE_BAD_CHECKSUM:
 		return kDIALOG_LOAD_CORRUPT_SAVE;
@@ -510,7 +499,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		if (manager->m_fileSystem.m_profileOk)
 		{
 			manager->m_fileSystem.m_profileOk = true;
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kSaveFlow_DeviceRemovedCheckCallDialog;
 		}
 		else
@@ -548,7 +537,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		if (result == 0)
 		{
 			manager->m_fileSystem.m_haveSave = false;
-			manager->m_fileSystem.SetCmd(kCommand_ContinueWithoutSaving);
+			manager->m_fileSystem.SetCmd(DESC_Command_ContinueWithoutSaving);
 			manager->ShowDialog(kDIALOG_LOAD_ERROR, 1);
 			step = kSaveFlow_Failed_ContinueWithoutSaving;
 		}
@@ -563,7 +552,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		break;
 	case kSaveFlow_DeviceSelect:
 		SlDebugPrintfNoLevel("\n UpdateSaveFlow: kSaveFlow_DeviceSelect \n");
-		manager->IssueCommand(kCommand_SelectMediaSave);
+		manager->IssueCommand(DESC_Command_SelectMediaSave);
 		step = kSaveFlow_DeviceSelectResult;
 		break;
 	case kSaveFlow_DeviceSelectResult:
@@ -575,7 +564,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		else
 		{
 			manager->m_fileSystem.m_haveSave = false;
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kSaveFlow_DataDeviceError;
 		}
 		break;
@@ -610,7 +599,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		break;
 	case kSaveFlow_DataValidityCheck:
 		SlDebugPrintfNoLevel("\n UpdateSaveFlow: kSaveFlow_DataValidityCheck \n");
-		manager->IssueCommand(kCommand_CheckSaveFileExists);
+		manager->IssueCommand(DESC_Command_CheckSaveFileExists);
 		step = kSaveFlow_DataValidityCheckResult;
 		break;
 	case kSaveFlow_DataValidityCheckResult:
@@ -632,18 +621,18 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		}
 		else if (result == 1)
 		{
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kSaveFlow_DeviceRemovedCheck;
 		}
 		else if (result == 2)
 		{
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kSaveFlow_ContinueWithOutSavingCallDialog;
 		}
 		break;
 	case kSaveFlow_DataTimeCheck:
 		SlDebugPrintfNoLevel("\n UpdateSaveFlow: kSaveFlow_DataTimeCheck \n");
-		manager->IssueCommand(kCommand_VerifyProfileTime);
+		manager->IssueCommand(DESC_Command_VerifyProfileTime);
 		step = kSaveFlow_DataTimeCheckResult;
 		break;
 	case kSaveFlow_DataTimeCheckResult:
@@ -666,12 +655,12 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		}
 		else if (result == 1)
 		{
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kSaveFlow_DeviceRemovedCheck;
 		}
 		else if (result == 2)
 		{
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kSaveFlow_ContinueWithOutSavingCallDialog;
 		}
 		break;
@@ -697,7 +686,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 			{
 				show(uLoadSaveEnumToErrorHash[kDIALOG_NOW_SAVING], manager->m_pMessageUser, 0);
 			}
-			manager->IssueCommand(kCommand_SaveProfile);
+			manager->IssueCommand(DESC_Command_SaveProfile);
 			manager->m_busyTime = 1.0f;
 			step = kSaveFlow_SaveDataResult;
 		}
@@ -751,7 +740,7 @@ void SeMemoryCardManager::UpdateSaveFlow()
 		manager->SetDialogResult(kDialogResult_None);
 		if (result == 0)
 		{
-			manager->IssueCommand(kCommand_DeleteProfile);
+			manager->IssueCommand(DESC_Command_DeleteProfile);
 			step = kSaveFlow_SaveDataError;
 		}
 		break;
@@ -792,7 +781,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		if (manager->m_fileSystem.m_profileOk)
 		{
 			manager->m_fileSystem.m_profileOk = true;
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			manager->ShowDialog(kDIALOG_WARN_DEVICE_REMOVED, 1);
 			step = kLoadFlow_DeviceRemovedCheckResult;
 		}
@@ -816,7 +805,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		break;
 	case kLoadFlow_DeviceSelect:
 		SlDebugPrintfNoLevel("\n UpdateLoadFlow: kLoadFlow_DeviceSelect \n");
-		manager->IssueCommand(kCommand_SelectMediaLoad);
+		manager->IssueCommand(DESC_Command_SelectMediaLoad);
 		step = kLoadFlow_DeviceSelectResult;
 		break;
 	case kLoadFlow_DeviceSelectResult:
@@ -826,7 +815,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 	case kLoadFlow_DataDeviceError:
 		SlDebugPrintfNoLevel("\n UpdateLoadFlow: kLoadFlow_DataDeviceError \n");
 		manager->m_fileSystem.m_haveSave = false;
-		manager->IssueCommand(kCommand_ForceSelectMedia);
+		manager->IssueCommand(DESC_Command_ForceSelectMedia);
 		step = kLoadFlow_DataDeviceCallDialog;
 		break;
 	case kLoadFlow_DataDeviceCallDialog:
@@ -856,7 +845,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		break;
 	case kLoadFlow_DataValidityCheck:
 		SlDebugPrintfNoLevel("\n UpdateLoadFlow: kLoadFlow_DataValidityCheck \n");
-		manager->IssueCommand(kCommand_CheckSaveFileExists);
+		manager->IssueCommand(DESC_Command_CheckSaveFileExists);
 		step = kLoadFlow_DataValidityCheckResult;
 		break;
 	case kLoadFlow_DataValidityCheckResult:
@@ -878,13 +867,13 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		}
 		else if (result == 1 || result == 2)
 		{
-			manager->IssueCommand(kCommand_ForceSelectMedia);
+			manager->IssueCommand(DESC_Command_ForceSelectMedia);
 			step = kLoadFlow_ContinueWithoutLoadingCallDialog;
 		}
 		break;
 	case kLoadFlow_LoadDataCreate:
 		SlDebugPrintfNoLevel("\n UpdateLoadFlow: kLoadFlow_LoadDataCreate \n");
-		manager->IssueCommand(kCommand_CreateProfile);
+		manager->IssueCommand(DESC_Command_CreateProfile);
 		step = kLoadFlow_LoadDataCreateResult;
 		break;
 	case kLoadFlow_LoadDataCreateResult:
@@ -894,7 +883,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 	case kLoadFlow_LoadDataCreateError:
 		SlDebugPrintfNoLevel("\n UpdateLoadFlow: kLoadFlow_LoadDataCreateError \n");
 		manager->m_fileSystem.m_haveSave = false;
-		manager->IssueCommand(kCommand_ForceSelectMedia);
+		manager->IssueCommand(DESC_Command_ForceSelectMedia);
 		step = kLoadFlow_LoadDataCreateErrorCallDialog;
 		break;
 	case kLoadFlow_LoadDataCreateErrorCallDialog:
@@ -932,7 +921,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		{
 			show(uLoadSaveEnumToErrorHash[kDIALOG_NOW_LOADING], manager->m_pMessageUser, 0);
 		}
-		manager->IssueCommand(kCommand_LoadProfile);
+		manager->IssueCommand(DESC_Command_LoadProfile);
 		manager->m_busyTime = 1.0f;
 		step = kLoadFlow_LoadDataResult;
 		break;
@@ -976,7 +965,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		break;
 	case kLoadFlow_DataDeleteResult:
 		SlDebugPrintfNoLevel("\n UpdateLoadFlow: kLoadFlow_DataDeleteResult \n");
-		manager->IssueCommand(kCommand_DeleteProfile);
+		manager->IssueCommand(DESC_Command_DeleteProfile);
 		step = kLoadFlow_DeviceRemovedCheck;
 		break;
 	case kLoadFlow_ContinueWithoutLoadingCallDialog:
@@ -991,7 +980,7 @@ void SeMemoryCardManager::UpdateLoadFlow()
 		if (result == 0)
 		{
 			manager->m_fileSystem.m_haveSave = false;
-			manager->m_fileSystem.SetCmd(kCommand_ContinueWithoutSaving);
+			manager->m_fileSystem.SetCmd(DESC_Command_ContinueWithoutSaving);
 			manager->ShowDialog(kDIALOG_LOAD_ERROR, 1);
 			step = kLoadFlow_Failed_ContinueWithoutSaving;
 		}

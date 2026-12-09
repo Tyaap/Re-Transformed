@@ -6,7 +6,7 @@
 #include "RacePosition.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "WeaponType.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/Inventory.h"
 #include "Libraries/Navigation/Game/Source/NavRacingLineLocation.h"
@@ -29,7 +29,7 @@
 #include "WeaponObject_Rocket.h"
 #include "SeCore/Common/SeClockManager.h"
 #include "Libraries/Race/Source/MessageManager.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <float.h>

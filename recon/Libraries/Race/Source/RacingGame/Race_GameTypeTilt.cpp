@@ -32,7 +32,7 @@
 #include "Libraries/Water/Common/Water13SplashDefinition.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/NetworkFEHelpers.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlPhysics/Common/Shared/SlPhysicsBody.h"
 #include "eRaceModeEvent.h"
 #include "Libraries/Race/Source/eRacerEvent.h"
@@ -40,10 +40,11 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <stdio.h>
+#include "Libraries/Race/Source/GenHashTable_TextHashes.h"
 
 namespace
 {
-	const int kBombModel = static_cast<int>(0xED7A765A);    // FNV "assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb.model"
+	const int kBombModel = static_cast<int>(FNVHASH_arenabomb_entity_root_model);
 
 	const unsigned int kRayMask = CollisionTypes_World | CollisionTypes_Unknown4 | CollisionTypes_Unknown200;
 
@@ -674,7 +675,8 @@ void Race_GameTypeTilt::CreateObject()
 		m_pObjectNode->RemoveFromGraph(1);
 	}
 	m_pObjectNode = static_cast<SeInstanceTransformNode*>(0);
-	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(0xED7A765Au).Get();    // FNV "assets/default/gamemodes/scenes/arenabomb_entity.mb:se_entity_root_arenabomb.model"
+	SeDefinitionNode* const definition = SeEntityManager::ms_pSE_RTTI_SINGLETON->FindDefinition(
+		FNVHASH_arenabomb_entity_root_model).Get();
 	if (definition == 0)
 	{
 		return;

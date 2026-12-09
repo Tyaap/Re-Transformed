@@ -5,7 +5,7 @@
 #include "Libraries/Race/Source/VehicleModel.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "Libraries/Race/Source/SuMTRand.h"
-#include "GameStringHashes.h"
+#include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/ControlScheme.h"
 #include "Libraries/Race/Source/GameConfig.h"
 #include "WeaponLauncherManager.h"

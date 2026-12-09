@@ -1,5 +1,5 @@
 // The byte data of the default colour grade texture SeTextureManager registers as a user default material
-// (its render-thread create/delete tasks): the texture resource description (magic 0x0C82D1D6) and the DDS
+// (its render-thread create/delete tasks): the texture resource description (type hash of "SlTexture") and the DDS
 // image. The sizes are defined with the registration code (SeTexture_Tasks.cpp); this file holds the bytes.
 #include "SeTextureData.h"
 

@@ -42,6 +42,7 @@
     <ClCompile Include="..\recon\Libraries\WeaponPodManager\Common\Source\WeaponPodNode.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\recon\Libraries\WeaponPodManager\Common\Source\GenHashTable_WeaponPodHashes.h" />
     <ClInclude Include="..\recon\Libraries\WeaponPodManager\Common\Source\ItemAllocation.h" />
     <ClInclude Include="..\recon\Libraries\WeaponPodManager\Common\Source\ItemAllocationTypes.h" />
     <ClInclude Include="..\recon\Libraries\WeaponPodManager\Common\Source\PickupBehaviour.h" />

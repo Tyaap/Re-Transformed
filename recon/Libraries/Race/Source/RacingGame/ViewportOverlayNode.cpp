@@ -45,7 +45,7 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "WeaponObject_MachineGun.h"
 #include "SeCore/Common/SeRttiTemplates.h"
-#include "Libraries/Race/Source/ServiceHash.h"
+#include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "WeaponType.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <string.h>

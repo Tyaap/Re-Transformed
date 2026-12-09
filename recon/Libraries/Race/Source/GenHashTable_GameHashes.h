@@ -1,4 +1,9 @@
 #pragma once
+// The game name hashes: game strings, event types, race events, characters, tracks, unlocks and audio swooshes, one
+// section each.
+//
+// Guessed: the file name and grouping (after the GenHashTable_<Name> tables).
+
 // SumoHash values of game strings that have no table of their own (trigger phantom messages, race and front end events,
 // audio liquid kinds, weapon names, ...): each HASH_<name> = SumoHash("<name>"), the names recovered by hashing the
 // strings of the decrypted game data and the pack TOCs. Guessed: enumerators of one unnamed enum, like the other HASH_
@@ -7,6 +12,7 @@ enum
 {
 	HASH_AirBoost = 0x0B46508D,
 	HASH_ApprovalsViewer = 0x1D31179F,
+	HASH_ASN_Liquid_Cheese = 0x534C4417,
 	HASH_ASN_Liquid_Lava = 0x50273796,
 	HASH_ASN_Liquid_Slime = 0x9F90F7EB,
 	HASH_ASN_Liquid_Water = 0x5028EDC5,
@@ -82,8 +88,6 @@ enum
 	HASH_TransformBoat = 0x0C859083,
 	HASH_TransformBoatPrompt = 0x310E7697,
 	HASH_TransformCar = 0xCDD05E8C,
-	HASH_AiObstacle = 0xBCE893E4,
-	HASH_AiGenericTarget = 0x94539E55,
 	HASH_TransformCarPrompt = 0x351E1018,
 	HASH_TransformPlane = 0x07142309,
 	HASH_TransformPlanePrompt = 0x655CDF51,
@@ -93,38 +97,7 @@ enum
 	HASH_TriggerLightSet3 = 0x8903D9EC,
 	HASH_TriggerNode = 0x13A1EEAF,
 	HASH_TriggerParticleLink = 0xD44C8E1F,
-	HASH_WeaponPod_AirIceCannon = 0x520F93AA,
-	HASH_WeaponPod_AirMine = 0x877B8372,
-	HASH_WeaponPod_AllStar = 0xB1050A4D,
-	HASH_WeaponPod_ArenaNonHomingRocket = 0x8BDD899B,
-	HASH_WeaponPod_ArenaRocket = 0x9A42D201,
-	HASH_WeaponPod_ArenaTorpedo = 0x10E897B9,
-	HASH_WeaponPod_Attack = 0x0B03676A,
-	HASH_WeaponPod_Blast = 0x4ED09E89,
-	HASH_WeaponPod_Boost = 0x26B9746A,
-	HASH_WeaponPod_ChargeLaser = 0x7976072B,
-	HASH_WeaponPod_DefaultRandom = 0xD85CDC48,
-	HASH_WeaponPod_Defence = 0xB71C988B,
-	HASH_WeaponPod_Empty = 0x10ACFFAB,
-	HASH_WeaponPod_Firework = 0x09D7DE07,
-	HASH_WeaponPod_FirstPlaceAttack = 0x5205B04B,
-	HASH_WeaponPod_Flippy = 0x2405E1CA,
-	HASH_WeaponPod_HomingBolt = 0x495C8DEF,
-	HASH_WeaponPod_MachineGun = 0xC6443B9E,
-	HASH_WeaponPod_Mine = 0x9B7B597A,
-	HASH_WeaponPod_NonHomingRocket = 0x9004E1D9,
-	HASH_WeaponPod_Pursuit = 0xA4335CA9,
-	HASH_WeaponPod_Rocket = 0xB013AC72,
-	HASH_WeaponPod_Shield = 0x4A7409DD,
-	HASH_WeaponPod_ShowBoat = 0xF936B1C6,
-	HASH_WeaponPod_SuperGlove = 0x8318C494,
-	HASH_WeaponPod_Time = 0x6012F6BA,
-	HASH_WeaponPod_Torpedo = 0x024A6DA1,
-	HASH_WeaponPod_Warp = 0x9EF371D7,
-	HASH_WeaponPod_WaterBoost = 0x3543C55F,
-	HASH_WeaponPod_WaterIceCannon = 0xBFB9A731,
-	HASH_WeaponPod_WaterMine = 0xD8CA2E76,
-	HASH_WeaponPod_WavePush = 0x90634FFE,
+	HASH_WeaponPod_AllStarMedal = 0x54D8412F,
 	// the scoring messages whose strings are not known. Guessed: the names, after
 	// the move ScoringMoveService awards for each, or what the sender means by it
 	HASH_Score_BattleHit = 0xAFAA6948,
@@ -205,14 +178,161 @@ enum
 	HASH_Score_VsBeatai = 0x2F098740,
 	HASH_Score_VsDominated = 0xD6B7570A,
 	HASH_Score_WiiupursuitEnemyhit = 0x35706DB8,
-};
 
-// the trigger phantom messages whose strings are not found (Racer::OnMsg, WeaponEffect_Flippy::OnTriggerHash).
-// Guessed: the names (the Electrify_* pair from the table's labels, which do not hash to the values).
-enum TriggerHash
-{
+	// the trigger phantom messages whose strings are not found (Racer::OnMsg, WeaponEffect_Flippy::OnTriggerHash).
+	// Guessed: the names (the Electrify_* pair from the table's labels, which do not hash to the values).
 	kTrig_SpinOutIfLanded = 0x1686FE19,
 	kTrig_Electrify_LightSlowdown = 0x492E28C6,
 	kTrig_Electrify_HeavySlowdown = 0x0483D7C6,
-	kTrig_RaceEvent1 = 0x0F563C2F
+	kTrig_RaceEvent1 = 0x0F563C2F,
+
+	// Game strings whose names are not found, given descriptive names from their use. These names do NOT hash to the
+	// values: replace an entry with a HASH_ enumerator when its real name is found.
+	//
+	// Guessed: enumerators.
+	DESC_Score_ExplosionTwoHits = 0x276CDF00, // scoring message: an explosion hit two racers
+	DESC_Score_ExplosionOtherHits = 0xA67174BA, // scoring message: an explosion hit one or more than two racers
+	DESC_WeaponName_AllStarMine = 0x66B96BA3,   // a weapon name the all-star weapon type maps to the mine
+
+	// The event game-type hashes (the game type of an event; GetEventType maps each to its flag bit): each HASH_<name>
+	// = SumoHash("<name>"). Names: exe strings and the Race_GameType* class names; HotLapWT is the World Tour hot lap.
+	//
+	// Guessed: enumerators.
+	HASH_AllStarsMechanic = 0x3090325A,
+	HASH_Barriers = 0x1BA42A41,
+	HASH_BattleArena = 0x447473BC,
+	HASH_BattleRace = 0xE64B5DD8,
+	HASH_BillyHatcher = 0x6C185712,
+	HASH_BoostChallenge = 0x3CBA89B4,
+	HASH_BoostRace = 0x61FF5D42,
+	HASH_CaptureTheChao = 0xCCB41574,
+	HASH_CheckpointChallenge = 0xD7C48066,
+	HASH_CrazyConga = 0xBADAB159,
+	HASH_DeRez = 0x6D9C13C2,
+	HASH_Destruction = 0xD552E743,
+	HASH_DriftChallenge = 0xB06F818B,
+	HASH_FreeDriveNoAI = 0x0243018E,
+	HASH_GoldenAxe = 0xC80941F4,
+	HASH_GrandPrixRace = 0x091F29F4,
+	HASH_HotLap = 0x79E12D5C,
+	HASH_HotLapWT = 0x77E95ADC,
+	HASH_ItemCollect = 0x450FB4C7,
+	HASH_JetSetTag = 0xC9AD6D26,
+	HASH_Knockout = 0x83B1D3FB,
+	HASH_Overtake = 0x9FBFB99B,
+	HASH_OvertakeDestruction = 0xCAC26A98,
+	HASH_Panza = 0x3F18B72B,
+	HASH_Pursuit = 0xBC7C19CF,
+	HASH_Race = 0x4AFC561D,
+	HASH_RingRace = 0xAD538D8D,
+	HASH_Shinobi = 0xA10A2D77,
+	HASH_SingleRace = 0x5508FFC7,
+	HASH_SingleRaceNoIntro = 0xE74AB3FF,
+	HASH_SkiesOfArcadia = 0xF4BC22AC,
+	HASH_Swag = 0x74E09814,
+	HASH_TargetSmash = 0xC17A3014,
+	HASH_Tilt = 0x85D3BBB9,
+	HASH_TimeTrial = 0x34E63ED5,
+	HASH_Versus = 0xEC587062,
+	HASH_WiiUPursuit = 0xE71B222F,
+
+	// Event node hashes (the NodeHash column) whose names are not known, given descriptive names from their use. These
+	// names do NOT hash to the values: replace an entry with a HASH_ enumerator when its real name is found.
+	//
+	// Guessed: enumerators.
+	DESC_Event_Swag = 0x08F27C02,     // the Swag event (its game mode data is under "Swag")
+
+	// The race events RaceHandler::RaceEventInterface hands the game types that are neither racer events
+	// (eRacerEvent.h) nor the game-type hashes above: hashes, from the code that sends them. Guessed: the names (no
+	// strings found for them).
+	kRaceEvent_LapDone = 0x01CCDCF9,       // a racer finished a lap (CarRaceStats)
+	kRaceEvent_BarrierShot = 0x4A13DADF,   // a phantom barrier was shot (AllStarsMechanic, PanzaEnemy, PursuitBarriers)
+	kRaceEvent_BarrierHit = 0xBB43ED0E,    // a barrier trigger was hit (Racer, from the trigger)
+	kRaceEvent_WeaponHit = 0x8CD52F25,      // a weapon hit the racer (WeaponObject)
+	kRaceEvent_ShooterHit = 0x0E362F4A,     // to the shooter: its weapon hit a racer, -1 when not counted (RacerLives)
+	kRaceEvent_Crash = 0x041469DD,         // a racer ran into a traffic car (Traffic; Overtake)
+	kRaceEvent_Checkpoint = 0x19839674,    // a racer passed a linked traffic pair (Traffic; Overtake)
+	kRaceEvent_TrafficHit = 0xDDB7903D,      // a racer hit a traffic car, with its kind (Traffic)
+
+	// Racer (character) name hashes: RacerInfo::m_hash of the named racer. Each HASH_<name> = SumoHash("<name>"), the
+	// names being exe strings.
+	//
+	// Guessed: enumerators (like the GenHashTable_* tables).
+	HASH_avatar = 0x0168AFAB,
+	HASH_beat = 0x3EB380E1,
+	HASH_eggman = 0x4BC68247,
+	HASH_meemee = 0x3EDA2A7F,
+	HASH_metalsonic = 0x67E35181,
+	HASH_reala = 0x567C39EF,
+	HASH_segabot = 0x50EDB396,
+	HASH_shadow = 0x71992994,
+	HASH_shogun = 0x76A5F3A9,
+	HASH_sonic = 0x4D046A03,
+	HASH_wreckitralph = 0x645BE891,
+	// from the game strings (exe, decrypted game data, pack TOCs)
+	HASH_amy = 0x6056DF71,
+	HASH_gum = 0x75606460,
+	HASH_nights = 0x38A394ED,
+	HASH_vyse = 0x98FD3FEC,
+	// from the game strings, the racers of the Billy Hatchet capture shouts
+	HASH_aiai = 0x958293EA,
+	HASH_alexkidd = 0xC61B5EC5,
+	HASH_amigo = 0x8AD79797,
+	HASH_bdjoe = 0xD4CB648B,
+	HASH_danicapatrick = 0xB43366C0,
+	HASH_footballmanager = 0xEFC8155C,
+	HASH_gilius = 0xBB45360B,
+	HASH_joemusashi = 0xCC978629,
+	HASH_knuckles = 0xCD745831,
+	HASH_mii = 0xD7BC0C4A,
+	HASH_pudding = 0xBD9083B1,
+	HASH_tails = 0xAADF30CD,
+	HASH_teamfortress = 0xB1870B83,
+	HASH_ulala = 0x9CDF9864,
+
+	// Track name hashes (Track::m_nameHash; GetEventType also maps some). Each HASH_<name> = SumoHash("<name>"), the
+	// names being exe strings.
+	//
+	// Guessed: enumerators (like the GenHashTable_* tables).
+	HASH_billyhatcher = 0xC5C9DEA1,
+	HASH_burningrangers = 0x2DB91FC2,
+	HASH_classic_b = 0xE87FDF22,
+	HASH_goldenaxe = 0xDC93F18B,
+	HASH_monkeyball = 0xE3121777,
+	HASH_seasidehill2 = 0xD4257EBD,
+	HASH_shinobi = 0x503C1CBC,
+	HASH_skiesofarcadia = 0x7534B7CA,
+	// from the game strings (exe, decrypted game data, pack TOCs)
+	HASH_afterburner = 0xC72B3B98,
+	HASH_outrun = 0x1EF56CE1,
+
+	// The unlock hashes: the mod packs (FeGameDatabaseHelpers maps each to its Mod_<pack>.tga icon) and the licence
+	// texts (GameStateShowRewardEarned switches on the hash of the upgrade text). Each HASH_<name> =
+	// SumoHash("<name>"), the names being exe strings.
+	//
+	// Guessed: enumerators (like the GenHashTable_* tables).
+	HASH_GenesisPackMod = 0xB5D1B3F7,
+	HASH_AllStarsPackMod = 0x197D28B5,
+	HASH_SaturnPackMod = 0x60FF60A2,
+	HASH_DreamcastPackMod = 0xA655C4F9,
+	HASH_ArcadePackMod = 0xBD58EE44,
+	HASH_AgesPackMod = 0xF4D657CF,
+	HASH_LICENCE_BRONZE = 0x97F59BE8,
+	HASH_LICENCE_SILVER = 0xE28AA5CE,
+	HASH_LICENCE_GOLD = 0xDFAC4943,
+	HASH_LICENCE_ALLSTAR = 0xEBB4229A,
+	HASH_LICENCE_SUPER_ALLSTAR = 0xD9824660,
+
+	// The audio swoosh trigger hashes (trigger phantom messages; GameAudioManager maps each to its swoosh kind): each
+	// HASH_<name> = SumoHash("<name>"), the names being exe strings.
+	//
+	// Guessed: enumerators.
+	HASH_AudioSwoosh_SmallObject_Center = 0x00EBC012,
+	HASH_AudioSwoosh_MediumObject_Center = 0x1252C52C,
+	HASH_AudioSwoosh_LargeObject_Center = 0xAB734197,
+	HASH_AudioSwoosh_SmallObject_Pan = 0x970AA239,
+	HASH_AudioSwoosh_MediumObject_Pan = 0xA9D1A11E,
+	HASH_AudioSwoosh_LargeObject_Pan = 0x47369D87,
+	HASH_AudioSwoosh_EnterTunnel = 0x1F4952AC,
+	HASH_AudioSwoosh_ExitTunnel = 0xB0A53070
 };

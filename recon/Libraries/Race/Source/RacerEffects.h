@@ -67,10 +67,12 @@ public:
 	float m_unknown84; // +0x84
 	char m_unknown88[0x18];
 	SePtr<SeNodeBase> m_nodeA0; // +0xA0
-	int m_unknownA8; // +0xA8
-	int m_unknownAC; // +0xAC
-	int m_unknownB0; // +0xB0
-	int m_unknownB4; // +0xB4
+	// +0xA8..+0xB4: the matched symbol CreateAircraftSplash makes the three systems (SplashFizz,
+	// LargeSplash_02_Small, WaterSplashSmall) and sets m_aircraftSplashCreated. Guessed: the names.
+	GameEffectParticleSystem* m_pSplashFizz; // +0xA8
+	GameEffectParticleSystem* m_pLargeSplash; // +0xAC
+	GameEffectParticleSystem* m_pWaterSplash; // +0xB0
+	int m_aircraftSplashCreated; // +0xB4
 	unsigned long m_playSplashes; // +0xB8
 	unsigned long m_playWaterSurfaces; // +0xBC
 	unsigned long m_stopWaterSurfaces; // +0xC0

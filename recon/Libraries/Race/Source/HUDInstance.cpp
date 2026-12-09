@@ -88,9 +88,6 @@
 
 namespace
 {
-	const unsigned int kAnim_Slide = 0xCE343228;
-	const unsigned int kAnim_SlideEnd = 0x4EE8F54A;
-
 	// the states (m_mode); Guessed: the names, from Update / Reset / OnTransform
 	enum HudState
 	{
@@ -669,14 +666,15 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		const float heat = params[0].m_float;
 		if (m_elements[HUDElement_LaserReticule] != 0 && m_elements[HUDElement_LaserReticule]->m_on != 0)
 		{
-			HUD_SetObjectKeyframe(m_viewport, HUD::HUD_OBJ_AMMO_BAR, 0x994A4DA9, 0x24F71422, heat);
+			HUD_SetObjectKeyframe(m_viewport, HUD::HUD_OBJ_AMMO_BAR, HUDHash_BAR_ANIM_START, HUDHash_BAR_ANIM_END,
+				heat);
 		}
 		HUD::HUDObject_Reticule* const reticule = static_cast<HUD::HUDObject_Reticule*>(m_elements[HUDElement_Reticule]);
 		if (reticule != 0 && reticule->m_on != 0)
 		{
 			if (heat == 1.0f)
 			{
-				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], 0xC5FE0643, 0xC5FE0643, 0x733E9AA5, PLAYBACK_LINEAR, -1, true);
+				EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], HUDHash_BAR_FULL_LOOP_START, HUDHash_BAR_FULL_LOOP_START, HUDHash_BAR_FULL_LOOP_END, PLAYBACK_LINEAR, -1, true);
 				static_cast<HUD::HUDObject_Reticule*>(m_elements[HUDElement_Reticule])->SetOverheating(1);
 			}
 			else
@@ -690,7 +688,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	{
 		if (m_elements[HUDElement_LaserReticule] != 0 && m_elements[HUDElement_LaserReticule]->m_on != 0)
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], 0xC5FE0643, 0xC5FE0643, 0x733E9AA5, PLAYBACK_LINEAR, -1, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_AMMO_BAR].m_hashes[m_viewport], HUDHash_BAR_FULL_LOOP_START, HUDHash_BAR_FULL_LOOP_START, HUDHash_BAR_FULL_LOOP_END, PLAYBACK_LINEAR, -1, true);
 		}
 		SeAudio_WwiseManager::ms_pSE_RTTI_SINGLETON->Play2DSound("Play_Laser_Overheat", 0,
 			RaceHandler::m_pWorld->m_pAudioManager->GetAudioOutputRoutingIndexFromControllerTypeAndSoundCat(EControlType_None, 20));
@@ -1021,7 +1019,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_HealthBar]->Enable();
 			m_elements[HUDElement_HealthBar]->Show(1);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_MAIN].m_hashes[m_viewport], DESC_KEYFRAME_RESET, HUDHash_LASTMANSTANDING_PASSALL_START, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_HEALTH_BAR_HIDE:
@@ -1190,7 +1188,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_ChickenLegHealth]->Enable();
 			m_elements[HUDElement_ChickenLegHealth]->Show(1);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE].m_hashes[m_viewport], DESC_KEYFRAME_RESET, HUDHash_LASTMANSTANDING_PASSALL_START, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_CHICKEN_LEG_HEALTH_HIDE:
@@ -1217,7 +1215,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_ChickenLegBoost]->Enable();
 			m_elements[HUDElement_ChickenLegBoost]->Show(1);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE_2].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL_GOLDEN_AXE_2].m_hashes[m_viewport], DESC_KEYFRAME_RESET, HUDHash_LASTMANSTANDING_PASSALL_START, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_CHICKEN_LEG_BOOST_HIDE:
@@ -1256,7 +1254,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			m_elements[HUDElement_Timer]->Enable();
 			m_elements[HUDElement_Timer]->Show(1);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL].m_hashes[m_viewport], kAnim_Slide, kAnim_SlideEnd, PLAYBACK_LINEAR, false);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_TIMER_CENTRAL].m_hashes[m_viewport], DESC_KEYFRAME_RESET, HUDHash_LASTMANSTANDING_PASSALL_START, PLAYBACK_LINEAR, false);
 		}
 		break;
 	case HUD::HUD_MSG_TIMER_HIDE:
@@ -1293,7 +1291,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 	case HUD::HUD_MSG_TIMER_PULSE:
 		if (m_elements[HUDElement_Timer] != 0 && m_elements[HUDElement_Timer]->m_on != 0)
 		{
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL_PULSE].m_hashes[m_viewport], 0x93A28ACD, 0x52740621, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_OUTER_CENTRAL_PULSE].m_hashes[m_viewport], HUDHash_PULSE_LOOP_ANIM_START, HUDHash_PULSE_LOOP_ANIM_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	case HUD::HUD_MSG_TIMER_FLASH:
@@ -1508,7 +1506,7 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 		{
 			panel->Enable();
 			m_elements[static_cast<int>(id) == 113 ? HUDElement_Shinobi : HUDElement_Chao]->Show(1);
-			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_CAPTURE_THE_CHAO].m_hashes[m_viewport], HUDHash_ANIM_ON_START, 0xB8FE8137, PLAYBACK_LINEAR, true);
+			EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->PlayObjectAnimByHash(g_HUDObjectNames[HUD::HUD_OBJ_CAPTURE_THE_CHAO].m_hashes[m_viewport], HUDHash_ANIM_ON_START, DESC_CHAO_PANEL_ON_END, PLAYBACK_LINEAR, true);
 		}
 		break;
 	}

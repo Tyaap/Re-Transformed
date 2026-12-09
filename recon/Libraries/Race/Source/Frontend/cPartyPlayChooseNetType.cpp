@@ -22,7 +22,7 @@
 #include "cWorldTourChapterSelect.h"
 #include "SlCore/Common/MemAllocNew.h"
 #include "Libraries/SumoPlatform/Common/SumoPlatform.inl"
-#include "AnnouncerShoutHashes.h"
+#include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "Libraries/Race/Source/RacingGame/eFrontEndMode.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"

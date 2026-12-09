@@ -14,6 +14,7 @@
 #include "HUDObject_GMShinobi.h"
 #include "HUDTextObject.h"
 #include "HUDObjectNames.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace HUD
 {
@@ -21,8 +22,8 @@ namespace HUD
 	{
 		const int kFirstLifeObject = 464;
 		const int kLifePieces = 5;
-		const unsigned int kTexture_Life = 0xE9A953EE;
-		const unsigned int kTexture_Lost = 0x4822F89F;
+		const unsigned int kTexture_Life = DESC_Heart_Full;
+		const unsigned int kTexture_Lost = DESC_Heart_Outline;
 	}
 
 	HUDObject_GMRingRace::HUDObject_GMRingRace(unsigned int index)

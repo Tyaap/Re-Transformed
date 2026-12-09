@@ -29,7 +29,7 @@
 #include "Libraries/TriggerPhantom/Common/Source/TriggerPhantomManager.h"
 #include "SeRender/Common/SeEntityManager.h"
 #include "NetworkFEHelpers.h"
-#include "GameEventTypeHashes.h"
+#include "GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/RacingGame/eRaceModeEvent.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
@@ -40,7 +40,7 @@ namespace
 {
 	const unsigned int kNumScores = 8;
 	const unsigned int kNumBarriers = 200;
-	const int kEvent_HitByWeapon = 0x40A075DE;
+	const int kEvent_HitByWeapon = HASH_Teleport;
 	const int kEvent_HitByRacer = static_cast<int>(HASH_TargetSmash);
 	// Guessed: the names.
 	enum
@@ -81,8 +81,8 @@ static float BarrierSpawnDistMax = 200.0f;  // 0x00B8BEAC
 // The barrier spacing and spawn distance shrink from their maxima to
 // their minima over the first three minutes.
 //
-// Events: a weapon that hits a barrier sends RaceEventInterface event 0x40A075DE (mode event 0x10,
-// barrier hit by a weapon), a racer that hits one 0xC17A3014 (mode event 4); mode event 8 ends the
+// Events: a weapon that hits a barrier sends RaceEventInterface event HASH_Teleport (mode event 0x10,
+// barrier hit by a weapon), a racer that hits one HASH_TargetSmash (mode event 4); mode event 8 ends the
 // game; mode event 1 is the base class's.
 
 static float BarrierSeparation = BarrierSeparationMax;  // 0x00C4BA04

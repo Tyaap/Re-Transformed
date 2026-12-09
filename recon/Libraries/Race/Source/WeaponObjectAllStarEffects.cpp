@@ -13,11 +13,12 @@
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
 #include "VehicleAudioTweaks.h"
 #include "Libraries/Race/Source/RacingGame/WeaponFxClasses.h"
+#include "GenHashTable_TextHashes.h"
 
 namespace WeaponFx { class FxDefinitionGroup; }
 
 // this object file's copy of the WeaponFx main effect context
-unsigned int g_WeaponObjectAllStarEffects_FxContext = 0x217BE71Au;  // 0x00B91D04
+unsigned int g_WeaponObjectAllStarEffects_FxContext = FNVHASH_Main;  // 0x00B91D04
 
 void WeaponObjectAllStarEffects::Update(const SlSimdMath::SlMatrix4& matrix, float distance)
 {

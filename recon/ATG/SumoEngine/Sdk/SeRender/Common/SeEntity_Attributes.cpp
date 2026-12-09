@@ -5,6 +5,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlCore/Common/SlStringT.h"
 #include "SeEntityManager.h"
+#include "SlCore/Common/FnvHashLiteral.h"
 
 class SeMenu;
 
@@ -23,7 +24,8 @@ void SeEntityManager::OnRegisterAttributes(SeAttribute*, SeMenu*)  // 0x00544840
 // An entity definition loaded from a file finds the model resource of its own uid.
 int SeDefinitionEntityNode::OnCreatedObjectFromFile()
 {
-	const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(m_uid, 0x31912CA, 0);
+	const SlResPtr<SlModel> model = SlResourceDatabase::FindResourceByHash<SlModel>(m_uid,
+		SlStringIdHash<8>::Calc("SlModel", kFnvOffsetBasis) >> 4, 0);
 	if (model.Get() == 0)
 	{
 		SlDebugPrintf(SlDebugLevel_Warning, "Entity: %s Found SlModel: NO", GetName());

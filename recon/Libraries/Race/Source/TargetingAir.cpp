@@ -16,7 +16,7 @@
 #include "Libraries/Race/Source/RacingGame/ViewportOverlayNodeRenderTaskData.h"
 #include "SlCore/Common/SlColourStatic.h"
 #include "GameDatabase.h"
-#include "ServiceHash.h"
+#include "GenHashTable_ServiceHashes.h"
 #include "VehicleAudioTweaks.h"
 
 void TargetingAir::InitialiseService()
