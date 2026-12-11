@@ -14,6 +14,11 @@ namespace SeTickRate
 	const unsigned int kBaseRate = 60;
 	const unsigned int kMaxRate = 240;
 
+	// Uncapped: the update runs on its own real-time timeline (SeFrameScheduler) and every display
+	// frame renders. 0, the default, is the original loop: one update and one render a frame, the
+	// present limited to 60 a second. Set from settings.xml (<framerate><uncapped>).
+	extern unsigned int g_uncapped;
+
 	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
 	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
 	extern unsigned int g_rate;

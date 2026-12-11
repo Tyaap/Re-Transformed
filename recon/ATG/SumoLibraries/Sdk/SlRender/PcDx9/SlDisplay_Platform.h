@@ -25,6 +25,9 @@ class SlTexture;
 extern SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
 extern SlResPtr<SlTexture> g_SlDefaultDepthTarget;  // 0x00EBFF8C
 extern IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
+// Not from the original game: the uncapped frame rate work (SlDisplay_Platform.cpp).
+extern double g_SlDisplay_MinPresentTime;
+extern unsigned int g_SlDisplay_FullScreenRefresh;
 
 // SlDisplay::Present's data (SlDisplay_Platform_Present): the window IDirect3DDevice9::Present
 // draws to and whether the back buffer flips (no data: the device's own window, flipped)

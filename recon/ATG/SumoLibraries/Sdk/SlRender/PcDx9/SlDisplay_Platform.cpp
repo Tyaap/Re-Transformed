@@ -37,6 +37,9 @@ namespace
 // 0 presents as soon as the frame is ready). The uncapped frame rate work lowers it once the
 // update no longer runs once per frame.
 double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
+// Not from the original game: the full screen refresh rate asked for (the original's 60; 0 takes the
+// adapter's current desktop rate).
+unsigned int g_SlDisplay_FullScreenRefresh = 60;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -598,7 +601,7 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 		if (display.m_fullScreen != 0)
 		{
 			g_SlDisplay_Platform_presentParams.hDeviceWindow = static_cast<HWND>(display.m_window);
-			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz = 60;
+			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz = g_SlDisplay_FullScreenRefresh;
 			g_SlDisplay_Platform_presentParams.PresentationInterval = D3DPRESENT_INTERVAL_ONE;
 		}
 		else if (g_SlDisplay_Platform_presentParams.PresentationInterval > D3DPRESENT_INTERVAL_ONE)
@@ -618,6 +621,13 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 				adapter = i;
 				break;
 			}
+		}
+		if (display.m_fullScreen != 0 && g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz == 0)
+		{
+			// the desktop's rate: a mode the monitor is known to take
+			D3DDISPLAYMODE mode;
+			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
+				g_SlDisplay_D3D->GetAdapterDisplayMode(adapter, &mode) == D3D_OK ? mode.RefreshRate : 60;
 		}
 		const DWORD behaviour = (m_caps.m_devCaps & D3DDEVCAPS_PUREDEVICE) != 0
 			? D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE

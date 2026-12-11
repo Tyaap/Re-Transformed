@@ -65,6 +65,11 @@ public:
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44
 	unsigned int m_language; // +0x48 -1 keeps the platform's
+	// Not from the original game: the uncapped frame rate work, <framerate> in settings.xml. All off by
+	// default: the original's 60 fps cap, 60 Hz full screen refresh.
+	unsigned int m_uncapped; // "uncapped": 1 renders every display frame, the simulation on its own timeline
+	unsigned int m_frameCap; // "cap": the most frames a second when uncapped (0 none, only vsync)
+	unsigned int m_uncappedRefresh; // "refresh": the full screen refresh rate when uncapped (0 the desktop's)
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60

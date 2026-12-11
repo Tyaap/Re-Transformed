@@ -14,6 +14,8 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatformLanguage.h"
 #include "SlPhysics/Common/SlXml.h"
 #include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SlRender/PcDx9/SlDisplay_Platform.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
@@ -42,6 +44,9 @@ void PcGameSettings::SetDefaults()
 	m_screenSplash = 1;
 	m_vsync = 1;
 	m_language = kLanguage_Platform;
+	m_uncapped = 0;
+	m_frameCap = 0;
+	m_uncappedRefresh = 0;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -116,6 +121,14 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
+	}
+
+	SlXMLAttribute* const frameRate = root->FindChildConst("framerate");
+	if (frameRate != 0)
+	{
+		Deserialise(frameRate, "uncapped", &m_uncapped, 0.0f, 1.0f, 1.0f);
+		Deserialise(frameRate, "cap", &m_frameCap, 0.0f, 1000.0f, 1.0f);
+		Deserialise(frameRate, "refresh", &m_uncappedRefresh, 0.0f, 1000.0f, 1.0f);
 	}
 	return 1;
 }
@@ -197,6 +210,15 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_height = Settings().m_height;
 	SeApp::ms_pSingleton->m_settings.m_displayColourBits = Settings().m_bpp;
 	SeApp::ms_pSingleton->m_settings.m_displaySettingDC = Settings().m_vsync;
+	if (Settings().m_uncapped != 0)
+	{
+		// frames no longer tied to the 60 Hz update: the present limiter at the cap (or off), the full
+		// screen refresh at the one asked for (or the desktop's)
+		SeTickRate::g_uncapped = 1;
+		const unsigned int cap = Settings().m_frameCap;
+		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
+		g_SlDisplay_FullScreenRefresh = Settings().m_uncappedRefresh;
+	}
 	switch (Settings().m_fullscreen)
 	{
 	case PcGameSettings::kScreenMode_Windowed:
