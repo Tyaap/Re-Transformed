@@ -1,0 +1,61 @@
+#pragma once
+// Not from the original game: per-frame CPU and GPU timing for the automated tests (tests\run_game_tests.ps1).
+// With SART_FRAMETIME_LOG set to a file, every frame gets one CSV line, written about 16 frames late (when its
+// GPU time has come back):
+//
+//   frame       the game thread's frame number
+//   renderOnly  1 for an uncapped frame that ran no update
+//   mainMs      game thread, start of this frame to start of the next
+//   updateMs    game thread: clock, update and synchronised update (0 on a render-only frame)
+//   buildMs     game thread: interpolation and render traversal, without the wait below
+//   syncMs      game thread waiting for the render thread at the frame hand-over
+//   renderMs    render thread busy on this frame: its commands and draw calls, without waits and present
+//   renderCpuMs the part of renderMs the render thread was running on a CPU (thread cycle count). Drivers may
+//               spin while they wait for the GPU, so close to renderMs does not prove the CPU is the limit
+//   idleMs      render thread waiting for the game thread
+//   limitMs     render thread in the frame cap before present
+//   presentMs   render thread inside IDirect3DDevice9::Present (vsync, or a GPU queue that is full)
+//   gpuMs       GPU, from the frame's first command to its last (timestamp queries; -1 when unavailable)
+//   stallMs     the part of renderMs spent waiting for the GPU to read results back (the tone mapping's luminance)
+//   gpuQueue    frames presented whose GPU work was still unfinished just after this frame's present (this one
+//               included): 1 means the GPU keeps up, 2 or more that frames queue for it (the GPU is the limit)
+//
+// The game thread's frame N is drawn by the render thread while the game thread builds N+1, so the columns
+// of one line are the same frame on both threads.
+
+// nonzero when SART_FRAMETIME_LOG is set (read on first use, on the game thread)
+unsigned int SlFrameProfile_Enabled();
+// nonzero once enabled (any thread; never reads the setting)
+unsigned int SlFrameProfile_Active();
+
+// the QueryPerformanceCounter value and its frequency
+__int64 SlFrameProfile_Now();
+double SlFrameProfile_Ms(__int64 ticks);
+
+// game thread: a frame starts (queues the frame number for the render thread) ...
+void SlFrameProfile_BeginFrame(unsigned int renderOnly);
+// ... and ends with its times in counter ticks
+void SlFrameProfile_EndFrame(__int64 update, __int64 build);
+// game thread: time spent waiting for the render thread (SlRenderer::Sync)
+void SlFrameProfile_AddSyncWait(__int64 ticks);
+// game thread: the wait counted since the frame began
+__int64 SlFrameProfile_SyncWaitThisFrame();
+
+// render thread: time spent waiting for the game thread
+void SlFrameProfile_AddRenderIdle(__int64 ticks);
+// render thread: time it waited for the GPU to read something back
+void SlFrameProfile_AddRenderStall(__int64 ticks);
+// render thread, in the present: on entry, after the frame cap, after Present
+void SlFrameProfile_PresentBegin();
+void SlFrameProfile_PresentLimited();
+void SlFrameProfile_PresentEnd();
+// render thread: the device is about to be reset (queries released, made again later)
+void SlFrameProfile_DeviceReset();
+
+// game thread, about once a second: averages and maxima since the last call, for the self-test log
+// (main, update, build, sync, render, renderCpu, idle, limit, present, gpu, stall in ms; gpuQueue in frames). Returns the frames counted.
+enum { kSlFrameProfile_Columns = 12 };
+unsigned int SlFrameProfile_TakeSummary(double averages[kSlFrameProfile_Columns], double maxima[kSlFrameProfile_Columns]);
+
+// game thread: the file is closed (at exit)
+void SlFrameProfile_Close();

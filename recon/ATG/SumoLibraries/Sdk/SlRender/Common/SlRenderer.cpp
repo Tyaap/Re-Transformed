@@ -4,6 +4,7 @@
 #define _UNICODE
 #include "SlRenderer.h"
 #include "SlRender/PcDx9/SlRenderer_Platform.h"
+#include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SlTextureRegistration.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRenderEventCallback.h"
@@ -143,7 +144,16 @@ int SlRenderer_IsDeferredShading()
 void SlRenderer::Sync(SlRenderContext& context, void*)
 {
 	ms_tMainThreadSemaphore.Signal();
-	ms_tRenderThreadSemaphore.Wait();
+	if (SlFrameProfile_Active() != 0)
+	{
+		const __int64 waitStart = SlFrameProfile_Now();
+		ms_tRenderThreadSemaphore.Wait();
+		SlFrameProfile_AddRenderIdle(SlFrameProfile_Now() - waitStart);
+	}
+	else
+	{
+		ms_tRenderThreadSemaphore.Wait();
+	}
 	SlThreadScratch_Advance();
 	++context.m_syncCount;
 	for (ISlRenderEventCallback* callback = ms_pEventCallbacks[kSlRenderEvent_Sync]; callback != 0; callback = callback->m_pNext)
@@ -163,7 +173,16 @@ void SlRenderer::Sync()
 {
 	QueueFunctionTask(&SlRenderer::Sync, 0, 0);
 	ms_tRenderEvent.Signal();
-	ms_tMainThreadSemaphore.Wait();
+	if (SlFrameProfile_Active() != 0)
+	{
+		const __int64 waitStart = SlFrameProfile_Now();
+		ms_tMainThreadSemaphore.Wait();
+		SlFrameProfile_AddSyncWait(SlFrameProfile_Now() - waitStart);
+	}
+	else
+	{
+		ms_tMainThreadSemaphore.Wait();
+	}
 	ms_tRenderThreadSemaphore.Signal();
 	++g_SlRenderer_mainThreadSyncCount;
 }
@@ -312,7 +331,16 @@ unsigned int SlRenderer::RenderThread(void*)
 		{
 			SlRenderer::ms_uiWaitEvent.Set(1);
 			SlRenderer::ms_uiMakingDecision.Set(0);
-			SlRenderer::ms_tRenderEvent.Wait();
+			if (SlFrameProfile_Active() != 0)
+			{
+				const __int64 waitStart = SlFrameProfile_Now();
+				SlRenderer::ms_tRenderEvent.Wait();
+				SlFrameProfile_AddRenderIdle(SlFrameProfile_Now() - waitStart);
+			}
+			else
+			{
+				SlRenderer::ms_tRenderEvent.Wait();
+			}
 			SlRenderer::ms_uiWaitEvent.Set(0);
 		}
 	}

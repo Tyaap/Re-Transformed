@@ -1,3 +1,5 @@
+#include "SlRender/PcDx9/SlFrameProfile.h"
+#include <d3dx9.h>
 #include "SlRender/Common/SlConstantBuffer.h"
 #include "SlResPtr.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
@@ -75,6 +77,269 @@ void SlSceneTonalBloomColourGradingTask::SetupViewport(const TexturePtr& texture
 	viewport.m_scissorHeight = height;
 }
 
+namespace
+{
+	// Not from the original game. On the PC a lock of a render target (or a copy of one to system memory)
+	// makes the driver finish all the GPU work queued so far: the render thread waited there each frame for
+	// the GPU to catch up (a third to a half of its time), and the CPU and GPU never worked at once. The
+	// luminance comes back instead as the answer of an occlusion query, which the GPU gives when it gets to
+	// it without anyone waiting: a 256 x 256 quad whose pixel shader keeps sqrt(luminance / 10) of its
+	// 65536 pixels (finer steps for small values), so luminance = 10 (count / 65536)^2, to a few parts in
+	// ten thousand. The quad reads the same texture the original copied, at the same point of the frame,
+	// and the newest answer is used (the original's was three frames old; the GPU is at most a frame or
+	// two behind). It draws to a target of its own, with a sampler stage the engine never uses (15), and
+	// puts back the targets, viewport, programs and render states the engine's cache says it had set.
+	enum { kLumSide = 256, kLumPixels = kLumSide * kLumSide, kLumQueries = 4, kLumStage = 15 };
+	const SlSceneTonalBloomColourGradingTask* g_SlToneMapping_owner = 0;  // the task the answers are of
+	IDirect3DSurface9* g_SlToneMapping_target = 0;
+	IDirect3DPixelShader9* g_SlToneMapping_shader = 0;
+	IDirect3DQuery9* g_SlToneMapping_queries[kLumQueries];
+	unsigned int g_SlToneMapping_issuedAs[kLumQueries];  // the order each was issued in (0: not waiting)
+	unsigned int g_SlToneMapping_issues = 0;
+	unsigned int g_SlToneMapping_readAs = 0;  // the order of the answer read last
+	float g_SlToneMapping_read = 1.0f;
+	int g_SlToneMapping_readValid = 0;
+	int g_SlToneMapping_broken = 0;  // the pass cannot be made: the original's read-back stays
+
+	void SlToneMapping_Release()
+	{
+		for (int i = 0; i < kLumQueries; ++i)
+		{
+			if (g_SlToneMapping_queries[i] != 0)
+			{
+				g_SlToneMapping_queries[i]->Release();
+				g_SlToneMapping_queries[i] = 0;
+			}
+			g_SlToneMapping_issuedAs[i] = 0;
+		}
+		if (g_SlToneMapping_target != 0)
+		{
+			g_SlToneMapping_target->Release();
+			g_SlToneMapping_target = 0;
+		}
+		g_SlToneMapping_owner = 0;
+		g_SlToneMapping_readValid = 0;
+	}
+
+	// the task's surfaces go (the device lost, a resize, the task gone): nothing of it is read
+	void SlToneMapping_Forget(const SlSceneTonalBloomColourGradingTask* task)
+	{
+		if (g_SlToneMapping_owner == task)
+		{
+			SlToneMapping_Release();
+		}
+	}
+
+	bool SlToneMapping_Create(IDirect3DDevice9* device)
+	{
+		if (g_SlToneMapping_broken != 0)
+		{
+			return false;
+		}
+		if (g_SlToneMapping_shader == 0)
+		{
+			static const char kSource[] =
+				"sampler2D lum : register(s15);\n"
+				"float4 main(float2 uv : TEXCOORD0) : COLOR\n"
+				"{\n"
+				"	float v = sqrt(saturate(tex2D(lum, float2(0.5, 0.5)).r * 0.1));\n"
+				"	float t = (floor(uv.y * 256.0) + uv.x) * (1.0 / 256.0);\n"
+				"	clip(v - t);\n"
+				"	return float4(0, 0, 0, 1);\n"
+				"}\n";
+			ID3DXBuffer* code = 0;
+			if (D3DXCompileShader(kSource, sizeof(kSource) - 1, 0, 0, "main", "ps_2_0", 0, &code, 0, 0) != D3D_OK || code == 0 ||
+				device->CreatePixelShader(static_cast<const DWORD*>(code->GetBufferPointer()), &g_SlToneMapping_shader) != D3D_OK)
+			{
+				g_SlToneMapping_shader = 0;
+				g_SlToneMapping_broken = 1;
+			}
+			if (code != 0)
+			{
+				code->Release();
+			}
+			if (g_SlToneMapping_broken != 0)
+			{
+				return false;
+			}
+		}
+		if (g_SlToneMapping_target == 0 &&
+			device->CreateRenderTarget(kLumSide, kLumSide, D3DFMT_A8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &g_SlToneMapping_target, 0) != D3D_OK)
+		{
+			g_SlToneMapping_target = 0;
+			return false;
+		}
+		for (int i = 0; i < kLumQueries; ++i)
+		{
+			if (g_SlToneMapping_queries[i] == 0 && device->CreateQuery(D3DQUERYTYPE_OCCLUSION, &g_SlToneMapping_queries[i]) != D3D_OK)
+			{
+				g_SlToneMapping_queries[i] = 0;
+				g_SlToneMapping_broken = 1;
+				SlToneMapping_Release();
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// the answers come in: the newest is kept (no flush, no wait)
+	void SlToneMapping_Poll()
+	{
+		for (int i = 0; i < kLumQueries; ++i)
+		{
+			if (g_SlToneMapping_issuedAs[i] == 0)
+			{
+				continue;
+			}
+			DWORD count = 0;
+			if (g_SlToneMapping_queries[i]->GetData(&count, sizeof(count), 0) == S_OK)
+			{
+				if (g_SlToneMapping_issuedAs[i] > g_SlToneMapping_readAs)
+				{
+					const float fraction = static_cast<float>(count) / static_cast<float>(kLumPixels);
+					g_SlToneMapping_read = 10.0f * fraction * fraction;
+					g_SlToneMapping_readAs = g_SlToneMapping_issuedAs[i];
+					g_SlToneMapping_readValid = 1;
+				}
+				g_SlToneMapping_issuedAs[i] = 0;
+			}
+		}
+	}
+
+	void SlToneMapping_SetState(SlRenderContext& context, D3DRENDERSTATETYPE state, DWORD value)
+	{
+		if (context.m_renderStates[state] != value)
+		{
+			context.m_pDevice->SetRenderState(state, value);
+		}
+	}
+
+	void SlToneMapping_RestoreState(SlRenderContext& context, D3DRENDERSTATETYPE state, DWORD value)
+	{
+		if (context.m_renderStates[state] != value)
+		{
+			context.m_pDevice->SetRenderState(state, context.m_renderStates[state]);
+		}
+	}
+
+	// the pass: inside a scene, before the texture is written again this frame
+	void SlToneMapping_Measure(SlRenderContext& context, const SlSceneTonalBloomColourGradingTask* task, SlTexture* adapted)
+	{
+		if (adapted == 0 || adapted->m_platform.m_pTexture == 0 || context.m_deviceLost != 0)
+		{
+			return;
+		}
+		IDirect3DDevice9* const device = context.m_pDevice;
+		if (!SlToneMapping_Create(device))
+		{
+			return;
+		}
+		if (g_SlToneMapping_owner != task)
+		{
+			for (int i = 0; i < kLumQueries; ++i)
+			{
+				g_SlToneMapping_issuedAs[i] = 0;
+			}
+			g_SlToneMapping_readValid = 0;
+			g_SlToneMapping_owner = task;
+		}
+		// a query not waiting, or else the oldest (its answer is given up)
+		int slot = 0;
+		for (int i = 0; i < kLumQueries; ++i)
+		{
+			if (g_SlToneMapping_issuedAs[i] < g_SlToneMapping_issuedAs[slot])
+			{
+				slot = i;
+			}
+		}
+		IDirect3DSurface9* targets[4] = { 0, 0, 0, 0 };
+		for (DWORD i = 0; i < 4; ++i)
+		{
+			if (device->GetRenderTarget(i, &targets[i]) != D3D_OK)
+			{
+				targets[i] = 0;
+			}
+		}
+		IDirect3DSurface9* depth = 0;
+		if (device->GetDepthStencilSurface(&depth) != D3D_OK)
+		{
+			depth = 0;
+		}
+		D3DVIEWPORT9 viewport;
+		device->GetViewport(&viewport);
+		RECT scissor;
+		device->GetScissorRect(&scissor);
+
+		device->SetRenderTarget(0, g_SlToneMapping_target);
+		for (DWORD i = 1; i < 4; ++i)
+		{
+			if (targets[i] != 0)
+			{
+				device->SetRenderTarget(i, 0);
+			}
+		}
+		device->SetDepthStencilSurface(0);
+		const RECT whole = { 0, 0, kLumSide, kLumSide };
+		device->SetScissorRect(&whole);
+		SlToneMapping_SetState(context, D3DRS_ZENABLE, D3DZB_FALSE);
+		SlToneMapping_SetState(context, D3DRS_STENCILENABLE, FALSE);
+		SlToneMapping_SetState(context, D3DRS_ALPHATESTENABLE, FALSE);
+		SlToneMapping_SetState(context, D3DRS_CULLMODE, D3DCULL_NONE);
+		SlToneMapping_SetState(context, D3DRS_FILLMODE, D3DFILL_SOLID);
+		device->SetVertexShader(0);
+		device->SetPixelShader(g_SlToneMapping_shader);
+		device->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+		device->SetTexture(kLumStage, adapted->m_platform.m_pTexture);
+		device->SetSamplerState(kLumStage, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(kLumStage, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(kLumStage, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+		device->SetSamplerState(kLumStage, D3DSAMP_SRGBTEXTURE, 0);
+		struct Vertex
+		{
+			float x, y, z, w, u, v;
+		};
+		const float side = static_cast<float>(kLumSide);
+		const Vertex quad[4] = {
+			{ -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f },
+			{ side - 0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 0.0f },
+			{ -0.5f, side - 0.5f, 0.0f, 1.0f, 0.0f, 1.0f },
+			{ side - 0.5f, side - 0.5f, 0.0f, 1.0f, 1.0f, 1.0f } };
+		IDirect3DQuery9* const query = g_SlToneMapping_queries[slot];
+		query->Issue(D3DISSUE_BEGIN);
+		device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
+		query->Issue(D3DISSUE_END);
+		g_SlToneMapping_issuedAs[slot] = ++g_SlToneMapping_issues;
+
+		// what the engine had (its later draws set their declaration and streams themselves)
+		device->SetTexture(kLumStage, 0);
+		device->SetVertexShader(context.m_pVertexShader);
+		device->SetPixelShader(context.m_pPixelShader);
+		SlToneMapping_RestoreState(context, D3DRS_ZENABLE, D3DZB_FALSE);
+		SlToneMapping_RestoreState(context, D3DRS_STENCILENABLE, FALSE);
+		SlToneMapping_RestoreState(context, D3DRS_ALPHATESTENABLE, FALSE);
+		SlToneMapping_RestoreState(context, D3DRS_CULLMODE, D3DCULL_NONE);
+		SlToneMapping_RestoreState(context, D3DRS_FILLMODE, D3DFILL_SOLID);
+		for (DWORD i = 0; i < 4; ++i)
+		{
+			if (i == 0 || targets[i] != 0)
+			{
+				device->SetRenderTarget(i, targets[i]);
+			}
+			if (targets[i] != 0)
+			{
+				targets[i]->Release();
+			}
+		}
+		device->SetDepthStencilSurface(depth);
+		if (depth != 0)
+		{
+			depth->Release();
+		}
+		device->SetViewport(&viewport);
+		device->SetScissorRect(&scissor);
+	}
+}
+
 // After a device reset: the read-back surfaces that are gone are made again
 void SlSceneTonalBloomColourGradingTask::CreateReadbackSurfaces(SlRenderContext& context)
 {
@@ -90,6 +355,7 @@ void SlSceneTonalBloomColourGradingTask::CreateReadbackSurfaces(SlRenderContext&
 // When the device is lost: the read-back surfaces are released
 void SlSceneTonalBloomColourGradingTask::ReleaseReadbackSurfaces(SlRenderContext&)
 {
+	SlToneMapping_Release();  // not from the original game: its target and queries go before a reset
 	for (unsigned int i = 0; i < kNumSurfaces; ++i)
 	{
 		if (m_surfaces[i] != 0)
@@ -272,7 +538,12 @@ void SlSceneTonalBloomColourGradingTask::SetInverseToneMappingValue(SlRenderCont
 		if (result != 0)
 		{
 			SlTextureLock lock;
+			const __int64 lockStart = SlFrameProfile_Active() != 0 ? SlFrameProfile_Now() : 0;
 			m_adapted[m_adaptIndex]->m_platform.Lock(context, &lock, 0, 0, 2);
+			if (lockStart != 0)
+			{
+				SlFrameProfile_AddRenderStall(SlFrameProfile_Now() - lockStart);
+			}
 			if (lock.m_pBits != 0)
 			{
 				luminance = *reinterpret_cast<const float*>(lock.m_pBits);
@@ -292,12 +563,27 @@ void SlSceneTonalBloomColourGradingTask::SetInverseToneMappingValue(SlRenderCont
 		}
 		else
 		{
-			D3DLOCKED_RECT locked = { 0, 0 };
-			if (oldest->LockRect(&locked, 0, 0) == 0 && locked.pBits != 0)
+			// Not from the original game: the occlusion query's answer (SlToneMapping_Measure); until there is
+			// one, the lock waits as in the original
+			SlToneMapping_Poll();
+			if (g_SlToneMapping_owner == this && g_SlToneMapping_readValid != 0)
 			{
-				luminance = *static_cast<float*>(locked.pBits);
+				luminance = g_SlToneMapping_read;
 			}
-			m_surfaces[m_204]->UnlockRect();
+			else
+			{
+				const __int64 lockStart = SlFrameProfile_Active() != 0 ? SlFrameProfile_Now() : 0;
+				D3DLOCKED_RECT locked = { 0, 0 };
+				if (oldest->LockRect(&locked, 0, 0) == 0 && locked.pBits != 0)
+				{
+					luminance = *static_cast<float*>(locked.pBits);
+				}
+				m_surfaces[m_204]->UnlockRect();
+				if (lockStart != 0)
+				{
+					SlFrameProfile_AddRenderStall(SlFrameProfile_Now() - lockStart);
+				}
+			}
 		}
 	}
 	if (measured)
@@ -434,6 +720,7 @@ SlResPtr<SlTexture> SlSceneTonalBloomColourGradingTask::GetColourGradingTexture(
 
 void SlSceneTonalBloomColourGradingTask::ReleaseRenderTargetsForResize()
 {
+	SlToneMapping_Release();  // not from the original game
 	m_brightBlur.Reset();
 	m_composite[0] = m_brightBlur;
 	m_history[1] = m_composite[0];
@@ -1386,6 +1673,7 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 	}
 	SetInverseToneMappingValue(context);
 	SlDisplay::BeginScene(context, 0);
+	SlToneMapping_Measure(context, this, m_adapted[m_adaptIndex].Get());  // not from the original game
 	{
 		const TexturePtr scene = m_scene;
 		Downsample4x4TextureFilter(context, scene, m_quarter);
@@ -1458,6 +1746,7 @@ void SlSceneTonalBloomColourGradingTask::Process(SlRenderContext& context, SlSce
 // the device listener taken out (and destroyed), then the members and the scene task
 SlSceneTonalBloomColourGradingTask::~SlSceneTonalBloomColourGradingTask()
 {
+	SlToneMapping_Forget(this);  // not from the original game
 	SlRenderDevice_RemoveListener(this);
 }
 
@@ -1475,6 +1764,7 @@ int SlSceneTonalBloomColourGradingTask::Is(unsigned int id)
 // everything the task holds let go (the surfaces released)
 void SlSceneTonalBloomColourGradingTask::OnRefCount0()
 {
+	SlToneMapping_Forget(this);  // not from the original game
 	m_declaration.Reset();
 	m_downscale.Reset();
 	m_downscaleBinding.Reset();

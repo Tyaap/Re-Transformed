@@ -5,6 +5,7 @@
 // leaves the new back buffer size for the next present, which resets the device.
 #include "SlDisplay_Platform.h"
 #include "SlDisplayCapture.h"
+#include "SlFrameProfile.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRenderContext.h"
@@ -371,6 +372,7 @@ void SlRenderContext::ResetStateCache()
 void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 {
 	SlDebugPrintfNoLevel("SlDisplay_Platform::ResetDevice...");
+	SlFrameProfile_DeviceReset();
 	if (!g_SlRenderer_DeviceSemaphore.Wait(0))
 	{
 		g_SlDisplay_Platform_resetting = 1;
@@ -744,6 +746,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 		else
 		{
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
+			SlFrameProfile_PresentBegin();
 			if (g_SlDisplay_PreciseLimiter != 0)
 			{
 				// deadline limiter: presents are due one period apart. A frame that comes in late may present at once, and
@@ -786,12 +789,14 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 					QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 				}
 			}
+			SlFrameProfile_PresentLimited();
 			SlDisplayCapture_Present(g_SlDisplay_Platform_counterNow.QuadPart);
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
 			if (g_SlDisplay_D3DDevice->Present(0, 0, window, 0) == D3DERR_DEVICELOST)
 			{
 				SlDisplay_Platform::ResetLostDevice(context);
 			}
+			SlFrameProfile_PresentEnd();
 			if (g_SlDisplay_Platform_presentParams.PresentationInterval == D3DPRESENT_INTERVAL_IMMEDIATE)
 			{
 				QueryPerformanceFrequency(&g_SlDisplay_Platform_counterFrequency);

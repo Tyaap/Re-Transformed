@@ -118,13 +118,15 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT", "SART_FRAMETIME_LOG")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
     [Environment]::SetEnvironmentVariable("SART_WINDOWED", $Window, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_LOG", $logPath, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_SECONDS", "$Seconds", "Process")
+    # per-frame CPU and GPU times (SlFrameProfile.h), and the managers' costs in the log
+    [Environment]::SetEnvironmentVariable("SART_FRAMETIME_LOG", (Join-Path $dir "frametimes.csv"), "Process")
     if (-not $WithIntro) { [Environment]::SetEnvironmentVariable("SART_SKIPINTRO", "1", "Process") }
     if ($racing) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
@@ -243,6 +245,34 @@ foreach ($mode in $Modes.Split(",")) {
             Result $mode "updates at 60 Hz" ([math]::Abs($ups - 60.0) -le 1.5) ("{0:F2} updates/s" -f $ups)
             Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
         }
+    }
+    # where the frame time goes ("# timing" lines, one a second; averages weighted by frames), for information
+    $timing = @([regex]::Matches($text, "# timing ([0-9.]+) ([0-9]+)((?: [a-z]+ -?[0-9.]+/-?[0-9.]+){12})") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($timing.Count -gt 0) {
+        $sum = @{}; $max = @{}; $count = @{}; $order = @()
+        foreach ($m in $timing) {
+            $n = [int]$m.Groups[2].Value
+            $parts = $m.Groups[3].Value.Trim().Split(" ")
+            for ($i = 0; $i -lt $parts.Count; $i += 2) {
+                $name = $parts[$i]; $pair = $parts[$i + 1].Split("/"); $avg = [double]$pair[0]; $top = [double]$pair[1]
+                if ($order -notcontains $name) { $order += $name; $sum[$name] = 0.0; $max[$name] = 0.0; $count[$name] = 0 }
+                if ($avg -ge 0) { $sum[$name] += $avg * $n; $count[$name] += $n; if ($top -gt $max[$name]) { $max[$name] = $top } }
+            }
+        }
+        $avgOf = @{}; foreach ($name in $order) { $avgOf[$name] = $(if ($count[$name] -gt 0) { $sum[$name] / $count[$name] } else { -1 }) }
+        $text1 = ($order | ForEach-Object { "{0} {1:F2} ({2:F1})" -f $_, $avgOf[$_], $max[$_] }) -join ", "
+        $perUpdate = $(if ($updates -gt 0) { $avgOf["update"] * $frames / $updates } else { 0 })
+        # what holds the frame rate: the frame cap when the render thread waits in it; when the game thread waits for the
+        # hand-over, the GPU if frames queue for it (gpuqueue 2 or more), else the render thread
+        $limit = $(if ($avgOf["limit"] -gt 1.0) { "the frame cap" }
+            elseif ($avgOf["sync"] -lt 1.0) { "the game thread" }
+            elseif ($avgOf["gpuqueue"] -ge 1.5) { "the GPU (frames queue for it)" }
+            else { "the render thread" })
+        Result $mode "timing (ms a frame)" $true ("{0}; update {1:F2} ms an update; held by {2}" -f $text1, $perUpdate, $limit)
+    }
+    $profile = @([regex]::Matches($text, "(?m)^# profile ([a-z]+) ([0-9.]+) ([0-9.]+) ([0-9]+) (.+)$") | Select-Object -First 12)
+    if ($profile.Count -gt 0) {
+        $report.Add("    costliest managers (ms an update, render per frame): " + (($profile | ForEach-Object { "{0} {1} {2}" -f $_.Groups[5].Value.Trim(), $_.Groups[1].Value, $_.Groups[2].Value }) -join "; "))
     }
     if ($modeCapture -ne "") {
         $bursts = @(Get-ChildItem -Directory (Join-Path $dir "capture") -ErrorAction SilentlyContinue | Sort-Object Name)

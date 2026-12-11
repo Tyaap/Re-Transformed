@@ -14,6 +14,7 @@
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
+#include "SlRender/PcDx9/SlFrameProfile.h"
 #include "SeNodeBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -311,6 +312,100 @@ int SeApp::LimboHasNodes() const
 	return m_limbo.m_waiting[0].GetSize() != 0 || m_limbo.m_waiting[1].GetSize() != 0 || m_limbo.m_waiting[2].GetSize() != 0 || m_limbo.m_busy.GetSize() != 0;
 }
 
+// Not in the original game: the cost of each manager's callbacks, for Plan C's CPU budget (the fast group's share
+// of an update). On when SART_FRAMETIME_LOG is set; counted from the start of racing and written to the self-test
+// log at the end ("# profile ...", SeSelfTest_Close).
+namespace
+{
+	enum SeManagerProfilePhase
+	{
+		SeManagerProfile_PreUpdate,
+		SeManagerProfile_Update,
+		SeManagerProfile_PostUpdate,
+		SeManagerProfile_SyncUpdate,
+		SeManagerProfile_Render,
+		SeManagerProfile_AppUpdate,
+		SeManagerProfile_Clock,
+		SeManagerProfile_Phases
+	};
+
+	struct SeManagerProfileEntry
+	{
+		const void* m_key;
+		unsigned int m_phase;
+		const char* m_name;
+		__int64 m_total;
+		__int64 m_max;
+		unsigned int m_calls;
+	};
+
+	SeManagerProfileEntry g_SeApp_ManagerProfile[256];
+	unsigned int g_SeApp_ManagerProfileCount;
+	unsigned int g_SeApp_ManagerProfileUpdates;  // updates (RunSimulationTick) counted
+	unsigned int g_SeApp_ManagerProfileFrames;  // frames rendered counted
+	__int64 g_SeApp_CappedSyncTicks;  // the capped loop's synchronised update and clock, this frame
+
+	void SeManagerProfile_Add(const void* key, unsigned int phase, const char* name, __int64 ticks)
+	{
+		SeManagerProfileEntry* entry = 0;
+		for (unsigned int i = 0; i < g_SeApp_ManagerProfileCount; ++i)
+		{
+			if (g_SeApp_ManagerProfile[i].m_key == key && g_SeApp_ManagerProfile[i].m_phase == phase)
+			{
+				entry = &g_SeApp_ManagerProfile[i];
+				break;
+			}
+		}
+		if (entry == 0)
+		{
+			if (g_SeApp_ManagerProfileCount >= sizeof(g_SeApp_ManagerProfile) / sizeof(g_SeApp_ManagerProfile[0]))
+			{
+				return;
+			}
+			entry = &g_SeApp_ManagerProfile[g_SeApp_ManagerProfileCount++];
+			entry->m_key = key;
+			entry->m_phase = phase;
+			entry->m_name = name != 0 ? name : "?";
+			entry->m_total = entry->m_max = 0;
+			entry->m_calls = 0;
+		}
+		entry->m_total += ticks;
+		if (ticks > entry->m_max)
+		{
+			entry->m_max = ticks;
+		}
+		++entry->m_calls;
+	}
+
+	const char* SeManagerProfile_Name(const SeManagerBase* manager)
+	{
+		const SE_RTTI* const rtti = manager->GetSE_RTTI();
+		return rtti != 0 ? rtti->m_pName : "?";
+	}
+
+	void SeManagerProfile_Reset()
+	{
+		g_SeApp_ManagerProfileCount = 0;
+		g_SeApp_ManagerProfileUpdates = 0;
+		g_SeApp_ManagerProfileFrames = 0;
+	}
+}
+
+// a manager callback, timed when profiling (without any wait for the render thread inside it)
+#define SE_APP_PROFILED_CALL(phase, manager, call) \
+	if (SlFrameProfile_Active() != 0) \
+	{ \
+		const __int64 profileWait = SlFrameProfile_SyncWaitThisFrame(); \
+		const __int64 profileStart = SlFrameProfile_Now(); \
+		manager->call(); \
+		SeManagerProfile_Add(manager, phase, SeManagerProfile_Name(manager), \
+			SlFrameProfile_Now() - profileStart - (SlFrameProfile_SyncWaitThisFrame() - profileWait)); \
+	} \
+	else \
+	{ \
+		manager->call(); \
+	}
+
 // the open (0x1), active (0x4) managers that asked for the update callback, not suspended
 // (0x20) or held (0x2000), updated
 void SeApp::UpdateManagers()
@@ -322,7 +417,7 @@ void SeApp::UpdateManagers()
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
 			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
-			manager->OnUpdate();
+			SE_APP_PROFILED_CALL(SeManagerProfile_Update, manager, OnUpdate)
 		}
 	}
 }
@@ -337,7 +432,7 @@ void SeApp::PreUpdateManagers()
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
 			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
-			manager->OnPreUpdate();
+			SE_APP_PROFILED_CALL(SeManagerProfile_PreUpdate, manager, OnPreUpdate)
 		}
 	}
 }
@@ -352,7 +447,7 @@ void SeApp::PostUpdateManagers()
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) &&
 			(flags & SeNodeBaseFlag_DisableThisUpdate) == 0 && (flags & SeNodeBaseFlag_NoUpdateCallback) == 0)
 		{
-			manager->OnPostUpdate();
+			SE_APP_PROFILED_CALL(SeManagerProfile_PostUpdate, manager, OnPostUpdate)
 		}
 	}
 }
@@ -365,7 +460,7 @@ void SeApp::RenderManagers()
 		SeManagerBase* const manager = m_callbacks[4].m_ppManagers[i];
 		if ((manager->m_nodeFlags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableRender))
 		{
-			manager->OnRender();
+			SE_APP_PROFILED_CALL(SeManagerProfile_Render, manager, OnRender)
 		}
 	}
 }
@@ -415,7 +510,7 @@ void SeApp::OnSynchronisedUpdate()
 		const unsigned int flags = manager->m_nodeFlags;
 		if ((flags & (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate)) == (SeNodeBaseFlag_Enabled | SeNodeBaseFlag_EnableUpdate) && (flags & SeNodeBaseFlag_Suspended) == 0)
 		{
-			manager->OnSynchronisedUpdate();
+			SE_APP_PROFILED_CALL(SeManagerProfile_SyncUpdate, manager, OnSynchronisedUpdate)
 		}
 	}
 }
@@ -1029,7 +1124,17 @@ void SeApp::DumpNodeWatermark()
 void SeApp::RunSimulationTick()
 {
 	PreUpdateManagers();
-	OnUpdate();
+	if (SlFrameProfile_Active() != 0)
+	{
+		const __int64 profileStart = SlFrameProfile_Now();
+		OnUpdate();
+		SeManagerProfile_Add(this, SeManagerProfile_AppUpdate, "SeApp::OnUpdate (the game)", SlFrameProfile_Now() - profileStart);
+		++g_SeApp_ManagerProfileUpdates;
+	}
+	else
+	{
+		OnUpdate();
+	}
 	UpdateManagers();
 	PostUpdateManagers();
 }
@@ -1037,8 +1142,10 @@ void SeApp::RunSimulationTick()
 void SeApp::RunFrameEnd()
 {
 	RenderManagers();
+	const __int64 syncStart = SlFrameProfile_Now();
 	OnSynchronisedUpdate();
 	SeClockManager::ms_pSE_RTTI_SINGLETON->OnSynchronisedUpdateClock();
+	g_SeApp_CappedSyncTicks = SlFrameProfile_Now() - syncStart;
 }
 
 // Not in the original game: the self-test log for automated runs (tests\run_game_tests.bat). With SART_SELFTEST_LOG
@@ -1218,6 +1325,8 @@ namespace
 		fflush(test.m_pLog);
 	}
 
+	void SeSelfTest_WriteProfile(FILE* log);
+
 	// before each frame of the running loop renders (after its update, if it has one): tags it for a capture with
 	// the clock's steps so far and alpha (the capped loop shows each update whole, alpha 1)
 	// sampled: the counter alpha was taken at (0: now)
@@ -1285,6 +1394,7 @@ namespace
 			test.m_maxFrame = frame;
 		}
 		++test.m_frames;
+		++g_SeApp_ManagerProfileFrames;
 		if (updated != 0)
 		{
 			++test.m_updates;
@@ -1307,6 +1417,22 @@ namespace
 		fprintf(test.m_pLog, "%.3f,%u,%u,%u,%u,%.5f,%.2f,%u,%u,%u\n", elapsed, test.m_frames, test.m_renderOnly, test.m_updates,
 			test.m_steps, test.m_simTime, test.m_maxFrame * 1000.0, SeTickRate::g_statBlendSends - test.m_blendSends,
 			SeTickRate::g_statTrackedNodes, SeTickRate::g_statRace);
+		if (SlFrameProfile_Active() != 0)
+		{
+			// "# timing <time> <frames> main a/m update a/m build a/m sync a/m render a/m rendercpu a/m idle a/m limit a/m present a/m gpu a/m gpuqueue a/m stall a/m"
+			// (ms, average/maximum over the frames written in the last second; see SlFrameProfile.h)
+			double averages[kSlFrameProfile_Columns];
+			double maxima[kSlFrameProfile_Columns];
+			const unsigned int profiled = SlFrameProfile_TakeSummary(averages, maxima);
+			static const char* const kNames[kSlFrameProfile_Columns] = { "main", "update", "build", "sync", "render", "rendercpu", "idle",
+				"limit", "present", "gpu", "gpuqueue", "stall" };
+			fprintf(test.m_pLog, "# timing %.3f %u", elapsed, profiled);
+			for (int i = 0; i < kSlFrameProfile_Columns; ++i)
+			{
+				fprintf(test.m_pLog, " %s %.2f/%.2f", kNames[i], averages[i], maxima[i]);
+			}
+			fprintf(test.m_pLog, "\n");
+		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
 		test.m_frames = 0;
@@ -1321,6 +1447,10 @@ namespace
 			// "# race 1 <time>": the race is set up; "# race 2 <time>": racing; "# race 3 <time>": the race is over
 			test.m_raceSeen = SeTickRate::g_statRace;
 			fprintf(test.m_pLog, "# race %u %.3f\n", test.m_raceSeen, elapsed);
+			if (test.m_raceSeen == 2)
+			{
+				SeManagerProfile_Reset();  // the manager costs are counted while racing
+			}
 			if (test.m_raceSeen == 1 || (test.m_raceSeen >= 2 && test.m_timedFrom == 0.0))
 			{
 				test.m_timedFrom = elapsed;
@@ -1344,15 +1474,52 @@ namespace
 			{
 				fprintf(test.m_pLog, "# no race\n");
 			}
+			SeSelfTest_WriteProfile(test.m_pLog);  // the game ends in abort(): SeSelfTest_Close may not run
 			fprintf(test.m_pLog, "# quit\n");
 			fflush(test.m_pLog);
 			SeApp::ms_pSingleton->SetAppState(SeApp::SeAppState_Quit);
 		}
 	}
 
+	// "# profile <phase> <ms per update> <max ms> <calls> <name>", the costliest first: the update phases per update,
+	// render per frame ("# profile frames <updates> <frames>" first)
+	void SeSelfTest_WriteProfile(FILE* log)
+	{
+		if (g_SeApp_ManagerProfileCount == 0 || g_SeApp_ManagerProfileUpdates == 0)
+		{
+			return;
+		}
+		static const char* const kPhases[SeManagerProfile_Phases] = { "pre", "update", "post", "sync", "render", "app", "clock" };
+		fprintf(log, "# profile frames %u %u\n", g_SeApp_ManagerProfileUpdates, g_SeApp_ManagerProfileFrames);
+		bool written[sizeof(g_SeApp_ManagerProfile) / sizeof(g_SeApp_ManagerProfile[0])] = {};
+		for (unsigned int n = 0; n < g_SeApp_ManagerProfileCount; ++n)
+		{
+			int best = -1;
+			for (unsigned int i = 0; i < g_SeApp_ManagerProfileCount; ++i)
+			{
+				if (!written[i] && (best < 0 || g_SeApp_ManagerProfile[i].m_total > g_SeApp_ManagerProfile[best].m_total))
+				{
+					best = static_cast<int>(i);
+				}
+			}
+			written[best] = true;
+			const SeManagerProfileEntry& entry = g_SeApp_ManagerProfile[best];
+			const unsigned int per = entry.m_phase == SeManagerProfile_Render
+				? (g_SeApp_ManagerProfileFrames != 0 ? g_SeApp_ManagerProfileFrames : 1) : g_SeApp_ManagerProfileUpdates;
+			const double each = SlFrameProfile_Ms(entry.m_total) / per;
+			if (each < 0.005 && n >= 10)
+			{
+				continue;
+			}
+			fprintf(log, "# profile %s %.3f %.3f %u %s\n", kPhases[entry.m_phase], each, SlFrameProfile_Ms(entry.m_max), entry.m_calls,
+				entry.m_name);
+		}
+	}
+
 	void SeSelfTest_Close()
 	{
 		SeSelfTest& test = g_SeApp_SelfTest;
+		SlFrameProfile_Close();
 		if (test.m_pLog != 0)
 		{
 			fprintf(test.m_pLog, "# closed\n");
@@ -1397,6 +1564,7 @@ void SeApp::RunUncappedFrame()
 	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
 	g_SeApp_LastFrameCounter = now;
 	const unsigned int due = g_SeApp_Scheduler.BeginFrame(now);
+	SlFrameProfile_BeginFrame(due == 0 ? 1u : 0u);
 	if (due != 0)
 	{
 		SeTickRate::g_renderOnlyFrame = 0;
@@ -1407,15 +1575,19 @@ void SeApp::RunUncappedFrame()
 		// the update and the synchronised update see the same frame time as in the original order
 		SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
 		SeTickRate::g_clockSteps = due;
+		const __int64 updateStart = SlFrameProfile_Now();
 		clock->OnSynchronisedUpdateClock();
 		SeTickRate::g_clockSteps = 0;
 		RunSimulationTick();
+		const __int64 updateEnd = SlFrameProfile_Now();
 		const unsigned int steps = clock->m_frameSteps;
 		SeTickRate::g_blendSpan = steps != 0xFFFFFFFFu && steps > 1 ? steps : 1;
 		SeSelfTest_BeforeRender(1, now);
 		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
+		const __int64 buildEnd = SlFrameProfile_Now();
 		OnSynchronisedUpdate();
+		SlFrameProfile_EndFrame(updateEnd - updateStart + SlFrameProfile_Now() - buildEnd, buildEnd - updateEnd);
 		SeSelfTest_Frame(1);
 	}
 	else
@@ -1423,8 +1595,10 @@ void SeApp::RunUncappedFrame()
 		SeTickRate::g_renderOnlyFrame = 1;
 		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
 		SeSelfTest_BeforeRender(0, now);
+		const __int64 buildStart = SlFrameProfile_Now();
 		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
+		SlFrameProfile_EndFrame(0, SlFrameProfile_Now() - buildStart);
 		SeTickRate::g_renderOnlyFrame = 0;
 		SeSelfTest_Frame(0);
 	}
@@ -1448,12 +1622,24 @@ unsigned int SeApp::ExecuteTick()
 		}
 		else
 		{
+			const unsigned int profiled = m_state == SeAppState_Running ? 1u : 0u;
+			if (profiled != 0)
+			{
+				SlFrameProfile_BeginFrame(0);
+			}
+			const __int64 updateStart = SlFrameProfile_Now();
 			RunSimulationTick();
+			const __int64 updateEnd = SlFrameProfile_Now();
 			if (m_state == SeAppState_Running)
 			{
 				SeSelfTest_BeforeRender(1, 0);
 			}
 			RunFrameEnd();
+			if (profiled != 0)
+			{
+				// RunFrameEnd: the render traversal, then the synchronised update and the clock (counted as update)
+				SlFrameProfile_EndFrame(updateEnd - updateStart + g_SeApp_CappedSyncTicks, SlFrameProfile_Now() - updateEnd - g_SeApp_CappedSyncTicks);
+			}
 			if (m_state == SeAppState_Running)
 			{
 				SeSelfTest_Frame(1);

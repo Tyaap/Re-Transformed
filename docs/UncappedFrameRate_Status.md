@@ -36,6 +36,8 @@ Add a section to `Documents\SART\settings.xml`, inside `<config>`, in the same f
 | Camera cut on the same camera node (over 10 m or 90 degrees): view and lens both snap | `SeWindow.cpp` |
 | Vapour trail and slipstream heads pinned to the drawn car (the newest point pulled back by how far the frame is behind the tick) | `SeTickRate::g_renderBehind`, `GameEffectVapourTrail.cpp`, `GameEffectSlipstream.cpp` |
 | World space particles (boost flames, smoke) drawn at the frame's time: each one pulled back by its velocity times how far the frame is behind the tick; one born after that time goes to the blended nozzle. Without this the flames ran a tick ahead of the car and were brighter on tick frames | `SeParticleSystem.cpp` (`SetRenderVertexData`, `m_renderOffset`) |
+| Tone mapping's luminance read back without a GPU drain: an occlusion query counts the pixels a small pass keeps (sqrt(luminance / 10) of 65536), so the render thread no longer waits each frame for the GPU (it did, 2-6 ms a frame, in the original too) | `SlSceneTonalBloomColourGradingTask.cpp` (`SlToneMapping_Measure`) |
+| Frame timing per frame (CPU and GPU) and cost per manager, for Plan C phase 1 | `SlFrameProfile.cpp`, `SeApp.cpp` (`SE_APP_PROFILED_CALL`), `SART_FRAMETIME_LOG` |
 | Unit tests | `tests\run_tests.bat` |
 
 ## What to expect at this stage
@@ -55,6 +57,28 @@ The picture is up to one tick (16.7 ms, 8 ms on average) behind the newest tick.
 - Weapon placements in `WeaponObject_Blast/Mine/Rocket` run every tick (motion, not teleports): no snap.
 - Particles, HUD, minimap and menus draw on every frame, without flicker.
 - Eye adaptation takes as long as it did capped; game speed and lap times are unchanged.
+
+## Plan C phase 1: what the frame costs
+
+Measured in the AI race (`run_game_tests.ps1`, 640x360 window unless said; ms):
+
+| | No cap before the luminance fix | No cap after |
+|---|---|---|
+| Frame rate | 116-168 fps (85 fps at 1080p) | 210 fps (105-119 fps at 1080p) |
+| Render thread a frame | 5.5-7.4 (14 at 1080p), 2.4 (6 at 1080p) of it waiting for the GPU | 3.7 (8 at 1080p), no wait |
+| GPU a frame | not separable | 2.6 (6.7 at 1080p) |
+| Game thread: update a tick / frame build | 1.7-2.0 / 0.17 | the same |
+
+Cost a 60 Hz tick by manager: SeWindowManager update 0.89 (scene and animation), SePhysicsManager pre 0.47,
+GameManager update 0.39 (racers, vehicles, game logic), particles and trails 0.2, input 0.03; about 2.0 in all.
+Under contention (the render thread busy on the same cores) a tick has taken up to 4.
+
+Budget for 240 Hz (4F + S in 16.7 ms within two thirds of the game thread, 11.1 ms): taking the fast group
+F as physics, GameManager and input (0.9, an upper bound) and S the rest (1.1), 4F + S = 4.7 ms; even the
+whole tick four times is 8 ms. **Go for 240 Hz** on this machine; the render thread, not the simulation, is
+what limits the frame rate now.
+
+`capped` still runs at 54-55 fps, as before these changes (the original limiter's whole-millisecond sleeps).
 
 ## Next
 

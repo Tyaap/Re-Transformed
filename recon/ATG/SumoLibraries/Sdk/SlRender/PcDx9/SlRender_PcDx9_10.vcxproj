@@ -78,6 +78,7 @@
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlTexture.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlRenderer.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlDisplay_Platform.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\PcDx9\SlFrameProfile.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlPrimitive.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialRegistration.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoLibraries\Sdk\SlRender\Common\SlMaterialBinding.cpp" />
