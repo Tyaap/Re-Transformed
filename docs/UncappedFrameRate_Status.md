@@ -80,9 +80,29 @@ what limits the frame rate now.
 
 `capped` still runs at 54-55 fps, as before these changes (the original limiter's whole-millisecond sleeps).
 
+**The two threads already overlap; no pipelining step is needed.** The original handshake runs a frame behind:
+the render thread, having drawn frame N, waits inside N's sync command until the game thread's next `Sync`
+(end of frame N+1's build) lets it go. So frame N is drawn while the game thread runs N's synchronised update,
+N+1's update and N+1's build, and `Sync` waits only for the frame before. In the race (no cap, 640x360) the
+render thread is idle 0.01 ms a frame, and the game thread waits for it 2.1 ms on tick frames and 4.4 on
+render-only frames. A frame takes 5.1 ms with a tick and 4.9 without, so ticks barely show in the pacing. An
+attempt to queue the handshake without waiting deadlocked: the render thread stays parked in the previous
+handshake until the game thread's next one, so nothing must be queued between them. Moving the render thread
+further ahead would need a second frame in flight, and since the render thread is the limit that gains nothing.
+
+Input stays per tick: `SeInputManager::OnPreUpdate` reads the pads at the start of every tick. Reading per
+display frame would add nothing while ticks run in a burst, and would starve ticks below 60 fps. It matters
+once ticks are paced in real time (next).
+
+Some render-thread reads of game memory are not buffered; the original has the same races. Recorded for later:
+the minimap noise draws from the gameplay RNG on the render thread (`MiniMapInstance.cpp`, `RandGame`), the vapour
+trail and entity visibility callbacks read the live camera, and light-set blending shares a `std::map` with the
+game thread without a lock on the game side (`Track_LightSetInfo.cpp`).
+
 ## Next
 
-Optional Plan A refinements: bone blending for skinned meshes (a third pose buffer), angle interpolation for
+Plan C: paced ticks (ticks on an absolute timeline with high-resolution waits, input per tick, a frame built
+between ticks), then tick groups. Optional Plan A refinements: bone blending for skinned meshes (a third pose buffer), angle interpolation for
 spinning parts (a smooth spin past 90 degrees a tick). Then the remaining Plan C steps.
 
 ## Tests
