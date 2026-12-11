@@ -4,12 +4,17 @@
 #include "SeManagerBase.h"
 #include "SePerformanceTimerTick.h"
 #include "SeRttiTemplates.h"
+#include "SeTickRate.h"
 #include "SlParticle/Common/SlParticle_Platform.h"
 #include <math.h>
 
 class SeMenu;
 
 SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
+
+// Not from the original game: the uncapped frame rate work (SeTickRate.h).
+unsigned int SeTickRate::g_rate = SeTickRate::kBaseRate;
+unsigned int SeTickRate::g_fastTick = 0;
 
 void SeClockManager::Pause()
 {

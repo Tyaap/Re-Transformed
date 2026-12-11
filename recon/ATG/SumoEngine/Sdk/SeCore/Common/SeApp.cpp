@@ -1020,6 +1020,21 @@ void SeApp::DumpNodeWatermark()
 	SlDebugPrintfNoLevel(kRuleStars);
 }
 
+void SeApp::RunSimulationTick()
+{
+	PreUpdateManagers();
+	OnUpdate();
+	UpdateManagers();
+	PostUpdateManagers();
+}
+
+void SeApp::RunFrameEnd()
+{
+	RenderManagers();
+	OnSynchronisedUpdate();
+	SeClockManager::ms_pSE_RTTI_SINGLETON->OnSynchronisedUpdateClock();
+}
+
 // one pass of the application loop, by state: 0 and 5 update and render every manager, stop the
 // game while the limbo empties (dumping the leaks once it is), 1 closes the application and runs
 // on in 5, 3 resumes (7), 4 gives up the time slice, 7 and 8 idle, 9 waits for every manager to let
@@ -1032,13 +1047,8 @@ unsigned int SeApp::ExecuteTick()
 	{
 	case SeAppState_Running:
 	case SeAppState_Closing:
-		PreUpdateManagers();
-		OnUpdate();
-		UpdateManagers();
-		PostUpdateManagers();
-		RenderManagers();
-		OnSynchronisedUpdate();
-		SeClockManager::ms_pSE_RTTI_SINGLETON->OnSynchronisedUpdateClock();
+		RunSimulationTick();
+		RunFrameEnd();
 		more = 1;
 		m_limbo.Advance();
 		Sl_SML::ResetAllocationCount();

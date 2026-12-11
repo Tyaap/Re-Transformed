@@ -65,6 +65,11 @@ public:
 	void PreUpdateManagers();  // 0x00504C90
 	void PostUpdateManagers();  // 0x00504CF0
 	void RenderManagers();  // 0x00504D50
+	// Not from the original game: the uncapped frame rate work splits ExecuteTick's running pass in two,
+	// in the original order. One simulation tick, then the frame's render and the end of frame
+	// handshake (particles, the clock).
+	void RunSimulationTick();
+	void RunFrameEnd();
 	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0
 	int LimboHasNodes() const;  // 0x00504C00

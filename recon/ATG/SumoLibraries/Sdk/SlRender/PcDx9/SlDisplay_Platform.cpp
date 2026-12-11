@@ -31,9 +31,12 @@ namespace
 		kFormat_Depth9 = 9,
 		kFormat_Depth10 = 10
 	};
-
-	const float kFrameTime = 1.0f / 60.0f;
 }
+
+// Not from the original game: the shortest time between presents, in seconds (the original's 1/60;
+// 0 presents as soon as the frame is ready). The uncapped frame rate work lowers it once the
+// update no longer runs once per frame.
+double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -496,7 +499,7 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 		else
 		{
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
-			while (static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart)) < kFrameTime)
+			while (static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart)) < static_cast<double>(static_cast<float>(g_SlDisplay_MinPresentTime)))
 			{
 				Sleep(1);
 				QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);

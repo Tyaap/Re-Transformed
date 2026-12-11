@@ -1,0 +1,102 @@
+#pragma once
+// Not from the original game: the uncapped frame rate work (docs/UncappedFrameRatePlanC_240Hz.docx).
+//
+// The game was written for a fixed 60 Hz update. Plan C runs the fast group (physics, vehicles,
+// control, collision, weapons, camera) at a higher fixed rate and converts its per-tick constants
+// with the helpers below. Every helper takes n, the length of one tick in 60 Hz ticks
+// (n = 60 / rate: 1 at 60 Hz, 0.5 at 120 Hz, 0.25 at 240 Hz). At n == 1 each helper returns its
+// input unchanged, without any arithmetic, so a 60 Hz build stays bit-identical to the original.
+#include <math.h>
+
+namespace SeTickRate
+{
+	// The rate the game was tuned for, and the rates the ladder allows.
+	const unsigned int kBaseRate = 60;
+	const unsigned int kMaxRate = 240;
+
+	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
+	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
+	extern unsigned int g_rate;
+
+	inline unsigned int Rate()
+	{
+		return g_rate;
+	}
+
+	// fast ticks per 60 Hz tick: 1, 2 or 4
+	inline unsigned int TicksPerBaseTick()
+	{
+		return g_rate / kBaseRate;
+	}
+
+	// the length of a fast tick in 60 Hz ticks
+	inline float N()
+	{
+		return static_cast<float>(kBaseRate) / static_cast<float>(g_rate);
+	}
+
+	// the length of a fast tick in seconds
+	inline float Dt()
+	{
+		return 1.0f / static_cast<float>(g_rate);
+	}
+
+	// T1 (amount per tick): an amount added each 60 Hz tick, for a tick n long.
+	inline float PerTick(float perBaseTick, float n)
+	{
+		return n == 1.0f ? perBaseTick : perBaseTick * n;
+	}
+
+	// T2 (fraction per tick, "x += (target - x) * r"): the fraction r of a 60 Hz tick, for a tick n
+	// long, so that n of them compose to r: 1 - (1 - r)^n. r outside [0, 1] is returned scaled
+	// (a blend that overshoots has no compounding form).
+	inline float Fraction(float r, float n)
+	{
+		if (n == 1.0f)
+		{
+			return r;
+		}
+		if (r <= 0.0f || r >= 1.0f)
+		{
+			return r * n;
+		}
+		return 1.0f - powf(1.0f - r, n);
+	}
+
+	// T3 (factor per tick, "v *= k"): the factor k of a 60 Hz tick, for a tick n long: k^n.
+	// Negative factors (an alternating sign) are kept per 60 Hz tick: the caller must not use them
+	// on a fast tick.
+	inline float Factor(float k, float n)
+	{
+		if (n == 1.0f)
+		{
+			return k;
+		}
+		if (k <= 0.0f)
+		{
+			return k;
+		}
+		return powf(k, n);
+	}
+
+	// T4 (count down in ticks): a count of 60 Hz ticks as a count of ticks n long, rounded to the
+	// nearest whole tick (at least one when the count was not zero).
+	inline unsigned int Ticks(unsigned int baseTicks, float n)
+	{
+		if (n == 1.0f || baseTicks == 0)
+		{
+			return baseTicks;
+		}
+		const unsigned int ticks = static_cast<unsigned int>(static_cast<float>(baseTicks) / n + 0.5f);
+		return ticks != 0 ? ticks : 1;
+	}
+
+	// The 60 Hz service: true on the fast ticks that end a 60 Hz tick (every one at 60 Hz). Code
+	// kept at 60 Hz (the slow group, and the rules the plan leaves unconverted) runs only on these.
+	extern unsigned int g_fastTick;
+
+	inline int IsBaseTick()
+	{
+		return (g_fastTick % TicksPerBaseTick()) == TicksPerBaseTick() - 1;
+	}
+}
