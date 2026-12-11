@@ -7,7 +7,9 @@
 #   - uncapped: render-only frames happen, more frames than updates, blended re-sends when entities are tracked.
 # By default each run goes straight into a single race of AI cars (SART_AUTORACE; -Race "cup,track" picks it, -Race 0 stays
 # on the title screen); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
-# Screenshots of the window are saved for a look. Results: build\tests\game\report.txt. Exit code 0 when all pass.
+# Screenshots of the window are saved for a look. -Capture "4,12" also saves bursts of -CaptureFrames consecutive frames
+# from the game itself that many seconds after racing starts, and checks them with analyse_frames.ps1 (contact sheets,
+# differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
 param(
     [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
     [string]$Exe = "",
@@ -19,6 +21,8 @@ param(
     [int]$ShutdownSeconds = 45,
     [int]$ShotEvery = 15,
     [string]$Race = "1",
+    [string]$Capture = "",
+    [int]$CaptureFrames = 48,
     [switch]$WithIntro
 )
 
@@ -53,6 +57,8 @@ $modeTable = @{
     "uncapped144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0" }
     "uncapped240" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0" }
     "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0" }
+    # blending off: must fail the frame capture's stutter check (a test of the test)
+    "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOBLEND = "1" }
 }
 
 function Save-Shot($process, $path) {
@@ -109,7 +115,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -120,6 +126,11 @@ foreach ($mode in $Modes.Split(",")) {
     if ($racing) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")
+    }
+    if ($Capture -ne "") {
+        [Environment]::SetEnvironmentVariable("SART_CAPTURE", $Capture, "Process")
+        [Environment]::SetEnvironmentVariable("SART_CAPTURE_FRAMES", "$CaptureFrames", "Process")
+        [Environment]::SetEnvironmentVariable("SART_CAPTURE_DIR", (Join-Path $dir "capture"), "Process")
     }
     try {
         $process = Start-Process -FilePath $Exe -WorkingDirectory $GameDir -PassThru -WindowStyle Normal `
@@ -219,6 +230,29 @@ foreach ($mode in $Modes.Split(",")) {
             Result $mode "render-only frames" ($renderOnly -gt 0) ("{0} ({1:P0} of frames)" -f $renderOnly, ($renderOnly / [math]::Max(1, $frames)))
             Result $mode "updates at 60 Hz" ([math]::Abs($ups - 60.0) -le 1.5) ("{0:F2} updates/s" -f $ups)
             Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
+        }
+    }
+    if ($Capture -ne "") {
+        $bursts = @(Get-ChildItem -Directory (Join-Path $dir "capture") -ErrorAction SilentlyContinue | Sort-Object Name)
+        Result $mode "captures" ($bursts.Count -eq $Capture.Split(",").Count) ("{0} of {1} bursts" -f $bursts.Count, $Capture.Split(",").Count)
+        foreach ($burst in $bursts) {
+            try {
+                $a = & (Join-Path $PSScriptRoot "analyse_frames.ps1") -Folder $burst.FullName
+                $uncappedMode = $modeTable[$mode].SART_UNCAPPED -ne "0"
+                if ($modeTable[$mode].SART_NOBLEND -eq "1") {
+                    # blending off: the analysis has to see the stutter, or it would miss it in the other modes too
+                    $ok = $a.Frames -ge $CaptureFrames -and $a.StutterArea -gt 0.2
+                    Result $mode ("stutter seen " + $burst.Name) $ok $a.Summary
+                } else {
+                    # no frame shows an earlier time; uncapped: the time shown keeps to real time (under 1 ms off), no
+                    # repeated frame, under 2 % of the screen moving on ticks only
+                    $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
+                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $a.Frozen -eq 0 -and $a.StutterArea -lt 0.02))
+                    Result $mode ("frames " + $burst.Name) $ok $a.Summary
+                }
+            } catch {
+                Result $mode ("frames " + $burst.Name) $false "$_"
+            }
         }
     }
     $report.Add("")

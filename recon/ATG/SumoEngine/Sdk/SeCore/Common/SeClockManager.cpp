@@ -23,6 +23,8 @@ unsigned int SeTickRate::g_simTick = 0;
 unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
 unsigned int SeTickRate::g_statRace = 0;
+unsigned int SeTickRate::g_clockSteps = 0;
+unsigned int SeTickRate::g_blendSpan = 1;
 
 void SeClockManager::Pause()
 {
@@ -165,7 +167,13 @@ void SeClockManager::OnSynchronisedUpdateClock()
 
 	float delta = m_timer.Tick();
 	m_measuredFrameTime = delta;
-	if (m_noSync != 0 && delta >= m_maxFrameTime)
+	// not in the original: the uncapped loop gives the steps the scheduler counted (SeTickRate::g_clockSteps)
+	const unsigned int forcedSteps = SeTickRate::g_clockSteps;
+	if (forcedSteps != 0)
+	{
+		delta = static_cast<float>(forcedSteps) / 60.0f;
+	}
+	else if (m_noSync != 0 && delta >= m_maxFrameTime)
 	{
 		delta = m_maxFrameTime;
 	}
@@ -174,7 +182,11 @@ void SeClockManager::OnSynchronisedUpdateClock()
 		delta += m_lockCarry;
 		m_lockCarry = 0.0f;
 	}
-	if (m_minFrameTime <= 0.0f)
+	if (forcedSteps != 0)
+	{
+		// the scheduler paced the frame: no clamp, no wait
+	}
+	else if (m_minFrameTime <= 0.0f)
 	{
 		if (m_noSync != 0 && delta >= m_maxFrameTime)
 		{
@@ -200,7 +212,7 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	}
 	m_prevStepMode = m_stepMode;
 
-	if (m_historySize != 0)
+	if (m_historySize != 0 && forcedSteps == 0)
 	{
 		if (m_history.GetSize() < m_historySize)
 		{
@@ -230,7 +242,8 @@ void SeClockManager::OnSynchronisedUpdateClock()
 	m_frameTime = frameTime;
 	if (m_lock60th != 0)
 	{
-		const int steps = static_cast<int>(floorf(frameTime * 60.0f));
+		// forced: a whole number of steps, kept whole through the float (1/60 * 60 may come out just under 1)
+		const int steps = static_cast<int>(floorf(frameTime * 60.0f + (forcedSteps != 0 ? 0.001f : 0.0f)));
 		m_frameSteps = steps;
 		const float locked = static_cast<float>(steps) / 60.0f;
 		m_lockCarry = frameTime - locked;

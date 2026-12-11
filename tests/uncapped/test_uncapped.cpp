@@ -17,6 +17,8 @@ unsigned int SeTickRate::g_simTick = 0;
 unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
 unsigned int SeTickRate::g_statRace = 0;
+unsigned int SeTickRate::g_clockSteps = 0;
+unsigned int SeTickRate::g_blendSpan = 1;
 
 namespace
 {
@@ -618,6 +620,51 @@ namespace
 			CHECK(set.Count() == 0);
 		}
 	}
+
+	// the blend fraction: one step spans alpha as it is; a catch-up of several steps keeps the time drawn one tick
+	// behind real time, so frames of any length (some owing two or more ticks) draw a time that moves on evenly
+	void TestBlendSpan()
+	{
+		CHECK(SameBits(SeTickRate::BlendFraction(0.3f, 1), 0.3f));
+		CHECK(SameBits(SeTickRate::BlendFraction(0.3f, 0), 0.3f));
+		CHECK(Near(SeTickRate::BlendFraction(0.0f, 2), 0.5, 1e-6));
+		CHECK(Near(SeTickRate::BlendFraction(1.0f, 2), 1.0, 1e-6));
+		CHECK(Near(SeTickRate::BlendFraction(0.5f, 4), 0.875, 1e-6));
+		const __int64 frequency = 3000000;
+		SeFrameScheduler scheduler;
+		scheduler.Configure(frequency, 60, 4);
+		__int64 now = 1000;
+		scheduler.BeginFrame(now);
+		const __int64 start = now;
+		double steps = 0.0;  // the clock's steps so far: the scheduler's ticks
+		unsigned int span = 1;
+		unsigned int seed = 12345;
+		double lastDrawn = -1.0;
+		bool even = true;
+		for (int frame = 0; frame < 5000; ++frame)
+		{
+			seed = seed * 1103515245u + 12345u;
+			// 3 to 40 ms frames: many owe no tick, some one, some two or three
+			const double ms = 3.0 + static_cast<double>((seed >> 8) % 3700) / 100.0;
+			now += static_cast<__int64>(ms * static_cast<double>(frequency) / 1000.0);
+			const unsigned int due = scheduler.BeginFrame(now);
+			if (due != 0)
+			{
+				steps += due;
+				span = due;
+			}
+			const float alpha = scheduler.Alpha(now);
+			// drawn: the state before the last update plus the blend fraction of what it advanced, in ticks
+			const double drawn = (steps - span) + static_cast<double>(SeTickRate::BlendFraction(alpha, span)) * span;
+			const double real = static_cast<double>(now - start) * 60.0 / static_cast<double>(frequency);
+			if (!Near(drawn, real - 1.0, 1e-3) || drawn < lastDrawn)
+			{
+				even = false;
+			}
+			lastDrawn = drawn;
+		}
+		CHECK(even);
+	}
 }
 
 int main()
@@ -635,6 +682,7 @@ int main()
 	TestSchedulerStall();
 	TestSchedulerExactSpacing();
 	TestSchedulerAlpha();
+	TestBlendSpan();
 	TestQuatRoundTrip();
 	TestBlendEnds();
 	TestBlendMidpoints();

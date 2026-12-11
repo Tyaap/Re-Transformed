@@ -4,6 +4,7 @@
 // render context remembers whether the device is still not usable. A resize of the window
 // leaves the new back buffer size for the next present, which resets the device.
 #include "SlDisplay_Platform.h"
+#include "SlDisplayCapture.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRenderContext.h"
@@ -21,6 +22,9 @@
 #include "SlCore/Common/SlDebug.h"
 #include "SlMaterialRegistration_Platform.h"
 #include <d3d9.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 namespace
 {
@@ -40,8 +44,9 @@ double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
 // Not from the original game: the full screen refresh rate asked for (the original's 60; 0 takes the
 // adapter's current desktop rate).
 unsigned int g_SlDisplay_FullScreenRefresh = 60;
-// Not from the original game: nonzero makes the present limiter sleep only while more than 2 ms remain and wait out
-// the rest, so a cap such as 144 is held (the original sleeps in steps of the system timer, up to 15.6 ms).
+// Not from the original game: nonzero switches the present limiter to a schedule of deadlines one period apart,
+// sleeping only while more than 2 ms remain and waiting out the rest, so a cap such as 144 is held on average (the
+// original waits a whole period after each present, in steps of the system timer, up to 15.6 ms).
 unsigned int g_SlDisplay_PreciseLimiter = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
@@ -65,6 +70,8 @@ LARGE_INTEGER g_SlDisplay_Platform_counterFrequency = { 1, 0 };  // 0x00BC1338 t
 int g_SlRenderer_deferredShading = 1;  // 0x00BC1340 deferred shading: the depth target's format is 10 rather than 8
 unsigned int g_SlDisplay_Platform_resetting;  // 0x00E9A904 the device could not be reset this time
 LARGE_INTEGER g_SlDisplay_Platform_lastPresentCounter;  // 0x00E9A8E0 the counter at the last present
+// Not from the original game: when the precise limiter's next present is due (counter ticks; 0 not yet set)
+__int64 g_SlDisplay_Platform_nextPresent = 0;
 LARGE_INTEGER g_SlDisplay_Platform_counterNow;  // 0x00E9A8E8 the counter now
 
 // the GPU has caught up with the query IssueEventQuery put in the command stream
@@ -485,6 +492,238 @@ void SlDisplay_Platform::ResetDevice(SlRenderContext& context)
 	g_SlRenderer_DeviceSemaphore.Signal();
 }
 
+// Not from the original game: frame capture (SlDisplayCapture.h).
+namespace
+{
+	struct SlDisplayCaptureTag
+	{
+		__int64 m_counter;
+		unsigned int m_tick;
+		float m_alpha;
+		unsigned int m_renderOnly;
+	};
+	struct SlDisplayCaptureRequest
+	{
+		char m_folder[MAX_PATH];
+		unsigned int m_frames;
+	};
+	struct SlDisplayCaptureFrame
+	{
+		SlDisplayCaptureTag m_tag;
+		__int64 m_presentCounter;
+		unsigned char* m_pPixels;  // 32-bit BGRX rows, top first
+	};
+	const unsigned int kSlDisplayCapture_MaxFrames = 240;
+	SlDisplayCaptureTag g_SlDisplayCapture_tag;  // render thread: the frame being rendered
+	SlDisplayCaptureRequest g_SlDisplayCapture_request;
+	SlDisplayCaptureFrame g_SlDisplayCapture_frames[kSlDisplayCapture_MaxFrames];
+	unsigned int g_SlDisplayCapture_taken;
+	unsigned int g_SlDisplayCapture_width;
+	unsigned int g_SlDisplayCapture_height;
+	IDirect3DSurface9* g_SlDisplayCapture_resolved;  // a plain copy of the back buffer (it may be multisampled)
+	IDirect3DSurface9* g_SlDisplayCapture_system;  // its system-memory copy, to read
+	volatile LONG g_SlDisplayCapture_busy;  // 1 from the request until the files are written
+
+	void SlDisplayCapture_TagTask(SlRenderContext&, void* payload)
+	{
+		g_SlDisplayCapture_tag = *static_cast<const SlDisplayCaptureTag*>(payload);
+	}
+
+	void SlDisplayCapture_ReleaseSurfaces()
+	{
+		if (g_SlDisplayCapture_resolved != 0)
+		{
+			g_SlDisplayCapture_resolved->Release();
+			g_SlDisplayCapture_resolved = 0;
+		}
+		if (g_SlDisplayCapture_system != 0)
+		{
+			g_SlDisplayCapture_system->Release();
+			g_SlDisplayCapture_system = 0;
+		}
+	}
+
+	void SlDisplayCapture_WriteU32(FILE* file, unsigned int value)
+	{
+		fwrite(&value, 4, 1, file);
+	}
+
+	DWORD WINAPI SlDisplayCapture_Writer(void*)
+	{
+		const SlDisplayCaptureRequest& request = g_SlDisplayCapture_request;
+		CreateDirectoryA(request.m_folder, 0);
+		char path[MAX_PATH + 32];
+		LARGE_INTEGER frequency;
+		QueryPerformanceFrequency(&frequency);
+		_snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\frames.csv", request.m_folder);
+		FILE* const csv = fopen(path, "w");
+		if (csv != 0)
+		{
+			fprintf(csv, "frame,timeMs,presentMs,steps,alpha,renderOnly\n");
+		}
+		const unsigned int width = g_SlDisplayCapture_width;
+		const unsigned int height = g_SlDisplayCapture_height;
+		const unsigned int rowBytes = (width * 3 + 3) & ~3u;
+		unsigned char* const row = static_cast<unsigned char*>(malloc(rowBytes));
+		for (unsigned int i = 0; i < g_SlDisplayCapture_taken; ++i)
+		{
+			SlDisplayCaptureFrame& frame = g_SlDisplayCapture_frames[i];
+			if (csv != 0)
+			{
+				const double scale = 1000.0 / static_cast<double>(frequency.QuadPart);
+				fprintf(csv, "%u,%.3f,%.3f,%u,%.4f,%u\n", i, static_cast<double>(frame.m_tag.m_counter - g_SlDisplayCapture_frames[0].m_tag.m_counter) * scale,
+					static_cast<double>(frame.m_presentCounter - g_SlDisplayCapture_frames[0].m_presentCounter) * scale, frame.m_tag.m_tick, frame.m_tag.m_alpha,
+					frame.m_tag.m_renderOnly);
+			}
+			_snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\frame_%03u.bmp", request.m_folder, i);
+			FILE* const bmp = row != 0 ? fopen(path, "wb") : 0;
+			if (bmp != 0)
+			{
+				// a 24-bit bottom-up BMP
+				fwrite("BM", 1, 2, bmp);
+				SlDisplayCapture_WriteU32(bmp, 54 + rowBytes * height);
+				SlDisplayCapture_WriteU32(bmp, 0);
+				SlDisplayCapture_WriteU32(bmp, 54);
+				SlDisplayCapture_WriteU32(bmp, 40);
+				SlDisplayCapture_WriteU32(bmp, width);
+				SlDisplayCapture_WriteU32(bmp, height);
+				SlDisplayCapture_WriteU32(bmp, 1 | (24 << 16));
+				SlDisplayCapture_WriteU32(bmp, 0);
+				SlDisplayCapture_WriteU32(bmp, rowBytes * height);
+				SlDisplayCapture_WriteU32(bmp, 2835);
+				SlDisplayCapture_WriteU32(bmp, 2835);
+				SlDisplayCapture_WriteU32(bmp, 0);
+				SlDisplayCapture_WriteU32(bmp, 0);
+				memset(row, 0, rowBytes);
+				for (unsigned int y = height; y-- > 0;)
+				{
+					const unsigned char* const source = frame.m_pPixels + y * width * 4;
+					for (unsigned int x = 0; x < width; ++x)
+					{
+						row[x * 3 + 0] = source[x * 4 + 0];
+						row[x * 3 + 1] = source[x * 4 + 1];
+						row[x * 3 + 2] = source[x * 4 + 2];
+					}
+					fwrite(row, 1, rowBytes, bmp);
+				}
+				fclose(bmp);
+			}
+			free(frame.m_pPixels);
+			frame.m_pPixels = 0;
+		}
+		free(row);
+		if (csv != 0)
+		{
+			fclose(csv);
+		}
+		g_SlDisplayCapture_taken = 0;
+		InterlockedExchange(&g_SlDisplayCapture_busy, 0);
+		return 0;
+	}
+
+	void SlDisplayCapture_BeginTask(SlRenderContext&, void* payload)
+	{
+		g_SlDisplayCapture_request = *static_cast<const SlDisplayCaptureRequest*>(payload);
+		g_SlDisplayCapture_taken = 0;
+	}
+
+	// just before the present: copies the back buffer, and once the burst is complete hands it to the writer
+	void SlDisplayCapture_Present(__int64 presentCounter)
+	{
+		SlDisplayCaptureRequest& request = g_SlDisplayCapture_request;
+		if (request.m_frames == 0)
+		{
+			return;
+		}
+		IDirect3DDevice9* const device = g_SlDisplay_D3DDevice;
+		IDirect3DSurface9* back = 0;
+		bool taken = false;
+		if (device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back) == D3D_OK)
+		{
+			D3DSURFACE_DESC desc;
+			back->GetDesc(&desc);
+			if (g_SlDisplayCapture_taken == 0)
+			{
+				SlDisplayCapture_ReleaseSurfaces();
+				g_SlDisplayCapture_width = desc.Width;
+				g_SlDisplayCapture_height = desc.Height;
+				device->CreateRenderTarget(desc.Width, desc.Height, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &g_SlDisplayCapture_resolved, 0);
+				device->CreateOffscreenPlainSurface(desc.Width, desc.Height, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &g_SlDisplayCapture_system, 0);
+			}
+			if (g_SlDisplayCapture_resolved != 0 && g_SlDisplayCapture_system != 0 && desc.Width == g_SlDisplayCapture_width &&
+				desc.Height == g_SlDisplayCapture_height &&
+				device->StretchRect(back, 0, g_SlDisplayCapture_resolved, 0, D3DTEXF_NONE) == D3D_OK &&
+				device->GetRenderTargetData(g_SlDisplayCapture_resolved, g_SlDisplayCapture_system) == D3D_OK)
+			{
+				D3DLOCKED_RECT locked;
+				if (g_SlDisplayCapture_system->LockRect(&locked, 0, D3DLOCK_READONLY) == D3D_OK)
+				{
+					const unsigned int width = g_SlDisplayCapture_width;
+					const unsigned int height = g_SlDisplayCapture_height;
+					unsigned char* const pixels = static_cast<unsigned char*>(malloc(width * height * 4));
+					if (pixels != 0)
+					{
+						for (unsigned int y = 0; y < height; ++y)
+						{
+							memcpy(pixels + y * width * 4, static_cast<const unsigned char*>(locked.pBits) + y * locked.Pitch, width * 4);
+						}
+						SlDisplayCaptureFrame& frame = g_SlDisplayCapture_frames[g_SlDisplayCapture_taken++];
+						frame.m_tag = g_SlDisplayCapture_tag;
+						frame.m_presentCounter = presentCounter;
+						frame.m_pPixels = pixels;
+						taken = true;
+					}
+					g_SlDisplayCapture_system->UnlockRect();
+				}
+			}
+			back->Release();
+		}
+		if (!taken || g_SlDisplayCapture_taken >= request.m_frames)
+		{
+			// complete, or the copy failed (the burst ends with what it has)
+			request.m_frames = 0;
+			SlDisplayCapture_ReleaseSurfaces();
+			HANDLE const writer = CreateThread(0, 0, SlDisplayCapture_Writer, 0, 0, 0);
+			if (writer != 0)
+			{
+				CloseHandle(writer);
+			}
+			else
+			{
+				InterlockedExchange(&g_SlDisplayCapture_busy, 0);
+			}
+		}
+	}
+}
+
+void SlDisplay_CaptureTag(__int64 counter, unsigned int tick, float alpha, unsigned int renderOnly)
+{
+	SlDisplayCaptureTag tag;
+	tag.m_counter = counter;
+	tag.m_tick = tick;
+	tag.m_alpha = alpha;
+	tag.m_renderOnly = renderOnly;
+	SlRenderer::QueueFunctionTask(&SlDisplayCapture_TagTask, &tag, sizeof(tag));
+}
+
+void SlDisplay_CaptureBegin(const char* folder, unsigned int frames)
+{
+	if (InterlockedCompareExchange(&g_SlDisplayCapture_busy, 1, 0) != 0)
+	{
+		return;
+	}
+	SlDisplayCaptureRequest request;
+	memset(&request, 0, sizeof(request));
+	strncpy_s(request.m_folder, sizeof(request.m_folder), folder, _TRUNCATE);
+	request.m_frames = frames == 0 ? 1 : (frames > kSlDisplayCapture_MaxFrames ? kSlDisplayCapture_MaxFrames : frames);
+	SlRenderer::QueueFunctionTask(&SlDisplayCapture_BeginTask, &request, sizeof(request));
+}
+
+unsigned int SlDisplay_CaptureBusy()
+{
+	return g_SlDisplayCapture_busy != 0 ? 1u : 0u;
+}
+
 // The present: without vsync it waits for a sixtieth of a second since the last one. A device that was
 // lost or could not be reset gets another try, a pending window size resets it. Afterwards the back buffer
 // is taken again, the buffers of the finished frame are completed, and every sampler state is sent again
@@ -507,33 +746,47 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 			if (g_SlDisplay_PreciseLimiter != 0)
 			{
-				const double frequency = static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart));
-				for (;;)
+				// deadline limiter: presents are due one period apart. A frame that comes in late may present at once, and
+				// so may the next while still behind, so a slow frame (one that ran the update) is made up by the quick
+				// render-only frames after it; more than a period behind, the schedule starts again from now (no burst).
+				if (g_SlDisplay_MinPresentTime > 0.0 && g_SlDisplay_Platform_presentParams.PresentationInterval == D3DPRESENT_INTERVAL_IMMEDIATE)
 				{
-					const double elapsed = static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / frequency;
-					const double remaining = g_SlDisplay_MinPresentTime - elapsed;
-					if (remaining <= 0.0)
+					const __int64 frequency = g_SlDisplay_Platform_counterFrequency.QuadPart;
+					const __int64 period = static_cast<__int64>(g_SlDisplay_MinPresentTime * static_cast<double>(frequency));
+					const __int64 nearly = frequency / 500;  // 2 ms: closer than this the wait spins instead of sleeping
+					if (g_SlDisplay_Platform_nextPresent == 0 || g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_nextPresent > period)
 					{
-						break;
+						g_SlDisplay_Platform_nextPresent = g_SlDisplay_Platform_counterNow.QuadPart;
 					}
-					if (remaining > 0.002)
+					for (;;)
 					{
-						Sleep(1);
+						const __int64 remaining = g_SlDisplay_Platform_nextPresent - g_SlDisplay_Platform_counterNow.QuadPart;
+						if (remaining <= 0)
+						{
+							break;
+						}
+						if (remaining > nearly)
+						{
+							Sleep(1);
+						}
+						else
+						{
+							YieldProcessor();
+						}
+						QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 					}
-					else
-					{
-						YieldProcessor();
-					}
+					g_SlDisplay_Platform_nextPresent += period;
+				}
+			}
+			else
+			{
+				while (static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart)) < static_cast<double>(static_cast<float>(g_SlDisplay_MinPresentTime)))
+				{
+					Sleep(1);
 					QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 				}
 			}
-			while (static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart)) < static_cast<double>(static_cast<float>(g_SlDisplay_MinPresentTime)))
-			{
-				Sleep(1);
-				QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
-			}
-			// precise limiter: the next frame is timed from when this present starts, not from when it returns
-			const LARGE_INTEGER presentStart = g_SlDisplay_Platform_counterNow;
+			SlDisplayCapture_Present(g_SlDisplay_Platform_counterNow.QuadPart);
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
 			if (g_SlDisplay_D3DDevice->Present(0, 0, window, 0) == D3DERR_DEVICELOST)
 			{
@@ -543,10 +796,6 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			{
 				QueryPerformanceFrequency(&g_SlDisplay_Platform_counterFrequency);
 				QueryPerformanceCounter(&g_SlDisplay_Platform_lastPresentCounter);
-				if (g_SlDisplay_PreciseLimiter != 0)
-				{
-					g_SlDisplay_Platform_lastPresentCounter = presentStart;
-				}
 			}
 			if (g_SlDisplay_ResizePending != 0)
 			{

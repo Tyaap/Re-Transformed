@@ -13,6 +13,7 @@
 #include "SlCore/Common/SlStringT.h"
 #include "SeCore/PcDx9/SeAppPlatform.h"
 #include "SlRender/Common/SlRenderer.h"
+#include "SlRender/PcDx9/SlDisplayCapture.h"
 #include "SeNodeBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -1066,6 +1067,16 @@ namespace
 		unsigned int m_waitForRace;  // SART_SELFTEST_RACE: the seconds count from when the race is set up (countdown included)
 		unsigned int m_raceSeen;  // the highest race state logged (SeTickRate::g_statRace)
 		double m_timedFrom;  // when the timed part began (0, or the race start)
+		// SART_CAPTURE: "seconds,seconds,..." after racing starts (after the timed start without a race), a burst of
+		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N
+		unsigned int m_capture;
+		double m_captureAt[8];
+		unsigned int m_captureCount;
+		unsigned int m_captureNext;
+		unsigned int m_captureFrames;
+		char m_captureDir[MAX_PATH];
+		double m_racingFrom;
+		unsigned int m_stepCount;  // the clock's steps so far, for the frame tag
 	};
 	SeSelfTest g_SeApp_SelfTest;
 
@@ -1185,9 +1196,54 @@ namespace
 		test.m_secondStart = value.QuadPart;
 		test.m_lastFrame = value.QuadPart;
 		test.m_blendSends = SeTickRate::g_statBlendSends;
+		char capture[128];
+		const DWORD captureLength = GetEnvironmentVariableA("SART_CAPTURE", capture, sizeof(capture));
+		const DWORD dirLength = GetEnvironmentVariableA("SART_CAPTURE_DIR", test.m_captureDir, sizeof(test.m_captureDir));
+		if (captureLength != 0 && captureLength < sizeof(capture) && dirLength != 0 && dirLength < sizeof(test.m_captureDir))
+		{
+			char* context = 0;
+			for (char* item = strtok_s(capture, ",; ", &context); item != 0 && test.m_captureCount < 8; item = strtok_s(0, ",; ", &context))
+			{
+				test.m_captureAt[test.m_captureCount++] = atof(item);
+			}
+			char frames[16];
+			const DWORD framesLength = GetEnvironmentVariableA("SART_CAPTURE_FRAMES", frames, sizeof(frames));
+			test.m_captureFrames = framesLength != 0 && framesLength < sizeof(frames) ? static_cast<unsigned int>(atoi(frames)) : 60u;
+			test.m_capture = test.m_captureCount != 0 ? 1u : 0u;
+			CreateDirectoryA(test.m_captureDir, 0);
+		}
 		fprintf(test.m_pLog, "# uncapped=%u\n", SeTickRate::g_uncapped);
 		fprintf(test.m_pLog, "time,frames,renderOnly,updates,steps,simTime,maxFrameMs,blendSends,trackedNodes,race\n");
 		fflush(test.m_pLog);
+	}
+
+	// before each frame of the running loop renders (after its update, if it has one): tags it for a capture with
+	// the clock's steps so far and alpha (the capped loop shows each update whole, alpha 1)
+	// sampled: the counter alpha was taken at (0: now)
+	void SeSelfTest_BeforeRender(unsigned int updated, __int64 sampled)
+	{
+		SeSelfTest& test = g_SeApp_SelfTest;
+		if (test.m_checked == 0)
+		{
+			SeSelfTest_Open();
+		}
+		if (test.m_capture == 0)
+		{
+			return;
+		}
+		LARGE_INTEGER value;
+		QueryPerformanceCounter(&value);
+		if (sampled != 0)
+		{
+			value.QuadPart = sampled;
+		}
+		if (updated != 0)
+		{
+			const unsigned int steps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
+			test.m_stepCount += steps != 0xFFFFFFFFu ? steps : 1u;
+		}
+		const float alpha = SeTickRate::g_uncapped != 0 ? SeTickRate::g_alpha : 1.0f;
+		SlDisplay_CaptureTag(value.QuadPart, test.m_stepCount, alpha, updated == 0 ? 1u : 0u);
 	}
 
 	// after each frame of the running loop; updated: the frame ran the update and the clock
@@ -1207,6 +1263,22 @@ namespace
 		const __int64 now = value.QuadPart;
 		const double frame = static_cast<double>(now - test.m_lastFrame) / static_cast<double>(test.m_frequency);
 		test.m_lastFrame = now;
+		if (test.m_capture != 0 && test.m_captureNext < test.m_captureCount)
+		{
+			const double sinceStart = static_cast<double>(now - test.m_start) / static_cast<double>(test.m_frequency);
+			if (test.m_racingFrom == 0.0 && (test.m_waitForRace == 0 || SeTickRate::g_statRace >= 2))
+			{
+				test.m_racingFrom = sinceStart;
+			}
+			if (test.m_racingFrom != 0.0 && sinceStart - test.m_racingFrom >= test.m_captureAt[test.m_captureNext] && SlDisplay_CaptureBusy() == 0)
+			{
+				char folder[MAX_PATH];
+				_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, test.m_captureNext);
+				SlDisplay_CaptureBegin(folder, test.m_captureFrames);
+				fprintf(test.m_pLog, "# capture %u %.3f\n", test.m_captureNext, sinceStart);
+				++test.m_captureNext;
+			}
+		}
 		if (frame > test.m_maxFrame)
 		{
 			test.m_maxFrame = frame;
@@ -1295,11 +1367,11 @@ namespace
 }
 
 // Plan A's loop (docs/UncappedFrameRatePlanA_Interpolation.docx 4.1): the update half at most once a
-// display frame, when a 60 Hz tick is due on the real-time timeline. The clock times its own frames
-// (it is only called on update frames), so it sees the whole interval since the last update and
-// takes its usual whole 1/60 s steps with the carry; a frame owing more than one tick runs one update
-// and the clock's multi-step catches up, as the capped game did. Other frames only render: the
-// render path redraws the retained scene, re-submits the immediate mode prims and presents.
+// display frame, when a 60 Hz tick is due on the real-time timeline. The clock runs just before the
+// update and takes exactly the ticks the scheduler counted as its whole 1/60 s steps; a frame owing
+// more than one tick runs one update and the clock's multi-step catches up, as the capped game did,
+// and the blend then spans those steps. Other frames only render: the render path redraws the
+// retained scene, re-submits the immediate mode prims and presents.
 void SeApp::RunUncappedFrame()
 {
 	LARGE_INTEGER counter;
@@ -1316,20 +1388,33 @@ void SeApp::RunUncappedFrame()
 	}
 	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
 	g_SeApp_LastFrameCounter = now;
-	if (g_SeApp_Scheduler.BeginFrame(now) != 0)
+	const unsigned int due = g_SeApp_Scheduler.BeginFrame(now);
+	if (due != 0)
 	{
 		SeTickRate::g_renderOnlyFrame = 0;
 		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
 		++SeTickRate::g_simTick;
+		// the clock first, taking exactly the steps the scheduler counted, so the update advances the game as far as
+		// real time went (the original measures the frame at its end, for the next update, averaged over 10 frames);
+		// the update and the synchronised update see the same frame time as in the original order
+		SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
+		SeTickRate::g_clockSteps = due;
+		clock->OnSynchronisedUpdateClock();
+		SeTickRate::g_clockSteps = 0;
 		RunSimulationTick();
+		const unsigned int steps = clock->m_frameSteps;
+		SeTickRate::g_blendSpan = steps != 0xFFFFFFFFu && steps > 1 ? steps : 1;
+		SeSelfTest_BeforeRender(1, now);
 		SeWindowManager_InterpolateRenderFrame();
-		RunFrameEnd();
+		RenderManagers();
+		OnSynchronisedUpdate();
 		SeSelfTest_Frame(1);
 	}
 	else
 	{
 		SeTickRate::g_renderOnlyFrame = 1;
 		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
+		SeSelfTest_BeforeRender(0, now);
 		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
 		SeTickRate::g_renderOnlyFrame = 0;
@@ -1356,6 +1441,10 @@ unsigned int SeApp::ExecuteTick()
 		else
 		{
 			RunSimulationTick();
+			if (m_state == SeAppState_Running)
+			{
+				SeSelfTest_BeforeRender(1, 0);
+			}
 			RunFrameEnd();
 			if (m_state == SeAppState_Running)
 			{

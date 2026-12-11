@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "SeCore/Common/SePtrBase.h"
 #include "SeWindow.h"
 #include "SeCore/Common/SeRTTI.h"
@@ -780,7 +781,11 @@ void SeWindowManager_InterpolateRenderFrame()
 	{
 		return;
 	}
-	const float alpha = SeTickRate::g_alpha;
+	// SART_NOBLEND=1, for the frame capture tests only: every frame shows the last tick unblended, the stutter the
+	// blending removes (tests\analyse_frames.ps1 must find it)
+	static const int noBlend = getenv("SART_NOBLEND") != 0 && getenv("SART_NOBLEND")[0] == '1' ? 1 : 0;
+	// the blend spans the steps the last update took (more than one when it caught up)
+	const float alpha = noBlend != 0 ? 1.0f : SeTickRate::BlendFraction(SeTickRate::g_alpha, SeTickRate::g_blendSpan);
 	const unsigned int tick = SeTickRate::g_simTick;
 	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
 	{

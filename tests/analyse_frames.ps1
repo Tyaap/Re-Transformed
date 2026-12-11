@@ -1,0 +1,331 @@
+# Not from the original game: looks at a burst of captured frames (SART_CAPTURE, run_game_tests.ps1 -Capture) for
+# glitches. A burst folder holds frame_NNN.bmp and frames.csv (per frame: when its time was sampled, the clock's 60 Hz
+# steps so far and how far towards the next (alpha), whether it rendered without an update). Written into the folder:
+#   sheet_N.png   the frames, 16 a sheet, labelled with the time since the last, the tick and alpha (R: render-only)
+#   diff_N.png    what changed since the frame before (amplified), the same layout
+#   stutter.png   areas that change on tick frames only (red) or on render-only frames only (blue), over a frame:
+#                 an object drawn at its last tick and not blended moves only when a tick runs
+#   flicker.png   areas brighter on render-only frames than on tick frames (yellow) or the reverse (magenta), once
+#                 smooth motion is taken out: an effect drawn on one kind of frame only
+#   analysis.txt  the numbers per frame and the summary below
+# Checks: the shown time (tick + alpha) never goes back; no frame repeats the one before while the time moves on;
+# image change per shown millisecond without sudden jumps; how much of the screen stutters.
+param(
+    [Parameter(Mandatory = $true)][string]$Folder
+)
+$ErrorActionPreference = "Stop"
+
+if (-not ("SartFrames" -as [type])) {
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class SartFrames
+{
+    public class Result
+    {
+        public int Frames, RenderOnly, Backwards, Frozen, Jumps, StutterBlocks, Blocks, FlickerBlocks;
+        public double FlickerArea;
+        public double StutterArea, MaxLagMs, MeanFrameMs, PresentSpreadMs;
+        public string Summary;
+    }
+
+    const int Block = 20;
+
+    static byte[] Gray(Bitmap bmp)
+    {
+        int w = bmp.Width, h = bmp.Height;
+        BitmapData data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+        byte[] raw = new byte[data.Stride * h];
+        Marshal.Copy(data.Scan0, raw, 0, raw.Length);
+        bmp.UnlockBits(data);
+        byte[] g = new byte[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int o = y * data.Stride + x * 3;
+                g[y * w + x] = (byte)((raw[o] * 29 + raw[o + 1] * 150 + raw[o + 2] * 77) >> 8);
+            }
+        return g;
+    }
+
+    static Bitmap DiffImage(byte[] a, byte[] b, int w, int h)
+    {
+        Bitmap bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb);
+        BitmapData data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+        byte[] raw = new byte[data.Stride * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int d = Math.Abs(a[y * w + x] - b[y * w + x]) * 4;
+                byte v = (byte)Math.Min(255, d);
+                int o = y * data.Stride + x * 3;
+                raw[o] = v; raw[o + 1] = v; raw[o + 2] = v;
+            }
+        Marshal.Copy(raw, 0, data.Scan0, raw.Length);
+        bmp.UnlockBits(data);
+        return bmp;
+    }
+
+    static void Sheet(List<Bitmap> images, List<string> labels, int first, string path)
+    {
+        const int cols = 4, tw = 320, th = 180, bar = 16;
+        int count = Math.Min(16, images.Count - first);
+        int rows = (count + cols - 1) / cols;
+        using (Bitmap sheet = new Bitmap(cols * tw, rows * (th + bar)))
+        using (Graphics g = Graphics.FromImage(sheet))
+        using (Font font = new Font("Consolas", 9f))
+        {
+            g.Clear(Color.Black);
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            for (int k = 0; k < count; k++)
+            {
+                int x = (k % cols) * tw, y = (k / cols) * (th + bar);
+                if (images[first + k] != null) g.DrawImage(images[first + k], x, y + bar, tw, th);
+                g.DrawString(labels[first + k], font, Brushes.White, x + 2, y + 1);
+            }
+            sheet.Save(path, ImageFormat.Png);
+        }
+    }
+
+    public static Result Analyse(string folder)
+    {
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        string[] lines = File.ReadAllLines(Path.Combine(folder, "frames.csv"));
+        List<double> time = new List<double>(), tick = new List<double>(), present = new List<double>();
+        List<int> ro = new List<int>();
+        List<double> alpha = new List<double>();
+        for (int i = 1; i < lines.Length; i++)
+        {
+            string[] f = lines[i].Split(',');
+            if (f.Length < 6) continue;
+            time.Add(double.Parse(f[1], inv));
+            present.Add(double.Parse(f[2], inv));
+            tick.Add(double.Parse(f[3], inv));
+            alpha.Add(double.Parse(f[4], inv));
+            ro.Add(int.Parse(f[5], inv));
+        }
+        int n = time.Count;
+        Result r = new Result();
+        r.Frames = n;
+        if (n < 2) { r.Summary = "too few frames"; return r; }
+
+        List<byte[]> gray = new List<byte[]>();
+        int w = 0, h = 0;
+        List<Bitmap> thumbs = new List<Bitmap>();
+        for (int i = 0; i < n; i++)
+        {
+            using (Bitmap bmp = new Bitmap(Path.Combine(folder, string.Format("frame_{0:D3}.bmp", i))))
+            {
+                w = bmp.Width; h = bmp.Height;
+                gray.Add(Gray(bmp));
+                thumbs.Add(new Bitmap(bmp, 320, 180));
+            }
+        }
+
+        // shown time in ms: the steps plus alpha, at 60 a second (the uncapped loop draws one step behind that; the
+        // capped loop shows each update whole)
+        double[] shown = new double[n];
+        for (int i = 0; i < n; i++) shown[i] = (tick[i] + alpha[i]) * 1000.0 / 60.0;
+
+        int bw = w / Block, bh = h / Block;
+        r.Blocks = bw * bh;
+        double[] eTick = new double[bw * bh], eRo = new double[bw * bh];
+        double tTick = 0, tRo = 0;
+        double[] mad = new double[n], dShown = new double[n], dWall = new double[n];
+        for (int i = 1; i < n; i++)
+        {
+            dWall[i] = time[i] - time[i - 1];
+            dShown[i] = shown[i] - shown[i - 1];
+            byte[] a = gray[i - 1], b = gray[i];
+            double sum = 0;
+            double[] block = new double[bw * bh];
+            for (int y = 0; y < bh * Block; y++)
+                for (int x = 0; x < bw * Block; x++)
+                {
+                    int d = Math.Abs(a[y * w + x] - b[y * w + x]);
+                    sum += d;
+                    block[(y / Block) * bw + x / Block] += d;
+                }
+            mad[i] = sum / (bw * bh * Block * Block);
+            if (dShown[i] > 0)
+            {
+                double[] e = ro[i] != 0 ? eRo : eTick;
+                for (int k = 0; k < block.Length; k++) e[k] += block[k] / (Block * Block);
+                if (ro[i] != 0) tRo += dShown[i]; else tTick += dShown[i];
+            }
+        }
+
+        // the shown time should keep up with the wall clock: its lag behind it, relative to the first frame
+        double lagMax = 0;
+        for (int i = 1; i < n; i++)
+        {
+            double lag = (time[i] - time[0]) - (shown[i] - shown[0]);
+            lagMax = Math.Max(lagMax, Math.Abs(lag));
+        }
+        r.MaxLagMs = lagMax;
+        // pacing: when each frame reaches the screen (its present) less the time it shows; any spread is motion
+        // landing unevenly on the display (a frame that took longer to build shows a staler time)
+        double pMin = double.MaxValue, pMax = double.MinValue;
+        for (int i = 0; i < n; i++)
+        {
+            double gap = present[i] - (shown[i] - shown[0]);
+            pMin = Math.Min(pMin, gap); pMax = Math.Max(pMax, gap);
+        }
+        r.PresentSpreadMs = pMax - pMin;
+        r.MeanFrameMs = (time[n - 1] - time[0]) / (n - 1);
+
+        // change per shown ms, against the median of its neighbours: a jump is over 2.5 times it, or a frame that
+        // repeats while the shown time moved on (frozen)
+        double[] rate = new double[n];
+        for (int i = 1; i < n; i++) rate[i] = dShown[i] > 0.05 ? mad[i] / dShown[i] : -1;
+        string[] flag = new string[n];
+        for (int i = 1; i < n; i++)
+        {
+            flag[i] = "";
+            if (ro[i] != 0) r.RenderOnly++;
+            if (dShown[i] < -0.05) { r.Backwards++; flag[i] += " BACK"; }
+            if (dShown[i] > 0.5 && mad[i] < 0.02) { r.Frozen++; flag[i] += " FROZEN"; }
+            if (rate[i] < 0) continue;
+            List<double> near = new List<double>();
+            for (int j = Math.Max(1, i - 4); j <= Math.Min(n - 1, i + 4); j++) if (j != i && rate[j] >= 0) near.Add(rate[j]);
+            if (near.Count < 3) continue;
+            near.Sort();
+            double median = near[near.Count / 2];
+            if (median > 0.01 && rate[i] > 2.5 * median && mad[i] > 0.5) { r.Jumps++; flag[i] += " JUMP"; }
+        }
+
+        // the stutter map: change per shown ms on tick frames against render-only frames, per block
+        double[] q = new double[bw * bh];
+        bool haveBoth = tTick > 0 && tRo > 0;
+        if (haveBoth)
+        {
+            for (int k = 0; k < q.Length; k++)
+            {
+                double rt = eTick[k] / tTick, rr = eRo[k] / tRo;
+                double level = (eTick[k] + eRo[k]) / (tTick + tRo);  // mean change per ms
+                q[k] = level < 0.05 ? 1.0 : (rt + 0.01) / (rr + 0.01);
+                if (q[k] > 3.0) r.StutterBlocks++;
+            }
+            r.StutterArea = (double)r.StutterBlocks / q.Length;
+            int mid = n / 2;
+            using (Bitmap frame = new Bitmap(Path.Combine(folder, string.Format("frame_{0:D3}.bmp", mid))))
+            using (Bitmap map = new Bitmap(w * 2, h * 2))
+            using (Graphics g = Graphics.FromImage(map))
+            using (Font font = new Font("Consolas", 11f))
+            {
+                g.DrawImage(frame, 0, 0, w * 2, h * 2);
+                using (Brush dim = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) g.FillRectangle(dim, 0, 0, w * 2, h * 2);
+                for (int by = 0; by < bh; by++)
+                    for (int bx = 0; bx < bw; bx++)
+                    {
+                        double v = q[by * bw + bx];
+                        Color c;
+                        if (v > 1.5) c = Color.FromArgb((int)Math.Min(200, (v - 1.5) * 60), 255, 0, 0);
+                        else if (v < 0.67) c = Color.FromArgb((int)Math.Min(200, (1.0 / v - 1.5) * 60), 0, 80, 255);
+                        else continue;
+                        using (Brush b = new SolidBrush(c)) g.FillRectangle(b, bx * Block * 2, by * Block * 2, Block * 2, Block * 2);
+                    }
+                g.DrawString(string.Format("red: changes on tick frames only   blue: on render-only frames only   ({0:P1} of the screen over 3x)", r.StutterArea),
+                    font, Brushes.White, 4, 4);
+                map.Save(Path.Combine(folder, "stutter.png"), ImageFormat.Png);
+            }
+        }
+
+        // flicker tied to the frame type: per 10-pixel block, each frame's brightness less the mean of its two
+        // neighbours (what is left once smooth motion is taken out), averaged over render-only frames and over tick
+        // frames. Something drawn on one kind of frame only leaves the two averages apart; texture shimmer and
+        // motion do not depend on the frame type and average out. A block flickers when they differ by over 2 levels.
+        const int FB = 10;
+        int fw = w / FB, fh = h / FB;
+        double[] sumR = new double[fw * fh], sumT = new double[fw * fh];
+        int countR = 0, countT = 0;
+        for (int i = 1; i < n - 1; i++)
+        {
+            double[] v0 = new double[fw * fh], v1 = new double[fw * fh], v2 = new double[fw * fh];
+            byte[] p0 = gray[i - 1], p1 = gray[i], p2 = gray[i + 1];
+            for (int y = 0; y < fh * FB; y++)
+                for (int x = 0; x < fw * FB; x++)
+                {
+                    int o = y * w + x, k = (y / FB) * fw + x / FB;
+                    v0[k] += p0[o]; v1[k] += p1[o]; v2[k] += p2[o];
+                }
+            double[] sum = ro[i] != 0 ? sumR : sumT;
+            for (int k = 0; k < v1.Length; k++) sum[k] += (v1[k] - 0.5 * (v0[k] + v2[k])) / (FB * FB);
+            if (ro[i] != 0) countR++; else countT++;
+        }
+        double[] phase = new double[fw * fh];
+        if (countR > 2 && countT > 2)
+        {
+            for (int k = 0; k < phase.Length; k++)
+            {
+                // the residual alternates sign with the frame type; render-only minus tick, halved back to levels
+                phase[k] = 0.5 * (sumR[k] / countR - sumT[k] / countT);
+                if (Math.Abs(phase[k]) > 2.0) r.FlickerBlocks++;
+            }
+        }
+        r.FlickerArea = (double)r.FlickerBlocks / phase.Length;
+        {
+            int mid = n / 2;
+            using (Bitmap frame = new Bitmap(Path.Combine(folder, string.Format("frame_{0:D3}.bmp", mid))))
+            using (Bitmap map = new Bitmap(w * 2, h * 2))
+            using (Graphics g = Graphics.FromImage(map))
+            using (Font font = new Font("Consolas", 11f))
+            {
+                g.DrawImage(frame, 0, 0, w * 2, h * 2);
+                using (Brush dim = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) g.FillRectangle(dim, 0, 0, w * 2, h * 2);
+                for (int by = 0; by < fh; by++)
+                    for (int bx = 0; bx < fw; bx++)
+                    {
+                        double v = phase[by * fw + bx];
+                        if (Math.Abs(v) <= 1.0) continue;
+                        int a = (int)Math.Min(230, 40 + Math.Abs(v) * 25);
+                        Color c = v > 0 ? Color.FromArgb(a, 255, 230, 0) : Color.FromArgb(a, 255, 0, 255);
+                        using (Brush br = new SolidBrush(c)) g.FillRectangle(br, bx * FB * 2, by * FB * 2, FB * 2, FB * 2);
+                    }
+                g.DrawString(string.Format("flicker with the frame type: yellow brighter on render-only frames, magenta on tick frames ({0:P1} of the screen)", r.FlickerArea),
+                    font, Brushes.White, 4, 4);
+                map.Save(Path.Combine(folder, "flicker.png"), ImageFormat.Png);
+            }
+        }
+
+        List<string> labels = new List<string>();
+        List<Bitmap> diffs = new List<Bitmap>();
+        for (int i = 0; i < n; i++)
+        {
+            labels.Add(string.Format(inv, "#{0} {1:+0.0;-0.0}ms s{2} a{3:F2}{4}{5}", i, i > 0 ? dWall[i] : 0.0, tick[i], alpha[i], ro[i] != 0 ? " R" : "", i > 0 ? flag[i] : ""));
+            if (i == 0) { diffs.Add(null); continue; }
+            using (Bitmap d = DiffImage(gray[i - 1], gray[i], w, h)) diffs.Add(new Bitmap(d, 320, 180));
+        }
+        for (int s = 0; s * 16 < n; s++)
+        {
+            Sheet(thumbs, labels, s * 16, Path.Combine(folder, string.Format("sheet_{0}.png", s)));
+            Sheet(diffs, labels, s * 16, Path.Combine(folder, string.Format("diff_{0}.png", s)));
+        }
+        foreach (Bitmap b in thumbs) b.Dispose();
+        foreach (Bitmap b in diffs) if (b != null) b.Dispose();
+
+        StringBuilder text = new StringBuilder();
+        r.Summary = string.Format(inv, "{0} frames ({1} render-only), {2:F2} ms a frame; shown time: {3} backwards, lag up to {4:F2} ms; {5} frozen, {6} jumps; stutter {7:P1} of the screen; flicker {9:P1} of the screen; pacing spread {8:F1} ms",
+            n, r.RenderOnly, r.MeanFrameMs, r.Backwards, r.MaxLagMs, r.Frozen, r.Jumps, haveBoth ? r.StutterArea : 0.0, r.PresentSpreadMs,
+            r.FlickerArea);
+        text.AppendLine(r.Summary);
+        text.AppendLine("frame,wallMs,dWallMs,shownMs,dShownMs,steps,alpha,renderOnly,change,changePerMs,presentGapMs,flags");
+        for (int i = 0; i < n; i++)
+            text.AppendLine(string.Format(inv, "{0},{1:F3},{2:F3},{3:F3},{4:F3},{5},{6:F4},{7},{8:F3},{9:F3},{10:F3},{11}", i, time[i], dWall[i], shown[i] - shown[0], dShown[i],
+                tick[i], alpha[i], ro[i], mad[i], i > 0 && rate[i] >= 0 ? rate[i] : 0.0, present[i] - (shown[i] - shown[0]), i > 0 ? flag[i].Trim() : ""));
+        File.WriteAllText(Path.Combine(folder, "analysis.txt"), text.ToString());
+        return r;
+    }
+}
+"@
+}
+
+[SartFrames]::Analyse((Resolve-Path $Folder).Path)

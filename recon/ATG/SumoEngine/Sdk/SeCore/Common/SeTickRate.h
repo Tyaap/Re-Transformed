@@ -27,6 +27,28 @@ namespace SeTickRate
 	extern float g_renderDt;
 	extern float g_alpha;
 
+	// Uncapped: the 60 Hz steps the scheduler owes the update about to run, which the clock then takes exactly
+	// (SeClockManager::OnSynchronisedUpdateClock, called just before that update); 0, the original, lets the clock
+	// measure its own frame time (averaged over 10 frames, so its steps need not match the ticks the scheduler
+	// counted, and a 0- or 2-step update shows as a stall and a jump).
+	extern unsigned int g_clockSteps;
+
+	// Uncapped: the 60 Hz steps the last update advanced (1 to 4), which the blend from the state before it to the
+	// state after it spans.
+	extern unsigned int g_blendSpan;
+
+	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
+	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly
+	// whether the last update took one step or caught up several ((span - 1 + alpha) / span).
+	inline float BlendFraction(float alpha, unsigned int span)
+	{
+		if (span <= 1)
+		{
+			return alpha;
+		}
+		return (static_cast<float>(span - 1) + alpha) / static_cast<float>(span);
+	}
+
 	// Counts the simulation ticks the uncapped loop has run (wraps). The interpolation tables compare it with the
 	// tick a node last moved in.
 	extern unsigned int g_simTick;
