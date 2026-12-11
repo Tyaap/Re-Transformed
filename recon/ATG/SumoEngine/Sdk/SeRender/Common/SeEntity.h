@@ -90,6 +90,14 @@ public:
 	void OnAddToSceneManagerTask(SlRenderContext&, void*);  // 0x00544210
 	void OnAddToSceneManagerTaskNullModel(SlRenderContext&, void*);  // 0x00544710
 
+	// Uncapped frame rate (not in the original game): the entities that moved in the last tick are sent to the
+	// render thread again on each display frame, blended alpha of the way from their previous world matrix
+	// (SeInterpolation.h). The pose stays the one the tick sent. Forget: the node leaves the graph or is deleted.
+	// Snap: the node jumped this tick and is not blended.
+	static void InterpolateRenderFrame(unsigned int tick, float alpha);
+	static void ForgetInterpolation(SeInstanceEntityNode* node);
+	static void SnapInterpolation(SeInstanceEntityNode* node);
+
 	SlSceneRef<SlSceneModel> m_pSceneEntity; // +0x160
 	char m_unknown164[0x4];
 	unsigned int m_unknown168; // +0x168

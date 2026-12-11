@@ -1037,6 +1037,10 @@ void SeApp::RunFrameEnd()
 	SeClockManager::ms_pSE_RTTI_SINGLETON->OnSynchronisedUpdateClock();
 }
 
+// SeWindow.cpp: before each uncapped frame renders, the blend between the last two ticks for the camera and the
+// entities that moved
+void SeWindowManager_InterpolateRenderFrame();
+
 namespace
 {
 	// the uncapped loop's timeline (RunUncappedFrame)
@@ -1071,13 +1075,16 @@ void SeApp::RunUncappedFrame()
 	{
 		SeTickRate::g_renderOnlyFrame = 0;
 		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
+		++SeTickRate::g_simTick;
 		RunSimulationTick();
+		SeWindowManager_InterpolateRenderFrame();
 		RunFrameEnd();
 	}
 	else
 	{
 		SeTickRate::g_renderOnlyFrame = 1;
 		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
+		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
 		SeTickRate::g_renderOnlyFrame = 0;
 	}

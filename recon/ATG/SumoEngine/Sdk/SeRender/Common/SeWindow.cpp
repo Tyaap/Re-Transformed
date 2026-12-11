@@ -63,6 +63,9 @@
 #include "Game/PcDx9/PcGameSettings.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SeWindowCameraPayload.h"
+#include "SeEntity.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeInterpolation.h"
 #include <new>
 #include <stdexcept>
 #include <string.h>
@@ -613,6 +616,186 @@ void SeWindowManager::OnLevelUnloaded()
 	m_instanceLock.Unlock();
 }
 
+// Uncapped frame rate (not in the original game): each window's camera at its last two ticks, and the blend
+// between them sent to the render thread on every display frame. Gameplay keeps reading the tick camera.
+namespace
+{
+	// the camera values blended besides the world matrix
+	enum
+	{
+		kCameraFov,
+		kCameraAspect,
+		kCameraNear,
+		kCameraFar,
+		kCameraWidth,
+		kCameraHeight,
+		kCameraValueCount
+	};
+
+	struct SeWindowCameraBlend
+	{
+		SlSimdMath::SlMatrix4 m_prevWorld;
+		SlSimdMath::SlMatrix4 m_currWorld;
+		float m_prev[kCameraValueCount];
+		float m_curr[kCameraValueCount];
+		const SeWindowNode* m_pWindow;
+		const SeInstanceCameraNode* m_pCamera;
+		unsigned int m_tick;
+		unsigned int m_snapTick;
+	};
+
+	const unsigned int kSeWindowCameraBlendCount = 8;
+	SeWindowCameraBlend g_SeWindow_CameraBlend[kSeWindowCameraBlendCount];
+
+	void SeWindowCamera_Values(const SeInstanceCameraNode* camera, float* values)
+	{
+		values[kCameraFov] = camera->m_fov;
+		values[kCameraAspect] = camera->m_aspect;
+		values[kCameraNear] = camera->m_nearPlane;
+		values[kCameraFar] = camera->m_farPlane;
+		values[kCameraWidth] = camera->m_width;
+		values[kCameraHeight] = camera->m_height;
+	}
+
+	SeWindowCameraBlend* SeWindowCamera_Find(const SeWindowNode* window)
+	{
+		for (unsigned int i = 0; i < kSeWindowCameraBlendCount; ++i)
+		{
+			if (g_SeWindow_CameraBlend[i].m_pWindow == window)
+			{
+				return &g_SeWindow_CameraBlend[i];
+			}
+		}
+		return 0;
+	}
+
+	// the window built its camera for this tick (SeWindowNode::OnUpdate)
+	void SeWindowCamera_Record(const SeWindowNode* window, const SeInstanceCameraNode* camera)
+	{
+		const unsigned int tick = SeTickRate::g_simTick;
+		SeWindowCameraBlend* blend = SeWindowCamera_Find(window);
+		bool snap = false;
+		if (blend == 0)
+		{
+			// a free slot, else the one updated longest ago
+			blend = &g_SeWindow_CameraBlend[0];
+			for (unsigned int i = 0; i < kSeWindowCameraBlendCount; ++i)
+			{
+				SeWindowCameraBlend& slot = g_SeWindow_CameraBlend[i];
+				if (slot.m_pWindow == 0)
+				{
+					blend = &slot;
+					break;
+				}
+				if (tick - slot.m_tick > tick - blend->m_tick)
+				{
+					blend = &slot;
+				}
+			}
+			blend->m_pWindow = window;
+			snap = true;
+		}
+		else if (blend->m_pCamera != camera || (blend->m_tick != tick && blend->m_tick != tick - 1) || blend->m_snapTick == tick)
+		{
+			// another camera, a window that skipped ticks, or a cut
+			snap = true;
+		}
+		if (blend->m_tick != tick || snap)
+		{
+			SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
+			memcpy(blend->m_prev, blend->m_curr, sizeof(blend->m_prev));
+		}
+		blend->m_pCamera = camera;
+		blend->m_tick = tick;
+		SlSimdMath::CopyMatrix(blend->m_currWorld, camera->m_world);
+		SeWindowCamera_Values(camera, blend->m_curr);
+		if (snap)
+		{
+			SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
+			memcpy(blend->m_prev, blend->m_curr, sizeof(blend->m_prev));
+			blend->m_snapTick = tick;
+		}
+	}
+
+	// the camera of the window for this display frame: the view from the blended world (the engine's own
+	// BuildCameraMatrices, the node's world swapped in and out around it) and the blended projection values,
+	// written as UpdateRenderThreadCamera writes them
+	void SeWindowCamera_Send(SeWindowNode* window, SeInstanceCameraNode* camera, const SeWindowCameraBlend& blend, float alpha)
+	{
+		SlSimdMath::SlMatrix4 world;
+		float* const worldFloats = &world.row[0].X();
+		SeInterpolation::BlendWorld(&blend.m_prevWorld.row[0].X(), &blend.m_currWorld.row[0].X(), alpha, worldFloats);
+		float values[kCameraValueCount];
+		for (unsigned int i = 0; i < kCameraValueCount; ++i)
+		{
+			values[i] = alpha >= 1.0f ? blend.m_curr[i] : SeInterpolation::Lerp(blend.m_prev[i], blend.m_curr[i], alpha);
+		}
+		SlSimdMath::SlMatrix4 saved;
+		SlSimdMath::CopyMatrix(saved, camera->m_world);
+		SlSimdMath::CopyMatrix(camera->m_world, world);
+		SlSimdMath::SlMatrix4 view;
+		SlSimdMath::SlMatrix4 projection;
+		SlSimdMath::SlMatrix4 viewProjection;
+		camera->BuildCameraMatrices(view, projection, viewProjection);
+		SlSimdMath::CopyMatrix(camera->m_world, saved);
+
+		SeWindowCameraPayload* const payload = SeQueueMemberRenderCommand<SeWindowNode, SeWindowCameraPayload>(window, &SeWindowNode::OnUpdateCameraTask);
+		if (!camera->m_cameraFlags.m_perspective)
+		{
+			payload->m_projection = 1;
+			payload->m_aspect = values[kCameraHeight] / values[kCameraWidth];
+			payload->m_fovY = values[kCameraHeight];
+		}
+		else
+		{
+			payload->m_projection = 0;
+			payload->m_aspect = values[kCameraAspect];
+			payload->m_fovY = values[kCameraFov] * kDegreesToRadians;
+		}
+		payload->m_near = values[kCameraNear];
+		payload->m_far = values[kCameraFar];
+		SlSimdMath::CopyMatrix(payload->m_matrix, view);
+		RenderCommand_Submit(payload);
+	}
+}
+
+// the camera of a window jumps this tick (a cut): it is not blended into its new place
+void SeWindowManager_SnapCamera(const SeWindowNode* window)
+{
+	SeWindowCameraBlend* const blend = SeWindowCamera_Find(window);
+	if (blend != 0)
+	{
+		blend->m_snapTick = SeTickRate::g_simTick;
+		SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
+		memcpy(blend->m_prev, blend->m_curr, sizeof(blend->m_prev));
+	}
+}
+
+// called by the uncapped loop before each frame renders (SeApp::RunUncappedFrame): every active window's camera and
+// the entities that moved, g_alpha of the way from the previous tick to the last one
+void SeWindowManager_InterpolateRenderFrame()
+{
+	if (SeTickRate::g_uncapped == 0)
+	{
+		return;
+	}
+	const float alpha = SeTickRate::g_alpha;
+	const unsigned int tick = SeTickRate::g_simTick;
+	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
+	{
+		SeWindowNode* const window = it->Get();
+		SeInstanceCameraNode* const camera = window->m_pCamera.Get();
+		const SeWindowCameraBlend* const blend = SeWindowCamera_Find(window);
+		if (camera == 0 || blend == 0 || blend->m_pCamera != camera)
+		{
+			continue;
+		}
+		// a camera that was not built this tick is shown as it was last built
+		SeWindowCamera_Send(window, camera, *blend, blend->m_tick == tick ? alpha : 1.0f);
+	}
+	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
+}
+
 void SeWindowManager::OnUpdate()
 {
 	using SeSceneGraphCache_v25::Cache;
@@ -707,6 +890,10 @@ void SeWindowNode::OnUpdate()
 	SeInstanceCameraNode* const camera = m_pCamera.Get();
 	camera->BuildCameraMatrices();
 	UpdateRenderThreadCamera(camera);
+	if (SeTickRate::g_uncapped != 0)
+	{
+		SeWindowCamera_Record(this, camera);
+	}
 }
 
 // Scenes and the active window list.

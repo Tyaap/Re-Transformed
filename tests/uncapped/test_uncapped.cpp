@@ -2,6 +2,7 @@
 // Built and run by tests\run_tests.bat with the same Visual C++ 2010 compiler as the game.
 #include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeFrameScheduler.h"
+#include "SeCore/Common/SeInterpolation.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -12,6 +13,7 @@ unsigned int SeTickRate::g_uncapped = 0;
 unsigned int SeTickRate::g_renderOnlyFrame = 0;
 float SeTickRate::g_renderDt = 1.0f / 60.0f;
 float SeTickRate::g_alpha = 0.0f;
+unsigned int SeTickRate::g_simTick = 0;
 
 namespace
 {
@@ -342,6 +344,279 @@ namespace
 	}
 }
 
+// ---------------------------------------------------------------- interpolation (Plan A phase 2)
+namespace
+{
+	// row-vector world matrix: rows scaled by s, rotated by angle about axis (x, y, z), then the position
+	void MakeWorld(float* m, float angle, float ax, float ay, float az, float sx, float sy, float sz, float px, float py, float pz)
+	{
+		const float length = sqrtf(ax * ax + ay * ay + az * az);
+		SeInterpolation::Quat q;
+		const float h = 0.5f * angle;
+		q.x = ax / length * sinf(h); q.y = ay / length * sinf(h); q.z = az / length * sinf(h); q.w = cosf(h);
+		float r[9];
+		SeInterpolation::RotationFromQuat(q, r);
+		const float scale[3] = { sx, sy, sz };
+		for (int i = 0; i < 3; ++i)
+		{
+			for (int j = 0; j < 3; ++j)
+			{
+				m[i * 4 + j] = r[i * 3 + j] * scale[i];
+			}
+			m[i * 4 + 3] = 0.0f;
+		}
+		m[12] = px; m[13] = py; m[14] = pz; m[15] = 1.0f;
+	}
+
+	bool NearMatrix(const float* a, const float* b, float tolerance)
+	{
+		for (int i = 0; i < 16; ++i)
+		{
+			if (!(fabsf(a[i] - b[i]) <= tolerance))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool SameMatrix(const float* a, const float* b)
+	{
+		return memcmp(a, b, 16 * sizeof(float)) == 0;
+	}
+
+	void TestQuatRoundTrip()
+	{
+		unsigned int seed = 12345;
+		for (int i = 0; i < 2000; ++i)
+		{
+			float v[4];
+			for (int k = 0; k < 4; ++k)
+			{
+				seed = seed * 1664525u + 1013904223u;
+				v[k] = static_cast<float>(seed >> 8) / 16777216.0f * 2.0f - 1.0f;
+			}
+			float m[16];
+			MakeWorld(m, v[0] * 3.14159f, v[1], v[2], v[3] + 0.01f, 1, 1, 1, 0, 0, 0);
+			float r[9], back[9];
+			CHECK(SeInterpolation::ExtractRotation(m, r));
+			SeInterpolation::RotationFromQuat(SeInterpolation::QuatFromRotation(r), back);
+			bool ok = true;
+			for (int k = 0; k < 9; ++k)
+			{
+				ok = ok && Near(r[k], back[k], 1e-5);
+			}
+			CHECK(ok);
+		}
+	}
+
+	void TestBlendEnds()
+	{
+		float a[16], b[16], out[16];
+		MakeWorld(a, 0.3f, 0, 1, 0, 1, 1, 1, 1, 2, 3);
+		MakeWorld(b, 0.5f, 0, 1, 0, 1, 1, 1, 2, 2, 3);
+		CHECK(SeInterpolation::BlendWorld(a, b, 1.0f, out) == SeInterpolation::BlendResult_Curr);
+		CHECK(SameMatrix(out, b));
+		CHECK(SeInterpolation::BlendWorld(a, b, 1.5f, out) == SeInterpolation::BlendResult_Curr);
+		CHECK(SameMatrix(out, b));
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.0f, out) == SeInterpolation::BlendResult_Blended);
+		CHECK(NearMatrix(out, a, 1e-5f));
+		CHECK(SeInterpolation::BlendWorld(b, b, 0.25f, out) == SeInterpolation::BlendResult_Curr);
+		CHECK(SameMatrix(out, b));
+	}
+
+	void TestBlendMidpoints()
+	{
+		float a[16], b[16], expect[16], out[16];
+		// rotation about y from 30 to 60 degrees, moving 2 m: halfway is 45 degrees and 1 m
+		MakeWorld(a, 0.5235988f, 0, 1, 0, 1, 1, 1, 0, 0, 0);
+		MakeWorld(b, 1.0471976f, 0, 1, 0, 1, 1, 1, 2, 0, 0);
+		MakeWorld(expect, 0.7853982f, 0, 1, 0, 1, 1, 1, 1, 0, 0);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		CHECK(NearMatrix(out, expect, 1e-5f));
+		// a quarter of the way, on an oblique axis, with non-uniform scale growing
+		MakeWorld(a, 0.2f, 1, 2, 3, 1.0f, 2.0f, 0.5f, 5, 6, 7);
+		MakeWorld(b, 0.6f, 1, 2, 3, 2.0f, 2.0f, 1.0f, 5, 6, 8);
+		MakeWorld(expect, 0.3f, 1, 2, 3, 1.25f, 2.0f, 0.625f, 5, 6, 7.25f);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.25f, out) == SeInterpolation::BlendResult_Blended);
+		CHECK(NearMatrix(out, expect, 1e-3f));   // nlerp is not constant speed away from the middle
+		MakeWorld(expect, 0.4f, 1, 2, 3, 1.5f, 2.0f, 0.75f, 5, 6, 7.5f);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		CHECK(NearMatrix(out, expect, 1e-5f));
+		// mirrored ends stay mirrored and rigid in between
+		MakeWorld(a, 0.1f, 0, 0, 1, -1, 1, 1, 0, 0, 0);
+		MakeWorld(b, 0.4f, 0, 0, 1, -1, 1, 1, 0, 0, 0);
+		MakeWorld(expect, 0.25f, 0, 0, 1, -1, 1, 1, 0, 0, 0);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		CHECK(NearMatrix(out, expect, 1e-5f));
+		CHECK(SeInterpolation::Det3(out) < 0.0f);
+		// a sheared end (non-uniform scale under a rotated parent) is reproduced at alpha 0
+		float sheared[16];
+		MakeWorld(sheared, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 0);
+		sheared[1] = 0.4f;   // x axis leans into y
+		CHECK(SeInterpolation::BlendWorld(sheared, b, 0.0f, out) == SeInterpolation::BlendResult_Blended);
+		CHECK(NearMatrix(out, sheared, 1e-5f));
+	}
+
+	void TestBlendSnaps()
+	{
+		float a[16], b[16], out[16];
+		MakeWorld(a, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 0);
+		MakeWorld(b, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 10.5f);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Snapped);
+		CHECK(SameMatrix(out, b));
+		MakeWorld(b, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 9.5f);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		MakeWorld(b, 1.7f, 0, 1, 0, 1, 1, 1, 0, 0, 0);    // 97 degrees
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Snapped);
+		MakeWorld(b, 1.5f, 0, 1, 0, 1, 1, 1, 0, 0, 0);    // 86 degrees
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		// scaled to nothing: a plain lerp
+		MakeWorld(b, 0.2f, 0, 1, 0, 0, 0, 0, 1, 0, 0);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		bool ok = true;
+		for (int i = 0; i < 16; ++i)
+		{
+			ok = ok && Near(out[i], 0.5f * (a[i] + b[i]), 1e-6);
+		}
+		CHECK(ok);
+	}
+
+	struct Sent
+	{
+		int m_count;
+		void* m_lastKey;
+		float m_last[16];
+	};
+
+	void RecordSink(void* key, const float* world, void* context)
+	{
+		Sent* const sent = static_cast<Sent*>(context);
+		++sent->m_count;
+		sent->m_lastKey = key;
+		memcpy(sent->m_last, world, sizeof(sent->m_last));
+	}
+
+	void TestSetLifecycle()
+	{
+		SeInterpolation::Set set;
+		int node = 0;
+		void* const key = &node;
+		float a[16], b[16], c[16];
+		MakeWorld(a, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 0);
+		MakeWorld(b, 0.0f, 0, 1, 0, 1, 1, 1, 1, 0, 0);
+		MakeWorld(c, 0.0f, 0, 1, 0, 1, 1, 1, 2, 0, 0);
+		Sent sent;
+		memset(&sent, 0, sizeof(sent));
+
+		// first sight: no history, nothing to blend
+		set.Record(key, a, 1);
+		set.Emit(1, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 0);
+		// moved in tick 2: blended on every frame of the tick
+		set.Record(key, b, 2);
+		set.Emit(2, 0.25f, &RecordSink, &sent);
+		CHECK(sent.m_count == 1 && sent.m_lastKey == key && Near(sent.m_last[12], 0.25f, 1e-6));
+		set.Emit(2, 0.75f, &RecordSink, &sent);
+		CHECK(sent.m_count == 2 && Near(sent.m_last[12], 0.75f, 1e-6));
+		// still in tick 3: its final matrix once, then nothing
+		set.Emit(3, 0.1f, &RecordSink, &sent);
+		CHECK(sent.m_count == 3 && SameMatrix(sent.m_last, b));
+		set.Emit(3, 0.6f, &RecordSink, &sent);
+		set.Emit(4, 0.6f, &RecordSink, &sent);
+		CHECK(sent.m_count == 3);
+		// several ticks without a frame between them, then a move: blended from the last tick's world
+		set.Record(key, c, 7);
+		set.Emit(7, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 4 && Near(sent.m_last[12], 1.5f, 1e-6));
+		// a frame at the deadline itself (alpha 1) after a blended frame: the final matrix
+		set.Emit(7, 1.0f, &RecordSink, &sent);
+		CHECK(sent.m_count == 5 && SameMatrix(sent.m_last, c));
+		set.Emit(7, 1.0f, &RecordSink, &sent);
+		CHECK(sent.m_count == 5);
+		// recorded twice in one tick: the blend starts at the previous tick's world, ends at the last write
+		set.Record(key, a, 8);
+		set.Record(key, b, 8);
+		set.Emit(8, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 6 && Near(sent.m_last[12], 1.5f, 1e-6));
+		// a snap: the renderer gets the new matrix, no blend
+		set.Record(key, a, 9);
+		set.Snap(key, 9);
+		set.Emit(9, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 7 && SameMatrix(sent.m_last, a));   // the final matrix replaces tick 8's blend
+		set.Emit(9, 0.7f, &RecordSink, &sent);
+		CHECK(sent.m_count == 7);
+		// a snap requested before the move in the same tick
+		set.Snap(key, 10);
+		set.Record(key, c, 10);
+		set.Emit(10, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 7);
+		// removed while blended: never sent again
+		set.Record(key, a, 11);
+		set.Emit(11, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 8);
+		set.Remove(key);
+		CHECK(set.Count() == 0);
+		set.Emit(12, 0.5f, &RecordSink, &sent);
+		set.Emit(12, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 8);
+		// back again: a new entry with no history
+		set.Record(key, b, 13);
+		set.Emit(13, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 8 && set.Count() == 1);
+	}
+
+	void TestSetMany()
+	{
+		SeInterpolation::Set set;
+		const int count = 5000;
+		static int nodes[count];
+		float world[16];
+		Sent sent;
+		memset(&sent, 0, sizeof(sent));
+		for (int round = 0; round < 3; ++round)
+		{
+			const unsigned int tick = 100 + round * 2;
+			for (int i = 0; i < count; ++i)
+			{
+				MakeWorld(world, 0.0f, 0, 1, 0, 1, 1, 1, static_cast<float>(i % 7), 0, 0);
+				set.Record(&nodes[i], world, tick);
+			}
+			for (int i = 0; i < count; ++i)
+			{
+				MakeWorld(world, 0.0f, 0, 1, 0, 1, 1, 1, static_cast<float>(i % 7) + 1.0f, 0, 0);
+				set.Record(&nodes[i], world, tick + 1);
+			}
+			sent.m_count = 0;
+			set.Emit(tick + 1, 0.5f, &RecordSink, &sent);
+			CHECK(sent.m_count == count);
+			CHECK(set.Count() == static_cast<unsigned int>(count));
+			// every third node goes away
+			for (int i = 0; i < count; i += 3)
+			{
+				set.Remove(&nodes[i]);
+			}
+			const int left = count - (count + 2) / 3;
+			CHECK(set.Count() == static_cast<unsigned int>(left));
+			sent.m_count = 0;
+			set.Emit(tick + 2, 0.5f, &RecordSink, &sent);   // the finals of the ones left
+			CHECK(sent.m_count == left);
+			// the survivors are still found: a move blends from their stored world
+			sent.m_count = 0;
+			for (int i = 1; i < count; i += 3)
+			{
+				MakeWorld(world, 0.0f, 0, 1, 0, 1, 1, 1, static_cast<float>(i % 7) + 3.0f, 0, 0);
+				set.Record(&nodes[i], world, tick + 3);
+			}
+			set.Emit(tick + 3, 0.5f, &RecordSink, &sent);
+			CHECK(sent.m_count == (count + 1) / 3);
+			CHECK(Near(sent.m_last[12], static_cast<float>((count - 1) % 7) + 2.0f, 1e-5));
+			set.Clear();
+			CHECK(set.Count() == 0);
+		}
+	}
+}
+
 int main()
 {
 	TestIdentityAtBaseRate();
@@ -357,6 +632,12 @@ int main()
 	TestSchedulerStall();
 	TestSchedulerExactSpacing();
 	TestSchedulerAlpha();
+	TestQuatRoundTrip();
+	TestBlendEnds();
+	TestBlendMidpoints();
+	TestBlendSnaps();
+	TestSetLifecycle();
+	TestSetMany();
 	printf("%d checks, %d failed\n", g_checks, g_failures);
 	return g_failures != 0 ? 1 : 0;
 }

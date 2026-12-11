@@ -32,6 +32,8 @@
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlCore/Common/SlDebug.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeInterpolation.h"
 #include <new>
 #include <string.h>
 #include <windows.h>
@@ -311,6 +313,7 @@ SePtr<SeInstanceNode> SeDefinitionEntityNode::Instance(const char* name, SeInsta
 
 int SeInstanceEntityNode::OnScheduledForDeletion()
 {
+	ForgetInterpolation(this);
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnCleanupTask, 0, 0);
 	return SeInstanceTransformNode::OnScheduledForDeletion();
 }
@@ -396,6 +399,12 @@ void SeInstanceEntityNode::OnUpdateWorldMatrixTask(SlRenderContext& context, voi
 
 // the world matrix sent to the render thread (OnUpdateWorldMatrixTask) with the animator's current
 // bone matrices and user floats
+namespace
+{
+	// the uncapped loop's moved entities (InterpolateRenderFrame)
+	SeInterpolation::Set g_SeEntity_Interpolation;
+}
+
 void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 {
 	SeEntityWorldMatrixPayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, SeEntityWorldMatrixPayload>(this, &SeInstanceEntityNode::OnUpdateWorldMatrixTask);
@@ -434,6 +443,42 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 		payload->m_pUserFloats = pose != 0 ? pose->m_pWorldFloats[pose->m_current] : 0;
 	}
 	RenderCommand_Submit(payload);
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeEntity_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
+	}
+}
+
+// the blended world of one entity for this display frame: the same render task as a tick's, without a pose
+void SeEntity_SendInterpolatedWorld(void* key, const float* world, void*)
+{
+	SeInstanceEntityNode* const node = static_cast<SeInstanceEntityNode*>(key);
+	SeEntityWorldMatrixPayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, SeEntityWorldMatrixPayload>(node, &SeInstanceEntityNode::OnUpdateWorldMatrixTask);
+	memcpy(&payload->m_world.row[0].X(), world, 16 * sizeof(float));
+	payload->m_pBoneMatrices = 0;
+	payload->m_pUserFloats = 0;
+	RenderCommand_Submit(payload);
+}
+
+void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha)
+{
+	g_SeEntity_Interpolation.Emit(tick, alpha, &SeEntity_SendInterpolatedWorld, 0);
+}
+
+void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
+{
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeEntity_Interpolation.Remove(node);
+	}
+}
+
+void SeInstanceEntityNode::SnapInterpolation(SeInstanceEntityNode* node)
+{
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeEntity_Interpolation.Snap(node, SeTickRate::g_simTick);
+	}
 }
 
 // render thread: an entity in the scene (graph flag 0x2) has its model's pose reset to the bind
@@ -611,6 +656,7 @@ int SeInstanceEntityNode::OnCreateObjects()
 
 void SeInstanceEntityNode::OnRemovedFromGraph()
 {
+	ForgetInterpolation(this);
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnRemoveFromSceneManagerTask, 0, 0);
 }
 

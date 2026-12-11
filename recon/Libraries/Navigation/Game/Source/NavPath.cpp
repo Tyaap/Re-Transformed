@@ -509,6 +509,7 @@ unsigned int NavigablePathInstance::GetNearestNode(SlSimdMath::SlVector4& positi
 
 void SeInstanceEntityNode::OnDelete()
 {
+	ForgetInterpolation(this);
 	SeInstanceNode::OnDelete();
 }
 

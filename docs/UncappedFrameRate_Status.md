@@ -26,24 +26,30 @@ Add a section to `Documents\SART\settings.xml`, inside `<config>`, in the same f
 | Particles on render-only frames: no wait on the update, buffers swapped without signalling | `SeParticle/Common/SeParticleManager.cpp` |
 | Tone-map eye adaptation at the original speed at any frame rate | `SePostFx/Common/SeToneMappingRefNode.cpp` |
 | Present limiter and full screen refresh configurable; `<framerate>` settings | `SlDisplay_Platform.cpp`, `PcGameSettings.cpp` |
+| Interpolation maths (shape/rotation split, nlerp, teleport snap over 10 m or 90 degrees) and the moved-node table | `SeCore/Common/SeInterpolation.h` |
+| Entities re-sent blended on every display frame (pose stays the tick's) | `SeRender/Common/SeEntity.cpp` |
+| Camera blended per window on every display frame (view, fov, near, far) | `SeRender/Common/SeWindow.cpp` |
 | Unit tests | `tests\run_tests.bat` |
 
 ## What to expect at this stage
 
-The simulation still runs at 60 Hz and nothing is interpolated yet, so with `uncapped` on the game should
-play exactly as before but each 60 Hz state is shown for several display frames (no smoother yet). The
-point of this stage is to prove render-only frames are safe. Things to check:
+The simulation still runs at 60 Hz. With `uncapped` on, entity nodes that moved (cars, items, animated scenery)
+and the camera are drawn between the last two ticks, so motion should look smooth at high refresh rates.
+The picture is up to one tick (16.7 ms, 8 ms on average) behind the newest tick. Things to check:
 
 - No hang on load, in menus, at race start, pausing, or quitting (the particle hand-shake is the risk).
-- Particles (smoke, sparks, boost) draw on every frame, without flicker or garbage.
-- HUD, minimap and menus draw on every frame, without flicker.
-- Eye adaptation (tunnels, bright skies) takes as long as it did capped.
-- Game speed is unchanged: a lap time with `uncapped` 1 matches 0 for the same driving.
+- Cars and the camera move smoothly at 120/144/240 Hz; nothing jitters against the car it is attached to.
+- Respots, transforms (car/boat/plane) and camera cuts: a one-tick slide is a missed snap (only moves over
+  10 m or 90 degrees snap automatically so far).
+- Still at 60 Hz, as expected for now: particles, lights, decals, lens flares, vapour trails, skinned
+  drivers relative to their car, wheels at speed may look odd (spinning parts are not handled yet), HUD.
+- Particles, HUD, minimap and menus draw on every frame, without flicker.
+- Eye adaptation takes as long as it did capped; game speed and lap times are unchanged.
 
 ## Next
 
-Plan A phases 2-6: interpolation of the world matrices (re-send on render-only frames), the camera,
-snaps, spinning parts and skinning. Then the remaining Plan C steps.
+Plan A phases 4-6: explicit snaps (respot, morph, weapon teleports, camera cuts), spinning parts and skinning;
+the vapour trail head and the Wwise listener on the blended camera. Then the remaining Plan C steps.
 
 ## Tests
 
