@@ -67,6 +67,7 @@
 #include "SeEntity.h"
 #include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeInterpolation.h"
+#include "SeParticle/Common/SeParticleSystem.h"
 #include <new>
 #include <stdexcept>
 #include <string.h>
@@ -800,6 +801,7 @@ void SeWindowManager_InterpolateRenderFrame()
 		SeWindowCamera_Send(window, camera, *blend, blend->m_tick == tick ? alpha : 1.0f);
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
+	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
 }
 
 void SeWindowManager::OnUpdate()

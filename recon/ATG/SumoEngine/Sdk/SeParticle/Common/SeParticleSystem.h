@@ -73,6 +73,12 @@ public:
 	int OnScheduledForDeletion();  // 0x00527020
 	void OnRender();  // 0x00527260
 	void OnUpdatedWorldMatrix();  // 0x00527480
+
+	// Uncapped frame rate (not in the original game): a system that moved in the last tick is sent its world matrix
+	// again on each display frame, blended alpha of the way from the previous tick's, as the entities are
+	// (SeInstanceEntityNode::InterpolateRenderFrame), so an effect fixed to a car (the exhausts) stays on it.
+	static void InterpolateRenderFrame(unsigned int tick, float alpha);
+	static void ForgetInterpolation(SeInstanceParticleSystemNode* node);
 	void DrawBillboards(SlRenderContext&, SlParticleContainer*, unsigned int, SeParticleSystemDrawInfo*);  // 0x00527FD0
 	void RenderSystem();  // 0x00528160
 	void OnStyleVertexDeclChanged(SeDefinitionParticleStyleNode*);  // 0x00528180

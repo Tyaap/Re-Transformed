@@ -1,4 +1,5 @@
 #include "SeParticleSystem.h"
+#include <stdlib.h>
 #include "SeSceneGraph/Common/SeInstanceNode.h"
 #include "SeCore/Common/SeNodeBase.inl"
 #include "SlMemory/Common/SlMemory.h"
@@ -38,6 +39,8 @@
 #include "SlParticle/Common/SlParticleStyle.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SlRender/Common/SlTexture.h"
+#include "SeCore/Common/SeInterpolation.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -818,6 +821,7 @@ void SeInstanceParticleSystemNode::OnAddedToGraph()
 
 void SeInstanceParticleSystemNode::OnRemovedFromGraph()
 {
+	ForgetInterpolation(this);
 	SlRenderer::AddRenderTask(this, &SeInstanceParticleSystemNode::OnRemoveFromSceneManagerTask, 0, 0);
 }
 
@@ -974,6 +978,7 @@ void SeInstanceParticleSystemNode::SubmitDraw(SlRenderContext& context, SlResPtr
 // list, and the render thread frees the draw infos
 int SeInstanceParticleSystemNode::OnScheduledForDeletion()
 {
+	ForgetInterpolation(this);
 	SeParticleManager::ms_pSE_RTTI_SINGLETON->RemoveActiveParticleSystem(this);
 	SlInstanceParticleSystem* const system = m_pSystem;
 	if (system != 0 && system->m_pDefinition != 0)
@@ -1054,6 +1059,12 @@ void SeInstanceParticleSystemNode::OnRender()
 	}
 }
 
+namespace
+{
+	// the uncapped loop's moved systems (InterpolateRenderFrame)
+	SeInterpolation::Set g_SeParticleSystem_Interpolation;
+}
+
 void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 {
 	SeParticleSystemSceneUpdate* const update =
@@ -1075,6 +1086,60 @@ void SeInstanceParticleSystemNode::OnUpdatedWorldMatrix()
 		update->m_hasBounds = 0;
 	}
 	RenderCommand_Submit(update);
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeParticleSystem_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
+	}
+}
+
+// the blended world of one system for this display frame, with the bounds the tick sent (the scene task only
+// takes a matrix with valid bounds)
+void SeParticleSystem_SendInterpolatedWorld(void* key, const float* world, void*)
+{
+	using namespace SlSimdMath;
+	SeInstanceParticleSystemNode* const node = static_cast<SeInstanceParticleSystemNode*>(key);
+	SlInstanceParticleSystem* const system = node->m_pSystem;
+	if (system == 0)
+	{
+		return;
+	}
+	const SlAABB_MinMax& bounds = system->m_bounds[g_SlParticle_BufferIndex.Get() ^ 1];
+	if (MoveMask(CmpLe(SlVec(bounds.m_min), SlVec(bounds.m_max))) != 0xF)
+	{
+		return;
+	}
+	SeParticleSystemSceneUpdate* const update =
+		SeQueueMemberRenderCommand<SeInstanceParticleSystemNode, SeParticleSystemSceneUpdate>(node, &SeInstanceParticleSystemNode::OnUpdateForSceneManagerTask);
+	update->m_hasBounds = 1;
+	update->m_bounds.m_min = bounds.m_min;
+	update->m_bounds.m_max = bounds.m_max;
+	update->m_hasMatrix = 1;
+	memcpy(&update->m_world.row[0].X(), world, 16 * sizeof(float));
+	const SeNodeBase* const definition = node->GetDefinition();
+	update->m_forceOpaquePass =
+		definition != 0 && (static_cast<const SeDefinitionParticleSystemNode*>(definition)->m_flags & 0x40) != 0 ? 1 : 0;
+	RenderCommand_Submit(update);
+	++SeTickRate::g_statBlendSends;
+}
+
+void SeInstanceParticleSystemNode::InterpolateRenderFrame(unsigned int tick, float alpha)
+{
+	// SART_NOPARTICLEBLEND=1, for the frame capture tests only: systems drawn where the last tick left them, ahead
+	// of the blended cars (the exhaust flicker tests\analyse_frames.ps1 must find)
+	static const int noBlend = getenv("SART_NOPARTICLEBLEND") != 0 && getenv("SART_NOPARTICLEBLEND")[0] == '1' ? 1 : 0;
+	if (noBlend != 0)
+	{
+		return;
+	}
+	g_SeParticleSystem_Interpolation.Emit(tick, alpha, &SeParticleSystem_SendInterpolatedWorld, 0);
+}
+
+void SeInstanceParticleSystemNode::ForgetInterpolation(SeInstanceParticleSystemNode* node)
+{
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeParticleSystem_Interpolation.Remove(node);
+	}
 }
 
 // The billboards of a container's read buffer written into the particle manager's shared streams

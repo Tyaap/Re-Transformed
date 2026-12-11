@@ -59,6 +59,7 @@ $modeTable = @{
     "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0" }
     # blending off: must fail the frame capture's stutter check (a test of the test)
     "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOBLEND = "1" }
+    "noparticleblend144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOPARTICLEBLEND = "1" }
 }
 
 function Save-Shot($process, $path) {
@@ -115,7 +116,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -235,6 +236,7 @@ foreach ($mode in $Modes.Split(",")) {
     if ($Capture -ne "") {
         $bursts = @(Get-ChildItem -Directory (Join-Path $dir "capture") -ErrorAction SilentlyContinue | Sort-Object Name)
         Result $mode "captures" ($bursts.Count -eq $Capture.Split(",").Count) ("{0} of {1} bursts" -f $bursts.Count, $Capture.Split(",").Count)
+        $flickerSeen = $false
         foreach ($burst in $bursts) {
             try {
                 $a = & (Join-Path $PSScriptRoot "analyse_frames.ps1") -Folder $burst.FullName
@@ -243,17 +245,26 @@ foreach ($mode in $Modes.Split(",")) {
                     # blending off: the analysis has to see the stutter, or it would miss it in the other modes too
                     $ok = $a.Frames -ge $CaptureFrames -and $a.StutterArea -gt 0.2
                     Result $mode ("stutter seen " + $burst.Name) $ok $a.Summary
+                } elseif ($modeTable[$mode].SART_NOPARTICLEBLEND -eq "1") {
+                    # particle blending off: the effects on the cars run a tick ahead of them; the analysis has to see
+                    # that flicker in at least one burst (an exhaust is not always in view)
+                    if ($a.FlickerArea -gt 0.001) { $flickerSeen = $true }
+                    Result $mode ("frames " + $burst.Name) ($a.Frames -ge $CaptureFrames) $a.Summary
                 } else {
                     # no frame shows an earlier time; uncapped: the time shown keeps to real time (under 1 ms off), no
-                    # repeated frame, under 2 % of the screen moving on ticks only
+                    # repeated frame, under 2 % of the screen moving on ticks only, under 0.1 % flickering with the frame type
                     $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
-                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $a.Frozen -eq 0 -and $a.StutterArea -lt 0.02))
+                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $a.Frozen -eq 0 -and $a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))
                     Result $mode ("frames " + $burst.Name) $ok $a.Summary
                 }
             } catch {
                 Result $mode ("frames " + $burst.Name) $false "$_"
             }
         }
+        if ($modeTable[$mode].SART_NOPARTICLEBLEND -eq "1") {
+            Result $mode "flicker seen" $flickerSeen ("over 0.1 % of the screen in {0} burst(s)" -f $(if ($flickerSeen) { "some" } else { "no" }))
+        }
+
     }
     $report.Add("")
 }

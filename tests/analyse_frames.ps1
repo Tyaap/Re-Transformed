@@ -239,13 +239,13 @@ public static class SartFrames
             }
         }
 
-        // flicker tied to the frame type: per 10-pixel block, each frame's brightness less the mean of its two
-        // neighbours (what is left once smooth motion is taken out), averaged over render-only frames and over tick
+        // flicker tied to the frame type: per 10-pixel block, each frame's brightness less the time-weighted mean of
+        // its two neighbours (what is left once smooth motion is taken out), averaged over render-only frames and over tick
         // frames. Something drawn on one kind of frame only leaves the two averages apart; texture shimmer and
         // motion do not depend on the frame type and average out. A block flickers when they differ by over 2 levels.
         const int FB = 10;
         int fw = w / FB, fh = h / FB;
-        double[] sumR = new double[fw * fh], sumT = new double[fw * fh];
+        double[] sumR = new double[fw * fh], sumT = new double[fw * fh], sqR = new double[fw * fh], sqT = new double[fw * fh];
         int countR = 0, countT = 0;
         for (int i = 1; i < n - 1; i++)
         {
@@ -257,8 +257,17 @@ public static class SartFrames
                     int o = y * w + x, k = (y / FB) * fw + x / FB;
                     v0[k] += p0[o]; v1[k] += p1[o]; v2[k] += p2[o];
                 }
-            double[] sum = ro[i] != 0 ? sumR : sumT;
-            for (int k = 0; k < v1.Length; k++) sum[k] += (v1[k] - 0.5 * (v0[k] + v2[k])) / (FB * FB);
+            double[] sum = ro[i] != 0 ? sumR : sumT, sq = ro[i] != 0 ? sqR : sqT;
+            // the neighbours weighted by the time shown, so smooth motion at uneven frame lengths (tick frames are the
+            // long ones) leaves no residual tied to the frame type
+            double span = shown[i + 1] - shown[i - 1];
+            double wt = span > 1e-6 ? (shown[i] - shown[i - 1]) / span : 0.5;
+            for (int k = 0; k < v1.Length; k++)
+            {
+                double d = (v1[k] - ((1.0 - wt) * v0[k] + wt * v2[k])) / (FB * FB);
+                sum[k] += d;
+                sq[k] += d * d;
+            }
             if (ro[i] != 0) countR++; else countT++;
         }
         double[] phase = new double[fw * fh];
@@ -267,9 +276,27 @@ public static class SartFrames
             for (int k = 0; k < phase.Length; k++)
             {
                 // the residual alternates sign with the frame type; render-only minus tick, halved back to levels
-                phase[k] = 0.5 * (sumR[k] / countR - sumT[k] / countT);
-                if (Math.Abs(phase[k]) > 2.0) r.FlickerBlocks++;
+                double mR = sumR[k] / countR, mT = sumT[k] / countT;
+                double vR = Math.Max(0.0, sqR[k] / countR - mR * mR), vT = Math.Max(0.0, sqT[k] / countT - mT * mT);
+                double se = Math.Sqrt(vR / countR + vT / countT);
+                // only a difference over 4 standard errors counts: fast moving texture is noisy whatever the frame type
+                phase[k] = Math.Abs(mR - mT) > 4.0 * se ? 0.5 * (mR - mT) : 0.0;
             }
+            // a block counts when a neighbour flickers too: an effect covers several, noise leaves single blocks
+            for (int by = 0; by < fh; by++)
+                for (int bx = 0; bx < fw; bx++)
+                {
+                    if (Math.Abs(phase[by * fw + bx]) <= 2.0) continue;
+                    bool neighbour = false;
+                    for (int dy = -1; dy <= 1 && !neighbour; dy++)
+                        for (int dx = -1; dx <= 1 && !neighbour; dx++)
+                        {
+                            int nx = bx + dx, ny = by + dy;
+                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < fw && ny < fh && Math.Abs(phase[ny * fw + nx]) > 2.0)
+                                neighbour = true;
+                        }
+                    if (neighbour) r.FlickerBlocks++;
+                }
         }
         r.FlickerArea = (double)r.FlickerBlocks / phase.Length;
         {
