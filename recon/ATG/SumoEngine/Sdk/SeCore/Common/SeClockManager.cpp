@@ -22,9 +22,13 @@ float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
 unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
+unsigned int SeTickRate::g_statSnapNodes = 0;
+unsigned int SeTickRate::g_statSnapCameras = 0;
+unsigned int SeTickRate::g_statRespots = 0;
 unsigned int SeTickRate::g_statRace = 0;
 unsigned int SeTickRate::g_clockSteps = 0;
 unsigned int SeTickRate::g_blendSpan = 1;
+float SeTickRate::g_renderBehind = 0.0f;
 
 void SeClockManager::Pause()
 {

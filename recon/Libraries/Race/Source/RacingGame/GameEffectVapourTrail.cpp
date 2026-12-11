@@ -2,6 +2,7 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "GameEffectVapourTrail.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
@@ -1117,13 +1118,55 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 	}
 }
 
+namespace
+{
+	// Uncapped: the newest point is where the trail's locator was at the newest tick, but the car is drawn 'behind'
+	// seconds earlier. The head moves back along the first segment (whose length in time is the two points' ages)
+	// to the drawn car, with its fade and texture coordinate (Plan A 5.5).
+	void VapourTrail_PinHead(VapourTrailPoints& points, float behind)
+	{
+		const float span = points.m_positions[1].W() - points.m_positions[0].W();
+		if (!(span > 0.0001f))
+		{
+			return;
+		}
+		float t = behind / span;
+		if (t > 1.0f)
+		{
+			t = 1.0f;
+		}
+		using namespace SlSimdMath;
+		const SlVec head(points.m_positions[0]);
+		(head + (SlVec(points.m_positions[1]) - head) * t).Store(points.m_positions[0]);
+		points.m_pairs[0] += (points.m_pairs[2] - points.m_pairs[0]) * t;
+		points.m_pairs[1] += (points.m_pairs[3] - points.m_pairs[1]) * t;
+	}
+}
+
 void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 {
 	if (RaceHandler::m_pWorld == 0)
 	{
 		return;
 	}
-	GenerateVerts(context);
+	const float behind = SeTickRate::g_renderBehind;
+	if (behind > 0.0f && m_pointCounts[m_buffer] >= 2)
+	{
+		// for this draw only: the buffer keeps the tick's points
+		VapourTrailPoints& points = m_pointBuffers[m_buffer];
+		const SlSimdMath::SlVector4 head = points.m_positions[0];
+		const float headAlpha = points.m_pairs[0];
+		const float headV = points.m_pairs[1];
+		VapourTrail_PinHead(points, behind);
+		GenerateVerts(context);
+		points.m_positions[0] = head;
+		points.m_pairs[0] = headAlpha;
+		points.m_pairs[1] = headV;
+	}
+	else
+	{
+		GenerateVerts(context);
+	}
 	if (m_vertCount < 4)
 	{
 		return;

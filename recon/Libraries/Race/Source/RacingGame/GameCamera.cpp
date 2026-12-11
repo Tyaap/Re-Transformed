@@ -1,4 +1,5 @@
 #include "CameraBase.inl"
+#include "SeRender/Common/SeWindow.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "CameraApprovalViewerSubject.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -242,6 +243,8 @@ void GameCamera::SwitchTo(int type)
 		{
 			markers->ResetSmoothMarkers();
 		}
+		// uncapped (not in the original game): a switch without a blend is a cut, drawn at once
+		SeWindowManager_SnapCameraNode(m_pCameraNode.Get());
 	}
 	m_settleCamera = kCamera_TrackSide;
 }

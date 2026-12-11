@@ -476,6 +476,19 @@ namespace
 		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Snapped);
 		MakeWorld(b, 1.5f, 0, 1, 0, 1, 1, 1, 0, 0, 0);    // 86 degrees
 		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
+		// a spinning part (holdSpin): 160 degrees in a tick while it moves 2 m; the position blends, the rotation is
+		// the newest tick's
+		MakeWorld(a, 0.0f, 1, 0, 0, 1, 1, 1, 0, 0, 0);
+		MakeWorld(b, 2.8f, 1, 0, 0, 1, 1, 1, 0, 0, 2.0f);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.25f, out, true) == SeInterpolation::BlendResult_Blended);
+		CHECK(Near(out[14], 0.5f, 1e-5f) && Near(out[5], b[5], 1e-5f) && Near(out[6], b[6], 1e-5f));
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.75f, out, true) == SeInterpolation::BlendResult_Blended);
+		CHECK(Near(out[14], 1.5f, 1e-5f) && Near(out[5], b[5], 1e-5f) && Near(out[6], b[6], 1e-5f));
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.25f, out) == SeInterpolation::BlendResult_Snapped);
+		// still a teleport when it also moves far
+		MakeWorld(b, 2.8f, 1, 0, 0, 1, 1, 1, 0, 0, 12.0f);
+		CHECK(SeInterpolation::BlendWorld(a, b, 0.25f, out, true) == SeInterpolation::BlendResult_Snapped);
+		MakeWorld(a, 0.0f, 0, 1, 0, 1, 1, 1, 0, 0, 0);
 		// scaled to nothing: a plain lerp
 		MakeWorld(b, 0.2f, 0, 1, 0, 0, 0, 0, 1, 0, 0);
 		CHECK(SeInterpolation::BlendWorld(a, b, 0.5f, out) == SeInterpolation::BlendResult_Blended);
@@ -544,31 +557,39 @@ namespace
 		set.Record(key, b, 8);
 		set.Emit(8, 0.5f, &RecordSink, &sent);
 		CHECK(sent.m_count == 6 && Near(sent.m_last[12], 1.5f, 1e-6));
-		// a snap: the renderer gets the new matrix, no blend
+		// a snap requested after the tick's write: that tick still blends, the next write (the jump) does not
 		set.Record(key, a, 9);
 		set.Snap(key, 9);
 		set.Emit(9, 0.5f, &RecordSink, &sent);
-		CHECK(sent.m_count == 7 && SameMatrix(sent.m_last, a));   // the final matrix replaces tick 8's blend
-		set.Emit(9, 0.7f, &RecordSink, &sent);
-		CHECK(sent.m_count == 7);
-		// a snap requested before the move in the same tick
-		set.Snap(key, 10);
+		CHECK(sent.m_count == 7 && Near(sent.m_last[12], 0.5f, 1e-6));   // b to a, blended
 		set.Record(key, c, 10);
 		set.Emit(10, 0.5f, &RecordSink, &sent);
-		CHECK(sent.m_count == 7);
-		// removed while blended: never sent again
-		set.Record(key, a, 11);
-		set.Emit(11, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 8 && SameMatrix(sent.m_last, c));   // the jump drawn at once
+		set.Emit(10, 0.7f, &RecordSink, &sent);
 		CHECK(sent.m_count == 8);
+		// a snap requested before the move in the same tick
+		set.Record(key, c, 11);
+		set.Snap(key, 12);
+		set.Record(key, a, 12);
+		set.Emit(12, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 8);
+		// used up: the next move blends
+		set.Record(key, c, 13);
+		set.Emit(13, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 9);
+		// removed while blended: never sent again
+		set.Record(key, a, 14);
+		set.Emit(14, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 10);
 		set.Remove(key);
 		CHECK(set.Count() == 0);
-		set.Emit(12, 0.5f, &RecordSink, &sent);
-		set.Emit(12, 0.5f, &RecordSink, &sent);
-		CHECK(sent.m_count == 8);
+		set.Emit(15, 0.5f, &RecordSink, &sent);
+		set.Emit(15, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 10);
 		// back again: a new entry with no history
-		set.Record(key, b, 13);
-		set.Emit(13, 0.5f, &RecordSink, &sent);
-		CHECK(sent.m_count == 8 && set.Count() == 1);
+		set.Record(key, b, 16);
+		set.Emit(16, 0.5f, &RecordSink, &sent);
+		CHECK(sent.m_count == 10 && set.Count() == 1);
 	}
 
 	void TestSetMany()

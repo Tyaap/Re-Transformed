@@ -475,11 +475,19 @@ void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 	}
 }
 
+void SeEntity_SnapInterpolationKey(void* key);
+
 void SeInstanceEntityNode::SnapInterpolation(SeInstanceEntityNode* node)
+{
+	SeEntity_SnapInterpolationKey(node);
+}
+
+// any graph node: a no-op unless it is an entity that moved (SeWindowManager_SnapTree)
+void SeEntity_SnapInterpolationKey(void* key)
 {
 	if (SeTickRate::g_uncapped != 0)
 	{
-		g_SeEntity_Interpolation.Snap(node, SeTickRate::g_simTick);
+		SeTickRate::g_statSnapNodes += g_SeEntity_Interpolation.Snap(key, SeTickRate::g_simTick);
 	}
 }
 

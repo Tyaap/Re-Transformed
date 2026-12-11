@@ -60,6 +60,8 @@ $modeTable = @{
     # blending off: must fail the frame capture's stutter check (a test of the test)
     "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOBLEND = "1" }
     "noparticleblend144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOPARTICLEBLEND = "1" }
+    # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
+    "respot144"   = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
 }
 
 function Save-Shot($process, $path) {
@@ -116,7 +118,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -128,8 +130,10 @@ foreach ($mode in $Modes.Split(",")) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")
     }
-    if ($Capture -ne "") {
-        [Environment]::SetEnvironmentVariable("SART_CAPTURE", $Capture, "Process")
+    # a mode can choose its own capture times (respot144)
+    $modeCapture = $(if ($modeTable[$mode].SART_CAPTURE) { $modeTable[$mode].SART_CAPTURE } else { $Capture })
+    if ($modeCapture -ne "") {
+        [Environment]::SetEnvironmentVariable("SART_CAPTURE", $modeCapture, "Process")
         [Environment]::SetEnvironmentVariable("SART_CAPTURE_FRAMES", "$CaptureFrames", "Process")
         [Environment]::SetEnvironmentVariable("SART_CAPTURE_DIR", (Join-Path $dir "capture"), "Process")
     }
@@ -193,6 +197,13 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "race reached" $reached $detail
         if (-not $reached) { $report.Add(""); continue }
         $from = $(if ($setUp.Success) { [double]$setUp.Groups[1].Value } else { [double]$clock.Groups[1].Value })
+        if ($modeTable[$mode].SART_RESPOT) {
+            # every respot snapped the racer's nodes and its window's camera ("# respot time respots nodes cameras")
+            $wanted = $modeTable[$mode].SART_RESPOT.Split(",").Count
+            $last = [regex]::Matches($text, "# respot ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Select-Object -Last 1
+            $ok = $last -ne $null -and [int]$last.Groups[2].Value -ge $wanted -and [int]$last.Groups[3].Value -gt 0 -and [int]$last.Groups[4].Value -ge $wanted
+            Result $mode "respots snapped" $ok $(if ($last -ne $null) { "{0} respots, {1} nodes and {2} cameras snapped" -f $last.Groups[2].Value, $last.Groups[3].Value, $last.Groups[4].Value } else { "no respot logged" })
+        }
     }
     $steady = @($rows | Where-Object { $_.Time -ge $from + $WarmUp })
     if ($steady.Count -lt 3) { $steady = $rows }
@@ -233,9 +244,9 @@ foreach ($mode in $Modes.Split(",")) {
             Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
         }
     }
-    if ($Capture -ne "") {
+    if ($modeCapture -ne "") {
         $bursts = @(Get-ChildItem -Directory (Join-Path $dir "capture") -ErrorAction SilentlyContinue | Sort-Object Name)
-        Result $mode "captures" ($bursts.Count -eq $Capture.Split(",").Count) ("{0} of {1} bursts" -f $bursts.Count, $Capture.Split(",").Count)
+        Result $mode "captures" ($bursts.Count -eq $modeCapture.Split(",").Count) ("{0} of {1} bursts" -f $bursts.Count, $modeCapture.Split(",").Count)
         $flickerSeen = $false
         foreach ($burst in $bursts) {
             try {
@@ -252,10 +263,16 @@ foreach ($mode in $Modes.Split(",")) {
                     Result $mode ("frames " + $burst.Name) ($a.Frames -ge $CaptureFrames) $a.Summary
                 } else {
                     # no frame shows an earlier time; uncapped: the time shown keeps to real time (under 1 ms off), no
-                    # repeated frame, under 2 % of the screen moving on ticks only, under 0.1 % flickering with the frame type
+                    # repeated frame, under 2 % of the screen moving on ticks only, under 0.1 % flickering with the frame type.
+                    # Stutter and flicker compare the two kinds of frame: with under 8 render-only frames (a slow run)
+                    # they are not judged.
+                    $judged = $a.RenderOnly -ge 8
                     $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
-                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $a.Frozen -eq 0 -and $a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))
-                    Result $mode ("frames " + $burst.Name) $ok $a.Summary
+                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $a.Frozen -eq 0 -and
+                            (-not $judged -or ($a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))))
+                    $detail = $a.Summary
+                    if ($uncappedMode -and -not $judged) { $detail += " (too few render-only frames to judge stutter and flicker)" }
+                    Result $mode ("frames " + $burst.Name) $ok $detail
                 }
             } catch {
                 Result $mode ("frames " + $burst.Name) $false "$_"

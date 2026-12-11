@@ -1,4 +1,5 @@
 #include "RacerTransformService.h"
+#include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/GenHashTable_AnimationHashes.h"
 #include "Libraries/Race/Source/GenHashTable_GameHashes.h"
 #include "Libraries/Race/Source/StateBase.h"
@@ -375,6 +376,9 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 		}
 	}
 	m_pRacer->GetVehicleModel(type)->Enable(1, 0);
+	// uncapped (not in the original game): the model swapped in starts where it is, not blended from where it
+	// was last drawn
+	SeWindowManager_SnapTree(m_pRacer->m_pNode.Get());
 	m_resetModel = type;
 	SwitchOverDriveMode(DriveModeFromVehicleType(type));
 }

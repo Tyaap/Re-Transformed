@@ -5,6 +5,8 @@
 //   SART_AUTORACE    nonzero: from the title screen straight into a single race of AI cars, without the
 //                    Steam pop-up, the save warning or loading or saving the profile. "cup,track" picks the
 //                    race (indexes in the single race select, default 0,0).
+//   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
+//                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 #include <stdlib.h>
 #include <string.h>
 
@@ -35,6 +37,26 @@ namespace SartTestHooks
 			s_value = ReadEnv("SART_AUTORACE", 0) != 0 ? 1 : 0;
 		}
 		return s_value != 0;
+	}
+
+	// SART_RESPOT: whether a respot is due at racing tick 'tick' (60 a second from the racing start)
+	inline bool RespotDue(unsigned int tick)
+	{
+		const char* text = getenv("SART_RESPOT");
+		while (text != 0 && *text != 0)
+		{
+			const double seconds = atof(text);
+			if (seconds > 0.0 && static_cast<unsigned int>(seconds * 60.0 + 0.5) == tick)
+			{
+				return true;
+			}
+			text = strchr(text, ',');
+			if (text != 0)
+			{
+				++text;
+			}
+		}
+		return false;
 	}
 
 	// the race SART_AUTORACE asks for: "cup,track" (a bare "1" is cup 0, track 0)

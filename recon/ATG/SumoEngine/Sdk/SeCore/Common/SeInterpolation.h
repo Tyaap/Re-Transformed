@@ -144,8 +144,13 @@ namespace SeInterpolation
 		BlendResult_Blended     // out lies between prev and curr
 	};
 
-	// out = the world matrix alpha of the way from prev to curr (alpha in [0, 1])
-	inline BlendResult BlendWorld(const float* prev, const float* curr, float alpha, float* out)
+	// out = the world matrix alpha of the way from prev to curr (alpha in [0, 1]). A turn of over 90 degrees in a
+	// tick snaps, unless holdSpin: then it is taken for a part spinning fast (a wheel at speed turns several
+	// radians a tick, which no blend can follow) on something that moves smoothly, and the rotation is the newest
+	// tick's while the position and shape still blend, so the part stays on its blended car. The newest, not the
+	// nearer: the rotation then steps once a tick, as the original showed it, and not halfway through the tick
+	// (where it would change with the frame: a flicker).
+	inline BlendResult BlendWorld(const float* prev, const float* curr, float alpha, float* out, bool holdSpin = false)
 	{
 		if (alpha >= 1.0f || memcmp(prev, curr, 16 * sizeof(float)) == 0)
 		{
@@ -176,13 +181,20 @@ namespace SeInterpolation
 		}
 		const Quat q0 = QuatFromRotation(r0);
 		const Quat q1 = QuatFromRotation(r1);
+		float rb[9];
 		if (!(fabsf(QuatDot(q0, q1)) >= kSnapCosHalfAngle))
 		{
-			memcpy(out, curr, 16 * sizeof(float));
-			return BlendResult_Snapped;
+			if (!holdSpin)
+			{
+				memcpy(out, curr, 16 * sizeof(float));
+				return BlendResult_Snapped;
+			}
+			memcpy(rb, r1, sizeof(rb));
 		}
-		float rb[9];
-		RotationFromQuat(Nlerp(q0, q1, alpha), rb);
+		else
+		{
+			RotationFromQuat(Nlerp(q0, q1, alpha), rb);
+		}
 		for (int i = 0; i < 3; ++i)
 		{
 			// K = M * R^T for each end, blended
@@ -279,6 +291,7 @@ namespace SeInterpolation
 				memcpy(entry.m_curr, world, sizeof(entry.m_curr));
 				entry.m_tick = tick;
 				entry.m_snapTick = tick;
+				entry.m_snapPending = 0;
 				PushRef(m_moved, index);
 				return;
 			}
@@ -290,23 +303,30 @@ namespace SeInterpolation
 				PushRef(m_moved, index);
 			}
 			memcpy(entry.m_curr, world, sizeof(entry.m_curr));
+			if (entry.m_snapPending != 0)
+			{
+				entry.m_snapTick = tick;
+				entry.m_snapPending = 0;
+			}
 			if (entry.m_snapTick == tick)
 			{
 				memcpy(entry.m_prev, entry.m_curr, sizeof(entry.m_prev));
 			}
 		}
 
-		// the node jumped in tick 'tick': no blend into its new world
-		void Snap(void* key, unsigned int tick)
+		// the node is about to jump: its next world (in this tick or a later one) is drawn at once, not blended into.
+		// The game sets a teleport on the physics body, and the node only takes it up when it is next written, which
+		// may be in the next tick (a respot after the racers' nodes were written). 1 when the table holds the node.
+		int Snap(void* key, unsigned int tick)
 		{
 			Advance(tick);
 			const unsigned int index = Find(key);
-			if (index != kNone)
+			if (index == kNone)
 			{
-				Entry& entry = m_pEntries[index];
-				entry.m_snapTick = tick;
-				memcpy(entry.m_prev, entry.m_curr, sizeof(entry.m_prev));
+				return 0;
 			}
+			m_pEntries[index].m_snapPending = 1;
+			return 1;
 		}
 
 		// the node is going away: never touch it again
@@ -352,7 +372,7 @@ namespace SeInterpolation
 				{
 					continue;
 				}
-				if (BlendWorld(entry.m_prev, entry.m_curr, alpha, world) == BlendResult_Blended)
+				if (BlendWorld(entry.m_prev, entry.m_curr, alpha, world, true) == BlendResult_Blended)
 				{
 					sink(entry.m_key, world, context);
 					entry.m_renderBlended = 1;
@@ -392,6 +412,7 @@ namespace SeInterpolation
 			unsigned int m_generation;
 			unsigned int m_tick;
 			unsigned int m_snapTick;
+			unsigned int m_snapPending;     // Snap: the next Record is not blended into
 			unsigned int m_nextFree;
 			unsigned int m_renderBlended;   // the renderer holds a blend, not m_curr (the entry is in m_blended)
 		};

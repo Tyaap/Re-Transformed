@@ -37,6 +37,12 @@ namespace SeTickRate
 	// state after it spans.
 	extern unsigned int g_blendSpan;
 
+	// Render thread: how far (seconds) the frame being drawn is behind the newest tick, set by a render task queued
+	// with the frame's blended matrices (SeWindowManager_InterpolateRenderFrame); 0 when not uncapped. Effects
+	// built from world-space points at tick positions (vapour trails) pull their newest point back by it, so they
+	// stay on the blended car.
+	extern float g_renderBehind;
+
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly
 	// whether the last update took one step or caught up several ((span - 1 + alpha) / span).
@@ -57,6 +63,11 @@ namespace SeTickRate
 	// counted up; the entities the interpolation table holds.
 	extern unsigned int g_statBlendSends;
 	extern unsigned int g_statTrackedNodes;
+	// explicit snaps (SeWindowManager_SnapTree, SeWindowManager_SnapCameraNode): nodes found in the tables, window
+	// cameras; and the respots the race code made (Racer::ResetAtTransform)
+	extern unsigned int g_statSnapNodes;
+	extern unsigned int g_statSnapCameras;
+	extern unsigned int g_statRespots;
 	// set by the race code (RaceHandler, GameState_PlayGame): 0 no race, 1 a race set up (intro and countdown), 2 racing,
 	// 3 after the race
 	extern unsigned int g_statRace;

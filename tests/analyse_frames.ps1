@@ -140,6 +140,7 @@ public static class SartFrames
         double[] eTick = new double[bw * bh], eRo = new double[bw * bh];
         double tTick = 0, tRo = 0;
         double[] mad = new double[n], dShown = new double[n], dWall = new double[n];
+        double[][] blocks = new double[n][];
         for (int i = 1; i < n; i++)
         {
             dWall[i] = time[i] - time[i - 1];
@@ -155,12 +156,7 @@ public static class SartFrames
                     block[(y / Block) * bw + x / Block] += d;
                 }
             mad[i] = sum / (bw * bh * Block * Block);
-            if (dShown[i] > 0)
-            {
-                double[] e = ro[i] != 0 ? eRo : eTick;
-                for (int k = 0; k < block.Length; k++) e[k] += block[k] / (Block * Block);
-                if (ro[i] != 0) tRo += dShown[i]; else tTick += dShown[i];
-            }
+            blocks[i] = block;
         }
 
         // the shown time should keep up with the wall clock: its lag behind it, relative to the first frame
@@ -200,6 +196,27 @@ public static class SartFrames
             near.Sort();
             double median = near[near.Count / 2];
             if (median > 0.01 && rate[i] > 2.5 * median && mad[i] > 0.5) { r.Jumps++; flag[i] += " JUMP"; }
+        }
+
+        // change on tick frames and on render-only frames, per block. Each frame counts against the whole screen's
+        // change per shown ms around it (over the frames within 4 of it, both kinds), so a stretch where everything
+        // moves slower (after a respot) or faster does not read as stutter when the two kinds of frame fall
+        // unevenly in it; a jump (a cut: the whole screen changes once) is left out.
+        for (int i = 1; i < n; i++)
+        {
+            if (dShown[i] <= 0 || flag[i].Contains("JUMP")) continue;
+            double nearChange = 0, nearMs = 0;
+            for (int j = Math.Max(1, i - 4); j <= Math.Min(n - 1, i + 4); j++)
+            {
+                if (dShown[j] <= 0 || flag[j].Contains("JUMP")) continue;
+                nearChange += mad[j];
+                nearMs += dShown[j];
+            }
+            double local = nearMs > 0 ? nearChange / nearMs : 0;
+            if (local < 0.001) continue;
+            double[] e = ro[i] != 0 ? eRo : eTick;
+            for (int k = 0; k < blocks[i].Length; k++) e[k] += blocks[i][k] / (Block * Block) / local;
+            if (ro[i] != 0) tRo += dShown[i]; else tTick += dShown[i];
         }
 
         // the stutter map: change per shown ms on tick frames against render-only frames, per block

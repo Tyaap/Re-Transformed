@@ -29,6 +29,13 @@ Add a section to `Documents\SART\settings.xml`, inside `<config>`, in the same f
 | Interpolation maths (shape/rotation split, nlerp, teleport snap over 10 m or 90 degrees) and the moved-node table | `SeCore/Common/SeInterpolation.h` |
 | Entities re-sent blended on every display frame (pose stays the tick's) | `SeRender/Common/SeEntity.cpp` |
 | Camera blended per window on every display frame (view, fov, near, far) | `SeRender/Common/SeWindow.cpp` |
+| Particle systems blended with their emitters (exhausts no longer run a tick ahead of the car) | `SeParticle/Common/SeParticleSystem.cpp` |
+| Clock steps from the scheduler; the blend spans catch-up steps; deadline-based frame limiter | `SeApp.cpp`, `SeClockManager.cpp`, `SlDisplay_Platform.cpp` |
+| Explicit snaps: a snap applies to the node's next recorded position (respot, vehicle morph, Billy Hatchet ball respot, game camera cuts) | `SeInterpolation.h`, `SeWindow.cpp` (`SeWindowManager_SnapTree`, `_SnapCameraNode`), `Racer.cpp`, `RacerTransformService.cpp`, `GameCamera.cpp`, `Race_GameTypeBillyHatchet.cpp` |
+| Spinning parts (wheels, propellers at speed): a turn over 90 degrees a tick keeps the newest tick's rotation while the position still blends, so the part stays on the car (the nearer tick's rotation flickers with the frame type) | `SeInterpolation.h` (`BlendWorld`, holdSpin) |
+| Camera cut on the same camera node (over 10 m or 90 degrees): view and lens both snap | `SeWindow.cpp` |
+| Vapour trail and slipstream heads pinned to the drawn car (the newest point pulled back by how far the frame is behind the tick) | `SeTickRate::g_renderBehind`, `GameEffectVapourTrail.cpp`, `GameEffectSlipstream.cpp` |
+| World space particles (boost flames, smoke) drawn at the frame's time: each one pulled back by its velocity times how far the frame is behind the tick; one born after that time goes to the blended nozzle. Without this the flames ran a tick ahead of the car and were brighter on tick frames | `SeParticleSystem.cpp` (`SetRenderVertexData`, `m_renderOffset`) |
 | Unit tests | `tests\run_tests.bat` |
 
 ## What to expect at this stage
@@ -39,18 +46,28 @@ The picture is up to one tick (16.7 ms, 8 ms on average) behind the newest tick.
 
 - No hang on load, in menus, at race start, pausing, or quitting (the particle hand-shake is the risk).
 - Cars and the camera move smoothly at 120/144/240 Hz; nothing jitters against the car it is attached to.
-- Respots, transforms (car/boat/plane) and camera cuts: a one-tick slide is a missed snap (only moves over
-  10 m or 90 degrees snap automatically so far).
-- Still at 60 Hz, as expected for now: particles, lights, decals, lens flares, vapour trails, skinned
-  drivers relative to their car, wheels at speed may look odd (spinning parts are not handled yet), HUD.
+- Respots, transforms (car/boat/plane) and camera cuts: a one-tick slide is a missed snap.
+- Still at 60 Hz, by design or for now: skinned animation relative to its car (bones are in model space, so
+  drivers ride the blended car and only their animation steps), wheel and propeller rotation once it passes
+  90 degrees a tick (as the original shows it), lights, decals, lens flares, HUD. The Wwise listener stays on
+  the tick's camera, as the emitters stay at tick positions (plan rule A3): moving only the listener would
+  shift sounds by up to a tick.
+- Weapon placements in `WeaponObject_Blast/Mine/Rocket` run every tick (motion, not teleports): no snap.
 - Particles, HUD, minimap and menus draw on every frame, without flicker.
 - Eye adaptation takes as long as it did capped; game speed and lap times are unchanged.
 
 ## Next
 
-Plan A phases 4-6: explicit snaps (respot, morph, weapon teleports, camera cuts), spinning parts and skinning;
-the vapour trail head and the Wwise listener on the blended camera. Then the remaining Plan C steps.
+Optional Plan A refinements: bone blending for skinned meshes (a third pose buffer), angle interpolation for
+spinning parts (a smooth spin past 90 degrees a tick). Then the remaining Plan C steps.
 
 ## Tests
 
 `tests\run_tests.bat` builds `tests\uncapped` with the VC10 toolchain and runs it (exit code 0 when all pass).
+
+`tests\run_game_tests.ps1 -Modes "capped,uncapped,uncapped144,uncapped240,respot144" -Capture "4,8,12"` runs the
+game into an AI race in each mode and checks the log and captured frame bursts (`tests\analyse_frames.ps1`:
+stutter, frozen frames, jumps, lag, pacing, flicker). `respot144` respots the player twice (`SART_RESPOT`) and
+checks the snaps (one clean cut, no frozen frame, no slide). `noblend144` and `noparticleblend144` are negative
+tests of the analysis itself (they must show stutter and flicker): run them only when `analyse_frames.ps1`
+changes, or re-analyse their saved bursts.

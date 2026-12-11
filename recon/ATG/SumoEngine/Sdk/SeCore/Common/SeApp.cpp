@@ -1066,6 +1066,7 @@ namespace
 		unsigned int m_quitting;
 		unsigned int m_waitForRace;  // SART_SELFTEST_RACE: the seconds count from when the race is set up (countdown included)
 		unsigned int m_raceSeen;  // the highest race state logged (SeTickRate::g_statRace)
+		unsigned int m_respotsSeen;  // the respots logged (SeTickRate::g_statRespots)
 		double m_timedFrom;  // when the timed part began (0, or the race start)
 		// SART_CAPTURE: "seconds,seconds,..." after racing starts (after the timed start without a race), a burst of
 		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N
@@ -1324,6 +1325,13 @@ namespace
 			{
 				test.m_timedFrom = elapsed;
 			}
+		}
+		if (SeTickRate::g_statRespots != test.m_respotsSeen)
+		{
+			// "# respot <time> <respots> <nodes snapped> <window cameras snapped>", all counted from the start
+			test.m_respotsSeen = SeTickRate::g_statRespots;
+			fprintf(test.m_pLog, "# respot %.3f %u %u %u\n", elapsed, SeTickRate::g_statRespots, SeTickRate::g_statSnapNodes,
+				SeTickRate::g_statSnapCameras);
 		}
 		const bool timedDone = test.m_quitAfter > 0.0 && elapsed - test.m_timedFrom >= test.m_quitAfter &&
 			(test.m_waitForRace == 0 || test.m_raceSeen >= 2);  // the race itself is always reached

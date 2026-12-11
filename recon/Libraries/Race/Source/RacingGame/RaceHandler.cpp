@@ -1,4 +1,5 @@
 #include "RaceHandler.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 #include <windows.h>
 #include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/RacerAllStarPower.h"
@@ -2185,6 +2186,19 @@ void RaceHandler::Update(float dt)
 {
 	if (m_eRaceSituation == eRaceSituation_Racing)
 	{
+		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
+		static unsigned int s_racingTicks = 0;
+		if (SartTestHooks::RespotDue(++s_racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
+		{
+			Racer* const racer = m_ppCar[0];
+			const SlSimdMath::SlMatrix4& world = racer->GetPhysicsBody()->m_worldTransform;
+			SlSimdMath::SlMatrix4 rotation = world;
+			SlSimdMath::SlVector4 position = world.row[3];
+			position.X() -= 6.0f * world.row[2].X();
+			position.Y() -= 6.0f * world.row[2].Y();
+			position.Z() -= 6.0f * world.row[2].Z();
+			racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
+		}
 		if (g_ASNProfile != 0)
 		{
 			g_ASNProfile->m_totalPlayTime += dt;

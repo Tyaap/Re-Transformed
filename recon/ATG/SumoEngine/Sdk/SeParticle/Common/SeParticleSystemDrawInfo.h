@@ -75,13 +75,17 @@ public:
 
 __declspec(align(16)) struct SeParticleSystemSceneUpdate
 {
-	SeParticleSystemSceneUpdate() : m_hasBounds(1), m_hasMatrix(1) {}
+	SeParticleSystemSceneUpdate() : m_hasBounds(1), m_hasMatrix(1), m_forceOpaquePass(0)
+	{
+		m_renderOffset[0] = m_renderOffset[1] = m_renderOffset[2] = m_renderOffset[3] = 0.0f;
+	}
 
 	SlSimdMath::SlMatrix4 m_world; // +0x00
 	SlAABB_MinMax m_bounds; // +0x40
 	unsigned int m_hasBounds; // +0x60
 	unsigned int m_hasMatrix; // +0x64
 	unsigned int m_forceOpaquePass; // +0x68
+	float m_renderOffset[4]; // (uncapped loop) the blended world's translation minus the tick's
 };
 
 #include "SlRender/Common/SlRenderCommand.h"

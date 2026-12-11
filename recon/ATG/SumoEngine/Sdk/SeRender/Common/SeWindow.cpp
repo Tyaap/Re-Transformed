@@ -644,6 +644,7 @@ namespace
 		const SeInstanceCameraNode* m_pCamera;
 		unsigned int m_tick;
 		unsigned int m_snapTick;
+		unsigned int m_snapPending;  // SeWindowManager_SnapCamera: the next record is a cut
 	};
 
 	const unsigned int kSeWindowCameraBlendCount = 8;
@@ -697,11 +698,13 @@ namespace
 			blend->m_pWindow = window;
 			snap = true;
 		}
-		else if (blend->m_pCamera != camera || (blend->m_tick != tick && blend->m_tick != tick - 1) || blend->m_snapTick == tick)
+		else if (blend->m_pCamera != camera || (blend->m_tick != tick && blend->m_tick != tick - 1) || blend->m_snapTick == tick ||
+			blend->m_snapPending != 0)
 		{
 			// another camera, a window that skipped ticks, or a cut
 			snap = true;
 		}
+		blend->m_snapPending = 0;
 		if (blend->m_tick != tick || snap)
 		{
 			SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
@@ -726,7 +729,12 @@ namespace
 	{
 		SlSimdMath::SlMatrix4 world;
 		float* const worldFloats = &world.row[0].X();
-		SeInterpolation::BlendWorld(&blend.m_prevWorld.row[0].X(), &blend.m_currWorld.row[0].X(), alpha, worldFloats);
+		if (SeInterpolation::BlendWorld(&blend.m_prevWorld.row[0].X(), &blend.m_currWorld.row[0].X(), alpha, worldFloats) ==
+			SeInterpolation::BlendResult_Snapped)
+		{
+			// a cut on the same camera (a trackside shot changing): the new shot's lens at once too
+			alpha = 1.0f;
+		}
 		float values[kCameraValueCount];
 		for (unsigned int i = 0; i < kCameraValueCount; ++i)
 		{
@@ -762,20 +770,68 @@ namespace
 	}
 }
 
-// the camera of a window jumps this tick (a cut): it is not blended into its new place
+// the camera of a window is about to jump (a cut): the next camera it records, in this tick or a later one, is
+// not blended into (as SeInterpolation::Set::Snap)
 void SeWindowManager_SnapCamera(const SeWindowNode* window)
 {
 	SeWindowCameraBlend* const blend = SeWindowCamera_Find(window);
 	if (blend != 0)
 	{
-		blend->m_snapTick = SeTickRate::g_simTick;
-		SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
-		memcpy(blend->m_prev, blend->m_curr, sizeof(blend->m_prev));
+		blend->m_snapPending = 1;
+	}
+}
+
+void SeEntity_SnapInterpolationKey(void* key);
+void SeParticleSystem_SnapInterpolationKey(void* key);
+
+void SeWindowManager_SnapTree(SeGraphNode* root)
+{
+	if (SeTickRate::g_uncapped == 0 || root == 0)
+	{
+		return;
+	}
+	// the tables are keyed by the node's address (single inheritance from SeGraphNode); other nodes are not in them
+	SeEntity_SnapInterpolationKey(root);
+	SeParticleSystem_SnapInterpolationKey(root);
+	for (SeGraphNode* child = root->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
+	{
+		SeWindowManager_SnapTree(child);
+	}
+}
+
+void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera)
+{
+	if (SeTickRate::g_uncapped == 0 || camera == 0)
+	{
+		return;
+	}
+	for (SeWindowList::const_iterator it = SeWindowManager::ms_pActiveRenderWindows->begin(); it != SeWindowManager::ms_pActiveRenderWindows->end(); ++it)
+	{
+		const SeWindowNode* const window = it->Get();
+		if (window->m_pCamera.Get() == camera)
+		{
+			SeWindowManager_SnapCamera(window);
+			++SeTickRate::g_statSnapCameras;
+		}
 	}
 }
 
 // called by the uncapped loop before each frame renders (SeApp::RunUncappedFrame): every active window's camera and
 // the entities that moved, g_alpha of the way from the previous tick to the last one
+namespace
+{
+	// sets SeTickRate::g_renderBehind on the render thread, in order with the frame's blended matrices
+	class SeRenderBehindTask
+	{
+	public:
+		void Set(SlRenderContext&, void* data)
+		{
+			SeTickRate::g_renderBehind = *static_cast<const float*>(data);
+		}
+	};
+	SeRenderBehindTask g_SeRenderBehindTask;
+}
+
 void SeWindowManager_InterpolateRenderFrame()
 {
 	if (SeTickRate::g_uncapped == 0)
@@ -802,6 +858,9 @@ void SeWindowManager_InterpolateRenderFrame()
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
+	// the blend runs from span 60 Hz steps back to now: the frame is (1 - alpha) of that behind the newest tick
+	const float behind = (1.0f - alpha) * static_cast<float>(SeTickRate::g_blendSpan) * (1.0f / 60.0f);
+	SlRenderer::AddRenderTask(&g_SeRenderBehindTask, &SeRenderBehindTask::Set, &behind, sizeof(behind));
 }
 
 void SeWindowManager::OnUpdate()

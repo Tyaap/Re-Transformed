@@ -36,6 +36,14 @@ class SlVertexDeclaration;
 void SlRenderer_GetQuadResources(SlResPtr<SlVertexDeclaration>& declaration, SlResPtr<SlMaterial2>& material);  // 0x0054DC00
 float SeWindowManager_GetDefaultAspect();  // 0x0053F320
 
+// Uncapped frame rate (not in the original game): jumps drawn at once, never blended across (Plan A section 6).
+// SnapTree: 'root' and every node under it (a racer's models, driver and effects) jumped this tick.
+// SnapCameraNode: every window showing 'camera' cuts this tick.
+class SeGraphNode;
+class SeInstanceCameraNode;
+void SeWindowManager_SnapTree(SeGraphNode* root);
+void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera);
+
 extern float g_MouseRangeY;  // 0x00B063D0  1000.0 (the virtual screen height)
 extern float g_MouseRangeX;  // 0x00B063CC  1000.0
 

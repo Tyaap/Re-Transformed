@@ -92,6 +92,9 @@ public:
 	SlSimdMath::SlVector4 m_colourAdd; // +0x170
 	SlSimdMath::SlVector4 m_colourMul; // +0x180
 	SeParticleDrawInfoArray m_drawInfos; // +0x190
+	// (uncapped loop, render thread) where the blended system sits relative to its last tick: young world space
+	// particles are drawn shifted by it, at the nozzle of the blended car
+	SlSimdMath::SlVector4 m_renderOffset;
 };
 
 class SlRenderContext;

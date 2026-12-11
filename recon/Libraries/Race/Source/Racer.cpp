@@ -1,4 +1,5 @@
 #include "SeCore/Common/SePtrBase.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/RacingGame/CollisionTypes.h"
 #include "GenHashTable_GameHashes.h"
 #include "AllStarSetup.h"
@@ -2585,6 +2586,10 @@ void Racer::ResetAtTransform(const SlSimdMath::SlVector4& position, const SlSimd
 	m_stuntRollTrim = 0.0f;
 	m_stuntPitchTrim = 0.0f;
 	m_pGameCamera->Reset();
+	// uncapped (not in the original game): the racer and its camera are drawn at the new place at once
+	++SeTickRate::g_statRespots;
+	SeWindowManager_SnapTree(m_pNode.Get());
+	SeWindowManager_SnapCameraNode(m_pGameCamera->m_pCameraNode.Get());
 	RacerCollisionResponsePlane* const response = m_models[eVehicleType_Plane].m_pListener->GetPlaneResponse();
 	if (response == 0)
 	{

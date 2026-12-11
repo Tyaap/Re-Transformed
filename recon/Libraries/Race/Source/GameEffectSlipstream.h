@@ -102,6 +102,7 @@ public:
 	void FindTex();  // 0x0067ED50
 	void DrawVerts(SlRenderContext&);  // 0x0067F1D0
 	void RenderTask(SlRenderContext&);  // 0x0067F840
+	void RenderTaskPoints(SlRenderContext&);  // the original RenderTask; RenderTask pins the head first (uncapped)
 
 	char m_unknown160[0x20];
 	int m_started; // +0x180

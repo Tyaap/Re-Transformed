@@ -3,6 +3,7 @@
 #include "SeCore/Common/SeAttribute.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "GameEffectSlipstream.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeSceneGraph/Common/SeTransform.h"
 #include "SlRender/Common/SlRenderer.h"
 #include "Libraries/Race/Source/RacingGame/GameEffectsManager.inl"
@@ -919,9 +920,52 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 	}
 }
 
+namespace
+{
+	// Uncapped: the newest point (and its ring of vertices) is where the car was at the newest tick, but the car is
+	// drawn 'behind' seconds earlier: the head moves back along the first segment to it (as the vapour trail's)
+	void Slipstream_PinHead(SlipstreamPoint& head, const SlipstreamPoint& next, unsigned int vertsPerPoint, float behind)
+	{
+		const float span = next.m_birthTime - head.m_birthTime;   // ages
+		if (!(span > 0.0001f))
+		{
+			return;
+		}
+		float t = behind / span;
+		if (t > 1.0f)
+		{
+			t = 1.0f;
+		}
+		using namespace SlSimdMath;
+		(SlVec(head.m_position) + (SlVec(next.m_position) - SlVec(head.m_position)) * t).Store(head.m_position);
+		for (unsigned int i = 0; i < vertsPerPoint && i < 9; ++i)
+		{
+			(SlVec(head.m_vertices[i]) + (SlVec(next.m_vertices[i]) - SlVec(head.m_vertices[i])) * t).Store(head.m_vertices[i]);
+		}
+		head.m_birthTime += span * t;
+		head.m_textureV += (next.m_textureV - head.m_textureV) * t;
+	}
+}
+
+// uncapped: the head pinned to the drawn car for this draw only (the buffer keeps the tick's points)
+void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
+{
+	const float behind = SeTickRate::g_renderBehind;
+	if (behind > 0.0f && m_pointCount >= 1)
+	{
+		SlipstreamPoint& head = m_drawPoints[m_drawBuffer][0];
+		const SlipstreamPoint saved = head;
+		Slipstream_PinHead(head, m_drawPoints[m_drawBuffer][1], m_vertsPerPoint, behind);
+		RenderTaskPoints(context);
+		head = saved;
+		return;
+	}
+	RenderTaskPoints(context);
+}
+
 // nothing unless a point of the buffer being drawn is visible; then the points go out
 // twenty at a time, each batch with at least two quads drawn
-void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
+void SeInstanceNodeSlipstream::RenderTaskPoints(SlRenderContext& context)
 {
 	m_firstPending = 0;
 	m_pendingPoints = m_pointCount;

@@ -37,6 +37,7 @@
 #include "Libraries/Race/Source/ResourceList.h"
 #include "SlCore/Common/SlStringT.h"
 #include "Race_GameTypeBase.h"
+#include "SeRender/Common/SeWindow.h"
 #include "Libraries/Race/Source/Audio_Announcer.h"
 #include "GameAudioManager.h"
 #include "GameEffectsManager.h"
@@ -457,6 +458,8 @@ void Ball::Respot()
 		matrix.row[2] = body->m_worldTransform.row[2];
 		matrix.row[3] = m_spawnPosition;
 		body->SetWorldTransform(matrix);
+		// lifted back onto the course: drawn there at once, not slid up (uncapped frame rate)
+		SeWindowManager_SnapTree(m_pNode.Get());
 		m_pBody->SetLinearVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec(g_SlVector4_Zero)));
 		m_pBody->SetAngularVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec(g_SlVector4_Zero)));
 		m_respotted = 1;
