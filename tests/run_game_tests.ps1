@@ -1,0 +1,208 @@
+# Not from the original game: automated execution tests of the uncapped frame rate work.
+# Runs the built game from the repository (the install is not changed, settings.xml is not touched) in a window,
+# once per mode, with the self-test log on (SART_SELFTEST_*, SeApp.cpp), and checks each log:
+#   - no crash, no hang (a frame over the hang limit, or the log going quiet), a clean quit on time;
+#   - game speed: the clock's 60 Hz steps per second and simulated seconds per second;
+#   - capped: about 60 frames a second, no render-only frames;
+#   - uncapped: render-only frames happen, more frames than updates, blended re-sends when entities are tracked.
+# Screenshots of the window are saved for a look. Results: build\tests\game\report.txt. Exit code 0 when all pass.
+param(
+    [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
+    [string]$Exe = "",
+    [int]$Seconds = 90,
+    [string]$Modes = "capped,uncapped,uncapped144",
+    [string]$Window = "640x360",
+    [int]$WarmUp = 15,
+    [int]$HangSeconds = 10,
+    [int]$ShutdownSeconds = 45,
+    [int]$ShotEvery = 15,
+    [switch]$WithIntro
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+if ($Exe -eq "") { $Exe = Join-Path $root "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
+$outRoot = Join-Path $root "build\tests\game"
+New-Item -ItemType Directory -Force $outRoot | Out-Null
+if (-not (Test-Path $Exe)) { Write-Host "missing $Exe (run build.bat Release)"; exit 2 }
+if (-not (Test-Path $GameDir)) { Write-Host "missing game folder $GameDir (pass -GameDir)"; exit 2 }
+
+Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class SartWin {
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+}
+"@
+# window rectangles in real pixels, so the screenshots cover the window when the desktop is scaled
+[SartWin]::SetProcessDPIAware() | Out-Null
+
+# mode name -> environment
+$modeTable = @{
+    "capped"      = @{ SART_UNCAPPED = "0"; SART_VSYNC = "0" }
+    "uncapped"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
+    "uncapped144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0" }
+    "uncapped240" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0" }
+    "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0" }
+}
+
+function Save-Shot($process, $path) {
+    $process.Refresh()
+    $handle = $process.MainWindowHandle
+    if ($handle -eq [IntPtr]::Zero) { return }
+    $rect = New-Object SartWin+RECT
+    if (-not [SartWin]::GetWindowRect($handle, [ref]$rect)) { return }
+    $width = $rect.Right - $rect.Left; $height = $rect.Bottom - $rect.Top
+    if ($width -le 0 -or $height -le 0) { return }
+    $bitmap = New-Object System.Drawing.Bitmap $width, $height
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
+    $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $graphics.Dispose(); $bitmap.Dispose()
+}
+
+# the log while the game may still hold it open
+function Read-Shared($path) {
+    if (-not (Test-Path $path)) { return "" }
+    try { $stream = [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite) }
+    catch { return "" }
+    try { $reader = New-Object System.IO.StreamReader($stream); return $reader.ReadToEnd() } finally { $stream.Dispose() }
+}
+
+function Read-Log($path) {
+    $lines = (Read-Shared $path) -split "`r?`n" | Where-Object { $_ -notmatch "^#" -and $_ -notmatch "^time," -and $_.Trim() -ne "" }
+    $rows = @()
+    foreach ($line in $lines) {
+        $f = $line.Split(",")
+        if ($f.Count -lt 9) { continue }
+        $rows += [pscustomobject]@{
+            Time = [double]$f[0]; Frames = [int]$f[1]; RenderOnly = [int]$f[2]; Updates = [int]$f[3]; Steps = [int]$f[4]
+            SimTime = [double]$f[5]; MaxFrameMs = [double]$f[6]; BlendSends = [int]$f[7]; Tracked = [int]$f[8]
+        }
+    }
+    return $rows
+}
+
+$report = New-Object System.Collections.Generic.List[string]
+$allPass = $true
+function Result($mode, $name, $ok, $detail) {
+    $script:report.Add(("{0,-12} {1,-5} {2,-22} {3}" -f $mode, ($(if ($ok) { "PASS" } else { "FAIL" })), $name, $detail))
+    if (-not $ok) { $script:allPass = $false }
+}
+
+foreach ($mode in $Modes.Split(",")) {
+    $mode = $mode.Trim()
+    if (-not $modeTable.ContainsKey($mode)) { Write-Host "unknown mode $mode"; exit 2 }
+    $dir = Join-Path $outRoot $mode
+    if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $logPath = Join-Path $dir "selftest.csv"
+    Write-Host "== $mode ($Seconds s)"
+
+    # the game's console output to files; the settings through the environment (Start-Process inherits it)
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO")
+    $saved = @{}
+    foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
+    foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
+    [Environment]::SetEnvironmentVariable("SART_WINDOWED", $Window, "Process")
+    [Environment]::SetEnvironmentVariable("SART_SELFTEST_LOG", $logPath, "Process")
+    [Environment]::SetEnvironmentVariable("SART_SELFTEST_SECONDS", "$Seconds", "Process")
+    if (-not $WithIntro) { [Environment]::SetEnvironmentVariable("SART_SKIPINTRO", "1", "Process") }
+    try {
+        $process = Start-Process -FilePath $Exe -WorkingDirectory $GameDir -PassThru -WindowStyle Normal `
+            -RedirectStandardOutput (Join-Path $dir "stdout.txt") -RedirectStandardError (Join-Path $dir "stderr.txt")
+        $null = $process.Handle   # held so the exit code and time can be read later
+    } finally {
+        foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name], "Process") }
+    }
+    $started = Get-Date
+    $hang = $null
+    $quitAt = $null
+    $nextShot = $WarmUp
+    $shot = 0
+    $focused = $false
+    while (-not $process.HasExited) {
+        Start-Sleep -Milliseconds 500
+        $elapsed = ((Get-Date) - $started).TotalSeconds
+        if (-not $focused) {
+            $process.Refresh()
+            if ($process.MainWindowHandle -ne [IntPtr]::Zero) { [SartWin]::SetForegroundWindow($process.MainWindowHandle) | Out-Null; $focused = $true }
+        }
+        if ((Test-Path $logPath)) {
+            if ($quitAt -eq $null -and (Read-Shared $logPath) -match "# quit") { $quitAt = $elapsed }
+            $quiet = ((Get-Date) - (Get-Item $logPath).LastWriteTime).TotalSeconds
+            if ($quitAt -eq $null -and $quiet -gt $HangSeconds) { $hang = "log quiet for $([int]$quiet) s at $([int]$elapsed) s"; break }
+            if ($quitAt -ne $null -and $elapsed - $quitAt -gt $ShutdownSeconds) { $hang = "still running $([int]($elapsed - $quitAt)) s after quitting"; break }
+        } elseif ($elapsed -gt 60) { $hang = "no log after 60 s"; break }
+        if ($elapsed -gt $Seconds + 60 + $ShutdownSeconds) { $hang = "still running $([int]$elapsed) s after start"; break }
+        if ($elapsed -ge $nextShot -and $elapsed -lt $Seconds) {
+            try { Save-Shot $process (Join-Path $dir ("shot_{0:D2}.png" -f $shot)) } catch { }
+            $shot++; $nextShot += $ShotEvery
+        }
+    }
+    if ($hang -ne $null) {
+        try { Save-Shot $process (Join-Path $dir "hang.png") } catch { }
+        try { $process.Kill() } catch { }
+        $process.WaitForExit(10000) | Out-Null
+    }
+    $exitCode = $(if ($process.HasExited) { $process.ExitCode } else { "running" })
+
+    $text = Read-Shared $logPath
+    $rows = Read-Log $logPath
+    Result $mode "no hang" ($hang -eq $null) $(if ($hang) { $hang } else { "" })
+    $shutdown = $(if ($quitAt -ne $null -and $process.HasExited) { "{0:F0} s to exit" -f (($process.ExitTime - $started).TotalSeconds - $quitAt) } else { "" })
+    # the game ends through SeAppPlatform::Exit, which calls abort() as the original does: exit code 3 is a normal quit
+    Result $mode "clean quit" (($text -match "# quit") -and $hang -eq $null -and ("$exitCode" -eq "3" -or "$exitCode" -eq "0")) "exit code $exitCode $shutdown"
+    if ($rows.Count -lt 5) { Result $mode "log" $false "only $($rows.Count) lines"; continue }
+
+    $steady = @($rows | Where-Object { $_.Time -ge $WarmUp })
+    if ($steady.Count -lt 3) { $steady = $rows }
+    $span = $steady[-1].Time - $steady[0].Time + 1.0
+    $frames = ($steady | Measure-Object Frames -Sum).Sum
+    $renderOnly = ($steady | Measure-Object RenderOnly -Sum).Sum
+    $updates = ($steady | Measure-Object Updates -Sum).Sum
+    $steps = ($steady | Measure-Object Steps -Sum).Sum
+    $simTime = ($steady | Measure-Object SimTime -Sum).Sum
+    $sends = ($steady | Measure-Object BlendSends -Sum).Sum
+    $tracked = ($steady | Measure-Object Tracked -Maximum).Maximum
+    $worst = ($rows | Measure-Object MaxFrameMs -Maximum).Maximum
+    $worstSteady = ($steady | Measure-Object MaxFrameMs -Maximum).Maximum
+    $fps = $frames / $span; $ups = $updates / $span; $sps = $steps / $span; $speed = $simTime / $span
+
+    Result $mode "game speed (steps/s)" ([math]::Abs($sps - 60.0) -le 0.75) ("{0:F2} steps/s" -f $sps)
+    Result $mode "game speed (sim s/s)" ([math]::Abs($speed - 1.0) -le 0.0125) ("{0:F4}" -f $speed)
+    Result $mode "longest frame" ($worst -lt 5000) ("{0:F0} ms overall, {1:F0} ms after warm-up" -f $worst, $worstSteady)
+    if ($modeTable[$mode].SART_UNCAPPED -eq "0") {
+        # the original limiter sleeps in system timer steps, so without vsync it settles near 55 fps; one update a frame
+        Result $mode "one update a frame" ($updates -eq $frames -and $fps -ge 45.0 -and $fps -le 61.0) ("{0:F1} fps, {1:F1} updates/s" -f $fps, $ups)
+        Result $mode "no render-only" ($renderOnly -eq 0) "$renderOnly render-only frames"
+        Result $mode "no blending" ($sends -eq 0) "$sends blended sends"
+    } else {
+        $cap = [int]$modeTable[$mode].SART_FRAMECAP
+        if ($cap -ge 60) {
+            Result $mode "frame rate" ($fps -ge 0.9 * $cap -and $fps -le $cap * 1.03) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
+        } elseif ($cap -eq 0) {
+            Result $mode "frame rate" ($fps -gt 66.0) ("{0:F1} fps (no cap), {1:F1} updates/s" -f $fps, $ups)
+        } else {
+            Result $mode "frame rate" ($fps -ge 0.9 * $cap) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
+        }
+        if ($cap -eq 0 -or $cap -gt 60) {
+            Result $mode "render-only frames" ($renderOnly -gt 0) ("{0} ({1:P0} of frames)" -f $renderOnly, ($renderOnly / [math]::Max(1, $frames)))
+            Result $mode "updates at 60 Hz" ([math]::Abs($ups - 60.0) -le 1.5) ("{0:F2} updates/s" -f $ups)
+            Result $mode "blending" ($tracked -eq 0 -or $sends -gt 0) ("{0} sends, up to {1} entities tracked" -f $sends, $tracked)
+        }
+    }
+    $report.Add("")
+}
+
+$summary = $(if ($allPass) { "ALL PASSED" } else { "FAILURES" })
+$report.Add($summary)
+$report | Set-Content -Encoding utf8 (Join-Path $outRoot "report.txt")
+$report | ForEach-Object { Write-Host $_ }
+Write-Host "logs and screenshots: $outRoot"
+if ($allPass) { exit 0 } else { exit 1 }

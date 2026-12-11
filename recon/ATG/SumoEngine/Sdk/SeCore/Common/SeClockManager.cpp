@@ -20,6 +20,8 @@ unsigned int SeTickRate::g_renderOnlyFrame = 0;
 float SeTickRate::g_renderDt = 1.0f / 60.0f;
 float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
+unsigned int SeTickRate::g_statBlendSends = 0;
+unsigned int SeTickRate::g_statTrackedNodes = 0;
 
 void SeClockManager::Pause()
 {

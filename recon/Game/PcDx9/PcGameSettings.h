@@ -44,6 +44,7 @@ public:
 	void SetDefaults();  // 0x00416AF0
 	int ReadXml(SlXMLAttribute* root);  // 0x00416C50
 	int Load();  // 0x00417230
+	void ApplyEnvironment(); // not in the original game: SART_* environment overrides (automated tests)
 
 	unsigned int m_width; // +0x00
 	unsigned int m_height; // +0x04

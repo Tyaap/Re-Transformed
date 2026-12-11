@@ -458,11 +458,13 @@ void SeEntity_SendInterpolatedWorld(void* key, const float* world, void*)
 	payload->m_pBoneMatrices = 0;
 	payload->m_pUserFloats = 0;
 	RenderCommand_Submit(payload);
+	++SeTickRate::g_statBlendSends;
 }
 
 void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
 	g_SeEntity_Interpolation.Emit(tick, alpha, &SeEntity_SendInterpolatedWorld, 0);
+	SeTickRate::g_statTrackedNodes = g_SeEntity_Interpolation.Count();
 }
 
 void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)

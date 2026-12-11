@@ -756,6 +756,7 @@ namespace
 		payload->m_far = values[kCameraFar];
 		SlSimdMath::CopyMatrix(payload->m_matrix, view);
 		RenderCommand_Submit(payload);
+		++SeTickRate::g_statBlendSends;
 	}
 }
 

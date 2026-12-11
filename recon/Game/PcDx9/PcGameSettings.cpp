@@ -19,8 +19,12 @@
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include <mmsystem.h>
+
+#pragma comment(lib, "winmm.lib")
 
 void PcGameSettings::SetDefaults()
 {
@@ -133,6 +137,45 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	return 1;
 }
 
+namespace
+{
+	// an unsigned value from the environment (automated test runs, tests\run_game_tests.bat); false if unset
+	bool PcGameSettings_EnvUInt(const char* name, unsigned int& value)
+	{
+		char text[32];
+		const DWORD length = GetEnvironmentVariableA(name, text, sizeof(text));
+		if (length == 0 || length >= sizeof(text))
+		{
+			return false;
+		}
+		value = static_cast<unsigned int>(strtoul(text, 0, 10));
+		return true;
+	}
+}
+
+// Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
+// frame-rate mode and a window without touching the player's file. SART_UNCAPPED, SART_FRAMECAP, SART_VSYNC take
+// the <framerate>/<vsync> values; SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size.
+void PcGameSettings::ApplyEnvironment()
+{
+	PcGameSettings_EnvUInt("SART_UNCAPPED", m_uncapped);
+	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
+	PcGameSettings_EnvUInt("SART_VSYNC", m_vsync);
+	char text[32];
+	const DWORD length = GetEnvironmentVariableA("SART_WINDOWED", text, sizeof(text));
+	if (length != 0 && length < sizeof(text))
+	{
+		unsigned int width = 0;
+		unsigned int height = 0;
+		if (sscanf_s(text, "%ux%u", &width, &height) == 2 && width >= 320 && height >= 240)
+		{
+			m_fullscreen = kScreenMode_Windowed;
+			m_width = width;
+			m_height = height;
+		}
+	}
+}
+
 int PcGameSettings::Load()
 {
 	SetDefaults();
@@ -169,6 +212,7 @@ int PcGameSettings::Load()
 			fclose(file);
 		}
 	}
+	ApplyEnvironment();
 	return 1;
 }
 
@@ -218,6 +262,9 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 		const unsigned int cap = Settings().m_frameCap;
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
 		g_SlDisplay_FullScreenRefresh = Settings().m_uncappedRefresh;
+		// the frame cap and the 60 Hz tick deadlines need sleeps shorter than the default 15.6 ms timer
+		timeBeginPeriod(1);
+		g_SlDisplay_PreciseLimiter = 1;
 	}
 	switch (Settings().m_fullscreen)
 	{

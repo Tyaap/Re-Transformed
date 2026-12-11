@@ -31,6 +31,11 @@ namespace SeTickRate
 	// tick a node last moved in.
 	extern unsigned int g_simTick;
 
+	// Counters for the self-test log (SeApp.cpp, SART_SELFTEST_*): world matrices and cameras re-sent blended,
+	// counted up; the entities the interpolation table holds.
+	extern unsigned int g_statBlendSends;
+	extern unsigned int g_statTrackedNodes;
+
 	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
 	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
 	extern unsigned int g_rate;

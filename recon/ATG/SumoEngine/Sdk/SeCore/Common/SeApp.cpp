@@ -1,6 +1,8 @@
 
 #include <intrin.h>
 #include <stdio.h>
+#include <share.h>
+#include <stdlib.h>
 #include <string.h>
 #include <windows.h>
 #include "SeApp.h"
@@ -1037,6 +1039,134 @@ void SeApp::RunFrameEnd()
 	SeClockManager::ms_pSE_RTTI_SINGLETON->OnSynchronisedUpdateClock();
 }
 
+// Not in the original game: the self-test log for automated runs (tests\run_game_tests.bat). With SART_SELFTEST_LOG
+// set to a file, one line a second: the frames drawn, those without an update, the updates, the clock's 60 Hz steps
+// and simulated seconds, the longest frame, blended re-sends and the entities tracked for blending. With
+// SART_SELFTEST_SECONDS the game also quits by itself after that long (as if its window were closed).
+namespace
+{
+	struct SeSelfTest
+	{
+		unsigned int m_checked;
+		FILE* m_pLog;
+		double m_quitAfter;
+		__int64 m_frequency;
+		__int64 m_start;
+		__int64 m_secondStart;
+		__int64 m_lastFrame;
+		unsigned int m_frames;
+		unsigned int m_renderOnly;
+		unsigned int m_updates;
+		unsigned int m_steps;
+		double m_simTime;
+		double m_maxFrame;
+		unsigned int m_blendSends;
+		unsigned int m_quitting;
+	};
+	SeSelfTest g_SeApp_SelfTest;
+
+	void SeSelfTest_Open()
+	{
+		SeSelfTest& test = g_SeApp_SelfTest;
+		test.m_checked = 1;
+		char path[MAX_PATH];
+		const DWORD length = GetEnvironmentVariableA("SART_SELFTEST_LOG", path, sizeof(path));
+		// shared for reading: the test runner watches the file while the game writes it
+		test.m_pLog = length != 0 && length < sizeof(path) ? _fsopen(path, "w", _SH_DENYWR) : 0;
+		if (test.m_pLog == 0)
+		{
+			return;
+		}
+		char seconds[32];
+		const DWORD secondsLength = GetEnvironmentVariableA("SART_SELFTEST_SECONDS", seconds, sizeof(seconds));
+		test.m_quitAfter = secondsLength != 0 && secondsLength < sizeof(seconds) ? atof(seconds) : 0.0;
+		LARGE_INTEGER value;
+		QueryPerformanceFrequency(&value);
+		test.m_frequency = value.QuadPart;
+		QueryPerformanceCounter(&value);
+		test.m_start = value.QuadPart;
+		test.m_secondStart = value.QuadPart;
+		test.m_lastFrame = value.QuadPart;
+		test.m_blendSends = SeTickRate::g_statBlendSends;
+		fprintf(test.m_pLog, "# uncapped=%u\n", SeTickRate::g_uncapped);
+		fprintf(test.m_pLog, "time,frames,renderOnly,updates,steps,simTime,maxFrameMs,blendSends,trackedNodes\n");
+		fflush(test.m_pLog);
+	}
+
+	// after each frame of the running loop; updated: the frame ran the update and the clock
+	void SeSelfTest_Frame(unsigned int updated)
+	{
+		SeSelfTest& test = g_SeApp_SelfTest;
+		if (test.m_checked == 0)
+		{
+			SeSelfTest_Open();
+		}
+		if (test.m_pLog == 0)
+		{
+			return;
+		}
+		LARGE_INTEGER value;
+		QueryPerformanceCounter(&value);
+		const __int64 now = value.QuadPart;
+		const double frame = static_cast<double>(now - test.m_lastFrame) / static_cast<double>(test.m_frequency);
+		test.m_lastFrame = now;
+		if (frame > test.m_maxFrame)
+		{
+			test.m_maxFrame = frame;
+		}
+		++test.m_frames;
+		if (updated != 0)
+		{
+			++test.m_updates;
+			const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
+			if (clock->m_frameSteps != 0xFFFFFFFFu)
+			{
+				test.m_steps += clock->m_frameSteps;
+			}
+			test.m_simTime += clock->m_frameTime;
+		}
+		else
+		{
+			++test.m_renderOnly;
+		}
+		if (now - test.m_secondStart < test.m_frequency)
+		{
+			return;
+		}
+		const double elapsed = static_cast<double>(now - test.m_start) / static_cast<double>(test.m_frequency);
+		fprintf(test.m_pLog, "%.3f,%u,%u,%u,%u,%.5f,%.2f,%u,%u\n", elapsed, test.m_frames, test.m_renderOnly, test.m_updates,
+			test.m_steps, test.m_simTime, test.m_maxFrame * 1000.0, SeTickRate::g_statBlendSends - test.m_blendSends,
+			SeTickRate::g_statTrackedNodes);
+		fflush(test.m_pLog);
+		test.m_secondStart = now;
+		test.m_frames = 0;
+		test.m_renderOnly = 0;
+		test.m_updates = 0;
+		test.m_steps = 0;
+		test.m_simTime = 0.0;
+		test.m_maxFrame = 0.0;
+		test.m_blendSends = SeTickRate::g_statBlendSends;
+		if (test.m_quitAfter > 0.0 && elapsed >= test.m_quitAfter && test.m_quitting == 0)
+		{
+			test.m_quitting = 1;
+			fprintf(test.m_pLog, "# quit\n");
+			fflush(test.m_pLog);
+			SeApp::ms_pSingleton->SetAppState(SeApp::SeAppState_Quit);
+		}
+	}
+
+	void SeSelfTest_Close()
+	{
+		SeSelfTest& test = g_SeApp_SelfTest;
+		if (test.m_pLog != 0)
+		{
+			fprintf(test.m_pLog, "# closed\n");
+			fclose(test.m_pLog);
+			test.m_pLog = 0;
+		}
+	}
+}
+
 // SeWindow.cpp: before each uncapped frame renders, the blend between the last two ticks for the camera and the
 // entities that moved
 void SeWindowManager_InterpolateRenderFrame();
@@ -1079,6 +1209,7 @@ void SeApp::RunUncappedFrame()
 		RunSimulationTick();
 		SeWindowManager_InterpolateRenderFrame();
 		RunFrameEnd();
+		SeSelfTest_Frame(1);
 	}
 	else
 	{
@@ -1087,6 +1218,7 @@ void SeApp::RunUncappedFrame()
 		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
 		SeTickRate::g_renderOnlyFrame = 0;
+		SeSelfTest_Frame(0);
 	}
 }
 
@@ -1110,6 +1242,10 @@ unsigned int SeApp::ExecuteTick()
 		{
 			RunSimulationTick();
 			RunFrameEnd();
+			if (m_state == SeAppState_Running)
+			{
+				SeSelfTest_Frame(1);
+			}
 		}
 		more = 1;
 		m_limbo.Advance();
@@ -1208,6 +1344,7 @@ void SeApp::ExecuteFinish()
 	SlDebugPrintfNoLevel(" SumoEngine... Closed Successfully ... Exiting ...\n");
 	SlDebugPrintfNoLevel(kRule2);
 	SetAppState(SeAppState_Closed);
+	SeSelfTest_Close();
 	m_args.Clear();
 	SeMemoryManager::Report();
 }

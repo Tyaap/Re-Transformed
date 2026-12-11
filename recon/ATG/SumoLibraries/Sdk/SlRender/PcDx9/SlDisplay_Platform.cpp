@@ -40,6 +40,9 @@ double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
 // Not from the original game: the full screen refresh rate asked for (the original's 60; 0 takes the
 // adapter's current desktop rate).
 unsigned int g_SlDisplay_FullScreenRefresh = 60;
+// Not from the original game: nonzero makes the present limiter sleep only while more than 2 ms remain and wait out
+// the rest, so a cap such as 144 is held (the original sleeps in steps of the system timer, up to 15.6 ms).
+unsigned int g_SlDisplay_PreciseLimiter = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -502,11 +505,35 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 		else
 		{
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
+			if (g_SlDisplay_PreciseLimiter != 0)
+			{
+				const double frequency = static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart));
+				for (;;)
+				{
+					const double elapsed = static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / frequency;
+					const double remaining = g_SlDisplay_MinPresentTime - elapsed;
+					if (remaining <= 0.0)
+					{
+						break;
+					}
+					if (remaining > 0.002)
+					{
+						Sleep(1);
+					}
+					else
+					{
+						YieldProcessor();
+					}
+					QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
+				}
+			}
 			while (static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_lastPresentCounter.QuadPart)) / static_cast<double>(static_cast<unsigned __int64>(g_SlDisplay_Platform_counterFrequency.QuadPart)) < static_cast<double>(static_cast<float>(g_SlDisplay_MinPresentTime)))
 			{
 				Sleep(1);
 				QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 			}
+			// precise limiter: the next frame is timed from when this present starts, not from when it returns
+			const LARGE_INTEGER presentStart = g_SlDisplay_Platform_counterNow;
 			const HWND window = params != 0 ? static_cast<HWND>(params->m_hDestWindow) : 0;
 			if (g_SlDisplay_D3DDevice->Present(0, 0, window, 0) == D3DERR_DEVICELOST)
 			{
@@ -516,6 +543,10 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 			{
 				QueryPerformanceFrequency(&g_SlDisplay_Platform_counterFrequency);
 				QueryPerformanceCounter(&g_SlDisplay_Platform_lastPresentCounter);
+				if (g_SlDisplay_PreciseLimiter != 0)
+				{
+					g_SlDisplay_Platform_lastPresentCounter = presentStart;
+				}
 			}
 			if (g_SlDisplay_ResizePending != 0)
 			{
