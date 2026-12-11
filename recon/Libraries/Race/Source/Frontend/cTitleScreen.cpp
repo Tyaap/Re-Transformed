@@ -35,6 +35,9 @@
 #include "cPartyMenu.h"
 #include "cPartyPlayChooseNetType.h"
 #include "cTitleScreen.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
+#include "cSingleRaceTrackSelect.h"
+#include "cStartGame.h"
 #include "cTouchAreaList.h"
 #include "cTouchMenuHelper.h"
 #include "cWorldTourSelectEvent.h"
@@ -321,6 +324,13 @@ void cTitleScreen::PostUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pMouseHelper->Stop();
 		return;
 	}
+	if (m_postUpdateStep == kPostStep_MemoryCard && SartTestHooks::AutoRace())
+	{
+		// test run: the profile is neither loaded nor saved, so the player's save is left alone
+		SeMemoryCardManager::ms_pSE_RTTI_SINGLETON->m_fileSystem.m_haveSave = 0;
+		m_postUpdateStep = kPostStep_MemoryCardWait;
+		return;
+	}
 	if (m_postUpdateStep == kPostStep_MemoryCard)
 	{
 		if (cFrontEndManager::m_bIsDemo == 0)
@@ -400,6 +410,14 @@ void cTitleScreen::Finish()
 	m_bFirstTime = false;
 	GameManager::m_bPastTitleScreen = 1;
 	GameManager::m_bPassingTitleScreen = 1;
+	if (m_toLobby == 0 && SartTestHooks::AutoRace())
+	{
+		// test run: a single race (all AI, see cStartGame::QuickRaceStart) instead of the main menu
+		SartTestHooks::AutoRaceChoice(&cSingleRaceTrackSelect::m_uiSelectedSR, &cSingleRaceTrackSelect::m_uiSelectedSRTrack);
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_mode = 1;  // quick race
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cStartGame", new ::cStartGame(), 3);
+		return;
+	}
 	if (m_toLobby == 0)
 	{
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->AddScene("cMainMenuScene", new ::cMainMenuScene(), 3);
@@ -519,7 +537,7 @@ void cTitleScreen::PreUpdate()
 			{
 				return;
 			}
-			if (ToolSceneManager()->IsObjectAnimFinished(Hash("LICENCESPLASH\\MAINGROUP")) == 0)
+			if (ToolSceneManager()->IsObjectAnimFinished(Hash("LICENCESPLASH\\MAINGROUP")) == 0 && !SartTestHooks::AutoRace())
 			{
 				return;
 			}
@@ -541,7 +559,8 @@ void cTitleScreen::PreUpdate()
 	}
 	if (m_preUpdateStep == kPreStep_Opening && cFrontEndManager::ms_pSE_RTTI_SINGLETON->HasTransitionFinished())
 	{
-		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TITLE_SCREEN\\MAINGROUP")) == 0)
+		// a test run does not wait for the title to animate in
+		if (ToolSceneManager()->IsObjectAnimFinished(Hash("TITLE_SCREEN\\MAINGROUP")) == 0 && !SartTestHooks::AutoRace())
 		{
 			return;
 		}
@@ -561,7 +580,7 @@ void cTitleScreen::PreUpdate()
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->SetDefaultPadAndTracker();
 		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_pTouchHelperPtr->Start();
 		cFrontEndScene::PlaySound(cFrontEndScene::kSound_LogoSpindown, OutputRouting_Main);
-		if (!PartyManager::IsNetworkAvailableForAll(false))
+		if (!PartyManager::IsNetworkAvailableForAll(false) && !SartTestHooks::AutoRace())
 		{
 			PopUpManager::ms_pSE_RTTI_SINGLETON->PostOpenRequest(Hash("kSTEAM_NOT_RUNNING"), 0, this, -1, 0, 0, -1, 1);
 		}
@@ -802,6 +821,12 @@ void cTitleScreen::Update()
 	{
 		chosen = Network_GetInviteAcceptedPad();
 		invitePads = Network_GetAllInvitePads() | 1 << chosen;
+	}
+	if (chosen < 0 && SartTestHooks::AutoRace())
+	{
+		// test run: the first pad presses start, and there is no save warning
+		chosen = 0;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_saveWarned = 1;
 	}
 	if (chosen == 0)
 	{

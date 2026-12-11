@@ -35,6 +35,9 @@ namespace SeTickRate
 	// counted up; the entities the interpolation table holds.
 	extern unsigned int g_statBlendSends;
 	extern unsigned int g_statTrackedNodes;
+	// set by the race code (RaceHandler, GameState_PlayGame): 0 no race, 1 a race set up (intro and countdown), 2 racing,
+	// 3 after the race
+	extern unsigned int g_statRace;
 
 	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
 	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.

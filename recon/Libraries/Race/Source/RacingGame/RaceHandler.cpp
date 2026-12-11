@@ -1,5 +1,6 @@
 #include "RaceHandler.h"
 #include <windows.h>
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Race/Source/RacerAllStarPower.h"
 #include "CameraManager.h"
 #include "Libraries/Race/Source/DynamicObjectManager.h"
@@ -297,6 +298,11 @@ void RaceHandler::PreUpdate(float deltaTime)
 
 void RaceHandler::PostUpdate(float dt)
 {
+	// not in the original game: the self-test log's race state, 1 once a race is set up (GameState_PlayGame sets 2 and 3)
+	if (m_SetupState == kSetupState_Ready && SeTickRate::g_statRace == 0)
+	{
+		SeTickRate::g_statRace = 1;
+	}
 	if (m_SetupState != kSetupState_Ready)
 	{
 		return;
@@ -1184,6 +1190,7 @@ void RaceHandler::OnDelete()
 		SlPhysicsManager::ms_pConnectionListener->RemoveGroup("QA Helpers", 0);
 		m_QaGroupHandle = 0;
 	}
+	SeTickRate::g_statRace = 0;
 	RaceHandlerObject* const handler = m_pRaceHandler;
 	if (handler != 0)
 	{

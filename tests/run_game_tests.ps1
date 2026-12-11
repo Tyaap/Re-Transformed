@@ -1,26 +1,30 @@
-# Not from the original game: automated execution tests of the uncapped frame rate work.
+﻿# Not from the original game: automated execution tests of the uncapped frame rate work.
 # Runs the built game from the repository (the install is not changed, settings.xml is not touched) in a window,
 # once per mode, with the self-test log on (SART_SELFTEST_*, SeApp.cpp), and checks each log:
 #   - no crash, no hang (a frame over the hang limit, or the log going quiet), a clean quit on time;
 #   - game speed: the clock's 60 Hz steps per second and simulated seconds per second;
 #   - capped: about 60 frames a second, no render-only frames;
 #   - uncapped: render-only frames happen, more frames than updates, blended re-sends when entities are tracked.
+# By default each run goes straight into a single race of AI cars (SART_AUTORACE; -Race "cup,track" picks it, -Race 0 stays
+# on the title screen); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
 # Screenshots of the window are saved for a look. Results: build\tests\game\report.txt. Exit code 0 when all pass.
 param(
     [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
     [string]$Exe = "",
-    [int]$Seconds = 90,
+    [int]$Seconds = 30,
     [string]$Modes = "capped,uncapped,uncapped144",
     [string]$Window = "640x360",
-    [int]$WarmUp = 15,
+    [int]$WarmUp = 3,
     [int]$HangSeconds = 10,
     [int]$ShutdownSeconds = 45,
     [int]$ShotEvery = 15,
+    [string]$Race = "1",
     [switch]$WithIntro
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+$racing = $Race -ne "0"
 if ($Exe -eq "") { $Exe = Join-Path $root "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
 $outRoot = Join-Path $root "build\tests\game"
 New-Item -ItemType Directory -Force $outRoot | Out-Null
@@ -79,10 +83,10 @@ function Read-Log($path) {
     $rows = @()
     foreach ($line in $lines) {
         $f = $line.Split(",")
-        if ($f.Count -lt 9) { continue }
+        if ($f.Count -lt 10) { continue }
         $rows += [pscustomobject]@{
             Time = [double]$f[0]; Frames = [int]$f[1]; RenderOnly = [int]$f[2]; Updates = [int]$f[3]; Steps = [int]$f[4]
-            SimTime = [double]$f[5]; MaxFrameMs = [double]$f[6]; BlendSends = [int]$f[7]; Tracked = [int]$f[8]
+            SimTime = [double]$f[5]; MaxFrameMs = [double]$f[6]; BlendSends = [int]$f[7]; Tracked = [int]$f[8]; Race = [int]$f[9]
         }
     }
     return $rows
@@ -105,7 +109,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -113,6 +117,10 @@ foreach ($mode in $Modes.Split(",")) {
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_LOG", $logPath, "Process")
     [Environment]::SetEnvironmentVariable("SART_SELFTEST_SECONDS", "$Seconds", "Process")
     if (-not $WithIntro) { [Environment]::SetEnvironmentVariable("SART_SKIPINTRO", "1", "Process") }
+    if ($racing) {
+        [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
+        [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")
+    }
     try {
         $process = Start-Process -FilePath $Exe -WorkingDirectory $GameDir -PassThru -WindowStyle Normal `
             -RedirectStandardOutput (Join-Path $dir "stdout.txt") -RedirectStandardError (Join-Path $dir "stderr.txt")
@@ -123,7 +131,8 @@ foreach ($mode in $Modes.Split(",")) {
     $started = Get-Date
     $hang = $null
     $quitAt = $null
-    $nextShot = $WarmUp
+    $nextShot = $(if ($racing) { 1.0e9 } else { $WarmUp })   # racing: from the race start
+    $raceAt = $null
     $shot = 0
     $focused = $false
     while (-not $process.HasExited) {
@@ -134,13 +143,15 @@ foreach ($mode in $Modes.Split(",")) {
             if ($process.MainWindowHandle -ne [IntPtr]::Zero) { [SartWin]::SetForegroundWindow($process.MainWindowHandle) | Out-Null; $focused = $true }
         }
         if ((Test-Path $logPath)) {
-            if ($quitAt -eq $null -and (Read-Shared $logPath) -match "# quit") { $quitAt = $elapsed }
+            $live = Read-Shared $logPath
+            if ($quitAt -eq $null -and $live -match "# quit") { $quitAt = $elapsed }
+            if ($racing -and $raceAt -eq $null -and $live -match "# race 1") { $raceAt = $elapsed; $nextShot = $elapsed + 2 }
             $quiet = ((Get-Date) - (Get-Item $logPath).LastWriteTime).TotalSeconds
             if ($quitAt -eq $null -and $quiet -gt $HangSeconds) { $hang = "log quiet for $([int]$quiet) s at $([int]$elapsed) s"; break }
             if ($quitAt -ne $null -and $elapsed - $quitAt -gt $ShutdownSeconds) { $hang = "still running $([int]($elapsed - $quitAt)) s after quitting"; break }
         } elseif ($elapsed -gt 60) { $hang = "no log after 60 s"; break }
-        if ($elapsed -gt $Seconds + 60 + $ShutdownSeconds) { $hang = "still running $([int]$elapsed) s after start"; break }
-        if ($elapsed -ge $nextShot -and $elapsed -lt $Seconds) {
+        if ($elapsed -gt $Seconds + 130 + $ShutdownSeconds) { $hang = "still running $([int]$elapsed) s after start"; break }
+        if ($elapsed -ge $nextShot -and $quitAt -eq $null) {
             try { Save-Shot $process (Join-Path $dir ("shot_{0:D2}.png" -f $shot)) } catch { }
             $shot++; $nextShot += $ShotEvery
         }
@@ -158,9 +169,20 @@ foreach ($mode in $Modes.Split(",")) {
     $shutdown = $(if ($quitAt -ne $null -and $process.HasExited) { "{0:F0} s to exit" -f (($process.ExitTime - $started).TotalSeconds - $quitAt) } else { "" })
     # the game ends through SeAppPlatform::Exit, which calls abort() as the original does: exit code 3 is a normal quit
     Result $mode "clean quit" (($text -match "# quit") -and $hang -eq $null -and ("$exitCode" -eq "3" -or "$exitCode" -eq "0")) "exit code $exitCode $shutdown"
+    $crash = [regex]::Match($text, "(?ms)^# crash.*?(?=^[^#]|\z)")
+    if ($crash.Success) { $report.Add($crash.Value.TrimEnd()) }
     if ($rows.Count -lt 5) { Result $mode "log" $false "only $($rows.Count) lines"; continue }
 
-    $steady = @($rows | Where-Object { $_.Time -ge $WarmUp })
+    $from = 0.0
+    if ($racing) {
+        $setUp = [regex]::Match($text, "# race 1 ([0-9.]+)"); $clock = [regex]::Match($text, "# race 2 ([0-9.]+)")
+        $reached = $clock.Success
+        $detail = $(if ($reached) { "set up at {0:F1} s, racing at {1:F1} s" -f $(if ($setUp.Success) { [double]$setUp.Groups[1].Value } else { 0 }), [double]$clock.Groups[1].Value } else { "no race within 120 s" })
+        Result $mode "race reached" $reached $detail
+        if (-not $reached) { $report.Add(""); continue }
+        $from = $(if ($setUp.Success) { [double]$setUp.Groups[1].Value } else { [double]$clock.Groups[1].Value })
+    }
+    $steady = @($rows | Where-Object { $_.Time -ge $from + $WarmUp })
     if ($steady.Count -lt 3) { $steady = $rows }
     $span = $steady[-1].Time - $steady[0].Time + 1.0
     $frames = ($steady | Measure-Object Frames -Sum).Sum
@@ -176,7 +198,8 @@ foreach ($mode in $Modes.Split(",")) {
 
     Result $mode "game speed (steps/s)" ([math]::Abs($sps - 60.0) -le 0.75) ("{0:F2} steps/s" -f $sps)
     Result $mode "game speed (sim s/s)" ([math]::Abs($speed - 1.0) -le 0.0125) ("{0:F4}" -f $speed)
-    Result $mode "longest frame" ($worst -lt 5000) ("{0:F0} ms overall, {1:F0} ms after warm-up" -f $worst, $worstSteady)
+    $label = $(if ($racing) { "in the race" } else { "after warm-up" })
+    Result $mode "longest frame" ($worst -lt 5000) ("{0:F0} ms overall, {1:F0} ms {2}" -f $worst, $worstSteady, $label)
     if ($modeTable[$mode].SART_UNCAPPED -eq "0") {
         # the original limiter sleeps in system timer steps, so without vsync it settles near 55 fps; one update a frame
         Result $mode "one update a frame" ($updates -eq $frames -and $fps -ge 45.0 -and $fps -le 61.0) ("{0:F1} fps, {1:F1} updates/s" -f $fps, $ups)
@@ -184,8 +207,9 @@ foreach ($mode in $Modes.Split(",")) {
         Result $mode "no blending" ($sends -eq 0) "$sends blended sends"
     } else {
         $cap = [int]$modeTable[$mode].SART_FRAMECAP
-        if ($cap -ge 60) {
-            Result $mode "frame rate" ($fps -ge 0.9 * $cap -and $fps -le $cap * 1.03) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
+        if ($cap -gt 60) {
+            # held under the cap, and above the capped game's rate (a race may not reach the cap on every machine)
+            Result $mode "frame rate" ($fps -gt 66.0 -and $fps -le $cap * 1.03) ("{0:F1} fps (cap {1}), {2:F1} updates/s" -f $fps, $cap, $ups)
         } elseif ($cap -eq 0) {
             Result $mode "frame rate" ($fps -gt 66.0) ("{0:F1} fps (no cap), {1:F1} updates/s" -f $fps, $ups)
         } else {

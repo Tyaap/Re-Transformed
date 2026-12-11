@@ -22,6 +22,7 @@ float SeTickRate::g_alpha = 0.0f;
 unsigned int SeTickRate::g_simTick = 0;
 unsigned int SeTickRate::g_statBlendSends = 0;
 unsigned int SeTickRate::g_statTrackedNodes = 0;
+unsigned int SeTickRate::g_statRace = 0;
 
 void SeClockManager::Pause()
 {

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include <DbgHelp.h>
 #include "SeApp.h"
 #include "SeRTTI.h"
 #include "SeManagerBase.h"
@@ -1062,8 +1063,100 @@ namespace
 		double m_maxFrame;
 		unsigned int m_blendSends;
 		unsigned int m_quitting;
+		unsigned int m_waitForRace;  // SART_SELFTEST_RACE: the seconds count from when the race is set up (countdown included)
+		unsigned int m_raceSeen;  // the highest race state logged (SeTickRate::g_statRace)
+		double m_timedFrom;  // when the timed part began (0, or the race start)
 	};
 	SeSelfTest g_SeApp_SelfTest;
+
+	// a crash during a self-test run: the exception and the stack, named from the PDB, go to the log ("# crash")
+	typedef BOOL(WINAPI* SeSelfTest_SymInitializeFn)(HANDLE, PCSTR, BOOL);
+	typedef DWORD(WINAPI* SeSelfTest_SymSetOptionsFn)(DWORD);
+	typedef BOOL(WINAPI* SeSelfTest_StackWalk64Fn)(DWORD, HANDLE, HANDLE, LPSTACKFRAME64, PVOID, PREAD_PROCESS_MEMORY_ROUTINE64,
+		PFUNCTION_TABLE_ACCESS_ROUTINE64, PGET_MODULE_BASE_ROUTINE64, PTRANSLATE_ADDRESS_ROUTINE64);
+	typedef BOOL(WINAPI* SeSelfTest_SymFromAddrFn)(HANDLE, DWORD64, PDWORD64, PSYMBOL_INFO);
+	typedef BOOL(WINAPI* SeSelfTest_SymGetLineFromAddr64Fn)(HANDLE, DWORD64, PDWORD, PIMAGEHLP_LINE64);
+
+	LONG WINAPI SeSelfTest_CrashFilter(EXCEPTION_POINTERS* info)
+	{
+		FILE* const log = g_SeApp_SelfTest.m_pLog;
+		if (log == 0)
+		{
+			return EXCEPTION_CONTINUE_SEARCH;
+		}
+		const EXCEPTION_RECORD* const record = info->ExceptionRecord;
+		fprintf(log, "# crash code=0x%08lX address=0x%p", record->ExceptionCode, record->ExceptionAddress);
+		if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2)
+		{
+			fprintf(log, " %s 0x%p", record->ExceptionInformation[0] != 0 ? "writing" : "reading",
+				reinterpret_cast<void*>(record->ExceptionInformation[1]));
+		}
+		fprintf(log, "\n");
+		fflush(log);
+		const HMODULE dbghelp = LoadLibraryA("dbghelp.dll");
+		SeSelfTest_SymInitializeFn symInitialize = dbghelp != 0 ? reinterpret_cast<SeSelfTest_SymInitializeFn>(GetProcAddress(dbghelp, "SymInitialize")) : 0;
+		SeSelfTest_SymSetOptionsFn symSetOptions = dbghelp != 0 ? reinterpret_cast<SeSelfTest_SymSetOptionsFn>(GetProcAddress(dbghelp, "SymSetOptions")) : 0;
+		SeSelfTest_StackWalk64Fn stackWalk = dbghelp != 0 ? reinterpret_cast<SeSelfTest_StackWalk64Fn>(GetProcAddress(dbghelp, "StackWalk64")) : 0;
+		SeSelfTest_SymFromAddrFn symFromAddr = dbghelp != 0 ? reinterpret_cast<SeSelfTest_SymFromAddrFn>(GetProcAddress(dbghelp, "SymFromAddr")) : 0;
+		SeSelfTest_SymGetLineFromAddr64Fn symGetLine = dbghelp != 0 ? reinterpret_cast<SeSelfTest_SymGetLineFromAddr64Fn>(GetProcAddress(dbghelp, "SymGetLineFromAddr64")) : 0;
+		PFUNCTION_TABLE_ACCESS_ROUTINE64 tableAccess = dbghelp != 0 ? reinterpret_cast<PFUNCTION_TABLE_ACCESS_ROUTINE64>(GetProcAddress(dbghelp, "SymFunctionTableAccess64")) : 0;
+		PGET_MODULE_BASE_ROUTINE64 moduleBase = dbghelp != 0 ? reinterpret_cast<PGET_MODULE_BASE_ROUTINE64>(GetProcAddress(dbghelp, "SymGetModuleBase64")) : 0;
+		if (symInitialize == 0 || stackWalk == 0 || symFromAddr == 0 || tableAccess == 0 || moduleBase == 0)
+		{
+			return EXCEPTION_CONTINUE_SEARCH;
+		}
+		const HANDLE process = GetCurrentProcess();
+		if (symSetOptions != 0)
+		{
+			symSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
+		}
+		// the PDB sits by the exe, not in the working folder (the game's)
+		char searchPath[MAX_PATH];
+		const DWORD pathLength = GetModuleFileNameA(0, searchPath, sizeof(searchPath));
+		char* const slash = pathLength != 0 && pathLength < sizeof(searchPath) ? strrchr(searchPath, '\\') : 0;
+		if (slash != 0)
+		{
+			*slash = 0;
+		}
+		symInitialize(process, slash != 0 ? searchPath : 0, TRUE);
+		CONTEXT context = *info->ContextRecord;
+		STACKFRAME64 frame;
+		memset(&frame, 0, sizeof(frame));
+		frame.AddrPC.Offset = context.Eip;
+		frame.AddrPC.Mode = AddrModeFlat;
+		frame.AddrFrame.Offset = context.Ebp;
+		frame.AddrFrame.Mode = AddrModeFlat;
+		frame.AddrStack.Offset = context.Esp;
+		frame.AddrStack.Mode = AddrModeFlat;
+		for (int depth = 0; depth < 40; ++depth)
+		{
+			if (!stackWalk(IMAGE_FILE_MACHINE_I386, process, GetCurrentThread(), &frame, &context, 0, tableAccess, moduleBase, 0) || frame.AddrPC.Offset == 0)
+			{
+				break;
+			}
+			char buffer[sizeof(SYMBOL_INFO) + 256];
+			SYMBOL_INFO* const symbol = reinterpret_cast<SYMBOL_INFO*>(buffer);
+			memset(buffer, 0, sizeof(buffer));
+			symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+			symbol->MaxNameLen = 255;
+			DWORD64 offset = 0;
+			const char* name = symFromAddr(process, frame.AddrPC.Offset, &offset, symbol) ? symbol->Name : "?";
+			IMAGEHLP_LINE64 line;
+			memset(&line, 0, sizeof(line));
+			line.SizeOfStruct = sizeof(line);
+			DWORD column = 0;
+			if (symGetLine != 0 && symGetLine(process, frame.AddrPC.Offset, &column, &line))
+			{
+				fprintf(log, "#   0x%08llX %s+0x%llX %s(%lu)\n", frame.AddrPC.Offset, name, offset, line.FileName, line.LineNumber);
+			}
+			else
+			{
+				fprintf(log, "#   0x%08llX %s+0x%llX\n", frame.AddrPC.Offset, name, offset);
+			}
+		}
+		fflush(log);
+		return EXCEPTION_CONTINUE_SEARCH;
+	}
 
 	void SeSelfTest_Open()
 	{
@@ -1080,6 +1173,10 @@ namespace
 		char seconds[32];
 		const DWORD secondsLength = GetEnvironmentVariableA("SART_SELFTEST_SECONDS", seconds, sizeof(seconds));
 		test.m_quitAfter = secondsLength != 0 && secondsLength < sizeof(seconds) ? atof(seconds) : 0.0;
+		char race[8];
+		const DWORD raceLength = GetEnvironmentVariableA("SART_SELFTEST_RACE", race, sizeof(race));
+		SetUnhandledExceptionFilter(SeSelfTest_CrashFilter);
+		test.m_waitForRace = raceLength != 0 && raceLength < sizeof(race) && race[0] != '0' ? 1u : 0u;
 		LARGE_INTEGER value;
 		QueryPerformanceFrequency(&value);
 		test.m_frequency = value.QuadPart;
@@ -1089,7 +1186,7 @@ namespace
 		test.m_lastFrame = value.QuadPart;
 		test.m_blendSends = SeTickRate::g_statBlendSends;
 		fprintf(test.m_pLog, "# uncapped=%u\n", SeTickRate::g_uncapped);
-		fprintf(test.m_pLog, "time,frames,renderOnly,updates,steps,simTime,maxFrameMs,blendSends,trackedNodes\n");
+		fprintf(test.m_pLog, "time,frames,renderOnly,updates,steps,simTime,maxFrameMs,blendSends,trackedNodes,race\n");
 		fflush(test.m_pLog);
 	}
 
@@ -1134,9 +1231,9 @@ namespace
 			return;
 		}
 		const double elapsed = static_cast<double>(now - test.m_start) / static_cast<double>(test.m_frequency);
-		fprintf(test.m_pLog, "%.3f,%u,%u,%u,%u,%.5f,%.2f,%u,%u\n", elapsed, test.m_frames, test.m_renderOnly, test.m_updates,
+		fprintf(test.m_pLog, "%.3f,%u,%u,%u,%u,%.5f,%.2f,%u,%u,%u\n", elapsed, test.m_frames, test.m_renderOnly, test.m_updates,
 			test.m_steps, test.m_simTime, test.m_maxFrame * 1000.0, SeTickRate::g_statBlendSends - test.m_blendSends,
-			SeTickRate::g_statTrackedNodes);
+			SeTickRate::g_statTrackedNodes, SeTickRate::g_statRace);
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
 		test.m_frames = 0;
@@ -1146,9 +1243,27 @@ namespace
 		test.m_simTime = 0.0;
 		test.m_maxFrame = 0.0;
 		test.m_blendSends = SeTickRate::g_statBlendSends;
-		if (test.m_quitAfter > 0.0 && elapsed >= test.m_quitAfter && test.m_quitting == 0)
+		if (SeTickRate::g_statRace > test.m_raceSeen)
+		{
+			// "# race 1 <time>": the race is set up; "# race 2 <time>": racing; "# race 3 <time>": the race is over
+			test.m_raceSeen = SeTickRate::g_statRace;
+			fprintf(test.m_pLog, "# race %u %.3f\n", test.m_raceSeen, elapsed);
+			if (test.m_raceSeen == 1 || (test.m_raceSeen >= 2 && test.m_timedFrom == 0.0))
+			{
+				test.m_timedFrom = elapsed;
+			}
+		}
+		const bool timedDone = test.m_quitAfter > 0.0 && elapsed - test.m_timedFrom >= test.m_quitAfter &&
+			(test.m_waitForRace == 0 || test.m_raceSeen >= 2);  // the race itself is always reached
+		// waiting for a race that does not come: give up after two minutes
+		const bool gaveUp = test.m_waitForRace != 0 && test.m_raceSeen < 2 && elapsed >= 120.0;
+		if ((timedDone || gaveUp) && test.m_quitting == 0)
 		{
 			test.m_quitting = 1;
+			if (gaveUp)
+			{
+				fprintf(test.m_pLog, "# no race\n");
+			}
 			fprintf(test.m_pLog, "# quit\n");
 			fflush(test.m_pLog);
 			SeApp::ms_pSingleton->SetAppState(SeApp::SeAppState_Quit);

@@ -23,7 +23,7 @@
 #include "Libraries/Race/Source/SceneHelper.h"
 #include "Libraries/Race/Source/GamePause.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
-#include <windows.h>
+#include "Libraries/Race/Source/SartTestHooks.h"
 
 namespace
 {
@@ -58,22 +58,6 @@ namespace
 
 ResourceList g_StartupResources;  // 0x00BE2528
 
-namespace
-{
-	// Not in the original game: with SART_SKIPINTRO set (automated test runs, tests\run_game_tests.ps1) the logo
-	// movie is stopped at once, the load has no minimum time and the attract movie is not played.
-	bool cStartup_SkipIntro()
-	{
-		static int s_skip = -1;
-		if (s_skip < 0)
-		{
-			char text[8];
-			const DWORD length = GetEnvironmentVariableA("SART_SKIPINTRO", text, sizeof(text));
-			s_skip = length != 0 && length < sizeof(text) && text[0] != '0' ? 1 : 0;
-		}
-		return s_skip != 0;
-	}
-}
 
 cStartup::cStartup()
 {
@@ -161,7 +145,7 @@ void cStartup::Update()
 	switch (m_updateStep)
 	{
 	case kStep_LogoMovie:
-		if (MoviePlayer2::IsMovieStopped() || cStartup_SkipIntro())
+		if (MoviePlayer2::IsMovieStopped() || SartTestHooks::SkipIntro())
 		{
 			MoviePlayer2::StopMovie();
 			MoviePlayer2::Shutdown();
@@ -192,7 +176,7 @@ void cStartup::Update()
 	case kStep_Loading:
 		if (GameManager::ms_pSE_RTTI_SINGLETON->IsResidentDataLoaded() && g_StartupResources.IsLoaded())
 		{
-			if (kMinimumLoadTime < m_timer || cStartup_SkipIntro())
+			if (kMinimumLoadTime < m_timer || SartTestHooks::SkipIntro())
 			{
 				SlDebugPrintfNoLevel("Resident Load Complete after %.2fs", static_cast<double>(m_timer));
 				EmSumoToolNode::FadeScreen(0, 0, 0, 0xFF, kFadeTime, eFaderOptions_OverEverything);
@@ -212,7 +196,7 @@ void cStartup::Update()
 		{
 			GetSceneManager()->HideScene(Hash("LOADING_ANIM_SCENE"));
 			GetSceneManager()->KillScene(Hash("LICENCESPLASH"));
-			if (cStartup_SkipIntro())
+			if (SartTestHooks::SkipIntro())
 			{
 				// as when the attract movie ends: on to the title screen
 				m_timer = 0.0f;

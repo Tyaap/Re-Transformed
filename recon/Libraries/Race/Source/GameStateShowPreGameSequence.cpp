@@ -7,6 +7,7 @@
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
 #include "GameConfig.h"
 #include "GameDataLoader.h"
+#include "SartTestHooks.h"
 #include "StateMachine.h"
 #include "ErrorHandlingManager.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -341,7 +342,8 @@ void GameState_ShowPreGameSequence::OnUpdate()
 		if (!Network_IsNetworkGame())
 		{
 			if (m_timer.m_fElapsed > 1.0f &&
-				(cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & cFrontEndManager::Button_Accept) != 0)
+				((cFrontEndManager::ms_pSE_RTTI_SINGLETON->GetControllerState(cFrontEndManager::m_MasterPlayerDevice) & cFrontEndManager::Button_Accept) != 0 ||
+					SartTestHooks::AutoRace()))  // a test run skips the track intro as if accept were pressed
 			{
 				m_skip = 1;
 			}

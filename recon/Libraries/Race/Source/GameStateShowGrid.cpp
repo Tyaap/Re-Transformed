@@ -1,5 +1,6 @@
 // OnUpdate passes the frame time to the audio manager's UpdatePlayStartLineBlips.
 #include "Libraries/Race/Source/RacingGame/GameAudioManager.h"
+#include "SartTestHooks.h"
 #include "GameInfo.h"
 #include "GameState_ShowGrid.h"
 #include "Libraries/Race/Source/RacingGame/RaceHandler.h"
@@ -48,8 +49,9 @@ void GameState_ShowGrid::OnUpdate()
 
 	RaceHandler::m_pWorld->m_pAudioManager->UpdatePlayStartLineBlips(deltaTime);
 
+	// a test run (SartTestHooks.h) goes straight to the countdown, as when the track has no grid cameras
 	if (RaceHandler::m_CurrentCamera.m_index >= 0 &&
-		RaceHandler::m_pTrack->m_pCameraGroup != 0)
+		RaceHandler::m_pTrack->m_pCameraGroup != 0 && !SartTestHooks::AutoRace())
 	{
 		// the grid cameras are still playing: stay unless the player skips them
 		if (!(m_timer.m_fElapsed > kMinShowTime))

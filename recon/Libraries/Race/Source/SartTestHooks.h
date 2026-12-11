@@ -1,0 +1,57 @@
+#pragma once
+// Not in the original game: switches for automated test runs (tests\run_game_tests.ps1), read from the
+// environment once. All are off unless set, and then the game behaves as the original.
+//   SART_SKIPINTRO   nonzero: no logo or attract movie and no minimum load time
+//   SART_AUTORACE    nonzero: from the title screen straight into a single race of AI cars, without the
+//                    Steam pop-up, the save warning or loading or saving the profile. "cup,track" picks the
+//                    race (indexes in the single race select, default 0,0).
+#include <stdlib.h>
+#include <string.h>
+
+namespace SartTestHooks
+{
+	inline int ReadEnv(const char* name, int fallback)
+	{
+		// the variables are set before the game starts, so the CRT's copy of the environment has them
+		const char* const text = getenv(name);
+		return text != 0 && text[0] != 0 ? atoi(text) : fallback;
+	}
+
+	inline bool SkipIntro()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			s_value = ReadEnv("SART_SKIPINTRO", 0) != 0 ? 1 : 0;
+		}
+		return s_value != 0;
+	}
+
+	inline bool AutoRace()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			s_value = ReadEnv("SART_AUTORACE", 0) != 0 ? 1 : 0;
+		}
+		return s_value != 0;
+	}
+
+	// the race SART_AUTORACE asks for: "cup,track" (a bare "1" is cup 0, track 0)
+	inline void AutoRaceChoice(unsigned int* cup, unsigned int* track)
+	{
+		*cup = 0;
+		*track = 0;
+		const char* const text = getenv("SART_AUTORACE");
+		if (text == 0)
+		{
+			return;
+		}
+		const char* const comma = strchr(text, ',');
+		if (comma != 0)
+		{
+			*cup = static_cast<unsigned int>(atoi(text));
+			*track = static_cast<unsigned int>(atoi(comma + 1));
+		}
+	}
+}

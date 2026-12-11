@@ -37,6 +37,7 @@
 #include "SlInput/Common/SlTouchPad.inl"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <float.h>
 #include <math.h>
 
@@ -52,6 +53,7 @@ namespace
 
 void GameState_PlayGame::OnEnter()
 {
+	SeTickRate::g_statRace = 2;  // not in the original game: the self-test log's race state (racing)
 	::MessageManager::Send(MSG_RACE_START, 0, 0, 4, 1);
 	m_resultState = 0;
 	m_startTimeLimit = 60.0f;
@@ -88,6 +90,7 @@ void GameState_PlayGame::OnEnter()
 
 void GameState_PlayGame::OnExit()
 {
+	SeTickRate::g_statRace = 3;  // not in the original game: the self-test log's race state (after the race)
 	if (EmSumoToolManager::ms_pSE_RTTI_SINGLETON != 0 && EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->IsSceneCreated(Hash("COUNTDOWN")))
 	{
 		EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->KillScene(Hash("COUNTDOWN"));

@@ -16,6 +16,7 @@
 #include "cLoadingScreen.h"
 #include "cMainMenuScene.h"
 #include "cStartGame.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 #include "Libraries/Race/Source/SuMTRand.h"
 #include "Libraries/Race/Source/SecondaryScreenManager.h"
 #include "cLobby.h"
@@ -157,7 +158,9 @@ void __stdcall cStartGame::RemoveCharacterFromList(std::vector<RacerInfo*>* char
 void cStartGame::QuickRaceStart()
 {
 	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
-	for (unsigned int member = 0; member <PartyManager::CountMemberNum(); ++member)
+	// a test run's race (SartTestHooks.h) has no character select and no human players: all AI
+	const unsigned int humans = SartTestHooks::AutoRace() ? 0u : PartyManager::CountMemberNum();
+	for (unsigned int member = 0; member < humans; ++member)
 	{
 		const unsigned int chosen = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(member)));
 		if (chosen != 0)
@@ -184,7 +187,7 @@ void cStartGame::QuickRaceStart()
 	g_GameConfig.m_useTrackGames = 1;
 	for (int car = 0; car < g_GameConfig.m_pEvent->m_maxRacers; ++car)
 	{
-		if (static_cast<unsigned int>(car) < PartyManager::CountMemberNum())
+		if (static_cast<unsigned int>(car) < humans)
 		{
 			unsigned int character = static_cast<unsigned int>(cCharacterSelectMulti::GetSelectedRacerHash(PartyManager::GetPadIndexByCount(car)));
 			if (character == 0 || GameDatabase::GetRacer(character) == 0)
