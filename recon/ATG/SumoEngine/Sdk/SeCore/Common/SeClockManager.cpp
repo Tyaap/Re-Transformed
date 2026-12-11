@@ -16,6 +16,9 @@ SeClockManager* SeClockManager::ms_pSE_RTTI_SINGLETON;  // 0x00E9A36C
 unsigned int SeTickRate::g_rate = SeTickRate::kBaseRate;
 unsigned int SeTickRate::g_fastTick = 0;
 unsigned int SeTickRate::g_uncapped = 0;
+unsigned int SeTickRate::g_renderOnlyFrame = 0;
+float SeTickRate::g_renderDt = 1.0f / 60.0f;
+float SeTickRate::g_alpha = 0.0f;
 
 void SeClockManager::Pause()
 {

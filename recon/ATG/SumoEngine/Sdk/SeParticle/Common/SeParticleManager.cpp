@@ -11,6 +11,7 @@
 #include "SeCore/Common/SeMemoryManager.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeParticleManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SlParticle/Common/SlParticleSystem.h"
@@ -160,8 +161,13 @@ void SeParticleManager::RenderTaskOnRender(SlRenderContext&, void*)
 	g_SeParticleManager_UpdateDone.Wait();
 }
 
-void SeParticleManager::OnRenderingComplete(SlRenderContext& context, void*)
+// Not from the original game: data, when given, says the frame rendered without a simulation tick
+// (uncapped, SeTickRate::g_renderOnlyFrame). Its draw infos are cleared and the buffers swapped as
+// usual, so the next frame builds its vertices again from the containers' read buffer, but the
+// synchronised update is not told: it waits for the frame that follows a tick.
+void SeParticleManager::OnRenderingComplete(SlRenderContext& context, void* data)
 {
+	const unsigned int renderOnly = data != 0 ? *static_cast<const unsigned int*>(data) : 0;
 	m_activeLock.Lock();
 	for (unsigned int i = 0; i < m_activeSystems.GetSize(); ++i)
 	{
@@ -179,7 +185,10 @@ void SeParticleManager::OnRenderingComplete(SlRenderContext& context, void*)
 	m_currentBuffer ^= 1;
 	m_usedVertices = 0;
 	m_usedIndices = 0;
-	g_SeParticleManager_RenderingDone.Signal();
+	if (renderOnly == 0)
+	{
+		g_SeParticleManager_RenderingDone.Signal();
+	}
 }
 
 void SeParticleManager::ClearActiveSystems()
@@ -432,7 +441,11 @@ void SeParticleManager::AddDeletingNode(const SePtr<SeNodeBase>& node)
 
 void SeParticleManager::OnRender()
 {
-	SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnRender, 0, 0);
+	// Not from the original game: a render-only frame (uncapped) has no synchronised update to wait for
+	if (SeTickRate::g_renderOnlyFrame == 0)
+	{
+		SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnRender, 0, 0);
+	}
 	SlParticle_Platform::StartRender();
 }
 
@@ -443,7 +456,16 @@ void SeParticleManager::OnPostOnRenderTraversal()
 
 void SeParticleManager::OnPostRenderDisplayLists()
 {
-	SlRenderer::AddRenderTask(this, &SeParticleManager::OnRenderingComplete, 0, 0);
+	if (SeTickRate::g_renderOnlyFrame == 0)
+	{
+		SlRenderer::AddRenderTask(this, &SeParticleManager::OnRenderingComplete, 0, 0);
+	}
+	else
+	{
+		// Not from the original game: see OnRenderingComplete
+		const unsigned int renderOnly = 1;
+		SlRenderer::AddRenderTask(this, &SeParticleManager::OnRenderingComplete, &renderOnly, sizeof(renderOnly));
+	}
 }
 
 void SeParticleManager::OnEmitterSystemFound(SeGraphNode*)

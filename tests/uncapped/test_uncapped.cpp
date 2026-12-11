@@ -9,6 +9,9 @@
 unsigned int SeTickRate::g_rate = SeTickRate::kBaseRate;
 unsigned int SeTickRate::g_fastTick = 0;
 unsigned int SeTickRate::g_uncapped = 0;
+unsigned int SeTickRate::g_renderOnlyFrame = 0;
+float SeTickRate::g_renderDt = 1.0f / 60.0f;
+float SeTickRate::g_alpha = 0.0f;
 
 namespace
 {
@@ -145,6 +148,44 @@ namespace
 			CHECK(SeTickRate::IsBaseTick() != 0);
 		}
 		SeTickRate::g_fastTick = 0;
+	}
+
+	// the tone mapping adaptation (SeToneMappingRefNode.cpp): renders at any rate compose to the
+	// fraction one 60 Hz tick moved, so the eye adapts at the original speed
+	float AdaptFrameTime(float tick, float speed, float renderDt)
+	{
+		const float fraction = SeTickRate::Fraction(tick * speed, renderDt / tick);
+		return fraction / speed;
+	}
+
+	void TestToneMapAdaptation()
+	{
+		const float tick = 1.0f / 60.0f;
+		const float speeds[] = { 0.5f, 1.0f, 3.0f, 10.0f };
+		const double displays[] = { 60.0, 144.0, 240.0, 500.0 };
+		for (unsigned int i = 0; i < sizeof(speeds) / sizeof(speeds[0]); ++i)
+		{
+			// at 60 fps exactly the original
+			CHECK(SameBits(AdaptFrameTime(tick, speeds[i], tick) * speeds[i], tick * speeds[i]) ||
+				Near(AdaptFrameTime(tick, speeds[i], tick) * speeds[i], tick * speeds[i], 1e-7));
+			for (unsigned int j = 0; j < sizeof(displays) / sizeof(displays[0]); ++j)
+			{
+				// one second of renders against one second of 60 Hz ticks: the remaining distance
+				const float renderDt = static_cast<float>(1.0 / displays[j]);
+				double remaining = 1.0;
+				const unsigned int renders = static_cast<unsigned int>(displays[j] + 0.5);
+				for (unsigned int k = 0; k < renders; ++k)
+				{
+					remaining *= 1.0 - AdaptFrameTime(tick, speeds[i], renderDt) * speeds[i];
+				}
+				double original = 1.0;
+				for (unsigned int k = 0; k < 60; ++k)
+				{
+					original *= 1.0 - tick * speeds[i];
+				}
+				CHECK(Near(remaining, original, 1e-4));
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------- SeFrameScheduler
@@ -308,6 +349,7 @@ int main()
 	TestCompounding();
 	TestEdgeCases();
 	TestBaseTickService();
+	TestToneMapAdaptation();
 	TestSchedulerRates();
 	TestSchedulerSlowDisplay();
 	TestSchedulerHighRate();

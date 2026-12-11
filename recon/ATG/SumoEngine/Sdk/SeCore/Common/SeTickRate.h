@@ -19,6 +19,14 @@ namespace SeTickRate
 	// present limited to 60 a second. Set from settings.xml (<framerate><uncapped>).
 	extern unsigned int g_uncapped;
 
+	// Set by the loop when uncapped, for the render path. g_renderOnlyFrame: this frame renders
+	// without a simulation tick before it (the update and the synchronised update did not run).
+	// g_renderDt: the real time since the last frame rendered, in seconds. g_alpha: how far the
+	// frame is between the last tick and the next, 0 to 1 (for interpolation).
+	extern unsigned int g_renderOnlyFrame;
+	extern float g_renderDt;
+	extern float g_alpha;
+
 	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
 	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
 	extern unsigned int g_rate;

@@ -23,6 +23,8 @@
 #include "SeMessageManager.h"
 #include "SeMemoryManager.h"
 #include "SeClockManager.h"
+#include "SeFrameScheduler.h"
+#include "SeTickRate.h"
 #include "SlSimpleMemoryLayer/Common/SlSimpleMemoryLayer.h"
 #include "SlAudio_Wwise/Common/SlAudio_Wwise.h"
 #include "SlInput/Common/SlGamepad.h"
@@ -1035,6 +1037,52 @@ void SeApp::RunFrameEnd()
 	SeClockManager::ms_pSE_RTTI_SINGLETON->OnSynchronisedUpdateClock();
 }
 
+namespace
+{
+	// the uncapped loop's timeline (RunUncappedFrame)
+	SeFrameScheduler g_SeApp_Scheduler;
+	__int64 g_SeApp_CounterFrequency;
+	__int64 g_SeApp_LastFrameCounter;
+}
+
+// Plan A's loop (docs/UncappedFrameRatePlanA_Interpolation.docx 4.1): the update half at most once a
+// display frame, when a 60 Hz tick is due on the real-time timeline. The clock times its own frames
+// (it is only called on update frames), so it sees the whole interval since the last update and
+// takes its usual whole 1/60 s steps with the carry; a frame owing more than one tick runs one update
+// and the clock's multi-step catches up, as the capped game did. Other frames only render: the
+// render path redraws the retained scene, re-submits the immediate mode prims and presents.
+void SeApp::RunUncappedFrame()
+{
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter(&counter);
+	const __int64 now = counter.QuadPart;
+	if (g_SeApp_CounterFrequency == 0)
+	{
+		LARGE_INTEGER frequency;
+		QueryPerformanceFrequency(&frequency);
+		g_SeApp_CounterFrequency = frequency.QuadPart;
+		// the most ticks owed before the backlog is dropped: the clock's 0.066 s clamp
+		g_SeApp_Scheduler.Configure(g_SeApp_CounterFrequency, SeTickRate::kBaseRate, 4);
+		g_SeApp_LastFrameCounter = now;
+	}
+	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
+	g_SeApp_LastFrameCounter = now;
+	if (g_SeApp_Scheduler.BeginFrame(now) != 0)
+	{
+		SeTickRate::g_renderOnlyFrame = 0;
+		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
+		RunSimulationTick();
+		RunFrameEnd();
+	}
+	else
+	{
+		SeTickRate::g_renderOnlyFrame = 1;
+		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
+		RenderManagers();
+		SeTickRate::g_renderOnlyFrame = 0;
+	}
+}
+
 // one pass of the application loop, by state: 0 and 5 update and render every manager, stop the
 // game while the limbo empties (dumping the leaks once it is), 1 closes the application and runs
 // on in 5, 3 resumes (7), 4 gives up the time slice, 7 and 8 idle, 9 waits for every manager to let
@@ -1047,8 +1095,15 @@ unsigned int SeApp::ExecuteTick()
 	{
 	case SeAppState_Running:
 	case SeAppState_Closing:
-		RunSimulationTick();
-		RunFrameEnd();
+		if (SeTickRate::g_uncapped != 0 && m_state == SeAppState_Running)
+		{
+			RunUncappedFrame();
+		}
+		else
+		{
+			RunSimulationTick();
+			RunFrameEnd();
+		}
 		more = 1;
 		m_limbo.Advance();
 		Sl_SML::ResetAllocationCount();
