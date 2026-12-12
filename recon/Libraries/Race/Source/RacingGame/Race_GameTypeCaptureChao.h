@@ -99,6 +99,7 @@ public:
 	static unsigned int m_ScoreLimit;  // 0x00B88C30
 	static float m_ChaoMarkerScale;  // 0x00B88C34
 	static float m_SpawnDelay;  // 0x00B88C38
+	static float m_fMaxTimeOnFloorRespot;  // 0x00B88C3C
 	static float m_ScoreLimitOverDelay;  // 0x00B88C40
 	static float m_fBalloonHeight;  // 0x00B88C44
 	static float m_fBalloonHeightOffset;  // 0x00B88C48

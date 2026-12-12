@@ -289,7 +289,7 @@ NetCollisionManager::NetCollisionManager()
 	Reset();
 }
 
-void NetCollisionManager::AddCollidablePhantom(NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, int owner, const char*, unsigned int, unsigned int phantomId)
+void NetCollisionManager::AddCollidablePhantom(NetCollidable::ENetCollidableType kind, SlCollisionListener* phantom, int owner, const char*, NetCollidable::NetCollidableUID, unsigned int phantomId)
 {
 	if (FindCollidablePhantomObject(kind, phantom) != 0)
 	{

@@ -53,6 +53,15 @@ namespace cProgressUnlockHelpers
 	bool CheckWTUnlock(unsigned int, unsigned int, WTChapterInfo*, WTBaseNodeInfo, bool, bool);  // 0x007FE450
 	bool UnlockNextWorldTourItems(bool, bool, bool);  // 0x007FF0E0
 	bool CheckEventsUnlocksHaveBeenUnlocked(unsigned int, unsigned int, bool);  // 0x007FF220
+
+	extern FeUnlock* m_FeUnlocks[40];  // 0x00C4E090
+	extern FeUnlock* m_IngameUnlocks[40];  // 0x00C4E130
+	extern FeUnlock UnlockList[40];  // 0x00C4E1D0
+	extern unsigned int UnlockListCount;  // 0x00C4E3B0
+	extern unsigned int IgGetter;  // 0x00C4E3B4
+	extern unsigned int FeGetter;  // 0x00C4E3B8
+	extern unsigned int IgSetter;  // 0x00C4E3BC
+	extern unsigned int FeSetter;  // 0x00C4E3C0
 }
 
 void Progress_UpdateAfterRace();  // 0x007FFA70

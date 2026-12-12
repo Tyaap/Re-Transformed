@@ -39,8 +39,8 @@ namespace
 	};
 }
 
-extern const unsigned char g_CriMovie_ScrambledSignature[16] = { 136, 186, 0, 126, 105, 70, 218, 208, 254, 151, 1, 166, 150, 187, 91, 26 }; // 0x00A5AE40 (the munged signature)
-extern const unsigned char g_CriMovie_ScrambleKey[1024] =
+const unsigned char SlPackFileHeader::MUNGED_IDENT[16] = { 136, 186, 0, 126, 105, 70, 218, 208, 254, 151, 1, 166, 150, 187, 91, 26 }; // 0x00A5AE40 (the munged signature)
+extern const unsigned char g_random[1024] =
 {
 	176, 17, 11, 112, 74, 37, 156, 216, 240, 218, 158, 68, 128, 189, 11, 156,
 	140, 124, 148, 198, 9, 243, 34, 40, 130, 115, 207, 133, 147, 13, 214, 79,
@@ -146,7 +146,7 @@ SlFileSystemPackFile::SlFileSystemPackFile(const SlStringT<char>& name, const Sl
 	Construct(name, mountPath);
 	m_state = kState_Ready;
 	m_tocSize = tocSize;
-	m_pTOC = static_cast<SlPackFileTOC*>(operator new[](tocSize));
+	m_pTOC = static_cast<SlPackFileHeader*>(operator new[](tocSize));
 	memcpy(m_pTOC, toc, tocSize);
 	MaybeUnmungeTOCData(m_pTOC, m_tocSize);
 	m_ppPackHandles = new SlFileHandle * [m_pTOC->m_numPackFiles];
@@ -157,7 +157,7 @@ SlFileSystemPackFile::SlFileSystemPackFile(const SlStringT<char>& name, const Sl
 // a table that starts with the munged signature (16 bytes) is unmunged in place
 void SlFileSystemPackFile::MaybeUnmungeTOCData(void* data, unsigned int size)
 {
-	if (memcmp(data, g_CriMovie_ScrambledSignature, sizeof(g_CriMovie_ScrambledSignature)) != 0)
+	if (memcmp(data, SlPackFileHeader::MUNGED_IDENT, sizeof(SlPackFileHeader::MUNGED_IDENT)) != 0)
 	{
 		return;
 	}
@@ -213,7 +213,7 @@ bool SlFileSystemPackFile::IsReady()
 		break;
 	case kState_ReadTOC:
 		m_tocSize = m_pTOCHandle->GetSize();
-		m_pTOC = static_cast<SlPackFileTOC*>(operator new[](m_tocSize));
+		m_pTOC = static_cast<SlPackFileHeader*>(operator new[](m_tocSize));
 		m_pTOCHandle->Read(m_pTOC, m_tocSize, 0, 0, 0);
 		m_state = kState_WaitTOCRead;
 		break;
@@ -460,7 +460,7 @@ void SlPackFile_UnmungeData(unsigned char* data, unsigned int size)
 {
 	for (unsigned int i = 0; i < size; ++i)
 	{
-		const unsigned char key = g_CriMovie_ScrambleKey[i & 0x3FF];
+		const unsigned char key = g_random[i & 0x3FF];
 		data[i] ^= static_cast<unsigned char>(key << 4 | key >> 4);
 	}
 }

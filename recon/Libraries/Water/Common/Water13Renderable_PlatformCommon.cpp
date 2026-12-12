@@ -160,8 +160,8 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 			index = g_Water13Quad_DebugOrder[i];
 		}
 		const Water13QuadPatch* const patch = &renderable->m_pPatches[index];
-		Water13Renderable_Platform::LodJobData* const quad = &g_Water13Renderable_Quads[index];
-		g_Water13Renderable_QuadIndices[*count] = quad;
+		Water13Renderable_Platform::LodJobData* const quad = &Water13Renderable_Platform::sm_pLodJobData[index];
+		Water13Renderable_Platform::sm_pSortedLodJobData[*count] = quad;
 		quad->m_pPatch = &renderable->m_pPatches[index];
 		const SlVec bounds = patch->m_bounds;
 		const SlVec distances = SplatW(bounds) + TransformPoint(bounds, frustum);
@@ -231,50 +231,50 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 		}
 		if (patch->m_neighbours[0] != 0)
 		{
-			g_Water13Renderable_Quads[index + patch->m_neighbours[0]].m_neighbourLevel[0] = quad->m_level;
-			g_Water13Renderable_Quads[index + patch->m_neighbours[0]].m_neighbourBlend[0] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[0]].m_neighbourLevel[0] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[0]].m_neighbourBlend[0] = quad->m_blend;
 		}
 		else
 		{
-			g_Water13Renderable_Quads[index].m_neighbourLevel[2] = quad->m_level;
-			g_Water13Renderable_Quads[index].m_neighbourBlend[2] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourLevel[2] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourBlend[2] = quad->m_blend;
 		}
 		if (patch->m_neighbours[1] != 0)
 		{
-			g_Water13Renderable_Quads[index + patch->m_neighbours[1]].m_neighbourLevel[1] = quad->m_level;
-			g_Water13Renderable_Quads[index + patch->m_neighbours[1]].m_neighbourBlend[1] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[1]].m_neighbourLevel[1] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[1]].m_neighbourBlend[1] = quad->m_blend;
 		}
 		else
 		{
-			g_Water13Renderable_Quads[index].m_neighbourLevel[3] = quad->m_level;
-			g_Water13Renderable_Quads[index].m_neighbourBlend[3] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourLevel[3] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourBlend[3] = quad->m_blend;
 		}
 		if (patch->m_neighbours[2] != 0)
 		{
-			g_Water13Renderable_Quads[index + patch->m_neighbours[2]].m_neighbourLevel[2] = quad->m_level;
-			g_Water13Renderable_Quads[index + patch->m_neighbours[2]].m_neighbourBlend[2] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[2]].m_neighbourLevel[2] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[2]].m_neighbourBlend[2] = quad->m_blend;
 		}
 		else
 		{
-			g_Water13Renderable_Quads[index].m_neighbourLevel[0] = quad->m_level;
-			g_Water13Renderable_Quads[index].m_neighbourBlend[0] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourLevel[0] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourBlend[0] = quad->m_blend;
 		}
 		if (patch->m_neighbours[3] != 0)
 		{
-			g_Water13Renderable_Quads[index + patch->m_neighbours[3]].m_neighbourLevel[3] = quad->m_level;
-			g_Water13Renderable_Quads[index + patch->m_neighbours[3]].m_neighbourBlend[3] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[3]].m_neighbourLevel[3] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index + patch->m_neighbours[3]].m_neighbourBlend[3] = quad->m_blend;
 		}
 		else
 		{
-			g_Water13Renderable_Quads[index].m_neighbourLevel[1] = quad->m_level;
-			g_Water13Renderable_Quads[index].m_neighbourBlend[1] = quad->m_blend;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourLevel[1] = quad->m_level;
+			Water13Renderable_Platform::sm_pLodJobData[index].m_neighbourBlend[1] = quad->m_blend;
 		}
 	}
 	if (*count == 0)
 	{
 		return;
 	}
-	qsort(g_Water13Renderable_QuadIndices, *count, sizeof(Water13Renderable_Platform::LodJobData*), Water13Quad_CompareDetail);
+	qsort(Water13Renderable_Platform::sm_pSortedLodJobData, *count, sizeof(Water13Renderable_Platform::LodJobData*), Water13Quad_CompareDetail);
 	const unsigned int visible = *count;
 	if (visible != 0)
 	{
@@ -282,7 +282,7 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 		unsigned int indices = *indexTotal;
 		for (unsigned int i = 0; i < visible; ++i)
 		{
-			Water13Renderable_Platform::LodJobData* const quad = g_Water13Renderable_QuadIndices[i];
+			Water13Renderable_Platform::LodJobData* const quad = Water13Renderable_Platform::sm_pSortedLodJobData[i];
 			const unsigned int cells = 1u << quad->m_level;
 			quad->m_cells = cells;
 			quad->m_vertices = (cells + 1) * (cells + 1);
@@ -344,7 +344,7 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 			{
 				break;
 			}
-			const Water13Renderable_Platform::LodJobData* const quad = g_Water13Renderable_QuadIndices[*first];
+			const Water13Renderable_Platform::LodJobData* const quad = Water13Renderable_Platform::sm_pSortedLodJobData[*first];
 			const unsigned int quadVertices = quad->m_vertices;
 			excessVertices = quadVertices < excessVertices ? excessVertices - quadVertices : 0;
 			const unsigned int quadIndices = quad->m_indices;
@@ -354,7 +354,7 @@ void Water13Renderable_SelectQuads(Water13Renderable* renderable, float detailSc
 			++*first;
 		} while (*first < *count);
 	}
-	renderable->m_sortDepth = static_cast<unsigned int>(g_Water13Renderable_QuadIndices[visible - 1]->m_detail);
+	renderable->m_sortDepth = static_cast<unsigned int>(Water13Renderable_Platform::sm_pSortedLodJobData[visible - 1]->m_detail);
 }
 
 // A corner cell scaled by how far its corner sits under the fill: y grows with it, w shrinks.
@@ -952,22 +952,22 @@ void WaterRenderable_Fill(Water13Renderable* renderable, const SlSimdMath::SlMat
 	unsigned int firstVertex = 0;
 	for (unsigned int i = first; i < count; ++i)
 	{
-		const Water13Renderable_Platform::LodJobData* const quad = g_Water13Renderable_QuadIndices[i];
+		const Water13Renderable_Platform::LodJobData* const quad = Water13Renderable_Platform::sm_pSortedLodJobData[i];
 		const Water13QuadPatch* const patch = quad->m_pPatch;
-		g_Water13Renderable_FillBlock.m_cullSphere = SlSimdMath::SlVec(patch->m_quadData).m;
-		g_Water13Renderable_FillBlock.m_count = quad->m_vertices;
-		Water13Quad_FillVertices(renderable, &g_Water13Renderable_FillBlock, quad);
+		Water13Renderable_Platform::sm_tSimulationJobData.m_cullSphere = SlSimdMath::SlVec(patch->m_quadData).m;
+		Water13Renderable_Platform::sm_tSimulationJobData.m_count = quad->m_vertices;
+		Water13Quad_FillVertices(renderable, &Water13Renderable_Platform::sm_tSimulationJobData, quad);
 		for (const Water13Splash* splash = renderable->m_pSplash; splash != 0; splash = splash->m_pNextRendered)
 		{
-			splash->Apply(g_Water13Renderable_FillBlock);
+			splash->Apply(Water13Renderable_Platform::sm_tSimulationJobData);
 		}
 		if (quad->m_cells > 1 && (renderable->m_debugFlags & 2) == 0)
 		{
-			Water13Quad_BuildMorphedVertices(quad, &g_Water13Renderable_FillBlock, renderable, out, patch);
+			Water13Quad_BuildMorphedVertices(quad, &Water13Renderable_Platform::sm_tSimulationJobData, renderable, out, patch);
 		}
 		else
 		{
-			Water13Quad_BuildVertices(out, renderable, &g_Water13Renderable_FillBlock, quad, patch);
+			Water13Quad_BuildVertices(out, renderable, &Water13Renderable_Platform::sm_tSimulationJobData, quad, patch);
 		}
 		quad->WriteIndexes(outIndices, firstVertex);
 		firstVertex += quad->m_vertices;

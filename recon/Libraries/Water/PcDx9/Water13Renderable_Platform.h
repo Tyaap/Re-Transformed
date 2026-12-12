@@ -1,6 +1,11 @@
 #pragma once
 #include "xmmintrin.h"
 
+template <class T>
+class SlResPtr;
+class SlVertexDeclaration;
+class SlVertexStream;
+class SlIndexStream;
 class SlRenderContext;
 namespace SlSimdMath { class SlMatrix4; }
 class Water13Renderable;
@@ -19,7 +24,7 @@ public:
 		char m_pad1C[4];
 	};
 	// One quad of a water renderable's level-of-detail grid, 0x30 bytes. The renderables share an array of them
-	// (g_Water13Renderable_Quads) and an array of pointers to the visible ones (g_Water13Renderable_QuadIndices), which
+	// (sm_pLodJobData) and an array of pointers to the visible ones (sm_pSortedLodJobData), which
 	// the grid update (Water13Renderable_SelectQuads) sorts by detail, highest first, and then sizes: 1 << level cells
 	// a side, (cells + 1)^2 vertices, the indices of the inner cells plus the edges stitched to each neighbour's level.
 	// Guessed: the member names.
@@ -41,6 +46,16 @@ public:
 	};
 	static void OnCreateStaticData(SlRenderContext&, void*);  // 0x00469A20
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00469CD0
+
+	static int sm_iCurrentMaxLod;  // 0x00BC02B4
+	static SlResPtr<SlVertexDeclaration> sm_pVertexDeclaration;  // 0x00EC0564
+	static SlResPtr<SlVertexStream> sm_pVertexStream;  // 0x00EC0568
+	static SlResPtr<SlIndexStream> sm_pIndexStream;  // 0x00EC056C
+	static SimulationJobData sm_tSimulationJobData;  // 0x00EC0570
+	static LodJobData* sm_pLodJobData;  // 0x00E9A94C
+	static LodJobData** sm_pSortedLodJobData;  // 0x00E9A950
+	static unsigned int sm_uiMaxLodJobCount;  // 0x00E9A954
+	static unsigned int sm_uiInstanceCount;  // 0x00E9A958
 };
 
 void Water13Renderable_OnRegisterData(Water13Renderable** data);  // 0x00469D90
@@ -53,13 +68,6 @@ void WaterScene_DestroyTrailStreams();  // 0x0046A240
 void WaterScene_LockRenderStreams(SlRenderContext& context, void** vertices, unsigned short** indices);  // 0x0046A2B0
 void WaterScene_UnlockRenderStreams();  // 0x0046A300
 
-template <class T>
-class SlResPtr;
-class SlVertexStream;
-class SlIndexStream;
-extern Water13Renderable_Platform::LodJobData* g_Water13Renderable_Quads;  // 0x00E9A94C (Water13Renderable_Platform.cpp)
-extern Water13Renderable_Platform::LodJobData** g_Water13Renderable_QuadIndices;  // 0x00E9A950
-extern Water13Renderable_Platform::SimulationJobData g_Water13Renderable_FillBlock;  // 0x00EC0570 (Water13Renderable_Platform.cpp)
 extern SlResPtr<SlVertexStream> g_WaterScene_RenderVertices;  // 0x00EC0590
 extern SlResPtr<SlIndexStream> g_WaterScene_RenderIndices;  // 0x00EC0594
 void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexCursor, void* vertices, const SlSimdMath::SlMatrix4& worldView, const SlSimdMath::SlMatrix4& frustum, float depthRatio, unsigned int* vertexCursor, unsigned short* indices);

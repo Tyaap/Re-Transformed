@@ -198,7 +198,7 @@ AudioDebugMenuLine g_AudioDebugMenuLines4[7] = {
 	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Occlusion On / Off", AudioDebugMenu_ApplyAdditional, &g_AudioDebugMenu_OcclusionOn, 0.0f, 1.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Draw distance mixing On / Off", AudioDebugMenu_ApplyAdditional, &g_AudioDebugMenu_DrawMixingOn, 0.0f, 1.0f, 1.0f },
 	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Start Shake", AudioDebugMenu_ApplyAdditional, &g_AudioDebugMenu_StartShake, 0.0f, 1.0f, 1.0f },
-	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Occlusion Strength", AudioDebugMenu_ApplyAdditional, &g_AudioOcclusion_ObstructionScale, 0.0f, 0.4f, 0.001f }
+	{ 0.0f, ++g_AudioDebugMenuLines4_Line * g_AudioDebugMenu_LineScale, "Occlusion Strength", AudioDebugMenu_ApplyAdditional, &AudioOcclusionManager::sfOcclusionStrength, 0.0f, 0.4f, 0.001f }
 };  // 0x00BA3738
 
 void AudioDebugMenu::RenderMenu()

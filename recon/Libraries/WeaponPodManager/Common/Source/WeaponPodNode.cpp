@@ -80,8 +80,6 @@ namespace
 	};
 }
 
-unsigned short g_WeaponPod_NetCollisionKey;  // 0x00EC1BE4 (never written: 0)
-
 // the weapon name table
 extern const ItemAllocWeaponName g_WeaponPodNode_weaponNames[50] = {
 	{ "Empty", HASH_WeaponPod_Empty, -1, 1 },
@@ -1010,7 +1008,7 @@ int WeaponPodInstanceNode::OnCreate()
 	if (RaceNetworkManager::ms_pSE_RTTI_SINGLETON != 0)
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.AddCollidablePhantom(
-			NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_POD, &m_listener, 0, 0, g_WeaponPod_NetCollisionKey, m_uid);
+			NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON_POD, &m_listener, 0, 0, NetCollidable::kInvalidUID, m_uid);
 	}
 	m_pTracker = new (16) NavRacingLineTracker();
 	return 1;

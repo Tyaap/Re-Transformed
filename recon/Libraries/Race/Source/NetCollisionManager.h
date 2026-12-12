@@ -32,7 +32,7 @@ public:
 	void SendEndWeaponPodAttract(SlCollisionListener*);  // 0x006B07D0
 	void OnOwnerDisconnected(unsigned int);  // 0x006B08A0
 	NetCollidable::ENetCollidableType GetWeaponNetCollidableType(WeaponObject*);  // 0x006B0920
-	void AddCollidablePhantom(NetCollidable::ENetCollidableType, SlCollisionListener*, int, const char*, unsigned int, unsigned int);  // 0x006B0B10
+	void AddCollidablePhantom(NetCollidable::ENetCollidableType, SlCollisionListener*, int, const char*, NetCollidable::NetCollidableUID, unsigned int);  // 0x006B0B10
 	void RemoveCollidablePhantom(NetCollidable::ENetCollidableType, SlCollisionListener*, const char*);  // 0x006B0C10
 	void OnNetMessage_PhantomRacerCollision(NetMessage_RacerCollision*);  // 0x006B0DA0
 	void OnNetMessage_BeginWeaponPodAttract(NetMessage_RacerCollision*);  // 0x006B0E60

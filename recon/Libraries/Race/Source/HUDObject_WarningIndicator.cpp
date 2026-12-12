@@ -21,13 +21,13 @@ namespace
 	const int kNoObject = 553;                // the spare HUD object: a marker that shows nothing
 }
 
-float g_HUD_IncomingOffsetX = 44.0f;  // 0x00B77874
-float g_HUD_IncomingOffsetY = 33.0f;  // 0x00B77934
-float g_HUD_IncomingOffsetZ = 33.0f;  // 0x00B779A0
-float g_HUD_WarningBlinkTime = 0.2f;  // 0x00B779A4  (0.2)
-float g_HUD_WarningFlashTime = 1.0f;  // 0x00B779A8
-unsigned int g_HUD_LockOnColourBreaking = 0xFF2AFA00;  // 0x00B779C8
-unsigned int g_HUD_LockOnColourLocked = 0xFF002AE5u;  // 0x00B779CC
+float k_ARROW_POINT_FROM_CENTER_Y = 44.0f;  // 0x00B77874
+float k_ARROW_PIXEL_WIDTH = 33.0f;  // 0x00B77934
+float k_ARROW_PIXEL_HEIGHT = 33.0f;  // 0x00B779A0
+float k_FLASH_EVADE_TIMER = 0.2f;  // 0x00B779A4  (0.2)
+float k_EVADE_TIMER = 1.0f;  // 0x00B779A8
+unsigned int k_GREEN = 0xFF2AFA00;  // 0x00B779C8
+unsigned int k_RED = 0xFF002AE5u;  // 0x00B779CC
 
 // Resetting the warning indicator resets the HUD object and then its own state.
 void HUD::HUDObject_WarningIndicator::Reset()
@@ -69,7 +69,7 @@ void HUD::HUDObject_WarningIndicator::Update(float dt)
 	m_blinkTimer = m_blinkTimer - dt;
 	if (m_blinkTimer <= 0.0f)
 	{
-		m_blinkTimer = g_HUD_WarningBlinkTime;
+		m_blinkTimer = k_FLASH_EVADE_TIMER;
 	}
 }
 
@@ -106,8 +106,8 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 			if (previous == WarningIndicatorLockState_On)
 			{
 				state = WarningIndicatorLockState_Breaking;
-				m_flashTimer = g_HUD_WarningFlashTime;
-				m_blinkTimer = g_HUD_WarningBlinkTime;
+				m_flashTimer = k_EVADE_TIMER;
+				m_blinkTimer = k_FLASH_EVADE_TIMER;
 			}
 			settle = true;
 		}
@@ -128,8 +128,8 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 			else
 			{
 				state = WarningIndicatorLockState_Breaking;
-				m_flashTimer = g_HUD_WarningFlashTime;
-				m_blinkTimer = g_HUD_WarningBlinkTime;
+				m_flashTimer = k_EVADE_TIMER;
+				m_blinkTimer = k_FLASH_EVADE_TIMER;
 			}
 		}
 		settle = true;
@@ -163,14 +163,14 @@ void HUD::HUDObject_WarningIndicator::SetLockOn(int index, float x, float y, flo
 		m_lockRefresh = 0;
 		return;
 	}
-	const unsigned int colour = m_lockState == WarningIndicatorLockState_On ? g_HUD_LockOnColourLocked : g_HUD_LockOnColourBreaking;
+	const unsigned int colour = m_lockState == WarningIndicatorLockState_On ? k_RED : k_GREEN;
 	if (m_lockState == WarningIndicatorLockState_Breaking)
 	{
 		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_ARROW].m_hashes[m_viewColumn],
 			HASH_Droplets_Weapon_Lock_Ring_tga);
 		ToolSceneManager()->SetNewTexture(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_ON_ARROW_BACK].m_hashes[m_viewColumn],
 			HASH_Droplets_Weapon_Lock_Ring_Back_tga);
-		if (m_blinkTimer > g_HUD_WarningBlinkTime * 0.5f)
+		if (m_blinkTimer > k_FLASH_EVADE_TIMER * 0.5f)
 		{
 			ToolSceneManager()->HideObject(g_HUDObjectNames[HUD::HUD_OBJ_LOCK_TOP_EXCLAMATION].m_hashes[m_viewColumn], true);
 		}
@@ -372,8 +372,8 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 			state->m_scaleX = m_scale;
 			state->m_scaleY = m_scale;
 			state->m_rotation = angle;
-			HUD::HUDObject_NameTag::OffsetXYByRotation(angle, -g_HUD_IncomingOffsetX * m_scale, g_HUD_IncomingOffsetY * m_scale,
-				-g_HUD_IncomingOffsetZ * m_scale, view, &state->m_x, &state->m_y);
+			HUD::HUDObject_NameTag::OffsetXYByRotation(angle, -k_ARROW_POINT_FROM_CENTER_Y * m_scale, k_ARROW_PIXEL_WIDTH * m_scale,
+				-k_ARROW_PIXEL_HEIGHT * m_scale, view, &state->m_x, &state->m_y);
 			CurrentKeyFrameState* const icon = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_icon].m_hashes[m_view]);
 			if (icon != 0)
 			{
@@ -397,7 +397,7 @@ void HUD::HUDObject_IncomingMarker::SetParams(const HUD::WarningIndicatorParams&
 				HUD::SetObjectTextureByRow(m_view, m_arrow, DESC_Pin_Outline_Thin);
 			}
 			CurrentKeyFrameState* const arrowState = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->GetObjectState(g_HUDObjectNames[m_arrow].m_hashes[m_view]);
-			const unsigned int colour = g_HUD_LockOnColourLocked;
+			const unsigned int colour = k_RED;
 			if (arrowState != 0)
 			{
 				arrowState->m_red = static_cast<unsigned char>(colour);

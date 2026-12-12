@@ -32,19 +32,19 @@
 #include <math.h>
 #include "GenHashTable_TextHashes.h"
 
-float g_NameTag_FrameOffsetY = 47.0f;  // 0x00BA2690  (47)
-float g_NameTag_IconCharWidth = 37.0f;  // 0x00BA2694  (37)
-float g_NameTag_FrameOffsetX = 37.0f;  // 0x00BA2698  (37)
-float g_NameTag_ScreenScaleX = 0.00078125f;  // 0x00BA269C  (1 / 1280)
-float g_NameTag_ScreenScaleY = 0.0013888889f;  // 0x00BA26A0  (1 / 720)
-float g_NameTag_IconSpinTime = 1.5f;  // 0x00BA26A4  (1.5)
-unsigned int g_NameTag_IconSpins = 4;  // 0x00BA26A8  (4)
-float g_NameTag_ColourDefault = 0.05f;  // 0x00BA26AC  (0.05)
-int g_NameTag_LifeBlinkCount = 15;  // 0x00BA26B0
-float g_NameTag_FadeTime = 0.2f;  // 0x00BA26B4  (0.2)
-float g_NameTag_SizeLarge = 80.0f;  // 0x00BA26B8  (80)
-float g_NameTag_SizeSmall = 65.0f;  // 0x00BA26BC  (65)
-float g_NameTag_IconSize = 30.0f;  // 0x00BA26C0  (30)
+float k_LARGE_ARROW_POINT_FROM_CENTER_Y = 47.0f;  // 0x00BA2690  (47)
+float k_LARGE_ARROW_PIXEL_WIDTH = 37.0f;  // 0x00BA2694  (37)
+float k_LARGE_ARROW_PIXEL_HEIGHT = 37.0f;  // 0x00BA2698  (37)
+float k_SUMO_TOOL_INV_BUILD_WIDTH = 0.00078125f;  // 0x00BA269C  (1 / 1280)
+float k_SUMO_TOOL_INV_BUILD_HEIGHT = 0.0013888889f;  // 0x00BA26A0  (1 / 720)
+float k_HIT_ROTATION_TIMER = 1.5f;  // 0x00BA26A4  (1.5)
+unsigned int k_HIT_NUM_ROTATIONS = 4;  // 0x00BA26A8  (4)
+float k_FLASH_TIMER = 0.05f;  // 0x00BA26AC  (0.05)
+int k_NUM_FLASHES = 15;  // 0x00BA26B0
+float k_FLASH_IMMUNE_TIMER = 0.2f;  // 0x00BA26B4  (0.2)
+float k_PROGRESS_MIN_SIZE = 80.0f;  // 0x00BA26B8  (80)
+float k_LIVES_MIN_SIZE = 65.0f;  // 0x00BA26BC  (65)
+float k_WEAPON_SIZE = 30.0f;  // 0x00BA26C0  (30)
 float g_NameTag_WeaponIconScale = 1.0f;  // 0x00BA272C  (1)
 float g_NameTag_WeaponIconY = 2.0f;  // 0x00BA2730  (2)
 float g_NameTag_WeaponIconPadding = 15.0f;  // 0x00BA2734  (15)
@@ -92,11 +92,11 @@ namespace HUD
 		{
 			if (params.m_showLifeBar != 0)
 			{
-				tagSize = g_NameTag_SizeLarge;
+				tagSize = k_PROGRESS_MIN_SIZE;
 			}
 			else
 			{
-				tagSize = g_NameTag_SizeSmall;
+				tagSize = k_LIVES_MIN_SIZE;
 			}
 		}
 		else
@@ -113,7 +113,7 @@ namespace HUD
 		}
 		else
 		{
-			icon = g_NameTag_IconSize;
+			icon = k_WEAPON_SIZE;
 		}
 
 		float ratio;
@@ -180,10 +180,10 @@ namespace HUD
 		m_currentWeapon = HUDHash_None;
 		m_refresh = 1;
 		m_has = 1;
-		m_blinkTimer[0] = g_NameTag_ColourDefault;
-		m_blinkTimer[1] = g_NameTag_ColourDefault;
+		m_blinkTimer[0] = k_FLASH_TIMER;
+		m_blinkTimer[1] = k_FLASH_TIMER;
 		m_lifeBlink[0] = 0;
-		m_blinkTimer[2] = g_NameTag_ColourDefault;
+		m_blinkTimer[2] = k_FLASH_TIMER;
 		m_lifeBlink[1] = 0;
 		m_lifeBlink[2] = 0;
 		sprintf_s(m_nameText.m_pBuffer, m_nameText.m_uSize, "");
@@ -339,7 +339,7 @@ namespace HUD
 
 		if (m_fade <= 0.0f)
 		{
-			m_fade = params.m_fadeIn != 0 ? g_NameTag_FadeTime : 0.0f;
+			m_fade = params.m_fadeIn != 0 ? k_FLASH_IMMUNE_TIMER : 0.0f;
 		}
 
 		bool relevant = true;
@@ -478,7 +478,7 @@ namespace HUD
 							OverrideColour(static_cast<HUD::ObjectID>(row), tint);
 							if (m_refresh == 0)
 							{
-								m_lifeBlink[i - 1] = g_NameTag_LifeBlinkCount * 2;
+								m_lifeBlink[i - 1] = k_NUM_FLASHES * 2;
 							}
 						}
 					}
@@ -570,13 +570,13 @@ namespace HUD
 			}
 		}
 		float rotation;
-		if (!(params.m_spin < g_NameTag_IconSpinTime) || still)
+		if (!(params.m_spin < k_HIT_ROTATION_TIMER) || still)
 		{
 			rotation = 0.0f;
 		}
 		else
 		{
-			rotation = (params.m_spin / g_NameTag_IconSpinTime) * static_cast<float>(g_NameTag_IconSpins) * kTwoPi;
+			rotation = (params.m_spin / k_HIT_ROTATION_TIMER) * static_cast<float>(k_HIT_NUM_ROTATIONS) * kTwoPi;
 		}
 		OverrideRotation(static_cast<HUD::ObjectID>(m_hashes.m_main), rotation);
 
@@ -607,9 +607,9 @@ namespace HUD
 			float size = 0.0f;
 			if (params.m_maxLives != 0)
 			{
-				size = params.m_showLifeBar != 0 ? g_NameTag_SizeLarge : g_NameTag_SizeSmall;
+				size = params.m_showLifeBar != 0 ? k_PROGRESS_MIN_SIZE : k_LIVES_MIN_SIZE;
 			}
-			const float offset = m_nameChars * g_NameTag_IconCharWidth + g_NameTag_WeaponIconPadding;
+			const float offset = m_nameChars * k_LARGE_ARROW_PIXEL_WIDTH + g_NameTag_WeaponIconPadding;
 			if (size < m_minWidth)
 			{
 				size = m_minWidth;
@@ -625,8 +625,8 @@ namespace HUD
 			const float scale = g_NameTag_WeaponIconScale;
 			state->m_scaleX = scale;
 			state->m_scaleY = scale;
-			state->m_x = g_NameTag_ScreenScaleX * x;
-			state->m_y = y * g_NameTag_ScreenScaleY;
+			state->m_x = k_SUMO_TOOL_INV_BUILD_WIDTH * x;
+			state->m_y = y * k_SUMO_TOOL_INV_BUILD_HEIGHT;
 			ToolSceneManager()->SetOverrideType(ObjectHash(this, m_hashes.m_weapon), static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Colour));
 		}
 		m_currentWeapon = weapon;
@@ -693,9 +693,9 @@ namespace HUD
 		state->m_scaleX = scale;
 		state->m_scaleY = scale;
 		state->m_z = params.m_sortIndex;
-		const float frameY = g_NameTag_FrameOffsetY;
-		const float frameW = g_NameTag_IconCharWidth;
-		const float frameX = g_NameTag_FrameOffsetX;
+		const float frameY = k_LARGE_ARROW_POINT_FROM_CENTER_Y;
+		const float frameW = k_LARGE_ARROW_PIXEL_WIDTH;
+		const float frameX = k_LARGE_ARROW_PIXEL_HEIGHT;
 		if (m_refresh != 0)
 		{
 			m_lockMissing = params.m_numLockOns == 0;
@@ -712,7 +712,7 @@ namespace HUD
 		OverrideScale(static_cast<HUD::ObjectID>(m_hashes.m_frameRow2), m_nameChars);
 		OverrideScale(static_cast<HUD::ObjectID>(m_hashes.m_allstar), m_nameChars);
 		OverrideScale(static_cast<HUD::ObjectID>(m_hashes.m_lockOnPulse), m_nameChars);
-		const float backOffset = g_NameTag_ScreenScaleX * 0.5f * (g_NameTag_IconCharWidth - m_nameChars * g_NameTag_IconCharWidth);
+		const float backOffset = k_SUMO_TOOL_INV_BUILD_WIDTH * 0.5f * (k_LARGE_ARROW_PIXEL_WIDTH - m_nameChars * k_LARGE_ARROW_PIXEL_WIDTH);
 		CurrentKeyFrameState* const backState = ToolSceneManager()->GetObjectState(ObjectHash(this, m_hashes.m_background));
 		if (backState != 0)
 		{
@@ -771,13 +771,13 @@ namespace HUD
 	void HUDObject_NameTag::OffsetXYByRotation(float rotation, float distance, float width, float height, void* rect, float* x, float* y)
 	{
 		const float s = sinf(rotation);
-		*x = s * distance * g_NameTag_ScreenScaleX + *x;
+		*x = s * distance * k_SUMO_TOOL_INV_BUILD_WIDTH + *x;
 		const float c = cosf(rotation);
-		*y = *y - g_NameTag_ScreenScaleY * (c * distance);
-		const float widthAlongX = g_NameTag_ScreenScaleX * (c * width);
-		const float heightAlongX = g_NameTag_ScreenScaleX * (s * height);
-		const float widthAlongY = g_NameTag_ScreenScaleY * (s * width);
-		const float heightAlongY = g_NameTag_ScreenScaleY * (c * height);
+		*y = *y - k_SUMO_TOOL_INV_BUILD_HEIGHT * (c * distance);
+		const float widthAlongX = k_SUMO_TOOL_INV_BUILD_WIDTH * (c * width);
+		const float heightAlongX = k_SUMO_TOOL_INV_BUILD_WIDTH * (s * height);
+		const float widthAlongY = k_SUMO_TOOL_INV_BUILD_HEIGHT * (s * width);
+		const float heightAlongY = k_SUMO_TOOL_INV_BUILD_HEIGHT * (c * height);
 		const float inset = RacerMarkers::RacerMarkerService::GetSafeRatio() * 0.5f;
 		const HUD::ScreenRect* const view = static_cast<const HUD::ScreenRect*>(rect);
 		const float viewWidth = view->m_width;
@@ -862,7 +862,7 @@ namespace HUD
 			if (left <= 0.0f)
 			{
 				--m_lifeBlink[i];
-				m_blinkTimer[i] = g_NameTag_ColourDefault;
+				m_blinkTimer[i] = k_FLASH_TIMER;
 				const unsigned int object = g_HUDObjectNames[types[i]].m_hashes[static_cast<unsigned int>(m_viewColumn)];
 				if ((m_lifeBlink[i] & 1) == 0)
 				{

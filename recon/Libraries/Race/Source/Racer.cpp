@@ -226,7 +226,6 @@ namespace
 float g_BoostFailEffectTime = 1.6f;  // 0x00B687A0
 
 unsigned int g_EMANIMATORWATEREXPAnimMineExpANIM01Hash = FnvHashString("EM_ANIMATOR_WATER_EXP_Anim_Mine_Exp_ANIM_01");  // 0x00BCF68C
-unsigned short g_Racer_NetSessionKey;  // 0x00BCF688
 
 void WaterSurfaceProperties::Reset()
 {
@@ -6564,7 +6563,7 @@ void Racer::OnMsg(Message* msg)
 					{
 						RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.AddCollidablePhantom(
 							NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, &weapon->m_collision, m_index + 1,
-							s_WeaponTypeNames[weapon->m_type], g_Racer_NetSessionKey, 0);
+							s_WeaponTypeNames[weapon->m_type], NetCollidable::kInvalidUID, 0);
 					}
 				}
 				break;

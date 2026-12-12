@@ -13,7 +13,7 @@
 #include "VehicleAudioTweaks.h"
 #include <new>
 
-float g_AudioOcclusion_ObstructionScale = 0.4f;  // 0x00B978BC
+float AudioOcclusionManager::sfOcclusionStrength = 0.4f;  // 0x00B978BC
 
 void AudioOcclusionManager::Reset()
 {
@@ -185,6 +185,6 @@ void AudioOcclusionManager::Update(float)
 	}
 	for (unsigned int i = 0; i < m_sounds.GetSize(); ++i)
 	{
-		m_sounds[i].m_obstruction = m_sounds[i].m_wanted * g_AudioOcclusion_ObstructionScale;
+		m_sounds[i].m_obstruction = m_sounds[i].m_wanted * sfOcclusionStrength;
 	}
 }
