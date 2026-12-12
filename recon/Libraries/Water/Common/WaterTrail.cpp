@@ -32,8 +32,10 @@
 #include "WaterSceneTaskHD.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "SePostFx/Common/SlLensFlareState.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <d3d9.h>
 #include <string.h>
+#include <stdlib.h>
 #include <emmintrin.h>
 #include <malloc.h>
 #include <math.h>
@@ -266,6 +268,17 @@ void WaterTrailSegment::Attach(WaterTrailSegment* previous)
 }
 
 // the trail's material constants (the light scaled, the water time) and its ribbon
+// Not from the original game: uncapped, how far (seconds) the display frame is past the water time the trails
+// were last given (it moves on at each 60 Hz tick). The trails are drawn at the frame's time: the ages that fade
+// and spread them use it, and the newest cross-section, still being laid by the boat, is carried on to where the
+// boat is drawn (WaterTrail_Fill). 0 when capped or with SART_NOWATERFRAME=1. Read on the render thread and on
+// the water thread, which builds the frame's ribbons while the render thread waits for it.
+static float WaterTrail_FrameOffset()
+{
+	static const int off = getenv("SART_NOWATERFRAME") != 0 && getenv("SART_NOWATERFRAME")[0] == '1' ? 1 : 0;
+	return off != 0 ? 0.0f : SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+}
+
 void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int pass)
 {
 	if (trail->m_pFirstSegment == 0 || trail->m_pMaterial.Get() == 0)
@@ -286,10 +299,11 @@ void WaterTrail_Render(SlRenderContext& context, WaterTrail* trail, unsigned int
 	constants[1] = light[1];
 	constants[2] = light[2];
 	constants[3] = light[3];
-	constants[4] = g_Water_RenderTime[0];
-	constants[5] = g_Water_RenderTime[1];
-	constants[6] = g_Water_RenderTime[2];
-	constants[7] = g_Water_RenderTime[3];
+	const float frameOffset = WaterTrail_FrameOffset();
+	constants[4] = g_Water_RenderTime[0] + frameOffset;
+	constants[5] = g_Water_RenderTime[1] + frameOffset;
+	constants[6] = g_Water_RenderTime[2] + frameOffset;
+	constants[7] = g_Water_RenderTime[3] + frameOffset;
 	trail->m_pMaterial.Get()->UnlockConstants(0);
 	SlMaterial2_Platform::Set(context, &trail->m_pMaterial.Get()->m_platform, pass, 0, false);
 	const bool wireframe = (trail->m_pDefinition->m_debugFlags & 1) != 0;
@@ -520,13 +534,14 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 		return;
 	}
 	WaterTrailVertex* vertex = vertices + firstVertex;
+	const SlVec frameTime = SlVec(g_Water_RenderTime) + SlVec::Splat(WaterTrail_FrameOffset());
 	segment->m_job.m_pPositions = reinterpret_cast<__m128*>(reinterpret_cast<unsigned int>(_alloca(784)) + 0xF & ~0xFu);
 	segment->m_job.m_pBulges = reinterpret_cast<__m128*>(reinterpret_cast<unsigned int>(_alloca(784)) + 0xF & ~0xFu);
 	memset(segment->m_job.m_pBulges, 0, 768);
 
 	for (unsigned int row = 0; row < segment->m_job.m_count; row += 3)
 	{
-		const SlVec age = SlVec(g_Water_RenderTime) - SplatW(SlVec(segment->m_positions[row + 1]));
+		const SlVec age = frameTime - SplatW(SlVec(segment->m_positions[row + 1]));
 		const SlVec spread = SplatX(Min(age * g_WaterTrail_SpreadRate + g_WaterTrail_SpreadStart, SlVec(g_SlVector4_One)));
 		segment->m_job.m_pPositions[row] = ((SlVec(segment->m_colours[row]) - segment->m_colours[row + 1]) * spread + segment->m_colours[row + 1]).m;
 		segment->m_job.m_pPositions[row + 1] = SlVec(segment->m_colours[row + 1]).m;
@@ -592,7 +607,7 @@ void WaterTrail_FillSegment(WaterTrailVertex* vertices, WaterTrailSegment* segme
 	int side = 1;
 	for (unsigned int i = 0; i < segment->m_job.m_count; ++i)
 	{
-		const SlVec age = SlVec(g_Water_RenderTime) - SplatW(SlVec(segment->m_positions[i]));
+		const SlVec age = frameTime - SplatW(SlVec(segment->m_positions[i]));
 		const SlVec spread = SplatX(Min(age * g_WaterTrail_SpreadRate + g_WaterTrail_SpreadStart, SlVec(g_SlVector4_One)));
 		const __m128 place = (spread * (SlVec(segment->m_positions[i]) - segment->m_positions[i + side]) + segment->m_positions[i + side]).m;
 
@@ -664,6 +679,35 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 	__m128 high = _mm_set_ss(-10000000.0f);
 	high = _mm_shuffle_ps(high, high, 0);
 	unsigned int baseVertex = 0;
+	// Not from the original game: uncapped, the newest cross-section (rewritten at each 60 Hz tick while the boat
+	// lays it) is carried along the trail's last stretch by the frame's offset for this build only, its time with
+	// it, so that the trail's head stays on the drawn boat at the age the original gave it instead of jumping at
+	// each tick.
+	WaterTrailSegment* const head = trail->m_pCurrentSegment;
+	SlSimdMath::SlVector4 savedHead[3];
+	bool pinned = false;
+	const float frameOffset = WaterTrail_FrameOffset();
+	if (head != 0 && frameOffset != 0.0f && head->m_job.m_count >= 6)
+	{
+		using namespace SlSimdMath;
+		const unsigned int row = head->m_job.m_count - 3;
+		const SlVec newest(head->m_positions[row + 1]);
+		const SlVec before(head->m_positions[row - 2]);
+		const float newestTime = newest.W();
+		const float span = newestTime - before.W();
+		// laid within the last two ticks (not a trail the boat has left) and after the row before it
+		if (g_Water_RenderTime[0] - newestTime < 0.034f && span > 0.001f)
+		{
+			const float carry = frameOffset < -0.034f ? -0.034f : (frameOffset > 0.034f ? 0.034f : frameOffset);
+			const SlVec move = ClearW(newest - before) * SlVec::Splat(carry / span) + SetW(SlVec::Zero(), SlVec::Splat(carry));
+			for (unsigned int i = 0; i < 3; ++i)
+			{
+				savedHead[i] = head->m_positions[row + i];
+				(SlVec(head->m_positions[row + i]) + move).Store(head->m_positions[row + i]);
+			}
+			pinned = true;
+		}
+	}
 	do
 	{
 		WaterTrail_FillSegment(vertices, segment, vertexCursor, &baseVertex, indexCursor, indices);
@@ -671,6 +715,16 @@ void WaterTrail_Fill(WaterTrail* trail, unsigned int* vertexCursor, unsigned int
 		high = SlSimdMath::Max(SlSimdMath::SlVec(segment->m_boundsMax), high).m;
 		segment = segment->m_pNext;
 	} while (segment != 0);
+	if (pinned)
+	{
+		const unsigned int row = head->m_job.m_count - 3;
+		for (unsigned int i = 0; i < 3; ++i)
+		{
+			low = SlSimdMath::Min(SlSimdMath::SlVec(head->m_positions[row + i]), low).m;
+			high = SlSimdMath::Max(SlSimdMath::SlVec(head->m_positions[row + i]), high).m;
+			head->m_positions[row + i] = savedHead[i];
+		}
+	}
 	WaterRenderNode* const node = trail->m_node.operator->();
 	const __m128 half = _mm_set1_ps(0.5f);
 	const __m128 centre = _mm_mul_ps(_mm_add_ps(low, high), half);
