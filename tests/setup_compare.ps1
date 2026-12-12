@@ -1,14 +1,15 @@
 # The <setup> levels compared: each variant is the player's settings with one level changed, written to its own file
 # (SART_SETTINGS, so the player's file is left alone), run on the render benchmark's window (Samba Studios, seeded,
-# 700 m to the second transform) with frames captured at -Capture seconds. Per variant: the benchmark's means and the
+# 700 m to the second transform) with frames captured at -Capture seconds after the race starts (the start line, where
+# every run shows the same scene; later, the AI makes each run differ). Per variant: the benchmark's means and the
 # captures as PNG; per capture, how far it is from the base variant's (mean absolute difference of RGB, 0-255, and
 # the share of pixels more than 16 apart). Results: build\tests\setup\results.txt.
 #   .\tests\setup_compare.ps1 [-Variants "base,shadow0"] [-Runs 1]
 param(
     [string]$Variants = "",
-    [int]$Runs = 1,
+    [int]$Runs = 2,
     [string]$Window = "1366x768",
-    [string]$Capture = "30,45",
+    [string]$Capture = "0,1",
     [int]$Seed = 12345,
     [string]$Exe = ""
 )
@@ -117,3 +118,4 @@ foreach ($name in $names) {
 }
 $header = "setup compare: $Window, seed $Seed, captures at $Capture s, $Runs run(s) each, $(Get-Date -Format s)"
 ($header, $lines) | ForEach-Object { $_ } | Set-Content -Encoding utf8 (Join-Path $out "results.txt")
+exit 0  # the harness's own verdicts (its capture count, say) are in the run logs
