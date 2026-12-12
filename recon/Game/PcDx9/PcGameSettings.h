@@ -77,8 +77,9 @@ public:
 	// frames on their own timeline (always; SART_UNCAPPED=0 the original's loop) and their limit (SART_FRAMECAP)
 	unsigned int m_uncapped;
 	unsigned int m_frameCap;
-	// Not from the original game: "anisotropy" in <options>, the anisotropic filtering of textures (0, the default and
-	// the original's: as each material asks; 2 to 16, at least that: g_SlMaterialRegistration_Platform_anisotropySetting)
+	// Not from the original game: "anisotropy" in <options>, the anisotropic filtering of textures in steps (0, the
+	// default and the original's: as each material asks; 1 to 4, at least 2x, 4x, 8x and 16x:
+	// g_SlMaterialRegistration_Platform_anisotropySetting)
 	unsigned int m_anisotropy;
 };
 

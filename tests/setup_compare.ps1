@@ -37,8 +37,8 @@ $table = [ordered]@{
     model0 = @{ modellevel = 0 }
     shadow1 = @{ shadowlevel = 1 }
     shadow0 = @{ shadowlevel = 0 }
-    aniso4 = @{ SART_ANISOTROPY = 4 }
-    aniso16 = @{ SART_ANISOTROPY = 16 }
+    aniso4 = @{ SART_ANISOTROPY = 2 }
+    aniso16 = @{ SART_ANISOTROPY = 4 }
 }
 $names = if ($Variants -ne "") { $Variants.Split(",") } else { @($table.Keys) }
 

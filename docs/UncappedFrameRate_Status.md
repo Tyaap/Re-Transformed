@@ -397,9 +397,9 @@ The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither
   textures from files (half and quarter size, `g_SlTexture_Platform_skipMips`), down to no less than 32 texels on the
   shorter side. Lookup tables (under 32 on a side, such as the 256x1 colour grading) and cube and volume textures
   are left whole. At 0 the start line's floor is visibly softer; on the benchmark the frame time is within noise.
-- `anisotropy` 0 (the default) the original's: each material's own filtering; 2 to 16 gives at least that much
-  anisotropic filtering to those same textures wherever their sampler filters linearly (limited to what the device
-  can do). Within noise on the benchmark at 4 and 16.
+- `anisotropy` 0 (the default) the original's: each material's own filtering; steps 1 to 4 give at least 2x, 4x, 8x
+  and 16x anisotropic filtering to those same textures wherever their sampler filters linearly (limited to what the device
+  can do). Within noise on the benchmark at 4x and 16x.
 - `tests\setup_compare.ps1` has variants for each (water1, water0, texture1, texture0, aniso4, aniso16). Its
   `-Capture` (and `run_game_tests.ps1`'s) takes items ending in `m`, a capture when the first car's race distance
   along the navigation lines reaches that many metres, the same place on the track every run (`1260m`: the coin at

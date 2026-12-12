@@ -131,7 +131,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(options, "antialias", &m_antialias, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
-		Deserialise(options, "anisotropy", &m_anisotropy, 0.0f, 16.0f, 1.0f);  // not in the original
+		Deserialise(options, "anisotropy", &m_anisotropy, 0.0f, 4.0f, 1.0f);  // not in the original
 		// the original's place for it; <screenmode>, read below, wins
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
 	}
@@ -327,7 +327,8 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	// not in the original (which reads but does not use them): water and texture detail, and anisotropic filtering
 	Water13Renderable_Platform::s_maxLodDrop = Settings().m_waterLevel >= 2 ? 0 : 2 - static_cast<int>(Settings().m_waterLevel);
 	g_SlTexture_Platform_skipMips = Settings().m_textureLevel >= 2 ? 0u : 2u - Settings().m_textureLevel;
-	g_SlMaterialRegistration_Platform_anisotropySetting = Settings().m_anisotropy;
+	// steps 0 to 4: off (as each material asks), then 2x, 4x, 8x and 16x
+	g_SlMaterialRegistration_Platform_anisotropySetting = Settings().m_anisotropy == 0 ? 0u : 1u << (Settings().m_anisotropy < 4 ? Settings().m_anisotropy : 4u);
 	switch (Settings().m_shadowLevel)
 	{
 	case 0:
