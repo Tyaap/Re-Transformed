@@ -1255,6 +1255,10 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 		const int pullBack = behind > 0.0f && ages != 0
 			&& (GetDefinitionPtr() == 0 || (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0)
 			? 1 : 0;
+		// the tick groups: a frame past the 60 Hz tick (the fast ticks after it moved the cars on) draws a world space
+		// particle as far further along its velocity
+		const float ahead = SeTickRate::g_renderAhead;
+		const int pushOn = ahead > 0.0f && (GetDefinitionPtr() == 0 || (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0) ? 1 : 0;
 		if (buffer.m_count != count)
 		{
 			vertexStream.Get()->m_platform.Unlock(context);
@@ -1304,6 +1308,10 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 				{
 					position = SlVec(position) - SlVec(velocities[i]) * SlVec::Splat(behind);
 				}
+			}
+			else if (pushOn != 0)
+			{
+				position = SlVec(position) + SlVec(velocities[i]) * SlVec::Splat(ahead);
 			}
 			const unsigned short first = static_cast<unsigned short>(static_cast<unsigned short>(drawn) * 4);
 			const unsigned short second = static_cast<unsigned short>(first + 1);

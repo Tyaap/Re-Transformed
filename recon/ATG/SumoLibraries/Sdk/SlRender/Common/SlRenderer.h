@@ -85,6 +85,8 @@ int SlRenderer_IsDeferredShading();  // 0x004428C0
 // Not from the original game: paced ticks (docs/UncappedFrameRatePlanC_240Hz.docx 5.4). The render thread can take
 // another frame (it has answered the last handshake, so SlRenderer::Sync would not wait).
 unsigned int SlRenderer_FrameSlotFree();
+// the performance counter when the render thread last freed the frame slot (finished the frames it was given)
+__int64 SlRenderer_FrameSlotFreedAt();
 // Waits until the render thread can take another frame, or until the counter reaches deadline (0: no deadline).
 // Nonzero when it can.
 unsigned int SlRenderer_WaitFrameSlot(__int64 deadline);

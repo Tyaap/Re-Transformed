@@ -5,6 +5,11 @@
 //   SART_AUTORACE    nonzero: from the title screen straight into a single race of AI cars, without the
 //                    Steam pop-up, the save warning or loading or saving the profile. "cup,track" picks the
 //                    race (indexes in the single race select, default 0,0).
+//   SART_AUTOEVENT   with SART_AUTORACE: "pp,n" races party play event n (its mode, track and tuning, all AI cars),
+//                    "wt,n" World Tour event n (one car at pad 0 with no input, as the event wants a player, and
+//                    the event's AI cars) instead of the single race
+//   SART_EVENTLIST   a file the grand prix tracks and the party play and World Tour events are listed to when the
+//                    test race starts (for tests\run_campaign.ps1)
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 #include <stdlib.h>
@@ -75,5 +80,31 @@ namespace SartTestHooks
 			*cup = static_cast<unsigned int>(atoi(text));
 			*track = static_cast<unsigned int>(atoi(comma + 1));
 		}
+	}
+
+	// SART_AUTOEVENT: 0 none, 1 party play, 2 World Tour, with the event's index
+	inline int AutoEvent(unsigned int* index)
+	{
+		*index = 0;
+		const char* const text = getenv("SART_AUTOEVENT");
+		if (text == 0 || text[0] == 0)
+		{
+			return 0;
+		}
+		const char* const comma = strchr(text, ',');
+		if (comma == 0)
+		{
+			return 0;
+		}
+		*index = static_cast<unsigned int>(atoi(comma + 1));
+		if (strncmp(text, "pp", 2) == 0)
+		{
+			return 1;
+		}
+		if (strncmp(text, "wt", 2) == 0)
+		{
+			return 2;
+		}
+		return 0;
 	}
 }

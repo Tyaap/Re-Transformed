@@ -42,6 +42,10 @@ namespace SeTickRate
 	// built from world-space points at tick positions (vapour trails) pull their newest point back by it, so they
 	// stay on the blended car.
 	extern float g_renderBehind;
+	// the tick groups: how far the display frame is past the last 60 Hz tick, in seconds (the fast ticks after it
+	// moved the cars on; world space particles are drawn that much further along), and g_simTick when it ended
+	extern float g_renderAhead;
+	extern unsigned int g_slowTickSim;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly
@@ -68,6 +72,18 @@ namespace SeTickRate
 	extern unsigned int g_statSnapNodes;
 	extern unsigned int g_statSnapCameras;
 	extern unsigned int g_statRespots;
+	// the tick groups: fast ticks whose world matrices and cameras were recorded, those skipped (the scene graph's
+	// caches dirty: the flags of the last one skipped)
+	extern unsigned int g_statFastRecorded;
+	extern unsigned int g_statFastSkipped;
+	extern unsigned int g_statFastSkipFlags;
+	// tick group passes that built no frame, by the reason: the render thread busy, the frame cap, the 60 Hz tick's
+	// frame reserved; and the render and build estimates (microseconds)
+	extern unsigned int g_statHeldSlot;
+	extern unsigned int g_statHeldCap;
+	extern unsigned int g_statHeldReserve;
+	extern unsigned int g_statRenderEstimateUs;
+	extern unsigned int g_statBuildEstimateUs;
 	// set by the race code (RaceHandler, GameState_PlayGame): 0 no race, 1 a race set up (intro and countdown), 2 racing,
 	// 3 after the race
 	extern unsigned int g_statRace;
@@ -75,6 +91,11 @@ namespace SeTickRate
 	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
 	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
 	extern unsigned int g_rate;
+
+	// Uncapped: the tick groups (Plan C 3) are on. Each fast tick is one physics step on the g_rate timeline; the
+	// slow group (the input and the rest of the update) runs around the steps of each 60 Hz tick, at the fast
+	// ticks that begin and end it. SART_TICKGROUPS=0 keeps Plan A's loop (one update with all its steps).
+	extern unsigned int g_tickGroups;
 
 	inline unsigned int Rate()
 	{

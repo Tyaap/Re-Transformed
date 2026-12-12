@@ -29,6 +29,7 @@ extern IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 extern double g_SlDisplay_MinPresentTime;
 extern unsigned int g_SlDisplay_FullScreenRefresh;
 extern unsigned int g_SlDisplay_PreciseLimiter; // not from the original game: see SlDisplay_Platform.cpp
+extern unsigned int g_SlDisplay_MainThreadCap; // not from the original game: see SlDisplay_Platform.cpp
 
 // SlDisplay::Present's data (SlDisplay_Platform_Present): the window IDirect3DDevice9::Present
 // draws to and whether the back buffer flips (no data: the device's own window, flipped)

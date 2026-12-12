@@ -50,6 +50,9 @@ unsigned int g_SlDisplay_FullScreenRefresh = 60;
 // waking just before each one (SlPreciseWait), so a cap such as 144 is held on average (the
 // original waits a whole period after each present, in steps of the system timer, up to 15.6 ms).
 unsigned int g_SlDisplay_PreciseLimiter = 0;
+// not from the original game: the main thread keeps the frame cap (the tick groups' loop builds frames no faster), so
+// the render thread presents at once and is free for the next frame sooner
+unsigned int g_SlDisplay_MainThreadCap = 0;
 
 IDirect3DDevice9* g_SlDisplay_D3DDevice;  // 0x00E99054
 SlResPtr<SlTexture> g_SlDefaultColourTarget;  // 0x00EBFF88
@@ -748,7 +751,11 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 		{
 			QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 			SlFrameProfile_PresentBegin();
-			if (g_SlDisplay_PreciseLimiter != 0)
+			if (g_SlDisplay_MainThreadCap != 0)
+			{
+				// the main thread built the frame on the cap's schedule
+			}
+			else if (g_SlDisplay_PreciseLimiter != 0)
 			{
 				// deadline limiter: presents are due one period apart. A frame that comes in late may present at once, and
 				// so may the next while still behind, so a slow frame (one that ran the update) is made up by the quick

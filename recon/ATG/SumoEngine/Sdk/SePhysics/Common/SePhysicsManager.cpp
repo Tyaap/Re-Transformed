@@ -6,6 +6,7 @@
 #include "SeCore/Common/SeRTTI.h"
 #include "SeCore/Common/SeApp.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeManagerBase.h"
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlPhysics/Common/SlCollisionWorld.h"
@@ -78,8 +79,43 @@ void SePhysicsManager::OnClose()
 
 void SePhysicsManager::OnPreUpdate()
 {
+	if (SeTickRate::g_tickGroups != 0)
+	{
+		// the tick groups: the steps run as fast ticks (SePhysicsManager_Tick), the rest at the slow tick's end
+		// (SePhysicsManager_EndTicks), each one fast tick long
+		m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
+		m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
+		return;
+	}
 	m_pPhysicsManager->OnUpdate(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime, SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps);
 	SlPhysicsManager::UpdateConnection();
+}
+
+// Not in the original: the tick groups (SeApp::RunUncappedFrame). One physics step, as a fast tick.
+void SePhysicsManager_Tick()
+{
+	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
+	if (manager != 0 && manager->m_pPhysicsManager != 0)
+	{
+		manager->m_pPhysicsManager->Tick();
+	}
+}
+
+// the end of OnPreUpdate, after the slow tick's steps
+void SePhysicsManager_EndTicks()
+{
+	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
+	if (manager != 0 && manager->m_pPhysicsManager != 0)
+	{
+		manager->m_pPhysicsManager->EndTicks();
+	}
+	SlPhysicsManager::UpdateConnection();
+}
+
+unsigned int SePhysicsManager_HashBodies()
+{
+	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
+	return manager != 0 && manager->m_pPhysicsManager != 0 ? manager->m_pPhysicsManager->HashBodies() : 0;
 }
 
 // a new physics world in place of the old one (none while the tools run)

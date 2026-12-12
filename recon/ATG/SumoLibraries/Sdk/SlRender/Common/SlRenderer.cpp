@@ -146,14 +146,23 @@ namespace
 {
 	// set by the render thread whenever it answers a handshake (wakes SlRenderer_WaitFrameSlot)
 	HANDLE g_SlRenderer_frameSlotEvent;
+	volatile __int64 g_SlRenderer_frameSlotFreedAt;
 
 	void SlRenderer_FrameSlotSignal()
 	{
+		LARGE_INTEGER now;
+		QueryPerformanceCounter(&now);
+		InterlockedExchange64(&g_SlRenderer_frameSlotFreedAt, now.QuadPart);
 		if (g_SlRenderer_frameSlotEvent != 0)
 		{
 			SetEvent(g_SlRenderer_frameSlotEvent);
 		}
 	}
+}
+
+__int64 SlRenderer_FrameSlotFreedAt()
+{
+	return InterlockedCompareExchange64(&g_SlRenderer_frameSlotFreedAt, 0, 0);
 }
 
 unsigned int SlRenderer_FrameSlotFree()

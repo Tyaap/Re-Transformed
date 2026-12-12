@@ -21,6 +21,14 @@ public:
 	void SetDefaultUpdateParams();
 	void OnUpdate(float dt, unsigned int steps);  // 0x004304D0
 	void DoTimeStep(float dt);  // 0x00430700
+	// Not in the original: OnUpdate split for the tick groups (docs/UncappedFrameRatePlanC_240Hz.docx 3). BeginTicks
+	// is OnUpdate up to the steps (the listeners' OnPreUpdate; 1 when the world runs and steps may follow), Tick one
+	// step with its listener calls, EndTicks the rest (single step bookkeeping, the listeners' OnPostUpdate).
+	unsigned int BeginTicks(float dt);
+	void Tick();
+	void EndTicks();
+	// a hash of every dynamic body's transform (the self-test's determinism check)
+	unsigned int HashBodies() const;
 	unsigned int GenerateActiveList();  // 0x004308F0
 	void ExposeVariables();  // 0x0075B850 (empty body; called by SePhysicsManager::OnOpen/ResetWorld)
 	void UnExposeVariables();  // 0x0075B850 (empty body; called by SePhysicsManager::ResetWorld)

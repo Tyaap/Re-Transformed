@@ -173,6 +173,97 @@ void SlPhysicsManager::OnUpdate(float dt, unsigned int steps)
 	m_mutex.Unlock();
 }
 
+namespace
+{
+	unsigned int g_SlPhysics_ticksOpen;  // BeginTicks let steps run
+	unsigned int g_SlPhysics_ticksRun;   // the steps run since BeginTicks
+}
+
+unsigned int SlPhysicsManager::BeginTicks(float dt)
+{
+	m_mutex.Lock();
+	m_singleStepDone = 0;
+	g_SlPhysics_ticksOpen = 0;
+	g_SlPhysics_ticksRun = 0;
+	if (m_running != 0 && dt != 0.0f)
+	{
+		for (unsigned int i = 0; i < m_listeners.m_count; ++i)
+		{
+			m_listeners[i]->OnPreUpdate();
+		}
+		g_SlPhysics_ticksOpen = 1;
+	}
+	m_mutex.Unlock();
+	return g_SlPhysics_ticksOpen;
+}
+
+void SlPhysicsManager::Tick()
+{
+	if (g_SlPhysics_ticksOpen == 0)
+	{
+		return;
+	}
+	m_mutex.Lock();
+	const float step = m_stepLength * m_stepScale;
+	// single step mode: one step in the update
+	if (!(step <= 0.0f) && (m_singleStep == 0 || g_SlPhysics_ticksRun == 0))
+	{
+		for (unsigned int i = 0; i < m_listeners.m_count; ++i)
+		{
+			m_listeners[i]->OnPreIntegrate(step);
+		}
+		DoTimeStep(step);
+		for (unsigned int i = 0; i < m_listeners.m_count; ++i)
+		{
+			m_listeners[i]->OnPostIntegrate(step);
+		}
+		++g_SlPhysics_ticksRun;
+	}
+	m_mutex.Unlock();
+}
+
+void SlPhysicsManager::EndTicks()
+{
+	if (g_SlPhysics_ticksOpen == 0)
+	{
+		return;
+	}
+	m_mutex.Lock();
+	const float step = m_stepLength * m_stepScale;
+	if (!(step <= 0.0f))
+	{
+		// the scheduler gives whole steps: nothing left over, none skipped
+		m_stepsSkipped = 0;
+		m_timeRemainder = 0.0f;
+		if (m_singleStep != 0)
+		{
+			m_running = 0;
+			m_singleStep = 0;
+			m_singleStepDone = 1;
+		}
+	}
+	for (unsigned int i = 0; i < m_listeners.m_count; ++i)
+	{
+		m_listeners[i]->OnPostUpdate();
+	}
+	g_SlPhysics_ticksOpen = 0;
+	m_mutex.Unlock();
+}
+
+unsigned int SlPhysicsManager::HashBodies() const
+{
+	unsigned int hash = 2166136261u;
+	for (unsigned int i = 0; i < m_dynamicBodies.m_count; ++i)
+	{
+		const unsigned char* const bytes = reinterpret_cast<const unsigned char*>(&m_dynamicBodies[i]->m_bodyTransform);
+		for (unsigned int b = 0; b < sizeof(SlSimdMath::SlMatrix4); ++b)
+		{
+			hash = (hash ^ bytes[b]) * 16777619u;
+		}
+	}
+	return hash;
+}
+
 // one step: forces and sub-step integration of the active bodies, collision detection, the
 // transforms brought back, collisions reported, constraints solved, sleep updated, positions
 // moved and the previous transform kept, then the step's end

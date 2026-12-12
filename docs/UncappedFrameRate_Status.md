@@ -124,11 +124,47 @@ Uncapped mode now paces ticks by default (`SART_PACED=0` goes back to burst mode
 A respot shows the snapped pose until the next tick in both modes (the original showed it for a whole tick), so
 the respot check allows one repeated frame right after the cut.
 
+## Plan C tick groups (done)
+
+On by default in uncapped mode (`SART_TICKGROUPS=0` turns them off); the rate is `SART_SIMRATE` (60, 120 or 240,
+default 60). The physics step (the fast group) runs at the rate; everything else (the slow group: game logic,
+AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, through the original managers.
+
+- The fast group is the physics step and the listeners around it (`OnPreIntegrate`/`OnPostIntegrate`):
+  `SlPhysicsManagerClass::BeginTicks/Tick/EndTicks`, driven by `SeApp::RunTickGroupFrame`. After a fast tick that
+  no slow tick follows, the moved nodes' world matrices and the camera are recorded for blending
+  (`SeWindowManager_RecordFastTick`), so a display frame blends between the last two fast ticks.
+- At rate 60 the fast and slow ticks coincide and the order of every call is the original's: the build is the
+  original game by construction (Plan C goal C2). Two runs of the original are not bit-exact with each other (they depend on thread timing), so a hash comparison of runs cannot prove it;
+  `# order` in the self test log lists the manager order for review, and `# simhash` hashes the bodies.
+- The conversion of the fast group's per-tick constants to 240 Hz (Plan B rules, n = 0.25) is the next step
+  (phases 7-8): until it is done, 120/240 Hz changes the feel (damping and springs act per step).
+- Frames: one is built right after each slow tick (the particle hand-shake needs it before the next slow
+  pre-update). Between them, a frame is built only when the render thread is free and the frame would be
+  drawn before the next slow tick's frame is due (`SeApp_TickGroupBuildAt`: smoothed render and build time
+  estimates). With a frame cap the main thread builds on the cap's schedule and the render thread does not
+  sleep for it (`g_SlDisplay_MainThreadCap`). `# fast` in the self test log counts the frames held back each
+  second and why (slot busy, cap, reserve).
+- Skinned meshes (drivers, animals, animated parts) blend their pose between the last two 60 Hz poses: the
+  rotation as a quaternion, scale and position straight (element-wise blending shrank spinning wheels midway,
+  a flicker). A third buffer keeps the pose the render thread is drawing; freed buffers wait 8 frames.
+  `SART_NOPOSEBLEND=1` turns it off.
+- The windows' shader clock (scrolling skies, water, cloud textures) moves every display frame, and world
+  space particles are drawn as far along as the fast ticks moved the cars past the 60 Hz tick
+  (`g_renderAhead`); before, both stepped at 60 Hz.
+- Not in the original: `ResourceHandlerGeneric` retries a resource entry that another thread is still adding
+  (up to 50 ms). The paced loop exposed that race at load as an occasional null store crash.
+
+| AI race, 640x360, cap 144 | 60 Hz (`uncapped144`) | 240 Hz (`sim240_144`) |
+|---|---|---|
+| ticks within 1 ms of due | 100 % | 99.9-100 % |
+| frame rate | 125-138 fps | 110-144 fps (render-bound scenes: 7-8 ms a frame on the render thread) |
+| stutter / flicker in the captures | 0 % / 0 % | 0 % / 0 % |
+
 ## Next
 
-Plan C: GPU isolation (artificial GPU load test), then tick groups. Optional Plan A refinements: bone blending
-for skinned meshes (a third pose buffer), angle interpolation for spinning parts (a smooth spin past 90 degrees
-a tick). Then the remaining Plan C steps.
+Plan C: the campaign (every track, several modes; `tests\run_campaign.ps1`), GPU isolation (phase 5), the 240 Hz
+conversion (phases 7-8), the feel comparison and the rate setting (phases 9-10).
 
 ## Tests
 
@@ -139,4 +175,9 @@ game into an AI race in each mode and checks the log and captured frame bursts (
 stutter, frozen frames, jumps, lag, pacing, flicker). `respot144` respots the player twice (`SART_RESPOT`) and
 checks the snaps (one clean cut, no slide, no frozen frame except the cut held until the next tick). `burst`, `burst144`, `burst240` and `respotburst144` are the same in burst mode. `noblend144` and `noparticleblend144` are negative
 tests of the analysis itself (they must show stutter and flicker): run them only when `analyse_frames.ps1`
-changes, or re-analyse their saved bursts.
+changes, or re-analyse their saved bursts. `sim240`, `sim240_144`, `sim120` and `sim240nopose` run the tick groups
+at 240/120 Hz.
+
+`tests\run_campaign.ps1` starts a race on every Grand Prix track (and its mirror), and events of each Party Play
+and World Tour mode (`SART_AUTOEVENT`, from the event list `SART_EVENTLIST` writes), in each mode given
+(`-Modes "sim240_144,uncapped144"`), with frame captures; the summary is `build\tests\campaign\report.txt`.

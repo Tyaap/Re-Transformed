@@ -81,6 +81,8 @@ public:
 	void OnCleanupTask(SlRenderContext&, void*);  // 0x005426B0
 	void DebugDisableDynamicLods();  // 0x00542BB0
 	void OnUpdateWorldMatrixTask(SlRenderContext&, void*);  // 0x00542EC0
+	// Not in the original: the uncapped loop's blended pose for one display frame (render thread)
+	void OnUpdatePoseTask(SlRenderContext&, void*);
 	void OnRemoveFromSceneManagerTask(SlRenderContext&, void*);  // 0x00543100
 	void OnSetColourTask(SlRenderContext&, void*);  // 0x00543280
 	void SetColourMul(const SlColourf<0, 1, 2, 3>&, unsigned int, int);  // 0x00543970

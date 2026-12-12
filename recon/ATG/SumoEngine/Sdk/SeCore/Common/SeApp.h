@@ -73,6 +73,7 @@ public:
 	// Uncapped (SeTickRate::g_uncapped): a simulation tick and the frame end when the scheduler says
 	// one is due, else a render-only frame (RenderManagers alone).
 	void RunUncappedFrame();
+	void RunTickGroupFrame();
 	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0
 	int LimboHasNodes() const;  // 0x00504C00

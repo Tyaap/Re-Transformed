@@ -46,6 +46,8 @@
 #include "Libraries/SumoPlatform/Common/SumoPlatform.h"
 #include "SeGlobalNodeStateDirtyFlags_v2.h"
 #include "SeBuildStamp.h"
+#include "SeInterpolation.h"
+#include "SlCore/Common/SlPreciseWait.h"
 
 #pragma warning(disable : 4355)   // 'this' in a member initializer list (the constructors below)
 
@@ -1121,9 +1123,29 @@ void SeApp::DumpNodeWatermark()
 	SlDebugPrintfNoLevel(kRuleStars);
 }
 
+void SePhysicsManager_Tick();
+void SePhysicsManager_EndTicks();
+unsigned int SePhysicsManager_HashBodies();
+void SeWindowManager_RecordFastTick();
+namespace
+{
+	void SeSelfTest_AfterUpdate();
+}
+
 void SeApp::RunSimulationTick()
 {
 	PreUpdateManagers();
+	if (SeTickRate::g_tickGroups != 0)
+	{
+		// the tick groups outside their loop (closing): the update's steps at once
+		const unsigned int frameSteps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
+		const unsigned int steps = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * SeTickRate::TicksPerBaseTick();
+		for (unsigned int i = 0; i < steps; ++i)
+		{
+			SePhysicsManager_Tick();
+		}
+		SePhysicsManager_EndTicks();
+	}
 	if (SlFrameProfile_Active() != 0)
 	{
 		const __int64 profileStart = SlFrameProfile_Now();
@@ -1137,6 +1159,7 @@ void SeApp::RunSimulationTick()
 	}
 	UpdateManagers();
 	PostUpdateManagers();
+	SeSelfTest_AfterUpdate();
 }
 
 void SeApp::RunFrameEnd()
@@ -1154,6 +1177,15 @@ void SeApp::RunFrameEnd()
 namespace
 {
 	int g_SeApp_paced = -1;
+	// the tick groups' loop (RunTickGroupFrame): the fast ticks run, the ones consumed from the timeline but not
+	// yet run, the next fast tick's place in its 60 Hz tick (0 begins it), and the steps the open 60 Hz tick owes
+	unsigned int g_SeApp_fastTicks;
+	unsigned int g_SeApp_fastPending;
+	unsigned int g_SeApp_fastPhase;
+	unsigned int g_SeApp_stepsOwed;
+	// the self-test's determinism check: a running hash of the physics bodies after each update, and the updates
+	unsigned int g_SeApp_simHash = 2166136261u;
+	unsigned int g_SeApp_simUpdates;
 
 	unsigned int SeApp_Paced()
 	{
@@ -1345,6 +1377,7 @@ namespace
 		}
 		fprintf(test.m_pLog, "# uncapped=%u\n", SeTickRate::g_uncapped);
 		fprintf(test.m_pLog, "# paced=%u\n", SeTickRate::g_uncapped != 0 ? SeApp_Paced() : 0u);
+		fprintf(test.m_pLog, "# tickgroups=%u rate=%u\n", SeTickRate::g_tickGroups, SeTickRate::g_rate);
 		fprintf(test.m_pLog, "time,frames,renderOnly,updates,steps,simTime,maxFrameMs,blendSends,trackedNodes,race\n");
 		fflush(test.m_pLog);
 	}
@@ -1376,8 +1409,17 @@ namespace
 			const unsigned int steps = SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameSteps;
 			test.m_stepCount += steps != 0xFFFFFFFFu ? steps : 1u;
 		}
-		const float alpha = SeTickRate::g_uncapped != 0 ? SeTickRate::g_alpha : 1.0f;
-		SlDisplay_CaptureTag(value.QuadPart, test.m_stepCount, alpha, updated == 0 ? 1u : 0u);
+		float alpha = SeTickRate::g_uncapped != 0 ? SeTickRate::g_alpha : 1.0f;
+		unsigned int shownTick = test.m_stepCount;
+		if (SeTickRate::g_tickGroups != 0)
+		{
+			// the tick groups: the time shown in fast ticks, tagged in 60 Hz steps and the fraction of the next
+			const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+			const double shown = (static_cast<double>(g_SeApp_fastTicks) + static_cast<double>(alpha)) / static_cast<double>(perBase);
+			shownTick = static_cast<unsigned int>(shown);
+			alpha = static_cast<float>(shown - static_cast<double>(shownTick));
+		}
+		SlDisplay_CaptureTag(value.QuadPart, shownTick, alpha, updated == 0 ? 1u : 0u);
 	}
 
 	// the uncapped loop starts a tick's update late milliseconds after the tick fell due
@@ -1393,6 +1435,31 @@ namespace
 		if (late > test.m_tickLateMax)
 		{
 			test.m_tickLateMax = late;
+		}
+	}
+
+	// after each update (the slow tick's end): the physics bodies hashed into the determinism check, logged every
+	// 60 updates ("# simhash <updates> <race state> <hash>")
+	void SeSelfTest_AfterUpdate()
+	{
+		SeSelfTest& test = g_SeApp_SelfTest;
+		if (test.m_pLog == 0)
+		{
+			return;
+		}
+		// counted from the update racing began in (loading runs on its own threads, so before it the runs differ)
+		static unsigned int racing = 0;
+		if (racing == 0 && SeTickRate::g_statRace >= 2)
+		{
+			racing = 1;
+			g_SeApp_simHash = 2166136261u;
+			g_SeApp_simUpdates = 0;
+		}
+		g_SeApp_simHash = (g_SeApp_simHash ^ SePhysicsManager_HashBodies()) * 16777619u;
+		++g_SeApp_simUpdates;
+		if (g_SeApp_simUpdates % 60 == 0)
+		{
+			fprintf(test.m_pLog, "# simhash %u %u %08x\n", g_SeApp_simUpdates, SeTickRate::g_statRace, g_SeApp_simHash);
 		}
 	}
 
@@ -1483,6 +1550,19 @@ namespace
 			test.m_tickLateSum = 0.0;
 			test.m_tickLateMax = 0.0;
 		}
+		if (SeTickRate::g_tickGroups != 0)
+		{
+			// "# fast <time> <recorded> <skipped> <flags> <held: slot cap reserve> <render us> <build us>": fast ticks that
+			// recorded the scene and cameras, and skipped; passes that built no frame, by the reason; the estimates
+			fprintf(test.m_pLog, "# fast %.3f %u %u %x %u %u %u %u %u\n", elapsed, SeTickRate::g_statFastRecorded, SeTickRate::g_statFastSkipped,
+				SeTickRate::g_statFastSkipFlags, SeTickRate::g_statHeldSlot, SeTickRate::g_statHeldCap, SeTickRate::g_statHeldReserve,
+				SeTickRate::g_statRenderEstimateUs, SeTickRate::g_statBuildEstimateUs);
+			SeTickRate::g_statFastRecorded = 0;
+			SeTickRate::g_statFastSkipped = 0;
+			SeTickRate::g_statHeldSlot = 0;
+			SeTickRate::g_statHeldCap = 0;
+			SeTickRate::g_statHeldReserve = 0;
+		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
 		test.m_frames = 0;
@@ -1564,6 +1644,15 @@ namespace
 			fprintf(log, "# profile %s %.3f %.3f %u %s\n", kPhases[entry.m_phase], each, SlFrameProfile_Ms(entry.m_max), entry.m_calls,
 				entry.m_name);
 		}
+		// "# order <phase> <index> <name>": the managers each update phase calls, in order
+		for (unsigned int phase = 0; phase < 3; ++phase)
+		{
+			const SeManagerCallbackList& list = SeApp::ms_pSingleton->m_callbacks[phase];
+			for (long i = 0; i < list.m_count; ++i)
+			{
+				fprintf(log, "# order %s %ld %s\n", kPhases[phase], i, SeManagerProfile_Name(list.m_ppManagers[i]));
+			}
+		}
 	}
 
 	void SeSelfTest_Close()
@@ -1599,6 +1688,26 @@ namespace
 // retained scene, re-submits the immediate mode prims and presents.
 void SeApp::RunUncappedFrame()
 {
+	static int tickGroups = -1;
+	if (tickGroups < 0)
+	{
+		// SART_TICKGROUPS=0: Plan A's loop. SART_SIMRATE: the fast rate, 60 (the default), 120 or 240.
+		const char* const groups = getenv("SART_TICKGROUPS");
+		tickGroups = groups != 0 && groups[0] == '0' ? 0 : 1;
+		if (tickGroups != 0)
+		{
+			const char* const rateText = getenv("SART_SIMRATE");
+			const int rate = rateText != 0 ? atoi(rateText) : 60;
+			SeTickRate::g_rate = rate == 120 || rate == 240 ? static_cast<unsigned int>(rate) : SeTickRate::kBaseRate;
+			SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
+		}
+		SeTickRate::g_tickGroups = static_cast<unsigned int>(tickGroups);
+	}
+	if (tickGroups != 0)
+	{
+		RunTickGroupFrame();
+		return;
+	}
 	LARGE_INTEGER counter;
 	QueryPerformanceCounter(&counter);
 	if (g_SeApp_CounterFrequency == 0)
@@ -1679,6 +1788,271 @@ void SeApp::RunUncappedFrame()
 		SeTickRate::g_renderOnlyFrame = 0;
 		SeSelfTest_Frame(0);
 	}
+}
+
+// Plan C's loop (docs/UncappedFrameRatePlanC_240Hz.docx 3): ticks on the fast rate's real-time timeline. Each fast
+// tick is one physics step (SlPhysicsManager::Tick: the step and its listeners: racers, cameras, weapons, game types).
+// The slow group keeps its 60 Hz order around them: the fast tick that begins a 60 Hz tick runs the clock and the
+// pre-update first (input, the game manager, the physics listeners' OnPreUpdate), the one that ends it runs the rest
+// of the update after its step (the physics listeners' OnPostUpdate, the game, the managers), as the original update
+// ran its steps between the two. A fast tick that does not end a 60 Hz tick brings the moved nodes' world matrices
+// and the cameras up to date for the interpolation. At 60 every tick begins and ends a 60 Hz tick: the original order.
+// A frame is built after each 60 Hz tick (its synchronised update must follow its render, as in the original), and
+// otherwise whenever the render thread is free; ticks that fell due run first.
+extern double g_SlDisplay_MinPresentTime;
+extern unsigned int g_SlDisplay_MainThreadCap;
+
+namespace
+{
+	__int64 g_SeApp_lastSubmit;      // when the last frame was handed to the render thread (0: measured)
+	__int64 g_SeApp_renderEstimate;  // how long the render thread takes with a frame (quick to rise, slow to fall)
+	__int64 g_SeApp_buildEstimate;   // how long the main thread takes to build the 60 Hz tick's frame (likewise)
+	__int64 g_SeApp_nextBuild;       // the frame cap's next frame (0: none yet)
+
+	// the render thread's time for the last frame, once it is done with it
+	void SeApp_TickGroupRenderEstimate()
+	{
+		const __int64 freed = SlRenderer_FrameSlotFreedAt();
+		if (g_SeApp_lastSubmit == 0 || freed <= g_SeApp_lastSubmit)
+		{
+			return;
+		}
+		const __int64 sample = freed - g_SeApp_lastSubmit;
+		g_SeApp_lastSubmit = 0;
+		g_SeApp_renderEstimate += sample > g_SeApp_renderEstimate ? (sample - g_SeApp_renderEstimate) / 2 : -(g_SeApp_renderEstimate - sample) / 8;
+	}
+
+	void SeApp_TickGroupBuildTime(__int64 sample)
+	{
+		g_SeApp_buildEstimate += sample > g_SeApp_buildEstimate ? (sample - g_SeApp_buildEstimate) / 2 : -(g_SeApp_buildEstimate - sample) / 8;
+	}
+
+	// when a frame without a 60 Hz tick's end may be built, the render thread being free: the frame cap's time; never
+	// (until the tick) when the frame would still be drawing when the 60 Hz tick's frame must start for the tick after
+	// it to run on time (a tick less the frame's build and a millisecond; a quarter tick at least), as that frame would
+	// wait for it and hold up the ticks after it
+	__int64 SeApp_TickGroupBuildAt(__int64 now, unsigned int perBase)
+	{
+		__int64 at = now;
+		if (g_SlDisplay_MinPresentTime > 0.0 && g_SeApp_nextBuild > at)
+		{
+			at = g_SeApp_nextBuild;
+		}
+		if (perBase > 1)
+		{
+			const double period = static_cast<double>(g_SeApp_CounterFrequency) / static_cast<double>(SeTickRate::g_rate);
+			const unsigned int after = perBase - 1 - g_SeApp_fastPhase;
+			const __int64 slowEnd = g_SeApp_Scheduler.NextDeadline() + static_cast<__int64>(period * static_cast<double>(after));
+			__int64 slack = static_cast<__int64>(period) - g_SeApp_buildEstimate - g_SeApp_CounterFrequency / 1000;
+			if (slack < static_cast<__int64>(period * 0.25))
+			{
+				slack = static_cast<__int64>(period * 0.25);
+			}
+			if (at + g_SeApp_renderEstimate > slowEnd + slack)
+			{
+				return 0x7FFFFFFFFFFFFFFFLL;
+			}
+		}
+		return at;
+	}
+
+	// a frame was handed to the render thread at now: the cap's next one is a period after the last's (or now's, when
+	// more than a period behind)
+	void SeApp_TickGroupFrameBuilt(__int64 now)
+	{
+		g_SeApp_lastSubmit = now;
+		if (g_SlDisplay_MinPresentTime > 0.0)
+		{
+			const __int64 period = static_cast<__int64>(g_SlDisplay_MinPresentTime * static_cast<double>(g_SeApp_CounterFrequency));
+			if (g_SeApp_nextBuild == 0 || now - g_SeApp_nextBuild > period)
+			{
+				g_SeApp_nextBuild = now;
+			}
+			g_SeApp_nextBuild += period;
+		}
+	}
+}
+
+void SeApp::RunTickGroupFrame()
+{
+	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	LARGE_INTEGER counter;
+	QueryPerformanceCounter(&counter);
+	if (g_SeApp_CounterFrequency == 0)
+	{
+		LARGE_INTEGER frequency;
+		QueryPerformanceFrequency(&frequency);
+		g_SeApp_CounterFrequency = frequency.QuadPart;
+		// the most ticks owed before the backlog is dropped: the clock's 0.066 s clamp
+		g_SeApp_Scheduler.Configure(g_SeApp_CounterFrequency, SeTickRate::g_rate, 4 * perBase);
+		g_SeApp_LastFrameCounter = counter.QuadPart;
+	}
+	const unsigned int paced = SeApp_Paced();
+	if (paced != 0 && g_SlDisplay_MainThreadCap == 0)
+	{
+		g_SlDisplay_MainThreadCap = 1;
+	}
+	SeApp_TickGroupRenderEstimate();
+	__int64 slotWait = 0;
+	if (g_SeApp_fastPending == 0 && paced != 0)
+	{
+		// until a tick falls due, or a frame may be built: the render thread free, the cap's time come, and the frame
+		// done before the 60 Hz tick ends (its frame must not wait for the render thread long)
+		static SlPreciseWait wait;
+		const __int64 waitStart = counter.QuadPart;
+		for (;;)
+		{
+			const __int64 tickDue = g_SeApp_Scheduler.NextDeadline();
+			if (counter.QuadPart >= tickDue)
+			{
+				break;
+			}
+			if (SlRenderer_FrameSlotFree() == 0)
+			{
+				SlRenderer_WaitFrameSlot(tickDue);
+				QueryPerformanceCounter(&counter);
+				SeApp_TickGroupRenderEstimate();
+				continue;
+			}
+			const __int64 buildAt = SeApp_TickGroupBuildAt(counter.QuadPart, perBase);
+			if (buildAt <= counter.QuadPart)
+			{
+				break;
+			}
+			wait.Until(buildAt < tickDue ? buildAt : tickDue, 0);
+			QueryPerformanceCounter(&counter);
+		}
+		slotWait = counter.QuadPart - waitStart;
+	}
+	const __int64 now = counter.QuadPart;
+	g_SeApp_fastPending += g_SeApp_Scheduler.BeginFrame(now);
+	if (g_SeApp_fastPending > 4 * perBase)
+	{
+		g_SeApp_fastPending = 4 * perBase;
+	}
+	const double period = static_cast<double>(g_SeApp_CounterFrequency) / static_cast<double>(SeTickRate::g_rate);
+	SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
+	unsigned int ticked = 0;
+	unsigned int slowEnded = 0;
+	const __int64 updateStart = SlFrameProfile_Now();
+	__int64 profileApp = 0;
+	while (g_SeApp_fastPending != 0)
+	{
+		--g_SeApp_fastPending;
+		LARGE_INTEGER tickStart;
+		QueryPerformanceCounter(&tickStart);
+		// this tick fell due as many periods before the last consumed one as are still pending after it
+		const double due = static_cast<double>(g_SeApp_Scheduler.LastDeadline()) - static_cast<double>(g_SeApp_fastPending) * period;
+		SeSelfTest_TickStarted((static_cast<double>(tickStart.QuadPart) - due) * 1000.0 / static_cast<double>(g_SeApp_CounterFrequency));
+		++ticked;
+		++SeTickRate::g_simTick;
+		SeTickRate::g_fastTick = g_SeApp_fastTicks++;
+		if (g_SeApp_fastPhase == 0)
+		{
+			// the 60 Hz tick begins: the clock (one 60 Hz step), then the pre-update (the physics manager last:
+			// SlPhysicsManager::BeginTicks)
+			SeTickRate::g_clockSteps = 1;
+			clock->OnSynchronisedUpdateClock();
+			SeTickRate::g_clockSteps = 0;
+			PreUpdateManagers();
+			const unsigned int frameSteps = clock->m_frameSteps;
+			g_SeApp_stepsOwed = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * perBase;
+		}
+		// one step a fast tick (slow motion owes fewer; the last tick takes any left over)
+		const unsigned int last = g_SeApp_fastPhase + 1 >= perBase ? 1u : 0u;
+		const unsigned int steps = last != 0 ? g_SeApp_stepsOwed : (g_SeApp_stepsOwed != 0 ? 1u : 0u);
+		for (unsigned int i = 0; i < steps; ++i)
+		{
+			SePhysicsManager_Tick();
+		}
+		g_SeApp_stepsOwed -= steps;
+		if (last == 0)
+		{
+			++g_SeApp_fastPhase;
+			SeWindowManager_RecordFastTick();
+			continue;
+		}
+		// the 60 Hz tick ends: the rest of the update
+		g_SeApp_fastPhase = 0;
+		SePhysicsManager_EndTicks();
+		if (SlFrameProfile_Active() != 0)
+		{
+			const __int64 profileStart = SlFrameProfile_Now();
+			OnUpdate();
+			profileApp = SlFrameProfile_Now() - profileStart;
+			SeManagerProfile_Add(this, SeManagerProfile_AppUpdate, "SeApp::OnUpdate (the game)", profileApp);
+			++g_SeApp_ManagerProfileUpdates;
+		}
+		else
+		{
+			OnUpdate();
+		}
+		UpdateManagers();
+		PostUpdateManagers();
+		SeSelfTest_AfterUpdate();
+		SeTickRate::g_slowTickSim = SeTickRate::g_simTick;
+		slowEnded = 1;
+		break;
+	}
+	const __int64 updateEnd = SlFrameProfile_Now();
+	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
+	if (slowEnded == 0 && paced != 0 && (SlRenderer_FrameSlotFree() == 0 || SeApp_TickGroupBuildAt(updateEnd, perBase) > updateEnd))
+	{
+		if (SlRenderer_FrameSlotFree() == 0)
+		{
+			++SeTickRate::g_statHeldSlot;
+		}
+		else if (SeApp_TickGroupBuildAt(updateEnd, perBase) == 0x7FFFFFFFFFFFFFFFLL)
+		{
+			++SeTickRate::g_statHeldReserve;
+		}
+		else
+		{
+			++SeTickRate::g_statHeldCap;
+		}
+		SeTickRate::g_statRenderEstimateUs = static_cast<unsigned int>(g_SeApp_renderEstimate * 1000000 / g_SeApp_CounterFrequency);
+		SeTickRate::g_statBuildEstimateUs = static_cast<unsigned int>(g_SeApp_buildEstimate * 1000000 / g_SeApp_CounterFrequency);
+		// fast ticks only, and no frame may be built yet (the render thread still drawing, the cap, or the 60 Hz
+		// tick's frame due before this one would be done): the next pass waits
+		if (ticked != 0)
+		{
+			SlFrameProfile_BeginFrame(0);
+			SlFrameProfile_EndFrame(updateEnd - updateStart, slotWait);
+		}
+		return;
+	}
+	g_SeApp_LastFrameCounter = now;
+	SlFrameProfile_BeginFrame(slowEnded == 0 ? 1u : 0u);
+	SlFrameProfile_AddSyncWait(slotWait);
+	SeTickRate::g_blendSpan = 1;
+	__int64 buildStart = updateEnd;
+	if (slowEnded != 0 && paced != 0 && SlRenderer_FrameSlotFree() == 0)
+	{
+		// the 60 Hz tick's frame waits for the render thread (its synchronised update follows the render)
+		SlRenderer_WaitFrameSlot(0);
+		buildStart = SlFrameProfile_Now();
+		SlFrameProfile_AddSyncWait(buildStart - updateEnd);
+	}
+	const __int64 sampled = paced != 0 ? buildStart : now;
+	// behind (ticks still owed): the newest tick whole
+	SeTickRate::g_alpha = g_SeApp_fastPending != 0 ? 1.0f : g_SeApp_Scheduler.Alpha(sampled);
+	SeTickRate::g_renderOnlyFrame = slowEnded == 0 ? 1u : 0u;
+	SeSelfTest_BeforeRender(slowEnded, sampled);
+	SeWindowManager_InterpolateRenderFrame();
+	RenderManagers();
+	const __int64 buildEnd = SlFrameProfile_Now();
+	SeApp_TickGroupFrameBuilt(buildEnd);
+	if (slowEnded != 0)
+	{
+		SeApp_TickGroupBuildTime(buildEnd - buildStart);
+	}
+	if (slowEnded != 0)
+	{
+		OnSynchronisedUpdate();
+	}
+	SlFrameProfile_EndFrame(updateEnd - updateStart + SlFrameProfile_Now() - buildEnd, buildEnd - updateEnd + slotWait);
+	SeTickRate::g_renderOnlyFrame = 0;
+	SeSelfTest_Frame(slowEnded);
 }
 
 // one pass of the application loop, by state: 0 and 5 update and render every manager, stop the

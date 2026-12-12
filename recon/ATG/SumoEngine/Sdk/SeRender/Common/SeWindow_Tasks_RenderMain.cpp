@@ -606,13 +606,16 @@ void SeWindowManager::RenderTaskRenderDisplayLists(SlRenderContext& context, voi
 	SeWindow_PresentRenderWindow(context);
 }
 
+// Not in the original: the window's clock for this frame (SeWindow.cpp)
+float SeWindow_ShownTime(const SeWindowNode* window, float time);
+
 void SeWindowNode::OnRenderDisplayList(SlRenderContext& context, void* data)
 {
 	if (m_bHidden)
 	{
 		return;
 	}
-	SlModelLibrary::SetTime(context, m_time);
+	SlModelLibrary::SetTime(context, SeWindow_ShownTime(this, m_time));
 	if (!m_bUserTasks)
 	{
 		UpdateRenderTasks(context, data);

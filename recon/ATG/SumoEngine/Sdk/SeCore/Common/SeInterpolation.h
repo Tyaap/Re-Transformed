@@ -243,6 +243,8 @@ namespace SeInterpolation
 			m_pData[m_size++] = value;
 		}
 		void Clear() { m_size = 0; }
+		// shortened to its first size values
+		void Resize(unsigned int size) { if (size < m_size) { m_size = size; } }
 		unsigned int Size() const { return m_size; }
 		T& operator[](unsigned int i) { return m_pData[i]; }
 		const T& operator[](unsigned int i) const { return m_pData[i]; }
@@ -260,6 +262,15 @@ namespace SeInterpolation
 		unsigned int m_size;
 		unsigned int m_capacity;
 	};
+
+	// The most ticks one blend may span (the tick groups: the fast ticks in a 60 Hz tick). A node written in every
+	// tick blends over one tick; one written only by the slow group (every few fast ticks) blends from its previous
+	// world to its new one over the ticks between them, up to this many, so it moves as smoothly as it did at 60 Hz.
+	inline unsigned int& MaxSpan()
+	{
+		static unsigned int span = 1;
+		return span;
+	}
 
 	// The previous and current world of each node that moved, keyed by the node's address. Main thread only.
 	class Set
@@ -292,6 +303,8 @@ namespace SeInterpolation
 				entry.m_tick = tick;
 				entry.m_snapTick = tick;
 				entry.m_snapPending = 0;
+				entry.m_span = 1;
+				entry.m_listed = 1;
 				PushRef(m_moved, index);
 				return;
 			}
@@ -299,8 +312,15 @@ namespace SeInterpolation
 			if (entry.m_tick != tick)
 			{
 				memcpy(entry.m_prev, entry.m_curr, sizeof(entry.m_prev));
+				const unsigned int since = tick - entry.m_tick;
+				const unsigned int most = MaxSpan();
+				entry.m_span = since < 1 ? 1 : (since > most ? most : since);
 				entry.m_tick = tick;
-				PushRef(m_moved, index);
+				if (entry.m_listed == 0)
+				{
+					entry.m_listed = 1;
+					PushRef(m_moved, index);
+				}
 			}
 			memcpy(entry.m_curr, world, sizeof(entry.m_curr));
 			if (entry.m_snapPending != 0)
@@ -356,7 +376,7 @@ namespace SeInterpolation
 			{
 				const Ref ref = m_blended[i];
 				Entry& entry = m_pEntries[ref.m_index];
-				if (entry.m_generation != ref.m_generation || entry.m_tick == tick || entry.m_renderBlended == 0)
+				if (entry.m_generation != ref.m_generation || entry.m_tick == tick || entry.m_renderBlended == 0 || entry.m_listed != 0)
 				{
 					continue;
 				}
@@ -372,7 +392,17 @@ namespace SeInterpolation
 				{
 					continue;
 				}
-				if (BlendWorld(entry.m_prev, entry.m_curr, alpha, world, true) == BlendResult_Blended)
+				// alpha of the way from tick - 1 to tick; a blend spanning several ticks began at the tick it was recorded
+				float fraction = alpha;
+				if (entry.m_span > 1)
+				{
+					fraction = (static_cast<float>(tick - entry.m_tick) + alpha) / static_cast<float>(entry.m_span);
+					if (fraction > 1.0f)
+					{
+						fraction = 1.0f;
+					}
+				}
+				if (BlendWorld(entry.m_prev, entry.m_curr, fraction, world, true) == BlendResult_Blended)
 				{
 					sink(entry.m_key, world, context);
 					entry.m_renderBlended = 1;
@@ -415,6 +445,8 @@ namespace SeInterpolation
 			unsigned int m_snapPending;     // Snap: the next Record is not blended into
 			unsigned int m_nextFree;
 			unsigned int m_renderBlended;   // the renderer holds a blend, not m_curr (the entry is in m_blended)
+			unsigned int m_span;            // the ticks from m_prev's to m_curr's (1 to MaxSpan())
+			unsigned int m_listed;          // in m_moved
 		};
 
 		struct Ref
@@ -428,7 +460,26 @@ namespace SeInterpolation
 			if (tick != m_tick)
 			{
 				m_tick = tick;
-				m_moved.Clear();
+				// the nodes still blending over several ticks stay listed
+				unsigned int kept = 0;
+				for (unsigned int i = 0; i < m_moved.Size(); ++i)
+				{
+					const Ref ref = m_moved[i];
+					Entry& entry = m_pEntries[ref.m_index];
+					if (entry.m_generation != ref.m_generation)
+					{
+						continue;
+					}
+					if (tick - entry.m_tick < entry.m_span)
+					{
+						m_moved[kept++] = ref;
+					}
+					else
+					{
+						entry.m_listed = 0;
+					}
+				}
+				m_moved.Resize(kept);
 			}
 		}
 
@@ -498,6 +549,8 @@ namespace SeInterpolation
 			entry.m_key = key;
 			entry.m_nextFree = kNone;
 			entry.m_renderBlended = 0;
+			entry.m_listed = 0;
+			entry.m_span = 1;
 			unsigned int slot = Hash(key) & m_bucketMask;
 			while (m_pBuckets[slot] != kNone)
 			{

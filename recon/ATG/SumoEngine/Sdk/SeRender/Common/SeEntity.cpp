@@ -35,6 +35,11 @@
 #include "SeCore/Common/SeTickRate.h"
 #include "SeCore/Common/SeInterpolation.h"
 #include <new>
+#include <stdlib.h>
+#include <malloc.h>
+#include <math.h>
+#include <unordered_map>
+#include <vector>
 #include <string.h>
 #include <windows.h>
 
@@ -403,6 +408,297 @@ namespace
 {
 	// the uncapped loop's moved entities (InterpolateRenderFrame)
 	SeInterpolation::Set g_SeEntity_Interpolation;
+
+	// Not in the original: pose blending for the uncapped loop (docs/UncappedFrameRatePlanA.docx 5.4). Animators run in
+	// the 60 Hz tick, so a skinned model's pose changes once a tick; each display frame is sent the pose blended
+	// between the last two (a plain lerp: the bone matrices are model space and a 60 Hz step turns them little). The
+	// pose is shown one 60 Hz tick behind, as the world matrices are at 60 Hz. Each pose has three display buffers,
+	// used in turn: the render thread keeps drawing with the last one sent (SlModel::SetPose keeps the pointer) and at
+	// most one more frame is in flight.
+	struct PoseTrack
+	{
+		unsigned int m_joints;
+		unsigned int m_floats;   // rounded up to 4
+		unsigned int m_tick;     // g_simTick when the current pose came
+		unsigned int m_slot;     // the display buffer last sent
+		unsigned int m_done;     // the last send was the current pose itself: nothing more to send until it changes
+		float* m_pMemory;        // prev, curr, 3 display matrix sets, then prev, curr, 3 display float sets
+
+		float* Matrices(unsigned int which) const { return m_pMemory + which * m_joints * 16; }
+		float* Floats(unsigned int which) const { return m_pMemory + 5 * m_joints * 16 + which * m_floats; }
+	};
+
+	struct PosePayload
+	{
+		SlSimdMath::SlMatrix4* m_pBoneMatrices;
+		float* m_pUserFloats;
+	};
+
+	std::unordered_map<SeInstanceEntityNode*, PoseTrack> g_SeEntity_Poses;
+
+	// display buffers given up, freed once the render thread can no longer draw with them (frames later)
+	struct PoseGrave
+	{
+		float* m_pMemory;
+		unsigned int m_frame;
+	};
+	std::vector<PoseGrave> g_SeEntity_PoseGraves;
+	unsigned int g_SeEntity_PoseFrame;
+
+	void SeEntity_BuryPose(float* memory)
+	{
+		if (memory != 0)
+		{
+			PoseGrave grave = { memory, g_SeEntity_PoseFrame };
+			g_SeEntity_PoseGraves.push_back(grave);
+		}
+	}
+
+	void SeEntity_ForgetPose(SeInstanceEntityNode* node)
+	{
+		std::unordered_map<SeInstanceEntityNode*, PoseTrack>::iterator found = g_SeEntity_Poses.find(node);
+		if (found != g_SeEntity_Poses.end())
+		{
+			SeEntity_BuryPose(found->second.m_pMemory);
+			g_SeEntity_Poses.erase(found);
+		}
+	}
+
+	// the pose the tick sent (OnUpdatedWorldMatrix); a pose that differs from the last becomes the one blended to
+	void SeEntity_RecordPose(SeInstanceEntityNode* node, const SlSkeletonPose* pose, const SlSimdMath::SlMatrix4* bones, const float* floats)
+	{
+		const unsigned int joints = bones != 0 ? pose->m_jointCount : 0;
+		const unsigned int floatCount = floats != 0 ? (pose->m_floatCount + 3) & ~3u : 0;
+		if (joints == 0 && floatCount == 0)
+		{
+			// the model keeps the last pose sent (the task sets none): the track stays until the node goes
+			return;
+		}
+		PoseTrack& track = g_SeEntity_Poses[node];
+		const size_t matrixBytes = joints * 16 * sizeof(float);
+		const size_t floatBytes = floatCount * sizeof(float);
+		if (track.m_pMemory == 0 || track.m_joints != joints || track.m_floats != floatCount)
+		{
+			SeEntity_BuryPose(track.m_pMemory);
+			track.m_joints = joints;
+			track.m_floats = floatCount;
+			track.m_pMemory = static_cast<float*>(_aligned_malloc(5 * (matrixBytes + floatBytes), 16));
+			memcpy(track.Matrices(0), bones, matrixBytes);
+			memcpy(track.Matrices(1), bones, matrixBytes);
+			memcpy(track.Floats(0), floats, floatBytes);
+			memcpy(track.Floats(1), floats, floatBytes);
+			track.m_tick = SeTickRate::g_simTick;
+			track.m_slot = 0;
+			track.m_done = 1;  // the tick's own send shows it
+			return;
+		}
+		if (memcmp(track.Matrices(1), bones, matrixBytes) == 0 && memcmp(track.Floats(1), floats, floatBytes) == 0)
+		{
+			return;
+		}
+		memcpy(track.Matrices(0), track.Matrices(1), matrixBytes);
+		memcpy(track.Floats(0), track.Floats(1), floatBytes);
+		memcpy(track.Matrices(1), bones, matrixBytes);
+		memcpy(track.Floats(1), floats, floatBytes);
+		track.m_tick = SeTickRate::g_simTick;
+		track.m_done = 0;
+	}
+
+	void SeEntity_Lerp(float* out, const float* from, const float* to, unsigned int count, float f)
+	{
+		const __m128 weight = _mm_set1_ps(f);
+		for (unsigned int i = 0; i < count; i += 4)
+		{
+			const __m128 a = _mm_load_ps(from + i);
+			_mm_store_ps(out + i, _mm_add_ps(a, _mm_mul_ps(_mm_sub_ps(_mm_load_ps(to + i), a), weight)));
+		}
+	}
+
+	// a 3x3 rotation (rows) as a quaternion, and back: the same convention both ways
+	void SeEntity_ToQuat(const float m[9], float q[4])
+	{
+		const float trace = m[0] + m[4] + m[8];
+		if (trace > 0.0f)
+		{
+			const float s = sqrtf(trace + 1.0f) * 2.0f;
+			q[3] = 0.25f * s;
+			q[0] = (m[5] - m[7]) / s;
+			q[1] = (m[6] - m[2]) / s;
+			q[2] = (m[1] - m[3]) / s;
+		}
+		else if (m[0] > m[4] && m[0] > m[8])
+		{
+			const float s = sqrtf(1.0f + m[0] - m[4] - m[8]) * 2.0f;
+			q[3] = (m[5] - m[7]) / s;
+			q[0] = 0.25f * s;
+			q[1] = (m[3] + m[1]) / s;
+			q[2] = (m[6] + m[2]) / s;
+		}
+		else if (m[4] > m[8])
+		{
+			const float s = sqrtf(1.0f + m[4] - m[0] - m[8]) * 2.0f;
+			q[3] = (m[6] - m[2]) / s;
+			q[0] = (m[3] + m[1]) / s;
+			q[1] = 0.25f * s;
+			q[2] = (m[7] + m[5]) / s;
+		}
+		else
+		{
+			const float s = sqrtf(1.0f + m[8] - m[0] - m[4]) * 2.0f;
+			q[3] = (m[1] - m[3]) / s;
+			q[0] = (m[6] + m[2]) / s;
+			q[1] = (m[7] + m[5]) / s;
+			q[2] = 0.25f * s;
+		}
+	}
+
+	void SeEntity_FromQuat(const float q[4], float m[9])
+	{
+		const float x = q[0], y = q[1], z = q[2], w = q[3];
+		m[0] = 1.0f - 2.0f * (y * y + z * z);
+		m[1] = 2.0f * (x * y + z * w);
+		m[2] = 2.0f * (x * z - y * w);
+		m[3] = 2.0f * (x * y - z * w);
+		m[4] = 1.0f - 2.0f * (x * x + z * z);
+		m[5] = 2.0f * (y * z + x * w);
+		m[6] = 2.0f * (x * z + y * w);
+		m[7] = 2.0f * (y * z - x * w);
+		m[8] = 1.0f - 2.0f * (x * x + y * y);
+	}
+
+	// bone matrices (rows: three scaled axes, then the position): the rotation blended as a quaternion, the axis
+	// lengths and the position straight. Blending the elements shrinks a part that turns far in a tick (a
+	// spinning wheel), most on frames midway between ticks: a flicker. A mirrored or degenerate matrix blends
+	// element by element
+	void SeEntity_BlendMatrices(float* out, const float* from, const float* to, unsigned int count, float f)
+	{
+		for (unsigned int j = 0; j < count; ++j, out += 16, from += 16, to += 16)
+		{
+			float ra[9], rb[9], sa[3], sb[3];
+			int plain = 0;
+			for (int r = 0; r < 3; ++r)
+			{
+				sa[r] = sqrtf(from[r * 4] * from[r * 4] + from[r * 4 + 1] * from[r * 4 + 1] + from[r * 4 + 2] * from[r * 4 + 2]);
+				sb[r] = sqrtf(to[r * 4] * to[r * 4] + to[r * 4 + 1] * to[r * 4 + 1] + to[r * 4 + 2] * to[r * 4 + 2]);
+				if (sa[r] < 1e-6f || sb[r] < 1e-6f)
+				{
+					plain = 1;
+					break;
+				}
+				for (int c = 0; c < 3; ++c)
+				{
+					ra[r * 3 + c] = from[r * 4 + c] / sa[r];
+					rb[r * 3 + c] = to[r * 4 + c] / sb[r];
+				}
+			}
+			if (plain == 0)
+			{
+				const float da = ra[0] * (ra[4] * ra[8] - ra[5] * ra[7]) - ra[1] * (ra[3] * ra[8] - ra[5] * ra[6]) + ra[2] * (ra[3] * ra[7] - ra[4] * ra[6]);
+				const float db = rb[0] * (rb[4] * rb[8] - rb[5] * rb[7]) - rb[1] * (rb[3] * rb[8] - rb[5] * rb[6]) + rb[2] * (rb[3] * rb[7] - rb[4] * rb[6]);
+				plain = da < 0.5f || db < 0.5f ? 1 : 0;
+			}
+			if (plain != 0)
+			{
+				for (int i = 0; i < 16; ++i)
+				{
+					out[i] = from[i] + (to[i] - from[i]) * f;
+				}
+				continue;
+			}
+			float qa[4], qb[4], q[4];
+			SeEntity_ToQuat(ra, qa);
+			SeEntity_ToQuat(rb, qb);
+			const float sign = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3] < 0.0f ? -1.0f : 1.0f;
+			float length = 0.0f;
+			for (int i = 0; i < 4; ++i)
+			{
+				q[i] = qa[i] + (qb[i] * sign - qa[i]) * f;
+				length += q[i] * q[i];
+			}
+			length = length > 1e-12f ? 1.0f / sqrtf(length) : 0.0f;
+			for (int i = 0; i < 4; ++i)
+			{
+				q[i] *= length;
+			}
+			float rm[9];
+			SeEntity_FromQuat(q, rm);
+			for (int r = 0; r < 3; ++r)
+			{
+				const float scale = sa[r] + (sb[r] - sa[r]) * f;
+				out[r * 4] = rm[r * 3] * scale;
+				out[r * 4 + 1] = rm[r * 3 + 1] * scale;
+				out[r * 4 + 2] = rm[r * 3 + 2] * scale;
+				out[r * 4 + 3] = from[r * 4 + 3] + (to[r * 4 + 3] - from[r * 4 + 3]) * f;
+			}
+			for (int i = 12; i < 16; ++i)
+			{
+				out[i] = from[i] + (to[i] - from[i]) * f;
+			}
+		}
+	}
+
+	// every pose still blending: the pose at the frame's time, a 60 Hz tick behind the newest
+	void SeEntity_SendPoses(unsigned int tick, float alpha)
+	{
+		++g_SeEntity_PoseFrame;
+		size_t kept = 0;
+		for (size_t i = 0; i < g_SeEntity_PoseGraves.size(); ++i)
+		{
+			if (g_SeEntity_PoseFrame - g_SeEntity_PoseGraves[i].m_frame > 8)
+			{
+				_aligned_free(g_SeEntity_PoseGraves[i].m_pMemory);
+			}
+			else
+			{
+				g_SeEntity_PoseGraves[kept++] = g_SeEntity_PoseGraves[i];
+			}
+		}
+		g_SeEntity_PoseGraves.resize(kept);
+		const float perBase = static_cast<float>(SeTickRate::TicksPerBaseTick());
+		for (std::unordered_map<SeInstanceEntityNode*, PoseTrack>::iterator it = g_SeEntity_Poses.begin(); it != g_SeEntity_Poses.end(); ++it)
+		{
+			PoseTrack& track = it->second;
+			if (track.m_done != 0)
+			{
+				continue;
+			}
+			float f = (static_cast<float>(static_cast<int>(tick - track.m_tick)) + alpha) / perBase;
+			f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+			track.m_slot = (track.m_slot + 1) % 3;
+			float* const matrices = track.Matrices(2 + track.m_slot);
+			float* const floats = track.Floats(2 + track.m_slot);
+			SeEntity_BlendMatrices(matrices, track.Matrices(0), track.Matrices(1), track.m_joints, f);
+			SeEntity_Lerp(floats, track.Floats(0), track.Floats(1), track.m_floats, f);
+			PosePayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, PosePayload>(it->first, &SeInstanceEntityNode::OnUpdatePoseTask);
+			payload->m_pBoneMatrices = track.m_joints != 0 ? reinterpret_cast<SlSimdMath::SlMatrix4*>(matrices) : 0;
+			payload->m_pUserFloats = track.m_floats != 0 ? floats : 0;
+			RenderCommand_Submit(payload);
+			++SeTickRate::g_statBlendSends;
+			if (f >= 1.0f)
+			{
+				track.m_done = 1;
+			}
+		}
+	}
+}
+
+// render thread: the blended pose (SeEntity_SendPoses), as OnUpdateWorldMatrixTask sets a tick's
+void SeInstanceEntityNode::OnUpdatePoseTask(SlRenderContext& context, void* data)
+{
+	SlSceneModel* const scene = m_pSceneEntity.Get();
+	if (scene == 0 || GetDefinitionPtr() == 0)
+	{
+		return;
+	}
+	const PosePayload* const payload = static_cast<const PosePayload*>(data);
+	SlResPtr<SlModel> model = m_pSceneEntity->GetModel();
+	if (model.Get() == 0)
+	{
+		return;
+	}
+	model->SetPose(context, payload->m_pBoneMatrices, payload->m_pUserFloats);
+	scene->m_boundingSphere = model->m_centre;
+	scene->UpdateCullSphere();
 }
 
 void SeInstanceEntityNode::OnUpdatedWorldMatrix()
@@ -442,6 +738,13 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 		pose = animator->m_pAnim;
 		payload->m_pUserFloats = pose != 0 ? pose->m_pWorldFloats[pose->m_current] : 0;
 	}
+	// SART_NOPOSEBLEND=1, for the tests: poses shown as the ticks left them
+	static const int noPoseBlend = getenv("SART_NOPOSEBLEND") != 0 && getenv("SART_NOPOSEBLEND")[0] == '1' ? 1 : 0;
+	if (SeTickRate::g_uncapped != 0 && held.Get() != 0 && noPoseBlend == 0)
+	{
+		SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
+		SeEntity_RecordPose(this, animator->m_pAnim, payload->m_pBoneMatrices, payload->m_pUserFloats);
+	}
 	RenderCommand_Submit(payload);
 	if (SeTickRate::g_uncapped != 0)
 	{
@@ -464,6 +767,7 @@ void SeEntity_SendInterpolatedWorld(void* key, const float* world, void*)
 void SeInstanceEntityNode::InterpolateRenderFrame(unsigned int tick, float alpha)
 {
 	g_SeEntity_Interpolation.Emit(tick, alpha, &SeEntity_SendInterpolatedWorld, 0);
+	SeEntity_SendPoses(tick, alpha);
 	SeTickRate::g_statTrackedNodes = g_SeEntity_Interpolation.Count();
 }
 
@@ -472,6 +776,7 @@ void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 	if (SeTickRate::g_uncapped != 0)
 	{
 		g_SeEntity_Interpolation.Remove(node);
+		SeEntity_ForgetPose(node);
 	}
 }
 

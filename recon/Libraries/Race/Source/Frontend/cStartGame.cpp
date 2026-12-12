@@ -35,6 +35,7 @@
 #include <vector>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 namespace
 {
@@ -155,8 +156,137 @@ void __stdcall cStartGame::RemoveCharacterFromList(std::vector<RacerInfo*>* char
 
 // a single race: the local players then random AI characters for the rest of the grid, on the
 // race chosen in the track select
+// Not in the original: test runs (SartTestHooks.h). SART_EVENTLIST: the grand prix tracks and the party play and
+// World Tour events, one a line, for tests\run_campaign.ps1.
+static void SartTest_ListEvents()
+{
+	const char* const path = getenv("SART_EVENTLIST");
+	if (path == 0 || path[0] == 0)
+	{
+		return;
+	}
+	FILE* file = 0;
+	if (fopen_s(&file, path, "w") != 0 || file == 0)
+	{
+		return;
+	}
+	const std::vector<GPInfo*> cups = FeGameDatabaseHelpers::GetAllGPs();
+	for (unsigned int cup = 0; cup < cups.size(); ++cup)
+	{
+		for (unsigned int i = 0; i < cups[cup]->m_numEvents && i < 4; ++i)
+		{
+			const GPEventInfo& event = cups[cup]->m_events[i];
+			const TrackInfo* const track = GameDatabase::GetTrack(static_cast<unsigned int>(event.m_track));
+			fprintf(file, "gp,%u,%u,%s,%d\n", cup, i, track != 0 && track->m_pTrackDirectory != 0 ? track->m_pTrackDirectory : "?", event.m_mirrored ? 1 : 0);
+		}
+	}
+	for (unsigned int i = 0; i < GameDatabase::m_uNumPPEvents; ++i)
+	{
+		const PPEventInfo& event = GameDatabase::m_pPPEventsInfo[i];
+		const EventInfo* const mode = GameDatabase::GetEvent(event.m_eventType);
+		const TrackInfo* const track = GameDatabase::GetTrack(event.m_track);
+		fprintf(file, "pp,%u,%s,%s,%d\n", i, mode != 0 && mode->m_pName != 0 ? mode->m_pName : "?",
+			track != 0 && track->m_pTrackDirectory != 0 ? track->m_pTrackDirectory : "?", event.m_mirrored ? 1 : 0);
+	}
+	for (unsigned int i = 0; i < GameDatabase::m_uNumWTEvents; ++i)
+	{
+		const WTEventInfo& event = GameDatabase::m_pWTEventsInfo[i];
+		const EventInfo* const mode = GameDatabase::GetEvent(static_cast<unsigned int>(event.m_eventType));
+		const TrackInfo* const track = GameDatabase::GetTrack(static_cast<unsigned int>(event.m_location));
+		fprintf(file, "wt,%u,%s,%s,%d\n", i, mode != 0 && mode->m_pName != 0 ? mode->m_pName : "?",
+			track != 0 && track->m_pTrackDirectory != 0 ? track->m_pTrackDirectory : "?", event.m_mirrored ? 1 : 0);
+	}
+	fclose(file);
+}
+
+// Not in the original: SART_AUTOEVENT (SartTestHooks.h), a party play or World Tour event's mode, track and tuning
+// with AI cars (and, for World Tour, one car at pad 0 that gets no input). False when none is asked for.
+static bool SartTest_EventStart()
+{
+	unsigned int index;
+	const int kind = SartTestHooks::AutoEvent(&index);
+	if (kind == 0 || (kind == 1 && index >= GameDatabase::m_uNumPPEvents) || (kind == 2 && index >= GameDatabase::m_uNumWTEvents))
+	{
+		return false;
+	}
+	unsigned int eventType;
+	const char* sheet;
+	unsigned int track;
+	bool mirrored;
+	int maxAIOverride;
+	int maxPlayersOverride;
+	int laps;
+	if (kind == 1)
+	{
+		const PPEventInfo& event = GameDatabase::m_pPPEventsInfo[index];
+		eventType = event.m_eventType;
+		sheet = event.m_modeSetupSheet;
+		track = GameDatabase::GetTrack(event.m_track)->m_nameHash;
+		mirrored = event.m_mirrored;
+		maxAIOverride = event.m_maxAIOverride;
+		maxPlayersOverride = event.m_maxPlayersOverride;
+		laps = event.m_laps;
+	}
+	else
+	{
+		const WTEventInfo& event = GameDatabase::m_pWTEventsInfo[index];
+		eventType = static_cast<unsigned int>(event.m_eventType);
+		sheet = event.m_modeSetupSheet;
+		track = static_cast<unsigned int>(event.m_location);
+		mirrored = event.m_mirrored;
+		maxAIOverride = event.m_maxAIOverride;
+		maxPlayersOverride = event.m_maxPlayersOverride;
+		laps = 3;
+		cFrontEndManager::ms_pSE_RTTI_SINGLETON->m_event = static_cast<int>(index);
+	}
+	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
+	cFrontEndManager::ms_pSE_RTTI_SINGLETON->SetTuningSheet(sheet);
+	g_GameConfig.Reset();
+	g_GameConfig.SetEventInfo(eventType);
+	const EventInfo* const mode = g_GameConfig.m_pEvent;
+	g_GameConfig.m_limit = static_cast<unsigned int>(maxAIOverride);
+	g_GameConfig.m_missing = static_cast<unsigned int>(maxPlayersOverride);
+	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
+	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	g_GameConfig.m_numLapsOverride = static_cast<unsigned int>(laps);
+	g_GameConfig.m_startValue = -1;
+	g_GameConfig.m_game = 0;
+	g_GameConfig.m_useTrackGames = 1;
+	unsigned int maxAI = static_cast<unsigned int>(maxAIOverride != 0 ? maxAIOverride : mode->m_maxAIRacers);
+	const unsigned int numCars = static_cast<unsigned int>(maxPlayersOverride != 0 ? maxPlayersOverride : mode->m_maxRacers);
+	unsigned int ai = 0;
+	for (unsigned int car = 0; car < numCars && !characters.empty(); ++car)
+	{
+		const unsigned int pick = RandGame.genrand_u32() % characters.size();
+		RacerInfo* const racer = characters[pick];
+		characters.erase(characters.begin() + pick);
+		if (kind == 2 && car == 0)
+		{
+			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(0)), 0);
+			continue;
+		}
+		if (ai >= maxAI)
+		{
+			break;
+		}
+		g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
+		++ai;
+	}
+	g_GameConfig.AddTrack(track, mirrored);
+	return true;
+}
+
 void cStartGame::QuickRaceStart()
 {
+	// test runs (SartTestHooks.h): the event list, and a party play or World Tour event in place of the single race
+	if (SartTestHooks::AutoRace())
+	{
+		SartTest_ListEvents();
+		if (SeApp::ms_pSingleton->FindManager("GameManager") != 0 && SartTest_EventStart())
+		{
+			return;
+		}
+	}
 	std::vector<RacerInfo*> characters = FeGameDatabaseHelpers::GetAIUseableUnlockedCharacters(false);
 	// a test run's race (SartTestHooks.h) has no character select and no human players: all AI
 	const unsigned int humans = SartTestHooks::AutoRace() ? 0u : PartyManager::CountMemberNum();
