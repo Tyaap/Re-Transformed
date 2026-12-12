@@ -78,6 +78,8 @@ namespace SeTickRate
 	extern unsigned int g_statReferenceBlends;
 	// self test: race visibility colours (EntityVisibilityManager) drawn blended between two updates
 	extern unsigned int g_statVisibilityBlends;
+	// self test: frames the track shader's racer positions were sent moved to the frame's time
+	extern unsigned int g_statRacerFrames;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly

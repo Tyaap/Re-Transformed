@@ -42,6 +42,9 @@ float SeWindowManager_GetDefaultAspect();  // 0x0053F320
 class SeGraphNode;
 class SeInstanceCameraNode;
 void SeWindowManager_SnapTree(SeGraphNode* root);
+// Not in the original: the game's per display frame hook (main thread), called at the end of the frame's
+// interpolation with the frame's time past the last 60 Hz tick (negative when behind it); 0 for none
+extern void (*g_SeWindowManager_GameFrame)(float offset);
 void SeWindowManager_SnapCameraNode(const SeInstanceCameraNode* camera);
 
 extern float g_MouseRangeY;  // 0x00B063D0  1000.0 (the virtual screen height)

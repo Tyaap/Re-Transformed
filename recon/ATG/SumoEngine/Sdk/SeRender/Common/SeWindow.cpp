@@ -901,6 +901,8 @@ float SeWindow_ShownTime(const SeWindowNode* window, float time)
 // Not in the original: the lights that changed, blended (SeLight.cpp)
 void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha);
 
+void (*g_SeWindowManager_GameFrame)(float offset) = 0;
+
 void SeWindowManager_InterpolateRenderFrame()
 {
 	if (SeTickRate::g_uncapped == 0)
@@ -960,6 +962,10 @@ void SeWindowManager_InterpolateRenderFrame()
 	}
 	SeMaterialManager_InterpolateRenderFrame(times[1] - times[0]);
 	SeInstanceEntityNode::InterpolateColours(times[1] - times[0]);
+	if (g_SeWindowManager_GameFrame != 0)
+	{
+		g_SeWindowManager_GameFrame(times[1] - times[0]);
+	}
 }
 
 // Not in the original: the tick groups (SeApp::RunUncappedFrame). After a fast tick that the slow group does not

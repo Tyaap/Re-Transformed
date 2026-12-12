@@ -63,6 +63,8 @@
 #include <string.h>
 #include <new>
 #include <stdlib.h>
+#include "SeCore/Common/SeTickRate.h"
+#include "SeRender/Common/SeWindow.h"
 #include <math.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -711,11 +713,19 @@ VehicleStartInfo* Track::CalcCurrentCheckpoint(float distance, int& current, uns
 
 void Track::PostCarUpdate_Task(SlRenderContext& context, void*)
 {
+	WriteRacerPositions(context, 0, 0);
+}
+
+// Not in the original: the body of PostCarUpdate_Task, which read the cars' physics positions on the render thread;
+// uncapped, the positions (count of them, xyz each) come with the frame's task instead
+void Track::WriteRacerPositions(SlRenderContext& context, const float* positions, int count)
+{
 	if ((SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepMode != 0 && SeClockManager::ms_pSE_RTTI_SINGLETON->m_stepRequested != 1) ||
 		m_pMaterial == 0 || m_constantBufferSlot == 0xFFFFFFFF)
 	{
 		return;
 	}
+	const int racers = positions != 0 ? count : RaceHandler::m_iNumActiveRacers;
 	const unsigned int slot = m_constantBufferSlot;
 	SlConstantBuffer* const buffer = slot < 8 ? m_pMaterial->m_pConstantBuffers[slot] : 0;
 	if (buffer != 0)
@@ -724,10 +734,18 @@ void Track::PostCarUpdate_Task(SlRenderContext& context, void*)
 		if (constants != 0 && g_Track_RacerPositionsEnabled != 0)
 		{
 			int racer = 0;
-			for (; racer < RaceHandler::m_iNumActiveRacers; ++racer)
+			for (; racer < racers; ++racer)
 			{
 				const int offset = m_racerPositionOffsets[racer];
-				if (offset != -1)
+				if (offset != -1 && positions != 0)
+				{
+					TrackRacerPositionConstant& value = *reinterpret_cast<TrackRacerPositionConstant*>(constants + offset);
+					value.m_xyzw[0] = positions[racer * 3 + 0];
+					value.m_xyzw[1] = positions[racer * 3 + 1];
+					value.m_xyzw[2] = positions[racer * 3 + 2];
+					value.m_xyzw[3] = g_Track_RacerPositionW;
+				}
+				else if (offset != -1)
 				{
 					Racer* const car = (RaceHandler::m_ppCar != 0 && racer >= 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
 					const SlSimdMath::SlVector4 position(car->GetPhysPosition());
@@ -1152,12 +1170,99 @@ void Track::RemoveFromWorld()
 	}
 }
 
+namespace
+{
+	// Not in the original: the track whose racer positions the frame hook sends
+	Track* g_Track_FrameTrack = 0;
+
+	// SART_NORACERFRAME=1 keeps the original: the render thread reads the cars' positions once a 60 Hz update
+	bool Track_RacerFrameOn()
+	{
+		static const int off = getenv("SART_NORACERFRAME") != 0 && getenv("SART_NORACERFRAME")[0] == '1' ? 1 : 0;
+		return SeTickRate::g_uncapped != 0 && off == 0;
+	}
+}
+
 void Track::PostCarUpdate()
 {
-	if (m_pMaterial != 0)
+	if (m_pMaterial == 0)
+	{
+		return;
+	}
+	if (!Track_RacerFrameOn())
 	{
 		SlRenderer::AddRenderTask(this, &Track::PostCarUpdate_Task, 0, 0);
+		return;
 	}
+	// Not in the original: the positions taken here, after the cars' update, and sent every display frame moved on
+	// by the frame's time past this update (FramePositions), so the shader's racer effects stay with the drawn cars
+	int count = RaceHandler::m_iNumActiveRacers;
+	count = count < 0 ? 0 : (count > 10 ? 10 : count);
+	for (int racer = 0; racer < count; ++racer)
+	{
+		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
+		float* const position = m_tickRacerPos[racer];
+		float* const move = m_tickRacerMove[racer];
+		if (car == 0)
+		{
+			position[0] = position[1] = position[2] = -10000.0f;
+			move[0] = move[1] = move[2] = 0.0f;
+			m_tickRacersValid &= ~(1u << racer);
+			continue;
+		}
+		const SlSimdMath::SlVector4 now(car->GetPhysPosition());
+		const float next[3] = { now.X(), now.Y(), now.Z() };
+		float length = 0.0f;
+		for (int axis = 0; axis < 3; ++axis)
+		{
+			move[axis] = next[axis] - position[axis];
+			length += move[axis] * move[axis];
+		}
+		// a racer new to the list or put somewhere else (more than 4 m in an update) is not moved on
+		if ((m_tickRacersValid & (1u << racer)) == 0 || length > 16.0f)
+		{
+			move[0] = move[1] = move[2] = 0.0f;
+		}
+		position[0] = next[0];
+		position[1] = next[1];
+		position[2] = next[2];
+		m_tickRacersValid |= 1u << racer;
+	}
+	m_tickRacers = count;
+	g_Track_FrameTrack = this;
+	g_SeWindowManager_GameFrame = &Track::FramePositions;
+}
+
+void Track::FramePositions(float offset)
+{
+	Track* const track = g_Track_FrameTrack;
+	if (track == 0 || track->m_pMaterial == 0 || !Track_RacerFrameOn())
+	{
+		return;
+	}
+	// as far on as the boat shadow is moved: at most two updates either way
+	const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+	struct Positions
+	{
+		int m_count;
+		float m_xyz[10][3];
+	} data;
+	data.m_count = track->m_tickRacers;
+	for (int racer = 0; racer < data.m_count; ++racer)
+	{
+		for (int axis = 0; axis < 3; ++axis)
+		{
+			data.m_xyz[racer][axis] = track->m_tickRacerPos[racer][axis] + track->m_tickRacerMove[racer][axis] * shift;
+		}
+	}
+	SlRenderer::AddRenderTask(track, &Track::FramePositions_Task, &data, sizeof(data));
+	++SeTickRate::g_statRacerFrames;
+}
+
+void Track::FramePositions_Task(SlRenderContext& context, void* data)
+{
+	const int* const count = static_cast<const int*>(data);
+	WriteRacerPositions(context, reinterpret_cast<const float*>(count + 1), *count);
 }
 
 // The track shader's racer position constants: no slot and no offsets until found; the first entity
@@ -1439,6 +1544,10 @@ void Track::AddToEntityVisibility(const char* tag, eDriveMode mode)
 // no material and no racer position constants.
 Track::~Track()
 {
+	if (g_Track_FrameTrack == this)  // not in the original
+	{
+		g_Track_FrameTrack = 0;
+	}
 	RemoveFromWorld();
 	if (EntityVisibilityManager::ms_Singleton.m_attached != 0)
 	{
@@ -1581,6 +1690,8 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	InitScenicCameras("GridCameras", kScenicCameraValue);
 	m_pObject30 = new TrackObject30(creation);
 	m_pMaterial = 0;
+	m_tickRacers = 0;  // not in the original
+	m_tickRacersValid = 0;
 	for (int i = 0; i < 10; ++i)
 	{
 		m_racerPositionOffsets[i] = -1;
