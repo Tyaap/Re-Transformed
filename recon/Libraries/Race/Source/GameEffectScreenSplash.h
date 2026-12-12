@@ -159,6 +159,12 @@ public:
 	SlSceneRef<SlSecondPassTask> m_pSecondPass; // +0x118
 	SlSceneRef<SlSceneTonalBloomColourGradingTask> m_pToneMapping; // +0x11C
 	int m_unchanged; // +0x120
+	// Not in the original (render thread, uncapped; on the task, as the node keeps the original's size): the owner's
+	// water values 0 to 3 and 7 move on at these rates (a second), and its lava values are their ramps at this clock of
+	// this length, so the frame draws them at its time (ScreenSplashSgNode::SetMaterial)
+	float m_renderRates[5];
+	float m_renderClock;
+	float m_renderAnimTime;
 };
 
 #include "ScreenSplashParams.h"
@@ -215,6 +221,16 @@ public:
 	ScreenSplashParams m_params; // +0x98
 	ScreenSplashParams m_renderParams; // +0xE0
 	int m_phase; // +0x128
+};
+
+// Not in the original: what the update sends the render thread (UpdateEnableTask): the parameters, the water values'
+// rates and the lava clock (ScreenSplashSgNode::m_renderRates)
+struct ScreenSplashUpdate
+{
+	ScreenSplashParams m_params;
+	float m_rates[5];
+	float m_clock;
+	float m_animTime;
 };
 
 class SlSecondPassTask : public SlSceneTask

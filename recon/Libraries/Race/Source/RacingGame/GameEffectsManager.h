@@ -32,6 +32,8 @@ public:
 	void TriggerScreenSplash(Racer*, bool, bool);  // 0x006EACC0
 	void ResetScreenPortalEffects();  // 0x006EAD20
 	void SetScreenPortalValue(Racer*, float);  // 0x006EAD50
+	// not in the original: the value and the rate (a second) it moves at, for the frame's time
+	void SetScreenPortalValue(Racer*, float value, float rate);
 	void CreateScreenSplashes(unsigned int);  // 0x006EB050
 	void CreateScreenPortalEffect(unsigned int);  // 0x006EB1F0
 	void CreateScreenFade();  // 0x006EB380

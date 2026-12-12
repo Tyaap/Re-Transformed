@@ -70,6 +70,8 @@ unsigned int SeTickRate::g_statVisibilityBlends = 0;
 unsigned int SeTickRate::g_statRacerFrames = 0;
 unsigned int SeTickRate::g_statSkidTips = 0;
 unsigned int SeTickRate::g_statFillFrames = 0;
+unsigned int SeTickRate::g_statLightSetFrames = 0;
+unsigned int SeTickRate::g_statScreenFrames = 0;
 
 void SeClockManager::Pause()
 {

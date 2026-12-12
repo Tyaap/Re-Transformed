@@ -179,6 +179,24 @@ void GameEffectsManager::SetScreenPortalValue(Racer* racer, float value)
 	}
 }
 
+void GameEffectsManager::SetScreenPortalValue(Racer* racer, float value, float rate)
+{
+	SetScreenPortalValue(racer, value);
+	if (racer == 0)
+	{
+		return;
+	}
+	const int slot = static_cast<int>(racer->m_view);
+	if (slot < 0 || slot > static_cast<int>(m_screenPortalCount))
+	{
+		return;
+	}
+	if (m_screenPortals[slot].Get() != 0)
+	{
+		ScreenPortal_SetAlphaRate(m_screenPortals[slot].Get(), rate);
+	}
+}
+
 // more than one of the ten car slots holds a racer that is not in control state
 // 7, 8 or 9 (the cars the race does not show in a viewport of their own).
 bool IsMultiViewPort()

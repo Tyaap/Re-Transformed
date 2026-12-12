@@ -75,5 +75,10 @@ struct TrackTransitionPairInfo
 	TrackTransitionPair* m_pPair;
 	float m_blend;
 	unsigned int m_set;
+	// Not in the original: the racer's track distance at the update, the update it was taken in
+	// (SeTickRate::g_slowUpdates), and how fast the blend is moving (per second) so the frame draws it at its time
+	float m_distance;
+	unsigned int m_tick;
+	float m_rate;
 };
 typedef std::map<SeWindowNode*, TrackTransitionPairInfo> LightSetWindowMap;

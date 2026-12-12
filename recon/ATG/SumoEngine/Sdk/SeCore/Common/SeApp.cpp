@@ -1291,7 +1291,7 @@ namespace
 		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N
 		unsigned int m_capture;
 		double m_captureAt[8];
-		unsigned int m_captureMetres[8];  // the capture is at a race distance (m), not a time
+		unsigned int m_captureMetres[8];  // the capture is at a race distance (m: 1), or seconds since the game started (s: 2), not a time after racing starts
 		unsigned int m_captureCount;
 		unsigned int m_captureNext;
 		unsigned int m_captureFrames;
@@ -1431,9 +1431,11 @@ namespace
 			for (char* item = strtok_s(capture, ",; ", &context); item != 0 && test.m_captureCount < 8; item = strtok_s(0, ",; ", &context))
 			{
 				// "12" is 12 s after racing starts; "350m" is when the first car's race distance (along the navigation
-				// lines, SlFrameProfile_SetMark) reaches 350 m: the same place on the track every run
+				// lines, SlFrameProfile_SetMark) reaches 350 m: the same place on the track every run; "17s" is 17 s after
+				// the game started (before the race, e.g. the pre-race camera)
 				const size_t length = strlen(item);
-				test.m_captureMetres[test.m_captureCount] = length != 0 && (item[length - 1] == 'm' || item[length - 1] == 'M') ? 1u : 0u;
+				const char last = length != 0 ? item[length - 1] : 0;
+				test.m_captureMetres[test.m_captureCount] = last == 'm' || last == 'M' ? 1u : (last == 's' || last == 'S' ? 2u : 0u);
 				test.m_captureAt[test.m_captureCount++] = atof(item);
 			}
 			char frames[16];
@@ -1555,9 +1557,9 @@ namespace
 				test.m_racingFrom = sinceStart;
 			}
 			const double at = test.m_captureAt[test.m_captureNext];
-			const bool due = test.m_captureMetres[test.m_captureNext] != 0 ? SlFrameProfile_GetMark() >= at
-				: sinceStart - test.m_racingFrom >= at;
-			if (test.m_racingFrom != 0.0 && due && SlDisplay_CaptureBusy() == 0)
+			const unsigned int kind = test.m_captureMetres[test.m_captureNext];
+			const bool due = kind == 1 ? SlFrameProfile_GetMark() >= at : (kind == 2 ? sinceStart >= at : sinceStart - test.m_racingFrom >= at);
+			if ((test.m_racingFrom != 0.0 || kind == 2) && due && SlDisplay_CaptureBusy() == 0)
 			{
 				char folder[MAX_PATH];
 				_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, test.m_captureNext);
@@ -1671,10 +1673,13 @@ namespace
 			// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 			// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
 			// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill
-			// at the frame's time
-			fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
-				SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statSkidTips, SeTickRate::g_statFillFrames);
+			// at the frame's time; light-set blends drawn at the frame's time; screen splashes and portals drawn at the frame's time
+			fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
+				SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statSkidTips, SeTickRate::g_statFillFrames,
+				SeTickRate::g_statLightSetFrames, SeTickRate::g_statScreenFrames);
+			SeTickRate::g_statScreenFrames = 0;
 			SeTickRate::g_statFillFrames = 0;
+			SeTickRate::g_statLightSetFrames = 0;
 			SeTickRate::g_statRacerFrames = 0;
 			SeTickRate::g_statSkidTips = 0;
 			SeTickRate::g_statColourBlends = 0;

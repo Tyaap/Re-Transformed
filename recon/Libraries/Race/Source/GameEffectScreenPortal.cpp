@@ -13,6 +13,10 @@
 #include "SlRender/Common/SlMaterial2.h"
 #include "SlRender/Common/SlPrimitive.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeCore/Common/SeTickRate.h"
+#include <map>
+#include <stdlib.h>
+#include <math.h>
 #include "SlRender/Common/SlTexture.h"
 #include "SlResourceDatabase/Common/SlResourceDatabase.h"
 #include "SeRender/Common/SeTextureManager.h"
@@ -65,7 +69,8 @@ namespace
 
 	const unsigned int kPortalTextureSlots = 8;
 
-	const unsigned int kPortalTaskSize = 0x120;
+	// not in the original: the portals' alpha rates (ScreenPortal_SetAlphaRate; main thread)
+	std::map<const ScreenPortalSgNode*, float> g_ScreenPortal_AlphaRates;
 }
 
 // One texture of the definition (the object unused): the same body as the splash definition's.
@@ -104,8 +109,10 @@ int ScreenPortalSgNode::OnReset()
 // on the render thread: takes the frame's parameters and shows the portal's tasks
 void ScreenPortalSgNode::UpdateEnableTask(SlRenderContext&, void* data)
 {
-	m_renderParams = *static_cast<const ScreenPortalParams*>(data);
+	const ScreenPortalUpdate* const update = static_cast<const ScreenPortalUpdate*>(data);
+	m_renderParams = update->m_params;
 	ScreenPortalRenderTask* const task = m_renderTask.Get();
+	task->m_renderAlphaRate = update->m_alphaRate;
 	task->m_enabled = 1;
 	task->m_pSecondPass->m_enabled = 1;
 }
@@ -134,11 +141,24 @@ int ScreenPortalSgNode::OnCreate()
 	return SeInstanceNode::OnCreate();
 }
 
+void ScreenPortal_SetAlphaRate(const ScreenPortalSgNode* node, float rate)
+{
+	if (rate != 0.0f)
+	{
+		g_ScreenPortal_AlphaRates[node] = rate;
+	}
+	else
+	{
+		g_ScreenPortal_AlphaRates.erase(node);
+	}
+}
+
 // 0x006899D0 folded into ScreenSplashSgNode::OnScheduledForDeletion on PC (identical code)
 int ScreenPortalSgNode::OnScheduledForDeletion()
 {
 	SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::OnDeleteTask, 0, 0);
 	m_window = static_cast<SeWindowNode*>(0);
+	g_ScreenPortal_AlphaRates.erase(this);  // not in the original
 	return SeInstanceNode::OnScheduledForDeletion();
 }
 
@@ -149,14 +169,32 @@ void ScreenPortalSgNode::SetMaterial(SlRenderContext& context, const void* textu
 	splash->m_portalMaterial->SetTexture(context, 0, &definition->m_normalTexture);
 	splash->m_portalMaterial->SetTexture(context, 1, texture);
 	float* const c = splash->m_portalMaterial->LockConstants(context, 0);
-	c[0] = definition->m_fRefractionScale * m_renderParams.m_alpha;
+	// not in the original: uncapped, the rotation and the alpha at the frame's time (the update turns it by the
+	// definition's speed, the teleport fades the alpha at its rate); SART_NOSPLASHFRAME=1 draws the update's
+	static const int noFrame = getenv("SART_NOSPLASHFRAME") != 0 && getenv("SART_NOSPLASHFRAME")[0] == '1' ? 1 : 0;
+	float alpha = m_renderParams.m_alpha;
+	float sine = m_renderParams.m_sine;
+	float cosine = m_renderParams.m_cosine;
+	const ScreenPortalRenderTask* const task = m_renderTask.Get();
+	if (SeTickRate::g_uncapped != 0 && noFrame == 0 && task != 0)
+	{
+		float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+		offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+		const float angle = m_renderParams.m_angle + offset * kTwoPi * definition->m_fRotationSpeed;
+		sine = sinf(angle);
+		cosine = cosf(angle);
+		alpha += task->m_renderAlphaRate * offset;
+		alpha = alpha < 0.0f ? 0.0f : (alpha > 1.0f ? 1.0f : alpha);
+		++SeTickRate::g_statScreenFrames;
+	}
+	c[0] = definition->m_fRefractionScale * alpha;
 	c[1] = definition->m_fUVStretch;
-	c[2] = m_renderParams.m_sine;
-	c[3] = m_renderParams.m_cosine;
+	c[2] = sine;
+	c[3] = cosine;
 	c[4] = definition->m_tintColour[0];
 	c[5] = definition->m_tintColour[1];
 	c[6] = definition->m_tintColour[2];
-	c[7] = definition->m_tintColour[3] * m_renderParams.m_alpha;
+	c[7] = definition->m_tintColour[3] * alpha;
 	c[8] = definition->m_fCentreFadeAlphaMin;
 	c[9] = definition->m_fCentreFadeAlphaMax;
 	c[10] = definition->m_fCentreFadeDistMin;
@@ -399,7 +437,12 @@ void ScreenPortalSgNode::OnUpdate()
 		m_params.m_angle = dt * kTwoPi * definition->m_fRotationSpeed + m_params.m_angle;
 		m_params.m_sine = sinf(m_params.m_angle);
 		m_params.m_cosine = cosf(m_params.m_angle);
-		SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::UpdateEnableTask, &m_params, sizeof(m_params));
+		// not in the original: the alpha's rate goes along, for the frame's time (SetMaterial)
+		ScreenPortalUpdate update;
+		update.m_params = m_params;
+		const std::map<const ScreenPortalSgNode*, float>::const_iterator rate = g_ScreenPortal_AlphaRates.find(this);
+		update.m_alphaRate = rate != g_ScreenPortal_AlphaRates.end() ? rate->second : 0.0f;
+		SlRenderer::AddRenderTask(this, &ScreenPortalSgNode::UpdateEnableTask, &update, sizeof(update));
 		return;
 	}
 	m_params.m_angle = 0.0f;
@@ -414,6 +457,7 @@ ScreenPortalSgNode::~ScreenPortalSgNode()
 ScreenPortalRenderTask::ScreenPortalRenderTask()
 {
 	m_name = "ScreenPortalRender";
+	m_renderAlphaRate = 0.0f;  // not in the original
 }
 
 // the members, in reverse order
@@ -474,7 +518,8 @@ void ScreenPortalRenderTask::Destroy(SlRenderContext& context)
 
 SlSceneRef<ScreenPortalRenderTask> ScreenPortalRenderTask_Create()
 {
-	void* const memory = g_SlSceneAllocator.m_pAllocLow(kPortalTaskSize, 16);
+	// (the original's 0x120 bytes, and the frame time state after them)
+	void* const memory = g_SlSceneAllocator.m_pAllocLow(sizeof(ScreenPortalRenderTask), 16);
 	return SlSceneRef<ScreenPortalRenderTask>(new (memory) ScreenPortalRenderTask());
 }
 
