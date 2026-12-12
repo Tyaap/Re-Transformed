@@ -56,18 +56,28 @@ public:
 	}
 
 	const SlShaderConstantDesc* m_pMembers; // +0x00
-	char m_unknown4[0x4];
+	const char* m_pName; // +0x04 the buffer's name in the shaders ("gWorld")
 	const SlConstantRegisterTable* m_pRegisters; // +0x08
 	const unsigned int* m_pNameHashes; // +0x0C one per member
 	unsigned short m_count; // +0x10
+	unsigned short m_dataSize; // +0x12 in bytes
+	unsigned int m_unknown14;
+	unsigned int m_unknown18;
+	unsigned int m_unknown1C;
 };
 
-// the counted chunk a description lives in (only its count is known)
+// the counted chunk the descriptions live in (the resource registered as "SlConstantBufferDesc")
 class SlConstantBufferDescChunk
 {
 public:
-	char m_unknown0[0x8];
+	unsigned int m_nameHash; // +0x00
+	const char* m_pName; // +0x04
 	volatile long m_refCount; // +0x08
+	unsigned char m_unknownC;
+	unsigned char m_descCount; // +0x0D
+	const SlShaderConstantDesc* m_pMembers; // +0x10 the members of every description, the first's first
+	unsigned int m_unknown14[3];
+	SlConstantBufferDesc m_descs[1]; // +0x20 m_descCount of them
 };
 
 // the description a buffer is initialised with: its chunk and the description in it (a

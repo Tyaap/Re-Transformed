@@ -54,6 +54,7 @@ namespace
 		unsigned int m_offset;
 		unsigned int m_flags;
 	};
+	static_assert(sizeof(SlResourceReloc) == 0x8, "resource file relocation");
 
 	// the fix-up kinds (m_flags & 3). Guessed: the names.
 	enum
@@ -78,6 +79,7 @@ namespace
 		unsigned int m_isResource; // +0x1C its data starts with a resource header
 		unsigned int m_data[1]; // +0x20 (a relocations chunk: the count, then the entries)
 	};
+	static_assert(sizeof(SlResourceChunk) == 0x24 && offsetof(SlResourceChunk, m_data) == 0x20, "resource file chunk");
 }
 
 SlMutex SlResourceDatabase::m_tMutex;  // 0x00BC68F8 SlResourceDatabase::m_tMutex

@@ -34,6 +34,7 @@ namespace
 			return reinterpret_cast<KSiffChunk*>(reinterpret_cast<char*>(const_cast<KSiffChunk*>(this)) + m_size);
 		}
 	};
+	static_assert(offsetof(KSiffChunk, m_data) == 0x10 && offsetof(KSiffChunk, m_relocations) == 0x14, "navigation file chunk");
 }
 
 std::map<unsigned int, KSiffChunkHandler*> g_KSiffLoader_ChunkHandlers;  // 0x00EEC450

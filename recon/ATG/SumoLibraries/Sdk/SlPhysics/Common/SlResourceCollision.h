@@ -47,7 +47,8 @@ public:
 		kShape_Group = 5
 	};
 
-	unsigned int m_header[6]; // +0x00 the resource header (not read here)
+	unsigned int m_header[5]; // +0x00 the resource header (not read here)
+	const char* m_pName; // +0x14
 	int m_shapeType; // +0x18
 	void* m_pShapeData; // +0x1C
 };

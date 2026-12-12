@@ -59,6 +59,7 @@ namespace
 			};
 		};
 	};
+	static_assert(offsetof(SiffChunk, m_data) == 0x10 && offsetof(SiffChunk, m_relocations) == 0x14, "SumoTool file chunk");
 }
 
 // a loaded chunk's pointers made absolute: each relocation entry (0 type ends the list) has the
