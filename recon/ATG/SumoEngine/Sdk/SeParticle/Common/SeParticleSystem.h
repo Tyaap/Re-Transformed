@@ -96,9 +96,8 @@ public:
 
 // The class must keep the original's size: the level files (.cpu.spc) hold their nodes in place at it, and
 // RttiSlRegisterHandler refuses a node whose class size differs from the file's (the level's particle systems,
-// the NiGHTS portals among them, would never join the graph). State the uncapped loop adds goes in
-// SeParticleSystemFrameState instead.
-static_assert(sizeof(SeInstanceParticleSystemNode) == 0x1B0, "SeInstanceParticleSystemNode must keep the original size");
+// the NiGHTS portals among them, would never join the graph; recon/DataLayouts/ResourceFiles.cpp checks the size).
+// State the uncapped loop adds goes in SeParticleSystemFrameState instead.
 
 // Not in the original: a particle system node's uncapped loop state, kept beside the node (the node keeps its size)
 struct SeParticleSystemFrameState
