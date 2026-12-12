@@ -30,7 +30,7 @@ public:
 	int m_state; // +0x4
 	SlStringT<char> m_name; // +0x8
 	SlFileHandle* m_pTOCHandle; // +0x28
-	SlPackFileTOC* m_pTOC; // +0x2C
+	SlPackFileHeader* m_pTOC; // +0x2C
 	unsigned int m_tocSize; // +0x30
 	SlFileHandle** m_ppPackHandles; // +0x34
 	SlStringT<char> m_mountPath; // +0x38

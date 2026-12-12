@@ -1,8 +1,6 @@
 #pragma once
 #include "AudioOcclusionTypes.h"
 
-extern float g_AudioOcclusion_ObstructionScale;  // 0x00B978BC (Audio_Occlusion.cpp)
-
 class AudioOcclusionManager
 {
 public:
@@ -12,6 +10,8 @@ public:
 	~AudioOcclusionManager();  // 0x0080EE50
 	void AddSound(SeInstanceTransformNode*, void*, int);  // 0x0080EF00
 	void Update(float);  // 0x0080F180
+
+	static float sfOcclusionStrength;  // 0x00B978BC
 
 	Se_TSortedDataArray<OcclusionSound> m_sounds; // +0x0
 };

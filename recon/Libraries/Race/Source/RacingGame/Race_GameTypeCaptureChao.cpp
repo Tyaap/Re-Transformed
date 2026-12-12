@@ -206,13 +206,13 @@ namespace
 }
 
 static const char* CaptureChaoSounds = "CaptureTheChao.bnk";  // 0x00B88AEC  "CaptureTheChao.bnk"
-float g_Race_GameTypeCaptureChao_00B88BAC = 3.0f;  // 0x00B88BAC  (3.0: a node radius)
-float g_k_TEXT_DISPLAY_TIME = 2.0f;  // 0x00B88C28
+float k_COLLISION_SIZE = 3.0f;  // 0x00B88BAC the pick-up arenas' collision radius
+float k_TEXT_DISPLAY_TIME = 2.0f;  // 0x00B88C28
 unsigned int Race_GameTypeCaptureChao::m_Duration = 240;  // 0x00B88C2C
 unsigned int Race_GameTypeCaptureChao::m_ScoreLimit = 5;  // 0x00B88C30
 float Race_GameTypeCaptureChao::m_ChaoMarkerScale = 1.2f;  // 0x00B88C34
 float Race_GameTypeCaptureChao::m_SpawnDelay = 5.0f;  // 0x00B88C38
-float g_Race_GameTypeCaptureChao_00B88C3C = 15.0f;  // 0x00B88C3C
+float Race_GameTypeCaptureChao::m_fMaxTimeOnFloorRespot = 15.0f;  // 0x00B88C3C
 float Race_GameTypeCaptureChao::m_ScoreLimitOverDelay = 3.0f;  // 0x00B88C40
 float Race_GameTypeCaptureChao::m_fBalloonHeight = 0.9f;  // 0x00B88C44
 float Race_GameTypeCaptureChao::m_fBalloonHeightOffset = 0.3f;  // 0x00B88C48
@@ -391,7 +391,7 @@ void Race_GameTypeCaptureChao::SerialiseModeXmlSheet(SlXMLAttribute* parent, uns
 		SlXML::AccessBool(parent, "CarrierCantFire", &Race_GameTypeCaptureChao::m_bCarrierCantFire, flags);
 		SlXML::AccessF32(parent, "CarrierSpeedMul", &Race_GameTypeCaptureChao::m_fCarrierSpeedMul, flags, 0.0f, 1.0f, 0.01f);
 		SlXML::AccessF32(parent, "Spawn_Delay", &Race_GameTypeCaptureChao::m_SpawnDelay, flags, 0.0f, 10.0f, 0.1f);
-		SlXML::AccessF32(parent, "MaxTimeOnFloor", &g_Race_GameTypeCaptureChao_00B88C3C, flags, 0.0f, 10.0f, 0.1f);
+		SlXML::AccessF32(parent, "MaxTimeOnFloor", &m_fMaxTimeOnFloorRespot, flags, 0.0f, 10.0f, 0.1f);
 		SlXML::AccessF32(parent, "ScoreLimitOverDelay", &Race_GameTypeCaptureChao::m_ScoreLimitOverDelay, flags, 0.0f, 10.0f, 0.1f);
 		SlXML::AccessF32(parent, "SpinoutNoCollectTime", &Race_GameTypeCaptureChao::m_fSpinoutNoCollectTime, flags, 0.0f, 10.0f, 0.01f);
 		SlXML::AccessF32(parent, "MinSpeedForSteal", &Race_GameTypeCaptureChao::m_fMinSpeedForSteal, flags, 0.0f, 100.0f, 1.0f);
@@ -596,7 +596,7 @@ void Race_GameTypeCaptureChao::SpawnMessage()
 		{
 			candidates[i] = i;
 		}
-		const float limit = g_Race_GameTypeCaptureChao_00B88BAC + 2.0f;
+		const float limit = k_COLLISION_SIZE + 2.0f;
 		const float limitSquared = limit * limit;
 		unsigned int i = 0;
 		while (i < count)
@@ -804,7 +804,7 @@ void Race_GameTypeCaptureChao::ModeUpdate(float dt)
 	case CaptureChaoState_OnFloor:
 		m_floorTime = dt + m_floorTime;
 		if ((!Network_IsNetworkGame() || Network_AmIHost()) &&
-			g_Race_GameTypeCaptureChao_00B88C3C < m_floorTime)
+			m_fMaxTimeOnFloorRespot < m_floorTime)
 		{
 			SpawnMessage();
 			m_floorTime = 0.0f;
@@ -1107,8 +1107,8 @@ void Race_GameTypeCaptureChao::CreateEntities()
 			}
 		}
 	}
-	m_groundArena.CreateCollision(g_Race_GameTypeCaptureChao_00B88BAC);
-	m_ufoArena.CreateCollision(g_Race_GameTypeCaptureChao_00B88BAC);
+	m_groundArena.CreateCollision(k_COLLISION_SIZE);
+	m_ufoArena.CreateCollision(k_COLLISION_SIZE);
 
 	SeInstanceNode* const parent = RaceHandler::m_pTrack->m_pRoot.Get();
 	GameEffectParticleSystem* effect = &m_targetZoneEffect;
@@ -2054,7 +2054,7 @@ void Race_GameTypeCaptureChao::Collect(int racerIndex, int deposit, unsigned int
 		if (stolen != 0)
 		{
 			wasStolen.m_uint = 1;
-			Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_STOLEN")), g_k_TEXT_DISPLAY_TIME, 0, 0);
+			Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_STOLEN")), k_TEXT_DISPLAY_TIME, 0, 0);
 			announce = 0;
 		}
 		racer->HandleScoringMessage(HASH_Score_CapturechaoStealchao, &wasStolen, 1);
@@ -2091,7 +2091,7 @@ void Race_GameTypeCaptureChao::Collect(int racerIndex, int deposit, unsigned int
 	{
 		return;
 	}
-	Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_COLLECTED")), g_k_TEXT_DISPLAY_TIME, 0, 0);
+	Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_COLLECTED")), k_TEXT_DISPLAY_TIME, 0, 0);
 	unsigned int shout = HASH_Chao_Collected;
 	if ((RandGame.genrand_u32() & 1) != 0 && racer != 0)
 	{
@@ -2141,7 +2141,7 @@ void Race_GameTypeCaptureChao::Drop(float time, const SlSimdMath::SlVector4& poi
 			user->DeactivateTutorial(TUTORIAL_CAPTURE_THE_CHAO_RETURN, 0.0f);
 		}
 	}
-	Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_DROPPED")), g_k_TEXT_DISPLAY_TIME, 0, 0);
+	Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_DROPPED")), k_TEXT_DISPLAY_TIME, 0, 0);
 	unsigned int shout = HASH_Chao_Dropped;
 	if ((RandGame.genrand_u32() & 1) != 0 && racer != 0)
 	{
@@ -2258,7 +2258,7 @@ void Race_GameTypeCaptureChao::Deposit(int racerIndex, int)
 			user->SetTutorialState(TUTORIAL_CAPTURE_THE_CHAO_RETURN, 1);
 		}
 	}
-	Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_SCORED")), g_k_TEXT_DISPLAY_TIME, 0, 0);
+	Race_GameTypeBase::ShowGlobalText(ToolSceneManager()->GetTextString(Hash("HUD_OVERLAY_SCENE"), Hash("CHAO_SCORED")), k_TEXT_DISPLAY_TIME, 0, 0);
 }
 
 void Race_GameTypeCaptureChao::OnNetMessage_RaceModeComplex(NetMessage_RaceModeComplex* message)

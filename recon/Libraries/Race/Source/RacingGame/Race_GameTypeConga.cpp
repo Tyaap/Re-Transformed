@@ -190,8 +190,6 @@ int g_Conga_ScorePerDancer = 100;  // 0x00B89A4C
 int g_Conga_DancersMultiplier = 5;  // 0x00B89A50
 int g_Conga_ScoreMultiplier = 2;  // 0x00B89A54
 
-unsigned short g_Conga_NetCollisionKey;  // 0x00C4AFE8
-
 void Race_GameTypeConga::PopulateSetup(ExcelData* data, const char* sheetName, unsigned int columnIndex)
 {
 	if (data != 0)
@@ -1393,7 +1391,7 @@ CongaGoal::CongaGoal()
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.AddCollidablePhantom(
 			NetCollidable::NET_COLLIDABLE_PHANTOM_TRIGGER, &m_listener, 0, 0,
-			g_Conga_NetCollisionKey, 0);
+			NetCollidable::kInvalidUID, 0);
 	}
 }
 

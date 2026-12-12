@@ -26,8 +26,10 @@ struct SlPackFileTOCEntry
 	unsigned int m_nameOffset; // +0x14 the name's offset in the names (when there are names)
 };
 
-struct SlPackFileTOC
+struct SlPackFileHeader
 {
+	static const unsigned char MUNGED_IDENT[16];  // 0x00A5AE40 (SlFileSystemPackFile.cpp)
+
 	unsigned int m_signature[4]; // +0x00 the munged signature until the table is unmunged
 	unsigned int m_numPackFiles; // +0x10
 	unsigned int m_entriesOffset; // +0x14 from the start of the table

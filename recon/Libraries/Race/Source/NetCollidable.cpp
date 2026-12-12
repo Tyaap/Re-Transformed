@@ -8,8 +8,6 @@
 
 class SlCollisionListener;
 
-NetCollidable::NetCollidableUID g_NetCollidable_DefaultId;  // 0x00C4BB5C
-
 // Every object of a list (up to its capacity) goes back to unused: kind 4, the invalid UID, no
 // listener, handled.
 void NetCollidable::NetCollidableList::Reset()
@@ -112,11 +110,11 @@ NetCollidable::NetCollidableList::NetCollidableList(unsigned int capacity)
 	m_pObjects = new NetCollidable::NetCollidableObject[capacity];
 }
 
-// unused: kind 4, the default id, no listener, handled
+// unused: kind 4, the invalid uid, no listener, handled
 void NetCollidable::NetCollidableObject::Reset()
 {
 	m_type = 4;
-	m_uid = g_NetCollidable_DefaultId;
+	m_uid = kInvalidUID;
 	m_pListener = 0;
 	m_handled = 1;
 }

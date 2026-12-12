@@ -16,6 +16,10 @@ namespace NetCollidable
 	{
 		unsigned short m_value;
 	};
+
+	// a copy in each file that uses it: Racer.cpp 0x00BCF688, WeaponManager.cpp 0x00BCF988, Race_GameTypeConga.cpp
+	// 0x00C4AFE8, NetCollidable.cpp 0x00C4BB5C, TriggerPhantomNode.cpp 0x00EBFFE8, WeaponPodNode.cpp 0x00EC1BE4
+	static NetCollidableUID kInvalidUID;
 }
 
 // the network collidable phantom kinds, in ENetCollidableType order. Guessed: the name.

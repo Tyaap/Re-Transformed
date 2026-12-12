@@ -83,7 +83,6 @@ namespace
 
 // the shape names, indexed by the shape value
 extern const char* g_TriggerPhantom_ShapeNames[5] = { "Sphere", "Box", "CylinderX", "CylinderY", "CylinderZ" };  // 0x00BC0B4C
-unsigned short g_TriggerPhantom_NetCollisionKey;  // 0x00EBFFE8 (never written: 0)
 
 void TriggerPhantomInstanceNode::SetMetaFileSerialise(unsigned int serialise)
 {
@@ -984,7 +983,7 @@ void TriggerPhantomInstanceNode::SetupShape()
 	{
 		RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager.AddCollidablePhantom(
 			NetCollidable::NET_COLLIDABLE_PHANTOM_TRIGGER, listener, 0, 0,
-			g_TriggerPhantom_NetCollisionKey, m_uid);
+			NetCollidable::kInvalidUID, m_uid);
 	}
 }
 

@@ -44,8 +44,8 @@
 // Progress and unlock bookkeeping between the game and the front end. Things unlocked by the last event are queued for
 // the front end's "unlocked" pop-ups: records of 0xC bytes (kind hash, value, extra), a list of pointers to them, and a
 // read index. GetGPTrophyCoinType returns a rank 0..12 for the best trophy of a grand prix (four difficulty words of
-// the record, 0 gold .. 2 bronze). The g_Unlock* names are descriptive; FeSetter is the matched symbol of the list's
-// count. The XP of a race. A finishing position is worth the XP of the data base record "POS_<n>" (GetPositionXPInfo);
+// the record, 0 gold .. 2 bronze). The front end's unlocks and the in-game ones are two lists of pointers into
+// UnlockList, each with a setter (its count) and a getter (its read index). The XP of a race. A finishing position is worth the XP of the data base record "POS_<n>" (GetPositionXPInfo);
 // the bonus record (GetBonusXPInfo) adds per difficulty the XP of the grand prix, single race and party play (front end
 // modes 3, 6 and 1), the online XP (mode 5, where the positions count from POS_11 for the last of the racers) and, in
 // time attack (mode 4), the XP for beating the track's four target times (mirrored; the racer's time is the game type's
@@ -61,7 +61,6 @@ namespace
 	const unsigned int kBonus_TimeAttack[4] = { 8, 9, 10, 11 };
 	const int kOnlinePositionBase = 10;
 
-	const unsigned int kInGameUnlocks = 40;
 	// Guessed: the names.
 	enum
 	{
@@ -75,13 +74,14 @@ namespace
 	const int kNoMoreStars = 99999;
 }
 
-FeUnlock* g_UnlockList[80];  // 0x00C4E090
-FeUnlock g_UnlockRecords[40];  // 0x00C4E1D0
-unsigned int g_UnlockNumRecords;  // 0x00C4E3B0
-unsigned int g_Unlock_C4E3B4;  // 0x00C4E3B4
-unsigned int g_UnlockReadIndex;  // 0x00C4E3B8
-unsigned int g_InGameUnlockCount;  // 0x00C4E3BC
-unsigned int g_FeSetter;  // 0x00C4E3C0
+FeUnlock* cProgressUnlockHelpers::m_FeUnlocks[40];  // 0x00C4E090
+FeUnlock* cProgressUnlockHelpers::m_IngameUnlocks[40];  // 0x00C4E130
+FeUnlock cProgressUnlockHelpers::UnlockList[40];  // 0x00C4E1D0
+unsigned int cProgressUnlockHelpers::UnlockListCount;  // 0x00C4E3B0
+unsigned int cProgressUnlockHelpers::IgGetter;  // 0x00C4E3B4
+unsigned int cProgressUnlockHelpers::FeGetter;  // 0x00C4E3B8
+unsigned int cProgressUnlockHelpers::IgSetter;  // 0x00C4E3BC
+unsigned int cProgressUnlockHelpers::FeSetter;  // 0x00C4E3C0
 
 // the bonus XP for finishing the current world tour event at the profile's difficulty
 int cProgressUnlockHelpers::GetWorldTourXpPointsEarned(unsigned int)
@@ -441,41 +441,41 @@ bool cProgressUnlockHelpers::HaveWeUnlockedSpecialMod(unsigned int mod)
 
 void cProgressUnlockHelpers::AddToUnlock(unsigned int frontEnd, unsigned int kind, unsigned int value, unsigned int extra)
 {
-	g_UnlockRecords[g_UnlockNumRecords].m_kind = kind;
-	g_UnlockRecords[g_UnlockNumRecords].m_value = value;
-	g_UnlockRecords[g_UnlockNumRecords].m_extra = extra;
+	UnlockList[UnlockListCount].m_kind = kind;
+	UnlockList[UnlockListCount].m_value = value;
+	UnlockList[UnlockListCount].m_extra = extra;
 	if (frontEnd == 1)
 	{
-		g_UnlockList[g_FeSetter] = &g_UnlockRecords[g_UnlockNumRecords];
-		++g_FeSetter;
-		++g_UnlockNumRecords;
+		m_FeUnlocks[FeSetter] = &UnlockList[UnlockListCount];
+		++FeSetter;
+		++UnlockListCount;
 		return;
 	}
-	g_UnlockList[kInGameUnlocks + g_InGameUnlockCount] = &g_UnlockRecords[g_UnlockNumRecords];
-	++g_InGameUnlockCount;
-	++g_UnlockNumRecords;
+	m_IngameUnlocks[IgSetter] = &UnlockList[UnlockListCount];
+	++IgSetter;
+	++UnlockListCount;
 }
 
 void cProgressUnlockHelpers::ClearUnlocks()
 {
-	g_UnlockNumRecords = 0;
-	g_Unlock_C4E3B4 = 0;
-	g_UnlockReadIndex = 0;
-	g_InGameUnlockCount = 0;
-	g_FeSetter = 0;
+	UnlockListCount = 0;
+	IgGetter = 0;
+	FeGetter = 0;
+	IgSetter = 0;
+	FeSetter = 0;
 }
 
 int cProgressUnlockHelpers::GetNumberOfFrontendUnlocks()
 {
-	return static_cast<int>(g_FeSetter);
+	return static_cast<int>(FeSetter);
 }
 
 // whether a front end unlock carries the value (an event or grand prix index)
 bool cProgressUnlockHelpers::IsEventInUnlockList(unsigned int value)
 {
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_value == value)
+		if (m_FeUnlocks[i]->m_value == value)
 		{
 			return true;
 		}
@@ -485,9 +485,9 @@ bool cProgressUnlockHelpers::IsEventInUnlockList(unsigned int value)
 
 bool cProgressUnlockHelpers::HasACharacterBeenUnlocked()
 {
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_kind == Hash("CHARACTER"))
+		if (m_FeUnlocks[i]->m_kind == Hash("CHARACTER"))
 		{
 			return 1;
 		}
@@ -497,9 +497,9 @@ bool cProgressUnlockHelpers::HasACharacterBeenUnlocked()
 
 bool cProgressUnlockHelpers::HasATrackBeenUnlocked()
 {
-	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
+	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
-		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("TRACK") || g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("MIRROR_TRACK"))
+		if (m_IngameUnlocks[i]->m_kind == Hash("TRACK") || m_IngameUnlocks[i]->m_kind == Hash("MIRROR_TRACK"))
 		{
 			return 1;
 		}
@@ -510,13 +510,13 @@ bool cProgressUnlockHelpers::HasATrackBeenUnlocked()
 int cProgressUnlockHelpers::GetAmountOfTracksUnlocked()
 {
 	int count = 0;
-	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
+	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
-		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("TRACK"))
+		if (m_IngameUnlocks[i]->m_kind == Hash("TRACK"))
 		{
 			++count;
 		}
-		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("MIRROR_TRACK"))
+		if (m_IngameUnlocks[i]->m_kind == Hash("MIRROR_TRACK"))
 		{
 			++count;
 		}
@@ -526,9 +526,9 @@ int cProgressUnlockHelpers::GetAmountOfTracksUnlocked()
 
 bool cProgressUnlockHelpers::HasAGameModeBeenUnlocked()
 {
-	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
+	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
-		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("GAME_MODE"))
+		if (m_IngameUnlocks[i]->m_kind == Hash("GAME_MODE"))
 		{
 			return 1;
 		}
@@ -538,9 +538,9 @@ bool cProgressUnlockHelpers::HasAGameModeBeenUnlocked()
 
 bool cProgressUnlockHelpers::HasAWTEventBeenUnlocked()
 {
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_kind == Hash("WT_EVENT"))
+		if (m_FeUnlocks[i]->m_kind == Hash("WT_EVENT"))
 		{
 			return 1;
 		}
@@ -550,9 +550,9 @@ bool cProgressUnlockHelpers::HasAWTEventBeenUnlocked()
 
 bool cProgressUnlockHelpers::HasAGPChapterBeenUnlocked()
 {
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_kind == Hash("GP_CHAPTER"))
+		if (m_FeUnlocks[i]->m_kind == Hash("GP_CHAPTER"))
 		{
 			return 1;
 		}
@@ -562,8 +562,8 @@ bool cProgressUnlockHelpers::HasAGPChapterBeenUnlocked()
 
 FeUnlock* cProgressUnlockHelpers::GetNextFeUnlock()
 {
-	FeUnlock* const next = g_UnlockList[g_UnlockReadIndex];
-	++g_UnlockReadIndex;
+	FeUnlock* const next = m_FeUnlocks[FeGetter];
+	++FeGetter;
 	return next;
 }
 
@@ -1241,11 +1241,11 @@ bool cProgressUnlockHelpers::CheckEventsUnlocksHaveBeenUnlocked(unsigned int cha
 std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedWTEvents()
 {
 	std::vector<FeUnlock*> unlocks;
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_kind == Hash("WT_EVENT"))
+		if (m_FeUnlocks[i]->m_kind == Hash("WT_EVENT"))
 		{
-			unlocks.push_back(g_UnlockList[i]);
+			unlocks.push_back(m_FeUnlocks[i]);
 		}
 	}
 	return unlocks;
@@ -1254,11 +1254,11 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedWTEvents()
 std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGPChapters()
 {
 	std::vector<FeUnlock*> unlocks;
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_kind == Hash("GP_CHAPTER"))
+		if (m_FeUnlocks[i]->m_kind == Hash("GP_CHAPTER"))
 		{
-			unlocks.push_back(g_UnlockList[i]);
+			unlocks.push_back(m_FeUnlocks[i]);
 		}
 	}
 	return unlocks;
@@ -1267,11 +1267,11 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGPChapters()
 std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedTracks()
 {
 	std::vector<FeUnlock*> unlocks;
-	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
+	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
-		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("TRACK") || g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("MIRROR_TRACK"))
+		if (m_IngameUnlocks[i]->m_kind == Hash("TRACK") || m_IngameUnlocks[i]->m_kind == Hash("MIRROR_TRACK"))
 		{
-			unlocks.push_back(g_UnlockList[kInGameUnlocks + i]);
+			unlocks.push_back(m_IngameUnlocks[i]);
 		}
 	}
 	return unlocks;
@@ -1280,11 +1280,11 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedTracks()
 std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGameModes()
 {
 	std::vector<FeUnlock*> unlocks;
-	for (unsigned int i = 0; i < g_InGameUnlockCount; ++i)
+	for (unsigned int i = 0; i < IgSetter; ++i)
 	{
-		if (g_UnlockList[kInGameUnlocks + i]->m_kind == Hash("GAME_MODE"))
+		if (m_IngameUnlocks[i]->m_kind == Hash("GAME_MODE"))
 		{
-			unlocks.push_back(g_UnlockList[kInGameUnlocks + i]);
+			unlocks.push_back(m_IngameUnlocks[i]);
 		}
 	}
 	return unlocks;
@@ -1293,11 +1293,11 @@ std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedGameModes()
 std::vector<FeUnlock*> cProgressUnlockHelpers::GetUnlockedCharacters()
 {
 	std::vector<FeUnlock*> unlocks;
-	for (unsigned int i = 0; i < g_FeSetter; ++i)
+	for (unsigned int i = 0; i < FeSetter; ++i)
 	{
-		if (g_UnlockList[i]->m_kind == Hash("CHARACTER"))
+		if (m_FeUnlocks[i]->m_kind == Hash("CHARACTER"))
 		{
-			unlocks.push_back(g_UnlockList[i]);
+			unlocks.push_back(m_FeUnlocks[i]);
 		}
 	}
 	return unlocks;

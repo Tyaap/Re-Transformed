@@ -107,7 +107,6 @@ static const char* s_WeaponManager_WeaponSetupNames[47] =
 };  // 0x00B693D8 (descriptive name)
 
 static int stopped;  // 0x00BCF944 ("stopped", a static of the file)
-unsigned int g_NetCollisionManager_SessionKey;  // 0x00BCF988
 float g_WeaponManager_DefaultReloadTime[3] = { 0.0f, 0.001f, 0.0f };  // 0x00B69494  per drive mode (car, plane, boat)
 float WeaponManager::m_fPushAndHoldTriggerTime = 0.5f;  // 0x00B69518
 
@@ -1189,7 +1188,7 @@ int WeaponManager::DoLaunchWeapon(WeaponLaunchProperties* props)
 					const int ownerId = local ? props->m_pRacer->m_index + 1 : 0;
 					RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_collisionManager
 						.AddCollidablePhantom(NetCollidable::NET_COLLIDABLE_PHANTOM_WEAPON, &weapon->m_collision,
-							ownerId, g_WeaponTypeNames[weapon->m_type], g_NetCollisionManager_SessionKey, 0);
+							ownerId, g_WeaponTypeNames[weapon->m_type], NetCollidable::kInvalidUID, 0);
 				}
 				if (40 < weapon->m_type && weapon->m_type < 47)
 				{
