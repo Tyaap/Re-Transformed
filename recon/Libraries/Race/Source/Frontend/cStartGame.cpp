@@ -274,6 +274,9 @@ static bool SartTest_EventStart()
 		++ai;
 	}
 	g_GameConfig.AddTrack(track, mirrored);
+	// car 0 is a human car with no input: the game's own takeover (a kiosk feature) hands an idle human car to the
+	// AI after 5 seconds, so the car races
+	GameManager::ms_pSE_RTTI_SINGLETON->m_takeover = 1;
 	return true;
 }
 

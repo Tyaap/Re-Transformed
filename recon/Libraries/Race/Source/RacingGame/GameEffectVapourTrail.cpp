@@ -1122,7 +1122,11 @@ namespace
 {
 	// Uncapped: the newest point is where the trail's locator was at the newest tick, but the car is drawn 'behind'
 	// seconds earlier. The head moves back along the first segment (whose length in time is the two points' ages)
-	// to the drawn car, with its fade and texture coordinate (Plan A 5.5).
+	// to the drawn car, with its texture coordinate (Plan A 5.5); its fade stays the newest point's, as the original
+	// drew the newest point faded in at the car on every frame (blended toward the next point's, the head came out
+	// brighter the further back it was pulled: flicker with the frame's place between ticks). With the tick groups the
+	// car may be drawn 'behind' negative: ahead of the 60 Hz tick the trail was built at (the fast ticks after it moved
+	// the car on), and the head moves on along the first segment's line.
 	void VapourTrail_PinHead(VapourTrailPoints& points, float behind)
 	{
 		const float span = points.m_positions[1].W() - points.m_positions[0].W();
@@ -1131,14 +1135,10 @@ namespace
 			return;
 		}
 		float t = behind / span;
-		if (t > 1.0f)
-		{
-			t = 1.0f;
-		}
+		t = t > 1.0f ? 1.0f : (t < -1.0f ? -1.0f : t);
 		using namespace SlSimdMath;
 		const SlVec head(points.m_positions[0]);
 		(head + (SlVec(points.m_positions[1]) - head) * t).Store(points.m_positions[0]);
-		points.m_pairs[0] += (points.m_pairs[2] - points.m_pairs[0]) * t;
 		points.m_pairs[1] += (points.m_pairs[3] - points.m_pairs[1]) * t;
 	}
 }
@@ -1149,8 +1149,8 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 	{
 		return;
 	}
-	const float behind = SeTickRate::g_renderBehind;
-	if (behind > 0.0f && m_pointCounts[m_buffer] >= 2)
+	const float behind = SeTickRate::g_renderBehind - SeTickRate::g_renderAhead;
+	if (behind != 0.0f && m_pointCounts[m_buffer] >= 2)
 	{
 		// for this draw only: the buffer keeps the tick's points
 		VapourTrailPoints& points = m_pointBuffers[m_buffer];

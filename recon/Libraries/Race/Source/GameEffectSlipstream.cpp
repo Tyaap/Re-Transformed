@@ -923,7 +923,8 @@ void SeInstanceNodeSlipstream::DrawVerts(SlRenderContext& context)
 namespace
 {
 	// Uncapped: the newest point (and its ring of vertices) is where the car was at the newest tick, but the car is
-	// drawn 'behind' seconds earlier: the head moves back along the first segment to it (as the vapour trail's)
+	// drawn 'behind' seconds earlier: the head moves back along the first segment to it (as the vapour trail's; behind
+	// negative, the car ahead of the 60 Hz tick: on along the segment's line)
 	void Slipstream_PinHead(SlipstreamPoint& head, const SlipstreamPoint& next, unsigned int vertsPerPoint, float behind)
 	{
 		const float span = next.m_birthTime - head.m_birthTime;   // ages
@@ -932,10 +933,7 @@ namespace
 			return;
 		}
 		float t = behind / span;
-		if (t > 1.0f)
-		{
-			t = 1.0f;
-		}
+		t = t > 1.0f ? 1.0f : (t < -1.0f ? -1.0f : t);
 		using namespace SlSimdMath;
 		(SlVec(head.m_position) + (SlVec(next.m_position) - SlVec(head.m_position)) * t).Store(head.m_position);
 		for (unsigned int i = 0; i < vertsPerPoint && i < 9; ++i)
@@ -950,8 +948,8 @@ namespace
 // uncapped: the head pinned to the drawn car for this draw only (the buffer keeps the tick's points)
 void SeInstanceNodeSlipstream::RenderTask(SlRenderContext& context)
 {
-	const float behind = SeTickRate::g_renderBehind;
-	if (behind > 0.0f && m_pointCount >= 1)
+	const float behind = SeTickRate::g_renderBehind - SeTickRate::g_renderAhead;
+	if (behind != 0.0f && m_pointCount >= 2)
 	{
 		SlipstreamPoint& head = m_drawPoints[m_drawBuffer][0];
 		const SlipstreamPoint saved = head;
