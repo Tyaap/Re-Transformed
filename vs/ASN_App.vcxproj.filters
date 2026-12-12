@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="DataLayouts">
+      <UniqueIdentifier>{a84bf4c8-b522-5be3-86d0-29faf6768b6d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Game">
       <UniqueIdentifier>{ac6dd2b5-b6d5-581e-9822-390e12f26f05}</UniqueIdentifier>
     </Filter>
@@ -87,6 +90,30 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\recon\DataLayouts\ExcelDataFiles.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\MovieFiles.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\NavigationFiles.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\NetworkData.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\PackageFiles.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\ResourceFiles.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\SaveData.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
+    <ClCompile Include="..\recon\DataLayouts\SumoToolFiles.cpp">
+      <Filter>DataLayouts</Filter>
+    </ClCompile>
     <ClCompile Include="..\recon\Game\Common\RaceApp.cpp">
       <Filter>Game\Common</Filter>
     </ClCompile>
