@@ -247,8 +247,9 @@ static bool SartTest_EventStart()
 	const EventInfo* const mode = g_GameConfig.m_pEvent;
 	g_GameConfig.m_limit = static_cast<unsigned int>(maxAIOverride);
 	g_GameConfig.m_missing = static_cast<unsigned int>(maxPlayersOverride);
-	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
-	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	// a test run's race is S class (3; the profile's default is B, 1)
+	g_GameConfig.m_difficulty = 3;
+	g_GameConfig.m_aiDifficulty = 3;
 	g_GameConfig.m_numLapsOverride = static_cast<unsigned int>(laps);
 	g_GameConfig.m_startValue = -1;
 	g_GameConfig.m_game = 0;
@@ -315,6 +316,12 @@ void cStartGame::QuickRaceStart()
 	g_GameConfig.m_missing = 0;
 	g_GameConfig.m_difficulty = g_ASNProfile->m_difficulty;
 	g_GameConfig.m_aiDifficulty = g_ASNProfile->m_difficulty;
+	// not in the original: a test run's race (SartTestHooks.h) is S class (3; the profile's default is B, 1)
+	if (SartTestHooks::AutoRace())
+	{
+		g_GameConfig.m_difficulty = 3;
+		g_GameConfig.m_aiDifficulty = 3;
+	}
 	g_GameConfig.m_numLapsOverride = 3;
 	g_GameConfig.m_startValue = -1;
 	g_GameConfig.m_game = 0;

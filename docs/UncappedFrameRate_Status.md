@@ -324,6 +324,25 @@ gp 4,0, gp 6,2) all pass. After re-judging the saved logs and bursts, about **51
 - **Burst stutter (2 cases).** gp 0,2 afterburner 2.6% and gp 8,1 goldenaxe mirrored 2.4% (uncapped144), against a
   2% limit.
 
+## Samba Studios profile (simrate 240, maxfps 0, S class)
+
+Two minutes of racing in a window at each size (racing frames, ms; fps per second):
+
+| | 640x360 | 1024x576 | 1366x768 |
+|---|---|---|---|
+| fps avg (min-max) | 87 (35-229) | 102 (54-194) | 76 (29-172) |
+| main avg / p99 | 3.7 / 21.8 | 3.2 / 8.6 | 3.9 / 21.7 |
+| update avg / p99 | 0.7 / 2.4 | 0.7 / 2.7 | 0.9 / 3.2 |
+| render thread CPU avg / p99 | 7.6 / 27.0 | 6.5 / 16.1 | 8.8 / 27.6 |
+| GPU avg / p99 | 5.8 / 24.7 | 5.2 / 12.9 | 7.9 / 26.8 |
+
+The render thread's CPU work (D3D9 submission) sets the frame rate, and it follows what is on screen, not the
+pixel count. The slow seconds (20-40 ms frames) fall at the same places on the lap at every size, and the 1024x576
+run, where the player led most of the race with few cars in view, had almost none. In the slow seconds the GPU time
+matches the render thread's time, so the GPU waits on submission. The simulation keeps real time throughout (60
+steps and 1.0 s of sim time every second); `updates at 60 Hz` fails only because it counts frames, and those
+seconds draw fewer than 60. Test races are S class (difficulty 3) since this profile; earlier results were B.
+
 ## Next
 
 - Find the per-tick input behind the residual trail-head and explosion flicker (particles born after the drawn
