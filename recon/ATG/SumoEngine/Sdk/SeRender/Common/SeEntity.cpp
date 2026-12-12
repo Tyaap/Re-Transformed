@@ -422,10 +422,11 @@ namespace
 		unsigned int m_tick;     // g_simTick when the current pose came
 		unsigned int m_slot;     // the display buffer last sent
 		unsigned int m_done;     // the last send was the current pose itself: nothing more to send until it changes
-		float* m_pMemory;        // prev, curr, 3 display matrix sets, then prev, curr, 3 display float sets
+		float* m_pMemory;        // prev, curr, 3 display matrix sets, then prev, curr, 3 display float sets, then the turns
 
 		float* Matrices(unsigned int which) const { return m_pMemory + which * m_joints * 16; }
 		float* Floats(unsigned int which) const { return m_pMemory + 5 * m_joints * 16 + which * m_floats; }
+		float* Turns() const { return m_pMemory + 5 * m_joints * 16 + 5 * m_floats; }   // each joint's last turn (a quaternion)
 	};
 
 	struct PosePayload
@@ -464,6 +465,78 @@ namespace
 		}
 	}
 
+	void SeEntity_ToQuat(const float m[9], float q[4]);
+
+	// a bone matrix's rotation as a unit quaternion: 0 when an axis is degenerate or the matrix is mirrored
+	int SeEntity_JointQuat(const float* m, float q[4])
+	{
+		float r[9];
+		for (int row = 0; row < 3; ++row)
+		{
+			const float length = sqrtf(m[row * 4] * m[row * 4] + m[row * 4 + 1] * m[row * 4 + 1] + m[row * 4 + 2] * m[row * 4 + 2]);
+			if (length < 1e-6f)
+			{
+				return 0;
+			}
+			for (int c = 0; c < 3; ++c)
+			{
+				r[row * 3 + c] = m[row * 4 + c] / length;
+			}
+		}
+		if (r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) + r[2] * (r[3] * r[7] - r[4] * r[6]) < 0.5f)
+		{
+			return 0;
+		}
+		SeEntity_ToQuat(r, q);
+		return 1;
+	}
+
+	// the turn from rotation a to rotation b
+	void SeEntity_QuatDelta(const float a[4], const float b[4], float d[4])
+	{
+		// b * conjugate(a)
+		const float ax = -a[0], ay = -a[1], az = -a[2], aw = a[3];
+		d[0] = b[3] * ax + b[0] * aw + b[1] * az - b[2] * ay;
+		d[1] = b[3] * ay - b[0] * az + b[1] * aw + b[2] * ax;
+		d[2] = b[3] * az + b[0] * ay - b[1] * ax + b[2] * aw;
+		d[3] = b[3] * aw - b[0] * ax - b[1] * ay - b[2] * az;
+	}
+
+	// A joint that turns over 90 degrees in one pose, out of step with its last turn, jumped: an animation
+	// looping back to a start that looks the same (a medal spinning half a turn), or a cut. Blending it would show
+	// the turn halfway for a frame (the medal edge-on and off its path: a flicker), so it shows the new pose at
+	// once, as the original did. A turn in step with the last (a fast spinning wheel) still blends. lastTurn
+	// (the joint's last turn over 10 degrees) becomes this one if it is over 10 degrees: the small turns a wheel
+	// makes on the fast ticks between its 60 Hz spins (steering, suspension) leave it.
+	int SeEntity_JointJumped(float lastTurn[4], const float* prev, const float* next)
+	{
+		if (memcmp(prev, next, 16 * sizeof(float)) == 0)
+		{
+			return 0;
+		}
+		float q1[4], q2[4], turn[4];
+		if (SeEntity_JointQuat(prev, q1) == 0 || SeEntity_JointQuat(next, q2) == 0)
+		{
+			lastTurn[0] = lastTurn[1] = lastTurn[2] = 0.0f;
+			lastTurn[3] = 1.0f;
+			return 0;
+		}
+		const float kCosHalf90 = 0.70710678f;   // cos(90/2)
+		const float kCosHalf45 = 0.92387953f;   // cos(45/2)
+		const float kCosHalf10 = 0.99619470f;   // cos(10/2)
+		SeEntity_QuatDelta(q1, q2, turn);
+		const int jumped = fabsf(turn[3]) < kCosHalf90 &&
+			fabsf(lastTurn[0] * turn[0] + lastTurn[1] * turn[1] + lastTurn[2] * turn[2] + lastTurn[3] * turn[3]) < kCosHalf45 ? 1 : 0;
+		if (fabsf(turn[3]) < kCosHalf10)
+		{
+			for (int i = 0; i < 4; ++i)
+			{
+				lastTurn[i] = turn[i];
+			}
+		}
+		return jumped;
+	}
+
 	// the pose the tick sent (OnUpdatedWorldMatrix); a pose that differs from the last becomes the one blended to
 	void SeEntity_RecordPose(SeInstanceEntityNode* node, const SlSkeletonPose* pose, const SlSimdMath::SlMatrix4* bones, const float* floats)
 	{
@@ -482,11 +555,17 @@ namespace
 			SeEntity_BuryPose(track.m_pMemory);
 			track.m_joints = joints;
 			track.m_floats = floatCount;
-			track.m_pMemory = static_cast<float*>(_aligned_malloc(5 * (matrixBytes + floatBytes), 16));
+			track.m_pMemory = static_cast<float*>(_aligned_malloc(5 * (matrixBytes + floatBytes) + joints * 4 * sizeof(float), 16));
 			memcpy(track.Matrices(0), bones, matrixBytes);
 			memcpy(track.Matrices(1), bones, matrixBytes);
 			memcpy(track.Floats(0), floats, floatBytes);
 			memcpy(track.Floats(1), floats, floatBytes);
+			for (unsigned int j = 0; j < joints; ++j)
+			{
+				float* const turn = track.Turns() + j * 4;
+				turn[0] = turn[1] = turn[2] = 0.0f;
+				turn[3] = 1.0f;
+			}
 			track.m_tick = SeTickRate::g_simTick;
 			track.m_slot = 0;
 			track.m_done = 1;  // the tick's own send shows it
@@ -495,6 +574,15 @@ namespace
 		if (memcmp(track.Matrices(1), bones, matrixBytes) == 0 && memcmp(track.Floats(1), floats, floatBytes) == 0)
 		{
 			return;
+		}
+		const float* const newBones = reinterpret_cast<const float*>(bones);
+		for (unsigned int j = 0; j < joints; ++j)
+		{
+			if (SeEntity_JointJumped(track.Turns() + j * 4, track.Matrices(1) + j * 16, newBones + j * 16) != 0)
+			{
+				// blended from the new pose to itself
+				memcpy(track.Matrices(1) + j * 16, newBones + j * 16, 16 * sizeof(float));
+			}
 		}
 		memcpy(track.Matrices(0), track.Matrices(1), matrixBytes);
 		memcpy(track.Floats(0), track.Floats(1), floatBytes);

@@ -155,7 +155,10 @@ AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, 
 - Skinned meshes (drivers, animals, animated parts) blend their pose between the last two 60 Hz poses: the
   rotation as a quaternion, scale and position straight (element-wise blending shrank spinning wheels midway,
   a flicker). A third buffer keeps the pose the render thread is drawing; freed buffers wait 8 frames.
-  `SART_NOPOSEBLEND=1` turns it off.
+  A joint that turns over 90 degrees in one pose, out of step with its last turn over 10 degrees, shows the new
+  pose at once: an animation looping back to a start that looks the same (the star pickup's medal spins half a
+  turn, then restarts) blended through edge-on and off its path for a frame. Fast spinning wheels turn in step
+  and still blend. `SART_NOPOSEBLEND=1` turns it off.
 - The windows' shader clock (scrolling skies, water, cloud textures) moves every display frame, and world
   space particles are drawn as far along as the fast ticks moved the cars past the 60 Hz tick
   (`g_renderAhead`); before, both stepped at 60 Hz.
