@@ -1775,9 +1775,12 @@ void SeApp::RunUncappedFrame()
 		tickGroups = groups != 0 && groups[0] == '0' ? 0 : 1;
 		if (tickGroups != 0)
 		{
+			// SART_SIMRATE over settings.xml's "simrate" (0 there is auto)
 			const char* const rateText = getenv("SART_SIMRATE");
-			SeTickRate::g_rateAuto = rateText != 0 && (rateText[0] == 'a' || rateText[0] == 'A') ? 1u : 0u;
-			const int rate = SeTickRate::g_rateAuto != 0 ? 240 : (rateText != 0 ? atoi(rateText) : 60);
+			SeTickRate::g_rateAuto = rateText != 0 ? (rateText[0] == 'a' || rateText[0] == 'A' ? 1u : 0u)
+				: (SeTickRate::g_rateSetting == 0 ? 1u : 0u);
+			const int rate = SeTickRate::g_rateAuto != 0 ? 240
+				: (rateText != 0 ? atoi(rateText) : static_cast<int>(SeTickRate::g_rateSetting));
 			SeTickRate::g_rate = rate == 120 || rate == 240 ? static_cast<unsigned int>(rate) : SeTickRate::kBaseRate;
 			SeTickRate::g_rateWanted = SeTickRate::g_rate;
 			const char* const noConvert = getenv("SART_NOCONVERT");

@@ -48,9 +48,11 @@ void PcGameSettings::SetDefaults()
 	m_screenSplash = 1;
 	m_vsync = 1;
 	m_language = kLanguage_Platform;
+	m_maxFps = 60;
+	m_simRate = 60;
+	m_uncappedRefresh = 0;
 	m_uncapped = 0;
 	m_frameCap = 0;
-	m_uncappedRefresh = 0;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -130,10 +132,13 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	SlXMLAttribute* const frameRate = root->FindChildConst("framerate");
 	if (frameRate != 0)
 	{
-		Deserialise(frameRate, "uncapped", &m_uncapped, 0.0f, 1.0f, 1.0f);
-		Deserialise(frameRate, "cap", &m_frameCap, 0.0f, 1000.0f, 1.0f);
+		Deserialise(frameRate, "maxfps", &m_maxFps, 0.0f, 1000.0f, 1.0f);
+		Deserialise(frameRate, "simrate", &m_simRate, 0.0f, 240.0f, 1.0f);
 		Deserialise(frameRate, "refresh", &m_uncappedRefresh, 0.0f, 1000.0f, 1.0f);
 	}
+	// anything but the original's 60 and 60 takes the frames off the simulation's timeline, limited to maxfps
+	m_uncapped = m_maxFps != 60 || m_simRate != 60 ? 1u : 0u;
+	m_frameCap = m_maxFps;
 	return 1;
 }
 
@@ -154,8 +159,9 @@ namespace
 }
 
 // Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
-// frame-rate mode and a window without touching the player's file. SART_UNCAPPED, SART_FRAMECAP, SART_VSYNC take
-// the <framerate>/<vsync> values; SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size.
+// frame-rate mode and a window without touching the player's file. SART_UNCAPPED (1: frames on their own timeline),
+// SART_FRAMECAP (their limit, 0 none) and SART_VSYNC override what <framerate>/<vsync> give (SART_SIMRATE, read by
+// SeApp, overrides "simrate"); SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size.
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_UNCAPPED", m_uncapped);
@@ -180,9 +186,15 @@ int PcGameSettings::Load()
 {
 	SetDefaults();
 	wchar_t path[MAX_PATH];
-	if (SHGetFolderPathW(0, CSIDL_PERSONAL, 0, 0, path) >= 0)
+	// not in the original: SART_SETTINGS names another settings file (automated runs, leaving the player's alone)
+	const DWORD overrideLength = GetEnvironmentVariableW(L"SART_SETTINGS", path, MAX_PATH);
+	const bool overridden = overrideLength != 0 && overrideLength < MAX_PATH;
+	if (overridden || SHGetFolderPathW(0, CSIDL_PERSONAL, 0, 0, path) >= 0)
 	{
-		PathAppendW(path, L"\\SART\\settings.xml");
+		if (!overridden)
+		{
+			PathAppendW(path, L"\\SART\\settings.xml");
+		}
 		FILE* const file = _wfopen(path, L"rb");
 		if (file != 0)
 		{
@@ -262,6 +274,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 		const unsigned int cap = Settings().m_frameCap;
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
 		g_SlDisplay_FullScreenRefresh = Settings().m_uncappedRefresh;
+		SeTickRate::g_rateSetting = Settings().m_simRate;
 		// the frame cap and the 60 Hz tick deadlines need sleeps shorter than the default 15.6 ms timer
 		timeBeginPeriod(1);
 		g_SlDisplay_PreciseLimiter = 1;

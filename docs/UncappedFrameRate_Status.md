@@ -5,16 +5,22 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 ## Turning it on
 
-Everything is off by default: the build plays like the original (60 fps cap, 60 Hz full screen).
+Everything is off by default: the build plays like the original (60 fps, a 60 Hz simulation, 60 Hz full screen).
 Add a section to `Documents\SART\settings.xml`, inside `<config>`, in the same form as the other sections:
 
 ```xml
 <framerate>
-    <uncapped>1</uncapped>   <!-- 1: render every display frame, the 60 Hz update on its own timeline -->
-    <cap>0</cap>             <!-- frames a second at most (0: no cap beyond vsync; values under 30 become 30) -->
-    <refresh>0</refresh>     <!-- full screen refresh rate (0: the desktop's) -->
+    <maxfps>144</maxfps>     <!-- frames a second at most: 60 the original; 0 no limit beyond vsync; under 30 is 30 -->
+    <simrate>240</simrate>   <!-- simulation rate: 60 the original, 120 or 240; 0 auto (240, stepped down between
+                                  races when the PC cannot keep up) -->
+    <refresh>144</refresh>   <!-- full screen refresh rate (0: the desktop's); used when either value above changes -->
 </framerate>
 ```
+
+Any value other than 60 for either key renders frames on their own timeline, blended between ticks. Vsync stays
+`<options><vsync>`. Environment variables override the file for automated runs: `SART_SIMRATE` (60, 120, 240,
+auto), `SART_UNCAPPED` and `SART_FRAMECAP` (the frame limit), `SART_VSYNC`; `SART_SETTINGS` names another settings
+file to read instead.
 
 ## Done
 
