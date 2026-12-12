@@ -453,7 +453,7 @@ at 240/120 Hz.
 `-Hud` (`SART_AUTOHUD=1`) makes the single race's car 0 a human car with no input, which the game's idle takeover
 hands to the AI: the race then has the player's HUD and chase camera, so HUD changes can be checked in the captures.
 With the chase camera the foam behind the player's boat is large on screen, and its tick-timed brightness (to do)
-shows as about 0.4 % flicker in the boat sections, over the 0.25 % limit.
+shows as about 0.4 % flicker in the boat sections, over the 0.1 % limit (`run_game_tests.ps1`).
 
 `tests\run_campaign.ps1` starts a race on every Grand Prix track (and its mirror), and events of each Party Play
 and World Tour mode (`SART_AUTOEVENT`, from the event list `SART_EVENTLIST` writes), in each mode given
