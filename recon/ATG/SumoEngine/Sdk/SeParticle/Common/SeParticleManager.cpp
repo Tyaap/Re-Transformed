@@ -12,6 +12,7 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SeParticleManager.h"
 #include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeClockManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "SlParticle/Common/SlParticleEmitter.h"
 #include "SlParticle/Common/SlParticleSystem.h"
@@ -104,6 +105,132 @@ unsigned int g_SeParticleManager_VertexBytes = 0x100000;  // 0x00BC18F4
 unsigned int g_SeParticleManager_NumThreads = 1;  // 0x00BC18F8
 int g_SeParticle_DoubleBuffered = 1;  // 0x00BC18FC
 
+// Not in the original: the particles stepped on each display frame (SeParticleManager.h)
+unsigned int g_SeParticle_FrameSim = 0;
+
+namespace
+{
+	unsigned int g_SeParticle_SlowTicks = 0;      // the 60 Hz ticks seen while stepping per frame (the nodes' stamps)
+	unsigned int g_SeParticle_EndedSlowTick = 0;  // the last of them whose systems the graph left alone were ended
+	unsigned int g_SeParticle_FrameStepped = 0;   // this frame stepped them: its render waits, its end synchronises
+	unsigned int g_SeParticle_FrameSteps = 0;     // the steps so far (an emitter's previous world is the last one's)
+	unsigned int g_SeParticle_HavePlace = 0;      // the last step's place (a fast tick and the blend past it) is known
+	unsigned int g_SeParticle_LastTick = 0;
+	float g_SeParticle_LastAlpha = 0.0f;
+}
+
+void SeParticleEmitter_InterpolateFrame(unsigned int tick, float alpha);
+
+int SeParticleManager_FrameSimEnabled()
+{
+	static const int off = getenv("SART_NOPARTICLEFRAME") != 0 && getenv("SART_NOPARTICLEFRAME")[0] == '1' ? 1 : 0;
+	return off == 0 && SeTickRate::g_uncapped != 0 && SeTickRate::g_tickGroups != 0 ? 1 : 0;
+}
+
+unsigned int SeParticleManager_SlowTick()
+{
+	return g_SeParticle_SlowTicks;
+}
+
+// The display frame's step, 'alpha' of the way from fast tick 'tick - 1' to 'tick' (SeWindowManager_InterpolateRenderFrame):
+// the world space emitters taken to that time, then the 60 Hz tick's update and its end (SeParticleManager::OnUpdate,
+// the nodes' OnUpdate, OnPostUpdate) for the time since the last step. A system the graph updated in the last 60 Hz
+// tick steps by its local step (the clock's, its speed, paused) times the share of a 60 Hz tick the frame moved on;
+// one it left alone is ended once a 60 Hz tick, as the original ends every active system.
+void SeParticleManager_Frame(unsigned int tick, float alpha)
+{
+	using namespace SlSimdMath;
+	g_SeParticle_FrameStepped = 0;
+	SeParticleManager* const manager = SeParticleManager::ms_pSE_RTTI_SINGLETON;
+	if (g_SeParticle_FrameSim == 0 || manager == 0)
+	{
+		g_SeParticle_HavePlace = 0;
+		return;
+	}
+	// the time since the last step in fast ticks (the first: a 60 Hz tick; at most the clock's 0.066 s)
+	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	float ticks = static_cast<float>(perBase);
+	if (g_SeParticle_HavePlace != 0)
+	{
+		ticks = static_cast<float>(static_cast<int>(tick - g_SeParticle_LastTick)) + alpha - g_SeParticle_LastAlpha;
+		ticks = ticks < 0.0f ? 0.0f : (ticks > static_cast<float>(4 * perBase) ? static_cast<float>(4 * perBase) : ticks);
+	}
+	g_SeParticle_HavePlace = 1;
+	g_SeParticle_LastTick = tick;
+	g_SeParticle_LastAlpha = alpha;
+	// the clock's step covers its 60 Hz ticks (more than one catching up)
+	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
+	const unsigned int clockSteps = clock != 0 && clock->m_frameSteps != 0 && clock->m_frameSteps != 0xFFFFFFFFu ? clock->m_frameSteps : 1u;
+	const float share = ticks / static_cast<float>(perBase * clockSteps);
+	SeParticleEmitter_InterpolateFrame(tick, alpha);
+	++g_SeParticle_FrameSteps;
+	// the containers' and spawns' random draws (from the frame counter) differ from step to step
+	++g_SlFrameCounter;
+	SlParticle::StartUpdate();
+	const unsigned int slowTick = g_SeParticle_SlowTicks;
+	const unsigned int endOthers = g_SeParticle_EndedSlowTick != slowTick ? 1u : 0u;
+	g_SeParticle_EndedSlowTick = slowTick;
+	const unsigned int bad = SeNodeBaseFlag_Suspended | SeNodeBaseFlag_InLimbo | SeNodeBaseFlag_ReadyForDeletion | SeNodeBaseFlag_NeedsToBeResolved;
+	manager->m_activeLock.Lock();
+	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
+	{
+		SeInstanceParticleSystemNode* const node = manager->m_activeSystems[i];
+		SlInstanceParticleSystem* const system = node->m_pSystem;
+		if (system == 0 || slowTick == 0 || node->m_frameSimTick != slowTick || (node->m_nodeFlags & bad) != 0)
+		{
+			continue;
+		}
+		node->m_frameSimStep = node->GetLocalTimeStep() * share;
+		// each emitter spawns along its path since the last step
+		for (unsigned int j = 0; j < system->m_emitters.m_uCount; ++j)
+		{
+			SlInstanceParticleEmitter* const emitter = static_cast<SlInstanceParticleEmitter*>(system->m_emitters.m_ppData[j]);
+			if (emitter->m_frameWorldStep + 1 == g_SeParticle_FrameSteps)
+			{
+				CopyMatrix(emitter->m_previousWorld, emitter->m_frameWorld);
+			}
+			CopyMatrix(emitter->m_frameWorld, emitter->m_world);
+			emitter->m_frameWorldStep = g_SeParticle_FrameSteps;
+		}
+		system->Update(node->m_frameSimStep);
+	}
+	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
+	{
+		SeInstanceParticleSystemNode* const node = manager->m_activeSystems[i];
+		SlInstanceParticleSystem* const system = node->m_pSystem;
+		if (system != 0 && slowTick != 0 && node->m_frameSimTick == slowTick && (node->m_nodeFlags & bad) == 0)
+		{
+			system->EndUpdate(node->m_frameSimStep);
+		}
+		else if (endOthers != 0)
+		{
+			node->OnEndUpdate();
+		}
+	}
+	manager->m_activeLock.Unlock();
+	SlParticle_Platform::EndUpdate();
+	SlParticle_Platform::StartRenderPrepare();
+	manager->m_activeLock.Lock();
+	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
+	{
+		manager->m_activeSystems[i]->RenderSystem();
+	}
+	manager->m_activeLock.Unlock();
+	SlParticle_Platform::EndRenderPrepare();
+	g_SeParticle_FrameStepped = 1;
+}
+
+// after the frame is built (SeApp::RunTickGroupFrame): the step's synchronised update, when the frame stepped
+void SeParticleManager_FrameEnd()
+{
+	if (g_SeParticle_FrameStepped == 0)
+	{
+		return;
+	}
+	g_SeParticle_FrameStepped = 0;
+	SeParticleManager::ms_pSE_RTTI_SINGLETON->SynchronisedUpdate();
+}
+
 // the manager's primitive for this frame: the current one of two when double buffered
 SlResPtr<SlPrimitive>& SeParticleManager::GetCurrentPrimitive(SlRenderContext&)
 {
@@ -116,6 +243,12 @@ SlResPtr<SlPrimitive>& SeParticleManager::GetCurrentPrimitive(SlRenderContext&)
 
 void SeParticleManager::OnUpdate()
 {
+	if (g_SeParticle_FrameSim != 0)
+	{
+		// Not in the original: the frames step the particles (SeParticleManager_Frame); the nodes note this tick
+		++g_SeParticle_SlowTicks;
+		return;
+	}
 	SlParticle::StartUpdate();
 }
 
@@ -129,6 +262,11 @@ void SeParticleManager::RegisterMaterial_Task(SlRenderContext& context, void*)
 
 void SeParticleManager::OnPostUpdate()
 {
+	if (g_SeParticle_FrameSim != 0)
+	{
+		// Not in the original: SeParticleManager_Frame
+		return;
+	}
 	m_activeLock.Lock();
 	for (unsigned int i = 0; i < m_activeSystems.GetSize(); ++i)
 	{
@@ -441,8 +579,9 @@ void SeParticleManager::AddDeletingNode(const SePtr<SeNodeBase>& node)
 
 void SeParticleManager::OnRender()
 {
-	// Not from the original game: a render-only frame (uncapped) has no synchronised update to wait for
-	if (SeTickRate::g_renderOnlyFrame == 0)
+	// Not in the original game: a render-only frame (uncapped) has no synchronised update to wait for; with the
+	// particles stepped per frame each frame that stepped them has
+	if (g_SeParticle_FrameSim != 0 ? g_SeParticle_FrameStepped != 0 : SeTickRate::g_renderOnlyFrame == 0)
 	{
 		SlRenderer::AddRenderTask(this, &SeParticleManager::RenderTaskOnRender, 0, 0);
 	}
@@ -456,7 +595,7 @@ void SeParticleManager::OnPostOnRenderTraversal()
 
 void SeParticleManager::OnPostRenderDisplayLists()
 {
-	if (SeTickRate::g_renderOnlyFrame == 0)
+	if (g_SeParticle_FrameSim != 0 ? g_SeParticle_FrameStepped != 0 : SeTickRate::g_renderOnlyFrame == 0)
 	{
 		SlRenderer::AddRenderTask(this, &SeParticleManager::OnRenderingComplete, 0, 0);
 	}
@@ -529,6 +668,16 @@ void SeParticleManager::DoFrameEndThreadSafeJobs()
 }
 
 void SeParticleManager::OnSynchronisedUpdate()
+{
+	if (g_SeParticle_FrameSim != 0)
+	{
+		// Not in the original: SeParticleManager_FrameEnd
+		return;
+	}
+	SynchronisedUpdate();
+}
+
+void SeParticleManager::SynchronisedUpdate()
 {
 	SlParticle_Platform::WaitForUpdateFrameEnd();
 	g_SeParticleManager_RenderingDone.Wait();

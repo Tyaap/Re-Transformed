@@ -31,6 +31,8 @@
 #include "SlCore/Common/SlDebug.h"
 #include "SeAudio_Wwise/Common/SeGameResult.h"
 #include "SeCore/Common/SePtr.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "SeCore/Common/SeInterpolation.h"
 #include <xmmintrin.h>
 #include <new>
 #include <string.h>
@@ -196,8 +198,40 @@ int SeInstanceParticleEmitterNode::OnReset()
 	return SeInstanceTransformNode::OnReset();
 }
 
+namespace
+{
+	// Not in the original (uncapped, the particles stepped on each display frame): the world space emitters that
+	// moved, blended to the frame's time as the systems and the cars are, so they spawn where the car is drawn
+	SeInterpolation::Set g_SeParticleEmitter_Interpolation;
+
+	void SeParticleEmitter_SendFrameWorld(void* key, const float* world, void*)
+	{
+		SlInstanceParticleEmitter* const emitter = static_cast<SeInstanceParticleEmitterNode*>(key)->m_pEmitter;
+		if (emitter != 0)
+		{
+			memcpy(&emitter->m_world.row[0].X(), world, 16 * sizeof(float));
+		}
+	}
+}
+
+// the library emitters of the world space systems that moved, at the frame's time (SeParticleManager_Frame)
+void SeParticleEmitter_InterpolateFrame(unsigned int tick, float alpha)
+{
+	g_SeParticleEmitter_Interpolation.Emit(tick, alpha, &SeParticleEmitter_SendFrameWorld, 0);
+}
+
+// any graph node: a no-op unless it is an emitter that moved (SeWindowManager_SnapTree, a teleport)
+void SeParticleEmitter_SnapInterpolationKey(void* key)
+{
+	if (g_SeParticleEmitter_Interpolation.Count() != 0)
+	{
+		SeTickRate::g_statSnapNodes += g_SeParticleEmitter_Interpolation.Snap(key, SeTickRate::g_simTick);
+	}
+}
+
 void SeInstanceParticleEmitterNode::OnRemovedFromGraph()
 {
+	g_SeParticleEmitter_Interpolation.Remove(this);
 	SeGraphNode::OnRemovedFromGraph();
 	if (m_pEmitter != 0)
 	{
@@ -207,6 +241,7 @@ void SeInstanceParticleEmitterNode::OnRemovedFromGraph()
 
 void SeInstanceParticleEmitterNode::OnDelete()
 {
+	g_SeParticleEmitter_Interpolation.Remove(this);
 	if (m_pEmitter != 0)
 	{
 		m_pEmitter->RemoveFromSystem();
@@ -394,6 +429,10 @@ void SeInstanceParticleEmitterNode::OnUpdatedWorldMatrix()
 		{
 			CopyMatrix(out, m_world);
 			CopyMatrix(m_pEmitter->m_previousWorld, m_previousWorld);
+			if (g_SeParticle_FrameSim != 0)
+			{
+				g_SeParticleEmitter_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
+			}
 		}
 		else if (GetParent().Get() == m_pSystemNode && m_pAnimator == 0)
 		{

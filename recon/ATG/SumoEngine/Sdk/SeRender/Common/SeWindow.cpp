@@ -791,6 +791,8 @@ void SeWindowManager_SnapCamera(const SeWindowNode* window)
 
 void SeEntity_SnapInterpolationKey(void* key);
 void SeParticleSystem_SnapInterpolationKey(void* key);
+void SeParticleEmitter_SnapInterpolationKey(void* key);
+void SeParticleManager_Frame(unsigned int tick, float alpha);
 
 void SeWindowManager_SnapTree(SeGraphNode* root)
 {
@@ -801,6 +803,7 @@ void SeWindowManager_SnapTree(SeGraphNode* root)
 	// the tables are keyed by the node's address (single inheritance from SeGraphNode); other nodes are not in them
 	SeEntity_SnapInterpolationKey(root);
 	SeParticleSystem_SnapInterpolationKey(root);
+	SeParticleEmitter_SnapInterpolationKey(root);
 	for (SeGraphNode* child = root->m_pFirstChild.Get(); child != 0; child = child->m_pNextSibling.Get())
 	{
 		SeWindowManager_SnapTree(child);
@@ -918,6 +921,9 @@ void SeWindowManager_InterpolateRenderFrame()
 		SeWindowCamera_Send(window, camera, *blend, blend->m_tick == tick ? alpha : 1.0f);
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
+	// the particles stepped to the frame's time (the tick groups; a no-op otherwise), before the systems' blended
+	// matrices: its render pass sends the tick's matrix when the scene's differs, as the 60 Hz tick's did
+	SeParticleManager_Frame(tick, alpha);
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
 	SeLight_InterpolateRenderFrame(tick, alpha);
 	// the blend runs from span 60 Hz steps back to now: the frame is (1 - alpha) of that behind the newest tick. With

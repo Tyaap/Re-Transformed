@@ -69,6 +69,7 @@ public:
 	void OnPostRenderDisplayLists();  // 0x0051AAE0
 	void DoFrameEndThreadSafeJobs();  // 0x0051AB00
 	void OnSynchronisedUpdate();  // 0x0051AE50
+	void SynchronisedUpdate();  // not in the original: OnSynchronisedUpdate's work (SeParticleManager_FrameEnd)
 	SeParticleManager();  // 0x0051B0F0
 	void OnDeleteObjects();  // 0x0051B720
 	void CreateResources_Task(SlRenderContext&, void*);  // 0x0051B8B0
@@ -94,3 +95,14 @@ public:
 	Se_TPointerArray<SeInstanceParticleSystemNode> m_activeSystems; // +0x21C
 	SlMutex m_activeLock; // +0x234
 };
+
+// Not in the original (uncapped, the tick groups): the particles stepped on each display frame by the time since
+// the last, from the emitters' places at the frame's time, instead of once a 60 Hz tick. The tick's update only
+// notes the systems the graph updated; each frame runs the update, its end (the spawns, the render preparation)
+// and, after the frame is built, the synchronised update (the buffers flipped) with the render thread's handshake.
+// SART_NOPARTICLEFRAME=1 keeps the tick's simulation (for comparison).
+extern unsigned int g_SeParticle_FrameSim;   // this pass of the loop steps the particles per frame (SeApp)
+int SeParticleManager_FrameSimEnabled();
+unsigned int SeParticleManager_SlowTick();
+void SeParticleManager_Frame(unsigned int tick, float alpha);
+void SeParticleManager_FrameEnd();

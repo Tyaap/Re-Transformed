@@ -1779,6 +1779,10 @@ namespace
 // SeWindow.cpp: before each uncapped frame renders, the blend between the last two ticks for the camera and the
 // entities that moved
 void SeWindowManager_InterpolateRenderFrame();
+// the particles stepped on each display frame (SeParticleManager.h)
+extern unsigned int g_SeParticle_FrameSim;
+int SeParticleManager_FrameSimEnabled();
+void SeParticleManager_FrameEnd();
 
 namespace
 {
@@ -2033,6 +2037,7 @@ void SeApp::RunTickGroupFrame()
 		}
 	}
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+	g_SeParticle_FrameSim = static_cast<unsigned int>(SeParticleManager_FrameSimEnabled());
 	LARGE_INTEGER counter;
 	QueryPerformanceCounter(&counter);
 	if (g_SeApp_CounterFrequency == 0)
@@ -2282,6 +2287,8 @@ void SeApp::RunTickGroupFrame()
 	RenderManagers();
 	const __int64 buildEnd = SlFrameProfile_Now();
 	SeApp_TickGroupFrameBuilt(buildEnd);
+	// the particles stepped for this frame: their synchronised update (it waits for the render thread's last frame)
+	SeParticleManager_FrameEnd();
 	if (slowFrame != 0)
 	{
 		SeApp_TickGroupBuildTime(buildEnd - buildStart);
@@ -2321,6 +2328,7 @@ unsigned int SeApp::ExecuteTick()
 		}
 		else
 		{
+			g_SeParticle_FrameSim = 0;
 			const unsigned int profiled = m_state == SeAppState_Running ? 1u : 0u;
 			if (profiled != 0)
 			{

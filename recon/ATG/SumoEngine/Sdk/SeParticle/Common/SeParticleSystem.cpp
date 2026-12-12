@@ -166,6 +166,13 @@ void SeInstanceParticleSystemNode::OnUpdate()
 		SlDebugPrintf(SlDebugLevel_Warning, "SeInstanceParticleSystemNode::OnUpdate() Attempted to update Node in Bas State (%s)", name);
 		return;
 	}
+	if (g_SeParticle_FrameSim != 0)
+	{
+		// Not in the original: the particles step on each display frame (SeParticleManager_Frame), the systems the
+		// graph updated in this 60 Hz tick
+		m_frameSimTick = SeParticleManager_SlowTick();
+		return;
+	}
 	if (m_pSystem != 0)
 	{
 		m_pSystem->Update(GetLocalTimeStep());
@@ -717,6 +724,8 @@ SeInstanceParticleSystemNode::SeInstanceParticleSystemNode()
 	SlSimdMath::SlVec(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f)).Store(m_colourMul);
 	m_layer = 63;
 	SlSimdMath::SlVec::Zero().Store(m_renderOffset);
+	m_frameSimTick = 0;
+	m_frameSimStep = 0.0f;
 }
 
 SeInstanceParticleSystemNode::~SeInstanceParticleSystemNode()
@@ -1249,7 +1258,9 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 		// younger than that did not exist yet at the drawn time. Local space particles ride the blended system
 		// matrix already, and the capped loop draws the tick (behind 0).
 		const SlVector4* const ages = buffer.m_streams[0];
-		const float behind = SeTickRate::g_renderBehind;
+		// the particles stepped on each display frame (SeParticleManager_Frame) are already where the frame is
+		const int frameSim = SeParticleManager_FrameSimEnabled();
+		const float behind = frameSim != 0 ? 0.0f : SeTickRate::g_renderBehind;
 		const SlVec renderOffset(m_renderOffset);
 		const SlVec perSecond = SlVec::Splat(behind > 0.0f ? 1.0f / behind : 0.0f);
 		const int pullBack = behind > 0.0f && ages != 0
@@ -1257,7 +1268,7 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 			? 1 : 0;
 		// the tick groups: a frame past the 60 Hz tick (the fast ticks after it moved the cars on) draws a world space
 		// particle as far further along its velocity
-		const float ahead = SeTickRate::g_renderAhead;
+		const float ahead = frameSim != 0 ? 0.0f : SeTickRate::g_renderAhead;
 		const int pushOn = ahead > 0.0f && (GetDefinitionPtr() == 0 || (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0) ? 1 : 0;
 		if (buffer.m_count != count)
 		{

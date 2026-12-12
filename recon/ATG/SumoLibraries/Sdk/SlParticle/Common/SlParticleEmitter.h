@@ -95,4 +95,8 @@ public:
 	float m_fNoiseOffset; // +0x114
 	unsigned int m_pad118; // +0x118
 	unsigned int m_pad11C; // +0x11C
+	// Not in the original (uncapped, the particles stepped on each display frame: SeParticleManager_Frame): the
+	// world the emitter spawned from at its last frame step, and that step's number (its previous world on the next)
+	SlSimdMath::SlMatrix4 m_frameWorld;
+	unsigned int m_frameWorldStep;
 };
