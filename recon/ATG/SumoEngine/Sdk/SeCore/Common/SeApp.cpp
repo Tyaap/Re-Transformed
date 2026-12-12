@@ -1668,6 +1668,9 @@ namespace
 			fprintf(test.m_pLog, "# water %.3f %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterShifted);
 			SeTickRate::g_statWaterViews = 0;
 			SeTickRate::g_statWaterShifted = 0;
+			// "# fades <time> <sends>": entity colour changes sent blended to the frame's time
+			fprintf(test.m_pLog, "# fades %.3f %u\n", elapsed, SeTickRate::g_statColourBlends);
+			SeTickRate::g_statColourBlends = 0;
 		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
@@ -2212,6 +2215,7 @@ void SeApp::RunTickGroupFrame()
 		// the 60 Hz tick ends: the rest of the update
 		g_SeApp_fastPhase = 0;
 		SePhysicsManager_EndTicks();
+		SeTickRate::g_inSlowUpdate = 1;
 		if (SlFrameProfile_Active() != 0)
 		{
 			const __int64 profileStart = SlFrameProfile_Now();
@@ -2228,6 +2232,8 @@ void SeApp::RunTickGroupFrame()
 		PostUpdateManagers();
 		SeSelfTest_AfterUpdate();
 		SeTickRate::g_slowTickSim = SeTickRate::g_simTick;
+		SeTickRate::g_inSlowUpdate = 0;
+		++SeTickRate::g_slowUpdates;
 		slowEnded = 1;
 		if (slowFirst != 0)
 		{

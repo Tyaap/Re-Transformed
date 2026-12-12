@@ -955,6 +955,7 @@ void SeWindowManager_InterpolateRenderFrame()
 		SlRenderer::AddRenderTask(&g_SeWindowTimeTask, &SeWindowTimeTask::Set, &shown, sizeof(shown));
 	}
 	SeMaterialManager_InterpolateRenderFrame(times[1] - times[0]);
+	SeInstanceEntityNode::InterpolateColours(times[1] - times[0]);
 }
 
 // Not in the original: the tick groups (SeApp::RunUncappedFrame). After a fast tick that the slow group does not

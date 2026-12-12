@@ -355,6 +355,13 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "{0} of {1} water views moved to the frame's time over {2} s" -f $shifted, $views, $waterLines.Count
         if ($racing -and $views -gt 0) { Result $mode "water at frame time" ($shifted -gt 0) $detail } else { $report.Add("    water at frame time: " + $detail) }
     }
+    # entity colour fades at the frame's time ("# fades <time> <sends>", once a second): shown (a race need not fade)
+    $fadeLines = @([regex]::Matches($text, "(?m)^# fades ([0-9.]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($fadeLines.Count -gt 0) {
+        $sends = 0; $busy = 0
+        foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ } }
+        $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s" -f $sends, $busy, $fadeLines.Count))
+    }
     # the cars race ("# feel time racingSecond i:speed,distance,laps,position,lastLap ...", once a racing second): after
     # 5 racing seconds at least half the cars are moving (the race distance gained is shown)
     $feel = @([regex]::Matches($text, "(?m)^# feel ([0-9.]+) ([0-9]+)((?: [0-9]+:-?[0-9.]+,-?[0-9.]+,-?[0-9]+,-?[0-9]+,-?[0-9.]+)+)"))

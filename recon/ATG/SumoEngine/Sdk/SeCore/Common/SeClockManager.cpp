@@ -62,6 +62,9 @@ unsigned int SeTickRate::g_statHudAnimated = 0;
 unsigned int SeTickRate::g_statWaterViews = 0;
 unsigned int SeTickRate::g_statWaterShifted = 0;
 unsigned int SeTickRate::g_slowTickSim = 0;
+unsigned int SeTickRate::g_slowUpdates = 0;
+unsigned int SeTickRate::g_inSlowUpdate = 0;
+unsigned int SeTickRate::g_statColourBlends = 0;
 
 void SeClockManager::Pause()
 {

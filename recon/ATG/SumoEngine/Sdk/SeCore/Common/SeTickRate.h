@@ -68,6 +68,12 @@ namespace SeTickRate
 	extern unsigned int g_statWaterViews;
 	extern unsigned int g_statWaterShifted;
 	extern unsigned int g_slowTickSim;
+	// the tick groups: the 60 Hz updates ended (counted after each), and 1 while one runs (from the end of its
+	// physics steps to the end of its post update)
+	extern unsigned int g_slowUpdates;
+	extern unsigned int g_inSlowUpdate;
+	// self test: entity colour changes sent again blended to the frame's time
+	extern unsigned int g_statColourBlends;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly

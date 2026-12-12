@@ -438,6 +438,61 @@ namespace
 
 	std::unordered_map<SeInstanceEntityNode*, PoseTrack> g_SeEntity_Poses;
 
+	// Not in the original: colour fades at the frame's time. A colour change (SetColourMul / SetColourAdd) made in
+	// a 60 Hz update is kept with the one before it; each display frame of the tick after it sends the colour
+	// blended from the one before by the frame's time past the tick (shown up to a tick late, so a fade never
+	// overshoots), and the first frame after that the change itself again. A change made outside the update
+	// (a physics step) is drawn as the original does. SART_NOCOLOURFRAME=1 keeps the ticks' colours.
+	struct ColourTrack
+	{
+		float m_prev[4];
+		float m_cur[4];
+		unsigned int m_mask;
+		unsigned int m_tick;   // SeTickRate::g_slowUpdates once the update that made the change has ended
+		unsigned int m_final;  // the change itself was sent last
+	};
+	std::unordered_map<SeInstanceEntityNode*, ColourTrack> g_SeEntity_Colours[2];  // multiply, add
+
+	int SeEntity_ColoursOff()
+	{
+		static const int off = getenv("SART_NOCOLOURFRAME") != 0 && getenv("SART_NOCOLOURFRAME")[0] == '1' ? 1 : 0;
+		return off;
+	}
+
+	void SeEntity_TrackColour(SeInstanceEntityNode* node, const float* colour, unsigned int mask, unsigned int add)
+	{
+		if (SeTickRate::g_uncapped == 0 || SeEntity_ColoursOff() != 0)
+		{
+			return;
+		}
+		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add != 0 ? 1 : 0];
+		if (SeTickRate::g_inSlowUpdate == 0)
+		{
+			colours.erase(node);
+			return;
+		}
+		const unsigned int tick = SeTickRate::g_slowUpdates + 1;
+		std::pair<std::unordered_map<SeInstanceEntityNode*, ColourTrack>::iterator, bool> found
+			= colours.insert(std::make_pair(node, ColourTrack()));
+		ColourTrack& track = found.first->second;
+		for (int c = 0; c < 4; ++c)
+		{
+			// a new track, or another kind of change, starts at the colour; a later update's blends from the last
+			if (found.second || track.m_mask != mask)
+			{
+				track.m_prev[c] = colour[c];
+			}
+			else if (track.m_tick != tick)
+			{
+				track.m_prev[c] = track.m_cur[c];
+			}
+			track.m_cur[c] = colour[c];
+		}
+		track.m_mask = mask;
+		track.m_tick = tick;
+		track.m_final = 0;
+	}
+
 	// display buffers given up, freed once the render thread can no longer draw with them (frames later)
 	struct PoseGrave
 	{
@@ -775,6 +830,50 @@ void SeInstanceEntityNode::ForgetInterpolation(SeInstanceEntityNode* node)
 	{
 		g_SeEntity_Interpolation.Remove(node);
 		SeEntity_ForgetPose(node);
+		g_SeEntity_Colours[0].erase(node);
+		g_SeEntity_Colours[1].erase(node);
+	}
+}
+
+void SeInstanceEntityNode::InterpolateColours(float offset)
+{
+	if (SeTickRate::g_uncapped == 0 || SeEntity_ColoursOff() != 0)
+	{
+		return;
+	}
+	// the share of the tick after the change the frame has reached
+	float t = offset * 60.0f;
+	t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+	for (unsigned int add = 0; add < 2; ++add)
+	{
+		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add];
+		for (std::unordered_map<SeInstanceEntityNode*, ColourTrack>::iterator it = colours.begin(); it != colours.end(); ++it)
+		{
+			ColourTrack& track = it->second;
+			const bool newest = track.m_tick == SeTickRate::g_slowUpdates;
+			if (track.m_final != 0 && !newest)
+			{
+				continue;
+			}
+			ColourChange change;
+			change.add = add;
+			change.mask = track.m_mask;
+			bool moving = false;
+			for (int c = 0; c < 4; ++c)
+			{
+				change.colour[c] = newest ? track.m_prev[c] + (track.m_cur[c] - track.m_prev[c]) * t : track.m_cur[c];
+				moving = moving || track.m_prev[c] != track.m_cur[c];
+			}
+			// (the tick's own task sent the change: a track that did not change needs nothing more)
+			if (!moving)
+			{
+				track.m_final = 1;
+				continue;
+			}
+			SlRenderer::AddRenderTask(it->first, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
+			track.m_final = newest ? 0 : 1;
+			++SeTickRate::g_statColourBlends;
+		}
 	}
 }
 
@@ -1116,6 +1215,7 @@ void SeInstanceEntityNode::SetColourMul(const SlColourfRGBA& colour, unsigned in
 	change.add = 0;
 	change.mask = mask;
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
+	SeEntity_TrackColour(this, change.colour, mask, 0);  // not in the original
 	if (recurse == 0)
 	{
 		return;
@@ -1178,6 +1278,7 @@ void SeInstanceEntityNode::SetColourAdd(const SlColourfRGBA& colour, unsigned in
 	change.add = 1;
 	change.mask = mask;
 	SlRenderer::AddRenderTask(this, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
+	SeEntity_TrackColour(this, change.colour, mask, 1);  // not in the original
 	if (recurse == 0)
 	{
 		return;
