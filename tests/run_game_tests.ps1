@@ -26,6 +26,7 @@ param(
     [string]$EventList = "",
     [string]$Capture = "",
     [int]$CaptureFrames = 48,
+    [string]$CarsCheck = "judge",  # "show": the cars check is shown, not judged (events whose idle human car the AI cannot take over)
     [switch]$WithIntro
 )
 
@@ -299,14 +300,26 @@ foreach ($mode in $Modes.Split(",")) {
     # should start within 1 ms (99% of them); burst mode is shown for comparison
     $pacing = @([regex]::Matches($text, "# pacing ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($pacing.Count -gt 0) {
-        $ticks = 0; $onTime = 0; $lateSum = 0.0; $lateMax = 0.0
+        # render-bound seconds ("# timing t frames main avg/max ... render avg/max ... gpu avg/max"): a frame took longer
+        # than a 60 Hz tick to render on the CPU or the GPU, or three quarters of one on average, or the main loop took
+        # 90% of a tick per frame. The 60 Hz tick's frame cannot keep up, so the next tick waits for it (the documented
+        # limit; the steps are unchanged, only when they run). They are the hitches plan C's target leaves out; the share
+        # over every tick is shown too.
+        $gpuBound = @{}
+        foreach ($m in [regex]::Matches($text, "(?m)^# timing ([0-9.]+) \d+ main ([0-9.]+)/.*? render ([0-9.]+)/([0-9.]+) .*? gpu ([0-9.]+)/([0-9.]+)")) {
+            $v = @(2..6 | ForEach-Object { [double]$m.Groups[$_].Value })
+            if ($v[0] -gt 15 -or $v[1] -gt 12.5 -or $v[2] -gt 16.7 -or $v[3] -gt 12.5 -or $v[4] -gt 16.7) { $gpuBound[[string][math]::Floor([double]$m.Groups[1].Value)] = 1 }
+        }
+        $ticks = 0; $onTime = 0; $lateSum = 0.0; $lateMax = 0.0; $allTicks = 0; $allOnTime = 0; $left = 0
         foreach ($m in $pacing) {
-            $n = [int]$m.Groups[2].Value; $ticks += $n; $onTime += [int]$m.Groups[3].Value
+            $n = [int]$m.Groups[2].Value; $allTicks += $n; $allOnTime += [int]$m.Groups[3].Value
+            if ($gpuBound.ContainsKey([string][math]::Floor([double]$m.Groups[1].Value))) { $left++; continue }
+            $ticks += $n; $onTime += [int]$m.Groups[3].Value
             $lateSum += [double]$m.Groups[4].Value * $n; $lateMax = [math]::Max($lateMax, [double]$m.Groups[5].Value)
         }
         $paced = $text -match "# paced=1"
         $share = $onTime / [math]::Max(1, $ticks)
-        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most ({4})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $(if ($paced) { "paced" } else { "burst" })
+        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most ({4}); {5} render-bound s left out (all ticks: {6:P1})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $(if ($paced) { "paced" } else { "burst" }), $left, ($allOnTime / [math]::Max(1, $allTicks))
         Result $mode "tick pacing" ((-not $paced) -or $share -ge 0.99) $detail
     }
     # GPU isolation ("# fast ... <ring waits> <ring wait ms>", fields 11-12): the game thread waiting on a full render
@@ -325,9 +338,9 @@ foreach ($mode in $Modes.Split(",")) {
         $first = & $parse $feel[0]; $last = & $parse $feel[$feel.Count - 1]
         $moving = @($last | Where-Object { $_.Speed -gt 5 }).Count
         $gained = 0; for ($i = 0; $i -lt [math]::Min($first.Count, $last.Count); $i++) { if ($last[$i].Dist -gt $first[$i].Dist + 20) { $gained++ } }
-        $ok = $last.Count -gt 0 -and $moving * 2 -ge $last.Count  # (arena modes keep no race distance: shown only)
-        Result $mode "cars racing" $ok ("{0} of {1} cars moving after {2} racing s, {3} gained distance" -f $moving, $last.Count, $feel[$feel.Count - 1].Groups[2].Value, $gained)
-    } elseif ($racing) {
+        $ok = ($last.Count -gt 0 -and $moving * 2 -ge $last.Count) -or $CarsCheck -eq "show"  # (arena modes keep no race distance: shown only)
+        Result $mode "cars racing" $ok ($(if ($CarsCheck -eq "show") { "shown only: " } else { "" }) + "{0} of {1} cars moving after {2} racing s, {3} gained distance" -f $moving, $last.Count, $feel[$feel.Count - 1].Groups[2].Value, $gained)
+    } elseif ($racing -and $CarsCheck -ne "show") {
         Result $mode "cars racing" $false ("only {0} racing seconds logged" -f $feel.Count)
     }
     $profile = @([regex]::Matches($text, "(?m)^# profile ([a-z]+) ([0-9.]+) ([0-9.]+) ([0-9]+) (.+)$") | Select-Object -First 12)

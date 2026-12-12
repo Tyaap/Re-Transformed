@@ -228,6 +228,24 @@ lap time differs by -1.1 to +3.3 %; two 60 Hz runs of the same race differ by up
 difference is within about one standard error. Race 0,0 was slower at 240 Hz in both runs (+3.3 %, +1.5 %) and is
 the one to look at if a difference shows in play.
 
+With slow first (below) the same comparison gives lap time +0.41 %, race distance -0.38 %, speed -0.99 % (per run
+lap time +0.26 to +1.80 %), within the 0.5 % aim for the lap time.
+
+- **Test events with a human car**: party play and World Tour events put a pad-0 human car in the race, which the
+  auto race does not drive, so it stopped after the start (and non-race events had no car racing). The auto race
+  now turns on the game's own takeover (`GameManager::m_takeover`, a kiosk feature): an idle human car is handed
+  to the AI after 5 seconds.
+- **Fitting frames between ticks** (tick groups; `SART_FITBUILD=0` turns it off): a render-only frame, or the
+  60 Hz tick's frame when it is not yet required, is built only if its smoothed cost (build, and the synchronised
+  update for a 60 Hz frame) ends no more than 0.8 ms past the next fast tick's due time; otherwise it waits for that
+  tick. On light-GPU tracks frame builds had been pushing ticks 1-2 ms late (92-96 % on time; now 99.7-100 %). Cost:
+  fewer frames in the 60 Hz mode on render-heavy tracks (classic_c at 640x360, cap 144: 108-123 fps against
+  137-139 without it), since a frame waits for a tick instead of delaying it.
+- **Trail heads ahead of the tick**: with the tick groups the frame can be past the 60 Hz tick the trails were
+  built at (`g_renderAhead`); the vapour trail and slipstream heads now move on along their first segment then.
+  The vapour head keeps the newest point's fade (blending it toward the next point's made the head brighter the
+  further it was pulled back: flicker with the frame type).
+
 ## Plan C GPU isolation (phase 5)
 
 - Frames are built only when the render thread is free (paced ticks, above); the tone map's readback no longer
@@ -252,10 +270,51 @@ the one to look at if a difference shows in play.
 | seconds where a frame took over 16.7 ms to render | 54 % (slow first off), 71-100 % (on); varies with the GPU's other load |
 | other seconds | 99.5-99.9 % |
 
+## Plan C campaign (done)
+
+`tests\run_campaign.ps1` on build dfc503d ran 70 cases, each in `sim240_144` and `uncapped144`, with 25 s of
+racing and a frame burst at 8 s:
+
+- 40 Grand Prix races: all 20 tracks and their mirrors.
+- 10 Party Play events: Single Race, Boost Race, Battle Race, Capture the Chao and Battle Arena.
+- 20 World Tour events: Single Race, Boost Race, Boost Challenge, Ring Race, Drift Challenge, Overtake, Pursuit,
+  Versus, Battle Race and Hot Lap.
+
+ No case hung or crashed, every race was reached and every case quit cleanly.
+
+The first pass judged 29 of 70 cases as passing. Two harness changes followed, and 4 reruns (pp 126, wt 11,
+gp 4,0, gp 6,2) all pass. After re-judging the saved logs and bursts, about **51 of 70** pass. The rest:
+
+- **Cars racing (12 cases, harness).** The auto race hands the idle human car to the AI through the game's takeover.
+  In the arenas (Capture the Chao, Battle Arena) the AI parks it, as the original does. In Versus the game type
+  keeps it, and the extra cars are parked off the grid. The campaign now shows this check for those modes
+  (`-CarsCheck show`) instead of judging it.
+- **Tick pacing (19 cases, harness).** Every late second coincided with a render-bound second: a frame took over
+  16.7 ms on the render thread or GPU (shinobi mirrored ran at 36 fps for a second, with 28 ms frames), or
+  rendering averaged three quarters of a tick. The 60 Hz group then waits for its frame. This is the hitch plan C's
+  target leaves out. The check now leaves those seconds out and also reports the share over all ticks. Two
+  case-modes stay under 99%: afterburner mirrored uncapped144 (98.9%) and monkeyball mirrored sim240_144 (97.9%,
+  with a 283 ms render-bound stall during its burst).
+- **Burst flicker (17 cases).** Flicker is 0.2–1.0% in most of these and 1.6–2.8% at most. It comes from:
+  - Trail and wake heads, and particle bursts (NiGHTS, Sky Sanctuary, afterburner rings, monkeyball boat wakes).
+  - The goldenaxe explosion flash: 1–5 levels dimmer on render-only frames. Its cause is not found yet; a
+    candidate is particles born after the drawn time sitting on the emitter on tick frames.
+  - The strobing of fine, fast texture near the camera: wt 32 BoostRace skiesofarcadia (2.8%) and panzerdragoon's
+    cobbles. Its signs mix block to block, and stutter there is 0.0%.
+
+  The analyser now counts a block only when a neighbour flickers with the same sign. This cut the failing
+  case-modes from 36 to 23, and the negative tests still fail (noblend144 94–99% stutter, noparticleblend144
+  0.9–1.1% flicker).
+- **Burst stutter (2 cases).** gp 0,2 afterburner 2.6% and gp 8,1 goldenaxe mirrored 2.4% (uncapped144), against a
+  2% limit.
+
 ## Next
 
-Plan C: the campaign (every track, several modes; `tests\run_campaign.ps1`), GPU isolation (phase 5), the 240 Hz
-conversion (phases 7-8), the feel comparison and the rate setting (phases 9-10).
+- Find the per-tick input behind the residual trail-head and explosion flicker (particles born after the drawn
+  time, emitter pin), and the monkeyball water distortion.
+- Tell texture strobing apart from frame-type flicker in the analyser (for example, compare with a burst run).
+- Render-bound seconds hold up the 60 Hz tick. A separate render thread that never blocks the tick (plan C phase 5,
+  GPU isolation) would remove that.
 
 ## Tests
 

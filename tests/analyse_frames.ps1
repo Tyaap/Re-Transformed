@@ -299,7 +299,9 @@ public static class SartFrames
                 // only a difference over 4 standard errors counts: fast moving texture is noisy whatever the frame type
                 phase[k] = Math.Abs(mR - mT) > 4.0 * se ? 0.5 * (mR - mT) : 0.0;
             }
-            // a block counts when a neighbour flickers too: an effect covers several, noise leaves single blocks
+            // a block counts when a neighbour flickers the same way: an effect drawn differently on one frame type
+            // covers several blocks with one sign, while noise leaves single blocks and the strobing of fast, fine
+            // texture near the camera (cobbles at speed) leaves both signs side by side
             for (int by = 0; by < fh; by++)
                 for (int bx = 0; bx < fw; bx++)
                 {
@@ -309,7 +311,8 @@ public static class SartFrames
                         for (int dx = -1; dx <= 1 && !neighbour; dx++)
                         {
                             int nx = bx + dx, ny = by + dy;
-                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < fw && ny < fh && Math.Abs(phase[ny * fw + nx]) > 2.0)
+                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < fw && ny < fh && Math.Abs(phase[ny * fw + nx]) > 2.0
+                                && Math.Sign(phase[ny * fw + nx]) == Math.Sign(phase[by * fw + bx]))
                                 neighbour = true;
                         }
                     if (neighbour) r.FlickerBlocks++;
