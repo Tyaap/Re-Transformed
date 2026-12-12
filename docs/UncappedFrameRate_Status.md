@@ -7,7 +7,7 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 By default the build renders as many frames as vsync allows and simulates at 240 Hz. To change that, add a section to `Documents\SART\settings.xml`, inside
 `<config>`, in the same form as the other sections (`<maxfps>60</maxfps><simrate>60</simrate>` plays like the
-original: 60 fps, a 60 Hz simulation, 60 Hz full screen):
+original: 60 fps and a 60 Hz simulation; add `<refresh>60</refresh>` for its 60 Hz full screen):
 
 ```xml
 <framerate>
@@ -15,7 +15,7 @@ original: 60 fps, a 60 Hz simulation, 60 Hz full screen):
                                   under 30 is 30 -->
     <simrate>240</simrate>   <!-- simulation rate: 240 (the default), 120, or 60 the original; 0 auto: 240, stepped
                                   down between races when the PC cannot keep up -->
-    <refresh>144</refresh>   <!-- full screen refresh rate (0: the desktop's); used when either value above changes -->
+    <refresh>144</refresh>   <!-- full screen refresh rate: 0 (the default) the desktop's; 60 the original -->
 </framerate>
 ```
 

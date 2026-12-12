@@ -44,7 +44,7 @@ namespace
 // update no longer runs once per frame.
 double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
 // Not from the original game: the full screen refresh rate asked for (the original's 60; 0 takes the
-// adapter's current desktop rate).
+// adapter's current desktop rate: SlDisplay_Platform_FullScreenRefresh). Settings set it (0 by default).
 unsigned int g_SlDisplay_FullScreenRefresh = 60;
 // Not from the original game: nonzero switches the present limiter to a schedule of deadlines one period apart,
 // waking just before each one (SlPreciseWait), so a cap such as 144 is held on average (the
@@ -66,6 +66,10 @@ int g_SlDisplay_Platform_WindowClosed;  // 0x00E9A900 (SlDisplay_Platform_Presen
 SlResPtr<SlTexture> g_SlDefaultDepthTarget;  // 0x00EBFF8C
 SlInterlockedS32 g_SlRenderer_LockCount;  // 0x00EBFF90
 IDirect3D9* g_SlDisplay_D3D;  // 0x00E99058
+namespace
+{
+	unsigned int SlDisplay_Platform_FullScreenRefresh(unsigned int width, unsigned int height);  // below CreateDevice
+}
 SlSemaphore g_SlRenderer_DeviceSemaphore;  // 0x00BC1B7C held while the device is used
 IUnknown* g_SlDisplay_DeviceObject;  // 0x00E9A914
 SlDeviceResourceCache* g_SlDisplay_DeviceResources;  // 0x00E99084
@@ -802,6 +806,11 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 				{
 					g_SlDisplay_Platform_presentParams.BackBufferWidth = g_SlDisplay_PendingWidth;
 					g_SlDisplay_Platform_presentParams.BackBufferHeight = g_SlDisplay_PendingHeight;
+					if (g_SlDisplay_Platform_presentParams.Windowed == 0)
+					{
+						g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
+							SlDisplay_Platform_FullScreenRefresh(g_SlDisplay_PendingWidth, g_SlDisplay_PendingHeight);
+					}
 					SlDisplay_Platform::ResetDevice(context);
 				}
 				g_SlDisplay_ResizePending = 0;
@@ -848,6 +857,37 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 // and a 640x480 format 10 probe says whether that depth format can be used (unless "nointz" says not). The
 // default colour target has no device object of its own to restore, and neither has the depth target. The
 // reset that follows gives them the back buffer's surfaces.
+namespace
+{
+	// not from the original game: the full screen refresh rate for a back buffer of width x height. A rate asked for is
+	// kept; 0 is the desktop's current rate when the adapter offers it at that size, else the fastest it offers there up
+	// to the desktop's (D3D9's own default for 0 is often 60 Hz, whatever the desktop runs at).
+	unsigned int SlDisplay_Platform_FullScreenRefresh(unsigned int width, unsigned int height)
+	{
+		if (g_SlDisplay_FullScreenRefresh != 0 || g_SlDisplay_D3D == 0)
+		{
+			return g_SlDisplay_FullScreenRefresh;
+		}
+		D3DDISPLAYMODE desktop;
+		if (FAILED(g_SlDisplay_D3D->GetAdapterDisplayMode(0, &desktop)) || desktop.RefreshRate == 0)
+		{
+			return 0;
+		}
+		unsigned int best = 0;
+		const UINT count = g_SlDisplay_D3D->GetAdapterModeCount(0, D3DFMT_X8R8G8B8);
+		for (UINT i = 0; i < count; i++)
+		{
+			D3DDISPLAYMODE mode;
+			if (SUCCEEDED(g_SlDisplay_D3D->EnumAdapterModes(0, D3DFMT_X8R8G8B8, i, &mode)) && mode.Width == width &&
+				mode.Height == height && mode.RefreshRate <= desktop.RefreshRate && mode.RefreshRate > best)
+			{
+				best = mode.RefreshRate;
+			}
+		}
+		return best;
+	}
+}
+
 void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 {
 	g_SlRenderer_DeviceSemaphore.Create(1, 1);
@@ -880,7 +920,8 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 		if (display.m_fullScreen != 0)
 		{
 			g_SlDisplay_Platform_presentParams.hDeviceWindow = static_cast<HWND>(display.m_window);
-			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz = g_SlDisplay_FullScreenRefresh;
+			g_SlDisplay_Platform_presentParams.FullScreen_RefreshRateInHz =
+				SlDisplay_Platform_FullScreenRefresh(display.m_width, display.m_height);
 			g_SlDisplay_Platform_presentParams.PresentationInterval = D3DPRESENT_INTERVAL_ONE;
 		}
 		else if (g_SlDisplay_Platform_presentParams.PresentationInterval > D3DPRESENT_INTERVAL_ONE)

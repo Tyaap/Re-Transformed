@@ -70,7 +70,7 @@ public:
 	// 240 (no frame limit but vsync, a 240 Hz simulation); 60 and 60 play like the original.
 	unsigned int m_maxFps; // "maxfps": the most frames a second (60 the original; 0 no limit but vsync; under 30: 30)
 	unsigned int m_simRate; // "simrate": the simulation rate, 60 (the original), 120 or 240; 0 auto (240, stepped down)
-	unsigned int m_uncappedRefresh; // "refresh": the full screen refresh rate when either is changed (0 the desktop's)
+	unsigned int m_uncappedRefresh; // "refresh": the full screen refresh rate (0, the default: the desktop's)
 	// from the two above (or SART_UNCAPPED, SART_FRAMECAP): frames on their own timeline, and their limit
 	unsigned int m_uncapped;
 	unsigned int m_frameCap;
