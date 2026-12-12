@@ -54,6 +54,18 @@ namespace SartTestHooks
 		return s_value != 0;
 	}
 
+	// SART_AUTOHUD=1: the test run's single race has car 0 as a human car with no input (the game's idle takeover
+	// hands it to the AI, as in the events), so the race has a player's HUD and camera
+	inline bool AutoHud()
+	{
+		static int s_value = -1;
+		if (s_value < 0)
+		{
+			s_value = ReadEnv("SART_AUTOHUD", 0) != 0 ? 1 : 0;
+		}
+		return s_value != 0;
+	}
+
 	// SART_RESPOT: whether a respot is due at racing tick 'tick' (60 a second from the racing start)
 	inline bool RespotDue(unsigned int tick)
 	{

@@ -7,7 +7,8 @@
 #   - uncapped: render-only frames happen, more frames than updates, blended re-sends when entities are tracked.
 # By default each run goes straight into a single race of AI cars (SART_AUTORACE; -Race "cup,track" picks it, -Race 0 stays
 # on the title screen; -Event "pp,n" or "wt,n" races a party play or World Tour event instead, and -EventList names a file
-# the tracks and events are listed to, see SartTestHooks.h); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
+# the tracks and events are listed to, see SartTestHooks.h; -Hud makes the single race's car 0 an idle human car the AI
+# takes over, so the race has the player's HUD and camera); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
 # Screenshots of the window are saved for a look. -Capture "4,12" also saves bursts of -CaptureFrames consecutive frames
 # from the game itself that many seconds after racing starts, and checks them with analyse_frames.ps1 (contact sheets,
 # differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
@@ -27,7 +28,8 @@ param(
     [string]$Capture = "",
     [int]$CaptureFrames = 48,
     [string]$CarsCheck = "judge",  # "show": the cars check is shown, not judged (events whose idle human car the AI cannot take over)
-    [switch]$WithIntro
+    [switch]$WithIntro,
+    [switch]$Hud
 )
 
 $ErrorActionPreference = "Stop"
@@ -141,7 +143,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_PACED", "SART_TICKGROUPS", "SART_SIMRATE", "SART_NOPOSEBLEND", "SART_AUTOEVENT", "SART_EVENTLIST")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_PACED", "SART_TICKGROUPS", "SART_SIMRATE", "SART_NOPOSEBLEND", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -156,6 +158,7 @@ foreach ($mode in $Modes.Split(",")) {
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")
         if ($Event -ne "") { [Environment]::SetEnvironmentVariable("SART_AUTOEVENT", $Event, "Process") }
         if ($EventList -ne "") { [Environment]::SetEnvironmentVariable("SART_EVENTLIST", $EventList, "Process") }
+        if ($Hud) { [Environment]::SetEnvironmentVariable("SART_AUTOHUD", "1", "Process") }
     }
     # a mode can choose its own capture times (respot144)
     $modeCapture = $(if ($modeTable[$mode].SART_CAPTURE) { $modeTable[$mode].SART_CAPTURE } else { $Capture })

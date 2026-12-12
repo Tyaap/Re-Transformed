@@ -347,6 +347,15 @@ void cStartGame::QuickRaceStart()
 		}
 		unsigned int random = RandGame.genrand_u32();
 		RacerInfo* const racer = characters[random % characters.size()];
+		// not in the original: a test run with the HUD (SartTestHooks::AutoHud) has car 0 as a human car with no input,
+		// which the game's idle takeover hands to the AI
+		if (car == 0 && SartTestHooks::AutoRace() && SartTestHooks::AutoHud())
+		{
+			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(0)), 0);
+			GameManager::ms_pSE_RTTI_SINGLETON->m_takeover = 1;
+			RemoveCharacterFromList(&characters, racer->m_hash);
+			continue;
+		}
 		g_GameConfig.AddCar(Hash(racer->m_pName), EControlType_AI, 0);
 		RemoveCharacterFromList(&characters, racer->m_hash);
 	}
