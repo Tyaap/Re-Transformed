@@ -49,7 +49,8 @@ public:
 	unsigned int m_width; // +0x00
 	unsigned int m_height; // +0x04
 	unsigned int m_bpp; // +0x08
-	unsigned int m_refresh; // +0x0C
+	unsigned int m_refresh; // +0x0C "refresh": the full screen refresh rate (not in the original, which ran at 60 Hz:
+	//   0, the default, the desktop's)
 	unsigned int m_fullscreen; // +0x10 0 windowed, 2 desktop, else exclusive
 	union
 	{
@@ -70,7 +71,6 @@ public:
 	// 240 (no frame limit but vsync, a 240 Hz simulation); 60 and 60 play like the original.
 	unsigned int m_maxFps; // "maxfps": the most frames a second (60 the original; 0 no limit but vsync; under 30: 30)
 	unsigned int m_simRate; // "simrate": the simulation rate, 60 (the original), 120 or 240; 0 auto (240, stepped down)
-	unsigned int m_uncappedRefresh; // "refresh": the full screen refresh rate (0, the default: the desktop's)
 	// from the two above (or SART_UNCAPPED, SART_FRAMECAP): frames on their own timeline, and their limit
 	unsigned int m_uncapped;
 	unsigned int m_frameCap;

@@ -33,7 +33,7 @@ void PcGameSettings::SetDefaults()
 	m_width = app->m_settings.m_width;
 	m_height = app->m_settings.m_height;
 	m_bpp = 32;
-	m_refresh = 60;
+	m_refresh = 0;  // not the original's 60: the desktop's rate
 	m_fullscreen = app->m_settings.m_windowed == 0;
 	m_deviceGuidWords[0] = 0;
 	m_deviceGuidWords[1] = 0;
@@ -52,7 +52,6 @@ void PcGameSettings::SetDefaults()
 	// not the original's 60 and 60: no frame limit beyond vsync, and a 240 Hz simulation
 	m_maxFps = 0;
 	m_simRate = 240;
-	m_uncappedRefresh = 0;
 	m_uncapped = 0;
 	m_frameCap = 0;
 	m_ssaoQuality = 1;
@@ -138,7 +137,6 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	{
 		Deserialise(frameRate, "maxfps", &m_maxFps, 0.0f, 1000.0f, 1.0f);
 		Deserialise(frameRate, "simrate", &m_simRate, 0.0f, 240.0f, 1.0f);
-		Deserialise(frameRate, "refresh", &m_uncappedRefresh, 0.0f, 1000.0f, 1.0f);
 	}
 	// anything but the original's 60 and 60 takes the frames off the simulation's timeline, limited to maxfps
 	m_uncapped = m_maxFps != 60 || m_simRate != 60 ? 1u : 0u;
@@ -281,8 +279,9 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
 		SeTickRate::g_rateSetting = Settings().m_simRate;
 	}
-	// not in the original (always 60 Hz): the full screen refresh asked for, in every mode (0, the default: the desktop's)
-	g_SlDisplay_FullScreenRefresh = Settings().m_uncappedRefresh;
+	// not in the original (always 60 Hz, <screenmode><refresh> read but unused): the full screen refresh asked for, in
+	// every mode (0, the default: the desktop's)
+	g_SlDisplay_FullScreenRefresh = Settings().m_refresh;
 	// not in the original: the deadline limiter in every mode. The original's (vsync off) waits a period after each
 	// present ends in Sleep(1) steps of the 15.6 ms system timer, so it overshoots every frame: about 55 fps (and the
 	// game at 55/60 speed). The frame cap and the 60 Hz tick deadlines need the 1 ms timer.
