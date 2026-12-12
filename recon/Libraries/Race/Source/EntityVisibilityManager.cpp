@@ -75,7 +75,6 @@ EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
 void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* data)
 {
 	m_renderBuffer = reinterpret_cast<unsigned int>(data);
-	++m_renderUpdates;  // not in the original
 }
 
 // on the render thread: a record for an entity already listed replaces that entity's record
@@ -176,44 +175,27 @@ void EntityVisibilityManager::OnSeCallback(SeCallback callback, void* data)
 		return;
 	}
 	const int view = static_cast<int>(racer->m_view);
-	// Not in the original: uncapped, the fades (and colours) the 60 Hz update sets are drawn blended from the update
-	// before by the frame's time past it, so they change every display frame (shown up to an update late, as the
-	// entities' colour fades are). SART_NOVISIBILITYFRAME=1 draws the updates' colours.
+	// Not in the original: uncapped, a fading slot's alpha is drawn at the frame's time: the update's alpha moved on
+	// along its fade by how far the frame is past the update (the fades are linear timers), so it changes every
+	// display frame without lagging. SART_NOVISIBILITYFRAME=1 draws the updates' alphas.
 	static const int off = getenv("SART_NOVISIBILITYFRAME") != 0 && getenv("SART_NOVISIBILITYFRAME")[0] == '1' ? 1 : 0;
-	const bool blend = SeTickRate::g_uncapped != 0 && off == 0;
-	float t = (SeTickRate::g_renderAhead - SeTickRate::g_renderBehind) * 60.0f;
-	t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+	float offset = SeTickRate::g_uncapped != 0 && off == 0 ? SeTickRate::g_renderAhead - SeTickRate::g_renderBehind : 0.0f;
+	offset = offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{
 		EntityVisibilityInfo* const info = m_infos[i];
 		const EntityVisibilityColour& pushed = info->m_slots[view].m_colours[m_renderBuffer];
-		if (!blend)
+		const float rate = info->m_alphaRate[view][m_renderBuffer & 1];
+		if (rate == 0.0f || offset == 0.0f)
 		{
 			info->UpdateColourMul(*windowData->m_pContext, pushed, m_pushedBuffer != m_renderBuffer);
 			continue;
 		}
-		EntityVisibilityColour* const shown = info->m_shown[view];
-		unsigned int& seen = info->m_shownUpdate[view];
-		if (seen != m_renderUpdates)
-		{
-			// a new update: the one before is the colour it replaces, unless this slot missed updates (or is new)
-			shown[0] = seen != 0 && seen + 1 == m_renderUpdates ? shown[1] : pushed;
-			shown[1] = pushed;
-			seen = m_renderUpdates;
-		}
 		EntityVisibilityColour colour;
 		colour = pushed;
-		if (shown[0][0] != shown[1][0] || shown[0][1] != shown[1][1] || shown[0][2] != shown[1][2] || shown[0][3] != shown[1][3])
-		{
-			for (int c = 0; c < 4; ++c)
-			{
-				colour[c] = shown[0][c] + (shown[1][c] - shown[0][c]) * t;
-			}
-			if (t < 1.0f)
-			{
-				++SeTickRate::g_statVisibilityBlends;
-			}
-		}
+		const float alpha = pushed[3] + rate * offset;
+		colour[3] = alpha < 0.0f ? 0.0f : (alpha > 1.0f ? 1.0f : alpha);
+		++SeTickRate::g_statVisibilityBlends;
 		info->UpdateColourMul(*windowData->m_pContext, colour, m_pushedBuffer != m_renderBuffer);
 	}
 	m_pushedBuffer = m_renderBuffer;
@@ -228,7 +210,7 @@ EntityVisibilityInfo::EntityVisibilityInfo()
 	m_driveMode = eDriveMode_Any;
 	m_pTracker = 0;
 	m_pCallback = 0;
-	memset(m_shownUpdate, 0, sizeof(m_shownUpdate));  // not in the original
+	memset(m_alphaRate, 0, sizeof(m_alphaRate));  // not in the original
 }
 
 EntityVisibilityInfo::~EntityVisibilityInfo()
@@ -387,7 +369,10 @@ void EntityVisibilityInfo::UpdateMainThreadColour(unsigned int buffer)
 		{
 			continue;
 		}
-		gameType->GetEntityColour(m_slots[i].m_colours[buffer], SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(m_node.Get())), i);
+		if (gameType->GetEntityColour(m_slots[i].m_colours[buffer], SePtr<SeInstanceEntityNode>(static_cast<SeInstanceEntityNode*>(m_node.Get())), i) != 0)
+		{
+			m_alphaRate[i][buffer & 1] = 0.0f;  // not in the original: the game type's colour is drawn as it is
+		}
 	}
 }
 
@@ -400,6 +385,7 @@ void EntityVisibilityInfo::UpdateMainThreadAlpha(unsigned int buffer)
 	const SeGraphNode* const node = m_node.Get();
 	if (node != 0 && (node->m_nodeFlags & SeNodeBaseFlag_Enabled) == 0)
 	{
+		memset(m_alphaRate, 0, sizeof(m_alphaRate));  // not in the original: nothing fades
 		return;
 	}
 	for (unsigned int i = 0; i < kNumSlots; ++i)
@@ -408,6 +394,7 @@ void EntityVisibilityInfo::UpdateMainThreadAlpha(unsigned int buffer)
 		const Racer* const racer = slot.m_pRacer;
 		if (racer == 0 || racer->m_lineTracker.m_location.m_pLine == 0)
 		{
+			m_alphaRate[i][0] = m_alphaRate[i][1] = 0.0f;  // not in the original
 			continue;
 		}
 		// the alpha of the other buffer's colour
@@ -463,6 +450,9 @@ void EntityVisibilityInfo::UpdateMainThreadAlpha(unsigned int buffer)
 			break;
 		}
 		slot.m_colours[buffer][3] = alpha;
+		// not in the original: the fade's speed from the update on (a fade switched on here starts at this update)
+		m_alphaRate[i][buffer & 1] = state == kFade_In ? 1.0f / g_EntityVisibility_FadeInTime
+			: (state == kFade_Out ? -1.0f / g_EntityVisibility_FadeOutTime : 0.0f);
 	}
 }
 

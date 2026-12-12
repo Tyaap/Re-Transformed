@@ -98,9 +98,21 @@ public:
 	// Snap: the node jumped this tick and is not blended.
 	static void InterpolateRenderFrame(unsigned int tick, float alpha);
 	static void ForgetInterpolation(SeInstanceEntityNode* node);
-	// Not in the original: the colour changes made in the last 60 Hz update sent again, blended from the colour
-	// before it by the frame's offset from the tick (seconds, SeTickRate::g_frameOffset), after the tick's own
+	// Not in the original: the colour changes made in the last 60 Hz update under a ColourMotion sent again each
+	// display frame, moved on toward their target by the frame's offset from the tick (seconds,
+	// SeTickRate::g_frameOffset), after the tick's own
 	static void InterpolateColours(float offset);
+	// Not in the original: while one is alive, the colour changes made (SetColourMul / SetColourAdd) are fading,
+	// each channel toward target at rate (per second), so they are drawn at the frame's time. Other changes are
+	// drawn as they are set, as the original does.
+	struct ColourMotion
+	{
+		ColourMotion(const float* target, const float* rate);
+		~ColourMotion();
+		const float* m_target;
+		const float* m_rate;
+		const ColourMotion* m_outer;
+	};
 	static void SnapInterpolation(SeInstanceEntityNode* node);
 
 	SlSceneRef<SlSceneModel> m_pSceneEntity; // +0x160

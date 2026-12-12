@@ -418,6 +418,13 @@ foreach ($mode in $Modes.Split(",")) {
                             (-not $judged -or ($a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))))
                     $detail = $a.Summary
                     if ($uncappedMode -and -not $judged) { $detail += " (too few render-only frames to judge stutter and flicker)" }
+                    if (-not $ok) {
+                        # kept for a look at the frames (a later run writes over the capture)
+                        $kept = Join-Path $PSScriptRoot ("..\build\tests\kept\{0}_{1}_race{2}_{3}" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $mode, ($Race -replace ',', '-'), $burst.Name)
+                        New-Item -ItemType Directory -Force (Split-Path $kept) | Out-Null
+                        Copy-Item -Recurse $burst.FullName $kept
+                        $detail += " (kept: build\tests\kept\" + (Split-Path -Leaf $kept) + ")"
+                    }
                     Result $mode ("frames " + $burst.Name) $ok $detail
                 }
             } catch {

@@ -439,18 +439,20 @@ namespace
 	std::unordered_map<SeInstanceEntityNode*, PoseTrack> g_SeEntity_Poses;
 
 	// Not in the original: colour fades at the frame's time. A colour change (SetColourMul / SetColourAdd) made in
-	// a 60 Hz update is kept with the one before it; each display frame of the tick after it sends the colour
-	// blended from the one before by the frame's time past the tick (shown up to a tick late, so a fade never
-	// overshoots), and the first frame after that the change itself again. A change made outside the update
-	// (a physics step) is drawn as the original does. SART_NOCOLOURFRAME=1 keeps the ticks' colours.
+	// a 60 Hz update under a ColourMotion is kept with its target and rate; each display frame of the tick after it
+	// sends the colour moved on toward the target by the frame's time past the tick, so the fade is where it would
+	// be then (no lag, never past the target). A fade the next update does not carry on is sent once more as the
+	// update left it. Other changes are drawn as the original does. SART_NOCOLOURFRAME=1 keeps the ticks' colours.
 	struct ColourTrack
 	{
-		float m_prev[4];
-		float m_cur[4];
+		float m_colour[4];
+		float m_target[4];
+		float m_rate[4];
 		unsigned int m_mask;
 		unsigned int m_tick;   // SeTickRate::g_slowUpdates once the update that made the change has ended
-		unsigned int m_final;  // the change itself was sent last
+		unsigned int m_moved;  // a colour moved on was sent last
 	};
+	const SeInstanceEntityNode::ColourMotion* g_SeEntity_ColourMotion = 0;
 	std::unordered_map<SeInstanceEntityNode*, ColourTrack> g_SeEntity_Colours[2];  // multiply, add
 
 	int SeEntity_ColoursOff()
@@ -466,31 +468,22 @@ namespace
 			return;
 		}
 		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add != 0 ? 1 : 0];
-		if (SeTickRate::g_inSlowUpdate == 0)
+		const SeInstanceEntityNode::ColourMotion* const motion = g_SeEntity_ColourMotion;
+		if (SeTickRate::g_inSlowUpdate == 0 || motion == 0)
 		{
 			colours.erase(node);
 			return;
 		}
-		const unsigned int tick = SeTickRate::g_slowUpdates + 1;
-		std::pair<std::unordered_map<SeInstanceEntityNode*, ColourTrack>::iterator, bool> found
-			= colours.insert(std::make_pair(node, ColourTrack()));
-		ColourTrack& track = found.first->second;
+		ColourTrack& track = colours[node];
 		for (int c = 0; c < 4; ++c)
 		{
-			// a new track, or another kind of change, starts at the colour; a later update's blends from the last
-			if (found.second || track.m_mask != mask)
-			{
-				track.m_prev[c] = colour[c];
-			}
-			else if (track.m_tick != tick)
-			{
-				track.m_prev[c] = track.m_cur[c];
-			}
-			track.m_cur[c] = colour[c];
+			track.m_colour[c] = colour[c];
+			track.m_target[c] = motion->m_target[c];
+			track.m_rate[c] = motion->m_rate[c] < 0.0f ? -motion->m_rate[c] : motion->m_rate[c];
 		}
 		track.m_mask = mask;
-		track.m_tick = tick;
-		track.m_final = 0;
+		track.m_tick = SeTickRate::g_slowUpdates + 1;
+		track.m_moved = 0;
 	}
 
 	// display buffers given up, freed once the render thread can no longer draw with them (frames later)
@@ -841,40 +834,61 @@ void SeInstanceEntityNode::InterpolateColours(float offset)
 	{
 		return;
 	}
-	// the share of the tick after the change the frame has reached
-	float t = offset * 60.0f;
-	t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+	// the time past the tick (not before it, at most two ticks on)
+	const float time = offset < 0.0f ? 0.0f : (offset > 0.034f ? 0.034f : offset);
 	for (unsigned int add = 0; add < 2; ++add)
 	{
 		std::unordered_map<SeInstanceEntityNode*, ColourTrack>& colours = g_SeEntity_Colours[add];
-		for (std::unordered_map<SeInstanceEntityNode*, ColourTrack>::iterator it = colours.begin(); it != colours.end(); ++it)
+		for (std::unordered_map<SeInstanceEntityNode*, ColourTrack>::iterator it = colours.begin(); it != colours.end(); )
 		{
 			ColourTrack& track = it->second;
-			const bool newest = track.m_tick == SeTickRate::g_slowUpdates;
-			if (track.m_final != 0 && !newest)
-			{
-				continue;
-			}
 			ColourChange change;
 			change.add = add;
 			change.mask = track.m_mask;
-			bool moving = false;
-			for (int c = 0; c < 4; ++c)
+			if (track.m_tick != SeTickRate::g_slowUpdates)
 			{
-				change.colour[c] = newest ? track.m_prev[c] + (track.m_cur[c] - track.m_prev[c]) * t : track.m_cur[c];
-				moving = moving || track.m_prev[c] != track.m_cur[c];
-			}
-			// (the tick's own task sent the change: a track that did not change needs nothing more)
-			if (!moving)
-			{
-				track.m_final = 1;
+				// the fade was not carried on: drawn as the update left it
+				if (track.m_moved != 0)
+				{
+					for (int c = 0; c < 4; ++c)
+					{
+						change.colour[c] = track.m_colour[c];
+					}
+					SlRenderer::AddRenderTask(it->first, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
+				}
+				it = colours.erase(it);
 				continue;
 			}
-			SlRenderer::AddRenderTask(it->first, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
-			track.m_final = newest ? 0 : 1;
-			++SeTickRate::g_statColourBlends;
+			bool moved = false;
+			for (int c = 0; c < 4; ++c)
+			{
+				const float from = track.m_colour[c];
+				const float to = track.m_target[c];
+				const float step = track.m_rate[c] * time;
+				change.colour[c] = from < to ? (from + step < to ? from + step : to) : (from - step > to ? from - step : to);
+				moved = moved || change.colour[c] != from;
+			}
+			// (the tick's own task sent the colour itself)
+			if (moved || track.m_moved != 0)
+			{
+				SlRenderer::AddRenderTask(it->first, &SeInstanceEntityNode::OnSetColourTask, &change, sizeof(change));
+				++SeTickRate::g_statColourBlends;
+			}
+			track.m_moved = moved ? 1 : 0;
+			++it;
 		}
 	}
+}
+
+SeInstanceEntityNode::ColourMotion::ColourMotion(const float* target, const float* rate)
+	: m_target(target), m_rate(rate), m_outer(g_SeEntity_ColourMotion)
+{
+	g_SeEntity_ColourMotion = this;
+}
+
+SeInstanceEntityNode::ColourMotion::~ColourMotion()
+{
+	g_SeEntity_ColourMotion = m_outer;
 }
 
 void SeEntity_SnapInterpolationKey(void* key);

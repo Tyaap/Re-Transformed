@@ -36,10 +36,9 @@ public:
 	EntityVisibilitySlot m_slots[5]; // +0x54
 	unsigned int m_flags; // +0x130
 	EntityVisibilityCallback* m_pCallback; // +0x134
-	// Not in the original, render thread: each slot's colours of the last two 60 Hz updates the frame blends
-	// between ([0] the one before), and the manager's update count when they were taken
-	EntityVisibilityColour m_shown[5][2];
-	unsigned int m_shownUpdate[5];
+	// Not in the original: per slot and buffer, how fast the update's alpha is fading (per second: + fading in,
+	// - fading out, 0 otherwise), so the render side draws it at the frame's time
+	float m_alphaRate[5][2];
 };
 
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
@@ -85,6 +84,4 @@ public:
 	unsigned int m_mainBuffer; // +0x24
 	int m_renderBuffer; // +0x28
 	int m_pushedBuffer; // +0x2C
-	// Not in the original, render thread: the 60 Hz updates' colours pushed so far (OnUpdatedColourMul_Task)
-	unsigned int m_renderUpdates;
 };

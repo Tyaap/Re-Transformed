@@ -72,11 +72,11 @@ namespace SeTickRate
 	// physics steps to the end of its post update)
 	extern unsigned int g_slowUpdates;
 	extern unsigned int g_inSlowUpdate;
-	// self test: entity colour changes sent again blended to the frame's time
+	// self test: entity colour fades sent again moved on to the frame's time
 	extern unsigned int g_statColourBlends;
 	// self test: particle references sent blended
 	extern unsigned int g_statReferenceBlends;
-	// self test: race visibility colours (EntityVisibilityManager) drawn blended between two updates
+	// self test: race visibility fades (EntityVisibilityManager) drawn at the frame's time
 	extern unsigned int g_statVisibilityBlends;
 	// self test: frames the track shader's racer positions were sent moved to the frame's time
 	extern unsigned int g_statRacerFrames;

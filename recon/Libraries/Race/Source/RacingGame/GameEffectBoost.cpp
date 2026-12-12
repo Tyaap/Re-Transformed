@@ -90,6 +90,7 @@ void GameEffectBoost::EnableBoostTrails(unsigned int on)
 void GameEffectBoost::Reset()
 {
 	m_amount = 0.0f;
+	m_targetAmount = 0.0f;  // not in the original
 	m_boosting = 0;
 	if (m_car.m_slipstream.Get() != 0)
 	{
@@ -234,6 +235,11 @@ void GameEffectBoost::UpdateBoostSpeedLines()
 		colour[1] = 1.0f;
 		colour[2] = 1.0f;
 		colour[3] = g_pBoostSystemSetup->m_hudEffectMul * amount;
+		// not in the original: the amount moves toward its target at the boost rate, so the lines fade at the
+		// frame's time
+		const float target[4] = { 1.0f, 1.0f, 1.0f, g_pBoostSystemSetup->m_hudEffectMul * m_targetAmount };
+		const float rate[4] = { 0.0f, 0.0f, 0.0f, g_pBoostSystemSetup->m_hudEffectMul * g_pBoostSystemSetup->m_rate };
+		SeInstanceEntityNode::ColourMotion motion(target, rate);
 		SePtr<SeGraphNode> node(m_speedLines.Get());
 		SeInstanceEntityNode::SetColourMul(node, colour, 1, 1);
 	}
@@ -420,6 +426,7 @@ void GameEffectBoost::Update(float dt)
 	}
 	float* const smoothed = &m_amount;
 	SlMoveTowards(smoothed, amount, g_pBoostSystemSetup->m_rate * dt);
+	m_targetAmount = amount;  // not in the original
 	if (m_pRacer->m_driveMode == eDriveMode_Car)
 	{
 		m_car.Update(*smoothed, m_pRacer, dt);
@@ -559,7 +566,7 @@ void GameEffectBoost::Vehicle::InitBoostTrails(SeInstanceNode* node)
 	m_particles.Init(node, search.m_nodes);
 }
 
-GameEffectBoost::GameEffectBoost() : m_pRacer(0), m_initialised(0), m_boosting(0), m_amount(0.0f)
+GameEffectBoost::GameEffectBoost() : m_pRacer(0), m_initialised(0), m_boosting(0), m_amount(0.0f), m_targetAmount(0.0f)
 {
 	Reset();
 }

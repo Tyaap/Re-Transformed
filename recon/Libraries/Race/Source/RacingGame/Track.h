@@ -87,7 +87,7 @@ public:
 	void RemoveFromWorld();  // 0x00735FC0
 	void PostCarUpdate();  // 0x00736030
 	// Not in the original (uncapped): the racer position constants written from positions sent with the task, and
-	// the per display frame hook sending the 60 Hz update's positions moved on by the frame's time past it
+	// the per display frame hook sending the cars' newest physics positions
 	void WriteRacerPositions(SlRenderContext&, const float* positions, int count);
 	void FramePositions_Task(SlRenderContext&, void*);
 	static void FramePositions(float offset);
@@ -132,10 +132,4 @@ public:
 	SlSimdMath::SlVector4 m_extentsHalfSize; // +0x110
 	int m_firstUpdateDone; // +0x120
 	SePtr<SeInstanceNode> m_lensFlare; // +0x124
-	// Not in the original (uncapped): per racer, the physics position at the last 60 Hz update and its move over
-	// that update (0 after a jump), the racers counted, and a bit per racer whose position is from the update before
-	float m_tickRacerPos[10][3];
-	float m_tickRacerMove[10][3];
-	int m_tickRacers;
-	unsigned int m_tickRacersValid;
 };

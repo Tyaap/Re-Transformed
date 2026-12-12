@@ -828,6 +828,16 @@ void Race_GameTypeRingRace::ModeUpdate(float dt)
 					}
 					if (j == 0)
 					{
+						// not in the original: the blend runs to 1 at 2 a second, so the colour fades toward the
+						// full colour at the frame's time
+						float full[4];
+						float rate[4];
+						for (int c = 0; c < 4; ++c)
+						{
+							full[c] = from[c];
+							rate[c] = (from[c] - to[c]) * 2.0f;
+						}
+						SeInstanceEntityNode::ColourMotion motion(full, rate);
 						from[0] -= to[0];
 						from[1] -= to[1];
 						from[2] -= to[2];

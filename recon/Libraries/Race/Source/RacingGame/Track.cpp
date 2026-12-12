@@ -1194,66 +1194,38 @@ void Track::PostCarUpdate()
 		SlRenderer::AddRenderTask(this, &Track::PostCarUpdate_Task, 0, 0);
 		return;
 	}
-	// Not in the original: the positions taken here, after the cars' update, and sent every display frame moved on
-	// by the frame's time past this update (FramePositions), so the shader's racer effects stay with the drawn cars
-	int count = RaceHandler::m_iNumActiveRacers;
-	count = count < 0 ? 0 : (count > 10 ? 10 : count);
-	for (int racer = 0; racer < count; ++racer)
-	{
-		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
-		float* const position = m_tickRacerPos[racer];
-		float* const move = m_tickRacerMove[racer];
-		if (car == 0)
-		{
-			position[0] = position[1] = position[2] = -10000.0f;
-			move[0] = move[1] = move[2] = 0.0f;
-			m_tickRacersValid &= ~(1u << racer);
-			continue;
-		}
-		const SlSimdMath::SlVector4 now(car->GetPhysPosition());
-		const float next[3] = { now.X(), now.Y(), now.Z() };
-		float length = 0.0f;
-		for (int axis = 0; axis < 3; ++axis)
-		{
-			move[axis] = next[axis] - position[axis];
-			length += move[axis] * move[axis];
-		}
-		// a racer new to the list or put somewhere else (more than 4 m in an update) is not moved on
-		if ((m_tickRacersValid & (1u << racer)) == 0 || length > 16.0f)
-		{
-			move[0] = move[1] = move[2] = 0.0f;
-		}
-		position[0] = next[0];
-		position[1] = next[1];
-		position[2] = next[2];
-		m_tickRacersValid |= 1u << racer;
-	}
-	m_tickRacers = count;
+	// Not in the original: every display frame sends the cars' newest physics positions instead (FramePositions), so
+	// the shader's racer effects follow the cars at the physics rate
 	g_Track_FrameTrack = this;
 	g_SeWindowManager_GameFrame = &Track::FramePositions;
 }
 
-void Track::FramePositions(float offset)
+void Track::FramePositions(float)
 {
 	Track* const track = g_Track_FrameTrack;
 	if (track == 0 || track->m_pMaterial == 0 || !Track_RacerFrameOn())
 	{
 		return;
 	}
-	// as far on as the boat shadow is moved: at most two updates either way
-	const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
 	struct Positions
 	{
 		int m_count;
 		float m_xyz[10][3];
 	} data;
-	data.m_count = track->m_tickRacers;
+	int count = RaceHandler::m_iNumActiveRacers;
+	data.m_count = count < 0 ? 0 : (count > 10 ? 10 : count);
 	for (int racer = 0; racer < data.m_count; ++racer)
 	{
-		for (int axis = 0; axis < 3; ++axis)
+		Racer* const car = (RaceHandler::m_ppCar != 0 && racer < RaceHandler::m_iNumCarsInRace) ? RaceHandler::m_ppCar[racer] : 0;
+		if (car == 0)
 		{
-			data.m_xyz[racer][axis] = track->m_tickRacerPos[racer][axis] + track->m_tickRacerMove[racer][axis] * shift;
+			data.m_xyz[racer][0] = data.m_xyz[racer][1] = data.m_xyz[racer][2] = -10000.0f;
+			continue;
 		}
+		const SlSimdMath::SlVector4 position(car->GetPhysPosition());
+		data.m_xyz[racer][0] = position.X();
+		data.m_xyz[racer][1] = position.Y();
+		data.m_xyz[racer][2] = position.Z();
 	}
 	SlRenderer::AddRenderTask(track, &Track::FramePositions_Task, &data, sizeof(data));
 	++SeTickRate::g_statRacerFrames;
@@ -1690,8 +1662,6 @@ Track::Track(TrackInfo* info, TrackCreation& creation)
 	InitScenicCameras("GridCameras", kScenicCameraValue);
 	m_pObject30 = new TrackObject30(creation);
 	m_pMaterial = 0;
-	m_tickRacers = 0;  // not in the original
-	m_tickRacersValid = 0;
 	for (int i = 0; i < 10; ++i)
 	{
 		m_racerPositionOffsets[i] = -1;

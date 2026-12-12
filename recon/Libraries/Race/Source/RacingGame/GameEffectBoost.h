@@ -69,4 +69,6 @@ public:
 	Vehicle m_car; // +0x18
 	Vehicle m_boat; // +0x47C
 	Vehicle m_plane; // +0x8E0
+	// Not in the original: the amount m_amount was moving toward in the last update
+	float m_targetAmount;
 };
