@@ -337,6 +337,15 @@ foreach ($mode in $Modes.Split(",")) {
         foreach ($m in $ring) { $waits += [int]$m.Groups[2].Value; $waitMs += [double]$m.Groups[3].Value }
         Result $mode "render ring waits" ($waitMs / $ring.Count -le 1.0) ("{0} waits, {1:F1} ms over {2} s" -f $waits, $waitMs, $ring.Count)
     }
+    # the HUD at the frame's time ("# hud <time> <moved> <turned> <scaled> <animated>", once a second, summed over the
+    # frames): with -Hud the racing HUD's markers (name tags, reticles) must have been moved; the rest is shown
+    $hudLines = @([regex]::Matches($text, "(?m)^# hud ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($hudLines.Count -gt 0) {
+        $sum = @(0, 0, 0, 0)
+        foreach ($m in $hudLines) { for ($i = 0; $i -lt 4; $i++) { $sum[$i] += [int]$m.Groups[$i + 2].Value } }
+        $detail = "markers moved {0}, turned {1}, scaled {2}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count
+        if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
+    }
     # the cars race ("# feel time racingSecond i:speed,distance,laps,position,lastLap ...", once a racing second): after
     # 5 racing seconds at least half the cars are moving (the race distance gained is shown)
     $feel = @([regex]::Matches($text, "(?m)^# feel ([0-9.]+) ([0-9]+)((?: [0-9]+:-?[0-9.]+,-?[0-9.]+,-?[0-9]+,-?[0-9]+,-?[0-9.]+)+)"))

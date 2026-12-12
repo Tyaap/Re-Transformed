@@ -11,6 +11,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include <stdio.h>
 #include <math.h>
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 
 namespace
 {
@@ -70,6 +71,7 @@ void OverrideXPosition(unsigned int object, float x)
 	{
 		state->m_x = x * 0.00078125f;
 		ToolSceneManager()->SetOverrideType(object, OverrideType_Position);
+		SumoToolFrame_Track(object);  // not in the original: the ticker scrolls at the frame's time (ST_FramePositions.h)
 	}
 }
 

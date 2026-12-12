@@ -54,6 +54,12 @@ namespace SeTickRate
 	extern unsigned int g_statCamSnaps;
 	extern unsigned int g_statCamSnapFlags;
 	extern unsigned int g_statCamCuts;
+	// self test: HUD markers drawn at the frame's time (SumoToolFrame_Track), summed over the frames: moved,
+	// turned, scaled; and the animating HUD objects shown at the frame's time
+	extern unsigned int g_statHudMoved;
+	extern unsigned int g_statHudTurned;
+	extern unsigned int g_statHudScaled;
+	extern unsigned int g_statHudAnimated;
 	extern unsigned int g_slowTickSim;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update

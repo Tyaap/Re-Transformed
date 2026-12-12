@@ -54,6 +54,10 @@ float SeTickRate::g_frameOffset = 0.0f;
 unsigned int SeTickRate::g_statCamSnaps = 0;
 unsigned int SeTickRate::g_statCamSnapFlags = 0;
 unsigned int SeTickRate::g_statCamCuts = 0;
+unsigned int SeTickRate::g_statHudMoved = 0;
+unsigned int SeTickRate::g_statHudTurned = 0;
+unsigned int SeTickRate::g_statHudScaled = 0;
+unsigned int SeTickRate::g_statHudAnimated = 0;
 unsigned int SeTickRate::g_slowTickSim = 0;
 
 void SeClockManager::Pause()

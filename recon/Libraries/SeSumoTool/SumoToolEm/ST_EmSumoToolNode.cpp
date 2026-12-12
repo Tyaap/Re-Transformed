@@ -52,8 +52,8 @@ float g_Fader_elapsed[2];  // 0x00E9A984
 bool g_EmSumoToolNode_chunksRegistered;  // 0x00EEC470
 
 // Not in the original: the markers drawn at the frame's time (ST_FramePositions.h). Each slot is an object the HUD
-// code tracked: the HUD tick it was last tracked in, the tick its position was last read in (the first frame after
-// the tick), that position and the one a tick before it.
+// code tracked (and what of it): the HUD tick it was last tracked in, the tick its state was last read in (the first
+// frame after the tick), that state and the one a tick before it.
 namespace
 {
 	struct SumoToolFrameSlot
@@ -61,20 +61,50 @@ namespace
 		CObjectEntry* m_pObject;
 		unsigned int m_trackedTick;
 		unsigned int m_readTick;
-		float m_x;
-		float m_y;
-		float m_lastX;
-		float m_lastY;
-		float m_savedX;
-		float m_savedY;
+		unsigned int m_parts;
+		// x, y, rotation, scale x, scale y
+		float m_now[5];
+		float m_last[5];
+		float m_saved[5];
 		unsigned int m_moved;
 	};
+	const unsigned int kSumoToolFrameValues = 5;
 	const unsigned int kSumoToolFrameSlots = 64;
 	SumoToolFrameSlot g_SumoToolFrame_slots[kSumoToolFrameSlots];
 	unsigned int g_SumoToolFrame_tick = 1;     // counts the HUD's updates (EmSumoToolNode::OnUpdate)
 	unsigned int g_SumoToolFrame_tracked = 0;  // the tick of the newest tracking
-	// a move between two ticks of more than this (screen widths) is a jump, not motion
+	// a change between two ticks of more than this is a jump, not motion: screen widths, radians, scale
 	const float kSumoToolFrame_Jump = 0.1f;
+	const float kSumoToolFrame_TurnJump = 0.5f;
+	const float kSumoToolFrame_ScaleJump = 0.25f;
+	const float kSumoToolFrame_Pi = 3.14159265f;
+
+	void SumoToolFrame_Read(const CurrentKeyFrameState& state, float* values)
+	{
+		values[0] = state.m_x;
+		values[1] = state.m_y;
+		values[2] = state.m_rotation;
+		values[3] = state.m_scaleX;
+		values[4] = state.m_scaleY;
+	}
+
+	void SumoToolFrame_Write(CurrentKeyFrameState& state, const float* values, unsigned int parts)
+	{
+		if ((parts & SumoToolFrame_Position) != 0)
+		{
+			state.m_x = values[0];
+			state.m_y = values[1];
+		}
+		if ((parts & SumoToolFrame_Rotation) != 0)
+		{
+			state.m_rotation = values[2];
+		}
+		if ((parts & SumoToolFrame_Scale) != 0)
+		{
+			state.m_scaleX = values[3];
+			state.m_scaleY = values[4];
+		}
+	}
 
 	int SumoToolFrame_Off()
 	{
@@ -82,9 +112,9 @@ namespace
 		return off;
 	}
 
-	// Before the HUD is drawn: each marker tracked in the newest tick (its position read on the first frame after
-	// the tick) moved by its velocity over the last tick times the frame's offset from the tick, and its transforms
-	// remade.
+	// Before the HUD is drawn: each marker tracked in the newest tick (its state read on the first frame after the
+	// tick) moved (turned, scaled) by its change over the last tick times the frame's offset from the tick, and its
+	// transforms remade. A part that jumped is held; a turn is taken the short way round.
 	void SumoToolFrame_Apply()
 	{
 		const float offset = SeTickRate::g_frameOffset;
@@ -101,24 +131,63 @@ namespace
 			if (slot.m_readTick != slot.m_trackedTick)
 			{
 				const unsigned int follows = slot.m_readTick + 1 == slot.m_trackedTick;
-				slot.m_lastX = follows != 0 ? slot.m_x : state.m_x;
-				slot.m_lastY = follows != 0 ? slot.m_y : state.m_y;
-				slot.m_x = state.m_x;
-				slot.m_y = state.m_y;
+				float now[kSumoToolFrameValues];
+				SumoToolFrame_Read(state, now);
+				for (unsigned int v = 0; v < kSumoToolFrameValues; ++v)
+				{
+					slot.m_last[v] = follows != 0 ? slot.m_now[v] : now[v];
+					slot.m_now[v] = now[v];
+				}
 				slot.m_readTick = slot.m_trackedTick;
 			}
-			const float dx = slot.m_x - slot.m_lastX;
-			const float dy = slot.m_y - slot.m_lastY;
-			if (shift == 0.0f || (dx == 0.0f && dy == 0.0f) || fabsf(dx) > kSumoToolFrame_Jump || fabsf(dy) > kSumoToolFrame_Jump)
+			if (shift == 0.0f)
 			{
 				continue;
 			}
-			slot.m_savedX = state.m_x;
-			slot.m_savedY = state.m_y;
-			state.m_x = slot.m_x + dx * shift;
-			state.m_y = slot.m_y + dy * shift;
+			float d[kSumoToolFrameValues];
+			for (unsigned int v = 0; v < kSumoToolFrameValues; ++v)
+			{
+				d[v] = slot.m_now[v] - slot.m_last[v];
+			}
+			if (d[2] > kSumoToolFrame_Pi)
+			{
+				d[2] -= 2.0f * kSumoToolFrame_Pi;
+			}
+			else if (d[2] < -kSumoToolFrame_Pi)
+			{
+				d[2] += 2.0f * kSumoToolFrame_Pi;
+			}
+			unsigned int parts = 0;
+			if ((slot.m_parts & SumoToolFrame_Position) != 0 && (d[0] != 0.0f || d[1] != 0.0f)
+				&& fabsf(d[0]) <= kSumoToolFrame_Jump && fabsf(d[1]) <= kSumoToolFrame_Jump)
+			{
+				parts |= SumoToolFrame_Position;
+				++SeTickRate::g_statHudMoved;
+			}
+			if ((slot.m_parts & SumoToolFrame_Rotation) != 0 && d[2] != 0.0f && fabsf(d[2]) <= kSumoToolFrame_TurnJump)
+			{
+				parts |= SumoToolFrame_Rotation;
+				++SeTickRate::g_statHudTurned;
+			}
+			if ((slot.m_parts & SumoToolFrame_Scale) != 0 && (d[3] != 0.0f || d[4] != 0.0f)
+				&& fabsf(d[3]) <= kSumoToolFrame_ScaleJump && fabsf(d[4]) <= kSumoToolFrame_ScaleJump)
+			{
+				parts |= SumoToolFrame_Scale;
+				++SeTickRate::g_statHudScaled;
+			}
+			if (parts == 0)
+			{
+				continue;
+			}
+			float shown[kSumoToolFrameValues];
+			for (unsigned int v = 0; v < kSumoToolFrameValues; ++v)
+			{
+				shown[v] = slot.m_now[v] + d[v] * shift;
+			}
+			SumoToolFrame_Read(state, slot.m_saved);
+			SumoToolFrame_Write(state, shown, parts);
 			slot.m_pObject->UpdateRenderProperties();
-			slot.m_moved = 1;
+			slot.m_moved = parts;
 		}
 	}
 
@@ -130,8 +199,7 @@ namespace
 			SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
 			if (slot.m_moved != 0)
 			{
-				slot.m_pObject->m_state.m_x = slot.m_savedX;
-				slot.m_pObject->m_state.m_y = slot.m_savedY;
+				SumoToolFrame_Write(slot.m_pObject->m_state, slot.m_saved, slot.m_moved);
 				slot.m_pObject->UpdateRenderProperties();
 				slot.m_moved = 0;
 			}
@@ -206,6 +274,7 @@ namespace
 			slot.m_layer = object->m_layer;
 			object->m_animFrame = frame;
 			object->GetKeyframeProperties();
+			++SeTickRate::g_statHudAnimated;
 		}
 	}
 
@@ -261,7 +330,7 @@ namespace
 	}
 }
 
-void SumoToolFrame_Track(unsigned int hash)
+void SumoToolFrame_Track(unsigned int hash, unsigned int parts)
 {
 	if (SeTickRate::g_uncapped == 0 || SumoToolFrame_Off() != 0)
 	{
@@ -279,7 +348,9 @@ void SumoToolFrame_Track(unsigned int hash)
 		SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
 		if (slot.m_pObject == object)
 		{
+			// (a part newly tracked starts from this tick's state, as the slot was read)
 			slot.m_trackedTick = g_SumoToolFrame_tick;
+			slot.m_parts |= parts;
 			return;
 		}
 		// a slot not tracked for two ticks is free again
@@ -292,6 +363,7 @@ void SumoToolFrame_Track(unsigned int hash)
 	{
 		free->m_pObject = object;
 		free->m_trackedTick = g_SumoToolFrame_tick;
+		free->m_parts = parts;
 		free->m_readTick = 0;
 		free->m_moved = 0;
 	}

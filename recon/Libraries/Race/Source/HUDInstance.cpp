@@ -7,6 +7,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneManager.h"
 #include "SeRender/Common/SeWindow.h"
 #include "Libraries/SeSumoTool/SumoToolEm/SiffRenderer.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include "World.h"
 #include "DisplayListNode.h"
 #include "HUDManager.h"
@@ -808,6 +809,8 @@ void HUD::HUDInstance::HandleMessage(HUD::MsgID id, const HUD::MsgParam* params,
 			HUD_ScaleToRacerViewport(m_viewport, &x, &y, params[2].m_pRacer);
 			m_elements[HUDElement_SmallAirReticule]->Show(1);
 			m_elements[HUDElement_SmallAirReticule]->SetOverride2(x, y);
+			// not in the original: drawn at the frame's time (ST_FramePositions.h)
+			SumoToolFrame_Track(g_HUDObjectNames[m_elements[HUDElement_SmallAirReticule]->m_eObjectID].m_hashes[m_viewport]);
 			CurrentKeyFrameState* const state = HUD_GetObjectState(m_viewport, 23);
 			if (state != 0)
 			{

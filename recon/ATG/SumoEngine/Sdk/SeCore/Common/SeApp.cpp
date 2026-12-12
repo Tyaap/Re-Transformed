@@ -1656,6 +1656,14 @@ namespace
 			SeTickRate::g_statCamSnaps = 0;
 			SeTickRate::g_statCamSnapFlags = 0;
 			SeTickRate::g_statCamCuts = 0;
+			// "# hud <time> <moved> <turned> <scaled> <animated>": HUD markers and animations at the frame's time,
+			// summed over this second's frames
+			fprintf(test.m_pLog, "# hud %.3f %u %u %u %u\n", elapsed, SeTickRate::g_statHudMoved, SeTickRate::g_statHudTurned,
+				SeTickRate::g_statHudScaled, SeTickRate::g_statHudAnimated);
+			SeTickRate::g_statHudMoved = 0;
+			SeTickRate::g_statHudTurned = 0;
+			SeTickRate::g_statHudScaled = 0;
+			SeTickRate::g_statHudAnimated = 0;
 		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
