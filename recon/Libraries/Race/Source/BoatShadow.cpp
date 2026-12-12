@@ -31,6 +31,9 @@
 #include "SlSceneManager/Common/SlSceneAllocator.h"
 #include "SlRender/Common/SlMaterial2.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
+#include <math.h>
+#include <stdlib.h>
 #include <new>
 #include <stdio.h>
 #include <string.h>
@@ -101,6 +104,17 @@ void BoatShadowRenderable::Render(SlRenderContext& context, unsigned int)
 	if (m_material.Get() == 0)
 	{
 		return;
+	}
+	// not in the original: the quad is laid at the 60 Hz tick's boat and water; it is drawn moved on by its move over
+	// the last tick times how far the frame is past the tick (the scene object's matrix is the identity)
+	static const int noFrame = getenv("SART_NOSHADOWFRAME") != 0 && getenv("SART_NOSHADOWFRAME")[0] == '1' ? 1 : 0;
+	if (noFrame == 0 && SeTickRate::g_uncapped != 0)
+	{
+		const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+		const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+		SlSimdMath::SlMatrix4 world = g_SlMatrix4_Identity;
+		(SlSimdMath::SlVec(m_tickMove) * SlSimdMath::SlVec::Splat(shift) + SlSimdMath::SlVec(g_SlMatrix4_Identity.row[3])).Store(world.row[3]);
+		SlModelLibrary::SetWorldMatrix(context, world);
 	}
 	SlRenderState* const state = m_material->m_stateCount != 0 ? m_material->m_pStates : 0;
 	SlRenderStateManager::PushState(context, *state, 1);
@@ -194,6 +208,19 @@ void BoatShadow::OnUpdate(SlRenderContext& context, void* payload)
 {
 	const BoatShadowUpdate* const update = static_cast<const BoatShadowUpdate*>(payload);
 	m_pRenderable->UpdateVertices(context, update->m_corners);
+	// not in the original: the quad's move over the last tick, for the frames drawn after it (BoatShadowRenderable::
+	// Render); none after a gap, or over 3 units (a jump)
+	{
+		using SlSimdMath::SlVec;
+		BoatShadowRenderable* const renderable = m_pRenderable.Get();
+		const SlVec centre = SlSimdMath::ClearW((SlVec(update->m_corners[0]) + SlVec(update->m_corners[1]) + SlVec(update->m_corners[2])
+			+ SlVec(update->m_corners[3])) * SlVec::Splat(0.25f));
+		const SlVec move = centre - SlVec(renderable->m_lastCentre);
+		const unsigned int measured = renderable->m_hasCentre != 0 && update->m_follows != 0 && SlSimdMath::LengthSq3(move).X() < 9.0f;
+		(measured != 0 ? move : SlVec::Zero()).Store(renderable->m_tickMove);
+		centre.Store(renderable->m_lastCentre);
+		renderable->m_hasCentre = 1;
+	}
 	m_pSceneObject->m_boundingSphere = update->m_sphere.m_sphere;
 	m_pSceneObject->UpdateCullSphere();
 }
@@ -230,8 +257,10 @@ void BoatShadowRenderable::OnDestroyStaticData(SlRenderContext&, void*)
 
 // The renderable.
 BoatShadowRenderable::BoatShadowRenderable()
-	: m_passFlags(4), m_buffer(0)
+	: m_passFlags(4), m_buffer(0), m_hasCentre(0)
 {
+	SlSimdMath::SlVec::Zero().Store(m_lastCentre);
+	SlSimdMath::SlVec::Zero().Store(m_tickMove);
 }
 
 // Places the quad under the boat: when the water is found under all four corners, the render
@@ -242,6 +271,7 @@ void BoatShadow::Update(const SlSimdMath::SlMatrix4& matrix)
 {
 	if (!m_visible)
 	{
+		m_follows = false;
 		return;
 	}
 	using SlSimdMath::SlVec;
@@ -270,9 +300,12 @@ void BoatShadow::Update(const SlSimdMath::SlMatrix4& matrix)
 	if ((first.m_found & second.m_found & third.m_found & fourth.m_found) == 0)
 	{
 		object->SetLayerMask(0);
+		m_follows = false;
 		return;
 	}
 	BoatShadowUpdate* const update = SeQueueMemberRenderCommand<BoatShadow, BoatShadowUpdate>(this, &BoatShadow::OnUpdate);
+	update->m_follows = m_follows ? 1u : 0u;
+	m_follows = true;
 	float strengths[4];
 	for (unsigned int i = 0; i < 4; ++i)
 	{
@@ -317,6 +350,7 @@ void BoatShadow::Update(const SlSimdMath::SlMatrix4& matrix)
 
 void BoatShadow::Show()
 {
+	m_follows = false;
 	SlRenderer::AddRenderTask(this, &BoatShadow::OnShow, 0, 0);
 }
 
@@ -502,7 +536,7 @@ void BoatShadow::OnCreate(SlRenderContext& context, void* payload)
 }
 
 BoatShadow::BoatShadow(const char* name)
-	: m_visible(false)
+	: m_visible(false), m_follows(false)
 {
 	SlRenderer::QueueFunctionTask(&BoatShadowRenderable::OnCreateStaticData, 0, 0);
 	m_pRenderable = BoatShadowRenderable::Allocate();

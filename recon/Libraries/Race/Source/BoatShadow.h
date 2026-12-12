@@ -56,6 +56,11 @@ public:
 	int m_buffer; // +0x34 the stream in use
 	SlResPtr<SlMaterial2> m_material; // +0x38
 	SlResPtr<SlVertexStream> m_streams[2]; // +0x3C
+	// not in the original (render thread): the quad drawn at the frame's time. The middle of the last update's corners,
+	// and how far it moved since the update before (zero after a gap or a jump)
+	SlSimdMath::SlVector4 m_lastCentre;
+	SlSimdMath::SlVector4 m_tickMove;
+	unsigned int m_hasCentre;
 };
 
 // A scene entity that draws a renderable (0xE0 bytes, 16-byte aligned, from the scene allocator).
@@ -107,6 +112,7 @@ public:
 	SlSceneRef<WaterSceneObject<BoatShadowRenderable> > m_pSceneObject; // +0x50
 	SlResPtr<BoatShadowRenderable> m_pRenderable; // +0x54
 	bool m_visible; // +0x58
+	bool m_follows; // not in the original: the last tick's update reached the render thread (its move can be measured)
 };
 
 // What Update tells the render thread: the corners (their w is the shadow's strength there) and
@@ -117,4 +123,5 @@ __declspec(align(16)) struct BoatShadowUpdate
 
 	SlSimdMath::SlVector4 m_corners[4]; // +0x00
 	SlCullSphere m_sphere; // +0x40
+	unsigned int m_follows; // not in the original: the update before this one was the last tick's
 };
