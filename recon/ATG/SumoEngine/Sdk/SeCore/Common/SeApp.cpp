@@ -71,8 +71,15 @@ unsigned int g_SeApp_GameStopTimeout = 10000;  // 0x00AF0054 (game stop attempts
 // Not in the original: the managers' updates run (UpdateManagers), for the limbo. The original advances the limbo once
 // a frame, each frame one update: a released node is destroyed two advances later, after the window manager's update
 // has cleaned it out of the scene graph cache. Uncapped, a frame may only render: the limbo advances only after a frame
-// that updated, or a node could be destroyed while its cache line still points at it.
+// that updated, or a node could be destroyed while its cache line still points at it. It also waits for that update's
+// synchronised update, which the original always ran first: the tick-group loop may hold a 60 Hz tick's frame (and so
+// its synchronised update) to a later pass, and until then the particle manager still counts its threads as active
+// (SlParticle::ms_ParticleThreadsActive), so a particle emitter scheduled for deletion is handed back to the manager
+// again (SeInstanceParticleEmitterNode::RemoveFromGraph) on every pass. With the render thread blocked in a vsynced
+// present, the frame was held on nearly every pass and a file with emitters could never be deleted: the loading
+// screen waited on the limbo for ever.
 unsigned int g_SeApp_managerUpdates = 0;
+unsigned int g_SeApp_syncedUpdates = 0;  // g_SeApp_managerUpdates at the last synchronised update
 unsigned int g_SeApp_limboUpdates = 0;
 extern unsigned int g_SlRenderer_ringWaits;     // SlRenderer.cpp (self-test log)
 extern __int64 g_SlRenderer_ringWaitTicks;
@@ -529,6 +536,7 @@ void SeApp::OnSynchronisedUpdate()
 			SE_APP_PROFILED_CALL(SeManagerProfile_SyncUpdate, manager, OnSynchronisedUpdate)
 		}
 	}
+	g_SeApp_syncedUpdates = g_SeApp_managerUpdates;
 }
 
 // every manager on the list released and the storage freed, leaving the list empty
@@ -2327,9 +2335,9 @@ unsigned int SeApp::ExecuteTick()
 			}
 		}
 		more = 1;
-		if (SeTickRate::g_uncapped == 0 || m_state != SeAppState_Running || g_SeApp_limboUpdates != g_SeApp_managerUpdates)
+		if (SeTickRate::g_uncapped == 0 || m_state != SeAppState_Running || g_SeApp_limboUpdates != g_SeApp_syncedUpdates)
 		{
-			g_SeApp_limboUpdates = g_SeApp_managerUpdates;
+			g_SeApp_limboUpdates = g_SeApp_syncedUpdates;
 			m_limbo.Advance();
 		}
 		Sl_SML::ResetAllocationCount();
