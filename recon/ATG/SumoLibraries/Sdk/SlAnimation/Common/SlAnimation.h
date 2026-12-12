@@ -62,13 +62,17 @@ public:
 	}
 };
 
+class SlSkeleton;
+
 class SlAnimation
 {
 public:
-	unsigned int m_unknown0;
+	unsigned int m_nameHash; // +0x00
 	const char* m_pName; // +0x04
 	long m_refCount; // +0x08
-	const SlAnimDataSumo* m_pHeader; // +0x0C
+	const SlAnimDataSumo* m_pHeader; // +0x0C (follows at +0x20)
+	SlSkeleton* m_pSkeleton; // +0x10 the skeleton it animates (a resource reference)
+	unsigned int m_unknown14[3];
 };
 
 // an animation whose last reference goes is handed straight back to the animation allocator

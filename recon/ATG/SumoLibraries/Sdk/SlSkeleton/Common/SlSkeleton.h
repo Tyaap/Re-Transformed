@@ -10,6 +10,11 @@
 #include "SlSkeletonAllocator.h"
 #include <stddef.h>
 
+namespace SlSimdMath
+{
+	class SlMatrix4;
+}
+
 // a 32-bit offset from the field itself to a table in the same resource
 template <typename T>
 struct SlSelfRelative
@@ -81,13 +86,17 @@ inline const float* SlSkeletonData::BaseUserData() const
 class SlSkeleton
 {
 public:
-	unsigned int m_unknown0[2];
+	unsigned int m_nameHash; // +0x00
+	const char* m_pName; // +0x04
 	long m_refCount; // +0x08
 	const SlSkeletonData* m_pHeader; // +0x0C
 	const char* const* m_pJointNames; // +0x10 a name per joint
-	unsigned int m_unknown14;
+	const unsigned int* m_pJointNameHashes; // +0x14 a name hash (FNV-1) per joint
 	const char* const* m_pChannelNodeNames; // +0x18
 	const char* const* m_pChannelAttributeNames; // +0x1C
+	const SlSimdMath::SlMatrix4* m_unknown20; // +0x20 a matrix per joint
+	const float* m_unknown24; // +0x24 a float per user channel
+	unsigned int m_unknown28[2]; // the header (m_pHeader) follows at +0x30
 
 	// a joint's parent (0xFFFF for a root, -1 for a joint past the skeleton's)
 	short GetJointParent(unsigned int joint) const

@@ -30,6 +30,7 @@ namespace
 		unsigned int m_size;        // inflated
 		unsigned int m_packedSize;
 	};
+	static_assert(sizeof(SumoToolPackedFile) == 0xC, "bundle entry");
 
 	// where an entry of the bundle is inflated to
 	struct SumoToolUnpackTarget

@@ -22,6 +22,7 @@ namespace
 		AkUInt32 stmFilesSize;
 		AkUInt32 externalsSize;
 	};
+	static_assert(sizeof(Header) == 0x1C, "package header");
 }
 
 CAkFilePackageLUT::CAkFilePackageLUT() : m_curLangID(0), m_pLangMap(0), m_pSoundBanks(0), m_pStmFiles(0), m_pExternals(0)

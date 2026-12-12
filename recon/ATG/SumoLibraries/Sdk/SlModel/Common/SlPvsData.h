@@ -9,12 +9,15 @@ class SlPvsData
 public:
 	int GetPvsVolume(const SlSimdMath::SlVector4&) const;  // 0x00426170
 
-	char m_unknown0[0xC];
+	unsigned int m_nameHash; // +0x0
+	const char* m_pName; // +0x4
+	volatile long m_refCount; // +0x8
 	const SlPvsTreeNode* m_pTree; // +0xC
-	char m_unknown10[0x4];
+	unsigned int m_volumeCount; // +0x10 the transforms at +0x14
 	const SlSimdMath::SlMatrix4* m_pVolumeTransforms; // +0x14
 	int m_visibilityOff; // +0x18
-	char m_unknown1C[0x8];
+	unsigned int m_unknown1C; // +0x1C the matrices at +0x20
+	const SlSimdMath::SlMatrix4* m_unknown20; // +0x20
 	unsigned int m_wordsPerViewport; // +0x24
 	unsigned int* m_pVisibilityBits; // +0x28
 };

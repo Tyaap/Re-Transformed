@@ -18,6 +18,7 @@ class SlRenderContext;
 class SlVertexStream;
 class SlVertexDeclaration;
 class SlIndexStream;
+class SlModelResource;
 
 // The bounds a render command culls with.
 struct SlModelCullSphere
@@ -55,7 +56,7 @@ public:
 	void Register(SlRenderContext& context);  // 0x00428B30
 	void UnRegister();  // 0x00428D70
 
-	char m_unknown0[0x4];
+	SlModelResource* m_pResource; // +0x00 the resource it is part of
 	unsigned int m_numVertexStreams; // +0x04
 	SlVertexStream* m_pVertexStreams; // +0x08
 	unsigned int m_numDeclarations; // +0x0C

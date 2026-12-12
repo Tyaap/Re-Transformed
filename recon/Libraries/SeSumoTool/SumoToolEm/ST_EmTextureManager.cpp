@@ -38,6 +38,8 @@ namespace Siff
 			float m_uv[8];
 			unsigned int m_package;
 		};
+		static_assert(sizeof(Texture) == 0x8, "texture pack package");
+		static_assert(sizeof(TextureEntry) == 0x28, "texture pack texture");
 	}
 }
 
@@ -87,6 +89,7 @@ namespace
 		const Siff::EMTexture::Texture* m_pPackages;
 		Siff::EMTexture::TextureEntry m_textures[1];
 	};
+	static_assert(offsetof(TexturePack, m_textures) == 0xC, "texture pack");
 }
 
 // a set of packages keyed by their DDS file: chained buckets (indices, -1 for none)

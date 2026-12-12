@@ -10,7 +10,8 @@ struct IDirect3DPixelShader9;
 // one pass of a technique: which of the shader's programs it runs
 struct SlShaderPass
 {
-	char m_unknown0[8];
+	const char* m_pName; // +0x00
+	unsigned int m_nameHash; // +0x04
 	unsigned int m_vertexProgram; // +0x08 into SlShader::m_pVertexPrograms
 	unsigned int m_pixelProgram; // +0x0C into SlShader::m_pPixelPrograms
 };
@@ -18,16 +19,10 @@ struct SlShaderPass
 // a technique
 struct SlShaderEntry
 {
-	char m_unknown0[8];
+	const char* m_pName; // +0x00
+	unsigned int m_nameHash; // +0x04
 	unsigned int m_passCount; // +0x08
 	const SlShaderPass* m_pPasses; // +0x0C
-};
-
-// a program's compiled blob: its device code at +0xC
-struct SlShaderProgramBlob
-{
-	char m_unknown0[0xC];
-	const unsigned long* m_pCode; // +0x0C
 };
 
 // a compiled program (0x24 bytes); one with neither +0x0 nor +0x8 set has no code
@@ -36,10 +31,10 @@ struct SlShaderProgram
 	unsigned int m_sourceSize; // +0x00
 	unsigned int m_unknown4; // +0x04
 	unsigned int m_codeSize; // +0x08
-	unsigned int m_unknownC; // +0x0C
+	const unsigned long* m_pCode; // +0x0C the device code (in the second buffer)
 	unsigned int m_constantSlots; // +0x10 the constant buffer slots it reads
 	char m_unknown14[0x8];
-	const SlShaderProgramBlob* m_pBlob; // +0x1C
+	const SlShaderProgram* m_pProgram; // +0x1C the program itself (in every file)
 	union
 	{
 		IDirect3DVertexShader9* m_pVertexShader; // +0x20

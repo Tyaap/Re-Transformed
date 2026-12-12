@@ -432,6 +432,8 @@ namespace
 
 	struct PosePayload
 	{
+		PosePayload() : m_pBoneMatrices(0), m_pUserFloats(0) {}
+
 		SlSimdMath::SlMatrix4* m_pBoneMatrices;
 		float* m_pUserFloats;
 	};

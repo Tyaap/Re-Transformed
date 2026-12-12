@@ -119,7 +119,7 @@ void SlShader_PlatformRegister(SlRenderContext* context, SlShader* shader)
 		}
 		else
 		{
-			context->m_pDevice->CreateVertexShader(program->m_pBlob->m_pCode, &program->m_pVertexShader);
+			context->m_pDevice->CreateVertexShader(program->m_pProgram->m_pCode, &program->m_pVertexShader);
 		}
 	}
 	for (unsigned int i = 0; i < shader->m_pixelProgramCount; ++i)
@@ -131,7 +131,7 @@ void SlShader_PlatformRegister(SlRenderContext* context, SlShader* shader)
 		}
 		else
 		{
-			context->m_pDevice->CreatePixelShader(program->m_pBlob->m_pCode, &program->m_pPixelShader);
+			context->m_pDevice->CreatePixelShader(program->m_pProgram->m_pCode, &program->m_pPixelShader);
 		}
 	}
 }
