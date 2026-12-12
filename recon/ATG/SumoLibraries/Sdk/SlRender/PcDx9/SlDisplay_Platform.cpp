@@ -6,6 +6,7 @@
 #include "SlDisplay_Platform.h"
 #include "SlDisplayCapture.h"
 #include "SlFrameProfile.h"
+#include "SlCore/Common/SlPreciseWait.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
 #include "SlRenderContext.h"
@@ -46,7 +47,7 @@ double g_SlDisplay_MinPresentTime = 1.0 / 60.0;
 // adapter's current desktop rate).
 unsigned int g_SlDisplay_FullScreenRefresh = 60;
 // Not from the original game: nonzero switches the present limiter to a schedule of deadlines one period apart,
-// sleeping only while more than 2 ms remain and waiting out the rest, so a cap such as 144 is held on average (the
+// waking just before each one (SlPreciseWait), so a cap such as 144 is held on average (the
 // original waits a whole period after each present, in steps of the system timer, up to 15.6 ms).
 unsigned int g_SlDisplay_PreciseLimiter = 0;
 
@@ -756,28 +757,14 @@ void SlDisplay_Platform_Present(SlRenderContext& context, void* data)
 				{
 					const __int64 frequency = g_SlDisplay_Platform_counterFrequency.QuadPart;
 					const __int64 period = static_cast<__int64>(g_SlDisplay_MinPresentTime * static_cast<double>(frequency));
-					const __int64 nearly = frequency / 500;  // 2 ms: closer than this the wait spins instead of sleeping
 					if (g_SlDisplay_Platform_nextPresent == 0 || g_SlDisplay_Platform_counterNow.QuadPart - g_SlDisplay_Platform_nextPresent > period)
 					{
 						g_SlDisplay_Platform_nextPresent = g_SlDisplay_Platform_counterNow.QuadPart;
 					}
-					for (;;)
-					{
-						const __int64 remaining = g_SlDisplay_Platform_nextPresent - g_SlDisplay_Platform_counterNow.QuadPart;
-						if (remaining <= 0)
-						{
-							break;
-						}
-						if (remaining > nearly)
-						{
-							Sleep(1);
-						}
-						else
-						{
-							YieldProcessor();
-						}
-						QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
-					}
+					// a waitable timer to just before the deadline, then a spin (SlPreciseWait)
+					static SlPreciseWait wait;
+					wait.Until(g_SlDisplay_Platform_nextPresent, 0);
+					QueryPerformanceCounter(&g_SlDisplay_Platform_counterNow);
 					g_SlDisplay_Platform_nextPresent += period;
 				}
 			}

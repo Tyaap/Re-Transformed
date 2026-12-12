@@ -82,6 +82,12 @@ public:
 		return static_cast<float>(static_cast<double>(now - m_lastDue) / static_cast<double>(span));
 	}
 
+	// When the last tick consumed fell due.
+	__int64 LastDeadline() const
+	{
+		return m_lastDue;
+	}
+
 	// When the next tick falls due (for a paced wait).
 	__int64 NextDeadline() const
 	{

@@ -99,11 +99,36 @@ the minimap noise draws from the gameplay RNG on the render thread (`MiniMapInst
 trail and entity visibility callbacks read the live camera, and light-set blending shares a `std::map` with the
 game thread without a lock on the game side (`Track_LightSetInfo.cpp`).
 
+## Plan C paced ticks (done)
+
+Uncapped mode now paces ticks by default (`SART_PACED=0` goes back to burst mode, for comparison).
+
+- Each tick starts when it falls due on the absolute timeline. The game thread waits for the render thread only
+  until then, with a high-resolution waitable timer that wakes 0.5 ms early and spins the rest
+  (`SlCore/Common/SlPreciseWait.h`; it falls back to an ordinary timer with a 1.5 ms margin). The frame limiter
+  uses the same wait in place of `Sleep(1)`.
+- Every frame is built once the render thread has taken the last one (`SlRenderer_WaitFrameSlot`, signalled
+  from the render thread's sync task), and its blend is measured then. That way every frame's blend is sampled
+  the same time before it is shown. A hybrid that built at once unless a tick was near juddered: the sample was
+  shown one or two draws later by turns (16-20 jumps in 48 frames, pacing spread 8-17 ms).
+- Input: DirectInput keyboard and pads and XInput are read with `GetDeviceState`/`XInputGetState` at the start of
+  every tick (`SeInputManager::OnPreUpdate`), so a paced tick sees the input of its own moment; no message pump
+  is involved.
+
+| AI race, 640x360 | paced | burst |
+|---|---|---|
+| ticks within 1 ms of due | 100 % (0.04 ms late on average, 0.9 at most) | 6-14 % (3.7-4.6 ms late on average, up to 14.5) |
+| pacing spread in the captures | 0.8-3.4 ms | 1.4-12.5 ms |
+| frame rate | the same within this machine's run-to-run noise (106-229 fps for one build) | |
+
+A respot shows the snapped pose until the next tick in both modes (the original showed it for a whole tick), so
+the respot check allows one repeated frame right after the cut.
+
 ## Next
 
-Plan C: paced ticks (ticks on an absolute timeline with high-resolution waits, input per tick, a frame built
-between ticks), then tick groups. Optional Plan A refinements: bone blending for skinned meshes (a third pose buffer), angle interpolation for
-spinning parts (a smooth spin past 90 degrees a tick). Then the remaining Plan C steps.
+Plan C: GPU isolation (artificial GPU load test), then tick groups. Optional Plan A refinements: bone blending
+for skinned meshes (a third pose buffer), angle interpolation for spinning parts (a smooth spin past 90 degrees
+a tick). Then the remaining Plan C steps.
 
 ## Tests
 
@@ -112,6 +137,6 @@ spinning parts (a smooth spin past 90 degrees a tick). Then the remaining Plan C
 `tests\run_game_tests.ps1 -Modes "capped,uncapped,uncapped144,uncapped240,respot144" -Capture "4,8,12"` runs the
 game into an AI race in each mode and checks the log and captured frame bursts (`tests\analyse_frames.ps1`:
 stutter, frozen frames, jumps, lag, pacing, flicker). `respot144` respots the player twice (`SART_RESPOT`) and
-checks the snaps (one clean cut, no frozen frame, no slide). `noblend144` and `noparticleblend144` are negative
+checks the snaps (one clean cut, no slide, no frozen frame except the cut held until the next tick). `burst`, `burst144`, `burst240` and `respotburst144` are the same in burst mode. `noblend144` and `noparticleblend144` are negative
 tests of the analysis itself (they must show stutter and flicker): run them only when `analyse_frames.ps1`
 changes, or re-analyse their saved bursts.

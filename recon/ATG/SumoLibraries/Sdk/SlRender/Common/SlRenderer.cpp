@@ -9,6 +9,7 @@
 #include "SlRender/PcDx9/SlRenderContext.h"
 #include "SlRenderEventCallback.h"
 #include "SlCore/Common/SlSemaphoreSlow.h"
+#include "SlCore/Common/SlPreciseWait.h"
 #include "SlThreadScratch.h"
 #include "SlRender/PcDx9/SlRenderDevice.h"
 #include "SlRenderCommand.h"
@@ -141,9 +142,55 @@ int SlRenderer_IsDeferredShading()
 	return g_SlRenderer_deferredShading;
 }
 
+namespace
+{
+	// set by the render thread whenever it answers a handshake (wakes SlRenderer_WaitFrameSlot)
+	HANDLE g_SlRenderer_frameSlotEvent;
+
+	void SlRenderer_FrameSlotSignal()
+	{
+		if (g_SlRenderer_frameSlotEvent != 0)
+		{
+			SetEvent(g_SlRenderer_frameSlotEvent);
+		}
+	}
+}
+
+unsigned int SlRenderer_FrameSlotFree()
+{
+	// the render thread signals the main thread semaphore when it reaches a handshake and then waits there for the
+	// next one: a unit free means it is parked, done with every frame it was given
+	return SlRenderer::ms_tMainThreadSemaphore.m_count > 0 ? 1u : 0u;
+}
+
+unsigned int SlRenderer_WaitFrameSlot(__int64 deadline)
+{
+	static SlPreciseWait wait;
+	if (g_SlRenderer_frameSlotEvent == 0)
+	{
+		g_SlRenderer_frameSlotEvent = CreateEventA(0, FALSE, FALSE, 0);
+	}
+	for (;;)
+	{
+		if (SlRenderer_FrameSlotFree() != 0)
+		{
+			return 1;
+		}
+		if (deadline == 0)
+		{
+			WaitForSingleObject(g_SlRenderer_frameSlotEvent, INFINITE);
+		}
+		else if (wait.Until(deadline, g_SlRenderer_frameSlotEvent) == 0)
+		{
+			return SlRenderer_FrameSlotFree();
+		}
+	}
+}
+
 void SlRenderer::Sync(SlRenderContext& context, void*)
 {
 	ms_tMainThreadSemaphore.Signal();
+	SlRenderer_FrameSlotSignal();
 	if (SlFrameProfile_Active() != 0)
 	{
 		const __int64 waitStart = SlFrameProfile_Now();
@@ -165,6 +212,7 @@ void SlRenderer::Sync(SlRenderContext& context, void*)
 void SlRenderer::FlushQueue(SlRenderContext& context, void*)
 {
 	ms_tMainThreadSemaphore.Signal();
+	SlRenderer_FrameSlotSignal();
 	ms_tRenderThreadSemaphore.Wait();
 	++context.m_syncCount;
 }

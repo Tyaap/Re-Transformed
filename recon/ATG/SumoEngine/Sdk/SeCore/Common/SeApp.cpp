@@ -1148,6 +1148,24 @@ void SeApp::RunFrameEnd()
 	g_SeApp_CappedSyncTicks = SlFrameProfile_Now() - syncStart;
 }
 
+// Not from the original game: paced ticks (docs/UncappedFrameRatePlanC_240Hz.docx 5.4). The uncapped loop starts
+// each tick when it falls due, waiting for the render thread only until then; SART_PACED=0 goes back to burst mode
+// (a tick waits for the frame that follows the render thread's).
+namespace
+{
+	int g_SeApp_paced = -1;
+
+	unsigned int SeApp_Paced()
+	{
+		if (g_SeApp_paced < 0)
+		{
+			const char* const value = getenv("SART_PACED");
+			g_SeApp_paced = value != 0 && value[0] == '0' ? 0 : 1;
+		}
+		return static_cast<unsigned int>(g_SeApp_paced);
+	}
+}
+
 // Not in the original game: the self-test log for automated runs (tests\run_game_tests.bat). With SART_SELFTEST_LOG
 // set to a file, one line a second: the frames drawn, those without an update, the updates, the clock's 60 Hz steps
 // and simulated seconds, the longest frame, blended re-sends and the entities tracked for blending. With
@@ -1185,6 +1203,11 @@ namespace
 		char m_captureDir[MAX_PATH];
 		double m_racingFrom;
 		unsigned int m_stepCount;  // the clock's steps so far, for the frame tag
+		// the uncapped loop's ticks this second: how late each started after it fell due
+		unsigned int m_ticksTimed;
+		unsigned int m_ticksOnTime;  // within 1 ms
+		double m_tickLateSum;
+		double m_tickLateMax;
 	};
 	SeSelfTest g_SeApp_SelfTest;
 
@@ -1321,6 +1344,7 @@ namespace
 			CreateDirectoryA(test.m_captureDir, 0);
 		}
 		fprintf(test.m_pLog, "# uncapped=%u\n", SeTickRate::g_uncapped);
+		fprintf(test.m_pLog, "# paced=%u\n", SeTickRate::g_uncapped != 0 ? SeApp_Paced() : 0u);
 		fprintf(test.m_pLog, "time,frames,renderOnly,updates,steps,simTime,maxFrameMs,blendSends,trackedNodes,race\n");
 		fflush(test.m_pLog);
 	}
@@ -1354,6 +1378,22 @@ namespace
 		}
 		const float alpha = SeTickRate::g_uncapped != 0 ? SeTickRate::g_alpha : 1.0f;
 		SlDisplay_CaptureTag(value.QuadPart, test.m_stepCount, alpha, updated == 0 ? 1u : 0u);
+	}
+
+	// the uncapped loop starts a tick's update late milliseconds after the tick fell due
+	void SeSelfTest_TickStarted(double late)
+	{
+		SeSelfTest& test = g_SeApp_SelfTest;
+		++test.m_ticksTimed;
+		if (late <= 1.0)
+		{
+			++test.m_ticksOnTime;
+		}
+		test.m_tickLateSum += late;
+		if (late > test.m_tickLateMax)
+		{
+			test.m_tickLateMax = late;
+		}
 	}
 
 	// after each frame of the running loop; updated: the frame ran the update and the clock
@@ -1432,6 +1472,16 @@ namespace
 				fprintf(test.m_pLog, " %s %.2f/%.2f", kNames[i], averages[i], maxima[i]);
 			}
 			fprintf(test.m_pLog, "\n");
+		}
+		if (test.m_ticksTimed != 0)
+		{
+			// "# pacing <time> <ticks> <on time> <average late> <most late>": ticks started within 1 ms of falling due (ms)
+			fprintf(test.m_pLog, "# pacing %.3f %u %u %.3f %.3f\n", elapsed, test.m_ticksTimed, test.m_ticksOnTime,
+				test.m_tickLateSum / static_cast<double>(test.m_ticksTimed), test.m_tickLateMax);
+			test.m_ticksTimed = 0;
+			test.m_ticksOnTime = 0;
+			test.m_tickLateSum = 0.0;
+			test.m_tickLateMax = 0.0;
 		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
@@ -1551,7 +1601,6 @@ void SeApp::RunUncappedFrame()
 {
 	LARGE_INTEGER counter;
 	QueryPerformanceCounter(&counter);
-	const __int64 now = counter.QuadPart;
 	if (g_SeApp_CounterFrequency == 0)
 	{
 		LARGE_INTEGER frequency;
@@ -1559,16 +1608,32 @@ void SeApp::RunUncappedFrame()
 		g_SeApp_CounterFrequency = frequency.QuadPart;
 		// the most ticks owed before the backlog is dropped: the clock's 0.066 s clamp
 		g_SeApp_Scheduler.Configure(g_SeApp_CounterFrequency, SeTickRate::kBaseRate, 4);
-		g_SeApp_LastFrameCounter = now;
+		g_SeApp_LastFrameCounter = counter.QuadPart;
 	}
+	const unsigned int paced = SeApp_Paced();
+	__int64 slotWait = 0;
+	// paced: every frame is built once the render thread has finished the last one, so each frame's blend is
+	// sampled the same time before it is shown (building while the render thread still draws, as burst mode does,
+	// would sample some frames a whole draw earlier than others: judder). The wait ends early when a tick falls due,
+	// which then starts on time and builds its frame once the render thread can take it.
+	const __int64 nextDeadline = g_SeApp_Scheduler.NextDeadline();
+	if (paced != 0 && nextDeadline > counter.QuadPart && SlRenderer_FrameSlotFree() == 0)
+	{
+		const __int64 waitStart = counter.QuadPart;
+		SlRenderer_WaitFrameSlot(g_SeApp_Scheduler.NextDeadline());
+		QueryPerformanceCounter(&counter);
+		slotWait = counter.QuadPart - waitStart;
+	}
+	const __int64 now = counter.QuadPart;
 	SeTickRate::g_renderDt = static_cast<float>(static_cast<double>(now - g_SeApp_LastFrameCounter) / static_cast<double>(g_SeApp_CounterFrequency));
 	g_SeApp_LastFrameCounter = now;
 	const unsigned int due = g_SeApp_Scheduler.BeginFrame(now);
 	SlFrameProfile_BeginFrame(due == 0 ? 1u : 0u);
+	SlFrameProfile_AddSyncWait(slotWait);  // waiting for the render thread, wherever it happens
 	if (due != 0)
 	{
+		SeSelfTest_TickStarted(static_cast<double>(now - g_SeApp_Scheduler.LastDeadline()) * 1000.0 / static_cast<double>(g_SeApp_CounterFrequency));
 		SeTickRate::g_renderOnlyFrame = 0;
-		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(now);
 		++SeTickRate::g_simTick;
 		// the clock first, taking exactly the steps the scheduler counted, so the update advances the game as far as
 		// real time went (the original measures the frame at its end, for the next update, averaged over 10 frames);
@@ -1582,12 +1647,24 @@ void SeApp::RunUncappedFrame()
 		const __int64 updateEnd = SlFrameProfile_Now();
 		const unsigned int steps = clock->m_frameSteps;
 		SeTickRate::g_blendSpan = steps != 0xFFFFFFFFu && steps > 1 ? steps : 1;
-		SeSelfTest_BeforeRender(1, now);
+		__int64 buildStart = updateEnd;
+		if (paced != 0 && SlRenderer_FrameSlotFree() == 0)
+		{
+			// the tick ran while the render thread drew the last frame: its frame is built once that is done (the wait
+			// counts as sync, the build not)
+			SlRenderer_WaitFrameSlot(0);
+			buildStart = SlFrameProfile_Now();
+			SlFrameProfile_AddSyncWait(buildStart - updateEnd);
+		}
+		// the blend measured when the frame is built (with a paced wait, later than the tick)
+		const __int64 sampled = paced != 0 ? buildStart : now;
+		SeTickRate::g_alpha = g_SeApp_Scheduler.Alpha(sampled);
+		SeSelfTest_BeforeRender(1, sampled);
 		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
 		const __int64 buildEnd = SlFrameProfile_Now();
 		OnSynchronisedUpdate();
-		SlFrameProfile_EndFrame(updateEnd - updateStart + SlFrameProfile_Now() - buildEnd, buildEnd - updateEnd);
+		SlFrameProfile_EndFrame(updateEnd - updateStart + SlFrameProfile_Now() - buildEnd, buildEnd - updateEnd + slotWait);
 		SeSelfTest_Frame(1);
 	}
 	else
@@ -1598,7 +1675,7 @@ void SeApp::RunUncappedFrame()
 		const __int64 buildStart = SlFrameProfile_Now();
 		SeWindowManager_InterpolateRenderFrame();
 		RenderManagers();
-		SlFrameProfile_EndFrame(0, SlFrameProfile_Now() - buildStart);
+		SlFrameProfile_EndFrame(0, SlFrameProfile_Now() - buildStart + slotWait);
 		SeTickRate::g_renderOnlyFrame = 0;
 		SeSelfTest_Frame(0);
 	}

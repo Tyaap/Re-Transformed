@@ -82,6 +82,12 @@ void RenderCommand_Submit(void*);  // 0x00440D50
 void __stdcall SlRenderTarget_Assign(SlRenderTarget& destination, const SlRenderTarget& source);  // 0x00442290
 void SlRenderer_SetSamplerTexture(SlRenderContext& context, int stage, const SlSamplerState* state, const SlResPtr<SlTexture>* texture);  // 0x00442820
 int SlRenderer_IsDeferredShading();  // 0x004428C0
+// Not from the original game: paced ticks (docs/UncappedFrameRatePlanC_240Hz.docx 5.4). The render thread can take
+// another frame (it has answered the last handshake, so SlRenderer::Sync would not wait).
+unsigned int SlRenderer_FrameSlotFree();
+// Waits until the render thread can take another frame, or until the counter reaches deadline (0: no deadline).
+// Nonzero when it can.
+unsigned int SlRenderer_WaitFrameSlot(__int64 deadline);
 
 extern unsigned int g_AppliedState[4];  // 0x00E990E8
 extern int g_SlRenderer_Initialised;  // 0x00E9A8CC

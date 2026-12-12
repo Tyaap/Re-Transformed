@@ -57,11 +57,16 @@ $modeTable = @{
     "uncapped144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0" }
     "uncapped240" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0" }
     "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0" }
+    # burst mode: a tick waits for the next frame to start (SART_PACED=0), for comparison with paced ticks
+    "burst"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_PACED = "0" }
+    "burst144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_PACED = "0" }
+    "burst240"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_PACED = "0" }
     # blending off: must fail the frame capture's stutter check (a test of the test)
     "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOBLEND = "1" }
     "noparticleblend144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOPARTICLEBLEND = "1" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
     "respot144"   = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
+    "respotburst144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_PACED = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
 }
 
 function Save-Shot($process, $path) {
@@ -118,7 +123,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT", "SART_FRAMETIME_LOG")
+    $names = @("SART_UNCAPPED", "SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_NOBLEND", "SART_NOPARTICLEBLEND", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_PACED")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -270,6 +275,20 @@ foreach ($mode in $Modes.Split(",")) {
             else { "the render thread" })
         Result $mode "timing (ms a frame)" $true ("{0}; update {1:F2} ms an update; held by {2}" -f $text1, $perUpdate, $limit)
     }
+    # how late ticks start after falling due ("# pacing time ticks onTime averageMs maxMs", one a second): paced ticks
+    # should start within 1 ms (99% of them); burst mode is shown for comparison
+    $pacing = @([regex]::Matches($text, "# pacing ([0-9.]+) ([0-9]+) ([0-9]+) ([0-9.]+) ([0-9.]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($pacing.Count -gt 0) {
+        $ticks = 0; $onTime = 0; $lateSum = 0.0; $lateMax = 0.0
+        foreach ($m in $pacing) {
+            $n = [int]$m.Groups[2].Value; $ticks += $n; $onTime += [int]$m.Groups[3].Value
+            $lateSum += [double]$m.Groups[4].Value * $n; $lateMax = [math]::Max($lateMax, [double]$m.Groups[5].Value)
+        }
+        $paced = $text -match "# paced=1"
+        $share = $onTime / [math]::Max(1, $ticks)
+        $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most ({4})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $(if ($paced) { "paced" } else { "burst" })
+        Result $mode "tick pacing" ((-not $paced) -or $share -ge 0.99) $detail
+    }
     $profile = @([regex]::Matches($text, "(?m)^# profile ([a-z]+) ([0-9.]+) ([0-9.]+) ([0-9]+) (.+)$") | Select-Object -First 12)
     if ($profile.Count -gt 0) {
         $report.Add("    costliest managers (ms an update, render per frame): " + (($profile | ForEach-Object { "{0} {1} {2}" -f $_.Groups[5].Value.Trim(), $_.Groups[1].Value, $_.Groups[2].Value }) -join "; "))
@@ -297,8 +316,18 @@ foreach ($mode in $Modes.Split(",")) {
                     # Stutter and flicker compare the two kinds of frame: with under 8 render-only frames (a slow run)
                     # they are not judged.
                     $judged = $a.RenderOnly -ge 8
+                    # a respot (snap) holds the new pose until the next tick, as the original showed it for a whole
+                    # tick: a frame repeating the frame of the cut is not a freeze
+                    $frozen = $a.Frozen
+                    if ($modeTable[$mode].SART_RESPOT) {
+                        $rows = @(Get-Content (Join-Path $burst.FullName "analysis.txt") | Select-Object -Skip 2)
+                        $frozen = 0
+                        for ($r = 0; $r -lt $rows.Count; $r++) {
+                            if ($rows[$r].EndsWith(",FROZEN") -and -not ($r -gt 0 -and $rows[$r - 1].EndsWith(",JUMP"))) { $frozen++ }
+                        }
+                    }
                     $ok = $a.Frames -ge $CaptureFrames -and $a.Backwards -eq 0 -and
-                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $a.Frozen -eq 0 -and
+                        (-not $uncappedMode -or ($a.MaxLagMs -lt 1.0 -and $frozen -eq 0 -and
                             (-not $judged -or ($a.StutterArea -lt 0.02 -and $a.FlickerArea -le 0.001))))
                     $detail = $a.Summary
                     if ($uncappedMode -and -not $judged) { $detail += " (too few render-only frames to judge stutter and flicker)" }
