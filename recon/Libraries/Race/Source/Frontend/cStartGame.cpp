@@ -346,7 +346,18 @@ void cStartGame::QuickRaceStart()
 			continue;
 		}
 		unsigned int random = RandGame.genrand_u32();
-		RacerInfo* const racer = characters[random % characters.size()];
+		RacerInfo* racer = characters[random % characters.size()];
+		// not in the original: a test run can choose car 0's character (SartTestHooks::Car0)
+		if (car == 0 && SartTestHooks::AutoRace() && SartTestHooks::Car0() != 0)
+		{
+			for (size_t i = 0; i < characters.size(); ++i)
+			{
+				if (characters[i]->m_pName != 0 && _stricmp(characters[i]->m_pName, SartTestHooks::Car0()) == 0)
+				{
+					racer = characters[i];
+				}
+			}
+		}
 		// not in the original: a test run with the HUD (SartTestHooks::AutoHud) has car 0 as a human car with no input,
 		// which the game's idle takeover hands to the AI
 		if (car == 0 && SartTestHooks::AutoRace() && SartTestHooks::AutoHud())

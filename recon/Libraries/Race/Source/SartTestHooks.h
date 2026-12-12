@@ -12,6 +12,7 @@
 //                    test race starts (for tests\run_campaign.ps1)
 //   SART_SEED        nonzero: the game's random numbers start from this seed (the same field and choices every
 //                    run, for benchmarks) instead of the tick count
+//   SART_CAR0        with SART_AUTORACE: car 0's character by name (e.g. "winter"); unset or not found, random as usual
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 #include <stdlib.h>
@@ -84,6 +85,13 @@ namespace SartTestHooks
 			}
 		}
 		return false;
+	}
+
+	// SART_CAR0: car 0's character name, or 0
+	inline const char* Car0()
+	{
+		const char* const text = getenv("SART_CAR0");
+		return text != 0 && text[0] != 0 ? text : 0;
 	}
 
 	// the race SART_AUTORACE asks for: "cup,track" (a bare "1" is cup 0, track 0)

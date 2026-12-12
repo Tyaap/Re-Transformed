@@ -88,6 +88,8 @@ namespace SeTickRate
 	extern unsigned int g_statLightSetFrames;
 	// self test: screen splashes (water, lava) and screen portals drawn at the frame's time
 	extern unsigned int g_statScreenFrames;
+	// self test: vehicle lights and tank tracks drawn at the frame's time
+	extern unsigned int g_statVehicleFrames;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly

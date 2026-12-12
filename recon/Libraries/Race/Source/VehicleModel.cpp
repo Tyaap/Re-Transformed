@@ -78,6 +78,7 @@
 #include <windows.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "GenHashTable_TextHashes.h"
 
 class half;
@@ -109,7 +110,43 @@ namespace
 		VehicleMaterial m_material;
 		unsigned int m_reserved;
 		float m_scroll;
+		float m_rate;  // not in the original: the scroll's speed (a second), to draw it at the frame's time
 	};
+
+	// what UpdateBrakeLights hands the render thread: the light material, the brake and reverse colours, and (not in
+	// the original) the level's speed (a second)
+	struct LightTask
+	{
+		VehicleMaterial m_material;
+		unsigned int m_colours[2];
+		float m_rate;
+	};
+
+	// not in the original: uncapped, the render thread draws the vehicle's lights and tank tracks at the frame's time
+	// (the level or scroll moved on by its speed x the frame's offset); SART_NOVEHICLEFRAME=1 draws the update's
+	float VehicleModel_FrameOffset()
+	{
+		static const int noFrame = getenv("SART_NOVEHICLEFRAME") != 0 && getenv("SART_NOVEHICLEFRAME")[0] == '1' ? 1 : 0;
+		if (SeTickRate::g_uncapped == 0 || noFrame != 0)
+		{
+			return 0.0f;
+		}
+		const float offset = SeTickRate::g_renderAhead - SeTickRate::g_renderBehind;
+		return offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset);
+	}
+
+	// the task data (the original's 36 bytes from the member, then the speed), plain bytes as the original copies them
+	// (never a constructed VehicleMaterial: its destructor would release the material the bytes point at)
+	struct VehicleTaskData
+	{
+		float m_words[10];
+	};
+	static_assert(sizeof(TankTrackTask) == sizeof(VehicleTaskData) && sizeof(LightTask) == sizeof(VehicleTaskData), "task layout");
+	void VehicleModel_FillTask(VehicleTaskData& task, const void* member, float rate)
+	{
+		memcpy(task.m_words, member, 36);
+		task.m_words[9] = rate;
+	}
 }
 
 // Resetting at a transform: the body is placed (SetWorldTransform, with the rotation rows of the matrix and the position),
@@ -351,12 +388,22 @@ void VehicleModel::OnUpdateVehicleMaterials(SlRenderContext& context, void* data
 	{
 		return;
 	}
+	// not in the original: the level at the frame's time, kept in 0..2 (flashing runs to 2; above 1 draws as 1)
+	float level = record->m_level;
+	const float rate = static_cast<const LightTask*>(data)->m_rate;
+	const float offset = rate != 0.0f ? VehicleModel_FrameOffset() : 0.0f;
+	if (offset != 0.0f)
+	{
+		level += rate * offset;
+		level = level < 0.0f ? 0.0f : (level > 2.0f ? 2.0f : level);
+		++SeTickRate::g_statVehicleFrames;
+	}
 	// the colour's components in 0..1 (converted before the clamp)
 	const float red = static_cast<float>(record->m_colour.Red()) / 255.0f;
 	const float green = static_cast<float>(record->m_colour.Green()) / 255.0f;
 	const float blue = static_cast<float>(record->m_colour.Blue()) / 255.0f;
 	// the level clamped to 0..1; at full level the boost multiplier applies
-	const float clamped = record->m_level < 0.0f ? 0.0f : (record->m_level > 1.0f ? 1.0f : record->m_level);
+	const float clamped = level < 0.0f ? 0.0f : (level > 1.0f ? 1.0f : level);
 	const float scale = (clamped < 1.0f ? 1.0f : record->m_boost) * clamped;
 	const unsigned int slot = record->m_slot;
 	SlConstantBuffer* buffer = slot < 8 ? record->m_pMaterial->m_pConstantBuffers[slot] : 0;
@@ -382,7 +429,15 @@ void VehicleModel::OnUpdateTankTrackMaterials(SlRenderContext& context, void* da
 	{
 		return;
 	}
-	const float scroll = static_cast<float>(fmod(static_cast<double>(task->m_scroll), 1.0));
+	// not in the original: the scroll at the frame's time
+	float moved = task->m_scroll;
+	const float offset = task->m_rate != 0.0f ? VehicleModel_FrameOffset() : 0.0f;
+	if (offset != 0.0f)
+	{
+		moved += task->m_rate * offset;
+		++SeTickRate::g_statVehicleFrames;
+	}
+	const float scroll = static_cast<float>(fmod(static_cast<double>(moved), 1.0));
 	const unsigned int slot = task->m_material.m_slot;
 	float* const constants = task->m_material.m_pMaterial->LockConstants(context, slot);
 	// the offset is twice the byte offset of the colour; the scroll is its z
@@ -1592,15 +1647,28 @@ void VehicleModel::UpdateTankTracks(float dt)
 		scroll = -car->m_pWheels[0]->m_forwardSpeed * dt;
 	}
 	m_trackScroll = kTrackScrollRate * scroll + m_trackScroll;
+	// not in the original: the scroll's speed for the frame's time. The texture repeats every 1, and at speed a tick
+	// moves it more than half a repeat, so the 60 Hz original shows the step wrapped to -0.5..0.5 (fast tracks seem to
+	// creep or run back); that wrapped step is the speed drawn, so the tracks look as they did
+	float rate = 0.0f;
+	if (dt > 0.0f)
+	{
+		const float step = kTrackScrollRate * scroll;
+		rate = (step - floorf(step + 0.5f)) / dt;
+	}
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0 && m_trackMaterial.m_pMaterial.Get() != 0)
 	{
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateTankTrackMaterials, &m_trackMaterial, 36);
+		VehicleTaskData task;
+		VehicleModel_FillTask(task, &m_trackMaterial, rate);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateTankTrackMaterials, &task, sizeof(task));
 	}
 }
 
 void VehicleModel::UpdateBrakeLights(float dt)
 {
+	// not in the original: the level's speed after this update's step (a second), for the frame's time
+	float rate = 0.0f;
 	switch (m_lightState)
 	{
 	case kLight_Off:
@@ -1609,12 +1677,14 @@ void VehicleModel::UpdateBrakeLights(float dt)
 			m_lightLevel = 0.0f;
 			m_lightState = kLight_Brake;
 			m_lightMaterial.m_colour = m_brakeColour;
+			rate = kLightRate;
 		}
 		else if (m_pRacer->GetIsReversing() != 0)
 		{
 			m_lightLevel = 0.0f;
 			m_lightState = kLight_Reverse;
 			m_lightMaterial.m_colour = m_reverseColour;
+			rate = kLightRate;
 		}
 		break;
 	case kLight_Brake:
@@ -1623,9 +1693,11 @@ void VehicleModel::UpdateBrakeLights(float dt)
 		{
 			m_lightLevel = 1.0f;
 		}
+		rate = m_lightLevel < 1.0f ? kLightRate : 0.0f;
 		if (m_pRacer->GetIsBraking() == 0)
 		{
 			m_lightState = kLight_FadeOut;
+			rate = -kLightRate;
 		}
 		break;
 	case kLight_Reverse:
@@ -1634,18 +1706,22 @@ void VehicleModel::UpdateBrakeLights(float dt)
 		{
 			m_lightLevel = 1.0f;
 		}
+		rate = m_lightLevel < 1.0f ? kLightRate : 0.0f;
 		if (m_pRacer->GetIsReversing() == 0)
 		{
 			m_lightState = kLight_FadeOut;
+			rate = -kLightRate;
 		}
 		break;
 	case kLight_FadeOut:
 		m_lightLevel = m_lightLevel - dt * kLightRate;
+		rate = -kLightRate;
 		if (m_lightLevel < 0.0f)
 		{
 			m_lightLevel = 0.0f;
 			m_lightState = kLight_Off;
 			m_lightMaterial.m_colour = m_brakeColour;
+			rate = 0.0f;
 		}
 		break;
 	case kLight_Flash:
@@ -1660,13 +1736,17 @@ void VehicleModel::UpdateBrakeLights(float dt)
 			m_lightFlash = 1.0f;
 			m_lightLevel = 0.0f;
 		}
+		// a step a tick
+		rate = dt > 0.0f ? m_lightFlash * 0.01f / dt : 0.0f;
 		break;
 	}
 	m_lightMaterial.m_level = m_lightLevel;
 	const SeGraphNode* const root = m_pEntity;
 	if (root != 0 && (root->m_nodeFlags & SeNodeBaseFlag_EnableRender) != 0)
 	{
-		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateVehicleMaterials, &m_lightMaterial, 36);
+		VehicleTaskData task;
+		VehicleModel_FillTask(task, &m_lightMaterial, rate);
+		SlRenderer::AddRenderTask(this, &VehicleModel::OnUpdateVehicleMaterials, &task, sizeof(task));
 	}
 }
 
