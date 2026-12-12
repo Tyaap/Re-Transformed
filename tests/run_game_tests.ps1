@@ -75,6 +75,8 @@ $modeTable = @{
     # Plan A's loop (one update with all its steps; SART_TICKGROUPS=0), for comparison with the tick groups at 60
     "planA"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_TICKGROUPS = "0" }
     "planA144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_TICKGROUPS = "0" }
+    # the shipped defaults (no SART_SIMRATE: 240 Hz, frames on their own timeline, the settings file's maxfps)
+    "default"     = @{ SART_VSYNC = "0" }
     # the fast group at 240 Hz (SART_SIMRATE)
     "sim240"      = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
     "sim240_144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "240" }

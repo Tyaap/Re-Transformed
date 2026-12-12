@@ -37,7 +37,6 @@ unsigned int SeTickRate::g_statSnapCameras = 0;
 unsigned int SeTickRate::g_statRespots = 0;
 char SeTickRate::g_statFeel[1024] = {0};
 unsigned int SeTickRate::g_rateWanted = SeTickRate::kBaseRate;
-unsigned int SeTickRate::g_rateSetting = SeTickRate::kBaseRate;
 unsigned int SeTickRate::g_rateAuto = 0;
 unsigned int SeTickRate::g_raceLoaded = 0;
 unsigned int SeTickRate::g_racingTick = 0;

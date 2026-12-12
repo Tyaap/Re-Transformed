@@ -43,18 +43,16 @@ void PcGameSettings::SetDefaults()
 	m_textureLevel = 2;
 	m_modelLevel = 2;
 	m_shadowLevel = 2;
-	m_ambientOcclusion = 1;
+	m_ambientOcclusion = 2;  // not the original's 1: the full size occlusion
 	m_antialias = 1;
 	m_motionBlur = 1;
 	m_screenSplash = 1;
 	m_vsync = 1;
 	m_language = kLanguage_Platform;
-	// not the original's 60 and 60: no frame limit beyond vsync, and a 240 Hz simulation
+	// not the original's 60: no frame limit beyond vsync (the simulation is always 240 Hz: SeApp, SART_SIMRATE)
 	m_maxFps = 0;
-	m_simRate = 240;
-	m_uncapped = 0;
+	m_uncapped = 1;
 	m_frameCap = 0;
-	m_ssaoQuality = 1;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -109,6 +107,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(screenMode, "height", &m_height, 0.0f, 10000.0f, 1.0f);
 		Deserialise(screenMode, "bpp", &m_bpp, 0.0f, 10000.0f, 1.0f);
 		Deserialise(screenMode, "refresh", &m_refresh, 0.0f, 10000.0f, 1.0f);
+		Deserialise(screenMode, "maxfps", &m_maxFps, 0.0f, 1000.0f, 1.0f);
 		Deserialise(screenMode, "fullscreen", &m_fullscreen, 0.0f, 10000.0f, 1.0f);
 	}
 
@@ -124,22 +123,16 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 	SlXMLAttribute* const options = root->FindChildConst("options");
 	if (options != 0)
 	{
-		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "ambientocclusion", &m_ambientOcclusion, 0.0f, 2.0f, 1.0f);
 		Deserialise(options, "antialias", &m_antialias, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
-		Deserialise(options, "ssaoquality", &m_ssaoQuality, 0.0f, 1.0f, 1.0f);
 	}
 
-	SlXMLAttribute* const frameRate = root->FindChildConst("framerate");
-	if (frameRate != 0)
-	{
-		Deserialise(frameRate, "maxfps", &m_maxFps, 0.0f, 1000.0f, 1.0f);
-		Deserialise(frameRate, "simrate", &m_simRate, 0.0f, 240.0f, 1.0f);
-	}
-	// anything but the original's 60 and 60 takes the frames off the simulation's timeline, limited to maxfps
-	m_uncapped = m_maxFps != 60 || m_simRate != 60 ? 1u : 0u;
+	// not in the original: the simulation runs at 240 Hz, so frames are always off its timeline, limited to maxfps
+	// (SART_UNCAPPED=0 brings back the original's loop for debugging)
+	m_uncapped = 1;
 	m_frameCap = m_maxFps;
 	return 1;
 }
@@ -162,16 +155,16 @@ namespace
 
 // Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
 // frame-rate mode and a window without touching the player's file. SART_UNCAPPED (1: frames on their own timeline),
-// SART_FRAMECAP (their limit, 0 none) and SART_VSYNC override what <framerate>/<vsync> give (SART_SIMRATE, read by
-// SeApp, overrides "simrate"); SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_MOTIONBLUR and
-// SART_SSAOQUALITY override "motionblur" and "ssaoquality".
+// SART_FRAMECAP (their limit, 0 none) and SART_VSYNC override what <maxfps>/<vsync> give (SART_SIMRATE, read by
+// SeApp, overrides the 240 Hz simulation); SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_MOTIONBLUR and
+// SART_AMBIENTOCCLUSION override "motionblur" and "ambientocclusion".
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_UNCAPPED", m_uncapped);
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
 	PcGameSettings_EnvUInt("SART_VSYNC", m_vsync);
 	PcGameSettings_EnvUInt("SART_MOTIONBLUR", m_motionBlur);
-	PcGameSettings_EnvUInt("SART_SSAOQUALITY", m_ssaoQuality);
+	PcGameSettings_EnvUInt("SART_AMBIENTOCCLUSION", m_ambientOcclusion);
 	char text[32];
 	const DWORD length = GetEnvironmentVariableA("SART_WINDOWED", text, sizeof(text));
 	if (length != 0 && length < sizeof(text))
@@ -277,7 +270,6 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 		SeTickRate::g_uncapped = 1;
 		const unsigned int cap = Settings().m_frameCap;
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
-		SeTickRate::g_rateSetting = Settings().m_simRate;
 	}
 	// not in the original (always 60 Hz, <screenmode><refresh> read but unused): the full screen refresh asked for, in
 	// every mode (0, the default: the desktop's)
@@ -310,13 +302,13 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_deviceGuidWord1 = device.m_deviceGuidWords[1];
 	SeApp::ms_pSingleton->m_deviceGuidWord2 = device.m_deviceGuidWords[2];
 	SeApp::ms_pSingleton->m_deviceGuidWord3 = device.m_deviceGuidWords[3];
-	SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = Settings().m_ambientOcclusion;
+	SeApp::ms_pSingleton->m_settings.m_ambientOcclusion = Settings().m_ambientOcclusion != 0 ? 1 : 0;
 	SeApp::ms_pSingleton->m_settings.m_antiAliasing = Settings().m_antialias;
 	SeApp::ms_pSingleton->m_settings.m_splitScreen = Settings().m_modelLevel == 0;
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
-	SlSceneSSAOTask::s_quality = Settings().m_ssaoQuality != 0 ? 1 : 0;
+	SlSceneSSAOTask::s_quality = Settings().m_ambientOcclusion >= 2 ? 1 : 0;
 	switch (Settings().m_shadowLevel)
 	{
 	case 0:

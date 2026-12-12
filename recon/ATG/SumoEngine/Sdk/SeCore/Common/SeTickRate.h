@@ -112,8 +112,6 @@ namespace SeTickRate
 	// next race down: 240, 120, 60. g_racingTick: g_simTick at the last racing 60 Hz tick (RaceHandler).
 	extern unsigned int g_rateWanted;
 	extern unsigned int g_rateAuto;
-	// the rate settings.xml asks for ("simrate": 60, 120, 240, or 0 for auto), used when SART_SIMRATE is not set
-	extern unsigned int g_rateSetting;
 	extern unsigned int g_raceLoaded;
 	extern unsigned int g_racingTick;
 	extern unsigned int g_raceCapDrops;

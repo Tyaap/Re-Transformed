@@ -61,22 +61,20 @@ public:
 	unsigned int m_textureLevel; // +0x28
 	unsigned int m_modelLevel; // +0x2C
 	unsigned int m_shadowLevel; // +0x30
-	unsigned int m_ambientOcclusion; // +0x34
+	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
+	//   blurred by depth (SlSceneSSAOTask::s_quality)
 	unsigned int m_antialias; // +0x38
 	unsigned int m_motionBlur; // +0x3C
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44
 	unsigned int m_language; // +0x48 -1 keeps the platform's
-	// Not from the original game: the uncapped frame rate work, <framerate> in settings.xml. The defaults are 0 and
-	// 240 (no frame limit but vsync, a 240 Hz simulation); 60 and 60 play like the original.
-	unsigned int m_maxFps; // "maxfps": the most frames a second (60 the original; 0 no limit but vsync; under 30: 30)
-	unsigned int m_simRate; // "simrate": the simulation rate, 60 (the original), 120 or 240; 0 auto (240, stepped down)
-	// from the two above (or SART_UNCAPPED, SART_FRAMECAP): frames on their own timeline, and their limit
+	// Not from the original game: the uncapped frame rate work. The simulation always runs at 240 Hz (SART_SIMRATE
+	// overrides it for debugging).
+	unsigned int m_maxFps; // "maxfps" in <screenmode>: the most frames a second (0, the default: no limit but vsync;
+	//   under 30: 30)
+	// frames on their own timeline (always; SART_UNCAPPED=0 the original's loop) and their limit (SART_FRAMECAP)
 	unsigned int m_uncapped;
 	unsigned int m_frameCap;
-	// Not from the original game: "ssaoquality" in <options> (SART_SSAOQUALITY): 0 the original's half size ambient
-	// occlusion, 1 (the default) full size with a depth-aware blur (SlSceneSSAOTask::s_quality)
-	unsigned int m_ssaoQuality;
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60

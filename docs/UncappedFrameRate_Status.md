@@ -5,24 +5,21 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 ## Turning it on
 
-By default the build renders as many frames as vsync allows and simulates at 240 Hz. To change that, add a section to `Documents\SART\settings.xml`, inside
-`<config>`, in the same form as the other sections (`<maxfps>60</maxfps><simrate>60</simrate>` plays like the
-original: 60 fps and a 60 Hz simulation). The full screen refresh rate is `<screenmode><refresh>`: 0 (the
-default) the desktop's, 60 the original's (which read the value but always ran at 60 Hz):
+The simulation always runs at 240 Hz and frames are rendered on their own timeline, blended between ticks, as many
+as vsync allows. Two keys in `<screenmode>` of `Documents\SART\settings.xml` set the display:
 
 ```xml
-<framerate>
-    <maxfps>144</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; 60 the original;
-                                  under 30 is 30 -->
-    <simrate>240</simrate>   <!-- simulation rate: 240 (the default), 120, or 60 the original; 0 auto: 240, stepped
-                                  down between races when the PC cannot keep up -->
-</framerate>
+<screenmode>
+    ...
+    <refresh>0</refresh>   <!-- full screen refresh rate: 0 (the default) the desktop's; 60 the original's -->
+    <maxfps>0</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; under 30 is 30 -->
+</screenmode>
 ```
 
-Any value other than 60 for either key renders frames on their own timeline, blended between ticks. Vsync stays
-`<options><vsync>`. Environment variables override the file for automated runs: `SART_SIMRATE` (60, 120, 240,
-auto), `SART_UNCAPPED` and `SART_FRAMECAP` (the frame limit), `SART_VSYNC`; `SART_SETTINGS` names another settings
-file to read instead.
+Vsync stays `<options><vsync>`. Environment variables override the file for debugging and automated runs:
+`SART_SIMRATE` (60, 120, 240, auto: 240 stepped down between races when the PC cannot keep up), `SART_UNCAPPED`
+(0: the original's loop, 60 Hz and frames on the simulation's timeline) and `SART_FRAMECAP` (the frame limit),
+`SART_VSYNC`; `SART_SETTINGS` names another settings file to read instead.
 
 ## Done
 
@@ -376,11 +373,11 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 
 - With motion blur off the occlusion was left unblurred, its 3x3 noise showing as a checkerboard: the original
   gives the SSAO blur the motion blur setting. The blur now goes with the ambient occlusion setting.
-- `ssaoquality` in `<options>` (`SART_SSAOQUALITY`): 0 is the original (half size, 3x3 box blur, upscaled
-  bilinearly); 1, the default, makes the occlusion at full size and blurs the 3x3 the noise repeats over, each
+- `ambientocclusion` in `<options>` (`SART_AMBIENTOCCLUSION`): 0 off; 1 the original (half size, 3x3 box blur,
+  upscaled bilinearly; the original's launcher writes 0 or 1); 2, the default, makes the occlusion at full size and blurs the 3x3 the noise repeats over, each
   texel weighed by how near its linear depth is to the centre's, so it does not bleed across edges (runtime
   compiled vs_3_0/ps_3_0; the box blur if they cannot be made). On the render benchmark quality 1 costs about
-  0.5 ms of GPU time a frame (6.74 to 7.22 ms, 308 to 302 fps).
+  0.5 ms of GPU time a frame over 1 (6.74 to 7.22 ms, 308 to 302 fps).
 - `SART_MOTIONBLUR` overrides `motionblur`. `SART_SSAODUMP=<folder>` saves the occlusion of every 600th frame
   (four times) raw, with the box blur and with the depth-aware blur, all from the same frame.
 
