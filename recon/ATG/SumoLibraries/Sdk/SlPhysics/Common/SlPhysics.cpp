@@ -197,6 +197,11 @@ unsigned int SlPhysicsManager::BeginTicks(float dt)
 	return g_SlPhysics_ticksOpen;
 }
 
+unsigned int SlPhysicsManager::TicksOpen()
+{
+	return g_SlPhysics_ticksOpen;
+}
+
 void SlPhysicsManager::Tick()
 {
 	if (g_SlPhysics_ticksOpen == 0)

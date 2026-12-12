@@ -21,6 +21,7 @@ unsigned int SeTickRate::g_statFastSkipped = 0;
 unsigned int SeTickRate::g_statFastSkipFlags = 0;
 unsigned int SeTickRate::g_statHeldSlot = 0;
 unsigned int SeTickRate::g_statHeldCap = 0;
+unsigned int SeTickRate::g_statCatchUp = 0;
 unsigned int SeTickRate::g_statHeldReserve = 0;
 unsigned int SeTickRate::g_statRenderEstimateUs = 0;
 unsigned int SeTickRate::g_statBuildEstimateUs = 0;

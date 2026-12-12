@@ -89,6 +89,8 @@ namespace SeTickRate
 	extern unsigned int g_statHeldSlot;
 	extern unsigned int g_statHeldCap;
 	extern unsigned int g_statHeldReserve;
+	// 60 Hz ticks caught up: taken by a longer slow update because frames fell two ticks or more behind
+	extern unsigned int g_statCatchUp;
 	extern unsigned int g_statRenderEstimateUs;
 	extern unsigned int g_statBuildEstimateUs;
 	// set by the race code (RaceHandler, GameState_PlayGame): 0 no race, 1 a race set up (intro and countdown), 2 racing,

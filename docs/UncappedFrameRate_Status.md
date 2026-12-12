@@ -193,6 +193,65 @@ change waits until none is and is applied at a 60 Hz tick's start. `auto` starts
 (the backlog over the clock's 0.066 s clamp) while racing, runs the next race a step down (240, 120, 60), with a
 `[ladder]` line on the console.
 
+## Plan C fixes found in testing
+
+- **Cars stood still above 60 Hz** (every car, AI included, from the tick groups commit on). The race sets a car's
+  integration substeps to `stepLength / (1/60)` (`Racer.cpp`, as in the original), which is 0 for a 1/120 or 1/240
+  step, so `SlPhysicsManager::DoTimeStep` never integrated the cars (no controls, no gravity, speed 0). At least one
+  substep now (1 at 60 Hz, unchanged). `run_game_tests.ps1` now checks that the cars race (`cars racing`, from the
+  `# feel` lines), so a stall fails every racing mode.
+- **Crash on a freed scene node** (uncapped and Plan A, 45-58 s into a race: a virtual call through a node whose memory
+  was reused). The limbo (`SeApp::m_limbo`, which frees released nodes a few passes later) advanced on every
+  `ExecuteTick` pass, render-only frames included, so a node could be freed before the window manager's next update
+  cleaned its scene graph cache line. It now advances once per manager update, as it did capped.
+- `SART_NOCONVERT` (a bit mask: 1 `PerTick`, 2 `Fraction`, 4 `FractionToTarget`, 8 `Factor`, 16 `Ticks`, 32 the
+  traction control's step, 64 the tyre force stability limit) turns those conversions off at any rate, for checking a
+  feel difference against them.
+- **Quicker starts at 240 Hz** (unboosted cars about 20 % faster 1 s after the start, lap times about 1.6 % longer
+  over a long race). Two per-step "deadbeat" limits were left at the fast step:
+  - traction control (`CarDriveDifferential::GetMaxEngineTorqueForTCS`): the torque that brings the wheel to its
+    aid speed in one step. At 60 Hz the wheel spins up, the control cuts the throttle hard, and they oscillate;
+    recomputed every 1/240 s it held the wheel smoothly at the limit, so more grip. Dividing by a whole 60 Hz step
+    over-corrected (a lag: starts about 30 % slower). It now uses the time left in the current 60 Hz tick
+    (`g_fastTick`): the wheel reaches the limit by the end of the 60 Hz tick, as in the original.
+  - the tyre force stability limit (`CarWheel::CalcForceStability`): the force that stops the slip in one step, 4
+    times higher at 240 Hz; now the 60 Hz step's force (a small effect).
+  Speeds 1 s and 1.5 s after the start now match 60 Hz within the run-to-run spread (unboosted 8.1 / 8.1, boosted
+  19.6 / 20.3 at 1 s), at 120 Hz as well.
+- **Catching up**: the tick-group loop now runs up to 4 60 Hz ticks in a long frame (their fast ticks with them),
+  as capped mode runs several steps, instead of slowing the game down below 60 fps. The `# fast` line's 10th field
+  counts the extra 60 Hz ticks.
+
+Feel comparison after these fixes (`tests\feel_compare.ps1`, races 0,0 / 1,2 / 3,1, 150 s, 2 runs each, 240 Hz
+against 60 Hz): lap time +0.74 % (was +1.60 %), race distance -0.60 % (was -0.96 %), speed -1.06 %. Per run the
+lap time differs by -1.1 to +3.3 %; two 60 Hz runs of the same race differ by up to 1.5 %, so the remaining
+difference is within about one standard error. Race 0,0 was slower at 240 Hz in both runs (+3.3 %, +1.5 %) and is
+the one to look at if a difference shows in play.
+
+## Plan C GPU isolation (phase 5)
+
+- Frames are built only when the render thread is free (paced ticks, above); the tone map's readback no longer
+  drains the GPU.
+- The render command ring never filled in testing: `# fast` fields 11-12 count the game thread's waits on a full
+  ring (`SlRenderer::TaskQueueAlloc`) and `run_game_tests.ps1` checks them (`render ring waits`, 0 in every run).
+- **Slow first** (rates above 60; `SART_SLOWFIRST=0` turns it off): the 60 Hz tick (pre-update, its last step, the
+  update) runs at the first fast tick of the 60 Hz period, and the next tick's other steps run after it, ahead of its
+  pre-update. The 60 Hz tick's frame, which the next pre-update must follow (the particle handshake), may then wait
+  for the render thread for three fast ticks while they run on time, instead of holding them up at once. The
+  physics still sees each update's controls for one 60 Hz tick's steps; the pad is read one fast step before the
+  update instead of four (12.5 ms less input latency at 240 Hz). At 60 Hz nothing changes. `# fast` fields 13-15:
+  60 Hz ticks held for the last tick's frame, the time waited, the longest synchronised update.
+- Limit: when building and drawing a 60 Hz tick's frame takes longer than a 60 Hz tick (here: render 13-15 ms plus
+  build 2 ms in the heaviest scenes at 1280x720), the frames fall behind and the next 60 Hz tick waits for one; the
+  ticks due meanwhile run late, then back to back (game speed kept). Skipping such a frame would need the particle
+  handshake reworked: the synchronised update ticks the particles once per rendered 60 Hz frame and waits for the
+  render thread to finish reading them (`SeParticleManager::OnSynchronisedUpdate`, `g_SeParticleManager_RenderingDone`).
+
+| AI race 1,2 at 1280x720, 240 Hz | ticks within 1 ms |
+|---|---|
+| seconds where a frame took over 16.7 ms to render | 54 % (slow first off), 71-100 % (on); varies with the GPU's other load |
+| other seconds | 99.5-99.9 % |
+
 ## Next
 
 Plan C: the campaign (every track, several modes; `tests\run_campaign.ps1`), GPU isolation (phase 5), the 240 Hz

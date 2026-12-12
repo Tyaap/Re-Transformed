@@ -309,6 +309,14 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most ({4})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $(if ($paced) { "paced" } else { "burst" })
         Result $mode "tick pacing" ((-not $paced) -or $share -ge 0.99) $detail
     }
+    # GPU isolation ("# fast ... <ring waits> <ring wait ms>", fields 11-12): the game thread waiting on a full render
+    # command ring, i.e. a render thread stall reaching the ticks; shown, and a failure past 1 ms a second on average
+    $ring = @([regex]::Matches($text, "(?m)^# fast ([0-9.]+)(?: [0-9a-f]+){9} ([0-9]+) ([0-9.]+)(?: |\r?$)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($ring.Count -gt 0) {
+        $waits = 0; $waitMs = 0.0
+        foreach ($m in $ring) { $waits += [int]$m.Groups[2].Value; $waitMs += [double]$m.Groups[3].Value }
+        Result $mode "render ring waits" ($waitMs / $ring.Count -le 1.0) ("{0} waits, {1:F1} ms over {2} s" -f $waits, $waitMs, $ring.Count)
+    }
     # the cars race ("# feel time racingSecond i:speed,distance,laps,position,lastLap ...", once a racing second): after
     # 5 racing seconds at least half the cars are moving (the race distance gained is shown)
     $feel = @([regex]::Matches($text, "(?m)^# feel ([0-9.]+) ([0-9]+)((?: [0-9]+:-?[0-9.]+,-?[0-9.]+,-?[0-9]+,-?[0-9]+,-?[0-9.]+)+)"))

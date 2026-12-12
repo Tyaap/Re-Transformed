@@ -273,12 +273,37 @@ void SlRenderer::TaskBufferWrap(SlRenderContext&, void*)
 	SlRenderer::ms_pRenderTasksRead = SlRenderer::ms_pRenderTasksStart;
 }
 
-void* SlRenderer::TaskQueueAlloc(unsigned int size)
+// not in the original: the times the game thread found the ring full and waited for the render thread, and how
+// long (QPC counts), for the self-test log (Plan C GPU isolation: a full ring passes a GPU stall on to the ticks)
+unsigned int g_SlRenderer_ringWaits = 0;
+__int64 g_SlRenderer_ringWaitTicks = 0;
+
+static int SlRenderer_RingFull(unsigned int size)
 {
-	while (SlRenderer::ms_pRenderTasksWrite < SlRenderer::ms_pRenderTasksRead && SlRenderer::ms_pRenderTasksRead <= SlRenderer::ms_pRenderTasksWrite + size)
+	return SlRenderer::ms_pRenderTasksWrite < SlRenderer::ms_pRenderTasksRead && SlRenderer::ms_pRenderTasksRead <= SlRenderer::ms_pRenderTasksWrite + size;
+}
+
+static void SlRenderer_WaitRing(unsigned int size)
+{
+	if (!SlRenderer_RingFull(size))
+	{
+		return;
+	}
+	LARGE_INTEGER start;
+	QueryPerformanceCounter(&start);
+	while (SlRenderer_RingFull(size))
 	{
 		SwitchToThread();
 	}
+	LARGE_INTEGER end;
+	QueryPerformanceCounter(&end);
+	++g_SlRenderer_ringWaits;
+	g_SlRenderer_ringWaitTicks += end.QuadPart - start.QuadPart;
+}
+
+void* SlRenderer::TaskQueueAlloc(unsigned int size)
+{
+	SlRenderer_WaitRing(size);
 	if (reinterpret_cast<unsigned int>(SlRenderer::ms_pRenderTasksEnd) <= reinterpret_cast<unsigned int>(SlRenderer::ms_pRenderTasksWrite + size))
 	{
 		SlRenderCommand* const wrap = reinterpret_cast<SlRenderCommand*>(SlRenderer::ms_pRenderTasksWrite);
@@ -296,10 +321,7 @@ void* SlRenderer::TaskQueueAlloc(unsigned int size)
 			SlRenderer::ms_tRenderEvent.Signal();
 		}
 	}
-	while (SlRenderer::ms_pRenderTasksWrite < SlRenderer::ms_pRenderTasksRead && SlRenderer::ms_pRenderTasksRead <= SlRenderer::ms_pRenderTasksWrite + size)
-	{
-		SwitchToThread();
-	}
+	SlRenderer_WaitRing(size);
 	char* const block = SlRenderer::ms_pRenderTasksWrite;
 	SlRenderer::ms_pRenderTasksWrite = block + size;
 	return block;
