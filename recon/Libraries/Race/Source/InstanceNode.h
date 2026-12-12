@@ -38,6 +38,7 @@ public:
 	void RenderTask_Delete(SlRenderContext&, void*);  // 0x0067B1E0
 	void RemoveRenderTask();  // 0x0067B2C0
 	void RenderTask_Create(SlRenderContext&, void*);  // 0x0067CDF0
+	void RenderTask_FrameView(SlRenderContext&, void*);  // not in the original: the camera's tick for the frame's time
 
 	int m_ready; // +0x80
 	SlSceneRef<MiniMap::SceneTask> m_task; // +0x84

@@ -48,5 +48,12 @@ public:
 	MiniMap::MiniMapTrackGen_Full* m_pTrackGen; // +0x1B0
 	const MiniMapSetupRecord* m_pSetup; // +0x1B4
 	int m_drawNoise; // +0x1B8
+	// not in the original (the task is made at its size, MiniMapSceneTask_Create): the camera's eye, target and up at
+	// the newest tick and their speeds (a second), set by InstanceNode::RenderTask_FrameView, and the view the track is
+	// drawn with (the tick's, or uncapped the camera's at the frame's time)
+	SlSimdMath::SlVector4 m_frameValues[3];
+	SlSimdMath::SlVector4 m_frameRates[3];
+	unsigned int m_frameSet;
+	SlSimdMath::SlMatrix4 m_drawView;
 };
 }

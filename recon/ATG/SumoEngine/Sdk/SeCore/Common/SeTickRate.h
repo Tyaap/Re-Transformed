@@ -90,6 +90,8 @@ namespace SeTickRate
 	extern unsigned int g_statScreenFrames;
 	// self test: vehicle lights and tank tracks drawn at the frame's time
 	extern unsigned int g_statVehicleFrames;
+	// self test: mini map tracks drawn with the camera at the frame's time
+	extern unsigned int g_statMapFrames;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly

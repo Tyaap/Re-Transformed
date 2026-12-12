@@ -69,7 +69,7 @@ namespace
 		unsigned int m_moved;
 	};
 	const unsigned int kSumoToolFrameValues = 5;
-	const unsigned int kSumoToolFrameSlots = 64;
+	const unsigned int kSumoToolFrameSlots = 128;  // the name tags, arrows and markers, and the mini map's 26 icons
 	SumoToolFrameSlot g_SumoToolFrame_slots[kSumoToolFrameSlots];
 	unsigned int g_SumoToolFrame_tick = 1;     // counts the HUD's updates (EmSumoToolNode::OnUpdate)
 	unsigned int g_SumoToolFrame_tracked = 0;  // the tick of the newest tracking
