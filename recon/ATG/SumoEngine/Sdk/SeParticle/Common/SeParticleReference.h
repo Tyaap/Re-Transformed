@@ -65,6 +65,9 @@ public:
 	void OnUpdate();  // 0x005175E0
 	void OnUpdatedWorldMatrix();  // 0x00517620
 	void OnSceneManager_Task(SlRenderContext&, const SlSimdMath::SlMatrix4&, unsigned int);  // 0x00517AC0
+	// Not in the original: the uncapped loop's blending of moved references (as SeInstanceParticleSystemNode's)
+	static void InterpolateRenderFrame(unsigned int tick, float alpha);
+	static void ForgetInterpolation(SeInstanceParticleReferenceNode* node);
 
 	SlSceneRef<SeSceneManagerTask> m_sceneTask; // +0x160
 	unsigned int m_flags; // +0x164

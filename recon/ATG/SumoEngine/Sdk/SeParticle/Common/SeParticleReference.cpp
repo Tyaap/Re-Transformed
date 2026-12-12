@@ -33,6 +33,9 @@
 #include "SlParticle/Common/SlParticle.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <new>
+#include <stdlib.h>
+#include "SeCore/Common/SeInterpolation.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <xmmintrin.h>
 
 // The scene manager's task for a node: its class id comes from the scene's id counter on first
@@ -178,6 +181,7 @@ int SeDefinitionParticleReferenceNode::OnScheduledForDeletion()
 
 SeInstanceParticleReferenceNode::~SeInstanceParticleReferenceNode()
 {
+	ForgetInterpolation(this);  // not in the original
 }
 
 void SeInstanceParticleReferenceNode::OnAddToSceneManagerTask(SlRenderContext& context, void* matrix)
@@ -215,6 +219,7 @@ void SeInstanceParticleReferenceNode::OnUpdateTask(SlRenderContext& context, voi
 
 void SeInstanceParticleReferenceNode::OnDelete()
 {
+	ForgetInterpolation(this);  // not in the original
 	SeInstanceNode::OnDelete();
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>();
 }
@@ -303,7 +308,51 @@ void SeInstanceParticleReferenceNode::OnAddedToGraph()
 
 void SeInstanceParticleReferenceNode::OnRemovedFromGraph()
 {
+	ForgetInterpolation(this);
 	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnRemoveFromSceneManagerTask, 0, 0);
+}
+
+// Not in the original: references moved by a tick are drawn at their world matrix blended to the frame's time, as
+// the systems are (the systems they draw are blended already: the ones drawn relative to their system follow it)
+namespace
+{
+	SeInterpolation::Set g_SeParticleReference_Interpolation;
+
+	void SeParticleReference_SendInterpolatedWorld(void* key, const float* world, void*)
+	{
+		SlRenderer::AddRenderTask(static_cast<SeInstanceParticleReferenceNode*>(key), &SeInstanceParticleReferenceNode::OnUpdateTask,
+			world, 16 * sizeof(float));
+		++SeTickRate::g_statBlendSends;
+		++SeTickRate::g_statReferenceBlends;
+	}
+}
+
+void SeInstanceParticleReferenceNode::InterpolateRenderFrame(unsigned int tick, float alpha)
+{
+	// SART_NOREFERENCEBLEND=1 draws the references where the last tick left them
+	static const int off = getenv("SART_NOREFERENCEBLEND") != 0 && getenv("SART_NOREFERENCEBLEND")[0] == '1' ? 1 : 0;
+	if (off != 0)
+	{
+		return;
+	}
+	g_SeParticleReference_Interpolation.Emit(tick, alpha, &SeParticleReference_SendInterpolatedWorld, 0);
+}
+
+void SeInstanceParticleReferenceNode::ForgetInterpolation(SeInstanceParticleReferenceNode* node)
+{
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeParticleReference_Interpolation.Remove(node);
+	}
+}
+
+// any graph node: a no-op unless it is a reference that moved (SeWindowManager_SnapTree)
+void SeParticleReference_SnapInterpolationKey(void* key)
+{
+	if (SeTickRate::g_uncapped != 0)
+	{
+		SeTickRate::g_statSnapNodes += g_SeParticleReference_Interpolation.Snap(key, SeTickRate::g_simTick);
+	}
 }
 
 void SeInstanceParticleReferenceNode::OnUpdate()
@@ -335,6 +384,10 @@ void SeInstanceParticleReferenceNode::OnUpdatedWorldMatrix()
 		}
 	}
 	SlRenderer::AddRenderTask(this, &SeInstanceParticleReferenceNode::OnUpdateTask, &m_world, sizeof(m_world));
+	if (SeTickRate::g_uncapped != 0)
+	{
+		g_SeParticleReference_Interpolation.Record(this, &m_world.row[0].X(), SeTickRate::g_simTick);
+	}
 }
 
 void SeInstanceParticleReferenceNode::OnSceneManager_Task(SlRenderContext& context, const SlSimdMath::SlMatrix4& world, unsigned int flags)

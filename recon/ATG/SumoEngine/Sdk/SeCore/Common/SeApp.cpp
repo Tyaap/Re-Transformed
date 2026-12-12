@@ -1668,9 +1668,11 @@ namespace
 			fprintf(test.m_pLog, "# water %.3f %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterShifted);
 			SeTickRate::g_statWaterViews = 0;
 			SeTickRate::g_statWaterShifted = 0;
-			// "# fades <time> <sends>": entity colour changes sent blended to the frame's time
-			fprintf(test.m_pLog, "# fades %.3f %u\n", elapsed, SeTickRate::g_statColourBlends);
+			// "# fades <time> <sends> <references>": entity colour changes sent blended to the frame's time; particle
+			// references sent blended
+			fprintf(test.m_pLog, "# fades %.3f %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends);
 			SeTickRate::g_statColourBlends = 0;
+			SeTickRate::g_statReferenceBlends = 0;
 		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;

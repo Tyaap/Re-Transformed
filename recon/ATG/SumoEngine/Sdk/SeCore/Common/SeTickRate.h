@@ -74,6 +74,8 @@ namespace SeTickRate
 	extern unsigned int g_inSlowUpdate;
 	// self test: entity colour changes sent again blended to the frame's time
 	extern unsigned int g_statColourBlends;
+	// self test: particle references sent blended
+	extern unsigned int g_statReferenceBlends;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly
