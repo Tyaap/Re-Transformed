@@ -44,6 +44,7 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+#include "SeCore/Common/SeTickRate.h"
 
 // The SeInstanceNode run-time information accessors. The tyre marks' scene node. Members: the vertex streams are
 // made, the number of marks, the delta buffers (0x34 bytes each), the delta being filled. Nothing is drawn in the
@@ -122,6 +123,8 @@ CarSkidMarkInterface::CarSkidMarkInterface()
 	m_pNext = 0;
 	m_maxPoints = kMaxSegmentVertices;
 	m_numPoints = 0;
+	m_tipActive = 0;  // not in the original
+	m_tipSeal = 0;
 }
 
 // the interfaces are destroyed with their array
@@ -217,6 +220,7 @@ void CarSkidMarkInterface::ResetSegment()
 	SkidSegmentState& state = delta->m_pStates[m_segment];
 	state = SkidSegmentState();
 	m_pMarks->m_pStates[m_segment] = state;
+	m_tipActive = 0;  // not in the original
 }
 
 // A width of tyre mark: the vertex across it (inner and outer points, the normal and the
@@ -225,6 +229,19 @@ void CarSkidMarkInterface::ResetSegment()
 // texture u runs on from the segment's last vertex by the distance its edges moved.
 bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& outer,
 	unsigned int surface, float strength)
+{
+	SkidMarkVertex vertex;
+	if (!BuildWidth(inner, normal, outer, surface, strength, vertex, 0))
+	{
+		return false;
+	}
+	m_pMarks->m_pVertices[m_segment] = vertex;
+	AddVertex(&vertex);
+	return true;
+}
+
+bool CarSkidMarkInterface::BuildWidth(const SlSimdMath::SlVector4& inner, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& outer,
+	unsigned int surface, float strength, SkidMarkVertex& vertex, int tip)
 {
 	if (surface == SurfaceType_Default || surface == SurfaceType_Ice)
 	{
@@ -256,7 +273,6 @@ bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const 
 		alpha = 0;
 	}
 	using namespace SlSimdMath;
-	SkidMarkVertex vertex;
 	vertex.m_inner[0] = inner.X();
 	vertex.m_inner[1] = inner.Y();
 	vertex.m_inner[2] = inner.Z();
@@ -280,6 +296,10 @@ bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const 
 	vertex.m_across[1] = half(direction.Y()).m_bits;
 	vertex.m_across[2] = half(direction.Z()).m_bits;
 	vertex.m_across[3] = 0x3C00;                       // 1.0
+	if (tip != 0 && (marks->m_pStates[segment].m_count == 0 || m_numPoints == 0))
+	{
+		return false;
+	}
 	if (marks->m_pStates[segment].m_count == 0)
 	{
 		vertex.m_u = 0;
@@ -305,9 +325,73 @@ bool CarSkidMarkInterface::OnAddWidth(const SlSimdMath::SlVector4& inner, const 
 		const float moved = (Sqrt(LengthSq3(outerMoved)) + Sqrt(LengthSq3(innerMoved))).X();
 		vertex.m_u = half(moved * 1.25f + lastU).m_bits;
 	}
-	*last = vertex;
-	AddVertex(&vertex);
 	return true;
+}
+
+// Not in the original. The tip goes after the accepted points (the segment's last vertex, which the next accepted
+// point's u runs on from, is not changed); one that could not be added is not kept.
+void CarSkidMarkInterface::OnSetTip(const SlSimdMath::SlVector4& inner, const SlSimdMath::SlVector4& normal, const SlSimdMath::SlVector4& outer,
+	unsigned int surface, float strength)
+{
+	OnClearTip();
+	CarSkidMarks* const marks = m_pMarks;
+	const unsigned int count = marks->m_pStates[m_segment].m_count;
+	if (count == 0 || count >= kMaxSegmentVertices)
+	{
+		return;
+	}
+	SkidMarkVertex vertex;
+	if (!BuildWidth(inner, normal, outer, surface, strength, vertex, 1))
+	{
+		return;
+	}
+	AddVertex(&vertex);
+	if (marks->m_pStates[m_segment].m_count == count + 1)
+	{
+		m_tipActive = 1;
+		m_tipSeal = marks->m_sealedDeltas;
+		++SeTickRate::g_statSkidTips;
+	}
+}
+
+// Not in the original: the tip taken off the segment's count (and, still in the open delta, off the vertices it
+// added), so the next vertex takes its place; with nothing after it the draw just stops before it
+void CarSkidMarkInterface::OnClearTip()
+{
+	if (m_tipActive == 0)
+	{
+		return;
+	}
+	m_tipActive = 0;
+	CarSkidMarks* const marks = m_pMarks;
+	SkidSegmentState& marked = marks->m_pStates[m_segment];
+	CarSkidMarkDelta* const delta = marks->m_pOpenDelta != 0 ? marks->m_pOpenDelta : marks->OpenDelta();
+	if (delta == 0)
+	{
+		if (marked.m_count > 0)
+		{
+			--marked.m_count;
+		}
+		return;
+	}
+	SkidSegmentState& state = delta->m_pStates[m_segment];
+	const unsigned int bit = 1u << (m_segment & 0x1F);
+	const bool fresh = (delta->m_changed[m_segment >> 5] & bit) == 0;
+	if (fresh)
+	{
+		delta->m_changed[m_segment >> 5] |= bit;
+		state = marked;
+		state.m_added = 0;
+	}
+	if (!fresh && m_tipSeal == marks->m_sealedDeltas && state.m_added > 0)
+	{
+		--state.m_added;
+	}
+	if (state.m_count > 0)
+	{
+		--state.m_count;
+	}
+	marked.m_count = state.m_count;
 }
 
 // the mark continues another segment's: its last vertex (the texture u rounded down) starts it
@@ -1134,6 +1218,7 @@ void CarSkidMarks::OnRender()
 	{
 		delta = open->m_slot;
 		m_pOpenDelta = 0;
+		++m_sealedDeltas;  // not in the original
 	}
 	SlRenderer::AddRenderTask(this, &CarSkidMarks::SealedBuffer, &delta, sizeof(delta));
 }

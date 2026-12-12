@@ -580,13 +580,21 @@ void VehicleModel::Disable(unsigned int physics, unsigned int visual)
 // 0x77E564C0) or a surface that always marks marks fully; surface 0 never.
 void VehicleModel::UpdateSkidMarks(float dt)
 {
+	UpdateSkidMarks(dt, 0);
+}
+
+void VehicleModel::UpdateSkidMarks(float dt, int tip)
+{
 	using namespace SlSimdMath;
 	if (m_pTyreMarks == 0)
 	{
 		return;
 	}
 	Animator* const animator = m_pRacer->GetVehicleAnimator();
-	m_pTyreMarks->PreUpdate(dt);
+	if (tip == 0)
+	{
+		m_pTyreMarks->PreUpdate(dt);
+	}
 	CarPhysics* const car = static_cast<CarPhysics*>(m_pRacer->m_models[eVehicleType_Car].m_pBody);
 	for (unsigned int i = 0; i < 10; ++i)
 	{
@@ -648,6 +656,11 @@ void VehicleModel::UpdateSkidMarks(float dt)
 				}
 				position = SlVec::Splat(0.05f) * SlVec(normal) + SlVec(position);
 			}
+		}
+		if (tip != 0)
+		{
+			m_pTyreMarks->UpdateWheelTip(static_cast<int>(i), intensity, surface, width, position, across, normal);
+			continue;
 		}
 		record.m_skidPoint = position;
 		m_pTyreMarks->UpdateWheel(static_cast<int>(i), intensity, surface, width, position, across, normal);

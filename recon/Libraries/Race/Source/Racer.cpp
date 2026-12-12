@@ -6068,6 +6068,13 @@ static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt,
 			vehicle->UpdateWheelRoll(dt);
 			vehicle->UpdateWheelTurn(dt);
 			vehicle->UpdateWheelPosition(dt);
+			// the skid marks' points stay the 60 Hz update's; each step draws its own point past them, so the marks
+			// reach the wheels every frame (SART_NOSKIDTIP=1: not)
+			static const int noTip = getenv("SART_NOSKIDTIP") != 0 && getenv("SART_NOSKIDTIP")[0] == '1' ? 1 : 0;
+			if (noTip == 0)
+			{
+				vehicle->UpdateSkidMarks(dt, 1);
+			}
 		}
 		vehicle->UpdatePropPositions(dt);
 		vehicle->UpdateThrusterPositions(dt);

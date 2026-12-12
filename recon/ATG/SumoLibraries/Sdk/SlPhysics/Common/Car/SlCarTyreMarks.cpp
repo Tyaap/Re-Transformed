@@ -51,6 +51,10 @@ void CarTyreMarks::Reset()
 {
 	for (unsigned int i = 0; i < m_count; ++i)
 	{
+		if (m_pStrips[i].first != 0)
+		{
+			m_pStrips[i].first->OnClearTip();  // not in the original
+		}
 		g_TyreMarkPool.Return(m_pStrips[i].first);
 		m_pStrips[i].first = 0;
 		m_pStrips[i].drawing = 0;
@@ -111,8 +115,35 @@ void CarTyreMarks::BreakStrip()
 {
 	for (unsigned int i = 0; i < m_count; ++i)
 	{
+		if (m_pStrips[i].first != 0)
+		{
+			m_pStrips[i].first->OnClearTip();  // not in the original
+		}
 		m_pStrips[i].drawing = 0;
 	}
+}
+
+void CarTyreMarks::UpdateWheelTip(int wheel, float intensity, unsigned int surface, float width, const SlSimdMath::SlVector4& position,
+	const SlSimdMath::SlVector4& across, const SlSimdMath::SlVector4& normal)
+{
+	const Strip& strip = m_pStrips[wheel];
+	CarTyreMarkSegment* const segment = strip.first;
+	if (segment == 0)
+	{
+		return;
+	}
+	if (g_TyreMarkPool.m_numSegments == 0 || !(intensity > 0.0f) || strip.drawing == 0 || segment->m_surface != surface ||
+		segment->m_numPoints == 0 || segment->m_numPoints >= segment->m_maxPoints)
+	{
+		segment->OnClearTip();
+		return;
+	}
+	const float half = static_cast<float>(width * 0.5);
+	const SlVec centre(position);
+	const SlVec offset = SlVec::Splat(half) * SlVec(across);
+	const SlVector4 inner = centre + offset;
+	const SlVector4 outer = centre - offset;
+	segment->OnSetTip(inner, normal, outer, surface, intensity);
 }
 
 // A wheel's mark this frame: with no intensity its strip breaks. Otherwise the point's two edges
@@ -124,6 +155,10 @@ void CarTyreMarks::BreakStrip()
 void CarTyreMarks::UpdateWheel(int wheel, float intensity, unsigned int surface, float width, const SlSimdMath::SlVector4& position,
 	const SlSimdMath::SlVector4& across, const SlSimdMath::SlVector4& normal)
 {
+	if (m_pStrips[wheel].first != 0)
+	{
+		m_pStrips[wheel].first->OnClearTip();  // not in the original: the accepted point replaces a step's tip
+	}
 	if (g_TyreMarkPool.m_numSegments != 0)
 	{
 		if (intensity > 0.0f)

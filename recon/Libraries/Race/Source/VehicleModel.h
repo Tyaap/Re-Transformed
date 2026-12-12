@@ -115,6 +115,8 @@ public:
 	void Enable(unsigned int, unsigned int);  // 0x007B31C0
 	void Disable(unsigned int, unsigned int);  // 0x007B3280
 	void UpdateSkidMarks(float);  // 0x007B3340
+	// Not in the original: with tip, a physics step's provisional points (CarTyreMarks::UpdateWheelTip) and no decay
+	void UpdateSkidMarks(float, int tip);
 	void AddToWorld(SeInstanceNode*);  // 0x007B3B90
 	void UpdateWheelRoll(float);  // 0x007B3DC0
 	void UpdateWheelTurn(float);  // 0x007B3F50

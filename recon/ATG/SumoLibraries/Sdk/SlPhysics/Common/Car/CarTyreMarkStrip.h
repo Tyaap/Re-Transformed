@@ -10,6 +10,10 @@ public:
 	virtual void OnContinueFrom(CarTyreMarkSegment*) = 0;
 	virtual int OnDecay(float) = 0;
 	virtual void OnRenderSurfaceChanged() = 0;
+	// Not in the original: a provisional newest point drawn past the accepted ones until the next accepted point or
+	// the next tip replaces it (CarTyreMarks::UpdateWheelTip); the base draws none
+	virtual void OnSetTip(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int, float) {}
+	virtual void OnClearTip() {}
 
 	CarTyreMarkSegment* m_pNext; // +0x4
 	unsigned int m_surface; // +0x8

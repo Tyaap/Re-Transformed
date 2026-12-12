@@ -66,6 +66,8 @@ public:
 	SkidMarkVertex* m_pVertices; // +0x158
 	SkidSegmentState* m_pStates; // +0x15C
 	SlResPtr<SlPrimitive> m_primitives[2]; // +0x160
+	// Not in the original: the deltas sealed so far (OnRender), so a tip knows whether its delta is still open
+	unsigned int m_sealedDeltas;
 };
 
 extern unsigned int g_CarTyreMarksPool_Usage;  // 0x00BC1CE4  surfaces that always mark
@@ -86,7 +88,16 @@ public:
 	CarSkidMarkInterface();  // 0x008117D0
 	void SetDecay(unsigned char);  // 0x00811A00
 	void ResetSegment();  // 0x00811A80
+	// Not in the original: OnAddWidth's vertex (with tip, false unless it follows an accepted point of this segment),
+	// and a step's provisional point after the accepted ones (CarTyreMarkSegment::OnSetTip)
+	bool BuildWidth(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int, float,
+		SkidMarkVertex& vertex, int tip);
+	virtual void OnSetTip(const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, const SlSimdMath::SlVector4&, unsigned int, float) override;
+	virtual void OnClearTip() override;
 
 	unsigned int m_segment; // +0x14
 	CarSkidMarks* m_pMarks; // +0x18
+	// Not in the original: a tip is drawn (one vertex past the accepted ones), and the seal count when it was added
+	int m_tipActive;
+	unsigned int m_tipSeal;
 };
