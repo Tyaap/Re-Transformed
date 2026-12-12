@@ -200,7 +200,8 @@ static void SartTest_ListEvents()
 }
 
 // Not in the original: SART_AUTOEVENT (SartTestHooks.h), a party play or World Tour event's mode, track and tuning
-// with AI cars (and, for World Tour, one car at pad 0 that gets no input). False when none is asked for.
+// with one car at pad 0 that gets no input (modes such as Battle Arena take no AI-only field) and AI cars. False
+// when none is asked for.
 static bool SartTest_EventStart()
 {
 	unsigned int index;
@@ -260,7 +261,7 @@ static bool SartTest_EventStart()
 		const unsigned int pick = RandGame.genrand_u32() % characters.size();
 		RacerInfo* const racer = characters[pick];
 		characters.erase(characters.begin() + pick);
-		if (kind == 2 && car == 0)
+		if (car == 0)
 		{
 			g_GameConfig.AddCar(Hash(racer->m_pName), static_cast<EControlTypes>(FrontEnd_PassThrough(0)), 0);
 			continue;

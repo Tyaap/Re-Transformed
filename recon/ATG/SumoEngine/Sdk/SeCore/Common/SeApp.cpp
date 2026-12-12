@@ -1563,6 +1563,15 @@ namespace
 			SeTickRate::g_statHeldCap = 0;
 			SeTickRate::g_statHeldReserve = 0;
 		}
+		if (SeTickRate::g_uncapped != 0)
+		{
+			// "# cams <time> <records that snapped> <reasons> <frames that cut>", this second
+			fprintf(test.m_pLog, "# cams %.3f %u %x %u\n", elapsed, SeTickRate::g_statCamSnaps, SeTickRate::g_statCamSnapFlags,
+				SeTickRate::g_statCamCuts);
+			SeTickRate::g_statCamSnaps = 0;
+			SeTickRate::g_statCamSnapFlags = 0;
+			SeTickRate::g_statCamCuts = 0;
+		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;
 		test.m_frames = 0;

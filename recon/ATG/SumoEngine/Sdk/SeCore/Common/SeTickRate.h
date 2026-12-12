@@ -45,6 +45,11 @@ namespace SeTickRate
 	// the tick groups: how far the display frame is past the last 60 Hz tick, in seconds (the fast ticks after it
 	// moved the cars on; world space particles are drawn that much further along), and g_simTick when it ended
 	extern float g_renderAhead;
+	// self test: window camera records that started a new blend (and why: 1 new, 2 other camera, 4 skipped ticks,
+	// 8 snapped this tick, 16 snap asked), and frames that cut the blend (over 10 m or 90 degrees)
+	extern unsigned int g_statCamSnaps;
+	extern unsigned int g_statCamSnapFlags;
+	extern unsigned int g_statCamCuts;
 	extern unsigned int g_slowTickSim;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update

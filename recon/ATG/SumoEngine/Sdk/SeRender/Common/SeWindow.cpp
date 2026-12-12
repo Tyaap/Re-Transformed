@@ -697,12 +697,19 @@ namespace
 			}
 			blend->m_pWindow = window;
 			snap = true;
+			SeTickRate::g_statCamSnapFlags |= 1;
 		}
 		else if (blend->m_pCamera != camera || (blend->m_tick != tick && blend->m_tick != tick - 1) || blend->m_snapTick == tick ||
 			blend->m_snapPending != 0)
 		{
 			// another camera, a window that skipped ticks, or a cut
 			snap = true;
+			SeTickRate::g_statCamSnapFlags |= (blend->m_pCamera != camera ? 2u : 0u) | (blend->m_tick != tick && blend->m_tick != tick - 1 ? 4u : 0u)
+				| (blend->m_snapTick == tick ? 8u : 0u) | (blend->m_snapPending != 0 ? 16u : 0u);
+		}
+		if (snap)
+		{
+			++SeTickRate::g_statCamSnaps;
 		}
 		blend->m_snapPending = 0;
 		if (blend->m_tick != tick || snap)
@@ -734,6 +741,7 @@ namespace
 		{
 			// a cut on the same camera (a trackside shot changing): the new shot's lens at once too
 			alpha = 1.0f;
+			++SeTickRate::g_statCamCuts;
 		}
 		float values[kCameraValueCount];
 		for (unsigned int i = 0; i < kCameraValueCount; ++i)
@@ -882,6 +890,9 @@ float SeWindow_ShownTime(const SeWindowNode* window, float time)
 	return time;
 }
 
+// Not in the original: the lights that changed, blended (SeLight.cpp)
+void SeLight_InterpolateRenderFrame(unsigned int tick, float alpha);
+
 void SeWindowManager_InterpolateRenderFrame()
 {
 	if (SeTickRate::g_uncapped == 0)
@@ -908,6 +919,7 @@ void SeWindowManager_InterpolateRenderFrame()
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
 	SeInstanceParticleSystemNode::InterpolateRenderFrame(tick, alpha);
+	SeLight_InterpolateRenderFrame(tick, alpha);
 	// the blend runs from span 60 Hz steps back to now: the frame is (1 - alpha) of that behind the newest tick. With
 	// the tick groups the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead
 	float times[2] = { (1.0f - alpha) * static_cast<float>(SeTickRate::g_blendSpan) * (1.0f / 60.0f), 0.0f };

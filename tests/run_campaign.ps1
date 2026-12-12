@@ -5,6 +5,7 @@
 #   -Modes     run_game_tests.ps1 modes for each case (default: 240 Hz under a 144 cap, and the 60 Hz tick groups)
 #   -Cases     gp, pp, wt or a mix ("gp,pp,wt"); -Only "gp,3,1" (or "pp,5", "wt,12") runs one case
 #   -PerMode   World Tour and party play: how many events of each mode (default 2; 0: all)
+#   -Exe       the game to run (default the build's; a copy lets the build go on during a long campaign)
 # Exit code 0 when every case passed.
 param(
     [string]$Modes = "sim240_144,uncapped144",
@@ -25,10 +26,11 @@ New-Item -ItemType Directory -Force $outRoot | Out-Null
 $listPath = Join-Path $outRoot "events.txt"
 $extra = @{}
 if ($GameDir -ne "") { $extra["GameDir"] = $GameDir }
+if ($Exe -ne "") { $extra["Exe"] = $Exe }
 
-function Invoke-Case($name, $race, $event, $modes, $seconds, $capture, $listFile) {
+function Invoke-Case($name, $race, $eventId, $modes, $seconds, $capture, $listFile) {
     $runArgs = @{ Modes = $modes; Seconds = $seconds; Race = $race }
-    if ($event -ne "") { $runArgs["Event"] = $event }
+    if ($eventId -ne "") { $runArgs["Event"] = $eventId }
     if ($capture -ne "") { $runArgs["Capture"] = $capture }
     if ($listFile -ne "") { $runArgs["EventList"] = $listFile }
     foreach ($e in $extra.GetEnumerator()) { $runArgs[$e.Key] = $e.Value }
@@ -52,7 +54,7 @@ function Invoke-Case($name, $race, $event, $modes, $seconds, $capture, $listFile
 if (-not (Test-Path $listPath) -or $Only -eq "") {
     Write-Host "== listing the tracks and events"
     if (Test-Path $listPath) { Remove-Item $listPath }
-    $null = Invoke-Case "list" "0,0" "" "uncapped144" 5 "" $listPath
+    $null = Invoke-Case "list" "1" "" "uncapped144" 15 "" $listPath
     if (-not (Test-Path $listPath)) { Write-Host "no event list written"; exit 2 }
 }
 $entries = Get-Content $listPath | Where-Object { $_ -ne "" } | ForEach-Object {
@@ -63,42 +65,42 @@ $entries = Get-Content $listPath | Where-Object { $_ -ne "" } | ForEach-Object {
 
 # the cases: every grand prix track once (mirrored or not), and up to -PerMode events of each party play and World
 # Tour mode, on different tracks where the list allows
-$cases = New-Object System.Collections.Generic.List[object]
+$caseList = New-Object System.Collections.Generic.List[object]
 $kinds = $Cases.Split(",") | ForEach-Object { $_.Trim() }
 if ($Only -ne "") {
     $f = $Only.Split(",")
     $id = $(if ($f[0] -eq "gp") { "$($f[1]),$($f[2])" } else { $f[1] })
-    $cases.Add(($entries | Where-Object { $_.Kind -eq $f[0] -and $_.Id -eq $id } | Select-Object -First 1))
+    $caseList.Add(($entries | Where-Object { $_.Kind -eq $f[0] -and $_.Id -eq $id } | Select-Object -First 1))
 } else {
     $seen = @{}
     foreach ($e in $entries) {
         if ($kinds -notcontains $e.Kind) { continue }
         if ($e.Kind -eq "gp") {
             $key = "gp|$($e.Track)|$($e.Mirrored)"
-            if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; $cases.Add($e) }
+            if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; $caseList.Add($e) }
             continue
         }
         $modeKey = "$($e.Kind)|$($e.Mode)"
         $trackKey = "$($e.Kind)|$($e.Mode)|$($e.Track)"
         $count = $(if ($seen.ContainsKey($modeKey)) { $seen[$modeKey] } else { 0 })
         if (($PerMode -eq 0 -or $count -lt $PerMode) -and -not $seen.ContainsKey($trackKey)) {
-            $seen[$modeKey] = $count + 1; $seen[$trackKey] = 1; $cases.Add($e)
+            $seen[$modeKey] = $count + 1; $seen[$trackKey] = 1; $caseList.Add($e)
         }
     }
 }
 
 $summary = New-Object System.Collections.Generic.List[string]
-$summary.Add("campaign $(Get-Date -Format s): modes $Modes, $Seconds s a race, capture at $Capture s; $($cases.Count) cases")
+$summary.Add("campaign $(Get-Date -Format s): modes $Modes, $Seconds s a race, capture at $Capture s; $($caseList.Count) cases")
 $failed = 0
 $i = 0
-foreach ($c in $cases) {
+foreach ($c in $caseList) {
     $i++
     $name = "{0}_{1}_{2}_{3}" -f $c.Kind, ($c.Id -replace ",", "-"), $c.Mode, $c.Track
     $mirror = $(if ($c.Mirrored -eq "1") { " (mirrored)" } else { "" })
-    Write-Host ("== [{0}/{1}] {2} {3}: {4} on {5}{6}" -f $i, $cases.Count, $c.Kind, $c.Id, $c.Mode, $c.Track, $mirror)
+    Write-Host ("== [{0}/{1}] {2} {3}: {4} on {5}{6}" -f $i, $caseList.Count, $c.Kind, $c.Id, $c.Mode, $c.Track, $mirror)
     $race = $(if ($c.Kind -eq "gp") { $c.Id } else { "1" })
-    $event = $(if ($c.Kind -eq "gp") { "" } else { "$($c.Kind),$($c.Id)" })
-    $code = Invoke-Case $name $race $event $Modes $Seconds $Capture ""
+    $eventId = $(if ($c.Kind -eq "gp") { "" } else { "$($c.Kind),$($c.Id)" })
+    $code = Invoke-Case $name $race $eventId $Modes $Seconds $Capture ""
     $report = Join-Path (Join-Path $outRoot $name) "report.txt"
     $lines = $(if (Test-Path $report) { Get-Content $report } else { @("no report") })
     $fails = @($lines | Where-Object { $_ -match "^\S+\s+FAIL" })
@@ -109,7 +111,7 @@ foreach ($c in $cases) {
     $summary | Set-Content (Join-Path $outRoot "report.txt")
     Write-Host "   $status"
 }
-$summary.Add("$($cases.Count - $failed) of $($cases.Count) cases passed")
+$summary.Add("$($caseList.Count - $failed) of $($caseList.Count) cases passed")
 $summary | Set-Content (Join-Path $outRoot "report.txt")
 $summary | ForEach-Object { Write-Host $_ }
 if ($failed -ne 0) { exit 1 }
