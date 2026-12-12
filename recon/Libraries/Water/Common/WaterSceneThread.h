@@ -50,6 +50,7 @@ struct WaterSceneCommand
 			unsigned short* m_pIndices; // +0x00
 			void* m_pVertices; // +0x04
 			float m_depthRatio; // +0x08 near / (far - near)
+			float m_stepBehind; // not in the original: how far the view's frame is behind the newest water step (s)
 		} m_streams;
 		WaterTrail* m_pTrail; // +0x00
 		struct
@@ -77,6 +78,9 @@ public:
 extern WaterSceneTaskCreationParams g_WaterSceneTask_Settings;  // 0x00EC0044
 
 void WaterSceneTask_StartThread();  // 0x004691A0
+// Not in the original: the water thread's copy of the view's m_stepBehind while it fills the view's water; the
+// splashes draw their state moved back by it (their state is the newest physics step's)
+extern float g_WaterSceneTask_StepBehind;
 WaterSceneCommand* WaterSceneTask_BeginCommand();  // 0x004692F0
 void WaterSceneTask_EndCommand();  // 0x00469330
 void WaterSceneTask_AddBeginRender(SlRenderContext& context);  // 0x004693A0

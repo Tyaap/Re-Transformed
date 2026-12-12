@@ -25,6 +25,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 #include <new>
+#include "WaterSceneThread.h"
 
 // the y and w lanes set (a select mask)
 extern const __declspec(align(16)) unsigned int g_SlVector4_MaskYW[4] = { 0u, 0xFFFFFFFFu, 0u, 0xFFFFFFFFu };  // 0x00AA33A0
@@ -46,6 +47,7 @@ Water13CircularSplash::Splash::Splash(const Water13CircularSplash::Definition& d
 	state.Store(m_state);
 	state.Store(m_renderData);
 	SlSimdMath::SlVec(definition.m_width, -amplitudeOverRange, 0.0f, 0.0f).Store(m_decay);
+	SlSimdMath::SlVec::Zero().Store(m_renderDecay);
 	SlSimdMath::SlVec(0.0f, -definition.m_damping, 0.0f, 0.0f).Store(m_damping);
 	const float wavelength = definition.m_length + definition.m_length;
 	SlSimdMath::SlVec(1.0f / wavelength, -1.0f / definition.m_speed, definition.m_speed / definition.m_speed, wavelength * definition.m_speed).Store(m_coefficients);
@@ -72,6 +74,7 @@ namespace
 		Callback m_callback;
 		unsigned int m_reserved;
 		SlSimdMath::SlVector4 m_state;
+		SlSimdMath::SlVector4 m_decay;  // not in the original
 	};
 
 	// pi, 2 pi, 1 / pi, 1 / 2 pi
@@ -89,7 +92,8 @@ namespace
 
 void Water13CircularSplash::Splash::OnUpdate(void* task)
 {
-	m_renderData = *static_cast<const SlSimdMath::SlVector4*>(task);
+	m_renderData = static_cast<const SlSimdMath::SlVector4*>(task)[0];
+	m_renderDecay = static_cast<const SlSimdMath::SlVector4*>(task)[1];  // not in the original
 }
 
 bool Water13CircularSplash::Splash::PreIntergrate(const SlSimdMath::SlVector4& step, const SlSimdMath::SlVector4& inverseStep)
@@ -107,11 +111,13 @@ bool Water13CircularSplash::Splash::PreIntergrate(const SlSimdMath::SlVector4& s
 	(SlVec(step) * m_decay + m_state).Store(m_state);
 	SetW(SlVec(m_coefficients), SlVec(inverseStep)).Store(m_coefficients);
 
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(48));
+	// (not in the original: 64 bytes with the rate)
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(64));
 	CircularSplashUpdateTask* const task = new (header + 1) CircularSplashUpdateTask(this);
 	header->m_dataOffset = 16;
-	header->m_size = 48;
+	header->m_size = 64;
 	task->m_state = m_state;
+	task->m_decay = m_decay;
 	return true;
 }
 
@@ -138,7 +144,8 @@ float Water13CircularSplash::Splash::GetHeight(const SlSimdMath::SlVector4& posi
 void Water13CircularSplash::Splash::Apply(const Water13Renderable_Platform::SimulationJobData& job) const
 {
 	using namespace SlSimdMath;
-	const SlVec state(m_renderData);
+	// not in the original: the ring at the frame's time (moved back from the newest step, g_WaterSceneTask_StepBehind)
+	const SlVec state = SlVec(m_renderData) - SlVec(m_renderDecay) * SlVec::Splat(g_WaterSceneTask_StepBehind);
 	const SlVec cull(job.m_cullSphere);
 	const SlVec reach = state + SplatW(cull);
 	const SlVec toCentre = SlVec(m_centre) - cull;

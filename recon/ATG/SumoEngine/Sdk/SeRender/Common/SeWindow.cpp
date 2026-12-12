@@ -840,6 +840,7 @@ namespace
 		{
 			SeTickRate::g_renderBehind = static_cast<const float*>(data)[0];
 			SeTickRate::g_renderAhead = static_cast<const float*>(data)[1];
+			SeTickRate::g_renderStepBehind = static_cast<const float*>(data)[2];
 		}
 	};
 	SeRenderBehindTask g_SeRenderBehindTask;
@@ -929,9 +930,12 @@ void SeWindowManager_InterpolateRenderFrame()
 	SeLight_InterpolateRenderFrame(tick, alpha);
 	// the blend runs from span 60 Hz steps back to now: the frame is (1 - alpha) of that behind the newest tick. With
 	// the tick groups the frame is between two fast ticks, and the 60 Hz tick may be behind it or ahead
-	float times[2] = { (1.0f - alpha) * static_cast<float>(SeTickRate::g_blendSpan) * (1.0f / 60.0f), 0.0f };
+	// (and, not split by the 60 Hz tick, how far it is behind the newest physics step: the newest tick's end)
+	float times[3] = { (1.0f - alpha) * static_cast<float>(SeTickRate::g_blendSpan) * (1.0f / 60.0f), 0.0f, 0.0f };
+	times[2] = times[0];
 	if (SeTickRate::g_tickGroups != 0)
 	{
+		times[2] = (1.0f - alpha) / static_cast<float>(SeTickRate::g_rate);
 		const float past = (static_cast<float>(static_cast<int>(tick - SeTickRate::g_slowTickSim)) - 1.0f + alpha) / static_cast<float>(SeTickRate::g_rate);
 		times[0] = past < 0.0f ? -past : 0.0f;
 		times[1] = past > 0.0f ? past : 0.0f;

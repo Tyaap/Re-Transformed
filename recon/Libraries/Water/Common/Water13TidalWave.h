@@ -19,6 +19,7 @@ public:
 	{
 		SlSimdMath::SlVector4 m_position;
 		SlSimdMath::SlVector4 m_height;
+		SlSimdMath::SlVector4 m_velocity;  // not in the original
 	};
 	void OnUpdate(void* task);  // 0x0046B5A0
 	Splash(const Water13TidalWave::Definition& definition, const SlSimdMath::SlVector4& coordinate);  // 0x0046B1A0
@@ -39,5 +40,8 @@ public:
 	SlSimdMath::SlVector4 m_previousPlane; // +0xE0
 	SlSimdMath::SlVector4 m_previousHeight; // +0xF0
 	SlSimdMath::SlVector4 m_planeVelocity; // +0x100
+	// not in the original: the render thread's copy of the plane's velocity (the wave is drawn moved back to the
+	// frame's time by it)
+	SlSimdMath::SlVector4 m_renderVelocity;
 };
 }

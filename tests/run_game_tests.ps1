@@ -346,6 +346,15 @@ foreach ($mode in $Modes.Split(",")) {
         $detail = "markers moved {0}, turned {1}, scaled {2}; animations shown {3} (object frames over {4} s)" -f $sum[0], $sum[1], $sum[2], $sum[3], $hudLines.Count
         if ($Hud -and $racing) { Result $mode "HUD at frame time" ($sum[0] -gt 0) $detail } else { $report.Add("    HUD at frame time: " + $detail) }
     }
+    # the water's waves at the frame's time ("# water <time> <views> <shifted>", once a second): water drawn while
+    # racing must have been moved back to the frame's time some of the time (a frame exactly on a step is not)
+    $waterLines = @([regex]::Matches($text, "(?m)^# water ([0-9.]+) ([0-9]+) ([0-9]+)") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    if ($waterLines.Count -gt 0) {
+        $views = 0; $shifted = 0
+        foreach ($m in $waterLines) { $views += [int]$m.Groups[2].Value; $shifted += [int]$m.Groups[3].Value }
+        $detail = "{0} of {1} water views moved to the frame's time over {2} s" -f $shifted, $views, $waterLines.Count
+        if ($racing -and $views -gt 0) { Result $mode "water at frame time" ($shifted -gt 0) $detail } else { $report.Add("    water at frame time: " + $detail) }
+    }
     # the cars race ("# feel time racingSecond i:speed,distance,laps,position,lastLap ...", once a racing second): after
     # 5 racing seconds at least half the cars are moving (the race distance gained is shown)
     $feel = @([regex]::Matches($text, "(?m)^# feel ([0-9.]+) ([0-9]+)((?: [0-9]+:-?[0-9.]+,-?[0-9.]+,-?[0-9]+,-?[0-9]+,-?[0-9.]+)+)"))

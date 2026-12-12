@@ -25,6 +25,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 #include <new>
+#include "WaterSceneThread.h"
 
 namespace
 {
@@ -74,6 +75,7 @@ Water13TidalWave::Splash::Splash(const Water13TidalWave::Definition& definition,
 	(SlSimdMath::SlVec(m_plane) - distance * SlSimdMath::SlVec(g_SlVector4_Origin)).Store(m_plane);
 	m_renderData = m_plane;
 	SlSimdMath::SlVec(0.0f, 0.0f, 0.0f, definition.m_speed).Store(m_velocity);
+	SlSimdMath::SlVec::Zero().Store(m_renderVelocity);
 	m_previousPlane = m_plane;
 	m_previousHeight = m_height;
 	zero.Store(m_planeVelocity);
@@ -112,12 +114,14 @@ bool Water13TidalWave::Splash::PreIntergrate(const SlSimdMath::SlVector4& step, 
 	SlSimdMath::Xor(SlSimdMath::And(SlSimdMath::Xor(envelope, g_SlVector4_Zero), inside), g_SlVector4_Zero).Store(m_height);
 	SlSimdMath::SplatX(SlSimdMath::Dot4(m_height, g_SlVector4_One)).Store(m_height);
 	(SlSimdMath::SlVec(m_slopeScale) * m_height).Store(m_height);
-	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(64));
+	// (not in the original: 80 bytes with the velocity)
+	ClassWaterTaskHeader* const header = static_cast<ClassWaterTaskHeader*>(WaterManager::ms_pSE_RTTI_SINGLETON->AllocTask(80));
 	TidalWaveUpdateTask* const task = new (header + 1) TidalWaveUpdateTask(this);
 	header->m_dataOffset = 16;
-	header->m_size = 64;
+	header->m_size = 80;
 	task->m_data.m_position = m_plane;
 	task->m_data.m_height = m_height;
+	task->m_data.m_velocity = m_velocity;
 	return true;
 }
 
@@ -128,6 +132,7 @@ void Water13TidalWave::Splash::OnUpdate(void* task)
 	const UpdateData* const data = static_cast<const UpdateData*>(task);
 	m_renderData = data->m_position;
 	m_renderHeight = data->m_height;
+	m_renderVelocity = data->m_velocity;  // not in the original
 }
 
 // the height of the wave at a position: the y of its displacement there
@@ -196,11 +201,14 @@ void Water13TidalWave::Splash::Apply(const Water13Renderable_Platform::Simulatio
 	const SlVec liftLanes = ConstantAt(kTidalLiftLanes);
 	const SlVec normalLanes = SlVec(g_SlVector4_Origin) + SlVec(g_SlVector4_XAxis);
 	const SlVec zero = SlVec::Zero();
+	// not in the original: the front at the frame's time (moved back from the newest step, g_WaterSceneTask_StepBehind)
+	SlVector4 plane;
+	(SlVec(m_renderData) - SlVec(m_renderVelocity) * SlVec::Splat(g_WaterSceneTask_StepBehind)).Store(plane);
 	for (unsigned int i = 0; i < job.m_count; ++i)
 	{
 		const SlVec cosine = ConstantAt(kTidalCosine);
 		const SlVec sine = ConstantAt(kTidalSine);
-		const SlVec distance = SplatX(Dot4(SetW(SlVec(job.m_pPositions[i]), SlVec(g_SlVector4_Origin)), SlVec(m_renderData)));
+		const SlVec distance = SplatX(Dot4(SetW(SlVec(job.m_pPositions[i]), SlVec(g_SlVector4_Origin)), SlVec(plane)));
 		const SlVec angle = SlVec(m_widthScale) * distance;
 		const SlVec angle2 = angle * angle;
 		const SlVec angle4 = angle2 * angle2;
@@ -214,7 +222,7 @@ void Water13TidalWave::Splash::Apply(const Water13Renderable_Platform::Simulatio
 		const SlVec current = Xor(And(Xor(shape, zero), in), zero);
 		const SlVec along = current * normalLanes;
 		const SlVec lift = Dot4(current - along, one);
-		job.m_pBulges[i] = (SplatX(Dot4(current, normalLanes)) * SlVec(m_renderData) + SplatX(lift) * SlVec(g_SlVector4_YAxis) + SlVec(job.m_pBulges[i])).m;
+		job.m_pBulges[i] = (SplatX(Dot4(current, normalLanes)) * SlVec(plane) + SplatX(lift) * SlVec(g_SlVector4_YAxis) + SlVec(job.m_pBulges[i])).m;
 	}
 }
 

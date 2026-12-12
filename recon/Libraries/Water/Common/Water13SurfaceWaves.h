@@ -45,5 +45,8 @@ public:
 	SlSimdMath::SlVector4 m_targetAmplitude; // +0x190
 	SlSimdMath::SlVector4 m_targetPhaseSpeed; // +0x1A0
 	unsigned int m_targetSteepnessMasks[3]; // +0x1B0
+	// not in the original: the render thread's copy of the phase speeds (the phase is drawn moved back to the
+	// frame's time by them)
+	SlSimdMath::SlVector4 m_renderPhaseSpeed;
 };
 }

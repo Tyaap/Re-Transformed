@@ -1664,6 +1664,10 @@ namespace
 			SeTickRate::g_statHudTurned = 0;
 			SeTickRate::g_statHudScaled = 0;
 			SeTickRate::g_statHudAnimated = 0;
+			// "# water <time> <views> <shifted>": water views drawn, and moved back to the frame's time
+			fprintf(test.m_pLog, "# water %.3f %u %u\n", elapsed, SeTickRate::g_statWaterViews, SeTickRate::g_statWaterShifted);
+			SeTickRate::g_statWaterViews = 0;
+			SeTickRate::g_statWaterShifted = 0;
 		}
 		fflush(test.m_pLog);
 		test.m_secondStart = now;

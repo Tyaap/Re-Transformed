@@ -25,5 +25,8 @@ public:
 	SlSimdMath::SlVector4 m_decay; // +0x50
 	SlSimdMath::SlVector4 m_range; // +0x60
 	SlSimdMath::SlVector4 m_damping; // +0x70
+	// not in the original: the render thread's copy of the state's rate (the ring is drawn moved back to the
+	// frame's time by it)
+	SlSimdMath::SlVector4 m_renderDecay;
 };
 }

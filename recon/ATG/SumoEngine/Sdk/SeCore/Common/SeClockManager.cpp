@@ -50,6 +50,7 @@ unsigned int SeTickRate::g_clockSteps = 0;
 unsigned int SeTickRate::g_blendSpan = 1;
 float SeTickRate::g_renderBehind = 0.0f;
 float SeTickRate::g_renderAhead = 0.0f;
+float SeTickRate::g_renderStepBehind = 0.0f;
 float SeTickRate::g_frameOffset = 0.0f;
 unsigned int SeTickRate::g_statCamSnaps = 0;
 unsigned int SeTickRate::g_statCamSnapFlags = 0;
@@ -58,6 +59,8 @@ unsigned int SeTickRate::g_statHudMoved = 0;
 unsigned int SeTickRate::g_statHudTurned = 0;
 unsigned int SeTickRate::g_statHudScaled = 0;
 unsigned int SeTickRate::g_statHudAnimated = 0;
+unsigned int SeTickRate::g_statWaterViews = 0;
+unsigned int SeTickRate::g_statWaterShifted = 0;
 unsigned int SeTickRate::g_slowTickSim = 0;
 
 void SeClockManager::Pause()

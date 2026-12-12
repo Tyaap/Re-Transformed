@@ -45,6 +45,10 @@ namespace SeTickRate
 	// the tick groups: how far the display frame is past the last 60 Hz tick, in seconds (the fast ticks after it
 	// moved the cars on; world space particles are drawn that much further along), and g_simTick when it ended
 	extern float g_renderAhead;
+	// Render thread: how far (seconds) the frame being drawn is behind the newest physics step (the fast tick with
+	// the tick groups, else the end of the last update): what steps every physics step (the water's waves) is drawn
+	// moved back by it. Set with g_renderBehind; 0 when not uncapped.
+	extern float g_renderStepBehind;
 	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
 	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it; 0 when not uncapped.
 	// The HUD moves the markers it placed at the tick by it (SumoToolFrame_Track).
@@ -60,6 +64,9 @@ namespace SeTickRate
 	extern unsigned int g_statHudTurned;
 	extern unsigned int g_statHudScaled;
 	extern unsigned int g_statHudAnimated;
+	// self test: water views drawn (render thread), and those drawn moved back to the frame's time
+	extern unsigned int g_statWaterViews;
+	extern unsigned int g_statWaterShifted;
 	extern unsigned int g_slowTickSim;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
