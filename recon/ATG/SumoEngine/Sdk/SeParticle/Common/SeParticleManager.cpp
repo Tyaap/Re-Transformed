@@ -176,11 +176,16 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 	{
 		SeInstanceParticleSystemNode* const node = manager->m_activeSystems[i];
 		SlInstanceParticleSystem* const system = node->m_pSystem;
-		if (system == 0 || slowTick == 0 || node->m_frameSimTick != slowTick || (node->m_nodeFlags & bad) != 0)
+		if (system == 0 || slowTick == 0 || (node->m_nodeFlags & bad) != 0)
 		{
 			continue;
 		}
-		node->m_frameSimStep = node->GetLocalTimeStep() * share;
+		SeParticleSystemFrameState& state = SeParticleSystem_FrameState(node);
+		if (state.m_frameSimTick != slowTick)
+		{
+			continue;
+		}
+		state.m_frameSimStep = node->GetLocalTimeStep() * share;
 		// each emitter spawns along its path since the last step
 		for (unsigned int j = 0; j < system->m_emitters.m_uCount; ++j)
 		{
@@ -192,15 +197,17 @@ void SeParticleManager_Frame(unsigned int tick, float alpha)
 			CopyMatrix(emitter->m_frameWorld, emitter->m_world);
 			emitter->m_frameWorldStep = g_SeParticle_FrameSteps;
 		}
-		system->Update(node->m_frameSimStep);
+		system->Update(state.m_frameSimStep);
 	}
 	for (unsigned int i = 0; i < manager->m_activeSystems.GetSize(); ++i)
 	{
 		SeInstanceParticleSystemNode* const node = manager->m_activeSystems[i];
 		SlInstanceParticleSystem* const system = node->m_pSystem;
-		if (system != 0 && slowTick != 0 && node->m_frameSimTick == slowTick && (node->m_nodeFlags & bad) == 0)
+		const SeParticleSystemFrameState* const state =
+			system != 0 && slowTick != 0 && (node->m_nodeFlags & bad) == 0 ? &SeParticleSystem_FrameState(node) : 0;
+		if (state != 0 && state->m_frameSimTick == slowTick)
 		{
-			system->EndUpdate(node->m_frameSimStep);
+			system->EndUpdate(state->m_frameSimStep);
 		}
 		else if (endOthers != 0)
 		{

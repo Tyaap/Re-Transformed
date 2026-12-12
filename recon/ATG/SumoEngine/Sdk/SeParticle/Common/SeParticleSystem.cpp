@@ -41,6 +41,9 @@
 #include "SlRender/Common/SlTexture.h"
 #include "SeCore/Common/SeInterpolation.h"
 #include "SeCore/Common/SeTickRate.h"
+#include "SlCore/Common/SlMutex.h"
+#include <map>
+#include <malloc.h>
 #include "SlRender/Common/SlRenderTarget.h"
 #include "SeSceneGraph/Common/SeGraphNode.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
@@ -170,7 +173,7 @@ void SeInstanceParticleSystemNode::OnUpdate()
 	{
 		// Not in the original: the particles step on each display frame (SeParticleManager_Frame), the systems the
 		// graph updated in this 60 Hz tick
-		m_frameSimTick = SeParticleManager_SlowTick();
+		SeParticleSystem_FrameState(this).m_frameSimTick = SeParticleManager_SlowTick();
 		return;
 	}
 	if (m_pSystem != 0)
@@ -723,13 +726,47 @@ SeInstanceParticleSystemNode::SeInstanceParticleSystemNode()
 	SlSimdMath::SlVec::Zero().Store(m_colourAdd);
 	SlSimdMath::SlVec(_mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f)).Store(m_colourMul);
 	m_layer = 63;
-	SlSimdMath::SlVec::Zero().Store(m_renderOffset);
-	m_frameSimTick = 0;
-	m_frameSimStep = 0.0f;
+}
+
+namespace
+{
+	// the nodes' uncapped loop state (SeParticleSystemFrameState), asked for from the main and the render threads
+	typedef std::map<const SeInstanceParticleSystemNode*, SeParticleSystemFrameState*> SeParticleSystemFrameStates;
+	SeParticleSystemFrameStates g_SeParticleSystem_FrameStates;
+	SlMutex g_SeParticleSystem_FrameStateLock;
+
+	void SeParticleSystem_ForgetFrameState(const SeInstanceParticleSystemNode* node)
+	{
+		g_SeParticleSystem_FrameStateLock.Lock();
+		const SeParticleSystemFrameStates::iterator found = g_SeParticleSystem_FrameStates.find(node);
+		if (found != g_SeParticleSystem_FrameStates.end())
+		{
+			_aligned_free(found->second);
+			g_SeParticleSystem_FrameStates.erase(found);
+		}
+		g_SeParticleSystem_FrameStateLock.Unlock();
+	}
+}
+
+SeParticleSystemFrameState& SeParticleSystem_FrameState(const SeInstanceParticleSystemNode* node)
+{
+	g_SeParticleSystem_FrameStateLock.Lock();
+	SeParticleSystemFrameState*& state = g_SeParticleSystem_FrameStates[node];
+	if (state == 0)
+	{
+		state = static_cast<SeParticleSystemFrameState*>(_aligned_malloc(sizeof(SeParticleSystemFrameState), 16));
+		SlSimdMath::SlVec::Zero().Store(state->m_renderOffset);
+		state->m_frameSimTick = 0;
+		state->m_frameSimStep = 0.0f;
+	}
+	SeParticleSystemFrameState& result = *state;
+	g_SeParticleSystem_FrameStateLock.Unlock();
+	return result;
 }
 
 SeInstanceParticleSystemNode::~SeInstanceParticleSystemNode()
 {
+	SeParticleSystem_ForgetFrameState(this);
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>();
 }
 
@@ -751,7 +788,12 @@ void SeInstanceParticleSystemNode::OnUpdateForSceneManagerTask(SlRenderContext& 
 		return;
 	}
 	m_sceneTask->m_passFlags = update->m_forceOpaquePass != 0 ? 1 : 4;
-	SlSimdMath::SlVec(_mm_set_ps(0.0f, update->m_renderOffset[2], update->m_renderOffset[1], update->m_renderOffset[0])).Store(m_renderOffset);
+	const bool offset = update->m_renderOffset[0] != 0.0f || update->m_renderOffset[1] != 0.0f || update->m_renderOffset[2] != 0.0f;
+	if (offset || SeTickRate::g_uncapped != 0)
+	{
+		SlSimdMath::SlVec(_mm_set_ps(0.0f, update->m_renderOffset[2], update->m_renderOffset[1], update->m_renderOffset[0]))
+			.Store(SeParticleSystem_FrameState(this).m_renderOffset);
+	}
 	if (update->m_hasBounds != 0)
 	{
 		if (update->m_hasMatrix != 0)
@@ -778,6 +820,7 @@ void SeInstanceParticleSystemNode::OnDelete()
 		m_pSystem = 0;
 	}
 	m_sceneTask = SlSceneRef<SeSceneManagerTask>();
+	SeParticleSystem_ForgetFrameState(this);
 	SeInstanceNode::OnDelete();
 }
 
@@ -1261,7 +1304,7 @@ int SeInstanceParticleSystemNode::SetRenderVertexData(SlRenderContext& context, 
 		// the particles stepped on each display frame (SeParticleManager_Frame) are already where the frame is
 		const int frameSim = SeParticleManager_FrameSimEnabled();
 		const float behind = frameSim != 0 ? 0.0f : SeTickRate::g_renderBehind;
-		const SlVec renderOffset(m_renderOffset);
+		const SlVec renderOffset(behind > 0.0f ? SlVec(SeParticleSystem_FrameState(this).m_renderOffset) : SlVec::Zero());
 		const SlVec perSecond = SlVec::Splat(behind > 0.0f ? 1.0f / behind : 0.0f);
 		const int pullBack = behind > 0.0f && ages != 0
 			&& (GetDefinitionPtr() == 0 || (static_cast<SeDefinitionParticleSystemNode*>(m_pDefinition.Get())->m_flags & 1) != 0)

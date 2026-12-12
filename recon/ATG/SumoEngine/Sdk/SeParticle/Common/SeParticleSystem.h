@@ -92,14 +92,28 @@ public:
 	SlSimdMath::SlVector4 m_colourAdd; // +0x170
 	SlSimdMath::SlVector4 m_colourMul; // +0x180
 	SeParticleDrawInfoArray m_drawInfos; // +0x190
-	// (uncapped loop, render thread) where the blended system sits relative to its last tick: young world space
-	// particles are drawn shifted by it, at the nozzle of the blended car
+};
+
+// The class must keep the original's size: the level files (.cpu.spc) hold their nodes in place at it, and
+// RttiSlRegisterHandler refuses a node whose class size differs from the file's (the level's particle systems,
+// the NiGHTS portals among them, would never join the graph). State the uncapped loop adds goes in
+// SeParticleSystemFrameState instead.
+static_assert(sizeof(SeInstanceParticleSystemNode) == 0x1B0, "SeInstanceParticleSystemNode must keep the original size");
+
+// Not in the original: a particle system node's uncapped loop state, kept beside the node (the node keeps its size)
+struct SeParticleSystemFrameState
+{
+	// (render thread) where the blended system sits relative to its last tick: young world space particles are
+	// drawn shifted by it, at the nozzle of the blended car
 	SlSimdMath::SlVector4 m_renderOffset;
-	// (uncapped, the particles stepped on each display frame: SeParticleManager_Frame) the 60 Hz tick the graph last
-	// updated the node in (SeParticleManager_SlowTick), and the time its frame step simulates
+	// (the particles stepped on each display frame: SeParticleManager_Frame) the 60 Hz tick the graph last updated
+	// the node in (SeParticleManager_SlowTick), and the time its frame step simulates
 	unsigned int m_frameSimTick;
 	float m_frameSimStep;
 };
+
+// the node's state, made zeroed when first asked for (it stays until the node is deleted)
+SeParticleSystemFrameState& SeParticleSystem_FrameState(const SeInstanceParticleSystemNode* node);
 
 class SlRenderContext;
 class SlSceneSortList;

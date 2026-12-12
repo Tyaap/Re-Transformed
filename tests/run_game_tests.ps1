@@ -357,12 +357,19 @@ foreach ($mode in $Modes.Split(",")) {
     }
     # entity colour fades at the frame's time and particle references blended ("# fades <time> <sends> <references>",
     # once a second): shown (a race need not have them)
-    $fadeLines = @([regex]::Matches($text, "(?m)^# fades ([0-9.]+) ([0-9]+)(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
+    $fadeLines = @([regex]::Matches($text, "(?m)^# fades ([0-9.]+) ([0-9]+)(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?(?: ([0-9]+))?") | Where-Object { [double]$_.Groups[1].Value -ge $from + $WarmUp })
     if ($fadeLines.Count -gt 0) {
-        $sends = 0; $busy = 0; $refs = 0; $vis = 0; $racerFrames = 0; $skidTips = 0; $fillFrames = 0
-        foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ }; if ($m.Groups[3].Success) { $refs += [int]$m.Groups[3].Value }; if ($m.Groups[4].Success) { $vis += [int]$m.Groups[4].Value }; if ($m.Groups[5].Success) { $racerFrames += [int]$m.Groups[5].Value }; if ($m.Groups[6].Success) { $skidTips += [int]$m.Groups[6].Value }; if ($m.Groups[7].Success) { $fillFrames += [int]$m.Groups[7].Value } }
-        $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s; particle references blended: {3}; visibility fades blended: {4}; track racer positions at frame time: {5} frames; skid mark tips: {6}; water fill at frame time: {7} quads" -f $sends, $busy, $fadeLines.Count, $refs, $vis, $racerFrames, $skidTips, $fillFrames))
+        $sends = 0; $busy = 0; $refs = 0; $vis = 0; $racerFrames = 0; $skidTips = 0; $fillFrames = 0; $lightFrames = 0
+        foreach ($m in $fadeLines) { $n = [int]$m.Groups[2].Value; $sends += $n; if ($n -gt 0) { $busy++ }; if ($m.Groups[3].Success) { $refs += [int]$m.Groups[3].Value }; if ($m.Groups[4].Success) { $vis += [int]$m.Groups[4].Value }; if ($m.Groups[5].Success) { $racerFrames += [int]$m.Groups[5].Value }; if ($m.Groups[6].Success) { $skidTips += [int]$m.Groups[6].Value }; if ($m.Groups[7].Success) { $fillFrames += [int]$m.Groups[7].Value }; if ($m.Groups[8].Success) { $lightFrames += [int]$m.Groups[8].Value } }
+        $report.Add(("    colour fades at frame time: {0} blended sends, in {1} of {2} s; particle references blended: {3}; visibility fades blended: {4}; track racer positions at frame time: {5} frames; skid mark tips: {6}; water fill at frame time: {7} quads; light-set blends at frame time: {8}" -f $sends, $busy, $fadeLines.Count, $refs, $vis, $racerFrames, $skidTips, $fillFrames, $lightFrames))
     }
+    # every object of the level files registered: a class whose size differs from the file's ("class size mismatch",
+    # SeRTTI.cpp) is refused, and its nodes never join the graph (the NiGHTS portals went missing so)
+    $stdoutPath = Join-Path $dir "stdout.txt"
+    $stdoutText = if (Test-Path $stdoutPath) { Read-Shared $stdoutPath } else { "" }
+    $sizeMismatches = @([regex]::Matches($stdoutText, "class size mismatch: ([A-Za-z0-9_]+) is ([0-9]+) bytes, the file's object ([0-9]+)"))
+    $sizeDetail = if ($sizeMismatches.Count -eq 0) { "no level file object refused" } else { "refused: " + ((@($sizeMismatches | ForEach-Object { "{0} ({1} bytes, file {2})" -f $_.Groups[1].Value, $_.Groups[2].Value, $_.Groups[3].Value }) | Select-Object -Unique) -join ", ") }
+    Result $mode "class sizes" ($sizeMismatches.Count -eq 0) $sizeDetail
     # the cars race ("# feel time racingSecond i:speed,distance,laps,position,lastLap ...", once a racing second): after
     # 5 racing seconds at least half the cars are moving (the race distance gained is shown)
     $feel = @([regex]::Matches($text, "(?m)^# feel ([0-9.]+) ([0-9]+)((?: [0-9]+:-?[0-9.]+,-?[0-9.]+,-?[0-9]+,-?[0-9]+,-?[0-9.]+)+)"))

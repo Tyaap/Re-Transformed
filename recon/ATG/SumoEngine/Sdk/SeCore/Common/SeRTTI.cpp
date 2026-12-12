@@ -8,6 +8,7 @@
 #include "SeNodeRelease.h"
 #include "SeTArray.h"
 #include <windows.h>
+#include "SlCore/Common/SlDebug.h"
 
 // The run-time type records form a list (the first one, each pointing at the next) and each has an index. The
 // application keeps a derivation bit table (one row of 0x140 bits per class): a class derives from another when the bit
@@ -28,6 +29,9 @@ namespace
 
 SE_RTTI* SE_RTTI::ms_pFirstRTTI = 0;  // 0x00BC3D28 (descriptive name)
 int g_RttiSlRegisterHandler_count = 0;  // 0x00BC3D30 (descriptive name)
+// Not in the original: the file objects refused because their class's size is not the file's (a reconstruction
+// that changed a loaded class's layout; tests\run_game_tests.ps1 fails on the report)
+int g_RttiSlRegisterHandler_sizeMismatches = 0;
 
 int SE_RTTI::IsA(const SE_RTTI& other) const
 {
@@ -155,6 +159,11 @@ unsigned int RttiSlRegisterHandler(void* resource, unsigned int, void*, unsigned
 	SeNodeBase* const object = static_cast<SeNodeBase*>(resource);
 	if (object->GetFileClassSize() == 0 || object->GetFileClassSize() != size)
 	{
+		if (object->GetFileClassSize() != 0 && g_RttiSlRegisterHandler_sizeMismatches++ < 20)
+		{
+			SlDebugPrintf(SlDebugLevel_Error, "RttiSlRegisterHandler: class size mismatch: %s is %u bytes, the file's object %u",
+				rtti->m_pName, size, object->GetFileClassSize());
+		}
 		return 0;
 	}
 	SeNodeBase* registered = 0;
