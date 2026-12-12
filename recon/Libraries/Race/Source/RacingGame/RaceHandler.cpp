@@ -2219,6 +2219,23 @@ void RaceHandler::Update(float dt)
 				out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_speed, stats->m_raceDistance, stats->m_lapsDone,
 					stats->m_position, stats->m_lastLapTime);
 			}
+			// the first car's camera: "cam:<drive mode>,<camera type>,<previous type>,<blend left>,<armed>,<state>,<camera to
+			// car m>,<camera moved m since the last line>"
+			const Racer* const first = m_iNumCarsInRace > 0 ? m_ppCar[0] : 0;
+			if (first != 0 && first->m_pGameCamera != 0 && first->m_pGameCamera->m_pInfo != 0 && out < end)
+			{
+				const GameCamera* const camera = first->m_pGameCamera;
+				const SlSimdMath::SlVector4 at = camera->m_pInfo->m_position;
+				const SlSimdMath::SlVector4 car = const_cast<Racer*>(first)->GetPhysicsBody()->m_worldTransform.row[3];
+				static SlSimdMath::SlVector4 s_last = at;
+				const float dx = at.X() - car.X(), dy = at.Y() - car.Y(), dz = at.Z() - car.Z();
+				const float mx = at.X() - s_last.X(), my = at.Y() - s_last.Y(), mz = at.Z() - s_last.Z();
+				s_last = at;
+				const StateBase* const state = first->m_stateMachine.m_pCurrent;
+				out += sprintf(out, " cam:%d,%u,%u,%.2f,%d,%d,%.1f,%.1f", static_cast<int>(first->m_driveMode), camera->m_type,
+					camera->m_previousType, camera->m_blendTime, static_cast<int>(camera->m_armed), state != 0 ? static_cast<int>(state->m_id) : -1,
+					sqrtf(dx * dx + dy * dy + dz * dz), sqrtf(mx * mx + my * my + mz * mz));
+			}
 		}
 		if (g_ASNProfile != 0)
 		{

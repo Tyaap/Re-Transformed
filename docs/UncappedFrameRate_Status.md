@@ -205,6 +205,12 @@ change waits until none is and is applied at a 60 Hz tick's start. `auto` starts
 
 ## Plan C fixes found in testing
 
+- **Test races lost the car at transforms** (any rate; seen at Samba Studios' water gates). A test run's race is all
+  AI, and for an all-AI race the original skips the camera blend in `RacerTransformService::SwitchOverPhysics` (it
+  leaves the camera to the manual camera), so the chase camera stayed on the car body left behind while the boat
+  sailed on. Test races (`SartTestHooks::AutoRace`) now blend the camera as a player's race does; races with a human
+  driver were never affected. The self-test `# feel` line ends with the first car's camera (`cam:` drive mode,
+  camera type, previous type, blend left, armed, state, camera to car m, camera moved m).
 - **Cars stood still above 60 Hz** (every car, AI included, from the tick groups commit on). The race sets a car's
   integration substeps to `stepLength / (1/60)` (`Racer.cpp`, as in the original), which is 0 for a 1/120 or 1/240
   step, so `SlPhysicsManager::DoTimeStep` never integrated the cars (no controls, no gravity, speed 0). At least one

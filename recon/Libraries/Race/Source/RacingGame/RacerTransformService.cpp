@@ -31,6 +31,7 @@
 #include "Libraries/Race/Source/GenHashTable_ServiceHashes.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "Libraries/Race/Source/SartTestHooks.h"
 
 class Message;
 
@@ -195,7 +196,11 @@ void RacerTransformService::SwitchOverPhysics(eVehicleTypes type)
 		float steer = 0.0f;
 		float drift = 0.0f;
 		bool blendCamera;
-		if (g_GameConfig.m_replayMode == EReplayMode_Playing || g_GameConfig.IsAllAI() != 0 ||
+		// a test run's race (SartTestHooks.h; not in the original game) is all AI but is watched through the first car's
+		// chase camera, so its camera follows the vehicle as a player's does; otherwise an all-AI race leaves the camera
+		// to the manual camera and the chase camera would stay on the body left behind
+		const bool allAI = g_GameConfig.IsAllAI() != 0 && !SartTestHooks::AutoRace();
+		if (g_GameConfig.m_replayMode == EReplayMode_Playing || allAI ||
 			static_cast<int>(m_pRacer->m_pGameCamera->m_type) >= GameCamera::kCamera_TrackSide ||
 			RaceHandler::m_eRaceSituation != eRaceSituation_Racing)
 		{
