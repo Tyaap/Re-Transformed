@@ -17,7 +17,8 @@ public:
 class SlCameraShakePerlinNoiseInstance
 {
 public:
-	void Update(const SlCameraPerlinNoise& def, float dt, float scale, float& yaw, float& pitch, float& roll);  // 0x004A50B0
+	// n (not in the original): the call's step in 60 Hz steps (SeTickRate::NForDt), for the smoothing; dt is scaled by the caller
+	void Update(const SlCameraPerlinNoise& def, float dt, float scale, float& yaw, float& pitch, float& roll, float n = 1.0f);  // 0x004A50B0
 
 	float m_previousPitch; // +0x0
 	float m_previousYaw; // +0x4

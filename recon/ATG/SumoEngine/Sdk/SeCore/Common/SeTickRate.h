@@ -142,6 +142,14 @@ namespace SeTickRate
 		return static_cast<float>(kBaseRate) / static_cast<float>(g_rate);
 	}
 
+	// The length of a step dt seconds long in 60 Hz ticks, for code that runs at a variable step (the camera): the n of
+	// the conversions below, exactly 1 for a 60 Hz step so that the original numbers are kept there.
+	inline float NForDt(float dt)
+	{
+		const float n = dt * static_cast<float>(kBaseRate);
+		return fabsf(n - 1.0f) < 1.0e-4f ? 1.0f : n;
+	}
+
 	// the length of a fast tick in seconds
 	inline float Dt()
 	{

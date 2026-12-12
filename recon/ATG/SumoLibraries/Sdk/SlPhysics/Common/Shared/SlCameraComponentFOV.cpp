@@ -1,4 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentFovInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraSubject.h"
@@ -38,7 +39,10 @@ void SlCameraComponentFovInstance::UpdateFOV(unsigned int reset, const SlCameraS
 		}
 		if (0.0f < def.m_fFovLerpBackSpeed)
 		{
-			SlMoveTowards(&m_fov, fov, fabsf(m_fov - fov) * def.m_fFovLerpBackSpeed * dt);
+			// a 60 Hz step's share for a step dt long (SeTickRate; at 60 Hz the original speed * dt)
+			const float n = SeTickRate::NForDt(dt);
+			const float share = n == 1.0f ? def.m_fFovLerpBackSpeed * dt : SeTickRate::FractionToTarget(def.m_fFovLerpBackSpeed / 60.0f, n);
+			SlMoveTowards(&m_fov, fov, fabsf(m_fov - fov) * share);
 			return;
 		}
 	}

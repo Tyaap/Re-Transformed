@@ -5,6 +5,7 @@
 //
 // Guessed: the instance's member names.
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlCameraPerlinNoise.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
@@ -61,7 +62,7 @@ float SlCameraPerlinNoise::GetPerlinNoise(float x, float persistence, int octave
 	return total;
 }
 
-void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, float dt, float scale, float& yaw, float& pitch, float& roll)
+void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, float dt, float scale, float& yaw, float& pitch, float& roll, float n)
 {
 	const float time = m_time + dt * m_direction;
 	m_time = time;
@@ -75,15 +76,18 @@ void SlCameraShakePerlinNoiseInstance::Update(const SlCameraPerlinNoise& def, fl
 	}
 	const int octaves = def.m_uPerlinOctaves;
 	pitch = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 20.0), def.m_fPerlinPersistence, octaves) * (def.m_fPitchScale * scale));
-	const float keep = 1.0f - def.m_fSmooth;
-	const float smoothedPitch = m_previousPitch * keep + def.m_fSmooth * pitch;
+	// Not in the original: the noise clock moves by dt a call, which callers give per 60 Hz step; one that runs at another
+	// step passes it scaled (rate * n) and n, and the smoothing is that step's share (SeTickRate)
+	const float smooth = n == 1.0f ? def.m_fSmooth : SeTickRate::Fraction(def.m_fSmooth, n);
+	const float keep = 1.0f - smooth;
+	const float smoothedPitch = m_previousPitch * keep + smooth * pitch;
 	pitch = smoothedPitch;
 	const float yawNoise = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 40.0),
 		def.m_fPerlinPersistence, octaves) * (def.m_fYawScale * scale));
-	yaw = yawNoise * def.m_fSmooth + m_previousYaw * keep;
+	yaw = yawNoise * smooth + m_previousYaw * keep;
 	const float rollNoise = static_cast<float>(SlCameraPerlinNoise::GetPerlinNoise(static_cast<float>(m_time + 60.0),
 		def.m_fPerlinPersistence, octaves) * (def.m_fRollScale * scale));
-	roll = rollNoise * def.m_fSmooth + m_previousRoll * keep;
+	roll = rollNoise * smooth + m_previousRoll * keep;
 	m_previousPitch = smoothedPitch;
 	m_previousYaw = yaw;
 	m_previousRoll = roll;

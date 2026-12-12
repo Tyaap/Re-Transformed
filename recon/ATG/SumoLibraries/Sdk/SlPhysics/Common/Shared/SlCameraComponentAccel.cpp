@@ -1,4 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentAccelInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
@@ -243,11 +244,22 @@ void SlCameraComponentAccelInstance::UpdateJumpHeightOffset(const SlCameraCompon
 		if (m_shakeTime > 0.0f && def.m_fLandShakeMaxTime > 0.0f && m_shakeWeight > 0.0f)
 		{
 			const float fade = m_shakeTime / def.m_fLandShakeMaxTime < 0.0f ? 0.0f : (m_shakeTime / def.m_fLandShakeMaxTime > 1.0f ? 1.0f : m_shakeTime / def.m_fLandShakeMaxTime);
+			// Not in the original: the noise moves on by its rate (200 by default: a few steps' loop through the noise) once
+			// a 60 Hz step, so a step of another length moves it once for each 60 Hz step of the shake's time it crosses and
+			// holds its last value between (SeTickRate); at 60 Hz once a call
+			int steps = 1;
+			if (SeTickRate::NForDt(common.m_dt) != 1.0f)
+			{
+				steps = static_cast<int>(floorf(m_shakeTime * 60.0f)) - static_cast<int>(floorf((m_shakeTime - common.m_dt) * 60.0f));
+			}
 			m_shakeTime = m_shakeTime - common.m_dt;
-			float y = 0.0f;
-			float x = 0.0f;
-			float z = 0.0f;
-			m_landNoise.Update(def.m_landShake, def.m_fLandShakeRate, 1.0f, x, y, z);
+			float y = m_landNoise.m_previousPitch;
+			float x = m_landNoise.m_previousYaw;
+			float z = m_landNoise.m_previousRoll;
+			for (int step = 0; step < steps; ++step)
+			{
+				m_landNoise.Update(def.m_landShake, def.m_fLandShakeRate, 1.0f, x, y, z);
+			}
 			const float scale = fade * m_shakeWeight;
 			y = y * scale;
 			x = x * scale;

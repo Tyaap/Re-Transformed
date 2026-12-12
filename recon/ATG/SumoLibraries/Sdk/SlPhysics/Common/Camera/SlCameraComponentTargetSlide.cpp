@@ -1,4 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlCameraSaveLoad.h"
 #include "SlCameraComponentTargetSlideInstance.h"
 #include "SlCameraSubject.h"
@@ -28,7 +29,9 @@ void SlCameraComponentTargetSlideInstance::Update(const SlCameraComponentCommon&
 	}
 	const float side = common.m_pSubject->m_slipAngle < 0.0f ? -1.0f : 1.0f;
 	const float wanted = -side * def.m_fTargetOffsetAmount * share;
-	m_offset[0] += (wanted - m_offset[0]) * common.m_dt * def.m_fRate;
+	// a 60 Hz step's share for a step dt long (SeTickRate; at 60 Hz the original dt * rate)
+	const float n = SeTickRate::NForDt(common.m_dt);
+	m_offset[0] += (wanted - m_offset[0]) * (n == 1.0f ? common.m_dt * def.m_fRate : SeTickRate::Fraction(def.m_fRate / 60.0f, n));
 	(SlSimdMath::SlVec(target) + SlSimdMath::SlVec(m_offset)).Store(target);
 }
 

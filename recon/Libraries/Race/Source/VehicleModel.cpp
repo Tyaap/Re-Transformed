@@ -25,6 +25,7 @@
 #include "SlPhysics/Common/Boat/SlBoatBuoyancy.h"
 #include "Libraries/Race/Source/RacingGame/WaterSurfaceSample.h"
 #include "SePhysics/Common/SePhysicsManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/Shared/SlCollisionWorldClasses.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
@@ -792,6 +793,18 @@ void VehicleModel::AddToWorld(SeInstanceNode* parent)
 
 // for a car, each wheel record's roll node whose physics wheel (the first index of its pair) exists takes the identity turned
 // about x by the wheel's roll as its rotation rows, marked dirty row by row, and is told.
+// Not in the original: a blend toward a target at a rate per second, tuned as "x += (target - x) * rate * dt" at 60 Hz.
+// The parts now follow every physics step (Racer_PartsPerStep), so the blend is the 60 Hz tick's share for a step
+// dt long (SeTickRate: 1 - (1 - rate / 60)^(dt * 60)); at 60 Hz it is the original rate * dt.
+static float VehicleModel_Blend(float rate, float dt)
+{
+	if (SeTickRate::TicksPerBaseTick() == 1)
+	{
+		return rate * dt;
+	}
+	return SeTickRate::FractionToTarget(rate / 60.0f, dt * 60.0f);
+}
+
 void VehicleModel::UpdateWheelRoll(float)
 {
 	if (m_type != eVehicleType_Car)
@@ -916,7 +929,7 @@ void VehicleModel::UpdateWheelTurn(float dt)
 				target += g_VehicleModel_YawCounterSteer * yaw;
 			}
 		}
-		const float step = fabsf(target - turn) * dt * g_VehicleModel_TurnRate;
+		const float step = fabsf(target - turn) * VehicleModel_Blend(g_VehicleModel_TurnRate, dt);
 		if (target > turn)
 		{
 			turn += step;
@@ -1256,7 +1269,7 @@ void VehicleModel::UpdateRudderPositions(float dt)
 		}
 		const float limit = info->m_wingFlapMaxAngle[i];
 		float& angle = flap.m_angle;
-		const float value = (targets[i] - angle) * info->m_wingFlapsSpeed * dt + angle;
+		const float value = (targets[i] - angle) * VehicleModel_Blend(info->m_wingFlapsSpeed, dt) + angle;
 		angle = value < -limit ? -limit : (limit < value ? limit : value);
 		SlSimdMath::SlMatrix4 matrix;
 		matrix.row[0] = SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f);
@@ -1282,7 +1295,7 @@ void VehicleModel::UpdateRudderPositions(float dt)
 		}
 		const float limit = info->m_planeRudderMaxAngle;
 		float& angle = rudder.m_angle;
-		const float value = dt * info->m_planeRudderSpeed * (pitch - angle) + angle;
+		const float value = VehicleModel_Blend(info->m_planeRudderSpeed, dt) * (pitch - angle) + angle;
 		angle = value < -limit ? -limit : (limit < value ? limit : value);
 		SlSimdMath::SlMatrix4 matrix;
 		matrix.row[0] = SlSimdMath::SlVec(1.0f, 0.0f, 0.0f, 0.0f);
@@ -1385,7 +1398,7 @@ void VehicleModel::UpdateThrusterPositions(float dt)
 		SlSimdMath::SlVec(_mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f)).Store(matrix.row[1]);
 		SlSimdMath::SlVec(_mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f)).Store(matrix.row[2]);
 		SlSimdMath::SlVec(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f)).Store(matrix.row[3]);
-		thruster.m_angle = info->m_thrusterSpeed * dt * (target - thruster.m_angle) + thruster.m_angle;
+		thruster.m_angle = VehicleModel_Blend(info->m_thrusterSpeed, dt) * (target - thruster.m_angle) + thruster.m_angle;
 		SlMatrix4_PreRotateX(&matrix, thruster.m_angle);
 		for (int row = 0; row < 3; ++row)
 		{

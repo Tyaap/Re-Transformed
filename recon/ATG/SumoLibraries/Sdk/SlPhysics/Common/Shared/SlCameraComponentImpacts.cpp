@@ -1,4 +1,5 @@
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/Camera/SlCameraSaveLoad.h"
 #include "SlCameraComponentImpactInstance.h"
 #include "SlPhysics/Common/Camera/SlCameraPerlinNoise.h"
@@ -137,7 +138,9 @@ void SlCameraComponentImpactInstance::UpdateShake(const SlCameraComponentCommon&
 	float yaw = 0.0f;
 	float pitch = 0.0f;
 	float roll = 0.0f;
-	m_shakeNoise.Update(def.m_shakePerlin, def.m_fShakeRate, m_shakeFade * m_shakeAmplitude, yaw, pitch, roll);
+	// the noise clock moves the rate each 60 Hz step: a step dt long moves it that share (SeTickRate)
+	const float n = SeTickRate::NForDt(dt);
+	m_shakeNoise.Update(def.m_shakePerlin, def.m_fShakeRate * n, m_shakeFade * m_shakeAmplitude, yaw, pitch, roll, n);
 	SlMatrix_RotateLocalY(yaw, m_shakeMatrix);
 	SlMatrix_RotateLocalX(pitch, m_shakeMatrix);
 	SlMatrix_RotateLocalZ(roll, m_shakeMatrix);

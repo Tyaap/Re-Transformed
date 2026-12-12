@@ -1,5 +1,6 @@
 #include "CameraBase.inl"
 #include "SeRender/Common/SeWindow.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
 #include "CameraApprovalViewerSubject.h"
 #include "SlPhysics/Common/Shared/CarPhysics.h"
@@ -86,7 +87,10 @@ void GameCamera::UpdateBlendingIn(float dt)
 	const SlVec before(camera->m_info.m_position);
 	camera->Update(dt);
 	float share = 1.0f - m_delay / 20.0f;
-	m_delay = m_delay + 1.0f;
+	// Not in the original: the count is of 60 Hz steps and the share kept is a 60 Hz step's, so a step dt long counts
+	// its share of one and keeps that share of the move (SeTickRate; at 60 Hz the original)
+	const float n = SeTickRate::NForDt(dt);
+	m_delay = m_delay + n;
 	if (share < 0.0f)
 	{
 		share = 0.0f;
@@ -95,6 +99,7 @@ void GameCamera::UpdateBlendingIn(float dt)
 	{
 		share = 1.0f;
 	}
+	share = SeTickRate::FractionToTarget(share, n);
 	(SlVec::Splat(share) * (SlVec(camera->m_info.m_position) - before) + before).Store(camera->m_info.m_position);
 }
 

@@ -6043,6 +6043,43 @@ void Racer::OnUpdateNodeTransform(float dt)
 	SetAlphaMul(1.0f);
 }
 
+// Not in the original: at a fast rate (SeTickRate) the vehicle's moving parts (wheels rolled, steered and placed on
+// their rays, props, rudders, wing flaps, thrusters) follow every physics step, as the body does, so the display's
+// blend between steps moves them smoothly instead of in 60 Hz steps. At 60 Hz, or while physics is stopped, they stay
+// in the 60 Hz update.
+static int Racer_PartsPerStep()
+{
+	// SART_NOPARTSTEP=1 keeps them in the 60 Hz update (for comparison)
+	static const int off = getenv("SART_NOPARTSTEP") != 0 && getenv("SART_NOPARTSTEP")[0] == '1';
+	return off == 0 && SeTickRate::TicksPerBaseTick() > 1 && SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_running != 0;
+}
+
+// the original's part updates for the racer's current vehicle (the car's skid marks only with skidMarks)
+static void Racer_UpdateVehicleParts(VehicleModel* vehicle, int model, float dt, int skidMarks)
+{
+	if (model == eVehicleType_Car)
+	{
+		if (skidMarks != 0)
+		{
+			vehicle->UpdateWheelPositions(dt);
+		}
+		else
+		{
+			vehicle->UpdateWheelRoll(dt);
+			vehicle->UpdateWheelTurn(dt);
+			vehicle->UpdateWheelPosition(dt);
+		}
+		vehicle->UpdatePropPositions(dt);
+		vehicle->UpdateThrusterPositions(dt);
+	}
+	else if (model == eVehicleType_Boat || model == eVehicleType_Plane)
+	{
+		vehicle->UpdatePropPositions(dt);
+		vehicle->UpdateRudderPositions(dt);
+		vehicle->UpdateThrusterPositions(dt);
+	}
+}
+
 void Racer::Update(float dt)
 {
 	UpdateMotionSteering(dt);
@@ -6093,26 +6130,17 @@ void Racer::Update(float dt)
 	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
 	if (model != eVehicleType_Transform)
 	{
-		if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == eVehicleType_Car)
+		if (!Racer_PartsPerStep())
 		{
-			VehicleModel* const car = &m_models[eVehicleType_Car];
-			car->UpdateWheelPositions(dt);
-			car->UpdatePropPositions(dt);
-			car->UpdateThrusterPositions(dt);
+			Racer_UpdateVehicleParts(&m_models[model], model, dt, 1);
 		}
-		else if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == eVehicleType_Boat)
+		else if (model == eVehicleType_Car)
 		{
-			VehicleModel* const boat = &m_models[eVehicleType_Boat];
-			boat->UpdatePropPositions(dt);
-			boat->UpdateRudderPositions(dt);
-			boat->UpdateThrusterPositions(dt);
+			// the parts move with each physics step (OnPostIntegrate); the skid marks stay a 60 Hz tick's
+			m_models[eVehicleType_Car].UpdateSkidMarks(dt);
 		}
-		else if (static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current == eVehicleType_Plane)
+		if (model == eVehicleType_Plane)
 		{
-			VehicleModel* const plane = &m_models[eVehicleType_Plane];
-			plane->UpdatePropPositions(dt);
-			plane->UpdateRudderPositions(dt);
-			plane->UpdateThrusterPositions(dt);
 			m_pNearMissPlane->Update(dt);
 		}
 	}
@@ -6893,7 +6921,12 @@ void Racer::OnPostIntegrate(float deltaTime)
 {
 	OnUpdateNodeTransform(deltaTime);
 	m_services.UpdateServicesPostIntegrate(deltaTime);
-	m_models[static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current].OnPostIntegrate(deltaTime);
+	const int model = static_cast<RacerTransformService*>(m_services.GetService(ServiceHash_RACERTRANSFORMSERVICE))->m_current;
+	m_models[model].OnPostIntegrate(deltaTime);
+	if (model != eVehicleType_Transform && Racer_PartsPerStep())
+	{
+		Racer_UpdateVehicleParts(&m_models[model], model, deltaTime, 0);
+	}
 }
 
 // the hover planes' up axis starts straight up

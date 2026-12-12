@@ -202,6 +202,17 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
   clock's 60 Hz frame time), the network service and net replay (the network clock counts 60 Hz ticks).
 - The racers' collision hit (cleared each step) is latched over the 60 Hz tick: its 60 Hz readers (drift loss, shunt
   animations, impact effects, audio, scoring, respots) see the tick's strongest hit, as a 60 Hz step would have left it.
+- The camera's 60 Hz-tuned blends take the call's own step (`SeTickRate::NForDt(dt)`, exactly 1 for a 60 Hz step, so
+  the original numbers are kept there), so they hold at any step: the chase Euler yaw/pitch follow and steering lean,
+  the FOV ease back, the collision eye blend, the target slide, the boat camera's smoothed up, the respot freeze (20
+  60 Hz steps, was 83 ms at 240 Hz), the impact shake's noise clock and smoothing (was 4 times fast), and the landing
+  shake's noise (its 200-a-step loop moves once per 60 Hz step of the shake and holds between). Off by default and
+  kept: the world-up lag's apply blend (a rotated vector, no per-axis power). The springs are semi-implicit Euler,
+  stable to 30 fps at the default stiffnesses.
+- The vehicle's moving parts (wheels rolled, steered and set on their rays, props, rudders, wing flaps, thrusters)
+  follow every physics step (`Racer::OnPostIntegrate`), so the display blend moves them smoothly; their blends use
+  the step's share (`VehicleModel_Blend`). The skid marks and the plane near miss stay at 60 Hz. At 60 Hz, or while
+  physics is stopped, all stay in `Racer::Update`. `SART_NOPARTSTEP=1` keeps them there for comparison.
 - The camera, weapons, traffic and game-type objects stay per step: the display records moved nodes and the camera on
   every fast tick, so anything moved at 60 Hz would step against 240 Hz cars.
 

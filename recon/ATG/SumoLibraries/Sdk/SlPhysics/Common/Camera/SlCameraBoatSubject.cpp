@@ -1,4 +1,5 @@
 #include "SlPhysics/Common/Shared/SlBoatPhysics.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlCameraBoatSubject.h"
 #include "SlCameraSubject.h"
 #include "SlMaths/Common/SlSimd.h"
@@ -62,8 +63,9 @@ void SlCameraBoatSubject::Update(float dt)
 	if (m_justReset == 0 && !(dt <= 0.0f))
 	{
 		const SlVector4& target = boat->m_waterSurface.m_found != 0 ? boat->m_waterSurface.m_normal : m_smoothedUp;
-		const float frames = dt * 60.0f;
-		const float blend = frames * 0.025f;
+		// a 60 Hz step's share for a step dt long (SeTickRate; at 60 Hz the original dt * 60 * 0.025)
+		const float frames = SeTickRate::NForDt(dt);
+		const float blend = frames == 1.0f ? dt * 60.0f * 0.025f : SeTickRate::Fraction(0.025f, frames);
 		const SlVec current(m_smoothedUp);
 		(SlVec::Splat(blend) * (SlVec(target) - current) + current).Store(m_smoothedUp);
 	}
