@@ -31,6 +31,8 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+#include <stdlib.h>
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -73,6 +75,7 @@ EntityVisibilityManager EntityVisibilityManager::ms_Singleton;  // 0x00B684B4
 void EntityVisibilityManager::OnUpdatedColourMul_Task(SlRenderContext&, void* data)
 {
 	m_renderBuffer = reinterpret_cast<unsigned int>(data);
+	++m_renderUpdates;  // not in the original
 }
 
 // on the render thread: a record for an entity already listed replaces that entity's record
@@ -125,9 +128,8 @@ void GameAllocArray_Release(void** array)
 // colour's alpha (the first time, capture, the values are read from the model first) and is marked
 // changed.
 
-void EntityVisibilityInfo::UpdateColourMul(SlRenderContext& context, EntityVisibilitySlot& slot, unsigned int index, bool capture)
+void EntityVisibilityInfo::UpdateColourMul(SlRenderContext& context, const EntityVisibilityColour& colour, bool capture)
 {
-	const EntityVisibilityColour& colour = slot.m_colours[index];
 	if (m_colour[0] != colour[0] || m_colour[1] != colour[1] || m_colour[2] != colour[2] || m_colour[3] != colour[3])
 	{
 		m_colour = colour;
@@ -174,10 +176,45 @@ void EntityVisibilityManager::OnSeCallback(SeCallback callback, void* data)
 		return;
 	}
 	const int view = static_cast<int>(racer->m_view);
+	// Not in the original: uncapped, the fades (and colours) the 60 Hz update sets are drawn blended from the update
+	// before by the frame's time past it, so they change every display frame (shown up to an update late, as the
+	// entities' colour fades are). SART_NOVISIBILITYFRAME=1 draws the updates' colours.
+	static const int off = getenv("SART_NOVISIBILITYFRAME") != 0 && getenv("SART_NOVISIBILITYFRAME")[0] == '1' ? 1 : 0;
+	const bool blend = SeTickRate::g_uncapped != 0 && off == 0;
+	float t = (SeTickRate::g_renderAhead - SeTickRate::g_renderBehind) * 60.0f;
+	t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
 	for (unsigned int i = 0; i != m_infos.GetSize(); ++i)
 	{
 		EntityVisibilityInfo* const info = m_infos[i];
-		info->UpdateColourMul(*windowData->m_pContext, info->m_slots[view], m_renderBuffer, m_pushedBuffer != m_renderBuffer);
+		const EntityVisibilityColour& pushed = info->m_slots[view].m_colours[m_renderBuffer];
+		if (!blend)
+		{
+			info->UpdateColourMul(*windowData->m_pContext, pushed, m_pushedBuffer != m_renderBuffer);
+			continue;
+		}
+		EntityVisibilityColour* const shown = info->m_shown[view];
+		unsigned int& seen = info->m_shownUpdate[view];
+		if (seen != m_renderUpdates)
+		{
+			// a new update: the one before is the colour it replaces, unless this slot missed updates (or is new)
+			shown[0] = seen != 0 && seen + 1 == m_renderUpdates ? shown[1] : pushed;
+			shown[1] = pushed;
+			seen = m_renderUpdates;
+		}
+		EntityVisibilityColour colour;
+		colour = pushed;
+		if (shown[0][0] != shown[1][0] || shown[0][1] != shown[1][1] || shown[0][2] != shown[1][2] || shown[0][3] != shown[1][3])
+		{
+			for (int c = 0; c < 4; ++c)
+			{
+				colour[c] = shown[0][c] + (shown[1][c] - shown[0][c]) * t;
+			}
+			if (t < 1.0f)
+			{
+				++SeTickRate::g_statVisibilityBlends;
+			}
+		}
+		info->UpdateColourMul(*windowData->m_pContext, colour, m_pushedBuffer != m_renderBuffer);
 	}
 	m_pushedBuffer = m_renderBuffer;
 }
@@ -191,6 +228,7 @@ EntityVisibilityInfo::EntityVisibilityInfo()
 	m_driveMode = eDriveMode_Any;
 	m_pTracker = 0;
 	m_pCallback = 0;
+	memset(m_shownUpdate, 0, sizeof(m_shownUpdate));  // not in the original
 }
 
 EntityVisibilityInfo::~EntityVisibilityInfo()

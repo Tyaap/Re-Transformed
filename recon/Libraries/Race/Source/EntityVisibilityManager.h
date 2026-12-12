@@ -17,7 +17,7 @@ class SlRenderContext;
 class EntityVisibilityInfo
 {
 public:
-	void UpdateColourMul(SlRenderContext&, EntityVisibilitySlot&, unsigned int, bool);
+	void UpdateColourMul(SlRenderContext&, const EntityVisibilityColour&, bool);
 	~EntityVisibilityInfo();  // 0x00452170
 	EntityVisibilityInfo();  // 0x006B12B0
 	void OnInit();  // 0x006B1450
@@ -36,6 +36,10 @@ public:
 	EntityVisibilitySlot m_slots[5]; // +0x54
 	unsigned int m_flags; // +0x130
 	EntityVisibilityCallback* m_pCallback; // +0x134
+	// Not in the original, render thread: each slot's colours of the last two 60 Hz updates the frame blends
+	// between ([0] the one before), and the manager's update count when they were taken
+	EntityVisibilityColour m_shown[5][2];
+	unsigned int m_shownUpdate[5];
 };
 
 #include "Libraries/Navigation/Game/Source/NavRacingLineTracker.h"
@@ -81,4 +85,6 @@ public:
 	unsigned int m_mainBuffer; // +0x24
 	int m_renderBuffer; // +0x28
 	int m_pushedBuffer; // +0x2C
+	// Not in the original, render thread: the 60 Hz updates' colours pushed so far (OnUpdatedColourMul_Task)
+	unsigned int m_renderUpdates;
 };
