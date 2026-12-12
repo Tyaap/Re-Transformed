@@ -50,6 +50,7 @@ unsigned int SeTickRate::g_clockSteps = 0;
 unsigned int SeTickRate::g_blendSpan = 1;
 float SeTickRate::g_renderBehind = 0.0f;
 float SeTickRate::g_renderAhead = 0.0f;
+float SeTickRate::g_frameOffset = 0.0f;
 unsigned int SeTickRate::g_statCamSnaps = 0;
 unsigned int SeTickRate::g_statCamSnapFlags = 0;
 unsigned int SeTickRate::g_statCamCuts = 0;

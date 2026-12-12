@@ -19,6 +19,11 @@
 #include "SeCore/Common/SeNodeBase.h"
 #include "SlCore/Common/SlColour.h"
 #include "SeRender/Common/SeMaterial.h"
+#include "SeCore/Common/SeTickRate.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/ObjectManager.h"
+#include "ST_FramePositions.h"
+#include <math.h>
+#include <stdlib.h>
 
 class KeyFrameLoader;
 class SceneLoader;
@@ -44,6 +49,130 @@ int g_Fader_active[2];  // 0x00E9A974
 float g_Fader_length[2];  // 0x00E9A97C
 float g_Fader_elapsed[2];  // 0x00E9A984
 bool g_EmSumoToolNode_chunksRegistered;  // 0x00EEC470
+
+// Not in the original: the markers drawn at the frame's time (ST_FramePositions.h). Each slot is an object the HUD
+// code tracked: the HUD tick it was last tracked in, the tick its position was last read in (the first frame after
+// the tick), that position and the one a tick before it.
+namespace
+{
+	struct SumoToolFrameSlot
+	{
+		CObjectEntry* m_pObject;
+		unsigned int m_trackedTick;
+		unsigned int m_readTick;
+		float m_x;
+		float m_y;
+		float m_lastX;
+		float m_lastY;
+		float m_savedX;
+		float m_savedY;
+		unsigned int m_moved;
+	};
+	const unsigned int kSumoToolFrameSlots = 64;
+	SumoToolFrameSlot g_SumoToolFrame_slots[kSumoToolFrameSlots];
+	unsigned int g_SumoToolFrame_tick = 1;     // counts the HUD's updates (EmSumoToolNode::OnUpdate)
+	unsigned int g_SumoToolFrame_tracked = 0;  // the tick of the newest tracking
+	// a move between two ticks of more than this (screen widths) is a jump, not motion
+	const float kSumoToolFrame_Jump = 0.1f;
+
+	int SumoToolFrame_Off()
+	{
+		static const int off = getenv("SART_NOHUDFRAME") != 0 && getenv("SART_NOHUDFRAME")[0] == '1' ? 1 : 0;
+		return off;
+	}
+
+	// Before the HUD is drawn: each marker tracked in the newest tick (its position read on the first frame after
+	// the tick) moved by its velocity over the last tick times the frame's offset from the tick, and its transforms
+	// remade.
+	void SumoToolFrame_Apply()
+	{
+		const float offset = SeTickRate::g_frameOffset;
+		const float shift = (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+		for (unsigned int i = 0; i < kSumoToolFrameSlots; ++i)
+		{
+			SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
+			slot.m_moved = 0;
+			if (slot.m_pObject == 0 || slot.m_trackedTick != g_SumoToolFrame_tracked)
+			{
+				continue;
+			}
+			CurrentKeyFrameState& state = slot.m_pObject->m_state;
+			if (slot.m_readTick != slot.m_trackedTick)
+			{
+				const unsigned int follows = slot.m_readTick + 1 == slot.m_trackedTick;
+				slot.m_lastX = follows != 0 ? slot.m_x : state.m_x;
+				slot.m_lastY = follows != 0 ? slot.m_y : state.m_y;
+				slot.m_x = state.m_x;
+				slot.m_y = state.m_y;
+				slot.m_readTick = slot.m_trackedTick;
+			}
+			const float dx = slot.m_x - slot.m_lastX;
+			const float dy = slot.m_y - slot.m_lastY;
+			if (shift == 0.0f || (dx == 0.0f && dy == 0.0f) || fabsf(dx) > kSumoToolFrame_Jump || fabsf(dy) > kSumoToolFrame_Jump)
+			{
+				continue;
+			}
+			slot.m_savedX = state.m_x;
+			slot.m_savedY = state.m_y;
+			state.m_x = slot.m_x + dx * shift;
+			state.m_y = slot.m_y + dy * shift;
+			slot.m_pObject->UpdateRenderProperties();
+			slot.m_moved = 1;
+		}
+	}
+
+	// after the HUD is drawn: the tick's positions and transforms back
+	void SumoToolFrame_Restore()
+	{
+		for (unsigned int i = 0; i < kSumoToolFrameSlots; ++i)
+		{
+			SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
+			if (slot.m_moved != 0)
+			{
+				slot.m_pObject->m_state.m_x = slot.m_savedX;
+				slot.m_pObject->m_state.m_y = slot.m_savedY;
+				slot.m_pObject->UpdateRenderProperties();
+				slot.m_moved = 0;
+			}
+		}
+	}
+}
+
+void SumoToolFrame_Track(unsigned int hash)
+{
+	if (SeTickRate::g_uncapped == 0 || SumoToolFrame_Off() != 0)
+	{
+		return;
+	}
+	CObjectEntry* const object = g_object_manager.GetSmObject(hash);
+	if (object == 0)
+	{
+		return;
+	}
+	g_SumoToolFrame_tracked = g_SumoToolFrame_tick;
+	SumoToolFrameSlot* free = 0;
+	for (unsigned int i = 0; i < kSumoToolFrameSlots; ++i)
+	{
+		SumoToolFrameSlot& slot = g_SumoToolFrame_slots[i];
+		if (slot.m_pObject == object)
+		{
+			slot.m_trackedTick = g_SumoToolFrame_tick;
+			return;
+		}
+		// a slot not tracked for two ticks is free again
+		if (free == 0 && (slot.m_pObject == 0 || g_SumoToolFrame_tick - slot.m_trackedTick > 1))
+		{
+			free = &slot;
+		}
+	}
+	if (free != 0)
+	{
+		free->m_pObject = object;
+		free->m_trackedTick = g_SumoToolFrame_tick;
+		free->m_readTick = 0;
+		free->m_moved = 0;
+	}
+}
 
 int EmSumoToolNode::HaveGlobalsBeenLoaded() const
 {
@@ -184,6 +313,7 @@ void EmSumoToolNode::OnUpdate()
 		node = next;
 	}
 	UpdateFader(time);
+	++g_SumoToolFrame_tick;
 }
 
 void EmSumoToolNode::UpdateFader(float time)
@@ -269,8 +399,10 @@ void EmSumoToolNode::OnRender()
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[1].m_value);
 	}
+	SumoToolFrame_Apply();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderBGScenes();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderScenes();
+	SumoToolFrame_Restore();
 	if (g_Fader_current[0].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[0].m_value);

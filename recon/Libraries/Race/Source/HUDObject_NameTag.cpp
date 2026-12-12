@@ -27,6 +27,7 @@
 #include "NetworkFEHelpers.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "VehicleAudioTweaks.h"
+#include "Libraries/SeSumoTool/SumoToolEm/ST_FramePositions.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -666,6 +667,8 @@ namespace HUD
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Rotation | OverrideType_Scale | OverrideType_Alpha |
 			OverrideType_Depth));
+		// not in the original: drawn at the frame's time
+		SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
 		CurrentKeyFrameState* const iconState = ToolSceneManager()->GetObjectState(ObjectHash(this, m_icon));
 		if (iconState != 0)
 		{
@@ -725,6 +728,8 @@ namespace HUD
 		OffsetXYByRotation(rotation, scale * frameY, frameW * scale, scale * frameX, &rect, &state->m_x, &state->m_y);
 		ToolSceneManager()->SetOverrideType(ObjectHash(this, m_eObjectID),
 			static_cast<OverrideType>(OverrideType_Position | OverrideType_Scale | OverrideType_Alpha | OverrideType_Depth));
+		// not in the original: drawn at the frame's time
+		SumoToolFrame_Track(ObjectHash(this, m_eObjectID));
 	}
 
 	HUDObject_NameTag::HUDObject_NameTag(const char* name, unsigned int index, HUD::ObjectID object, const HUD::NameTagSumoToolHashes& hashes)

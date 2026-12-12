@@ -45,6 +45,10 @@ namespace SeTickRate
 	// the tick groups: how far the display frame is past the last 60 Hz tick, in seconds (the fast ticks after it
 	// moved the cars on; world space particles are drawn that much further along), and g_simTick when it ended
 	extern float g_renderAhead;
+	// Main thread, for the frame being built (set by SeWindowManager_InterpolateRenderFrame before the render traversal):
+	// how far (seconds) the frame's time is past the last 60 Hz tick, negative when behind it; 0 when not uncapped.
+	// The HUD moves the markers it placed at the tick by it (SumoToolFrame_Track).
+	extern float g_frameOffset;
 	// self test: window camera records that started a new blend (and why: 1 new, 2 other camera, 4 skipped ticks,
 	// 8 snapped this tick, 16 snap asked), and frames that cut the blend (over 10 m or 90 degrees)
 	extern unsigned int g_statCamSnaps;
