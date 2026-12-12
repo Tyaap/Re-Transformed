@@ -20,6 +20,8 @@
 #include "WaterSceneTaskGuard.h"
 #include "WaterSceneThread.h"
 #include "WaterSimulationBatch.h"
+#include "Water13FillTask.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "Libraries/Water/PcDx9/Water13Renderable_Platform.h"
 #include "SlMaths/Common/SlVector4.h"
 #include <math.h>
@@ -370,7 +372,18 @@ void Water13Quad_FillVertices(const Water13Renderable* renderable, Water13Render
 	using namespace SlSimdMath;
 	const Water13QuadPatch* const patch = quad->m_pPatch;
 	const Water13GridCell* const cells = renderable->m_pCells;
-	const SlVec fill = Max(Min((SlVec(renderable->m_fillTop) - SlVec(patch->m_cornerDepth)) * SlVec(renderable->m_fillInvSlope), SlVec(g_SlVector4_One)),
+	// not in the original: a filling or draining level drawn at the frame's time, moved back from the newest physics
+	// step's by its speed (as the waves are); SART_NOFILLFRAME=1 draws the newest step's
+	static const int off = getenv("SART_NOFILLFRAME") != 0 && getenv("SART_NOFILLFRAME")[0] == '1' ? 1 : 0;
+	const float rate = off != 0 ? 0.0f : Water13Renderable_FillRate(renderable);
+	SlVector4 top(SlVec(renderable->m_fillTop));
+	if (rate != 0.0f)
+	{
+		const float back = rate * g_WaterSceneTask_StepBehind;
+		top = SlVector4(SlVec(renderable->m_fillTop) - SlVec::Splat(back));
+		++SeTickRate::g_statFillFrames;
+	}
+	const SlVec fill = Max(Min((SlVec(top) - SlVec(patch->m_cornerDepth)) * SlVec(renderable->m_fillInvSlope), SlVec(g_SlVector4_One)),
 		SlVec(g_SlVector4_Zero));
 	const SlVec corner0 = Water13Quad_CornerValue(cells[patch->m_corners[0]].m_position, SplatX(fill));
 	const SlVec corner1 = Water13Quad_CornerValue(cells[patch->m_corners[1]].m_position, SplatY(fill));

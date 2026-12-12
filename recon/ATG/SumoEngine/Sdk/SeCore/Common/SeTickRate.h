@@ -82,6 +82,8 @@ namespace SeTickRate
 	extern unsigned int g_statRacerFrames;
 	// self test: skid mark tips drawn for physics steps
 	extern unsigned int g_statSkidTips;
+	// self test: water quads filled with a moving fill level drawn at the frame's time
+	extern unsigned int g_statFillFrames;
 
 	// The blend fraction for a frame alpha of the way from the last tick to the next, when the last update
 	// advanced span steps: the frame shows the state one step behind now, so the time drawn moves on evenly

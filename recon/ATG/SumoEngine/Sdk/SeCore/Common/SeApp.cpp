@@ -1670,9 +1670,11 @@ namespace
 			SeTickRate::g_statWaterShifted = 0;
 			// "# fades <time> <sends> <references> <visibility>": entity colour changes sent blended to the frame's time;
 			// particle references sent blended; race visibility colours drawn blended; frames the track's racer positions
-			// were sent at the frame's time; skid mark tips drawn for physics steps
-			fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
-				SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statSkidTips);
+			// were sent at the frame's time; skid mark tips drawn for physics steps; water quads drawn with a moving fill
+			// at the frame's time
+			fprintf(test.m_pLog, "# fades %.3f %u %u %u %u %u %u\n", elapsed, SeTickRate::g_statColourBlends, SeTickRate::g_statReferenceBlends,
+				SeTickRate::g_statVisibilityBlends, SeTickRate::g_statRacerFrames, SeTickRate::g_statSkidTips, SeTickRate::g_statFillFrames);
+			SeTickRate::g_statFillFrames = 0;
 			SeTickRate::g_statRacerFrames = 0;
 			SeTickRate::g_statSkidTips = 0;
 			SeTickRate::g_statColourBlends = 0;

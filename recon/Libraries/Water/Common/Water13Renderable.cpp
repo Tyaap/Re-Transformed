@@ -107,6 +107,55 @@ void Water13Renderable::UpdateFill(void* data)
 		m_fillInvSlope[i] = fill->m_invSlope;
 		m_fillTop[i] = fill->m_top;
 	}
+	// not in the original: the fill's speed, kept beside the renderable (whose layout is the resource's)
+	Water13Renderable_SetFillRate(this, fill->m_rate);
+}
+
+// Not in the original: the renderables' fill speeds (a few renderables a track; a full table keeps the rest still)
+namespace
+{
+	struct Water13FillRate
+	{
+		const void* volatile m_renderable;
+		volatile float m_rate;
+	};
+	Water13FillRate g_Water13Renderable_FillRates[64];
+}
+
+void Water13Renderable_SetFillRate(const void* renderable, float rate)
+{
+	Water13FillRate* empty = 0;
+	for (unsigned int i = 0; i < 64; ++i)
+	{
+		Water13FillRate& entry = g_Water13Renderable_FillRates[i];
+		if (entry.m_renderable == renderable)
+		{
+			entry.m_rate = rate;
+			return;
+		}
+		if (empty == 0 && entry.m_renderable == 0)
+		{
+			empty = &entry;
+		}
+	}
+	if (empty != 0 && rate != 0.0f)
+	{
+		empty->m_rate = rate;
+		empty->m_renderable = renderable;
+	}
+}
+
+float Water13Renderable_FillRate(const void* renderable)
+{
+	for (unsigned int i = 0; i < 64; ++i)
+	{
+		const Water13FillRate& entry = g_Water13Renderable_FillRates[i];
+		if (entry.m_renderable == renderable)
+		{
+			return entry.m_rate;
+		}
+	}
+	return 0.0f;
 }
 
 void Water13Renderable::AddSplash(Water13Splash* splash)
