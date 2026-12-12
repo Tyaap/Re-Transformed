@@ -5,14 +5,17 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 ## Turning it on
 
-Everything is off by default: the build plays like the original (60 fps, a 60 Hz simulation, 60 Hz full screen).
-Add a section to `Documents\SART\settings.xml`, inside `<config>`, in the same form as the other sections:
+By default the build renders as many frames as vsync allows and simulates at the auto rate (240 Hz, stepped down
+between races when the PC cannot keep up). To change that, add a section to `Documents\SART\settings.xml`, inside
+`<config>`, in the same form as the other sections (`<maxfps>60</maxfps><simrate>60</simrate>` plays like the
+original: 60 fps, a 60 Hz simulation, 60 Hz full screen):
 
 ```xml
 <framerate>
-    <maxfps>144</maxfps>     <!-- frames a second at most: 60 the original; 0 no limit beyond vsync; under 30 is 30 -->
-    <simrate>240</simrate>   <!-- simulation rate: 60 the original, 120 or 240; 0 auto (240, stepped down between
-                                  races when the PC cannot keep up) -->
+    <maxfps>144</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; 60 the original;
+                                  under 30 is 30 -->
+    <simrate>240</simrate>   <!-- simulation rate: 0 (the default) auto: 240, stepped down between races when the PC
+                                  cannot keep up; 60 the original, 120 or 240 -->
     <refresh>144</refresh>   <!-- full screen refresh rate (0: the desktop's); used when either value above changes -->
 </framerate>
 ```

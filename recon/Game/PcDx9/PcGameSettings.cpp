@@ -48,8 +48,9 @@ void PcGameSettings::SetDefaults()
 	m_screenSplash = 1;
 	m_vsync = 1;
 	m_language = kLanguage_Platform;
-	m_maxFps = 60;
-	m_simRate = 60;
+	// not the original's 60 and 60: no frame limit beyond vsync, and the simulation rate chosen for the machine
+	m_maxFps = 0;
+	m_simRate = 0;
 	m_uncappedRefresh = 0;
 	m_uncapped = 0;
 	m_frameCap = 0;

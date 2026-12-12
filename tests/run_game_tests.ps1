@@ -58,29 +58,29 @@ public static class SartWin {
 
 # mode name -> environment
 $modeTable = @{
-    "capped"      = @{ SART_UNCAPPED = "0"; SART_VSYNC = "0" }
-    "uncapped"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0" }
-    "uncapped144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0" }
-    "uncapped240" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0" }
-    "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0" }
+    "capped"      = @{ SART_UNCAPPED = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped240" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
+    "uncapped30"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "30"; SART_VSYNC = "0"; SART_SIMRATE = "60" }
     # burst mode: a tick waits for the next frame to start (SART_PACED=0), for comparison with paced ticks
-    "burst"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_PACED = "0" }
-    "burst144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_PACED = "0" }
-    "burst240"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_PACED = "0" }
+    "burst"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0" }
+    "burst144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0" }
+    "burst240"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "240"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0" }
     # blending off: must fail the frame capture's stutter check (a test of the test)
-    "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOBLEND = "1" }
-    "noparticleblend144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_NOPARTICLEBLEND = "1" }
+    "noblend144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_NOBLEND = "1" }
+    "noparticleblend144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_NOPARTICLEBLEND = "1" }
     # the first car respotted 6 m back at 6 s and 10 s of racing, a burst captured across each respot
-    "respot144"   = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
+    "respot144"   = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
     # Plan A's loop (one update with all its steps; SART_TICKGROUPS=0), for comparison with the tick groups at 60
-    "planA"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_TICKGROUPS = "0" }
-    "planA144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_TICKGROUPS = "0" }
+    "planA"       = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_TICKGROUPS = "0" }
+    "planA144"    = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_TICKGROUPS = "0" }
     # the fast group at 240 Hz (SART_SIMRATE)
     "sim240"      = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
     "sim240_144"  = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "240" }
     "sim240nopose" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "240"; SART_NOPOSEBLEND = "1" }
     "sim120"      = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "0"; SART_VSYNC = "0"; SART_SIMRATE = "120" }
-    "respotburst144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_PACED = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
+    "respotburst144" = @{ SART_UNCAPPED = "1"; SART_FRAMECAP = "144"; SART_VSYNC = "0"; SART_SIMRATE = "60"; SART_PACED = "0"; SART_RESPOT = "6,10"; SART_CAPTURE = "5.85,9.85" }
 }
 
 function Save-Shot($process, $path) {

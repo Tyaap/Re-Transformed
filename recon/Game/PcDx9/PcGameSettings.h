@@ -66,8 +66,8 @@ public:
 	unsigned int m_screenSplash; // +0x40
 	unsigned int m_vsync; // +0x44
 	unsigned int m_language; // +0x48 -1 keeps the platform's
-	// Not from the original game: the uncapped frame rate work, <framerate> in settings.xml. The defaults are the
-	// original's: 60 fps, a 60 Hz simulation, 60 Hz full screen.
+	// Not from the original game: the uncapped frame rate work, <framerate> in settings.xml. The defaults are 0 and
+	// 0 (no frame limit but vsync, the auto simulation rate); 60 and 60 play like the original.
 	unsigned int m_maxFps; // "maxfps": the most frames a second (60 the original; 0 no limit but vsync; under 30: 30)
 	unsigned int m_simRate; // "simrate": the simulation rate, 60 (the original), 120 or 240; 0 auto (240, stepped down)
 	unsigned int m_uncappedRefresh; // "refresh": the full screen refresh rate when either is changed (0 the desktop's)
