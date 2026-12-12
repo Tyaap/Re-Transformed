@@ -372,6 +372,18 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
   across the low, mid and high frequency blocks. The redundant `SetIndices`, `SetVertexDeclaration` and shader
   constant calls are cheap next to the driver's time.
 
+## Ambient occlusion
+
+- With motion blur off the occlusion was left unblurred, its 3x3 noise showing as a checkerboard: the original
+  gives the SSAO blur the motion blur setting. The blur now goes with the ambient occlusion setting.
+- `ssaoquality` in `<options>` (`SART_SSAOQUALITY`): 0 is the original (half size, 3x3 box blur, upscaled
+  bilinearly); 1, the default, makes the occlusion at full size and blurs the 3x3 the noise repeats over, each
+  texel weighed by how near its linear depth is to the centre's, so it does not bleed across edges (runtime
+  compiled vs_3_0/ps_3_0; the box blur if they cannot be made). On the render benchmark quality 1 costs about
+  0.5 ms of GPU time a frame (6.74 to 7.22 ms, 308 to 302 fps).
+- `SART_MOTIONBLUR` overrides `motionblur`. `SART_SSAODUMP=<folder>` saves the occlusion of every 600th frame
+  (four times) raw, with the box blur and with the depth-aware blur, all from the same frame.
+
 ## Next
 
 - Find the per-tick input behind the residual trail-head and explosion flicker (particles born after the drawn

@@ -74,6 +74,9 @@ public:
 	// from the two above (or SART_UNCAPPED, SART_FRAMECAP): frames on their own timeline, and their limit
 	unsigned int m_uncapped;
 	unsigned int m_frameCap;
+	// Not from the original game: "ssaoquality" in <options> (SART_SSAOQUALITY): 0 the original's half size ambient
+	// occlusion, 1 (the default) full size with a depth-aware blur (SlSceneSSAOTask::s_quality)
+	unsigned int m_ssaoQuality;
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60

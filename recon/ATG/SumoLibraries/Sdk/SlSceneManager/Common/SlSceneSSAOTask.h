@@ -31,6 +31,10 @@ public:
 	void Init(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);  // 0x006415B0
 	int Id() const;  // 0x0063E560
 	static int s_bMultiViewportLowQualityEnabled;  // 0x00BC6A78
+	// Not in the original game: the quality ("ssaoquality" in settings.xml, SART_SSAOQUALITY). 0 is the original's
+	// occlusion at half size with a 3x3 box blur; 1 makes it at full size and blurs it only across similar depths.
+	static int s_quality;
+	bool BlurDepthAware(SlRenderContext&, const SlResPtr<SlTexture>&, const SlResPtr<SlTexture>&);
 	void SetupViewport(const SlResPtr<SlTexture>&, SlViewport&);
 	static int ClassId() { static int s_id = SlSceneRtti::CreateId(); return s_id; }
 	void GetSampleOffsetsBox3x3(unsigned int, unsigned int, float*);  // 0x0063E380

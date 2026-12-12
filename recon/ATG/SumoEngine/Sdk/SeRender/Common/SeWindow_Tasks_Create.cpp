@@ -428,7 +428,9 @@ void SeWindowNode::CreateDeferredRenderTasks(SlRenderContext& context)
 	m_ssaoTask->Init(context, colour, SlRenderer_IsDeferredShading() != 0 ? depth : gBuffer3, gBuffer2, gBuffer0, copy);
 	m_ssaoTask->SetSceneCamera(m_sceneCamera);
 	m_ssaoTask->m_available[0] = SeApp::ms_pSingleton->m_settings.m_ambientOcclusion;
-	m_ssaoTask->m_available[1] = SeApp::ms_pSingleton->m_settings.m_motionBlur;
+	// not the original's motion blur setting: with motion blur off the occlusion went unblurred, its 3x3 noise left as
+	// a checkerboard; the blur goes with the occlusion
+	m_ssaoTask->m_available[1] = SeApp::ms_pSingleton->m_settings.m_ambientOcclusion;
 	m_ssaoTask->m_available[2] = SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled;
 
 	m_fogTask = SeWindow_CreateFogTask();

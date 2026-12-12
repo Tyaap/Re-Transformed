@@ -16,6 +16,7 @@
 #include "SeCore/Common/SeGlobalNodeStateDirtyFlags_v2.h"
 #include "SeCore/Common/SeTickRate.h"
 #include "SlRender/PcDx9/SlDisplay_Platform.h"
+#include "SlSceneManager/Common/SlSceneSSAOTask.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <stdio.h>
@@ -54,6 +55,7 @@ void PcGameSettings::SetDefaults()
 	m_uncappedRefresh = 0;
 	m_uncapped = 0;
 	m_frameCap = 0;
+	m_ssaoQuality = 1;
 }
 
 // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", zeroes where the text has none
@@ -128,6 +130,7 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
+		Deserialise(options, "ssaoquality", &m_ssaoQuality, 0.0f, 1.0f, 1.0f);
 	}
 
 	SlXMLAttribute* const frameRate = root->FindChildConst("framerate");
@@ -162,12 +165,15 @@ namespace
 // Not in the original game: settings from the environment override settings.xml, so an automated run can pick the
 // frame-rate mode and a window without touching the player's file. SART_UNCAPPED (1: frames on their own timeline),
 // SART_FRAMECAP (their limit, 0 none) and SART_VSYNC override what <framerate>/<vsync> give (SART_SIMRATE, read by
-// SeApp, overrides "simrate"); SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size.
+// SeApp, overrides "simrate"); SART_WINDOWED=WIDTHxHEIGHT runs in a window of that size. SART_MOTIONBLUR and
+// SART_SSAOQUALITY override "motionblur" and "ssaoquality".
 void PcGameSettings::ApplyEnvironment()
 {
 	PcGameSettings_EnvUInt("SART_UNCAPPED", m_uncapped);
 	PcGameSettings_EnvUInt("SART_FRAMECAP", m_frameCap);
 	PcGameSettings_EnvUInt("SART_VSYNC", m_vsync);
+	PcGameSettings_EnvUInt("SART_MOTIONBLUR", m_motionBlur);
+	PcGameSettings_EnvUInt("SART_SSAOQUALITY", m_ssaoQuality);
 	char text[32];
 	const DWORD length = GetEnvironmentVariableA("SART_WINDOWED", text, sizeof(text));
 	if (length != 0 && length < sizeof(text))
@@ -311,6 +317,7 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 	SeApp::ms_pSingleton->m_settings.m_motionBlurEnabled = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_motionBlur = Settings().m_motionBlur;
 	SeApp::ms_pSingleton->m_settings.m_screenSplashes = Settings().m_screenSplash;
+	SlSceneSSAOTask::s_quality = Settings().m_ssaoQuality != 0 ? 1 : 0;
 	switch (Settings().m_shadowLevel)
 	{
 	case 0:

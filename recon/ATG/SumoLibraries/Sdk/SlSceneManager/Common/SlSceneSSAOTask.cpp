@@ -24,7 +24,9 @@
 #include "SlSceneDeferredShadingTask.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
+#include <d3dx9.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 // The screen space ambient occlusion task's targets: the work targets m_occlusion /
@@ -41,9 +43,153 @@ namespace
 
 	typedef SlResPtr<SlMaterial2> SsaoMaterialPtr;
 	typedef SlResPtr<SlMaterialBinding> SsaoBindingPtr;
+
+	// Not in the original game: the depth-aware blur's programs (SlSceneSSAOTask::BlurDepthAware). The stages are
+	// past the eight the context caches, so the engine's own texture and sampler state is left as it was.
+	enum { kBlurOcclusionStage = 13, kBlurDepthStage = 14 };
+	IDirect3DVertexShader9* g_SlSSAOBlur_vertexShader = 0;
+	IDirect3DPixelShader9* g_SlSSAOBlur_pixelShader = 0;
+	int g_SlSSAOBlur_broken = 0;
+
+	// The nine texels of the 3x3 the noise repeats over (so a flat surface's noise still averages away), each
+	// weighed by how close its linear depth is to the centre's: 1 at the same depth, 0 at a fifth of it away.
+	bool SlSSAOBlur_Create(IDirect3DDevice9* device)
+	{
+		if (g_SlSSAOBlur_pixelShader != 0)
+		{
+			return true;
+		}
+		if (g_SlSSAOBlur_broken != 0)
+		{
+			return false;
+		}
+		static const char kVertexSource[] =
+			"struct Out { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 texel : TEXCOORD1; };\n"
+			"Out main(float4 pos : POSITION, float2 uv : TEXCOORD0, float2 texel : TEXCOORD1)\n"
+			"{\n"
+			"	Out o; o.pos = pos; o.uv = uv; o.texel = texel; return o;\n"
+			"}\n";
+		static const char kPixelSource[] =
+			"sampler2D occlusion : register(s13);\n"
+			"sampler2D depth : register(s14);\n"
+			"float4 main(float2 uv : TEXCOORD0, float2 texel : TEXCOORD1) : COLOR\n"
+			"{\n"
+			"	float centre = tex2D(depth, uv).r;\n"
+			"	float scale = 5.0 / max(abs(centre), 1e-4);\n"
+			"	float4 sum = 0;\n"
+			"	float weights = 0;\n"
+			"	[unroll] for (int y = -1; y <= 1; ++y)\n"
+			"	{\n"
+			"		[unroll] for (int x = -1; x <= 1; ++x)\n"
+			"		{\n"
+			"			float2 at = uv + float2(x, y) * texel;\n"
+			"			float w = saturate(1.0 - abs(tex2D(depth, at).r - centre) * scale) + 1e-4;\n"
+			"			sum += tex2D(occlusion, at) * w;\n"
+			"			weights += w;\n"
+			"		}\n"
+			"	}\n"
+			"	return sum / weights;\n"
+			"}\n";
+		ID3DXBuffer* vertexCode = 0;
+		ID3DXBuffer* pixelCode = 0;
+		const bool made = D3DXCompileShader(kVertexSource, sizeof(kVertexSource) - 1, 0, 0, "main", "vs_3_0", 0, &vertexCode, 0, 0) == D3D_OK &&
+			D3DXCompileShader(kPixelSource, sizeof(kPixelSource) - 1, 0, 0, "main", "ps_3_0", 0, &pixelCode, 0, 0) == D3D_OK &&
+			vertexCode != 0 && pixelCode != 0 &&
+			device->CreateVertexShader(static_cast<const DWORD*>(vertexCode->GetBufferPointer()), &g_SlSSAOBlur_vertexShader) == D3D_OK &&
+			device->CreatePixelShader(static_cast<const DWORD*>(pixelCode->GetBufferPointer()), &g_SlSSAOBlur_pixelShader) == D3D_OK;
+		if (vertexCode != 0)
+		{
+			vertexCode->Release();
+		}
+		if (pixelCode != 0)
+		{
+			pixelCode->Release();
+		}
+		if (!made)
+		{
+			if (g_SlSSAOBlur_vertexShader != 0)
+			{
+				g_SlSSAOBlur_vertexShader->Release();
+				g_SlSSAOBlur_vertexShader = 0;
+			}
+			if (g_SlSSAOBlur_pixelShader != 0)
+			{
+				g_SlSSAOBlur_pixelShader->Release();
+				g_SlSSAOBlur_pixelShader = 0;
+			}
+			g_SlSSAOBlur_broken = 1;
+		}
+		return made;
+	}
+
+	// a render state set on the device for the blur when the engine's last value differs, and put back after
+	void SlSSAOBlur_SetState(SlRenderContext& context, D3DRENDERSTATETYPE state, DWORD value)
+	{
+		if (context.m_renderStates[state] != value)
+		{
+			context.m_pDevice->SetRenderState(state, value);
+		}
+	}
+
+	void SlSSAOBlur_RestoreState(SlRenderContext& context, D3DRENDERSTATETYPE state, DWORD value)
+	{
+		if (context.m_renderStates[state] != value)
+		{
+			context.m_pDevice->SetRenderState(state, context.m_renderStates[state]);
+		}
+	}
+
+	const D3DRENDERSTATETYPE kBlurStates[] = { D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_STENCILENABLE, D3DRS_ALPHATESTENABLE,
+		D3DRS_ALPHABLENDENABLE, D3DRS_CULLMODE, D3DRS_FILLMODE, D3DRS_COLORWRITEENABLE, D3DRS_SRGBWRITEENABLE };
+	const DWORD kBlurValues[] = { D3DZB_FALSE, FALSE, FALSE, FALSE, FALSE, D3DCULL_NONE, D3DFILL_SOLID, 0xF, FALSE };
 }
 
 int SlSceneSSAOTask::s_bMultiViewportLowQualityEnabled;  // 0x00BC6A78
+int SlSceneSSAOTask::s_quality = 1;
+
+namespace
+{
+	// Not in the original game: SART_SSAODUMP=<folder> saves the occlusion of every 600th frame (four times) as
+	// <folder>\ssao<n>_raw.png, _box.png (the original's blur) and _aware.png (quality 1's), all from the same frame.
+	void SlSSAODump_Save(SlRenderContext& context, const SlResPtr<SlTexture>& texture, const char* folder, int index, const char* name)
+	{
+		IDirect3DTexture9* const source = static_cast<IDirect3DTexture9*>(texture.Get()->m_platform.m_pTexture);
+		IDirect3DSurface9* surface = 0;
+		if (source == 0 || source->GetSurfaceLevel(0, &surface) != D3D_OK)
+		{
+			return;
+		}
+		D3DSURFACE_DESC desc;
+		surface->GetDesc(&desc);
+		IDirect3DSurface9* copy = 0;
+		if (context.m_pDevice->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format, D3DPOOL_SYSTEMMEM, &copy, 0) == D3D_OK)
+		{
+			if (context.m_pDevice->GetRenderTargetData(surface, copy) == D3D_OK)
+			{
+				char path[MAX_PATH];
+				sprintf_s(path, "%s\\ssao%d_%s.png", folder, index, name);
+				D3DXSaveSurfaceToFileA(path, D3DXIFF_PNG, copy, 0, 0);
+			}
+			copy->Release();
+		}
+		surface->Release();
+	}
+
+	const char* SlSSAODump_Folder()
+	{
+		static char s_folder[MAX_PATH];
+		static int s_read = 0;
+		if (s_read == 0)
+		{
+			s_read = 1;
+			if (GetEnvironmentVariableA("SART_SSAODUMP", s_folder, sizeof(s_folder)) == 0)
+			{
+				s_folder[0] = 0;
+			}
+		}
+		return s_folder[0] != 0 ? s_folder : 0;
+	}
+}
 
 float g_SlSceneSSAOTask_Cos45;  // 0x00BC6A84 (a function's static)
 unsigned int g_SlSceneSSAOTask_Cos45Guard;  // 0x00BC6A88
@@ -92,11 +238,12 @@ void SlSceneSSAOTask::ReleaseRenderTargetsForResize()
 	m_source = m_depth;
 }
 
-// the work targets at half the source's size
+// the work targets at half the source's size (not in the original game: at its size for quality 1)
 void SlSceneSSAOTask::CreateWorkTargets(SlRenderContext& context, const TexturePtr& source)
 {
-	const unsigned int width = source.Get()->m_width >> 1;
-	const unsigned int height = source.Get()->m_height >> 1;
+	const unsigned int shift = s_quality != 0 ? 0 : 1;
+	const unsigned int width = source.Get()->m_width >> shift;
+	const unsigned int height = source.Get()->m_height >> shift;
 	SlSceneTaskHelper::TextureCreationParams creation[4];
 	for (unsigned int i = 0; i < 4; ++i)
 	{
@@ -572,6 +719,72 @@ void SlSceneSSAOTask::Blur(SlRenderContext& context, const TexturePtr& source, c
 	SlRenderer::PopViewport(context);
 }
 
+// Not in the original game (quality 1): the occlusion blurred into the other target by the 3x3 the noise repeats
+// over, each texel weighed by how near its linear depth is to the centre's, so the occlusion does not bleed across
+// edges. False when the programs cannot be made (the box blur is used instead).
+bool SlSceneSSAOTask::BlurDepthAware(SlRenderContext& context, const TexturePtr& source, const TexturePtr& target)
+{
+	IDirect3DDevice9* const device = context.m_pDevice;
+	if (!SlSSAOBlur_Create(device))
+	{
+		return false;
+	}
+	SlRenderTarget renderTarget;
+	renderTarget.m_colour[0].m_texture = target;
+	SlRenderer::SetRenderTarget(context, renderTarget, 0, 0);
+	SlViewport viewport;
+	SetupViewport(target, viewport);
+	SlRenderer::PushViewport(context, viewport);
+
+	const unsigned int count = sizeof(kBlurStates) / sizeof(kBlurStates[0]);
+	for (unsigned int i = 0; i < count; ++i)
+	{
+		SlSSAOBlur_SetState(context, kBlurStates[i], kBlurValues[i]);
+	}
+	device->SetVertexShader(g_SlSSAOBlur_vertexShader);
+	device->SetPixelShader(g_SlSSAOBlur_pixelShader);
+	device->SetFVF(D3DFVF_XYZW | D3DFVF_TEX2);
+	const DWORD stages[2] = { kBlurOcclusionStage, kBlurDepthStage };
+	device->SetTexture(kBlurOcclusionStage, source.Get()->m_platform.m_pTexture);
+	device->SetTexture(kBlurDepthStage, m_linearDepth.Get()->m_platform.m_pTexture);
+	for (int i = 0; i < 2; ++i)
+	{
+		device->SetSamplerState(stages[i], D3DSAMP_MINFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(stages[i], D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+		device->SetSamplerState(stages[i], D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+		device->SetSamplerState(stages[i], D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(stages[i], D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+		device->SetSamplerState(stages[i], D3DSAMP_SRGBTEXTURE, 0);
+	}
+	struct Vertex
+	{
+		float x, y, z, w, u, v, texelU, texelV;
+	};
+	// the corners moved by half a pixel, so each pixel reads its own texel (Direct3D 9's pixel centres)
+	const float texelU = 1.0f / static_cast<float>(source.Get()->m_width);
+	const float texelV = 1.0f / static_cast<float>(source.Get()->m_height);
+	const float halfX = 1.0f / static_cast<float>(target.Get()->m_width);
+	const float halfY = 1.0f / static_cast<float>(target.Get()->m_height);
+	const Vertex quad[4] = {
+		{ -1.0f - halfX, 1.0f + halfY, 0.0f, 1.0f, 0.0f, 0.0f, texelU, texelV },
+		{ 1.0f - halfX, 1.0f + halfY, 0.0f, 1.0f, 1.0f, 0.0f, texelU, texelV },
+		{ -1.0f - halfX, -1.0f + halfY, 0.0f, 1.0f, 0.0f, 1.0f, texelU, texelV },
+		{ 1.0f - halfX, -1.0f + halfY, 0.0f, 1.0f, 1.0f, 1.0f, texelU, texelV } };
+	device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
+
+	// what the engine had (its later draws set their declaration and streams themselves)
+	device->SetTexture(kBlurOcclusionStage, 0);
+	device->SetTexture(kBlurDepthStage, 0);
+	device->SetVertexShader(context.m_pVertexShader);
+	device->SetPixelShader(context.m_pPixelShader);
+	for (unsigned int i = 0; i < count; ++i)
+	{
+		SlSSAOBlur_RestoreState(context, kBlurStates[i], kBlurValues[i]);
+	}
+	SlRenderer::PopViewport(context);
+	return true;
+}
+
 void SlSceneSSAOTask::Finalise(SlRenderContext& context, unsigned int final)
 {
 	Composite(context, m_result, m_source, m_output, final);
@@ -590,9 +803,25 @@ void SlSceneSSAOTask::Process(SlRenderContext& context, SlSceneManager*)
 	{
 		TexturePtr occlusion = m_occlusion;
 		TexturePtr spare = m_occlusionSpare;
+		static int s_dumpFrame = 0;
+		const char* const dumpFolder = SlSSAODump_Folder();
+		if (dumpFolder != 0 && ++s_dumpFrame % 600 == 0 && s_dumpFrame <= 2400)
+		{
+			const int index = s_dumpFrame / 600;
+			SlSSAODump_Save(context, occlusion, dumpFolder, index, "raw");
+			Blur(context, occlusion, spare);
+			SlSSAODump_Save(context, spare, dumpFolder, index, "box");
+			if (BlurDepthAware(context, occlusion, spare))
+			{
+				SlSSAODump_Save(context, spare, dumpFolder, index, "aware");
+			}
+		}
 		if (m_blurEnabled != 0)
 		{
-			Blur(context, occlusion, spare);
+			if (s_quality == 0 || !BlurDepthAware(context, occlusion, spare))
+			{
+				Blur(context, occlusion, spare);
+			}
 			AssignBoth(occlusion, spare);
 		}
 		m_result = occlusion;
