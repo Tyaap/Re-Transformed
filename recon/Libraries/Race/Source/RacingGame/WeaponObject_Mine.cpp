@@ -40,6 +40,7 @@
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -828,7 +829,8 @@ int WeaponObject_Mine::RessolveTrackCollisionInternal(const SlSimdMath::SlVector
 	weapon->PlaySound(kPlay_Extra_3, AudioNodesType_Weapon, 0, 1);
 	m_delta = m_position;
 	(SlSimdMath::SlVec(m_delta) - m_groundOffset).Store(m_delta);
-	const float step = static_cast<float>(m_speed * static_cast<double>(1.0f / 60.0f));
+	// one physics step's travel (a 60 Hz frame's in the original; SeTickRate: a step's share at 120 and 240 Hz)
+	const float step = static_cast<float>(m_speed * static_cast<double>(SeTickRate::PerTick(1.0f / 60.0f, SeTickRate::N())));
 	(SlSimdMath::SlVec::Splat(step) * m_direction + m_position).Store(m_position);
 	m_position.W() = 1.0f;
 	return 1;
