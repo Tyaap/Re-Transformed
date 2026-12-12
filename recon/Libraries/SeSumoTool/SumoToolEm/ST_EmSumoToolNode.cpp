@@ -22,6 +22,7 @@
 #include "SeCore/Common/SeTickRate.h"
 #include "Libraries/SeSumoTool/SumoTool/Siff/ObjectManager.h"
 #include "ST_FramePositions.h"
+#include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -135,6 +136,128 @@ namespace
 				slot.m_moved = 0;
 			}
 		}
+	}
+
+	// The HUD's animations at the frame's time. The 60 Hz update moves each animating object's key frame on by whole
+	// frames (the playback needs them: a one-frame range waits for its frame to land on the loop point), so before
+	// the HUD is drawn each one is shown at its frame moved on by the frame's offset from the tick (60 frames a
+	// second, held at the ends of its range), and after it is drawn the tick's state goes back. The screen faders
+	// are shown at the frame's time the same way.
+	struct SumoToolAnimSlot
+	{
+		CObjectEntry* m_pObject;
+		CurrentKeyFrameState m_state;
+		float m_frame;
+		unsigned short m_layer;
+	};
+	const unsigned int kSumoToolAnimSlots = 512;
+	SumoToolAnimSlot g_SumoToolAnim_slots[kSumoToolAnimSlots];
+	unsigned int g_SumoToolAnim_count = 0;
+	float g_SumoToolAnim_frames = 0.0f;  // the frames the last update moved the animations on (none: the clock stood)
+	unsigned int g_SumoToolFader_saved = 0;
+	unsigned int g_SumoToolFader_values[2];
+
+	// the frame's offset from the tick, in 60 Hz frames (0: not uncapped, switched off, or the clock stood)
+	float SumoToolAnim_Shift()
+	{
+		if (SeTickRate::g_uncapped == 0 || SumoToolFrame_Off() != 0 || g_SumoToolAnim_frames <= 0.0f)
+		{
+			return 0.0f;
+		}
+		const float offset = SeTickRate::g_frameOffset;
+		return (offset < -0.034f ? -0.034f : (offset > 0.034f ? 0.034f : offset)) * 60.0f;
+	}
+
+	void SumoToolAnim_Apply(float shift)
+	{
+		g_SumoToolAnim_count = 0;
+		if (shift == 0.0f)
+		{
+			return;
+		}
+		const SceneManager* const scenes = EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager();
+		for (CObjectEntry::ActiveListNode* node = scenes->m_activeList.m_pHead; node != 0; node = node->m_pNext)
+		{
+			CObjectEntry* const object = node->m_pObject;
+			const float start = object->m_animStart;
+			const float end = object->m_animEnd;
+			// as CObjectEntry::Update moves it; a one-frame range is left to the ticks
+			if (static_cast<unsigned char>(object->m_animating) == 0 || static_cast<unsigned char>(object->m_pScene->m_paused) != 0
+				|| static_cast<unsigned char>(object->m_locked) != 0 || object->m_paused || start == end)
+			{
+				continue;
+			}
+			if (g_SumoToolAnim_count == kSumoToolAnimSlots)
+			{
+				break;
+			}
+			const float low = start < end ? start : end;
+			const float high = start < end ? end : start;
+			float frame = object->m_animFrame + (end < start ? -shift : shift);
+			frame = frame < low ? low : (frame > high ? high : frame);
+			if (frame == object->m_animFrame)
+			{
+				continue;
+			}
+			SumoToolAnimSlot& slot = g_SumoToolAnim_slots[g_SumoToolAnim_count++];
+			slot.m_pObject = object;
+			slot.m_state = object->m_state;
+			slot.m_frame = object->m_animFrame;
+			slot.m_layer = object->m_layer;
+			object->m_animFrame = frame;
+			object->GetKeyframeProperties();
+		}
+	}
+
+	void SumoToolAnim_Restore()
+	{
+		for (unsigned int i = g_SumoToolAnim_count; i-- > 0; )
+		{
+			const SumoToolAnimSlot& slot = g_SumoToolAnim_slots[i];
+			CObjectEntry* const object = slot.m_pObject;
+			// the key frame's own state again (some kinds keep more than m_state: the Gouraud colours), then the
+			// tick's state as the game left it
+			object->m_animFrame = slot.m_frame;
+			object->GetKeyframeProperties();
+			object->m_state = slot.m_state;
+			object->m_layer = slot.m_layer;
+			object->UpdateRenderProperties();
+		}
+		g_SumoToolAnim_count = 0;
+	}
+
+	void SumoToolFader_Apply(float seconds)
+	{
+		g_SumoToolFader_saved = 0;
+		if (seconds == 0.0f)
+		{
+			return;
+		}
+		for (int i = 0; i < 2; ++i)
+		{
+			if (g_Fader_active[i] == 0 || g_Fader_length[i] <= 0.0f)
+			{
+				continue;
+			}
+			g_SumoToolFader_values[i] = g_Fader_current[i].m_value;
+			g_SumoToolFader_saved |= 1u << i;
+			float t = (g_Fader_elapsed[i] + seconds) / g_Fader_length[i];
+			t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+			g_Fader_current[i].m_value = g_Fader_start[i];
+			SlColour_Lerp(g_Fader_current[i].m_bytes, g_Fader_target[i].m_bytes, t);
+		}
+	}
+
+	void SumoToolFader_Restore()
+	{
+		for (int i = 0; i < 2; ++i)
+		{
+			if ((g_SumoToolFader_saved & (1u << i)) != 0)
+			{
+				g_Fader_current[i].m_value = g_SumoToolFader_values[i];
+			}
+		}
+		g_SumoToolFader_saved = 0;
 	}
 }
 
@@ -313,6 +436,7 @@ void EmSumoToolNode::OnUpdate()
 		node = next;
 	}
 	UpdateFader(time);
+	g_SumoToolAnim_frames = frames;
 	++g_SumoToolFrame_tick;
 }
 
@@ -395,18 +519,23 @@ void EmSumoToolNode::OnRender()
 		return;
 	}
 	g_SceneManager.m_currentListId = 0;
+	const float shift = SumoToolAnim_Shift();
+	SumoToolFader_Apply(shift * (1.0f / 60.0f));
 	if (g_Fader_current[1].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[1].m_value);
 	}
+	SumoToolAnim_Apply(shift);
 	SumoToolFrame_Apply();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderBGScenes();
 	EmSumoToolManager::ms_pSE_RTTI_SINGLETON->GetSceneManager()->RenderScenes();
 	SumoToolFrame_Restore();
+	SumoToolAnim_Restore();
 	if (g_Fader_current[0].m_bytes[3] != 0)
 	{
 		RenderRect(0.0f, 0.0f, 1000.0f, 1000.0f, g_Fader_current[0].m_value);
 	}
+	SumoToolFader_Restore();
 }
 
 void EmSumoToolNode::OnRenderDeferred()
