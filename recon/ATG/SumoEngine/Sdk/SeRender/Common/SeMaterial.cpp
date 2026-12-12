@@ -22,6 +22,7 @@
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeMaterialShaders.h"
 #include "SlRender/Common/SlRenderAllocator.h"
+#include <stdlib.h>
 
 class SeMenu;
 
@@ -54,6 +55,26 @@ SeMaterialManager::SeMaterialManager()
 void SeMaterialManager::RenderThreadUpdate(SlRenderContext&, void* payload)
 {
 	m_renderTime = static_cast<const SeMaterialManagerTimePayload*>(payload)->m_time;
+}
+
+void SeMaterialManager::RenderThreadSetFrameTime(SlRenderContext&, void* payload)
+{
+	SlSimdMath::SlVec::Splat(*static_cast<const float*>(payload)).Store(m_renderTime);
+}
+
+void SeMaterialManager_InterpolateRenderFrame(float offset)
+{
+	static const int noFrame = getenv("SART_NOMATERIALFRAME") != 0 && getenv("SART_NOMATERIALFRAME")[0] == '1' ? 1 : 0;
+	SeMaterialManager* const manager = SeMaterialManager::ms_pSE_RTTI_SINGLETON;
+	const SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
+	if (noFrame != 0 || manager == 0 || clock == 0)
+	{
+		return;
+	}
+	// each tick moved it by the clock's step (none when paused): the frame's offset, in 60 Hz steps, moves it that share
+	const float step = (manager->m_debugUpdate & 1) != 0 ? clock->m_time : clock->m_frameTime;
+	float time = manager->m_elapsedTime + offset * 60.0f * step;
+	SlRenderer::AddRenderTask(manager, &SeMaterialManager::RenderThreadSetFrameTime, &time, sizeof(time));
 }
 
 void SlMaterial2_ReleaseRef(SlRenderContext&, void* data)

@@ -28,6 +28,7 @@
 #include "SeCore/Common/SeApp.h"
 #include "SlRender/Common/SlTexture.h"
 #include "SeCore/Common/SeClockManager.h"
+#include "SeRender/Common/SeMaterial.h"
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SlSceneManager/Common/SlSceneManager.h"
 #include "SlAnimation/Common/SlEngineInitParams.h"
@@ -949,6 +950,7 @@ void SeWindowManager_InterpolateRenderFrame()
 		shown.m_time = window->m_time + (times[1] - times[0]) * step * window->m_speed;
 		SlRenderer::AddRenderTask(&g_SeWindowTimeTask, &SeWindowTimeTask::Set, &shown, sizeof(shown));
 	}
+	SeMaterialManager_InterpolateRenderFrame(times[1] - times[0]);
 }
 
 // Not in the original: the tick groups (SeApp::RunUncappedFrame). After a fast tick that the slow group does not

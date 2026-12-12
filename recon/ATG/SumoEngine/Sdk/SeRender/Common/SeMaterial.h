@@ -60,6 +60,8 @@ public:
 	virtual void OnClose() override; // 0x0075B850
 
 	void RenderThreadUpdate(SlRenderContext&, void* payload);  // 0x0053EAA0
+	// not in the original: sets the render clock from a plain float (SeMaterialManager_InterpolateRenderFrame)
+	void RenderThreadSetFrameTime(SlRenderContext&, void* payload);
 	static SE_RTTI m_SE_RTTI;  // 0x00E9C480
 	static SeMaterialManager* ms_pSE_RTTI_SINGLETON;  // 0x00E9A38C
 
@@ -72,5 +74,10 @@ public:
 	float m_elapsedTime; // +0xE0
 	unsigned int m_debugUpdate; // +0xE4
 };
+
+// Not in the original (uncapped, every display frame, after the update): the material clock (water, lava and afterburner
+// flow) moves on only at each 60 Hz tick; the render thread is given it at the frame's time instead, offset (seconds,
+// SeTickRate::g_frameOffset) from the tick at the clock's rate. SART_NOMATERIALFRAME=1 keeps the tick's time.
+void SeMaterialManager_InterpolateRenderFrame(float offset);
 
 extern SePtr<SeDefinitionMaterialNode> g_SeMaterialManager_DebugMaterial;  // 0x00BC40BC  "SeDebugMaterial"
