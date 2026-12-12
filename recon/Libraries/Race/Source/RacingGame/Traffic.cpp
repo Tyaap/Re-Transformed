@@ -48,6 +48,7 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
+#include "SeCore/Common/SeTickRate.h"
 
 class SeInstanceParticleSystemNode;
 
@@ -702,12 +703,14 @@ void Traffic::Update(float dt)
 	tracker->m_location.GetTrackDir(&direction);
 	if (m_justSpawned == 0)
 	{
+		// a 60 Hz step's blend (SeTickRate; Traffic::Update runs with the physics step)
+		const float follow = SeTickRate::Fraction(0.1f, SeTickRate::N());
 		if (m_explodeTimer <= 0.0f)
 		{
-			SlSimdMath::Lerp(oldDirection, SlSimdMath::SlVec(direction), 0.1f).Store(direction);
-			SlSimdMath::Lerp(oldUp, SlSimdMath::SlVec(up), 0.1f).Store(up);
+			SlSimdMath::Lerp(oldDirection, SlSimdMath::SlVec(direction), follow).Store(direction);
+			SlSimdMath::Lerp(oldUp, SlSimdMath::SlVec(up), follow).Store(up);
 		}
-		SlSimdMath::Lerp(oldPosition, SlSimdMath::SlVec(position), 0.1f).Store(position);
+		SlSimdMath::Lerp(oldPosition, SlSimdMath::SlVec(position), follow).Store(position);
 	}
 	m_justSpawned = 0;
 	AlignToDir(direction, up, g_SlVector4_YAxis, m_frame);
@@ -729,9 +732,10 @@ void Traffic::Update(float dt)
 		const Racer* const leader = RaceHandler::m_ppCar == 0 || RaceHandler::m_iNumCarsInRace < 1 ? 0 : RaceHandler::m_ppCar[0];
 		const float gap = leader->m_lineTracker.m_location.m_across - m_height;
 		const float most = rate * dt;
+		const float ramp = SeTickRate::PerTick(0.1f, SeTickRate::N()); // reaches the most in 10 60 Hz steps (SeTickRate)
 		if (0.0f < gap)
 		{
-			m_sway = most * 0.1f + m_sway;
+			m_sway = most * ramp + m_sway;
 			if (most < m_sway)
 			{
 				m_sway = most;
@@ -743,7 +747,7 @@ void Traffic::Update(float dt)
 		}
 		if (gap < 0.0f)
 		{
-			m_sway = m_sway - most * 0.1f;
+			m_sway = m_sway - most * ramp;
 			if (m_sway < -most)
 			{
 				m_sway = -most;

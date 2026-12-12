@@ -26,6 +26,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+#include "SeCore/Common/SeTickRate.h"
 
 // Guessed: the k* names, SlMoveTowards.
 
@@ -410,7 +411,9 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rate = m_pParams->m_pitchLerp;
 	}
-	const float pitchStep = dt * rate;
+	// the blends are a 60 Hz step's (SeTickRate: the 60 Hz step's blend, compounded over the step's share)
+	const float n = SeTickRate::N();
+	const float pitchStep = n == 1.0f ? dt * rate : dt / n * rate;
 	float pitchBlend = pitchStep;
 	if (0.0f > pitchStep)
 	{
@@ -420,6 +423,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		pitchBlend = 1.0f;
 	}
+	pitchBlend = SeTickRate::FractionToTarget(pitchBlend, n);
 	(SlVec::Splat(pitchBlend) * (pitch - SlVec(m_up)) + SlVec(m_up)).Store(m_up);
 	float rollRate;
 	if (fast != 0)
@@ -430,7 +434,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rollRate = m_pParams->m_yawRollLerp;
 	}
-	const float rollStep = rollRate * dt;
+	const float rollStep = n == 1.0f ? rollRate * dt : rollRate * (dt / n);
 	float rollBlend = rollStep;
 	if (0.0f > rollStep)
 	{
@@ -440,6 +444,7 @@ unsigned int RacerCollisionResponsePlaneHover::FindCurrentSurface(float dt, Race
 	{
 		rollBlend = 1.0f;
 	}
+	rollBlend = SeTickRate::FractionToTarget(rollBlend, n);
 	(SlVec::Splat(rollBlend) * roll + SlVec(m_up)).Store(m_up);
 	Normalise3(SlVec(m_up)).Store(m_up);
 	return m_mode != kSurface_None;

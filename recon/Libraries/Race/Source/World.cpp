@@ -18,6 +18,7 @@
 #include "TrackSideObjects.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SePhysics/Common/SePhysicsManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "Libraries/WeaponPodManager/Common/Source/WeaponPodManager.h"
 #include "Libraries/Race/Source/RacingGame/JumboMapInstance.h"
@@ -79,6 +80,8 @@ void World::SynchronisedUpdate()
 	m_pDriverManager->SynchronisedUpdate();
 }
 
+void RacerCollisionListener_RestoreTickHits();
+
 void World::OnPreIntegrate(float dt)
 {
 	WaterManager::ms_pSE_RTTI_SINGLETON->OnPreIntergrate(dt);
@@ -93,7 +96,13 @@ void World::OnPostIntegrate(float dt)
 	m_pCameraManager->OnPostIntegrate(dt);
 	m_pEffectsManager->OnPostIntegrate(dt);
 	m_pWeaponManager->OnPostIntegrate(dt);
-	m_pAudioManager->OnPostIntegrate(dt);
+	// Not in the original: the tick groups at a fast rate (SeTickRate). The step work runs with every physics step (the
+	// camera and the moving objects are recorded on each one for the display), its per-step constants converted; the
+	// audio (the doppler: the distance one step moved over the clock's 60 Hz frame time) once a 60 Hz tick, a tick long.
+	if (SeTickRate::IsBaseTick())
+	{
+		m_pAudioManager->OnPostIntegrate(dt * static_cast<float>(SeTickRate::TicksPerBaseTick()));
+	}
 	static_cast<TriggerPhantomManager*>(TriggerPhantomManager::ms_pSE_RTTI_SINGLETON)->OnPostIntegrate(dt);
 	if (RaceHandler::m_pGameType != 0)
 	{
@@ -106,6 +115,11 @@ void World::OnPostIntegrate(float dt)
 	if (m_pTrafficManager != 0)
 	{
 		m_pTrafficManager->OnPostIntegrate(dt);
+	}
+	if (SeTickRate::IsBaseTick())
+	{
+		// the racers' strongest hits of the tick's steps, for the 60 Hz readers (a no-op at 60 Hz)
+		RacerCollisionListener_RestoreTickHits();
 	}
 }
 
@@ -129,6 +143,8 @@ SePtr<SeInstanceViewportOverlayNode> HUD::HUDManager::GetOverlayNode() const
 
 World::~World()
 {
+	SeTickRate::g_raceLoaded = 0;
+	SeTickRate::g_racingTick = 0;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveListener(this);
 	WeaponPodManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
 	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
@@ -170,6 +186,10 @@ SePtr<SeInstanceViewportOverlayNode> World::GetViewportOverlayNodeInstance()
 
 World::World()
 {
+	// the rate ladder (SeTickRate, not in the original): the rate is fixed while the race is loaded
+	SeTickRate::g_raceLoaded = 1;
+	SeTickRate::g_raceCapDrops = 0;
+	SeTickRate::g_racingTick = 0;
 	unsigned int humans = RaceHandler::GetNumLocalHumanRacers();
 	if (g_GameConfig.m_splitScreenRender != 0)
 	{

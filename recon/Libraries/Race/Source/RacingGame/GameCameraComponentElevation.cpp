@@ -7,6 +7,7 @@
 #include "SlMaths/Common/SlSimd.h"
 #include "Libraries/Navigation/Game/Source/Navigation.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 class SlXMLAttribute;
 
@@ -145,10 +146,15 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		distance = definition.m_fStepSize + distance;
 	}
 	const SlVec mean = SlVec::Splat(1.0f / static_cast<float>(definition.m_uNumSegments)) * total;
-	for (unsigned int i = 0; i < definition.m_uHistoryLength; ++i)
+	// the history holds 60 Hz steps (SeTickRate): at a fast rate a step that does not end a 60 Hz tick only
+	// refreshes the newest entry
+	if (SeTickRate::IsFirstStepOfTick())
 	{
-		const unsigned int k = definition.m_uHistoryLength - i;
-		m_history[k] = m_history[k - 1];
+		for (unsigned int i = 0; i < definition.m_uHistoryLength; ++i)
+		{
+			const unsigned int k = definition.m_uHistoryLength - i;
+			m_history[k] = m_history[k - 1];
+		}
 	}
 	m_history[0] = mean.X();
 	const unsigned int count = definition.m_uHistoryLength;
@@ -158,5 +164,7 @@ void RuCameraComponentElevationInstance::Update(float, Racer* racer, const SlCam
 		sum = sum + m_history[i];
 	}
 	const float average = sum / static_cast<float>(count);
-	m_elevationOffset = static_cast<float>((average - m_elevationOffset) * kTenth + m_elevationOffset);
+	// a 60 Hz step's blend (SeTickRate; the original double at 60 Hz)
+	const double tenth = SeTickRate::N() == 1.0f ? kTenth : static_cast<double>(SeTickRate::Fraction(static_cast<float>(kTenth), SeTickRate::N()));
+	m_elevationOffset = static_cast<float>((average - m_elevationOffset) * tenth + m_elevationOffset);
 }

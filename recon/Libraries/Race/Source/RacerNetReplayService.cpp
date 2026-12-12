@@ -5,6 +5,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "VehicleAudioTweaks.h"
 #include <new>
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -40,6 +41,13 @@ void RacerNetReplayService::InitNetworkMethod()
 
 void RacerNetReplayService::UpdateServicePostIntegrate(float deltaTime)
 {
+	// Not in the original: the network clock counts 60 Hz ticks and the packets carry them, so at a fast rate
+	// (SeTickRate) this runs once a 60 Hz tick, a tick long (every step at 60 Hz).
+	if (!SeTickRate::IsBaseTick())
+	{
+		return;
+	}
+	deltaTime *= static_cast<float>(SeTickRate::TicksPerBaseTick());
 	NetworkMethodBase* const method = m_pMethod;
 	if (method != 0)
 	{

@@ -39,6 +39,136 @@
 #include <string.h>
 #include <new>
 #include <math.h>
+#include <unordered_map>
+#include "SeCore/Common/SeTickRate.h"
+
+// Not in the original: the tick groups at a fast rate (SeTickRate). Each physics step clears the listener's hit
+// (Reset(0)), but the hit is read once a 60 Hz tick by the slow group (drift loss, shunt animations, effects, audio,
+// scoring, respots). The strongest hit of the tick's earlier steps is kept here and shown to the slow group after the
+// tick's last step (RacerCollisionListener_RestoreTickHits), as a 60 Hz step would have left it; the last step's own
+// hit is put back at the next step, before the response reads it. Never used at 60 Hz.
+namespace
+{
+	struct RacerTickHit
+	{
+		unsigned int m_vehicleHit;
+		unsigned int m_hitMaterials;
+		unsigned int m_hitSurface;
+		float m_impactAngle;
+		unsigned int m_shuntDirection;
+		unsigned int m_shuntSeverity;
+		float m_impactSpeed;
+		float m_impactBodySpeed;
+		unsigned int m_sustainedContact;
+		char m_respotOnHardHit;
+
+		void From(const RacerCollisionListener& l)
+		{
+			m_vehicleHit = l.m_vehicleHit;
+			m_hitMaterials = l.m_hitMaterials;
+			m_hitSurface = l.m_hitSurface;
+			m_impactAngle = l.m_impactAngle;
+			m_shuntDirection = l.m_shuntDirection;
+			m_shuntSeverity = l.m_shuntSeverity;
+			m_impactSpeed = l.m_impactSpeed;
+			m_impactBodySpeed = l.m_impactBodySpeed;
+			m_sustainedContact = l.m_sustainedContact;
+			m_respotOnHardHit = l.m_respotOnHardHit;
+		}
+
+		void To(RacerCollisionListener& l) const
+		{
+			l.m_vehicleHit = m_vehicleHit;
+			l.m_hitMaterials = m_hitMaterials;
+			l.m_hitSurface = m_hitSurface;
+			l.m_impactAngle = m_impactAngle;
+			l.m_shuntDirection = m_shuntDirection;
+			l.m_shuntSeverity = m_shuntSeverity;
+			l.m_impactSpeed = m_impactSpeed;
+			l.m_impactBodySpeed = m_impactBodySpeed;
+			l.m_sustainedContact = m_sustainedContact;
+			l.m_respotOnHardHit = m_respotOnHardHit;
+		}
+
+		// a stronger hit: any over none, then more severe, then faster
+		bool StrongerThan(const RacerTickHit& o) const
+		{
+			if (m_vehicleHit == RacerCollisionListener::kHit_None || o.m_vehicleHit == RacerCollisionListener::kHit_None)
+			{
+				return o.m_vehicleHit == RacerCollisionListener::kHit_None && m_vehicleHit != RacerCollisionListener::kHit_None;
+			}
+			return m_shuntSeverity > o.m_shuntSeverity || (m_shuntSeverity == o.m_shuntSeverity && m_impactSpeed > o.m_impactSpeed);
+		}
+	};
+
+	struct RacerTickHits
+	{
+		RacerTickHit m_best;    // the strongest of the tick's steps so far
+		RacerTickHit m_own;     // the last step's own hit, while the best is shown
+		unsigned int m_hasBest;
+		unsigned int m_hasOwn;
+		unsigned char m_respot; // any step asked for a respot
+	};
+
+	std::unordered_map<RacerCollisionListener*, RacerTickHits> g_RacerTickHits;
+
+	// before a step clears the hit: keep it if it is the tick's strongest so far
+	void RacerTickHits_Keep(RacerCollisionListener* listener)
+	{
+		if (SeTickRate::N() == 1)
+		{
+			return;
+		}
+		std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.find(listener);
+		if (it != g_RacerTickHits.end() && it->second.m_hasOwn != 0)
+		{
+			// the tick was shown: the last step's own hit back, and a new tick begins
+			it->second.m_own.To(*listener);
+			g_RacerTickHits.erase(it);
+			return;
+		}
+		if (SeTickRate::IsFirstStepOfTick())
+		{
+			return; // the last tick's last step, already shown
+		}
+		if (listener->m_vehicleHit == RacerCollisionListener::kHit_None && listener->m_respotOnHardHit == 0)
+		{
+			return;
+		}
+		RacerTickHits& hits = g_RacerTickHits[listener];
+		RacerTickHit step;
+		step.From(*listener);
+		if (hits.m_hasBest == 0 || step.StrongerThan(hits.m_best))
+		{
+			hits.m_best = step;
+			hits.m_hasBest = 1;
+		}
+		hits.m_respot |= static_cast<unsigned char>(step.m_respotOnHardHit != 0);
+	}
+}
+
+// after the tick's last step: the slow group sees the tick's strongest hit (the step's own is kept for the next step)
+void RacerCollisionListener_RestoreTickHits()
+{
+	for (std::unordered_map<RacerCollisionListener*, RacerTickHits>::iterator it = g_RacerTickHits.begin(); it != g_RacerTickHits.end(); ++it)
+	{
+		RacerCollisionListener* const listener = it->first;
+		RacerTickHits& hits = it->second;
+		if (hits.m_hasOwn != 0 || hits.m_hasBest == 0)
+		{
+			continue;
+		}
+		hits.m_own.From(*listener);
+		hits.m_hasOwn = 1;
+		RacerTickHit shown = hits.m_best.StrongerThan(hits.m_own) ? hits.m_best : hits.m_own;
+		shown.m_hitMaterials = hits.m_best.m_hitMaterials | hits.m_own.m_hitMaterials;
+		if (hits.m_respot != 0)
+		{
+			shown.m_respotOnHardHit = 1;
+		}
+		shown.To(*listener);
+	}
+}
 
 namespace
 {
@@ -138,6 +268,7 @@ void RacerCollisionListener::OnPreIntegrate(float dt)
 		response->Update(dt, m_pBody);
 		m_pResponse->m_threshold = m_contactTime;
 	}
+	RacerTickHits_Keep(this);
 	Reset(0);
 	if (m_inContact == 0)
 	{
@@ -254,6 +385,7 @@ RacerCollisionListener::RacerCollisionListener(SlBody& body, int kind, Racer* ra
 
 RacerCollisionListener::~RacerCollisionListener()
 {
+	g_RacerTickHits.erase(this);
 	if (m_pResponse != 0)
 	{
 		delete m_pResponse;

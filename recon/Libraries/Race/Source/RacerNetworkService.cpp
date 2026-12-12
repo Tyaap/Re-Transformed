@@ -19,6 +19,7 @@
 #include "GenHashTable_ServiceHashes.h"
 #include "Libraries/SumoNet/SumoNet/SumoNetFloatCompress.h"
 #include "VehicleAudioTweaks.h"
+#include "SeCore/Common/SeTickRate.h"
 
 // The service that replicates a racer over the network. It owns the network method, the racer, the time of the latest
 // state (milliseconds) and of the last packet sent, and ten quantised control values (0x10 bytes each: minimum,
@@ -217,6 +218,13 @@ RacerNetworkService::RacerNetworkService()
 // packets report for 0x1E ticks is forced to transform.
 void RacerNetworkService::UpdateServicePostIntegrate(float dt)
 {
+	// Not in the original: the network clock counts 60 Hz ticks and the packets carry them, so at a fast rate
+	// (SeTickRate) this runs once a 60 Hz tick, a tick long (every step at 60 Hz).
+	if (!SeTickRate::IsBaseTick())
+	{
+		return;
+	}
+	dt *= static_cast<float>(SeTickRate::TicksPerBaseTick());
 	SumoNet::NetPlay* const play = RaceNetworkManager::ms_pSE_RTTI_SINGLETON->m_pNetPlay;
 	const unsigned int frame = SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->m_totalStepsSkipped;
 	const unsigned int lastFrame = m_physicsFrame;

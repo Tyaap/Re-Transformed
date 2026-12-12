@@ -2,6 +2,7 @@
 #include "Libraries/Race/Source/SartTestHooks.h"
 #include <windows.h>
 #include "SeCore/Common/SeTickRate.h"
+#include <stdio.h>
 #include "Libraries/Race/Source/RacerAllStarPower.h"
 #include "CameraManager.h"
 #include "Libraries/Race/Source/DynamicObjectManager.h"
@@ -2188,6 +2189,7 @@ void RaceHandler::Update(float dt)
 	{
 		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
 		static unsigned int s_racingTicks = 0;
+		SeTickRate::g_racingTick = SeTickRate::g_simTick; // the rate ladder counts tick-cap drops while racing
 		if (SartTestHooks::RespotDue(++s_racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0)
 		{
 			Racer* const racer = m_ppCar[0];
@@ -2198,6 +2200,25 @@ void RaceHandler::Update(float dt)
 			position.Y() -= 6.0f * world.row[2].Y();
 			position.Z() -= 6.0f * world.row[2].Z();
 			racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
+		}
+		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
+		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)
+		if (s_racingTicks % 60 == 0 && m_ppCar != 0)
+		{
+			char* out = SeTickRate::g_statFeel;
+			const char* const end = out + sizeof(SeTickRate::g_statFeel) - 64;
+			out += sprintf(out, "%u", s_racingTicks / 60);
+			for (int i = 0; i < m_iNumCarsInRace && out < end; ++i)
+			{
+				const Racer* const car = m_ppCar[i];
+				const RacerStats* const stats = car != 0 ? car->m_pRacerStats : 0;
+				if (stats == 0)
+				{
+					continue;
+				}
+				out += sprintf(out, " %d:%.2f,%.1f,%d,%d,%.3f", i, car->m_speed, stats->m_raceDistance, stats->m_lapsDone,
+					stats->m_position, stats->m_lastLapTime);
+			}
 		}
 		if (g_ASNProfile != 0)
 		{

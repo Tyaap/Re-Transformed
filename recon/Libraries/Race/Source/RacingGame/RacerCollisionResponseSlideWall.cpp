@@ -15,6 +15,7 @@
 #include <string.h>
 #include <new>
 #include <math.h>
+#include "SeCore/Common/SeTickRate.h"
 
 // The per-frame part, the contacts and the penetration solver.
 
@@ -571,6 +572,7 @@ void RacerCollisionResponseSlideWall::Process(const RacerCollisionResponseSlideW
 				{
 					ratio = input.m_holdBack;
 				}
+				ratio = SeTickRate::FractionToTarget(ratio, SeTickRate::N()); // a 60 Hz step's share (SeTickRate)
 				(velocity - bounce * ratio).Store(output.m_velocity);
 			}
 

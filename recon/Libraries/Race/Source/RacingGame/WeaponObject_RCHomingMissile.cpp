@@ -48,6 +48,7 @@
 #include <math.h>
 #include <new>
 #include "Libraries/Race/Source/GenHashTable_TextHashes.h"
+#include "SeCore/Common/SeTickRate.h"
 
 // Set-up and tracking. The setup of the missile's variant (the launch kind) gives the
 // weapon's timings and, by drive mode, the vehicle setup (land, air, water). The travel timer
@@ -166,7 +167,7 @@ void WeaponObject_RCHomingMissile::UpdateRacingLineOffset(float deltaTime)
 		// ease the offset back to the middle of the line
 		if (m_lineOffset > 0.0f)
 		{
-			m_lineOffset -= 0.083333336f;
+			m_lineOffset -= SeTickRate::PerTick(0.083333336f, SeTickRate::N()); // per 60 Hz step (SeTickRate)
 			if (m_lineOffset < 0.0f)
 			{
 				m_lineOffset = 0.0f;
@@ -174,7 +175,7 @@ void WeaponObject_RCHomingMissile::UpdateRacingLineOffset(float deltaTime)
 		}
 		else
 		{
-			m_lineOffset += 0.083333336f;
+			m_lineOffset += SeTickRate::PerTick(0.083333336f, SeTickRate::N());
 			if (m_lineOffset > 0.0f)
 			{
 				m_lineOffset = 0.0f;
@@ -1076,12 +1077,14 @@ void WeaponObject_RCHomingMissile::UpdateLandWaterOrientation()
 	}
 	else if (onSurface == 0)
 	{
-		m_fallSpeed = static_cast<float>(m_fallSpeed + kFallStep);
+		// the fall speed is a 60 Hz step's drop, growing each 60 Hz step (SeTickRate: a step's share of both)
+		const float n = SeTickRate::N();
+		m_fallSpeed = static_cast<float>(m_fallSpeed + kFallStep * n);
 		SlVector4 up;
 		GetTrackUp(&up);
 		Normalise3(SlVec(up)).Store(&up.X());
 		SlVector4& position = m_pWeaponObject->m_position;
-		(SlVec(position) - SlVec::Splat(m_fallSpeed) * SlVec(up)).Store(&position.X());
+		(SlVec(position) - SlVec::Splat(m_fallSpeed * n) * SlVec(up)).Store(&position.X());
 		return;
 	}
 	SlVector4& position = m_pWeaponObject->m_position;

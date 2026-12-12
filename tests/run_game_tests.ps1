@@ -20,7 +20,7 @@ param(
     [int]$WarmUp = 3,
     [int]$HangSeconds = 10,
     [int]$ShutdownSeconds = 45,
-    [int]$ShotEvery = 15,
+    [int]$ShotEvery = 0,  # seconds between screenshots (0: none; desktop captures of the game window come out blank and can upset tick pacing)
     [string]$Race = "1",
     [string]$Event = "",
     [string]$EventList = "",
@@ -159,6 +159,11 @@ foreach ($mode in $Modes.Split(",")) {
         [Environment]::SetEnvironmentVariable("SART_CAPTURE_FRAMES", "$CaptureFrames", "Process")
         [Environment]::SetEnvironmentVariable("SART_CAPTURE_DIR", (Join-Path $dir "capture"), "Process")
     }
+    # a build outside the game folder needs steam_api.dll beside it: a copy of the exe started from its own folder
+    # (the game's restart path) otherwise leaves a loader error dialog on the desktop that takes the game's focus
+    $exeDir = Split-Path -Parent $Exe
+    $steamDll = Join-Path $GameDir "steam_api.dll"
+    if ((Test-Path $steamDll) -and -not (Test-Path (Join-Path $exeDir "steam_api.dll"))) { Copy-Item $steamDll $exeDir }
     try {
         $process = Start-Process -FilePath $Exe -WorkingDirectory $GameDir -PassThru -WindowStyle Normal `
             -RedirectStandardOutput (Join-Path $dir "stdout.txt") -RedirectStandardError (Join-Path $dir "stderr.txt")
@@ -189,7 +194,7 @@ foreach ($mode in $Modes.Split(",")) {
             if ($quitAt -ne $null -and $elapsed - $quitAt -gt $ShutdownSeconds) { $hang = "still running $([int]($elapsed - $quitAt)) s after quitting"; break }
         } elseif ($elapsed -gt 60) { $hang = "no log after 60 s"; break }
         if ($elapsed -gt $Seconds + 130 + $ShutdownSeconds) { $hang = "still running $([int]$elapsed) s after start"; break }
-        if ($elapsed -ge $nextShot -and $quitAt -eq $null) {
+        if ($ShotEvery -gt 0 -and $elapsed -ge $nextShot -and $quitAt -eq $null) {
             try { Save-Shot $process (Join-Path $dir ("shot_{0:D2}.png" -f $shot)) } catch { }
             $shot++; $nextShot += $ShotEvery
         }
@@ -303,6 +308,19 @@ foreach ($mode in $Modes.Split(",")) {
         $share = $onTime / [math]::Max(1, $ticks)
         $detail = "{0:P1} of {1} ticks within 1 ms of due, {2:F2} ms late on average, {3:F1} at most ({4})" -f $share, $ticks, ($lateSum / [math]::Max(1, $ticks)), $lateMax, $(if ($paced) { "paced" } else { "burst" })
         Result $mode "tick pacing" ((-not $paced) -or $share -ge 0.99) $detail
+    }
+    # the cars race ("# feel time racingSecond i:speed,distance,laps,position,lastLap ...", once a racing second): after
+    # 5 racing seconds at least half the cars are moving (the race distance gained is shown)
+    $feel = @([regex]::Matches($text, "(?m)^# feel ([0-9.]+) ([0-9]+)((?: [0-9]+:-?[0-9.]+,-?[0-9.]+,-?[0-9]+,-?[0-9]+,-?[0-9.]+)+)"))
+    if ($racing -and $feel.Count -ge 6) {
+        $parse = { param($m) @($m.Groups[3].Value.Trim().Split(" ") | ForEach-Object { $f = $_.Split(":")[1].Split(","); @{ Speed = [double]$f[0]; Dist = [double]$f[1] } }) }
+        $first = & $parse $feel[0]; $last = & $parse $feel[$feel.Count - 1]
+        $moving = @($last | Where-Object { $_.Speed -gt 5 }).Count
+        $gained = 0; for ($i = 0; $i -lt [math]::Min($first.Count, $last.Count); $i++) { if ($last[$i].Dist -gt $first[$i].Dist + 20) { $gained++ } }
+        $ok = $last.Count -gt 0 -and $moving * 2 -ge $last.Count  # (arena modes keep no race distance: shown only)
+        Result $mode "cars racing" $ok ("{0} of {1} cars moving after {2} racing s, {3} gained distance" -f $moving, $last.Count, $feel[$feel.Count - 1].Groups[2].Value, $gained)
+    } elseif ($racing) {
+        Result $mode "cars racing" $false ("only {0} racing seconds logged" -f $feel.Count)
     }
     $profile = @([regex]::Matches($text, "(?m)^# profile ([a-z]+) ([0-9.]+) ([0-9.]+) ([0-9]+) (.+)$") | Select-Object -First 12)
     if ($profile.Count -gt 0) {

@@ -77,6 +77,8 @@ namespace SeTickRate
 	extern unsigned int g_statSnapNodes;
 	extern unsigned int g_statSnapCameras;
 	extern unsigned int g_statRespots;
+	// a line for the self-test log's "# feel" (the race code fills it once a second of racing; printed and cleared)
+	extern char g_statFeel[1024];
 	// the tick groups: fast ticks whose world matrices and cameras were recorded, those skipped (the scene graph's
 	// caches dirty: the flags of the last one skipped)
 	extern unsigned int g_statFastRecorded;
@@ -101,6 +103,21 @@ namespace SeTickRate
 	// slow group (the input and the rest of the update) runs around the steps of each 60 Hz tick, at the fast
 	// ticks that begin and end it. SART_TICKGROUPS=0 keeps Plan A's loop (one update with all its steps).
 	extern unsigned int g_tickGroups;
+
+	// The rate ladder (Plan C section 10, not in the original). The rate is fixed while a race is loaded: g_rateWanted
+	// is the rate to run once none is (g_raceLoaded, set by the race library's World); SART_SIMRATE=auto (g_rateAuto)
+	// starts at 240 and, after kLadderDrops tick-cap drops (the backlog over the clock's clamp) while racing, steps the
+	// next race down: 240, 120, 60. g_racingTick: g_simTick at the last racing 60 Hz tick (RaceHandler).
+	extern unsigned int g_rateWanted;
+	extern unsigned int g_rateAuto;
+	extern unsigned int g_raceLoaded;
+	extern unsigned int g_racingTick;
+	extern unsigned int g_raceCapDrops;
+	const unsigned int kLadderDrops = 3;
+
+	// a test switch (SART_NOCONVERT, read at start): each bit makes a helper below the identity at every rate, to find
+	// a conversion's effect: 1 PerTick, 2 Fraction, 4 FractionToTarget, 8 Factor, 16 Ticks
+	extern unsigned int g_noConvert;
 
 	inline unsigned int Rate()
 	{
@@ -128,7 +145,7 @@ namespace SeTickRate
 	// T1 (amount per tick): an amount added each 60 Hz tick, for a tick n long.
 	inline float PerTick(float perBaseTick, float n)
 	{
-		return n == 1.0f ? perBaseTick : perBaseTick * n;
+		return n == 1.0f || (g_noConvert & 1u) != 0 ? perBaseTick : perBaseTick * n;
 	}
 
 	// T2 (fraction per tick, "x += (target - x) * r"): the fraction r of a 60 Hz tick, for a tick n
@@ -136,7 +153,7 @@ namespace SeTickRate
 	// (a blend that overshoots has no compounding form).
 	inline float Fraction(float r, float n)
 	{
-		if (n == 1.0f)
+		if (n == 1.0f || (g_noConvert & 2u) != 0)
 		{
 			return r;
 		}
@@ -151,7 +168,7 @@ namespace SeTickRate
 	// 60 Hz tick) stays whole, reached in each tick.
 	inline float FractionToTarget(float r, float n)
 	{
-		if (n == 1.0f || r >= 1.0f)
+		if (n == 1.0f || r >= 1.0f || (g_noConvert & 4u) != 0)
 		{
 			return r;
 		}
@@ -163,7 +180,7 @@ namespace SeTickRate
 	// on a fast tick.
 	inline float Factor(float k, float n)
 	{
-		if (n == 1.0f)
+		if (n == 1.0f || (g_noConvert & 8u) != 0)
 		{
 			return k;
 		}
@@ -178,7 +195,7 @@ namespace SeTickRate
 	// nearest whole tick (at least one when the count was not zero).
 	inline unsigned int Ticks(unsigned int baseTicks, float n)
 	{
-		if (n == 1.0f || baseTicks == 0)
+		if (n == 1.0f || baseTicks == 0 || (g_noConvert & 16u) != 0)
 		{
 			return baseTicks;
 		}
@@ -188,11 +205,18 @@ namespace SeTickRate
 
 	// The 60 Hz service: true on the physics step that ends a 60 Hz tick (every one at 60 Hz). Code
 	// kept at 60 Hz (the slow group, and the rules the plan leaves unconverted) runs only on these.
-	// g_fastTick: TicksPerBaseTick() - 1 on that step, else 0 (set by SeApp's tick loops).
+	// g_fastTick: the step's place in its 60 Hz tick, 0 for the first, TicksPerBaseTick() - 1 for the last (set by
+	// SeApp's tick loops; at 60 Hz every step is both).
 	extern unsigned int g_fastTick;
 
 	inline int IsBaseTick()
 	{
 		return (g_fastTick % TicksPerBaseTick()) == TicksPerBaseTick() - 1;
+	}
+
+	// the physics step that begins a 60 Hz tick (every one at 60 Hz)
+	inline int IsFirstStepOfTick()
+	{
+		return g_fastTick == 0;
 	}
 }

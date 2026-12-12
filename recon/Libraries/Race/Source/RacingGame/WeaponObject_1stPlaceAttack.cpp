@@ -46,6 +46,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <math.h>
 #include <new>
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -297,7 +298,8 @@ void WeaponObject_1stPlaceAttack::UpdateAvoidOwner(float time)
 	const float distance = Sqrt(LengthSq3(SlVec(m_avoidPoint) - SlVec(weapon->m_position))).X();
 	if (avoidDistance < distance)
 	{
-		m_avoidSpeed = -setup->m_surfaces[m_surfaceType].m_avoidDccn * kMphToMetresPerSecond * kPerHour + m_avoidSpeed;
+		// a 60 Hz step's speed change, a step's share of it (SeTickRate)
+		m_avoidSpeed = -setup->m_surfaces[m_surfaceType].m_avoidDccn * kMphToMetresPerSecond * kPerHour * SeTickRate::N() + m_avoidSpeed;
 		if (m_avoidSpeed < 0.0f)
 		{
 			m_avoidSpeed = 0.0f;
@@ -306,7 +308,7 @@ void WeaponObject_1stPlaceAttack::UpdateAvoidOwner(float time)
 	else
 	{
 		const float top = setup->m_surfaces[m_surfaceType].m_avoidMaxSpeed * kMphToMetresPerSecond;
-		m_avoidSpeed = setup->m_surfaces[m_surfaceType].m_avoidAccn * kMphToMetresPerSecond * kPerHour + m_avoidSpeed;
+		m_avoidSpeed = setup->m_surfaces[m_surfaceType].m_avoidAccn * kMphToMetresPerSecond * kPerHour * SeTickRate::N() + m_avoidSpeed;
 		if (top < m_avoidSpeed)
 		{
 			m_avoidSpeed = top;
@@ -357,7 +359,7 @@ void WeaponObject_1stPlaceAttack::UpdateFlyAway(float time)
 	}
 	SlSimdMath::SlVector4 across;
 	location->GetTrackUp(&across);
-	m_flyAwaySpeed = setup->m_surfaces[m_surfaceType].m_flyAwayAccn * kMphToMetresPerSecond * kPerHour + m_flyAwaySpeed;
+	m_flyAwaySpeed = setup->m_surfaces[m_surfaceType].m_flyAwayAccn * kMphToMetresPerSecond * kPerHour * SeTickRate::N() + m_flyAwaySpeed; // (SeTickRate)
 	if (setup->m_surfaces[m_surfaceType].m_flyAwayMaxSpeed < m_flyAwaySpeed)
 	{
 		m_flyAwaySpeed = setup->m_surfaces[m_surfaceType].m_flyAwayMaxSpeed;

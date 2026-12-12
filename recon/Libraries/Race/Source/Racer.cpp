@@ -4638,6 +4638,12 @@ void Racer::UpdateCarSetup()
 	setup->m_general.m_rayCollisionFlags = 2;
 	setup->m_general.m_trackGravityMaterials = 2;
 	setup->m_general.m_integrationSubSteps = static_cast<unsigned int>(timeStep / 0.016666668f);
+	// not in the original: a step shorter than 1/60 (the tick groups at a sim rate above 60) gave no substeps, so the
+	// car was never integrated; at least one (1 at 60 Hz, as before)
+	if (setup->m_general.m_integrationSubSteps == 0)
+	{
+		setup->m_general.m_integrationSubSteps = 1;
+	}
 	setup->m_wheels[0].m_suspension.m_groundMaterials = 1;
 	setup->m_wheels[1].m_suspension.m_groundMaterials = 1;
 	setup->m_wheels[2].m_suspension.m_groundMaterials = 1;
@@ -5996,11 +6002,11 @@ void Racer::OnUpdateNodeTransform(float dt)
 	const int mode = m_driveMode;
 	if (mode == eDriveMode_Car || mode == eDriveMode_Plane)
 	{
-		m_stuntRollTrim = (1.0f - m_hitFade) * m_stuntRollTrim;
+		m_stuntRollTrim = SeTickRate::Factor(1.0f - m_hitFade, SeTickRate::N()) * m_stuntRollTrim; // per 60 Hz step (SeTickRate)
 	}
 	if (mode == eDriveMode_Car || mode == eDriveMode_Boat)
 	{
-		m_stuntPitchTrim = (1.0f - m_hitFade) * m_stuntPitchTrim;
+		m_stuntPitchTrim = SeTickRate::Factor(1.0f - m_hitFade, SeTickRate::N()) * m_stuntPitchTrim;
 	}
 	if (mode == eDriveMode_Car)
 	{

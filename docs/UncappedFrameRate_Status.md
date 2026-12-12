@@ -137,8 +137,7 @@ AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, 
 - At rate 60 the fast and slow ticks coincide and the order of every call is the original's: the build is the
   original game by construction (Plan C goal C2). Two runs of the original are not bit-exact with each other (they depend on thread timing), so a hash comparison of runs cannot prove it;
   `# order` in the self test log lists the manager order for review, and `# simhash` hashes the bodies.
-- The conversion of the fast group's per-tick constants to 240 Hz (Plan B rules, n = 0.25) is the next step
-  (phases 7-8): until it is done, 120/240 Hz changes the feel (damping and springs act per step).
+- The fast group's per-step constants are converted (phases 7-8, below), so 120/240 Hz keeps the 60 Hz feel.
 - Frames: one is built right after each slow tick (the particle hand-shake needs it before the next slow
   pre-update). Between them, a frame is built only when the render thread is free and the frame would be
   drawn before the next slow tick's frame is due (`SeApp_TickGroupBuildAt`: smoothed render and build time
@@ -160,6 +159,39 @@ AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, 
 | ticks within 1 ms of due | 100 % | 99.9-100 % |
 | frame rate | 125-138 fps | 110-144 fps (render-bound scenes: 7-8 ms a frame on the render thread) |
 | stutter / flicker in the captures | 0 % / 0 % | 0 % / 0 % |
+
+## Plan C physics per step (phases 7-8, done)
+
+Every per-step constant that the physics step and its listeners use is converted to the step length, n = 60/rate
+(`SeTickRate.h`; each helper is the identity at n = 1, so rate 60 stays the original code): the quantity is worked out
+as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a blend, 1-(1-r)^n), `FractionToTarget`
+(the same, but a blend of 1 or more still snaps), `Factor` (a factor, k^n) or `Ticks` (a count of steps).
+
+- SlPhysics: body damping, creep, contact and ball-socket penetration correction; car in-air damping and stabiliser,
+  wheel lock, weight transfer, clutch, differential unlock steps, engine limiter, powerslide side damping, arcade and
+  boat drift springs, track-up blend; plane damping; boat outboard clutch; the AI's boat brake flag (kept until the
+  60 Hz tick's last step).
+- The race library: stunt trims, plane-up blend, hover plane pitch and roll blends, slide-wall bounce, camera
+  elevation (history in 60 Hz steps), Overtake traffic follow and blocker sway, Pursuit turret, rocket turn, RC homing
+  line offset and fall, homing chase acceleration, 1st-place attack avoid and fly-away speeds.
+- Kept as they are, on purpose: limits that kill a velocity in one step (tyre stability, the differential's aid torque,
+  the outboard clamp, slide-wall depth push: the target is still reached each step); rates that are already per second
+  (dt-based MoveTowards, timers, the boat drift turn rate); the powerslide's maintained speed (reset each step); impact
+  impulses (a collision is stopped in one step at any rate: the boat jump limit, camera shake); the warm start and
+  solver iterations.
+- Run once a 60 Hz tick, a tick long, instead of per step: the audio (the doppler divides one step's distance by the
+  clock's 60 Hz frame time), the network service and net replay (the network clock counts 60 Hz ticks).
+- The racers' collision hit (cleared each step) is latched over the 60 Hz tick: its 60 Hz readers (drift loss, shunt
+  animations, impact effects, audio, scoring, respots) see the tick's strongest hit, as a 60 Hz step would have left it.
+- The camera, weapons, traffic and game-type objects stay per step: the display records moved nodes and the camera on
+  every fast tick, so anything moved at 60 Hz would step against 240 Hz cars.
+
+## Plan C rate ladder (phase 10, done)
+
+`SART_SIMRATE` is 60, 120, 240 or `auto`. The rate is fixed while a race is loaded (the race library's `World`); a
+change waits until none is and is applied at a 60 Hz tick's start. `auto` starts at 240 and, after 3 tick-cap drops
+(the backlog over the clock's 0.066 s clamp) while racing, runs the next race a step down (240, 120, 60), with a
+`[ladder]` line on the console.
 
 ## Next
 

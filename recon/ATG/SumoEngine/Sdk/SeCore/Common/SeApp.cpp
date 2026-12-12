@@ -63,6 +63,13 @@ namespace
 }
 
 unsigned int g_SeApp_GameStopTimeout = 10000;  // 0x00AF0054 (game stop attempts)
+
+// Not in the original: the managers' updates run (UpdateManagers), for the limbo. The original advances the limbo once
+// a frame, each frame one update: a released node is destroyed two advances later, after the window manager's update
+// has cleaned it out of the scene graph cache. Uncapped, a frame may only render: the limbo advances only after a frame
+// that updated, or a node could be destroyed while its cache line still points at it.
+unsigned int g_SeApp_managerUpdates = 0;
+unsigned int g_SeApp_limboUpdates = 0;
 extern const char* g_SeApp_BuildDate = SE_BUILD_DATE("Jan 15 2014");  // 0x00AF00A0 ("Jan 15 2014")
 extern const char* g_SeApp_BuildTime = SE_BUILD_TIME("10:36:12");  // 0x00AF00A4 ("10:36:12")
 extern const char* g_SeApp_BuildType = "Release.Final";  // 0x00AF00A8 ("Release.Final")
@@ -412,6 +419,7 @@ namespace
 // (0x20) or held (0x2000), updated
 void SeApp::UpdateManagers()
 {
+	++g_SeApp_managerUpdates;
 	for (unsigned int i = 0; i < static_cast<unsigned int>(InterlockedExchangeAdd(&m_callbacks[1].m_count, 0)); ++i)
 	{
 		SeManagerBase* const manager = m_callbacks[1].m_ppManagers[i];
@@ -1142,7 +1150,9 @@ void SeApp::RunSimulationTick()
 		const unsigned int steps = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * SeTickRate::TicksPerBaseTick();
 		for (unsigned int i = 0; i < steps; ++i)
 		{
-			SeTickRate::g_fastTick = i + 1 == steps ? SeTickRate::TicksPerBaseTick() - 1 : 0;
+			const unsigned int perTick = SeTickRate::TicksPerBaseTick();
+			// the step's place in its 60 Hz tick, counted back from the last (every perTick-th step ends a tick)
+			SeTickRate::g_fastTick = perTick - 1 - (steps - 1 - i) % perTick;
 			SePhysicsManager_Tick();
 		}
 		SePhysicsManager_EndTicks();
@@ -1603,6 +1613,12 @@ namespace
 			fprintf(test.m_pLog, "# respot %.3f %u %u %u\n", elapsed, SeTickRate::g_statRespots, SeTickRate::g_statSnapNodes,
 				SeTickRate::g_statSnapCameras);
 		}
+		if (SeTickRate::g_statFeel[0] != 0)
+		{
+			// "# feel <time> <racing second> <car>:<speed>,<race distance>,<laps>,<position>,<last lap> ..."
+			fprintf(test.m_pLog, "# feel %.3f %s\n", elapsed, SeTickRate::g_statFeel);
+			SeTickRate::g_statFeel[0] = 0;
+		}
 		const bool timedDone = test.m_quitAfter > 0.0 && elapsed - test.m_timedFrom >= test.m_quitAfter &&
 			(test.m_waitForRace == 0 || test.m_raceSeen >= 2);  // the race itself is always reached
 		// waiting for a race that does not come: give up after two minutes
@@ -1701,14 +1717,19 @@ void SeApp::RunUncappedFrame()
 	static int tickGroups = -1;
 	if (tickGroups < 0)
 	{
-		// SART_TICKGROUPS=0: Plan A's loop. SART_SIMRATE: the fast rate, 60 (the default), 120 or 240.
+		// SART_TICKGROUPS=0: Plan A's loop. SART_SIMRATE: the fast rate, 60 (the default), 120, 240 or auto (240, stepped
+		// down between races when the machine cannot keep up: the rate ladder).
 		const char* const groups = getenv("SART_TICKGROUPS");
 		tickGroups = groups != 0 && groups[0] == '0' ? 0 : 1;
 		if (tickGroups != 0)
 		{
 			const char* const rateText = getenv("SART_SIMRATE");
-			const int rate = rateText != 0 ? atoi(rateText) : 60;
+			SeTickRate::g_rateAuto = rateText != 0 && (rateText[0] == 'a' || rateText[0] == 'A') ? 1u : 0u;
+			const int rate = SeTickRate::g_rateAuto != 0 ? 240 : (rateText != 0 ? atoi(rateText) : 60);
 			SeTickRate::g_rate = rate == 120 || rate == 240 ? static_cast<unsigned int>(rate) : SeTickRate::kBaseRate;
+			SeTickRate::g_rateWanted = SeTickRate::g_rate;
+			const char* const noConvert = getenv("SART_NOCONVERT");
+			SeTickRate::g_noConvert = noConvert != 0 ? static_cast<unsigned int>(atoi(noConvert)) : 0u;
 			SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
 		}
 		SeTickRate::g_tickGroups = static_cast<unsigned int>(tickGroups);
@@ -1885,6 +1906,18 @@ namespace
 
 void SeApp::RunTickGroupFrame()
 {
+	if (SeTickRate::g_rateWanted != SeTickRate::g_rate && SeTickRate::g_raceLoaded == 0 && g_SeApp_fastPhase == 0)
+	{
+		// the rate ladder: a new rate between races, at a 60 Hz tick's start (the backlog dropped, the schedule anew)
+		printf("[ladder] simulation rate %u -> %u Hz\n", SeTickRate::g_rate, SeTickRate::g_rateWanted);
+		SeTickRate::g_rate = SeTickRate::g_rateWanted;
+		SeInterpolation::MaxSpan() = SeTickRate::TicksPerBaseTick();
+		g_SeApp_fastPending = 0;
+		if (g_SeApp_CounterFrequency != 0)
+		{
+			g_SeApp_Scheduler.Configure(g_SeApp_CounterFrequency, SeTickRate::g_rate, 4 * SeTickRate::TicksPerBaseTick());
+		}
+	}
 	const unsigned int perBase = SeTickRate::TicksPerBaseTick();
 	LARGE_INTEGER counter;
 	QueryPerformanceCounter(&counter);
@@ -1939,6 +1972,14 @@ void SeApp::RunTickGroupFrame()
 	if (g_SeApp_fastPending > 4 * perBase)
 	{
 		g_SeApp_fastPending = 4 * perBase;
+		// the rate ladder: a tick-cap drop while racing (the racing ticks recent); repeated, the next race runs slower
+		if (SeTickRate::g_racingTick != 0 && SeTickRate::g_simTick - SeTickRate::g_racingTick <= 2 * perBase &&
+			++SeTickRate::g_raceCapDrops >= SeTickRate::kLadderDrops && SeTickRate::g_rateAuto != 0 &&
+			SeTickRate::g_rateWanted == SeTickRate::g_rate && SeTickRate::g_rate > SeTickRate::kBaseRate)
+		{
+			SeTickRate::g_rateWanted = SeTickRate::g_rate / 2;
+			printf("[ladder] %u tick-cap drops while racing: the next race at %u Hz\n", SeTickRate::g_raceCapDrops, SeTickRate::g_rateWanted);
+		}
 	}
 	const double period = static_cast<double>(g_SeApp_CounterFrequency) / static_cast<double>(SeTickRate::g_rate);
 	SeClockManager* const clock = SeClockManager::ms_pSE_RTTI_SINGLETON;
@@ -1974,7 +2015,9 @@ void SeApp::RunTickGroupFrame()
 		for (unsigned int i = 0; i < steps; ++i)
 		{
 			// SeTickRate::IsBaseTick: the 60 Hz tick's last step (a step's "this tick" flags are cleared there)
-			SeTickRate::g_fastTick = last != 0 && i + 1 == steps ? perBase - 1 : 0;
+			// (the step's place in its 60 Hz tick; a last tick owing several ticks' steps ends one every perBase steps)
+			SeTickRate::g_fastTick = last != 0 ? perBase - 1 - (steps - 1 - i) % perBase :
+				(g_SeApp_fastPhase < perBase - 1 ? g_SeApp_fastPhase : perBase - 2);
 			SePhysicsManager_Tick();
 		}
 		g_SeApp_stepsOwed -= steps;
@@ -2109,7 +2152,11 @@ unsigned int SeApp::ExecuteTick()
 			}
 		}
 		more = 1;
-		m_limbo.Advance();
+		if (SeTickRate::g_uncapped == 0 || m_state != SeAppState_Running || g_SeApp_limboUpdates != g_SeApp_managerUpdates)
+		{
+			g_SeApp_limboUpdates = g_SeApp_managerUpdates;
+			m_limbo.Advance();
+		}
 		Sl_SML::ResetAllocationCount();
 		if (g_bExitGameRequestReceived != 0)
 		{

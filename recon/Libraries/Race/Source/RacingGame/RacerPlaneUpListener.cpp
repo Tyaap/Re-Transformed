@@ -22,6 +22,7 @@
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
 #include <float.h>
 #include <math.h>
+#include "SeCore/Common/SeTickRate.h"
 
 namespace
 {
@@ -269,7 +270,7 @@ const SlSimdMath::SlVector4* RacerPlaneUpListener::Update(float dt, SlAeroplane&
 			const float nearness = best[1] / (best[0] + best[1]);
 			const float margin = g_RacerPlaneUpListener_BlendMargin;
 			const float target = (nearness - margin) / (1.0f - (margin + margin));
-			const float rate = g_RacerPlaneUpListener_BlendRate;
+			const float rate = SeTickRate::Fraction(g_RacerPlaneUpListener_BlendRate, SeTickRate::N()); // a 60 Hz step's blend (SeTickRate)
 			float blend = rate * target + m_blend * (1.0f - rate);
 			if (blend < 0.0f)
 			{
