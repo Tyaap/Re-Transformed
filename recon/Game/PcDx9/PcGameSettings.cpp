@@ -48,9 +48,9 @@ void PcGameSettings::SetDefaults()
 	m_screenSplash = 1;
 	m_vsync = 1;
 	m_language = kLanguage_Platform;
-	// not the original's 60 and 60: no frame limit beyond vsync, and the simulation rate chosen for the machine
+	// not the original's 60 and 60: no frame limit beyond vsync, and a 240 Hz simulation
 	m_maxFps = 0;
-	m_simRate = 0;
+	m_simRate = 240;
 	m_uncappedRefresh = 0;
 	m_uncapped = 0;
 	m_frameCap = 0;
@@ -276,10 +276,12 @@ void PcGameSettings_ApplyToEngine(SlRendererInitParams& renderer, SlDisplayInitP
 		g_SlDisplay_MinPresentTime = cap != 0 ? 1.0 / static_cast<double>(cap < 30 ? 30 : cap) : 0.0;
 		g_SlDisplay_FullScreenRefresh = Settings().m_uncappedRefresh;
 		SeTickRate::g_rateSetting = Settings().m_simRate;
-		// the frame cap and the 60 Hz tick deadlines need sleeps shorter than the default 15.6 ms timer
-		timeBeginPeriod(1);
-		g_SlDisplay_PreciseLimiter = 1;
 	}
+	// not in the original: the deadline limiter in every mode. The original's (vsync off) waits a period after each
+	// present ends in Sleep(1) steps of the 15.6 ms system timer, so it overshoots every frame: about 55 fps (and the
+	// game at 55/60 speed). The frame cap and the 60 Hz tick deadlines need the 1 ms timer.
+	timeBeginPeriod(1);
+	g_SlDisplay_PreciseLimiter = 1;
 	switch (Settings().m_fullscreen)
 	{
 	case PcGameSettings::kScreenMode_Windowed:

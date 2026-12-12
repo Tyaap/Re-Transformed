@@ -5,8 +5,7 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 
 ## Turning it on
 
-By default the build renders as many frames as vsync allows and simulates at the auto rate (240 Hz, stepped down
-between races when the PC cannot keep up). To change that, add a section to `Documents\SART\settings.xml`, inside
+By default the build renders as many frames as vsync allows and simulates at 240 Hz. To change that, add a section to `Documents\SART\settings.xml`, inside
 `<config>`, in the same form as the other sections (`<maxfps>60</maxfps><simrate>60</simrate>` plays like the
 original: 60 fps, a 60 Hz simulation, 60 Hz full screen):
 
@@ -14,8 +13,8 @@ original: 60 fps, a 60 Hz simulation, 60 Hz full screen):
 <framerate>
     <maxfps>144</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; 60 the original;
                                   under 30 is 30 -->
-    <simrate>240</simrate>   <!-- simulation rate: 0 (the default) auto: 240, stepped down between races when the PC
-                                  cannot keep up; 60 the original, 120 or 240 -->
+    <simrate>240</simrate>   <!-- simulation rate: 240 (the default), 120, or 60 the original; 0 auto: 240, stepped
+                                  down between races when the PC cannot keep up -->
     <refresh>144</refresh>   <!-- full screen refresh rate (0: the desktop's); used when either value above changes -->
 </framerate>
 ```
@@ -87,7 +86,9 @@ F as physics, GameManager and input (0.9, an upper bound) and S the rest (1.1), 
 whole tick four times is 8 ms. **Go for 240 Hz** on this machine; the render thread, not the simulation, is
 what limits the frame rate now.
 
-`capped` still runs at 54-55 fps, as before these changes (the original limiter's whole-millisecond sleeps).
+`capped` ran at 54-55 fps here, with the game at 55/60 speed. With vsync off, the original limiter waits a period
+after each present ends, in `Sleep(1)` steps of the 15.6 ms system timer. Every mode now uses the deadline limiter
+with a 1 ms timer, so `capped` holds 60.
 
 **The two threads already overlap; no pipelining step is needed.** The original handshake runs a frame behind:
 the render thread, having drawn frame N, waits inside N's sync command until the game thread's next `Sync`
