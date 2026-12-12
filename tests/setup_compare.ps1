@@ -1,7 +1,10 @@
 # The <setup> levels compared: each variant is the player's settings with one level changed, written to its own file
 # (SART_SETTINGS, so the player's file is left alone), run on the render benchmark's window (Samba Studios, seeded,
 # 700 m to the second transform) with frames captured at -Capture seconds after the race starts (the start line, where
-# every run shows the same scene; later, the AI makes each run differ). Per variant: the benchmark's means and the
+# every run shows the same scene; later, the AI makes each run differ) or, for an item ending in m, when the first
+# car's race distance along the navigation lines reaches that many metres (the same place on the track every run,
+# "-Capture 0,1100m": the first water section; the cars and the camera still differ a little, so its diff is only a
+# guide and the PNGs are for looking at). Per variant: the benchmark's means and the
 # captures as PNG; per capture, how far it is from the base variant's (mean absolute difference of RGB, 0-255, and
 # the share of pixels more than 16 apart). Results: build\tests\setup\results.txt.
 #   .\tests\setup_compare.ps1 [-Variants "base,shadow0"] [-Runs 1]
@@ -22,15 +25,20 @@ $playerFile = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "SART\sett
 $template = [IO.File]::ReadAllText($playerFile)
 
 $base = [ordered]@{ graphiclevel = 3; waterlevel = 2; texturelevel = 2; modellevel = 2; shadowlevel = 2 }
+# a variant's levels go in its file; its SART_ entries (settings not in the player's file) in the environment
 $table = [ordered]@{
     base = @{}
     graphic0 = @{ graphiclevel = 0 }
+    water1 = @{ waterlevel = 1 }
     water0 = @{ waterlevel = 0 }
+    texture1 = @{ texturelevel = 1 }
     texture0 = @{ texturelevel = 0 }
-    model0 = @{ modellevel = 0 }
     model1 = @{ modellevel = 1 }
-    shadow0 = @{ shadowlevel = 0 }
+    model0 = @{ modellevel = 0 }
     shadow1 = @{ shadowlevel = 1 }
+    shadow0 = @{ shadowlevel = 0 }
+    aniso4 = @{ SART_ANISOTROPY = 4 }
+    aniso16 = @{ SART_ANISOTROPY = 16 }
 }
 $names = if ($Variants -ne "") { $Variants.Split(",") } else { @($table.Keys) }
 
@@ -63,7 +71,10 @@ $lines = @()
 foreach ($name in $names) {
     $levels = [ordered]@{}
     foreach ($k in $base.Keys) { $levels[$k] = $base[$k] }
-    foreach ($k in $table[$name].Keys) { $levels[$k] = $table[$name][$k] }
+    $envs = @{ SART_ANISOTROPY = 0 }
+    foreach ($k in $table[$name].Keys) {
+        if ($k -like "SART_*") { $envs[$k] = $table[$name][$k] } else { $levels[$k] = $table[$name][$k] }
+    }
     $text = $template
     foreach ($k in $levels.Keys) {
         $text = [regex]::Replace($text, "<$k>[^<]*</$k>", "<$k>$($levels[$k])</$k>")
@@ -75,12 +86,14 @@ foreach ($name in $names) {
         $env:SART_SETTINGS = $file
         $env:SART_SEED = "$Seed"
         $env:SART_BENCH = "700,t2"
+        foreach ($k in $envs.Keys) { Set-Item "Env:$k" "$($envs[$k])" }
         try {
             $harness = @{ Modes = "sim240"; Seconds = 90; Race = "0,1"; Window = $Window; Capture = $Capture; CaptureFrames = 1 }
             if ($Exe -ne "") { $harness.Exe = $Exe }
             & (Join-Path $PSScriptRoot "run_game_tests.ps1") @harness *> (Join-Path $out "${name}_run$run.log")
         } finally {
             Remove-Item Env:SART_SETTINGS, Env:SART_SEED, Env:SART_BENCH -ErrorAction SilentlyContinue
+            foreach ($k in $envs.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
         }
         $rows = Import-Csv (Join-Path $root "build\tests\game\sim240\frametimes.csv") | Where-Object { $_.bench -eq "1" }
         foreach ($c in "renderCpuMs", "gpuMs", "mainMs") {
@@ -109,7 +122,7 @@ foreach ($name in $names) {
         $theirs = Join-Path $out "base_$i.bmp"
         if ($name -ne "base" -and (Test-Path $mine) -and (Test-Path $theirs)) {
             $d = [SetupDiff]::Compare((Get-Pixels $mine), (Get-Pixels $theirs))
-            $line += ("  @{0}s diff {1:N2} ({2:N1}% far)" -f $t, $d[0], $d[1])
+            $line += ("  @{0} diff {1:N2} ({2:N1}% far)" -f $(if ($t -match 'm$') { $t } else { "${t}s" }), $d[0], $d[1])
         }
         ++$i
     }

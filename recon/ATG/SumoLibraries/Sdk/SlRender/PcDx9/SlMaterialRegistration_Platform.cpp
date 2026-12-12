@@ -11,6 +11,7 @@
 #include "SlRender/Common/SlShader.h"
 #include "SlRender/Common/SlResourceCounter.h"
 #include "SlRender/Common/SlTexture.h"
+#include "SlTexture_Platform.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlCore/Common/SlDebug.h"
 #include <d3d9.h>
@@ -41,6 +42,8 @@ namespace
 
 unsigned int g_SlMaterialRegistration_Platform_anisotropy[8];  // 0x00E99064 the anisotropy levels
 unsigned int g_SlMaterialRegistration_Platform_filters[6][4];  // 0x00E99088 the filters
+unsigned int g_SlMaterialRegistration_Platform_anisotropySetting = 0;
+unsigned int g_SlMaterialRegistration_Platform_forcedAnisotropy = 0;  // the setting as the device allows (0 off)
 
 // the address modes by the sampler's address bits
 extern const unsigned int g_SlMaterialRegistration_Platform_addressModes[3] =
@@ -70,6 +73,11 @@ void SlRenderContext_SetupSamplerTables(SlRenderContext* context)
 	SetAnisotropy(g_SlMaterialRegistration_Platform_anisotropy[5], 10, context->m_caps.m_maxAnisotropy);
 	SetAnisotropy(g_SlMaterialRegistration_Platform_anisotropy[6], 12, context->m_caps.m_maxAnisotropy);
 	SetAnisotropy(g_SlMaterialRegistration_Platform_anisotropy[7], 16, context->m_caps.m_maxAnisotropy);
+	// not in the original: <options><anisotropy>, only where the device filters 2D textures anisotropically
+	const unsigned int setting = g_SlMaterialRegistration_Platform_anisotropySetting;
+	const unsigned int maximum = context->m_caps.m_maxAnisotropy;
+	g_SlMaterialRegistration_Platform_forcedAnisotropy = setting < 2 || g_SlMaterialRegistration_Platform_filters[0][3] != 3 ? 0u :
+		(setting < maximum ? setting : maximum);
 }
 
 // A material binding's vertex declarations: each made on the device when the
@@ -223,7 +231,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_MAGFILTER, value);
 			}
 		}
-		if ((changed & 0x600) != 0)
+		if ((changed & 0x600) != 0 && g_SlMaterialRegistration_Platform_forcedAnisotropy == 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_filters[minRow][words->m_bits.m_minFilter];
 			if (context.m_samplerStates[stage][D3DSAMP_MINFILTER] != value)
@@ -241,7 +249,7 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_MIPFILTER, value);
 			}
 		}
-		if ((changed & 0x38000) != 0)
+		if ((changed & 0x38000) != 0 && g_SlMaterialRegistration_Platform_forcedAnisotropy == 0)
 		{
 			const unsigned int value = g_SlMaterialRegistration_Platform_anisotropy[words->m_bits.m_maxAnisotropy];
 			if (context.m_samplerStates[stage][D3DSAMP_MAXANISOTROPY] != value)
@@ -258,6 +266,30 @@ void SlRenderContext_ApplySampler(SlRenderContext& context, int stage, const SlS
 				context.m_samplerStates[stage][D3DSAMP_SRGBTEXTURE] = value;
 				context.m_pDevice->SetSamplerState(stage, D3DSAMP_SRGBTEXTURE, value);
 			}
+		}
+	}
+	const unsigned int forced = g_SlMaterialRegistration_Platform_forcedAnisotropy;
+	if (forced != 0)
+	{
+		// not in the original: <options><anisotropy>. The states depend on the texture as well as the sampler's bits, so
+		// they are worked out on every call (the device told only of a change)
+		unsigned int minFilter = g_SlMaterialRegistration_Platform_filters[minRow][words->m_bits.m_minFilter];
+		unsigned int anisotropy = g_SlMaterialRegistration_Platform_anisotropy[words->m_bits.m_maxAnisotropy];
+		if (minRow == kSamplerRows2D && words->m_bits.m_minFilter >= SlTextureFilter_Linear && bound
+			&& SlTexture_IsDetailImage(current->m_platform.m_pImage))
+		{
+			minFilter = D3DTEXF_ANISOTROPIC;
+			anisotropy = anisotropy > forced ? anisotropy : forced;
+		}
+		if (context.m_samplerStates[stage][D3DSAMP_MINFILTER] != minFilter)
+		{
+			context.m_samplerStates[stage][D3DSAMP_MINFILTER] = minFilter;
+			context.m_pDevice->SetSamplerState(stage, D3DSAMP_MINFILTER, minFilter);
+		}
+		if (context.m_samplerStates[stage][D3DSAMP_MAXANISOTROPY] != anisotropy)
+		{
+			context.m_samplerStates[stage][D3DSAMP_MAXANISOTROPY] = anisotropy;
+			context.m_pDevice->SetSamplerState(stage, D3DSAMP_MAXANISOTROPY, anisotropy);
 		}
 	}
 	if (changedBias != 0)

@@ -47,3 +47,18 @@ void SlRenderDevice_UnregisterResource(void* platform);  // 0x00447770
 void SlRenderDevice_RestoreResources(SlRenderContext* context);  // 0x00448060
 void SlRenderDevice_LoseResources(SlRenderContext* context);  // 0x004480D0
 void SlTexturePlatform_Construct(SlTexture_Platform* platform, SlTexture* owner);
+
+// Not in the original: the mip levels a mip-mapped 2D texture loaded from a file leaves out, its largest first
+// (<setup><texturelevel>: 2 none, 1 one, 0 two; each halves the size). A texture keeps at least
+// kSlTexture_DetailMinSize on its shorter side, and its SlTexture keeps the size of the file's image.
+extern unsigned int g_SlTexture_Platform_skipMips;
+const unsigned int kSlTexture_DetailMinSize = 32;
+
+// Not in the original: a texture the texture level and anisotropy settings apply to, a mip-mapped image from a file
+// at least kSlTexture_DetailMinSize on each side (so not a lookup table or ramp, such as the 256x1 colour grading,
+// whose texels must stay as they are)
+inline bool SlTexture_IsDetailImage(const SlDdsFile* image)
+{
+	return image != 0 && image->m_mipMapCount > 1 && image->m_depth < 2 && image->m_width >= kSlTexture_DetailMinSize
+		&& image->m_height >= kSlTexture_DetailMinSize;
+}

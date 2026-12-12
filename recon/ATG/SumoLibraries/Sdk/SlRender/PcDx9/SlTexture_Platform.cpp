@@ -40,6 +40,7 @@ namespace
 }
 
 unsigned int g_SlTexture_Platform_cubeMapsSaved;  // 0x00EEC474 numbers the files of each cube map saved
+unsigned int g_SlTexture_Platform_skipMips = 0;
 
 void SlTexture_AdoptDeviceTexture(SlTexture* texture, const SlTexture* previous)
 {
@@ -78,8 +79,20 @@ void __fastcall SlTexturePlatform_CreateFromFileInMemory(SlTexture_Platform* pla
 	{
 		if (image->m_depth < 2)
 		{
-			result = D3DXCreateTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, mips, 0, D3DFMT_UNKNOWN, pool,
-				D3DX_FILTER_NONE, D3DX_FILTER_NONE, 0, &info, 0, &platform->m_p2D);
+			// not in the original: <setup><texturelevel> (g_SlTexture_Platform_skipMips); D3DX leaves out the file's
+			// largest levels
+			unsigned int skip = 0;
+			if (SlTexture_IsDetailImage(image))
+			{
+				skip = g_SlTexture_Platform_skipMips < mips ? g_SlTexture_Platform_skipMips : mips - 1;
+				const unsigned int shorter = image->m_width < image->m_height ? image->m_width : image->m_height;
+				while (skip != 0 && (shorter >> skip) < kSlTexture_DetailMinSize)
+				{
+					--skip;
+				}
+			}
+			result = D3DXCreateTextureFromFileInMemoryEx(device, image, size, D3DX_DEFAULT, D3DX_DEFAULT, mips - skip, 0, D3DFMT_UNKNOWN, pool,
+				D3DX_FILTER_NONE, skip != 0 ? D3DX_SKIP_DDS_MIP_LEVELS(skip, D3DX_FILTER_NONE) : D3DX_FILTER_NONE, 0, &info, 0, &platform->m_p2D);
 		}
 		else
 		{

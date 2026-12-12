@@ -382,6 +382,26 @@ counts, redundant calls, time per call, SetRenderState callers and stack samples
 - `SART_MOTIONBLUR` overrides `motionblur`. `SART_SSAODUMP=<folder>` saves the occlusion of every 600th frame
   (four times) raw, with the box blur and with the depth-aware blur, all from the same frame.
 
+## Detail settings
+
+The original reads `waterlevel` and `texturelevel` in `<setup>` but uses neither; here they work, and `anisotropy` in
+`<options>` is new. Each is overridden by `SART_WATERLEVEL`, `SART_TEXTURELEVEL` and `SART_ANISOTROPY`.
+
+- `waterlevel` 2 (the default) the original's water grid; 1 and 0 take one and two levels off its finest level near
+  the camera (`Water13Renderable_Platform::s_maxLodDrop`). In the first Samba Studios water section the vertices a
+  water batch fills fall from about 2800 to 670 at 0.
+- `texturelevel` 2 (the default) every mip level; 1 and 0 leave out the largest one and two levels of mip-mapped 2D
+  textures from files (half and quarter size, `g_SlTexture_Platform_skipMips`), down to no less than 32 texels on the
+  shorter side. Lookup tables (under 32 on a side, such as the 256x1 colour grading) and cube and volume textures
+  are left whole. At 0 the start line's floor is visibly softer; on the benchmark the frame time is within noise.
+- `anisotropy` 0 (the default) the original's: each material's own filtering; 2 to 16 gives at least that much
+  anisotropic filtering to those same textures wherever their sampler filters linearly (limited to what the device
+  can do). Within noise on the benchmark at 4 and 16.
+- `tests\setup_compare.ps1` has variants for each (water1, water0, texture1, texture0, aniso4, aniso16). Its
+  `-Capture` (and `run_game_tests.ps1`'s) takes items ending in `m`, a capture when the first car's race distance
+  along the navigation lines reaches that many metres, the same place on the track every run (`1260m`: the coin at
+  the right-hand bend of Samba Studios' first water section).
+
 ## Next
 
 - Find the per-tick input behind the residual trail-head and explosion flicker (particles born after the drawn

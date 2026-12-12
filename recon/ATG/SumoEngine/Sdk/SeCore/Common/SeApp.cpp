@@ -1291,6 +1291,7 @@ namespace
 		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N
 		unsigned int m_capture;
 		double m_captureAt[8];
+		unsigned int m_captureMetres[8];  // the capture is at a race distance (m), not a time
 		unsigned int m_captureCount;
 		unsigned int m_captureNext;
 		unsigned int m_captureFrames;
@@ -1429,6 +1430,10 @@ namespace
 			char* context = 0;
 			for (char* item = strtok_s(capture, ",; ", &context); item != 0 && test.m_captureCount < 8; item = strtok_s(0, ",; ", &context))
 			{
+				// "12" is 12 s after racing starts; "350m" is when the first car's race distance (along the navigation
+				// lines, SlFrameProfile_SetMark) reaches 350 m: the same place on the track every run
+				const size_t length = strlen(item);
+				test.m_captureMetres[test.m_captureCount] = length != 0 && (item[length - 1] == 'm' || item[length - 1] == 'M') ? 1u : 0u;
 				test.m_captureAt[test.m_captureCount++] = atof(item);
 			}
 			char frames[16];
@@ -1549,12 +1554,15 @@ namespace
 			{
 				test.m_racingFrom = sinceStart;
 			}
-			if (test.m_racingFrom != 0.0 && sinceStart - test.m_racingFrom >= test.m_captureAt[test.m_captureNext] && SlDisplay_CaptureBusy() == 0)
+			const double at = test.m_captureAt[test.m_captureNext];
+			const bool due = test.m_captureMetres[test.m_captureNext] != 0 ? SlFrameProfile_GetMark() >= at
+				: sinceStart - test.m_racingFrom >= at;
+			if (test.m_racingFrom != 0.0 && due && SlDisplay_CaptureBusy() == 0)
 			{
 				char folder[MAX_PATH];
 				_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, test.m_captureNext);
 				SlDisplay_CaptureBegin(folder, test.m_captureFrames);
-				fprintf(test.m_pLog, "# capture %u %.3f\n", test.m_captureNext, sinceStart);
+				fprintf(test.m_pLog, "# capture %u %.3f %.1fm\n", test.m_captureNext, sinceStart, SlFrameProfile_GetMark());
 				++test.m_captureNext;
 			}
 		}

@@ -358,6 +358,11 @@ void SlFrameProfile_SetMark(double mark, unsigned int transforms)
 	g_SlFrameProfile_transforms = transforms;
 }
 
+double SlFrameProfile_GetMark()
+{
+	return g_SlFrameProfile_mark;
+}
+
 unsigned int SlFrameProfile_BenchDone()
 {
 	return g_SlFrameProfile_benchState == 2 ? 1u : 0u;

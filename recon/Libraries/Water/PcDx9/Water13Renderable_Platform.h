@@ -48,6 +48,9 @@ public:
 	static void OnDestroyStaticData(SlRenderContext&, void*);  // 0x00469CD0
 
 	static int sm_iCurrentMaxLod;  // 0x00BC02B4
+	// Not in the original: the levels taken off the finest water grid level (<setup><waterlevel>: 2 none, 1 one, 0 two;
+	// each halves the cells of the quads nearest the camera)
+	static int s_maxLodDrop;
 	static SlResPtr<SlVertexDeclaration> sm_pVertexDeclaration;  // 0x00EC0564
 	static SlResPtr<SlVertexStream> sm_pVertexStream;  // 0x00EC0568
 	static SlResPtr<SlIndexStream> sm_pIndexStream;  // 0x00EC056C

@@ -27,6 +27,7 @@ namespace
 }
 
 int Water13Renderable_Platform::sm_iCurrentMaxLod = 4;  // 0x00BC02B4
+int Water13Renderable_Platform::s_maxLodDrop = 0;
 
 SlResPtr<SlVertexDeclaration> Water13Renderable_Platform::sm_pVertexDeclaration;  // 0x00EC0564
 SlResPtr<SlVertexStream> Water13Renderable_Platform::sm_pVertexStream;  // 0x00EC0568
@@ -132,6 +133,9 @@ void WaterScene_DrawSimulation(WaterSimulationBatch* batch, unsigned int* indexC
 		{
 			--lod;
 		}
+		// not in the original: <setup><waterlevel>
+		lod -= Water13Renderable_Platform::s_maxLodDrop;
+		lod = lod < 0 ? 0 : lod;
 		WaterRenderable_Fill(batch->m_pData, worldView, frustum, depthRatio, vertexCursor, indexCursor, static_cast<Water13Vertex*>(vertices), indices, lod);
 	}
 	batch->m_vertexCount = *vertexCursor - batch->m_firstVertex;

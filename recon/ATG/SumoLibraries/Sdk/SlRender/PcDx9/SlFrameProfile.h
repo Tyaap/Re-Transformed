@@ -42,6 +42,8 @@ void SlFrameProfile_EndFrame(__int64 update, __int64 build);
 // game thread: the mark of the frames built from now (the race sets the first car's race distance) and the first
 // car's transforms so far
 void SlFrameProfile_SetMark(double mark, unsigned int transforms);
+// game thread: the mark last set (-1 before the race sets one)
+double SlFrameProfile_GetMark();
 // game thread: nonzero once the benchmark window has been passed (the self-test then quits)
 unsigned int SlFrameProfile_BenchDone();
 // game thread: time spent waiting for the render thread (SlRenderer::Sync)

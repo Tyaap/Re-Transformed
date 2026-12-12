@@ -57,8 +57,10 @@ public:
 		GUID m_deviceGuid; // +0x14
 		int m_deviceGuidWords[4];
 	};
-	unsigned int m_waterLevel; // +0x24
-	unsigned int m_textureLevel; // +0x28
+	unsigned int m_waterLevel; // +0x24 unused in the original; here the water grid's finest level (2 the original's, 1 and 0
+	//   one and two levels coarser: Water13Renderable_Platform::s_maxLodDrop)
+	unsigned int m_textureLevel; // +0x28 unused in the original; here the mip levels textures load (2 all, the original's,
+	//   1 and 0 half and quarter size: g_SlTexture_Platform_skipMips)
 	unsigned int m_modelLevel; // +0x2C
 	unsigned int m_shadowLevel; // +0x30
 	unsigned int m_ambientOcclusion; // +0x34 0 off, 1 on (the original's); not in the original: 2 (the default) full size,
@@ -75,6 +77,9 @@ public:
 	// frames on their own timeline (always; SART_UNCAPPED=0 the original's loop) and their limit (SART_FRAMECAP)
 	unsigned int m_uncapped;
 	unsigned int m_frameCap;
+	// Not from the original game: "anisotropy" in <options>, the anisotropic filtering of textures (0, the default and
+	// the original's: as each material asks; 2 to 16, at least that: g_SlMaterialRegistration_Platform_anisotropySetting)
+	unsigned int m_anisotropy;
 };
 
 GUID* PcGameSettings_ParseGuid(GUID* out, SlStringT<char> text);  // 0x00416B60
