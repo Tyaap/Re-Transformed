@@ -60,6 +60,14 @@ SteamGameId=212480
 $(LocalDebuggerEnvironment)</LocalDebuggerEnvironment>
   </PropertyGroup>
   <ItemGroup>
+    <ClCompile Include="..\recon\DataLayouts\ExcelDataFiles.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\MovieFiles.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\NavigationFiles.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\NetworkData.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\PackageFiles.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\ResourceFiles.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\SaveData.cpp" />
+    <ClCompile Include="..\recon\DataLayouts\SumoToolFiles.cpp" />
     <ClCompile Include="..\recon\Game\Common\RaceApp.cpp" />
     <ClCompile Include="..\recon\Game\PcDx9\PcControllerSetup.cpp" />
     <ClCompile Include="..\recon\Game\PcDx9\PcGameSettings.cpp" />
