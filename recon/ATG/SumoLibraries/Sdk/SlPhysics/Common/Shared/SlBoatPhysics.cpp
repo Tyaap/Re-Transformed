@@ -27,6 +27,7 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
 #include <new>
+#include "SeCore/Common/SeTickRate.h"
 
 void BoatPhysics::SetTopSpeedMul(float multiplier)
 {
@@ -311,7 +312,11 @@ void BoatPhysics::UpdateControls(float dt)
 	{
 		brake = 0.0f;
 	}
-	m_brakeThisFrame = 0;
+	// the AI sets the flag once a 60 Hz tick: kept for the tick's fast ticks, cleared after the last
+	if (SeTickRate::IsBaseTick())
+	{
+		m_brakeThisFrame = 0;
+	}
 	m_pMotor->m_brake = brake;
 	m_pMotor->m_throttle = m_pControls->m_throttleAxis > m_pControls->m_throttleAssist ? m_pControls->m_throttleAxis : m_pControls->m_throttleAssist;
 	m_pMotor->m_steer = steer;

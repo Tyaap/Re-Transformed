@@ -49,6 +49,7 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+#include "SeCore/Common/SeTickRate.h"
 
 // the wheels' debug colours, one per wheel
 SlColourRGBA k_WHEEL_DEBUG_COLOURS[4] = {
@@ -1642,7 +1643,11 @@ void CarPhysics::RayCalcWheelAndSuspension(float dt)
 			}
 		}
 	}
-	(SlVec::Splat(static_cast<float>(dt * 10.0)) * (SlVec(groundUp) - SlVec(m_trackUp)) + SlVec(m_trackUp)).Store(m_trackUp);
+	// the track's up eases toward the ground's: 10 dt of the gap each step (a 60 Hz tick's part compounded for a fast
+	// tick; exact at 60 Hz)
+	const float n = SeTickRate::N();
+	const float upBlend = n == 1.0f ? static_cast<float>(dt * 10.0) : SeTickRate::FractionToTarget(static_cast<float>(dt / n * 10.0), n);
+	(SlVec::Splat(upBlend) * (SlVec(groundUp) - SlVec(m_trackUp)) + SlVec(m_trackUp)).Store(m_trackUp);
 	Normalise3(SlVec(m_trackUp)).Store(m_trackUp);
 	(SlVec(m_velocity.m_linear) - SlVec(m_groundVelocity)).Store(m_velocityChange);
 	(SlVec(m_velocity.m_angular) - SlVec(m_groundAngularVelocity)).Store(m_angularVelocityChange);

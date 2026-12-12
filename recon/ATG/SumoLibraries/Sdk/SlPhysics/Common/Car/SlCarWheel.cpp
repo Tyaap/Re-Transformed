@@ -16,6 +16,7 @@
 #include "SlCore/Common/SlColourStatic.h"
 #include "SlPhysics/Common/Camera/SlSharedFloats.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 using namespace SlSimdMath;
@@ -384,7 +385,8 @@ void CarWheel::CalcInputTorques(float dt)
 	}
 	else if (velocity == 0.0f)
 	{
-		if (fabsf(torque) > 0.05f)
+		// (the torque is a change over the step: the threshold scaled to a fast tick's)
+		if (fabsf(torque) > SeTickRate::PerTick(0.05f, SeTickRate::N()))
 		{
 			m_locked = 1;
 		}

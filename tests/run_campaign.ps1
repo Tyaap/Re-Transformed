@@ -14,7 +14,8 @@ param(
     [int]$PerMode = 2,
     [int]$Seconds = 25,
     [string]$Capture = "8",
-    [string]$GameDir = ""
+    [string]$GameDir = "",
+    [string]$Exe = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,10 +27,11 @@ New-Item -ItemType Directory -Force $outRoot | Out-Null
 $listPath = Join-Path $outRoot "events.txt"
 $extra = @{}
 if ($GameDir -ne "") { $extra["GameDir"] = $GameDir }
-if ($Exe -ne "") { $extra["Exe"] = $Exe }
+# the game for run_game_tests.ps1 (an environment variable: a path with "&" does not survive a child's command line)
+if ($Exe -ne "") { [Environment]::SetEnvironmentVariable("SART_TEST_EXE", $Exe, "Process") }
 
 function Invoke-Case($name, $race, $eventId, $modes, $seconds, $capture, $listFile) {
-    $runArgs = @{ Modes = $modes; Seconds = $seconds; Race = $race }
+    $runArgs = @{ Modes = $modes; Seconds = [int]$seconds; Race = "$race" }
     if ($eventId -ne "") { $runArgs["Event"] = $eventId }
     if ($capture -ne "") { $runArgs["Capture"] = $capture }
     if ($listFile -ne "") { $runArgs["EventList"] = $listFile }

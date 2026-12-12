@@ -6,6 +6,7 @@
 // body is reset (SlBody::ResetConstraints) the ball socket puts it back against the other: the
 // relative rotation restored and the pivots meeting.
 #include "SlMemory/Common/SlMemory.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlPhysics/Common/SlBodyClass.h"
 #include "SlPhysics/Common/SlPhysicsSolverConstraint.h"
 #include "SlCollisionGlobalsClass.h"
@@ -64,7 +65,8 @@ void SlConstraintBallSocket::InternalSolveSetup(SlCoreArray<SlPhysicsSolverConst
 	rows[2]->SetupRelative(m_pBodyA, m_pBodyB, axisZ, m_worldArmA, m_worldArmB, &m_reaction);
 
 	// each row corrects the pivots' separation along its axis
-	const float rate = step.m_inverseTimeStep * g_CollisionGlobals.m_penetrationCorrection;
+	// (the part corrected each step compounded for a fast tick, as for a contact)
+	const float rate = step.m_inverseTimeStep * SeTickRate::Fraction(g_CollisionGlobals.m_penetrationCorrection, SeTickRate::N());
 	SlVec pivotA;
 	if (m_pBodyA != 0)
 	{

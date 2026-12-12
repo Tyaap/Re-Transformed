@@ -147,6 +147,17 @@ namespace SeTickRate
 		return 1.0f - powf(1.0f - r, n);
 	}
 
+	// T2 for a blend that stops at its target: as Fraction, but a whole blend (r >= 1, the target reached in the
+	// 60 Hz tick) stays whole, reached in each tick.
+	inline float FractionToTarget(float r, float n)
+	{
+		if (n == 1.0f || r >= 1.0f)
+		{
+			return r;
+		}
+		return Fraction(r, n);
+	}
+
 	// T3 (factor per tick, "v *= k"): the factor k of a 60 Hz tick, for a tick n long: k^n.
 	// Negative factors (an alternating sign) are kept per 60 Hz tick: the caller must not use them
 	// on a fast tick.
@@ -175,8 +186,9 @@ namespace SeTickRate
 		return ticks != 0 ? ticks : 1;
 	}
 
-	// The 60 Hz service: true on the fast ticks that end a 60 Hz tick (every one at 60 Hz). Code
+	// The 60 Hz service: true on the physics step that ends a 60 Hz tick (every one at 60 Hz). Code
 	// kept at 60 Hz (the slow group, and the rules the plan leaves unconverted) runs only on these.
+	// g_fastTick: TicksPerBaseTick() - 1 on that step, else 0 (set by SeApp's tick loops).
 	extern unsigned int g_fastTick;
 
 	inline int IsBaseTick()

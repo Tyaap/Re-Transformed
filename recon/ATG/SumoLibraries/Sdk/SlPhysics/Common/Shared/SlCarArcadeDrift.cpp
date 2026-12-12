@@ -10,6 +10,7 @@
 #include "SlMaths/Common/SlQuaternionSimd.h"
 #include "SlPhysics/Common/Car/SlCarInAir.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 // A drift can start when the car is fast enough (the setting is in miles per hour), in gear, on
@@ -374,9 +375,11 @@ void CarArcadeDrift::CalcForces(float dt)
 				m_pCar->m_pWheels[i]->m_sideGripMul = 0.0f;
 			}
 			const float error = m_targetAngle - m_driftAngle;
-			float rate = error * spring + m_driftRate;
+			// a spring per step: its push a fast tick's share, the damping compounded (exact at 60 Hz)
+			const float n = SeTickRate::N();
+			float rate = error * SeTickRate::PerTick(spring, n) + m_driftRate;
 			m_driftRate = rate;
-			rate = rate - damping * rate;
+			rate = rate - SeTickRate::FractionToTarget(damping, n) * rate;
 			m_driftRate = rate;
 			if (rate < static_cast<double>(-12.566371f))
 			{

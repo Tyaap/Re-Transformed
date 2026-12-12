@@ -12,6 +12,7 @@
 #include "SlPhysicsArray.h"
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 void SlBody_SetInertia(SlBody* body, const float* inertia);  // 0x0042DC80
@@ -19,6 +20,24 @@ void SlBody_SetInertia(SlBody* body, const float* inertia);  // 0x0042DC80
 namespace
 {
 	const float kCreep = 0.005f;
+
+	// Not in the original: the damping of a step dt long. The original's 1 - dt * damping (clamped) is for a step
+	// of a 60 Hz tick (dt / n, the step's length at 60 Hz); a fast tick n long takes it to the power n, so the
+	// velocity lost each second is the same at every rate. Exact at 60 Hz (n = 1).
+	float SlBody_StepDamping(float dt, float rate)
+	{
+		const float n = SeTickRate::N();
+		float damping = 1.0f - (n == 1.0f ? dt : dt / n) * rate;
+		if (damping < 0.0f)
+		{
+			damping = 0.0f;
+		}
+		else if (1.0f < damping)
+		{
+			damping = 1.0f;
+		}
+		return SeTickRate::Factor(damping, n);
+	}
 }
 
 SlSimdMath::SlMatrix4 g_SlBody_DefaultInertia;  // 0x00E9A470
@@ -314,15 +333,7 @@ void SlBody::PredictLinearVelocity(SlPhysTransformRate& rate, float dt, const Sl
 {
 	using namespace SlSimdMath;
 	rate.m_linear = SlVec::Splat(dt * m_inverseMass) * SlVec(force) + SlVec(rate.m_linear);
-	float damping = 1.0f - dt * m_linearDamping;
-	if (damping < 0.0f)
-	{
-		damping = 0.0f;
-	}
-	else if (1.0f < damping)
-	{
-		damping = 1.0f;
-	}
+	const float damping = SlBody_StepDamping(dt, m_linearDamping);
 	rate.m_linear = SlVec::Splat(damping) * SlVec(rate.m_linear);
 	const SlVec v(rate.m_linear);
 	const float speed = Sqrt(LengthSq3(v)).X();
@@ -330,7 +341,7 @@ void SlBody::PredictLinearVelocity(SlPhysTransformRate& rate, float dt, const Sl
 	{
 		if (speed > kCreep)
 		{
-			rate.m_linear = v - Normalise3(v) * SlVec::Splat(kCreep);
+			rate.m_linear = v - Normalise3(v) * SlVec::Splat(SeTickRate::PerTick(kCreep, SeTickRate::N()));
 		}
 		else
 		{
@@ -343,15 +354,7 @@ void SlBody::PredictAngularVelocity(SlPhysTransformRate& rate, float dt, const S
 {
 	using namespace SlSimdMath;
 	rate.m_angular = TransformNormal(SlVec::Splat(dt) * SlVec(torque), m_inertia) + SlVec(rate.m_angular);
-	float damping = 1.0f - m_angularDamping * dt;
-	if (damping < 0.0f)
-	{
-		damping = 0.0f;
-	}
-	else if (1.0f < damping)
-	{
-		damping = 1.0f;
-	}
+	const float damping = SlBody_StepDamping(dt, m_angularDamping);
 	rate.m_angular = SlVec::Splat(damping) * SlVec(rate.m_angular);
 	const SlVec v(rate.m_angular);
 	const float speed = Sqrt(LengthSq3(v)).X();
@@ -359,7 +362,7 @@ void SlBody::PredictAngularVelocity(SlPhysTransformRate& rate, float dt, const S
 	{
 		if (speed > kCreep)
 		{
-			rate.m_angular = v - Normalise3(v) * SlVec::Splat(kCreep);
+			rate.m_angular = v - Normalise3(v) * SlVec::Splat(SeTickRate::PerTick(kCreep, SeTickRate::N()));
 		}
 		else
 		{

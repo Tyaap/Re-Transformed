@@ -14,6 +14,7 @@
 #include "SlCarWheel.h"
 #include "SlPhysics/Common/SlPhysicsManagerClass.h"
 #include "SlMaths/Common/SlSimd.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 void CarWeightTransfer::Reset()
@@ -109,7 +110,8 @@ void CarWeightTransfer::UpdateSuspensionForces()
 		UpdateRestForces();
 		return;
 	}
-	const float smooth = m_pCar->m_pSetup->m_weightTransfer.m_mFSuspensionWeightTypeSmooth;
+	// (the smoothing is per step: compounded for a fast tick, exact at 60 Hz)
+	const float smooth = SeTickRate::FractionToTarget(m_pCar->m_pSetup->m_weightTransfer.m_mFSuspensionWeightTypeSmooth, SeTickRate::N());
 	for (unsigned int wheel = 0; wheel < 4; ++wheel)
 	{
 		const CarAerodynamics& aero = *m_pCar->m_pAerodynamics;
@@ -159,7 +161,7 @@ void CarWeightTransfer::UpdateCalculatedWeight(float inverseTimeStep)
 	m_pCar->m_pWheels[3]->m_load = CalcWeight(3, longAccel, latAccel, height, offset, rearMass);
 	m_pCar->m_pWheels[0]->m_load = CalcWeight(0, longAccel, latAccel, height, offset, frontMass);
 	m_pCar->m_pWheels[1]->m_load = CalcWeight(1, longAccel, latAccel, height, offset, frontMass);
-	const float smooth = m_pCar->m_pSetup->m_weightTransfer.m_mFSuspensionWeightTypeSmooth;
+	const float smooth = SeTickRate::FractionToTarget(m_pCar->m_pSetup->m_weightTransfer.m_mFSuspensionWeightTypeSmooth, SeTickRate::N());
 	for (unsigned int wheel = 0; wheel < 4; ++wheel)
 	{
 		m_smoothedWeights[wheel] = (1.0f - smooth) * m_smoothedWeights[wheel] + smooth * m_pCar->m_pWheels[wheel]->m_load;

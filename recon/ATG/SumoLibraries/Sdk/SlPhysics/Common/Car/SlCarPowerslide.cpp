@@ -16,6 +16,7 @@
 #include "SlMaths/Common/SlMathUtils.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 // the configuration in use: the forced slide's, else the override, else the car's
@@ -199,7 +200,15 @@ void CarPowerslide::UpdateDampSideVelocity(float dt)
 	const SlVec side(car->m_shapeTransform.row[0]);
 	const float damping = (config->m_mFSideDampingAccel - config->m_mFSideDampingNoAccel) * accel + config->m_mFSideDampingNoAccel;
 	const float force = -Dot3(SlVec(car->m_velocityChange), side).X() * car->m_mass * damping;
-	const float amount = force * dt;
+	float amount = force * dt;
+	const float n = SeTickRate::N();
+	if (n != 1.0f)
+	{
+		// a fast tick: the side speed kept, 1 - damping * dt at 60 Hz (dt / n), to the power n
+		float keep = 1.0f - damping * (dt / n);
+		keep = keep < 0.0f ? 0.0f : (keep > 1.0f ? 1.0f : keep);
+		amount = -Dot3(SlVec(car->m_velocityChange), side).X() * car->m_mass * (1.0f - powf(keep, n));
+	}
 	const SlVector4 impulse(SlVec::Splat(amount) * side);
 	car->ApplyBodyWorldImpulse(impulse, g_SlVector4_Zero);
 }

@@ -11,6 +11,7 @@
 #include "SlMemory/Common/SlMemory.h"
 #include "SlPhysics/Common/Shared/SlPhysicsArray.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 CarDriveLineComponents::CarDriveLineComponents()
@@ -137,7 +138,8 @@ void CarDriveLine::PostWheelIntegration(float dt, float inverseDt, float speed)
 		else
 		{
 			const float acceleration = (target - engine->m_velocity) * inverseDt;
-			engine->m_acceleration = (1.0f - m_clutch) * acceleration;
+			// (the part of the gap closed each step: compounded for a fast tick, exact at 60 Hz)
+			engine->m_acceleration = SeTickRate::FractionToTarget(1.0f - m_clutch, SeTickRate::N()) * acceleration;
 		}
 	}
 	m_pEngine->Integrate(dt);

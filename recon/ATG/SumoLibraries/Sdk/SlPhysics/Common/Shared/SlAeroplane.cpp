@@ -23,6 +23,7 @@
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <math.h>
 #include <string.h>
+#include "SeCore/Common/SeTickRate.h"
 
 extern const SlSimdMath::SlVector4 g_SlVector4_YAxis(0.0f, 1.0f, 0.0f, 0.0f); // 0x00AA27A0
 
@@ -139,6 +140,8 @@ void SlAeroplane::UpdateVelocity(float time)
 	{
 		damping = 1.0f;
 	}
+	// (a factor per step: to the power n for a fast tick, exact at 60 Hz)
+	damping = SeTickRate::Factor(damping, SeTickRate::N());
 	SetAngularVelocity(SlSimdMath::SlVector4(SlSimdMath::SlVec::Splat(damping) * SlSimdMath::SlVec(m_velocity.m_angular)));
 }
 

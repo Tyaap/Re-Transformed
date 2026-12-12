@@ -7,6 +7,7 @@
 #include "SlCarSetup.h"
 #include "SlCarWheel.h"
 #include "SlPhysics/Common/Camera/SlCarDriveLineComponent.h"
+#include "SeCore/Common/SeTickRate.h"
 
 CarDifferential::~CarDifferential()
 {
@@ -44,7 +45,8 @@ void CarDifferential::ApplyDifferential()
 	{
 		m_unlockedSteps = 0;
 	}
-	if (m_unlockedSteps <= 10 && !((&m_pSetup->m_mFDiffLockingCoeffFront)[m_index] > 0.0f && m_torque > 0.0f))
+	// (10 steps of a 60 Hz tick: as many fast ticks as fill the same time)
+	if (m_unlockedSteps <= SeTickRate::Ticks(10, SeTickRate::N()) && !((&m_pSetup->m_mFDiffLockingCoeffFront)[m_index] > 0.0f && m_torque > 0.0f))
 	{
 		return;
 	}

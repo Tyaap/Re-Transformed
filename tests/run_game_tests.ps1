@@ -32,10 +32,12 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $racing = $Race -ne "0"
+if ($Exe -eq "" -and $env:SART_TEST_EXE) { $Exe = $env:SART_TEST_EXE }
 if ($Exe -eq "") { $Exe = Join-Path $root "build\PcDx9\Release\ASN_App_PcDx9_Final.exe" }
 $outRoot = Join-Path $root "build\tests\game"
 New-Item -ItemType Directory -Force $outRoot | Out-Null
 if (-not (Test-Path $Exe)) { Write-Host "missing $Exe (run build.bat Release)"; exit 2 }
+Write-Host "game: $Exe"
 if (-not (Test-Path $GameDir)) { Write-Host "missing game folder $GameDir (pass -GameDir)"; exit 2 }
 
 Add-Type -AssemblyName System.Drawing

@@ -9,6 +9,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include "SlCarControls.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 CarInAir::CarInAir(CarPhysics& car)
@@ -108,11 +109,14 @@ void CarInAir::ApplyDampen(float dt)
 	{
 		return;
 	}
+	// the rates are the part of the spin taken off each step (of a 60 Hz tick; compounded for a fast tick, exact at
+	// 60 Hz)
+	const float n = SeTickRate::N();
 	const float inverse = 1.0f / dt;
 	float rate[3];
-	rate[0] = setup->m_pitchDampRatePs * inverse;
-	rate[1] = setup->m_yawDampRatePs * inverse;
-	rate[2] = inverse * setup->m_rollDampRatePs;
+	rate[0] = SeTickRate::FractionToTarget(setup->m_pitchDampRatePs, n) * inverse;
+	rate[1] = SeTickRate::FractionToTarget(setup->m_yawDampRatePs, n) * inverse;
+	rate[2] = inverse * SeTickRate::FractionToTarget(setup->m_rollDampRatePs, n);
 	CarPhysics* const car = m_pCar;
 	const SlVec angular(car->m_velocity.m_angular);
 	SlVec damped = SlVec::Zero();
@@ -405,7 +409,8 @@ void CarInAir::ApplyOrientate(float dt)
 				}
 				const SlVec angular(car->m_velocity.m_angular);
 				SlVector4 spin;
-				(SlVec::Splat(blend) * (target - angular) + angular).Store(spin);
+				// (the blend is per step: compounded for a fast tick)
+				(SlVec::Splat(SeTickRate::FractionToTarget(blend, SeTickRate::N())) * (target - angular) + angular).Store(spin);
 				car->SetAngularVelocity(spin);
 			}
 		}

@@ -10,6 +10,7 @@
 #include "SlMaths/Common/SlMathsConstants.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "SeCore/Common/SeTickRate.h"
 
 // in a drift on the water: entering, sliding or ending it
 int BoatDrift::IsDrifting() const
@@ -371,8 +372,9 @@ void BoatDrift::UpdateVelocity(float dt)
 	}
 	const float driftSign = m_driftDirection < 0.0f ? -1.0f : 1.0f;
 	const float error = -(-driftSign * m_slideAngle - angle);
-	m_yawRate = error * strength + m_yawRate;
-	m_yawRate -= dampening * m_yawRate;
+	// a spring per step: its push a fast tick's share, the damping compounded (exact at 60 Hz)
+	m_yawRate = error * SeTickRate::PerTick(strength, SeTickRate::N()) + m_yawRate;
+	m_yawRate -= SeTickRate::FractionToTarget(dampening, SeTickRate::N()) * m_yawRate;
 	float yawRate = m_yawRate;
 	if (yawRate < -12.566371f)
 	{

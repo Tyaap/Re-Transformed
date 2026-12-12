@@ -39,7 +39,9 @@ namespace SartTestHooks
 		static int s_value = -1;
 		if (s_value < 0)
 		{
-			s_value = ReadEnv("SART_AUTORACE", 0) != 0 ? 1 : 0;
+			// nonzero, or a "cup,track" choice ("0,0" reads as zero)
+			const char* const text = getenv("SART_AUTORACE");
+			s_value = ReadEnv("SART_AUTORACE", 0) != 0 || (text != 0 && strchr(text, ',') != 0) ? 1 : 0;
 		}
 		return s_value != 0;
 	}

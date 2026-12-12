@@ -1142,6 +1142,7 @@ void SeApp::RunSimulationTick()
 		const unsigned int steps = (frameSteps != 0xFFFFFFFFu ? frameSteps : 1u) * SeTickRate::TicksPerBaseTick();
 		for (unsigned int i = 0; i < steps; ++i)
 		{
+			SeTickRate::g_fastTick = i + 1 == steps ? SeTickRate::TicksPerBaseTick() - 1 : 0;
 			SePhysicsManager_Tick();
 		}
 		SePhysicsManager_EndTicks();
@@ -1955,7 +1956,7 @@ void SeApp::RunTickGroupFrame()
 		SeSelfTest_TickStarted((static_cast<double>(tickStart.QuadPart) - due) * 1000.0 / static_cast<double>(g_SeApp_CounterFrequency));
 		++ticked;
 		++SeTickRate::g_simTick;
-		SeTickRate::g_fastTick = g_SeApp_fastTicks++;
+		++g_SeApp_fastTicks;
 		if (g_SeApp_fastPhase == 0)
 		{
 			// the 60 Hz tick begins: the clock (one 60 Hz step), then the pre-update (the physics manager last:
@@ -1972,6 +1973,8 @@ void SeApp::RunTickGroupFrame()
 		const unsigned int steps = last != 0 ? g_SeApp_stepsOwed : (g_SeApp_stepsOwed != 0 ? 1u : 0u);
 		for (unsigned int i = 0; i < steps; ++i)
 		{
+			// SeTickRate::IsBaseTick: the 60 Hz tick's last step (a step's "this tick" flags are cleared there)
+			SeTickRate::g_fastTick = last != 0 && i + 1 == steps ? perBase - 1 : 0;
 			SePhysicsManager_Tick();
 		}
 		g_SeApp_stepsOwed -= steps;

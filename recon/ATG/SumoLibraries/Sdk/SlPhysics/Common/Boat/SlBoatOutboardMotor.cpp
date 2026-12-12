@@ -21,6 +21,7 @@
 #include "SlMaths/Common/SlSimdFloat.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SlMaths/Common/SlMathsConstants.h"
+#include "SeCore/Common/SeTickRate.h"
 #include <math.h>
 
 class BoatPhysicsWaterTest;
@@ -421,7 +422,8 @@ void BoatOutboardMotor::UpdateClutch(float engineTorque, float propTorque, float
 	const float maxCoupling = setup->m_mFEngineTorque + setup->m_mFEngineTorque;
 	const float step = dt / m_engineInertia;
 	const float propEngineSpeed = setup->m_mFEngineGearRatio * m_propSpeed;
-	float coupling = (1.0f - m_clutchSlip) * (propEngineSpeed - m_engineSpeed) * (1.0f / dt) * m_engineInertia;
+	// (the part of the gap closed each step: compounded for a fast tick, exact at 60 Hz)
+	float coupling = SeTickRate::FractionToTarget(1.0f - m_clutchSlip, SeTickRate::N()) * (propEngineSpeed - m_engineSpeed) * (1.0f / dt) * m_engineInertia;
 	coupling = coupling < -maxCoupling ? -maxCoupling : (maxCoupling < coupling ? maxCoupling : coupling);
 	float share = 0.5f;
 	const float total = fabsf(propTorque) + fabsf(engineTorque);
