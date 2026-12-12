@@ -33,7 +33,7 @@ Environment variables override the file for debugging and automated runs:
 | Tone-map eye adaptation at the original speed at any frame rate | `SePostFx/Common/SeToneMappingRefNode.cpp` |
 | Present limiter and full screen refresh configurable; `<framerate>` settings | `SlDisplay_Platform.cpp`, `PcGameSettings.cpp` |
 | Interpolation maths (shape/rotation split, nlerp, teleport snap over 10 m or 90 degrees) and the moved-node table | `SeCore/Common/SeInterpolation.h` |
-| Entities re-sent blended on every display frame (pose stays the tick's) | `SeRender/Common/SeEntity.cpp` |
+| Entities re-sent blended on every display frame (poses animated at the frame's time) | `SeRender/Common/SeEntity.cpp` |
 | Camera blended per window on every display frame (view, fov, near, far) | `SeRender/Common/SeWindow.cpp` |
 | Particle systems blended with their emitters (exhausts no longer run a tick ahead of the car) | `SeParticle/Common/SeParticleSystem.cpp` |
 | Clock steps from the scheduler; the blend spans catch-up steps; deadline-based frame limiter | `SeApp.cpp`, `SeClockManager.cpp`, `SlDisplay_Platform.cpp` |
@@ -152,13 +152,21 @@ AI, animation, audio, HUD) still ticks at 60 Hz, once every rate/60 fast ticks, 
   estimates). With a frame cap the main thread builds on the cap's schedule and the render thread does not
   sleep for it (`g_SlDisplay_MainThreadCap`). `# fast` in the self test log counts the frames held back each
   second and why (slot busy, cap, reserve).
-- Skinned meshes (drivers, animals, animated parts) blend their pose between the last two 60 Hz poses: the
-  rotation as a quaternion, scale and position straight (element-wise blending shrank spinning wheels midway,
-  a flicker). A third buffer keeps the pose the render thread is drawing; freed buffers wait 8 frames.
-  A joint that turns over 90 degrees in one pose, out of step with its last turn over 10 degrees, shows the new
+- Skinned meshes (drivers, animals, animated parts) are animated at each display frame's own time
+  (`SeAnimation/Common/SeAnimationSample.cpp`). The animators still evaluate in the 60 Hz tick, as in the
+  original, and that pose is the one the game reads; each display frame evaluates the tick's blend tree again,
+  with each leaf's time and each branch's weight between the last two ticks', and the joints the game sets
+  (`SetJointMatrix`: wheels, steering) between the last two values it gave them. Shown one tick behind, like
+  the world matrices. A looping animation that wraps between two ticks plays on through its start. Costs the
+  same as blending (about 0.8 ms of main thread a frame for some 450 poses, `# poses` in the self test log).
+  When a tick changed the blend tree (a stream started or stopped) the frame falls back to blending the last
+  two poses: the rotation as a quaternion, scale and position straight (element-wise blending shrank spinning
+  wheels midway, a flicker). `SART_NOPOSESAMPLE=1` always blends. A third buffer keeps the pose the render
+  thread is drawing; freed buffers wait 8 frames. In the blend fallback,
+  a joint that turns over 90 degrees in one pose, out of step with its last turn over 10 degrees, shows the new
   pose at once: an animation looping back to a start that looks the same (the star pickup's medal spins half a
   turn, then restarts) blended through edge-on and off its path for a frame. Fast spinning wheels turn in step
-  and still blend. `SART_NOPOSEBLEND=1` turns it off.
+  and still blend. `SART_NOPOSEBLEND=1` turns both off (poses as the ticks left them).
 - The windows' shader clock (scrolling skies, water, cloud textures) moves every display frame, and world
   space particles are drawn as far along as the fast ticks moved the cars past the 60 Hz tick
   (`g_renderAhead`); before, both stepped at 60 Hz.

@@ -37,6 +37,7 @@
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimation_Attributes.cpp" />
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationManager.cpp" />
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.cpp" />
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationSample.cpp" />
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationStreamNode.cpp" />
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator.cpp" />
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator_Attributes.cpp" />
@@ -44,6 +45,7 @@
   <ItemGroup>
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationManager.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.h" />
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationSample.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationStreamNode.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator.h" />
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocatorManager.h" />

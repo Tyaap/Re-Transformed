@@ -18,6 +18,12 @@
     <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClCompile Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationSample.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationSample.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="..\recon\ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.h">
       <Filter>Common</Filter>
     </ClInclude>

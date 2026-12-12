@@ -26,6 +26,7 @@
 #include "SeAnimationStreamNode.h"
 #include "SeCore/Common/SeRttiTemplates.h"
 #include "SeAnimationManager.h"
+#include "SeAnimationSample.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include <string.h>
 #include <windows.h>
@@ -40,6 +41,7 @@ unsigned int SlSkeleton::GetNumBones() const
 // Deletes the animation state.
 SeInstanceAnimatorNode::~SeInstanceAnimatorNode()
 {
+	SeAnimationSample::Forget(this);
 	delete m_pAnim;
 	m_pAnim = 0;
 }
@@ -251,6 +253,7 @@ int SeInstanceAnimatorNode::OnCreate()
 // deleted: the state, the stream list and the joint matrices go, then the instance node's part
 void SeInstanceAnimatorNode::OnDelete()
 {
+	SeAnimationSample::Forget(this);
 	delete m_pAnim;
 	m_pAnim = 0;
 	if (m_pStreams != 0)
@@ -387,6 +390,8 @@ void SeInstanceAnimatorNode::OnUpdate()
 							}
 						}
 					}
+					// not in the original: the display frames evaluate the same tree at their own times
+					SeAnimationSample::RecordEvaluation(this, m_pStreams->m_pData + first, used, joints, leaves, leafCount, branches, branchCount);
 					InterlockedExchange(&m_animCompletion.m_state, 0);
 					if (m_pAnim != 0)
 					{

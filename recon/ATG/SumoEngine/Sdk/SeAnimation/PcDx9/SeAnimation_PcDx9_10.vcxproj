@@ -75,6 +75,7 @@
   <ItemGroup>
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationManager.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationNodes.cpp" />
+    <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationSample.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimationStreamNode.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimation_Attributes.cpp" />
     <ClCompile Include="$(SartRecon)ATG\SumoEngine\Sdk\SeAnimation\Common\SeAnimatorLocator.cpp" />

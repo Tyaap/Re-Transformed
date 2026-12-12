@@ -22,6 +22,7 @@
 #include "SlAnimation/Common/SlAnimManager.h"
 #include "SlSkeleton/Common/SlSkeletonPose.h"
 #include "SeAnimation/Common/SeAnimationNodes.h"
+#include "SeAnimation/Common/SeAnimationSample.h"
 #include "SlMaths/Common/SlSimd.h"
 #include "SlRender/Common/SlRenderCommand.h"
 #include "SeAnimation/Common/SeGraphNodeFlagForUpdate.h"
@@ -465,8 +466,6 @@ namespace
 		}
 	}
 
-	void SeEntity_ToQuat(const float m[9], float q[4]);
-
 	// a bone matrix's rotation as a unit quaternion: 0 when an axis is degenerate or the matrix is mirrored
 	int SeEntity_JointQuat(const float* m, float q[4])
 	{
@@ -487,7 +486,7 @@ namespace
 		{
 			return 0;
 		}
-		SeEntity_ToQuat(r, q);
+		SeAnimationSample::ToQuat(r, q);
 		return 1;
 	}
 
@@ -602,132 +601,11 @@ namespace
 		}
 	}
 
-	// a 3x3 rotation (rows) as a quaternion, and back: the same convention both ways
-	void SeEntity_ToQuat(const float m[9], float q[4])
-	{
-		const float trace = m[0] + m[4] + m[8];
-		if (trace > 0.0f)
-		{
-			const float s = sqrtf(trace + 1.0f) * 2.0f;
-			q[3] = 0.25f * s;
-			q[0] = (m[5] - m[7]) / s;
-			q[1] = (m[6] - m[2]) / s;
-			q[2] = (m[1] - m[3]) / s;
-		}
-		else if (m[0] > m[4] && m[0] > m[8])
-		{
-			const float s = sqrtf(1.0f + m[0] - m[4] - m[8]) * 2.0f;
-			q[3] = (m[5] - m[7]) / s;
-			q[0] = 0.25f * s;
-			q[1] = (m[3] + m[1]) / s;
-			q[2] = (m[6] + m[2]) / s;
-		}
-		else if (m[4] > m[8])
-		{
-			const float s = sqrtf(1.0f + m[4] - m[0] - m[8]) * 2.0f;
-			q[3] = (m[6] - m[2]) / s;
-			q[0] = (m[3] + m[1]) / s;
-			q[1] = 0.25f * s;
-			q[2] = (m[7] + m[5]) / s;
-		}
-		else
-		{
-			const float s = sqrtf(1.0f + m[8] - m[0] - m[4]) * 2.0f;
-			q[3] = (m[1] - m[3]) / s;
-			q[0] = (m[6] + m[2]) / s;
-			q[1] = (m[7] + m[5]) / s;
-			q[2] = 0.25f * s;
-		}
-	}
-
-	void SeEntity_FromQuat(const float q[4], float m[9])
-	{
-		const float x = q[0], y = q[1], z = q[2], w = q[3];
-		m[0] = 1.0f - 2.0f * (y * y + z * z);
-		m[1] = 2.0f * (x * y + z * w);
-		m[2] = 2.0f * (x * z - y * w);
-		m[3] = 2.0f * (x * y - z * w);
-		m[4] = 1.0f - 2.0f * (x * x + z * z);
-		m[5] = 2.0f * (y * z + x * w);
-		m[6] = 2.0f * (x * z + y * w);
-		m[7] = 2.0f * (y * z - x * w);
-		m[8] = 1.0f - 2.0f * (x * x + y * y);
-	}
-
-	// bone matrices (rows: three scaled axes, then the position): the rotation blended as a quaternion, the axis
-	// lengths and the position straight. Blending the elements shrinks a part that turns far in a tick (a
-	// spinning wheel), most on frames midway between ticks: a flicker. A mirrored or degenerate matrix blends
-	// element by element
-	void SeEntity_BlendMatrices(float* out, const float* from, const float* to, unsigned int count, float f)
-	{
-		for (unsigned int j = 0; j < count; ++j, out += 16, from += 16, to += 16)
-		{
-			float ra[9], rb[9], sa[3], sb[3];
-			int plain = 0;
-			for (int r = 0; r < 3; ++r)
-			{
-				sa[r] = sqrtf(from[r * 4] * from[r * 4] + from[r * 4 + 1] * from[r * 4 + 1] + from[r * 4 + 2] * from[r * 4 + 2]);
-				sb[r] = sqrtf(to[r * 4] * to[r * 4] + to[r * 4 + 1] * to[r * 4 + 1] + to[r * 4 + 2] * to[r * 4 + 2]);
-				if (sa[r] < 1e-6f || sb[r] < 1e-6f)
-				{
-					plain = 1;
-					break;
-				}
-				for (int c = 0; c < 3; ++c)
-				{
-					ra[r * 3 + c] = from[r * 4 + c] / sa[r];
-					rb[r * 3 + c] = to[r * 4 + c] / sb[r];
-				}
-			}
-			if (plain == 0)
-			{
-				const float da = ra[0] * (ra[4] * ra[8] - ra[5] * ra[7]) - ra[1] * (ra[3] * ra[8] - ra[5] * ra[6]) + ra[2] * (ra[3] * ra[7] - ra[4] * ra[6]);
-				const float db = rb[0] * (rb[4] * rb[8] - rb[5] * rb[7]) - rb[1] * (rb[3] * rb[8] - rb[5] * rb[6]) + rb[2] * (rb[3] * rb[7] - rb[4] * rb[6]);
-				plain = da < 0.5f || db < 0.5f ? 1 : 0;
-			}
-			if (plain != 0)
-			{
-				for (int i = 0; i < 16; ++i)
-				{
-					out[i] = from[i] + (to[i] - from[i]) * f;
-				}
-				continue;
-			}
-			float qa[4], qb[4], q[4];
-			SeEntity_ToQuat(ra, qa);
-			SeEntity_ToQuat(rb, qb);
-			const float sign = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3] < 0.0f ? -1.0f : 1.0f;
-			float length = 0.0f;
-			for (int i = 0; i < 4; ++i)
-			{
-				q[i] = qa[i] + (qb[i] * sign - qa[i]) * f;
-				length += q[i] * q[i];
-			}
-			length = length > 1e-12f ? 1.0f / sqrtf(length) : 0.0f;
-			for (int i = 0; i < 4; ++i)
-			{
-				q[i] *= length;
-			}
-			float rm[9];
-			SeEntity_FromQuat(q, rm);
-			for (int r = 0; r < 3; ++r)
-			{
-				const float scale = sa[r] + (sb[r] - sa[r]) * f;
-				out[r * 4] = rm[r * 3] * scale;
-				out[r * 4 + 1] = rm[r * 3 + 1] * scale;
-				out[r * 4 + 2] = rm[r * 3 + 2] * scale;
-				out[r * 4 + 3] = from[r * 4 + 3] + (to[r * 4 + 3] - from[r * 4 + 3]) * f;
-			}
-			for (int i = 12; i < 16; ++i)
-			{
-				out[i] = from[i] + (to[i] - from[i]) * f;
-			}
-		}
-	}
-
 	// every pose still blending: the pose at the frame's time, a 60 Hz tick behind the newest
 	void SeEntity_SendPoses(unsigned int tick, float alpha)
 	{
+		LARGE_INTEGER start;
+		QueryPerformanceCounter(&start);
 		++g_SeEntity_PoseFrame;
 		size_t kept = 0;
 		for (size_t i = 0; i < g_SeEntity_PoseGraves.size(); ++i)
@@ -755,18 +633,49 @@ namespace
 			track.m_slot = (track.m_slot + 1) % 3;
 			float* const matrices = track.Matrices(2 + track.m_slot);
 			float* const floats = track.Floats(2 + track.m_slot);
-			SeEntity_BlendMatrices(matrices, track.Matrices(0), track.Matrices(1), track.m_joints, f);
-			SeEntity_Lerp(floats, track.Floats(0), track.Floats(1), track.m_floats, f);
+			// the pose at the frame's time, from the animator's streams; else the two ticks' poses blended
+			const float* sampledBones = 0;
+			const float* sampledFloats = 0;
+			int settled = 0;
+			int sampled = 0;
+			const SePtr<SeNodeBase> held(it->first->m_pAnimator);
+			if (held.Get() != 0)
+			{
+				SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
+				const SlSkeletonPose* const live = animator->m_pAnim;
+				if (live != 0 && live->m_jointCount == track.m_joints && ((live->m_floatCount + 3) & ~3u) == track.m_floats
+					&& SeAnimationSample::Evaluate(animator, tick, alpha, &sampledBones, &sampledFloats, &settled) != 0)
+				{
+					memcpy(matrices, sampledBones, track.m_joints * 16 * sizeof(float));
+					if (track.m_floats != 0)
+					{
+						memset(floats, 0, track.m_floats * sizeof(float));
+						memcpy(floats, sampledFloats, live->m_floatCount * sizeof(float));
+					}
+					sampled = 1;
+				}
+			}
+			if (sampled == 0)
+			{
+				SeAnimationSample::BlendMatrices(matrices, track.Matrices(0), track.Matrices(1), track.m_joints, f);
+				SeEntity_Lerp(floats, track.Floats(0), track.Floats(1), track.m_floats, f);
+				++SeTickRate::g_statPoseBlends;
+			}
 			PosePayload* const payload = SeQueueMemberRenderCommand<SeInstanceEntityNode, PosePayload>(it->first, &SeInstanceEntityNode::OnUpdatePoseTask);
 			payload->m_pBoneMatrices = track.m_joints != 0 ? reinterpret_cast<SlSimdMath::SlMatrix4*>(matrices) : 0;
 			payload->m_pUserFloats = track.m_floats != 0 ? floats : 0;
 			RenderCommand_Submit(payload);
 			++SeTickRate::g_statBlendSends;
-			if (f >= 1.0f)
+			if (sampled != 0 ? settled != 0 : f >= 1.0f)
 			{
 				track.m_done = 1;
 			}
 		}
+		LARGE_INTEGER end;
+		LARGE_INTEGER frequency;
+		QueryPerformanceCounter(&end);
+		QueryPerformanceFrequency(&frequency);
+		SeTickRate::g_statPoseSeconds += static_cast<double>(end.QuadPart - start.QuadPart) / static_cast<double>(frequency.QuadPart);
 	}
 }
 
@@ -832,6 +741,7 @@ void SeInstanceEntityNode::OnUpdatedWorldMatrix()
 	{
 		SeInstanceAnimatorNode* const animator = static_cast<SeInstanceAnimatorNode*>(held.Get());
 		SeEntity_RecordPose(this, animator->m_pAnim, payload->m_pBoneMatrices, payload->m_pUserFloats);
+		SeAnimationSample::RecordOverrides(animator);
 	}
 	RenderCommand_Submit(payload);
 	if (SeTickRate::g_uncapped != 0)

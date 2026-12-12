@@ -72,6 +72,10 @@ namespace SeTickRate
 	// counted up; the entities the interpolation table holds.
 	extern unsigned int g_statBlendSends;
 	extern unsigned int g_statTrackedNodes;
+	// display frame poses: evaluated at the frame's time (SeAnimationSample), and blended between two ticks' instead
+	extern unsigned int g_statPoseSamples;
+	extern unsigned int g_statPoseBlends;
+	extern double g_statPoseSeconds;   // the time SeEntity_SendPoses took, added up
 	// explicit snaps (SeWindowManager_SnapTree, SeWindowManager_SnapCameraNode): nodes found in the tables, window
 	// cameras; and the respots the race code made (Racer::ResetAtTransform)
 	extern unsigned int g_statSnapNodes;
