@@ -66,7 +66,7 @@ public:
 	unsigned int m_antialias; // +0x38
 	unsigned int m_motionBlur; // +0x3C
 	unsigned int m_screenSplash; // +0x40
-	unsigned int m_vsync; // +0x44
+	unsigned int m_vsync; // +0x44 not in the original: read from <screenmode> (then <options>, the original's place)
 	unsigned int m_language; // +0x48 -1 keeps the platform's
 	// Not from the original game: the uncapped frame rate work. The simulation always runs at 240 Hz (SART_SIMRATE
 	// overrides it for debugging).

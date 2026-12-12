@@ -127,7 +127,13 @@ int PcGameSettings::ReadXml(SlXMLAttribute* root)
 		Deserialise(options, "antialias", &m_antialias, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "motionblur", &m_motionBlur, 0.0f, 1.0f, 1.0f);
 		Deserialise(options, "screensplash", &m_screenSplash, 0.0f, 1.0f, 1.0f);
+		// the original's place for it; <screenmode>, read below, wins
 		Deserialise(options, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
+	}
+	// not in the original: vsync with the other display settings, in <screenmode>
+	if (screenMode != 0)
+	{
+		Deserialise(screenMode, "vsync", &m_vsync, 0.0f, 1.0f, 1.0f);
 	}
 
 	// not in the original: the simulation runs at 240 Hz, so frames are always off its timeline, limited to maxfps

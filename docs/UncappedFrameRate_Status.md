@@ -6,17 +6,18 @@ as its first stage and Plan B (`UncappedFrameRatePlan.docx`) for the per-tick co
 ## Turning it on
 
 The simulation always runs at 240 Hz and frames are rendered on their own timeline, blended between ticks, as many
-as vsync allows. Two keys in `<screenmode>` of `Documents\SART\settings.xml` set the display:
+as vsync allows. Three keys in `<screenmode>` of `Documents\SART\settings.xml` set the display:
 
 ```xml
 <screenmode>
     ...
     <refresh>0</refresh>   <!-- full screen refresh rate: 0 (the default) the desktop's; 60 the original's -->
     <maxfps>0</maxfps>     <!-- frames a second at most: 0 (the default) no limit beyond vsync; under 30 is 30 -->
+    <vsync>1</vsync>       <!-- 1 (the default) waits for the display; the original kept it in <options>, still read -->
 </screenmode>
 ```
 
-Vsync stays `<options><vsync>`. Environment variables override the file for debugging and automated runs:
+Environment variables override the file for debugging and automated runs:
 `SART_SIMRATE` (60, 120, 240, auto: 240 stepped down between races when the PC cannot keep up), `SART_UNCAPPED`
 (0: the original's loop, 60 Hz and frames on the simulation's timeline) and `SART_FRAMECAP` (the frame limit),
 `SART_VSYNC`; `SART_SETTINGS` names another settings file to read instead.
