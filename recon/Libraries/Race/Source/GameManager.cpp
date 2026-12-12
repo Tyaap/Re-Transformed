@@ -115,6 +115,7 @@
 #include <windows.h>
 #include <math.h>
 #include <emmintrin.h>
+#include "Libraries/Race/Source/SartTestHooks.h"
 
 class SeMenu;
 
@@ -1245,7 +1246,8 @@ GameManager::GameManager() : m_pauseHandler()
 	m_numJustAwarded = 0;
 	m_residentLoaded = 0;
 
-	RandGame.Seed(GetTickCount());
+	// a test run may fix the seed (SartTestHooks.h; not in the original game)
+	RandGame.Seed(SartTestHooks::Seed() != 0 ? SartTestHooks::Seed() : GetTickCount());
 	RandDraw.Seed(RandGame.genrand_u32());
 	m_unknown1E78 = 0;
 	m_voiceIconTimer = 0;

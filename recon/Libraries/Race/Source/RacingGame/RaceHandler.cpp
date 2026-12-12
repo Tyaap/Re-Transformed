@@ -165,6 +165,7 @@
 #include "WeaponType.h"
 #include "SlMaths/Common/SlMatrix4Helpers.h"
 #include "Libraries/Race/Source/VehicleAudioTweaks.h"
+#include "SlRender/PcDx9/SlFrameProfile.h"
 
 struct RaceTriggeredNode
 {
@@ -2200,6 +2201,20 @@ void RaceHandler::Update(float dt)
 			position.Y() -= 6.0f * world.row[2].Y();
 			position.Z() -= 6.0f * world.row[2].Z();
 			racer->ResetAtTransform(position, rotation, 1, 1, 1, 1);
+		}
+		// the frame profile's mark (not in the original game): the first car's race distance and its transforms (drive
+		// mode changes), for the benchmark window
+		if (m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 && m_ppCar[0]->m_pRacerStats != 0)
+		{
+			static int s_driveMode = -1;
+			static unsigned int s_transforms = 0;
+			const int driveMode = static_cast<int>(m_ppCar[0]->m_driveMode);
+			if (s_driveMode >= 0 && driveMode != s_driveMode)
+			{
+				++s_transforms;
+			}
+			s_driveMode = driveMode;
+			SlFrameProfile_SetMark(m_ppCar[0]->m_pRacerStats->m_raceDistance, s_transforms);
 		}
 		// the self-test log's feel line (not in the original game), once a second of racing: each car's speed, race
 		// distance, laps done, position and last lap time, for comparing simulation rates (tests\feel_compare.ps1)

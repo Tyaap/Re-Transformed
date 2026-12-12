@@ -3,6 +3,8 @@
 // area. The resource's render commands (up to the end command 2) say where the work area keeps
 // counted vertex streams (command 0xD, the dynamic vertex buffers: columns x rows of them).
 #include "SlMemory/Common/SlMemory.h"
+#include <malloc.h>
+#include <string.h>
 #include "SlModel.h"
 #include "SlSceneManager/Common/SlResPtr.h"
 #include "SlRender/PcDx9/SlRenderContext.h"
@@ -796,14 +798,14 @@ void SlModel::CmdInstanceNodesSphere(SlRenderContext&, SlRenderCommandWork& work
 
 // Vertex positions through their blended bones, four at a time, while more than four are left: the streams move past
 // what was done and the number done is returned, the rest going one by one.
-int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const int** indices, SlSimdMath::SlVector4** output)
+int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const int** indices, SlSimdMath::SlVector4** output, int fixedBatches)
 {
 	const int kBatch = 4;
 	const int kIndicesPerVertex = 4;
 	int done = 0;
-	if (count - kBatch > 0)
+	if (fixedBatches >= 0 || count - kBatch > 0)
 	{
-		const int batches = ((count - kBatch - 1) >> 2) + 1;
+		const int batches = fixedBatches >= 0 ? fixedBatches : ((count - kBatch - 1) >> 2) + 1;
 		done = batches * kBatch;
 		for (int batch = 0; batch < batches; ++batch)
 		{
@@ -826,14 +828,14 @@ int SlModel_SkinPositions4(const SlSimdMath::SlVector4** positions, int count, c
 	return done;
 }
 
-int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::SlVector4** outPositions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const SlSimdMath::SlVector4** frames, SlSimdMath::SlVector4** outFrames, const int** indices)
+int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::SlVector4** outPositions, int count, const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4** weights, const SlSimdMath::SlVector4** frames, SlSimdMath::SlVector4** outFrames, const int** indices, int fixedBatches)
 {
 	const int kBatch = 4;
 	const int kIndicesPerVertex = 4;
 	int done = 0;
-	if (count - kBatch > 0)
+	if (fixedBatches >= 0 || count - kBatch > 0)
 	{
-		const int batches = ((count - kBatch - 1) >> 2) + 1;
+		const int batches = fixedBatches >= 0 ? fixedBatches : ((count - kBatch - 1) >> 2) + 1;
 		done = batches * kBatch;
 		for (int batch = 0; batch < batches; ++batch)
 		{
@@ -861,15 +863,15 @@ int SlModel_SkinOneFrame4(const SlSimdMath::SlVector4** positions, SlSimdMath::S
 	return done;
 }
 
-int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimdMath::SlVector4** frames, int count, const SlSimdMath::SlMatrix4* bones, const int** indices, const SlSimdMath::SlVector4** weights, SlSimdMath::SlVector4** outPositions, SlSimdMath::SlVector4** outFrames)
+int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimdMath::SlVector4** frames, int count, const SlSimdMath::SlMatrix4* bones, const int** indices, const SlSimdMath::SlVector4** weights, SlSimdMath::SlVector4** outPositions, SlSimdMath::SlVector4** outFrames, int fixedBatches)
 {
 	const int kBatch = 2;
 	const int kFrames = 2;
 	const int kIndicesPerVertex = 4;
 	int done = 0;
-	if (count - kBatch > 0)
+	if (fixedBatches >= 0 || count - kBatch > 0)
 	{
-		const int batches = ((count - kBatch - 1) >> 1) + 1;
+		const int batches = fixedBatches >= 0 ? fixedBatches : ((count - kBatch - 1) >> 1) + 1;
 		done = batches * kBatch;
 		for (int batch = 0; batch < batches; ++batch)
 		{
@@ -901,6 +903,188 @@ int SlModel_SkinTwoFrames2(const SlSimdMath::SlVector4** positions, const SlSimd
 	return done;
 }
 
+// Not in the original game: the batches of a big mesh are shared out among worker threads (SART_SKINTHREADS, 3 by
+// default, 0: none), the render thread taking its share and waiting for the rest; the remainder after the batches
+// is done as before. A vertex goes through the same code either way, so what is made is the same.
+namespace
+{
+	struct SlModel_SkinJob
+	{
+		const SlSimdMath::SlMatrix4* m_pBones;
+		const SlSimdMath::SlVector4* m_pPositions;
+		const SlSimdMath::SlVector4* m_pFrames;
+		const SlSimdMath::SlVector4* m_pWeights;
+		const int* m_pIndices;
+		SlSimdMath::SlVector4* m_pOutPositions;
+		SlSimdMath::SlVector4* m_pOutFrames;
+		unsigned int m_frameCount;
+		unsigned int m_batchSize;
+		unsigned int m_batches;
+		unsigned int m_chunkBatches;
+		LONG m_chunks;
+		volatile LONG m_done;
+	};
+
+	// the job in m_jobs[generation & 1]; m_claim is the generation (high 16 bits) and the next chunk (low 16 bits)
+	struct SlModel_SkinPool
+	{
+		SlModel_SkinJob m_jobs[2];
+		volatile LONG m_claim;
+		volatile LONG m_sleepers;
+		HANDLE m_wake;
+		int m_threads;  // -1: not started
+	};
+	SlModel_SkinPool g_SlModel_skinPool = { {}, 0, 0, 0, -1 };
+	const unsigned int kSkinChunkVertices = 512;
+	const unsigned int kSkinMinVertices = 1024;
+
+	void SlModel_SkinChunk(const SlModel_SkinJob& job, unsigned int chunk)
+	{
+		const unsigned int first = chunk * job.m_chunkBatches;
+		const unsigned int last = first + job.m_chunkBatches < job.m_batches ? first + job.m_chunkBatches : job.m_batches;
+		const unsigned int vertex = first * job.m_batchSize;
+		const SlSimdMath::SlVector4* positions = job.m_pPositions + vertex;
+		const SlSimdMath::SlVector4* frames = job.m_pFrames + vertex * job.m_frameCount;
+		const SlSimdMath::SlVector4* weights = job.m_pWeights + vertex;
+		const int* indices = job.m_pIndices + vertex * 4;
+		SlSimdMath::SlVector4* outPositions = job.m_pOutPositions + vertex;
+		SlSimdMath::SlVector4* outFrames = job.m_pOutFrames + vertex * job.m_frameCount;
+		const int batches = static_cast<int>(last - first);
+		switch (job.m_frameCount)
+		{
+		case 0:
+			SlModel_SkinPositions4(&positions, 0, job.m_pBones, &weights, &indices, &outPositions, batches);
+			break;
+		case 1:
+			SlModel_SkinOneFrame4(&positions, &outPositions, 0, job.m_pBones, &weights, &frames, &outFrames, &indices, batches);
+			break;
+		default:
+			SlModel_SkinTwoFrames2(&positions, &frames, 0, job.m_pBones, &indices, &weights, &outPositions, &outFrames, batches);
+			break;
+		}
+	}
+
+	// claims and does chunks of the current job until none are left; false when there was none to claim
+	bool SlModel_SkinClaimAndRun()
+	{
+		SlModel_SkinPool& pool = g_SlModel_skinPool;
+		bool ran = false;
+		for (;;)
+		{
+			const LONG claim = pool.m_claim;
+			SlModel_SkinJob& job = pool.m_jobs[(static_cast<unsigned int>(claim) >> 16) & 1];
+			const LONG chunk = claim & 0xFFFF;
+			if (chunk >= job.m_chunks)
+			{
+				return ran;
+			}
+			// the claim fails if the job changed meanwhile (what was read of it is then not used)
+			if (InterlockedCompareExchange(&pool.m_claim, claim + 1, claim) == claim)
+			{
+				SlModel_SkinChunk(job, static_cast<unsigned int>(chunk));
+				InterlockedIncrement(&job.m_done);
+				ran = true;
+			}
+		}
+	}
+
+	DWORD WINAPI SlModel_SkinWorker(void*)
+	{
+		SlModel_SkinPool& pool = g_SlModel_skinPool;
+		for (;;)
+		{
+			if (SlModel_SkinClaimAndRun())
+			{
+				continue;
+			}
+			// spin a while for the next mesh, then sleep until woken
+			const LONG seen = pool.m_claim;
+			int spins = 0;
+			while (pool.m_claim == seen && ++spins < 20000)
+			{
+				_mm_pause();
+			}
+			if (pool.m_claim == seen)
+			{
+				InterlockedIncrement(&pool.m_sleepers);
+				if (pool.m_claim == seen)
+				{
+					WaitForSingleObject(pool.m_wake, INFINITE);
+				}
+				InterlockedDecrement(&pool.m_sleepers);
+			}
+		}
+	}
+
+	int SlModel_SkinThreads()
+	{
+		SlModel_SkinPool& pool = g_SlModel_skinPool;
+		if (pool.m_threads < 0)
+		{
+			char text[16];
+			const DWORD length = GetEnvironmentVariableA("SART_SKINTHREADS", text, sizeof(text));
+			int threads = length != 0 && length < sizeof(text) ? atoi(text) : 3;
+			threads = threads < 0 ? 0 : (threads > 8 ? 8 : threads);
+			pool.m_wake = threads != 0 ? CreateSemaphoreA(0, 0, 64, 0) : 0;
+			int started = 0;
+			for (int i = 0; i < threads && pool.m_wake != 0; ++i)
+			{
+				HANDLE const thread = CreateThread(0, 64 * 1024, &SlModel_SkinWorker, 0, 0, 0);
+				if (thread != 0)
+				{
+					SetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL);
+					CloseHandle(thread);
+					++started;
+				}
+			}
+			pool.m_threads = started;
+		}
+		return pool.m_threads;
+	}
+
+	// render thread: the batches of a mesh shared out; false when they are done the usual way
+	bool SlModel_SkinBatchesInParallel(const SlSimdMath::SlMatrix4* bones, unsigned int frameCount, unsigned int batchSize, unsigned int batches,
+		const SlSimdMath::SlVector4* positions, const SlSimdMath::SlVector4* frames, const SlSimdMath::SlVector4* weights, const int* indices,
+		SlSimdMath::SlVector4* outPositions, SlSimdMath::SlVector4* outFrames)
+	{
+		if (batches * batchSize < kSkinMinVertices || SlModel_SkinThreads() == 0)
+		{
+			return false;
+		}
+		SlModel_SkinPool& pool = g_SlModel_skinPool;
+		const LONG generation = ((static_cast<unsigned int>(pool.m_claim) >> 16) + 1) & 0xFFFF;
+		SlModel_SkinJob& job = pool.m_jobs[generation & 1];
+		job.m_pBones = bones;
+		job.m_pPositions = positions;
+		job.m_pFrames = frames;
+		job.m_pWeights = weights;
+		job.m_pIndices = indices;
+		job.m_pOutPositions = outPositions;
+		job.m_pOutFrames = outFrames;
+		job.m_frameCount = frameCount;
+		job.m_batchSize = batchSize;
+		job.m_batches = batches;
+		job.m_chunkBatches = kSkinChunkVertices / batchSize;
+		job.m_chunks = static_cast<LONG>((batches + job.m_chunkBatches - 1) / job.m_chunkBatches);
+		job.m_done = 0;
+		InterlockedExchange(&pool.m_claim, generation << 16);
+		const LONG sleepers = pool.m_sleepers;
+		if (sleepers > 0)
+		{
+			ReleaseSemaphore(pool.m_wake, sleepers, 0);
+		}
+		SlModel_SkinClaimAndRun();
+		while (job.m_done != job.m_chunks)
+		{
+			_mm_pause();
+		}
+		return true;
+	}
+}
+
+unsigned int g_SlModel_skinChecked = 0;
+unsigned int g_SlModel_skinMismatched = 0;
+
 // Vertices with their frame vectors (normal and so on) through their blended bones: four at a time with one frame
 // vector, two at a time with two, whatever remains one by one. A frame vector's w is kept in the batches.
 void SlModel_SkinVertices(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::SlVector4* frames, const SlMeshCullTree* mesh, const SlSimdMath::SlVector4* positions, SlSimdMath::SlVector4* outPositions, SlSimdMath::SlVector4* outFrames)
@@ -913,17 +1097,63 @@ void SlModel_SkinVertices(const SlSimdMath::SlMatrix4* bones, const SlSimdMath::
 	const SlSimdMath::SlVector4* weights = mesh->m_pSkinWeights;
 	const int* indices = mesh->m_pSkinIndices;
 	int done = 0;
-	switch (frameCount)
+	// the batches the code below would do (four vertices, or two with two frame vectors)
+	const unsigned int batchSize = frameCount == 2 ? 2u : 4u;
+	const unsigned int batches = frameCount <= 2 && count > batchSize ? (count - batchSize - 1) / batchSize + 1 : 0u;
+	if (SlModel_SkinBatchesInParallel(bones, frameCount, batchSize, batches, positions, frames, weights, indices, outPositions, outFrames))
 	{
-	case 0:
-		done = SlModel_SkinPositions4(&positions, count, bones, &weights, &indices, &outPositions);
-		break;
-	case 1:
-		done = SlModel_SkinOneFrame4(&positions, &outPositions, count, bones, &weights, &frames, &outFrames, &indices);
-		break;
-	case 2:
-		done = SlModel_SkinTwoFrames2(&positions, &frames, count, bones, &indices, &weights, &outPositions, &outFrames);
-		break;
+		done = static_cast<int>(batches * batchSize);
+		// SART_SKINCHECK: the batches made again on this thread, compared
+		static int s_check = -1;
+		if (s_check < 0)
+		{
+			char text[8];
+			s_check = GetEnvironmentVariableA("SART_SKINCHECK", text, sizeof(text)) != 0 ? 1 : 0;
+		}
+		if (s_check != 0)
+		{
+			const unsigned int vectors = static_cast<unsigned int>(done) * (1 + frameCount);
+			SlSimdMath::SlVector4* const scratch = static_cast<SlSimdMath::SlVector4*>(_aligned_malloc(vectors * 16, 16));
+			const SlSimdMath::SlVector4* p = positions;
+			const SlSimdMath::SlVector4* fr = frames;
+			const SlSimdMath::SlVector4* w = weights;
+			const int* ix = indices;
+			SlSimdMath::SlVector4* op = scratch;
+			SlSimdMath::SlVector4* of = scratch + done;
+			switch (frameCount)
+			{
+			case 0: SlModel_SkinPositions4(&p, 0, bones, &w, &ix, &op, static_cast<int>(batches)); break;
+			case 1: SlModel_SkinOneFrame4(&p, &op, 0, bones, &w, &fr, &of, &ix, static_cast<int>(batches)); break;
+			default: SlModel_SkinTwoFrames2(&p, &fr, 0, bones, &ix, &w, &op, &of, static_cast<int>(batches)); break;
+			}
+			++g_SlModel_skinChecked;
+			if (memcmp(scratch, outPositions, done * 16) != 0 || (frameCount != 0 && memcmp(scratch + done, outFrames, done * frameCount * 16) != 0))
+			{
+				++g_SlModel_skinMismatched;
+			}
+			_aligned_free(scratch);
+		}
+		positions += done;
+		frames += done * frameCount;
+		weights += done;
+		indices += done * kIndicesPerVertex;
+		outPositions += done;
+		outFrames += done * frameCount;
+	}
+	else
+	{
+		switch (frameCount)
+		{
+		case 0:
+			done = SlModel_SkinPositions4(&positions, count, bones, &weights, &indices, &outPositions, -1);
+			break;
+		case 1:
+			done = SlModel_SkinOneFrame4(&positions, &outPositions, count, bones, &weights, &frames, &outFrames, &indices, -1);
+			break;
+		case 2:
+			done = SlModel_SkinTwoFrames2(&positions, &frames, count, bones, &indices, &weights, &outPositions, &outFrames, -1);
+			break;
+		}
 	}
 	for (unsigned int vertex = done; vertex < count; ++vertex)
 	{
@@ -1359,6 +1589,33 @@ void SlModel::Instance(SlRenderContext& context, SlResPtr<SlModel> source, unsig
 // through its cull tree (or the level of detail's root nodes). Instanced, the matrices of all go into
 // the shared instance stream and one draw does them, and an instance partly in view is drawn again on
 // its own through the cull tree. The level of detail's roots are used up.
+namespace
+{
+	// Not in the original game: the morphed vertices are made in system memory, not in the locked vertex buffer.
+	// The original copies the mesh into the locked buffer and then reads it back (the morph's adds, then the
+	// skinning's source), and a locked dynamic buffer is write-combined memory, where reads are very slow; the
+	// buffer is now only written. Draw calls are made on the render thread alone.
+	struct SlModel_MorphScratch
+	{
+		void* m_pData;
+		unsigned int m_size;
+	};
+	SlModel_MorphScratch g_SlModel_morphScratch[2];
+
+	void* SlModel_MorphScratchFor(int stream, unsigned int size)
+	{
+		SlModel_MorphScratch& scratch = g_SlModel_morphScratch[stream];
+		if (scratch.m_size < size)
+		{
+			_aligned_free(scratch.m_pData);
+			scratch.m_size = (size + 0xFFFF) & ~0xFFFFu;
+			scratch.m_pData = _aligned_malloc(scratch.m_size, 16);
+		}
+		return scratch.m_pData;
+	}
+
+}
+
 void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& state, const SlMeshCullTree& mesh)
 {
 	if (state.m_pMaterial != state.m_pNextMaterial)
@@ -1446,9 +1703,21 @@ void __fastcall SlModel_DrawMesh(SlRenderContext& context, SlModelDrawState& sta
 			}
 			if (mesh.m_pMorphData != 0)
 			{
-				SlModel_ApplyMorphTargets(mesh, state, source0, source1, lock0.data, out1);
-				source0 = lock0.data;
-				source1 = out1;
+				const unsigned int size0 = mesh.m_pStream0->m_stride * root.m_numVertices;
+				const unsigned int size1 = mesh.m_pFrameStream != 0 ? mesh.m_pFrameStream->m_stride * root.m_numVertices : 0;
+				void* const morphed0 = SlModel_MorphScratchFor(0, size0);
+				void* const morphed1 = size1 != 0 ? SlModel_MorphScratchFor(1, size1) : 0;
+				SlModel_ApplyMorphTargets(mesh, state, source0, source1, morphed0, morphed1);
+				source0 = morphed0;
+				source1 = morphed1;
+				if (mesh.m_pSkinWeights == 0)
+				{
+					memcpy(lock0.data, morphed0, size0);
+					if (out1 != 0 && size1 != 0)
+					{
+						memcpy(out1, morphed1, size1);
+					}
+				}
 			}
 			if (mesh.m_pSkinWeights != 0)
 			{

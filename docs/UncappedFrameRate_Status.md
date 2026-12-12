@@ -343,6 +343,35 @@ matches the render thread's time, so the GPU waits on submission. The simulation
 steps and 1.0 s of sim time every second); `updates at 60 Hz` fails only because it counts frames, and those
 seconds draw fewer than 60. Test races are S class (difficulty 3) since this profile; earlier results were B.
 
+## Render thread submission cost
+
+Benchmark: Samba Studios at 1366x768 with seed 12345 (`SART_SEED`). The first car runs from 700 m, the straight
+before the first transform ring, to its second transform, the ring at the end of the first water section
+(`SART_BENCH="700,t2"`; race distance and transform count come from `RaceHandler`). The self-test quits as soon as
+the window has passed. `tests\render_bench.ps1 -Runs 3 -Label <name> [-Probe]` averages the `bench=1` frames of
+each run into `build\tests\bench\<name>.txt`. `-Probe` adds a run 0 with `SART_RENDER_PROBE` (D3D9 call
+counts, redundant calls, time per call, SetRenderState callers and stack samples of the render thread), which
+`tests\render_probe.py` names from the map file. The probe file is written when the game closes.
+
+| | render thread CPU ms | GPU ms | fps |
+|---|---|---|---|
+| original code (window 700-1250 m) | 12.90 | 9.17 | 221 |
+| morph targets into scratch memory (700-1250 m) | 8.60 | 8.01 | 286 |
+| morph scratch (700 m to t2) | 8.89 | 8.23 | 290 |
+| + skinning on 3 worker threads (700 m to t2) | 6.96 | 7.10 | 297 |
+
+- Morph targets were applied to the locked dynamic vertex buffer, which is write-combined memory, and the skin
+  pass read them back from it. They now go into cached scratch memory and are skinned or copied from there.
+- Plan C blends bone poses on every drawn frame, so every skinned mesh changes every frame. A cache of skinned
+  results was tried and reused under 1% of meshes, so it was removed.
+- Skinned batches are split into 512-vertex chunks across `SART_SKINTHREADS` worker threads (default 3, 0 = off)
+  and the render thread. The scalar remainder stays on the render thread, as in the original.
+  `SART_SKINCHECK=1` redoes each mesh on one thread and logs `# skincheck <checked> <differed>`. The last run was
+  10524 checked, 0 differed.
+- About 15k `SetRenderState` calls a frame remain. All of them change a value: states toggle from draw to draw
+  across the low, mid and high frequency blocks. The redundant `SetIndices`, `SetVertexDeclaration` and shader
+  constant calls are cheap next to the driver's time.
+
 ## Next
 
 - Find the per-tick input behind the residual trail-head and explosion flicker (particles born after the drawn

@@ -10,6 +10,8 @@
 //                    the event's AI cars) instead of the single race
 //   SART_EVENTLIST   a file the grand prix tracks and the party play and World Tour events are listed to when the
 //                    test race starts (for tests\run_campaign.ps1)
+//   SART_SEED        nonzero: the game's random numbers start from this seed (the same field and choices every
+//                    run, for benchmarks) instead of the tick count
 //   SART_RESPOT      "seconds,seconds,...": the first car is respotted 6 m back at those times after racing
 //                    starts (a jump under the interpolation's automatic snap distance, for the snap tests)
 #include <stdlib.h>
@@ -32,6 +34,12 @@ namespace SartTestHooks
 			s_value = ReadEnv("SART_SKIPINTRO", 0) != 0 ? 1 : 0;
 		}
 		return s_value != 0;
+	}
+
+	// the random seed asked for, or 0
+	inline unsigned int Seed()
+	{
+		return static_cast<unsigned int>(ReadEnv("SART_SEED", 0));
 	}
 
 	inline bool AutoRace()

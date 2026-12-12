@@ -6,6 +6,7 @@
 #include "SlDisplay_Platform.h"
 #include "SlDisplayCapture.h"
 #include "SlFrameProfile.h"
+#include "SlRenderProbe.h"
 #include "SlCore/Common/SlPreciseWait.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SlParticle/Common/SlInterlockedS32.h"
@@ -953,6 +954,8 @@ void SlRenderContext::CreateDevice(const SlDisplayInitParams& display)
 			? D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE
 			: D3DCREATE_HARDWARE_VERTEXPROCESSING;
 		g_SlDisplay_D3D->CreateDevice(adapter, D3DDEVTYPE_HAL, static_cast<HWND>(display.m_window), behaviour, &g_SlDisplay_Platform_presentParams, &g_SlDisplay_D3DDevice);
+		// not in the original game: the render probe of a benchmark run (SART_RENDER_PROBE)
+		SlRenderProbe_Attach(g_SlDisplay_D3DDevice);
 	}
 	else
 	{

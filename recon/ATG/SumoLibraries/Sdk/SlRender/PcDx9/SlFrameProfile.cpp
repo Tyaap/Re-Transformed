@@ -1,5 +1,6 @@
 // Not from the original game: per-frame CPU and GPU timing (see SlFrameProfile.h).
 #include "SlFrameProfile.h"
+#include "SlRenderProbe.h"
 #include "SlDisplay_Platform.h"
 #include "SlRenderContext.h"
 #include "SlRender/Common/SlRenderer.h"
@@ -41,7 +42,23 @@ namespace
 		volatile LONG m_gpuDone;
 		double m_gpuQueue;
 		double m_stallMs;
+		double m_mark;
+		unsigned int m_bench;
 	};
+	struct SlFrameProfileFrameTask
+	{
+		LONG m_frame;
+		unsigned int m_bench;
+	};
+	double g_SlFrameProfile_mark = -1.0;
+	int g_SlFrameProfile_benchRead = 0;
+	double g_SlFrameProfile_benchFrom = 0.0;
+	double g_SlFrameProfile_benchTo = -1.0;
+	// SART_BENCH's end as "t<n>": the window ends at the first car's nth transform (0: it ends at a distance)
+	unsigned int g_SlFrameProfile_benchToTransform = 0;
+	unsigned int g_SlFrameProfile_transforms = 0;
+	// 1 once a frame was in the window, 2 once the window has been passed
+	unsigned int g_SlFrameProfile_benchState = 0;
 
 	struct SlFrameProfileGpuSlot
 	{
@@ -89,7 +106,9 @@ namespace
 
 	void SlFrameProfile_FrameTask(SlRenderContext&, void* payload)
 	{
-		g_SlFrameProfile_renderFrame = *static_cast<const LONG*>(payload);
+		const SlFrameProfileFrameTask* const task = static_cast<const SlFrameProfileFrameTask*>(payload);
+		g_SlFrameProfile_renderFrame = task->m_frame;
+		SlRenderProbe_FrameStart(task->m_bench);
 	}
 
 	void SlFrameProfile_ReleaseQuery(IDirect3DQuery9*& query)
@@ -206,9 +225,9 @@ namespace
 			const double gpuMs = record.m_gpuDone != 0 ? record.m_gpuMs : -1.0;
 			const double gpuQueue = rendered ? record.m_gpuQueue : -1.0;
 			const double stallMs = rendered ? record.m_stallMs : -1.0;
-			fprintf(g_SlFrameProfile_file, "%ld,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f,%.3f\n", frame, record.m_renderOnly,
-				record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs, idleMs, limitMs, presentMs,
-				gpuMs, gpuQueue, stallMs);
+			fprintf(g_SlFrameProfile_file, "%ld,%u,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.0f,%.3f,%.1f,%u\n", frame,
+				record.m_renderOnly, record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs, idleMs,
+				limitMs, presentMs, gpuMs, gpuQueue, stallMs, record.m_mark, record.m_bench);
 			const double values[kColumns] = { record.m_mainMs, record.m_updateMs, record.m_buildMs, record.m_syncMs, renderMs, renderCpuMs,
 				idleMs, limitMs, presentMs, gpuMs, gpuQueue, stallMs };
 			for (int i = 0; i < kColumns; ++i)
@@ -237,7 +256,7 @@ unsigned int SlFrameProfile_Enabled()
 		g_SlFrameProfile_file = length != 0 && length < sizeof(path) ? _fsopen(path, "w", _SH_DENYWR) : 0;
 		if (g_SlFrameProfile_file != 0)
 		{
-			fprintf(g_SlFrameProfile_file, "frame,renderOnly,mainMs,updateMs,buildMs,syncMs,renderMs,renderCpuMs,idleMs,limitMs,presentMs,gpuMs,gpuQueue,stallMs\n");
+			fprintf(g_SlFrameProfile_file, "frame,renderOnly,mainMs,updateMs,buildMs,syncMs,renderMs,renderCpuMs,idleMs,limitMs,presentMs,gpuMs,gpuQueue,stallMs,mark,bench\n");
 			g_SlFrameProfile_tscStart = __rdtsc();
 			g_SlFrameProfile_qpcStart = SlFrameProfile_Now();
 		}
@@ -292,15 +311,56 @@ void SlFrameProfile_BeginFrame(unsigned int renderOnly)
 	record.m_gpuMs = -1.0;
 	record.m_gpuQueue = -1.0;
 	record.m_stallMs = 0.0;
+	record.m_mark = g_SlFrameProfile_mark;
+	if (g_SlFrameProfile_benchRead == 0)
+	{
+		g_SlFrameProfile_benchRead = 1;
+		char text[64];
+		const DWORD length = GetEnvironmentVariableA("SART_BENCH", text, sizeof(text));
+		if (length != 0 && length < sizeof(text) && sscanf(text, "%lf,t%u", &g_SlFrameProfile_benchFrom, &g_SlFrameProfile_benchToTransform) == 2 &&
+			g_SlFrameProfile_benchToTransform != 0)
+		{
+			g_SlFrameProfile_benchTo = 1.0e30;
+		}
+		else if (length != 0 && length < sizeof(text) && sscanf(text, "%lf,%lf", &g_SlFrameProfile_benchFrom, &g_SlFrameProfile_benchTo) != 2)
+		{
+			g_SlFrameProfile_benchTo = -1.0;
+		}
+	}
+	const bool ended = g_SlFrameProfile_benchToTransform != 0 ? g_SlFrameProfile_transforms >= g_SlFrameProfile_benchToTransform
+		: g_SlFrameProfile_mark > g_SlFrameProfile_benchTo;
+	record.m_bench = g_SlFrameProfile_mark >= g_SlFrameProfile_benchFrom && !ended && g_SlFrameProfile_benchState < 2 ? 1u : 0u;
+	if (record.m_bench != 0)
+	{
+		g_SlFrameProfile_benchState = 1;
+	}
+	else if (g_SlFrameProfile_benchState == 1)
+	{
+		g_SlFrameProfile_benchState = 2;
+	}
 	record.m_mainDone = record.m_renderDone = record.m_gpuDone = 0;
 	MemoryBarrier();
 	record.m_frame = frame;
 	g_SlFrameProfile_syncWait = 0;
-	SlRenderer::QueueFunctionTask(&SlFrameProfile_FrameTask, &frame, sizeof(frame));
+	SlFrameProfileFrameTask task;
+	task.m_frame = frame;
+	task.m_bench = record.m_bench;
+	SlRenderer::QueueFunctionTask(&SlFrameProfile_FrameTask, &task, sizeof(task));
 	if (frame > kWriteLag)
 	{
 		SlFrameProfile_Write(frame - kWriteLag);
 	}
+}
+
+void SlFrameProfile_SetMark(double mark, unsigned int transforms)
+{
+	g_SlFrameProfile_mark = mark;
+	g_SlFrameProfile_transforms = transforms;
+}
+
+unsigned int SlFrameProfile_BenchDone()
+{
+	return g_SlFrameProfile_benchState == 2 ? 1u : 0u;
 }
 
 void SlFrameProfile_EndFrame(__int64 update, __int64 build)
@@ -373,6 +433,7 @@ void SlFrameProfile_PresentEnd()
 		return;
 	}
 	const __int64 now = SlFrameProfile_Now();
+	SlRenderProbe_FrameEnd();
 	const LONG frame = g_SlFrameProfile_renderFrame;
 	if (frame != 0 && g_SlFrameProfile_renderStart != 0)
 	{
@@ -437,6 +498,7 @@ void SlFrameProfile_DeviceReset()
 	{
 		return;
 	}
+	SlRenderProbe_DeviceReset();
 	SlFrameProfile_ReleaseGpu();
 }
 
@@ -457,8 +519,12 @@ unsigned int SlFrameProfile_TakeSummary(double averages[kSlFrameProfile_Columns]
 
 void SlFrameProfile_Close()
 {
+	SlRenderProbe_Close();
 	if (g_SlFrameProfile_file != 0)
 	{
+		// the render thread may still be writing a frame's row: it stops taking new ones first
+		g_SlFrameProfile_enabled = 0;
+		Sleep(100);
 		fflush(g_SlFrameProfile_file);
 		fclose(g_SlFrameProfile_file);
 		g_SlFrameProfile_file = 0;

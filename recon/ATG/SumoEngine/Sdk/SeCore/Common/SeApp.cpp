@@ -15,6 +15,10 @@
 #include "SlRender/Common/SlRenderer.h"
 #include "SlRender/PcDx9/SlDisplayCapture.h"
 #include "SlRender/PcDx9/SlFrameProfile.h"
+
+// SlModel.cpp's check of the parallel skinning (SART_SKINCHECK)
+extern unsigned int g_SlModel_skinChecked;
+extern unsigned int g_SlModel_skinMismatched;
 #include "SeNodeBase.h"
 #include "SeSceneGraph/Common/SeDefinitionNode.h"
 #include "SeSceneGraph/Common/SeInstanceNode.h"
@@ -1675,14 +1679,22 @@ namespace
 			(test.m_waitForRace == 0 || test.m_raceSeen >= 2);  // the race itself is always reached
 		// waiting for a race that does not come: give up after two minutes
 		const bool gaveUp = test.m_waitForRace != 0 && test.m_raceSeen < 2 && elapsed >= 120.0;
-		if ((timedDone || gaveUp) && test.m_quitting == 0)
+		// the benchmark window (SART_BENCH) passed: the game closes at once
+		const bool benchDone = SlFrameProfile_BenchDone() != 0;
+		if ((timedDone || gaveUp || benchDone) && test.m_quitting == 0)
 		{
 			test.m_quitting = 1;
 			if (gaveUp)
 			{
 				fprintf(test.m_pLog, "# no race\n");
 			}
-			SeSelfTest_WriteProfile(test.m_pLog);  // the game ends in abort(): SeSelfTest_Close may not run
+			if (benchDone)
+			{
+				fprintf(test.m_pLog, "# bench done %.3f\n", elapsed);
+			}
+			SeSelfTest_WriteProfile(test.m_pLog);
+			// "# skincheck <meshes checked> <meshes that differed>" (SART_SKINCHECK)
+			fprintf(test.m_pLog, "# skincheck %u %u\n", g_SlModel_skinChecked, g_SlModel_skinMismatched);
 			fprintf(test.m_pLog, "# quit\n");
 			fflush(test.m_pLog);
 			SeApp::ms_pSingleton->SetAppState(SeApp::SeAppState_Quit);
@@ -2386,6 +2398,9 @@ unsigned int SeApp::ExecuteTick()
 		else
 		{
 			SlDebugPrintfNoLevel("SeApp: About to call ExitPlatform()\n");
+			// not in the original game: the platform's exit aborts the process, so the self-test log and the
+			// profiles (SART_FRAME_PROFILE, SART_RENDER_PROBE) are written and closed here
+			SeSelfTest_Close();
 			more = ExitPlatform();
 		}
 		break;
