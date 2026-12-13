@@ -647,6 +647,11 @@ namespace
 		unsigned int m_tick;
 		unsigned int m_snapTick;
 		unsigned int m_snapPending;  // SeWindowManager_SnapCamera: the next record is a cut
+		// the tick groups: the last tick the window recorded its camera (m_tick is the last that changed it), and the
+		// fast ticks the blend spans: 1, or a 60 Hz tick's for a camera that only moves in the 60 Hz update (the race
+		// intro's, physics stopped), so it moves on through the tick as it does at 60 Hz
+		unsigned int m_seenTick;
+		unsigned int m_span;
 	};
 
 	const unsigned int kSeWindowCameraBlendCount = 8;
@@ -674,11 +679,24 @@ namespace
 		return 0;
 	}
 
-	// the window built its camera for this tick (SeWindowNode::OnUpdate)
-	void SeWindowCamera_Record(const SeWindowNode* window, const SeInstanceCameraNode* camera)
+	// the window built its camera for this tick (SeWindowNode::OnUpdate), or a fast tick moved it
+	// (SeWindowManager_RecordFastTick: fast). A fast tick that left the camera as it was keeps the blend, so a camera
+	// moved only by the 60 Hz update blends over the whole 60 Hz tick (m_span) instead of over its last fast tick
+	void SeWindowCamera_Record(const SeWindowNode* window, const SeInstanceCameraNode* camera, bool fast)
 	{
 		const unsigned int tick = SeTickRate::g_simTick;
 		SeWindowCameraBlend* blend = SeWindowCamera_Find(window);
+		if (fast && blend != 0 && blend->m_pCamera == camera && blend->m_snapPending == 0 && blend->m_seenTick == tick - 1 &&
+			memcmp(&blend->m_currWorld, &camera->m_world, sizeof(blend->m_currWorld)) == 0)
+		{
+			float values[kCameraValueCount];
+			SeWindowCamera_Values(camera, values);
+			if (memcmp(values, blend->m_curr, sizeof(values)) == 0)
+			{
+				blend->m_seenTick = tick;
+				return;
+			}
+		}
 		bool snap = false;
 		if (blend == 0)
 		{
@@ -701,14 +719,20 @@ namespace
 			snap = true;
 			SeTickRate::g_statCamSnapFlags |= 1;
 		}
-		else if (blend->m_pCamera != camera || (blend->m_tick != tick && blend->m_tick != tick - 1) || blend->m_snapTick == tick ||
+		else if (blend->m_pCamera != camera || (blend->m_seenTick != tick && blend->m_seenTick != tick - 1) || blend->m_snapTick == tick ||
 			blend->m_snapPending != 0)
 		{
 			// another camera, a window that skipped ticks, or a cut
 			snap = true;
-			SeTickRate::g_statCamSnapFlags |= (blend->m_pCamera != camera ? 2u : 0u) | (blend->m_tick != tick && blend->m_tick != tick - 1 ? 4u : 0u)
+			SeTickRate::g_statCamSnapFlags |= (blend->m_pCamera != camera ? 2u : 0u) |
+				(blend->m_seenTick != tick && blend->m_seenTick != tick - 1 ? 4u : 0u)
 				| (blend->m_snapTick == tick ? 8u : 0u) | (blend->m_snapPending != 0 ? 16u : 0u);
 		}
+		// the 60 Hz update moving a camera the fast ticks since the last 60 Hz tick left still: over the whole tick
+		const unsigned int still = tick - blend->m_tick;
+		const unsigned int perBase = SeTickRate::TicksPerBaseTick();
+		blend->m_span = !snap && !fast && blend->m_tick != tick && still > 1 && still <= perBase ? still : 1;
+		blend->m_seenTick = tick;
 		if (snap)
 		{
 			++SeTickRate::g_statCamSnaps;
@@ -723,6 +747,11 @@ namespace
 		blend->m_tick = tick;
 		SlSimdMath::CopyMatrix(blend->m_currWorld, camera->m_world);
 		SeWindowCamera_Values(camera, blend->m_curr);
+		if (blend->m_span > 1 && memcmp(&blend->m_prevWorld, &blend->m_currWorld, sizeof(blend->m_currWorld)) == 0 &&
+			memcmp(blend->m_prev, blend->m_curr, sizeof(blend->m_curr)) == 0)
+		{
+			blend->m_span = 1;  // still: nothing to blend
+		}
 		if (snap)
 		{
 			SlSimdMath::CopyMatrix(blend->m_prevWorld, blend->m_currWorld);
@@ -924,8 +953,15 @@ void SeWindowManager_InterpolateRenderFrame()
 		{
 			continue;
 		}
-		// a camera that was not built this tick is shown as it was last built
-		SeWindowCamera_Send(window, camera, *blend, blend->m_tick == tick ? alpha : 1.0f);
+		// a camera that was not built this tick is shown as it was last built; one moved only by the 60 Hz update
+		// moves on through the fast ticks of its 60 Hz tick (m_span)
+		float cameraAlpha = blend->m_tick == tick ? alpha : 1.0f;
+		if (blend->m_span > 1 && tick - blend->m_tick < blend->m_span)
+		{
+			cameraAlpha = (static_cast<float>(tick - blend->m_tick) + alpha) / static_cast<float>(blend->m_span);
+			++SeTickRate::g_statCamSpans;
+		}
+		SeWindowCamera_Send(window, camera, *blend, cameraAlpha);
 	}
 	SeInstanceEntityNode::InterpolateRenderFrame(tick, alpha);
 	// the particles stepped to the frame's time (the tick groups; a no-op otherwise), before the systems' blended
@@ -1020,7 +1056,7 @@ void SeWindowManager_RecordFastTick()
 		{
 			camera->OnUpdateWorldTransform();
 		}
-		SeWindowCamera_Record(window, camera);
+		SeWindowCamera_Record(window, camera, true);
 	}
 }
 
@@ -1120,7 +1156,7 @@ void SeWindowNode::OnUpdate()
 	UpdateRenderThreadCamera(camera);
 	if (SeTickRate::g_uncapped != 0)
 	{
-		SeWindowCamera_Record(this, camera);
+		SeWindowCamera_Record(this, camera, false);
 	}
 }
 

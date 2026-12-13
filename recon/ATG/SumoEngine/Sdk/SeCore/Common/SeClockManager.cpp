@@ -74,6 +74,7 @@ unsigned int SeTickRate::g_statLightSetFrames = 0;
 unsigned int SeTickRate::g_statScreenFrames = 0;
 unsigned int SeTickRate::g_statVehicleFrames = 0;
 unsigned int SeTickRate::g_statMapFrames = 0;
+unsigned int SeTickRate::g_statCamSpans = 0;
 
 void SeClockManager::Pause()
 {
