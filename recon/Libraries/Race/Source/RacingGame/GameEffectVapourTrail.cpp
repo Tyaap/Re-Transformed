@@ -1120,26 +1120,57 @@ void SeInstanceNodeVapourTrail::CreateLocalMaterial(SlRenderContext& context)
 
 namespace
 {
-	// Uncapped: the newest point is where the trail's locator was at the newest tick, but the car is drawn 'behind'
-	// seconds earlier. The head moves back along the first segment (whose length in time is the two points' ages)
-	// to the drawn car, with its texture coordinate (Plan A 5.5); its fade stays the newest point's, as the original
-	// drew the newest point faded in at the car on every frame (blended toward the next point's, the head came out
-	// brighter the further back it was pulled: flicker with the frame's place between ticks). With the tick groups the
-	// car may be drawn 'behind' negative: ahead of the 60 Hz tick the trail was built at (the fast ticks after it moved
-	// the car on), and the head moves on along the first segment's line.
-	void VapourTrail_PinHead(VapourTrailPoints& points, float behind)
+	// one of the tick's points 'f' of the way to the next (its fade, texture coordinate and age with it)
+	void VapourTrail_PointBetween(VapourTrailPoints& out, unsigned int at, const VapourTrailPoints& points, unsigned int from, float f)
 	{
-		const float span = points.m_positions[1].W() - points.m_positions[0].W();
+		using namespace SlSimdMath;
+		const SlVec a(points.m_positions[from]);
+		(a + (SlVec(points.m_positions[from + 1]) - a) * f).Store(out.m_positions[at]);
+		for (unsigned int k = 0; k < 2; ++k)
+		{
+			const float value = points.m_pairs[from * 2 + k];
+			out.m_pairs[at * 2 + k] = value + (points.m_pairs[from * 2 + 2 + k] - value) * f;
+		}
+	}
+
+	// Uncapped: the newest point is where the trail's locator was at the newest tick, but the car is drawn 'behind'
+	// seconds earlier (negative: later, the tick groups' fast ticks after the 60 Hz tick having moved it on). The head
+	// moves along the trail's line to the drawn car by the share of the first segment (its two points' ages apart) that
+	// time is, with its texture coordinate (Plan A 5.5); its fade and age stay the newest point's, as the original drew
+	// the newest point at the car on every frame. The original's head faded in from nothing over the first segment, one
+	// tick's travel; the fade ends that far behind the moved head too, at a point of the first segment (the head moved
+	// on) or the second (moved back), as the trail was there. Fading in to point 1 wherever the head was, the fade
+	// stretched and shrank with the frame's place between ticks: the trail behind the car flickered.
+	// Returns the count to draw (one more when the head moved on: point 0 is inside the fade, and the fade's end added).
+	unsigned int VapourTrail_PinHead(VapourTrailPoints& points, const VapourTrailPoints& tick, unsigned int count, float behind)
+	{
+		const float span = tick.m_positions[1].W() - tick.m_positions[0].W();
 		if (!(span > 0.0001f))
 		{
-			return;
+			return count;
 		}
 		float t = behind / span;
 		t = t > 1.0f ? 1.0f : (t < -1.0f ? -1.0f : t);
-		using namespace SlSimdMath;
-		const SlVec head(points.m_positions[0]);
-		(head + (SlVec(points.m_positions[1]) - head) * t).Store(points.m_positions[0]);
-		points.m_pairs[1] += (points.m_pairs[3] - points.m_pairs[1]) * t;
+		VapourTrail_PointBetween(points, 0, tick, 0, t);
+		points.m_positions[0].W() = tick.m_positions[0].W();
+		points.m_pairs[0] = tick.m_pairs[0];
+		if (t < 0.0f)
+		{
+			const unsigned int drawn = count < kNumTrailPoints ? count + 1 : kNumTrailPoints;
+			for (unsigned int i = drawn - 1; i >= 2; --i)
+			{
+				points.m_positions[i] = tick.m_positions[i - 1];
+				points.m_pairs[i * 2] = tick.m_pairs[i * 2 - 2];
+				points.m_pairs[i * 2 + 1] = tick.m_pairs[i * 2 - 1];
+			}
+			VapourTrail_PointBetween(points, 1, tick, 0, 1.0f + t);
+			return drawn;
+		}
+		if (count >= 3)
+		{
+			VapourTrail_PointBetween(points, 1, tick, 1, t);
+		}
+		return count;
 	}
 }
 
@@ -1154,14 +1185,12 @@ void SeInstanceNodeVapourTrail::RenderTask(SlRenderContext& context)
 	{
 		// for this draw only: the buffer keeps the tick's points
 		VapourTrailPoints& points = m_pointBuffers[m_buffer];
-		const SlSimdMath::SlVector4 head = points.m_positions[0];
-		const float headAlpha = points.m_pairs[0];
-		const float headV = points.m_pairs[1];
-		VapourTrail_PinHead(points, behind);
+		const VapourTrailPoints tick = points;
+		const unsigned int count = m_pointCounts[m_buffer];
+		m_pointCounts[m_buffer] = VapourTrail_PinHead(points, tick, count, behind);
 		GenerateVerts(context);
-		points.m_positions[0] = head;
-		points.m_pairs[0] = headAlpha;
-		points.m_pairs[1] = headV;
+		points = tick;
+		m_pointCounts[m_buffer] = count;
 	}
 	else
 	{

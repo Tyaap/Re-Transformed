@@ -32,7 +32,7 @@ public static class SartFrames
     public class Result
     {
         public int Frames, RenderOnly, Backwards, Frozen, Jumps, StutterBlocks, Blocks, FlickerBlocks;
-        public double FlickerArea;
+        public double FlickerArea, FlickerLimit;
         public double StutterArea, MaxLagMs, MeanFrameMs, PresentSpreadMs;
         public string Summary;
     }
@@ -288,6 +288,14 @@ public static class SartFrames
             if (ro[i] != 0) countR++; else countT++;
         }
         double[] phase = new double[fw * fh];
+        // frames alternating render-only and tick throughout (a 120 Hz display of 60 Hz ticks): the frame type is the
+        // frame's parity, and fine texture strobing at two frames' period (road markings at speed) splits the same
+        // way, so only a larger difference counts there. Other cadences (two render-only frames to a tick at 144 Hz)
+        // keep the two apart, and an effect drawn differently on one frame type shows several levels anyway.
+        int changes = 0;
+        for (int i = 1; i < n; i++) if ((ro[i] != 0) != (ro[i - 1] != 0)) changes++;
+        double limit = n > 2 && changes >= (n - 1) * 0.9 ? 4.0 : 2.0;
+        r.FlickerLimit = limit;
         if (countR > 2 && countT > 2)
         {
             for (int k = 0; k < phase.Length; k++)
@@ -305,13 +313,13 @@ public static class SartFrames
             for (int by = 0; by < fh; by++)
                 for (int bx = 0; bx < fw; bx++)
                 {
-                    if (Math.Abs(phase[by * fw + bx]) <= 2.0) continue;
+                    if (Math.Abs(phase[by * fw + bx]) <= limit) continue;
                     bool neighbour = false;
                     for (int dy = -1; dy <= 1 && !neighbour; dy++)
                         for (int dx = -1; dx <= 1 && !neighbour; dx++)
                         {
                             int nx = bx + dx, ny = by + dy;
-                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < fw && ny < fh && Math.Abs(phase[ny * fw + nx]) > 2.0
+                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < fw && ny < fh && Math.Abs(phase[ny * fw + nx]) > limit
                                 && Math.Sign(phase[ny * fw + nx]) == Math.Sign(phase[by * fw + bx]))
                                 neighbour = true;
                         }
@@ -360,9 +368,9 @@ public static class SartFrames
         foreach (Bitmap b in diffs) if (b != null) b.Dispose();
 
         StringBuilder text = new StringBuilder();
-        r.Summary = string.Format(inv, "{0} frames ({1} render-only), {2:F2} ms a frame; shown time: {3} backwards, lag up to {4:F2} ms; {5} frozen, {6} jumps; stutter {7:P1} of the screen; flicker {9:P1} of the screen; pacing spread {8:F1} ms",
+        r.Summary = string.Format(inv, "{0} frames ({1} render-only), {2:F2} ms a frame; shown time: {3} backwards, lag up to {4:F2} ms; {5} frozen, {6} jumps; stutter {7:P1} of the screen; flicker {9:P1} of the screen{10}; pacing spread {8:F1} ms",
             n, r.RenderOnly, r.MeanFrameMs, r.Backwards, r.MaxLagMs, r.Frozen, r.Jumps, haveBoth ? r.StutterArea : 0.0, r.PresentSpreadMs,
-            r.FlickerArea);
+            r.FlickerArea, r.FlickerLimit > 2.0 ? " (frame types alternate: judged at 4 levels)" : "");
         text.AppendLine(r.Summary);
         text.AppendLine("frame,wallMs,dWallMs,shownMs,dShownMs,steps,alpha,renderOnly,change,changePerMs,presentGapMs,flags");
         for (int i = 0; i < n; i++)
