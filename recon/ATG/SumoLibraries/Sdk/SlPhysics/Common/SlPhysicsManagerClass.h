@@ -27,8 +27,6 @@ public:
 	unsigned int BeginTicks(float dt);
 	void Tick();
 	void EndTicks();
-	// steps may run (BeginTicks opened them, EndTicks has not closed them)
-	static unsigned int TicksOpen();
 	// a hash of every dynamic body's transform (the self-test's determinism check)
 	unsigned int HashBodies() const;
 	unsigned int GenerateActiveList();  // 0x004308F0

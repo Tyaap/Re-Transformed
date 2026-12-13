@@ -10,7 +10,7 @@
 
 namespace SeTickRate
 {
-	// The rate the game was tuned for, and the rates the ladder allows.
+	// The rate the game was tuned for, and the fast group's highest.
 	const unsigned int kBaseRate = 60;
 	const unsigned int kMaxRate = 240;
 
@@ -21,6 +21,14 @@ namespace SeTickRate
 	extern unsigned int g_renderOnlyFrame;
 	extern float g_renderDt;
 	extern float g_alpha;
+
+	// A manager's hand-over to the render thread that the original made at the end of each update, made instead just
+	// before each frame is built when an update ran since the last (the loop may run several updates between frames,
+	// and the render thread, parked at the last frame's handshake, runs nothing queued after it until the next frame
+	// is built: a hand-over that waits for the last one to be taken would wait for ever). g_handOverAtFrame: set while
+	// the loop calls g_pFrameHandOver (SeApp::RunTickGroupFrame; the closing pass's updates still hand over).
+	extern unsigned int g_handOverAtFrame;
+	extern void (*g_pFrameHandOver)();
 
 	// The 60 Hz steps the scheduler owes the update about to run, which the clock then takes exactly
 	// (SeClockManager::OnSynchronisedUpdateClock, called just before that update); 0 (while the app closes) lets the
@@ -115,33 +123,18 @@ namespace SeTickRate
 	extern unsigned int g_statFastRecorded;
 	extern unsigned int g_statFastSkipped;
 	extern unsigned int g_statFastSkipFlags;
-	// tick group passes that built no frame, by the reason: the render thread busy, the frame cap, the 60 Hz tick's
-	// frame reserved; and the render and build estimates (microseconds)
+	// tick group passes that built no frame, by the reason: the render thread busy, or the frame cap (or the build
+	// would hold up the next tick); and the build estimate (microseconds)
 	extern unsigned int g_statHeldSlot;
 	extern unsigned int g_statHeldCap;
-	extern unsigned int g_statHeldReserve;
-	// 60 Hz ticks caught up: taken by a longer slow update because frames fell two ticks or more behind
-	extern unsigned int g_statCatchUp;
-	extern unsigned int g_statRenderEstimateUs;
 	extern unsigned int g_statBuildEstimateUs;
 	// set by the race code (RaceHandler, GameState_PlayGame): 0 no race, 1 a race set up (intro and countdown), 2 racing,
 	// 3 after the race
 	extern unsigned int g_statRace;
 
-	// The fast group's rate: one of 60, 120 or 240 (a whole multiple of 60, so the slow group can
-	// run on every (rate / 60)th tick). Stays 60 until the fast group is converted.
+	// The fast group's rate: 240 (SART_SIMRATE 60 or 120 for debugging; a whole multiple of 60, so the slow group
+	// runs on every (rate / 60)th tick). Set once, at the loop's first pass (SeApp::RunTickGroupFrame).
 	extern unsigned int g_rate;
-
-	// The rate ladder (Plan C section 10, not in the original). The rate is fixed while a race is loaded: g_rateWanted
-	// is the rate to run once none is (g_raceLoaded, set by the race library's World); SART_SIMRATE=auto (g_rateAuto)
-	// starts at 240 and, after kLadderDrops tick-cap drops (the backlog over the clock's clamp) while racing, steps the
-	// next race down: 240, 120, 60. g_racingTick: g_simTick at the last racing 60 Hz tick (RaceHandler).
-	extern unsigned int g_rateWanted;
-	extern unsigned int g_rateAuto;
-	extern unsigned int g_raceLoaded;
-	extern unsigned int g_racingTick;
-	extern unsigned int g_raceCapDrops;
-	const unsigned int kLadderDrops = 3;
 
 	inline unsigned int Rate()
 	{

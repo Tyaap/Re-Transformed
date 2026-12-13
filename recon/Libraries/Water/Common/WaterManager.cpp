@@ -18,6 +18,7 @@
 #include "WaterTrailDefinition.h"
 #include "SlMaths/Common/SlVector4.h"
 #include "SePhysics/Common/SePhysicsManager.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SlMemory/Common/SlMemory.h"
 #include "SimulationVisitor.h"
 #include "WaterPropertiesQuadVisitor.h"
@@ -301,6 +302,13 @@ void WaterManager::RemoveTrail(WaterTrail* trail)
 	}
 }
 
+// Not in the original: the loop's hand-over, just before a frame that follows updates (SeTickRate.h). Waiting for
+// the other buffer at each update would wait for a render thread parked until the next frame.
+void WaterManager_FrameHandOver()
+{
+	WaterManager::ms_pSE_RTTI_SINGLETON->HandOverTasks();
+}
+
 // Opened: the app calls the manager back (kinds 1-3); the task semaphores start with no buffer
 // written and one free (each up to 2).
 int WaterManager::OnOpen()
@@ -310,6 +318,7 @@ int WaterManager::OnOpen()
 	SeApp::ms_pSingleton->AddCallback(this, 3);
 	m_tasksQueued.Create(2, 0);
 	m_tasksFree.Create(2, 1);
+	SeTickRate::g_pFrameHandOver = &WaterManager_FrameHandOver;  // not in the original (OnPostUpdate)
 	return SeManagerBase::OnOpen();
 }
 
@@ -323,6 +332,7 @@ void WaterManager::OnDeleteObjects()
 
 void WaterManager::OnDelete()
 {
+	SeTickRate::g_pFrameHandOver = 0;
 	SeManagerBase::OnDelete();
 }
 
@@ -397,10 +407,19 @@ namespace
 // the simulations' vector members, reserve and push_back among them
 template class std::vector< Water13Simulation*>;
 
-// End of the update: the render thread may run what was written. Taking the instance lock once
-// waits out a walk of the instances; the writer then moves to the other buffer, once it is free.
-// A buffer that had to grow is replaced here at its new capacity.
+// End of the update: the render thread may run what was written (HandOverTasks), or, in the loop, just before the
+// next frame (SeTickRate::g_handOverAtFrame, WaterManager_FrameHandOver).
 void WaterManager::OnPostUpdate()
+{
+	if (SeTickRate::g_handOverAtFrame == 0)
+	{
+		HandOverTasks();
+	}
+}
+
+// Taking the instance lock once waits out a walk of the instances; the writer then moves to the other buffer, once
+// it is free. A buffer that had to grow is replaced here at its new capacity.
+void WaterManager::HandOverTasks()
 {
 	m_tasksQueued.Signal();
 	m_instanceLock.Lock();

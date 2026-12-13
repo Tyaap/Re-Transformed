@@ -143,8 +143,6 @@ SePtr<SeInstanceViewportOverlayNode> HUD::HUDManager::GetOverlayNode() const
 
 World::~World()
 {
-	SeTickRate::g_raceLoaded = 0;
-	SeTickRate::g_racingTick = 0;
 	SePhysicsManager::ms_pSE_RTTI_SINGLETON->m_pPhysicsManager->RemoveListener(this);
 	WeaponPodManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
 	TriggerPhantomManager::ms_pSE_RTTI_SINGLETON->ClearParticleClones();
@@ -186,10 +184,6 @@ SePtr<SeInstanceViewportOverlayNode> World::GetViewportOverlayNodeInstance()
 
 World::World()
 {
-	// the rate ladder (SeTickRate, not in the original): the rate is fixed while the race is loaded
-	SeTickRate::g_raceLoaded = 1;
-	SeTickRate::g_raceCapDrops = 0;
-	SeTickRate::g_racingTick = 0;
 	unsigned int humans = RaceHandler::GetNumLocalHumanRacers();
 	if (g_GameConfig.m_splitScreenRender != 0)
 	{

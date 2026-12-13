@@ -2190,7 +2190,6 @@ void RaceHandler::Update(float dt)
 	{
 		// a test run's respots (SartTestHooks.h, SART_RESPOT; not in the original game): the first car 6 m back
 		static unsigned int s_racingTicks = 0;
-		SeTickRate::g_racingTick = SeTickRate::g_simTick; // the rate ladder counts tick-cap drops while racing
 		if (SartTestHooks::RespotDue(++s_racingTicks) && m_ppCar != 0 && m_iNumCarsInRace > 0 && m_ppCar[0] != 0 &&
 			m_ppCar[0]->GetPhysicsBody() != 0)
 		{

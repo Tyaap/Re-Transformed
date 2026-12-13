@@ -73,6 +73,8 @@ public:
 	// The running pass: the fast and 60 Hz ticks that fell due on the real-time timeline, then a frame
 	// when one may be built (SeApp.cpp).
 	void RunTickGroupFrame();
+	// the last 60 Hz update's synchronised update, if it has not run (after its frame, or before the next 60 Hz tick)
+	void RunPendingSynchronisedUpdate();
 	int ASCIISanitiseString(SlStringT<char>&);  // 0x00504DA0
 	void OnSynchronisedUpdate();  // 0x00504EB0
 	int LimboHasNodes() const;  // 0x00504C00

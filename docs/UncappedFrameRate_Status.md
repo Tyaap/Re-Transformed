@@ -247,12 +247,42 @@ as a 60 Hz step would (dt/n), then `PerTick` (an amount, c·n), `Fraction` (a bl
 - The camera, weapons, traffic and game-type objects stay per step: the display records moved nodes and the camera on
   every fast tick, so anything moved at 60 Hz would step against 240 Hz cars.
 
-## Plan C rate ladder (phase 10, done)
+## Plan C rate ladder (phase 10, removed)
 
-`SART_SIMRATE` is 60, 120, 240 or `auto`. The rate is fixed while a race is loaded (the race library's `World`); a
-change waits until none is and is applied at a 60 Hz tick's start. `auto` starts at 240 and, after 3 tick-cap drops
-(the backlog over the clock's 0.066 s clamp) while racing, runs the next race a step down (240, 120, 60), with a
-`[ladder]` line on the console.
+`SART_SIMRATE=auto` (240 Hz stepping down a rate per race after tick-cap drops) is gone with the ticks apart from
+frames: the ticks no longer wait for frames, so a slow GPU no longer drops ticks. `SART_SIMRATE` 60 or 120 remain
+for debugging (the `uncapped*` and `sim*` test modes).
+
+## Ticks apart from frames (option 1, done)
+
+The loop (`SeApp::RunTickGroupFrame`) runs every tick when it falls due, whatever the render thread is doing: the 240
+Hz physics step (input read at the 60 Hz tick's pre-update), and the 60 Hz update on every 4th tick. A frame is built
+from the newest tick whenever the render thread is free and the frame cap allows, unless the build would hold up the
+next tick (it then follows that tick; not when the render thread has already waited a 60 Hz tick). Updates with no
+frame of their own are simply not shown. The 60 Hz update's synchronised update follows its frame as in the original,
+or, when no frame came, runs before the next 60 Hz tick begins. Gone: slow first (steps run ahead of the 60 Hz tick
+while its frame waited), catch-up bundling, the render-time estimates and reserve, the rate ladder.
+
+- The limbo empties an array once a frame that followed a synchronised update (a frame may follow several updates).
+- The self-test counts updates, steps and game time per update (a frame may show several updates).
+- Water handed its task buffer to the render thread at each update's end and waited for the last one to be taken.
+  The render thread, parked at the last frame's handshake, runs nothing queued after it until the next frame, so a
+  second update without a frame waited for ever (a hang at start-up). The hand-over is now made just before each frame
+  that follows updates (`SeTickRate::g_pFrameHandOver`), which keeps the original's order (the tasks, then the frame);
+  the closing pass's updates still hand over themselves.
+
+Measured (Samba, 1280x720, seed 1234):
+
+| Run | fps | updates/s | ticks within 1 ms | late on average |
+|---|---|---|---|---|
+| 4-player split screen, modellevel 2, before | 39.3-39.9 | 39.8 (fail) | 0 % | 17-20 ms |
+| 4-player split screen, modellevel 2, after | 37.6-40.3 | 60.0 | 99.0 % | 0.09 ms |
+| single player, default mode, before | 100.6-101.8 | 60.0 | | |
+| single player, default mode, after | 103.7 | 60.0 | 99.4 % | 0.09 ms |
+
+The 4-player race still fails the frame rate and render-only frame checks: it is GPU-bound at about 40 fps (22 ms of
+GPU a frame), so every frame follows an update. The default, uncapped, uncapped144, respot144 and menu (default,
+uncapped144) runs pass everything.
 
 ## Plan C fixes found in testing
 
@@ -523,7 +553,7 @@ A critical review of `master...uncapped-framerate` found these, now fixed:
 
 Left as they are (low): an entity shown again after a long gap blends from its old place for one tick; the tone
 mapping query in split screen runs once a view (cost only); screen splash spawn rates ignore time scaling as in the
-original; the rate ladder drops any steps run ahead when it changes rate between races.
+original.
 
 ## Next
 
@@ -539,8 +569,7 @@ original; the rate ladder drops any steps run ahead when it changes rate between
   the captures' tick frames the rock changes about 2.5 times as much as in the render-only ones; the buildings blend
   evenly). An island that has not slid does not, and it is the same without the kept blend history; its poses are
   sampled at the frame's time and its world blends carry no pose. Not seen at 144 or 240.
-- Render-bound seconds hold up the 60 Hz tick. A separate render thread that never blocks the tick (plan C phase 5,
-  GPU isolation) would remove that.
+- Remove `SART_SIMRATE` 60 and 120 and the test modes that use them (the 60 Hz fallbacks), once nothing needs them.
 
 ## Tests
 

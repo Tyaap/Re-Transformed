@@ -95,25 +95,6 @@ void SePhysicsManager_Tick()
 	}
 }
 
-// Not in the original: slow first (SeApp::RunTickGroupFrame, rates above 60): the next 60 Hz tick's steps opened
-// right after the update, so they can run ahead of its pre-update (which opens them again; no listener overrides
-// OnPreUpdate, so opening twice changes nothing else)
-void SePhysicsManager_OpenTicks()
-{
-	SePhysicsManager* const manager = SePhysicsManager::ms_pSE_RTTI_SINGLETON;
-	// (not for a single step: the pre-update opens the ticks again, and that step would run twice)
-	if (manager != 0 && manager->m_pPhysicsManager != 0 && manager->m_pPhysicsManager->m_singleStep == 0)
-	{
-		manager->m_pPhysicsManager->m_stepLength = SeTickRate::Dt();
-		manager->m_pPhysicsManager->BeginTicks(SeClockManager::ms_pSE_RTTI_SINGLETON->m_frameTime);
-	}
-}
-
-unsigned int SePhysicsManager_TicksOpen()
-{
-	return SlPhysicsManager::TicksOpen();
-}
-
 // the end of OnPreUpdate, after the slow tick's steps
 void SePhysicsManager_EndTicks()
 {
