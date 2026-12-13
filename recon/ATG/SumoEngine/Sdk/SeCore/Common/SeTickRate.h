@@ -54,6 +54,8 @@ namespace SeTickRate
 	extern unsigned int g_statHudTurned;
 	extern unsigned int g_statHudScaled;
 	extern unsigned int g_statHudAnimated;
+	// self test: the menu test script's steps made so far (SART_MENUKEYS), for captures at a press ("5p")
+	extern unsigned int g_testMenuPresses;
 	// self test: water views drawn (render thread), and those drawn moved back to the frame's time
 	extern unsigned int g_statWaterViews;
 	extern unsigned int g_statWaterShifted;

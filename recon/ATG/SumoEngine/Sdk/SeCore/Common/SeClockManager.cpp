@@ -56,6 +56,7 @@ unsigned int SeTickRate::g_statHudMoved = 0;
 unsigned int SeTickRate::g_statHudTurned = 0;
 unsigned int SeTickRate::g_statHudScaled = 0;
 unsigned int SeTickRate::g_statHudAnimated = 0;
+unsigned int SeTickRate::g_testMenuPresses = 0;
 unsigned int SeTickRate::g_statWaterViews = 0;
 unsigned int SeTickRate::g_statWaterShifted = 0;
 unsigned int SeTickRate::g_slowTickSim = 0;

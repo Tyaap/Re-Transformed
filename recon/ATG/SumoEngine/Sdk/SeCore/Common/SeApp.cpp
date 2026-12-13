@@ -1258,7 +1258,7 @@ namespace
 		// SART_CAPTURE_FRAMES frames (default 60) each, into SART_CAPTURE_DIR\burst_N
 		unsigned int m_capture;
 		double m_captureAt[8];
-		unsigned int m_captureMetres[8];  // the capture is at a race distance (m: 1), or seconds since the game started (s: 2), not a time after racing starts
+		unsigned int m_captureMetres[8];  // the capture is at a race distance (m: 1), seconds since the game started (s: 2) or a menu press (p: 3), not a time after racing starts
 		unsigned int m_captureCount;
 		unsigned int m_captureNext;
 		unsigned int m_captureFrames;
@@ -1398,10 +1398,11 @@ namespace
 			{
 				// "12" is 12 s after racing starts; "350m" is when the first car's race distance (along the navigation
 				// lines, SlFrameProfile_SetMark) reaches 350 m: the same place on the track every run; "17s" is 17 s after
-				// the game started (before the race, e.g. the pre-race camera)
+				// the game started (before the race, e.g. the pre-race camera); "5p" is at the menu test script's fifth
+				// step (SART_MENUKEYS: the fifth line of the menu log)
 				const size_t length = strlen(item);
 				const char last = length != 0 ? item[length - 1] : 0;
-				test.m_captureMetres[test.m_captureCount] = last == 'm' || last == 'M' ? 1u : (last == 's' || last == 'S' ? 2u : 0u);
+				test.m_captureMetres[test.m_captureCount] = last == 'm' || last == 'M' ? 1u : (last == 's' || last == 'S' ? 2u : (last == 'p' || last == 'P' ? 3u : 0u));
 				test.m_captureAt[test.m_captureCount++] = atof(item);
 			}
 			char frames[16];
@@ -1512,8 +1513,9 @@ namespace
 			}
 			const double at = test.m_captureAt[test.m_captureNext];
 			const unsigned int kind = test.m_captureMetres[test.m_captureNext];
-			const bool due = kind == 1 ? SlFrameProfile_GetMark() >= at : (kind == 2 ? sinceStart >= at : sinceStart - test.m_racingFrom >= at);
-			if ((test.m_racingFrom != 0.0 || kind == 2) && due && SlDisplay_CaptureBusy() == 0)
+			const bool due = kind == 1 ? SlFrameProfile_GetMark() >= at : (kind == 2 ? sinceStart >= at :
+				(kind == 3 ? static_cast<double>(SeTickRate::g_testMenuPresses) >= at : sinceStart - test.m_racingFrom >= at));
+			if ((test.m_racingFrom != 0.0 || kind >= 2) && due && SlDisplay_CaptureBusy() == 0)
 			{
 				char folder[MAX_PATH];
 				_snprintf_s(folder, sizeof(folder), _TRUNCATE, "%s\\burst_%u", test.m_captureDir, test.m_captureNext);

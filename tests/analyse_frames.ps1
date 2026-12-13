@@ -4,7 +4,8 @@
 #   sheet_N.png   the frames, 16 a sheet, labelled with the time since the last, the tick and alpha (R: render-only)
 #   diff_N.png    what changed since the frame before (amplified), the same layout
 #   stutter.png   areas that change on tick frames only (red) or on render-only frames only (blue), over a frame:
-#                 an object drawn at its last tick and not blended moves only when a tick runs
+#                 an object drawn at its last tick and not blended moves only when a tick runs (each area's largest
+#                 tick frame left out: a one-off step at a tick is a state switch)
 #   flicker.png   areas brighter on render-only frames than on tick frames (yellow) or the reverse (magenta), once
 #                 smooth motion is taken out: an effect drawn on one kind of frame only
 #   analysis.txt  the numbers per frame and the summary below
@@ -144,7 +145,7 @@ public static class SartFrames
 
         int bw = w / Block, bh = h / Block;
         r.Blocks = bw * bh;
-        double[] eTick = new double[bw * bh], eRo = new double[bw * bh];
+        double[] eTick = new double[bw * bh], eRo = new double[bw * bh], eTickMax = new double[bw * bh];
         double tTick = 0, tRo = 0;
         double[] mad = new double[n], dShown = new double[n], dWall = new double[n];
         double[][] blocks = new double[n][];
@@ -249,19 +250,27 @@ public static class SartFrames
             double local = nearMs > 0 ? nearChange / nearMs : 0;
             if (local < 0.001) continue;
             double[] e = ro[i] != 0 ? eRo : eTick;
-            for (int k = 0; k < blocks[i].Length; k++) e[k] += blocks[i][k] / (Block * Block) / local;
+            for (int k = 0; k < blocks[i].Length; k++)
+            {
+                double c = blocks[i][k] / (Block * Block) / local;
+                e[k] += c;
+                if (ro[i] == 0 && c > eTickMax[k]) eTickMax[k] = c;
+            }
             if (ro[i] != 0) tRo += dShown[i]; else tTick += dShown[i];
         }
 
-        // the stutter map: change per shown ms on tick frames against render-only frames, per block
+        // the stutter map: change per shown ms on tick frames against render-only frames, per block. A block's largest
+        // tick frame is left out: a state switched at one tick (a button pressed, a highlight gone) is a step, and
+        // stutter is motion that keeps to the ticks
         double[] q = new double[bw * bh];
         bool haveBoth = tTick > 0 && tRo > 0;
         if (haveBoth)
         {
             for (int k = 0; k < q.Length; k++)
             {
-                double rt = eTick[k] / tTick, rr = eRo[k] / tRo;
-                double level = (eTick[k] + eRo[k]) / (tTick + tRo);  // mean change per ms
+                double onTicks = eTick[k] - eTickMax[k];
+                double rt = onTicks / tTick, rr = eRo[k] / tRo;
+                double level = (onTicks + eRo[k]) / (tTick + tRo);  // mean change per ms
                 q[k] = level < 0.05 ? 1.0 : (rt + 0.01) / (rr + 0.01);
                 if (q[k] > 3.0) r.StutterBlocks++;
             }

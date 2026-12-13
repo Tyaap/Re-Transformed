@@ -10,7 +10,8 @@
 # takes over, so the race has the player's HUD and camera; -Menu goes to the main menu instead and tours its entries,
 # -Cursor moves the mouse cursor round a circle); -Seconds counts from when the race is set up, so the countdown and the start are in the checks.
 # Screenshots of the window are saved for a look. -Capture "4,12" also saves bursts of -CaptureFrames consecutive frames
-# from the game itself that many seconds after racing starts, and checks them with analyse_frames.ps1 (contact sheets,
+# from the game itself that many seconds after racing starts ("350m" at a race distance, "17s" at seconds since the
+# game started, "5p" at the -MenuKeys script's fifth step), and checks them with analyse_frames.ps1 (contact sheets,
 # differences and a stutter map in <mode>\capture\burst_N). Results: build\tests\game\report.txt. Exit code 0 when all pass.
 param(
     [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Sonic & All-Stars Racing Transformed",
@@ -33,7 +34,8 @@ param(
     [switch]$Hud,
     [switch]$Cursor,  # the mouse cursor moved round a circle, three seconds a turn (SART_TESTCURSOR), not by the mouse
     [switch]$Menu,  # the main menu instead of a race (SART_AUTOMENU): the highlight steps along the entries every 1.5 s; capture with "Ns"
-    [string]$MenuKeys = ""  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
+    [string]$MenuKeys = "",  # with -Menu: the presses instead (SART_MENUKEYS, see SartTestHooks.h), listed with their times to menu.txt
+    [switch]$Steam  # Steam on (SteamAppId set, as steam_appid.txt would): the game is started in its folder, which has none
 )
 
 $ErrorActionPreference = "Stop"
@@ -134,7 +136,7 @@ foreach ($mode in $Modes.Split(",")) {
     Write-Host "== $mode ($Seconds s)"
 
     # the game's console output to files; the settings through the environment (Start-Process inherits it)
-    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG")
+    $names = @("SART_FRAMECAP", "SART_VSYNC", "SART_WINDOWED", "SART_SELFTEST_LOG", "SART_SELFTEST_SECONDS", "SART_SKIPINTRO", "SART_AUTORACE", "SART_SELFTEST_RACE", "SART_CAPTURE", "SART_CAPTURE_FRAMES", "SART_CAPTURE_DIR", "SART_RESPOT", "SART_FRAMETIME_LOG", "SART_SIMRATE", "SART_AUTOEVENT", "SART_EVENTLIST", "SART_AUTOHUD", "SART_CAR0", "SART_AUTOMENU", "SART_TESTCURSOR", "SART_MENUKEYS", "SART_MENULOG", "SteamAppId")
     $saved = @{}
     foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process"); [Environment]::SetEnvironmentVariable($name, $null, "Process") }
     foreach ($entry in $modeTable[$mode].GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process") }
@@ -150,6 +152,7 @@ foreach ($mode in $Modes.Split(",")) {
         if ($MenuKeys -ne "") { [Environment]::SetEnvironmentVariable("SART_MENUKEYS", $MenuKeys, "Process") }
     }
     if ($Cursor) { [Environment]::SetEnvironmentVariable("SART_TESTCURSOR", "1", "Process") }
+    if ($Steam) { [Environment]::SetEnvironmentVariable("SteamAppId", (Get-Content (Join-Path $root "steam_appid.txt") -TotalCount 1).Trim(), "Process") }
     if ($racing) {
         [Environment]::SetEnvironmentVariable("SART_AUTORACE", $Race, "Process")
         [Environment]::SetEnvironmentVariable("SART_SELFTEST_RACE", "1", "Process")

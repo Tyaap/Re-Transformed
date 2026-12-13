@@ -1,6 +1,7 @@
 #include "Libraries/Race/Source/GenHashTable_AnnouncerHashes.h"
 #include "Libraries/Race/Source/GameDatabase.h"
 #include "SeCore/Common/SeRTTI.h"
+#include "SeCore/Common/SeTickRate.h"
 #include "SeRender/Common/SeCamera.h"
 #include "SlInput/Common/SlGamepad.h"
 #include "SlInput/Common/SlGamepadVirtual_Platform.h"
@@ -271,6 +272,8 @@ namespace
 			return 0;
 		}
 		--script.m_left;
+		++SeTickRate::g_testMenuPresses;
+		const bool popup = PopUpManager::ms_pSE_RTTI_SINGLETON != 0 && PopUpManager::ms_pSE_RTTI_SINGLETON->IsPopUpDisplayed() != 0;
 		if (script.m_pLog != 0)
 		{
 			// (the CRT's clock is the wall time since the process started)
@@ -279,8 +282,14 @@ namespace
 			{
 				fprintf(script.m_pLog, " %s", (*it)->m_name);
 			}
-			fprintf(script.m_pLog, "\n");
+			fprintf(script.m_pLog, popup ? " popup\n" : "\n");
 			fflush(script.m_pLog);
+		}
+		if (popup)
+		{
+			// a pop-up reads its pad itself (PopUpManager::UpdateGamepad), not the front end's buttons
+			SartTestHooks::PopupPress() = script.m_button;
+			return 0;
 		}
 		return script.m_button;
 	}

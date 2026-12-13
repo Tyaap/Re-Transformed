@@ -25,6 +25,7 @@
 #include "Libraries/SeSumoTool/SumoTool/Siff/SceneEntry.h"
 #include <math.h>
 #include <stdlib.h>
+#include <vector>
 
 class KeyFrameLoader;
 class SceneLoader;
@@ -220,8 +221,8 @@ namespace
 		float m_frame;
 		unsigned short m_layer;
 	};
-	const unsigned int kSumoToolAnimSlots = 512;
-	SumoToolAnimSlot g_SumoToolAnim_slots[kSumoToolAnimSlots];
+	// as many as are animating (a front end screen can have hundreds: the controller options' header came after 512)
+	std::vector<SumoToolAnimSlot> g_SumoToolAnim_slots;
 	unsigned int g_SumoToolAnim_count = 0;
 	float g_SumoToolAnim_frames = 0.0f;  // the frames the last update moved the animations on (none: the clock stood)
 	unsigned int g_SumoToolFader_saved = 0;
@@ -362,13 +363,13 @@ namespace
 				frame = object->m_animFrame + (end < start ? -shift : shift);
 				frame = frame < low ? low : (frame > high ? high : frame);
 			}
-			if (g_SumoToolAnim_count == kSumoToolAnimSlots)
-			{
-				break;
-			}
 			if (frame == object->m_animFrame)
 			{
 				continue;
+			}
+			if (g_SumoToolAnim_count == g_SumoToolAnim_slots.size())
+			{
+				g_SumoToolAnim_slots.resize(g_SumoToolAnim_count + 256);
 			}
 			SumoToolAnimSlot& slot = g_SumoToolAnim_slots[g_SumoToolAnim_count++];
 			slot.m_pObject = object;

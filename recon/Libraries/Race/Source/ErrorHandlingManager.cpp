@@ -27,6 +27,7 @@
 #include "SeCore/Common/SeManagerBase.h"
 #include "Libraries/SeSumoTool/SumoTool/Hash.h"
 #include "VehicleAudioTweaks.h"
+#include "SartTestHooks.h"
 #include <new>
 
 class SeMenu;
@@ -403,6 +404,10 @@ void PopUpManager::DisplayDialog()
 // presses the back button. A pressed button closes and completes the dialog before the callback gets it.
 void PopUpManager::UpdateGamepad()
 {
+	if (m_current.m_displayed == 0)
+	{
+		SartTestHooks::PopupPress() = 0;  // not in the original: a test run's press for a pop-up that went
+	}
 	if (m_current.m_displayed == 0 || !PopupHelper::HasPopupAnimFinished())
 	{
 		return;
@@ -437,6 +442,9 @@ void PopUpManager::UpdateGamepad()
 	{
 		return;
 	}
+	// not in the original: a test run's scripted press (SART_MENUKEYS), read with the first pad
+	unsigned int test = SartTestHooks::PopupPress();
+	SartTestHooks::PopupPress() = 0;
 	while (done == 0 && static_cast<int>(pad) < static_cast<int>(SlInput::GetNumInputDevices()))
 	{
 		unsigned int confirm = 0x10;
@@ -447,7 +455,7 @@ void PopUpManager::UpdateGamepad()
 			back = 0x10;
 		}
 		const float stick = device->m_pPadChannels[device->GetCleanedFocusChannelRead(3)].m_stickY;
-		if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(3)].m_pressed & SlGamepadButton_DPadDown) != 0 || stick < -0.4f)
+		if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(3)].m_pressed & SlGamepadButton_DPadDown) != 0 || stick < -0.4f || (test & cFrontEndManager::Button_Down) != 0)
 		{
 			m_pGamepad = device;
 			PopupHelper::ReMapPromptButton(static_cast<SlGamepad*>(device));
@@ -461,7 +469,7 @@ void PopUpManager::UpdateGamepad()
 				done = 1;
 			}
 		}
-		else if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(3)].m_pressed & SlGamepadButton_DPadUp) != 0 || stick > 0.4f)
+		else if ((device->m_pPadChannels[device->GetCleanedFocusChannelRead(3)].m_pressed & SlGamepadButton_DPadUp) != 0 || stick > 0.4f || (test & cFrontEndManager::Button_Up) != 0)
 		{
 			m_pGamepad = device;
 			PopupHelper::ReMapPromptButton(static_cast<SlGamepad*>(device));
@@ -475,7 +483,7 @@ void PopUpManager::UpdateGamepad()
 				done = 1;
 			}
 		}
-		else if (device->IsChannelPressed(3, confirm))
+		else if (device->IsChannelPressed(3, confirm) || (test & cFrontEndManager::Button_Accept) != 0)
 		{
 			m_pGamepad = device;
 			PopupHelper::ReMapPromptButton(static_cast<SlGamepad*>(device));
@@ -492,7 +500,7 @@ void PopUpManager::UpdateGamepad()
 				done = 1;
 			}
 		}
-		else if (device->IsChannelPressed(3, back))
+		else if (device->IsChannelPressed(3, back) || (test & cFrontEndManager::Button_Cancel) != 0)
 		{
 			m_pGamepad = device;
 			PopupHelper::ReMapPromptButton(static_cast<SlGamepad*>(device));
@@ -509,6 +517,7 @@ void PopUpManager::UpdateGamepad()
 				done = 1;
 			}
 		}
+		test = 0;
 		if (m_current.m_allPads == 0)
 		{
 			return;
